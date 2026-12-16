@@ -4,7 +4,7 @@ import { asChecksState } from "@features/platform-device-onboarding";
 import {
   awaitingSessionAfterFirmwareUpdateState,
   deviceLockedState,
-  isDeviceOffDuringChecks,
+  isDeviceOffWhileHeld,
   isHoldingLockedScreen,
   isResumingChecks,
   leaveRules,
@@ -33,6 +33,7 @@ export type FunnelSheets = Readonly<{
   unlockOpen: boolean;
   powerOnOpen: boolean;
   reconnect: SessionReconnect | null;
+  holdingLockedScreen: boolean;
   /** The unlock sheet comes first: the others stay hidden while the device is locked. */
   suspendSheets: boolean;
 }>;
@@ -49,9 +50,9 @@ export function useDeviceOnboardingFunnelSheets({ run }: Input): FunnelSheets {
   const locked = machineState === deviceLockedState;
   const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
   const { heldBackUpdatePending } = leaveRules(context, snapshot?.context);
-  const deviceOffDuringChecks = isDeviceOffDuringChecks({
+  const deviceOffDuringChecks = isDeviceOffWhileHeld({
     machineState,
-    heldMachineState: heldState?.state ?? null,
+    held: heldState,
     onboardedOnEntry: context?.onboardedOnEntry ?? null,
     hasLiveDevice: liveDevice !== null,
     returningFromFirmwareUpdate: context?.returningFromFirmwareUpdate === true,
@@ -115,6 +116,7 @@ export function useDeviceOnboardingFunnelSheets({ run }: Input): FunnelSheets {
     unlockOpen: locked && device !== null,
     powerOnOpen: waitingForDevice && !reconnectFailed && device !== null,
     reconnect: reconnectFailed ? { state: "failed", retry } : null,
+    holdingLockedScreen,
     suspendSheets: holdingLockedScreen,
   };
 }

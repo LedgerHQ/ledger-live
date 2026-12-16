@@ -74,6 +74,7 @@ describe("listOperations", () => {
               time: date,
             },
             fees: BigInt(OUTGOING_TX.cost),
+            feesAsset: { type: "native" },
             feesPayer: INDEXER_ACCOUNT_HASH,
             date,
             failed: false,
@@ -96,6 +97,7 @@ describe("listOperations", () => {
           senders: [COUNTERPARTY_ACCOUNT_HASH],
           recipients: [INDEXER_ACCOUNT_HASH],
           value: 12_000_000_000n,
+          tx: expect.objectContaining({ feesAsset: { type: "native" } }),
         }),
       ]);
     });

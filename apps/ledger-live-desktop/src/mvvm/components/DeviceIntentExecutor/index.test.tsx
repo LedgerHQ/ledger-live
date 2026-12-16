@@ -1,6 +1,7 @@
 import React from "react";
 import type { ComponentProps } from "react";
 import { render, screen } from "tests/testSetup";
+import { useExecutorDialogOpen } from "~/renderer/components/DeviceAction/ExecutorDialogOpen";
 import { DeviceIntentExecutor } from ".";
 import { useDeviceIntentExecutorViewModel } from "./useDeviceIntentExecutorViewModel";
 
@@ -16,7 +17,11 @@ const mockedUseViewModel = jest.mocked(useDeviceIntentExecutorViewModel);
 
 type ExecutorProps = ComponentProps<typeof DeviceIntentExecutor<unknown, unknown, undefined>>;
 
-function renderExecutor(overrides: Partial<ExecutorProps> = {}) {
+function DialogOpenProbe() {
+  return <span data-testid="probe">{String(useExecutorDialogOpen())}</span>;
+}
+
+function executor(overrides: Partial<ExecutorProps> = {}) {
   const onUserCancel = jest.fn();
   const props = {
     deviceConnectionParams: {},
@@ -42,8 +47,18 @@ function renderExecutor(overrides: Partial<ExecutorProps> = {}) {
     onOverlayDismiss: jest.fn(),
     onEscapeKeyDown: jest.fn(),
   } as unknown as ReturnType<typeof useDeviceIntentExecutorViewModel>);
-  const view = render(<DeviceIntentExecutor {...props} />);
-  return { ...view, onUserCancel };
+  const element = (
+    <>
+      <DeviceIntentExecutor {...props} />
+      <DialogOpenProbe />
+    </>
+  );
+  return { element, onUserCancel };
+}
+
+function renderExecutor(overrides: Partial<ExecutorProps> = {}) {
+  const { element, onUserCancel } = executor(overrides);
+  return { ...render(element), onUserCancel };
 }
 
 describe("DeviceIntentExecutor", () => {
@@ -76,5 +91,15 @@ describe("DeviceIntentExecutor", () => {
     await user.keyboard("{Escape}");
 
     expect(onUserCancel).toHaveBeenCalledWith(null);
+  });
+
+  it("tells the app a dialog is open while it shows, and not once it is gone", () => {
+    const { rerender } = renderExecutor();
+
+    expect(screen.getByTestId("probe")).toHaveTextContent("true");
+
+    rerender(executor({ enabled: false }).element);
+
+    expect(screen.getByTestId("probe")).toHaveTextContent("false");
   });
 });

@@ -61,7 +61,11 @@ describe("getExitAmount", () => {
 
 describe("getPositionNotice", () => {
   it.each([
-    ["deactivating", snapshot({ state: "deactivating" }), "deactivating"],
+    [
+      "deactivating, which has its own button rather than a notice",
+      snapshot({ state: "deactivating" }),
+      null,
+    ],
     ["active without the stake authority", snapshot({ canStake: false }), "missingAuthority"],
     [
       "activating without the stake authority",
@@ -99,11 +103,11 @@ describe("toChainExit", () => {
     });
   });
 
-  it("should offer no exit and explain a deactivating position", () => {
+  it("should offer no exit and no notice on a deactivating position", () => {
     expect(toChainExit(snapshot({ state: "deactivating" }), false)).toEqual({
       state: "deactivating",
       action: null,
-      notice: "deactivating",
+      notice: null,
       isPending: false,
     });
   });

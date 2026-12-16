@@ -1,6 +1,8 @@
 import { Sandbox, DEFAULT_ACCOUNT_ID, DEFAULT_PRIVATE_KEY } from "near-sandbox";
 import { Account, JsonRpcProvider, KeyPair, KeyPairSigner, type KeyPairString } from "near-api-js";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 export type SandboxHandle = {
   rpcUrl: string;
@@ -29,7 +31,13 @@ async function freePort(): Promise<number> {
   });
 }
 
+// near-sandbox renames its download out of the OS temp dir, which fails across filesystems (EXDEV).
+function keepSandboxBinaryOnTempFilesystem(): void {
+  process.env.DIR_TO_DOWNLOAD_BINARY ??= join(tmpdir(), "near-sandbox-bin");
+}
+
 export async function startSandbox(): Promise<SandboxHandle> {
+  keepSandboxBinaryOnTempFilesystem();
   // Genesis is left alone on purpose: shrinking `epoch_length` to speed the unstake lock up stops
   // the node from ever becoming ready. `fastForward` covers the same need without touching consensus.
   const sandbox = await Sandbox.start({

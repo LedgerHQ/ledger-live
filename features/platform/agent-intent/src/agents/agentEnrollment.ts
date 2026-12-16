@@ -1,0 +1,490 @@
+import type { AgentIntentEnvironment, App18Identity } from "@domain/entity-agent-intent-identity";
+import {
+  AgentAccountAccessIncompleteError,
+  AgentAccountAccessPossibleError,
+  AgentCompletionStartedError,
+  AgentDeviceStepsMissingError,
+  AgentDeviceStepExpiredError,
+  AgentDeviceStepsRunningError,
+  AgentEnrollmentClosedError,
+  AgentEnrollmentCommittedError,
+  AgentEnrollmentInProgressError,
+  AgentEnrollmentRejectedError,
+  AgentRecoveryTrustchainMismatchError,
+  AgentRequestExpiredError,
+} from "../errors";
+import { agentCompletionPayload, openAgentChannel } from "../internals/agentChannel";
+import { agentOperation, holdAgent } from "../internals/agentOperations";
+import type { EnrollmentChannelWebSocketFactory } from "../internals/agentIntentSdk/enrollmentChannel";
+import type { AgentDeviceSession } from "../ports/agentTrustchain";
+import {
+  POSSIBLE_COMMIT_RETENTION_MS,
+  type AgentProfilePort,
+  type PossibleCommitStorePort,
+} from "../ports/agents";
+import type { IdentityStorePort } from "../ports/identityStore";
+import { isAgentRecoveryRequest, type AgentLinkRequest } from "./agentLink";
+import type { AgentAccessStatus } from "./agentRemoval";
+import {
+  assertLedgerSyncContext,
+  grantApp16Access,
+  type App16AccountAccess,
+  type LedgerSyncContext,
+} from "./app16AgentAccess";
+import { addAgentToApp18, type App18AgentAccess } from "./app18AgentAccess";
+
+export type AgentEnrollmentDependencies = {
+  readonly store: IdentityStorePort;
+  readonly profiles: AgentProfilePort;
+  /**
+   * One per app, the same `removeAgentAccess` gets: the enrollments and removals of an agent exclude
+   * each other within one store.
+   */
+  readonly possibleCommits: PossibleCommitStorePort;
+  /** The Trustchain API of the link's environment, which relays the completion. */
+  readonly relayBaseUrl: string;
+  readonly webSocketFactory?: EnrollmentChannelWebSocketFactory;
+};
+
+export type AgentDeviceStepsInput = {
+  readonly identity: App18Identity;
+  readonly environment: AgentIntentEnvironment;
+  /** Set when the user shares account access; a recovery keeps the access it had. */
+  readonly ledgerSync?: LedgerSyncContext;
+  /** Whether the agent already holds account access, as the agents list knows it; a recovery ignores it. */
+  readonly app16: AgentAccessStatus;
+};
+
+export type AgentDeviceStepsResult = {
+  readonly app18: App18AgentAccess;
+  readonly accountAccess?: App16AccountAccess;
+};
+
+export type AgentEnrollment = {
+  readonly request: AgentLinkRequest;
+  connect(): Promise<void>;
+  /** A retry after a failure skips the steps already done; a call already running is shared. */
+  runDeviceSteps(
+    session: AgentDeviceSession,
+    input: AgentDeviceStepsInput,
+  ): Promise<AgentDeviceStepsResult>;
+  saveProfile(options?: { readonly iconRef?: string }): Promise<void>;
+  deliver(): Promise<void>;
+  /** The agent's accesses as the agents list knows them: a rejection needs both missing. */
+  reject(status: {
+    readonly app18: AgentAccessStatus;
+    readonly app16: AgentAccessStatus;
+  }): Promise<void>;
+  /**
+   * Closes the relay and stops the device steps before their next device write. The agent gets a
+   * new enrollment, or a removal, once this one's device steps, rejection, delivery and profile
+   * calls settled: the app closes it when the user leaves it.
+   */
+  close(): void;
+};
+
+// Counts the device step attempts of every enrollment in the process, for their record ids.
+let attemptSequence = 0;
+
+// The operations holding an agent that `createAgentEnrollment` started.
+const enrollments = new WeakSet<object>();
+// Closed while a call still runs: it keeps the agent until they settle.
+const closingEnrollments = new WeakSet<object>();
+
+/**
+ * Enrollment (v2 link) or recovery (v3 link) of one agent, step by step as the user approves. It
+ * holds the agent until `close` and the end of its device steps: the same link returns it, and
+ * another link of the agent, or a removal of the agent, is refused
+ * (`AgentEnrollmentInProgressError`). A second enrollment could reject while the first writes,
+ * and a removal could miss a grant the first makes.
+ */
+export function createAgentEnrollment(
+  dependencies: AgentEnrollmentDependencies,
+  request: AgentLinkRequest,
+): AgentEnrollment {
+  const { possibleCommits } = dependencies;
+  const agentKey = request.publicKey.toLowerCase();
+  const existing = agentOperation(possibleCommits, agentKey);
+  if (existing !== undefined) {
+    if (isOpenEnrollmentOf(existing, request)) return existing;
+    throw new AgentEnrollmentInProgressError();
+  }
+  let release: (() => void) | undefined;
+  const enrollment = startAgentEnrollment(dependencies, request, agentKey, inFlight => {
+    if (inFlight.length === 0) return release?.();
+    closingEnrollments.add(enrollment);
+    void Promise.allSettled(inFlight).then(() => release?.());
+  });
+  release = holdAgent(possibleCommits, agentKey, enrollment);
+  enrollments.add(enrollment);
+  return enrollment;
+}
+
+function isOpenEnrollmentOf(
+  operation: object,
+  request: AgentLinkRequest,
+): operation is AgentEnrollment {
+  return (
+    enrollments.has(operation) &&
+    !closingEnrollments.has(operation) &&
+    (operation as AgentEnrollment).request.signature === request.signature
+  );
+}
+
+function startAgentEnrollment(
+  { store, profiles, possibleCommits, relayBaseUrl, webSocketFactory }: AgentEnrollmentDependencies,
+  request: AgentLinkRequest,
+  agentKey: string,
+  onClose: (inFlight: readonly Promise<unknown>[]) => void,
+): AgentEnrollment {
+  const recovery = isAgentRecoveryRequest(request);
+  const agent = { publicKey: request.publicKey, name: request.name };
+  const channel = openAgentChannel(request, relayBaseUrl, webSocketFactory);
+  let app18: App18AgentAccess | undefined;
+  let accountAccess: App16AccountAccess | undefined;
+  // What this instance knows may have committed, in case the store dropped or never kept a record.
+  let deviceWriteMayHaveCommitted = false;
+  let grantMayHaveCommittedHere = false;
+  // The agents list's status at the last device steps: delivering without access needs `missing`.
+  let knownAccountAccess: AgentAccessStatus | undefined;
+  let running: Promise<AgentDeviceStepsResult> | undefined;
+  let rejecting = false;
+  let rejectionSent = false;
+  let rejection: Promise<void> | undefined;
+  // Set at the first delivery attempt: from then on the device steps cannot change it.
+  let completion: string | undefined;
+  let deliveryChecks = 0;
+  let delivered = false;
+  let delivery: Promise<void> | undefined;
+  // Profile calls still running: a closed enrollment holds the agent until they settle.
+  const profileSaves = new Set<Promise<void>>();
+  // Set by `close`: the link may get a new enrollment, so this one starts nothing more.
+  let closed = false;
+
+  // The agent refuses a completion after the expiry, so no access is granted past it, nor so close to
+  // it that the completion could not reach the agent in time.
+  const assertNotExpired = () => {
+    if (Date.parse(request.expiresAt) - DELIVERY_MARGIN_MS <= Date.now()) {
+      throw new AgentRequestExpiredError();
+    }
+  };
+  const assertOpen = () => {
+    if (closed) throw new AgentEnrollmentClosedError();
+  };
+  // Before every device step and write: the user may have left the enrollment meanwhile.
+  const assertMayWrite = () => {
+    assertOpen();
+    assertNotExpired();
+  };
+
+  // One record per device step attempt, so a failure never clears another attempt's record, of
+  // this instance or another one.
+  const newAttempt = (trustchainId: string, grant: boolean) => {
+    attemptSequence += 1;
+    // Unique without randomness: the sequence is the process's, and a restart moves the time.
+    const attempt = `${request.signature}/${Date.now().toString(36)}-${attemptSequence}`;
+    // Bounded whatever expiry the agent signed: a record of a step that never settled (the app
+    // stopped, or its last mark failed) must not refuse a removal for long.
+    const writableUntil = Math.min(
+      Date.parse(request.expiresAt),
+      Date.now() + DEVICE_STEP_WINDOW_MS,
+    );
+    const keepUntil = (time: number, streamPath?: string) =>
+      possibleCommits.mark({
+        attempt,
+        signature: request.signature,
+        agentKey,
+        trustchainId,
+        ...(grant && { accountAccess: true }),
+        ...(streamPath !== undefined && { streamPath }),
+        keepUntil: new Date(time + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
+      });
+    return {
+      // While the step may still write: its last allowed write, and its listing lag.
+      open: () => keepUntil(writableUntil),
+      // Before the device write, and once the user approved it.
+      assertWritable: () => {
+        assertMayWrite();
+        // With the margin the expiry keeps: a write sent at the end must still commit in time.
+        if (writableUntil - DELIVERY_MARGIN_MS <= Date.now())
+          throw new AgentDeviceStepExpiredError();
+      },
+      // Once it settled, with the stream when the write is known done. A failed write keeps the
+      // open record, which lasts longer.
+      settle: (streamPath?: string) => keepUntil(Date.now(), streamPath).catch(() => undefined),
+      // The step committed nothing. A failed forget keeps the record: it only refuses more.
+      forget: () => possibleCommits.forget(attempt).catch(() => undefined),
+    };
+  };
+
+  // The store knows of grants of any link of the agent, also before a restart, that the agents
+  // list may not show yet.
+  const grantMayHaveCommitted = async (trustchainId: string): Promise<boolean> =>
+    grantMayHaveCommittedHere ||
+    (await possibleCommits.hasAccountAccessForAgent(agentKey, trustchainId));
+
+  const runApp18Step = async (session: AgentDeviceSession, identity: App18Identity) => {
+    // Before the mark: a listing on another root cannot show what the signed root holds. Exact,
+    // as the agent compares the completion's root with the one it signed.
+    if (recovery && identity.trustchain.rootId !== request.previousTrustchainId) {
+      throw new AgentRecoveryTrustchainMismatchError();
+    }
+    const rootId = identity.trustchain.rootId;
+    const attempt = newAttempt(rootId, false);
+    await attempt.open();
+    const device = watchDevice(session, attempt.assertWritable);
+    let access: App18AgentAccess;
+    try {
+      access = await addAgentToApp18(
+        { store, session: device.session },
+        { identity, agent, beforeDeviceWrite: attempt.assertWritable },
+      );
+    } catch (error) {
+      // A write the device signed may have committed although its response was lost and listings lag.
+      if (device.nothingCommitted(error)) {
+        await attempt.forget();
+      } else {
+        deviceWriteMayHaveCommitted = true;
+        await attempt.settle();
+      }
+      throw error;
+    }
+    if (device.reachedDevice()) {
+      deviceWriteMayHaveCommitted = true;
+      await attempt.settle(access.streamPath);
+    } else {
+      // The stream was already there: this attempt wrote nothing.
+      await attempt.forget();
+    }
+    return access;
+  };
+
+  const runApp16Step = async (
+    session: AgentDeviceSession,
+    ledgerSync: LedgerSyncContext,
+    app18Access: App18AgentAccess,
+    environment: AgentIntentEnvironment,
+  ): Promise<App16AccountAccess> => {
+    const rootId = app18Access.trustchainId;
+    assertMayWrite();
+    const attempt = newAttempt(rootId, true);
+    await attempt.open();
+    const device = watchDevice(session, attempt.assertWritable);
+    let granted: App16AccountAccess;
+    try {
+      // Again after the store calls, as App-18 checks right before its device write.
+      attempt.assertWritable();
+      granted = await grantApp16Access(device.session, {
+        ledgerSync,
+        app18: { rootId, environment },
+        agent,
+      });
+    } catch (error) {
+      if (device.nothingCommitted(error)) {
+        await attempt.forget();
+      } else {
+        grantMayHaveCommittedHere = true;
+        await attempt.settle();
+      }
+      throw error;
+    }
+    grantMayHaveCommittedHere = true;
+    await attempt.settle();
+    return granted;
+  };
+
+  // For a recovery too: the agent must not be told "rejected" while it holds any access.
+  const mayHoldAccess = async (status: {
+    readonly app18: AgentAccessStatus;
+    readonly app16: AgentAccessStatus;
+  }): Promise<boolean> =>
+    status.app18 !== "missing" ||
+    status.app16 !== "missing" ||
+    (await possibleCommits.hasForAgent(agentKey));
+
+  const run = async (
+    session: AgentDeviceSession,
+    { identity, environment, ledgerSync, app16 }: AgentDeviceStepsInput,
+  ): Promise<AgentDeviceStepsResult> => {
+    knownAccountAccess = app16;
+    const rootId = app18?.trustchainId ?? identity.trustchain.rootId;
+    const sharing = !recovery && ledgerSync !== undefined && accountAccess === undefined;
+    if (!recovery && ledgerSync === undefined && accountAccess === undefined) {
+      // The agents list may not show yet a grant an earlier attempt started, also before a restart.
+      const mayHideAccountAccess = app16 !== "missing" || (await grantMayHaveCommitted(rootId));
+      if (mayHideAccountAccess) throw new AgentAccountAccessPossibleError();
+    }
+    if (sharing) assertLedgerSyncContext(ledgerSync, { rootId, environment });
+    if (app18 === undefined) {
+      assertMayWrite();
+      app18 = await runApp18Step(session, identity);
+    }
+    if (sharing) {
+      assertMayWrite();
+      accountAccess = await runApp16Step(session, ledgerSync, app18, environment);
+    }
+    return { app18, ...(accountAccess && { accountAccess }) };
+  };
+
+  const rejectOnce = async (status: {
+    readonly app18: AgentAccessStatus;
+    readonly app16: AgentAccessStatus;
+  }): Promise<void> => {
+    // Checked and set before any await, so device steps cannot start in between.
+    if (running !== undefined || app18 !== undefined || deviceWriteMayHaveCommitted) {
+      throw new AgentEnrollmentCommittedError();
+    }
+    rejecting = true;
+    const mayHaveCommitted = await mayHoldAccess(status).catch((error: unknown) => {
+      rejecting = rejectionSent;
+      throw error;
+    });
+    if (mayHaveCommitted) {
+      rejecting = rejectionSent;
+      throw new AgentEnrollmentCommittedError();
+    }
+    // Again after the store read: the user may have left meanwhile.
+    if (closed) {
+      rejecting = rejectionSent;
+      throw new AgentEnrollmentClosedError();
+    }
+    rejectionSent = true;
+    await channel.reject();
+  };
+
+  const deliverOnce = async (): Promise<void> => {
+    if (app18 === undefined) throw new AgentDeviceStepsMissingError();
+    if (running !== undefined) throw new AgentDeviceStepsRunningError();
+    if (completion === undefined) {
+      // Counted while the store is read, so no device step can change the completion meanwhile.
+      deliveryChecks += 1;
+      try {
+        const withoutAccess = !recovery && accountAccess === undefined;
+        if (withoutAccess && (await grantMayHaveCommitted(app18.trustchainId))) {
+          throw new AgentAccountAccessIncompleteError();
+        }
+        if (withoutAccess && knownAccountAccess !== "missing") {
+          throw new AgentAccountAccessPossibleError();
+        }
+      } finally {
+        deliveryChecks -= 1;
+      }
+    }
+    completion ??= agentCompletionPayload(request, app18.trustchainId, accountAccess);
+    // The channel takes one delivery: a retry after the agent acknowledged it does nothing. The
+    // marks stay: the agents list may not show this access yet to another link of the agent.
+    if (!delivered) {
+      assertOpen();
+      await channel.deliver(completion);
+      delivered = true;
+    }
+  };
+
+  const saveProfileOnce = async (options: { readonly iconRef?: string }): Promise<void> => {
+    const profile = {
+      name: request.name,
+      description: request.description,
+      source: request.source,
+      ...(options.iconRef !== undefined && { iconRef: options.iconRef }),
+    };
+    const updated = recovery && (await profiles.update(request.publicKey, profile)) === "updated";
+    if (updated) return;
+    // Again after the update: the user may have left meanwhile.
+    assertOpen();
+    await profiles.create(request.publicKey, profile);
+  };
+
+  return {
+    request,
+
+    async connect() {
+      assertOpen();
+      await channel.connect();
+    },
+
+    runDeviceSteps(session, input) {
+      if (closed) return Promise.reject(new AgentEnrollmentClosedError());
+      if (rejecting) return Promise.reject(new AgentEnrollmentRejectedError());
+      if (completion !== undefined || deliveryChecks > 0) {
+        return Promise.reject(new AgentCompletionStartedError());
+      }
+      running ??= run(session, input).finally(() => {
+        running = undefined;
+      });
+      return running;
+    },
+
+    saveProfile(options = {}) {
+      if (closed) return Promise.reject(new AgentEnrollmentClosedError());
+      const saving = saveProfileOnce(options).finally(() => profileSaves.delete(saving));
+      profileSaves.add(saving);
+      return saving;
+    },
+
+    deliver() {
+      if (closed) return Promise.reject(new AgentEnrollmentClosedError());
+      // Overlapping calls share one delivery, which the channel sends once.
+      delivery ??= deliverOnce().finally(() => {
+        delivery = undefined;
+      });
+      return delivery;
+    },
+
+    reject(status) {
+      if (closed) return Promise.reject(new AgentEnrollmentClosedError());
+      // Overlapping calls share one attempt, so a failing one cannot release another's guard.
+      rejection ??= rejectOnce(status).finally(() => {
+        rejection = undefined;
+      });
+      return rejection;
+    },
+
+    close: () => {
+      closed = true;
+      channel.close();
+      onClose([running, rejection, delivery, ...profileSaves].filter(step => step !== undefined));
+    },
+  };
+}
+
+// The SDK sends a write only once the device step that signed it ended, so the check there
+// stops a write the user approved too late or after leaving, and nothing is sent after that
+// stop. A step that never reached the device, or that the user refused, signed nothing.
+function watchDevice(session: AgentDeviceSession, assertWritable: () => void) {
+  let reached = false;
+  let stopped = false;
+  const { callbacks } = session;
+  return {
+    reachedDevice: () => reached,
+    nothingCommitted: (error: unknown) => !reached || stopped || isRefusedOnDevice(error),
+    session: {
+      ...session,
+      callbacks: {
+        ...callbacks,
+        onStartRequestUserInteraction: () => {
+          reached = true;
+          callbacks?.onStartRequestUserInteraction?.();
+        },
+        onEndRequestUserInteraction: () => {
+          callbacks?.onEndRequestUserInteraction?.();
+          try {
+            assertWritable();
+          } catch (error) {
+            stopped = true;
+            throw error;
+          }
+        },
+      },
+    },
+  };
+}
+
+/** The time a completion needs to reach the agent over the relay before the request expires. */
+const DELIVERY_MARGIN_MS = 30_000;
+
+/** How long a device step may write after it started, whatever expiry the agent signed. */
+export const DEVICE_STEP_WINDOW_MS = 10 * 60 * 1000;
+
+function isRefusedOnDevice(error: unknown): boolean {
+  return error instanceof Error && error.name === "UserRefusedOnDevice";
+}

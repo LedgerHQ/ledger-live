@@ -10,26 +10,31 @@ export function UnseededIntroView({
   actionLabel,
   autoAdvanceMs,
   onAction,
+  counterfeitWarning,
+  renderCounterfeitWarning,
 }: UnseededIntroWebViewProps) {
   return (
-    <Karaoke.Root
-      phrases={phrases}
-      tapLabel={tapLabel}
-      autoAdvanceMs={autoAdvanceMs}
-      testID={unseededIntroKaraokeTestIds.screen}
-      action={
-        <Button
-          appearance="base"
-          size="lg"
-          isFull
-          data-testid={unseededIntroKaraokeTestIds.action}
-          onClick={onAction}
-        >
-          {actionLabel}
-        </Button>
-      }
-    >
-      <Karaoke.Sequence />
-    </Karaoke.Root>
+    <>
+      <Karaoke.Root
+        phrases={phrases}
+        tapLabel={tapLabel}
+        autoAdvanceMs={autoAdvanceMs}
+        testID={unseededIntroKaraokeTestIds.screen}
+        action={
+          <Button
+            appearance="base"
+            size="lg"
+            isFull
+            data-testid={unseededIntroKaraokeTestIds.action}
+            onClick={onAction}
+          >
+            {actionLabel}
+          </Button>
+        }
+      >
+        <Karaoke.Sequence />
+      </Karaoke.Root>
+      {counterfeitWarning ? renderCounterfeitWarning(counterfeitWarning) : null}
+    </>
   );
 }

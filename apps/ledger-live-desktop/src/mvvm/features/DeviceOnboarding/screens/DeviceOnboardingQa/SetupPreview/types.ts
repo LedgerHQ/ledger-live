@@ -1,5 +1,8 @@
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
-import type { SetupScreenProps } from "@features/flow-device-onboarding";
+import type {
+  SetupScreenProps,
+  UnseededIntroWebScreenProps,
+} from "@features/flow-device-onboarding";
 
 export type SetupPreviewProps = Readonly<{
   onClose: () => void;
@@ -25,7 +28,6 @@ export type SetupPreviewViewProps = Readonly<{
   screens: readonly SetupPreviewOption<SetupPreviewScreen>[];
   screen: SetupPreviewScreen;
   onScreenChange: (screen: SetupPreviewScreen) => void;
-  onStartFromIntro: () => void;
   models: readonly SetupPreviewOption<DeviceModelId>[];
   modelId: DeviceModelId;
   onModelChange: (modelId: DeviceModelId) => void;
@@ -39,5 +41,8 @@ export type SetupPreviewViewProps = Readonly<{
   dialogOnTop: PreviewToggle;
   onDialogOnTopChange: (value: PreviewToggle) => void;
   onRecoveryKeySupportChange: (support: PreviewToggle) => void;
+  counterfeitWarning: PreviewToggle;
+  onCounterfeitWarningChange: (value: PreviewToggle) => void;
+  intro: UnseededIntroWebScreenProps;
   setup: SetupScreenProps | null;
 }>;

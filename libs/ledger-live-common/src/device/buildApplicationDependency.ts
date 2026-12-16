@@ -41,6 +41,28 @@ function toPrereleaseTolerantMinVersion(
 }
 
 /**
+ * Raises the floors `getMinVersion` returns to `floor`, for a flow that needs a newer app than the
+ * configured one. A higher configured floor, a configured prerelease of the same version and
+ * `latest` are kept: the floors are compared after the widening applied below.
+ */
+export function withMinVersionFloor(getMinVersion: GetMinVersion, floor?: string): GetMinVersion {
+  if (floor === undefined) return getMinVersion;
+  if (semver.valid(floor) === null || !isApplicationVersionConstraint(floor)) {
+    throw new Error(`The app version floor ${floor} is not a semver version`);
+  }
+  return (appName, model) => {
+    const configured = getMinVersion(appName, model);
+    if (configured === "latest") return configured;
+    const configuredIsHigher =
+      configured !== undefined &&
+      semver.valid(configured) !== null &&
+      isApplicationVersionConstraint(configured) &&
+      semver.gt(toPrereleaseTolerantMinVersion(configured), toPrereleaseTolerantMinVersion(floor));
+    return configuredIsHigher ? configured : floor;
+  };
+}
+
+/**
  * Builds the per-device-model version constraints for one application, from
  * the app-global version floors the host supplies.
  */

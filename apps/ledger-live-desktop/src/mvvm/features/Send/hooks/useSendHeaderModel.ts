@@ -3,7 +3,7 @@ import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/type
 import { decodeURIScheme } from "@ledgerhq/live-common/currencies/index";
 import { resolveCurrencyConfig } from "@ledgerhq/live-common/flows/send/utils/resolveCurrencyConfig";
 import { t } from "~/renderer/i18n/init";
-import { useMemo, useCallback, useRef } from "react";
+import { useMemo, useCallback, useRef, useState } from "react";
 import { useFlowWizard } from "../../FlowWizard/FlowWizardContext";
 import { getRecipientSearchPrefillValue } from "@ledgerhq/live-common/flows/send/utils";
 import { getMemoFamilyCurrencyId } from "@ledgerhq/live-common/flows/send/utils/memoFamilyCurrencyId";
@@ -15,6 +15,7 @@ import {
   useContactDisplayName,
 } from "@features/platform-contacts";
 import { selectContacts } from "@domain/entity-contact";
+import { useFeature } from "@features/platform-feature-flags";
 import { useSelector } from "LLD/hooks/redux";
 import { buildTransactionPatchFromURIScheme } from "@ledgerhq/live-common/flows/send/utils/uriScheme";
 import { sendFeatures } from "@ledgerhq/live-common/bridge/descriptor/send/features";
@@ -23,7 +24,7 @@ import {
   useSendFlowActions,
   useSendFlowData,
 } from "../context/SendFlowContext";
-import { SendStepConfig } from "../types";
+import type { SendStepConfig, SponsoredSignatureStep } from "../types";
 import BigNumber from "bignumber.js";
 import { useMaybeAccountName } from "~/renderer/reducers/wallet";
 import { track, trackPage } from "@shared/analytics";
@@ -35,7 +36,7 @@ import { useAddNewContactHeaderState } from "../context/AddNewContactHeaderConte
 import { useSendFlowTracking } from "../context/SendFlowTrackingContext";
 import { useSponsoredSend } from "../context/SponsoredSendContext";
 import { getSendFlowTrackingPage } from "../utils/contactTracking";
-import { SPONSORED_TRANSFER_SIGNATURE_HEADER } from "../constants";
+import { SPONSORED_SIGNATURE_COUNT, SPONSORED_TRANSFER_SIGNATURE_HEADER } from "../constants";
 
 type UseSendHeaderModelParams = Readonly<{
   availableText: string;
@@ -78,18 +79,26 @@ function getRecipientPlaceholderKey({
 function resolveHeaderTitle({
   isSelectingContactAddress,
   showTitle,
+  sponsoredSignatureStep,
   titleKey,
   currencyName,
   memoLabel,
 }: Readonly<{
   isSelectingContactAddress: boolean;
   showTitle: boolean;
+  sponsoredSignatureStep: SponsoredSignatureStep | undefined;
   titleKey: string;
   currencyName: string;
   memoLabel: string;
 }>): string {
   if (isSelectingContactAddress) return t("newSendFlow.selectAddress");
   if (!showTitle) return "";
+  if (sponsoredSignatureStep) {
+    return t("newSendFlow.stepRange", {
+      currentStep: sponsoredSignatureStep,
+      totalSteps: SPONSORED_SIGNATURE_COUNT,
+    });
+  }
   return t(titleKey, { currency: currencyName, memoLabel });
 }
 
@@ -111,6 +120,18 @@ function resolveHeaderDescription({
   return "";
 }
 
+/** Pinned on entering the signature step, like SignatureScreen pins the screen it mounts. */
+function useIsSignatureInDeviceIntentDialog(isSignatureStep: boolean): boolean {
+  const isDeviceIntentEnabled = useFeature("lwdNewSendFlowDeviceIntent")?.enabled === true;
+  const [pinned, setPinned] = useState<boolean | null>(null);
+  if (isSignatureStep && pinned === null) {
+    setPinned(isDeviceIntentEnabled);
+  } else if (!isSignatureStep && pinned !== null) {
+    setPinned(null);
+  }
+  return pinned ?? isDeviceIntentEnabled;
+}
+
 export function useSendHeaderModel({
   availableText,
   resetViewState,
@@ -124,6 +145,9 @@ export function useSendHeaderModel({
   const { recipientType, setInputMethod, trackMessage } = useSendFlowTracking();
   const addNewContactHeader = useAddNewContactHeaderState();
   const { state: sponsoredState } = useSponsoredSend();
+  const isSignatureInDeviceIntentDialog = useIsSignatureInDeviceIntentDialog(
+    wizard.currentStep === SEND_FLOW_STEP.SIGNATURE,
+  );
   const {
     isEnabled: isContactsFeatureEnabled,
     eligibleAddressFamilies,
@@ -138,7 +162,9 @@ export function useSendHeaderModel({
 
   const { navigation, currentStep } = wizard;
   const currentStepConfig =
-    currentStep === SEND_FLOW_STEP.SIGNATURE && sponsoredState.phase === SPONSORED_PHASE.TRANSFER
+    currentStep === SEND_FLOW_STEP.SIGNATURE &&
+    sponsoredState.phase === SPONSORED_PHASE.TRANSFER &&
+    !isSignatureInDeviceIntentDialog
       ? { ...wizard.currentStepConfig, ...SPONSORED_TRANSFER_SIGNATURE_HEADER }
       : wizard.currentStepConfig;
   const isRecipientStep = currentStep === SEND_FLOW_STEP.RECIPIENT;
@@ -214,6 +240,7 @@ export function useSendHeaderModel({
   const title = resolveHeaderTitle({
     isSelectingContactAddress,
     showTitle,
+    sponsoredSignatureStep: currentStepConfig?.sponsoredSignatureStep,
     titleKey,
     currencyName,
     memoLabel,

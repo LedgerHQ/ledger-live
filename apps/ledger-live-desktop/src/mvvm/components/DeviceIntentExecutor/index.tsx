@@ -16,6 +16,7 @@ import {
 } from "@ledgerhq/live-dmk-shared/react";
 import { Dialog, DialogBody, DialogContent, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
+import { ExecutorDialogOpenMarker } from "~/renderer/components/DeviceAction/ExecutorDialogOpen";
 import { DeviceDisconnected } from "./components/DeviceDisconnected";
 import { IntentError } from "./components/IntentError";
 import { InvalidOperation } from "./components/InvalidOperation";
@@ -87,6 +88,7 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
       }
       height="fit"
     >
+      <ExecutorDialogOpenMarker />
       <DialogContent
         aria-describedby={undefined}
         className="max-h-[90vh] w-[400px] p-0 text-base"

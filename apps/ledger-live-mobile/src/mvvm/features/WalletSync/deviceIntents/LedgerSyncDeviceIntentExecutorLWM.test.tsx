@@ -38,6 +38,24 @@ describe("LedgerSyncDeviceIntentExecutorLWM", () => {
     });
   });
 
+  it("should ask for the Ledger Sync app version the run needs", async () => {
+    jest.mocked(buildDeviceInitializationInput).mockResolvedValue(INITIALIZATION_INPUT);
+
+    render(
+      <LedgerSyncDeviceIntentExecutorLWM
+        intent={intent}
+        onUserCancel={jest.fn()}
+        minVersion="1.3.0"
+      />,
+    );
+
+    await waitFor(() => expect(DeviceIntentExecutor).toHaveBeenCalled());
+    expect(buildDeviceInitializationInput).toHaveBeenCalledWith({
+      appRequest: { appName: TRUSTCHAIN_APP_NAME },
+      minVersion: "1.3.0",
+    });
+  });
+
   it("should give the flow back when the initialization input cannot be built", async () => {
     jest.mocked(buildDeviceInitializationInput).mockRejectedValue(new Error("no app"));
     const onUserCancel = jest.fn();
