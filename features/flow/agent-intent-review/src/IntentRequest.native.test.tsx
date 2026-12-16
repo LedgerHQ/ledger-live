@@ -587,30 +587,17 @@ describe("IntentRequest (Native)", () => {
       expect(await screen.findByText("Estimated fees: $12.60")).toBeVisible();
     });
 
-    it("should warn that a pending swap's amounts may vary, with the providers' disclaimer", async () => {
+    it("should show the providers' disclaimer on a pending swap", async () => {
       getIntent.mockImplementation(() =>
         HttpResponse.json({ ...swap, intent: { ...swap.intent, description: undefined } }),
       );
       renderRequest();
 
       expect(
-        await screen.findByText("Amounts may vary and your quote will be refreshed when signing."),
-      ).toBeVisible();
-      expect(
-        screen.getByText(
+        await screen.findByText(
           "Crypto transaction services are provided by third-party service providers.",
         ),
       ).toBeVisible();
-    });
-
-    it("should not say a resolved swap's amounts may vary", async () => {
-      getIntent.mockImplementation(() => HttpResponse.json({ ...swap, status: "success" }));
-      renderRequest();
-
-      expect(await screen.findByText("Accepted")).toBeVisible();
-      expect(
-        screen.queryByText("Amounts may vary and your quote will be refreshed when signing."),
-      ).toBeNull();
     });
   });
 

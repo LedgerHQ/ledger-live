@@ -7,7 +7,10 @@ import {
   importAgentIntentIdentity,
   setAgentIntentIdentityRecord,
 } from "@domain/entity-agent-intent-identity";
-import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import {
+  mockAgentIntentIdentityRecord,
+  mockApp18Identity,
+} from "@domain/entity-agent-intent-identity/schema.mock";
 import {
   agentIntentEnvironmentOfSession,
   createAgentEnrollment,
@@ -16,9 +19,11 @@ import {
   type AgentLinkRequest,
 } from "@features/platform-agent-intent";
 import type { TrustchainSession } from "@features/platform-intent-wallet-sync";
+import { setTrustchain } from "@ledgerhq/ledger-key-ring-protocol/store";
 import { ScreenName } from "~/const";
 import agentIntentHandlers from "~/mocks/agentIntent/handler";
 import { appConfig, appConfigSession } from "~/setup";
+import { ensureApp18IdentityOnSession } from "../agents/ensureApp18IdentityOnSession";
 import { AgentIntentEnrollmentScreen } from "../screens/AgentIntentEnrollment";
 import type { AgentIntentNavigatorParamList } from "../types";
 
@@ -29,6 +34,17 @@ jest.mock("@features/platform-agent-intent", () => ({
 }));
 
 const mockSession = { deviceId: "compat-1" } as TrustchainSession;
+
+jest.mock("../agents/ensureApp18IdentityOnSession", () => ({
+  ensureApp18IdentityOnSession: jest.fn(),
+}));
+
+jest.mock("LLM/features/Contacts/components/ContactsLedgerSyncActivationDrawer", () => ({
+  ContactsLedgerSyncActivationDrawer: ({ isOpen }: Readonly<{ isOpen: boolean }>) => {
+    const { Text: MockText } = jest.requireActual("react-native");
+    return isOpen ? <MockText>Turn on Ledger Sync</MockText> : null;
+  },
+}));
 
 jest.mock("../agents/useAgentDeviceStep", () => ({
   useAgentDeviceStep: () => ({
@@ -41,6 +57,11 @@ const Stack = createNativeStackNavigator<AgentIntentNavigatorParamList>();
 const ENVIRONMENT = agentIntentEnvironmentOfSession(appConfigSession);
 const IDENTITY = mockAgentIntentIdentityRecord();
 const AGENT_KEY = `03${"ab".repeat(32)}`;
+const LEDGER_SYNC = {
+  rootId: "ledger-sync-root",
+  applicationPath: "m/0'/16'/0'",
+  walletSyncEncryptionKey: "key",
+};
 
 const LINK = {
   v: "2",
@@ -77,19 +98,24 @@ function AgentsScreen() {
   return <Text>Agents</Text>;
 }
 
-async function openEnrollment({ withIdentity }: Readonly<{ withIdentity: boolean }>) {
+async function openEnrollment({
+  withIdentity,
+  withLedgerSync = true,
+  link = LINK,
+}: Readonly<{ withIdentity: boolean; withLedgerSync?: boolean; link?: typeof LINK }>) {
   const rendered = render(
     <Stack.Navigator initialRouteName={ScreenName.AgentIntentEnrollment}>
       <Stack.Screen name={ScreenName.AgentIntent} component={AgentsScreen} />
       <Stack.Screen
         name={ScreenName.AgentIntentEnrollment}
         component={AgentIntentEnrollmentScreen}
-        initialParams={LINK}
+        initialParams={link}
       />
     </Stack.Navigator>,
   );
   await act(async () => {
     rendered.store.dispatch(importAgentIntentIdentity(undefined));
+    if (withLedgerSync) rendered.store.dispatch(setTrustchain(LEDGER_SYNC));
     if (withIdentity) {
       rendered.store.dispatch(
         setAgentIntentIdentityRecord({ environment: ENVIRONMENT, record: IDENTITY }),
@@ -108,6 +134,7 @@ describe("Agent Intent agent enrollment", () => {
     process.env.MSW_ENABLED = "true";
     server.use(...agentIntentHandlers);
     enrollment = fakeEnrollment();
+    jest.mocked(ensureApp18IdentityOnSession).mockReset();
     jest.mocked(createAgentEnrollment).mockReset().mockReturnValue(enrollment);
     jest
       .mocked(validateAgentLink)
@@ -119,11 +146,57 @@ describe("Agent Intent agent enrollment", () => {
     process.env.MSW_ENABLED = initialMswEnabled;
   });
 
-  it("should not offer to approve the agent while the wallet has no Agent Intent identity", async () => {
-    await openEnrollment({ withIdentity: false });
+  it("should add this wallet to Agent Intent on the device during its first enrollment", async () => {
+    const created = mockApp18Identity();
+    jest.mocked(ensureApp18IdentityOnSession).mockResolvedValue(created);
+    const { user } = await openEnrollment({ withIdentity: false });
 
-    expect(screen.getByText("Approving agents in Ledger Wallet is coming soon.")).toBeVisible();
-    expect(createAgentEnrollment).not.toHaveBeenCalled();
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+    expect(
+      await screen.findByText("The encrypted result was delivered and acknowledged by your agent."),
+    ).toBeVisible();
+    expect(ensureApp18IdentityOnSession).toHaveBeenCalledWith(
+      mockSession,
+      expect.objectContaining({ persist: expect.any(Function) }),
+    );
+    expect(enrollment.runDeviceSteps).toHaveBeenCalledWith(
+      mockSession,
+      expect.objectContaining({ identity: created }),
+    );
+  });
+
+  it("should turn on Ledger Sync before the first enrollment when it is off", async () => {
+    const { user } = await openEnrollment({ withIdentity: false, withLedgerSync: false });
+
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+    expect(await screen.findByText("Turn on Ledger Sync")).toBeVisible();
+    expect(screen.getByTestId("agent-intent-enrollment-approve")).toBeVisible();
+    expect(ensureApp18IdentityOnSession).not.toHaveBeenCalled();
+    expect(enrollment.runDeviceSteps).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a recovery while the wallet has no Agent Intent identity", async () => {
+    jest.mocked(validateAgentLink).mockReturnValue({
+      status: "valid",
+      request: {
+        ...SIGNED_REQUEST,
+        version: "3",
+        recovery: true,
+        source: "hermes",
+        previousTrustchainId: "lost-trustchain",
+      },
+    });
+    const { user } = await openEnrollment({ withIdentity: false, link: { ...LINK, v: "3" } });
+
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+    expect(
+      await screen.findByText(/This recovery link belongs to a different Agent Intent Trustchain/),
+    ).toBeVisible();
+    expect(ensureApp18IdentityOnSession).not.toHaveBeenCalled();
+    expect(enrollment.runDeviceSteps).not.toHaveBeenCalled();
   });
 
   it("should add the agent on the device, save its profile and deliver the result", async () => {
@@ -140,11 +213,11 @@ describe("Agent Intent agent enrollment", () => {
       SIGNED_REQUEST,
     );
     expect(enrollment.connect).toHaveBeenCalledTimes(1);
-    expect(enrollment.runDeviceSteps).toHaveBeenCalledWith(mockSession, {
-      identity: IDENTITY,
-      environment: ENVIRONMENT,
-      app16: "unknown",
-    });
+    expect(enrollment.runDeviceSteps).toHaveBeenCalledWith(
+      mockSession,
+      expect.objectContaining({ identity: IDENTITY, environment: ENVIRONMENT, app16: "unknown" }),
+    );
+    expect(ensureApp18IdentityOnSession).not.toHaveBeenCalled();
     expect(enrollment.saveProfile).toHaveBeenCalledWith({
       iconRef: expect.stringMatching(/^agent-mark:v1:\d+:\d+$/),
     });

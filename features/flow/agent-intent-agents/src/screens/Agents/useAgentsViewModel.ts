@@ -23,6 +23,7 @@ const byOldestFirst = (a: AgentProfileRecord, b: AgentProfileRecord) =>
   Date.parse(a.createdAt) - Date.parse(b.createdAt);
 
 export function useAgentsViewModel({
+  canListAgents,
   agentAppUrl,
   onOpenAgent,
   onCopyPrompt,
@@ -30,7 +31,9 @@ export function useAgentsViewModel({
   onAddAgentAvailabilityChange,
   onClose,
 }: AgentsProps): AgentsViewProps {
-  const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery();
+  const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery(undefined, {
+    skip: !canListAgents,
+  });
   const [isPromptExpanded, setIsPromptExpanded] = useState(true);
   const [expandedGuideCard, setExpandedGuideCard] = useState<AgentsGuideCard>();
   const onTogglePrompt = useCallback(() => setIsPromptExpanded(isExpanded => !isExpanded), []);
@@ -45,19 +48,22 @@ export function useAgentsViewModel({
   );
   const [isRefreshing, setIsRefreshing] = useState(false);
   const onRefresh = useCallback(() => {
+    if (!canListAgents) return;
     setIsRefreshing(true);
     void refetch().finally(() => setIsRefreshing(false));
-  }, [refetch]);
+  }, [canListAgents, refetch]);
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
-  const hasLoaded = data !== undefined;
+  const hasLoaded = !canListAgents || data !== undefined;
 
   useEffect(() => {
     onAddAgentAvailabilityChange(hasLoaded);
   }, [hasLoaded, onAddAgentAvailabilityChange]);
 
-  if (isLoading || (isFetching && !data)) return { status: "loading" };
-  if (!data) return { status: "error", onRetry: refetch, onClose };
-  if (isEmpty) {
+  if (canListAgents) {
+    if (isLoading || (isFetching && !data)) return { status: "loading" };
+    if (!data) return { status: "error", onRetry: refetch, onClose };
+  }
+  if (!data || isEmpty) {
     const prompt = buildAgentSetupPrompt(agentAppUrl);
     return {
       status: "empty",

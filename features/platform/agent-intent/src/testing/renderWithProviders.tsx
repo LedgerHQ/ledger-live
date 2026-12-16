@@ -329,7 +329,6 @@ const RESOURCES = {
             descriptionWithChange:
               "You would now receive {{refreshed}}. The agent proposed {{proposed}} ({{change}}).",
           },
-          standing: "Amounts may vary and your quote will be refreshed when signing.",
           disclaimer: "Crypto transaction services are provided by third-party service providers.",
         },
       },
