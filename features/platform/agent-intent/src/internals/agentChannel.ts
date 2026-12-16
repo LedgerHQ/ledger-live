@@ -1,10 +1,10 @@
-import { serializeAgentEnrollmentCompletion } from "./agentIntentSdk/completion";
 import {
+  serializeAgentEnrollmentCompletion,
   createAgentEnrollmentChannelCandidate,
   type AgentEnrollmentChannelCandidate,
   type EnrollmentChannelWebSocketFactory,
-} from "./agentIntentSdk/enrollmentChannel";
-import { serializeAgentRecoveryCompletion } from "./agentIntentSdk/recovery";
+  serializeAgentRecoveryCompletion,
+} from "@ledgerhq/agent-intent-sdk";
 import type { App16AccountAccess } from "../agents/agentAccess";
 import { AgentIntentError, AgentRelayError } from "../errors";
 import { isAgentRecoveryRequest, type AgentLinkRequest } from "../agents/agentLink";

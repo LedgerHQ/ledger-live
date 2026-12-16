@@ -157,6 +157,6 @@ What the app provides:
   `forgetAgent`. `App16MembershipPort` over the wallet's Ledger Sync, reading the current
   membership on each call.
 
-The link validation, the relay, the stream paths, the member name and the fingerprint are a
-temporary copy of `@ledgerhq/agent-intent-sdk` in `src/internals/agentIntentSdk`, until the wallet
-depends on the SDK.
+The link validation, the relay, the stream paths, the member name and the fingerprint come from
+`@ledgerhq/agent-intent-sdk`. The wallet caps the agent's name at 210 bytes, what a Ledger device
+takes, where the SDK still allows 212.

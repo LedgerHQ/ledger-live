@@ -117,6 +117,15 @@ export class AgentRecoveryTrustchainMismatchError extends AgentIntentError {
   }
 }
 
+export class AgentNameTooLongError extends AgentIntentError {
+  override name = "AgentNameTooLongError" as const;
+  constructor() {
+    super(
+      "The agent's name takes more bytes than a Ledger device accepts: ask the agent for a shorter name",
+    );
+  }
+}
+
 export class AgentStreamMismatchError extends AgentIntentError {
   override name = "AgentStreamMismatchError" as const;
   readonly path: string;

@@ -1,6 +1,8 @@
 import type { AgentIntentEnvironment } from "@domain/entity-agent-intent-identity";
-import type { AgentSource as SdkAgentSource } from "../internals/agentIntentSdk/enrollment";
-import type { EnrollmentChannelWebSocketFactory } from "../internals/agentIntentSdk/enrollmentChannel";
+import type {
+  AgentSource as SdkAgentSource,
+  EnrollmentChannelWebSocketFactory,
+} from "@ledgerhq/agent-intent-sdk";
 
 /** Where the agent runs, from its link; the profile stores it. */
 export type AgentSource = SdkAgentSource;

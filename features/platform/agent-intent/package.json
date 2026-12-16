@@ -20,9 +20,7 @@
   },
   "dependencies": {
     "@domain/entity-agent-intent-identity": "workspace:*",
-    "@noble/ciphers": "catalog:",
-    "@noble/curves": "catalog:",
-    "@noble/hashes": "catalog:",
+    "@ledgerhq/agent-intent-sdk": "0.6.1",
     "@reduxjs/toolkit": "catalog:"
   },
   "peerDependencies": {
@@ -31,6 +29,7 @@
   "devDependencies": {
     "@ledgerhq/ledger-key-ring-protocol": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
+    "@noble/curves": "catalog:",
     "@support/jest": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",

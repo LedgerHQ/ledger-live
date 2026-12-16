@@ -8,8 +8,7 @@ import {
   namedEnrollmentSearch,
   namedRecoverySearch,
 } from "../__tests__/agentLinkKit";
-import { agentEnrollmentSearch } from "../internals/agentIntentSdk/enrollment";
-import { agentRecoverySearch } from "../internals/agentIntentSdk/recovery";
+import { agentEnrollmentSearch, agentRecoverySearch } from "@ledgerhq/agent-intent-sdk";
 import { isAgentRecoveryRequest, validateAgentLink } from "./agentLink";
 
 describe("validateAgentLink", () => {

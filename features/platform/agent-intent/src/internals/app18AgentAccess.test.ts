@@ -10,6 +10,7 @@ import {
 import { OTHER_PUBKEY, buildMember, buildStream } from "../__tests__/identityTestKit";
 import {
   AgentLegacyAccessError,
+  AgentNameTooLongError,
   AgentStreamMismatchError,
   AgentStreamNotListedError,
   AgentStreamStillOpenError,
@@ -47,6 +48,18 @@ describe("addAgentToApp18", () => {
     await expect(
       addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
     ).resolves.toEqual({ trustchainId: "root-1", streamPath: STREAM_PATH });
+    expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a name too long for the device before any device step", async () => {
+    const harness = createAgentSession([[]]);
+
+    await expect(
+      addAgentToApp18(harness.dependencies, {
+        identity: harness.identity,
+        agent: { ...agentKey, name: `${"\u20AC".repeat(70)}a` },
+      }),
+    ).rejects.toBeInstanceOf(AgentNameTooLongError);
     expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
   });
 

@@ -3,13 +3,11 @@ import {
   AGENT_ENROLLMENT_VERSION,
   validateAgentEnrollment,
   type AgentEnrollmentValidation,
-} from "../internals/agentIntentSdk/enrollment";
-import { MEMBER_NAME_MAX_BYTES } from "../internals/agentIntentSdk/agentMembers";
-import type { AgentEnrollmentChannelRequest } from "../internals/agentIntentSdk/enrollmentChannel";
-import {
+  type AgentEnrollmentChannelRequest,
   AGENT_RECOVERY_VERSION,
   validateAgentRecovery,
-} from "../internals/agentIntentSdk/recovery";
+} from "@ledgerhq/agent-intent-sdk";
+import { MEMBER_NAME_MAX_BYTES } from "../internals/constants";
 
 const COMPRESSED_PUBLIC_KEY = /^0[23][0-9a-f]{64}$/i;
 // Default-ignorable code points, the blank braille pattern, the half fill space and the null

@@ -1,17 +1,16 @@
 import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { bytesToHex, hexToBytes } from "../internals/agentIntentSdk/bytes";
 import {
+  bytesToHex,
+  hexToBytes,
   agentEnrollmentSearch,
   createAgentEnrollmentRequest,
   type AgentEnrollmentChannelBinding,
   type AgentEnrollmentRequestV2,
-} from "../internals/agentIntentSdk/enrollment";
-import { createSoftwareAgentIdentity } from "../internals/agentIntentSdk/identity";
-import {
+  createSoftwareAgentIdentity,
   agentRecoverySearch,
   createAgentRecoveryRequest,
   type AgentRecoveryChannelRequest,
-} from "../internals/agentIntentSdk/recovery";
+} from "@ledgerhq/agent-intent-sdk";
 
 export const agentIdentity = createSoftwareAgentIdentity("1".repeat(64));
 const hostIdentity = createSoftwareAgentIdentity("2".repeat(64));

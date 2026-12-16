@@ -1,5 +1,5 @@
 import { AgentPublicKeyError } from "../errors";
-import { formatAgentPublicKeyFingerprint } from "../internals/agentIntentSdk/fingerprint";
+import { formatAgentPublicKeyFingerprint } from "@ledgerhq/agent-intent-sdk";
 
 /**
  * The short code the agent shows for its key, so the user can check it is the same agent.

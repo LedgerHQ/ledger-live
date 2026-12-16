@@ -1,8 +1,8 @@
 import type { AgentIntentEnvironment, App18Identity } from "@domain/entity-agent-intent-identity";
 import { AgentAccountAccessIncompleteError, App16ContextError } from "../errors";
 import type { App16AccountAccess, LedgerSyncContext } from "../agents/agentAccess";
-import { encodeAgentMemberName } from "./agentIntentSdk/agentMembers";
 import { APP_16_AGENT_PERMISSIONS } from "./constants";
+import { encodeDeviceMemberName } from "./memberName";
 import { sameId } from "./storedIdentity";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import type { AgentKey } from "./app18AgentAccess";
@@ -39,7 +39,7 @@ export async function grantApp16Access(
     application,
     {
       id: agent.publicKey,
-      name: encodeAgentMemberName(agent.name),
+      name: encodeDeviceMemberName(agent.name),
       permissions: APP_16_AGENT_PERMISSIONS,
     },
     session.callbacks,

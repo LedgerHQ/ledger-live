@@ -14,9 +14,13 @@ import {
   App18StreamRotatedError,
 } from "../errors";
 import type { App18AgentAccess } from "../agents/agentAccess";
-import { encodeAgentMemberName, isAgentMember } from "./agentIntentSdk/agentMembers";
-import { findOpenAgentSubtreeStream, nextAgentSubtreePath } from "./agentIntentSdk/agentStreams";
+import {
+  isAgentMember,
+  findOpenAgentSubtreeStream,
+  nextAgentSubtreePath,
+} from "@ledgerhq/agent-intent-sdk";
 import { APP_18_AGENT_PERMISSIONS } from "./constants";
+import { encodeDeviceMemberName } from "./memberName";
 import { ownMemberOf } from "./ownMember";
 import { assertStoredFor, sameId } from "./storedIdentity";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
@@ -56,7 +60,7 @@ export async function addAgentToApp18(
     const path = nextAgentSubtreePath(trustchain.applicationPath, agent.publicKey, streams);
     const member: TrustchainMember = {
       id: agent.publicKey,
-      name: encodeAgentMemberName(agent.name),
+      name: encodeDeviceMemberName(agent.name),
       permissions: APP_18_AGENT_PERMISSIONS,
     };
     beforeDeviceWrite?.();
