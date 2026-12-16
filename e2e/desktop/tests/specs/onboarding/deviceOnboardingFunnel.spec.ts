@@ -87,6 +87,7 @@ test.describe("Device onboarding funnel - seeded device, exits applied", () => {
     settings: { ...DEVELOPER_MODE_SETTINGS, ...NO_LAST_SEEN_DEVICE_SETTINGS },
     featureFlags: {
       ...FF_DEVICE_ONBOARDING,
+      protectServicesDesktop: { enabled: false },
       ...deviceOnboardingFunnelFlags({ offerLedgerSync: false }),
     },
     mockDeviceParams: { onboarded: true },
