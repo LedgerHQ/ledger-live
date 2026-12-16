@@ -128,10 +128,11 @@ describe("DeviceOnboarding", () => {
   it("toggles a feature flag param and keeps the rest of the flag", async () => {
     const user = userEvent.setup();
     const setFeatureFlag = jest.fn();
+    const atom = { enabled: true, url: "https://www.ledger.com/atom" };
     render(
       <DeviceOnboarding
         {...buildProps({
-          featureFlag: { enabled: true, params: { offerLedgerSync: false } },
+          featureFlag: { enabled: true, params: { offerLedgerSync: false, atom } },
           setFeatureFlag,
         })}
       />,
@@ -144,7 +145,31 @@ describe("DeviceOnboarding", () => {
 
     expect(setFeatureFlag).toHaveBeenCalledWith({
       enabled: true,
-      params: { offerLedgerSync: true },
+      params: { offerLedgerSync: true, atom },
+    });
+  });
+
+  it("edits the fields of an object param such as atom", async () => {
+    const user = userEvent.setup();
+    const setFeatureFlag = jest.fn();
+    const atom = { enabled: false, url: "" };
+    render(
+      <DeviceOnboarding
+        {...buildProps({ featureFlag: { enabled: true, params: { atom } }, setFeatureFlag })}
+      />,
+    );
+
+    await user.click(screen.getByRole("radio", { name: headerCopy.config }));
+    await user.click(screen.getByRole("switch", { name: "params.atom.enabled" }));
+    expect(setFeatureFlag).toHaveBeenLastCalledWith({
+      enabled: true,
+      params: { atom: { enabled: true, url: "" } },
+    });
+
+    await user.type(screen.getByLabelText("params.atom.url"), "h");
+    expect(setFeatureFlag).toHaveBeenLastCalledWith({
+      enabled: true,
+      params: { atom: { enabled: false, url: "h" } },
     });
   });
 

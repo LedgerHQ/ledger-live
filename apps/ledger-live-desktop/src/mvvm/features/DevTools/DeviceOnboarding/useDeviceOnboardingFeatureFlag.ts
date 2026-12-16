@@ -11,7 +11,11 @@ type DeviceOnboardingToolProps = Extract<
 
 type FeatureFlag = NonNullable<DeviceOnboardingToolProps["featureFlag"]>;
 
-const defaultParams = flagRegistry.deviceOnboarding.parse(undefined).params;
+// `atom` has no default: this one lets QA turn it on when Remote Config has none.
+const defaultParams = {
+  atom: { enabled: false, url: "" },
+  ...flagRegistry.deviceOnboarding.parse(undefined).params,
+};
 
 export function useDeviceOnboardingFeatureFlag(): Pick<
   DeviceOnboardingToolProps,

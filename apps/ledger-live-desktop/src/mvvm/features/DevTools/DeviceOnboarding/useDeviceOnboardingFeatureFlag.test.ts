@@ -33,6 +33,7 @@ describe("useDeviceOnboardingFeatureFlag", () => {
         connectUnseededDevice: false,
         unifiedEntryPoints: false,
         recover: true,
+        atom: { enabled: false, url: "" },
       },
     });
 
@@ -57,6 +58,23 @@ describe("useDeviceOnboardingFeatureFlag", () => {
         unifiedEntryPoints: true,
       },
     });
+  });
+
+  it("turns Ledger Atom on with its link when Remote Config has no atom", () => {
+    const { result } = renderHook(
+      () => ({ tool: useDeviceOnboardingFeatureFlag(), flag: useFeature("deviceOnboarding") }),
+      { initialState: withFlagOverrides({ deviceOnboarding: { enabled: true, params: {} } }) },
+    );
+    const atom = { enabled: true, url: "https://www.ledger.com/atom" };
+
+    act(() =>
+      result.current.tool.setFeatureFlag?.({
+        enabled: true,
+        params: { ...result.current.tool.featureFlag?.params, atom },
+      }),
+    );
+
+    expect(result.current.flag?.params?.atom).toEqual(atom);
   });
 
   it("drops the local mock and shows the feature flag again", () => {
@@ -99,6 +117,7 @@ describe("useDeviceOnboardingFeatureFlag", () => {
       connectUnseededDevice: false,
       unifiedEntryPoints: false,
       recover: true,
+      atom: { enabled: false, url: "" },
     });
   });
 });

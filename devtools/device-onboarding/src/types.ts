@@ -80,8 +80,8 @@ export interface DeviceOnboardingToolProps {
   readonly forgetDevices?: () => void;
 }
 
-/** Each param is a switch, so only boolean params are listed. */
+/** Boolean params get a switch and string params a text field, also one level inside an object. */
 export interface DeviceOnboardingFeatureFlag {
   readonly enabled: boolean;
-  readonly params: Readonly<Record<string, boolean>>;
+  readonly params: Readonly<Record<string, unknown>>;
 }

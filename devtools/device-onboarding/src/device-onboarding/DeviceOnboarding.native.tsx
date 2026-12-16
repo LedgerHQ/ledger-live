@@ -7,6 +7,7 @@ import {
   SegmentedControlButton,
   Switch,
   Text,
+  TextInput,
   useTheme,
 } from "@ledgerhq/lumen-ui-rnative";
 import {
@@ -220,6 +221,7 @@ function ConfigTab({ vm }: Readonly<{ vm: DeviceOnboardingViewModel }>) {
       {vm.featureFlagRows.length > 0 ? (
         <FeatureFlagSection
           rows={vm.featureFlagRows}
+          textRows={vm.featureFlagTextRows}
           source={vm.featureFlagSource}
           onReset={vm.resetFeatureFlag}
         />
@@ -304,10 +306,12 @@ function DevicesSection({ onReset }: Readonly<{ onReset: () => void }>) {
 
 function FeatureFlagSection({
   rows,
+  textRows,
   source,
   onReset,
 }: Readonly<{
   rows: DeviceOnboardingViewModel["featureFlagRows"];
+  textRows: DeviceOnboardingViewModel["featureFlagTextRows"];
   source: DeviceOnboardingViewModel["featureFlagSource"];
   onReset: DeviceOnboardingViewModel["resetFeatureFlag"];
 }>) {
@@ -334,6 +338,9 @@ function FeatureFlagSection({
             />
           </Box>
         </Box>
+      ))}
+      {textRows.map(row => (
+        <TextInput key={row.key} label={row.label} value={row.value} onChangeText={row.onChange} />
       ))}
       {source === "mock" && onReset ? (
         <Button size="sm" appearance="transparent" onPress={onReset}>

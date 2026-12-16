@@ -22,7 +22,8 @@ export function useSelectDeviceGroupViewModel({
   onClose,
 }: SelectDeviceGroupScreenProps): SelectDeviceGroupViewProps {
   const { t } = useTranslation();
-  const [selectedGroup, setSelectedGroup] = useState<DeviceGroup | null>(null);
+  const [picked, setPicked] = useState<DeviceGroup | null>(null);
+  const selectedGroup = picked && groups.includes(picked) ? picked : null;
 
   return {
     title: t("deviceOnboarding.selectDevice.title"),
@@ -35,7 +36,7 @@ export function useSelectDeviceGroupViewModel({
       image: GROUPS[group].image,
     })),
     selectedGroup,
-    onSelectGroup: setSelectedGroup,
+    onSelectGroup: setPicked,
     onContinue: () => {
       if (selectedGroup) onContinue(selectedGroup);
     },

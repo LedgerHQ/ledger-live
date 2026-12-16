@@ -148,6 +148,13 @@ export interface SwitchRow {
   readonly onChange: (checked: boolean) => void;
 }
 
+export interface TextRow {
+  readonly key: string;
+  readonly label: string;
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+}
+
 export interface OverrideRow {
   readonly key: string;
   readonly label: string;
@@ -177,6 +184,7 @@ export interface DeviceOnboardingViewModel {
   readonly reset: () => void;
   /** Empty when the host has no feature flag: the section is hidden. */
   readonly featureFlagRows: readonly SwitchRow[];
+  readonly featureFlagTextRows: readonly TextRow[];
   /** Null when the host does not say whether a mock replaces the flag. */
   readonly featureFlagSource: "flag" | "mock" | null;
   readonly resetFeatureFlag: (() => void) | null;
@@ -263,6 +271,28 @@ function featureFlagSourceOf(
   return isOverridden ? "mock" : "flag";
 }
 
+type ParamField = { path: string; value: unknown; set: (value: unknown) => void };
+
+/** Each param, and each field of an object param such as `atom`, as a dotted path. */
+function paramFields(
+  flag: DeviceOnboardingFeatureFlag,
+  setFlag: (flag: DeviceOnboardingFeatureFlag) => void,
+): ParamField[] {
+  const setParam = (name: string, value: unknown) =>
+    setFlag({ ...flag, params: { ...flag.params, [name]: value } });
+  return Object.entries(flag.params).flatMap(([name, value]) => {
+    if (value === null || typeof value !== "object" || Array.isArray(value)) {
+      return [{ path: `params.${name}`, value, set: next => setParam(name, next) }];
+    }
+    const group: Record<string, unknown> = { ...value };
+    return Object.entries(group).map(([field, fieldValue]) => ({
+      path: `params.${name}.${field}`,
+      value: fieldValue,
+      set: (next: unknown) => setParam(name, { ...group, [field]: next }),
+    }));
+  });
+}
+
 export function featureFlagRows(
   flag: DeviceOnboardingFeatureFlag | undefined,
   setFlag: ((flag: DeviceOnboardingFeatureFlag) => void) | undefined,
@@ -276,14 +306,20 @@ export function featureFlagRows(
       checked: flag.enabled,
       onChange: enabled => setFlag({ ...flag, enabled }),
     },
-    ...Object.entries(flag.params).map(([name, value]) => ({
-      key: `params.${name}`,
-      label: `params.${name}`,
-      checked: value,
-      onChange: (checked: boolean) =>
-        setFlag({ ...flag, params: { ...flag.params, [name]: checked } }),
-    })),
+    ...paramFields(flag, setFlag).flatMap(({ path, value, set }) =>
+      typeof value === "boolean" ? [{ key: path, label: path, checked: value, onChange: set }] : [],
+    ),
   ];
+}
+
+export function featureFlagTextRows(
+  flag: DeviceOnboardingFeatureFlag | undefined,
+  setFlag: ((flag: DeviceOnboardingFeatureFlag) => void) | undefined,
+): TextRow[] {
+  if (!flag || !setFlag) return [];
+  return paramFields(flag, setFlag).flatMap(({ path, value, set }) =>
+    typeof value === "string" ? [{ key: path, label: path, value, onChange: set }] : [],
+  );
 }
 
 export function formatValue(value: string | number | boolean | null): string {
@@ -431,6 +467,7 @@ export function useDeviceOnboardingViewModel(
     send,
     reset: props.reset,
     featureFlagRows: featureFlagRows(featureFlag, setFeatureFlag),
+    featureFlagTextRows: featureFlagTextRows(featureFlag, setFeatureFlag),
     featureFlagSource: featureFlagSourceOf(featureFlag, isFeatureFlagOverridden),
     resetFeatureFlag: resetFeatureFlag ?? null,
     forgetDevices: forgetDevices ?? null,

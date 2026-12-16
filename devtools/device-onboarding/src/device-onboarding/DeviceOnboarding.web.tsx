@@ -1,5 +1,11 @@
 import { Fragment, useState, type ReactNode } from "react";
-import { Button, SegmentedControl, SegmentedControlButton, Switch } from "@ledgerhq/lumen-ui-react";
+import {
+  Button,
+  SegmentedControl,
+  SegmentedControlButton,
+  Switch,
+  TextInput,
+} from "@ledgerhq/lumen-ui-react";
 import {
   Bluetooth,
   CheckmarkCircle,
@@ -119,6 +125,7 @@ function ConfigTab({ vm }: Readonly<{ vm: DeviceOnboardingViewModel }>) {
       {vm.featureFlagRows.length > 0 ? (
         <FeatureFlagSection
           rows={vm.featureFlagRows}
+          textRows={vm.featureFlagTextRows}
           onReset={vm.featureFlagSource === "mock" ? vm.resetFeatureFlag : null}
         />
       ) : null}
@@ -187,9 +194,11 @@ function DevicesSection({ onReset }: Readonly<{ onReset: () => void }>) {
 
 function FeatureFlagSection({
   rows,
+  textRows,
   onReset,
 }: Readonly<{
   rows: DeviceOnboardingViewModel["featureFlagRows"];
+  textRows: DeviceOnboardingViewModel["featureFlagTextRows"];
   onReset: DeviceOnboardingViewModel["resetFeatureFlag"];
 }>) {
   return (
@@ -205,6 +214,14 @@ function FeatureFlagSection({
             className="ml-auto"
           />
         </div>
+      ))}
+      {textRows.map(row => (
+        <TextInput
+          key={row.key}
+          label={row.label}
+          value={row.value}
+          onChange={event => row.onChange(event.target.value)}
+        />
       ))}
       {onReset ? (
         <Button size="sm" appearance="transparent" onClick={onReset}>

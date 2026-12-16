@@ -8,6 +8,7 @@ export const deviceOnboarding = flagWith(
     connectUnseededDevice: z.boolean().default(false),
     unifiedEntryPoints: z.boolean().default(false),
     recover: z.boolean().default(true),
+    atom: z.object({ enabled: z.boolean(), url: z.string() }).optional(),
   },
   {
     enabled: false,
