@@ -50,7 +50,7 @@ function fakeRun(overrides: Partial<FakeRun> = {}): FakeRun {
     liveDevice: nanoX,
     status: "running",
     error: null,
-    send: jest.fn(),
+    send: jest.fn(() => true),
     connect: jest.fn(),
     abortFirmwareReconnect: jest.fn(),
     ...overrides,
