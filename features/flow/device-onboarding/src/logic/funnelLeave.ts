@@ -16,7 +16,6 @@ export type BackEvent = {
 export type LeaveActions = {
   allowLeave: boolean;
   state: string | null;
-  status: string;
   unseeded: boolean;
   seedPath: SeedPath | null;
   confirmsQuit: boolean;
@@ -39,10 +38,6 @@ export function showsUnseededSuccess({
   return unseeded && state === "done" && seedPath !== SeedPath.NewSeed;
 }
 
-function isRunning({ status, state }: LeaveActions) {
-  return status === "running" || state === "awaitingSession";
-}
-
 export function blockBack(event: BackEvent, actions: LeaveActions) {
   if (actions.allowLeave) return;
   const action = event.data.action.type;
@@ -57,7 +52,7 @@ export function blockBack(event: BackEvent, actions: LeaveActions) {
     actions.leaveFirmwareReconnect();
     return;
   }
-  if (isRunning(actions) && actions.state) {
+  if (actions.state) {
     if (actions.confirmsQuit && actions.quitConfirmationOpen) actions.continueSetup();
     else if (isFirmwareUpdateDelegated(actions.state)) actions.closeFirmwareHandover();
     else if (actions.confirmsQuit) actions.requestQuit();
@@ -68,7 +63,7 @@ export function blockBack(event: BackEvent, actions: LeaveActions) {
 }
 
 export function quitOrLeaveSession(actions: LeaveActions) {
-  if (isRunning(actions) && actions.state) {
+  if (actions.state) {
     if (actions.confirmsQuit) {
       actions.requestQuit();
       return;

@@ -71,6 +71,7 @@ module.exports = {
   workerIdleMemoryLimit: "1GB",
   setupFilesAfterEnv: [
     "./node_modules/react-native-gesture-handler/jestSetup.js",
+    "./node_modules/react-native-gesture-handler/jest-setup/disableRootViewCheck.js",
     "./__tests__/jest-setup.js",
     "@ledgerhq/test-quarantine/jest-retries",
   ],

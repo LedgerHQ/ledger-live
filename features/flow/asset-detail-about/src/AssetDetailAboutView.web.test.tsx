@@ -58,6 +58,6 @@ describe("AssetDetailAboutView (Web)", () => {
 
     await userEvent.click(screen.getByText("White paper"));
 
-    expect(onOpenLink).toHaveBeenCalledWith("https://bitcoin.org/bitcoin.pdf");
+    expect(onOpenLink).toHaveBeenCalledWith("whitepaper", "https://bitcoin.org/bitcoin.pdf");
   });
 });

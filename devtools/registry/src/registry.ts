@@ -1,7 +1,7 @@
 import * as coinIntegration from "./metadata/coin-integration";
 import * as engagement from "./metadata/engagement";
 import * as platform from "./metadata/platform";
-import * as ptx from "./metadata/ptx";
+import * as trading from "./metadata/trading";
 import * as walletXp from "./metadata/wallet-xp";
 
 export const tools = {
@@ -29,7 +29,7 @@ export const tools = {
   "account-detail": walletXp.accountDetail,
   "coin-config": coinIntegration.coinConfig,
   receive: walletXp.receive,
-  predictions: ptx.predictions,
+  predictions: trading.predictions,
   "intent-wallet-sync": walletXp.intentWalletSync,
   "app-toggles": walletXp.appToggles,
   "modular-drawer": walletXp.modularDrawer,
@@ -78,7 +78,7 @@ export type DevToolConfig =
   | { id: "account-detail"; config: walletXp.AccountDetailToolProps }
   | { id: "coin-config"; config: coinIntegration.CoinConfigToolProps }
   | { id: "receive"; config: walletXp.ReceiveToolProps }
-  | { id: "predictions"; config: ptx.PredictionsToolProps }
+  | { id: "predictions"; config: trading.PredictionsToolProps }
   | { id: "intent-wallet-sync"; config: walletXp.IntentWalletSyncToolProps }
   | { id: "app-toggles"; config: walletXp.AppTogglesToolProps }
   | { id: "modular-drawer"; config: walletXp.ModularDrawerToolProps }

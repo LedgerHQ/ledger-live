@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
 import { I18nTestProvider } from "@shared/i18n/testing";
 import { syncOfferTestIds } from "../../testIds";
 import type { SkipLedgerSyncSlotProps } from "../../model/ports";
@@ -20,7 +21,12 @@ jest.mock("@ledgerhq/lumen-ui-react", () => {
   });
 });
 
-function renderOffer(phase: SyncOfferPhase = "offer", showGlow = false) {
+function renderOffer(
+  phase: SyncOfferPhase = "offer",
+  showGlow = false,
+  funnelProps?: FunnelProps,
+  isUnseeded?: boolean,
+) {
   const onActivate = jest.fn();
   const onSkip = jest.fn();
   const onQuit = jest.fn();
@@ -35,6 +41,8 @@ function renderOffer(phase: SyncOfferPhase = "offer", showGlow = false) {
         onContinue={onContinue}
         phase={phase}
         showGlow={showGlow}
+        funnelProps={funnelProps}
+        isUnseeded={isUnseeded}
         renderSkipLedgerSync={props => {
           skipSlot = props;
           return null;
@@ -103,6 +111,21 @@ describe("SyncOfferScreen (web)", () => {
     expect(onSkip).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
   });
+  it.each<[string, boolean, string]>([
+    ["an unseeded", true, "enableSync"],
+    ["a seeded", false, "goBack"],
+  ])("sets the skip dialog decline action for %s device", (_, isUnseeded, declineAction) => {
+    const { getSkipSlot } = renderOffer("offer", false, undefined, isUnseeded);
+
+    expect(getSkipSlot()?.declineAction).toBe(declineAction);
+  });
+
+  it("keeps going back as the decline action by default", () => {
+    const { getSkipSlot } = renderOffer();
+
+    expect(getSkipSlot()?.declineAction).toBe("goBack");
+  });
+
   it("shows the synchronizing title with a close button only", () => {
     const { onQuit } = renderOffer("synchronizing");
 

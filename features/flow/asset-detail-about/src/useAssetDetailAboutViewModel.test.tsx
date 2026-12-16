@@ -1,12 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { useGetMarketAssetAboutQuery } from "@domain/api-market-asset-about";
 import { mockMarketAssetAbout } from "@domain/entity-market-asset-about/schema.mock";
+import { track } from "@shared/analytics";
 import type { PartialFeatures } from "@shared/feature-flags";
 import { createTestWrapper } from "./testing/createTestWrapper";
 import { useAssetDetailAboutViewModel } from "./useAssetDetailAboutViewModel";
 
 const mockOpenLink = jest.fn();
 
+jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 jest.mock("@shared/linking", () => ({ useOpenLink: () => mockOpenLink }));
 jest.mock("@domain/api-market-asset-about", () => ({ useGetMarketAssetAboutQuery: jest.fn() }));
 
@@ -33,6 +35,15 @@ function renderWithProps(initialProps: { ledgerId?: string }) {
     initialProps,
     wrapper: createTestWrapper(ENABLED),
   });
+}
+
+function renderReporting() {
+  const onContentChange = jest.fn();
+  const hook = renderHook(
+    () => useAssetDetailAboutViewModel({ ledgerId: "bitcoin", onContentChange }),
+    { wrapper: createTestWrapper(ENABLED) },
+  );
+  return { onContentChange, ...hook };
 }
 
 describe("useAssetDetailAboutViewModel", () => {
@@ -202,10 +213,100 @@ describe("useAssetDetailAboutViewModel", () => {
     expect(mockQuery).toHaveBeenCalledWith(expect.anything(), { skip: true });
   });
 
+  describe("tracking", () => {
+    it("tracks show more then show less with the asset", () => {
+      mockAbout(mockMarketAssetAbout({ description: LONG_DESCRIPTION }));
+      const { result } = renderViewModel();
+
+      act(() => result.current.onToggleDescription());
+      act(() => result.current.onToggleDescription());
+
+      expect(track).toHaveBeenCalledTimes(2);
+      expect(track).toHaveBeenNthCalledWith(1, "button_clicked", {
+        button: "about show more",
+        page: "Asset",
+        asset: "bitcoin",
+      });
+      expect(track).toHaveBeenNthCalledWith(2, "button_clicked", {
+        button: "about show less",
+        page: "Asset",
+        asset: "bitcoin",
+      });
+    });
+
+    it.each([
+      ["website", "website"],
+      ["twitter", "x (twitter)"],
+      ["whitepaper", "white paper"],
+    ] as const)("tracks the %s link as %s, then opens it", (id, button) => {
+      const { result } = renderViewModel();
+
+      result.current.onOpenLink(id, "https://bitcoin.org");
+
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button,
+        page: "Asset",
+        asset: "bitcoin",
+      });
+      expect(mockOpenLink).toHaveBeenCalledWith("https://bitcoin.org");
+    });
+  });
+
+  describe("content reported to the app", () => {
+    it("reports the description and the links once loaded, once", () => {
+      const { onContentChange, rerender } = renderReporting();
+      rerender();
+
+      expect(onContentChange).toHaveBeenCalledTimes(1);
+      expect(onContentChange).toHaveBeenCalledWith({
+        isLoaded: true,
+        hasDescription: true,
+        hasLinks: true,
+      });
+    });
+
+    it("reports links only for an asset without description", () => {
+      mockAbout(mockMarketAssetAbout({ description: undefined }));
+
+      const { onContentChange } = renderReporting();
+
+      expect(onContentChange).toHaveBeenCalledWith({
+        isLoaded: true,
+        hasDescription: false,
+        hasLinks: true,
+      });
+    });
+
+    it("reports loaded and empty for an asset without information", () => {
+      mockAbout(null);
+
+      const { onContentChange } = renderReporting();
+
+      expect(onContentChange).toHaveBeenCalledWith({
+        isLoaded: true,
+        hasDescription: false,
+        hasLinks: false,
+      });
+    });
+
+    it("reports not loaded while loading", () => {
+      mockAbout(undefined);
+
+      const { onContentChange } = renderReporting();
+
+      expect(onContentChange).toHaveBeenCalledWith({
+        isLoaded: false,
+        hasDescription: false,
+        hasLinks: false,
+      });
+    });
+  });
+
   it("opens a link through the linking provider", () => {
     const { result } = renderViewModel();
 
-    result.current.onOpenLink("https://bitcoin.org");
+    result.current.onOpenLink("website", "https://bitcoin.org");
 
     expect(mockOpenLink).toHaveBeenCalledWith("https://bitcoin.org");
   });

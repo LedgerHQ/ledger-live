@@ -5,12 +5,15 @@ import {
   mockMarketAssetNews,
   mockMarketAssetNewsItem,
 } from "@domain/entity-market-asset-news/schema.mock";
+import { track } from "@shared/analytics";
 import type { PartialFeatures } from "@shared/feature-flags";
+import type { AssetDetailNewsProps } from "./AssetDetailNews.types";
 import { createTestWrapper } from "./testing/createTestWrapper";
 import { useAssetDetailNewsViewModel } from "./useAssetDetailNewsViewModel";
 
 const mockOpenLink = jest.fn();
 
+jest.mock("@shared/analytics", () => ({ track: jest.fn() }));
 jest.mock("@shared/linking", () => ({ useOpenLink: () => mockOpenLink }));
 jest.mock("@domain/api-market-asset-news", () => ({ useGetMarketAssetNewsQuery: jest.fn() }));
 
@@ -18,7 +21,7 @@ const mockQuery = jest.mocked(useGetMarketAssetNewsQuery);
 
 const ENABLED: PartialFeatures = { assetNews: { enabled: true } };
 
-function renderWithProps(initialProps: { marketId?: string }) {
+function renderWithProps(initialProps: AssetDetailNewsProps) {
   return renderHook(props => useAssetDetailNewsViewModel(props), {
     initialProps,
     wrapper: createTestWrapper(ENABLED),
@@ -27,7 +30,7 @@ function renderWithProps(initialProps: { marketId?: string }) {
 
 function renderViewModel(
   flags: PartialFeatures = ENABLED,
-  props: { marketId?: string } = { marketId: "bitcoin" },
+  props: AssetDetailNewsProps = { marketId: "bitcoin" },
 ) {
   return renderHook(() => useAssetDetailNewsViewModel(props), {
     wrapper: createTestWrapper(flags),
@@ -156,12 +159,89 @@ describe("useAssetDetailNewsViewModel", () => {
     });
   });
 
-  it("opens the news through the linking provider", () => {
-    const { result } = renderViewModel();
+  describe("tracking", () => {
+    it("tracks the click on a news with its position and the asset, then opens it", () => {
+      const { result } = renderViewModel(ENABLED, { marketId: "bitcoin", currencyId: "bitcoin" });
 
-    result.current.onOpenNews("https://www.theblock.co/");
+      result.current.onOpenNews("https://www.theblock.co/", 2);
 
-    expect(mockOpenLink).toHaveBeenCalledWith("https://www.theblock.co/");
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith("button_clicked", {
+        button: "news",
+        page: "Asset",
+        position: 2,
+        asset: "bitcoin",
+      });
+      expect(mockOpenLink).toHaveBeenCalledWith("https://www.theblock.co/");
+    });
+
+    it("tracks the previous and next arrows", () => {
+      const { result } = renderViewModel();
+
+      result.current.onPreviousNews();
+      result.current.onNextNews();
+
+      expect(track).toHaveBeenCalledTimes(2);
+      expect(track).toHaveBeenNthCalledWith(1, "button_clicked", {
+        button: "news previous",
+        page: "Asset",
+      });
+      expect(track).toHaveBeenNthCalledWith(2, "button_clicked", {
+        button: "news next",
+        page: "Asset",
+      });
+    });
+  });
+
+  describe("content reported to the app", () => {
+    it("reports the number of news once loaded, once", () => {
+      const onContentChange = jest.fn();
+      const { rerender } = renderHook(
+        () => useAssetDetailNewsViewModel({ marketId: "bitcoin", onContentChange }),
+        { wrapper: createTestWrapper(ENABLED) },
+      );
+      rerender();
+
+      expect(onContentChange).toHaveBeenCalledTimes(1);
+      expect(onContentChange).toHaveBeenCalledWith({ isLoaded: true, newsCount: 3 });
+    });
+
+    it("reports not loaded while the news are loading", () => {
+      mockQuery.mockReturnValue({
+        currentData: undefined,
+        isLoading: true,
+      } as unknown as ReturnType<typeof mockQuery>);
+      const onContentChange = jest.fn();
+
+      renderHook(() => useAssetDetailNewsViewModel({ marketId: "bitcoin", onContentChange }), {
+        wrapper: createTestWrapper(ENABLED),
+      });
+
+      expect(onContentChange).toHaveBeenCalledWith({ isLoaded: false, newsCount: 0 });
+    });
+
+    it("reports no news once the query fails", () => {
+      mockQuery.mockReturnValue({ currentData: undefined, isError: true } as unknown as ReturnType<
+        typeof mockQuery
+      >);
+      const onContentChange = jest.fn();
+
+      renderHook(() => useAssetDetailNewsViewModel({ marketId: "bitcoin", onContentChange }), {
+        wrapper: createTestWrapper(ENABLED),
+      });
+
+      expect(onContentChange).toHaveBeenCalledWith({ isLoaded: true, newsCount: 0 });
+    });
+
+    it("reports not loaded without a market id", () => {
+      const onContentChange = jest.fn();
+
+      renderHook(() => useAssetDetailNewsViewModel({ onContentChange }), {
+        wrapper: createTestWrapper(ENABLED),
+      });
+
+      expect(onContentChange).toHaveBeenCalledWith({ isLoaded: false, newsCount: 0 });
+    });
   });
 
   describe("age of the articles", () => {

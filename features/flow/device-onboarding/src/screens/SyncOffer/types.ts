@@ -59,6 +59,8 @@ export type SyncOfferScreenProps = Readonly<{
   onContinue: () => void;
   phase: SyncOfferPhase;
   showGlow?: boolean;
+  /** The skip confirmation then offers to enable sync instead of going back. */
+  isUnseeded?: boolean;
   /** The app's experimental header already takes the top inset. */
   hasExperimentalHeader?: boolean;
   /** Set in a tracked funnel, seeded or unseeded. */
@@ -73,7 +75,14 @@ export type SyncOfferViewModelInput = SyncOfferScreenProps &
 export type SyncOfferWebScreenProps = Readonly<
   Pick<
     SyncOfferScreenProps,
-    "onActivate" | "onSkip" | "onQuit" | "onContinue" | "phase" | "showGlow" | "funnelProps"
+    | "onActivate"
+    | "onSkip"
+    | "onQuit"
+    | "onContinue"
+    | "phase"
+    | "showGlow"
+    | "isUnseeded"
+    | "funnelProps"
   > &
     Pick<SyncOfferViewModelInput, "renderSkipLedgerSync">
 >;
