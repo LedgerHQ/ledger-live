@@ -56,7 +56,7 @@ jobs:
       - name: enter prerelease mode
         run: pnpm changeset pre enter next
       - name: Prune changelogs
-        run: node tools/prune-changelogs/bin/prune-changelogs.mjs --keep=20
+        run: node tools/prune-changelogs/bin/prune-changelogs.mjs --keep=5
       - name: Add changed files
         run: |
           git add .
