@@ -160,8 +160,19 @@ describe("validateIntent", () => {
     };
 
     it("rejects the fallback fee on a funded account", async () => {
-      const result = await validateIntent(baseIntent, NATIVE_BALANCES, fallbackFees);
-      expect(result.errors.fees).toBeInstanceOf(FilecoinFeeEstimationFailed);
+      await expect(
+        validateIntent(baseIntent, NATIVE_BALANCES, fallbackFees),
+      ).rejects.toBeInstanceOf(FilecoinFeeEstimationFailed);
+    });
+
+    it("reports the recipient error instead of rejecting", async () => {
+      const result = await validateIntent(
+        { ...baseIntent, recipient: "NOT-VALID" },
+        NATIVE_BALANCES,
+        fallbackFees,
+      );
+      expect(result.errors.recipient).toBeInstanceOf(Error);
+      expect(result.errors.fees).toBeUndefined();
     });
 
     it("reports only the balance error when funds are insufficient", async () => {

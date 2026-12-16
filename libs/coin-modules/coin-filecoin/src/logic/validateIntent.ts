@@ -117,10 +117,15 @@ export async function validateIntent(
     ? validateTokenAmount(intent, balances, estimatedFees, errors)
     : validateNativeAmount(intent, balances, estimatedFees, errors, warnings);
 
-  // A fallback fee is a guess: the send can be confirmed only once the estimation succeeds. A
-  // balance error comes first, since it is why a token estimation fails on an empty account.
-  if (customFees?.parameters?.[FILECOIN_ESTIMATION_FAILED_PARAMETER] === true && !errors.amount) {
-    errors.fees = new FilecoinFeeEstimationFailed();
+  // A fallback fee is a guess: the send can be confirmed only once the estimation succeeds. An
+  // input error comes first, since it explains why the estimation failed (a token send from an
+  // account with no FIL for gas). With none, the failure is transient: reject, so the caller
+  // prepares the transaction again instead of keeping an error until the input changes.
+  if (
+    customFees?.parameters?.[FILECOIN_ESTIMATION_FAILED_PARAMETER] === true &&
+    Object.keys(errors).length === 0
+  ) {
+    throw new FilecoinFeeEstimationFailed();
   }
 
   const totalSpent = isTokenTransfer ? amount : amount + estimatedFees;
