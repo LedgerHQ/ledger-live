@@ -1,5 +1,5 @@
 import { track } from "@shared/analytics";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "~/context/hooks";
 import {
   classifyKeyRingError,
@@ -12,20 +12,33 @@ import { selectHasKeyRingMemberKey, selectKeyRingTreeId } from "@domain/entity-k
 import { log } from "@ledgerhq/logs";
 import { AnalyticsEvents } from "LLM/features/WalletSync/Analytics/enums";
 
+/**
+ * Restores the key tree when the watcher asks for it. A result or a failure that arrives after the
+ * client was replaced (a flag environment switch) comes from the old backend and is dropped.
+ */
 export function useOnTrustchainRefreshNeeded(
   client: KeyRingClient,
 ): (session: KeyRingSession) => Promise<void> {
   const dispatch = useDispatch();
   const hasMemberKey = useSelector(selectHasKeyRingMemberKey);
   const treeId = useSelector(selectKeyRingTreeId);
+  const latestClient = useRef(client);
+  useEffect(() => {
+    latestClient.current = client;
+  }, [client]);
   const onTrustchainRefreshNeeded = useCallback(
     async (session: KeyRingSession) => {
+      function isClientRetired() {
+        return latestClient.current !== client;
+      }
       try {
         if (!hasMemberKey) return;
         log("walletsync", "onTrustchainRefreshNeeded " + treeId);
         const newTree = await client.restore(session);
+        if (isClientRetired()) return;
         dispatch(commitKeyRingTree(newTree));
       } catch (e) {
+        if (isClientRetired()) return;
         const category = classifyKeyRingError(e);
         if (category === "member-removed" || category === "not-allowed") {
           dispatch(resetKeyRingState());

@@ -11,7 +11,7 @@ import {
   toKeyRingError,
   type KeyRingClient,
 } from "@features/platform-key-ring";
-import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
+import { fakeKeyRingClient, keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { Options, Steps } from "../../types/Activation";
 import { useOnTrustchainRefreshNeeded } from "../useOnTrustchainRefreshNeeded";
 import { useQRCodeHost } from "../useQRCodeHost";
@@ -177,5 +177,55 @@ describe("useOnTrustchainRefreshNeeded", () => {
     await refreshFailingWith(thrownByClient("NetworkDown"));
 
     expect(mockResetKeyRingState).not.toHaveBeenCalled();
+  });
+
+  describe("after the client was replaced by an environment switch", () => {
+    function renderSwitchingRefresh(retiredRestore: KeyRingClient["restore"]) {
+      let currentClient = fakeKeyRingClient({ restore: retiredRestore });
+      const view = renderHook(() => useOnTrustchainRefreshNeeded(currentClient), {
+        overrideInitialState: withMemberState,
+      });
+      const stateBefore = view.store.getState().trustchain;
+      const pendingRefresh = view.result.current(session);
+      currentClient = fakeKeyRingClient();
+      view.rerender(undefined);
+      return { ...view, stateBefore, pendingRefresh };
+    }
+
+    it("drops a late restored key tree from the old backend", async () => {
+      let resolveRestore: (update: ReturnType<typeof keyRingTreeUpdateFixture>) => void = () => {};
+      const { store, stateBefore, pendingRefresh } = renderSwitchingRefresh(
+        () => new Promise(resolve => (resolveRestore = resolve)),
+      );
+
+      await act(async () => {
+        resolveRestore(
+          keyRingTreeUpdateFixture(
+            mockKeyRingTreeRecord({ rootId: TREE_ID, applicationPath: "m/0'/16'/1'" }),
+          ),
+        );
+        await pendingRefresh;
+      });
+
+      expect(store.getState().trustchain).toEqual(stateBefore);
+    });
+
+    it.each(["TrustchainEjected", "TrustchainNotAllowed"])(
+      "keeps the state on a late %s from the old backend",
+      async name => {
+        let rejectRestore: (error: Error) => void = () => {};
+        const { pendingRefresh } = renderSwitchingRefresh(
+          () => new Promise((_, reject) => (rejectRestore = reject)),
+        );
+
+        await act(async () => {
+          rejectRestore(thrownByClient(name));
+          await pendingRefresh;
+        });
+
+        expect(mockResetKeyRingState).not.toHaveBeenCalled();
+        expect(track).not.toHaveBeenCalled();
+      },
+    );
   });
 });
