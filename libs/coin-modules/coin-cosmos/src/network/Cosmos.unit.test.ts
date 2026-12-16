@@ -105,7 +105,7 @@ describe("CosmosApi", () => {
       );
 
       const account = await cosmosApi.getAccount("addr");
-      expect(account.accountNumber).toEqual(2);
+      expect(account.accountNumber).toEqual("2");
       expect(account.sequence).toEqual(42);
       expect(account.pubKey).toEqual("k2");
       expect(account.pubKeyType).toEqual("type2");
@@ -123,7 +123,7 @@ describe("CosmosApi", () => {
 
       const account = await cosmosApi.getAccount("addr");
       expect(account).toEqual({
-        accountNumber: 1,
+        accountNumber: "1",
         sequence: 0,
         pubKey: "k",
         pubKeyType: "type",
@@ -148,11 +148,35 @@ describe("CosmosApi", () => {
 
       const ethermintAccount = await cosmosApi.getAccount("addr");
       expect(ethermintAccount).toEqual({
-        accountNumber: 2,
+        accountNumber: "2",
         sequence: 3,
         pubKey: "k2",
         pubKeyType: "type2",
       });
+    });
+
+    it("keeps an account number above 2^53 exact", async () => {
+      // XION (Cosmos SDK 0.55) numbers new accounts from 2^63.
+      mockAxiosResponse({
+        account: {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          account_number: "9223372036978232597",
+          sequence: "4",
+          pub_key: { key: "k", "@type": "type" },
+        },
+      });
+
+      const account = await cosmosApi.getAccount("addr");
+      expect(account.accountNumber).toEqual("9223372036978232597");
+      expect(account.sequence).toEqual(4);
+    });
+
+    it("should return default account number if network fails", async () => {
+      mockedNetwork.mockImplementation(() => {
+        throw new Error();
+      });
+      const account = await cosmosApi.getAccount("addr");
+      expect(account.accountNumber).toEqual("0");
     });
 
     it("should return default sequence value if network fails", async () => {
