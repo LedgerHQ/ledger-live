@@ -5,6 +5,7 @@ import { useTranslation } from "@shared/i18n";
 import {
   AgentAvatar,
   AgentHalftoneScrollView,
+  AgentPromptExamples,
   AgentSourceLogo,
   ErrorState,
   IntentRow,
@@ -66,13 +67,17 @@ function ReadyDetail({
   proposals,
   unavailableProposalCount,
   moreProposals,
+  hasHistory,
   onOpenIntent,
   onViewHistory,
+  onCopyExample,
   onRemove,
   removalSheet,
   headerHeight,
 }: ReadyProps & Readonly<{ headerHeight: number }>) {
   const { t } = useTranslation();
+  const hasNoPendingIntents =
+    proposals.length === 0 && unavailableProposalCount === 0 && !moreProposals;
   return (
     <Box lx={{ flex: 1 }}>
       <AgentHalftoneScrollView
@@ -117,9 +122,20 @@ function ReadyDetail({
         </Box>
         <Box lx={{ gap: "s16" }}>
           <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s16" }}>
-            <Text typography="heading5SemiBold" lx={{ flex: 1, color: "base" }}>
-              {t("agentIntent.detail.proposals")}
-            </Text>
+            <Box lx={{ flex: 1, gap: "s4" }}>
+              <Text typography="heading5SemiBold" lx={{ color: "base" }}>
+                {t("agentIntent.detail.proposals")}
+              </Text>
+              {hasNoPendingIntents ? (
+                <Text typography="body2" lx={{ color: "muted" }} testID="agent-intent-no-proposals">
+                  {t(
+                    hasHistory
+                      ? "agentIntent.detail.nothingPending"
+                      : "agentIntent.detail.noIntentsYet",
+                  )}
+                </Text>
+              ) : null}
+            </Box>
             {onViewHistory ? (
               <Button appearance="gray" size="sm" onPress={onViewHistory}>
                 {t("agentIntent.detail.viewHistory")}
@@ -134,10 +150,8 @@ function ReadyDetail({
               })}
             />
           ) : null}
-          {proposals.length === 0 && unavailableProposalCount === 0 && !moreProposals ? (
-            <Text typography="body2" lx={{ color: "muted" }} testID="agent-intent-no-proposals">
-              {t("agentIntent.detail.noProposals")}
-            </Text>
+          {hasNoPendingIntents ? (
+            <AgentPromptExamples onCopyExample={onCopyExample} />
           ) : (
             proposals.map(({ id, summary, usdValue }) => (
               <IntentRow
