@@ -1,5 +1,6 @@
 import {
   allowanceResetCall,
+  allowanceResetStepState,
   APPROVAL_CONFIRMATION_TIMEOUT_MS,
   awaitsApprovalConfirmation,
   canApproveQuote,
@@ -203,6 +204,34 @@ describe("awaitsApprovalConfirmation", () => {
     );
     expect(awaitsApprovalConfirmation(sent({ confirmed: true }), 1_001)).toBe(false);
     expect(awaitsApprovalConfirmation(undefined, 1_001)).toBe(false);
+  });
+});
+
+describe("allowanceResetStepState", () => {
+  const step = { intentId: "intent-1", now: 2_000, resettable: false };
+
+  it("should make the reset the current step while the quote offers it", () => {
+    expect(allowanceResetStepState(undefined, { ...step, resettable: true })).toBe("current");
+  });
+
+  it("should leave a sent reset unconfirmed until a quote confirms it, even if still offered", () => {
+    expect(allowanceResetStepState(sent(), { ...step, resettable: true })).toBe("unconfirmed");
+  });
+
+  it("should offer the reset again once the sent one stops waiting unconfirmed", () => {
+    const later = { ...step, now: 1_000 + APPROVAL_CONFIRMATION_TIMEOUT_MS, resettable: true };
+    expect(allowanceResetStepState(sent(), later)).toBe("current");
+  });
+
+  it("should mark the reset done once confirmed for this intent only", () => {
+    expect(allowanceResetStepState(sent({ confirmed: true }), step)).toBe("done");
+    expect(
+      allowanceResetStepState(sent({ confirmed: true, intentId: "intent-2" }), step),
+    ).toBeUndefined();
+  });
+
+  it("should not show the step when no reset is offered or sent", () => {
+    expect(allowanceResetStepState(undefined, step)).toBeUndefined();
   });
 });
 
