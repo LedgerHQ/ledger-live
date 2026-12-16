@@ -284,7 +284,7 @@ export function useDeviceOnboardingFlowHostViewModel({
 
   const unseededOffer = useUnseededLedgerSyncOffer({
     isSetupDone: isUnseeded && run.state === "done",
-    isDeviceConnected: liveDevice !== null,
+    isDeviceConnected: (run.device ?? null) !== null,
   });
   const syncOffer = unseededOffer.isOpen
     ? {

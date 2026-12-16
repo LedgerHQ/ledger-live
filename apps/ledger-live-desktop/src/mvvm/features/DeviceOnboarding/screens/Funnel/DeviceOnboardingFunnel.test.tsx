@@ -640,10 +640,16 @@ describe("DeviceOnboardingFunnel", () => {
     describe("Ledger Sync offer", () => {
       const syncOfferState = (offerLedgerSync = true) =>
         withFlagOverrides({ deviceOnboarding: { enabled: true, params: { offerLedgerSync } } });
-      const renderDone = (context = unseededContext, offerLedgerSync = true) =>
-        render(<DeviceOnboardingFunnel {...funnelProps(fakeRun({ state: "done", context }))} />, {
-          initialState: syncOfferState(offerLedgerSync),
-        });
+      const connectedDevice = { sessionId: "session" } as FakeRun["device"];
+      const renderDone = (
+        context = unseededContext,
+        offerLedgerSync = true,
+        device = connectedDevice,
+      ) =>
+        render(
+          <DeviceOnboardingFunnel {...funnelProps(fakeRun({ state: "done", context, device }))} />,
+          { initialState: syncOfferState(offerLedgerSync) },
+        );
 
       it("should offer Ledger Sync over the funnel once an unseeded setup is done", () => {
         renderDone();
@@ -665,6 +671,12 @@ describe("DeviceOnboardingFunnel", () => {
         expect(screen.getByTestId("device-onboarding-checks")).toBeVisible();
       });
 
+      it("should not offer Ledger Sync when the transport was lost before the setup was done", () => {
+        renderDone(unseededContext, true, null);
+
+        expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      });
+
       it("should not offer Ledger Sync on a seeded device", () => {
         renderDone({ onboardedOnEntry: true } as FakeRun["context"]);
 
@@ -683,9 +695,12 @@ describe("DeviceOnboardingFunnel", () => {
       });
 
       it("should end the offer with no side effect when the user closes it", () => {
-        const props = funnelProps(fakeRun({ state: "done", context: unseededContext }), {
-          applyExits: true,
-        });
+        const props = funnelProps(
+          fakeRun({ state: "done", context: unseededContext, device: connectedDevice }),
+          {
+            applyExits: true,
+          },
+        );
         render(<DeviceOnboardingFunnel {...props} />, { initialState: syncOfferState() });
 
         fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
