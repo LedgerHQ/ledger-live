@@ -152,18 +152,4 @@
   - @features/platform-feature-flags@0.9.0-next.0
   - @domain/entity-analytics-consent@0.2.2
 
-## 0.2.8
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @features/platform-feature-flags@0.8.1
-
-## 0.2.8-next.1
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @features/platform-feature-flags@0.8.1-next.1
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

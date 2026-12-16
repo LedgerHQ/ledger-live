@@ -240,22 +240,4 @@
   - @domain/entity-aggregated-asset@0.3.0
   - @domain/entity-interest-rate@0.3.0
 
-## 0.5.5
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @domain/api-aggregated-assets@0.5.3
-  - @features/platform-env@0.4.1
-  - @domain/entity-currency@0.4.5
-
-## 0.5.5-next.0
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @domain/api-aggregated-assets@0.5.3-next.0
-  - @features/platform-env@0.4.1-next.0
-  - @domain/entity-currency@0.4.5-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

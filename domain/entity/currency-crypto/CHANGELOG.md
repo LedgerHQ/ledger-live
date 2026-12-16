@@ -220,22 +220,4 @@
 
   Adds `config_currency_bitcoin_testnet`, `config_currency_bitcoin_regtest` and `config_currency_zcash_regtest` so every bitcoin-like currency resolves a config entry.
 
-## 0.13.0
-
-### Minor Changes
-
-- [#22162](https://github.com/LedgerHQ/ledger-live/pull/22162) [`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2) Thanks [@lysyi3m](https://github.com/lysyi3m)! - feat(concordium): declare the PLT token standard on both networks
-
-  Concordium sub-accounts are now labelled as tokens, and the Receive step warns
-  that the address takes CCD and PLT only.
-
-## 0.13.0-next.0
-
-### Minor Changes
-
-- [#22162](https://github.com/LedgerHQ/ledger-live/pull/22162) [`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2) Thanks [@lysyi3m](https://github.com/lysyi3m)! - feat(concordium): declare the PLT token standard on both networks
-
-  Concordium sub-accounts are now labelled as tokens, and the Receive step warns
-  that the address takes CCD and PLT only.
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

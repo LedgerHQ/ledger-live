@@ -174,20 +174,4 @@
   - @domain/entity-currency-crypto@0.14.0-next.0
   - @domain/entity-currency-token@0.5.4-next.0
 
-## 0.4.4
-
-### Patch Changes
-
-- Updated dependencies [[`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2)]:
-  - @domain/entity-currency-crypto@0.13.0
-  - @domain/entity-currency-token@0.5.3
-
-## 0.4.4-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2)]:
-  - @domain/entity-currency-crypto@0.13.0-next.0
-  - @domain/entity-currency-token@0.5.3-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

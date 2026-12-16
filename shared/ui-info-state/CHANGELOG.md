@@ -238,18 +238,4 @@
 - Updated dependencies [[`de19b3e`](https://github.com/LedgerHQ/ledger-live/commit/de19b3e4e56a0c28fcc1a3ca929059e84fc7bebf)]:
   - @shared/ui-queued-bottom-sheet@0.4.0
 
-## 0.2.2-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`de19b3e`](https://github.com/LedgerHQ/ledger-live/commit/de19b3e4e56a0c28fcc1a3ca929059e84fc7bebf)]:
-  - @shared/ui-queued-bottom-sheet@0.4.0-next.0
-
-## 0.2.1
-
-### Patch Changes
-
-- Updated dependencies [[`3ea6abc`](https://github.com/LedgerHQ/ledger-live/commit/3ea6abc7a12a27650caf47551e328ab38c9308d6)]:
-  - @shared/ui-queued-bottom-sheet@0.3.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

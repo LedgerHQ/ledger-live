@@ -216,24 +216,4 @@
 
 - [#22721](https://github.com/LedgerHQ/ledger-live/pull/22721) [`d5dfa07`](https://github.com/LedgerHQ/ledger-live/commit/d5dfa072c9a724609119c06622004d76a45414d9) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Restrict contact names to 1-32 printable ASCII characters, as signers only support ASCII
 
-## 0.10.1-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`f1d8aac`](https://github.com/LedgerHQ/ledger-live/commit/f1d8aac1c7c0bc0be9beb1508c1a9ef3cf7affae), [`a896fca`](https://github.com/LedgerHQ/ledger-live/commit/a896fca1974a46f10e915d1212e0947e2d808ad5)]:
-  - @domain/entity-currency-crypto@0.14.0-next.0
-  - @domain/entity-currency-token@0.5.4-next.0
-
-## 0.10.0
-
-### Minor Changes
-
-- [#22028](https://github.com/LedgerHQ/ledger-live/pull/22028) [`33e92e8`](https://github.com/LedgerHQ/ledger-live/commit/33e92e8f074ff73a6a3e338c8313ba8bc9066ccf) Thanks [@koda-apps](https://github.com/apps/koda-apps)! - Reject apostrophes and hyphens as separators in contact names, keeping letters from any script, digits, and spaces as the only accepted characters (LIVE-37522).
-
-### Patch Changes
-
-- Updated dependencies [[`98e3038`](https://github.com/LedgerHQ/ledger-live/commit/98e303872684da47feca343c0db7d83fcce857b2)]:
-  - @domain/entity-currency-crypto@0.13.0
-  - @domain/entity-currency-token@0.5.3
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

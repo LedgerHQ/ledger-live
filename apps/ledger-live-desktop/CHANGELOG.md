@@ -4693,24 +4693,4 @@
   - @domain/entity-account-alias@0.1.2
   - @domain/entity-starred-account@0.0.3
 
-## 4.26.0-next.2
-
-### Minor Changes
-
-- [#24025](https://github.com/LedgerHQ/ledger-live/pull/24025) [`eaef2ce`](https://github.com/LedgerHQ/ledger-live/commit/eaef2ce67a4918615003023b028c43039a3d9f09) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add a ledgerlive://contacts deeplink that opens Contacts when lwdContacts is enabled
-
-## 4.26.0-next.1
-
-### Minor Changes
-
-- [#24014](https://github.com/LedgerHQ/ledger-live/pull/24014) [`5b7bcf7`](https://github.com/LedgerHQ/ledger-live/commit/5b7bcf7b75d380d098eb990220383a02103e4319) Thanks [@Justkant](https://github.com/Justkant)! - Log manifest domain check violations, rejected `goToURL` fallbacks and rejected `loadURL` calls to the exported logs, once per distinct violation. Add `resolveInitialURL`, which returns the initial URL along with the `goToURL` it rejected
-
-### Patch Changes
-
-- Updated dependencies [[`5b7bcf7`](https://github.com/LedgerHQ/ledger-live/commit/5b7bcf7b75d380d098eb990220383a02103e4319)]:
-  - @ledgerhq/live-common@38.5.0-next.1
-  - @ledgerhq/asset-detail@0.12.2-next.1
-  - @ledgerhq/live-dmk-desktop@0.26.0-next.1
-  - @ledgerhq/live-send@0.1.5-next.1
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

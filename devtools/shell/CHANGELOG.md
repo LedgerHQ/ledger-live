@@ -244,18 +244,4 @@
 - Updated dependencies []:
   - @devtools/registry@0.5.2-next.0
 
-## 0.10.1
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @devtools/registry@0.5.1
-
-## 0.10.1-next.1
-
-### Patch Changes
-
-- Updated dependencies []:
-  - @devtools/registry@0.5.1-next.1
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->

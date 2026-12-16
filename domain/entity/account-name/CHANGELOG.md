@@ -204,18 +204,4 @@
 - Updated dependencies [[`a8c34d0`](https://github.com/LedgerHQ/ledger-live/commit/a8c34d0d9469b4e11339edfbef53445e58194fd8)]:
   - @shared/cloud-sync-module@0.4.0-next.0
 
-## 0.2.1
-
-### Patch Changes
-
-- Updated dependencies [[`9e0c703`](https://github.com/LedgerHQ/ledger-live/commit/9e0c703631379409b5a9bee047832e9ac147a249)]:
-  - @shared/cloud-sync-module@0.3.0
-
-## 0.2.1-next.0
-
-### Patch Changes
-
-- Updated dependencies [[`9e0c703`](https://github.com/LedgerHQ/ledger-live/commit/9e0c703631379409b5a9bee047832e9ac147a249)]:
-  - @shared/cloud-sync-module@0.3.0-next.0
-
 <!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->
