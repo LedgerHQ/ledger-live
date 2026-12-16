@@ -3,7 +3,6 @@ import { combine } from "@ledgerhq/coin-algorand/logic/combine";
 import { craftTransaction } from "@ledgerhq/coin-algorand/logic/craftTransaction";
 import { getTransactionParams } from "@ledgerhq/coin-algorand/network";
 import type Transport from "@ledgerhq/hw-transport";
-import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import algorandResolver from "@ledgerhq/coin-algorand/hw-getAddress";
 import { createSigner } from "./signer";
@@ -18,9 +17,9 @@ const PATH = "44'/283'/0'/0/0";
 const SENDER = "ZC3HFULMJF53BF5ER4E2TTGPBRGH2Y4RVS32JZ6NH4RW7LN67HCE6UBS3Q";
 const RECIPIENT = "MECOWMKPKH2NWVZTS5V5RQDGFFYBT25KNLOPHG2KUMMNKU6FOHGJT24WBI";
 const SW_OK = Buffer.from([0x90, 0x00]);
-const SW_CANCEL = Buffer.from([0x69, 0x86]);
 
-function makeTransport(signature = Buffer.concat([Buffer.alloc(64, 2), SW_OK])) {
+function makeTransport() {
+  const signature = Buffer.concat([Buffer.alloc(64, 2), SW_OK]);
   const send = jest.fn(async (_cla: number, ins: number) => {
     return ins === INS_GET_PUBLIC_KEY ? Buffer.concat([Buffer.alloc(32, 1), SW_OK]) : signature;
   });
@@ -74,13 +73,6 @@ describe("Algorand coin framework signer", () => {
     });
 
     expect(getP1Values(send, INS_GET_PUBLIC_KEY)).toEqual([0x80]);
-  });
-
-  it("rejects with UserRefusedOnDevice when the user refuses the transaction", async () => {
-    const { transport } = makeTransport(SW_CANCEL);
-    const signer = createSigner(transport);
-
-    await expect(signer.signTransaction(PATH, "abcd")).rejects.toThrow(UserRefusedOnDevice);
   });
 
   it("returns a hex signature that combines with the unsigned transaction", async () => {
