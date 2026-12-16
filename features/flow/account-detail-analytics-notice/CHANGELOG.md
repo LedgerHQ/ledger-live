@@ -54,8 +54,4 @@
 
 - [#24194](https://github.com/LedgerHQ/ledger-live/pull/24194) [`512cbf6`](https://github.com/LedgerHQ/ledger-live/commit/512cbf64911823df2e76059524c7a56c51dafe55) Thanks [@deepyjr](https://github.com/deepyjr)! - Add confirmed-history eligibility and installation-wide Analytics introduction dismissal state.
 
-## 0.2.0-next.0
-
-### Minor Changes
-
-- [#24194](https://github.com/LedgerHQ/ledger-live/pull/24194) [`512cbf6`](https://github.com/LedgerHQ/ledger-live/commit/512cbf64911823df2e76059524c7a56c51dafe55) Thanks [@deepyjr](https://github.com/deepyjr)! - Add confirmed-history eligibility and installation-wide Analytics introduction dismissal state.
+<!-- changelog-pruned: older entries were removed to keep this file small. Full history is in `git log -p CHANGELOG.md` and in the GitHub release for each version. -->
