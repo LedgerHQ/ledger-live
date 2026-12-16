@@ -127,6 +127,16 @@ on:
         required: false
         type: string
         default: "split"
+      runner:
+        description: Runner for the JS bundle job (rspack loader workers study)
+        required: false
+        type: string
+        default: "ledger-wallet-8cpu-aws-public-cached"
+      loader-workers:
+        description: RSPACK_LOADER_WORKER_THREADS for the timed study bundle, empty for the config default
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -244,7 +254,7 @@ jobs:
       LANG: en_US.UTF-8
       LANGUAGE: en_US.UTF-8
       LC_ALL: en_US.UTF-8
-    runs-on: ledger-wallet-8cpu-aws-public-cached
+    runs-on: ${{ inputs.runner || 'ledger-wallet-8cpu-aws-public-cached' }}
     steps:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6
@@ -300,6 +310,18 @@ jobs:
         with:
           command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:e2e:bundle:ios
           disable_cache: ${{ inputs.disable-nx-cache || false }}
+
+      - name: Timed bundle (study)
+        env:
+          RSPACK_LOADER_WORKER_THREADS: ${{ inputs.loader-workers }}
+        run: tools/study/rspack-workers/timed-bundle.sh ios
+
+      - name: Upload study bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: study-ios-jsbundle
+          path: ${{ runner.temp }}/study-ios.jsbundle
+          retention-days: 3
 
       - name: Upload Detox JS Build
         uses: LedgerHQ/ledger-live/tools/actions/composites/cache/upload@develop
