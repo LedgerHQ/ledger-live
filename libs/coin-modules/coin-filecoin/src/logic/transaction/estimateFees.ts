@@ -10,13 +10,16 @@ import { fetchEstimatedFees } from "../../network/api";
 const METHOD_TRANSFER = 0;
 const METHOD_INVOKE_EVM = 3844450837;
 
+// Not `gasLimit`: the generic framework overwrites that key before crafting.
+export const FILECOIN_GAS_LIMIT_PARAMETER = "filecoinGasLimit";
+
 // Default fallback fee used when token simulation fails due to zero native balance.
 // This is a best-effort estimate; the actual fee will be validated at sign time.
 const DEFAULT_FEE_FALLBACK: FeeEstimation = {
   value: 100_000_000_000n,
   parameters: {
     gasFeeCap: "100000",
-    gasLimit: "1000000",
+    [FILECOIN_GAS_LIMIT_PARAMETER]: "1000000",
     gasPremium: "1000",
   },
 };
@@ -122,7 +125,7 @@ export async function estimateFees(
       value: gasFeeCap * gasLimit,
       parameters: {
         gasFeeCap: fees.gas_fee_cap,
-        gasLimit: String(fees.gas_limit),
+        [FILECOIN_GAS_LIMIT_PARAMETER]: String(fees.gas_limit),
         gasPremium: fees.gas_premium,
       },
     };

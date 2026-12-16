@@ -1,5 +1,5 @@
 import { fetchEstimatedFees } from "../../network/api";
-import { estimateFees } from "./estimateFees";
+import { estimateFees, FILECOIN_GAS_LIMIT_PARAMETER } from "./estimateFees";
 
 jest.mock("../../network/api");
 jest.mock("@ledgerhq/logs");
@@ -23,6 +23,16 @@ jest.mock("../../erc20/tokenAccounts", () => ({
 }));
 
 const mockedFetch = fetchEstimatedFees as jest.MockedFunction<typeof fetchEstimatedFees>;
+
+const nativeIntent = {
+  intentType: "transaction" as const,
+  type: "send" as const,
+  sender: "f1abjxfbp274xpdqcpuaykwkfb43omjotacm2p3za",
+  recipient: "f1z4nykg7q6q5qnxs7h4zknhlqbqhq5jxcqm5qw4y",
+  amount: 1_000n,
+  asset: { type: "native" as const },
+  useAllAmount: false,
+};
 
 describe("estimateFees", () => {
   beforeEach(() => jest.clearAllMocks());
@@ -48,6 +58,26 @@ describe("estimateFees", () => {
     const result = await estimateFees(intent);
     expect(result.value).toBe(150_000_000_000n); // 150000 * 1_000_000
     expect(result.parameters?.["gasFeeCap"]).toBe("150000");
+  });
+
+  it("publishes the gas limit as filecoinGasLimit and never as gasLimit", async () => {
+    mockedFetch.mockResolvedValueOnce({
+      gas_limit: 202,
+      gas_fee_cap: "101",
+      gas_premium: "3",
+      nonce: 3,
+    });
+
+    const result = await estimateFees(nativeIntent);
+
+    expect(result.parameters).toEqual({
+      gasFeeCap: "101",
+      [FILECOIN_GAS_LIMIT_PARAMETER]: "202",
+      gasPremium: "3",
+    });
+    expect(FILECOIN_GAS_LIMIT_PARAMETER).toBe("filecoinGasLimit");
+    expect(result.parameters).not.toHaveProperty("gasLimit");
+    expect(result.value).toBe(101n * 202n);
   });
 
   it.each([
@@ -93,6 +123,12 @@ describe("estimateFees", () => {
 
     const result = await estimateFees(intent);
     expect(result.value).toBe(100_000_000_000n);
+    expect(result.parameters).toEqual({
+      gasFeeCap: "100000",
+      [FILECOIN_GAS_LIMIT_PARAMETER]: "1000000",
+      gasPremium: "1000",
+    });
+    expect(result.parameters).not.toHaveProperty("gasLimit");
   });
 
   it("throws on invalid sender address", async () => {

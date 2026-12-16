@@ -271,9 +271,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadLocalApi: () =>
       import("../families/filecoin/coinModuleApi").then(m => m.createLocalFilecoinApi),
     loadBridgeApi: () => import("../families/filecoin/bridge/api").then(m => m.default),
-    // The flag routes the balance reads of every Filecoin account to the coin module, whichever
-    // bridge the account uses, so it stays off until the family is switched over.
-    localApiServesAccountData: false,
+    // Applies to both bridges: the LiveConfig key does not roll it back.
+    localApiServesAccountData: true,
   },
   {
     family: "hedera",
