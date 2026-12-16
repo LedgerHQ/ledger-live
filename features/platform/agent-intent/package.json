@@ -58,6 +58,7 @@
     "oxlint": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
+    "react-native-reanimated": "catalog:",
     "react-native-svg": "catalog:",
     "react-redux": "catalog:",
     "react-test-renderer": "catalog:",
@@ -69,6 +70,7 @@
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "react": "catalog:",
     "react-native": "catalog:",
+    "react-native-reanimated": "catalog:",
     "react-native-svg": ">=13.0.0"
   },
   "peerDependenciesMeta": {
@@ -79,6 +81,9 @@
       "optional": true
     },
     "react-native": {
+      "optional": true
+    },
+    "react-native-reanimated": {
       "optional": true
     },
     "react-native-svg": {

@@ -77,7 +77,6 @@ export function useAgentDetailViewModel({
       : undefined,
     description: profile?.profile.description,
     stats: {
-      total: stats.total,
       approved: stats.approved,
       rejected: stats.rejected,
       acceptedPercent: acceptedPercent(stats),
