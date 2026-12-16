@@ -1,5 +1,12 @@
 # @features/flow-pay-feature-tour
 
+## 0.11.4-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags@0.13.5-next.0
+
 ## 0.11.3
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @features/platform-device-onboarding-analytics
 
+## 0.4.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d), [`b45c525`](https://github.com/LedgerHQ/ledger-live/commit/b45c525da4ee41524d8863fca52edcb8dbb31cb3), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d), [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00)]:
+  - @features/platform-device-onboarding@0.11.0-next.0
+  - @shared/feature-flags@0.36.0-next.0
+
 ## 0.4.0
 
 ### Minor Changes

@@ -1,5 +1,18 @@
 # @devtools/device-onboarding
 
+## 0.7.0-next.0
+
+### Minor Changes
+
+- [#26380](https://github.com/LedgerHQ/ledger-live/pull/26380) [`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d) Thanks [@sarneijim](https://github.com/sarneijim)! - Offer the Ledger OS update during the device checks and reinstall the apps afterwards on desktop
+
+- [#26581](https://github.com/LedgerHQ/ledger-live/pull/26581) [`7f96a93`](https://github.com/LedgerHQ/ledger-live/commit/7f96a93afff9656acd2e964e344a9d338d7b7007) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Edit the deviceOnboarding flag and forget devices from the device onboarding devtool, wired on desktop
+
+### Patch Changes
+
+- Updated dependencies [[`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d)]:
+  - @features/platform-device-onboarding@0.11.0-next.0
+
 ## 0.6.5
 
 ### Patch Changes

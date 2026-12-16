@@ -1,5 +1,23 @@
 # @ledgerhq/coin-filecoin
 
+## 3.4.0-next.0
+
+### Minor Changes
+
+- [#26640](https://github.com/LedgerHQ/ledger-live/pull/26640) [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump ts-libs packages (`@ledgerhq/domain-service` 1.10.2, `@ledgerhq/evm-tools` 2.1.2, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.1, `@ledgerhq/ledger-key-ring-protocol` 1.4.0), `axios` to 1.22.0 and `@noble/curves` to 2.5.0.
+
+- [#26464](https://github.com/LedgerHQ/ledger-live/pull/26464) [`30da261`](https://github.com/LedgerHQ/ledger-live/commit/30da261fb84d900a8af25a0ec5be7fb19f00fd1e) Thanks [@semeano](https://github.com/semeano)! - Use InvokeEVM for FIL sends to f410 and 0x recipients in the CoinModuleApi
+
+- [#26490](https://github.com/LedgerHQ/ledger-live/pull/26490) [`a29afc7`](https://github.com/LedgerHQ/ledger-live/commit/a29afc799884e9179c1bd2ccbd74fec64b5cf001) Thanks [@semeano](https://github.com/semeano)! - Fix ERC-20 transfer params being truncated on Node 26
+
+- [#26641](https://github.com/LedgerHQ/ledger-live/pull/26641) [`bfebf63`](https://github.com/LedgerHQ/ledger-live/commit/bfebf63042bb823035e42d774c24d8062ccfec4d) Thanks [@semeano](https://github.com/semeano)! - Serve Filecoin ERC-20 token balances and operations on the generic coin framework
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d)]:
+  - @ledgerhq/ledger-wallet-framework@4.2.0-next.0
+  - @ledgerhq/types-live@7.1.0-next.0
+
 ## 3.3.0
 
 ### Minor Changes

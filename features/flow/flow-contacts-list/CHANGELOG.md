@@ -1,5 +1,12 @@
 # @features/flow-contacts-list
 
+## 0.14.2-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-contacts@0.14.2-next.0
+
 ## 0.14.1
 
 ### Patch Changes

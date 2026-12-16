@@ -1,5 +1,12 @@
 # @features/flow-contacts-add-address
 
+## 0.11.4-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-contacts@0.14.2-next.0
+
 ## 0.11.3
 
 ### Patch Changes

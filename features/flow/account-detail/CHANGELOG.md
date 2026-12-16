@@ -1,5 +1,14 @@
 # @features/flow-account-detail
 
+## 0.7.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`b8801d6`](https://github.com/LedgerHQ/ledger-live/commit/b8801d6495c0198614c45b45718faad74ee906a0), [`b45c525`](https://github.com/LedgerHQ/ledger-live/commit/b45c525da4ee41524d8863fca52edcb8dbb31cb3), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d), [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00)]:
+  - @features/flow-account-detail-hero@0.9.0-next.0
+  - @shared/feature-flags@0.36.0-next.0
+  - @features/platform-feature-flags@0.13.5-next.0
+
 ## 0.7.1
 
 ### Patch Changes

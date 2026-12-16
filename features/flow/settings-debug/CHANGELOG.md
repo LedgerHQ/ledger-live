@@ -1,5 +1,27 @@
 # @features/flow-settings-debug
 
+## 0.4.0-next.0
+
+### Minor Changes
+
+- [#26513](https://github.com/LedgerHQ/ledger-live/pull/26513) [`3600095`](https://github.com/LedgerHQ/ledger-live/commit/36000958648ff0b12e44e9b7ad5e8cce342f4fc9) Thanks [@sarneijim](https://github.com/sarneijim)! - Add the quit confirmation of the unseeded device funnel on desktop, where leaving saves nothing and completing an unseeded setup does not end the funnel
+
+- [#26587](https://github.com/LedgerHQ/ledger-live/pull/26587) [`64f956e`](https://github.com/LedgerHQ/ledger-live/commit/64f956e0f641a4098e3fce919a24c393d495993a) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Hide the My Ledger provider row in Debug, and in its search, when Apollo or the newSettings flag hides it
+
+- [#26380](https://github.com/LedgerHQ/ledger-live/pull/26380) [`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d) Thanks [@sarneijim](https://github.com/sarneijim)! - Offer the Ledger OS update during the device checks and reinstall the apps afterwards on desktop
+
+- [#26591](https://github.com/LedgerHQ/ledger-live/pull/26591) [`d257fff`](https://github.com/LedgerHQ/ledger-live/commit/d257fff1d7620e46b02af91659822ba14880b5a4) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add the Generate mock accounts tool to the mobile Debug settings, with the custom currency picker and the presets of desktop
+
+- [#26585](https://github.com/LedgerHQ/ledger-live/pull/26585) [`bf20a74`](https://github.com/LedgerHQ/ledger-live/commit/bf20a74f6a2afeb283f0940a08301c74a71ee278) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Rename the "Wallet Apps" source filter of the analytics console to "Apps"
+
+- [#26643](https://github.com/LedgerHQ/ledger-live/pull/26643) [`6830949`](https://github.com/LedgerHQ/ledger-live/commit/6830949607396d5168eb9aa4f010b3b39cee4bb6) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Remove the "More configuration" row from Settings > Debug > Configuration
+
+### Patch Changes
+
+- Updated dependencies [[`a1dd6c1`](https://github.com/LedgerHQ/ledger-live/commit/a1dd6c16cffcc5df985ba081c8709d3adfeddbb7), [`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d), [`728d727`](https://github.com/LedgerHQ/ledger-live/commit/728d727099f24431ea53a89db6c86fab1507f590)]:
+  - @features/flow-settings@0.4.0-next.0
+  - @features/platform-device-onboarding@0.11.0-next.0
+
 ## 0.3.0
 
 ### Minor Changes

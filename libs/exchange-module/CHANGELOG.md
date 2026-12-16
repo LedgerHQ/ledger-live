@@ -1,5 +1,14 @@
 # @ledgerhq/wallet-api-exchange-module
 
+## 0.36.0-next.0
+
+### Minor Changes
+
+- [#26337](https://github.com/LedgerHQ/ledger-live/pull/26337) [`c1ce9b3`](https://github.com/LedgerHQ/ledger-live/commit/c1ce9b34dd86bad96590b5c51fb562fd4abadfa8) Thanks [@philipptpunkt](https://github.com/philipptpunkt)! - Forward swap currency categories to the swap success screen analytics
+
+  - add optional `sourceCurrencyCategory` / `targetCurrencyCategory` to `custom.exchange.swap`
+  - send them on the desktop and mobile swap success `TrackScreen`
+
 ## 0.35.0
 
 ### Minor Changes

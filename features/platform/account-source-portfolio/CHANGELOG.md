@@ -1,5 +1,12 @@
 # @features/platform-account-source-portfolio
 
+## 0.3.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0)]:
+  - @domain/entity-account-operation@0.6.0-next.0
+
 ## 0.3.1
 
 ### Patch Changes

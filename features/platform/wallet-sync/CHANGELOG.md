@@ -1,5 +1,12 @@
 # @features/platform-wallet-sync
 
+## 0.2.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd)]:
+  - @features/platform-key-ring@0.3.0-next.0
+
 ## 0.2.0
 
 ### Minor Changes

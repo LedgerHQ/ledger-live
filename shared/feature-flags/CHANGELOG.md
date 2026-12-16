@@ -1,5 +1,15 @@
 # @shared/feature-flags
 
+## 0.36.0-next.0
+
+### Minor Changes
+
+- [#26537](https://github.com/LedgerHQ/ledger-live/pull/26537) [`b45c525`](https://github.com/LedgerHQ/ledger-live/commit/b45c525da4ee41524d8863fca52edcb8dbb31cb3) Thanks [@KVNLS](https://github.com/KVNLS)! - Stop naming mobile RUM taps from accessibility labels unless llmDatadog enables it, drop taps whose name holds an identifier, track the market list view and tag asset and account views with their currency
+
+- [#26651](https://github.com/LedgerHQ/ledger-live/pull/26651) [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Remove NftEntryPoint feature and llNftEntryPoint feature flag
+
+- [#25599](https://github.com/LedgerHQ/ledger-live/pull/25599) [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00) Thanks [@CremaFR](https://github.com/CremaFR)! - Migrate desktop Wallet API transaction and message signing to Device Intent Executor behind `lldWalletApiDeviceIntentSign`, and align mobile Wallet API signing on result-reporting intents, drawer locking and error propagation
+
 ## 0.35.0
 
 ### Minor Changes

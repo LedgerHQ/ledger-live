@@ -1,5 +1,11 @@
 # @features/flow-account-detail-hero
 
+## 0.9.0-next.0
+
+### Minor Changes
+
+- [#26637](https://github.com/LedgerHQ/ledger-live/pull/26637) [`b8801d6`](https://github.com/LedgerHQ/ledger-live/commit/b8801d6495c0198614c45b45718faad74ee906a0) Thanks [@LucasWerey](https://github.com/LucasWerey)! - Track Buy, Sell and Earn picked in the "More" drawer of the account page as quick actions
+
 ## 0.8.0
 
 ### Minor Changes

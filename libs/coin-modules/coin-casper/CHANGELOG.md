@@ -1,5 +1,22 @@
 # @ledgerhq/coin-casper
 
+## 4.0.0-next.0
+
+### Major Changes
+
+- [#26572](https://github.com/LedgerHQ/ledger-live/pull/26572) [`ddb2417`](https://github.com/LedgerHQ/ledger-live/commit/ddb2417e713b6f42d494034b6db76d2f3d1b7711) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Remove the Casper old bridge and its `config_casper_generic_bridge` kill switch, so Casper always uses the generic coin framework bridge. `@ledgerhq/coin-casper` drops the `./bridge` and `./test` exports. The Casper transaction, device fields, signer and message signing move from `@ledgerhq/coin-casper` into live-common.
+
+### Minor Changes
+
+- [#26640](https://github.com/LedgerHQ/ledger-live/pull/26640) [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump ts-libs packages (`@ledgerhq/domain-service` 1.10.2, `@ledgerhq/evm-tools` 2.1.2, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.1, `@ledgerhq/ledger-key-ring-protocol` 1.4.0), `axios` to 1.22.0 and `@noble/curves` to 2.5.0.
+
+- [#26545](https://github.com/LedgerHQ/ledger-live/pull/26545) [`cacd597`](https://github.com/LedgerHQ/ledger-live/commit/cacd5979bc7e1c2f40accd3e5c00d3a858bda3ee) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Report the native fee asset of each fee
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0)]:
+  - @ledgerhq/ledger-wallet-framework@4.2.0-next.0
+
 ## 3.9.3
 
 ### Patch Changes

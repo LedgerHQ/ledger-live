@@ -1,5 +1,18 @@
 # @features/platform-key-ring
 
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#26640](https://github.com/LedgerHQ/ledger-live/pull/26640) [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump ts-libs packages (`@ledgerhq/domain-service` 1.10.2, `@ledgerhq/evm-tools` 2.1.2, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.1, `@ledgerhq/ledger-key-ring-protocol` 1.4.0), `axios` to 1.22.0 and `@noble/curves` to 2.5.0.
+
+- [#26493](https://github.com/LedgerHQ/ledger-live/pull/26493) [`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd) Thanks [@ysitbon](https://github.com/ysitbon)! - Add a key ring form to the Ledger Sync intents devtool, read the debug key tree through typed readers, and reduce the key ring slice actions in the web tools DevTools mirror
+
+### Patch Changes
+
+- Updated dependencies [[`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd)]:
+  - @domain/entity-key-ring@0.3.0-next.0
+
 ## 0.2.0
 
 ### Minor Changes

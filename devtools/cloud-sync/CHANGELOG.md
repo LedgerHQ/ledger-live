@@ -1,5 +1,12 @@
 # @devtools/cloud-sync
 
+## 0.5.1-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-wallet-sync@0.2.1-next.0
+
 ## 0.5.0
 
 ### Minor Changes

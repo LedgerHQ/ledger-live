@@ -1,5 +1,12 @@
 # @features/platform-currencies
 
+## 0.16.2-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags@0.13.5-next.0
+
 ## 0.16.1
 
 ### Patch Changes

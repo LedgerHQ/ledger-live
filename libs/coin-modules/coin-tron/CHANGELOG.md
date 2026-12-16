@@ -1,5 +1,19 @@
 # @ledgerhq/coin-tron
 
+## 10.9.0-next.0
+
+### Minor Changes
+
+- [#25519](https://github.com/LedgerHQ/ledger-live/pull/25519) [`8f2976d`](https://github.com/LedgerHQ/ledger-live/commit/8f2976de42a3ffee1275a81414e17c49b670b4cf) Thanks [@jcchevalier-ledger](https://github.com/jcchevalier-ledger)! - Report in `getBlock` the TRX and TRC10 a smart contract call moves besides its own transfer: the value its sender attaches (`call_value`, `call_token_value`, a created contract's endowment), as a transfer to the contract, and the value the contracts move during a successful transaction (internal transactions), as transfers between them and their recipients
+
+- [#26414](https://github.com/LedgerHQ/ledger-live/pull/26414) [`e4401fc`](https://github.com/LedgerHQ/ledger-live/commit/e4401fc0e3c83373b978dfbcbf00d00ba93cbc65) Thanks [@amaslakov](https://github.com/amaslakov)! - Quote, order and price a Tronify energy rent paid in TRX, off unless coin-config enables it
+
+- [#26640](https://github.com/LedgerHQ/ledger-live/pull/26640) [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump ts-libs packages (`@ledgerhq/domain-service` 1.10.2, `@ledgerhq/evm-tools` 2.1.2, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.1, `@ledgerhq/ledger-key-ring-protocol` 1.4.0), `axios` to 1.22.0 and `@noble/curves` to 2.5.0.
+
+- [#26440](https://github.com/LedgerHQ/ledger-live/pull/26440) [`69f2402`](https://github.com/LedgerHQ/ledger-live/commit/69f240250506704b47a677bcf0141d7b347a10a2) Thanks [@amaslakov](https://github.com/amaslakov)! - Add a Tronify fee option paid in TRX, and let the sponsored send API take a fee option id
+
+- [#26532](https://github.com/LedgerHQ/ledger-live/pull/26532) [`a79165b`](https://github.com/LedgerHQ/ledger-live/commit/a79165b0cc3ab7ec6287777d70bb58466745c2a6) Thanks [@amaslakov](https://github.com/amaslakov)! - Verify a Tronify rent paid in TRX before signing it
+
 ## 10.8.0
 
 ### Minor Changes

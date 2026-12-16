@@ -1,5 +1,32 @@
 # @features/flow-device-onboarding
 
+## 0.4.0-next.0
+
+### Minor Changes
+
+- [#26489](https://github.com/LedgerHQ/ledger-live/pull/26489) [`3fecf88`](https://github.com/LedgerHQ/ledger-live/commit/3fecf88f8619f01e1b9ae67193d3f0a9783e18bc) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Counterfeit warning: new InfoState design. The web intro shows it before the setup, seen in the Setup preview.
+
+- [#26513](https://github.com/LedgerHQ/ledger-live/pull/26513) [`3600095`](https://github.com/LedgerHQ/ledger-live/commit/36000958648ff0b12e44e9b7ad5e8cce342f4fc9) Thanks [@sarneijim](https://github.com/sarneijim)! - Add the quit confirmation of the unseeded device funnel on desktop, where leaving saves nothing and completing an unseeded setup does not end the funnel
+
+- [#26431](https://github.com/LedgerHQ/ledger-live/pull/26431) [`371159e`](https://github.com/LedgerHQ/ledger-live/commit/371159ef0ddce0c1f0a847b57af362aa65e159b2) Thanks [@jiyuzhuang](https://github.com/jiyuzhuang)! - Assert on i18n keys instead of literal copy in the device onboarding tests
+
+- [#26380](https://github.com/LedgerHQ/ledger-live/pull/26380) [`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d) Thanks [@sarneijim](https://github.com/sarneijim)! - Offer the Ledger OS update during the device checks and reinstall the apps afterwards on desktop
+
+- [#26645](https://github.com/LedgerHQ/ledger-live/pull/26645) [`e85117f`](https://github.com/LedgerHQ/ledger-live/commit/e85117fd6b13bbc2badda7a874620f61418fd6ae) Thanks [@sarneijim](https://github.com/sarneijim)! - Offer the device OS update in the Setup checks, with a skip confirmation that keeps the device not up-to-date, and show the genuine and safe state once the checks pass
+
+- [#26557](https://github.com/LedgerHQ/ledger-live/pull/26557) [`62c15d2`](https://github.com/LedgerHQ/ledger-live/commit/62c15d2bcc68cf25884c561dc91f4a709a53eeb4) Thanks [@sarneijim](https://github.com/sarneijim)! - Mount the device onboarding funnel host on Desktop in the Developer QA screen with universal FlowScreen, shared CloseBar, and US-04 transient screen suppression.
+
+- [#26501](https://github.com/LedgerHQ/ledger-live/pull/26501) [`b571e37`](https://github.com/LedgerHQ/ledger-live/commit/b571e3743d03a53c6838f0bb0cdcb3ed082b4098) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add the Recover pitch after a new seed to the Desktop device onboarding
+
+- [#26416](https://github.com/LedgerHQ/ledger-live/pull/26416) [`79f8460`](https://github.com/LedgerHQ/ledger-live/commit/79f84606f7a6cf7f5a2e485d75f937b8e5f0c4aa) Thanks [@sarneijim](https://github.com/sarneijim)! - Recover a device unplugged while locked at the start of the device onboarding funnel
+
+### Patch Changes
+
+- Updated dependencies [[`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d), [`b571e37`](https://github.com/LedgerHQ/ledger-live/commit/b571e3743d03a53c6838f0bb0cdcb3ed082b4098)]:
+  - @features/platform-device-onboarding@0.11.0-next.0
+  - @shared/ui-karaoke@0.7.0-next.0
+  - @features/platform-device-onboarding-analytics@0.4.1-next.0
+
 ## 0.3.0
 
 ### Minor Changes

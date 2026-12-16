@@ -1,5 +1,94 @@
 # @ledgerhq/live-common
 
+## 39.2.0-next.0
+
+### Minor Changes
+
+- [#26640](https://github.com/LedgerHQ/ledger-live/pull/26640) [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump ts-libs packages (`@ledgerhq/domain-service` 1.10.2, `@ledgerhq/evm-tools` 2.1.2, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.1, `@ledgerhq/ledger-key-ring-protocol` 1.4.0), `axios` to 1.22.0 and `@noble/curves` to 2.5.0.
+
+- [#26579](https://github.com/LedgerHQ/ledger-live/pull/26579) [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Add the Cardano vote delegation operation type, CIP-129 DRep ID parsing and the vote target type
+
+- [#26561](https://github.com/LedgerHQ/ledger-live/pull/26561) [`d2cc54b`](https://github.com/LedgerHQ/ledger-live/commit/d2cc54bf1c0687de755e5c59fd873d457f3f430d) Thanks [@vtaranushenko-ext-ledger](https://github.com/vtaranushenko-ext-ledger)! - Write the Algorand note to the shared memoType and memoValue fields too, and list it as the base64 operation memo through the local coin module api
+
+- [#26618](https://github.com/LedgerHQ/ledger-live/pull/26618) [`96e8fb3`](https://github.com/LedgerHQ/ledger-live/commit/96e8fb33a101ad0453dcfc3f5e2a8090fe303fce) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Fix the MultiversX fee estimate to apply the gas price modifier and the per-byte data cost, so staking and ESDT fees are no longer overestimated, and report a custom gas limit below the data cost as a gas limit error
+
+- [#26464](https://github.com/LedgerHQ/ledger-live/pull/26464) [`30da261`](https://github.com/LedgerHQ/ledger-live/commit/30da261fb84d900a8af25a0ec5be7fb19f00fd1e) Thanks [@semeano](https://github.com/semeano)! - Wire the Filecoin device signer to the generic coin framework
+
+- [#26584](https://github.com/LedgerHQ/ledger-live/pull/26584) [`9376117`](https://github.com/LedgerHQ/ledger-live/commit/9376117ea6b37a106d2c8a8927e3356f11ccf9f5) Thanks [@mateuszpalosz-ext](https://github.com/mateuszpalosz-ext)! - Add the Algorand coin framework layer, kept off the generic bridge and the account data layer: signer, local api, bridge api, operation extras, ASA owners in the generic bridge api only, default node and indexer urls, and the nonce and asset transaction fields
+
+- [#26378](https://github.com/LedgerHQ/ledger-live/pull/26378) [`c296901`](https://github.com/LedgerHQ/ledger-live/commit/c296901a87e0739f014a7dd6964b56e1cbeac646) Thanks [@may01](https://github.com/may01)! - Flag ADI accounts as restricted when the explorer fails while ADI's RPC still answers
+
+- [#26536](https://github.com/LedgerHQ/ledger-live/pull/26536) [`431b88f`](https://github.com/LedgerHQ/ledger-live/commit/431b88f5d111a95b702adc8bab094cec4b3baa5d) Thanks [@liviuciulinaru](https://github.com/liviuciulinaru)! - Remove the unused swap rate call, its hooks, helpers, types, errors and translations, and the usehooks-ts dependency
+
+- [#26592](https://github.com/LedgerHQ/ledger-live/pull/26592) [`5791820`](https://github.com/LedgerHQ/ledger-live/commit/579182026b9f2171a1a8866b66a4ea72a435acaf) Thanks [@benruseau](https://github.com/benruseau)! - Bump @ledgerhq/device-signer-kit-ethereum to 1.20.1 and @ledgerhq/context-module to 2.12.0
+
+- [#26641](https://github.com/LedgerHQ/ledger-live/pull/26641) [`bfebf63`](https://github.com/LedgerHQ/ledger-live/commit/bfebf63042bb823035e42d774c24d8062ccfec4d) Thanks [@semeano](https://github.com/semeano)! - Serve Filecoin ERC-20 token balances and operations on the generic coin framework
+
+- [#25599](https://github.com/LedgerHQ/ledger-live/pull/25599) [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00) Thanks [@CremaFR](https://github.com/CremaFR)! - Migrate desktop Wallet API transaction and message signing to Device Intent Executor behind `lldWalletApiDeviceIntentSign`, and align mobile Wallet API signing on result-reporting intents, drawer locking and error propagation
+
+- [#26572](https://github.com/LedgerHQ/ledger-live/pull/26572) [`ddb2417`](https://github.com/LedgerHQ/ledger-live/commit/ddb2417e713b6f42d494034b6db76d2f3d1b7711) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Remove the Casper old bridge and its `config_casper_generic_bridge` kill switch, so Casper always uses the generic coin framework bridge. `@ledgerhq/coin-casper` drops the `./bridge` and `./test` exports. The Casper transaction, device fields, signer and message signing move from `@ledgerhq/coin-casper` into live-common.
+
+- [#26337](https://github.com/LedgerHQ/ledger-live/pull/26337) [`c1ce9b3`](https://github.com/LedgerHQ/ledger-live/commit/c1ce9b34dd86bad96590b5c51fb562fd4abadfa8) Thanks [@philipptpunkt](https://github.com/philipptpunkt)! - Forward swap currency categories to the swap success screen analytics
+
+  - add optional `sourceCurrencyCategory` / `targetCurrencyCategory` to `custom.exchange.swap`
+  - send them on the desktop and mobile swap success `TrackScreen`
+
+### Patch Changes
+
+- Updated dependencies [[`8f2976d`](https://github.com/LedgerHQ/ledger-live/commit/8f2976de42a3ffee1275a81414e17c49b670b4cf), [`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d), [`e4401fc`](https://github.com/LedgerHQ/ledger-live/commit/e4401fc0e3c83373b978dfbcbf00d00ba93cbc65), [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`92e3e3b`](https://github.com/LedgerHQ/ledger-live/commit/92e3e3b3daccfa6118d5b0c029819eaf406e8410), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`d2cc54b`](https://github.com/LedgerHQ/ledger-live/commit/d2cc54bf1c0687de755e5c59fd873d457f3f430d), [`96e8fb3`](https://github.com/LedgerHQ/ledger-live/commit/96e8fb33a101ad0453dcfc3f5e2a8090fe303fce), [`30da261`](https://github.com/LedgerHQ/ledger-live/commit/30da261fb84d900a8af25a0ec5be7fb19f00fd1e), [`a29afc7`](https://github.com/LedgerHQ/ledger-live/commit/a29afc799884e9179c1bd2ccbd74fec64b5cf001), [`cacd597`](https://github.com/LedgerHQ/ledger-live/commit/cacd5979bc7e1c2f40accd3e5c00d3a858bda3ee), [`87a6d26`](https://github.com/LedgerHQ/ledger-live/commit/87a6d2665de0eca8e5fa54f015fd040459277007), [`9376117`](https://github.com/LedgerHQ/ledger-live/commit/9376117ea6b37a106d2c8a8927e3356f11ccf9f5), [`69f2402`](https://github.com/LedgerHQ/ledger-live/commit/69f240250506704b47a677bcf0141d7b347a10a2), [`5791820`](https://github.com/LedgerHQ/ledger-live/commit/579182026b9f2171a1a8866b66a4ea72a435acaf), [`bfebf63`](https://github.com/LedgerHQ/ledger-live/commit/bfebf63042bb823035e42d774c24d8062ccfec4d), [`b45c525`](https://github.com/LedgerHQ/ledger-live/commit/b45c525da4ee41524d8863fca52edcb8dbb31cb3), [`8679a94`](https://github.com/LedgerHQ/ledger-live/commit/8679a9488165d65fef206eb36dccfe4168c5ba04), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d), [`e1a9820`](https://github.com/LedgerHQ/ledger-live/commit/e1a9820b731b55fa48e5ffbca4fb3de401cf0d24), [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00), [`ddb2417`](https://github.com/LedgerHQ/ledger-live/commit/ddb2417e713b6f42d494034b6db76d2f3d1b7711), [`c1ce9b3`](https://github.com/LedgerHQ/ledger-live/commit/c1ce9b34dd86bad96590b5c51fb562fd4abadfa8), [`a79165b`](https://github.com/LedgerHQ/ledger-live/commit/a79165b0cc3ab7ec6287777d70bb58466745c2a6)]:
+  - @ledgerhq/coin-tron@10.9.0-next.0
+  - @ledgerhq/live-dmk-shared@0.45.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.2.0-next.0
+  - @ledgerhq/wallet-btc@2.2.0-next.0
+  - @ledgerhq/hw-app-btc@13.1.0-next.0
+  - @ledgerhq/hw-app-eth@7.16.0-next.0
+  - @ledgerhq/hw-app-multiversx@6.36.0-next.0
+  - @ledgerhq/coin-aleo@2.15.0-next.0
+  - @ledgerhq/coin-algorand@2.8.0-next.0
+  - @ledgerhq/coin-aptos@4.11.0-next.0
+  - @ledgerhq/coin-bitcoin@1.7.0-next.0
+  - @ledgerhq/coin-canton@4.2.0-next.0
+  - @ledgerhq/coin-cardano@4.2.0-next.0
+  - @ledgerhq/coin-casper@4.0.0-next.0
+  - @ledgerhq/coin-celo@5.1.0-next.0
+  - @ledgerhq/coin-concordium@3.2.0-next.0
+  - @ledgerhq/coin-cosmos@4.3.0-next.0
+  - @ledgerhq/coin-filecoin@3.4.0-next.0
+  - @ledgerhq/coin-hedera@3.7.0-next.0
+  - @ledgerhq/coin-icon@0.36.0-next.0
+  - @ledgerhq/coin-kaspa@2.11.0-next.0
+  - @ledgerhq/coin-mina@1.28.0-next.0
+  - @ledgerhq/coin-multiversx@1.11.0-next.0
+  - @ledgerhq/coin-near@1.12.0-next.0
+  - @ledgerhq/coin-polkadot@9.8.0-next.0
+  - @ledgerhq/coin-stacks@0.40.0-next.0
+  - @ledgerhq/coin-sui@3.2.0-next.0
+  - @ledgerhq/coin-ton@1.2.0-next.0
+  - @ledgerhq/coin-vechain@4.8.0-next.0
+  - @domain/entity-account-operation@0.6.0-next.0
+  - @features/platform-account-source-coin-module@0.8.0-next.0
+  - @ledgerhq/live-signer-evm@0.27.0-next.0
+  - @shared/feature-flags@0.36.0-next.0
+  - @ledgerhq/wallet-api-exchange-module@0.36.0-next.0
+  - @ledgerhq/live-signer-tron@0.2.11-next.0
+  - @ledgerhq/asset-aggregation@0.20.4-next.0
+  - @ledgerhq/coin-internet_computer@5.1.1-next.0
+  - @ledgerhq/coin-zcash@1.5.1-next.0
+  - @ledgerhq/live-signer-icp@0.1.19-next.0
+  - @ledgerhq/live-signer-celo@1.2.20-next.0
+  - @ledgerhq/live-signer-aleo@0.20.3-next.0
+  - @ledgerhq/live-signer-canton@0.9.33-next.0
+  - @ledgerhq/live-signer-concordium@0.9.12-next.0
+  - @ledgerhq/live-signer-cosmos@0.6.11-next.0
+  - @ledgerhq/live-signer-polkadot@0.1.11-next.0
+  - @ledgerhq/device-core@0.12.1-next.0
+  - @ledgerhq/live-signer-zcash@0.15.0
+  - @ledgerhq/transaction-observability@0.10.1-next.0
+  - @domain/api-market-countervalues@0.5.3-next.0
+  - @features/platform-feature-flags@0.13.5-next.0
+  - @features/platform-feature-flags-firebase@0.1.10-next.0
+  - @features/platform-market-countervalues@0.6.4-next.0
+
 ## 39.1.0
 
 ### Minor Changes

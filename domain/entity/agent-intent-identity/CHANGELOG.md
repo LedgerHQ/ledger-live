@@ -1,5 +1,13 @@
 # @domain/entity-agent-intent-identity
 
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#26640](https://github.com/LedgerHQ/ledger-live/pull/26640) [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump ts-libs packages (`@ledgerhq/domain-service` 1.10.2, `@ledgerhq/evm-tools` 2.1.2, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.1, `@ledgerhq/ledger-key-ring-protocol` 1.4.0), `axios` to 1.22.0 and `@noble/curves` to 2.5.0.
+
+- [#25990](https://github.com/LedgerHQ/ledger-live/pull/25990) [`d51d39a`](https://github.com/LedgerHQ/ledger-live/commit/d51d39a5566153d21c28fa1fabebc9e6ad444e12) Thanks [@michalmisiejuk-ext-collab](https://github.com/michalmisiejuk-ext-collab)! - Persist the Agent Intent identity in MMKV, outside the storage migration, and keep it out of the DevTools relay, Redux DevTools, the Rozenite storage panel and the debug storage copy
+
 ## 0.2.0
 
 ### Minor Changes

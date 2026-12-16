@@ -1,5 +1,16 @@
 # @ledgerhq/live-signer-evm
 
+## 0.27.0-next.0
+
+### Minor Changes
+
+- [#26592](https://github.com/LedgerHQ/ledger-live/pull/26592) [`5791820`](https://github.com/LedgerHQ/ledger-live/commit/579182026b9f2171a1a8866b66a4ea72a435acaf) Thanks [@benruseau](https://github.com/benruseau)! - Bump @ledgerhq/device-signer-kit-ethereum to 1.20.1 and @ledgerhq/context-module to 2.12.0
+
+### Patch Changes
+
+- Updated dependencies [[`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d)]:
+  - @ledgerhq/live-dmk-shared@0.45.0-next.0
+
 ## 0.26.0
 
 ### Minor Changes

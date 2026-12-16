@@ -1,5 +1,13 @@
 # @ledgerhq/types-live
 
+## 7.1.0-next.0
+
+### Minor Changes
+
+- [#26579](https://github.com/LedgerHQ/ledger-live/pull/26579) [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Add the Cardano vote delegation operation type, CIP-129 DRep ID parsing and the vote target type
+
+- [#26651](https://github.com/LedgerHQ/ledger-live/pull/26651) [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Remove NftEntryPoint feature and llNftEntryPoint feature flag
+
 ## 7.0.0
 
 ### Major Changes

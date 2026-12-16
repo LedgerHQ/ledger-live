@@ -1,5 +1,30 @@
 # web-tools
 
+## 0.69.0-next.0
+
+### Minor Changes
+
+- [#26493](https://github.com/LedgerHQ/ledger-live/pull/26493) [`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd) Thanks [@ysitbon](https://github.com/ysitbon)! - Add a key ring form to the Ledger Sync intents devtool, read the debug key tree through typed readers, and reduce the key ring slice actions in the web tools DevTools mirror
+
+### Patch Changes
+
+- Updated dependencies [[`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd), [`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d), [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`7f96a93`](https://github.com/LedgerHQ/ledger-live/commit/7f96a93afff9656acd2e964e344a9d338d7b7007), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`d2cc54b`](https://github.com/LedgerHQ/ledger-live/commit/d2cc54bf1c0687de755e5c59fd873d457f3f430d), [`96e8fb3`](https://github.com/LedgerHQ/ledger-live/commit/96e8fb33a101ad0453dcfc3f5e2a8090fe303fce), [`30da261`](https://github.com/LedgerHQ/ledger-live/commit/30da261fb84d900a8af25a0ec5be7fb19f00fd1e), [`9376117`](https://github.com/LedgerHQ/ledger-live/commit/9376117ea6b37a106d2c8a8927e3356f11ccf9f5), [`c296901`](https://github.com/LedgerHQ/ledger-live/commit/c296901a87e0739f014a7dd6964b56e1cbeac646), [`431b88f`](https://github.com/LedgerHQ/ledger-live/commit/431b88f5d111a95b702adc8bab094cec4b3baa5d), [`5791820`](https://github.com/LedgerHQ/ledger-live/commit/579182026b9f2171a1a8866b66a4ea72a435acaf), [`bfebf63`](https://github.com/LedgerHQ/ledger-live/commit/bfebf63042bb823035e42d774c24d8062ccfec4d), [`b45c525`](https://github.com/LedgerHQ/ledger-live/commit/b45c525da4ee41524d8863fca52edcb8dbb31cb3), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d), [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00), [`ddb2417`](https://github.com/LedgerHQ/ledger-live/commit/ddb2417e713b6f42d494034b6db76d2f3d1b7711), [`c1ce9b3`](https://github.com/LedgerHQ/ledger-live/commit/c1ce9b34dd86bad96590b5c51fb562fd4abadfa8)]:
+  - @domain/entity-key-ring@0.3.0-next.0
+  - @ledgerhq/live-dmk-shared@0.45.0-next.0
+  - @ledgerhq/live-common@39.2.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.2.0-next.0
+  - @ledgerhq/hw-app-eth@7.16.0-next.0
+  - @devtools/bindings@0.21.0-next.0
+  - @ledgerhq/types-live@7.1.0-next.0
+  - @shared/feature-flags@0.36.0-next.0
+  - @features/platform-wallet-sync@0.2.1-next.0
+  - @ledgerhq/live-wallet@1.4.3-next.0
+  - @ledgerhq/wallet-pnl@0.10.5-next.0
+  - @domain/api-market-countervalues@0.5.3-next.0
+  - @features/platform-currencies@0.16.2-next.0
+  - @features/platform-feature-flags@0.13.5-next.0
+  - @devtools/shell@0.18.1-next.0
+
 ## 0.68.0
 
 ### Minor Changes

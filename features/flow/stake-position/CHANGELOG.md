@@ -1,5 +1,11 @@
 # @features/flow-stake-position
 
+## 0.4.0-next.0
+
+### Minor Changes
+
+- [#26543](https://github.com/LedgerHQ/ledger-live/pull/26543) [`782a969`](https://github.com/LedgerHQ/ledger-live/commit/782a96943d32df129bc69059a7fc9509bd771a4e) Thanks [@alexstapenka-ledger](https://github.com/alexstapenka-ledger)! - Match the stake position dialog to the design (header height, spacing) and open the confirmation of a deactivation or a withdrawal from the row menu of a Solana delegation, instead of the legacy modals; the exit button of the details no longer waits for the account sync, it shows a loader while an exit is pending
+
 ## 0.3.0
 
 ### Minor Changes

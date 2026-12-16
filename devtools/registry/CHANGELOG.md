@@ -1,5 +1,16 @@
 # @devtools/registry
 
+## 0.13.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d), [`7f96a93`](https://github.com/LedgerHQ/ledger-live/commit/7f96a93afff9656acd2e964e344a9d338d7b7007), [`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd)]:
+  - @devtools/device-onboarding@0.7.0-next.0
+  - @devtools/intent-wallet-sync@0.3.0-next.0
+  - @devtools/mock-accounts@0.8.1-next.0
+  - @devtools/feature-flags@0.14.2-next.0
+  - @devtools/cloud-sync@0.5.1-next.0
+
 ## 0.13.0
 
 ### Minor Changes

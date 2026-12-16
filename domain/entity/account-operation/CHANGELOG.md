@@ -1,5 +1,11 @@
 # @domain/entity-account-operation
 
+## 0.6.0-next.0
+
+### Minor Changes
+
+- [#26579](https://github.com/LedgerHQ/ledger-live/pull/26579) [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0) Thanks [@lysyi3m](https://github.com/lysyi3m)! - Add the Cardano vote delegation operation type, CIP-129 DRep ID parsing and the vote target type
+
 ## 0.5.1
 
 ### Patch Changes

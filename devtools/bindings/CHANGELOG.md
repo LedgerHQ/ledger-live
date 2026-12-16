@@ -1,5 +1,31 @@
 # @devtools/bindings
 
+## 0.21.0-next.0
+
+### Minor Changes
+
+- [#26581](https://github.com/LedgerHQ/ledger-live/pull/26581) [`7f96a93`](https://github.com/LedgerHQ/ledger-live/commit/7f96a93afff9656acd2e964e344a9d338d7b7007) Thanks [@tonykhaov](https://github.com/tonykhaov)! - Edit the deviceOnboarding flag and forget devices from the device onboarding devtool, wired on desktop
+
+- [#26493](https://github.com/LedgerHQ/ledger-live/pull/26493) [`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd) Thanks [@ysitbon](https://github.com/ysitbon)! - Add a key ring form to the Ledger Sync intents devtool, read the debug key tree through typed readers, and reduce the key ring slice actions in the web tools DevTools mirror
+
+### Patch Changes
+
+- Updated dependencies [[`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd), [`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d), [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`b45c525`](https://github.com/LedgerHQ/ledger-live/commit/b45c525da4ee41524d8863fca52edcb8dbb31cb3), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d), [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00)]:
+  - @domain/entity-key-ring@0.3.0-next.0
+  - @features/platform-device-onboarding@0.11.0-next.0
+  - @features/platform-key-ring@0.3.0-next.0
+  - @features/platform-intent-wallet-sync@0.6.0-next.0
+  - @devtools/intent-wallet-sync@0.3.0-next.0
+  - @domain/entity-account-operation@0.6.0-next.0
+  - @shared/feature-flags@0.36.0-next.0
+  - @devtools/registry@0.13.1-next.0
+  - @features/platform-account-source-portfolio@0.3.2-next.0
+  - @features/flow-pay-feature-tour@0.11.4-next.0
+  - @features/flow-receive@0.6.1-next.0
+  - @features/platform-contacts@0.14.2-next.0
+  - @features/platform-currencies@0.16.2-next.0
+  - @features/platform-feature-flags@0.13.5-next.0
+
 ## 0.20.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # @ledgerhq/coin-zcash
 
+## 1.5.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d)]:
+  - @ledgerhq/ledger-wallet-framework@4.2.0-next.0
+  - @ledgerhq/wallet-btc@2.2.0-next.0
+  - @ledgerhq/hw-app-btc@13.1.0-next.0
+  - @ledgerhq/types-live@7.1.0-next.0
+
 ## 1.5.0
 
 ### Minor Changes

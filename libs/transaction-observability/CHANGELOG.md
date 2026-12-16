@@ -1,5 +1,12 @@
 # @ledgerhq/transaction-observability
 
+## 0.10.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d)]:
+  - @ledgerhq/types-live@7.1.0-next.0
+
 ## 0.10.0
 
 ### Minor Changes

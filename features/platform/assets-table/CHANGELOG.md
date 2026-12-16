@@ -1,5 +1,12 @@
 # @features/platform-assets-table
 
+## 0.5.2-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-market-countervalues@0.6.4-next.0
+
 ## 0.5.1
 
 ### Patch Changes

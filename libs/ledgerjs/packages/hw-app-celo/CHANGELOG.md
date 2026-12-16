@@ -1,5 +1,12 @@
 # @ledgerhq/hw-app-polkadot
 
+## 7.4.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb)]:
+  - @ledgerhq/hw-app-eth@7.16.0-next.0
+
 ## 7.4.0
 
 ### Minor Changes

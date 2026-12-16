@@ -1,5 +1,21 @@
 # @ledgerhq/coin-elrond
 
+## 1.11.0-next.0
+
+### Minor Changes
+
+- [#26640](https://github.com/LedgerHQ/ledger-live/pull/26640) [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump ts-libs packages (`@ledgerhq/domain-service` 1.10.2, `@ledgerhq/evm-tools` 2.1.2, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.1, `@ledgerhq/ledger-key-ring-protocol` 1.4.0), `axios` to 1.22.0 and `@noble/curves` to 2.5.0.
+
+- [#26618](https://github.com/LedgerHQ/ledger-live/pull/26618) [`96e8fb3`](https://github.com/LedgerHQ/ledger-live/commit/96e8fb33a101ad0453dcfc3f5e2a8090fe303fce) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Fix the MultiversX fee estimate to apply the gas price modifier and the per-byte data cost, so staking and ESDT fees are no longer overestimated, and report a custom gas limit below the data cost as a gas limit error
+
+- [#26627](https://github.com/LedgerHQ/ledger-live/pull/26627) [`e1a9820`](https://github.com/LedgerHQ/ledger-live/commit/e1a9820b731b55fa48e5ffbca4fb3de401cf0d24) Thanks [@mdomanski-ext-ledger](https://github.com/mdomanski-ext-ledger)! - Add the legacy minimum delegation and undelegation errors, the remaining delegation check and the fee too high warning to MultiversX validateIntent, and report a fee shortfall on the amount
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d)]:
+  - @ledgerhq/ledger-wallet-framework@4.2.0-next.0
+  - @ledgerhq/types-live@7.1.0-next.0
+
 ## 1.10.0
 
 ### Minor Changes

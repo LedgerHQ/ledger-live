@@ -1,5 +1,18 @@
 # @features/flow-settings-asset-management
 
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#26626](https://github.com/LedgerHQ/ledger-live/pull/26626) [`98a5bdc`](https://github.com/LedgerHQ/ledger-live/commit/98a5bdc908093a8a646ede555588a89b09791bb3) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add the hidden assets dialog on desktop and a dedicated hidden assets page on mobile, with an unhide action and the empty state
+
+- [#26636](https://github.com/LedgerHQ/ledger-live/pull/26636) [`a1d48b2`](https://github.com/LedgerHQ/ledger-live/commit/a1d48b2b8d67bff7c73e423fdbab51f26f5ac4f7) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Rename the Crypto assets row of Asset management to Asset settings, with one settings flow per asset to edit its number of network confirmations and unit
+
+### Patch Changes
+
+- Updated dependencies [[`a1dd6c1`](https://github.com/LedgerHQ/ledger-live/commit/a1dd6c16cffcc5df985ba081c8709d3adfeddbb7), [`728d727`](https://github.com/LedgerHQ/ledger-live/commit/728d727099f24431ea53a89db6c86fab1507f590)]:
+  - @features/flow-settings@0.4.0-next.0
+
 ## 0.2.1
 
 ### Patch Changes

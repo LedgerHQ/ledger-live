@@ -1,5 +1,16 @@
 # @ledgerhq/live-dmk-desktop
 
+## 0.31.0-next.0
+
+### Minor Changes
+
+- [#26380](https://github.com/LedgerHQ/ledger-live/pull/26380) [`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d) Thanks [@sarneijim](https://github.com/sarneijim)! - Offer the Ledger OS update during the device checks and reinstall the apps afterwards on desktop
+
+### Patch Changes
+
+- Updated dependencies [[`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d)]:
+  - @ledgerhq/live-dmk-shared@0.45.0-next.0
+
 ## 0.30.0
 
 ### Minor Changes

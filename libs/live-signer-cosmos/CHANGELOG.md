@@ -1,5 +1,12 @@
 # @ledgerhq/live-signer-cosmos
 
+## 0.6.11-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb)]:
+  - @ledgerhq/coin-cosmos@4.3.0-next.0
+
 ## 0.6.10
 
 ### Patch Changes

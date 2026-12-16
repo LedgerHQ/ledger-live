@@ -1,5 +1,14 @@
 # @ledgerhq/live-signer-celo
 
+## 1.2.20-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb)]:
+  - @ledgerhq/hw-app-eth@7.16.0-next.0
+  - @ledgerhq/coin-celo@5.1.0-next.0
+  - @ledgerhq/hw-app-celo@7.4.1-next.0
+
 ## 1.2.19
 
 ### Patch Changes

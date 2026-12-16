@@ -1,5 +1,21 @@
 # @ledgerhq/coin-algorand
 
+## 2.8.0-next.0
+
+### Minor Changes
+
+- [#26640](https://github.com/LedgerHQ/ledger-live/pull/26640) [`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb) Thanks [@gre-ledger](https://github.com/gre-ledger)! - Bump ts-libs packages (`@ledgerhq/domain-service` 1.10.2, `@ledgerhq/evm-tools` 2.1.2, `@ledgerhq/hw-ledger-key-ring-protocol` 1.2.1, `@ledgerhq/ledger-key-ring-protocol` 1.4.0), `axios` to 1.22.0 and `@noble/curves` to 2.5.0.
+
+- [#26561](https://github.com/LedgerHQ/ledger-live/pull/26561) [`d2cc54b`](https://github.com/LedgerHQ/ledger-live/commit/d2cc54bf1c0687de755e5c59fd873d457f3f430d) Thanks [@vtaranushenko-ext-ledger](https://github.com/vtaranushenko-ext-ledger)! - Write the Algorand note to the shared memoType and memoValue fields too, and list it as the base64 operation memo through the local coin module api
+
+- [#26584](https://github.com/LedgerHQ/ledger-live/pull/26584) [`9376117`](https://github.com/LedgerHQ/ledger-live/commit/9376117ea6b37a106d2c8a8927e3356f11ccf9f5) Thanks [@mateuszpalosz-ext](https://github.com/mateuszpalosz-ext)! - Add the Algorand coin framework layer, kept off the generic bridge and the account data layer: signer, local api, bridge api, operation extras, ASA owners in the generic bridge api only, default node and indexer urls, and the nonce and asset transaction fields
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d)]:
+  - @ledgerhq/ledger-wallet-framework@4.2.0-next.0
+  - @ledgerhq/types-live@7.1.0-next.0
+
 ## 2.7.2
 
 ### Patch Changes

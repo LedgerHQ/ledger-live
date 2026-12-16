@@ -1,5 +1,16 @@
 # @devtools/intent-wallet-sync
 
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#26493](https://github.com/LedgerHQ/ledger-live/pull/26493) [`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd) Thanks [@ysitbon](https://github.com/ysitbon)! - Add a key ring form to the Ledger Sync intents devtool, read the debug key tree through typed readers, and reduce the key ring slice actions in the web tools DevTools mirror
+
+### Patch Changes
+
+- Updated dependencies [[`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd)]:
+  - @domain/entity-key-ring@0.3.0-next.0
+
 ## 0.2.2
 
 ### Patch Changes

@@ -1,5 +1,13 @@
 # @features/flow-receive
 
+## 0.6.1-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`b45c525`](https://github.com/LedgerHQ/ledger-live/commit/b45c525da4ee41524d8863fca52edcb8dbb31cb3), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d), [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00)]:
+  - @shared/feature-flags@0.36.0-next.0
+  - @features/platform-currencies@0.16.2-next.0
+
 ## 0.6.0
 
 ### Minor Changes

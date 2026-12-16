@@ -1,5 +1,18 @@
 # @features/flow-settings
 
+## 0.4.0-next.0
+
+### Minor Changes
+
+- [#26648](https://github.com/LedgerHQ/ledger-live/pull/26648) [`a1dd6c1`](https://github.com/LedgerHQ/ledger-live/commit/a1dd6c16cffcc5df985ba081c8709d3adfeddbb7) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Add the sidebar's bottom padding to the Settings page so long lists end with the same spacing, and avoid double padding on DevTools
+
+- [#26604](https://github.com/LedgerHQ/ledger-live/pull/26604) [`728d727`](https://github.com/LedgerHQ/ledger-live/commit/728d727099f24431ea53a89db6c86fab1507f590) Thanks [@mcayuelas-ledger](https://github.com/mcayuelas-ledger)! - Use a muted background for the dropdowns of the new settings page on desktop
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-feature-flags@0.13.5-next.0
+
 ## 0.3.1
 
 ### Patch Changes

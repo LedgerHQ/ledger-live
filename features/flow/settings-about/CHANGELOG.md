@@ -1,5 +1,12 @@
 # @features/flow-settings-about
 
+## 0.3.2-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`a1dd6c1`](https://github.com/LedgerHQ/ledger-live/commit/a1dd6c16cffcc5df985ba081c8709d3adfeddbb7), [`728d727`](https://github.com/LedgerHQ/ledger-live/commit/728d727099f24431ea53a89db6c86fab1507f590)]:
+  - @features/flow-settings@0.4.0-next.0
+
 ## 0.3.1
 
 ### Patch Changes

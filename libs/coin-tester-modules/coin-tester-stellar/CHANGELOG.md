@@ -1,5 +1,15 @@
 # @ledgerhq/coin-tester-stellar
 
+## 1.10.3-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`47d6d16`](https://github.com/LedgerHQ/ledger-live/commit/47d6d16ec996caf1f614ea656316925b36d446c0), [`d2cc54b`](https://github.com/LedgerHQ/ledger-live/commit/d2cc54bf1c0687de755e5c59fd873d457f3f430d), [`96e8fb3`](https://github.com/LedgerHQ/ledger-live/commit/96e8fb33a101ad0453dcfc3f5e2a8090fe303fce), [`30da261`](https://github.com/LedgerHQ/ledger-live/commit/30da261fb84d900a8af25a0ec5be7fb19f00fd1e), [`9376117`](https://github.com/LedgerHQ/ledger-live/commit/9376117ea6b37a106d2c8a8927e3356f11ccf9f5), [`c296901`](https://github.com/LedgerHQ/ledger-live/commit/c296901a87e0739f014a7dd6964b56e1cbeac646), [`431b88f`](https://github.com/LedgerHQ/ledger-live/commit/431b88f5d111a95b702adc8bab094cec4b3baa5d), [`5791820`](https://github.com/LedgerHQ/ledger-live/commit/579182026b9f2171a1a8866b66a4ea72a435acaf), [`bfebf63`](https://github.com/LedgerHQ/ledger-live/commit/bfebf63042bb823035e42d774c24d8062ccfec4d), [`d65563b`](https://github.com/LedgerHQ/ledger-live/commit/d65563b97a529658bf22fcee25f59ca1135ad48d), [`a21ccdb`](https://github.com/LedgerHQ/ledger-live/commit/a21ccdb3811ed5afb23e748dfffc998dee083c00), [`ddb2417`](https://github.com/LedgerHQ/ledger-live/commit/ddb2417e713b6f42d494034b6db76d2f3d1b7711), [`c1ce9b3`](https://github.com/LedgerHQ/ledger-live/commit/c1ce9b34dd86bad96590b5c51fb562fd4abadfa8)]:
+  - @ledgerhq/live-common@39.2.0-next.0
+  - @ledgerhq/ledger-wallet-framework@4.2.0-next.0
+  - @ledgerhq/types-live@7.1.0-next.0
+  - @ledgerhq/coin-tester@0.22.0
+
 ## 1.10.2
 
 ### Patch Changes

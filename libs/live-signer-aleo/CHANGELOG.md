@@ -1,5 +1,12 @@
 # @ledgerhq/live-signer-aleo
 
+## 0.20.3-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb)]:
+  - @ledgerhq/coin-aleo@2.15.0-next.0
+
 ## 0.20.2
 
 ### Patch Changes

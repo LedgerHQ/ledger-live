@@ -1,5 +1,11 @@
 # @shared/ui-karaoke
 
+## 0.7.0-next.0
+
+### Minor Changes
+
+- [#26501](https://github.com/LedgerHQ/ledger-live/pull/26501) [`b571e37`](https://github.com/LedgerHQ/ledger-live/commit/b571e3743d03a53c6838f0bb0cdcb3ed082b4098) Thanks [@RobinVncnt](https://github.com/RobinVncnt)! - Add the Recover pitch after a new seed to the Desktop device onboarding
+
 ## 0.6.0
 
 ### Minor Changes

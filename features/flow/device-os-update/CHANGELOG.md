@@ -1,5 +1,16 @@
 # @features/flow-device-os-update
 
+## 0.7.0-next.0
+
+### Minor Changes
+
+- [#26512](https://github.com/LedgerHQ/ledger-live/pull/26512) [`0a6b7c3`](https://github.com/LedgerHQ/ledger-live/commit/0a6b7c3d6daa6e600f12bbb3d6a3bc5b488ac8e4) Thanks [@benruseau](https://github.com/benruseau)! - Warn about the apps that will be removed by an OS update before it starts
+
+### Patch Changes
+
+- Updated dependencies [[`0a6b7c3`](https://github.com/LedgerHQ/ledger-live/commit/0a6b7c3d6daa6e600f12bbb3d6a3bc5b488ac8e4)]:
+  - @features/platform-device-os-update@0.5.0-next.0
+
 ## 0.6.0
 
 ### Minor Changes

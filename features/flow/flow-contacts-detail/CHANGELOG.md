@@ -1,5 +1,16 @@
 # @features/flow-contacts-detail
 
+## 0.7.2-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-contacts@0.14.2-next.0
+  - @features/flow-contacts-delete-address@0.5.2-next.0
+  - @features/flow-contacts-delete-contact@0.6.2-next.0
+  - @features/flow-contacts-edit-address@0.9.2-next.0
+  - @features/flow-contacts-edit-contact@0.10.2-next.0
+
 ## 0.7.1
 
 ### Patch Changes

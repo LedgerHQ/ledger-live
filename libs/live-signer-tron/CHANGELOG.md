@@ -1,5 +1,12 @@
 # @ledgerhq/live-signer-tron
 
+## 0.2.11-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`794ee4c`](https://github.com/LedgerHQ/ledger-live/commit/794ee4c3450e0d1a4a6169a147bd4d517fa28f6d)]:
+  - @ledgerhq/live-dmk-shared@0.45.0-next.0
+
 ## 0.2.10
 
 ### Patch Changes

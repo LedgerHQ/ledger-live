@@ -1,5 +1,12 @@
 # @devtools/shell
 
+## 0.18.1-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @devtools/registry@0.13.1-next.0
+
 ## 0.18.0
 
 ### Minor Changes

@@ -1,5 +1,14 @@
 # @features/flow-pay-contact
 
+## 0.12.2-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @features/platform-contacts@0.14.2-next.0
+  - @features/flow-contacts-add-contact@0.10.7-next.0
+  - @features/flow-contacts-detail@0.7.2-next.0
+
 ## 0.12.1
 
 ### Patch Changes

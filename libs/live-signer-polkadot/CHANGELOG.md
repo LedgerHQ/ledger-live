@@ -1,5 +1,12 @@
 # @ledgerhq/live-signer-polkadot
 
+## 0.1.11-next.0
+
+### Patch Changes
+
+- Updated dependencies [[`f4265ce`](https://github.com/LedgerHQ/ledger-live/commit/f4265ce36bb20db7de25208a4445973119d7cafb), [`8679a94`](https://github.com/LedgerHQ/ledger-live/commit/8679a9488165d65fef206eb36dccfe4168c5ba04)]:
+  - @ledgerhq/coin-polkadot@9.8.0-next.0
+
 ## 0.1.10
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @domain/entity-key-ring
 
+## 0.3.0-next.0
+
+### Minor Changes
+
+- [#26493](https://github.com/LedgerHQ/ledger-live/pull/26493) [`6c81d38`](https://github.com/LedgerHQ/ledger-live/commit/6c81d387f0d2feec907eded727997a4cba8c81cd) Thanks [@ysitbon](https://github.com/ysitbon)! - Add the key ring member id schema to the key ring entity
+
 ## 0.2.0
 
 ### Minor Changes
