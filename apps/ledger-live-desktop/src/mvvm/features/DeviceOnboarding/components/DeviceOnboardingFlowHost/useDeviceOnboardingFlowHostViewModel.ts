@@ -249,6 +249,17 @@ function useFunnelTracking(run: DeviceOnboardingFlowHostRun) {
   return { funnelProps, trackClick, checksTracking, markUpdateAccepted };
 }
 
+/** Retries through the host's own handler when it has one, else reconnects the run. */
+function useRetry(connect: () => void, onRetry?: () => void) {
+  return useCallback(() => {
+    if (onRetry) {
+      onRetry();
+    } else {
+      connect();
+    }
+  }, [connect, onRetry]);
+}
+
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   recoverNewSeed,
@@ -297,14 +308,7 @@ export function useDeviceOnboardingFlowHostViewModel({
   const screenSuspendSheets = funnelSuspendSheets || powerOnOpen || reconnect !== null;
   const closeLabel = t("common.close");
   const retryLabel = t("common.retry");
-  const { connect } = run;
-  const handleRetry = useCallback(() => {
-    if (onRetry) {
-      onRetry();
-    } else {
-      connect();
-    }
-  }, [connect, onRetry]);
+  const handleRetry = useRetry(run.connect, onRetry);
 
   const liveDevice = run.liveDevice;
   const dmkModelId = useDmkModelId(liveDevice, run.snapshot?.context.deviceModelId);
