@@ -3,7 +3,12 @@ import type {
   TrustchainDeviceCallbacks,
   TrustchainMember,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
-import { AGENT_OBJECT_PATH, agentStream, createAgentSession } from "../__tests__/agentTestKit";
+import {
+  AGENT_OBJECT_PATH,
+  agentStream,
+  createAgentSession,
+  createPossibleCommitStore,
+} from "../__tests__/agentTestKit";
 import { enrollmentRequest, recoveryRequest } from "../__tests__/agentLinkKit";
 import { namedError } from "../__tests__/identityTestKit";
 import {
@@ -24,7 +29,7 @@ import {
   App16ContextError,
 } from "../errors";
 import { openAgentChannel } from "../internals/agentChannel";
-import { POSSIBLE_COMMIT_RETENTION_MS, type PossibleCommit } from "../ports/agents";
+import { POSSIBLE_COMMIT_RETENTION_MS } from "../ports/agents";
 import type { AgentLinkRequest } from "./agentLink";
 import {
   createAgentEnrollment,
@@ -66,42 +71,7 @@ function setup(request: AgentLinkRequest = enrollmentRequest()) {
   createStream(async (...[, , path]) => {
     writtenPath = path;
   });
-  const marks = new Map<string, PossibleCommit>();
-  const live = () => [...marks.values()].filter(mark => Date.parse(mark.keepUntil) > Date.now());
-  const possibleCommits = {
-    mark: jest.fn(async (commit: PossibleCommit) => void marks.set(commit.attempt, commit)),
-    forget: jest.fn(async (attempt: string) => void marks.delete(attempt)),
-    hasForAgent: jest.fn(async (agentKey: string, trustchainId?: string) =>
-      live().some(
-        mark =>
-          mark.agentKey === agentKey &&
-          (trustchainId === undefined || mark.trustchainId === trustchainId),
-      ),
-    ),
-    hasUnlistedStreamForAgent: jest.fn(
-      async (agentKey: string, trustchainId: string, listedStreamPaths: readonly string[]) =>
-        live().some(
-          mark =>
-            mark.agentKey === agentKey &&
-            mark.trustchainId === trustchainId &&
-            mark.accountAccess !== true &&
-            (mark.streamPath === undefined || !listedStreamPaths.includes(mark.streamPath)),
-        ),
-    ),
-    hasAccountAccessForAgent: jest.fn(async (agentKey: string, trustchainId: string) =>
-      live().some(
-        mark =>
-          mark.agentKey === agentKey &&
-          mark.trustchainId === trustchainId &&
-          mark.accountAccess === true,
-      ),
-    ),
-    forgetAgent: jest.fn(async (agentKey: string, trustchainId: string) => {
-      for (const [key, mark] of marks) {
-        if (mark.agentKey === agentKey && mark.trustchainId === trustchainId) marks.delete(key);
-      }
-    }),
-  };
+  const { marks, possibleCommits } = createPossibleCommitStore();
   const profiles = {
     create: jest.fn<Promise<void>, [string, unknown]>().mockResolvedValue(undefined),
     update: jest

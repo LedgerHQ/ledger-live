@@ -93,8 +93,12 @@ encrypted relay. With the identity `ready`:
    another removal of the agent runs (`AgentEnrollmentInProgressError`): a removal holds the agent
    until it forgot the records. A record refuses for `POSSIBLE_COMMIT_RETENTION_MS` after a lost
    response, and for a step that never settled (the app stopped) at most `DEVICE_STEP_WINDOW_MS`
-   plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. A removal completes once the listing
-   shows each stream it closed as closed (`AgentStreamStillOpenError` otherwise), and then forgets
+   plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. Before anything changes, a removal
+   records each stream it closes, so a retry refuses while the listing lacks one of them, for
+   `POSSIBLE_COMMIT_RETENTION_MS` after the failure. Once the Ledger Sync access is removed, it
+   forgets the agent's grant records on this trustchain, so a retry after a failed close is not
+   refused for them. A removal completes once the listing shows each stream it closed as closed,
+   and no other open stream of the agent (`AgentStreamStillOpenError` otherwise), and then forgets
    the agent's records on this trustchain. The profile is deleted on its own with
    `AgentProfilePort.delete`.
 
@@ -105,12 +109,13 @@ What the app provides:
 - `AgentDeviceSession`: the App-18 SDK `createApp18Sdk` builds on the Device Intent session.
 - `relayBaseUrl`: the Trustchain API of the link's environment.
 - `AgentProfilePort` over the BFF profile endpoints, `PossibleCommitStorePort` kept across app
-  restarts with one record per device step attempt, under the agent's lowercase key: kept past
-  the step's last allowed write while it may still write, then `POSSIBLE_COMMIT_RETENTION_MS` after
-  it settled, with the stream an App-18 write created once the listing shows that exact path (never
+  restarts, under the agent's lowercase key. One record per device step attempt: kept past the
+  step's last allowed write while it may still write, then `POSSIBLE_COMMIT_RETENTION_MS` after it
+  settled, with the stream an App-18 write created once the listing shows that exact path (never
   another open stream of the agent), and forgotten only by its own attempt when the device never
-  signed anything, the user refused or the expiry stopped it.
-  `App16MembershipPort` over the wallet's Ledger Sync.
+  signed anything, the user refused or the expiry stopped it. One record per stream a removal
+  closes, shared by its retries: kept `POSSIBLE_COMMIT_RETENTION_MS` after the last failure, and
+  forgotten only by `forgetAgent`. `App16MembershipPort` over the wallet's Ledger Sync.
 
 The link validation, the relay, the stream paths, the member name and the fingerprint are a
 temporary copy of `@ledgerhq/agent-intent-sdk` in `src/internals/agentIntentSdk`, until the wallet

@@ -114,15 +114,14 @@ export async function removeAgentFromApp18(
   for (const target of targets) {
     await sdk.closeStreamWithDevice(deviceId, trustchain, target.path, callbacks);
   }
-  if (targets.length > 0) {
-    const relisted = await listAgentStreams(session, trustchain, identity);
-    // The SDK sends no close for a stream its own fetch misses, so only a closed listing proves it.
-    const notClosed = targets.find(
-      ({ path }) => !relisted.some(stream => stream.path === path && stream.closed),
-    );
-    const stillOpen = openStreamsHolding(relisted, agentPublicKey)[0] ?? notClosed;
-    if (stillOpen !== undefined) throw new AgentStreamStillOpenError(stillOpen.path);
-  }
+  // Also without targets: another wallet may have given the agent a stream while `beforeClosing` ran.
+  const relisted = await listAgentStreams(session, trustchain, identity);
+  // The SDK sends no close for a stream its own fetch misses, so only a closed listing proves it.
+  const notClosed = targets.find(
+    ({ path }) => !relisted.some(stream => stream.path === path && stream.closed),
+  );
+  const stillOpen = openStreamsHolding(relisted, agentPublicKey)[0] ?? notClosed;
+  if (stillOpen !== undefined) throw new AgentStreamStillOpenError(stillOpen.path);
   await saveRestoredTrustchain(store, identity, trustchain);
   return { closedPaths: targets.map(({ path }) => path) };
 }

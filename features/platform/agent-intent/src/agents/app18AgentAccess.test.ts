@@ -263,6 +263,18 @@ describe("removeAgentFromApp18", () => {
     expect(harness.sdk.closeStreamWithDevice).not.toHaveBeenCalled();
   });
 
+  it("should fail when another wallet gave the agent a stream while nothing was to close", async () => {
+    const harness = createAgentSession([[], [agentStream(STREAM_PATH)]]);
+
+    await expect(
+      removeAgentFromApp18(harness.dependencies, {
+        identity: harness.identity,
+        agentPublicKey: AGENT_PUBKEY,
+      }),
+    ).rejects.toMatchObject({ name: "AgentStreamStillOpenError", path: STREAM_PATH });
+    expect(harness.sdk.closeStreamWithDevice).not.toHaveBeenCalled();
+  });
+
   it("should fail when a stream is still open after closing it", async () => {
     const harness = createAgentSession([[agentStream(STREAM_PATH)]]);
 

@@ -2,7 +2,11 @@ import type { App18Identity } from "@domain/entity-agent-intent-identity";
 import { AgentAccessPendingError, AgentApp16AccessError } from "../errors";
 import { holdAgent } from "../internals/agentOperations";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
-import type { App16MembershipPort, PossibleCommitStorePort } from "../ports/agents";
+import {
+  POSSIBLE_COMMIT_RETENTION_MS,
+  type App16MembershipPort,
+  type PossibleCommitStorePort,
+} from "../ports/agents";
 import type { IdentityStorePort } from "../ports/identityStore";
 import { removeAgentFromApp18 } from "./app18AgentAccess";
 
@@ -41,6 +45,17 @@ export async function removeAgentAccess(
   { identity, agentPublicKey, withoutAccountAccess = false }: AgentRemovalInput,
 ): Promise<AgentRemovalResult> {
   const agentKey = agentPublicKey.toLowerCase();
+  const rootId = identity.trustchain.rootId;
+  // A retry's listing may lag behind a close: it refuses while one of these streams is missing.
+  const closing: string[] = [];
+  const recordClosing = (streamPath: string) =>
+    possibleCommits.mark({
+      attempt: `removal/${rootId}/${streamPath}`,
+      agentKey,
+      trustchainId: rootId,
+      streamPath,
+      keepUntil: new Date(Date.now() + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
+    });
   // Held until the records are forgotten, so no enrollment of the agent grants meanwhile.
   const release = holdAgent(possibleCommits, agentKey, {});
   try {
@@ -50,7 +65,7 @@ export async function removeAgentAccess(
     }
     const grantNotListed =
       holdsAccountAccess !== true &&
-      (await possibleCommits.hasAccountAccessForAgent(agentKey, identity.trustchain.rootId));
+      (await possibleCommits.hasAccountAccessForAgent(agentKey, rootId));
     if (grantNotListed) throw new AgentAccessPendingError();
     const { closedPaths } = await removeAgentFromApp18(
       { store, session },
@@ -58,21 +73,35 @@ export async function removeAgentAccess(
         identity,
         agentPublicKey,
         // Also with streams listed: a write whose response was lost may have added another one.
-        beforeClosing: async (_paths, listedPaths) => {
+        beforeClosing: async (paths, listedPaths) => {
           const streamNotListed = await possibleCommits.hasUnlistedStreamForAgent(
             agentKey,
-            identity.trustchain.rootId,
+            rootId,
             listedPaths,
           );
           if (streamNotListed) throw new AgentAccessPendingError();
-          if (holdsAccountAccess === true) await app16.removeMember(agentPublicKey);
+          for (const streamPath of paths) {
+            await recordClosing(streamPath);
+            closing.push(streamPath);
+          }
+          if (holdsAccountAccess === true) {
+            await app16.removeMember(agentPublicKey);
+            // The listed grant is gone: a retry after a failed close must not wait for its records.
+            await possibleCommits
+              .forgetAccountAccessForAgent(agentKey, rootId)
+              .catch(() => undefined);
+          }
         },
       },
     );
     // The marks stood for accesses that may not be listed yet, and none is left. Kept on a failure:
     // they expire, and until then only refuse more than needed.
-    await possibleCommits.forgetAgent(agentKey, identity.trustchain.rootId).catch(() => undefined);
+    await possibleCommits.forgetAgent(agentKey, rootId).catch(() => undefined);
     return { accountAccessRemoved: holdsAccountAccess === true, closedPaths };
+  } catch (error) {
+    // Counted from the failure, not from before a device prompt that may have lasted.
+    await Promise.all(closing.map(recordClosing)).catch(() => undefined);
+    throw error;
   } finally {
     release();
   }

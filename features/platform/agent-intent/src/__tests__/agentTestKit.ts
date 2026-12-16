@@ -6,8 +6,54 @@ import type {
   TrustchainStream,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { mockApp18Identity } from "@domain/entity-agent-intent-identity/schema.mock";
+import type { PossibleCommit } from "../ports/agents";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import { buildCredentials, buildMember, buildStream, createDependencies } from "./identityTestKit";
+
+/** A `PossibleCommitStorePort` over a map, ignoring expired records as the port says. */
+export function createPossibleCommitStore() {
+  const marks = new Map<string, PossibleCommit>();
+  const live = () => [...marks.values()].filter(mark => Date.parse(mark.keepUntil) > Date.now());
+  const of = (agentKey: string, trustchainId?: string) =>
+    live().filter(
+      mark =>
+        mark.agentKey === agentKey &&
+        (trustchainId === undefined || mark.trustchainId === trustchainId),
+    );
+  const forgetWhere = (match: (mark: PossibleCommit) => boolean) => {
+    for (const [key, mark] of marks) if (match(mark)) marks.delete(key);
+  };
+  const possibleCommits = {
+    mark: jest.fn(async (commit: PossibleCommit) => void marks.set(commit.attempt, commit)),
+    forget: jest.fn(async (attempt: string) => void marks.delete(attempt)),
+    hasForAgent: jest.fn(
+      async (agentKey: string, trustchainId?: string) => of(agentKey, trustchainId).length > 0,
+    ),
+    hasUnlistedStreamForAgent: jest.fn(
+      async (agentKey: string, trustchainId: string, listedStreamPaths: readonly string[]) =>
+        of(agentKey, trustchainId).some(
+          mark =>
+            mark.accountAccess !== true &&
+            (mark.streamPath === undefined || !listedStreamPaths.includes(mark.streamPath)),
+        ),
+    ),
+    hasAccountAccessForAgent: jest.fn(async (agentKey: string, trustchainId: string) =>
+      of(agentKey, trustchainId).some(mark => mark.accountAccess === true),
+    ),
+    forgetAccountAccessForAgent: jest.fn(async (agentKey: string, trustchainId: string) =>
+      forgetWhere(
+        mark =>
+          mark.agentKey === agentKey &&
+          mark.trustchainId === trustchainId &&
+          mark.accountAccess === true,
+      ),
+    ),
+    forgetAgent: jest.fn(async (agentKey: string, trustchainId: string) =>
+      forgetWhere(mark => mark.agentKey === agentKey && mark.trustchainId === trustchainId),
+    ),
+  };
+  return { marks, possibleCommits };
+}
 
 export const APPLICATION_PATH = "m/0'/18'/0'";
 export const AGENT_PUBKEY = `02${"00000002"}${"0".repeat(56)}`;

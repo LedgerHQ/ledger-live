@@ -4,6 +4,7 @@ import {
   agentMember,
   agentStream,
   createAgentSession,
+  createPossibleCommitStore,
 } from "../__tests__/agentTestKit";
 import { buildMember } from "../__tests__/identityTestKit";
 import {
@@ -14,6 +15,7 @@ import {
   AgentStreamStillOpenError,
 } from "../errors";
 import { agentOperation } from "../internals/agentOperations";
+import { POSSIBLE_COMMIT_RETENTION_MS } from "../ports/agents";
 import { agentRestoreOffer, removeAgentAccess } from "./agentRemoval";
 
 const STREAM_PATH = `${AGENT_OBJECT_PATH}/0'`;
@@ -25,17 +27,11 @@ function setup(hasMember: boolean | undefined) {
     hasMember: jest.fn<Promise<boolean | undefined>, [string]>().mockResolvedValue(hasMember),
     removeMember: jest.fn<Promise<void>, [string]>().mockResolvedValue(undefined),
   };
-  const possibleCommits = {
-    mark: jest.fn().mockResolvedValue(undefined),
-    forget: jest.fn().mockResolvedValue(undefined),
-    hasAccountAccessForAgent: jest.fn().mockResolvedValue(false),
-    hasForAgent: jest.fn().mockResolvedValue(false),
-    hasUnlistedStreamForAgent: jest.fn().mockResolvedValue(false),
-    forgetAgent: jest.fn().mockResolvedValue(undefined),
-  };
+  const { marks, possibleCommits } = createPossibleCommitStore();
   return {
     ...harness,
     app16,
+    marks,
     possibleCommits,
     deps: { store: harness.store, session: harness.session, app16, possibleCommits },
   };
@@ -201,6 +197,160 @@ describe("removeAgentAccess", () => {
       removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
     ).rejects.toBeInstanceOf(AgentStreamStillOpenError);
     expect(possibleCommits.forgetAgent).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a retry while the listing lacks a stream an earlier removal closed", async () => {
+    const { deps, identity, sdk, marks } = setup(false);
+    const open = agentStream(STREAM_PATH);
+    const closed = { ...open, closed: true };
+    sdk.getStreams
+      .mockResolvedValueOnce([open])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([closed])
+      .mockResolvedValueOnce([closed]);
+    sdk.closeStreamWithDevice.mockResolvedValue(false);
+    const remove = () => removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY });
+
+    await expect(remove()).rejects.toBeInstanceOf(AgentStreamStillOpenError);
+    const failedAt = Date.now();
+    const [record] = [...marks.values()];
+    expect(record).toMatchObject({
+      attempt: `removal/root-1/${STREAM_PATH}`,
+      agentKey: AGENT_PUBKEY,
+      trustchainId: "root-1",
+      streamPath: STREAM_PATH,
+    });
+    expect(Date.parse(record?.keepUntil ?? "")).toBeGreaterThanOrEqual(
+      failedAt - 1000 + POSSIBLE_COMMIT_RETENTION_MS,
+    );
+    await expect(remove()).rejects.toBeInstanceOf(AgentAccessPendingError);
+    await expect(remove()).resolves.toEqual({ accountAccessRemoved: false, closedPaths: [] });
+    expect(sdk.closeStreamWithDevice).toHaveBeenCalledTimes(1);
+    expect(marks.size).toBe(0);
+  });
+
+  it("should keep the record of a failed close from the failure, not from before the device prompt", async () => {
+    const { deps, identity, sdk, marks } = setup(false);
+    const start = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      sdk.closeStreamWithDevice.mockImplementationOnce(async () => {
+        now.mockReturnValue(start + 10 * 60 * 1000);
+        throw new Error("disconnected");
+      });
+
+      await expect(
+        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+      ).rejects.toThrow("disconnected");
+
+      expect([...marks.values()].map(mark => mark.keepUntil)).toEqual([
+        new Date(start + 10 * 60 * 1000 + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
+      ]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("should keep the records of every stream from the failure when a later close fails", async () => {
+    const { deps, identity, sdk, marks } = setup(false);
+    const otherPath = `${AGENT_OBJECT_PATH}/1'`;
+    sdk.getStreams.mockResolvedValueOnce([agentStream(STREAM_PATH), agentStream(otherPath)]);
+    const start = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      sdk.closeStreamWithDevice.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
+        now.mockReturnValue(start + 10 * 60 * 1000);
+        throw new Error("disconnected");
+      });
+
+      await expect(
+        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+      ).rejects.toThrow("disconnected");
+
+      const keepUntil = new Date(start + 10 * 60 * 1000 + POSSIBLE_COMMIT_RETENTION_MS);
+      expect(new Map([...marks.values()].map(mark => [mark.streamPath, mark.keepUntil]))).toEqual(
+        new Map([
+          [STREAM_PATH, keepUntil.toISOString()],
+          [otherPath, keepUntil.toISOString()],
+        ]),
+      );
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it("should let a retry through once the record of a stream the listing lacks expired", async () => {
+    const { deps, identity, sdk, marks } = setup(false);
+    sdk.getStreams.mockResolvedValueOnce([agentStream(STREAM_PATH)]).mockResolvedValue([]);
+    sdk.closeStreamWithDevice.mockResolvedValue(false);
+    const remove = () => removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY });
+    await expect(remove()).rejects.toBeInstanceOf(AgentStreamStillOpenError);
+
+    for (const [attempt, mark] of marks) {
+      marks.set(attempt, { ...mark, keepUntil: new Date(Date.now() - 1).toISOString() });
+    }
+
+    await expect(remove()).resolves.toEqual({ accountAccessRemoved: false, closedPaths: [] });
+  });
+
+  it("should change nothing when the record of a stream it closes cannot be written", async () => {
+    const { deps, identity, sdk, app16, possibleCommits } = setup(true);
+    possibleCommits.mark.mockRejectedValueOnce(new Error("store unavailable"));
+
+    await expect(
+      removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+    ).rejects.toThrow("store unavailable");
+    expect(app16.removeMember).not.toHaveBeenCalled();
+    expect(sdk.closeStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should refuse a retry while the grant records it could not forget remain", async () => {
+    const { deps, identity, sdk, app16, possibleCommits } = setup(true);
+    await possibleCommits.mark({
+      attempt: "grant",
+      agentKey: AGENT_PUBKEY,
+      trustchainId: identity.trustchain.rootId,
+      accountAccess: true,
+      keepUntil: "2099-01-01T00:00:00.000Z",
+    });
+    possibleCommits.forgetAccountAccessForAgent.mockRejectedValueOnce(new Error("store"));
+    sdk.closeStreamWithDevice.mockRejectedValueOnce(new Error("disconnected"));
+    const remove = () => removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY });
+
+    await expect(remove()).rejects.toThrow("disconnected");
+    app16.hasMember.mockResolvedValue(false);
+
+    await expect(remove()).rejects.toBeInstanceOf(AgentAccessPendingError);
+  });
+
+  it("should let a retry through after the Ledger Sync access was removed and the close failed", async () => {
+    const { deps, identity, sdk, app16, marks, possibleCommits } = setup(true);
+    const record = {
+      agentKey: AGENT_PUBKEY,
+      trustchainId: identity.trustchain.rootId,
+      keepUntil: "2099-01-01T00:00:00.000Z",
+    };
+    await possibleCommits.mark({ ...record, attempt: "grant", accountAccess: true });
+    await possibleCommits.mark({ ...record, attempt: "stream", streamPath: STREAM_PATH });
+    const open = agentStream(STREAM_PATH);
+    sdk.getStreams
+      .mockResolvedValueOnce([open])
+      .mockResolvedValueOnce([open])
+      .mockResolvedValueOnce([{ ...open, closed: true }]);
+    sdk.closeStreamWithDevice.mockRejectedValueOnce(new Error("disconnected"));
+    const remove = () => removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY });
+
+    await expect(remove()).rejects.toThrow("disconnected");
+    expect(app16.removeMember).toHaveBeenCalledTimes(1);
+    expect([...marks.keys()].sort()).toEqual([`removal/root-1/${STREAM_PATH}`, "stream"]);
+    app16.hasMember.mockResolvedValue(false);
+
+    await expect(remove()).resolves.toEqual({
+      accountAccessRemoved: false,
+      closedPaths: [STREAM_PATH],
+    });
+    expect(marks.size).toBe(0);
   });
 
   it("should only close the streams of an agent without account access", async () => {
