@@ -1,6 +1,7 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { OnboardingRun } from "@features/platform-device-onboarding";
-import type { FlowModel } from "@features/flow-device-onboarding";
+import type { ReactNode } from "react";
+import type { FlowModel, SyncOfferWebScreenProps } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 
 export type DeviceOnboardingFlowHostLiveDevice = Readonly<{
@@ -34,7 +35,13 @@ export type DeviceOnboardingFlowHostProps = Readonly<{
   updateHost?: DeviceOnboardingFlowHostUpdateHost;
 }>;
 
+export type DeviceOnboardingFlowHostSyncOffer = Readonly<{
+  screen: Omit<SyncOfferWebScreenProps, "renderSkipLedgerSync">;
+  activationRun: ReactNode;
+}>;
+
 export type DeviceOnboardingFlowHostViewProps = Readonly<{
   model: FlowModel;
+  syncOffer: DeviceOnboardingFlowHostSyncOffer | null;
   updateDialogs: DeviceOnboardingFlowHostUpdateHost | null;
 }>;

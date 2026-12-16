@@ -23,6 +23,7 @@ import {
   type OnboardingDevice,
 } from "@features/flow-device-onboarding";
 import { urls } from "~/config/urls";
+import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
 import {
   useDeviceOnboardingFunnelSheets,
@@ -281,6 +282,26 @@ export function useDeviceOnboardingFlowHostViewModel({
     deviceOffDuringChecks,
   );
 
+  const unseededOffer = useUnseededLedgerSyncOffer({
+    isSetupDone: isUnseeded && run.state === "done",
+    isDeviceConnected: liveDevice !== null,
+  });
+  const syncOffer = unseededOffer.isOpen
+    ? {
+        screen: {
+          phase: unseededOffer.phase,
+          showGlow: true,
+          isUnseeded: true,
+          funnelProps: null,
+          onActivate: unseededOffer.onActivate,
+          onSkip: unseededOffer.onSkip,
+          onQuit: unseededOffer.onQuit,
+          onContinue: unseededOffer.onContinue,
+        },
+        activationRun: unseededOffer.activationRun,
+      }
+    : null;
+
   const recoveringDrop =
     powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);
 
@@ -377,5 +398,5 @@ export function useDeviceOnboardingFlowHostViewModel({
     };
   }
 
-  return { model, updateDialogs: updateHost ?? null };
+  return { model, syncOffer, updateDialogs: updateHost ?? null };
 }

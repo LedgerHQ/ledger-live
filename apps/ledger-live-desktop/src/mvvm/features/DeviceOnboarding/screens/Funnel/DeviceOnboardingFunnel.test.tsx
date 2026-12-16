@@ -1,11 +1,12 @@
 import React from "react";
-import { act, fireEvent, render, screen, within } from "tests/testSetup";
+import { act, fireEvent, render, screen, withFlagOverrides, within } from "tests/testSetup";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import {
   OnboardingStep,
   type DeviceOnboardingSessionDevice,
 } from "@features/platform-device-onboarding";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
+import { syncOfferTestIds } from "@features/flow-device-onboarding/testing";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
 import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
@@ -634,6 +635,57 @@ describe("DeviceOnboardingFunnel", () => {
       expect(pinRun.connect).toHaveBeenCalledWith("nano-x-id");
       expect(screen.getByTestId("device-onboarding-reconnecting-sheet")).toBeVisible();
       expect(screen.queryByTestId("device-onboarding-power-on-sheet")).toBeNull();
+    });
+
+    describe("Ledger Sync offer", () => {
+      const syncOfferState = (offerLedgerSync = true) =>
+        withFlagOverrides({ deviceOnboarding: { enabled: true, params: { offerLedgerSync } } });
+      const renderDone = (context = unseededContext, offerLedgerSync = true) =>
+        render(<DeviceOnboardingFunnel {...funnelProps(fakeRun({ state: "done", context }))} />, {
+          initialState: syncOfferState(offerLedgerSync),
+        });
+
+      it("should offer Ledger Sync over the funnel once an unseeded setup is done", () => {
+        renderDone();
+
+        expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      });
+
+      it("should not offer Ledger Sync when the offer is switched off", () => {
+        renderDone(unseededContext, false);
+
+        expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      });
+
+      it("should not offer Ledger Sync on a seeded device", () => {
+        renderDone({ onboardedOnEntry: true } as FakeRun["context"]);
+
+        expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      });
+
+      it("should not offer Ledger Sync before the setup is done", () => {
+        render(
+          <DeviceOnboardingFunnel
+            {...funnelProps(fakeRun({ state: "deviceSetup.pin", context: unseededContext }))}
+          />,
+          { initialState: syncOfferState() },
+        );
+
+        expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      });
+
+      it("should end the offer with no side effect when the user closes it", () => {
+        const props = funnelProps(fakeRun({ state: "done", context: unseededContext }), {
+          applyExits: true,
+        });
+        render(<DeviceOnboardingFunnel {...props} />, { initialState: syncOfferState() });
+
+        fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+
+        expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+        expect(props.onClose).not.toHaveBeenCalled();
+        expect(mockNavigate).not.toHaveBeenCalled();
+      });
     });
 
     it("should keep the funnel power-on sheet when a seeded device drops during checks", () => {
