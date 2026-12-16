@@ -8,6 +8,7 @@ import {
   type NotificationsPromptAfterActionSource,
 } from "LLM/features/NotificationsPrompt";
 
+import { i18n } from "~/context/Locale";
 import storage from "LLM/storage";
 import { notificationsDataOfUserSelector } from "~/reducers/notifications";
 import { notificationsSelector } from "~/reducers/settings";
@@ -296,7 +297,7 @@ describe("NotificationsPrompt Integration", () => {
       });
 
       await notifyFlowCompleted();
-      expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+      expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
     });
   });
 
@@ -310,7 +311,7 @@ describe("NotificationsPrompt Integration", () => {
           });
 
           await notifyFlowCompleted();
-          expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+          expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
         });
 
         it("app notifications = true, should prompt immediately", async () => {
@@ -320,7 +321,7 @@ describe("NotificationsPrompt Integration", () => {
           });
 
           await notifyFlowCompleted();
-          expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+          expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
         });
       });
 
@@ -332,12 +333,12 @@ describe("NotificationsPrompt Integration", () => {
           });
 
           await notifyFlowCompleted();
-          expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+          expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
           advanceTime(REPROMPT_SCHEDULE[0]);
 
           await notifyFlowCompleted();
-          expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+          expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
         });
 
         it("app notifications = true, should not prompt immediately, then prompt after delay", async () => {
@@ -347,12 +348,12 @@ describe("NotificationsPrompt Integration", () => {
           });
 
           await notifyFlowCompleted();
-          expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+          expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
           advanceTime(REPROMPT_SCHEDULE[0]);
 
           await notifyFlowCompleted();
-          expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+          expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
         });
       });
 
@@ -364,16 +365,16 @@ describe("NotificationsPrompt Integration", () => {
           });
 
           await notifyFlowCompleted();
-          expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+          expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
           advanceTime(REPROMPT_SCHEDULE[0]);
 
           await notifyFlowCompleted();
-          expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+          expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
           advanceTime(REPROMPT_SCHEDULE[1]);
           await notifyFlowCompleted();
-          expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+          expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
         });
 
         it.skip("app notifications = false, should not prompt immediately", () => {
@@ -391,7 +392,7 @@ describe("NotificationsPrompt Integration", () => {
         });
 
         await notifyFlowCompleted();
-        const allowNotificationsButton = screen.getByText(/allow notifications/i);
+        const allowNotificationsButton = screen.getByText(i18n.t("notifications.prompt.allow"));
         expect(allowNotificationsButton).toBeOnTheScreen();
 
         mockRequestPermission.mockResolvedValue(AuthorizationStatus.AUTHORIZED);
@@ -403,13 +404,13 @@ describe("NotificationsPrompt Integration", () => {
           years: 999,
         });
         await notifyFlowCompleted();
-        expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
         advanceTime({
           years: 999,
         });
         await notifyFlowCompleted();
-        expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
       });
 
       it("should enable app notifications directly when OS permission is already allowed", async () => {
@@ -424,7 +425,7 @@ describe("NotificationsPrompt Integration", () => {
         });
 
         await notifyFlowCompleted();
-        const allowNotificationsButton = screen.getByText(/allow notifications/i);
+        const allowNotificationsButton = screen.getByText(i18n.t("notifications.prompt.allow"));
         expect(allowNotificationsButton).toBeOnTheScreen();
 
         await user.press(allowNotificationsButton);
@@ -444,7 +445,7 @@ describe("NotificationsPrompt Integration", () => {
           years: 999,
         });
         await notifyFlowCompleted();
-        expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
       });
 
       it.each([
@@ -475,7 +476,7 @@ describe("NotificationsPrompt Integration", () => {
           }
 
           await notifyFlowCompleted();
-          const allowNotificationsButton = screen.getByText(/allow notifications/i);
+          const allowNotificationsButton = screen.getByText(i18n.t("notifications.prompt.allow"));
           expect(allowNotificationsButton).toBeOnTheScreen();
 
           await user.press(allowNotificationsButton);
@@ -500,7 +501,7 @@ describe("NotificationsPrompt Integration", () => {
         });
 
         await notifyFlowCompleted();
-        const maybeLaterButton = screen.getByText(/maybe later/i);
+        const maybeLaterButton = screen.getByText(i18n.t("notifications.prompt.later"));
         expect(maybeLaterButton).toBeOnTheScreen();
 
         mockRequestPermission.mockResolvedValue(AuthorizationStatus.DENIED);
@@ -510,21 +511,21 @@ describe("NotificationsPrompt Integration", () => {
 
         advanceTime(REPROMPT_SCHEDULE[0]);
         await notifyFlowCompleted();
-        const maybeLaterButton1 = screen.getByText(/maybe later/i);
+        const maybeLaterButton1 = screen.getByText(i18n.t("notifications.prompt.later"));
         expect(maybeLaterButton1).toBeOnTheScreen();
         await user.press(maybeLaterButton1);
         await waitFor(() => expect(maybeLaterButton1).not.toBeOnTheScreen());
 
         advanceTime(REPROMPT_SCHEDULE[1]);
         await notifyFlowCompleted();
-        const maybeLaterButton2 = screen.getByText(/maybe later/i);
+        const maybeLaterButton2 = screen.getByText(i18n.t("notifications.prompt.later"));
         expect(maybeLaterButton2).toBeOnTheScreen();
-        await user.press(screen.getByText(/maybe later/i));
+        await user.press(screen.getByText(i18n.t("notifications.prompt.later")));
         await waitFor(() => expect(maybeLaterButton2).not.toBeOnTheScreen());
 
         advanceTime(REPROMPT_SCHEDULE[2]);
         await notifyFlowCompleted();
-        const maybeLaterButton3 = screen.getByText(/maybe later/i);
+        const maybeLaterButton3 = screen.getByText(i18n.t("notifications.prompt.later"));
         expect(maybeLaterButton3).toBeOnTheScreen();
         await user.press(maybeLaterButton3);
         await waitFor(() => expect(maybeLaterButton3).not.toBeOnTheScreen());
@@ -532,10 +533,10 @@ describe("NotificationsPrompt Integration", () => {
         // It should reprompt using the maximum delay, since we've already dismissed the drawer as many times as the length of reprompt_schedule allows.
         advanceTime(REPROMPT_SCHEDULE[0]);
         await notifyFlowCompleted();
-        expect(screen.queryByText(/maybe later/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.later"))).not.toBeOnTheScreen();
         advanceTime(REPROMPT_SCHEDULE[2]);
         await notifyFlowCompleted();
-        expect(screen.getByText(/maybe later/i)).toBeOnTheScreen();
+        expect(screen.getByText(i18n.t("notifications.prompt.later"))).toBeOnTheScreen();
       });
 
       it("should reprompt after each delay when user opts out notifications by clicking on backdrop", async () => {
@@ -578,41 +579,45 @@ describe("NotificationsPrompt Integration", () => {
         });
 
         await notifyFlowCompleted();
-        const maybeLaterButton = screen.getByText(/maybe later/i);
+        const maybeLaterButton = screen.getByText(i18n.t("notifications.prompt.later"));
         await user.press(maybeLaterButton);
         await waitFor(() => expect(maybeLaterButton).not.toBeOnTheScreen());
 
         advanceTime({ days: REPROMPT_SCHEDULE[0].days / 99 });
         await notifyFlowCompleted();
-        expect(screen.queryByText(/maybe later/i)).not.toBeOnTheScreen();
-        expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.later"))).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
         advanceTime({ days: REPROMPT_SCHEDULE[0].days / 99 });
         await notifyFlowCompleted();
-        expect(screen.queryByText(/maybe later/i)).not.toBeOnTheScreen();
-        expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.later"))).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
         advanceTime(REPROMPT_SCHEDULE[0]);
         await notifyFlowCompleted();
-        await waitFor(() => expect(screen.getByText(/maybe later/i)).toBeOnTheScreen());
-        expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+        await waitFor(() =>
+          expect(screen.getByText(i18n.t("notifications.prompt.later"))).toBeOnTheScreen(),
+        );
+        expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
         await user.press(screen.getByTestId("drawer-backdrop"));
         await waitFor(() => expect(screen.queryByTestId("drawer-backdrop")).not.toBeOnTheScreen());
 
         advanceTime({ days: REPROMPT_SCHEDULE[1].days / 99 });
         await notifyFlowCompleted();
-        expect(screen.queryByText(/maybe later/i)).not.toBeOnTheScreen();
-        expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.later"))).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
         advanceTime({ days: REPROMPT_SCHEDULE[1].days / 99 });
         await notifyFlowCompleted();
-        expect(screen.queryByText(/maybe later/i)).not.toBeOnTheScreen();
-        expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.later"))).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
         advanceTime(REPROMPT_SCHEDULE[1]);
         await notifyFlowCompleted();
-        await waitFor(() => expect(screen.getByText(/maybe later/i)).toBeOnTheScreen());
-        expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+        await waitFor(() =>
+          expect(screen.getByText(i18n.t("notifications.prompt.later"))).toBeOnTheScreen(),
+        );
+        expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
       });
     });
   });
@@ -626,7 +631,7 @@ describe("NotificationsPrompt Integration", () => {
       });
 
       act(() => jest.runOnlyPendingTimers());
-      expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+      expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
     });
 
     it("should not prompt drawer if user is not inactive enough", async () => {
@@ -637,7 +642,7 @@ describe("NotificationsPrompt Integration", () => {
       });
 
       act(() => jest.runOnlyPendingTimers());
-      expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
     });
 
     it("should not prompt if user is already opted in", async () => {
@@ -648,7 +653,7 @@ describe("NotificationsPrompt Integration", () => {
       });
 
       act(() => jest.runOnlyPendingTimers());
-      expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
     });
 
     it("should only prompt drawer when the user becomes inactive", async () => {
@@ -659,13 +664,13 @@ describe("NotificationsPrompt Integration", () => {
       });
 
       act(() => jest.runOnlyPendingTimers());
-      expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
       advanceTime(INACTIVITY_REPROMPT);
       await user.press(screen.getByText(/reload app/i));
       act(() => jest.runOnlyPendingTimers());
       await waitFor(() => {
-        expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+        expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
       });
     });
 
@@ -679,7 +684,9 @@ describe("NotificationsPrompt Integration", () => {
       mockHasPermission.mockResolvedValue(AuthorizationStatus.AUTHORIZED);
 
       act(() => jest.runOnlyPendingTimers());
-      const allowNotificationsButton = await screen.findByText(/allow notifications/i);
+      const allowNotificationsButton = await screen.findByText(
+        i18n.t("notifications.prompt.allow"),
+      );
       expect(allowNotificationsButton).toBeOnTheScreen();
 
       await user.press(allowNotificationsButton);
@@ -688,12 +695,12 @@ describe("NotificationsPrompt Integration", () => {
       advanceTime(INACTIVITY_REPROMPT);
       await user.press(screen.getByText(/reload app/i));
       act(() => jest.runOnlyPendingTimers());
-      expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
       advanceTime({ months: INACTIVITY_REPROMPT.months * 999 });
       await user.press(screen.getByText(/reload app/i));
       act(() => jest.runOnlyPendingTimers());
-      expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
     });
 
     it("should stop prompting drawer after user is redirected to settings and opts in notifications", async () => {
@@ -704,7 +711,9 @@ describe("NotificationsPrompt Integration", () => {
       });
 
       act(() => jest.runOnlyPendingTimers());
-      const allowNotificationsButton = await screen.findByText(/allow notifications/i);
+      const allowNotificationsButton = await screen.findByText(
+        i18n.t("notifications.prompt.allow"),
+      );
       expect(allowNotificationsButton).toBeOnTheScreen();
       await firstAppRender.user.press(allowNotificationsButton);
       await waitFor(() => expect(allowNotificationsButton).not.toBeOnTheScreen());
@@ -718,12 +727,12 @@ describe("NotificationsPrompt Integration", () => {
 
       advanceTime(INACTIVITY_REPROMPT);
       act(() => jest.runOnlyPendingTimers());
-      expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
       advanceTime({ months: INACTIVITY_REPROMPT.months * 999 });
       await secondAppRender.user.press(screen.getByText(/reload app/i));
       act(() => jest.runOnlyPendingTimers());
-      expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+      expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
     });
 
     describe("with action reprompt logic", () => {
@@ -735,7 +744,7 @@ describe("NotificationsPrompt Integration", () => {
         });
 
         act(() => jest.runOnlyPendingTimers());
-        const maybeLaterButton = screen.getByText(/maybe later/i);
+        const maybeLaterButton = screen.getByText(i18n.t("notifications.prompt.later"));
         await user.press(maybeLaterButton);
         expect(maybeLaterButton).not.toBeOnTheScreen();
 
@@ -748,15 +757,15 @@ describe("NotificationsPrompt Integration", () => {
 
         // User has never seen the opt in drawer after an action, so we should prompt it.
         await notifyFlowCompleted();
-        expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
-        await user.press(screen.getByText(/maybe later/i));
+        expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
+        await user.press(screen.getByText(i18n.t("notifications.prompt.later")));
 
         // We have dismissed the opt in drawer from inactivity 2 times.
         // And once from an action.
         // So the first reprompt delay for an action should be applied (7 days).
         advanceTime(REPROMPT_SCHEDULE[0]);
         await notifyFlowCompleted();
-        expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+        expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
       });
 
       it("should restart inactivity timer when the user opts out of notifications after an action", async () => {
@@ -768,12 +777,12 @@ describe("NotificationsPrompt Integration", () => {
 
         // User is not inactive enough yet (only 3 months, needs 6)
         act(() => jest.runOnlyPendingTimers());
-        expect(screen.queryByText(/maybe later/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.later"))).not.toBeOnTheScreen();
 
         // User triggers drawer after an action and opts out
         // This updates lastActionAt to NOW, restarting the inactivity timer
         await notifyFlowCompleted();
-        const maybeLaterButton = screen.getByText(/maybe later/i);
+        const maybeLaterButton = screen.getByText(i18n.t("notifications.prompt.later"));
         expect(maybeLaterButton).toBeOnTheScreen();
         await user.press(maybeLaterButton);
         expect(maybeLaterButton).not.toBeOnTheScreen();
@@ -783,14 +792,14 @@ describe("NotificationsPrompt Integration", () => {
         advanceTime({ months: INACTIVITY_REPROMPT.months / 2 });
         await user.press(screen.getByText(/reload app/i));
         act(() => jest.runOnlyPendingTimers());
-        expect(screen.queryByText(/allow notifications/i)).not.toBeOnTheScreen();
+        expect(screen.queryByText(i18n.t("notifications.prompt.allow"))).not.toBeOnTheScreen();
 
         // Advance another 3 months (6 months from opt-out time)
         // User should NOW be inactive and see the prompt
         advanceTime({ months: INACTIVITY_REPROMPT.months / 2 });
         await user.press(screen.getByText(/reload app/i));
         act(() => jest.runOnlyPendingTimers());
-        expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+        expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
       });
     });
   });
@@ -806,7 +815,7 @@ describe("NotificationsPrompt Integration", () => {
 
       await notifyFlowCompleted();
 
-      expect(screen.getByText(/allow notifications/i)).toBeOnTheScreen();
+      expect(screen.getByText(i18n.t("notifications.prompt.allow"))).toBeOnTheScreen();
     });
   });
 });

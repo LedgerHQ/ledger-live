@@ -93,6 +93,6 @@ export const config: WebdriverIO.Config = {
    * @param  {number} retries  number of retries used
    */
   onWorkerEnd: function (cid, exitCode, specs, retries) {
-    workerPool.release(cid); // ← main process, keyed by cid
+    workerPool.release(cid);
   },
 };

@@ -29,9 +29,8 @@ const errorCases = [
   },
   {
     type: BaseConnectionErrorTypes.Unknown,
-    title: "Pairing unsuccessful",
-    description:
-      "Please try again or read our Bluetooth troubleshooting article below for more guidance.",
+    title: "Connection failed",
+    description: "Please try again.",
     cta: "Try again",
   },
 ] as const;

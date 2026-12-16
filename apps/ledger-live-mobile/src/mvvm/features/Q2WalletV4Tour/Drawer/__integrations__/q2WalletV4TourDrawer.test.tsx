@@ -1,29 +1,27 @@
 import React from "react";
 import { Button } from "react-native";
 import { fireEvent, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import { useQ2WalletV4TourDrawerViewModel } from "../hooks/useQ2WalletV4TourDrawerViewModel";
 import { Q2WalletV4TourDrawer } from "../index";
 
 const SLIDES = [
+  { title: i18n.t("q2WalletV4Tour.portfolio.title") },
   {
-    title: "Smarter portfolio management. Clearer paths to growth",
+    title: i18n.t("q2WalletV4Tour.balance.title"),
+    subtitle: i18n.t("q2WalletV4Tour.balance.subTitle"),
   },
   {
-    title: "One balance for each asset",
-    subtitle: "Multi-chain assets like USDT are now shown as one total. Simple, accurate, clear.",
+    title: i18n.t("q2WalletV4Tour.returns.title"),
+    subtitle: i18n.t("q2WalletV4Tour.returns.subTitle"),
   },
   {
-    title: "Your returns, front and center",
-    subtitle: "See profit and loss on every asset, across your portfolio and analytics page.",
+    title: i18n.t("q2WalletV4Tour.earn.title"),
+    subtitle: i18n.t("q2WalletV4Tour.earn.subTitle"),
   },
   {
-    title: "Test your earn potential",
-    subtitle: "Simulate what rewards you can earn and build a growth plan that fits your goals.",
-  },
-  {
-    title: "More protocols, more rewards",
-    subtitle:
-      "Stablecoins and top picks, surfaced right in your wallet. Less searching. More deciding.",
+    title: i18n.t("q2WalletV4Tour.protocols.title"),
+    subtitle: i18n.t("q2WalletV4Tour.protocols.subTitle"),
   },
 ] as const;
 
@@ -82,7 +80,7 @@ describe("Q2WalletV4TourDrawer integration", () => {
 
     await waitFor(() => expect(screen.getByText(SLIDES[0].title)).toBeOnTheScreen());
 
-    await user.press(screen.getByRole("button", { name: "See what's new" }));
+    await user.press(screen.getByRole("button", { name: i18n.t("q2WalletV4Tour.cta.start") }));
   });
 
   it("should not show the drawer again after the tour is completed", async () => {
@@ -93,7 +91,7 @@ describe("Q2WalletV4TourDrawer integration", () => {
     resizeScreenWidth();
 
     const firstSlideTitle = await screen.findByText(SLIDES[0].title);
-    await user.press(screen.getByRole("button", { name: "Got it" }));
+    await user.press(screen.getByRole("button", { name: i18n.t("q2WalletV4Tour.cta.done") }));
 
     expect(firstSlideTitle).not.toBeOnTheScreen();
 

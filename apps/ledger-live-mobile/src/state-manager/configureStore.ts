@@ -32,6 +32,8 @@ import { createMobileFeatureFlagsMiddleware } from "./middleware/feature-flags";
 import { createMobileCountervaluesMiddleware } from "./middleware/countervalues";
 import { createMobileAuthMiddleware } from "./middleware/auth";
 import { devToolsSanitizers } from "./devToolsSanitizers";
+import { createAgentIntentIdentityPersistence } from "./middleware/agentIntentIdentity";
+import { saveAgentIntentIdentity } from "~/db";
 
 export const store = configureStore({
   reducer: reducers,
@@ -73,7 +75,8 @@ export const store = configureStore({
         }),
       )
       .concat(sleepingListener.middleware)
-      .concat(createMobileCountervaluesMiddleware()),
+      .concat(createMobileCountervaluesMiddleware())
+      .concat(createAgentIntentIdentityPersistence(saveAgentIntentIdentity)),
 
   enhancers: getDefaultEnhancers => {
     const enhancers = getDefaultEnhancers();

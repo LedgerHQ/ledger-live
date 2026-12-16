@@ -33,6 +33,10 @@ import { ProtectStateNumberEnum } from "../components/ServicesWidget/types";
 import { ImageType } from "../components/CustomImage/types";
 import type { WalletState } from "./wallet";
 import type { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import type {
+  AGENT_INTENT_IDENTITY_KEY,
+  AgentIntentIdentityState,
+} from "@domain/entity-agent-intent-identity";
 import { Steps } from "LLM/features/WalletSync/types/Activation";
 import type { BorrowState } from "./borrow";
 import type { CountervaluesStoreState } from "@features/platform-market-countervalues";
@@ -287,6 +291,7 @@ export type SettingsState = {
   graphCountervalueFirst: boolean;
   /** Developer toggle: the app acts as if it ran on an Apollo device, until Device XP tells. */
   simulateApolloDevice: boolean;
+  hideExperimentalHeader: boolean;
   dismissedBanners: string[];
   dismissedDynamicCards: string[];
   // number is the legacy type from LLM V2
@@ -497,6 +502,7 @@ export type State = LLMRTKApiState & {
   settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
   trustchain: TrustchainStore;
+  [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   wallet: WalletState;
   walletconnect: WalletConnectState;
   walletSync: WalletSyncState;

@@ -57,7 +57,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   appToggles: { name: ScreenName.DebugDevTools, params: { toolId: "app-toggles" } },
   env: { name: ScreenName.DebugDevTools, params: { toolId: "env" } },
   coinConfig: { name: ScreenName.DebugDevTools, params: { toolId: "coin-config" } },
-  moreConfiguration: ScreenName.DebugConfiguration,
 
   mockServer: ScreenName.DebugMockServer,
   httpTransport: ScreenName.DebugHttpTransport,
@@ -72,8 +71,7 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
 
   startupPerformance: ScreenName.DebugPerformance,
 
-  mockAccounts: ScreenName.DebugMockGenerateAccounts,
-  mockAccountsByType: ScreenName.DebugMockGenerateAccountsByType,
+  mockAccounts: ScreenName.DebugMockAccounts,
 } as const satisfies Record<DebugScreenId<"mobile">, MobileDebugRoute>;
 
 export function getMobileDebugRoute(screen: DebugScreenId): MobileDebugRoute | undefined {

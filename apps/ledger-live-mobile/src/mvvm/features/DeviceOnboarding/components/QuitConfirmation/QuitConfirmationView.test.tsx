@@ -1,5 +1,6 @@
 import React from "react";
 import { render, screen } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import { quitConfirmationTestIds } from "@features/flow-device-onboarding/testing";
 import { QuitConfirmation } from "./index";
 
@@ -27,22 +28,27 @@ jest.mock("@shared/ui-queued-bottom-sheet", () => ({
     .QueuedBottomSheet,
 }));
 
+const stepName = i18n.t("deviceOnboarding.quitConfirmation.steps.intro");
+
 describe("QuitConfirmation", () => {
   it("should continue setup without leaving", async () => {
     const onContinue = jest.fn();
     const onLeave = jest.fn();
     const { user } = render(
-      <QuitConfirmation isOpen stepName="Introduction" onContinue={onContinue} onLeave={onLeave} />,
+      <QuitConfirmation isOpen stepName={stepName} onContinue={onContinue} onLeave={onLeave} />,
     );
 
-    expect(screen.getByText("Pause setup now?")).toBeVisible();
+    expect(screen.getByText(i18n.t("deviceOnboarding.quitConfirmation.title"))).toBeVisible();
     expect(
       screen.getByText(
-        "Any unsaved progress on this step will be lost.\nYou'll need to restart from Introduction next time.",
+        [
+          i18n.t("deviceOnboarding.quitConfirmation.description"),
+          i18n.t("deviceOnboarding.quitConfirmation.restart", { step: stepName }),
+        ].join("\n"),
       ),
     ).toBeVisible();
-    expect(screen.getByText("Leave")).toBeVisible();
-    expect(screen.getByText("Continue setup")).toBeVisible();
+    expect(screen.getByText(i18n.t("deviceOnboarding.quitConfirmation.leave"))).toBeVisible();
+    expect(screen.getByText(i18n.t("deviceOnboarding.quitConfirmation.continue"))).toBeVisible();
 
     await user.press(screen.getByTestId(quitConfirmationTestIds.continue));
 
@@ -54,7 +60,7 @@ describe("QuitConfirmation", () => {
     const onContinue = jest.fn();
     const onLeave = jest.fn();
     const { user } = render(
-      <QuitConfirmation isOpen stepName="Introduction" onContinue={onContinue} onLeave={onLeave} />,
+      <QuitConfirmation isOpen stepName={stepName} onContinue={onContinue} onLeave={onLeave} />,
     );
 
     await user.press(screen.getByTestId(quitConfirmationTestIds.leave));
@@ -66,12 +72,7 @@ describe("QuitConfirmation", () => {
   it("should keep going when the sheet is dismissed", async () => {
     const onContinue = jest.fn();
     const { user } = render(
-      <QuitConfirmation
-        isOpen
-        stepName="Introduction"
-        onContinue={onContinue}
-        onLeave={jest.fn()}
-      />,
+      <QuitConfirmation isOpen stepName={stepName} onContinue={onContinue} onLeave={jest.fn()} />,
     );
 
     await user.press(screen.getByTestId(`${quitConfirmationTestIds.sheet}-dismiss`));

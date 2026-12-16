@@ -80,6 +80,12 @@ describe("toAccountOperations", () => {
     ]);
   });
 
+  it("counts the fees the account paid in a vote delegation value", async () => {
+    const operations = await map([operation({ type: "DELEGATE_VOTE", fees: 2n })]);
+
+    expect(operations[0]).toMatchObject({ type: "DELEGATE_VOTE", value: "12", fee: "2" });
+  });
+
   it("does not count the fees in a received value", async () => {
     const operations = await map([operation({ type: "IN", id: "in", fees: 2n })]);
 

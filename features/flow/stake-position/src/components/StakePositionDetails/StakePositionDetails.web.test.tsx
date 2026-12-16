@@ -207,17 +207,14 @@ describe("StakePositionDetails (web)", () => {
     expect(queryButton("Earn more")).not.toBeInTheDocument();
   });
 
-  it("should offer no exit and no Earn more on a deactivating position", () => {
-    renderDetails({
-      status: "deactivating",
-      exitAction: null,
-      notice: "deactivating",
-      showEarnMore: false,
-    });
+  it("should show a disabled Deactivation ongoing button, and no exit, on a deactivating position", () => {
+    renderDetails({ status: "deactivating", exitAction: null, notice: null, showEarnMore: false });
 
+    expect(button("Deactivation ongoing")).toBeDisabled();
     expect(queryButton("Deactivate")).not.toBeInTheDocument();
     expect(queryButton("Withdraw")).not.toBeInTheDocument();
     expect(queryButton("Earn more")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Deactivation in progress/)).not.toBeInTheDocument();
   });
 
   it("should disable the exit, but not Earn more, while the exit waits", () => {
@@ -249,7 +246,6 @@ describe("StakePositionDetails (web)", () => {
   });
 
   it.each([
-    ["deactivating", "Deactivation in progress. You can withdraw your SOL once it is complete."],
     [
       "missingAuthority",
       "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",

@@ -9,6 +9,7 @@ export const cardanoCoinConfig: CardanoCoinConfig = {
   fees: cardanoDefaults.cardano.fees,
   validators: cardanoDefaults.cardano.validators,
   testnet: false,
+  keychainObservableRange: cardanoDefaults.cardano.keychainObservableRange,
   api: cardanoDefaults.cardano.api,
   epochParams: cardanoDefaults.cardano.epochParams,
 };

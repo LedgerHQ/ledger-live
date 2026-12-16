@@ -90,6 +90,47 @@ describe("craftTransaction", () => {
     expect(tx.receiver).toBe(RECIPIENT); // uses the given provider, not the pool default
   });
 
+  it("estimates the delegate fee with the gas price modifier when no fee is given", async () => {
+    const intent = {
+      intentType: "staking",
+      type: "delegate",
+      sender: SENDER,
+      recipient: RECIPIENT,
+      amount: 1000000000000000000n,
+      asset: { type: "native" },
+    } as unknown as StakingTransactionIntent;
+
+    const result = await craftTransaction(makeApi(), intent);
+    expect(result.details).toEqual({ gasLimit: 75000000, estimatedFee: "811380000000000" });
+  });
+
+  it("reports the given fee instead of estimating one", async () => {
+    const result = await craftTransaction(makeApi(), nativeIntent(), {
+      value: 123n,
+      parameters: {},
+    });
+
+    expect(result.details?.estimatedFee).toBe("123");
+  });
+
+  it("crafts a custom gasLimit as given, even below the gas needed for the data", async () => {
+    const intent = {
+      intentType: "staking",
+      type: "delegate",
+      sender: SENDER,
+      recipient: RECIPIENT,
+      amount: 1000000000000000000n,
+      asset: { type: "native" },
+    } as unknown as StakingTransactionIntent;
+
+    const result = await craftTransaction(makeApi(), intent, {
+      value: 1n,
+      parameters: { gasLimit: 61999n },
+    });
+
+    expect(JSON.parse(result.transaction).gasLimit).toBe(61999);
+  });
+
   it("requires an explicit recipient for delegate (no staking-pool default)", async () => {
     const api = makeApi(1);
     const intent = {
@@ -208,5 +249,12 @@ describe("craftTransaction", () => {
       asset: { type: "unknown-token" },
     } as unknown as TransactionIntent;
     await expect(craftTransaction(api, intent)).rejects.toThrow("Unsupported asset type");
+  });
+
+  it("throws for an ESDT asset without a token reference", async () => {
+    const api = makeApi();
+    const intent = { ...nativeIntent(), asset: { type: "esdt" } } as unknown as TransactionIntent;
+
+    await expect(craftTransaction(api, intent)).rejects.toThrow("Unsupported asset type: esdt");
   });
 });

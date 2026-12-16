@@ -102,7 +102,7 @@ describe("searchDebug", () => {
   });
 
   it("finds a tool by its title", () => {
-    expect(search("mockaccountsbytype")).toEqual(["entry:mockAccountsByType"]);
+    expect(search("mockaccounts")).toEqual(["entry:mockAccounts"]);
   });
 
   it("finds the settings rows that already live in the package", () => {

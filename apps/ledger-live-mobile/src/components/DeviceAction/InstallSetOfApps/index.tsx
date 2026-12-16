@@ -5,7 +5,6 @@ import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { SkipReason } from "@ledgerhq/live-common/apps/types";
-import type { AppState } from "@ledgerhq/live-common/hw/actions/app";
 import withRemountableWrapper from "@ledgerhq/live-common/hoc/withRemountableWrapper";
 import { Alert, Flex, ProgressLoader, VerticalTimeline } from "@ledgerhq/native-ui";
 import { getDeviceModel } from "@ledgerhq/devices";
@@ -22,8 +21,9 @@ import { lastSeenDeviceSelector } from "~/reducers/settings";
 import { useAppDeviceAction } from "~/hooks/deviceActions";
 import {
   toAppRestoreItems,
-  type AppRestoreProgress,
+  toAppRestoreProgress,
   type AppRestoreState,
+  type SkippedAppReason,
 } from "@features/flow-device-onboarding";
 
 const toItemState = (state: AppRestoreState): ItemState => {
@@ -39,9 +39,7 @@ const toItemState = (state: AppRestoreState): ItemState => {
   }
 };
 
-const toSkippedReason = (
-  reason: SkipReason,
-): AppRestoreProgress["skipped"][number]["reason"] | null => {
+const toSkippedReason = (reason: SkipReason): SkippedAppReason | null => {
   switch (reason) {
     case SkipReason.NoSuchAppOnProvider:
       return "noSuchAppOnProvider";
@@ -53,26 +51,6 @@ const toSkippedReason = (
       return null;
   }
 };
-
-const toRestoreProgress = ({
-  opened,
-  listedApps,
-  currentAppOp,
-  skippedAppOps,
-  installQueue,
-}: Pick<
-  AppState,
-  "opened" | "listedApps" | "currentAppOp" | "skippedAppOps" | "installQueue"
->): AppRestoreProgress => ({
-  opened,
-  listed: listedApps ?? false,
-  installing: currentAppOp?.name ?? null,
-  installQueue: installQueue ?? null,
-  skipped: skippedAppOps.flatMap(({ appOp, reason }) => {
-    const skippedReason = toSkippedReason(reason);
-    return skippedReason ? [{ name: appOp.name, reason: skippedReason }] : [];
-  }),
-});
 
 type Props = {
   restore?: boolean;
@@ -164,7 +142,16 @@ const InstallSetOfApps = ({
   const restoreItems = toAppRestoreItems(
     dependenciesToInstall,
     [],
-    toRestoreProgress({ opened, listedApps, currentAppOp, skippedAppOps, installQueue }),
+    toAppRestoreProgress({
+      opened,
+      listedApps,
+      currentAppOp,
+      installQueue,
+      skippedAppOps: skippedAppOps.map(({ appOp, reason }) => ({
+        appOp,
+        reason: toSkippedReason(reason),
+      })),
+    }),
   );
 
   if (opened) {

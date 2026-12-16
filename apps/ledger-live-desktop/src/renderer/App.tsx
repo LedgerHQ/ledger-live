@@ -27,9 +27,7 @@ import { BrazeProvider } from "LLD/features/DynamicContent/components/BrazeProvi
 import { useResetTimeRangeOnGraphRework } from "LLD/hooks/useResetTimeRangeOnGraphRework";
 import { useWindowBackgroundColor } from "~/renderer/hooks/useWindowBackgroundColor";
 import { QueryClientProvider, QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { AppDataStorageProvider } from "~/renderer/hooks/storage-provider/useAppDataStorage";
-import { allowDebugReactQuerySelector } from "./reducers/settings";
 import { ThemeProvider } from "@ledgerhq/lumen-ui-react";
 import { I18nextProvider } from "react-i18next";
 import { I18nProvider } from "@shared/i18n";
@@ -108,7 +106,6 @@ const InnerApp = () => {
                               <MockServerDeviceWindow />
                               <FamilyAppEffects />
                               <DevToolsWindow />
-                              <ReactQueryDevtoolsProvider />
                             </QueryClientProvider>
                           </DrawerProvider>
                         </PlatformAppProviderWrapper>
@@ -143,12 +140,6 @@ const App = ({ store }: Props) => {
       </I18nextProvider>
     </LiveStyleSheetManager>
   );
-};
-
-const ReactQueryDevtoolsProvider = () => {
-  const allowDebugReactQuery = useSelector(allowDebugReactQuerySelector);
-  if (!allowDebugReactQuery) return null;
-  return <ReactQueryDevtools initialIsOpen={false} />;
 };
 
 export default App;

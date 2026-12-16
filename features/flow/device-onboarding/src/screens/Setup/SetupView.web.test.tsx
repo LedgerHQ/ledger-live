@@ -6,10 +6,18 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { englishCopy } from "../../__tests__/englishCopy";
 import { createFakePorts } from "../../__tests__/fakePorts";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
-import { setupStepperTestIds, setupTestIds } from "../../testIds";
+import { setupStepperTestIds, setupTestIds, updateOfferTestIds } from "../../testIds";
 import type { OnboardingDevice } from "../../types";
 import { SetupScreen } from "./Setup";
 import type { SetupChecksProps, SetupScreenProps } from "./types";
+import { fillCopy } from "../../__tests__/fillCopy";
+import { trackUpdateOfferEvent } from "../../logic/updateOfferTracking";
+
+jest.mock("../../logic/updateOfferTracking", () => ({
+  trackUpdateOfferEvent: jest.fn(),
+}));
+
+const onboarding = englishCopy.deviceOnboarding;
 
 // The Lumen stub's dialog header closes nothing; this one closes the dialog like the real one.
 jest.mock("@ledgerhq/lumen-ui-react", () => {
@@ -121,7 +129,7 @@ describe("SetupScreen on the web", () => {
   it("should ask to leave when the close button is pressed", () => {
     const { onQuit } = renderSetup();
 
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: onboarding.checks.close }));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
@@ -129,23 +137,25 @@ describe("SetupScreen on the web", () => {
   it("should label the close button for the keyboard and assistive technologies", () => {
     renderSetup();
 
-    expect(screen.getByTestId(setupTestIds.close)).toHaveAccessibleName("Close");
+    expect(screen.getByTestId(setupTestIds.close)).toHaveAccessibleName(onboarding.checks.close);
   });
 
   it("should show the title and the device name", () => {
     renderSetup();
 
     expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
-    expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
+    expect(screen.getByText(onboarding.setup.title)).toBeVisible();
     expect(screen.getByText("Lily's Stax")).toBeVisible();
   });
 
   it("should show the stage of the device in the stepper", () => {
     renderSetup({ stage: { index: 1, total: 5, kind: "naming", indicator: "none" } });
 
-    expect(screen.getByTestId(setupStepperTestIds.stepper)).toHaveTextContent("Device name");
     expect(screen.getByTestId(setupStepperTestIds.stepper)).toHaveTextContent(
-      "Give your Ledger Stax a unique name",
+      onboarding.setup.naming.title,
+    );
+    expect(screen.getByTestId(setupStepperTestIds.stepper)).toHaveTextContent(
+      fillCopy(onboarding.setup.naming.description, { productName: "Ledger Stax" }),
     );
   });
 
@@ -236,6 +246,160 @@ describe("SetupScreen on the web", () => {
 
       expect(props.onCloseSheet).toHaveBeenCalledTimes(1);
       expect(onQuit).not.toHaveBeenCalled();
+    });
+
+    it("should show the start button when checks are paused on idle", () => {
+      const props = checks({ state: "idle" });
+      renderSetup({ checks: props });
+
+      fireEvent.click(screen.getByTestId(setupTestIds.start));
+
+      expect(props.onStart).toHaveBeenCalledTimes(1);
+    });
+
+    it("should show the support button instead of start when the device failed genuine check", () => {
+      renderSetup({ checks: checks({ state: "idle", deviceNotGenuine: true }) });
+
+      expect(screen.queryByTestId(setupTestIds.start)).toBeNull();
+      expect(screen.getByTestId(setupTestIds.contactSupport)).toBeVisible();
+    });
+
+    it("should render the update offer and skip confirmation dialogs", () => {
+      const props = checks({
+        state: "updating",
+        update: { current: "2.1.0", available: "5.4.3" },
+      });
+      renderSetup({ checks: props });
+
+      const offerDialog = screen.getByTestId("device-onboarding-update-offer-sheet");
+      expect(offerDialog).toBeVisible();
+
+      fireEvent.click(within(offerDialog).getByRole("button", { name: /close/i }));
+      const skipDialog = screen.getByTestId("device-onboarding-update-skip-sheet");
+      expect(skipDialog).toBeVisible();
+
+      fireEvent.click(screen.getByTestId("device-onboarding-update-skip-confirm"));
+      expect(props.onDeclineUpdate).toHaveBeenCalledTimes(1);
+    });
+
+    it("should render the reconnect sheet when connection is reconnecting or failed", () => {
+      const retry = jest.fn();
+      renderSetup({ connection: { state: "failed", retry } });
+
+      expect(screen.getByTestId("device-onboarding-reconnect-failed-sheet")).toBeVisible();
+      fireEvent.click(screen.getByTestId("device-onboarding-reconnect-retry"));
+      expect(retry).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("OS update offer", () => {
+    const offered = { current: "1.0.0", available: "1.1.0" };
+
+    it("should accept an OS update from the offer dialog", () => {
+      const props = checks({ state: "updating", update: offered });
+      const { onQuit } = renderSetup({ checks: props });
+
+      expect(screen.getByTestId(updateOfferTestIds.offerSheet)).toBeVisible();
+      expect(screen.getByText(/OS 1\.0\.0 → OS 1\.1\.0/)).toBeVisible();
+
+      fireEvent.click(screen.getByTestId(updateOfferTestIds.offerUpdate));
+
+      expect(props.onAcceptUpdate).toHaveBeenCalledTimes(1);
+      expect(props.onDeclineUpdate).not.toHaveBeenCalled();
+      expect(onQuit).not.toHaveBeenCalled();
+    });
+
+    it("should skip the OS update only after confirming in the skip dialog", () => {
+      const props = checks({ state: "updating", update: offered });
+      renderSetup({ checks: props });
+
+      fireEvent.click(
+        within(screen.getByTestId(updateOfferTestIds.offerSheet)).getByLabelText("Close"),
+      );
+
+      expect(screen.getByTestId(updateOfferTestIds.skipSheet)).toBeVisible();
+      expect(props.onDeclineUpdate).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByTestId(updateOfferTestIds.skipConfirm));
+
+      expect(props.onDeclineUpdate).toHaveBeenCalledTimes(1);
+      expect(props.onAcceptUpdate).not.toHaveBeenCalled();
+    });
+
+    it("should start the update from the skip confirmation dialog after closing the offer", () => {
+      const props = checks({ state: "updating", update: offered });
+      renderSetup({ checks: props });
+
+      fireEvent.click(
+        within(screen.getByTestId(updateOfferTestIds.offerSheet)).getByLabelText("Close"),
+      );
+      fireEvent.click(screen.getByTestId(updateOfferTestIds.skipUpdate));
+
+      expect(props.onAcceptUpdate).toHaveBeenCalledTimes(1);
+      expect(props.onDeclineUpdate).not.toHaveBeenCalled();
+    });
+
+    it("should open on the skip confirmation right away after an abandoned update", () => {
+      renderSetup({
+        checks: checks({ state: "updating", update: offered, confirmSkipUpdate: true }),
+      });
+
+      expect(screen.queryByTestId(updateOfferTestIds.offerSheet)).toBeNull();
+      expect(screen.getByTestId(updateOfferTestIds.skipSheet)).toBeVisible();
+    });
+
+    it("should hide the OS update dialog while sheets are suspended and restore it afterwards", () => {
+      const { rerender, props } = renderSetup({
+        checks: checks({ state: "updating", update: offered }),
+      });
+
+      rerender(<SetupScreen {...props} suspendSheets />);
+      expect(screen.queryByTestId(updateOfferTestIds.offerSheet)).toBeNull();
+
+      rerender(<SetupScreen {...props} suspendSheets={false} />);
+      expect(screen.getByTestId(updateOfferTestIds.offerSheet)).toBeVisible();
+    });
+
+    it("should send no update offer tracking events without funnelProps", () => {
+      const mockedTrack = jest.mocked(trackUpdateOfferEvent);
+      mockedTrack.mockClear();
+
+      renderSetup({ checks: checks({ state: "updating", update: offered }) });
+      fireEvent.click(
+        within(screen.getByTestId(updateOfferTestIds.offerSheet)).getByLabelText("Close"),
+      );
+      fireEvent.click(screen.getByTestId(updateOfferTestIds.skipConfirm));
+
+      expect(mockedTrack).not.toHaveBeenCalled();
+    });
+
+    it("should send update offer tracking events when funnelProps is set", () => {
+      const mockedTrack = jest.mocked(trackUpdateOfferEvent);
+      mockedTrack.mockClear();
+
+      const funnelProps: NonNullable<SetupScreenProps["funnelProps"]> = {
+        deviceType: "stax",
+        "onboarding type": "unseeded device",
+        source: "onboarding",
+        sourceFlow: "onboarding",
+      };
+
+      renderSetup({
+        checks: checks({ state: "updating", update: offered }),
+        funnelProps,
+      });
+
+      fireEvent.click(
+        within(screen.getByTestId(updateOfferTestIds.offerSheet)).getByLabelText("Close"),
+      );
+      fireEvent.click(screen.getByTestId(updateOfferTestIds.skipConfirm));
+
+      expect(mockedTrack.mock.calls.map(([event]) => event)).toEqual([
+        { type: "shown", sheet: "offer" },
+        { type: "pressed", sheet: "offer", button: "close" },
+        { type: "shown", sheet: "confirmSkip" },
+        { type: "pressed", sheet: "confirmSkip", button: "skip" },
+      ]);
     });
   });
 });

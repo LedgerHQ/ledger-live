@@ -4,6 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useTranslation } from "~/context/Locale";
 import { Button } from "@ledgerhq/lumen-ui-rnative";
+import { BottomGradientFooter } from "LLM/components/BottomGradientFooter";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { navigateToSwapTab } from "~/screens/Swap/navigation/navigateToSwapTab";
 import { ANALYTICS_PAGE } from "../../../const";
@@ -25,9 +26,11 @@ const FooterButton: React.FC = () => {
   }, [redirectToSwap]);
 
   return (
-    <Button appearance="base" size="md" onPress={onPress}>
-      {t("analyticsAllocation.actions.swap")}
-    </Button>
+    <BottomGradientFooter testID="analytics-swap-footer">
+      <Button appearance="base" size="md" isFull onPress={onPress}>
+        {t("analyticsAllocation.actions.swap")}
+      </Button>
+    </BottomGradientFooter>
   );
 };
 

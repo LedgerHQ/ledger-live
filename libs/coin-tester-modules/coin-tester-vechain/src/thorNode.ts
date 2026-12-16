@@ -1,5 +1,5 @@
 import path from "path";
-import chalk from "chalk";
+import { styleText } from "node:util";
 import * as compose from "docker-compose";
 
 export const THOR_SOLO_RPC = "http://127.0.0.1:8669";
@@ -15,7 +15,7 @@ const composeOpts = () => ({
 export async function spawnThorNode(): Promise<void> {
   console.log("Starting vechain/thor solo…");
   await compose.upOne("thor-solo", { ...composeOpts(), commandOptions: ["--wait"] });
-  console.log(chalk.bgBlueBright(" -  THOR SOLO READY ✅  - "));
+  console.log(styleText("bgBlueBright", " -  THOR SOLO READY ✅  - "));
 }
 
 export async function killThorNode(): Promise<void> {

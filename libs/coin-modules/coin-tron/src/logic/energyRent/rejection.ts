@@ -1,5 +1,10 @@
 import { TronifyApiError } from "../../types/errors";
-import { payAssetBaseUnits, tronifyPayAsset, type SponsoredFeeAsset } from "../constants";
+import {
+  parseRentPayCoin,
+  payAssetBaseUnits,
+  tronifyPayAsset,
+  type SponsoredFeeAsset,
+} from "../constants";
 
 export type RentOrderRejection =
   | { reason: "insufficientBalance" }
@@ -12,10 +17,12 @@ export function classifyRentOrderError(error: unknown): RentOrderRejection | nul
   if (!(error instanceof TronifyApiError) || error.rule !== "ceiling" || !error.payCoinAmt) {
     return null;
   }
-  const amount = payAssetBaseUnits(error.payCoinAmt);
+  const payCoin = parseRentPayCoin(error.payCoinCode);
+  if (!payCoin) return null;
+  const amount = payAssetBaseUnits(error.payCoinAmt, payCoin);
   if (!amount.isFinite() || !amount.isGreaterThan(0)) return null;
   return {
     reason: "priceAboveApproved",
-    offered: { asset: tronifyPayAsset(), amount: BigInt(amount.toFixed()) },
+    offered: { asset: tronifyPayAsset(payCoin), amount: BigInt(amount.toFixed()) },
   };
 }

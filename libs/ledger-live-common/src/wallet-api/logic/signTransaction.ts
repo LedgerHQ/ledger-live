@@ -1,4 +1,4 @@
-import { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
+import { Account, AccountBridge, AccountLike, SignedOperation } from "@ledgerhq/types-live";
 import {
   getWalletAPITransactionSignFlowInfos,
   getAccountIdFromWalletAccountId,
@@ -10,6 +10,7 @@ import {
   getParentAccount,
   makeEmptyTokenAccount,
 } from "../../account/index";
+import { getAccountBridge } from "../../bridge/index";
 import { Transaction } from "../../coin-modules/transaction-types";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { WalletAPIContext } from "./context";
@@ -84,4 +85,24 @@ export async function signTransactionLogic(
       hasFeesProvided,
     });
   });
+}
+
+/**
+ * Turns the transaction a live app sends to `transaction.sign` into a bridge transaction.
+ * The recipient is set first, on its own, because setting it can reset other fields.
+ */
+export async function prepareSignTransaction(
+  account: AccountLike,
+  parentAccount: Account | undefined,
+  liveTx: Partial<Transaction>,
+): Promise<Transaction> {
+  const bridge: AccountBridge<Transaction> = await getAccountBridge(account, parentAccount);
+  const initialTx = bridge.createTransaction(account);
+  const { recipient, ...txData } = liveTx;
+  const txWithRecipient = bridge.updateTransaction(initialTx, {
+    recipient,
+    subAccountId: isTokenAccount(account) ? account.id : undefined,
+  });
+
+  return bridge.updateTransaction(txWithRecipient, txData);
 }

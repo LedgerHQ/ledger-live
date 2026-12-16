@@ -116,8 +116,22 @@ describe("useSponsoredRentSignatureViewModel", () => {
     });
     expect(result.current.intentExtraProps).toEqual({
       providerName: "Provider",
+      deviceName: "",
       termsUrl: "https://provider.example/terms",
     });
+  });
+
+  it("names the connected device once the executor runs the intent", () => {
+    const { result } = renderViewModel();
+
+    act(() => {
+      result.current.onExecutorStateChanged({
+        type: "executingIntent",
+        connectionResult: { compatDeviceName: "Lily's Flex" },
+      } as never);
+    });
+
+    expect(result.current.intentExtraProps.deviceName).toBe("Lily's Flex");
   });
 
   // The executor drops an operation whose intent or device input changes mid-signing.

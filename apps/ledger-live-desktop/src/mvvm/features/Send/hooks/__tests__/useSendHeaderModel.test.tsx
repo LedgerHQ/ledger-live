@@ -57,6 +57,10 @@ jest.mock("../../context/AddNewContactHeaderContext", () => ({
     onAddressPhaseBack: null,
   })),
 }));
+jest.mock("@features/platform-feature-flags", () => ({
+  ...jest.requireActual("@features/platform-feature-flags"),
+  useFeature: jest.fn(),
+}));
 jest.mock("../../context/SponsoredSendContext", () => ({
   useSponsoredSend: jest.fn(() => ({ state: { phase: "IDLE" } })),
 }));
@@ -84,6 +88,8 @@ import { useContactsFeature } from "@features/platform-contacts";
 import { useRecipientContactSelection } from "../../context/RecipientContactSelectionContext";
 import { useAddNewContactHeaderState } from "../../context/AddNewContactHeaderContext";
 import { useSponsoredSend } from "../../context/SponsoredSendContext";
+import { useFeature } from "@features/platform-feature-flags";
+import { SEND_STEP_CONFIGS } from "../../constants";
 import { sendFeatures } from "@ledgerhq/live-common/bridge/descriptor/send/features";
 
 type VM = ReturnType<typeof useSendHeaderModel>;
@@ -193,6 +199,7 @@ beforeEach(() => {
     onAddressPhaseBack: null,
   });
   jest.mocked(useSponsoredSend).mockReturnValue({ state: { phase: "IDLE" } } as never);
+  jest.mocked(useFeature).mockReturnValue(null);
 });
 
 afterEach(() => {
@@ -1082,12 +1089,57 @@ describe("useSendHeaderModel", () => {
       jest.mocked(useSponsoredSend).mockReturnValue({ state: { phase } } as never);
     };
 
-    it("titles a sponsored send's transfer signature as the transfer confirmation", () => {
+    it("titles a sponsored send's transfer signature as the second of its two steps", () => {
       mockSignatureStep("TRANSFER");
 
       renderHook("$5,969.83");
 
-      expect(latestVM?.title).toBe("Confirm transfer");
+      expect(latestVM?.title).toBe("Step 2 of 2");
+      expect(latestVM?.descriptionText).toBe("");
+    });
+
+    it("leaves the step title to the device intent dialog when it signs the transfer", () => {
+      mockSignatureStep("TRANSFER");
+      jest.mocked(useFeature).mockReturnValue({ enabled: true });
+
+      renderHook("$5,969.83");
+
+      expect(latestVM?.title).toBe("");
+    });
+
+    it("keeps the legacy transfer's step title when the flag turns on mid-signature", () => {
+      mockSignatureStep("TRANSFER");
+      renderHook("$5,969.83");
+
+      jest.mocked(useFeature).mockReturnValue({ enabled: true });
+      renderHook("$5,969.83");
+
+      expect(latestVM?.title).toBe("Step 2 of 2");
+    });
+
+    it("adds no second step title when the flag turns off mid-signature", () => {
+      mockSignatureStep("TRANSFER");
+      jest.mocked(useFeature).mockReturnValue({ enabled: true });
+      renderHook("$5,969.83");
+
+      jest.mocked(useFeature).mockReturnValue(null);
+      renderHook("$5,969.83");
+
+      expect(latestVM?.title).toBe("");
+    });
+
+    it("titles the rent signature as the first of the two steps", () => {
+      mockActions();
+      (useFlowWizard as jest.Mock).mockReturnValue({
+        currentStep: SEND_FLOW_STEP.SPONSORED_RENT_SIGNATURE,
+        currentStepConfig: SEND_STEP_CONFIGS[SEND_FLOW_STEP.SPONSORED_RENT_SIGNATURE],
+        navigation: { goToStep: jest.fn(), goToPreviousStep: jest.fn(), canGoBack: () => false },
+      });
+      jest.mocked(useSponsoredSend).mockReturnValue({ state: { phase: "RENT_SIGNING" } } as never);
+
+      renderHook("$5,969.83");
+
+      expect(latestVM?.title).toBe("Step 1 of 2");
       expect(latestVM?.descriptionText).toBe("");
     });
 

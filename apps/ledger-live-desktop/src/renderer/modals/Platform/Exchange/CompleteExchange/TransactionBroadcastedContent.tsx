@@ -20,6 +20,8 @@ type TransactionBroadcastedContentProps = {
   isEmbeddedSwap?: boolean;
   swapEntryPoint?: string;
   sponsored?: boolean;
+  sourceCurrencyCategory?: string[];
+  targetCurrencyCategory?: string[];
   onViewDetails: (id: string) => void;
 };
 
@@ -32,6 +34,8 @@ export function TransactionBroadcastedContent(props: TransactionBroadcastedConte
     isEmbeddedSwap,
     swapEntryPoint,
     sponsored,
+    sourceCurrencyCategory,
+    targetCurrencyCategory,
     onViewDetails,
     mode,
   } = props;
@@ -54,6 +58,8 @@ export function TransactionBroadcastedContent(props: TransactionBroadcastedConte
         isEmbeddedSwap={isEmbeddedSwap !== undefined ? String(isEmbeddedSwap) : undefined}
         swapEntryPoint={swapEntryPoint}
         sponsored={sponsored !== undefined ? String(sponsored) : undefined}
+        sourceCurrencyCategory={sourceCurrencyCategory}
+        targetCurrencyCategory={targetCurrencyCategory}
         {...(mode === ExchangeModeEnum.Swap && swapId && swapDefaultTrack)}
       />
       {mode === ExchangeModeEnum.Swap && swapId && targetCurrency && (

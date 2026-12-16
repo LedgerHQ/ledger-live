@@ -27,7 +27,9 @@ const buildViewModel = (
   intentExtraProps: {
     providerName: "Provider",
     termsUrl: "https://provider.example/terms",
+    deviceName: "Lily's Flex",
   },
+  onExecutorStateChanged: jest.fn(),
   onIntentJobStateChanged: jest.fn(),
   onIntentJobError: jest.fn(),
   onUserCancel: jest.fn(),
@@ -75,6 +77,7 @@ describe("SponsoredRentSignatureScreen", () => {
         intent: signIntent,
         deviceInitializationInput,
         intentComponentExtraProps: viewModel.intentExtraProps,
+        onExecutorStateChanged: viewModel.onExecutorStateChanged,
         onIntentJobStateChanged: viewModel.onIntentJobStateChanged,
         onIntentJobError: viewModel.onIntentJobError,
         onUserCancel: viewModel.onUserCancel,

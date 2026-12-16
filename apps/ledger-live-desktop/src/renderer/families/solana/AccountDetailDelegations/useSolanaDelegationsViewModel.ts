@@ -25,6 +25,7 @@ import { useAccountUnit } from "~/renderer/hooks/useAccountUnit";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { openURL } from "~/renderer/linking";
 import {
+  EXIT_INTENT_BY_MODAL,
   useViewStakePositionDetails,
   VIEW_STAKE_POSITION_DETAILS,
 } from "../useViewStakePositionDetails";
@@ -78,7 +79,14 @@ export const useSolanaDelegationsViewModel = (
         if (positionId) viewDetails?.(positionId);
         return;
       }
-      dispatch(openModal(actionId as DelegateModalName, { account, stakeWithMeta }));
+      const modalName = actionId as DelegateModalName;
+      const exitIntent = EXIT_INTENT_BY_MODAL[modalName];
+      const { positionId } = stakeWithMeta.stake;
+      if (exitIntent && positionId && viewDetails) {
+        viewDetails(positionId, exitIntent);
+        return;
+      }
+      dispatch(openModal(modalName, { account, stakeWithMeta }));
     },
     [account, dispatch, stakesWithMeta, viewDetails],
   );

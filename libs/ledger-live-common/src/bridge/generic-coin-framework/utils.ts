@@ -98,7 +98,7 @@ const BUY_DEEPLINK = "ledgerlive://buy";
  * of gas (`screens/exchange/index.tsx` looks it up by `id`); without it the user lands on a generic
  * buy screen. Composed here rather than in the coin module because that id is a wallet-side concept —
  * a coin module is handed an address and an xpub, and giving it one would put a Ledger Live identifier
- * into a contract meant to hold none. `useSwapTransaction.ts` builds its own link at this same layer.
+ * into a contract meant to hold none.
  *
  * Left alone when the link already names an account, so a family that has the id by another route
  * keeps its own answer.
@@ -640,6 +640,7 @@ const OPERATION_TYPES: ReadonlySet<string> = new Set<OperationType>([
   "SHIELDED_TX_INTERNAL",
   "STAKE_NEURON",
   "TOP_UP_NEURON",
+  "DELEGATE_VOTE",
 ]);
 
 export function isOperationType(value: string): value is OperationType {
@@ -982,6 +983,7 @@ function computeOperationValue(
       "DELEGATE",
       "UNDELEGATE",
       "REDELEGATE",
+      "DELEGATE_VOTE",
       "CONTRACT_CALL",
       "UPDATE_ACCOUNT",
     ].includes(opType)

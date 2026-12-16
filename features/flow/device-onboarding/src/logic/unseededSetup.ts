@@ -3,6 +3,8 @@ import {
   isFirmwareCheckFailed,
   OnboardingStep,
   SeedPath,
+  updateWaitsForSeed,
+  type FirmwareVersionInput,
 } from "@features/platform-device-onboarding";
 import type { SetupChecksProps, SetupScreenStage } from "../screens/Setup/types";
 import { toChecksHandlers, type ChecksEvent } from "./checksHandlers";
@@ -21,6 +23,28 @@ const setupExitState = "setupExit";
 const statesThatKeepTheStage = new Set([deviceLockedState, "readingState", droppedState]);
 /** The device reboots after the held-back OS update: the OS check stays the shown step. */
 const statesAfterHeldBackUpdate = new Set(["awaitingSessionAfterFirmwareUpdate", "routing"]);
+
+/** An unseeded Nano whose OS update waits for the seed, or an update already flagged to wait. */
+export function holdsUpdateUntilSetup(
+  context:
+    | Readonly<{
+        updateAfterSetup?: boolean;
+        firmwareVersion: string | null;
+        onboardedOnEntry: boolean | null;
+        deviceModelId: FirmwareVersionInput["deviceModelId"];
+      }>
+    | null
+    | undefined,
+): boolean {
+  if (!context) return false;
+  if (context.updateAfterSetup) return true;
+  if (context.firmwareVersion === null || context.onboardedOnEntry !== false) return false;
+  return updateWaitsForSeed({
+    currentVersion: context.firmwareVersion,
+    deviceModelId: context.deviceModelId,
+    isOnboarded: false,
+  });
+}
 
 /** The seeded Nano checks the OS update it held back: the setup screen shows it as the last step. */
 export function isOsCheckAfterSetup(

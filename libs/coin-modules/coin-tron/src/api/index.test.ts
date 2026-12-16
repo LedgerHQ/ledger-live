@@ -305,6 +305,7 @@ describe("createApi", () => {
         context.logger,
         mockTronConfig,
         trc20Intent,
+        "USDT",
       );
       expect(mockEstimateFees).not.toHaveBeenCalled();
     });
@@ -405,6 +406,7 @@ test("createSponsoredSendApi hands the fee approved on Review to the energy-rent
     config,
     intent,
     3_210_580n,
+    "USDT",
   );
 });
 

@@ -7,6 +7,7 @@ import {
   syncAccountsAction,
 } from "~/logic/postOnboarding/actions";
 import type { PostOnboardingActionRowProps } from "~/components/PostOnboarding/PostOnboardingActionRow.types";
+import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import { HubActionItem } from "../components/HubActionItem";
 
@@ -38,11 +39,15 @@ describe("HubActionItem Integration", () => {
   it("should show the completed row when the action is already completed", async () => {
     render(<HubActionItem {...baseProps({ completed: true })} />);
 
-    const actionRow = await screen.findByRole("button", { name: /assets transferred to ledger/i });
+    const actionRow = await screen.findByRole("button", {
+      name: i18n.t("postOnboarding.actions.assetsTransfer.titleCompleted"),
+    });
 
     expect(actionRow).toBeDisabled();
-    expect(screen.getByText("Complete")).toBeVisible();
-    expect(screen.queryByText("Receive or buy crypto to fund your wallet")).toBeNull();
+    expect(screen.getByText(i18n.t("postOnboarding.drawer.actionCompletedLabel"))).toBeVisible();
+    expect(
+      screen.queryByText(i18n.t("postOnboarding.drawer.actions.assetsTransfer.description")),
+    ).toBeNull();
   });
 
   it("should show the completed row when the current app state fulfills the action", async () => {
@@ -57,11 +62,11 @@ describe("HubActionItem Integration", () => {
     );
 
     const actionRow = await screen.findByRole("button", {
-      name: /your accounts are synchronized/i,
+      name: i18n.t("postOnboarding.actions.syncAccounts.titleCompleted"),
     });
 
     expect(actionRow).toBeDisabled();
-    expect(screen.getByText("Complete")).toBeVisible();
+    expect(screen.getByText(i18n.t("postOnboarding.drawer.actionCompletedLabel"))).toBeVisible();
   });
 
   it("should show the completed row when an async completion check succeeds", async () => {
@@ -75,10 +80,12 @@ describe("HubActionItem Integration", () => {
       />,
     );
 
-    const actionRow = await screen.findByRole("button", { name: /backup secured/i });
+    const actionRow = await screen.findByRole("button", {
+      name: i18n.t("postOnboarding.actions.recover.titleCompleted"),
+    });
 
     expect(actionRow).toBeDisabled();
-    expect(screen.getByText("Complete")).toBeVisible();
+    expect(screen.getByText(i18n.t("postOnboarding.drawer.actionCompletedLabel"))).toBeVisible();
   });
 
   it("should keep the pending row disabled when the feature is disabled", async () => {
@@ -92,10 +99,12 @@ describe("HubActionItem Integration", () => {
     );
 
     const actionRow = await screen.findByRole("button", {
-      name: /sync your wallet/i,
+      name: i18n.t("postOnboarding.drawer.actions.syncAccounts.title"),
     });
 
     expect(actionRow).toBeDisabled();
-    expect(screen.getByText("Keep your crypto accounts synced")).toBeVisible();
+    expect(
+      screen.getByText(i18n.t("postOnboarding.drawer.actions.syncAccounts.description")),
+    ).toBeVisible();
   });
 });

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useCallback } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { InfiniteLoader } from "@ledgerhq/react-ui";
+import { Spinner } from "@ledgerhq/lumen-ui-react";
 import { cn } from "LLD/utils/cn";
 
 interface VirtualItem {
@@ -87,7 +87,7 @@ type VirtualListProps<T> = {
 
 const DefaultLoadingComponent = () => (
   <div className="flex h-[76px] items-center justify-center">
-    <InfiniteLoader />
+    <Spinner size={24} />
   </div>
 );
 

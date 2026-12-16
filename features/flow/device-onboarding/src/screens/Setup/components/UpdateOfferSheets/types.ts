@@ -24,6 +24,7 @@ export type UpdateOfferSheetsProps = Readonly<{
 export type OfferSheetViewProps = Readonly<{
   isOpen: boolean;
   title: string;
+  versions: string;
   description: string;
   updateLabel: string;
   onUpdate: () => void;
