@@ -203,13 +203,13 @@ export class ElementHandle {
   }
 
   async tap() {
-    const { element } = await this.getElement();
+    const { element } = await this.getElement({ wait: "exist" });
     await element.tap();
   }
 
-  async scrollTo(container: ElementHandle) {
+  async scrollTo(container?: ElementHandle) {
     const { element } = await this.getElement();
-    await element.scrollIntoView({ scrollableElement: container.wdioElement });
+    await element.scrollIntoView({ scrollableElement: container?.wdioElement });
   }
 
   async getText() {

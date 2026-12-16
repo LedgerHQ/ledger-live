@@ -15,7 +15,6 @@ export class AccountPage {
     await step("Open accounts list via deeplink", async () => {
       await openDeeplink("account");
       await this.accountsList.waitVisible();
-      await this.accountsList.expectVisible();
     });
   }
 

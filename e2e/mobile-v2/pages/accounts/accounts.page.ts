@@ -9,7 +9,7 @@ export class AccountsPage {
 
   // steps
   async openViaDeeplink() {
-    await step("Open accounts list via deeplink", async () => {
+    await step("Open crypto addresses via deeplink", async () => {
       await openDeeplink("crypto-addresses");
       await this.cryptoAddressesList.waitVisible();
     });
