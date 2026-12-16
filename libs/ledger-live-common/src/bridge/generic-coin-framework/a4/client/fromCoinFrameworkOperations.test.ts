@@ -443,6 +443,15 @@ describe("fromCoinFrameworkOperations", () => {
     },
   );
 
+  it("debits the fees of a succeeded vote delegation once when a FEES row follows it", () => {
+    const operations = fromCoinFrameworkOperations("account", a4Operation({ fees: "100" }), [
+      eventOperation({ type: "DELEGATE_VOTE", value: "0" }),
+      nativeFees(),
+    ]);
+
+    expect(balanceDelta(operations)).toBe("-100");
+  });
+
   it("charges the fees of a failed transaction once for two delegations", () => {
     const operations = fromCoinFrameworkOperations(
       "account",

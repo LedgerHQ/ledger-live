@@ -17,7 +17,6 @@ import {
   setAllowExperimentalApps,
   setEnablePlatformDevTools,
 } from "~/renderer/actions/settings";
-import { openModal } from "~/renderer/actions/modals";
 import { downloadJson } from "~/renderer/files";
 import {
   allowDebugAppsSelector,
@@ -29,7 +28,11 @@ import { parseLocalManifests, toLocalApp } from "./parseLocalManifests";
 const DEVELOPER_MODE_ENV = "MANAGER_DEV_MODE";
 const LOCAL_MANIFEST_INPUT_TEST_ID = "settings-import-local-manifest-input";
 
-export function useDesktopDeveloperPort(): SettingsDeveloperPort {
+export function useDesktopDeveloperPort({
+  onCreateLocalApp,
+}: {
+  onCreateLocalApp: () => void;
+}): SettingsDeveloperPort {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const developerMode = useEnv(DEVELOPER_MODE_ENV);
@@ -145,10 +148,6 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
     input.click();
   }, [addManifestsFromFile]);
 
-  const createLocalApp = useCallback(() => {
-    dispatch(openModal("MODAL_CREATE_LOCAL_APP", { manifest: undefined }));
-  }, [dispatch]);
-
   const openLocalApp = useCallback(
     (id: string) => {
       navigate(`/platform/${id}`);
@@ -172,7 +171,7 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
       applyExchangeProviderInfo: setTestProviderInfo,
       checkCatalogProvider,
       importLocalApps,
-      createLocalApp,
+      createLocalApp: onCreateLocalApp,
       openLocalApp,
       exportLocalApp,
       removeLocalApp: removeLocalManifestById,
@@ -182,7 +181,7 @@ export function useDesktopDeveloperPort(): SettingsDeveloperPort {
       setValue,
       checkCatalogProvider,
       importLocalApps,
-      createLocalApp,
+      onCreateLocalApp,
       openLocalApp,
       exportLocalApp,
       removeLocalManifestById,

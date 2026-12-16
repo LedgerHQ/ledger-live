@@ -18,6 +18,7 @@ import { FallbackBanner } from "./components/FallbackBanner";
 import { StockDisclaimerBanner } from "./components/StockDisclaimerBanner";
 import { HiddenAssetBanner } from "./components/HiddenAssetBanner";
 import { MarketData } from "./components/MarketData";
+import { AssetInfoSections } from "./components/AssetInfoSections";
 import { AssetDetailPerpsCta } from "./components/AssetDetailPerpsCta";
 import { CTAS_HEIGHT } from "./utils/constants";
 import { AssetCoinOptionsSheetView } from "./components/CoinOptions/AssetCoinOptionsSheetView";
@@ -120,6 +121,12 @@ export function AssetDetailView({
             currency={currency}
             distributionItem={distributionItem}
             isLoading={isLoading}
+          />
+          <AssetInfoSections
+            key={[marketApiId, knownMarketId, ...(knownLedgerIds ?? [])].join("|")}
+            marketApiId={marketApiId}
+            knownLedgerIds={knownLedgerIds}
+            knownMarketId={knownMarketId}
           />
           <FallbackBanner show={showFallbackBanner} />
         </Box>

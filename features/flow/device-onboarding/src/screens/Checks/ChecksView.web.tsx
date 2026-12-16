@@ -1,9 +1,9 @@
 import React from "react";
-import { Button, IconButton, useTheme } from "@ledgerhq/lumen-ui-react";
-import { Close } from "@ledgerhq/lumen-ui-react/symbols";
+import { Button, useTheme } from "@ledgerhq/lumen-ui-react";
 import { TrackScreen } from "@shared/analytics-react";
 import { Lottie } from "@shared/lottie/web";
 import { ChecksDrawers } from "../../components/ChecksDrawers/ChecksDrawers";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { checksTestIds } from "../../testIds";
 import type { ChecksIllustration, ChecksViewProps } from "./types";
 import { checksAnimationSources } from "./checksAnimations";
@@ -50,18 +50,12 @@ export function ChecksView({
       {screenTracking.map(({ key, tracking }) => (
         <TrackScreen key={key} {...tracking} />
       ))}
-      <div className="absolute inset-x-0 top-0 flex justify-end px-[28px] pt-[30px]">
-        {onQuit ? (
-          <IconButton
-            appearance="no-background"
-            size="md"
-            icon={Close}
-            aria-label={closeLabel}
-            data-testid={checksTestIds.quit}
-            onClick={onQuit}
-          />
-        ) : null}
-      </div>
+      <DeviceOnboardingCloseBar
+        label={closeLabel}
+        testID={checksTestIds.quit}
+        onPress={onQuit}
+        className="absolute inset-x-0 top-0 flex justify-end px-[28px] pt-[30px]"
+      />
       <div className="flex flex-1 flex-col items-center justify-center gap-24 px-16">
         {illustration ? <Illustration kind={illustration} /> : null}
         <div className="flex max-w-[350px] flex-col items-center gap-8 text-center">

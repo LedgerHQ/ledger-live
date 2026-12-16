@@ -99,10 +99,6 @@ describe("isInsufficientFundsAmountError", () => {
     expect(isInsufficientFundsAmountError(makeStatus({ name: "NotEnoughBalanceFees" }))).toBe(true);
   });
 
-  it("returns true for NotEnoughBalanceSwap", () => {
-    expect(isInsufficientFundsAmountError(makeStatus({ name: "NotEnoughBalanceSwap" }))).toBe(true);
-  });
-
   it("returns true for NotEnoughBalanceBecauseDestinationNotCreated", () => {
     expect(
       isInsufficientFundsAmountError(

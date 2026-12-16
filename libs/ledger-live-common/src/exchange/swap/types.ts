@@ -4,7 +4,6 @@ import { TokenCurrency } from "@domain/entity-currency-token";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { Account, AccountLike, AccountRaw, AccountRawLike, Operation } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import { Result as UseBridgeTransactionResult } from "../../bridge/useBridgeTransaction";
 import { Transaction } from "../../coin-modules/transaction-types";
 import type { TransactionStatusValue } from "@ledgerhq/wallet-api-exchange-module";
 
@@ -52,76 +51,7 @@ export type ExchangeRate = {
 
 type ExchangeProviderType = "CEX" | "DEX";
 
-type ExchangeRateCommonRaw = {
-  provider: string;
-  providerType: ExchangeProviderType;
-  from: string;
-  to: string;
-  amountFrom: string;
-  amountRequested?: string;
-  amountTo: string;
-  payoutNetworkFees: string;
-  status: "success";
-  errorCode?: number;
-  errorMessage?: string;
-  providerURL?: string;
-};
-
-type ExchangeRateFloatRateRaw = ExchangeRateCommonRaw & {
-  tradeMethod: "float";
-  rateId?: string;
-  minAmountFrom: string;
-  maxAmountFrom?: string;
-};
-
-type ExchangeRateFixedRateRaw = ExchangeRateCommonRaw & {
-  tradeMethod: "fixed";
-  rateId: string;
-  expirationTime: string;
-  rate: string;
-};
-
-type ExchangeRateErrorCommon = {
-  status: "error";
-  tradeMethod: TradeMethod;
-  from: string;
-  to: string;
-  providerType: ExchangeProviderType;
-  provider: string;
-};
-
-export type ExchangeRateErrorDefault = ExchangeRateErrorCommon & {
-  errorCode: number;
-  errorMessage: string;
-};
-
-type ExchangeRateErrorMinMaxAmount = ExchangeRateErrorCommon & {
-  amountRequested: string;
-  minAmountFrom: string;
-  maxAmountFrom: string;
-};
-
-export type ExchangeRateErrors = ExchangeRateErrorDefault | ExchangeRateErrorMinMaxAmount;
-
-export type ExchangeRateResponseRaw =
-  | ExchangeRateFloatRateRaw
-  | ExchangeRateFixedRateRaw
-  | ExchangeRateErrors;
-
 export type TradeMethod = "fixed" | "float";
-
-export type ExchangeRateRaw = {
-  rate: string;
-  magnitudeAwareRate: string;
-  payoutNetworkFees?: string;
-  toAmount: string;
-  rateId?: string;
-  provider: string;
-  providerType: "CEX" | "DEX";
-  tradeMethod: TradeMethod;
-  error?: string;
-  providerURL?: string;
-};
 
 export type AvailableProviderV2 = {
   provider: string;
@@ -293,56 +223,6 @@ export type SwapTransaction = Transaction & {
 export interface CustomMinOrMaxError extends Error {
   amount: BigNumber;
 }
-
-export type SwapSelectorStateType = {
-  currency: TokenCurrency | CryptoCurrency | undefined;
-  account: AccountLike | undefined;
-  parentAccount: Account | undefined;
-  amount: BigNumber | undefined;
-};
-
-export type OnNoRatesCallback = (arg: {
-  fromState: SwapSelectorStateType;
-  toState: SwapSelectorStateType;
-}) => void;
-
-export type OnBeforeFetchRates = () => void;
-
-export type RatesReducerState = {
-  status?: string | null;
-  value?: ExchangeRate[];
-  error?: Error;
-};
-
-export type SwapDataType = {
-  from: SwapSelectorStateType;
-  to: SwapSelectorStateType;
-  isMaxEnabled: boolean;
-  isMaxLoading: boolean;
-  isSwapReversable: boolean;
-  rates: RatesReducerState;
-  refetchRates: () => void;
-  updateSelectedRate: (selected?: ExchangeRate) => void;
-  targetAccounts?: Account[];
-  countdown: undefined | number;
-};
-
-export type SwapTransactionType = UseBridgeTransactionResult & {
-  swap: SwapDataType;
-  setFromAccount: (account: SwapSelectorStateType["account"]) => void;
-  setToAccount: (
-    currency: SwapSelectorStateType["currency"],
-    account: SwapSelectorStateType["account"],
-    parentAccount: SwapSelectorStateType["parentAccount"],
-  ) => void;
-  setFromAmount: (amount: BigNumber) => void;
-  setToAmount: (amount: BigNumber) => void;
-  setToCurrency: (currency: SwapSelectorStateType["currency"]) => void;
-  toggleMax: () => void;
-  reverseSwap: () => void;
-  fromAmountError?: Error;
-  fromAmountWarning?: Error;
-};
 
 export type SwapPayloadRequestData = {
   provider: string;

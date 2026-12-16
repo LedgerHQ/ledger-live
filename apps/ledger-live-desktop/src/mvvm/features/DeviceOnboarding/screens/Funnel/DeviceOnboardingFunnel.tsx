@@ -1,46 +1,29 @@
 import React from "react";
-import { DeviceUnlockSheet, PowerOnSheet } from "@features/flow-device-onboarding/web";
-import { ReconnectSheet } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
-import { urls } from "~/config/urls";
-import { openURL } from "~/renderer/linking";
-import { DeviceOnboardingFunnelPlaceholder } from "../DeviceOnboardingQa/DeviceOnboardingFunnelPlaceholder";
-import { useDeviceOnboardingFunnelSheets } from "./useDeviceOnboardingFunnelSheets";
+import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
+import { DeviceOnboardingFlowHost } from "../../components/DeviceOnboardingFlowHost";
+import { useDeviceOnboardingFunnelViewModel } from "./useDeviceOnboardingFunnelViewModel";
 
-// Opens the article beside the app: the funnel stays mounted, so the run and its session survive.
-const openHelp = () => openURL(urls.troubleshootingUSB);
+export type DeviceOnboardingFunnelProps = DeviceOnboardingQaFunnelProps &
+  Readonly<{ host?: DeviceOnboardingRunHost }>;
 
-/** The funnel on Desktop: the current screen, with the sheets that the device state puts over it. */
-export function DeviceOnboardingFunnel(funnel: DeviceOnboardingQaFunnelProps) {
-  const { device, unlockOpen, powerOnOpen, reconnect, suspendSheets } =
-    useDeviceOnboardingFunnelSheets({ run: funnel.run });
-  const deviceModelId = device?.deviceModelId ?? null;
-  const productName = device?.productName ?? "";
-
+/**
+ * Thin QA adapter that mounts the route-agnostic DeviceOnboardingFlowHost.
+ * The full-viewport box gives the host's `size-full` a real height inside the QA card.
+ */
+export function DeviceOnboardingFunnel(funnel: DeviceOnboardingFunnelProps) {
   return (
-    <>
-      <DeviceOnboardingFunnelPlaceholder {...funnel} />
-      <DeviceUnlockSheet
-        isOpen={unlockOpen}
-        deviceModelId={deviceModelId}
-        productName={productName}
-        deviceName={device?.deviceName}
-      />
-      <PowerOnSheet
-        isOpen={powerOnOpen}
-        deviceModelId={deviceModelId}
-        productName={productName}
-        deviceName={device?.deviceName}
-        suspended={suspendSheets}
-        onQuit={funnel.onClose}
-      />
-      <ReconnectSheet
-        connection={reconnect}
-        productName={productName}
-        suspendSheets={suspendSheets}
-        onQuit={funnel.onClose}
-        onGetHelp={openHelp}
-      />
-    </>
+    <div className="fixed inset-0 z-10 bg-canvas">
+      <DeviceOnboardingFlowHost {...useDeviceOnboardingFunnelViewModel(funnel)} />
+      <div className="pointer-events-none fixed start-16 top-16 z-20 flex items-center gap-8 rounded-md bg-surface/80 px-8 py-4 body-4 text-muted">
+        <span data-testid="device-onboarding-qa-status">Status: {funnel.status}</span>
+        <span data-testid="device-onboarding-qa-read-only">
+          Read-only: {funnel.wasReadOnlyAtEntry ? "yes" : "no"}
+        </span>
+        {funnel.error ? (
+          <span data-testid="device-onboarding-qa-error">Error: {funnel.error}</span>
+        ) : null}
+      </div>
+    </div>
   );
 }

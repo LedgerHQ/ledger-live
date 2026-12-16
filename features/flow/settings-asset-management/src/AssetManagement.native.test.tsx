@@ -1,7 +1,7 @@
 import React from "react";
 import { track } from "@shared/analytics";
 import { TrackScreen } from "@shared/analytics-react";
-import { fireEvent, render, screen, userEvent, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { SettingsPortProvider } from "@features/flow-settings";
 import { createFakeAssetManagementPort } from "./__tests__/fakeAssetManagementPort";
 import { I18nWrapper } from "./__tests__/i18nWrapper";
@@ -31,7 +31,9 @@ function renderSection(
   initial?: Partial<AssetManagementSettingsValues>,
   hiddenTokens?: readonly HiddenTokenGroup[],
 ) {
-  const fake = createFakeAssetManagementPort(initial, hiddenTokens);
+  const fake = createFakeAssetManagementPort(initial, hiddenTokens, {
+    withOpenHiddenAssets: true,
+  });
   render(
     <I18nWrapper>
       <SettingsPortProvider value={fake.port}>
@@ -109,40 +111,11 @@ describe("AssetManagement on mobile", () => {
     ]);
   });
 
-  it("lists the hidden assets of every network in the Manage sheet", async () => {
-    const { user } = renderSection(undefined, HIDDEN_TOKENS);
+  it("delegates Manage to openHiddenAssets on the port", async () => {
+    const { user, openHiddenAssets } = renderSection(undefined, HIDDEN_TOKENS);
 
     await user.press(screen.getByText("Manage"));
 
-    expect(screen.getByTestId("settings-asset-management-hidden-tokens-header")).toHaveProp(
-      "description",
-      "Remove an asset to display it in Ledger Wallet.",
-    );
-    expect(screen.queryByText("Ethereum")).not.toBeOnTheScreen();
-    expect(
-      within(screen.getByTestId("hidden-token-ethereum/erc20/usd_tether__erc20_")).getByText(
-        "Tether USD",
-      ),
-    ).toBeVisible();
-    expect(
-      within(screen.getByTestId("hidden-token-polygon/erc20/usd_coin")).getByText("USD Coin"),
-    ).toBeVisible();
-  });
-
-  it("shows a hidden asset again from its remove action", async () => {
-    const { user, showToken } = renderSection(undefined, HIDDEN_TOKENS);
-
-    await user.press(screen.getByText("Manage"));
-    await user.press(screen.getByLabelText("Show Tether USD"));
-
-    expect(showToken.mock.calls).toEqual([["ethereum/erc20/usd_tether__erc20_"]]);
-  });
-
-  it("says when no asset is hidden", async () => {
-    const { user } = renderSection();
-
-    await user.press(screen.getByText("Manage"));
-
-    expect(screen.getByText("You have no hidden assets.")).toBeVisible();
+    expect(openHiddenAssets).toHaveBeenCalledTimes(1);
   });
 });

@@ -46,7 +46,6 @@ jest.mock("./EmptyStateAccount", () => () => null);
 jest.mock("~/renderer/screens/account/AccountStakeBanner", () => ({
   AccountStakeBanner: () => null,
 }));
-jest.mock("LLD/features/NftEntryPoint", () => () => null);
 jest.mock("~/renderer/components/OperationsList", () => () => <div data-testid="ops-list" />);
 
 const currency = getCryptoCurrencyById("bitcoin");

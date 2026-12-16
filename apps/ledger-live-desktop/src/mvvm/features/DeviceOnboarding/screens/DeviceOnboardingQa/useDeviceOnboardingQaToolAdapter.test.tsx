@@ -1,13 +1,13 @@
 import type { DeviceOnboardingContext } from "@features/platform-device-onboarding";
 import { act, renderHook } from "tests/testSetup";
-import { useDeviceOnboardingRunHost } from "LLD/hooks/useDeviceOnboardingRunHost";
+import { useDeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import { useDeviceOnboardingQaToolAdapter } from "./useDeviceOnboardingQaToolAdapter";
 
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   getDeviceManagementKit: () => ({}),
 }));
 
-jest.mock("LLD/hooks/useDeviceOnboardingRunHost", () => ({
+jest.mock("LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost", () => ({
   useDeviceOnboardingRunHost: jest.fn(),
 }));
 

@@ -4,6 +4,7 @@ import {
   GenericAwarenessModalLayout,
   type GenericAwarenessModalPrompt,
 } from "@ledgerhq/live-common/genericAwarenessModal";
+import { i18n } from "~/context/Locale";
 import type { PromptViewModel } from "../../screens/useGenericAwarenessModalDrawerViewModel";
 import { PromptLayout } from "../PromptLayout";
 
@@ -40,7 +41,7 @@ describe("PromptLayout", () => {
 
     expect(screen.getByText(content.title)).toBeOnTheScreen();
     expect(screen.getByText(content.subtitle)).toBeOnTheScreen();
-    expect(screen.getByText("Close")).toBeOnTheScreen();
+    expect(screen.getByText(i18n.t("common.close"))).toBeOnTheScreen();
     expect(screen.getByTestId("generic-awareness-modal-secondary-button")).toBeOnTheScreen();
   });
 
@@ -55,7 +56,7 @@ describe("PromptLayout", () => {
       },
     });
 
-    expect(screen.getByText("Close")).toBeOnTheScreen();
+    expect(screen.getByText(i18n.t("common.close"))).toBeOnTheScreen();
     expect(screen.queryByTestId("generic-awareness-modal-secondary-button")).not.toBeOnTheScreen();
   });
 

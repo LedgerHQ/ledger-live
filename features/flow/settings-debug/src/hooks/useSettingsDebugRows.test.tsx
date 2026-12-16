@@ -277,4 +277,22 @@ describe("useSettingsDebugRows", () => {
 
     expect(result.current[0].description).toBe(FAKE_USER_ID);
   });
+
+  it("shows and toggles the Hide Developer mode banner row when defined", () => {
+    const setValue = jest.fn();
+    const { result } = renderViewModel({
+      ...createFakeSettingsDebugPort({ hideExperimentalHeader: false }),
+      setValue,
+    });
+
+    const row = result.current.find(r => r.id === "hideExperimentalHeader");
+    const trailing = row?.trailing;
+    expect(trailing).toEqual(expect.objectContaining({ type: "toggle", value: false }));
+
+    if (trailing?.type === "toggle") {
+      act(() => trailing.onToggle(true));
+    }
+
+    expect(setValue).toHaveBeenCalledWith({ key: "hideExperimentalHeader", value: true });
+  });
 });

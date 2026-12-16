@@ -180,6 +180,7 @@ export interface DeviceOnboardingViewModel {
   /** Null when the host does not say whether a mock replaces the flag. */
   readonly featureFlagSource: "flag" | "mock" | null;
   readonly resetFeatureFlag: (() => void) | null;
+  readonly forgetDevices: (() => void) | null;
   readonly overrideRows: readonly OverrideRow[];
 }
 
@@ -367,6 +368,7 @@ export function useDeviceOnboardingViewModel(
     setFeatureFlag,
     isFeatureFlagOverridden,
     resetFeatureFlag,
+    forgetDevices,
     send,
   } = props;
 
@@ -431,6 +433,7 @@ export function useDeviceOnboardingViewModel(
     featureFlagRows: featureFlagRows(featureFlag, setFeatureFlag),
     featureFlagSource: featureFlagSourceOf(featureFlag, isFeatureFlagOverridden),
     resetFeatureFlag: resetFeatureFlag ?? null,
+    forgetDevices: forgetDevices ?? null,
     overrideRows: [
       {
         key: "genuine",

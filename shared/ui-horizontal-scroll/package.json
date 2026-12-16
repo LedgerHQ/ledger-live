@@ -1,6 +1,6 @@
 {
   "name": "@shared/ui-horizontal-scroll",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Horizontal scroll container with edge arrows for web carousels",
   "main": "src/index.ts",
@@ -19,7 +19,6 @@
     "coverage": "jest --coverage"
   },
   "devDependencies": {
-    "@ledgerhq/lumen-design-core": "catalog:",
     "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@support/jest": "workspace:*",
@@ -42,6 +41,7 @@
     "typescript": "catalog:"
   },
   "dependencies": {
+    "@ledgerhq/lumen-design-core": "catalog:",
     "@shared/i18n": "workspace:*"
   },
   "peerDependencies": {

@@ -39,7 +39,7 @@ import type {
   TransactionRaw as casperTransactionRaw,
   TransactionStatus as casperTransactionStatus,
   TransactionStatusRaw as casperTransactionStatusRaw,
-} from "@ledgerhq/coin-casper/types/index";
+} from "../families/casper/types";
 import type {
   Transaction as celoTransaction,
   TransactionRaw as celoTransactionRaw,

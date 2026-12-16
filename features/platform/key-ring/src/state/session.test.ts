@@ -1,6 +1,6 @@
+import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { mockKeyRingMemberKeyRecord } from "@domain/entity-key-ring/schema.mock";
-import { KeyRingMemberIdSchema } from "../schema";
 import { KeyRingMemberRemovedError, keyRingErrorForDisplay } from "../errors";
 import {
   assertKeyRingMember,

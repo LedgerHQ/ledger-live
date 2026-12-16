@@ -1,7 +1,7 @@
 import type { FeeEstimation, TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
 import { log } from "@ledgerhq/logs";
 import { abiEncodeTransferParams, encodeTxnParams } from "../../erc20/tokenAccounts";
-import { convertAddressFilToEth, validateAddress } from "../../network/addresses";
+import { convertAddressFilToEth, isFilEthAddress, validateAddress } from "../../network/addresses";
 import { BroadcastBlockIncl } from "../../types";
 import { fetchEstimatedFees } from "../../network/api";
 
@@ -71,7 +71,10 @@ function buildNativeFeeRequest(intent: TransactionIntent): FeeRequestParams {
   const recipientValidation = validateAddress(intent.recipient ?? "");
   return {
     to: recipientValidation.isValid ? recipientValidation.parsedAddress.toString() : undefined,
-    methodNum: METHOD_TRANSFER,
+    methodNum:
+      recipientValidation.isValid && isFilEthAddress(recipientValidation.parsedAddress)
+        ? METHOD_INVOKE_EVM
+        : METHOD_TRANSFER,
     value: intent.amount.toString(),
   };
 }

@@ -9,6 +9,10 @@ import { featureFlagsReducer, setCachedFlagsSettled } from "@shared/feature-flag
 import { liveConfigOverridesReducer } from "@shared/live-config-overrides";
 import { receiveVerifyHintSlice } from "@features/flow-receive/state";
 import settingsReducer from "~/reducers/settings";
+import agentIntentIdentityReducer, {
+  AGENT_INTENT_IDENTITY_KEY,
+} from "@domain/entity-agent-intent-identity";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import LedgerStoreProvider from "./LedgerStore";
 
 const mockGetSettings = jest.fn<Promise<unknown>, []>(() => Promise.resolve(undefined));
@@ -24,6 +28,7 @@ const mockGetPayCardState = jest.fn<Promise<unknown>, []>(() => Promise.resolve(
 const mockGetReceiveVerifyHintState = jest.fn<Promise<unknown>, []>(() =>
   Promise.resolve(undefined),
 );
+const mockGetAgentIntentIdentity = jest.fn<Promise<unknown>, []>(() => Promise.resolve(undefined));
 
 jest.mock("../db", () => {
   const empty = () => Promise.resolve(undefined);
@@ -50,6 +55,7 @@ jest.mock("../db", () => {
     getReceiveVerifyHintState: () => mockGetReceiveVerifyHintState(),
     getAccountAnalyticsIntroductionState: empty,
     getTrustchainState: empty,
+    getAgentIntentIdentity: () => mockGetAgentIntentIdentity(),
     getWalletExportState: empty,
     getLargeMoverState: empty,
     getIdentities: empty,
@@ -89,6 +95,14 @@ const createStoreWithReceiveVerifyHint = () =>
     },
   });
 
+const createStoreWithAgentIntentIdentity = () =>
+  configureStore({
+    reducer: {
+      featureFlags: featureFlagsReducer,
+      [AGENT_INTENT_IDENTITY_KEY]: agentIntentIdentityReducer,
+    },
+  });
+
 const renderProvider = (store: Store) =>
   render(
     <LedgerStoreProvider store={store} onInitFinished={() => {}}>
@@ -113,6 +127,7 @@ describe("LedgerStoreProvider", () => {
     mockBackfillOnboardingDate.mockClear();
     mockGetFeatureFlagsState.mockReset().mockResolvedValue(undefined);
     mockSaveFeatureFlagsState.mockClear();
+    mockGetAgentIntentIdentity.mockReset().mockResolvedValue(undefined);
     jest.spyOn(console, "error").mockImplementation(() => {});
     mockBootstrapCardSession.mockClear();
     jest.mocked(getCardSessionToken).mockReset();
@@ -274,6 +289,48 @@ describe("LedgerStoreProvider", () => {
     expect(onInitFinished).not.toHaveBeenCalled();
     expect(mockBootstrapCardSession).not.toHaveBeenCalled();
     expect(mockSaveAccounts).not.toHaveBeenCalled();
+  });
+
+  describe("Agent Intent identity", () => {
+    it("should read an empty identity when nothing is stored", async () => {
+      const store = createStoreWithAgentIntentIdentity();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(store.getState()[AGENT_INTENT_IDENTITY_KEY]).toMatchObject({
+        isHydrated: true,
+        records: {},
+      });
+    });
+
+    it("should read the stored identity", async () => {
+      const record = mockAgentIntentIdentityRecord();
+      mockGetAgentIntentIdentity.mockResolvedValue({ production: record });
+      const store = createStoreWithAgentIntentIdentity();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(store.getState()[AGENT_INTENT_IDENTITY_KEY]).toMatchObject({
+        isHydrated: true,
+        records: { production: record },
+      });
+    });
+
+    it("should boot but leave the identity unread when it cannot be read", async () => {
+      mockGetAgentIntentIdentity.mockRejectedValue(corruptValueError());
+      const store = createStoreWithAgentIntentIdentity();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(screen.getByText("ready")).toBeOnTheScreen();
+      expect(store.getState()[AGENT_INTENT_IDENTITY_KEY].isHydrated).toBe(false);
+    });
   });
 
   it("should stop the boot when the known devices cannot be read", async () => {

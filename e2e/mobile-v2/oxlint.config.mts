@@ -1,8 +1,10 @@
 import { defineConfig } from "oxlint";
-import { configs as wdioConfigs } from "eslint-plugin-wdio";
-import { BIGNUMBER_NAMED_IMPORT, RELATIVE_IMPORTS } from "@support/lint/restricted-imports";
-
-const wdioRecommended = wdioConfigs["flat/recommended"];
+import {
+  BIGNUMBER_NAMED_IMPORT,
+  CHALK,
+  GLOB,
+  RELATIVE_IMPORTS,
+} from "@support/lint/restricted-imports";
 
 export default defineConfig({
   env: { browser: true, node: true },
@@ -18,10 +20,14 @@ export default defineConfig({
     "typescript/consistent-type-assertions": ["warn", { assertionStyle: "never" }],
     "unicorn/no-useless-fallback-in-spread": "off",
     "unicorn/no-useless-spread": "off",
+    // Explicit, not spread from wdio plugin: its string-typed rules fail oxlint's types. Review on upgrade.
+    "wdio/await-expect": "error",
+    "wdio/no-pause": ["error", { instances: ["browser", "driver"] }],
+    "wdio/no-debug": ["error", { instances: ["browser", "driver"] }],
     "eslint/no-restricted-imports": [
       "error",
       {
-        paths: [BIGNUMBER_NAMED_IMPORT],
+        paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT],
         patterns: [
           RELATIVE_IMPORTS,
           {
@@ -32,8 +38,5 @@ export default defineConfig({
         ],
       },
     ],
-    ...wdioRecommended.rules,
-    "wdio/no-pause": ["error", { instances: ["browser", "driver"] }],
-    "wdio/no-debug": ["error", { instances: ["browser", "driver"] }],
   },
 });

@@ -42,7 +42,7 @@ import useEnv from "@features/platform-env";
 import { NavigatorName, ScreenName } from "~/const";
 import { broadcastSignedTx } from "~/logic/screenTransactionHooks";
 import { flattenAccountsSelector } from "~/reducers/accounts";
-import prepareSignTransaction from "./liveSDKLogic";
+import { prepareSignTransaction } from "@ledgerhq/live-common/wallet-api/logic/signTransaction";
 import { RootNavigationComposite, StackNavigatorNavigation } from "../RootNavigator/types/helpers";
 import { BaseNavigatorStackParamList } from "../RootNavigator/types/BaseNavigator";
 import { WebviewAPI, WebviewProps } from "./types";
@@ -71,6 +71,11 @@ import {
   E2E_WEBVIEW_NETWORK_LOG_TYPE,
 } from "~/e2e/webviewNetworkLogCapture";
 import { webviewLogStore } from "~/e2e/webviewLogStore";
+import {
+  WEBVIEW_ANALYTICS_CAPTURE_SCRIPT,
+  composeInjectedJavaScript,
+  handleWebviewAnalyticsMessage,
+} from "~/analytics/webviewAnalyticsCapture";
 
 const APPLICATION_NAME = `ledgerlivemobile/${appVersion} llm-${Platform.OS}/${appVersion}`;
 
@@ -96,6 +101,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
 
     const manifestDomainCheckEnabled = useFeature("llmWebviewManifestDomainCheck")?.enabled;
     const enforcePermissions = !!useFeature("platformApiEnforcePermissions")?.enabled;
+    const analyticsConsoleEnabled = Boolean(useEnv("ANALYTICS_CONSOLE"));
 
     const {
       webviewProps,
@@ -525,9 +531,12 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           kind: "bridge",
         });
 
-        if (Config.DETOX) {
-          try {
-            const msg = JSON.parse(data);
+        try {
+          const msg = JSON.parse(data);
+          if (handleWebviewAnalyticsMessage(msg, manifest.id)) {
+            return;
+          }
+          if (Config.DETOX) {
             if (msg.type === E2E_WEBVIEW_NETWORK_LOG_TYPE) {
               webviewLogStore.addNetworkLog(msg.payload);
               return;
@@ -536,9 +545,9 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
               webviewLogStore.addConsoleLog(msg.payload);
               return;
             }
-          } catch {
-            // Not an E2E log: handled below.
           }
+        } catch {
+          // Not a JSON control message: handled below.
         }
 
         acceptWebviewMessage(e, allowedDomains, accept, sender =>
@@ -614,9 +623,10 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
         javaScriptCanOpenWindowsAutomatically={javaScriptCanOpenWindowsAutomatically}
         webviewDebuggingEnabled={__DEV__ || !!Config.E2E}
         applicationNameForUserAgent={APPLICATION_NAME}
-        injectedJavaScriptBeforeContentLoaded={
-          Config.DETOX ? E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT : undefined
-        }
+        injectedJavaScriptBeforeContentLoaded={composeInjectedJavaScript(
+          Config.DETOX ? E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT : undefined,
+          analyticsConsoleEnabled ? WEBVIEW_ANALYTICS_CAPTURE_SCRIPT : undefined,
+        )}
         {...webviewProps}
       />
     );

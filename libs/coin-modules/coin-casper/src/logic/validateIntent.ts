@@ -19,7 +19,8 @@ import {
   MayBlockAccountError,
 } from "../constants";
 import { CasperInvalidTransferId } from "../errors";
-import type { CasperConfig, CasperMemo } from "../types";
+import type { CasperCoinConfig } from "../config";
+import type { CasperMemo } from "../types";
 import { getTransferIdFromMemo } from "./utils";
 import { isAddressValid } from "./validateAddress";
 import { validateMemo } from "./validateMemo";
@@ -89,7 +90,7 @@ function computeAmount(
 }
 
 export function validateIntent(
-  config: CasperConfig,
+  config: CasperCoinConfig,
   intent: TransactionIntent<CasperMemo>,
   balances: Balance[],
   customFees?: FeeEstimation,
@@ -125,7 +126,7 @@ export function validateIntent(
     errors,
   );
 
-  // Double-counts the fees on purpose, mirroring bridge/getTransactionStatus.
+  // Double-counts the fees on purpose, keeping the threshold of the legacy Casper bridge.
   if (spendableBalance - totalSpent - estimatedFees < MIN_VALID_AMOUNT_MOTES) {
     warnings.amount = MayBlockAccountError;
   }

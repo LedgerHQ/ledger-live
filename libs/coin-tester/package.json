@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "axios": "catalog:",
-    "chalk": "catalog:",
     "lodash": "catalog:",
     "msw": "catalog:",
     "rxjs": "catalog:"

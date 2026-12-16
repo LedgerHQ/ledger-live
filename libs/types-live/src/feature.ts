@@ -249,7 +249,6 @@ export type Features = CurrencyFeatures & {
   lldWebviewManifestDomainCheck: DefaultFeature;
   llmWebviewManifestDomainCheck: DefaultFeature;
   llmModularDrawer: Feature_ModularDrawer;
-  llNftEntryPoint: Feature_LlNftEntryPoint;
   ldmkSolanaSignerIsTxcActive: DefaultFeature;
   ldmkCosmosSigner: DefaultFeature;
   ldmkPolkadotSigner: DefaultFeature;
@@ -707,13 +706,6 @@ export type Feature_LldLedgerSyncEntryPoints = Feature<{
   settings: boolean;
   onboarding: boolean;
   postOnboarding: boolean;
-}>;
-
-/** @deprecated Moved to `@shared/feature-flags`. Use `Features["llNftEntryPoint"]` from `@shared/feature-flags` instead. */
-export type Feature_LlNftEntryPoint = Feature<{
-  magiceden: boolean;
-  opensea: boolean;
-  chains: string[];
 }>;
 
 /** @deprecated Moved to `@shared/feature-flags`. Use `Features["llCounterValueGranularitiesRates"]` from `@shared/feature-flags` instead. */

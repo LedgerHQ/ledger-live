@@ -1,7 +1,15 @@
 import { render, screen } from "@support/jest/devtools/web";
 import userEvent from "@testing-library/user-event";
 import { buildProps } from "jest/deviceOnboardingProps";
-import { emptyLogCopy, featureFlagCopy, headerCopy, logCopy, overrideCopy } from "./configCopy";
+import {
+  emptyLogCopy,
+  featureFlagCopy,
+  featureFlagSourceCopy,
+  headerCopy,
+  logCopy,
+  devicesCopy,
+  overrideCopy,
+} from "./configCopy";
 import DeviceOnboarding from "./DeviceOnboarding";
 
 const connectedDevice = {
@@ -18,6 +26,16 @@ describe("DeviceOnboarding", () => {
     expect(screen.getByText(emptyLogCopy.title)).toBeInTheDocument();
     expect(screen.getByText(emptyLogCopy.description)).toBeInTheDocument();
     expect(screen.queryByText(logCopy.noEvent)).not.toBeInTheDocument();
+  });
+
+  it("renders the OS update dialogs the host mounts, on either tab", () => {
+    render(
+      <DeviceOnboarding
+        {...buildProps({ updateDialogs: <div data-testid="os-update-dialogs" /> })}
+      />,
+    );
+
+    expect(screen.getByTestId("os-update-dialogs")).toBeInTheDocument();
   });
 
   it("renders the state and one button per offered event", () => {
@@ -87,6 +105,26 @@ describe("DeviceOnboarding", () => {
     expect(reset).toHaveBeenCalledTimes(1);
   });
 
+  it("forgets the app devices from the config tab", async () => {
+    const user = userEvent.setup();
+    const forgetDevices = jest.fn();
+    render(<DeviceOnboarding {...buildProps({ forgetDevices })} />);
+
+    await user.click(screen.getByRole("radio", { name: headerCopy.config }));
+    await user.click(screen.getByRole("button", { name: devicesCopy.reset }));
+
+    expect(forgetDevices).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides Show Connect a device again when the host cannot clear the devices", async () => {
+    const user = userEvent.setup();
+    render(<DeviceOnboarding {...buildProps()} />);
+
+    await user.click(screen.getByRole("radio", { name: headerCopy.config }));
+
+    expect(screen.queryByRole("button", { name: devicesCopy.reset })).not.toBeInTheDocument();
+  });
+
   it("toggles a feature flag param and keeps the rest of the flag", async () => {
     const user = userEvent.setup();
     const setFeatureFlag = jest.fn();
@@ -108,6 +146,25 @@ describe("DeviceOnboarding", () => {
       enabled: true,
       params: { offerLedgerSync: true },
     });
+  });
+
+  it("offers the remote flag again only while a local change replaces it", async () => {
+    const user = userEvent.setup();
+    const resetFeatureFlag = jest.fn();
+    const props = buildProps({
+      featureFlag: { enabled: true, params: { offerLedgerSync: false } },
+      setFeatureFlag: jest.fn(),
+      resetFeatureFlag,
+    });
+    const { rerender } = render(<DeviceOnboarding {...props} isFeatureFlagOverridden={false} />);
+
+    await user.click(screen.getByRole("radio", { name: headerCopy.config }));
+    expect(screen.queryByText(featureFlagSourceCopy.reset)).not.toBeInTheDocument();
+
+    rerender(<DeviceOnboarding {...props} isFeatureFlagOverridden />);
+    await user.click(screen.getByRole("button", { name: featureFlagSourceCopy.reset }));
+
+    expect(resetFeatureFlag).toHaveBeenCalledTimes(1);
   });
 
   it("keeps each switch on the config tab, with a short line under its name", async () => {

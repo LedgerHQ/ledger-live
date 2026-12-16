@@ -86,4 +86,9 @@ export class AssetsView extends Component {
   async expectAssetValueToBe(currency: Currency, value: string) {
     await this.anyAssetsTable.expectAssetValueToBe(currency, value);
   }
+
+  @step("Expect asset $0 value not to be $1")
+  async expectAssetValueNotToBe(currency: Currency, value: string) {
+    await this.anyAssetsTable.expectAssetValueNotToBe(currency, value);
+  }
 }

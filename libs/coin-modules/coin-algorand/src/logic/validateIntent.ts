@@ -38,6 +38,8 @@ export async function validateIntent(
   const warnings: Record<string, Error> = {};
 
   const fees = customFees?.value ?? 0n;
+  if (intent.type === "optIn") return validateOptIn(intent, balances, fees);
+
   let amount = intent.amount;
 
   // Validate recipient
@@ -162,4 +164,30 @@ export async function validateIntent(
     amount,
     totalSpent,
   };
+}
+
+function validateOptIn(
+  intent: TransactionIntent<AlgorandMemo>,
+  balances: Balance[],
+  fees: bigint,
+): TransactionValidation {
+  const errors: Record<string, Error> = {};
+
+  if (!(intent.asset as { assetReference?: string }).assetReference) {
+    errors.assetId = new Error("Asset Id is not set");
+  }
+
+  const nativeBalance = balances.find(b => b.asset.type === "native");
+  const spendable =
+    (nativeBalance?.value ?? 0n) - (nativeBalance?.locked ?? 0n) - ALGORAND_MIN_ACCOUNT_BALANCE;
+  if (fees > spendable) {
+    errors.amount = new NotEnoughBalance();
+  }
+
+  const memoValue = intent.memo?.type === "string" ? intent.memo.value : undefined;
+  if (memoValue && !validateMemo(memoValue)) {
+    errors.transaction = new AlgorandMemoExceededSizeError();
+  }
+
+  return { errors, warnings: {}, estimatedFees: fees, amount: 0n, totalSpent: fees };
 }
