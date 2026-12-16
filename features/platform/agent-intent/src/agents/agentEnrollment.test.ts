@@ -295,7 +295,11 @@ describe("createAgentEnrollment", () => {
         "timeout",
       );
 
-      await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentAccountAccessIncompleteError);
+      await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentAccountAccessPossibleError,
+      );
+      await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
       expect(channel.deliver).not.toHaveBeenCalled();
     });
 
@@ -344,11 +348,11 @@ describe("createAgentEnrollment", () => {
       await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
         AgentAccountAccessPossibleError,
       );
-      await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentAccountAccessIncompleteError);
+      await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
       expect(channel.deliver).not.toHaveBeenCalled();
     });
 
-    it("should refuse to deliver after a restart while the started grant cannot be read", async () => {
+    it("should refuse to deliver without account access after a restart while the started grant cannot be read", async () => {
       const {
         reopen,
         enrollment,
@@ -371,10 +375,11 @@ describe("createAgentEnrollment", () => {
       );
       possibleCommits.hasAccountAccessForAgent.mockRejectedValueOnce(new Error("store offline"));
 
-      await expect(afterRestart.deliver()).rejects.toThrow("store offline");
-      await expect(afterRestart.deliver()).rejects.toBeInstanceOf(
-        AgentAccountAccessIncompleteError,
+      await expect(afterRestart.runDeviceSteps(session, steps)).rejects.toThrow("store offline");
+      await expect(afterRestart.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentAccountAccessPossibleError,
       );
+      await expect(afterRestart.deliver()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
       expect(channel.deliver).not.toHaveBeenCalled();
     });
 
@@ -387,6 +392,7 @@ describe("createAgentEnrollment", () => {
         "store full",
       );
 
+      await enrollment.runDeviceSteps(session, steps);
       await enrollment.deliver();
 
       expect(sdk.addMemberToApplicationWithDevice).not.toHaveBeenCalled();
@@ -420,7 +426,10 @@ describe("createAgentEnrollment", () => {
           enrollment.runDeviceSteps(session, { ...steps, ledgerSync, app16 }),
         ).rejects.toThrow("failure");
 
-        await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentAccountAccessPossibleError);
+        await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
+        await expect(
+          enrollment.runDeviceSteps(session, { ...steps, app16 }),
+        ).rejects.toBeInstanceOf(AgentAccountAccessPossibleError);
         expect(channel.deliver).not.toHaveBeenCalled();
       },
     );
@@ -1486,8 +1495,8 @@ describe("createAgentEnrollment audit fixes", () => {
         "offline",
       );
 
-      await expect(afterRestart.deliver()).rejects.toBeInstanceOf(
-        AgentAccountAccessIncompleteError,
+      await expect(afterRestart.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        AgentAccountAccessPossibleError,
       );
     });
 
@@ -1961,6 +1970,52 @@ describe("createAgentEnrollment around the device steps", () => {
 
     await expect(enrollment.saveProfile()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
     expect(profiles.create).not.toHaveBeenCalled();
+  });
+
+  it("should save no profile when the Ledger Sync grant failed after the App-18 step", async () => {
+    const { enrollment, session, steps, sdk, profiles } = setup();
+    sdk.addMemberToApplicationWithDevice.mockRejectedValueOnce(new Error("timeout"));
+    await expect(enrollment.runDeviceSteps(session, { ...steps, ledgerSync })).rejects.toThrow(
+      "timeout",
+    );
+
+    await expect(enrollment.saveProfile()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
+    expect(profiles.create).not.toHaveBeenCalled();
+  });
+
+  it("should save the profile once a retry without sharing succeeds", async () => {
+    const { enrollment, session, steps, sdk, profiles } = setup();
+    sdk.addMemberToApplicationWithDevice.mockRejectedValueOnce(namedError("UserRefusedOnDevice"));
+    await expect(enrollment.runDeviceSteps(session, { ...steps, ledgerSync })).rejects.toThrow(
+      "failure",
+    );
+
+    await enrollment.runDeviceSteps(session, steps);
+    await enrollment.saveProfile();
+
+    expect(profiles.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("should deliver nothing when the Ledger Sync step failed before its grant started", async () => {
+    const { enrollment, session, steps, channel, possibleCommits } = setup();
+    possibleCommits.mark.mockImplementation(async commit => {
+      if (commit.accountAccess) throw new Error("store full");
+    });
+    await expect(enrollment.runDeviceSteps(session, { ...steps, ledgerSync })).rejects.toThrow(
+      "store full",
+    );
+
+    await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
+    expect(channel.deliver).not.toHaveBeenCalled();
+  });
+
+  it("should refuse to deliver without account access when a grant of the agent is recorded after the steps", async () => {
+    const { enrollment, session, steps, channel, possibleCommits } = setup();
+    await enrollment.runDeviceSteps(session, steps);
+    possibleCommits.hasAccountAccessForAgent.mockResolvedValueOnce(true);
+
+    await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentAccountAccessIncompleteError);
+    expect(channel.deliver).not.toHaveBeenCalled();
   });
 
   it("should save no profile while the device steps run", async () => {

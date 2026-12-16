@@ -211,7 +211,7 @@ describe("removeAgentAccess", () => {
     ).rejects.toBeInstanceOf(AgentApp16AccessError);
   });
 
-  it("should not read Ledger Sync again when the user confirmed the agent never had account access", async () => {
+  it("should read Ledger Sync again at its end when the user confirmed removal without it", async () => {
     const { deps, identity, app16 } = setup(undefined);
 
     await expect(
@@ -221,7 +221,24 @@ describe("removeAgentAccess", () => {
         withoutAccountAccess: true,
       }),
     ).resolves.toMatchObject({ accountAccessRemoved: false });
-    expect(app16.hasMember).toHaveBeenCalledTimes(1);
+    expect(app16.hasMember).toHaveBeenCalledTimes(2);
+  });
+
+  it("should refuse to report the removal done when Ledger Sync, unreadable at first, lists the agent at its end", async () => {
+    const { deps, identity, app16, sdk, possibleCommits } = setup(undefined);
+    sdk.closeStreamWithDevice.mockImplementationOnce(async () => {
+      app16.hasMember.mockResolvedValue(true);
+      return true;
+    });
+
+    await expect(
+      removeAgentAccess(deps, {
+        identity,
+        agentPublicKey: AGENT_PUBKEY,
+        withoutAccountAccess: true,
+      }),
+    ).rejects.toBeInstanceOf(AgentAccountAccessRemainsError);
+    expect(possibleCommits.forgetAgent).not.toHaveBeenCalled();
   });
 
   it("should keep account access when the App-18 side refuses the removal", async () => {

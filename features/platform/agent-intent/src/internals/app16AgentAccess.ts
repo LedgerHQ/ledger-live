@@ -59,7 +59,12 @@ export async function grantApp16Access(
           : newest,
       undefined,
     );
-  const holdsAgent = latest?.members.some(({ id }) => sameId(id, agent.publicKey)) ?? false;
+  // As wallet-cli checks it: a member with another mask gets no access the agent accepts.
+  const holdsAgent =
+    latest?.members.some(
+      ({ id, permissions }) =>
+        sameId(id, agent.publicKey) && permissions >>> 0 === APP_16_AGENT_PERMISSIONS,
+    ) ?? false;
   if (latest === undefined || latest.closed || !holdsAgent) {
     throw new AgentAccountAccessIncompleteError();
   }

@@ -15,6 +15,8 @@ const ledgerSync: LedgerSyncContext = {
   environment: "production",
 };
 const app18 = { rootId: "root-1", environment: "production" } as const;
+// The listed agent, as the grant added it.
+const app16Agent = agentMember({ permissions: 0xfffffffb });
 
 describe("grantApp16Access", () => {
   it("should add the agent to the latest Ledger Sync stream and report the path the SDK used", async () => {
@@ -72,17 +74,25 @@ describe("grantApp16Access", () => {
     [
       "a newer generation without the agent",
       [
-        { path: "m/0'/16'/1'", members: [agentMember()], closed: false },
+        { path: "m/0'/16'/1'", members: [app16Agent], closed: false },
         { path: "m/0'/16'/2'", members: [], closed: false },
       ],
     ],
     [
       "the granted generation closed",
-      [{ path: "m/0'/16'/1'", members: [agentMember()], closed: true }],
+      [{ path: "m/0'/16'/1'", members: [app16Agent], closed: true }],
     ],
     [
       "the granted generation without the agent",
       [{ path: "m/0'/16'/1'", members: [], closed: false }],
+    ],
+    [
+      "the agent without the key-reader permissions",
+      [{ path: "m/0'/16'/1'", members: [agentMember()], closed: false }],
+    ],
+    [
+      "the agent with the OWNER permissions",
+      [{ path: "m/0'/16'/1'", members: [agentMember({ permissions: 0xffffffff })], closed: false }],
     ],
   ])("should refuse a grant when the Ledger Sync listing shows %s", async (_label, streams) => {
     const { session, sdk, identity } = createAgentSession();
@@ -107,13 +117,26 @@ describe("grantApp16Access", () => {
     );
   });
 
+  it("should accept the agent's permissions read back as a signed number", async () => {
+    const { session, sdk, identity } = createAgentSession();
+    sdk.getStreams.mockImplementation(async (...[, , { pathPrefix }]) =>
+      pathPrefix === "m/0'/16'/"
+        ? [{ path: "m/0'/16'/1'", members: [agentMember({ permissions: -5 })], closed: false }]
+        : [],
+    );
+
+    await expect(
+      grantApp16Access(session, { ledgerSync, app18, agent: agentKey, identity }),
+    ).resolves.toMatchObject({ applicationPath: "m/0'/16'/1'" });
+  });
+
   it("should report the latest Ledger Sync generation when another member rotated it with the agent", async () => {
     const { session, sdk, identity } = createAgentSession();
     sdk.getStreams.mockImplementation(async (...[, , { pathPrefix }]) =>
       pathPrefix === "m/0'/16'/"
         ? [
-            { path: "m/0'/16'/1'", members: [agentMember()], closed: true },
-            { path: "m/0'/16'/2'", members: [agentMember()], closed: false },
+            { path: "m/0'/16'/1'", members: [app16Agent], closed: true },
+            { path: "m/0'/16'/2'", members: [app16Agent], closed: false },
           ]
         : [],
     );

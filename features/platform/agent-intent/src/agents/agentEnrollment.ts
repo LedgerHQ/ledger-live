@@ -154,6 +154,9 @@ function startAgentEnrollment(
   // The agents list's status at the last device steps: delivering without access needs `missing`.
   let knownAccountAccess: AgentAccessStatus | undefined;
   let running: Promise<AgentDeviceStepsResult> | undefined;
+  // Whether the last device steps did all the user asked: an App-18 access alone may come from a run
+  // whose Ledger Sync grant failed.
+  let stepsSucceeded = false;
   let rejecting = false;
   let rejectionSent = false;
   let rejection: Promise<void> | undefined;
@@ -355,6 +358,7 @@ function startAgentEnrollment(
       accountAccess = await runApp16Step(session, ledgerSync, app18, { identity, environment });
       await assertApp18Current(app18);
     }
+    stepsSucceeded = true;
     return { app18, ...(accountAccess && { accountAccess }) };
   };
 
@@ -389,8 +393,8 @@ function startAgentEnrollment(
   };
 
   const deliverOnce = async (): Promise<void> => {
-    if (app18 === undefined) throw new AgentDeviceStepsMissingError();
     if (running !== undefined) throw new AgentDeviceStepsRunningError();
+    if (app18 === undefined || !stepsSucceeded) throw new AgentDeviceStepsMissingError();
     if (completion === undefined) {
       // Counted while the store is read, so no device step can change the completion meanwhile.
       deliveryChecks += 1;
@@ -456,6 +460,7 @@ function startAgentEnrollment(
       if (completion !== undefined || deliveryChecks > 0) {
         return Promise.reject(new AgentCompletionStartedError());
       }
+      if (running === undefined) stepsSucceeded = false;
       running ??= run(session, input).finally(() => {
         running = undefined;
       });
@@ -466,7 +471,9 @@ function startAgentEnrollment(
       if (closed) return Promise.reject(new AgentEnrollmentClosedError());
       if (rejecting) return Promise.reject(new AgentEnrollmentRejectedError());
       if (running !== undefined) return Promise.reject(new AgentDeviceStepsRunningError());
-      if (app18 === undefined) return Promise.reject(new AgentDeviceStepsMissingError());
+      if (app18 === undefined || !stepsSucceeded) {
+        return Promise.reject(new AgentDeviceStepsMissingError());
+      }
       const saving = saveProfileOnce(options).finally(() => profileSaves.delete(saving));
       profileSaves.add(saving);
       return saving;

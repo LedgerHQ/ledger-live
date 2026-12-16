@@ -115,11 +115,12 @@ export async function removeAgentAccess(
         },
       },
     );
-    // Another wallet may have given the agent account access while the closes ran.
-    if (holdsAccountAccess !== undefined) {
-      const holdsAccountAccessNow = await app16.hasMember(agentPublicKey);
-      if (holdsAccountAccessNow === undefined) throw new AgentApp16AccessError();
-      if (holdsAccountAccessNow) throw new AgentAccountAccessRemainsError();
+    // Another wallet may have given the agent account access while the closes ran, also when the
+    // first read was unavailable: the user's confirmation covers only another unavailable read.
+    const holdsAccountAccessNow = await app16.hasMember(agentPublicKey);
+    if (holdsAccountAccessNow === true) throw new AgentAccountAccessRemainsError();
+    if (holdsAccountAccessNow === undefined && !withoutAccountAccess) {
+      throw new AgentApp16AccessError();
     }
     // The marks stood for accesses that may not be listed yet, and none is left. Kept on a failure:
     // they expire, and until then only refuse more than needed.
