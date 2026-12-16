@@ -3,6 +3,9 @@ import type { AccountShapeInfo } from "@ledgerhq/ledger-wallet-framework/bridge/
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
+import type { ScanAccountEvent } from "@ledgerhq/types-live";
+import { lastValueFrom, reduce, toArray } from "rxjs";
+import { createBridges } from "./bridge";
 import type { CardanoSigner } from "./signer";
 import { cardanoTestnetCoinConfig, createMockContext } from "./fixtures/config";
 import { makeGetAccountShape } from "./synchronisation";
@@ -87,4 +90,101 @@ describe("makeGetAccountShape gap limit (integration)", () => {
     },
     120_000,
   );
+});
+
+describe("accountBridge.sync gap limit (integration)", () => {
+  const signer: CardanoSigner = {
+    getAddress: jest.fn(async ({ path }) => {
+      const keys = ACCOUNT_KEYS[Number(/^1852'\/1815'\/(\d+)'/.exec(path)?.[1])];
+      return { addressHex: keys.addressHex };
+    }),
+    getPublicKey: jest.fn(async (accountPath: string) => {
+      const keys = ACCOUNT_KEYS[Number(/^1852'\/1815'\/(\d+)'$/.exec(accountPath)?.[1])];
+      return { publicKeyHex: keys.publicKeyHex, chainCodeHex: keys.chainCodeHex };
+    }),
+    sign: jest.fn(),
+  };
+  const deviceSignerContext = ((_deviceId: string, fn: (signer: CardanoSigner) => unknown) =>
+    fn(signer)) as unknown as SignerContext<CardanoSigner>;
+  const syncConfig = { paginationConfig: {}, blacklistedTokenIds: [] };
+
+  const bridgesWithRange = (keychainObservableRange: number) =>
+    createBridges(
+      deviceSignerContext,
+      createMockContext(() => ({ ...cardanoTestnetCoinConfig, keychainObservableRange })),
+    );
+
+  beforeAll(() => {
+    setCryptoAssetsStore({
+      findTokenById: async () => undefined,
+      findTokenByAddressInCurrency: async () => undefined,
+      getTokensSyncHash: async () => "integration",
+    });
+  });
+
+  const scanFundedAccount = async (): Promise<CardanoAccount> => {
+    const events = await lastValueFrom(
+      bridgesWithRange(3)
+        .currencyBridge.scanAccounts({
+          currency: getCryptoCurrencyById("cardano_testnet"),
+          deviceId: "device",
+          syncConfig,
+        })
+        .pipe(toArray()),
+    );
+    const [scanned] = events
+      .filter((event): event is Extract<ScanAccountEvent, { type: "discovered" }> => {
+        return event.type === "discovered";
+      })
+      .map(event => event.account as CardanoAccount);
+    return scanned;
+  };
+
+  const syncWith = (keychainObservableRange: number, stored: CardanoAccount) =>
+    lastValueFrom(
+      bridgesWithRange(keychainObservableRange)
+        .accountBridge.sync(stored, syncConfig)
+        .pipe(reduce((current, updater) => updater(current), stored)),
+    );
+
+  it("restores the operations older than the stored history", async () => {
+    const scanned = await scanFundedAccount();
+    const withoutOldest = { ...scanned, operations: scanned.operations.slice(0, -1) };
+
+    const synced = await syncWith(20, withoutOldest);
+
+    expect(scanned.operations.length).toBeGreaterThan(1);
+    expect(synced.operations.map(({ id }) => id)).toEqual(scanned.operations.map(({ id }) => id));
+  }, 240_000);
+
+  it("keeps the stored history identical on an incremental sync", async () => {
+    const scanned = await scanFundedAccount();
+    const resyncWindowStart = (scanned.operations[0].blockHeight ?? 0) + 1 - 90;
+    const belowWindow = scanned.operations.filter(op => (op.blockHeight ?? 0) < resyncWindowStart);
+
+    const synced = await syncWith(3, scanned);
+
+    expect(belowWindow.length).toBeGreaterThan(0);
+    expect({
+      ids: synced.operations.map(({ id }) => id),
+      sameReferences: synced.operations.every((op, index) => op === scanned.operations[index]),
+      syncHash: synced.syncHash,
+      balance: synced.balance.toString(),
+    }).toEqual({
+      ids: scanned.operations.map(({ id }) => id),
+      sameReferences: true,
+      syncHash: scanned.syncHash,
+      balance: scanned.balance.toString(),
+    });
+  }, 240_000);
+
+  it("drops a stored operation inside the resync window that the explorer no longer reports", async () => {
+    const scanned = await scanFundedAccount();
+    const [newest, ...older] = scanned.operations;
+    const ghost = { ...newest, id: "ghost-op", hash: "ghost-hash" };
+
+    const synced = await syncWith(3, { ...scanned, operations: [newest, ghost, ...older] });
+
+    expect(synced.operations.map(({ id }) => id)).toEqual(scanned.operations.map(({ id }) => id));
+  }, 240_000);
 });
