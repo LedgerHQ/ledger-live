@@ -1,11 +1,9 @@
 import React from "react";
-import { render, screen, withFlagOverrides } from "tests/testSetup";
-import { useHorizontalScroll } from "LLD/components/HorizontalScroll/hooks/useHorizontalScroll";
+import { act, render, screen, withFlagOverrides } from "tests/testSetup";
+import { simulateScrollLayout } from "tests/utils/simulateScrollLayout";
 import { PortfolioServicesEntryPoints } from "..";
 
-jest.mock("LLD/components/HorizontalScroll/hooks/useHorizontalScroll");
-
-const mockScrollRight = jest.fn();
+const mockScrollBy = jest.fn();
 
 const servicesFlags = withFlagOverrides({
   entryPointsServices: {
@@ -23,24 +21,18 @@ const servicesFlags = withFlagOverrides({
 describe("PortfolioServicesEntryPoints", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    jest.mocked(useHorizontalScroll).mockReturnValue({
-      scrollContainerRef: { current: null },
-      isAtStart: true,
-      isAtEnd: false,
-      scrollLeft: jest.fn(),
-      scrollRight: mockScrollRight,
-    });
   });
 
   it("should scroll the cards inside the section when they don't fit", async () => {
     const { user } = render(<PortfolioServicesEntryPoints />, { initialState: servicesFlags });
+    const scrollContainer = screen.getByTestId("portfolio-services-entry-points-scroll-container");
+    scrollContainer.scrollBy = mockScrollBy;
+    act(() => simulateScrollLayout(scrollContainer, 0, 100, 1000));
 
-    expect(screen.getByTestId("portfolio-services-entry-points-scroll-container")).toContainElement(
-      screen.getByTestId("portfolio-services-entry-points"),
-    );
+    expect(scrollContainer).toContainElement(screen.getByTestId("portfolio-services-entry-points"));
 
     await user.click(screen.getByLabelText("Scroll right"));
 
-    expect(mockScrollRight).toHaveBeenCalledTimes(1);
+    expect(mockScrollBy).toHaveBeenCalledTimes(1);
   });
 });

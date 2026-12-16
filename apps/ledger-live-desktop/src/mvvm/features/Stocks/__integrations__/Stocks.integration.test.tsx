@@ -2,22 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, act } from "tests/testSetup";
 import { useStocksData } from "@features/platform-aggregated-assets";
 import Stocks from "..";
-
-function simulateScrollLayout(
-  container: Element,
-  scrollLeft: number,
-  clientWidth: number,
-  scrollWidth: number,
-) {
-  Object.defineProperty(container, "scrollLeft", {
-    value: scrollLeft,
-    writable: true,
-    configurable: true,
-  });
-  Object.defineProperty(container, "clientWidth", { value: clientWidth, configurable: true });
-  Object.defineProperty(container, "scrollWidth", { value: scrollWidth, configurable: true });
-  container.dispatchEvent(new Event("scroll"));
-}
+import { simulateScrollLayout } from "tests/utils/simulateScrollLayout";
 
 jest.mock("@features/platform-aggregated-assets", () => ({
   ...jest.requireActual("@features/platform-aggregated-assets"),

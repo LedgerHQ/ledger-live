@@ -59,7 +59,7 @@ export function AssetDetailAboutView({
               appearance="transparent"
               size="sm"
               icon={Globe}
-              onPress={() => onOpenLink(link.url)}
+              onPress={() => onOpenLink(link.id, link.url)}
               testID={`asset-detail-about-link-${link.id}`}
             >
               {link.label}

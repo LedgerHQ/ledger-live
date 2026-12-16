@@ -46,12 +46,12 @@ describe("createImportsString", () => {
   it("produces one import per team for tools in different teams", () => {
     const tools = [
       mockTool({ toolName: "feature-flags", team: "platform" }),
-      mockTool({ toolName: "pay-card", team: "ptx" }),
+      mockTool({ toolName: "pay-card", team: "trading" }),
     ];
     const result = createImportsString(tools);
     expect(result.split("\n").filter(Boolean)).toHaveLength(2);
     expect(result).toContain(`from "./metadata/platform"`);
-    expect(result).toContain(`from "./metadata/ptx"`);
+    expect(result).toContain(`from "./metadata/trading"`);
   });
 
   it("camelCases hyphenated team names into a valid identifier", () => {
@@ -73,11 +73,11 @@ describe("createToolsString", () => {
   it("includes all tools with their team namespace", () => {
     const tools = [
       mockTool({ toolName: "feature-flags", team: "platform" }),
-      mockTool({ toolName: "pay-card", team: "ptx" }),
+      mockTool({ toolName: "pay-card", team: "trading" }),
     ];
     const result = createToolsString(tools);
     expect(result).toContain(`  "feature-flags": platform.featureFlags`);
-    expect(result).toContain(`  "pay-card": ptx.payCard`);
+    expect(result).toContain(`  "pay-card": trading.payCard`);
   });
 
   it("wraps the map in an exported const", () => {
@@ -107,11 +107,11 @@ describe("createDevtoolsConfigArrayString", () => {
   it("includes one union member per tool", () => {
     const tools = [
       mockTool({ toolName: "feature-flags", team: "platform" }),
-      mockTool({ toolName: "pay-card", team: "ptx", hasProps: true }),
+      mockTool({ toolName: "pay-card", team: "trading", hasProps: true }),
     ];
     const result = createDevtoolsConfigArrayString(tools);
     expect(result).toContain(`| { id: "feature-flags"; config: undefined }`);
-    expect(result).toContain(`| { id: "pay-card"; config: ptx.PayCardToolProps }`);
+    expect(result).toContain(`| { id: "pay-card"; config: trading.PayCardToolProps }`);
   });
 });
 
@@ -169,13 +169,13 @@ describe("scanRegistry", () => {
     tree.write(`${DEVTOOLS_ROOT}/feature-flags/src/index.ts`, "");
     tree.write(`${DEVTOOLS_ROOT}/pay-card/src/index.ts`, "");
     tree.write(`${REGISTRY_META}/platform/feature-flags.ts`, "");
-    tree.write(`${REGISTRY_META}/ptx/pay-card.ts`, "");
+    tree.write(`${REGISTRY_META}/trading/pay-card.ts`, "");
 
     const { tools } = scanRegistry(tree);
 
     expect(tools).toHaveLength(2);
     expect(tools.find(t => t.toolName === "feature-flags")?.team).toBe("platform");
-    expect(tools.find(t => t.toolName === "pay-card")?.team).toBe("ptx");
+    expect(tools.find(t => t.toolName === "pay-card")?.team).toBe("trading");
   });
 });
 
@@ -221,14 +221,14 @@ describe("rewriteIndexRegistry", () => {
   it("writes one index per team", () => {
     const tools = [
       mockTool({ toolName: "feature-flags", team: "platform" }),
-      mockTool({ toolName: "pay-card", team: "ptx" }),
+      mockTool({ toolName: "pay-card", team: "trading" }),
     ];
     rewriteIndexRegistry(tree, tools);
 
     expect(tree.read(`${REGISTRY_META}/platform/index.ts`, "utf-8")).toContain(
       `export * from "./feature-flags"`,
     );
-    expect(tree.read(`${REGISTRY_META}/ptx/index.ts`, "utf-8")).toContain(
+    expect(tree.read(`${REGISTRY_META}/trading/index.ts`, "utf-8")).toContain(
       `export * from "./pay-card"`,
     );
   });

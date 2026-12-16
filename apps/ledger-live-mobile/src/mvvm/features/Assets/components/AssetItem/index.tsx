@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Flex, Text } from "@ledgerhq/native-ui";
+import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { Asset } from "~/types/asset";
 import CurrencyIcon from "~/components/CurrencyIcon";
 import BigNumber from "bignumber.js";
@@ -24,32 +24,28 @@ const AssetItem: React.FC<AssetItemProps> = ({ asset, balance }) => {
   return (
     <>
       <CurrencyIcon currency={currency} size={40} />
-      <Flex flex={1} flexShrink={1} testID={`assetItem-${currency.name}`}>
+      <Box lx={{ flex: 1, flexShrink: 1 }} testID={`assetItem-${currency.name}`}>
         <Text
           numberOfLines={1}
-          variant="large"
-          fontWeight="semiBold"
-          color="neutral.c100"
-          flexShrink={1}
+          typography="body1SemiBold"
+          lx={{ color: "base", flexShrink: 1 }}
           testID={`assetItem-${currency.name}-name`}
         >
           {currency.name}
         </Text>
         <Text
           numberOfLines={1}
-          variant="body"
-          color="neutral.c70"
-          flexShrink={1}
+          typography="body2"
+          lx={{ color: "muted", flexShrink: 1 }}
           testID={`assetItem-${currency.name}-ticker`}
         >
           <CurrencyUnitValue showCode unit={currency?.units?.[0]} value={balance} />
         </Text>
-      </Flex>
-      <Flex alignItems="flex-end">
+      </Box>
+      <Box lx={{ alignItems: "flex-end" }}>
         <Text
-          variant="large"
-          fontWeight="semiBold"
-          color="neutral.c100"
+          typography="body1SemiBold"
+          lx={{ color: "base" }}
           testID={`assetItem-${currency.name}-balance`}
         >
           <CounterValue currency={currency} value={balance} joinFragmentsSeparator="" />
@@ -61,7 +57,7 @@ const AssetItem: React.FC<AssetItemProps> = ({ asset, balance }) => {
           valueChange={countervalueChange}
           testID={`assetItem-${currency.name}-delta`}
         />
-      </Flex>
+      </Box>
     </>
   );
 };

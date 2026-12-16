@@ -1,14 +1,22 @@
 /**
  * @jest-environment jsdom
  */
-import { CommandResultFactory, DeviceModelId } from "@ledgerhq/device-management-kit";
+import { CommandResultFactory, DeviceModelId, DeviceStatus } from "@ledgerhq/device-management-kit";
 import { act, renderHook } from "@testing-library/react";
-import { NEVER, Subject } from "rxjs";
+import { Subject } from "rxjs";
 import { settle } from "./__tests__/actorHarness";
-import { handoverScript, os, unseeded } from "./__tests__/machineHarness";
+import {
+  handoverScript,
+  os,
+  passingChecks,
+  stepChanged,
+  unseeded,
+} from "./__tests__/machineHarness";
 import type { DeviceOnboardingPorts } from "./ports";
 import { createFakeOnboardingDmk, type OnboardingDmkScript } from "./tests/fakeDmk";
 import { createOsVersionResponse } from "./tests/osVersionResponse";
+import { createSessionStream } from "./tests/testStream";
+import { OnboardingStep } from "./types";
 import type {
   DeviceOnboardingConnection,
   DeviceOnboardingConnectionEvent,
@@ -44,7 +52,8 @@ type HarnessOptions = {
 function createHarness({ script = welcomeScript, openSession }: HarnessOptions = {}) {
   const fake = createFakeOnboardingDmk(script);
   const disconnect = jest.fn(async () => undefined);
-  Object.assign(fake.dmk, { getDeviceSessionState: () => NEVER, disconnect });
+  const session = createSessionStream();
+  Object.assign(fake.dmk, { getDeviceSessionState: () => session.events, disconnect });
 
   const connectionEvents = new Subject<DeviceOnboardingConnectionEvent>();
   const requests: DeviceOnboardingConnectRequest[] = [];
@@ -102,6 +111,7 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
     connection,
     connectionTo,
     connectionEvents,
+    session,
     requests,
     emit,
     closeSession,
@@ -348,8 +358,37 @@ describe("useDeviceOnboardingRun", () => {
     expect(result.current.device?.sessionId).toBe("session-2");
   });
 
+  it("should clear the device when it disconnects during a deferred unseeded exit", async () => {
+    const { result, connection, emit, connectionEvents, session, leaveOnboarding } = createHarness({
+      script: { ...welcomeScript, ...passingChecks },
+    });
+    act(() => result.current.connect());
+    await emit({ type: "connected", connection });
+    act(() => {
+      result.current.send({ type: "CONTINUE" });
+    });
+    await act(() => settle());
+    act(() => {
+      result.current.send({ type: "CONTINUE" });
+      result.current.send(stepChanged(OnboardingStep.NewDevice));
+      result.current.send(stepChanged(OnboardingStep.Ready, { isOnboarded: true }));
+    });
+    await act(() => settle());
+    expect(result.current.state).toBe("done");
+    expect(result.current.device?.sessionId).toBe(connection.sessionId);
+    expect(connectionEvents.observed).toBe(false);
+
+    act(() => session.set(DeviceStatus.NOT_CONNECTED));
+
+    expect(result.current.device).toBeNull();
+    expect(session.watched).toBe(false);
+    expect(result.current.status).toBe("running");
+    expect(result.current.exit?.reason).toBe("completed");
+    expect(leaveOnboarding).toHaveBeenCalledTimes(1);
+  });
+
   it("leaves through the host when the user quits, and reports the exit", async () => {
-    const { result, connection, leaveOnboarding } = createHarness();
+    const { result, connection, leaveOnboarding, session } = createHarness();
     act(() => result.current.adopt(connection));
     await act(() => settle());
 
@@ -361,6 +400,7 @@ describe("useDeviceOnboardingRun", () => {
     expect(leaveOnboarding).toHaveBeenCalledWith("userQuit", expect.objectContaining({}));
     expect(result.current.status).toBe("exited");
     expect(result.current.exit?.reason).toBe("userQuit");
+    expect(session.watched).toBe(false);
   });
 
   it("closes the session and goes back to idle when it is reset", async () => {
