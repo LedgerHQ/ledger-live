@@ -256,7 +256,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    runs-on: ledger-wallet-8cpu-aws-public-cached
+    runs-on: ledger-wallet-4cpu-aws-public-cached
     timeout-minutes: 20
     if: ${{ inputs.build-android-js == true && (inputs.test-framework != 'wdio' || inputs.build-mode != 'full') }}
     steps:
