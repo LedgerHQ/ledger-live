@@ -1,4 +1,4 @@
-import { makeSignDoc, serializeSignDoc } from "@cosmjs/amino";
+import { makeSignDoc, serializeSignDoc, type StdSignDoc } from "@cosmjs/amino";
 import {
   CraftedTransaction,
   FeeEstimation,
@@ -28,6 +28,16 @@ export type CosmosCraftedTransaction = {
   chainId: string;
   signable: string; // base64(serializeSignDoc) — what the signer signs
 };
+
+const UINT64_MAX = 2n ** 64n - 1n;
+
+function toUint64String(value: string): string {
+  const text = String(value);
+  if (!/^\d+$/.test(text) || BigInt(text) > UINT64_MAX) {
+    throw new Error(`craftTransaction: invalid account number ${text}`);
+  }
+  return BigInt(text).toString();
+}
 
 /**
  * Craft an unsigned transaction from an intent. The Cosmos device signs Amino
@@ -64,14 +74,19 @@ export async function craftTransaction(
 
   const chainId = (await api.getNodeInfo()).default_node_info.network;
 
-  const signDoc = makeSignDoc(
-    aminoMsgs,
-    { amount: feeAmount, gas: gasLimit },
-    chainId,
-    params.memo,
-    accountNumber.toString(),
-    sequence.toString(),
-  );
+  // makeSignDoc in @cosmjs/amino < 0.39 rejects account numbers above 2^53 - 1 ("Input not in
+  // int53 range"), but the field is a uint64 and some chains (XION since v32) assign 2^63 and above.
+  const signDoc: StdSignDoc = {
+    ...makeSignDoc(
+      aminoMsgs,
+      { amount: feeAmount, gas: gasLimit },
+      chainId,
+      params.memo,
+      "0",
+      sequence.toString(),
+    ),
+    account_number: toUint64String(accountNumber),
+  };
 
   const payload: CosmosCraftedTransaction = {
     protoMsgs: protoMsgs.map(m => ({
@@ -83,7 +98,7 @@ export async function craftTransaction(
     feeAmount,
     gasLimit,
     sequence: sequence.toString(),
-    accountNumber: accountNumber.toString(),
+    accountNumber: signDoc.account_number,
     chainId,
     signable: Buffer.from(serializeSignDoc(signDoc)).toString("base64"),
   };
