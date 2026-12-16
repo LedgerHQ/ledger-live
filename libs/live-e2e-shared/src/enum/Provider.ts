@@ -124,7 +124,7 @@ export class SwapProvider extends BaseProvider {
     kyc: false,
     availableOnLns: true,
     contractAddress: "0x111111125421cA6dc452d289314280a0f8842A65",
-    app: AppInfos.ONE_INCH,
+    app: AppInfos.ETHEREUM,
   });
   static readonly VELORA = new SwapProvider({
     name: "velora",
@@ -132,7 +132,7 @@ export class SwapProvider extends BaseProvider {
     kyc: false,
     availableOnLns: true,
     contractAddress: "0x6A000F20005980200259B80c5102003040001068",
-    app: AppInfos.VELORA,
+    app: AppInfos.ETHEREUM,
   });
   static readonly OKX = new SwapProvider({
     name: "okx",
