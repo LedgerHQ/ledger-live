@@ -184,7 +184,6 @@ describe("AgentHistory (Native)", () => {
     renderHistory();
 
     expect(await screen.findByText("2 requests could not be displayed.")).toBeVisible();
-    expect(screen.queryByTestId("agent-intent-history-empty")).toBeNull();
   });
 
   it("should refresh the history when it opens again", async () => {
@@ -211,11 +210,11 @@ describe("AgentHistory (Native)", () => {
     expect(screen.UNSAFE_getByType(FlatList).props.data).toHaveLength(2);
   });
 
-  it("should say so when no request is resolved yet", async () => {
+  it("should show no empty state, as the agent page opens the history only once it has requests", async () => {
     listIntents.mockImplementation(() => HttpResponse.json([]));
     renderHistory();
 
-    expect(await screen.findByText("No resolved requests yet")).toBeVisible();
+    expect(await screen.findByTestId("agent-intent-history-list")).toBeEmptyElement();
   });
 
   it("should still show the history of an agent that has no profile", async () => {

@@ -8,3 +8,11 @@ export function acceptedPercent({ approved, rejected }: AgentIntentStats): numbe
   if (approved > 0 && percent === 0) return 1;
   return percent;
 }
+
+export function hasHistory(
+  { total, approved, rejected }: AgentIntentStats,
+  pending: Readonly<{ loadedCount: number; hasMore: boolean }>,
+): boolean {
+  if (approved + rejected > 0) return true;
+  return !pending.hasMore && total > pending.loadedCount;
+}

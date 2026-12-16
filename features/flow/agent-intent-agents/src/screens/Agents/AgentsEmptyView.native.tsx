@@ -9,7 +9,6 @@ import {
   CardFooter,
   CardHeader,
   CardLeading,
-  IconButton,
   ListItem,
   ListItemContent,
   ListItemDescription,
@@ -19,23 +18,17 @@ import {
   Subheader,
   SubheaderDescription,
   SubheaderTitle,
-  Tag,
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
 import { Copy, Flex, QrCodeScanner, ShieldCheck } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
 import { agentSourceLabel } from "@features/platform-agent-intent";
-import { AgentSourceLogo } from "@features/platform-agent-intent/native";
+import { AgentPromptExamples, AgentSourceLogo } from "@features/platform-agent-intent/native";
 import type { AgentsEmptyViewProps } from "./types";
-import {
-  AGENT_PROMPT_EXAMPLES,
-  AGENT_SOURCES_SHOWCASE,
-  type AgentPromptExample,
-} from "./agentPromptExamples";
+import { AGENT_SOURCES_SHOWCASE } from "./agentSourcesShowcase";
 import halftoneSource from "../../assets/agentsHalftone.webp";
 
 const COLLAPSED_PROMPT_LINES = 3;
-const EXAMPLE_CARD_WIDTH = 280;
 const SCREEN_PADDING = 16;
 
 const GUIDE_ROWS = [
@@ -174,50 +167,6 @@ function Hero({
   );
 }
 
-function ExampleCard({
-  example: { id, icon, needsApproval },
-  onCopyExample,
-}: Readonly<{ example: AgentPromptExample; onCopyExample: (prompt: string) => void }>) {
-  const { t } = useTranslation();
-  const title = t(`agentIntent.hub.empty.examples.${id}.title`);
-  const prompt = t(`agentIntent.hub.empty.examples.${id}.prompt`);
-  return (
-    <Box
-      style={{ width: EXAMPLE_CARD_WIDTH }}
-      lx={{ gap: "s12", padding: "s16", borderRadius: "xl", backgroundColor: "surface" }}
-      testID={`agent-intent-example-${id}`}
-    >
-      <Box lx={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Spot icon={icon} size={48} />
-        <IconButton
-          icon={Copy}
-          appearance="gray"
-          size="md"
-          accessibilityLabel={t("agentIntent.hub.empty.examples.copy", { title })}
-          onPress={() => onCopyExample(prompt)}
-        />
-      </Box>
-      <Text typography="body1SemiBold" lx={{ color: "base" }}>
-        {title}
-      </Text>
-      <Box lx={{ flexDirection: "row" }}>
-        <Tag
-          size="sm"
-          appearance={needsApproval ? "accent-subtle" : "gray"}
-          label={t(
-            needsApproval
-              ? "agentIntent.hub.empty.examples.needsApproval"
-              : "agentIntent.hub.empty.examples.readOnly",
-          )}
-        />
-      </Box>
-      <Text typography="body2" lx={{ color: "muted" }}>
-        {prompt}
-      </Text>
-    </Box>
-  );
-}
-
 function Examples({ onCopyExample }: Pick<AgentsEmptyViewProps, "onCopyExample">) {
   const { t } = useTranslation();
   return (
@@ -228,16 +177,7 @@ function Examples({ onCopyExample }: Pick<AgentsEmptyViewProps, "onCopyExample">
           {t("agentIntent.hub.empty.examples.description")}
         </SubheaderDescription>
       </Subheader>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginHorizontal: -SCREEN_PADDING }}
-        contentContainerStyle={{ gap: 12, paddingHorizontal: SCREEN_PADDING }}
-      >
-        {AGENT_PROMPT_EXAMPLES.map(example => (
-          <ExampleCard key={example.id} example={example} onCopyExample={onCopyExample} />
-        ))}
-      </ScrollView>
+      <AgentPromptExamples onCopyExample={onCopyExample} />
     </Box>
   );
 }

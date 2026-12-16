@@ -4,6 +4,7 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AgentDetailProps, RemoveAgentAccess } from "@features/flow-agent-intent-agent-detail";
 import { ScreenName } from "~/const";
+import { useAgentSetupPromptActions } from "../../hooks/useAgentSetupPromptActions";
 import { useTrackUsdRates } from "../../hooks/useTrackUsdRates";
 import type { AgentIntentNavigatorParamList } from "../../types";
 
@@ -15,6 +16,7 @@ export function useAgentIntentAgentScreenViewModel(
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
   const trackUsdRates = useTrackUsdRates();
+  const { onCopyPrompt } = useAgentSetupPromptActions();
   const headerHeight = useHeaderHeight();
 
   const onTitleChange = useCallback(
@@ -44,6 +46,7 @@ export function useAgentIntentAgentScreenViewModel(
     onTitleChange,
     onOpenIntent,
     onViewHistory,
+    onCopyPrompt,
     removal,
     trackUsdRates,
     headerHeight,

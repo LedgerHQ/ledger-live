@@ -232,7 +232,8 @@ const RESOURCES = {
           activeSince: "Active since {{date}}",
           proposals: "Pending intents",
           viewHistory: "View history",
-          noProposals: "No pending proposals",
+          noIntentsYet: "No intents yet. Start by trying one of the example prompts.",
+          nothingPending: "Nothing pending now",
           unavailableProposals_one: "{{count}} proposal could not be displayed.",
           unavailableProposals_other: "{{count}} proposals could not be displayed.",
           moreProposals: "Show more",
@@ -286,7 +287,6 @@ const RESOURCES = {
         history: {
           title: "Resolved requests history",
           loadFailed: "We could not load the history of this agent.",
-          empty: "No resolved requests yet",
           unavailable_one: "{{count}} request could not be displayed.",
           unavailable_other: "{{count}} requests could not be displayed.",
         },

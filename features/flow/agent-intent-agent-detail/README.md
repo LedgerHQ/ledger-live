@@ -11,12 +11,13 @@ The Agent Intent agent detail of Ledger Wallet Mobile: the agent's profile, its 
   onTitleChange={setTitle}
   onOpenIntent={openIntent}
   onViewHistory={openHistory}
+  onCopyPrompt={copyPrompt}
   removal={{ removeAgentAccess, onRemoved: goBackToAgents }}
   trackUsdRates={trackUsdRates}
 />
 ```
 
-`onViewHistory` and `removal` are optional: without them, the page shows no "View history" or "Remove agent" button. `removal` runs the two-step removal in a sheet: `removeAgentAccess` (the device adapter the app injects) removes the agent's access, then the page deletes its profile and calls `onRemoved`.
+`onViewHistory` and `removal` are optional: without them, the page shows no "View history" or "Remove agent" button. "View history" shows only once the agent's history has an intent, and with no pending intent the page shows example prompts that `onCopyPrompt` copies. `removal` runs the two-step removal in a sheet: `removeAgentAccess` (the device adapter the app injects) removes the agent's access, then the page deletes its profile and calls `onRemoved`.
 
 ```tsx
 <AgentHistory agentPubkey={agentPubkey} onOpenIntent={openIntent} trackUsdRates={trackUsdRates} />

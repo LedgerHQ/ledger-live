@@ -13,7 +13,7 @@ import {
   formatAgentId,
   formatNumericDate,
 } from "@features/platform-agent-intent";
-import { acceptedPercent } from "./agentStats";
+import { acceptedPercent, hasHistory } from "./agentStats";
 import type { AgentDetailProps, AgentDetailViewProps } from "./types";
 import { useAgentRemovalViewModel } from "./useAgentRemovalViewModel";
 import { useReadableIntents } from "../../useReadableIntents";
@@ -27,6 +27,7 @@ export function useAgentDetailViewModel({
   onTitleChange,
   onOpenIntent,
   onViewHistory,
+  onCopyPrompt,
   removal,
   trackUsdRates,
 }: AgentDetailProps): AgentDetailViewProps {
@@ -72,6 +73,14 @@ export function useAgentDetailViewModel({
     };
   }
 
+  const agentHasHistory = hasHistory(stats, {
+    loadedCount: intentsQuery.data.pages.reduce(
+      (count, page) => count + page.intents.length + page.unreadable.length,
+      0,
+    ),
+    hasMore: intentsQuery.hasNextPage,
+  });
+
   return {
     status: "ready",
     agentPubkey,
@@ -97,8 +106,10 @@ export function useAgentDetailViewModel({
           onLoad: () => void intentsQuery.fetchNextPage(),
         }
       : undefined,
+    hasHistory: agentHasHistory,
     onOpenIntent,
-    onViewHistory,
+    onViewHistory: agentHasHistory ? onViewHistory : undefined,
+    onCopyExample: onCopyPrompt,
     onRemove,
     removalSheet,
   };
