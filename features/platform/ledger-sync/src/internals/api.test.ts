@@ -27,6 +27,10 @@ import { ledgerSyncApi, membersArgOf, statusArgOf } from "./api";
 
 afterEach(() => jest.useRealTimers());
 
+function restoreArg(store: ReturnType<typeof renderStore>, client: KeyRingClient) {
+  return { client, retry: true, getSession: () => selectKeyRingSession(store.getState()) };
+}
+
 function renderStore() {
   return renderLedgerSyncHook(() => undefined).store;
 }
@@ -43,7 +47,7 @@ describe("ledgerSyncApi retries", () => {
 
     const request =
       endpoint === "restoreKeyRing"
-        ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }))
+        ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)))
         : store.dispatch(
             ledgerSyncApi.endpoints.getKeyRingServiceStatus.initiate(statusArgOf(client)),
           );
@@ -79,7 +83,9 @@ describe("ledgerSyncApi retries", () => {
 
       const request =
         endpoint === "restoreKeyRing"
-          ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }))
+          ? store.dispatch(
+              ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
+            )
           : store.dispatch(
               ledgerSyncApi.endpoints.getKeyRingServiceStatus.initiate(statusArgOf(client)),
             );
@@ -110,7 +116,9 @@ describe("ledgerSyncApi retries", () => {
     const client = fakeKeyRingClient({ restore });
     const store = renderStore();
 
-    const request = store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }));
+    const request = store.dispatch(
+      ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
+    );
     await jest.advanceTimersByTimeAsync(0);
     expect(restore).toHaveBeenCalledTimes(1);
     request.abort();
@@ -144,7 +152,9 @@ describe("ledgerSyncApi retries", () => {
       window.dispatchEvent(new Event("offline"));
     });
 
-    const request = store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }));
+    const request = store.dispatch(
+      ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
+    );
     request.abort();
     const result = await request;
     act(() => {
@@ -174,7 +184,9 @@ describe("ledgerSyncApi aborted requests", () => {
 
       const request =
         endpoint === "restoreKeyRing"
-          ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client }))
+          ? store.dispatch(
+              ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
+            )
           : store.dispatch(
               ledgerSyncApi.endpoints.destroyLedgerSync.initiate({ client, cloudSync }),
             );
@@ -191,7 +203,7 @@ describe("ledgerSyncApi aborted requests", () => {
 describe("ledgerSyncApi offline requests", () => {
   const dispatchers = {
     restoreKeyRing: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
-      store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client })),
+      store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client))),
     destroyLedgerSync: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
       store.dispatch(
         ledgerSyncApi.endpoints.destroyLedgerSync.initiate({

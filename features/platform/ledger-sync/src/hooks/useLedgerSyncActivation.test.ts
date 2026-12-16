@@ -75,7 +75,7 @@ describe("useLedgerSyncActivation", () => {
       outcome = await pending;
     });
 
-    expect(outcome).toMatchObject({ type: "failed", reason: "unknown" });
+    expect(outcome).toEqual({ type: "dropped" });
     expect(onActivated).not.toHaveBeenCalled();
     expect(selectKeyRingTreeId(store.getState())).not.toBe("activated-root");
   });

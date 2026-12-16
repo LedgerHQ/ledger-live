@@ -18,5 +18,5 @@ import { useLedgerSyncDispatch, useLedgerSyncStore } from "../internals/store";
  */
 export function useRestoreKeyRing(client: KeyRingClient): LedgerSyncRestore {
   const context = createRestoreContext(useLedgerSyncStore(), useLedgerSyncDispatch());
-  return { refetch: () => runSharedRestore(context, client) };
+  return { refetch: () => runSharedRestore(context, client, { retry: true }) };
 }

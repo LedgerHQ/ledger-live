@@ -17,7 +17,10 @@ export const useLedgerSyncStore = useStore.withTypes<Store<LedgerSyncRootState>>
  */
 export type LedgerSyncRootState = Readonly<{
   trustchain: KeyRingState;
-  ledgerSyncApi?: Readonly<{ config: Readonly<{ online: boolean }> }>;
+  ledgerSyncApi?: Readonly<{
+    config: Readonly<{ online: boolean }>;
+    queries?: Readonly<Record<string, Readonly<{ endpointName?: string }> | undefined>>;
+  }>;
 }>;
 
 /** A dispatch that takes plain actions and thunks, as the apps' store dispatch does. */

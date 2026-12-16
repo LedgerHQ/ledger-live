@@ -7,6 +7,7 @@ import {
   hasKeyRingMemberKey,
   isCurrentKeyRingMember,
   isSameKeyRingMember,
+  isSameKeyRingTree,
   selectKeyRingSession,
 } from "./session";
 
@@ -53,6 +54,40 @@ describe("isSameKeyRingMember", () => {
       true,
     );
     expect(isSameKeyRingMember(session, selectKeyRingSession({ trustchain: reset }))).toBe(false);
+  });
+});
+
+describe("isSameKeyRingTree", () => {
+  const state = mockKeyRingState();
+  const tree = state.trustchain;
+
+  it("is true for a copy of the same key tree, whatever the session", () => {
+    const session = selectKeyRingSession({ trustchain: state });
+    const copy = selectKeyRingSession({ trustchain: { ...state, trustchain: { ...tree! } } });
+
+    expect(isSameKeyRingTree(session, copy)).toBe(true);
+  });
+
+  it.each([
+    ["another tree id", { rootId: "other-root" }],
+    ["another path, as after a rotation", { applicationPath: "m/0'/16'/9'" }],
+    ["another encryption key", { walletSyncEncryptionKey: "another-key" }],
+  ])("is false for %s, the member key kept", (_, change) => {
+    const session = selectKeyRingSession({ trustchain: state });
+    const changed = selectKeyRingSession({
+      trustchain: { ...state, trustchain: { ...tree!, ...change } as typeof tree },
+    });
+
+    expect(isSameKeyRingTree(session, changed)).toBe(false);
+    expect(isSameKeyRingMember(session, changed)).toBe(true);
+  });
+
+  it("is false between a key tree and none, and true between two without", () => {
+    const withTree = selectKeyRingSession({ trustchain: state });
+    const without = selectKeyRingSession({ trustchain: { ...state, trustchain: null } });
+
+    expect(isSameKeyRingTree(withTree, without)).toBe(false);
+    expect(isSameKeyRingTree(without, without)).toBe(true);
   });
 });
 

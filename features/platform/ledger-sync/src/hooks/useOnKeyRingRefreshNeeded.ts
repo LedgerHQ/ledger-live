@@ -1,17 +1,13 @@
 import { useCallback, useMemo } from "react";
 import { selectHasKeyRingMemberKey, selectKeyRingTreeId } from "@domain/entity-key-ring";
-import {
-  acceptKeyRingResult,
-  classifyKeyRingError,
-  commitKeyRingTree,
-  resetKeyRingState,
-  type KeyRingClient,
-  type KeyRingErrorCategory,
-  type KeyRingSession,
+import type {
+  KeyRingClient,
+  KeyRingErrorCategory,
+  KeyRingSession,
 } from "@features/platform-key-ring";
 import { log } from "@ledgerhq/logs";
-import { trackLedgerSyncDeactivated } from "../internals/analytics";
 import type { KeyRingRefreshOptions } from "../types";
+import { createRestoreContext, restoreForRefresh } from "../internals/restore";
 import {
   useLedgerSyncDispatch,
   useLedgerSyncSelector,
@@ -20,8 +16,11 @@ import {
 
 /**
  * The `onRefreshNeeded` port of the wallet sync watcher: restores the key tree after a rotation by
- * another instance. A restore failing with one of `resetOnCategories` resets Ledger Sync and
- * tracks `ledgersync_deactivated`; any other failure is ignored. Does nothing without a member key.
+ * another instance, once and without retry, through the restore the error recovery shares: a
+ * restore of the same key ring in flight is joined, and a result that a newer restore or a key
+ * ring change left behind is dropped. A restore failing with one of `resetOnCategories` resets
+ * Ledger Sync and tracks `ledgersync_deactivated`; any other failure is ignored. Does nothing
+ * without a member key. While the network is down the restore waits for it.
  *
  * @example
  * ```ts
@@ -50,20 +49,16 @@ export function useOnKeyRingRefreshNeeded(
 
   return useCallback(
     async (session: KeyRingSession) => {
-      try {
-        if (!hasMemberKey) return;
-        const treeId =
-          readTreeIdAt === "render" ? renderTreeId : selectKeyRingTreeId(store.getState());
-        log("walletsync", "onTrustchainRefreshNeeded " + treeId);
-        const tree = await client.restore(session);
-        dispatch(acceptKeyRingResult(commitKeyRingTree(tree), session));
-      } catch (e) {
-        const category = classifyKeyRingError(e);
-        if (category && resetCategories.has(category)) {
-          const isReset = dispatch(acceptKeyRingResult(resetKeyRingState(), session));
-          if (isReset) trackLedgerSyncDeactivated();
-        }
-      }
+      if (!hasMemberKey) return;
+      const treeId =
+        readTreeIdAt === "render" ? renderTreeId : selectKeyRingTreeId(store.getState());
+      log("walletsync", "onTrustchainRefreshNeeded " + treeId);
+      await restoreForRefresh(
+        createRestoreContext(store, dispatch),
+        client,
+        session,
+        resetCategories,
+      );
     },
     [dispatch, client, hasMemberKey, store, readTreeIdAt, renderTreeId, resetCategories],
   );

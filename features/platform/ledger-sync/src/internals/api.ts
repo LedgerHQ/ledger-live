@@ -1,5 +1,5 @@
 import type { SerializedError } from "@reduxjs/toolkit";
-import { defaultSerializeQueryArgs } from "@reduxjs/toolkit/query";
+import { defaultSerializeQueryArgs, type QueryCacheKey } from "@reduxjs/toolkit/query";
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import { selectHasKeyRingMemberKey } from "@domain/entity-key-ring";
 import {
@@ -16,9 +16,10 @@ import {
 import { LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncCloudSyncPort } from "../types";
 import { clientIdentityOf, type LedgerSyncClientId } from "./clientIdentity";
-import type { LedgerSyncRootState } from "./store";
+import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 
 const LEDGER_SYNC_MEMBERS_TAG = "LedgerSyncMembers";
+const MEMBERS_ENDPOINT_NAME = "listLedgerSyncMembers";
 const MEMBERS_QUERY_NAME = "useGetMembers";
 // The query library's defaults, kept: an unused result for 5 minutes, 3 retries with backoff.
 const UNUSED_DATA_LIFETIME_SECONDS = 300;
@@ -60,11 +61,13 @@ export const ledgerSyncApi = createApi({
       keepUnusedDataFor: UNUSED_DATA_LIFETIME_SECONDS,
     }),
     restoreKeyRing: build.mutation<KeyRingTreeUpdate, LedgerSyncRestoreArg>({
-      queryFn: async ({ client }, { getState, signal }) => {
+      queryFn: async ({ client, getSession, retry }, { getState, signal }) => {
         // Read before the wait: the restore belongs to the key ring that asked for it.
-        const session = selectKeyRingSession(readRootState(getState()));
+        const session = getSession();
         if (!(await whenOnline(getState, signal))) return { error: abortedError() };
-        return settleWithRetries(() => client.restore(session), getState, signal);
+        return retry
+          ? settleWithRetries(() => client.restore(session), getState, signal)
+          : settle(() => client.restore(session));
       },
     }),
     destroyLedgerSync: build.mutation<null, LedgerSyncDestroyArg>({
@@ -129,6 +132,24 @@ async function listMembers(
     : { error: abortedError() };
 }
 
+/**
+ * Forgets every members list and members failure of the cache: they belong to the key ring that
+ * was reset, so a key ring that joins the same stream again does not meet them. A thunk.
+ */
+export function dropLedgerSyncMembers() {
+  return function drop(dispatch: LedgerSyncDispatch, getState: () => unknown): void {
+    const queries = readRootState(getState()).ledgerSyncApi?.queries ?? {};
+    for (const [queryCacheKey, query] of Object.entries(queries)) {
+      if (query?.endpointName !== MEMBERS_ENDPOINT_NAME) continue;
+      dispatch(
+        ledgerSyncApi.internalActions.removeQueryResult({
+          queryCacheKey: queryCacheKey as QueryCacheKey,
+        }),
+      );
+    }
+  };
+}
+
 /** Invalidates the members list, which a mounted `useLedgerSyncMembers` fetches again. */
 export function invalidateLedgerSyncMembers() {
   return ledgerSyncApi.util.invalidateTags([LEDGER_SYNC_MEMBERS_TAG]);
@@ -184,7 +205,13 @@ export function errorOf(error: Error | SerializedError | undefined): Error | nul
   return Object.assign(new Error(error.message), { name: error.name ?? "Error" });
 }
 
-type LedgerSyncRestoreArg = Readonly<{ client: KeyRingClient }>;
+type LedgerSyncRestoreArg = Readonly<{
+  client: KeyRingClient;
+  /** The session the restore calls the client with. A function, so no key reaches the arguments. */
+  getSession: () => KeyRingSession;
+  /** True: a failure is sent again 3 times, after 1, 2 and 4 seconds. False: it stands. */
+  retry: boolean;
+}>;
 
 type LedgerSyncDestroyArg = Readonly<{
   client: KeyRingClient;
