@@ -78,6 +78,12 @@ describe("validateAgentLink", () => {
       ["a line separator", "Bot\u2028Second line"],
       ["a NUL character", "Bot\u0000x"],
       ["invisible characters only", "\u200B\u00A0"],
+      ["a variation selector only", "\uFE0F"],
+      ["a combining grapheme joiner only", "\u034F"],
+      ["a Hangul filler only", "\u3164"],
+      ["a blank braille pattern only", "\u2800"],
+      ["a null notehead only", "\u{1D159}"],
+      ["a combining accent only", "\u0301"],
     ])("should refuse a name with %s", (_label, name) => {
       expect(validateAgentLink(namedSearch(name), "production")).toMatchObject({
         status: "invalid",

@@ -629,6 +629,59 @@ describe("createAgentEnrollment", () => {
 
       await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow("failure");
     });
+
+    it("should start no device prompt when the user left during the SDK's own reads", async () => {
+      const { enrollment, session, steps, sdk, marks } = setup();
+      const appPromptStarted = jest.fn();
+      // The SDK fetches the trustchain inside the call, before it asks the device.
+      const readsThenAsks = {
+        ...session,
+        callbacks: { onStartRequestUserInteraction: appPromptStarted },
+        sdk: {
+          ...session.sdk,
+          createStreamWithDevice: async (
+            ...args: Parameters<typeof sdk.createStreamWithDevice>
+          ): Promise<void> => {
+            enrollment.close();
+            args[4]?.onStartRequestUserInteraction?.();
+            await sdk.createStreamWithDevice(...args);
+          },
+        },
+      };
+
+      await expect(enrollment.runDeviceSteps(readsThenAsks, steps)).rejects.toBeInstanceOf(
+        AgentEnrollmentClosedError,
+      );
+      expect(appPromptStarted).not.toHaveBeenCalled();
+      expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+      expect(marks.size).toBe(0);
+    });
+
+    it("should keep no record when the user left between the device login and the write prompt", async () => {
+      const { enrollment, session, steps, sdk, marks } = setup();
+      const loginThenAsks = {
+        ...session,
+        sdk: {
+          ...session.sdk,
+          createStreamWithDevice: async (
+            ...args: Parameters<typeof sdk.createStreamWithDevice>
+          ): Promise<void> => {
+            const callbacks = args[4];
+            callbacks?.onStartRequestUserInteraction?.();
+            callbacks?.onEndRequestUserInteraction?.();
+            enrollment.close();
+            callbacks?.onStartRequestUserInteraction?.();
+            await sdk.createStreamWithDevice(...args);
+          },
+        },
+      };
+
+      await expect(enrollment.runDeviceSteps(loginThenAsks, steps)).rejects.toBeInstanceOf(
+        AgentEnrollmentClosedError,
+      );
+      expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+      expect(marks.size).toBe(0);
+    });
   });
 
   describe("reject", () => {

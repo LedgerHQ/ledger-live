@@ -51,8 +51,8 @@ encrypted relay. With the identity `ready`:
 
 1. `validateAgentLink(search, environment)`: an enrollment (v2) or recovery (v3) link with a relay
    channel, a compressed agent key and a name a Ledger device takes (210 bytes in UTF-8 at most)
-   and the wallet can show (no control characters or line breaks, and a character other than
-   spaces and invisible format characters),
+   and the wallet can show (no control characters or line breaks, and at least one letter, digit,
+   punctuation mark or symbol that renders),
    for this environment.
 2. `createAgentEnrollment(dependencies, request)`, a new one refused once the request expired
    (`AgentRequestExpiredError`), then in order. One enrollment or removal runs
@@ -61,7 +61,8 @@ encrypted relay. With the identity `ready`:
    (device steps, rejection, delivery, profile): the same open link returns it, and another link
    of the agent, the same one while the closed enrollment finishes, or a removal of the agent is
    refused (`AgentEnrollmentInProgressError`), so two never run at once. A closed enrollment
-   starts no device step, sends no device write approved after `close()`, and makes no further
+   starts no device step or device prompt, also within a step already running, sends no device
+   write approved after `close()`, and makes no further
    rejection, profile call or delivery, also when one was already running
    (`AgentEnrollmentClosedError`):
    - `connect()` before any device work, so an unreachable agent stops the flow early;
@@ -85,7 +86,8 @@ encrypted relay. With the identity `ready`:
    the agent may have committed, and while either access is present or unknown, for a recovery too.
    Device steps are refused once a rejection started; overlapping rejections share one attempt. A
    recovery for another trustchain is refused before the request is marked. Overlapping deliveries
-   share one. No device step starts, and no write the user approves on the device is sent, within
+   share one. No device step or device prompt starts, and no write the user approves on the
+   device is sent, within
    30 seconds of the expiry, the time the completion needs to reach the agent
    (`AgentRequestExpiredError`), nor more than `DEVICE_STEP_WINDOW_MS` after the step started
    (`AgentDeviceStepExpiredError`), whatever expiry the agent signed.

@@ -390,6 +390,28 @@ describe("removeAgentAccess", () => {
     }
   });
 
+  it("should start no close prompt once the window ended during the SDK's own reads", async () => {
+    const { deps, identity, sdk, callbacks: appCallbacks } = setup(false);
+    const appPromptStarted = jest.fn();
+    appCallbacks.onStartRequestUserInteraction = appPromptStarted;
+    const start = Date.now();
+    const now = jest.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      sdk.closeStreamWithDevice.mockImplementationOnce(async (...[, , , callbacks]) => {
+        now.mockReturnValue(start + DEVICE_STEP_WINDOW_MS);
+        callbacks?.onStartRequestUserInteraction?.();
+        return true;
+      });
+
+      await expect(
+        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+      ).rejects.toBeInstanceOf(AgentDeviceStepExpiredError);
+      expect(appPromptStarted).not.toHaveBeenCalled();
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("should give the closes their window after the Ledger Sync access removal's own prompts", async () => {
     const { deps, identity, sdk, app16, marks } = setup(true);
     const start = Date.now();

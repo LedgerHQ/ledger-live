@@ -12,6 +12,9 @@ import {
 } from "../internals/agentIntentSdk/recovery";
 
 const COMPRESSED_PUBLIC_KEY = /^0[23][0-9a-f]{64}$/i;
+// Default-ignorable code points, the blank braille pattern and the null notehead render as nothing.
+const VISIBLE_CHARACTER =
+  /(?![\p{Default_Ignorable_Code_Point}\u2800\u{1D159}])[\p{L}\p{N}\p{P}\p{S}]/u;
 
 /** A signed request with a relay channel: the only kind the completion can be delivered for. */
 export type AgentLinkRequest = AgentEnrollmentChannelRequest;
@@ -88,12 +91,19 @@ export function validateAgentLink(
     };
   }
   // Shown to the user and stored by the device and the BFF: no control characters or line breaks,
-  // and at least one character other than spaces and invisible format characters.
-  if (/[\p{Cc}\u2028\u2029]/u.test(request.name) || !/[^\p{Cf}\p{Z}\s]/u.test(request.name)) {
+  // and at least one letter, digit, punctuation mark or symbol that renders.
+  if (/[\p{Cc}\u2028\u2029]/u.test(request.name)) {
     return {
       status: "invalid",
       reason: "unsupported-name",
-      message: `This ${kind} link names the agent with control characters or line breaks, or with nothing visible, which Ledger Wallet can't show: ask the agent for another name`,
+      message: `This ${kind} link names the agent with control characters or line breaks, which Ledger Wallet can't show: ask the agent for a name on one line`,
+    };
+  }
+  if (!VISIBLE_CHARACTER.test(request.name)) {
+    return {
+      status: "invalid",
+      reason: "unsupported-name",
+      message: `This ${kind} link names the agent with nothing visible: ask the agent for a name`,
     };
   }
   return { status: "valid", request: channelRequest };
