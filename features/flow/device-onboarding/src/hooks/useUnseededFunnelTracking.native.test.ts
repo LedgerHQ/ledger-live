@@ -19,6 +19,10 @@ type Step = Readonly<{
   state: string;
   context?: Partial<DeviceOnboardingContext>;
   focused?: boolean;
+  /** A new device: the run restarts with a new actor. */
+  newRun?: boolean;
+  /** Final snapshot: useDeviceOnboardingActor clears actorRef.current when done. */
+  clearActor?: boolean;
 }>;
 
 function context(overrides: Partial<DeviceOnboardingContext> = {}): DeviceOnboardingContext {
@@ -44,15 +48,21 @@ function walk(steps: readonly Step[]): string[] {
   jest.mocked(track).mockImplementation(async event => {
     sent.push(event);
   });
+  const actorRef = { current: {} as unknown };
   let step = steps[0];
   const { rerender } = renderHook(() =>
     useUnseededFunnelTracking({
       machineState: step.state,
       machineContext: context(step.context),
       focused: step.focused ?? true,
+      actorRef,
     }),
   );
-  for (step of steps.slice(1)) rerender(undefined as never);
+  for (step of steps.slice(1)) {
+    if (step.newRun) actorRef.current = {};
+    if (step.clearActor) actorRef.current = null;
+    rerender(undefined as never);
+  }
   return sent;
 }
 
@@ -89,6 +99,7 @@ describe("useUnseededFunnelTracking", () => {
 
     expect(sent).toEqual([
       "onboarding_started",
+      "Page Unseeded - Karaoke intro",
       "Page Genuine Check started",
       "Page Check OS version",
       "Page Genuine Check & OS success",
@@ -130,6 +141,53 @@ describe("useUnseededFunnelTracking", () => {
         deviceType: "stax",
       }),
     );
+  });
+
+  it("should start the funnel over for a second device, after the first one finished", () => {
+    const sent = walk([
+      { state: "awaitingStart" },
+      { state: "checks.genuineCheck.running" },
+      {
+        state: "done",
+        context: {
+          ...newSeed,
+          lastDeviceState: { isOnboarded: true, recoveryKeyStatus: RecoveryKeyStatus.Ready },
+        } as Partial<DeviceOnboardingContext>,
+      },
+      { state: "awaitingStart", newRun: true },
+      { state: "checks.genuineCheck.running" },
+    ]);
+
+    expect(sent.filter(event => event === "onboarding_started")).toHaveLength(2);
+    expect(sent.filter(event => event === "Page Unseeded - Karaoke intro")).toHaveLength(2);
+    expect(sent.filter(event => event === "Page Genuine Check started")).toHaveLength(2);
+    expect(sent.filter(event => event === "onboarding_device_setup_finished")).toHaveLength(1);
+  });
+
+  it("should send the intro once when a reconnect returns to it during the same run", () => {
+    const sent = walk([
+      { state: "awaitingStart" },
+      { state: "deviceLocked" },
+      { state: "readingState" },
+      { state: "awaitingStart" },
+    ]);
+
+    expect(sent.filter(event => event === "Page Unseeded - Karaoke intro")).toHaveLength(1);
+  });
+
+  it("should send the intro again for a second device that quit on the intro of the first", () => {
+    const sent = walk([{ state: "awaitingStart" }, { state: "awaitingStart", newRun: true }]);
+
+    expect(sent.filter(event => event === "Page Unseeded - Karaoke intro")).toHaveLength(2);
+  });
+
+  it("should send the intro once the screen is in front, after the funnel started", () => {
+    const sent = walk([
+      { state: "awaitingStart", focused: false },
+      { state: "awaitingStart", focused: true },
+    ]);
+
+    expect(sent).toEqual(["onboarding_started", "Page Unseeded - Karaoke intro"]);
   });
 
   it("should not start the funnel of a device that leaves for the legacy flow", () => {
@@ -338,5 +396,36 @@ describe("useUnseededFunnelTracking", () => {
 
     expect(track).not.toHaveBeenCalled();
     expect(trackPage).not.toHaveBeenCalled();
+  });
+
+  it("should still finish the setup when the actor is cleared on the final snapshot", () => {
+    const sent = walk([
+      { state: "deviceSetup.newSeed", context: newSeed },
+      { state: "done", context: newSeed, clearActor: true },
+    ]);
+
+    expect(sent).toEqual([
+      "onboarding_started",
+      "Page Secret Recovery Phrase - Start",
+      "Page Secret Recovery Phrase - Success",
+      "onboarding_device_setup_finished",
+    ]);
+  });
+
+  it("should reset the known firmware availability when a second device connects", () => {
+    const offered = {
+      firmware: { kind: "offered" },
+    } as unknown as Partial<DeviceOnboardingContext>;
+    walk([
+      { state: "checks.firmwareUpdateOffered", context: offered },
+      { state: "checks.checksSucceeded", context: upToDate, newRun: true },
+    ]);
+
+    const secondStart = jest
+      .mocked(track)
+      .mock.calls.filter(([event]) => event === "onboarding_started")[1];
+    expect(secondStart?.[1]).toMatchObject({ firmware_update_availability: "no" });
+    const lastPageCall = jest.mocked(trackPage).mock.calls.at(-1);
+    expect(lastPageCall?.[0]?.props).toMatchObject({ firmware_update_availability: "no" });
   });
 });

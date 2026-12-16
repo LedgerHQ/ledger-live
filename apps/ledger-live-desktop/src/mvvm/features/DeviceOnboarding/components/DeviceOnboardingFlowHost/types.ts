@@ -17,7 +17,7 @@ export type DeviceOnboardingFlowHostLiveDevice = Readonly<{
 
 export type DeviceOnboardingFlowHostRun = Pick<
   OnboardingRun<Device>,
-  "status" | "state" | "error" | "context" | "snapshot" | "device" | "connect" | "send"
+  "status" | "state" | "error" | "context" | "snapshot" | "device" | "connect" | "send" | "actorRef"
 > &
   Readonly<{ liveDevice: DeviceOnboardingFlowHostLiveDevice | null }> &
   Partial<Pick<OnboardingRun<Device>, "abortFirmwareReconnect">>;

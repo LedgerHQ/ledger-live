@@ -6,10 +6,12 @@ import {
   type FirmwareCheck,
 } from "@features/platform-device-onboarding";
 import {
+  karaokes,
   onboardingPages,
   setupPage,
   setupSuccessPages,
   toFirmwareUpdateAvailability,
+  trackKaraokePage,
   trackOnboardingPage,
   trackUnseededSetupFinished,
   trackUnseededStarted,
@@ -20,6 +22,7 @@ import {
   type TrackingProps,
   type UnseededStatus,
 } from "@features/platform-device-onboarding-analytics";
+import { UNSEEDED_INTRO_PHRASE_COUNT } from "../copy/unseededIntroPhrases";
 import { checksPage } from "../logic/checksPage";
 
 type Input = Readonly<{
@@ -28,6 +31,10 @@ type Input = Readonly<{
   machineContext: DeviceOnboardingContext | null;
   /** False while another screen (the Recover Live App) is in front: its pages wait until then. */
   focused: boolean;
+  /** The run's actor: a new actor is a new run, so a second device starts the funnel over. */
+  actorRef: Readonly<{ current: unknown }>;
+  /** Set by a host whose global `platform` is not the plan's: the unseeded funnel sends this one. */
+  platform?: string;
 }>;
 
 export type UnseededFunnel = Readonly<{ props: FunnelProps; status: UnseededStatus }>;
@@ -106,11 +113,20 @@ const availabilityRank = { unknown: 0, no: 1, yes: 2 } as const;
 /** The machine forgets its firmware check after an update and on each new session. */
 function useKnownFirmwareAvailability(
   firmwareKind: FirmwareCheck["kind"] | null,
+  actor: unknown,
 ): FirmwareUpdateAvailability {
   const seen = toFirmwareUpdateAvailability(firmwareKind, false);
-  const [known, setKnown] = useState(seen);
-  const best = availabilityRank[seen] > availabilityRank[known] ? seen : known;
-  if (best !== known) setKnown(best);
+  const [tracked, setTracked] = useState<{ actor: unknown; known: FirmwareUpdateAvailability }>({
+    actor,
+    known: seen,
+  });
+  const isNewRun = Boolean(actor) && actor !== tracked.actor;
+  const base = isNewRun ? seen : tracked.known;
+  const best = availabilityRank[seen] > availabilityRank[base] ? seen : base;
+  const nextActor = actor || tracked.actor;
+  if (best !== tracked.known || nextActor !== tracked.actor) {
+    setTracked({ actor: nextActor, known: best });
+  }
   return best;
 }
 
@@ -124,19 +140,30 @@ function isRecoveryKeyAfterNewSeed(machineState: string, context: DeviceOnboardi
 }
 
 /** Rebuilt only when a field it reads changes, so the props keep their identity between polls. */
-export function useUnseededFunnel(context: DeviceOnboardingContext | null): UnseededFunnel | null {
+export function useUnseededFunnel(
+  context: DeviceOnboardingContext | null,
+  actor: unknown = null,
+  platform?: string,
+): UnseededFunnel | null {
   const unseeded = context?.onboardedOnEntry === false;
   const deviceModelId = context?.deviceModelId ?? null;
   const seedPath = context?.seedPath ?? null;
   const firmwareVersion = context?.firmwareVersion ?? null;
   const firmwareVersionOnEntry = context?.firmwareVersionOnEntry ?? null;
   const offerSync = context?.offerSync === true;
-  const firmwareUpdateAvailability = useKnownFirmwareAvailability(context?.firmware?.kind ?? null);
+  const firmwareUpdateAvailability = useKnownFirmwareAvailability(
+    context?.firmware?.kind ?? null,
+    actor,
+  );
 
   return useMemo(() => {
     if (!unseeded || !deviceModelId) return null;
     return {
-      props: unseededProps(deviceModelId, seedPath, { firmwareVersionOnEntry, firmwareVersion }),
+      props: unseededProps(deviceModelId, seedPath, {
+        firmwareVersionOnEntry,
+        firmwareVersion,
+        platform,
+      }),
       status: { ledgerSyncEligible: offerSync, firmwareUpdateAvailability },
     };
   }, [
@@ -147,7 +174,20 @@ export function useUnseededFunnel(context: DeviceOnboardingContext | null): Unse
     firmwareVersion,
     offerSync,
     firmwareUpdateAvailability,
+    platform,
   ]);
+}
+
+function trackShownPage(
+  shown: ReturnType<typeof unseededShownPage>,
+  lastPage: { current: OnboardingPage | null },
+  props: FunnelProps,
+): void {
+  if (!shown || shown.page === lastPage.current) return;
+  lastPage.current = shown.page;
+  if (!pagesSentElsewhere.has(shown.page)) {
+    trackOnboardingPage(shown.page, props, shown.extraProps);
+  }
 }
 
 /**
@@ -158,15 +198,29 @@ export function useUnseededFunnelTracking({
   machineState,
   machineContext,
   focused,
+  actorRef,
+  platform,
 }: Input): UnseededFunnel | null {
-  const funnel = useUnseededFunnel(machineContext);
+  const actor = actorRef?.current ?? null;
+  const funnel = useUnseededFunnel(machineContext, actor, platform);
   const started = useRef(false);
   const finished = useRef(false);
   const lastPage = useRef<OnboardingPage | null>(null);
   const sentOnce = useRef(new Set<OnboardingPage>());
+  // Kept apart from `sentOnce`: a setup restart clears that set, but the intro is sent once per run.
+  const introSent = useRef(false);
+  const runActor = useRef<unknown>(undefined);
 
   // Runs before the passive effects, so `onboarding_started` goes before the karaoke page.
   useLayoutEffect(() => {
+    if (actor && actor !== runActor.current) {
+      runActor.current = actor;
+      started.current = false;
+      finished.current = false;
+      introSent.current = false;
+      lastPage.current = null;
+      sentOnce.current.clear();
+    }
     if (!funnel || !machineState || !machineContext) return;
     const { props, status } = funnel;
     const sendOnce = (page: OnboardingPage) => {
@@ -180,6 +234,12 @@ export function useUnseededFunnelTracking({
     if (!started.current && isFunnelState(machineState)) {
       started.current = true;
       trackUnseededStarted(props, status);
+    }
+
+    // The intro is held on `awaitingStart`. A device that drops during it sends it once per run.
+    if (focused && machineState === "awaitingStart" && !introSent.current) {
+      introSent.current = true;
+      trackKaraokePage(karaokes.intro, props, UNSEEDED_INTRO_PHRASE_COUNT);
     }
 
     if (isRecoveryKeyAfterNewSeed(machineState, machineContext)) {
@@ -196,14 +256,10 @@ export function useUnseededFunnelTracking({
       trackUnseededSetupFinished(props, status);
     }
 
-    const shown = unseededShownPage(machineState, machineContext, status);
-    if (focused && shown && shown.page !== lastPage.current) {
-      lastPage.current = shown.page;
-      if (!pagesSentElsewhere.has(shown.page)) {
-        trackOnboardingPage(shown.page, props, shown.extraProps);
-      }
+    if (focused) {
+      trackShownPage(unseededShownPage(machineState, machineContext, status), lastPage, props);
     }
-  }, [funnel, machineState, machineContext, focused]);
+  }, [funnel, machineState, machineContext, focused, actor]);
 
   return funnel;
 }

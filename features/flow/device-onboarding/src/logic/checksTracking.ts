@@ -5,6 +5,7 @@ import {
   type FunnelProps,
   type OnboardingButton,
   type ScreenTracking,
+  type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
 import type { TrackedScreen, UpdateStep } from "../types";
 
@@ -12,7 +13,8 @@ import type { TrackedScreen, UpdateStep } from "../types";
 export type ChecksTracking = Readonly<{
   /** Set in a tracked funnel: the drawers then send the funnel page names with these props. */
   funnelProps: FunnelProps | null;
-  trackClick: (button: OnboardingButton) => void;
+  /** `extraProps` overrides what the click inherits, such as the `page` of a dialog. */
+  trackClick: (button: OnboardingButton, extraProps?: TrackingProps) => void;
   screensFor: (step: UpdateStep | null) => readonly TrackedScreen[];
 }>;
 
@@ -46,7 +48,7 @@ export function trackedScreen(slot: string, tracking: ScreenTracking): TrackedSc
 export function unseededChecksTracking(funnelProps: FunnelProps): ChecksTracking {
   return {
     funnelProps,
-    trackClick: button => trackOnboardingClick(button, funnelProps),
+    trackClick: (button, extraProps) => trackOnboardingClick(button, funnelProps, extraProps),
     screensFor: step =>
       step ? [trackedScreen("update", updateStepScreen(step, funnelProps))] : [],
   };

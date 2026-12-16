@@ -140,6 +140,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     focused,
     machineState: restoreDismissal.visibleState,
     machineContext: onboarding.snapshot?.context ?? null,
+    actorRef: onboarding.actorRef,
   });
   const trackUnseededDone = useUnseededDoneTracking({
     funnel: unseededFunnel,

@@ -12,6 +12,9 @@ import {
   genuineCheckCompleted,
   holdsPreviousStage,
   holdsUpdateUntilSetup,
+  unseededChecksTracking,
+  useRestoreDismissal,
+  useUnseededFunnelTracking,
   isOsCheckAfterSetup,
   leaveRules,
   phaseOf,
@@ -32,6 +35,7 @@ import {
   type SeededFunnelTracking,
 } from "@features/flow-device-onboarding";
 import { urls } from "~/config/urls";
+import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
 import {
@@ -55,9 +59,6 @@ const noTracking: ChecksTracking = {
   trackClick: noop,
   screensFor: () => [],
 };
-
-/** The tracking plan's platform for Desktop: the app's global `platform` is `desktop`. */
-const FUNNEL_PLATFORM = "lld";
 
 type PauseSetupTracking = Pick<SeededFunnelTracking, "funnelProps" | "trackClick"> &
   Readonly<{ hidden: boolean }>;
@@ -249,9 +250,9 @@ function useFunnelTracking(run: DeviceOnboardingFlowHostRun) {
   return { funnelProps, trackClick, checksTracking, markUpdateAccepted };
 }
 
-type UnseededOffer = ReturnType<typeof useUnseededLedgerSyncOffer>;
-
-function toSyncOffer(unseededOffer: UnseededOffer) {
+function toSyncOffer(
+  unseededOffer: ReturnType<typeof useUnseededLedgerSyncOffer>,
+): DeviceOnboardingFlowHostViewProps["syncOffer"] {
   if (!unseededOffer.isOpen) return null;
   return {
     screen: {
@@ -312,7 +313,23 @@ export function useDeviceOnboardingFlowHostViewModel({
     suspendSheets: holdingLockedScreen,
   } = useDeviceOnboardingFunnelSheets({ run });
 
-  const { funnelProps, trackClick, checksTracking, markUpdateAccepted } = useFunnelTracking(run);
+  const seeded = useFunnelTracking(run);
+  // Desktop has no Recover screen yet: the restore choice stands where Recover would be.
+  const restoreDismissal = useRestoreDismissal(run.state, false);
+  // A QA run without exits is not a real onboarding: it sends no funnel events, as useUnseededPostSetup.
+  const unseededFunnel = useUnseededFunnelTracking({
+    machineState: restoreDismissal.visibleState,
+    machineContext: applyExits ? (run.snapshot?.context ?? null) : null,
+    focused: true,
+    actorRef: run.actorRef,
+    platform: FUNNEL_PLATFORM,
+  });
+  // A seeded device keeps the seeded funnel; an unseeded one takes the unseeded funnel instead.
+  const checksTracking = useMemo(
+    () => (unseededFunnel ? unseededChecksTracking(unseededFunnel.props) : seeded.checksTracking),
+    [unseededFunnel, seeded.checksTracking],
+  );
+  const funnelProps = unseededFunnel?.props ?? seeded.funnelProps;
 
   const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
   const isSeeded = run.context?.onboardedOnEntry === true;
@@ -329,7 +346,7 @@ export function useDeviceOnboardingFlowHostViewModel({
   const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
   const visibleQuitConfirmation = withPauseSetupTracking(quitConfirmation, {
     funnelProps,
-    trackClick,
+    trackClick: checksTracking.trackClick,
     hidden: updateFlowActive,
   });
   const activeOnQuit = updateFlowActive ? undefined : onQuit;
@@ -421,11 +438,9 @@ export function useDeviceOnboardingFlowHostViewModel({
       status: "unseededIntroKaraoke",
       unseededIntroKaraoke: {
         deviceModelId: dmkModelId,
+        funnelProps,
         suspendSheets: funnelSuspendSheets,
-        onFinish: () => {
-          run.send({ type: "CONTINUE" });
-          return true;
-        },
+        onFinish: () => run.send({ type: "CONTINUE" }),
         onClose: activeOnQuit,
       },
       unlockSheet,
@@ -442,7 +457,7 @@ export function useDeviceOnboardingFlowHostViewModel({
         suspendSheets: screenSuspendSheets,
         connection,
         firmwareDeclined: run.snapshot?.context.firmware?.kind === "declined",
-        funnelProps: null,
+        funnelProps,
         onQuit: activeOnQuit,
       },
       unlockSheet,
@@ -467,8 +482,8 @@ export function useDeviceOnboardingFlowHostViewModel({
           updateAfterSetup: run.snapshot?.context.updateAfterSetup === true,
           tracking: checksTracking,
           send: run.send,
-          onUpdateAccepted: markUpdateAccepted,
-          onQuit: updateFlowActive ? undefined : onQuit,
+          onUpdateAccepted: seeded.markUpdateAccepted,
+          onQuit: activeOnQuit,
         }),
       },
       unlockSheet,

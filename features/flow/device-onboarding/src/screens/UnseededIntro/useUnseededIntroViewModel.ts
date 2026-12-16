@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import {
-  karaokeScreen,
   karaokes,
   onboardingButtons,
   trackKaraokeAdvanced,
@@ -42,7 +41,6 @@ export function useUnseededIntroViewModel({
   return {
     ...copy,
     hasExperimentalHeader,
-    screenTracking: funnelProps ? karaokeScreen(karaokes.intro, funnelProps, phrases.length) : null,
     onAdvance: shownIndex => {
       if (funnelProps) {
         trackKaraokeAdvanced(karaokes.intro, funnelProps, shownIndex, phrases.length);
