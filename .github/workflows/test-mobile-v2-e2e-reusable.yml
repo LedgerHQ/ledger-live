@@ -875,12 +875,6 @@ jobs:
       SLACK_TOKEN: ${{ secrets.SLACK_BOT_USER_OAUTH_ACCESS_TOKEN }}
       REF: ${{ inputs.ref || github.ref_name }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      HEADER_DEVICES: >-
-        ${{ inputs.tests_type == 'Android Only'
-          && format('Android:{0}', fromJSON(needs.determine-builds.outputs.plan).android_device)
-          || (inputs.tests_type == 'iOS Only'
-            && format('iOS:{0}', fromJSON(needs.determine-builds.outputs.plan).ios_device)
-            || format('iOS:{0} / Android:{1}', fromJSON(needs.determine-builds.outputs.plan).ios_device, fromJSON(needs.determine-builds.outputs.plan).android_device)) }}
       IOS_LABEL: ${{ inputs.tests_type != 'Android Only' && 'iOS' || '' }}
       ANDROID_LABEL: ${{ inputs.tests_type != 'iOS Only' && 'Android' || '' }}
     steps:
@@ -893,14 +887,15 @@ jobs:
           secondary_channel: ${{ inputs.slack_notif && 'C05FKJ7DFAP' || '' }}
           product: ":wdio-logo: Ledger Live Mobile E2E (WDIO)"
           ref: ${{ env.REF }}
-          header_devices: ${{ env.HEADER_DEVICES }}
           run_url: ${{ env.RUN_URL }}
+          row1_emoji: ":green_apple:"
           row1_label: ${{ env.IOS_LABEL }}
           row1_device: ${{ fromJSON(needs.determine-builds.outputs.plan).ios_device }}
           row1_summary: ${{ needs.allure-report-ios.outputs.summary_message }}
           row1_status: ${{ needs.allure-report-ios.outputs.finalStatus }}
           row1_missing_shards: ${{ needs.allure-report-ios.outputs.missingShards }}
           row1_qaa_url: ${{ needs.allure-report-ios.outputs.qaa-report-url }}
+          row2_emoji: ":robot_face:"
           row2_label: ${{ env.ANDROID_LABEL }}
           row2_device: ${{ fromJSON(needs.determine-builds.outputs.plan).android_device }}
           row2_summary: ${{ needs.allure-report-android.outputs.summary_message }}
