@@ -444,7 +444,7 @@ jobs:
       SPECULOS_DEVICE: ${{ matrix.device }}
       # The runner has no Docker daemon, so Speculos runs remotely on Speculinho.
       REMOTE_SPECULOS: "true"
-      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ matrix.device != 'nanoS' && 'latest' || 'speculos-38ccc68068db-coinapps-35bfc32' }}
+      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ matrix.device != 'nanoS' && 'latest' || 'lns-latest' }}
       E2E_PRIMARY_DEVICE: ${{ matrix.is_primary }}
       cache-bucket: ll-nx-cache
       USERDATA_CACHE_ENABLED: ${{ inputs.build_type != 'js' }}
@@ -695,7 +695,7 @@ jobs:
       LEDGER_DEFAULT_WINDOW_HEIGHT: ${{ matrix.os == 'windows' && '960' || '' }}
       SPECULOS_DEVICE: ${{ needs.prepare-devices.outputs.device_1 }}
       REMOTE_SPECULOS: true
-      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ needs.prepare-devices.outputs.device_1 != 'nanoS' && 'latest' || 'speculos-38ccc68068db-coinapps-35bfc32' }}
+      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ needs.prepare-devices.outputs.device_1 != 'nanoS' && 'latest' || 'lns-latest' }}
       E2E_BROADCAST_ENABLED: false
       E2E_PRIMARY_DEVICE: false
       cache-bucket: ll-nx-cache
