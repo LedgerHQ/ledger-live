@@ -249,6 +249,36 @@ function useFunnelTracking(run: DeviceOnboardingFlowHostRun) {
   return { funnelProps, trackClick, checksTracking, markUpdateAccepted };
 }
 
+type UnseededOffer = ReturnType<typeof useUnseededLedgerSyncOffer>;
+
+function toSyncOffer(unseededOffer: UnseededOffer) {
+  if (!unseededOffer.isOpen) return null;
+  return {
+    screen: {
+      phase: unseededOffer.phase,
+      showGlow: true,
+      isUnseeded: true,
+      funnelProps: null,
+      onActivate: unseededOffer.onActivate,
+      onSkip: unseededOffer.onSkip,
+      onQuit: unseededOffer.onQuit,
+      onContinue: unseededOffer.onContinue,
+    },
+    activationRun: unseededOffer.activationRun,
+  };
+}
+
+/** A failed run shows the retry screen, unless a retry is in flight or another sheet is recovering. */
+function showsFailure(
+  run: DeviceOnboardingFlowHostRun,
+  phase: ReturnType<typeof phaseOf>,
+  recovering: boolean,
+): boolean {
+  const retryInFlight = run.status === "connecting";
+  const failed = run.error || (phase === "failed" && !retryInFlight);
+  return Boolean(failed) && !recovering;
+}
+
 /** Retries through the host's own handler when it has one, else reconnects the run. */
 function useRetry(connect: () => void, onRetry?: () => void) {
   return useCallback(() => {
@@ -356,33 +386,13 @@ export function useDeviceOnboardingFlowHostViewModel({
     isSetupDone: isUnseeded && run.state === "done" && !recoverNewSeed,
     isDeviceConnected: run.device !== null,
   });
-  const syncOffer = unseededOffer.isOpen
-    ? {
-        screen: {
-          phase: unseededOffer.phase,
-          showGlow: true,
-          isUnseeded: true,
-          funnelProps: null,
-          onActivate: unseededOffer.onActivate,
-          onSkip: unseededOffer.onSkip,
-          onQuit: unseededOffer.onQuit,
-          onContinue: unseededOffer.onContinue,
-        },
-        activationRun: unseededOffer.activationRun,
-      }
-    : null;
+  const syncOffer = toSyncOffer(unseededOffer);
 
   const recoveringDrop =
     powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);
 
-  const retryInFlight = run.status === "connecting";
-
   let model: FlowModel;
-  if (
-    (run.error || (phase === "failed" && !retryInFlight)) &&
-    !recoveringDrop &&
-    !updateFlowActive
-  ) {
+  if (showsFailure(run, phase, recoveringDrop || updateFlowActive)) {
     // A dropped session (awaitingSession) has no error but still needs a Retry: without it the
     // retained screen stays up with nothing to act on.
     model = {
