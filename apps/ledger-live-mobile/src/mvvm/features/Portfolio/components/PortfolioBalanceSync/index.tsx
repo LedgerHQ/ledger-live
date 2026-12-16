@@ -1,11 +1,15 @@
 import { useEffect } from "react";
 import { useBalanceSyncState } from "@ledgerhq/live-common/bridge/react/index";
 import { useSelector, useDispatch } from "~/context/hooks";
-import { counterValueCurrencySelector } from "~/reducers/settings";
+import {
+  counterValueCurrencySelector,
+  discreetModeSelector,
+  localeSelector,
+} from "~/reducers/settings";
 import { setPortfolioBalanceDisplay } from "~/reducers/portfolioBalanceDisplay";
 import { usePortfolioBalance } from "LLM/hooks/usePortfolioBalance";
 import { usePersistedPortfolioBalance } from "../PortfolioBalanceSection/usePersistedPortfolioBalance";
-import { useBalanceWidgetSync } from "~/components/BalanceWidgetSync";
+import { useBalanceWidgetSync } from "@features/platform-widgets";
 
 /**
  * Renderless component — mounts once in WalletTabNavigator and owns the
@@ -33,7 +37,20 @@ export function PortfolioBalanceSync(): null {
     triggerRefresh,
   } = usePortfolioBalance();
 
-  useBalanceWidgetSync({ portfolio, syncPhase, triggerRefresh });
+  const locale = useSelector(localeSelector);
+  const hideBalance = useSelector(discreetModeSelector);
+  useBalanceWidgetSync({
+    portfolio,
+    syncPhase,
+    triggerRefresh,
+    currency: {
+      ticker: counterValueCurrency.ticker,
+      isCrypto: counterValueCurrency.type === "CryptoCurrency",
+      fractionDigits: counterValueCurrency.units[0].magnitude,
+    },
+    locale,
+    hideBalance,
+  });
 
   const lastItem = portfolio.balanceHistory[portfolio.balanceHistory.length - 1];
   const latestBalance = lastItem?.value ?? 0;

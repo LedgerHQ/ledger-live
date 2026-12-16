@@ -1,0 +1,7 @@
+<resources>
+  <color name="widget_quick_actions_container">#FFFFFF</color>
+  <color name="widget_quick_actions_on_surface">#000000</color>
+  <color name="widget_quick_actions_on_surface_variant">#5E5E5E</color>
+  <color name="widget_quick_actions_primary">#7E4EA5</color>
+  <color name="widget_quick_actions_tile">#E8E8E8</color>
+</resources>

@@ -1,0 +1,4 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+  <solid android:color="@color/widget_quick_actions_tile" />
+  <corners android:radius="12dp" />
+</shape>

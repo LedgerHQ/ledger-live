@@ -7,41 +7,38 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		042B4DC909A5F037ED37F860 /* SelectMarketAssetIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B49D40D1BF85FCF15AAFA59E /* SelectMarketAssetIntent.swift */; };
 		049CE67E12094B398B313321 /* AppleWalletModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBFCC7615DEF4A99944CBB00 /* AppleWalletModule.swift */; };
+		078AB144A6930DDEFCCE5EA7 /* WidgetAmountFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4D1BE2084A0E7F9843AD15C /* WidgetAmountFormatter.swift */; };
 		0EC70FE5282B9CAA00E9E355 /* AdServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0EC70FE4282B9CAA00E9E355 /* AdServices.framework */; settings = {ATTRIBUTES = (Weak, ); }; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
-		19DFFD7B2E6C6389922AC4C2 /* MarketWidgetSettingsModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 073773A2432851B92FE7706A /* MarketWidgetSettingsModule.m */; };
+		17931C014863200EDB23A4A9 /* MarketRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8543DC1A199577E2C374F27E /* MarketRepository.swift */; };
 		1A8F08A22F5AE36AD25FE2CA /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA1B4A9DFEF8D6DC650B1B8B /* SwiftUI.framework */; };
-		1D4423473B4E447C3C40A968 /* MarketData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5997633650CDFE118F63A4B4 /* MarketData.swift */; };
-		22690F5329460684B50E68CB /* BalanceWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3767788983901FFC0F58CC1 /* BalanceWidgetData.swift */; };
 		2EA091AF2C3FBD5900B6181E /* GoogleService-Info-Testing.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2EA091AE2C3FBD5900B6181E /* GoogleService-Info-Testing.plist */; };
 		3217E89BBB7B14E036E12AAB /* Inter-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = F3993D7FF61549FE9270BC06 /* Inter-SemiBold.otf */; };
 		3222D5A056A31833480F9D78 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F81DDF7AC01E44CA69244092 /* WidgetKit.framework */; };
-		3E5D9A0127898489B248BFB1 /* MarketRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82B42E679638EDB896AEE71F /* MarketRepository.swift */; };
+		33F021FE47C821D71E2BDCDD /* WidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5648CF651EF7FEF3912FE024 /* WidgetsBundle.swift */; };
 		426E73E1B31645388A7FDBCE /* AppleWalletModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E45CE71FCE184F60BE140697 /* AppleWalletModule.m */; };
-		4FC3C175BE2B6E7CB86AB016 /* MarketWidgetInstalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FBA1CCB91617E79C756550F /* MarketWidgetInstalls.swift */; };
 		515E9C2C8C0049EC992210D9 /* Inter-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 3B6982A2E67F482A8069215B /* Inter-Medium.otf */; };
-		6FD302334BE3AD3429D3897E /* WidgetAmountFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B024941BD9407FBE1E56C1FA /* WidgetAmountFormatter.swift */; };
-		736E344A2DBD095DA8213AD3 /* SelectMarketAssetIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A66E48096E34C270F90E34 /* SelectMarketAssetIntent.swift */; };
+		6CD00E6AA4B83B3FE700ABB8 /* MarketWidgetSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E2C4EBF3A2DA41790F8FFD9 /* MarketWidgetSettings.swift */; };
+		7D4C9AD738CA823551885870 /* BalanceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94816C8083BE6BB31040CF96 /* BalanceWidget.swift */; };
 		8635664E32B20BA4DE43EA6D /* MarketWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 403E67E9D6207728D921E790 /* MarketWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		8B512650B674AEC4851D1AE3 /* MarketWidgetSettingsModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 901C9A63E805F82AA17E4B83 /* MarketWidgetSettingsModule.swift */; };
-		8F99010396EFD3F6656F8F1E /* WidgetAmountFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B024941BD9407FBE1E56C1FA /* WidgetAmountFormatter.swift */; };
 		8FEE5E712C0E76D8000BCC4A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6DAD30034C4F7F686CC5CD30 /* Foundation.framework */; };
 		93F73E84DA1863E9C5CD905D /* Inter-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 3B6982A2E67F482A8069215B /* Inter-Medium.otf */; };
 		98626A1E5A61599CA1723CF2 /* Pods_ledgerlivemobile.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D2FF455C6D480B1F5F19E871 /* Pods_ledgerlivemobile.framework */; };
 		9DB523402249BD405124BA05 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 3FF1B576B23156C611F7B818 /* PrivacyInfo.xcprivacy */; };
+		A7D54972BF8693ED3FFF3B6E /* MarketData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98CF5FA6431EA21DD7ACFE96 /* MarketData.swift */; };
 		A7E1C0DE0000000000000001 /* URLSessionWebSocketProvider.m in Sources */ = {isa = PBXBuildFile; fileRef = A7E1C0DE0000000000000002 /* URLSessionWebSocketProvider.m */; };
+		AA1FD98DC67E4CDF1E53E734 /* BalanceWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF2C98BBDEF319F7BC559D31 /* BalanceWidgetData.swift */; };
 		AD6EE26071FA4673B5C89936 /* FontAwesome5_Pro_Brands.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4BD106EA37CA467F9525D699 /* FontAwesome5_Pro_Brands.ttf */; };
 		AD7A77B84DF3487C812B091B /* FontAwesome5_Pro_Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 668E26194DD94B6D8F10D450 /* FontAwesome5_Pro_Regular.ttf */; };
 		B116B48438CB416C980DD0E7 /* Inter-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = F3993D7FF61549FE9270BC06 /* Inter-SemiBold.otf */; };
-		B2C69598041A00FDBBCEAC23 /* MarketWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 555135F8D57F28C3095E2717 /* MarketWidgets.swift */; };
 		BA451DE927CE516700AAB209 /* GoogleService-Info-Production.plist in Resources */ = {isa = PBXBuildFile; fileRef = BA451DE627CE516700AAB209 /* GoogleService-Info-Production.plist */; };
 		BA451DEA27CE516700AAB209 /* GoogleService-Info-Staging.plist in Resources */ = {isa = PBXBuildFile; fileRef = BA451DE727CE516700AAB209 /* GoogleService-Info-Staging.plist */; };
 		BAE7949027D7C46A00C465F5 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = BAE7948F27D7C46A00C465F5 /* GoogleService-Info.plist */; };
 		BC25CCBE6BEA4D62BE203C17 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F63C9E4AC284203A95B417E /* libz.tbd */; };
 		BC26C23ED1C649E7849FF99A /* HMAlphaMono-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 1EA470840B7C44A3BF38FA4A /* HMAlphaMono-Medium.otf */; };
-		BE56B5CD1D2B452B609171FC /* MarketWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB2E703CB2DB3480B96A7A81 /* MarketWidgetView.swift */; };
-		BF2C72666E404F71240E4DD8 /* BalanceWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3767788983901FFC0F58CC1 /* BalanceWidgetData.swift */; };
+		C861DE11DFC15BD6C60A2AF4 /* MarketWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = C585A59A061B23C845B83B67 /* MarketWidgets.swift */; };
 		CA0B38082EDF3E62005A0FAA /* BluetoothHelperModule.m in Sources */ = {isa = PBXBuildFile; fileRef = CA0B38072EDF3E62005A0FAA /* BluetoothHelperModule.m */; };
 		CA33C2532ED88BBB003C128E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA33C2502ED88BBB003C128E /* AppDelegate.swift */; };
 		CA3D2EB42EDDA65A008E836E /* BrazeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3D2EB32EDDA65A008E836E /* BrazeManager.swift */; };
@@ -49,19 +46,18 @@
 		CA3D2EBC2EDDA6FB008E836E /* Overlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3D2EBB2EDDA6FA008E836E /* Overlay.swift */; };
 		CA3D2EBE2EDDA70E008E836E /* AppKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3D2EBD2EDDA70E008E836E /* AppKeys.swift */; };
 		CA3D2EC22EDE0D9B008E836E /* BluetoothHelperModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3D2EC12EDE0D93008E836E /* BluetoothHelperModule.swift */; };
-		CC402071F8F95C285ABE64FE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 76A56A669A600994BA8C8C2D /* Assets.xcassets */; };
-		CF6CD080F7A0EA78AF6A3B4D /* MarketWidgetSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1560A734F1E68EB10A4D5539 /* MarketWidgetSettings.swift */; };
-		D4F95D0A9745D0CB2712CE42 /* BalanceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08351173675BE57CA7C6ADA /* BalanceWidget.swift */; };
+		CE9E8CE6AB97FD94E042E85E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8F681B7B47A2A8015D639D5A /* Assets.xcassets */; };
+		D5B10A60AB77BB0A3EAC8EF6 /* WidgetLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = F47D14CC1CCF16F741F30B9C /* WidgetLink.swift */; };
 		D8935ABB872A6A310E929286 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CF9263A2FFF2C3B3A1D6C6B8 /* AppIntents.framework */; };
 		D93C63AD261B4E7183B66B1C /* Inter-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 4C2397DC873B4F8E91B750A8 /* Inter-Regular.otf */; };
-		E20C4D65AA319148684032D2 /* MarketData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5997633650CDFE118F63A4B4 /* MarketData.swift */; };
+		DDB73EDEFD1AA0BD9C7004BA /* MarketWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1E1FA94926016F686AAF68 /* MarketWidgetView.swift */; };
+		DF7F6A1CF0CFBE0BD4FB7EEC /* WidgetStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A7DEF5AAFBCBEDB6E8367EB /* WidgetStyle.swift */; };
 		E3CCF0AD0AF0BE6B2A250123 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1DF0E4CCF2DF6033791CDF55 /* PrivacyInfo.xcprivacy */; };
 		E466275BA70845F3AFE1D695 /* Inter-Bold.otf in Resources */ = {isa = PBXBuildFile; fileRef = D91EB0620BDE4709B6F44620 /* Inter-Bold.otf */; };
 		E55EFC09114D43B3AB041882 /* FontAwesome5_Pro_Solid.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 991AA9919E4840DBB799E117 /* FontAwesome5_Pro_Solid.ttf */; };
 		E85A22C62B17E835005A8E6D /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E85A22C52B17E835005A8E6D /* SplashScreen.storyboard */; };
 		E9558EFF2AF93CD200BBEB55 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = E9558F012AF93CD200BBEB55 /* InfoPlist.strings */; };
-		E9F7C7238C2551D3C9F7FB9D /* SelectMarketAssetIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A66E48096E34C270F90E34 /* SelectMarketAssetIntent.swift */; };
-		F436F29DAE9A8B9BFE6BBBE7 /* MarketWidgetSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1560A734F1E68EB10A4D5539 /* MarketWidgetSettings.swift */; };
+		EA3B62C56A590D7823ECB322 /* MarketWidgetInstalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 150EF80A446C5EB52E9777DE /* MarketWidgetInstalls.swift */; };
 		F45A09B01925C0C58A9D40CE /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6562F0F2E65142E04A9EDDEB /* ExpoModulesProvider.swift */; };
 		F837348722721A48009D747A /* JavaScriptCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F837348622721A48009D747A /* JavaScriptCore.framework */; };
 		F99BEAC629E8441C83104922 /* FontAwesome5_Pro_Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6D891D99F1084D459DBF667F /* FontAwesome5_Pro_Light.ttf */; };
@@ -94,16 +90,17 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		073773A2432851B92FE7706A /* MarketWidgetSettingsModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = MarketWidgetSettingsModule.m; sourceTree = "<group>"; };
 		0EC70FE4282B9CAA00E9E355 /* AdServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AdServices.framework; path = System/Library/Frameworks/AdServices.framework; sourceTree = SDKROOT; };
 		13B07F961A680F5B00A75B9A /* ledgerlivemobile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ledgerlivemobile.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = ledgerlivemobile/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = ledgerlivemobile/Info.plist; sourceTree = "<group>"; };
-		1560A734F1E68EB10A4D5539 /* MarketWidgetSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgetSettings.swift; sourceTree = "<group>"; };
+		150EF80A446C5EB52E9777DE /* MarketWidgetInstalls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgetInstalls.swift; sourceTree = "<group>"; };
 		16F8CFE57B61CB287E4BEDBE /* Pods-ledgerlivemobile.prerelease.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.prerelease.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.prerelease.xcconfig"; sourceTree = "<group>"; };
 		1DF0E4CCF2DF6033791CDF55 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		1E2C4EBF3A2DA41790F8FFD9 /* MarketWidgetSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgetSettings.swift; sourceTree = "<group>"; };
 		1EA470840B7C44A3BF38FA4A /* HMAlphaMono-Medium.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "HMAlphaMono-Medium.otf"; path = "../node_modules/@ledgerhq/native-ui/src/assets/fonts/alpha/HMAlphaMono-Medium.otf"; sourceTree = "<group>"; };
 		2402D074219C2E6600276138 /* ledgerlivemobile.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = ledgerlivemobile.entitlements; path = ledgerlivemobile/ledgerlivemobile.entitlements; sourceTree = "<group>"; };
+		2A7DEF5AAFBCBEDB6E8367EB /* WidgetStyle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetStyle.swift; sourceTree = "<group>"; };
 		2EA091AE2C3FBD5900B6181E /* GoogleService-Info-Testing.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Testing.plist"; sourceTree = "<group>"; };
 		30506B979CFE01A2E83A6E38 /* Pods-ledgerlivemobile.staging.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.staging.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.staging.xcconfig"; sourceTree = "<group>"; };
 		32045A2D7DDA4AACA5586259 /* Pods-ledgerlivemobile.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.release.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.release.xcconfig"; sourceTree = "<group>"; };
@@ -112,28 +109,29 @@
 		403E67E9D6207728D921E790 /* MarketWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; name = MarketWidgets.appex; path = MarketWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4BD106EA37CA467F9525D699 /* FontAwesome5_Pro_Brands.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Pro_Brands.ttf; path = ../assets/fonts/FontAwesome5_Pro_Brands.ttf; sourceTree = "<group>"; };
 		4C2397DC873B4F8E91B750A8 /* Inter-Regular.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Inter-Regular.otf"; path = "../assets/fonts/Inter-Regular.otf"; sourceTree = "<group>"; };
-		555135F8D57F28C3095E2717 /* MarketWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgets.swift; sourceTree = "<group>"; };
-		5997633650CDFE118F63A4B4 /* MarketData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketData.swift; sourceTree = "<group>"; };
+		5648CF651EF7FEF3912FE024 /* WidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetsBundle.swift; sourceTree = "<group>"; };
+		5C1E1FA94926016F686AAF68 /* MarketWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgetView.swift; sourceTree = "<group>"; };
 		5F63C9E4AC284203A95B417E /* libz.tbd */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libz.tbd; path = usr/lib/libz.tbd; sourceTree = SDKROOT; };
 		6562F0F2E65142E04A9EDDEB /* ExpoModulesProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ExpoModulesProvider.swift; path = "Pods/Target Support Files/Pods-ledgerlivemobile/ExpoModulesProvider.swift"; sourceTree = "<group>"; };
 		668E26194DD94B6D8F10D450 /* FontAwesome5_Pro_Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Pro_Regular.ttf; path = ../assets/fonts/FontAwesome5_Pro_Regular.ttf; sourceTree = "<group>"; };
 		6D891D99F1084D459DBF667F /* FontAwesome5_Pro_Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Pro_Light.ttf; path = ../assets/fonts/FontAwesome5_Pro_Light.ttf; sourceTree = "<group>"; };
 		6DAD30034C4F7F686CC5CD30 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
-		76A56A669A600994BA8C8C2D /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		796D566621E3DE727CCDDCE9 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		82B42E679638EDB896AEE71F /* MarketRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketRepository.swift; sourceTree = "<group>"; };
-		901C9A63E805F82AA17E4B83 /* MarketWidgetSettingsModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgetSettingsModule.swift; sourceTree = "<group>"; };
-		98A66E48096E34C270F90E34 /* SelectMarketAssetIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SelectMarketAssetIntent.swift; sourceTree = "<group>"; };
+		8543DC1A199577E2C374F27E /* MarketRepository.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketRepository.swift; sourceTree = "<group>"; };
+		8F681B7B47A2A8015D639D5A /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		94816C8083BE6BB31040CF96 /* BalanceWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BalanceWidget.swift; sourceTree = "<group>"; };
+		98CF5FA6431EA21DD7ACFE96 /* MarketData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketData.swift; sourceTree = "<group>"; };
 		991AA9919E4840DBB799E117 /* FontAwesome5_Pro_Solid.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Pro_Solid.ttf; path = ../assets/fonts/FontAwesome5_Pro_Solid.ttf; sourceTree = "<group>"; };
-		9FBA1CCB91617E79C756550F /* MarketWidgetInstalls.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgetInstalls.swift; sourceTree = "<group>"; };
 		A7E1C0DE0000000000000002 /* URLSessionWebSocketProvider.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = URLSessionWebSocketProvider.m; sourceTree = "<group>"; };
 		A7E1C0DE0000000000000003 /* URLSessionWebSocketProvider.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = URLSessionWebSocketProvider.h; sourceTree = "<group>"; };
 		ADB2A550442C64936574B49B /* Pods-ledgerlivemobile.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.debug.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.debug.xcconfig"; sourceTree = "<group>"; };
-		B024941BD9407FBE1E56C1FA /* WidgetAmountFormatter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetAmountFormatter.swift; sourceTree = "<group>"; };
+		B49D40D1BF85FCF15AAFA59E /* SelectMarketAssetIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SelectMarketAssetIntent.swift; sourceTree = "<group>"; };
+		B4D1BE2084A0E7F9843AD15C /* WidgetAmountFormatter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetAmountFormatter.swift; sourceTree = "<group>"; };
 		BA451DE627CE516700AAB209 /* GoogleService-Info-Production.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Production.plist"; sourceTree = "<group>"; };
 		BA451DE727CE516700AAB209 /* GoogleService-Info-Staging.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Staging.plist"; sourceTree = "<group>"; };
 		BAE7948F27D7C46A00C465F5 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		C08351173675BE57CA7C6ADA /* BalanceWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BalanceWidget.swift; sourceTree = "<group>"; };
+		BF2C98BBDEF319F7BC559D31 /* BalanceWidgetData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BalanceWidgetData.swift; sourceTree = "<group>"; };
+		C585A59A061B23C845B83B67 /* MarketWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgets.swift; sourceTree = "<group>"; };
 		C900DA4D404CF00B311DC501 /* Pods-ledgerlivemobile.nightly.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.nightly.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.nightly.xcconfig"; sourceTree = "<group>"; };
 		CA0B38072EDF3E62005A0FAA /* BluetoothHelperModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BluetoothHelperModule.m; sourceTree = "<group>"; };
 		CA33C2502ED88BBB003C128E /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -143,7 +141,6 @@
 		CA3D2EBB2EDDA6FA008E836E /* Overlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Overlay.swift; sourceTree = "<group>"; };
 		CA3D2EBD2EDDA70E008E836E /* AppKeys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppKeys.swift; sourceTree = "<group>"; };
 		CA3D2EC12EDE0D93008E836E /* BluetoothHelperModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BluetoothHelperModule.swift; sourceTree = "<group>"; };
-		CB2E703CB2DB3480B96A7A81 /* MarketWidgetView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketWidgetView.swift; sourceTree = "<group>"; };
 		CF9263A2FFF2C3B3A1D6C6B8 /* AppIntents.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppIntents.framework; path = System/Library/Frameworks/AppIntents.framework; sourceTree = SDKROOT; };
 		D2FF455C6D480B1F5F19E871 /* Pods_ledgerlivemobile.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_ledgerlivemobile.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		D50F27295D5E4C1D64AA0C2F /* MarketWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = MarketWidgets.entitlements; sourceTree = "<group>"; };
@@ -163,8 +160,8 @@
 		E9558F092AF93CE300BBEB55 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E9558F0A2AF93CE500BBEB55 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E978BF722D91A2A800E9B78E /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		F3767788983901FFC0F58CC1 /* BalanceWidgetData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BalanceWidgetData.swift; sourceTree = "<group>"; };
 		F3993D7FF61549FE9270BC06 /* Inter-SemiBold.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Inter-SemiBold.otf"; path = "../assets/fonts/Inter-SemiBold.otf"; sourceTree = "<group>"; };
+		F47D14CC1CCF16F741F30B9C /* WidgetLink.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetLink.swift; sourceTree = "<group>"; };
 		F81DDF7AC01E44CA69244092 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		F837348622721A48009D747A /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		RED1A38072EDF3E62005A0FBB /* ReduceTransparencyModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ReduceTransparencyModule.m; sourceTree = "<group>"; };
@@ -197,20 +194,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		043A9D4915C87DB9D8C06E4D /* Core */ = {
-			isa = PBXGroup;
-			children = (
-				1560A734F1E68EB10A4D5539 /* MarketWidgetSettings.swift */,
-				5997633650CDFE118F63A4B4 /* MarketData.swift */,
-				82B42E679638EDB896AEE71F /* MarketRepository.swift */,
-				9FBA1CCB91617E79C756550F /* MarketWidgetInstalls.swift */,
-				F3767788983901FFC0F58CC1 /* BalanceWidgetData.swift */,
-				B024941BD9407FBE1E56C1FA /* WidgetAmountFormatter.swift */,
-			);
-			name = Core;
-			path = Core;
-			sourceTree = "<group>";
-		};
 		07E26242AA68EF56DFCEFC67 /* Pods */ = {
 			isa = PBXGroup;
 			children = (
@@ -250,6 +233,27 @@
 			name = ledgerlivemobile;
 			sourceTree = "<group>";
 		};
+		1C98B25DDBD2B72BF5F0C245 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				8F681B7B47A2A8015D639D5A /* Assets.xcassets */,
+			);
+			name = Resources;
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		1E7941FB0A641A2EA3F164D7 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				1E2C4EBF3A2DA41790F8FFD9 /* MarketWidgetSettings.swift */,
+				150EF80A446C5EB52E9777DE /* MarketWidgetInstalls.swift */,
+				B4D1BE2084A0E7F9843AD15C /* WidgetAmountFormatter.swift */,
+				F47D14CC1CCF16F741F30B9C /* WidgetLink.swift */,
+			);
+			name = Core;
+			path = Core;
+			sourceTree = "<group>";
+		};
 		3F0372EE9483431D91FAB7D5 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
@@ -274,6 +278,15 @@
 			name = ExpoModulesProviders;
 			sourceTree = "<group>";
 		};
+		526716A934EE01BCAD888F10 /* Core/UI */ = {
+			isa = PBXGroup;
+			children = (
+				2A7DEF5AAFBCBEDB6E8367EB /* WidgetStyle.swift */,
+			);
+			name = Core/UI;
+			path = Core/UI;
+			sourceTree = "<group>";
+		};
 		63E331B15C566A87BDB91DF1 /* ledgerlivemobile */ = {
 			isa = PBXGroup;
 			children = (
@@ -291,6 +304,15 @@
 				CF9263A2FFF2C3B3A1D6C6B8 /* AppIntents.framework */,
 			);
 			name = iOS;
+			sourceTree = "<group>";
+		};
+		7F288A243CFA54960AC81AAB /* Balance/UI */ = {
+			isa = PBXGroup;
+			children = (
+				94816C8083BE6BB31040CF96 /* BalanceWidget.swift */,
+			);
+			name = Balance/UI;
+			path = Balance/UI;
 			sourceTree = "<group>";
 		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
@@ -315,8 +337,7 @@
 				07E26242AA68EF56DFCEFC67 /* Pods */,
 				3FFCC43AD858899EF1B5EEBC /* ExpoModulesProviders */,
 				AE6A9439351DC333961BC365 /* MarketWidgets */,
-				073773A2432851B92FE7706A /* MarketWidgetSettingsModule.m */,
-				901C9A63E805F82AA17E4B83 /* MarketWidgetSettingsModule.swift */,
+				9829E6DDA0304CB122541B9E /* Widgets */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -344,21 +365,61 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		9829E6DDA0304CB122541B9E /* Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				1E7941FB0A641A2EA3F164D7 /* Core */,
+				526716A934EE01BCAD888F10 /* Core/UI */,
+				D39CAEBE64F19DE7019FF6A3 /* Market/Data */,
+				FF405BE6A35CC007EC0D232B /* Market/UI */,
+				A1D4F31D948574E6AA02723B /* Balance/Data */,
+				7F288A243CFA54960AC81AAB /* Balance/UI */,
+				1C98B25DDBD2B72BF5F0C245 /* Resources */,
+			);
+			name = Widgets;
+			path = ../../../features/platform/widgets/ios;
+			sourceTree = "<group>";
+		};
+		A1D4F31D948574E6AA02723B /* Balance/Data */ = {
+			isa = PBXGroup;
+			children = (
+				BF2C98BBDEF319F7BC559D31 /* BalanceWidgetData.swift */,
+			);
+			name = Balance/Data;
+			path = Balance/Data;
+			sourceTree = "<group>";
+		};
 		AE6A9439351DC333961BC365 /* MarketWidgets */ = {
 			isa = PBXGroup;
 			children = (
-				043A9D4915C87DB9D8C06E4D /* Core */,
-				555135F8D57F28C3095E2717 /* MarketWidgets.swift */,
-				CB2E703CB2DB3480B96A7A81 /* MarketWidgetView.swift */,
 				796D566621E3DE727CCDDCE9 /* Info.plist */,
 				D50F27295D5E4C1D64AA0C2F /* MarketWidgets.entitlements */,
-				76A56A669A600994BA8C8C2D /* Assets.xcassets */,
 				1DF0E4CCF2DF6033791CDF55 /* PrivacyInfo.xcprivacy */,
-				98A66E48096E34C270F90E34 /* SelectMarketAssetIntent.swift */,
-				C08351173675BE57CA7C6ADA /* BalanceWidget.swift */,
+				5648CF651EF7FEF3912FE024 /* WidgetsBundle.swift */,
 			);
 			name = MarketWidgets;
 			path = MarketWidgets;
+			sourceTree = "<group>";
+		};
+		D39CAEBE64F19DE7019FF6A3 /* Market/Data */ = {
+			isa = PBXGroup;
+			children = (
+				98CF5FA6431EA21DD7ACFE96 /* MarketData.swift */,
+				8543DC1A199577E2C374F27E /* MarketRepository.swift */,
+			);
+			name = Market/Data;
+			path = Market/Data;
+			sourceTree = "<group>";
+		};
+		FF405BE6A35CC007EC0D232B /* Market/UI */ = {
+			isa = PBXGroup;
+			children = (
+				5C1E1FA94926016F686AAF68 /* MarketWidgetView.swift */,
+				C585A59A061B23C845B83B67 /* MarketWidgets.swift */,
+				B49D40D1BF85FCF15AAFA59E /* SelectMarketAssetIntent.swift */,
+			);
+			name = Market/UI;
+			path = Market/UI;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -506,8 +567,8 @@
 			files = (
 				93F73E84DA1863E9C5CD905D /* Inter-Medium.otf in Resources */,
 				3217E89BBB7B14E036E12AAB /* Inter-SemiBold.otf in Resources */,
-				CC402071F8F95C285ABE64FE /* Assets.xcassets in Resources */,
 				E3CCF0AD0AF0BE6B2A250123 /* PrivacyInfo.xcprivacy in Resources */,
+				CE9E8CE6AB97FD94E042E85E /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -745,14 +806,6 @@
 				RED1B38082EDF3E62005A0FBC /* ReduceTransparencyModule.swift in Sources */,
 				A7E1C0DE0000000000000001 /* URLSessionWebSocketProvider.m in Sources */,
 				F45A09B01925C0C58A9D40CE /* ExpoModulesProvider.swift in Sources */,
-				F436F29DAE9A8B9BFE6BBBE7 /* MarketWidgetSettings.swift in Sources */,
-				19DFFD7B2E6C6389922AC4C2 /* MarketWidgetSettingsModule.m in Sources */,
-				8B512650B674AEC4851D1AE3 /* MarketWidgetSettingsModule.swift in Sources */,
-				E9F7C7238C2551D3C9F7FB9D /* SelectMarketAssetIntent.swift in Sources */,
-				E20C4D65AA319148684032D2 /* MarketData.swift in Sources */,
-				4FC3C175BE2B6E7CB86AB016 /* MarketWidgetInstalls.swift in Sources */,
-				BF2C72666E404F71240E4DD8 /* BalanceWidgetData.swift in Sources */,
-				6FD302334BE3AD3429D3897E /* WidgetAmountFormatter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -760,15 +813,19 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				CF6CD080F7A0EA78AF6A3B4D /* MarketWidgetSettings.swift in Sources */,
-				1D4423473B4E447C3C40A968 /* MarketData.swift in Sources */,
-				3E5D9A0127898489B248BFB1 /* MarketRepository.swift in Sources */,
-				B2C69598041A00FDBBCEAC23 /* MarketWidgets.swift in Sources */,
-				BE56B5CD1D2B452B609171FC /* MarketWidgetView.swift in Sources */,
-				736E344A2DBD095DA8213AD3 /* SelectMarketAssetIntent.swift in Sources */,
-				22690F5329460684B50E68CB /* BalanceWidgetData.swift in Sources */,
-				8F99010396EFD3F6656F8F1E /* WidgetAmountFormatter.swift in Sources */,
-				D4F95D0A9745D0CB2712CE42 /* BalanceWidget.swift in Sources */,
+				33F021FE47C821D71E2BDCDD /* WidgetsBundle.swift in Sources */,
+				6CD00E6AA4B83B3FE700ABB8 /* MarketWidgetSettings.swift in Sources */,
+				EA3B62C56A590D7823ECB322 /* MarketWidgetInstalls.swift in Sources */,
+				078AB144A6930DDEFCCE5EA7 /* WidgetAmountFormatter.swift in Sources */,
+				D5B10A60AB77BB0A3EAC8EF6 /* WidgetLink.swift in Sources */,
+				DF7F6A1CF0CFBE0BD4FB7EEC /* WidgetStyle.swift in Sources */,
+				A7D54972BF8693ED3FFF3B6E /* MarketData.swift in Sources */,
+				17931C014863200EDB23A4A9 /* MarketRepository.swift in Sources */,
+				DDB73EDEFD1AA0BD9C7004BA /* MarketWidgetView.swift in Sources */,
+				C861DE11DFC15BD6C60A2AF4 /* MarketWidgets.swift in Sources */,
+				042B4DC909A5F037ED37F860 /* SelectMarketAssetIntent.swift in Sources */,
+				AA1FD98DC67E4CDF1E53E734 /* BalanceWidgetData.swift in Sources */,
+				7D4C9AD738CA823551885870 /* BalanceWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

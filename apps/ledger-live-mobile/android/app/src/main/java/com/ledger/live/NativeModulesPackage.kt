@@ -7,7 +7,6 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.uimanager.ReactShadowNode
 import com.facebook.react.uimanager.ViewManager
 import com.ledger.live.fabric.MeasureTransformModule
-import com.ledger.live.widgets.MarketWidgetSettingsModule
 import kotlinx.coroutines.Dispatchers
 
 class NativeModulesPackage : ReactPackage {
@@ -23,7 +22,6 @@ class NativeModulesPackage : ReactPackage {
         BluetoothHelperModule(reactContext),
         GoogleWalletModule(reactContext),
         LocationHelperModule(reactContext, coroutineDispatcher = Dispatchers.Default),
-        MarketWidgetSettingsModule(reactContext),
         MeasureTransformModule(reactContext),
         NavigationBarColorModule(reactContext)
     ).toMutableList()
