@@ -337,19 +337,12 @@ function SendDetails({ request }: Readonly<{ request: SendRequest }>) {
   );
 }
 
-function SwapFootnotes({ isPending }: Readonly<{ isPending: boolean }>) {
+function SwapDisclaimer() {
   const { t } = useTranslation();
   return (
-    <>
-      {isPending ? (
-        <Text typography="body3" lx={{ color: "muted" }} testID="agent-intent-request-standing">
-          {t("agentIntent.swap.standing")}
-        </Text>
-      ) : null}
-      <Text typography="body4" lx={{ color: "muted" }} testID="agent-intent-request-disclaimer">
-        {t("agentIntent.swap.disclaimer")}
-      </Text>
-    </>
+    <Text typography="body4" lx={{ color: "muted" }} testID="agent-intent-request-disclaimer">
+      {t("agentIntent.swap.disclaimer")}
+    </Text>
   );
 }
 
@@ -394,7 +387,7 @@ function ReadyRequest({ request, actions }: ReadyProps) {
           <SendDetails request={request} />
         )}
         {request.description ? <AgentDescription description={request.description} /> : null}
-        {request.kind === "swap" ? <SwapFootnotes isPending={actions.kind === "pending"} /> : null}
+        {request.kind === "swap" ? <SwapDisclaimer /> : null}
       </ScrollView>
       <RequestFooter actions={actions} />
     </Box>
