@@ -13,3 +13,11 @@ export class AlgorandMemoExceededSizeError extends Error {
     if (fields) Object.assign(this, fields);
   }
 }
+
+export class FeeTooLow extends Error {
+  override name = "FeeTooLow";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "FeeTooLow");
+    if (fields) Object.assign(this, fields);
+  }
+}

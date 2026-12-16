@@ -323,7 +323,7 @@ describe("Algorand Api (mainnet)", () => {
       const customFees = 2000n;
 
       // When
-      const { transaction } = await api.craftTransaction(
+      const { transaction, details } = await api.craftTransaction(
         context,
         {
           intentType: "transaction",
@@ -333,11 +333,12 @@ describe("Algorand Api (mainnet)", () => {
           recipient: RECIPIENT,
           amount: 1000000n,
         },
-        { value: customFees },
+        { customFees: { value: customFees } },
       );
 
       // Then
       expect(transaction.length).toBeGreaterThan(0);
+      expect(details.txPayload).toMatchObject({ fee: customFees });
     });
   });
 
@@ -384,12 +385,12 @@ describe("Algorand Api (mainnet)", () => {
           recipient: RECIPIENT,
           amount: 500000n,
         },
-        { value: customFees },
+        { customFees: { value: customFees } },
       );
 
       // Then
       expect(transaction.length).toBeGreaterThan(0);
-      expect(details.txPayload).not.toBeUndefined();
+      expect(details.txPayload).toMatchObject({ fee: customFees });
     });
 
     it("estimates fees then crafts ASA transaction with estimated fees", async () => {
@@ -410,17 +411,15 @@ describe("Algorand Api (mainnet)", () => {
       expect(feeEstimate.value).toBeGreaterThanOrEqual(1000n);
 
       // When - Use estimated fees to craft transaction
-      const { transaction, details } = await api.craftTransaction(
-        context,
-        transactionIntent,
-        feeEstimate,
-      );
+      const { transaction, details } = await api.craftTransaction(context, transactionIntent, {
+        customFees: feeEstimate,
+      });
 
       // Then - Verify transaction was crafted
       expect(transaction.length).toBeGreaterThan(0);
       expect(transaction).toMatch(/^[0-9a-f]+$/i);
       expect(details).not.toBeUndefined();
-      expect(details.txPayload).not.toBeUndefined();
+      expect(details.txPayload).toMatchObject({ fee: feeEstimate.value });
     });
 
     it("crafts ASA transfer with zero amount (opt-in style)", async () => {
