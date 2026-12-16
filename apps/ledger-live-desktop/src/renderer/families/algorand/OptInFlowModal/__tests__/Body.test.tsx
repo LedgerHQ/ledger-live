@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, waitFor } from "tests/testSetup";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { TokenCurrencyIdSchema, type TokenCurrency } from "@domain/entity-currency-token";
+import { ASA_ID, asaToken } from "@ledgerhq/live-common/families/algorand/__mocks__/asa.mock";
 import { useTokensData } from "@features/platform-currencies";
 import { createFixtureAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import type { AlgorandAccount } from "@ledgerhq/live-common/families/algorand/types";
@@ -66,17 +66,6 @@ jest.mock("~/renderer/components/Stepper", () => {
 const algorandCurrency = getCryptoCurrencyById("algorand");
 const account = createFixtureAccount("01", algorandCurrency) as AlgorandAccount;
 
-const asaToken: TokenCurrency = {
-  type: "TokenCurrency",
-  id: TokenCurrencyIdSchema.parse("algorand/asa/31566704"),
-  name: "USDC",
-  ticker: "USDC",
-  units: [{ name: "USDC", code: "USDC", magnitude: 6 }],
-  contractAddress: "2UEQTE5QDNXPI7M3TU44G6SYKLFWLPQO7EBZM7K7MHMQQMFI4QJPLHQFHM",
-  parentCurrencyId: algorandCurrency.id,
-  tokenType: "asa",
-};
-
 describe("Algorand OptInFlowModal", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -99,7 +88,7 @@ describe("Algorand OptInFlowModal", () => {
       expect(mockStepTransaction).toMatchObject({
         mode: "optIn",
         assetId: asaToken.id,
-        assetReference: "31566704",
+        assetReference: ASA_ID,
         assetOwner: account.freshAddress,
         recipient: account.freshAddress,
       });

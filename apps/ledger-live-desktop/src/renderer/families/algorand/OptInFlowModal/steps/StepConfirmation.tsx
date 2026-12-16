@@ -30,7 +30,7 @@ function StepConfirmation({ optimisticOperation, error, signed, transaction }: S
   invariant(transaction, "Transaction should be present");
 
   const { data: token, isLoading: loading } = useTokenById(
-    addPrefixToken(transaction.assetReference!),
+    transaction.assetReference ? addPrefixToken(transaction.assetReference) : undefined,
   );
 
   if (optimisticOperation) {
