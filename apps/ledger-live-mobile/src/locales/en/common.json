@@ -12268,13 +12268,6 @@
       "button": "Got it!"
     }
   },
-  "nftEntryPoint": {
-    "title": "Your NFTs",
-    "entry": {
-      "magiceden": "Magic Eden",
-      "opensea": "OpenSea"
-    }
-  },
   "geoBlocking": {
     "title": "Location unavailable",
     "description": "Ledger Wallet is not available in this location.",
