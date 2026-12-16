@@ -4,6 +4,8 @@ import { step } from "@wdio/allure-reporter";
 export type AddWidgetOptions = {
   appName: string;
   widgetName: string;
+  /** Position of the widget size among the app's previews in the iOS gallery, from 0. */
+  iosGalleryPage: number;
 };
 
 const ANDROID_HOME_KEYCODE = 3;
@@ -42,6 +44,16 @@ export class HomeScreenPage {
     by(`-ios predicate string:type == "XCUIElementTypeCell" AND label == "${appName}"`);
   private readonly iosWidgetTitle = (widgetName: string) =>
     by(`-ios predicate string:type == "XCUIElementTypeStaticText" AND label == "${widgetName}"`);
+  private readonly iosWidgetPreviews = (appName: string) =>
+    by(
+      `-ios class chain:**/XCUIElementTypeScrollView[$type == "XCUIElementTypeButton" AND label BEGINSWITH "${appName}, "$][-1]`,
+    );
+  private readonly widgetLabel = (text: string) =>
+    by(
+      driver.isAndroid
+        ? `android=new UiSelector().text("${text}")`
+        : `-ios predicate string:type == "XCUIElementTypeStaticText" AND label BEGINSWITH "${text}"`,
+    );
   private readonly widgetButton = (label: string) =>
     by(driver.isAndroid ? textSelector(label) : iosButtonSelector(label));
 
@@ -55,7 +67,7 @@ export class HomeScreenPage {
     });
   }
 
-  async addWidget({ appName, widgetName }: AddWidgetOptions) {
+  async addWidget({ appName, widgetName, iosGalleryPage }: AddWidgetOptions) {
     await step(`Add the ${widgetName} widget of ${appName}`, async () => {
       await this.longPressEmptyArea();
       if (driver.isAndroid) {
@@ -69,6 +81,9 @@ export class HomeScreenPage {
         await this.iosAddWidgetButton.tapAtCenter();
         await this.iosWidgetSearchField.replaceText(appName);
         await this.iosAppResult(appName).tapAtCenter();
+        for (let page = 0; page < iosGalleryPage; page++) {
+          await this.iosWidgetPreviews(appName).swipe("left");
+        }
         await this.iosWidgetTitle(widgetName).expectVisible();
         await this.iosAddWidgetButton.tapAtCenter();
         await this.iosDoneButton.tap();
@@ -85,6 +100,18 @@ export class HomeScreenPage {
   async tapWidgetButton(label: string) {
     await step(`Tap the "${label}" button of the widget`, async () => {
       await this.widgetButton(label).tapAtCenter();
+    });
+  }
+
+  async expectWidgetLabel(text: string) {
+    await step(`Expect a widget to show "${text}"`, async () => {
+      await this.widgetLabel(text).expectVisible();
+    });
+  }
+
+  async tapWidgetLabel(text: string) {
+    await step(`Tap "${text}" on the widget`, async () => {
+      await this.widgetLabel(text).tap();
     });
   }
 

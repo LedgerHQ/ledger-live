@@ -215,6 +215,12 @@ export class ElementHandle {
     await driver.execute(driver.isAndroid ? "mobile: clickGesture" : "mobile: tap", point);
   }
 
+  async swipe(direction: "up" | "down" | "left" | "right") {
+    const { element } = await this.getElement();
+    const command = driver.isAndroid ? "mobile: swipeGesture" : "mobile: swipe";
+    await driver.execute(command, { elementId: element.elementId, direction, percent: 0.75 });
+  }
+
   async getText() {
     const { element } = await this.getElement();
     return await element.getText();
