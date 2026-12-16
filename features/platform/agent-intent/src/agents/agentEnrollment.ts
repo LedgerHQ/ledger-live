@@ -16,6 +16,7 @@ import {
 import { agentCompletionPayload, openAgentChannel } from "../internals/agentChannel";
 import { agentOperation, holdAgent } from "../internals/agentOperations";
 import { DEVICE_STEP_WINDOW_MS, watchDevice } from "../internals/deviceStepWindow";
+import { ignoreFailure } from "../internals/ignoreFailure";
 import type { EnrollmentChannelWebSocketFactory } from "../internals/agentIntentSdk/enrollmentChannel";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import {
@@ -212,9 +213,9 @@ function startAgentEnrollment(
       },
       // Once it settled, with the stream when the write is known done. A failed write keeps the
       // open record, which lasts longer.
-      settle: (streamPath?: string) => keepUntil(Date.now(), streamPath).catch(() => undefined),
+      settle: (streamPath?: string) => ignoreFailure(() => keepUntil(Date.now(), streamPath)),
       // The step committed nothing. A failed forget keeps the record: it only refuses more.
-      forget: () => possibleCommits.forget(attempt).catch(() => undefined),
+      forget: () => ignoreFailure(() => possibleCommits.forget(attempt)),
     };
   };
 

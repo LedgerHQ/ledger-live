@@ -8,6 +8,7 @@ import {
   agentStream,
   createAgentSession,
   createPossibleCommitStore,
+  deferred,
 } from "../__tests__/agentTestKit";
 import { enrollmentRequest, recoveryRequest } from "../__tests__/agentLinkKit";
 import { namedError } from "../__tests__/identityTestKit";
@@ -148,14 +149,6 @@ function setup(request: AgentLinkRequest = enrollmentRequest()) {
       return writtenPath;
     },
   };
-}
-
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  const settle: { resolve?: (value: T) => void } = {};
-  const promise = new Promise<T>(resolve => {
-    settle.resolve = resolve;
-  });
-  return { promise, resolve: value => settle.resolve?.(value) };
 }
 
 const membership = () => ({
@@ -590,6 +583,18 @@ describe("createAgentEnrollment", () => {
       await expect(
         enrollment.reject({ app18: "missing", app16: "missing" }),
       ).rejects.toBeInstanceOf(AgentEnrollmentCommittedError);
+    });
+
+    it("should report the device step's failure when forgetting its record throws before returning a promise", async () => {
+      const { enrollment, session, steps, createStream, possibleCommits } = setup();
+      createStream(async () => {
+        throw namedError("UserRefusedOnDevice");
+      });
+      possibleCommits.forget.mockImplementationOnce(() => {
+        throw new Error("store");
+      });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toThrow("failure");
     });
   });
 

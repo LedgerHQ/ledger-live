@@ -10,6 +10,14 @@ import type { PossibleCommit } from "../ports/agents";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import { buildCredentials, buildMember, buildStream, createDependencies } from "./identityTestKit";
 
+export function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  const settle: { resolve?: (value: T) => void } = {};
+  const promise = new Promise<T>(resolve => {
+    settle.resolve = resolve;
+  });
+  return { promise, resolve: value => settle.resolve?.(value) };
+}
+
 /** A `PossibleCommitStorePort` over a map, ignoring expired records as the port says. */
 export function createPossibleCommitStore() {
   const marks = new Map<string, PossibleCommit>();

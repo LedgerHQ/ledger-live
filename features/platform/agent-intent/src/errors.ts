@@ -182,15 +182,19 @@ export class AgentEnrollmentRejectedError extends AgentIntentError {
 
 export class AgentDeviceStepExpiredError extends AgentIntentError {
   override name = "AgentDeviceStepExpiredError" as const;
-  constructor() {
-    super("The device step took too long, so nothing it signed is sent: start it again");
+  constructor(
+    message = "The device step took too long, so nothing it signed is sent: start it again",
+  ) {
+    super(message);
   }
 }
 
 export class AgentRequestExpiredError extends AgentIntentError {
   override name = "AgentRequestExpiredError" as const;
   constructor() {
-    super("The agent's request expired, so no device step can start for it");
+    super(
+      "The agent's request is about to expire, so no device step starts and nothing signed is sent",
+    );
   }
 }
 

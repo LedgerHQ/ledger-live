@@ -82,9 +82,9 @@ encrypted relay. With the identity `ready`:
    Device steps are refused once a rejection started; overlapping rejections share one attempt. A
    recovery for another trustchain is refused before the request is marked. Overlapping deliveries
    share one. No device step starts, and no write the user approves on the device is sent, within
-   30 seconds of the expiry, the time the completion needs to reach the agent, nor more than
-   `DEVICE_STEP_WINDOW_MS` after the step started (`AgentDeviceStepExpiredError`), whatever expiry
-   the agent signed.
+   30 seconds of the expiry, the time the completion needs to reach the agent
+   (`AgentRequestExpiredError`), nor more than `DEVICE_STEP_WINDOW_MS` after the step started
+   (`AgentDeviceStepExpiredError`), whatever expiry the agent signed.
 3. Removal: `removeAgentAccess` checks the App-18 side, takes the Ledger Sync access away, then
    closes the agent's App-18 streams; a stream that holds a member other than the agent and this
    wallet's is refused before anything changes, and so is a removal while an access the agent may

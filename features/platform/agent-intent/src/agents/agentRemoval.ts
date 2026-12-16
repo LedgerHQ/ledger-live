@@ -6,6 +6,7 @@ import {
 } from "../errors";
 import { holdAgent } from "../internals/agentOperations";
 import { DEVICE_STEP_WINDOW_MS, watchDevice } from "../internals/deviceStepWindow";
+import { ignoreFailure } from "../internals/ignoreFailure";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import {
   POSSIBLE_COMMIT_RETENTION_MS,
@@ -64,7 +65,11 @@ export async function removeAgentAccess(
       keepUntil: new Date(from + POSSIBLE_COMMIT_RETENTION_MS).toISOString(),
     });
   const assertWritable = () => {
-    if (writableUntil <= Date.now()) throw new AgentDeviceStepExpiredError();
+    if (writableUntil <= Date.now()) {
+      throw new AgentDeviceStepExpiredError(
+        "The removal took too long, so the streams it had not closed yet stay open: start it again",
+      );
+    }
   };
   // Held until the records are forgotten, so no enrollment of the agent grants meanwhile.
   const release = holdAgent(possibleCommits, agentKey, {});
@@ -99,9 +104,9 @@ export async function removeAgentAccess(
           if (holdsAccountAccess === true) {
             await app16.removeMember(agentPublicKey);
             // The listed grant is gone: a retry after a failed close must not wait for its records.
-            await possibleCommits
-              .forgetAccountAccessForAgent(agentKey, rootId)
-              .catch(() => undefined);
+            await ignoreFailure(() =>
+              possibleCommits.forgetAccountAccessForAgent(agentKey, rootId),
+            );
             // Its own device prompts must not use up the closes' window.
             writableUntil = Date.now() + DEVICE_STEP_WINDOW_MS;
             for (const streamPath of closing) await recordClosing(streamPath, writableUntil);
@@ -111,12 +116,13 @@ export async function removeAgentAccess(
     );
     // The marks stood for accesses that may not be listed yet, and none is left. Kept on a failure:
     // they expire, and until then only refuse more than needed.
-    await possibleCommits.forgetAgent(agentKey, rootId).catch(() => undefined);
+    await ignoreFailure(() => possibleCommits.forgetAgent(agentKey, rootId));
     return { accountAccessRemoved: holdsAccountAccess === true, closedPaths };
   } catch (error) {
     // From the failure when it came after the last allowed write: the listing lag starts there.
     const from = Math.max(Date.now(), writableUntil);
-    await Promise.all(closing.map(path => recordClosing(path, from))).catch(() => undefined);
+    // Settled before the hold is released: a late write could undo a retry's records.
+    await Promise.allSettled(closing.map(path => ignoreFailure(() => recordClosing(path, from))));
     throw error;
   } finally {
     release();

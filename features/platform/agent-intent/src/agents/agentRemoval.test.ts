@@ -5,6 +5,7 @@ import {
   agentStream,
   createAgentSession,
   createPossibleCommitStore,
+  deferred,
 } from "../__tests__/agentTestKit";
 import { buildMember } from "../__tests__/identityTestKit";
 import {
@@ -254,6 +255,33 @@ describe("removeAgentAccess", () => {
     }
   });
 
+  it("should hold the agent until every record rewrite after a failed close settled", async () => {
+    const { deps, identity, sdk, possibleCommits } = setup(false);
+    const otherPath = `${AGENT_OBJECT_PATH}/1'`;
+    sdk.getStreams.mockResolvedValueOnce([agentStream(STREAM_PATH), agentStream(otherPath)]);
+    const rewrite = deferred<undefined>();
+    const rewriteStarted = deferred<undefined>();
+    sdk.closeStreamWithDevice.mockImplementationOnce(async () => {
+      possibleCommits.mark.mockRejectedValueOnce(new Error("store")).mockImplementationOnce(() => {
+        rewriteStarted.resolve(undefined);
+        return rewrite.promise;
+      });
+      throw new Error("disconnected");
+    });
+
+    const removal = removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY });
+    const settled = jest.fn();
+    void removal.catch(() => undefined).then(settled);
+    await rewriteStarted.promise;
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(settled).not.toHaveBeenCalled();
+    expect(agentOperation(possibleCommits, AGENT_PUBKEY)).toBeDefined();
+    rewrite.resolve(undefined);
+    await expect(removal).rejects.toThrow("disconnected");
+    expect(agentOperation(possibleCommits, AGENT_PUBKEY)).toBeUndefined();
+  });
+
   it("should keep the records of every stream from the failure when a later close fails", async () => {
     const { deps, identity, sdk, marks } = setup(false);
     const otherPath = `${AGENT_OBJECT_PATH}/1'`;
@@ -301,6 +329,24 @@ describe("removeAgentAccess", () => {
     }
   });
 
+  it.each([
+    ["forgetting the grant records", "forgetAccountAccessForAgent"],
+    ["forgetting the records", "forgetAgent"],
+  ] as const)(
+    "should complete the removal when %s throws before returning a promise",
+    async (_label, method) => {
+      const { deps, identity, sdk, possibleCommits } = setup(true);
+      possibleCommits[method].mockImplementationOnce(() => {
+        throw new Error("store");
+      });
+
+      await expect(
+        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
+      ).resolves.toEqual({ accountAccessRemoved: true, closedPaths: [STREAM_PATH] });
+      expect(sdk.closeStreamWithDevice).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("should send no close once the closes' window ended", async () => {
     const { deps, identity, sdk, marks } = setup(false);
     const otherPath = `${AGENT_OBJECT_PATH}/1'`;
@@ -313,9 +359,9 @@ describe("removeAgentAccess", () => {
         return true;
       });
 
-      await expect(
-        removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY }),
-      ).rejects.toBeInstanceOf(AgentDeviceStepExpiredError);
+      const removal = removeAgentAccess(deps, { identity, agentPublicKey: AGENT_PUBKEY });
+      await expect(removal).rejects.toBeInstanceOf(AgentDeviceStepExpiredError);
+      await expect(removal).rejects.toThrow("the streams it had not closed yet stay open");
       expect(sdk.closeStreamWithDevice).toHaveBeenCalledTimes(1);
       expect(marks.size).toBe(2);
     } finally {
