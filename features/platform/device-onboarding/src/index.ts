@@ -18,6 +18,7 @@ export * from "./useDeviceOnboardingActor";
 export * from "./runTypes";
 export * from "./rebootedDevice";
 export * from "./exitStatus";
+export * from "./adoptRebootedSession";
 export * from "./useDeviceOnboardingRun";
 export * from "./useFirmwareUpdateHandover";
 export * from "./useResumeAfterReconnect";

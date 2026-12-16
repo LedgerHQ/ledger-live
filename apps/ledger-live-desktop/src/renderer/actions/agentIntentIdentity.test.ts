@@ -55,6 +55,16 @@ describe("fetchAgentIntentIdentity", () => {
     expect(selectPersistedAgentIntentIdentity(store.getState())).toEqual(records);
   });
 
+  it("should leave the slice unread when the unlocked data keeps the identity's ciphertext", async () => {
+    mockStored("unreadable-ciphertext");
+    const { store, run } = setup();
+
+    await run();
+
+    expect(selectPersistedAgentIntentIdentity(store.getState())).toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith("Agent Intent identity unreadable after the unlock");
+  });
+
   it.each([
     [
       "the identity read",

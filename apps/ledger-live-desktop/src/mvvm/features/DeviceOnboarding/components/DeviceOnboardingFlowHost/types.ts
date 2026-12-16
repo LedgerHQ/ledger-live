@@ -1,0 +1,40 @@
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import type { OnboardingRun } from "@features/platform-device-onboarding";
+import type { FlowModel } from "@features/flow-device-onboarding";
+import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
+
+export type DeviceOnboardingFlowHostLiveDevice = Readonly<{
+  deviceId: string;
+  deviceName?: string | null;
+  modelId: string;
+  wired?: boolean;
+}>;
+
+export type DeviceOnboardingFlowHostRun = Pick<
+  OnboardingRun<Device>,
+  "status" | "state" | "error" | "context" | "snapshot" | "connect" | "send"
+> &
+  Readonly<{ liveDevice: DeviceOnboardingFlowHostLiveDevice | null }> &
+  Partial<Pick<OnboardingRun<Device>, "device" | "abortFirmwareReconnect">>;
+
+export type DeviceOnboardingFlowHostUpdateHost = Pick<
+  DeviceOnboardingRunHost,
+  "sessionDevice" | "updateFlow"
+>;
+
+export type DeviceOnboardingFlowHostProps = Readonly<{
+  run: DeviceOnboardingFlowHostRun;
+  applyExits?: boolean;
+  onClose: () => void;
+  onRetry?: () => void;
+  /** Leaves the app when a finished run exits to it (`applyExits`). The host never navigates itself. */
+  onExitToApp?: () => void;
+  onDismissFunnel?: () => void;
+  closeFirmwareHandover?: () => void;
+  updateHost?: DeviceOnboardingFlowHostUpdateHost;
+}>;
+
+export type DeviceOnboardingFlowHostViewProps = Readonly<{
+  model: FlowModel;
+  updateDialogs: DeviceOnboardingFlowHostUpdateHost | null;
+}>;

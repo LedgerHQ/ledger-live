@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { ScanRules } from "@features/platform-account-discovery";
 import type {
@@ -40,6 +41,7 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly sourceFlow: Flow;
   readonly onComplete: (accounts: readonly SelectedDiscoveredAccount[]) => void;
   readonly onCancel: (trigger: LeaveTrigger) => void;
+  readonly onAlreadyEmpty?: (account: AccountDescriptor) => void;
   readonly derive: (connection: DeviceConnectionResult) => DeriveAccount;
   readonly complete: (connection: DeviceConnectionResult) => CompleteAccounts;
   readonly needsCompletion: NeedsCompletion;

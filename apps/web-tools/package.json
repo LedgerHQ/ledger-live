@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/web-tools",
-  "version": "0.67.0",
+  "version": "0.68.0",
   "private": true,
   "engines": {
     "node": "24.x"
@@ -39,6 +39,7 @@
     "@domain/entity-currency-crypto": "workspace:*",
     "@domain/entity-currency-fiat": "workspace:^",
     "@domain/entity-currency-token": "workspace:^",
+    "@domain/entity-key-ring": "workspace:^",
     "@domain/entity-market-countervalues": "workspace:^",
     "@domain/entity-recent-addresses": "workspace:^",
     "@domain/entity-wallet-sync": "workspace:^",

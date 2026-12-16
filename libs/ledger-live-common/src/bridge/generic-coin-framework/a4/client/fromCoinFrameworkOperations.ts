@@ -23,6 +23,7 @@ const FEE_CARRYING_NATIVE_TYPES: ReadonlySet<string> = new Set([
   "DELEGATE",
   "UNDELEGATE",
   "REDELEGATE",
+  "DELEGATE_VOTE",
   "CONTRACT_CALL",
   "UPDATE_ACCOUNT",
 ]);

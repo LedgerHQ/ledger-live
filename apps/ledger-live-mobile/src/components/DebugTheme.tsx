@@ -1,10 +1,11 @@
 import React, { useCallback } from "react";
+import { IconButton } from "@ledgerhq/lumen-ui-rnative";
+import { Moon, Sun } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { FloatingButton } from "@shared/ui-floating-button";
 import { useDispatch } from "~/context/hooks";
 import useEnv from "@features/platform-env";
 import { setEnv } from "@shared/env";
-import { IconsLegacy } from "@ledgerhq/native-ui";
 import { setTheme } from "~/actions/settings";
-import FloatingDebugButton from "./FloatingDebugButton";
 import { useSettings } from "~/hooks";
 
 const DebugTheme = () => {
@@ -22,11 +23,16 @@ const DebugTheme = () => {
   }, [render]);
 
   return render ? (
-    <FloatingDebugButton
-      onPress={toggleTheme}
-      onLongPress={toggleDebugThemeVisibility}
-      Icon={IconsLegacy.LightbulbMedium}
-    />
+    <FloatingButton>
+      <IconButton
+        appearance="base"
+        size="sm"
+        icon={isDark ? Moon : Sun}
+        accessibilityLabel={isDark ? "Dark theme" : "Light theme"}
+        onPress={toggleTheme}
+        onLongPress={toggleDebugThemeVisibility}
+      />
+    </FloatingButton>
   ) : null;
 };
 

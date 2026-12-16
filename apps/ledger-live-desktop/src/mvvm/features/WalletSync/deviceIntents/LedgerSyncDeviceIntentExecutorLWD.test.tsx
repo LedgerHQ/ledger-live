@@ -1,12 +1,17 @@
 import React from "react";
 import { render, waitFor } from "tests/testSetup";
-import { TRUSTCHAIN_APP_NAME } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import {
   buildDeviceInitializationInput,
   DeviceIntentExecutor,
 } from "LLD/components/DeviceIntentExecutor";
+import { getKeyRingDeviceInitialization } from "@features/platform-key-ring";
 import { buildAddMemberIntent, INITIALIZATION_INPUT } from "./__tests__/ledgerSyncIntentTestKit";
 import { LedgerSyncDeviceIntentExecutorLWD } from "./LedgerSyncDeviceIntentExecutorLWD";
+
+jest.mock("@features/platform-key-ring", () => ({
+  ...jest.requireActual("@features/platform-key-ring"),
+  getKeyRingDeviceInitialization: jest.fn(),
+}));
 
 jest.mock("LLD/components/DeviceIntentExecutor", () => ({
   buildDeviceInitializationInput: jest.fn(),
@@ -18,6 +23,9 @@ const intent = buildAddMemberIntent();
 describe("LedgerSyncDeviceIntentExecutorLWD", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest
+      .mocked(getKeyRingDeviceInitialization)
+      .mockReturnValue({ kind: "app", appRequest: { appName: "Ledger Sync" } });
   });
 
   it("should run the intent in the Ledger Sync app under the ledger_sync source flow", async () => {
@@ -27,7 +35,8 @@ describe("LedgerSyncDeviceIntentExecutorLWD", () => {
 
     await waitFor(() => expect(DeviceIntentExecutor).toHaveBeenCalled());
     expect(buildDeviceInitializationInput).toHaveBeenCalledWith({
-      appRequest: { appName: TRUSTCHAIN_APP_NAME },
+      kind: "app",
+      appRequest: { appName: "Ledger Sync" },
     });
     expect(jest.mocked(DeviceIntentExecutor).mock.calls.at(-1)?.[0]).toMatchObject({
       enabled: true,
@@ -45,6 +54,26 @@ describe("LedgerSyncDeviceIntentExecutorLWD", () => {
     render(<LedgerSyncDeviceIntentExecutorLWD intent={intent} onUserCancel={onUserCancel} />);
 
     await waitFor(() => expect(onUserCancel).toHaveBeenCalledTimes(1));
+    expect(DeviceIntentExecutor).not.toHaveBeenCalled();
+  });
+
+  it("should report the device as unsupported when the key ring needs an OS feature", async () => {
+    jest
+      .mocked(getKeyRingDeviceInitialization)
+      .mockReturnValue({ kind: "os-feature", feature: "lkrp-v2" });
+    const onJobStateChanged = jest.fn();
+    const unsupportedIntent = { ...intent, onJobStateChanged };
+
+    render(
+      <LedgerSyncDeviceIntentExecutorLWD intent={unsupportedIntent} onUserCancel={jest.fn()} />,
+    );
+
+    await waitFor(() =>
+      expect(onJobStateChanged).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "failed", reason: "device-unsupported" }),
+      ),
+    );
+    expect(buildDeviceInitializationInput).not.toHaveBeenCalled();
     expect(DeviceIntentExecutor).not.toHaveBeenCalled();
   });
 });

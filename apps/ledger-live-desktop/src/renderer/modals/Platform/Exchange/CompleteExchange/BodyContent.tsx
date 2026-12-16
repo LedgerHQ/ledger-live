@@ -45,6 +45,8 @@ export type BodyContentProps = {
     isEmbeddedSwap?: boolean;
     swapEntryPoint?: string;
     sponsored?: boolean;
+    sourceCurrencyCategory?: string[];
+    targetCurrencyCategory?: string[];
   };
   onOperationSigned: (value: SignedOperation) => void;
   onTransactionComplete: (value: Transaction) => void;
@@ -75,6 +77,8 @@ export const BodyContent = (props: BodyContentProps) => {
         isEmbeddedSwap={props.result.isEmbeddedSwap}
         swapEntryPoint={props.result.swapEntryPoint}
         sponsored={props.result.sponsored}
+        sourceCurrencyCategory={props.result.sourceCurrencyCategory}
+        targetCurrencyCategory={props.result.targetCurrencyCategory}
         onViewDetails={props.onViewDetails}
       />
     );

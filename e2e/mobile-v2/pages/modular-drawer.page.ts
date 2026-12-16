@@ -24,22 +24,27 @@ export class ModularDrawerPage {
       await this.searchBar.replaceText(ticker);
 
       // wait for search result to be displayed and stable
-      await driver.waitUntil(async () => {
-        let isDisplayed = false;
-        for (let count = 0; count < 3; count++) {
-          isDisplayed = await this.getAssetItemByTicker(ticker).isVisible();
-          if (!isDisplayed) break;
-          // oxlint-disable-next-line wdio/no-pause - wait for stable results
-          await driver.pause(500);
-        }
-        return isDisplayed;
-      });
+      await driver.waitUntil(
+        async () => {
+          let isExisting = false;
+          for (let count = 0; count < 3; count++) {
+            isExisting = await this.getAssetItemByTicker(ticker).first.isExisting();
+            if (!isExisting) break;
+            // oxlint-disable-next-line wdio/no-pause - wait for stable results
+            await driver.pause(250);
+          }
+          return isExisting;
+        },
+        {
+          timeoutMsg: `Asset item with ticker ${ticker} not found after ${driver.options.waitforTimeout}ms`,
+        },
+      );
     });
   }
 
   async selectCurrencyByTicker(ticker: string): Promise<void> {
     await step(`Select currency with ticker ${ticker} in modular drawer`, async () => {
-      await this.getAssetItemByTicker(ticker).tap();
+      await this.getAssetItemByTicker(ticker).first.tap();
     });
   }
 
@@ -64,8 +69,7 @@ export class ModularDrawerPage {
 
   async selectFirstAccount() {
     await step("Select first account in modular drawer", async () => {
-      // TODO: use $$ to get all and take first
-      await this.accountItem.tap();
+      await this.accountItem.first.tap();
     });
   }
 

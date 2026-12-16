@@ -44,6 +44,7 @@ import {
   finished,
   foundRowTitle,
   freshAccounts,
+  heldEmptyAccount,
   rescan,
   scanFinished,
   selectedFound,
@@ -334,6 +335,19 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       setAttemptOpen(false);
       if (settled.type === "succeed") {
         operation.succeed({ outcome: settled.outcome });
+        const { onAlreadyEmpty } = propsRef.current;
+        const empty =
+          settled.notice === "already-empty" ? heldEmptyAccount(found, isHeld) : undefined;
+        if (empty && onAlreadyEmpty) {
+          handedOff.current = true;
+          left.current = true;
+          reported.current = true;
+          remembered.current.clear();
+          dispatch(discoveredAccountsCleared());
+          setJourney(current => finished(current));
+          onAlreadyEmpty(empty.descriptor);
+          return;
+        }
         setNotice(settled.notice);
         if (settled.notice === "nothing-to-add") tracking.cannotAdd("NO_ASSOCIATED_ACCOUNTS");
         if (settled.notice === "already-empty") tracking.cannotAdd("ALREADY_EMPTY_ACCOUNT");
@@ -342,7 +356,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       operation.fail("ERROR", toErrorAttributes(settled.error));
       setNotice(settled.notice);
     },
-    [isHeld, joinFound, operation, tracking],
+    [dispatch, isHeld, joinFound, operation, tracking],
   );
 
   const failCompletion = useCallback(

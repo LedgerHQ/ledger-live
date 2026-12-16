@@ -9,6 +9,12 @@ export type OsUpdateSheet =
   | Readonly<{ type: "secureConnectionRefused"; onRetry: () => void; onCancel: () => void }>
   | Readonly<{ type: "installFirmwareRefused"; onRetry: () => void; onCancel: () => void }>
   | Readonly<{
+      type: "deprecatedApps";
+      appNames: readonly string[];
+      onContinue: () => void;
+      onCancel: () => void;
+    }>
+  | Readonly<{
       type: "backupSelection";
       backupCreatedAt: Date;
       onUseExisting: () => void;

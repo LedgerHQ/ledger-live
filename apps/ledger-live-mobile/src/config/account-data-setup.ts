@@ -23,6 +23,7 @@ import {
   createFullSyncSource,
   type FullSyncHost,
 } from "@ledgerhq/live-common/account-data/full-sync/createFullSyncSource";
+import type { Account } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { DdRum, ErrorSource } from "@datadog/mobile-react-native";
 import { updateAccountWithUpdater } from "~/actions/accounts";
@@ -118,5 +119,27 @@ export function connectAccounts(store: AccountsReduxStore<State>) {
         error instanceof Error ? (error.stack ?? "") : "",
       );
     },
+  });
+}
+
+/** Account discovery on the Device Intent session, with the legacy scan rules: UI reaches account data only through this file. */
+export { deriveOnSession } from "@ledgerhq/live-common/account-data/discovery/deriveOnSession";
+export { legacyScanRules } from "@ledgerhq/live-common/account-data/discovery/legacyScanRules";
+export {
+  completeOnSession,
+  needsCompletion,
+} from "@ledgerhq/live-common/account-data/discovery/completeOnSession";
+
+/** The legacy accounts the store holds for these descriptors, in that order; a descriptor no legacy account backs is left out. */
+export function legacyAccountsOf(
+  descriptors: readonly AccountDescriptor[],
+  getState: () => State,
+): Account[] {
+  const state = getState();
+  const accounts = accountsSelector(state);
+  return descriptors.flatMap(descriptor => {
+    const legacyId = selectAccountEntry(state, computeAccountUUID(descriptor))?.legacyId;
+    const account = accounts.find(({ id }) => id === legacyId);
+    return account ? [account] : [];
   });
 }

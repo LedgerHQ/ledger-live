@@ -351,6 +351,42 @@ describe("useSolanaDelegationsViewModel", () => {
     });
 
     it.each([
+      ["MODAL_SOLANA_DELEGATION_DEACTIVATE", "deactivate"],
+      ["MODAL_SOLANA_DELEGATION_WITHDRAW", "withdraw"],
+    ] as const)(
+      "opens the stake position dialog on the confirmation of %s, and no legacy modal",
+      (modal, intent) => {
+        const account = accountWith({ delegations: [delegation()] });
+        const { props, dispatch } = getProps(account, ACCOUNT_PAGE_ON);
+        const shown = renderHook(() => useShownStakePosition());
+
+        act(() => props.onSelectRowAction("stake-bonded", modal));
+
+        expect(shown.result.current.request).toMatchObject({
+          origin: "account",
+          accountId: account.id,
+          positionId: "stake-bonded",
+          intent,
+        });
+        expect(dispatch).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["MODAL_SOLANA_DELEGATION_ACTIVATE", "MODAL_SOLANA_DELEGATION_REACTIVATE"] as const)(
+      "keeps the %s modal while the account page entry is on",
+      modal => {
+        const account = accountWith({ delegations: [delegation()] });
+        const { props, dispatch } = getProps(account, ACCOUNT_PAGE_ON);
+
+        act(() => props.onSelectRowAction("stake-bonded", modal));
+
+        expect(dispatch).toHaveBeenCalledWith(
+          openModal(modal, { account, stakeWithMeta: expect.anything() }),
+        );
+      },
+    );
+
+    it.each([
       ["the flag is off", withFlagOverrides({ ptxEarnSolStaking: { enabled: false } })],
       [
         "the flag opens Earn only, as its existing values do",

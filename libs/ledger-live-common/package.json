@@ -1,7 +1,7 @@
 {
   "name": "@ledgerhq/live-common",
   "description": "Common ground for the Ledger Live apps",
-  "version": "39.0.0",
+  "version": "39.1.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -173,7 +173,7 @@
     "@ledgerhq/coin-multiversx": "workspace:^",
     "@ledgerhq/coin-near": "workspace:^",
     "@ledgerhq/coin-polkadot": "workspace:^",
-    "@ledgerhq/coin-solana": "workspace:^",
+    "@ledgerhq/coin-solana": "catalog:",
     "@ledgerhq/coin-stacks": "workspace:^",
     "@ledgerhq/coin-stellar": "catalog:",
     "@ledgerhq/coin-sui": "workspace:^",
@@ -285,7 +285,6 @@
     "tldts": "7.0.19",
     "triple-beam": "^1.3.0",
     "tsx": "^4.7.1",
-    "usehooks-ts": "^2.13.0",
     "utility-types": "^3.10.0",
     "winston": "^3.4.0",
     "xstate": "catalog:",
@@ -323,7 +322,6 @@
     "env-cmd": "10.1.0",
     "esbuild": "0.25.5",
     "fs": "0.0.1-security",
-    "glob": "^7.2.0",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "msw": "catalog:",

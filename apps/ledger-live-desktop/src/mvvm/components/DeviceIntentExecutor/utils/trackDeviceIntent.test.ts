@@ -163,6 +163,7 @@ describe("trackDeviceIntent — Layer A tracking helpers", () => {
         Discovering: "Connect Device - Discovering",
         WaitingForSelectedDevice: "Connect Device - Waiting For Device",
         Connecting: "Connect Device - Connecting",
+        Connected: "Connect Device - Connected",
         DiscoveryError: "Connect Device - Discovery Error",
         ConnectionError: "Connect Device - Connection Error",
         UnknownError: "Connect Device - Unknown Error",

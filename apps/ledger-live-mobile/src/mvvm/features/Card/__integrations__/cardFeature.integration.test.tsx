@@ -7,6 +7,7 @@ import CardNavigator from "../Navigator";
 import { CARD_LANDING_TEST_IDS } from "../testIds";
 
 jest.mock("LLM/hooks/useNavigationBarHeights", () => ({
+  useAdjustedSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
   useNavigationBarHeights: () => ({
     top: 0,
     bottom: 0,

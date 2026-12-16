@@ -1,5 +1,3 @@
-import { UserRefusedAddress, UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
-import { TransportStatusError } from "@ledgerhq/hw-transport/errors";
 import type { DeviceConnectionResult, Job } from "@features/platform-device-intent";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
@@ -21,11 +19,13 @@ function buildSigningDevice(connectionResult: DeviceConnectionResult): SigningDe
 }
 
 function isUserRefusalError(error: unknown): boolean {
+  const { name, statusCode }: { name?: unknown; statusCode?: unknown } =
+    typeof error === "object" && error !== null ? error : {};
   return (
-    error instanceof UserRefusedOnDevice ||
-    error instanceof UserRefusedAddress ||
-    (error instanceof TransportStatusError &&
-      (error.statusCode === 0x6985 || error.statusCode === 0x5501))
+    name === "UserRefusedOnDevice" ||
+    name === "UserRefusedAddress" ||
+    name === "TransactionRefusedOnDevice" ||
+    (name === "TransportStatusError" && (statusCode === 0x6985 || statusCode === 0x5501))
   );
 }
 
@@ -33,10 +33,11 @@ function normalizeSignError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
-export const signMessageIntentJob: Job<SignMessageIntentJobState, SignMessageIntentInput> = ({
-  deviceConnectionResult,
-  input,
-}) => {
+export const signMessageIntentJob: Job<
+  SignMessageIntentJobState,
+  SignMessageIntentInput,
+  string
+> = ({ deviceConnectionResult, input, onResult }) => {
   const device = buildSigningDevice(deviceConnectionResult);
 
   return new Observable<SignMessageIntentJobState>(subscriber => {
@@ -70,6 +71,7 @@ export const signMessageIntentJob: Job<SignMessageIntentJobState, SignMessageInt
           }
           if (result?.signature) {
             hasSigned = true;
+            onResult(result.signature);
             subscriber.next({ type: "signed", signature: result.signature });
           }
         },

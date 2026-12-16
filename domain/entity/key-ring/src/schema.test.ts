@@ -1,9 +1,22 @@
 import {
+  KeyRingMemberIdSchema,
   KeyRingMemberKeyRecordSchema,
   KeyRingStateSchema,
   KeyRingTreeRecordSchema,
 } from "./schema";
 import { mockKeyRingMemberKeyRecord, mockKeyRingTreeRecord } from "./schema.mock";
+
+describe("KeyRingMemberIdSchema", () => {
+  it("accepts the public key of a member", () => {
+    const pubkey = mockKeyRingMemberKeyRecord().pubkey;
+
+    expect(KeyRingMemberIdSchema.parse(pubkey)).toBe(pubkey);
+  });
+
+  it("rejects a value that is not a string", () => {
+    expect(KeyRingMemberIdSchema.safeParse(42).success).toBe(false);
+  });
+});
 
 describe("KeyRingMemberKeyRecordSchema", () => {
   it("accepts a lowercase hex key pair", () => {

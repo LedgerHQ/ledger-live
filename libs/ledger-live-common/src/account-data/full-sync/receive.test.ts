@@ -211,7 +211,11 @@ describe("toAccountReceive on Zcash", () => {
       ...transparent,
       shielded: {
         address: ORCHARD_ADDRESS,
-        verification: { type: "shieldedAddress", path: "m/32h/133h/0h", address: ORCHARD_ADDRESS },
+        verification: {
+          type: "shieldedAddress",
+          path: "m/44h/133h/0h/0/3",
+          address: ORCHARD_ADDRESS,
+        },
         memo: { type: "text" },
       },
     });
@@ -220,12 +224,6 @@ describe("toAccountReceive on Zcash", () => {
   it("receives on the transparent address alone before the shielded address is derived", async () => {
     setZcashShieldedEnabled(true);
     await expect(toAccountReceive(zcash(null))).resolves.toEqual(transparent);
-  });
-
-  it("refuses a shielded verification at a non-hardened account path", async () => {
-    setZcashShieldedEnabled(true);
-    const account = { ...zcash("u1shielded"), freshAddressPath: "44'/133'/0/0/3" };
-    await expect(toAccountReceive(account)).rejects.toThrow(ReceivePathUnknownError);
   });
 
   it("receives on the transparent address alone while the shielded engine is off", async () => {
