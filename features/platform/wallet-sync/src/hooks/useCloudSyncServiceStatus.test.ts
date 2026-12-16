@@ -10,6 +10,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { Provider } from "react-redux";
 import { cloudSyncApi } from "@shared/api-services";
+import { CloudSyncServiceStatusError } from "../cloudSync/serviceStatusError";
 import { useCloudSyncServiceStatus } from "./useCloudSyncServiceStatus";
 
 const BASE_URL = "https://cloud-sync.test";
@@ -35,7 +36,7 @@ function providerOf(store: ReturnType<typeof makeStore>) {
   };
 }
 
-function renderStatus(options?: Readonly<{ enabled?: boolean }>) {
+function renderStatus(options: Readonly<{ enabled: boolean }> = { enabled: true }) {
   const store = makeStore();
   const stopListeners = setupListeners(store.dispatch);
   const rendered = renderHook(() => useCloudSyncServiceStatus(BASE_URL, options), {
@@ -85,11 +86,44 @@ describe("useCloudSyncServiceStatus", () => {
   it("returns the status, loading first", async () => {
     const { result, stopListeners } = renderStatus();
 
-    expect(result.current).toMatchObject({ data: undefined, isLoading: true, isError: false });
+    expect(result.current).toMatchObject({
+      state: "checking",
+      data: undefined,
+      isLoading: true,
+      isError: false,
+    });
     await waitFor(() =>
       expect(result.current.data).toEqual({ name: "cloud-sync", version: "1.2.3" }),
     );
-    expect(result.current).toMatchObject({ error: null, isLoading: false, isError: false });
+    expect(result.current).toMatchObject({
+      state: "available",
+      error: null,
+      isLoading: false,
+      isError: false,
+    });
+    stopListeners();
+  });
+
+  it("never renders a ready state before the first status", async () => {
+    const store = makeStore();
+    const stopListeners = setupListeners(store.dispatch);
+    const states: string[] = [];
+    const { result } = renderHook(
+      () => {
+        const status = useCloudSyncServiceStatus(BASE_URL, { enabled: true });
+        states.push(`${status.state}:${String(status.isLoading)}`);
+        return status;
+      },
+      { wrapper: providerOf(store) },
+    );
+
+    await waitFor(() => expect(result.current.state).toBe("available"));
+
+    // Every render before the status is a check in progress, the first one included.
+    expect(
+      states.slice(0, states.indexOf("available:false")).every(s => s === "checking:true"),
+    ).toBe(true);
+    expect(states[0]).toBe("checking:true");
     stopListeners();
   });
 
@@ -182,13 +216,18 @@ describe("useCloudSyncServiceStatus", () => {
     act(() => {
       fireWindowEvent("offline");
     });
-    const { result } = renderHook(() => useCloudSyncServiceStatus(BASE_URL), {
+    const { result } = renderHook(() => useCloudSyncServiceStatus(BASE_URL, { enabled: true }), {
       wrapper: providerOf(store),
     });
 
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(requests).toBe(0);
-    expect(result.current).toMatchObject({ data: undefined, isLoading: false, isError: false });
+    expect(result.current).toMatchObject({
+      state: "checking",
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    });
 
     act(() => {
       fireWindowEvent("online");
@@ -211,10 +250,13 @@ describe("useCloudSyncServiceStatus", () => {
     );
     const store = makeStore();
     const stopListeners = setupListeners(store.dispatch);
-    const { result, rerender } = renderHook(({ url }) => useCloudSyncServiceStatus(url), {
-      wrapper: providerOf(store),
-      initialProps: { url: BASE_URL },
-    });
+    const { result, rerender } = renderHook(
+      ({ url }) => useCloudSyncServiceStatus(url, { enabled: true }),
+      {
+        wrapper: providerOf(store),
+        initialProps: { url: BASE_URL },
+      },
+    );
     await waitFor(() => expect(result.current.data?.name).toBe("cloud-sync"));
 
     rerender({ url: otherUrl });
@@ -273,23 +315,62 @@ describe("useCloudSyncServiceStatus", () => {
     await new Promise(resolve => setTimeout(resolve, 50));
 
     expect(requests).toBe(0);
-    expect(result.current).toMatchObject({ data: undefined, isLoading: false, isError: false });
+    expect(result.current).toMatchObject({
+      state: "disabled",
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    });
     stopListeners();
   });
 
   it(
-    "reports a malformed response as an error, with the error of its own type",
+    "reports a malformed response as an invalid-response error, never as available",
     async () => {
       respondWith = () => HttpResponse.json({ name: "cloud-sync" });
       const { result, stopListeners } = await renderFailedStatus();
 
-      expect(result.current.error).toBeInstanceOf(Error);
+      expect(result.current.error).toBeInstanceOf(CloudSyncServiceStatusError);
+      expect(result.current.error).toMatchObject({ kind: "invalid-response" });
       expect(result.current.error?.message).toContain("version");
-      expect(result.current).toMatchObject({ data: undefined, isLoading: false });
+      expect(result.current).toMatchObject({ state: "failed", data: undefined, isLoading: false });
       stopListeners();
     },
     FAILURE_TEST_TIMEOUT_MS,
   );
+
+  it(
+    "reports an HTTP failure with its status and nothing of the response",
+    async () => {
+      respondWith = () => HttpResponse.json({ secret: "internal-detail-4242" }, { status: 503 });
+      const { result, stopListeners } = await renderFailedStatus();
+
+      expect(result.current.state).toBe("failed");
+      expect(result.current.error).toMatchObject({ kind: "http", httpStatus: 503 });
+      const shown = JSON.stringify({
+        message: result.current.error?.message,
+        error: result.current.error,
+      });
+      expect(shown).not.toContain("internal-detail-4242");
+      expect(shown).not.toContain(BASE_URL);
+      stopListeners();
+    },
+    FAILURE_TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "reports an unreachable backend as a network error without its url",
+    async () => {
+      respondWith = () => HttpResponse.error();
+      const { result, stopListeners } = await renderFailedStatus();
+
+      expect(result.current.error).toMatchObject({ kind: "network", httpStatus: undefined });
+      expect(result.current.error?.message).not.toContain(BASE_URL);
+      stopListeners();
+    },
+    FAILURE_TEST_TIMEOUT_MS,
+  );
+
   it(
     "keeps the failure while the next request runs, until one succeeds",
     async () => {

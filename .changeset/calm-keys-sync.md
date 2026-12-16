@@ -2,6 +2,7 @@
 "@shared/api-services": minor
 "@domain/api-cloud-sync-status": minor
 "@features/platform-wallet-sync": minor
+"@features/platform-key-ring": minor
 "@features/platform-ledger-sync": minor
 ---
 

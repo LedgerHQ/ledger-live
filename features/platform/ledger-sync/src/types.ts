@@ -161,11 +161,23 @@ export type LedgerSyncServiceStatusOptions = Readonly<{
   enabled: boolean;
 }>;
 
+/**
+ * Where the combined status stands: `disabled` (the app does not ask for it), `checking` (a status
+ * is missing: being fetched, waiting for the network or not started), `available` (both received),
+ * `failed` (a request failed; it stays until one succeeds).
+ */
+export type LedgerSyncServiceState = "disabled" | "checking" | "available" | "failed";
+
 /** The combined health of the key ring and Cloud Sync backends. */
 export type LedgerSyncServiceStatus = Readonly<{
-  /** The first failure, key ring first; it stays until a request succeeds. Null when both are up. */
+  state: LedgerSyncServiceState;
+  /**
+   * The first failure, key ring first; it stays until a request succeeds. Null when neither
+   * failed. A key ring failure is the error of its client; a Cloud Sync one is a
+   * `CloudSyncServiceStatusError`, with a kind and an HTTP status, never the url or the body.
+   */
   error: Error | null;
-  /** True while a status that has neither data nor failure is being fetched. */
+  /** True while a status that has neither data nor failure is being fetched, from the first render. */
   isLoading: boolean;
   /** True when `error` is set. */
   isError: boolean;

@@ -1,6 +1,10 @@
 import { useMemo } from "react";
 import { useCloudSyncServiceStatus } from "@features/platform-wallet-sync";
-import type { LedgerSyncServiceStatus, LedgerSyncServiceStatusOptions } from "../types";
+import type {
+  LedgerSyncServiceState,
+  LedgerSyncServiceStatus,
+  LedgerSyncServiceStatusOptions,
+} from "../types";
 import { errorOf, ledgerSyncApi, selectLedgerSyncOnline, statusArgOf } from "../internals/api";
 import { useLedgerSyncSelector } from "../internals/store";
 
@@ -11,9 +15,12 @@ import { useLedgerSyncSelector } from "../internals/store";
  * waits instead of failing, and the status or error already shown stays. The app lists
  * `ledgerSyncService()` and `cloudSyncService()` in its store.
  *
+ * `state` tells `disabled`, `checking` (from the first render of an enabled hook, whether the
+ * requests run, wait for the network or have not started), `available` and `failed`.
+ *
  * @example
  * ```ts
- * const { isError, error } = useLedgerSyncServiceStatus({
+ * const { state, error } = useLedgerSyncServiceStatus({
  *   client: useKeyRingClient(),
  *   cloudSyncApiBaseUrl,
  *   enabled: featureWalletSync?.enabled === true,
@@ -39,14 +46,27 @@ export function useLedgerSyncServiceStatus({
 
   // The error stays until a success, through the refetches.
   const keyRingError = errorOf(keyRing.error);
-  const keyRingIsLoading =
-    keyRingError === null && keyRing.currentData === undefined && keyRing.isFetching && isOnline;
+  const hasKeyRingStatus = keyRing.currentData !== undefined;
   const error = keyRingError ?? cloudSync.error;
+  const keyRingIsLoading = enabled && keyRingError === null && !hasKeyRingStatus && isOnline;
   return {
+    state: stateOf({
+      enabled,
+      hasError: error !== null,
+      isAvailable: hasKeyRingStatus && cloudSync.state === "available",
+    }),
     error,
     isLoading: keyRingIsLoading || cloudSync.isLoading,
     isError: error !== null,
   };
+}
+
+function stateOf(
+  status: Readonly<{ enabled: boolean; hasError: boolean; isAvailable: boolean }>,
+): LedgerSyncServiceState {
+  if (!status.enabled) return "disabled";
+  if (status.hasError) return "failed";
+  return status.isAvailable ? "available" : "checking";
 }
 
 const keyRingStatusEndpoint = ledgerSyncApi.endpoints.getKeyRingServiceStatus;

@@ -20,7 +20,7 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `useLedgerSyncErrorRecovery` | Resets, restores or ignores after a members error, by category; `resetOnUnresolvedMembers` (required), `logError` |
 | `useOnKeyRingRefreshNeeded` | The `onRefreshNeeded` port of the watcher; `resetOnCategories`, `readTreeIdAt` |
 | `useDestroyLedgerSync` | Deletes the backup and resolves how it ended (`destroyed`, `local-reset`, `unavailable`, `superseded`); `onBeforeReset`, `onAfterReset`, `onError` |
-| `useLedgerSyncServiceStatus` | Health of the key ring backend (through the client) and of Cloud Sync; `enabled` (required) |
+| `useLedgerSyncServiceStatus` | Health of the key ring backend (through the client) and of Cloud Sync, as a `state` (`disabled`, `checking`, `available`, `failed`); `enabled` (required) |
 | `useKeyRingRuntime` | The key ring runtime of the thunk `extraArgument`, for the app's `createKeyRingClient` |
 | `useLedgerSyncPairingHost` | Shows the QR code another instance scans; `startBinding`, `notifyPaired`, `onFailure` |
 | `useLedgerSyncPairingJoin` | Joins the key tree of a scanned QR code; `onFailure` |

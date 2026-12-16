@@ -9,6 +9,7 @@ import { HttpResponse, http } from "msw";
 import { setupServer } from "msw/node";
 import { Provider } from "react-redux";
 import { createKeyRingClient } from "@features/platform-key-ring";
+import { CloudSyncServiceStatusError } from "@features/platform-wallet-sync";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { createKeyRingV1DeviceBridge } from "@features/platform-key-ring/v1";
 import { deferred, freshKeyRingRuntime } from "../__tests__/fixtures";
@@ -62,7 +63,12 @@ describe("useLedgerSyncServiceStatus", () => {
 
     expect(result.current.isLoading).toBe(true);
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current).toEqual({ error: null, isLoading: false, isError: false });
+    expect(result.current).toEqual({
+      state: "available",
+      error: null,
+      isLoading: false,
+      isError: false,
+    });
     expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
     expect(endpoints.cloudSyncStatus).toHaveBeenCalledTimes(1);
   });
@@ -98,13 +104,77 @@ describe("useLedgerSyncServiceStatus", () => {
     expect(result.current.isLoading).toBe(false);
   });
 
+  it("should report a Cloud Sync failure as a typed error without the response", async () => {
+    endpoints.cloudSyncStatus.mockImplementation(() =>
+      HttpResponse.json({ detail: "internal-detail-4242" }, { status: 503 }),
+    );
+    startRetryClock();
+    const { result } = renderStatus();
+
+    await waitFor(() => expect(result.current.state).toBe("failed"), RETRIES_DONE);
+    expect(result.current.error).toBeInstanceOf(CloudSyncServiceStatusError);
+    expect(result.current.error).toMatchObject({ kind: "http", httpStatus: 503 });
+    expect(result.current.error?.message).not.toContain("internal-detail-4242");
+  });
+
+  it("should not report a malformed Cloud Sync status as available", async () => {
+    endpoints.cloudSyncStatus.mockImplementation(() => HttpResponse.json({ name: "cloud-sync" }));
+    startRetryClock();
+    const { result } = renderStatus();
+
+    await waitFor(() => expect(result.current.state).toBe("failed"), RETRIES_DONE);
+    expect(result.current.error).toMatchObject({ kind: "invalid-response" });
+    expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("should stay checking while only one of the statuses was received", async () => {
+    const cloudSync = deferred<Response>();
+    endpoints.cloudSyncStatus.mockImplementation(() => cloudSync.promise as never);
+    const { result } = renderStatus();
+
+    await waitFor(() => expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1));
+    await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+    expect(result.current).toMatchObject({ state: "checking", isLoading: true, isError: false });
+
+    await act(async () => {
+      cloudSync.resolve(HttpResponse.json({ name: "cloud-sync", version: "1.0.0" }));
+    });
+    await waitFor(() => expect(result.current.state).toBe("available"));
+  });
+
+  it("should render a check in progress from the first render, never an available state early", async () => {
+    const states: string[] = [];
+    const { result } = renderLedgerSyncHook(() => {
+      const status = useLedgerSyncServiceStatus({
+        client,
+        cloudSyncApiBaseUrl: CLOUD_SYNC_URL,
+        enabled: true,
+      });
+      states.push(`${status.state}:${String(status.isLoading)}`);
+      return status;
+    });
+
+    await waitFor(() => expect(result.current.state).toBe("available"));
+
+    expect(states[0]).toBe("checking:true");
+    expect(states.slice(0, states.indexOf("available:false"))).not.toContain("available:true");
+    expect(
+      states.slice(0, states.indexOf("available:false")).every(s => s === "checking:true"),
+    ).toBe(true);
+  });
+
   it("should fetch nothing when the app disables it", async () => {
     const { result } = renderStatus(false);
 
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(endpoints.keyRingStatus).not.toHaveBeenCalled();
     expect(endpoints.cloudSyncStatus).not.toHaveBeenCalled();
-    expect(result.current).toEqual({ error: null, isLoading: false, isError: false });
+    expect(result.current).toEqual({
+      state: "disabled",
+      error: null,
+      isLoading: false,
+      isError: false,
+    });
   });
 
   it("should fetch both statuses when the app enables it", async () => {
@@ -200,7 +270,12 @@ describe("useLedgerSyncServiceStatus", () => {
     });
 
     await act(() => jest.advanceTimersByTimeAsync(50));
-    expect(result.current).toEqual({ error: failure, isLoading: false, isError: true });
+    expect(result.current).toEqual({
+      state: "failed",
+      error: failure,
+      isLoading: false,
+      isError: true,
+    });
     unsubscribe();
   });
 
@@ -219,7 +294,12 @@ describe("useLedgerSyncServiceStatus", () => {
     });
     await act(() => jest.advanceTimersByTimeAsync(301_000));
 
-    expect(result.current).toEqual({ error: failure, isLoading: false, isError: true });
+    expect(result.current).toEqual({
+      state: "failed",
+      error: failure,
+      isLoading: false,
+      isError: true,
+    });
     expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(1);
     expect(Object.keys(store.getState().cloudSyncApi.queries)).toHaveLength(1);
     unsubscribe();
@@ -310,7 +390,12 @@ describe("useLedgerSyncServiceStatus", () => {
 
     await new Promise(resolve => setTimeout(resolve, 50));
     expect(endpoints.keyRingStatus).not.toHaveBeenCalled();
-    expect(result.current).toEqual({ error: null, isLoading: false, isError: false });
+    expect(result.current).toEqual({
+      state: "checking",
+      error: null,
+      isLoading: false,
+      isError: false,
+    });
 
     act(() => {
       window.dispatchEvent(new Event("online"));

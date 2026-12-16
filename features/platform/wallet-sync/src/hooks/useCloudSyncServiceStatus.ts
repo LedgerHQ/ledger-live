@@ -1,17 +1,26 @@
 import { useSelector } from "react-redux";
 import { cloudSyncStatusApi } from "@domain/api-cloud-sync-status";
 import { selectIsCloudSyncOnline } from "@shared/api-services";
+import { CloudSyncServiceStatusError } from "../cloudSync/serviceStatusError";
 
 /** The name and version of the Cloud Sync backend, as it reports them. */
 export type CloudSyncServiceStatusView = Readonly<{ name: string; version: string }>;
 
+/**
+ * Where a Cloud Sync status stands: `disabled` (the app does not ask for it), `checking` (not
+ * received yet, whether the request runs, waits for the network or has not started), `available`
+ * (received), `failed` (the last request failed; it stays until one succeeds).
+ */
+export type CloudSyncServiceState = "disabled" | "checking" | "available" | "failed";
+
 /** What `useCloudSyncServiceStatus` returns. */
 export type CloudSyncServiceStatusResult = Readonly<{
+  state: CloudSyncServiceState;
   /** The last status received, or undefined before the first one. */
   data: CloudSyncServiceStatusView | undefined;
   /** The last failure; it stays until a request succeeds. */
-  error: Error | null;
-  /** True while the first status is being fetched. */
+  error: CloudSyncServiceStatusError | null;
+  /** True while the first status is being fetched, from the first render of an enabled hook. */
   isLoading: boolean;
   isError: boolean;
 }>;
@@ -20,7 +29,8 @@ export type CloudSyncServiceStatusResult = Readonly<{
  * The health of the Cloud Sync backend. Fetched on mount, focus and reconnection, and sent again 3
  * times, after 1, 2 and 4 seconds, when it fails. While the network is down, as the app's
  * `setupListeners` reports it, a request waits instead of failing, retries included, and the status
- * or failure already shown stays. The app registers `cloudSyncService()` of
+ * or failure already shown stays. A failure is a `CloudSyncServiceStatusError`: it names a `kind` and
+ * the HTTP status, never the url or the body. The app registers `cloudSyncService()` of
  * `@shared/api-services` in its store.
  *
  * @example
@@ -32,7 +42,7 @@ export type CloudSyncServiceStatusResult = Readonly<{
  */
 export function useCloudSyncServiceStatus(
   cloudSyncApiBaseUrl: string,
-  { enabled = true }: Readonly<{ enabled?: boolean }> = {},
+  { enabled }: Readonly<{ enabled: boolean }>,
 ): CloudSyncServiceStatusResult {
   const isOnline = useSelector(selectIsCloudSyncOnline);
   statusEndpoint.useQuerySubscription(cloudSyncApiBaseUrl, {
@@ -50,22 +60,43 @@ export function useCloudSyncServiceStatus(
     name: query.currentData.name,
     version: query.currentData.version,
   };
+  const state = stateOf({ enabled, hasData: data !== undefined, hasError: error !== null });
   return {
+    state,
     data,
     error,
     // Offline, a request that waits for the network is not a status being fetched.
-    isLoading: error === null && data === undefined && query.isFetching && isOnline,
+    isLoading: state === "checking" && isOnline,
     isError: error !== null,
   };
+}
+
+function stateOf(
+  status: Readonly<{ enabled: boolean; hasData: boolean; hasError: boolean }>,
+): CloudSyncServiceState {
+  if (!status.enabled) return "disabled";
+  if (status.hasError) return "failed";
+  return status.hasData ? "available" : "checking";
 }
 
 const statusEndpoint = cloudSyncStatusApi.endpoints.getCloudSyncServiceStatus;
 
 type QueryError = ReturnType<typeof statusEndpoint.useQueryState>["error"];
 
-function toError(error: QueryError): Error | null {
+function toError(error: QueryError): CloudSyncServiceStatusError | null {
   if (error === undefined) return null;
-  if ("message" in error) return new Error(error.message ?? "The request failed");
-  if ("error" in error) return new Error(error.error);
-  return new Error(`The request failed with status ${String(error.status)}`);
+  if (!("status" in error)) return new CloudSyncServiceStatusError("unknown");
+  if (typeof error.status === "number")
+    return new CloudSyncServiceStatusError("http", error.status);
+  switch (error.status) {
+    case "FETCH_ERROR":
+    case "TIMEOUT_ERROR":
+      return new CloudSyncServiceStatusError("network");
+    case "PARSING_ERROR":
+      return new CloudSyncServiceStatusError("invalid-response", error.originalStatus);
+    case "CUSTOM_ERROR":
+      return new CloudSyncServiceStatusError("invalid-response", undefined, error.error);
+    default:
+      return new CloudSyncServiceStatusError("unknown");
+  }
 }
