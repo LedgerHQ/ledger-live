@@ -24,6 +24,7 @@ const copy = {
   title: t("deviceOnboarding.skipLedgerSync.title"),
   confirm: t("deviceOnboarding.skipLedgerSync.confirm"),
   goBack: t("deviceOnboarding.skipLedgerSync.goBack"),
+  enableSync: t("deviceOnboarding.skipLedgerSync.enableSync"),
 };
 
 describe("SkipLedgerSyncDialog", () => {
@@ -92,5 +93,18 @@ describe("SkipLedgerSyncDialog", () => {
     renderDialog({ isOpen: false, trackingProps: { sourceFlow: "onboarding" } });
 
     expect(TrackScreen).not.toHaveBeenCalled();
+  });
+
+  it("should offer to enable sync instead of going back for an unseeded device", async () => {
+    const { onActivate, onClose, onSkip, user } = renderDialog({ declineAction: "enableSync" });
+    expect(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack)).toHaveTextContent(
+      copy.enableSync,
+    );
+
+    await user.click(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack));
+
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSkip).not.toHaveBeenCalled();
   });
 });

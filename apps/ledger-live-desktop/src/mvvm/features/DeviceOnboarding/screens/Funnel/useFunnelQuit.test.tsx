@@ -12,9 +12,21 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 function finishedUnseededRun() {
   return {
     state: "done",
+    status: "exited",
     context: { onboardedOnEntry: false },
     snapshot: undefined,
-    send: jest.fn(),
+    send: jest.fn(() => true),
+  } as unknown as DeviceOnboardingFlowHostRun;
+}
+
+function makeRun(overrides: Partial<DeviceOnboardingFlowHostRun> = {}) {
+  return {
+    state: "readingState",
+    status: "running",
+    context: null,
+    snapshot: undefined,
+    send: jest.fn(() => true),
+    ...overrides,
   } as unknown as DeviceOnboardingFlowHostRun;
 }
 
@@ -82,5 +94,56 @@ describe("useFunnelQuit", () => {
     expect(onDismissFunnel).not.toHaveBeenCalled();
     expect(onFallbackClose).not.toHaveBeenCalled();
     expect(run.send).not.toHaveBeenCalled();
+  });
+
+  it("sends QUIT and does not fall back when accepted from a connecting or failed state", () => {
+    const onFallbackClose = jest.fn();
+    const run = makeRun({
+      status: "connecting",
+      state: "readingState",
+      error: "connection failed",
+      send: jest.fn(() => true),
+    });
+    const { result } = renderHook(
+      () => useFunnelQuit({ run, applyExits: false, holdingLockedScreen: false, onFallbackClose }),
+      { wrapper: Wrapper },
+    );
+
+    act(() => result.current.onQuit());
+
+    expect(run.send).toHaveBeenCalledWith({ type: "QUIT" });
+    expect(onFallbackClose).not.toHaveBeenCalled();
+  });
+
+  it("falls back to closing the funnel when the machine rejects QUIT", () => {
+    const onFallbackClose = jest.fn();
+    const run = makeRun({
+      status: "running",
+      state: "readingState",
+      send: jest.fn(() => false),
+    });
+    const { result } = renderHook(
+      () => useFunnelQuit({ run, applyExits: false, holdingLockedScreen: false, onFallbackClose }),
+      { wrapper: Wrapper },
+    );
+
+    act(() => result.current.onQuit());
+
+    expect(run.send).toHaveBeenCalledWith({ type: "QUIT" });
+    expect(onFallbackClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes through the fallback without sending QUIT when state is null", () => {
+    const onFallbackClose = jest.fn();
+    const run = makeRun({ status: "connecting", state: null });
+    const { result } = renderHook(
+      () => useFunnelQuit({ run, applyExits: false, holdingLockedScreen: false, onFallbackClose }),
+      { wrapper: Wrapper },
+    );
+
+    act(() => result.current.onQuit());
+
+    expect(run.send).not.toHaveBeenCalled();
+    expect(onFallbackClose).toHaveBeenCalledTimes(1);
   });
 });

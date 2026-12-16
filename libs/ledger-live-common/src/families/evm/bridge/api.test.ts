@@ -13,6 +13,7 @@ import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import type { Operation } from "@ledgerhq/types-live";
 import { CHAIN_ID } from "@ledgerhq/coin-evm/config";
 import { isSeiAccountUnassociated } from "@ledgerhq/coin-evm/staking";
+import { probeExplorerReadiness } from "../explorerProbe";
 import evmBridge, {
   computeIntentType,
   getAccountReadiness,
@@ -25,7 +26,12 @@ jest.mock("@ledgerhq/coin-evm/staking", () => ({
   isSeiAccountUnassociated: jest.fn(),
 }));
 
+jest.mock("../explorerProbe", () => ({
+  probeExplorerReadiness: jest.fn(),
+}));
+
 describe("evm bridge", () => {
+  const adi = getCryptoCurrencyById("adi");
   const ethereum = getCryptoCurrencyById("ethereum");
   const sonic = getCryptoCurrencyById("sonic");
   const flare = getCryptoCurrencyById("flare");
@@ -359,9 +365,15 @@ describe("evm bridge", () => {
       expect(evmBridge(ethereum)).not.toHaveProperty("excludesFeesPaidByOthers");
     });
 
-    it("exposes getAccountReadiness only for sei_evm", () => {
+    it("exposes getAccountReadiness only for sei_evm and adi", () => {
+      LiveConfig.setConfig({
+        config_currency_ethereum: { type: "object", default: { chainId: CHAIN_ID.ETHEREUM } },
+        config_currency_sei_evm: { type: "object", default: { chainId: CHAIN_ID.SEI_EVM } },
+        config_currency_adi: { type: "object", default: { chainId: CHAIN_ID.ADI } },
+      } as never);
       expect(evmBridge(ethereum)).not.toHaveProperty("getAccountReadiness");
       expect(evmBridge(seiEvm).getAccountReadiness).toEqual(expect.any(Function));
+      expect(evmBridge(adi).getAccountReadiness).toEqual(expect.any(Function));
     });
   });
 
@@ -531,7 +543,9 @@ describe("evm bridge", () => {
 
     beforeEach(() => {
       LiveConfig.setConfig({
-        config_currency_sei_evm: { type: "object", default: {} },
+        config_currency_ethereum: { type: "object", default: { chainId: CHAIN_ID.ETHEREUM } },
+        config_currency_sei_evm: { type: "object", default: { chainId: CHAIN_ID.SEI_EVM } },
+        config_currency_adi: { type: "object", default: { chainId: CHAIN_ID.ADI } },
       } as never);
     });
 
@@ -546,6 +560,29 @@ describe("evm bridge", () => {
         ready: false,
         reason: "activationRequired",
       });
+    });
+
+    it("is ready for a currency without a registered readiness", async () => {
+      jest.mocked(isSeiAccountUnassociated).mockClear();
+
+      await expect(getAccountReadiness(ethereum, address)).resolves.toEqual({ ready: true });
+      expect(isSeiAccountUnassociated).not.toHaveBeenCalled();
+    });
+
+    it("returns the explorer probe result for adi and ignores the address", async () => {
+      const probed = { ready: false, reason: "geoRestricted" };
+      jest.mocked(isSeiAccountUnassociated).mockClear();
+      jest.mocked(probeExplorerReadiness).mockResolvedValueOnce(probed);
+
+      await expect(getAccountReadiness(adi, address)).resolves.toBe(probed);
+      expect(probeExplorerReadiness).toHaveBeenCalledWith(adi);
+      expect(isSeiAccountUnassociated).not.toHaveBeenCalled();
+    });
+
+    it("rejects for adi when the explorer probe throws", async () => {
+      jest.mocked(probeExplorerReadiness).mockRejectedValueOnce(new Error("explorer down"));
+
+      await expect(getAccountReadiness(adi, address)).rejects.toThrow("explorer down");
     });
   });
 });

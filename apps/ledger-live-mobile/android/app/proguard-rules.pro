@@ -1,6 +1,6 @@
-# AGP 9 rejects proguard-android.txt. -dontoptimize keeps R8 optimization off, but
-# -allowaccessmodification from the optimize defaults still widens visibility to public.
+# AGP 9 rejects proguard-android.txt: no optimization, RN packages kept for Detox labels
 -dontoptimize
+-keeppackagenames com.facebook.react,com.facebook.react.**
 
 -keep class com.facebook.react.turbomodule.** { *; }
 

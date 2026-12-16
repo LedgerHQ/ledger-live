@@ -30,6 +30,7 @@ const family: HederaFamily = {
   StepReceiveFunds,
   StepRecipientCustomAlert,
   NoAssociatedAccounts,
+  legacyAddAccountOnly: true,
   getTransactionExplorer,
   sendRecipientCanNext,
   receiveTokensConfig: {
