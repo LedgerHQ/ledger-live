@@ -193,7 +193,7 @@ export class AgentRequestExpiredError extends AgentIntentError {
   override name = "AgentRequestExpiredError" as const;
   constructor() {
     super(
-      "The agent's request is about to expire, so no device step starts and nothing signed is sent",
+      "The agent's request has expired, or expires too soon for the completion to reach the agent: no device step starts, and nothing it signs is sent",
     );
   }
 }

@@ -35,7 +35,7 @@ import { POSSIBLE_COMMIT_RETENTION_MS } from "../ports/agents";
 import type { AgentLinkRequest } from "./agentLink";
 import { createAgentEnrollment, type AgentEnrollment } from "./agentEnrollment";
 import { removeAgentAccess } from "./agentRemoval";
-import type { LedgerSyncContext } from "./app16AgentAccess";
+import type { LedgerSyncContext } from "./agentAccess";
 
 jest.mock("../internals/agentChannel", () => ({
   ...jest.requireActual("../internals/agentChannel"),
@@ -164,6 +164,39 @@ describe("createAgentEnrollment", () => {
     const { request } = setup();
 
     expect(openAgentChannel).toHaveBeenCalledWith(request, "https://relay", undefined);
+  });
+
+  it("should refuse an expired request before opening its relay", () => {
+    const { store, profiles, possibleCommits, request } = setup();
+    const opened = jest.mocked(openAgentChannel).mock.calls.length;
+    const expired = {
+      ...request,
+      publicKey: `02${"cd".repeat(32)}`,
+      expiresAt: new Date(Date.now() - 1).toISOString(),
+    };
+
+    expect(() =>
+      createAgentEnrollment(
+        { store, profiles, possibleCommits, relayBaseUrl: "https://relay" },
+        expired,
+      ),
+    ).toThrow(AgentRequestExpiredError);
+    expect(openAgentChannel).toHaveBeenCalledTimes(opened);
+  });
+
+  it("should return the open enrollment of the same link after its request expired", () => {
+    const { store, profiles, possibleCommits, request, enrollment } = setup();
+    const now = jest.spyOn(Date, "now").mockReturnValue(Date.parse(request.expiresAt) + 1);
+    try {
+      expect(
+        createAgentEnrollment(
+          { store, profiles, possibleCommits, relayBaseUrl: "https://relay" },
+          request,
+        ),
+      ).toBe(enrollment);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it("should add the agent, share account access and deliver a version 2 completion", async () => {
@@ -747,6 +780,23 @@ describe("createAgentEnrollment", () => {
       await enrollment.saveProfile();
 
       expect(profiles.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("should update the profile a create whose response was lost left", async () => {
+      const { enrollment, profiles } = setup();
+      profiles.create.mockRejectedValueOnce(new Error("conflict"));
+
+      await enrollment.saveProfile();
+
+      expect(profiles.update).toHaveBeenCalledTimes(1);
+    });
+
+    it("should report the create's failure when no profile was left to update", async () => {
+      const { enrollment, profiles } = setup();
+      profiles.create.mockRejectedValueOnce(new Error("bad request"));
+      profiles.update.mockResolvedValue("missing");
+
+      await expect(enrollment.saveProfile()).rejects.toThrow("bad request");
     });
   });
 

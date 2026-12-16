@@ -14,7 +14,7 @@ import {
   type PossibleCommitStorePort,
 } from "../ports/agents";
 import type { IdentityStorePort } from "../ports/identityStore";
-import { removeAgentFromApp18 } from "./app18AgentAccess";
+import { removeAgentFromApp18 } from "../internals/app18AgentAccess";
 
 export type AgentRemovalInput = {
   readonly identity: App18Identity;
@@ -122,7 +122,7 @@ export async function removeAgentAccess(
     // From the failure when it came after the last allowed write: the listing lag starts there.
     const from = Math.max(Date.now(), writableUntil);
     // Settled before the hold is released: a late write could undo a retry's records.
-    await Promise.allSettled(closing.map(path => ignoreFailure(() => recordClosing(path, from))));
+    await Promise.all(closing.map(path => ignoreFailure(() => recordClosing(path, from))));
     throw error;
   } finally {
     release();

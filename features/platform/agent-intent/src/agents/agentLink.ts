@@ -37,7 +37,8 @@ export function isAgentRecoveryRequest(
 
 /**
  * Validates the query parameters of an enrollment (v2) or recovery (v3) link, as the web app does,
- * and also refuses an uncompressed agent key, which the web app accepts but cannot add.
+ * and also refuses an uncompressed agent key, which the web app accepts but cannot add, and an
+ * agent name the device or the wallet cannot keep or show, which the web app only trims.
  */
 export function validateAgentLink(
   search: Record<string, unknown>,
@@ -84,6 +85,15 @@ export function validateAgentLink(
       status: "invalid",
       reason: "unsupported-name",
       message: `This ${kind} link names the agent with malformed Unicode: ask the agent for a new link`,
+    };
+  }
+  // Shown to the user and stored by the device and the BFF: no control characters or line breaks,
+  // and at least one character other than spaces and invisible format characters.
+  if (/[\p{Cc}\u2028\u2029]/u.test(request.name) || !/[^\p{Cf}\p{Z}\s]/u.test(request.name)) {
+    return {
+      status: "invalid",
+      reason: "unsupported-name",
+      message: `This ${kind} link names the agent with control characters or line breaks, or with nothing visible, which Ledger Wallet can't show: ask the agent for another name`,
     };
   }
   return { status: "valid", request: channelRequest };

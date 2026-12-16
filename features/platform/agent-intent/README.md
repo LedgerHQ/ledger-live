@@ -50,9 +50,12 @@ An agent sends a signed link; the wallet adds it to its own App-18 stream and an
 encrypted relay. With the identity `ready`:
 
 1. `validateAgentLink(search, environment)`: an enrollment (v2) or recovery (v3) link with a relay
-   channel, a compressed agent key and a name a Ledger device takes (210 bytes in UTF-8 at most),
+   channel, a compressed agent key and a name a Ledger device takes (210 bytes in UTF-8 at most)
+   and the wallet can show (no control characters or line breaks, and a character other than
+   spaces and invisible format characters),
    for this environment.
-2. `createAgentEnrollment(dependencies, request)`, then in order. One enrollment or removal runs
+2. `createAgentEnrollment(dependencies, request)`, a new one refused once the request expired
+   (`AgentRequestExpiredError`), then in order. One enrollment or removal runs
    per agent and `PossibleCommitStorePort` (one per app). An enrollment holds the agent until
    `close()`, which the app calls when the user leaves it, and the end of its calls still running
    (device steps, rejection, delivery, profile): the same open link returns it, and another link
@@ -71,7 +74,8 @@ encrypted relay. With the identity `ready`:
      before any device step. An agent the web app left in its shared App-18 stream is refused,
      with or without its own stream;
    - `saveProfile({ iconRef })`: creates the BFF profile, or updates it for a recovery (and creates
-     it when it was deleted). Its failure never undoes the device steps;
+     it when it was deleted). A failed create updates the profile a lost response may have left.
+     Its failure never undoes the device steps;
    - `deliver()`: the completion, with account access or without it. Without it, it waits for a
      Ledger Sync grant that may have committed, also before a restart, and needs the last `app16`
      to be missing. Its first call fixes the completion and refuses any device step from then on;
@@ -91,7 +95,9 @@ encrypted relay. With the identity `ready`:
    have been given is not listed yet, also next to a listed stream: an App-18 record without a
    stream, or with one the listing lacks (`AgentAccessPendingError`), or while an enrollment or
    another removal of the agent runs (`AgentEnrollmentInProgressError`): a removal holds the agent
-   until it forgot the records. A record refuses for `POSSIBLE_COMMIT_RETENTION_MS` after a lost
+   until it forgot the records, or after a failure rewrote them. A record's own writes and
+   forgets are best effort: a failing store never fails a step. A record refuses for
+   `POSSIBLE_COMMIT_RETENTION_MS` after a lost
    response, and for a step that never settled (the app stopped) at most `DEVICE_STEP_WINDOW_MS`
    plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. Before anything changes, a removal
    records each stream it closes, so a retry refuses while the listing lacks one of them. Its

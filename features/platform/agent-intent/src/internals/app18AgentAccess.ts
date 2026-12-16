@@ -11,14 +11,15 @@ import {
   AgentStreamStillOpenError,
   App18StreamMissingError,
 } from "../errors";
-import { encodeAgentMemberName, isAgentMember } from "../internals/agentIntentSdk/agentMembers";
+import type { App18AgentAccess } from "../agents/agentAccess";
+import { encodeAgentMemberName, isAgentMember } from "./agentIntentSdk/agentMembers";
 import {
   findOpenAgentSubtreeStream,
   nextAgentSubtreePath,
-} from "../internals/agentIntentSdk/agentStreams";
-import { APP_18_AGENT_PERMISSIONS } from "../internals/constants";
-import { ownMemberOf } from "../internals/ownMember";
-import { assertStoredFor, sameId } from "../internals/storedIdentity";
+} from "./agentIntentSdk/agentStreams";
+import { APP_18_AGENT_PERMISSIONS } from "./constants";
+import { ownMemberOf } from "./ownMember";
+import { assertStoredFor, sameId } from "./storedIdentity";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import type { IdentityStorePort } from "../ports/identityStore";
 
@@ -35,8 +36,6 @@ export type AddAgentInput = {
   /** Runs right before the device writes, after every read; throws to stop the step. */
   readonly beforeDeviceWrite?: () => void;
 };
-
-export type App18AgentAccess = { readonly trustchainId: string; readonly streamPath: string };
 
 /** Idempotent: an agent already holding its open stream needs no device step. */
 export async function addAgentToApp18(

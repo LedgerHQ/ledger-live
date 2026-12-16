@@ -1,27 +1,13 @@
 import type { AgentIntentEnvironment } from "@domain/entity-agent-intent-identity";
 import { App16ContextError } from "../errors";
-import { encodeAgentMemberName } from "../internals/agentIntentSdk/agentMembers";
-import { APP_16_AGENT_PERMISSIONS } from "../internals/constants";
-import { sameId } from "../internals/storedIdentity";
+import type { App16AccountAccess, LedgerSyncContext } from "../agents/agentAccess";
+import { encodeAgentMemberName } from "./agentIntentSdk/agentMembers";
+import { APP_16_AGENT_PERMISSIONS } from "./constants";
+import { sameId } from "./storedIdentity";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import type { AgentKey } from "./app18AgentAccess";
 
 const APP_16_APPLICATION_PATH = /^m\/0'\/16'\/\d+'$/;
-
-/** The wallet's Ledger Sync trustchain, as its store holds it. */
-export type LedgerSyncContext = {
-  readonly rootId: string;
-  readonly applicationPath: string;
-  readonly environment: AgentIntentEnvironment;
-};
-
-/** Wire shape of the enrollment completion; the mode name predates the OWNER-based permission. */
-export type App16AccountAccess = {
-  readonly mode: "direct-app16-key-reader";
-  readonly environment: AgentIntentEnvironment;
-  readonly trustchainId: string;
-  readonly applicationPath: string;
-};
 
 export type GrantApp16AccessInput = {
   readonly ledgerSync: LedgerSyncContext;

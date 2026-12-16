@@ -27,13 +27,9 @@ import {
 import type { IdentityStorePort } from "../ports/identityStore";
 import { isAgentRecoveryRequest, type AgentLinkRequest } from "./agentLink";
 import type { AgentAccessStatus } from "./agentRemoval";
-import {
-  assertLedgerSyncContext,
-  grantApp16Access,
-  type App16AccountAccess,
-  type LedgerSyncContext,
-} from "./app16AgentAccess";
-import { addAgentToApp18, type App18AgentAccess } from "./app18AgentAccess";
+import { assertLedgerSyncContext, grantApp16Access } from "../internals/app16AgentAccess";
+import { addAgentToApp18 } from "../internals/app18AgentAccess";
+import type { App16AccountAccess, App18AgentAccess, LedgerSyncContext } from "./agentAccess";
 
 export type AgentEnrollmentDependencies = {
   readonly store: IdentityStorePort;
@@ -111,6 +107,8 @@ export function createAgentEnrollment(
     if (isOpenEnrollmentOf(existing, request)) return existing;
     throw new AgentEnrollmentInProgressError();
   }
+  // Before the relay opens: its own check would throw an error the app cannot tell apart.
+  if (Date.parse(request.expiresAt) <= Date.now()) throw new AgentRequestExpiredError();
   let release: (() => void) | undefined;
   const enrollment = startAgentEnrollment(dependencies, request, agentKey, inFlight => {
     if (inFlight.length === 0) return release?.();
@@ -393,7 +391,16 @@ function startAgentEnrollment(
     if (updated) return;
     // Again after the update: the user may have left meanwhile.
     assertOpen();
-    await profiles.create(request.publicKey, profile);
+    try {
+      await profiles.create(request.publicKey, profile);
+    } catch (error) {
+      // A create whose response was lost left the profile, and every retry would fail on it.
+      assertOpen();
+      const outcome = await Promise.resolve()
+        .then(() => profiles.update(request.publicKey, profile))
+        .catch(() => "missing" as const);
+      if (outcome !== "updated") throw error;
+    }
   };
 
   return {

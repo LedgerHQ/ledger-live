@@ -73,6 +73,28 @@ describe("validateAgentLink", () => {
       });
     });
 
+    it.each([
+      ["a line break", "Bot\nSecond line"],
+      ["a line separator", "Bot\u2028Second line"],
+      ["a NUL character", "Bot\u0000x"],
+      ["invisible characters only", "\u200B\u00A0"],
+    ])("should refuse a name with %s", (_label, name) => {
+      expect(validateAgentLink(namedSearch(name), "production")).toMatchObject({
+        status: "invalid",
+        reason: "unsupported-name",
+      });
+    });
+
+    it.each([
+      ["spaces and an emoji", "Portfolio Bot \u{1F916}"],
+      ["right-to-left text in a direction embedding", "\u202B\u05E9\u05DC\u05D5\u05DD\u202C"],
+      ["a direction isolate", "\u2068Bot\u2069"],
+    ])("should accept a name with %s", (_label, name) => {
+      expect(validateAgentLink(namedSearch(name), "production")).toMatchObject({
+        status: "valid",
+      });
+    });
+
     it("should refuse 211 bytes before any device step", () => {
       expect(validateAgentLink(namedSearch(`${"漢".repeat(70)}a`), "production")).toMatchObject({
         status: "invalid",

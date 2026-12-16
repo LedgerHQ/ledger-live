@@ -1,6 +1,6 @@
 import { enrollmentRequest, recoveryRequest } from "../__tests__/agentLinkKit";
 import { agentCompletionPayload } from "./agentChannel";
-import type { App16AccountAccess } from "../agents/app16AgentAccess";
+import type { App16AccountAccess } from "../agents/agentAccess";
 
 const accountAccess: App16AccountAccess = {
   mode: "direct-app16-key-reader",

@@ -1,6 +1,7 @@
 import { AGENT_PUBKEY, DEVICE_ID, agentKey, createAgentSession } from "../__tests__/agentTestKit";
 import { App16ContextError } from "../errors";
-import { grantApp16Access, type LedgerSyncContext } from "./app16AgentAccess";
+import type { LedgerSyncContext } from "../agents/agentAccess";
+import { grantApp16Access } from "./app16AgentAccess";
 
 const ledgerSync: LedgerSyncContext = {
   rootId: "root-1",

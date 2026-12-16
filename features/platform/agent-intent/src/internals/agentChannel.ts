@@ -5,7 +5,7 @@ import {
   type EnrollmentChannelWebSocketFactory,
 } from "./agentIntentSdk/enrollmentChannel";
 import { serializeAgentRecoveryCompletion } from "./agentIntentSdk/recovery";
-import type { App16AccountAccess } from "../agents/app16AgentAccess";
+import type { App16AccountAccess } from "../agents/agentAccess";
 import { isAgentRecoveryRequest, type AgentLinkRequest } from "../agents/agentLink";
 
 export type AgentEnrollmentChannel = Pick<
