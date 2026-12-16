@@ -19,6 +19,10 @@ export class DeviceOnboardingQaPage extends AppPage {
     "device-onboarding-checks-continue",
   );
   private readonly updateOfferDialog = this.page.getByTestId("firmware-update-available-dialog");
+  private readonly updateOfferUpdateButton = this.page.getByTestId(
+    "firmware-update-available-dialog-update",
+  );
+  private readonly firmwareUpdateDrawer = this.page.getByTestId("firmware-update-container");
   private readonly exitPanel = this.page.getByTestId("device-onboarding-qa-exit");
   private readonly quitConfirmation = this.page.getByTestId("device-onboarding-quit-confirmation");
   private readonly quitConfirmationLeave = this.page.getByTestId(
@@ -67,6 +71,16 @@ export class DeviceOnboardingQaPage extends AppPage {
   async dismissUpdateOffer() {
     await this.page.keyboard.press("Escape");
     await expect(this.updateOfferDialog).toBeHidden();
+  }
+
+  @step("Accept the OS update offer")
+  async acceptUpdateOffer() {
+    await this.updateOfferUpdateButton.click();
+  }
+
+  @step("Expect the firmware update drawer to be open")
+  async expectFirmwareUpdateDrawer() {
+    await expect(this.firmwareUpdateDrawer).toBeVisible({ timeout: TIMEOUT.xlarge });
   }
 
   @step("Skip the OS update")

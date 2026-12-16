@@ -64,6 +64,22 @@ test.describe("Device onboarding funnel - seeded device, OS update offered", () 
   });
 
   test(
+    "OS update offer - Update opens the firmware update drawer",
+    { tag: FUNNEL_TAGS },
+    async ({ app }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.connect();
+      await app.deviceOnboardingQa.expectChecksReady();
+
+      await app.deviceOnboardingQa.startChecks();
+      await app.deviceOnboardingQa.expectUpdateOffer();
+      await app.deviceOnboardingQa.acceptUpdateOffer();
+
+      await app.deviceOnboardingQa.expectFirmwareUpdateDrawer();
+    },
+  );
+
+  test(
     "OS update offer - Skip completes the genuine check",
     { tag: FUNNEL_TAGS },
     async ({ app }) => {
