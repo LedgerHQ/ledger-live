@@ -157,6 +157,7 @@ const signer: CardanoSigner = {
     if (!keys) throw new Error(`unexpected account path ${accountPath}`);
     return { publicKeyHex: keys.publicKeyHex, chainCodeHex: keys.chainCodeHex };
   }),
+  getAppVersion: jest.fn(),
   sign: jest.fn(),
 };
 
