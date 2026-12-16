@@ -9,7 +9,6 @@ import BigNumber from "bignumber.js";
 const INSUFFICIENT_FUNDS_AMOUNT_ERROR_NAMES = [
   "NotEnoughBalance",
   "NotEnoughBalanceFees",
-  "NotEnoughBalanceSwap",
   "NotEnoughBalanceBecauseDestinationNotCreated",
   "NotEnoughBalanceInParentAccount",
   "NotEnoughBalanceToDelegate",

@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-solana",
-  "version": "1.31.1",
+  "version": "1.32.0",
   "private": true,
   "description": "Ledger Solana Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -32,7 +32,8 @@
     "start": "pnpm jest --runTestsByPath src/*.test.ts --runInBand"
   },
   "dependencies": {
-    "@ledgerhq/coin-solana": "workspace:^",
+    "@ledgerhq/coin-solana": "catalog:",
+    "@ledgerhq/live-network": "catalog:",
     "@ledgerhq/coin-tester": "workspace:^",
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
     "@ledgerhq/live-common": "workspace:^",

@@ -1273,7 +1273,7 @@ describe("StakePosition", () => {
   });
 
   describe("account sync", () => {
-    it("should sync data older than a minute once, and hold the exit until it is synced", async () => {
+    it("should sync data older than a minute once, without holding the exit", async () => {
       const account = solanaAccount({ lastSyncDate: syncedSecondsAgo(120) });
       const { open, updateAccount } = setup({ account });
 
@@ -1287,7 +1287,7 @@ describe("StakePosition", () => {
         priority: 10,
         reason: "stake-position-open",
       });
-      expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Deactivate" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Earn more" })).toBeEnabled();
 
       await updateAccount(current => ({ ...current, lastSyncDate: new Date() }));
@@ -1305,16 +1305,25 @@ describe("StakePosition", () => {
       expect(mockSync).not.toHaveBeenCalled();
     });
 
-    it("should disable the exit, but not Earn more, while the account syncs", async () => {
+    it("should let the user pick the exit while the account syncs, and hold its confirmation", async () => {
       const account = solanaAccount();
       syncState = { [account.id]: { pending: true, error: null } };
-      const { open } = setup({ account });
+      const { open, user } = setup({ account });
 
       void open();
       await findDetails();
 
-      expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Deactivate" })).toBeEnabled();
       expect(screen.getByRole("button", { name: "Earn more" })).toBeEnabled();
+
+      await user.press(screen.getByRole("button", { name: "Deactivate" }));
+
+      expect(await screen.findByText(CONFIRMATIONS.Deactivate.title)).toBeVisible();
+      expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
+
+      setSyncState({ [account.id]: { pending: false, error: null } });
+
+      await waitFor(() => expect(screen.getByRole("button", { name: "Deactivate" })).toBeEnabled());
     });
 
     it("should hold the confirmation while a sync of the account runs, then sign the synced exit", async () => {

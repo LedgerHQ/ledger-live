@@ -28,8 +28,8 @@ export const useHorizontalScroll = () => {
     const observeContent = () => {
       resizeObserver.disconnect();
       resizeObserver.observe(container);
-      if (container.firstElementChild) {
-        resizeObserver.observe(container.firstElementChild);
+      for (const child of Array.from(container.children)) {
+        resizeObserver.observe(child);
       }
       updateScrollState();
     };

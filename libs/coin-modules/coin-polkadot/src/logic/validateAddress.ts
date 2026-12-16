@@ -1,9 +1,9 @@
-import type { AddressValidationCurrencyParameters } from "@ledgerhq/coin-module-framework/api/types";
 import { isValidAddress } from "../common";
+import type { PolkadotConfig } from "../config";
 
-export async function validateAddress(
-  address: string,
-  _parameters: Partial<AddressValidationCurrencyParameters>,
-): Promise<boolean> {
-  return isValidAddress(address);
+export async function validateAddress(config: PolkadotConfig, address: string): Promise<boolean> {
+  const { ss58Prefix } = config;
+  return (
+    isValidAddress(address) || (ss58Prefix !== undefined && isValidAddress(address, ss58Prefix))
+  );
 }

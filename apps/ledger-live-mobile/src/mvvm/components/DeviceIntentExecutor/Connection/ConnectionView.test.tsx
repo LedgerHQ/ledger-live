@@ -124,7 +124,7 @@ describe("ConnectionView", () => {
       ignore: jest.fn(),
     });
 
-    expect(screen.getByText("Pairing unsuccessful")).toBeVisible();
+    expect(screen.getByText("Connection failed")).toBeVisible();
   });
 
   it("should render nothing when connected", () => {

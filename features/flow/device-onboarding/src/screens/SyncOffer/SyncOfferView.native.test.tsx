@@ -7,6 +7,8 @@ import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingF
 import { syncOfferTestIds } from "../../testIds";
 import { SyncOfferScreen } from "./SyncOffer";
 
+const onboarding = englishCopy.deviceOnboarding;
+
 const ports = createFakePorts();
 
 /** The Lumen test stub gives buttons no role: find an icon button by label, a text button by text. */
@@ -61,14 +63,14 @@ describe("SyncOfferView", () => {
   it("should activate synchronisation from the primary action", async () => {
     const { user, onActivate, onSkip } = renderSyncOffer();
 
-    expect(screen.getByText("Sync your wallet")).toBeVisible();
+    expect(screen.getByText(onboarding.syncOffer.title)).toBeVisible();
     expect(
       screen.getByText(
         /Keep your balance and portfolio in sync when switching phones or using a computer\./,
       ),
     ).toBeVisible();
 
-    await user.press(getButton("Activate"));
+    await user.press(getButton(onboarding.syncOffer.activate));
 
     expect(onActivate).toHaveBeenCalledTimes(1);
     expect(onSkip).not.toHaveBeenCalled();
@@ -77,9 +79,9 @@ describe("SyncOfferView", () => {
   it("should open the skip drawer without leaving the offer", async () => {
     const { user, onSkip, onActivate, onQuit } = renderSyncOffer();
 
-    await user.press(getButton("Skip for now"));
+    await user.press(getButton(onboarding.syncOffer.skip));
 
-    expect(screen.getByText("Sync your wallet")).toBeVisible();
+    expect(screen.getByText(onboarding.syncOffer.title)).toBeVisible();
     expect(screen.getByText("Are you sure?")).toBeVisible();
     expect(onSkip).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
@@ -89,7 +91,7 @@ describe("SyncOfferView", () => {
   it("should confirm the skip from the drawer", async () => {
     const { user, onSkip, onActivate } = renderSyncOffer();
 
-    await user.press(getButton("Skip for now"));
+    await user.press(getButton(onboarding.syncOffer.skip));
     await user.press(getButton("Yes skip"));
 
     expect(onSkip).toHaveBeenCalledTimes(1);
@@ -99,7 +101,7 @@ describe("SyncOfferView", () => {
   it("should activate synchronisation from the skip drawer", async () => {
     const { user, onSkip, onActivate } = renderSyncOffer();
 
-    await user.press(getButton("Skip for now"));
+    await user.press(getButton(onboarding.syncOffer.skip));
     await user.press(getButton("No, enable sync"));
 
     expect(onActivate).toHaveBeenCalledTimes(1);
@@ -109,7 +111,7 @@ describe("SyncOfferView", () => {
   it("should close the skip drawer without leaving the offer", async () => {
     const { user, onSkip, onQuit } = renderSyncOffer();
 
-    await user.press(getButton("Skip for now"));
+    await user.press(getButton(onboarding.syncOffer.skip));
     await user.press(screen.getByTestId("modal-close-button"));
 
     expect(screen.queryByText("Are you sure?")).toBeNull();
@@ -120,11 +122,11 @@ describe("SyncOfferView", () => {
   it("should leave from the synchronizing layout", async () => {
     const { user, onQuit, onContinue, onActivate } = renderSyncOffer("synchronizing");
 
-    expect(screen.getByText("Synchronizing...")).toBeVisible();
-    expect(queryButton("Continue")).toBeNull();
-    expect(queryButton("Activate")).toBeNull();
+    expect(screen.getByText(onboarding.checks.synchronizing.title)).toBeVisible();
+    expect(queryButton(onboarding.syncOffer.success.cta)).toBeNull();
+    expect(queryButton(onboarding.syncOffer.activate)).toBeNull();
 
-    await user.press(getButton("Close"));
+    await user.press(getButton(onboarding.checks.close));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
     expect(onContinue).not.toHaveBeenCalled();
@@ -134,19 +136,19 @@ describe("SyncOfferView", () => {
   it("should continue or leave from the success layout", async () => {
     const { user, onContinue, onQuit, onActivate, onSkip } = renderSyncOffer("success");
 
-    expect(screen.getByText("Sync complete")).toBeVisible();
-    expect(getButton("Close")).toBeVisible();
-    expect(queryButton("Activate")).toBeNull();
-    expect(queryButton("Skip for now")).toBeNull();
+    expect(screen.getByText(onboarding.syncOffer.success.title)).toBeVisible();
+    expect(getButton(onboarding.checks.close)).toBeVisible();
+    expect(queryButton(onboarding.syncOffer.activate)).toBeNull();
+    expect(queryButton(onboarding.syncOffer.skip)).toBeNull();
 
-    await user.press(getButton("Continue"));
+    await user.press(getButton(onboarding.syncOffer.success.cta));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(onQuit).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
     expect(onSkip).not.toHaveBeenCalled();
 
-    await user.press(getButton("Close"));
+    await user.press(getButton(onboarding.checks.close));
 
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
@@ -154,8 +156,8 @@ describe("SyncOfferView", () => {
   it("should open learn more and leave from the header", async () => {
     const { user, onLearnMore, onQuit, onActivate } = renderSyncOffer();
 
-    await user.press(screen.getByRole("link", { name: "Learn more" }));
-    await user.press(getButton("Close"));
+    await user.press(screen.getByRole("link", { name: onboarding.syncOffer.learnMore }));
+    await user.press(getButton(onboarding.checks.close));
 
     expect(onLearnMore).toHaveBeenCalledTimes(1);
     expect(onQuit).toHaveBeenCalledTimes(1);

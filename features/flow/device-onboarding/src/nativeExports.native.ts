@@ -12,4 +12,3 @@ export * from "./screens/RecoverNewSeed/RecoverNewSeed";
 export * from "./screens/RecoverRestore/RecoverRestore";
 export * from "./assets/recoverShield";
 export * from "./screens/SyncOffer/SyncOffer";
-export * from "./screens/Flow/Flow";

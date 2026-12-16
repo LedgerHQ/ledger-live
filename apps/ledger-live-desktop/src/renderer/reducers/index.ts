@@ -16,8 +16,7 @@ import marketBanner, { MarketBannerState } from "./marketBanner";
 import wallet from "./wallet";
 import type { WalletState } from "./wallet";
 import walletSync, { WalletSyncState } from "./walletSync";
-import trustchain from "./trustchain";
-import { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import trustchain, { type KeyRingState } from "@domain/entity-key-ring";
 import { getEnv } from "@shared/env";
 import {
   countervaluesReducer,
@@ -162,7 +161,7 @@ export type State = LLDRTKApiState & {
   settingsCurrency: SettingsCurrencyState;
   settingsLanguage: SettingsLanguageState;
   settingsTheme: SettingsThemeState;
-  trustchain: TrustchainStore;
+  trustchain: KeyRingState;
   [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   UI: UIState;
   wallet: WalletState;

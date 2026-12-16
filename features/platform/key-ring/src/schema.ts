@@ -1,8 +1,5 @@
 import { z } from "zod";
-import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
-
-/** The public key of a member, branded so it is not mixed with other ids. */
-export const KeyRingMemberIdSchema = z.string().brand<"KeyRingMemberId">();
+import { KeyRingMemberIdSchema, KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 /** An instance or agent of the key tree, as the key ring lists it. */
 export const KeyRingMemberSchema = z.object({

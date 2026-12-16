@@ -25,7 +25,13 @@ export const featureFlagCopy = {
 export const featureFlagSourceCopy = {
   flag: "Feature flag",
   mock: "Local mock",
-  reset: "Reset mock",
+  reset: "Use the remote flag again",
+};
+
+export const devicesCopy = {
+  title: "Devices",
+  description: "Clear the saved devices. Accounts stay.",
+  reset: "Show Connect a device again",
 };
 
 export const headerCopy = {

@@ -28,6 +28,7 @@ import { OperationDrawer } from "tests/page/drawer/operation.drawer";
 import { PageHolder } from "tests/page/abstractClasses";
 import type { PageLogCollector } from "tests/utils/pageLogCollector";
 import type { ElectronApplication, Page } from "@playwright/test";
+import { NewSettingsPage } from "tests/page/newSettings.page";
 import { PasswordlockModal } from "tests/page/modal/passwordlock.modal";
 import { PortfolioPage } from "tests/page/portfolio.page";
 import { PredictionsTermsDialog } from "tests/page/dialog/predictionsTerms.dialog";
@@ -103,6 +104,7 @@ export class Application extends PageHolder {
   public modularDialog = new ModularDialog(this.page);
   public scanAccountsDrawer = new ModularScanAccountsDrawer(this.page);
   public operationDrawer = new OperationDrawer(this.page);
+  public newSettings = new NewSettingsPage(this.page, this.electronApp);
   public password = new PasswordlockModal(this.page);
   public myLedger = new MyLedgerPage(this.page);
   public perps = new PerpsPage(this.page, this.electronApp);
@@ -124,7 +126,7 @@ export class Application extends PageHolder {
   public send = new SendModal(this.page);
   public newSendFlow = new NewSendModal(this.page);
   public sendDrawer = new SendDrawer(this.page);
-  public settings = new SettingsPage(this.page);
+  public settings = new SettingsPage(this.page, this.electronApp);
   public settingsModal = new SettingsModal(this.page);
   public speculos: SpeculosPage;
   public swap = new SwapPage(this.page, this.electronApp);

@@ -11,6 +11,7 @@ export type DeviceOnboardingNavigatorParamList = {
   [ScreenName.DeviceOnboardingFunnel]: {
     pairedDeviceId?: string;
     wasReadOnlyAtEntry: boolean;
+    lockedAtStartup?: true;
   };
   [ScreenName.DeviceOnboardingSyncOffer]: {
     device: Device;

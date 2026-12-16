@@ -1,5 +1,7 @@
 import React from "react";
 import { CryptoIcon } from "@ledgerhq/crypto-icons";
+import { AssetDetailAbout } from "@features/flow-asset-detail-about";
+import { AssetDetailNews } from "@features/flow-asset-detail-news";
 import { getValidCryptoIconSize } from "~/renderer/utils/cryptoIconSize";
 import { AssetDetailBorrowCta } from "LLD/features/Borrow/components/AssetDetailBorrowCta";
 import { ASSET_DETAIL_TRACKING_PAGE_NAME } from "./constants";
@@ -148,6 +150,10 @@ export function AssetDetailView({ viewModel }: AssetDetailViewProps) {
           distributionItem={distributionItem}
           isLoading={portfolioSectionLoading}
         />
+
+        <AssetDetailNews marketId={marketData.marketId} />
+
+        <AssetDetailAbout ledgerId={ledgerId} />
       </div>
     </div>
   );

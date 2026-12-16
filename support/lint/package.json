@@ -34,6 +34,7 @@
     "@ledgerhq/lumen-lint-plugin": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
+    "eslint-plugin-i18next": "6.0.3",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "typescript": "catalog:"

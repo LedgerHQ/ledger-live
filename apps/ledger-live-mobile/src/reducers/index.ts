@@ -42,6 +42,9 @@ import type { State } from "./types";
 import wallet from "./wallet";
 import walletconnect from "./walletconnect";
 import deviceOsUpdate from "@domain/entity-device-os-update";
+import agentIntentIdentity, {
+  AGENT_INTENT_IDENTITY_KEY,
+} from "@domain/entity-agent-intent-identity";
 import walletSync from "./walletSync";
 import portfolioRefresh from "./portfolioRefresh";
 import portfolioBalanceDisplay from "./portfolioBalanceDisplay";
@@ -138,6 +141,7 @@ const appReducer = combineReducers({
   accountAnalyticsIntroduction: accountAnalyticsIntroductionSlice.reducer,
   toasts,
   trustchain,
+  [AGENT_INTENT_IDENTITY_KEY]: agentIntentIdentity,
   wallet,
   walletconnect,
   walletSync,

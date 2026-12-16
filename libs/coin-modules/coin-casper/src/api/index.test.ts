@@ -2,7 +2,8 @@ import type { Balance, TransactionIntent } from "@ledgerhq/coin-module-framework
 import { requiredApiKeys, withDefaults } from "@ledgerhq/coin-module-framework/api/index";
 import { CASPER_FEES_MOTES } from "../constants";
 import { TEST_ADDRESSES } from "../__tests__/fixtures/addresses.fixture";
-import type { CasperContext, CasperMemo } from "../types";
+import type { CasperContext } from "../config";
+import type { CasperMemo } from "../types";
 import { createApi } from "./index";
 
 const context = { config: async () => ({ name: "Casper" }) } as unknown as CasperContext;

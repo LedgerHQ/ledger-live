@@ -39,6 +39,14 @@ export class CardanoInvalidPoolId extends Error {
   }
 }
 
+export class CardanoInvalidDRepId extends Error {
+  override name = "CardanoInvalidDRepId";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoInvalidDRepId");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 /**
  * Cardano warning/error for high fees
  */

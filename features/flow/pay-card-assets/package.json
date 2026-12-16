@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-pay-card-assets",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Pay Card linked-wallet assets list for Ledger Wallet",
   "main": "src/index.ts",
@@ -31,8 +31,7 @@
     "@features/flow-pay-card-wallets": "workspace:^",
     "@features/platform-pay-analytics": "workspace:^",
     "@ledgerhq/crypto-icons": "catalog:",
-    "@shared/i18n": "workspace:*",
-    "@shared/ui-list-reorder": "workspace:*"
+    "@shared/i18n": "workspace:*"
   },
   "devDependencies": {
     "@dnd-kit/core": "catalog:",

@@ -9,7 +9,7 @@ import { addOneAccount, deleteAccount, replaceAccounts } from "~/actions/account
 import { accountsSelector } from "~/reducers/accounts";
 import { prepareCurrency } from "~/bridge/cache";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
-import { addDiscoveredAccounts, connectAccounts } from "./account-data-setup";
+import { addDiscoveredAccounts, connectAccounts, legacyAccountsOf } from "./account-data-setup";
 
 type SyncArgs = [unknown, unknown, unknown, unknown];
 const mockSyncDetached = jest.fn<Promise<Account>, SyncArgs>();
@@ -33,6 +33,27 @@ function setup({ connected = true } = {}) {
   if (connected) connectAccounts(store);
   return store;
 }
+
+describe("legacyAccountsOf", () => {
+  it("returns the legacy accounts of the descriptors, in their order", () => {
+    const store = setup();
+    store.dispatch(replaceAccounts([eth, polygon]));
+
+    const found = legacyAccountsOf(
+      [fromLegacyAccount(polygon), fromLegacyAccount(eth)],
+      store.getState,
+    );
+
+    expect(found.map(({ id }) => id)).toEqual([polygon.id, eth.id]);
+  });
+
+  it("leaves out a descriptor no legacy account backs", () => {
+    const store = setup();
+    store.dispatch(replaceAccounts([eth]));
+
+    expect(legacyAccountsOf([fromLegacyAccount(polygon)], store.getState)).toEqual([]);
+  });
+});
 
 const add = (
   store: ReturnType<typeof setup>,

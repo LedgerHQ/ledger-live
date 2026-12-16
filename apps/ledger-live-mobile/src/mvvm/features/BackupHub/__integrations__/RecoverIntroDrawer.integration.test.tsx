@@ -2,6 +2,7 @@ import { trackPage, track } from "@shared/analytics";
 import React from "react";
 import { Linking } from "react-native";
 import { act, fireEvent, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
+import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import {
   openBackupHubFeatureIntro,
@@ -63,7 +64,7 @@ describe("RecoverIntroDrawer", () => {
 
     act(() => jest.runOnlyPendingTimers());
 
-    expect(await screen.findByText("Create a backup you can't lose")).toBeOnTheScreen();
+    expect(await screen.findByText(i18n.t("backupHub.featureIntro.title"))).toBeOnTheScreen();
     expect(jest.mocked(trackPage)).toHaveBeenCalledWith({
       category: BACKUP_HUB_FEATURE_INTRO_PAGE,
       props: {
@@ -105,7 +106,7 @@ describe("RecoverIntroDrawer", () => {
 
     act(() => jest.runOnlyPendingTimers());
 
-    await user.press(await screen.findByText("Try 1 month free"));
+    await user.press(await screen.findByText(i18n.t("backupHub.featureIntro.primaryCta")));
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: BACKUP_HUB_FEATURE_INTRO_PRIMARY_BUTTON,
@@ -125,7 +126,7 @@ describe("RecoverIntroDrawer", () => {
 
     act(() => jest.runOnlyPendingTimers());
 
-    await user.press(await screen.findByText("Log in"));
+    await user.press(await screen.findByText(i18n.t("backupHub.featureIntro.secondaryCta")));
 
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: BACKUP_HUB_FEATURE_INTRO_SECONDARY_BUTTON,
@@ -164,7 +165,7 @@ describe("RecoverIntroDrawer", () => {
       jest.runOnlyPendingTimers();
     });
 
-    expect(await screen.findByText("Create a backup you can't lose")).toBeOnTheScreen();
+    expect(await screen.findByText(i18n.t("backupHub.featureIntro.title"))).toBeOnTheScreen();
   });
 
   it("should handle backup-hub deeplink by navigating to portfolio and opening the sheet", async () => {
@@ -191,7 +192,7 @@ describe("RecoverIntroDrawer", () => {
       jest.runOnlyPendingTimers();
     });
 
-    expect(await screen.findByText("Create a backup you can't lose")).toBeOnTheScreen();
+    expect(await screen.findByText(i18n.t("backupHub.featureIntro.title"))).toBeOnTheScreen();
     expect(store.getState().backupHubFeatureIntro.isOpen).toBe(true);
   });
 });

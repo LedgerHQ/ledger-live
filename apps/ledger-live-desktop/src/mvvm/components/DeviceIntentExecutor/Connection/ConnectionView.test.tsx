@@ -135,7 +135,7 @@ describe("ConnectionView", () => {
     });
 
     // THEN
-    expect(screen.getByText("Pairing unsuccessful")).toBeVisible();
+    expect(screen.getByText("Connection failed")).toBeVisible();
     expect(screen.getByText("Make sure your device is unlocked.")).toBeVisible();
   });
 

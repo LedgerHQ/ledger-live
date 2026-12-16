@@ -15,6 +15,7 @@ import { closeDialog, openDialog } from "~/renderer/reducers/dialogs";
 import { openURL } from "~/renderer/linking";
 import { track, trackPage } from "@shared/analytics";
 import { LargeScreenUpsellModalMount } from "..";
+import { t } from "~/renderer/i18n/init";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -101,6 +102,15 @@ function eligibleState(
   };
 }
 
+const copy = {
+  optedOutTitle: t("largeScreenUpsellModal.optedOut.title"),
+  optedOutSubtitle: t("largeScreenUpsellModal.optedOut.subtitle"),
+  optedOutCta: t("largeScreenUpsellModal.optedOut.cta"),
+  optedInCta: t("largeScreenUpsellModal.optedIn.cta"),
+  optedInTitle: (discount: number) => t("largeScreenUpsellModal.optedIn.title", { discount }),
+  optedInSubtitle: (discount: number) => t("largeScreenUpsellModal.optedIn.subtitle", { discount }),
+};
+
 describe("LargeScreenUpsellModalMount (integration)", () => {
   beforeEach(() => {
     jest.mocked(openURL).mockClear();
@@ -184,13 +194,9 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
       expect(screen.getByTestId("large-screen-upsell-modal")).toBeVisible();
     });
 
-    expect(screen.getByText("Spot scams before signing")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Learn more about advanced security features that enable real-time threat detection.",
-      ),
-    ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();
+    expect(screen.getByText(copy.optedOutTitle)).toBeVisible();
+    expect(screen.getByText(copy.optedOutSubtitle)).toBeVisible();
+    expect(screen.getByRole("button", { name: copy.optedOutCta })).toBeVisible();
     expect(trackPage).toHaveBeenCalledWith(
       {
         category: "Modal - Upgrade",
@@ -212,12 +218,8 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
       expect(screen.getByTestId("large-screen-upsell-modal")).toBeVisible();
     });
 
-    expect(screen.getByText("See more. Tap less. Save 20%")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Enjoy a larger screen, smarter transaction reviews, enhanced protection, and an exclusive 20% off.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(copy.optedInTitle(20))).toBeVisible();
+    expect(screen.getByText(copy.optedInSubtitle(20))).toBeVisible();
     expect(trackPage).toHaveBeenCalledWith(
       {
         category: "Modal - Upgrade",
@@ -253,10 +255,10 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();
+      expect(screen.getByRole("button", { name: copy.optedOutCta })).toBeVisible();
     });
 
-    await user.click(screen.getByRole("button", { name: "Learn more" }));
+    await user.click(screen.getByRole("button", { name: copy.optedOutCta }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("large-screen-upsell-modal")).not.toBeInTheDocument();
@@ -301,10 +303,10 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Explore touchscreen signers" })).toBeVisible();
+      expect(screen.getByRole("button", { name: copy.optedInCta })).toBeVisible();
     });
 
-    await user.click(screen.getByRole("button", { name: "Explore touchscreen signers" }));
+    await user.click(screen.getByRole("button", { name: copy.optedInCta }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("large-screen-upsell-modal")).not.toBeInTheDocument();
@@ -387,14 +389,14 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Learn more" })).toBeVisible();
+      expect(screen.getByRole("button", { name: copy.optedOutCta })).toBeVisible();
     });
 
     await waitFor(() => {
       expect(store.getState().largeScreenUpsellModal.retriesModal).toBe(1);
     });
 
-    await user.click(screen.getByRole("button", { name: "Learn more" }));
+    await user.click(screen.getByRole("button", { name: copy.optedOutCta }));
 
     await waitFor(() => {
       expect(screen.queryByTestId("large-screen-upsell-modal")).not.toBeInTheDocument();
@@ -471,7 +473,7 @@ describe("LargeScreenUpsellModalMount (integration)", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText("See more. Tap less. Save 30%")).toBeVisible();
+      expect(screen.getByText(copy.optedInTitle(30))).toBeVisible();
     });
   });
 

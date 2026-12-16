@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
 import { Q3TourDialog } from "../Drawer/Q3TourDialog";
 import { useQ3TourDrawerViewModel } from "../Drawer/hooks/useQ3TourDrawerViewModel";
+import { t } from "~/renderer/i18n/init";
 
 function TestHarness() {
   const {
@@ -49,6 +50,21 @@ const startSlideTransition = (title: string) => {
   fireEvent(screen.getByText(title), event);
 };
 
+const copy = {
+  introTitle: t("q3Tour.slides.intro.title"),
+  start: t("q3Tour.cta.start"),
+  next: t("q3Tour.cta.next"),
+  done: t("q3Tour.cta.done"),
+  contactTitle: t("q3Tour.slides.contact.title"),
+  payTitle: t("q3Tour.slides.pay.title"),
+  payDescription: t("q3Tour.slides.pay.description"),
+  yieldTitle: t("q3Tour.slides.yield.title"),
+  contactNoPayTitle: t("q3Tour.slides.contactNoPay.title"),
+  contactNoPayDescription: t("q3Tour.slides.contactNoPay.description"),
+  payNoCardTitle: t("q3Tour.slides.payNoCard.title"),
+  payNoCardDescription: t("q3Tour.slides.payNoCard.description"),
+};
+
 describe("Q3Tour Drawer", () => {
   it("should show Contacts and Pay with card in q3_a", async () => {
     const { user, store } = render(<TestHarness />, { initialState: getTourEnabledState() });
@@ -56,26 +72,22 @@ describe("Q3Tour Drawer", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Open Q3 tour" }));
-    expect(screen.getByText("A quick tour of the latest")).toBeVisible();
+    expect(screen.getByText(copy.introTitle)).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Take a look" }));
-    startSlideTransition("A quick tour of the latest");
-    expect(screen.getByText("Say goodbye to long addresses")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: copy.start }));
+    startSlideTransition(copy.introTitle);
+    expect(screen.getByText(copy.contactTitle)).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    startSlideTransition("Say goodbye to long addresses");
-    expect(screen.getByText("Say hello to Pay")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Pay contacts, request money, and get cashback with crypto card. Now, all via one tab.",
-      ),
-    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: copy.next }));
+    startSlideTransition(copy.contactTitle);
+    expect(screen.getByText(copy.payTitle)).toBeVisible();
+    expect(screen.getByText(copy.payDescription)).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    startSlideTransition("Say hello to Pay");
-    expect(screen.getByText("Keep your crypto, finance your projects")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: copy.next }));
+    startSlideTransition(copy.payTitle);
+    expect(screen.getByText(copy.yieldTitle)).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "All caught up" }));
+    await user.click(screen.getByRole("button", { name: copy.done }));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(store.getState().settings.hasSeenQ3Tour).toBe(true);
@@ -85,39 +97,31 @@ describe("Q3Tour Drawer", () => {
     const { user } = render(<TestHarness />, { initialState: getTourEnabledState("q3_b") });
 
     await user.click(screen.getByRole("button", { name: "Open Q3 tour" }));
-    await user.click(screen.getByRole("button", { name: "Take a look" }));
-    startSlideTransition("A quick tour of the latest");
+    await user.click(screen.getByRole("button", { name: copy.start }));
+    startSlideTransition(copy.introTitle);
 
-    expect(screen.getByText("Say hello to Contacts")).toBeVisible();
-    expect(
-      screen.getByText(
-        "Say goodbye to long addresses. Save wallet addresses with names. Easy to find, easy to send.",
-      ),
-    ).toBeVisible();
+    expect(screen.getByText(copy.contactNoPayTitle)).toBeVisible();
+    expect(screen.getByText(copy.contactNoPayDescription)).toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    startSlideTransition("Say hello to Contacts");
+    await user.click(screen.getByRole("button", { name: copy.next }));
+    startSlideTransition(copy.contactNoPayTitle);
 
-    expect(screen.getByText("Keep your crypto, finance your projects")).toBeVisible();
-    expect(screen.queryByText("Say hello to Pay")).not.toBeInTheDocument();
+    expect(screen.getByText(copy.yieldTitle)).toBeVisible();
+    expect(screen.queryByText(copy.payTitle)).not.toBeInTheDocument();
   });
 
   it("should show Pay without card in q3_b2", async () => {
     const { user } = render(<TestHarness />, { initialState: getTourEnabledState("q3_b2") });
 
     await user.click(screen.getByRole("button", { name: "Open Q3 tour" }));
-    await user.click(screen.getByRole("button", { name: "Take a look" }));
-    startSlideTransition("A quick tour of the latest");
-    await user.click(screen.getByRole("button", { name: "Next" }));
-    startSlideTransition("Say goodbye to long addresses");
+    await user.click(screen.getByRole("button", { name: copy.start }));
+    startSlideTransition(copy.introTitle);
+    await user.click(screen.getByRole("button", { name: copy.next }));
+    startSlideTransition(copy.contactTitle);
 
-    expect(screen.getByText("Say hello to Pay")).toBeVisible();
-    expect(screen.getByText("Pay contacts and request money, all via one tab.")).toBeVisible();
-    expect(
-      screen.queryByText(
-        "Pay contacts, request money, and get cashback with crypto card. Now, all via one tab.",
-      ),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText(copy.payNoCardTitle)).toBeVisible();
+    expect(screen.getByText(copy.payNoCardDescription)).toBeVisible();
+    expect(screen.queryByText(copy.payDescription)).not.toBeInTheDocument();
   });
 
   it("should dismiss the Q3 tour with Escape and mark it as seen", async () => {

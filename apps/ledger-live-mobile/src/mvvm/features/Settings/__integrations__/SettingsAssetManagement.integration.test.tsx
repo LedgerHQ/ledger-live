@@ -136,6 +136,7 @@ describe("Settings Asset management section (mobile)", () => {
 
     await user.press(screen.getByText("Manage"));
 
+    expect(await screen.findByTestId("settings-hidden-assets-screen")).toBeVisible();
     expect(await screen.findByText("Tether USD")).toBeVisible();
 
     await user.press(screen.getByLabelText("Show Tether USD"));
@@ -144,11 +145,17 @@ describe("Settings Asset management section (mobile)", () => {
     expect(await screen.findByText("You have no hidden assets.")).toBeVisible();
   });
 
-  describe("crypto assets", () => {
-    it("hides the crypto assets without account", async () => {
+  describe("asset settings", () => {
+    const openAssetSettings = async (user: ReturnType<typeof render>["user"]) => {
+      await user.press(await screen.findByTestId("setting-cryptoAssets"));
+      await user.press(await screen.findByTestId("asset-settings-bitcoin"));
+      expect(await screen.findByTestId("asset-settings-confirmations-input")).toBeVisible();
+    };
+
+    it("hides the asset settings row without account", async () => {
       await openAssetManagement();
 
-      expect(screen.queryByText("Crypto assets")).toBeNull();
+      expect(screen.queryByTestId("setting-cryptoAssets")).toBeNull();
     });
 
     it("saves the confirmations and the unit of the picked asset in the app store", async () => {
@@ -156,33 +163,30 @@ describe("Settings Asset management section (mobile)", () => {
       const confirmationsNb = currencySettingsDefaults(BITCOIN).confirmationsNb?.def ?? 0;
       const otherUnit = BITCOIN.units[1];
 
-      await user.press(screen.getByLabelText("Crypto assets"));
-      await user.press(await screen.findByText("Bitcoin"));
-      await user.press(await screen.findByTestId("setting-cryptoAssetConfirmations-increment"));
-      await user.press(screen.getByLabelText("Unit"));
+      await openAssetSettings(user);
+      fireEvent.changeText(
+        screen.getByTestId("asset-settings-confirmations-input"),
+        String(confirmationsNb + 1),
+      );
+      await user.press(screen.getByTestId("asset-settings-unit-trigger"));
       await user.press(await screen.findByText(otherUnit.code));
+      await user.press(screen.getByText("Confirm"));
 
       expect(bitcoinSettings(store.getState())).toEqual({
         confirmationsNb: confirmationsNb + 1,
         unit: otherUnit,
       });
-      expect(screen.getByTestId("setting-cryptoAssetConfirmations-input")).toHaveDisplayValue(
-        String(confirmationsNb + 1),
-      );
     });
 
-    it("shows a change made elsewhere in the app", async () => {
+    it("shows the confirmations saved elsewhere in the app when the asset is opened", async () => {
       const { user, store } = await openAssetManagement([BITCOIN_ACCOUNT]);
-      await user.press(screen.getByLabelText("Crypto assets"));
-      await user.press(await screen.findByText("Bitcoin"));
-
       act(() => {
         store.dispatch(updateCurrencySettings({ ticker: "BTC", patch: { confirmationsNb: 5 } }));
       });
 
-      expect(
-        await screen.findByTestId("setting-cryptoAssetConfirmations-input"),
-      ).toHaveDisplayValue("5");
+      await openAssetSettings(user);
+
+      expect(screen.getByTestId("asset-settings-confirmations-input")).toHaveDisplayValue("5");
     });
   });
 });

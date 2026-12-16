@@ -10,12 +10,33 @@ import { getSendUiConfig } from "@ledgerhq/live-common/flows/send/uiConfig";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 
 jest.mock("@features/platform-device-intent", () => ({
-  createIntent: jest.fn(() => ({ uuid: "intent-1" })),
+  createIntent: jest.fn(
+    (_definition: unknown, input: unknown, listeners?: Record<string, unknown>) => ({
+      uuid: "intent-1",
+      input,
+      ...listeners,
+    }),
+  ),
 }));
 
+const mockCreateTransaction = jest.fn(() => ({ family: "ethereum" }));
+const mockUpdateTransaction = jest.fn(
+  (tx: Record<string, unknown>, patch: Record<string, unknown>) => ({
+    ...tx,
+    ...patch,
+  }),
+);
 const mockPrepareTransaction = jest.fn((_account: unknown, tx: unknown) => Promise.resolve(tx));
+const mockGetTransactionStatus = jest.fn(() => Promise.resolve({ errors: {}, warnings: {} }));
 jest.mock("@ledgerhq/live-common/bridge/index", () => ({
-  getAccountBridge: jest.fn(() => Promise.resolve({ prepareTransaction: mockPrepareTransaction })),
+  getAccountBridge: jest.fn(() =>
+    Promise.resolve({
+      createTransaction: mockCreateTransaction,
+      updateTransaction: mockUpdateTransaction,
+      prepareTransaction: mockPrepareTransaction,
+      getTransactionStatus: mockGetTransactionStatus,
+    }),
+  ),
 }));
 
 jest.mock("@ledgerhq/live-common/device-action/utils", () => ({
@@ -71,7 +92,7 @@ function setup(overrides?: {
   const request = {
     account,
     parentAccount: undefined,
-    transaction: { family: "ethereum" },
+    liveTx: { family: "ethereum" },
     canEditFees: overrides?.canEditFees ?? false,
     hasFeesProvided: overrides?.hasFeesProvided ?? false,
     appName: undefined,
@@ -98,7 +119,10 @@ describe("useTransactionSignatureDrawerViewModel", () => {
       expect(result.current.deviceInitializationInput).toEqual({ appName: "Ethereum" }),
     );
 
-    expect(mockPrepareTransaction).toHaveBeenCalledWith(account, { family: "ethereum" });
+    expect(mockPrepareTransaction).toHaveBeenCalledWith(
+      account,
+      expect.objectContaining({ family: "ethereum" }),
+    );
     expect(mockedBuildInput).toHaveBeenCalledWith(
       expect.objectContaining({
         appRequest: expect.objectContaining({ account }),
@@ -107,17 +131,40 @@ describe("useTransactionSignatureDrawerViewModel", () => {
     );
     expect(mockedCreateIntent).toHaveBeenCalledWith(
       { label: "Sign transaction" },
-      expect.objectContaining({ account, transaction: { family: "ethereum" } }),
+      expect.objectContaining({
+        account,
+        transaction: expect.objectContaining({ family: "ethereum" }),
+      }),
+      { onResult: expect.any(Function) },
     );
-    expect(result.current.signatureIntent).toEqual({ uuid: "intent-1" });
+    expect(result.current.signatureIntent).toMatchObject({ uuid: "intent-1" });
   });
 
-  it("resolves the wallet-api promise and closes the drawer on a signed job state", async () => {
+  it("rejects and closes when getTransactionStatus reports a blocking error", async () => {
+    const statusError = new Error("AddressesSanctionedError");
+    mockGetTransactionStatus.mockResolvedValueOnce({
+      errors: { amount: undefined, recipient: statusError },
+      warnings: {},
+    });
+    const { result, onError, onClose } = setup();
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(statusError));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(result.current.signatureIntent).toBeNull();
+  });
+
+  it("defers success until onIntentJobComplete after the signed result is reported", async () => {
     const { result, onSuccess, onClose } = setup();
     await waitFor(() => expect(result.current.deviceInitializationInput).not.toBeNull());
 
     act(() => {
-      result.current.onIntentJobStateChanged({ type: "signed", signedOperation });
+      result.current.signatureIntent?.onResult?.(signedOperation);
+    });
+
+    expect(onSuccess).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.onIntentJobComplete();
     });
 
     expect(onSuccess).toHaveBeenCalledWith(signedOperation);
@@ -137,18 +184,36 @@ describe("useTransactionSignatureDrawerViewModel", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("does not reject when dismissed after signing already completed", async () => {
-    const { result, onError } = setup();
+  it("settles success on cancel when a signed result was already stored and the job terminated", async () => {
+    const { result, onSuccess, onError, onClose } = setup();
     await waitFor(() => expect(result.current.deviceInitializationInput).not.toBeNull());
 
     act(() => {
-      result.current.onIntentJobStateChanged({ type: "signed", signedOperation });
+      result.current.signatureIntent?.onResult?.(signedOperation);
+      result.current.onIntentJobError(new Error("Transport cleanup failed"));
     });
     act(() => {
       result.current.onUserCancel();
     });
 
+    expect(onSuccess).toHaveBeenCalledWith(signedOperation);
     expect(onError).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects with the executor failure when the user closes a failed connection", async () => {
+    const { result, onError, onClose } = setup();
+    await waitFor(() => expect(result.current.deviceInitializationInput).not.toBeNull());
+
+    act(() => {
+      result.current.onUserCancel({ failureType: "WrongDeviceForAccount", countsAsFailure: true });
+    });
+
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "WrongDeviceForAccount" }),
+    );
+    expect(onError.mock.calls[0][0]).not.toBeInstanceOf(UserRefusedOnDevice);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("rejects and closes when building the device initialization input fails", async () => {
@@ -205,8 +270,9 @@ describe("useTransactionSignatureDrawerViewModel", () => {
     await waitFor(() => expect(result.current.deviceInitializationInput).not.toBeNull());
 
     act(() => {
-      result.current.onIntentJobStateChanged({ type: "signed", signedOperation });
-      result.current.onIntentJobStateChanged({ type: "signed", signedOperation });
+      result.current.signatureIntent?.onResult?.(signedOperation);
+      result.current.signatureIntent?.onResult?.(signedOperation);
+      result.current.onIntentJobComplete();
       result.current.onUserCancel();
     });
 
@@ -271,17 +337,22 @@ describe("useTransactionSignatureDrawerViewModel", () => {
 
       act(() => {
         result.current.feeStep!.onConfirm(
-          feeTransaction as unknown as WalletApiDeviceIntentSignRequest["transaction"],
+          feeTransaction as unknown as Parameters<
+            NonNullable<typeof result.current.feeStep>["onConfirm"]
+          >[0],
         );
       });
 
       expect(result.current.isDeviceStep).toBe(true);
       expect(result.current.feeStep?.isOpen).toBe(false);
+      await waitFor(() =>
+        expect(result.current.signatureIntent).toMatchObject({ uuid: "intent-1" }),
+      );
       expect(mockedCreateIntent).toHaveBeenCalledWith(
         { label: "Sign transaction" },
         expect.objectContaining({ transaction: feeTransaction }),
+        { onResult: expect.any(Function) },
       );
-      expect(result.current.signatureIntent).toEqual({ uuid: "intent-1" });
       expect(mockPrepareTransaction).not.toHaveBeenCalled();
     });
 
@@ -306,7 +377,7 @@ describe("useTransactionSignatureDrawerViewModel", () => {
       act(() => {
         onConfirm({
           family: "ethereum",
-        } as unknown as WalletApiDeviceIntentSignRequest["transaction"]);
+        } as unknown as Parameters<typeof onConfirm>[0]);
       });
       act(() => {
         onReject();
@@ -323,14 +394,16 @@ describe("useTransactionSignatureDrawerViewModel", () => {
       act(() => {
         result.current.feeStep!.onConfirm({
           family: "ethereum",
-        } as unknown as WalletApiDeviceIntentSignRequest["transaction"]);
+        } as unknown as Parameters<NonNullable<typeof result.current.feeStep>["onConfirm"]>[0]);
       });
       act(() => {
         result.current.feeStep!.onHidden();
       });
 
       expect(result.current.feeStep).toBeNull();
-      expect(result.current.signatureIntent).toEqual({ uuid: "intent-1" });
+      await waitFor(() =>
+        expect(result.current.signatureIntent).toMatchObject({ uuid: "intent-1" }),
+      );
     });
 
     it("keeps the live app's fees without a fee step when the fees cannot be edited", async () => {

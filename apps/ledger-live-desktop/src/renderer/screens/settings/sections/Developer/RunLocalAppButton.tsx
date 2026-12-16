@@ -7,8 +7,7 @@ import { SettingsSectionRow as Row } from "../../SettingsSection";
 import { useNavigate } from "react-router";
 import styled from "styled-components";
 import { Flex } from "@ledgerhq/react-ui";
-import { useDispatch } from "LLD/hooks/redux";
-import { openModal } from "~/renderer/actions/modals";
+import CreateLocalManifest from "LLD/features/CreateLocalManifest";
 import { useLocalLiveAppContext } from "@ledgerhq/live-common/wallet-api/LocalLiveAppProvider/index";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 
@@ -18,7 +17,6 @@ const ButtonContainer = styled.div`
   gap: 15px;
 `;
 const RunLocalAppButton = () => {
-  const dispatch = useDispatch();
   const { t } = useTranslation();
   const {
     addLocalManifest,
@@ -59,17 +57,6 @@ const RunLocalAppButton = () => {
     [addLocalManifest],
   );
 
-  const onOpenModal = useCallback(
-    (manifest?: LiveAppManifest) => {
-      dispatch(
-        openModal("MODAL_CREATE_LOCAL_APP", {
-          manifest,
-        }),
-      );
-    },
-    [dispatch],
-  );
-
   return (
     <>
       <Row
@@ -89,14 +76,13 @@ const RunLocalAppButton = () => {
             {t("settings.developer.addLocalAppButton")}
           </Button>
 
-          <Button
-            size="sm"
-            appearance="accent"
-            onClick={() => onOpenModal()}
-            data-testid="settings-open-local-manifest-form"
-          >
-            {t("settings.developer.createLocalAppModal.create")}
-          </Button>
+          <CreateLocalManifest
+            trigger={
+              <Button size="sm" appearance="accent" data-testid="settings-open-local-manifest-form">
+                {t("settings.developer.createLocalAppModal.create")}
+              </Button>
+            }
+          />
         </Flex>
       </Row>
       {localLiveApps.map((manifest: LiveAppManifest) => (

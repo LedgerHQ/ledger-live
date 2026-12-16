@@ -13,7 +13,6 @@ import CloseWithConfirmation from "LLM/components/CloseWithConfirmation";
 import AnimatedAccountItem from "../../components/AccountsListView/components/AnimatedAccountItem";
 import useAddAccountSuccessViewModel, { type Props } from "./useAddAccountSuccessViewModel";
 import { AnalyticPages } from "LLM/hooks/useAnalytics/enums";
-import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 
 type ViewProps = ReturnType<typeof useAddAccountSuccessViewModel>;
 
@@ -25,6 +24,7 @@ function View({
   goToAccounts,
   keyExtractor,
   onCloseNavigation,
+  addAccountFlow,
 }: ViewProps) {
   const { t } = useTranslation();
 
@@ -42,7 +42,7 @@ function View({
         category="AddAccounts"
         name="Success"
         currency={currency?.name}
-        addAccountFlow={LEGACY_ADD_ACCOUNT_FLOW}
+        addAccountFlow={addAccountFlow}
       />
       <VerticalGradientBackground stopColor={getCurrencyColor(currency)} />
       <Flex alignItems="center" style={styles.root} pt={space[10]}>
@@ -71,6 +71,7 @@ function View({
           accounts={accountsToAdd}
           currency={currency}
           sourceScreenName={AnalyticPages.AddAccountSuccess}
+          addAccountFlow={addAccountFlow}
         />
         <CloseWithConfirmation
           showButton

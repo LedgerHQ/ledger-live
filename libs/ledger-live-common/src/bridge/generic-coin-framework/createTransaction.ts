@@ -83,6 +83,7 @@ export function createTransaction(account: Account | TokenAccount): GenericTrans
       };
     case "solana":
     case "multiversx":
+    case "filecoin":
       return sendDefaults(currency.family);
     case "tron":
       return {
@@ -162,10 +163,11 @@ export function createTransaction(account: Account | TokenAccount): GenericTrans
         assetReference: "",
         assetOwner: "",
       };
+    case "algorand":
     case "casper":
     case "hedera":
-      // Same no-sequence pattern as near/vechain/cardano above. Casper uses a ttl and Hedera a
-      // valid-start timestamp for replay protection.
+      // Same no-sequence pattern as near/vechain/cardano above. Algorand uses a round window, Casper
+      // a ttl and Hedera a valid-start timestamp for replay protection.
       return {
         ...sendDefaults(currency.family),
         memoType: null,

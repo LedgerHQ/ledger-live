@@ -5,17 +5,29 @@ import type {
   TransactionIntent,
   TransactionValidation,
 } from "@ledgerhq/coin-module-framework/api/index";
+import { formatCurrencyUnit } from "@ledgerhq/coin-module-framework/currencies";
 import {
   AmountRequired,
+  FeeTooHigh,
   InvalidAddress,
   InvalidAddressBecauseDestinationIsAlsoSource,
   NotEnoughBalance,
   RecipientRequired,
 } from "@ledgerhq/ledger-wallet-framework/errors";
+import type { MultiversXNetworkApi } from "../network/api";
 import { isValidAddress } from "./validateAddress";
 import { estimateFees } from "./transaction/estimateFees";
-import { NotEnoughEGLDForFees } from "../errors";
+import { getStakes } from "./staking/getStakes";
+import { getCustomGasLimit, getGasAndData, getMinGasLimitForData } from "./utils";
+import {
+  GasLessThanEstimate,
+  MultiversXDelegationBelowMinimumError,
+  MultiversXMinDelegatedAmountError,
+  MultiversXMinUndelegatedAmountError,
+  NotEnoughEGLDForFees,
+} from "../errors";
 import { MIN_DELEGATION_AMOUNT } from "../constants";
+import { multiversxDefaults } from "../config";
 
 function findNativeBalance(balances: Balance[]): bigint {
   const b = balances.find(b => b.asset.type === "native");
@@ -43,17 +55,71 @@ const STAKING_TYPES = new Set([
   "stake.withdraw",
 ]);
 
+const AMOUNT_OPTIONAL_TYPES = new Set([
+  "unDelegate",
+  "stake.undelegate",
+  "withdraw",
+  "stake.withdraw",
+  "reDelegateRewards",
+  "claimRewards",
+]);
+
 const MIN_DELEGATION = BigInt(MIN_DELEGATION_AMOUNT.toFixed(0));
+
+const FORMATTED_MIN_DELEGATION = formatCurrencyUnit(
+  multiversxDefaults.multiversx.unit,
+  MIN_DELEGATION_AMOUNT,
+  { showCode: true },
+);
 
 /** ESDT asset reference if this intent is a token transfer, else undefined. */
 function getEsdtReference(
   intent: TransactionIntent | StakingTransactionIntent,
 ): string | undefined {
   const asset = intent.asset;
+
   if (asset.type === "esdt" && "assetReference" in asset && asset.assetReference) {
     return asset.assetReference;
   }
+
   return undefined;
+}
+
+// The generic bridge sends a user-set gas limit as `customGasLimit` and signs with it.
+function applyCustomGasLimit(
+  parameters: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  const customGasLimit = parameters?.customGasLimit;
+  if (customGasLimit === undefined || customGasLimit === null) return parameters;
+
+  return { ...parameters, gasLimit: customGasLimit };
+}
+
+function isGasLimitTooLow(
+  intent: TransactionIntent | StakingTransactionIntent,
+  parameters: Record<string, unknown> | undefined,
+): boolean {
+  const gasLimit = getCustomGasLimit(parameters);
+  if (typeof gasLimit !== "bigint") return false;
+
+  const data = getGasAndData(intent).data;
+  return gasLimit < getMinGasLimitForData(data);
+}
+
+// The balance checks (and native send-max) need a real fee, not 0.
+// A gas limit below the data cost can't be priced: errors.gasLimit reports it.
+async function getEstimatedFees(
+  intent: TransactionIntent | StakingTransactionIntent,
+  customFees: FeeEstimation | undefined,
+  gasLimitTooLow: boolean,
+): Promise<bigint> {
+  const providedFees = customFees?.value;
+  if (typeof providedFees === "bigint" && providedFees > 0n) return providedFees;
+  if (gasLimitTooLow) return 0n;
+
+  const feeParameters = applyCustomGasLimit(customFees?.parameters);
+  const estimation = await estimateFees(intent, feeParameters);
+  return estimation.value;
 }
 
 /** Recipient rule — not required for claimRewards/reDelegateRewards/withdraw. */
@@ -87,41 +153,77 @@ function validateEsdtSpend(
   esdtAvailable: bigint,
   estimatedFees: bigint,
   nativeSpendable: bigint,
-  isClaimRewards: boolean,
+  isAmountRequired: boolean,
 ): { errors: Record<string, Error>; totalSpent: bigint } {
   const errors: Record<string, Error> = {};
-  if (!isClaimRewards && amount <= 0n) {
+  if (isAmountRequired && amount <= 0n) {
     errors.amount = new AmountRequired();
   } else if (amount > esdtAvailable) {
     errors.amount = new NotEnoughBalance();
-  }
-  if (estimatedFees > nativeSpendable) {
-    // Token amount is covered but there isn't enough native EGLD for fees — use the
-    // dedicated error the UI/i18n expects (matches the legacy bridge getTransactionStatus).
-    errors.gasPrice = new NotEnoughEGLDForFees();
+  } else if (estimatedFees > nativeSpendable) {
+    errors.amount = new NotEnoughEGLDForFees();
   }
   return { errors, totalSpent: estimatedFees };
 }
 
-/** Native EGLD transfer or staking op: amount rules + native spendable check. */
-function validateNativeSpend(
+async function isRemainingDelegationBelowMinimum(
+  api: MultiversXNetworkApi,
+  intent: TransactionIntent | StakingTransactionIntent,
   amount: bigint,
-  txType: string,
-  assetType: string,
+): Promise<boolean> {
+  const stakes = await getStakes(api, intent.sender);
+  const delegation = stakes.items.find(
+    stake => stake.state === "active" && stake.delegate === intent.recipient,
+  );
+  const remaining = (delegation?.amountDeposited ?? 0n) - amount;
+  return remaining > 0n && remaining < MIN_DELEGATION;
+}
+
+function getNativeAmount(
+  intent: TransactionIntent | StakingTransactionIntent,
+  amount: bigint,
   estimatedFees: bigint,
   nativeSpendable: bigint,
-  isClaimRewards: boolean,
-  isStaking: boolean,
-): { errors: Record<string, Error>; totalSpent: bigint } {
+): bigint {
+  const useAllAmount = (intent as TransactionIntent).useAllAmount === true;
+  const isNativeSend = intent.asset.type === "native" && !STAKING_TYPES.has(intent.type);
+  if (!useAllAmount || !isNativeSend) return amount;
+
+  return nativeSpendable > estimatedFees ? nativeSpendable - estimatedFees : 0n;
+}
+
+/** Native EGLD transfer or staking op: amount rules + native spendable check. */
+async function validateNativeSpend(
+  api: MultiversXNetworkApi,
+  intent: TransactionIntent | StakingTransactionIntent,
+  amount: bigint,
+  estimatedFees: bigint,
+  nativeSpendable: bigint,
+  isAmountRequired: boolean,
+): Promise<{ errors: Record<string, Error>; totalSpent: bigint }> {
   const errors: Record<string, Error> = {};
+  const txType = intent.type;
+  const assetType = intent.asset.type;
+  const isStaking = STAKING_TYPES.has(txType);
   const isDelegate = txType === "delegate" || txType === "stake.createAccount";
   const isUndelegate = txType === "unDelegate" || txType === "stake.undelegate";
 
-  if (!isClaimRewards && !isStaking && amount <= 0n) {
+  const isBelowMinimum = amount < MIN_DELEGATION;
+
+  if (isAmountRequired && amount <= 0n) {
     errors.amount = new AmountRequired();
-  }
-  if ((isDelegate || isUndelegate) && amount < MIN_DELEGATION) {
-    errors.amount = new AmountRequired();
+  } else if (isDelegate && isBelowMinimum) {
+    errors.amount = new MultiversXMinDelegatedAmountError("", {
+      formattedAmount: FORMATTED_MIN_DELEGATION,
+    });
+  } else if (isUndelegate && isBelowMinimum) {
+    errors.amount = new MultiversXMinUndelegatedAmountError("", {
+      formattedAmount: FORMATTED_MIN_DELEGATION,
+    });
+  } else if (isUndelegate && (await isRemainingDelegationBelowMinimum(api, intent, amount))) {
+    errors.amount = new MultiversXDelegationBelowMinimumError("", {
+      formattedAmount: FORMATTED_MIN_DELEGATION,
+    });
   }
 
   // delegate / stake.createAccount move `amount` EGLD to the staking contract,
@@ -130,7 +232,7 @@ function validateNativeSpend(
   const consumesNativeAmount = (assetType === "native" && !isStaking) || isDelegate;
   const spends = consumesNativeAmount ? amount + estimatedFees : estimatedFees;
   if (!errors.amount && spends > nativeSpendable) {
-    errors.amount = new NotEnoughBalance();
+    errors.amount = consumesNativeAmount ? new NotEnoughBalance() : new NotEnoughEGLDForFees();
   }
   return { errors, totalSpent: spends };
 }
@@ -140,68 +242,67 @@ function validateNativeSpend(
  *
  * Rules:
  * - recipient required and valid for send/delegate
- * - amount > 0 for send and ESDT transfers (claimRewards amount may be 0)
+ * - amount > 0 for send, delegate and ESDT transfers, unless sending max
  * - for native: amount + fees <= spendable
  * - for ESDT: token amount <= esdt balance AND fees (native) <= native spendable
  * - for staking delegate/unDelegate: amount >= MIN_DELEGATION_AMOUNT (1 EGLD)
- * - claimRewards with amount 0 is valid
+ * - unDelegate leaves either nothing or at least MIN_DELEGATION_AMOUNT delegated
+ * - warns when a native send costs more than a tenth of its amount in fees
  */
 export async function validateIntent(
+  api: MultiversXNetworkApi,
   intent: TransactionIntent | StakingTransactionIntent,
   balances: Balance[],
   customFees?: FeeEstimation,
 ): Promise<TransactionValidation> {
   const warnings: Record<string, Error> = {};
 
-  const txType = (intent as StakingTransactionIntent).type ?? "";
+  const txType = intent.type;
   const assetType = intent.asset.type;
   const isClaimRewards = txType === "claimRewards";
   const isStaking = STAKING_TYPES.has(txType);
+  const useAllAmount = (intent as TransactionIntent).useAllAmount === true;
+  const isAmountRequired = !useAllAmount && !AMOUNT_OPTIONAL_TYPES.has(txType);
 
-  // Use the provided fee when present, otherwise estimate it — the balance checks
-  // (and native send-max below) need a real fee, not 0.
-  const providedFees = customFees?.value;
-  const estimatedFees =
-    providedFees !== undefined && providedFees > 0n
-      ? providedFees
-      : (await estimateFees(intent, customFees?.parameters)).value;
+  const nativeSpendable = findNativeBalance(balances);
+  const esdtReference = getEsdtReference(intent);
+  const esdtAvailable = esdtReference ? findEsdtBalance(balances, esdtReference) : 0n;
+
+  // ESDT send-max resolves first: the amount is in the data field, and the fee grows with it.
+  let amount = esdtReference && useAllAmount ? esdtAvailable : intent.amount;
+
+  const pricedIntent = { ...intent, amount };
+  const feeParameters = applyCustomGasLimit(customFees?.parameters);
+  const gasLimitTooLow = isGasLimitTooLow(pricedIntent, feeParameters);
+  const estimatedFees = await getEstimatedFees(pricedIntent, customFees, gasLimitTooLow);
 
   const errors: Record<string, Error> = {};
   const recipientError = validateRecipient(intent, txType, assetType, isClaimRewards, isStaking);
   if (recipientError) errors.recipient = recipientError;
+  if (gasLimitTooLow) errors.gasLimit = new GasLessThanEstimate();
 
-  const nativeSpendable = findNativeBalance(balances);
-  const esdtReference = getEsdtReference(intent);
-  const useAllAmount = (intent as TransactionIntent).useAllAmount === true;
-
-  // Effective amount — send-max resolves to the full token balance (ESDT) or the
-  // native spendable minus fees. The resolved amount is returned so callers craft
-  // with it.
-  let amount = intent.amount;
   let spend: { errors: Record<string, Error>; totalSpent: bigint };
 
   if (esdtReference) {
-    const esdtAvailable = findEsdtBalance(balances, esdtReference);
-    if (useAllAmount) amount = esdtAvailable;
     spend = validateEsdtSpend(
       amount,
       esdtAvailable,
       estimatedFees,
       nativeSpendable,
-      isClaimRewards,
+      isAmountRequired,
     );
   } else {
-    if (useAllAmount && assetType === "native" && !isStaking) {
-      amount = nativeSpendable > estimatedFees ? nativeSpendable - estimatedFees : 0n;
+    amount = getNativeAmount(intent, amount, estimatedFees, nativeSpendable);
+    if (txType === "send" && amount < estimatedFees * 10n) {
+      warnings.feeTooHigh = new FeeTooHigh();
     }
-    spend = validateNativeSpend(
+    spend = await validateNativeSpend(
+      api,
+      intent,
       amount,
-      txType,
-      assetType,
       estimatedFees,
       nativeSpendable,
-      isClaimRewards,
-      isStaking,
+      isAmountRequired,
     );
   }
   Object.assign(errors, spend.errors);

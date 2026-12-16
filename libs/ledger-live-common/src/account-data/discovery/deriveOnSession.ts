@@ -16,7 +16,6 @@ import { currencyIdFromNetwork } from "@domain/entity-network";
 import { getAccountDescriptorType, loadSetupForFamily } from "../../coin-modules/registry";
 import type Transport from "@ledgerhq/hw-transport";
 import type { RunOnTransport } from "../../coin-modules/types";
-import { shouldUseGenericCoinFrameworkBridge } from "../../bridge/impl";
 import getAddress from "../../hw/getAddress";
 import { recordDerivedLegacyHints } from "./derivedLegacyHints";
 
@@ -95,8 +94,7 @@ export function deriveOnTransport(runDeviceJob: RunDeviceJob): DeriveAccount {
     const derivationMode = asDerivationMode(candidate.legacyDerivationMode);
     const seedPath = getSeedIdentifierDerivation(currency, derivationMode);
     // Casper's generic signer exposes the algorithm-tagged address as its publicKey, so seedIdentifier uses address.
-    const useAddressAsSeed =
-      currency.family === "casper" && shouldUseGenericCoinFrameworkBridge(currency.family);
+    const useAddressAsSeed = currency.family === "casper";
     const derivedSeed = useAddressAsSeed ? derivedAddress : derivedPublicKey;
     let seedCache = seedIdentifiers.get(signal);
     if (!seedCache) {

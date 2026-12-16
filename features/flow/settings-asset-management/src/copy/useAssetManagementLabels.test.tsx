@@ -18,7 +18,7 @@ describe("useAssetManagementLabels", () => {
       title: "Hidden assets",
       manage: "Manage",
       sheetTitle: "Hidden assets",
-      sheetDescription: "Remove an asset to display it in Ledger Wallet.",
+      sheetDescription: "Unhide an asset to display it in Ledger Wallet.",
       empty: "You have no hidden assets.",
     });
   });

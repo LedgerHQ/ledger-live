@@ -36,7 +36,7 @@ import { useNavigation } from "@react-navigation/native";
 import { NavigatorName, ScreenName } from "~/const";
 import { flattenAccountsSelector } from "../../reducers/accounts";
 import { WebviewAPI, WebviewProps, WebviewState } from "./types";
-import prepareSignTransaction from "./liveSDKLogic";
+import { prepareSignTransaction } from "@ledgerhq/live-common/wallet-api/logic/signTransaction";
 import { closePlatformExchange } from "./closePlatformExchange";
 import { mevProtectionSelector, trackingEnabledSelector } from "../../reducers/settings";
 import { getStoreValue, setStoreValue } from "~/store";
@@ -44,6 +44,7 @@ import { userIdSelector } from "@domain/entity-client-identity";
 import { sendWalletAPIResponse } from "~/e2e/bridge/client";
 import Config from "react-native-config";
 import { setOriginFlow } from "~/analytics/originFlow";
+import { handleWebviewAnalyticsMessage } from "~/analytics/webviewAnalyticsCapture";
 import {
   E2E_WEBVIEW_CONSOLE_LOG_TYPE,
   E2E_WEBVIEW_NETWORK_LOG_TYPE,
@@ -72,7 +73,7 @@ import type { WalletApiDeviceIntentSignRequest } from "LLM/features/WalletApiSig
 import type { WalletApiDeviceIntentSignMessageRequest } from "LLM/features/WalletApiSignature/components/MessageSignatureDrawer";
 import type { WalletApiDeviceIntentSignRawRequest } from "LLM/features/WalletApiSignature/components/RawTransactionSignatureDrawer";
 import { useDeviceIntentSignEnabled } from "LLM/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
-import { useWalletApiSignatureQueue } from "LLM/features/WalletApiSignature/hooks/useWalletApiSignatureQueue";
+import { useWalletApiSignatureQueue } from "@features/platform-wallet-api-sign";
 import { handlers as signatureCancelHandlers } from "@features/platform-wallet-api-signature-cancel";
 import { AccountPublicKeyUnavailable } from "@ledgerhq/live-common/errors";
 import type { BridgeSession } from "@ledgerhq/live-common/wallet-api/bridgeSession";
@@ -160,7 +161,11 @@ export function useWebView(
     closeCurrentSignature,
     clearSignatures,
     cancelSignatures,
-  } = useWalletApiSignatureQueue();
+  } = useWalletApiSignatureQueue<
+    WalletApiDeviceIntentSignRequest,
+    WalletApiDeviceIntentSignMessageRequest,
+    WalletApiDeviceIntentSignRawRequest
+  >();
   // A live app cancels the sign requests it tagged with a `requestGroupId`, e.g. Wallet
   // Connect when the dApp they were made for disconnects. Only the device-intent flow queues
   // its requests here, so without it the method is not exposed rather than cancelling nothing.
@@ -294,6 +299,9 @@ export function useWebView(
         msg = undefined;
       }
 
+      if (handleWebviewAnalyticsMessage(msg, manifest.id)) {
+        return;
+      }
       if (Config.DETOX && msg?.type === E2E_WEBVIEW_NETWORK_LOG_TYPE) {
         webviewLogStore.addNetworkLog(msg.payload as WebviewNetworkLog);
         return;
@@ -817,29 +825,29 @@ export function useUiHook({
         onSuccess,
         onError,
       }) => {
+        if (deviceIntentSignEnabled) {
+          requestDeviceIntentSign({
+            account,
+            parentAccount,
+            liveTx,
+            canEditFees,
+            hasFeesProvided,
+            appName: options?.hwAppId,
+            dependencies: options?.dependencies,
+            manifestId: manifest.id,
+            manifestName: manifest.name,
+            requestGroupId,
+            onSuccess,
+            onError,
+          });
+          return;
+        }
+
         try {
           const session = bridgeSessionRef?.current;
           const tx = await prepareSignTransaction(account, parentAccount, liveTx);
           // The main frame changed origin while the transaction was prepared.
           if (session && !session.isOpen) return;
-
-          if (deviceIntentSignEnabled) {
-            requestDeviceIntentSign({
-              account,
-              parentAccount,
-              transaction: tx,
-              canEditFees,
-              hasFeesProvided,
-              appName: options?.hwAppId,
-              dependencies: options?.dependencies,
-              manifestId: manifest.id,
-              manifestName: manifest.name,
-              requestGroupId,
-              onSuccess,
-              onError,
-            });
-            return;
-          }
 
           navigation.navigate(NavigatorName.SignTransaction, {
             screen: ScreenName.SignTransactionSummary,
