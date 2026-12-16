@@ -8,6 +8,7 @@ import { loadConfig, setFeatureFlags } from "@e2e-mobile/bridge/server";
 import { CLIUtils, type CliCommand } from "@e2e-mobile/utils/CLIUtils";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { setupDeadline } from "@e2e-mobile/utils/SpeculosSetupBudget";
+import { getMergedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
 
 const initManagerLogger = logger("Initialisation Manager");
 
@@ -89,25 +90,7 @@ export class InitializationManager {
 
       // Finalize setup only after successful global CLI run
       await loadConfig(userDataPathSpeculos, true);
-      await setFeatureFlags({
-        brazePushNotifications: { enabled: false },
-        releaseTour: { enabled: false },
-        llmModularDrawer: {
-          enabled: true,
-          params: {
-            add_account: true,
-            live_app: true,
-            live_apps_allowlist: [],
-            live_apps_blocklist: ["revoke-cash"],
-            receive_flow: true,
-            send_flow: false,
-            enableModularization: true,
-            searchDebounceTime: 300,
-            backendEnvironment: "PROD",
-          },
-        },
-        ...featureFlags,
-      });
+      await setFeatureFlags(getMergedFeatureFlags(featureFlags));
     } finally {
       rmSync(userDataPathSpeculos, { force: true });
     }
