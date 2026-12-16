@@ -5,6 +5,7 @@ import { counterValueCurrencySelector } from "~/reducers/settings";
 import { setPortfolioBalanceDisplay } from "~/reducers/portfolioBalanceDisplay";
 import { usePortfolioBalance } from "LLM/hooks/usePortfolioBalance";
 import { usePersistedPortfolioBalance } from "../PortfolioBalanceSection/usePersistedPortfolioBalance";
+import { useBalanceWidgetSync } from "~/components/BalanceWidgetSync";
 
 /**
  * Renderless component — mounts once in WalletTabNavigator and owns the
@@ -29,7 +30,10 @@ export function PortfolioBalanceSync(): null {
     balanceAvailable: rawBalanceAvailable,
     syncPhase,
     isCvPending,
+    triggerRefresh,
   } = usePortfolioBalance();
+
+  useBalanceWidgetSync({ portfolio, syncPhase, triggerRefresh });
 
   const lastItem = portfolio.balanceHistory[portfolio.balanceHistory.length - 1];
   const latestBalance = lastItem?.value ?? 0;

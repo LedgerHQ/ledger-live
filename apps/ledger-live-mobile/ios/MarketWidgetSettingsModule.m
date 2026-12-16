@@ -8,6 +8,8 @@ RCT_EXTERN_METHOD(updateSettings:(BOOL)enabled
                   fractionDigits:(NSInteger)fractionDigits
                   locale:(NSString *)locale)
 
+RCT_EXTERN_METHOD(updateBalance:(NSString *)snapshot)
+
 RCT_EXTERN_METHOD(syncInstalledWidgets:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 

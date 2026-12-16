@@ -10,10 +10,14 @@ struct InstalledMarketWidget: Codable, Hashable {
   }
 
   init?(kind: String, family: String) {
-    guard kind == MarketWidgetSettings.smallKind || kind == MarketWidgetSettings.rankedKind,
-      let size = MarketWidgetSize.name(forFamily: family)
-    else { return nil }
-    self.init(widget: "market", size: size)
+    let widget: String
+    switch kind {
+    case MarketWidgetSettings.smallKind, MarketWidgetSettings.rankedKind: widget = "market"
+    case BalanceWidgetSnapshot.kind: widget = "balance"
+    default: return nil
+    }
+    guard let size = MarketWidgetSize.name(forFamily: family) else { return nil }
+    self.init(widget: widget, size: size)
   }
 
   var dictionary: [String: String] { ["widget": widget, "size": size] }

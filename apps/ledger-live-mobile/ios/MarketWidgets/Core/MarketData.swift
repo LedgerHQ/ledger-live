@@ -29,24 +29,33 @@ enum MarketWidgetSize {
   }
 }
 
-enum MarketWidgetLink {
-  static func url(path: String = "", size: String, assetID: String? = nil) -> URL? {
-    var trackData = ["widget": "market", "size": size]
-    if let assetID { trackData["asset"] = assetID }
+enum WidgetLink {
+  static func url(
+    host: String, path: String = "", widget: String, size: String, extra: [String: String] = [:]
+  ) -> URL? {
+    let trackData = extra.merging(["widget": widget, "size": size]) { _, fixed in fixed }
     guard
       let json = try? JSONSerialization.data(withJSONObject: trackData, options: [.sortedKeys])
     else { return nil }
 
     var components = URLComponents()
     components.scheme = "ledgerwallet"
-    components.host = "market"
+    components.host = host
     components.path = path
     components.queryItems = [
       URLQueryItem(name: "ajs_prop_source", value: "widget"),
-      URLQueryItem(name: "ajs_prop_campaign", value: "market"),
+      URLQueryItem(name: "ajs_prop_campaign", value: widget),
       URLQueryItem(name: "ajs_prop_track_data", value: String(decoding: json, as: UTF8.self)),
     ]
     return components.url
+  }
+}
+
+enum MarketWidgetLink {
+  static func url(path: String = "", size: String, assetID: String? = nil) -> URL? {
+    WidgetLink.url(
+      host: "market", path: path, widget: "market", size: size,
+      extra: assetID.map { ["asset": $0] } ?? [:])
   }
 }
 
@@ -119,7 +128,7 @@ enum MarketDataError: Error {
 
 struct MarketClient {
   private static let endpoint = URL(string: "https://countervalues.live.ledger.com")!
-  private static let iconHost = "crypto-icons.ledger.com"
+  static let iconHost = "crypto-icons.ledger.com"
   private static let iconFileName = #"^[A-Za-z0-9_-][A-Za-z0-9._-]*\.png$"#
   private let session: URLSession
 

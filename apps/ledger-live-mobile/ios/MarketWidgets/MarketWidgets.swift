@@ -31,7 +31,8 @@ struct MarketEntry: TimelineEntry {
           price: price, priceChangePercentage24h: change, updatedAt: nil),
         price: price,
         points: values.enumerated().map { .init(timestamp: Double($0.offset), price: $0.element) },
-        icon: nil, iconSource: nil)
+        icon: UIImage(named: "preview-\(id)")?.pngData(),
+        iconSource: URL(string: "https://\(MarketClient.iconHost)/\(ticker.uppercased()).png"))
     }
     let settings = MarketWidgetSettings(
       enabled: true, ticker: "USD", isCrypto: false, fractionDigits: 2, locale: "en-US")
@@ -142,6 +143,7 @@ struct MarketRankingsWidget: Widget {
 @main
 struct MarketWidgets: WidgetBundle {
   var body: some Widget {
+    BalanceWidget()
     MarketAssetWidget()
     MarketRankingsWidget()
   }

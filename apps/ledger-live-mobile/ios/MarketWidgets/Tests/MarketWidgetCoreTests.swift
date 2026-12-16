@@ -316,6 +316,76 @@ final class MarketWidgetCoreTests: XCTestCase {
     XCTAssertEqual(try JSONDecoder().decode(MarketWidgetSettings.self, from: data), settings("EUR"))
   }
 
+  func testBalanceSnapshotIsSavedOnlyWhenItChanges() throws {
+    let suite = "market-widget-tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let decoded = try JSONDecoder().decode(
+      BalanceWidgetSnapshot.self,
+      from: Data(
+        #"{"enabled":true,"balance":1258.93,"changeRatio":0.0087,"points":[1,2],"ticker":"USD","isCrypto":false,"fractionDigits":2,"locale":"en-US","discreet":false,"updatedAt":1700000000000}"#
+          .utf8))
+    XCTAssertEqual(decoded, balance())
+    XCTAssertEqual(decoded.updatedDate, Date(timeIntervalSince1970: 1_700_000_000))
+    XCTAssertTrue(decoded.save(to: defaults))
+    XCTAssertFalse(decoded.save(to: defaults))
+    XCTAssertEqual(BalanceWidgetSnapshot.load(from: defaults), decoded)
+  }
+
+  func testWidgetEyeOverridesHideBalanceUntilTheAppSettingChanges() throws {
+    let suite = "market-widget-tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let visible = balance()
+    visible.save(to: defaults)
+    XCTAssertFalse(BalanceWidgetVisibility.isHidden(visible, defaults: defaults))
+
+    BalanceWidgetVisibility.toggle(defaults: defaults)
+    XCTAssertTrue(BalanceWidgetVisibility.isHidden(visible, defaults: defaults))
+    balance(1_300).save(to: defaults)
+    XCTAssertTrue(BalanceWidgetVisibility.isHidden(balance(1_300), defaults: defaults))
+
+    let discreet = balance(discreet: true)
+    discreet.save(to: defaults)
+    XCTAssertTrue(BalanceWidgetVisibility.isHidden(discreet, defaults: defaults))
+    BalanceWidgetVisibility.toggle(defaults: defaults)
+    XCTAssertFalse(BalanceWidgetVisibility.isHidden(discreet, defaults: defaults))
+    visible.save(to: defaults)
+    XCTAssertFalse(BalanceWidgetVisibility.isHidden(visible, defaults: defaults))
+  }
+
+  func testHiddenBalanceKeepsTheCurrencySymbol() {
+    XCTAssertEqual(balance().formatter.masked, "$ ••••")
+    XCTAssertEqual(balance().formatter.string(1_258.93), "$1,258.93")
+    let btc = WidgetAmountFormatter(
+      ticker: "BTC", isCrypto: true, fractionDigits: 8, locale: "en-US")
+    XCTAssertEqual(btc.masked, "•••• BTC")
+  }
+
+  func testBalanceLinksOpenThePortfolioWithTheWidgetSourceAndAction() throws {
+    let url = try XCTUnwrap(BalanceWidgetLink.url(size: "large", action: .refresh))
+    XCTAssertEqual(url.scheme, "ledgerwallet")
+    XCTAssertEqual(url.host, "portfolio")
+    XCTAssertEqual(query(url)["ajs_prop_source"], "widget")
+    XCTAssertEqual(query(url)["ajs_prop_campaign"], "balance")
+    let trackData = try XCTUnwrap(query(url)["ajs_prop_track_data"])
+    XCTAssertEqual(
+      try JSONDecoder().decode([String: String].self, from: Data(trackData.utf8)),
+      ["widget": "balance", "size": "large", "action": "refresh"])
+    XCTAssertEqual(
+      InstalledMarketWidget(kind: "BalanceWidget", family: "systemMedium"),
+      InstalledMarketWidget(widget: "balance", size: "large"))
+  }
+
+  private func balance(_ amount: Double = 1_258.93, discreet: Bool = false)
+    -> BalanceWidgetSnapshot
+  {
+    .init(
+      enabled: true, balance: amount, changeRatio: 0.0087, points: [1, 2], ticker: "USD",
+      isCrypto: false, fractionDigits: 2, locale: "en-US", discreet: discreet,
+      updatedAt: 1_700_000_000_000)
+  }
+
   private func settings(_ ticker: String) -> MarketWidgetSettings {
     .init(
       enabled: true, ticker: ticker, isCrypto: false, fractionDigits: 2, locale: "en-US")

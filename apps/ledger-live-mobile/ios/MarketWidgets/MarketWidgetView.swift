@@ -158,11 +158,8 @@ struct MarketWidgetView: View {
     -> some View
   {
     if let change = quote.asset.priceChangePercentage24h {
-      let magnitude = (abs(change) / 100).formatted(
-        .percent.precision(.fractionLength(2)).locale(Locale(identifier: settings.locale)))
-      let signed = (change / 100).formatted(
-        .percent.sign(strategy: .always(includingZero: false)).precision(.fractionLength(2))
-          .locale(Locale(identifier: settings.locale)))
+      let magnitude = settings.formatter.percentMagnitude(change / 100)
+      let signed = settings.formatter.signedPercent(change / 100)
       HStack(spacing: 2) {
         if change != 0 {
           Image(size == 14 ? "trend-16" : "trend-12")
@@ -185,41 +182,16 @@ struct MarketWidgetView: View {
   }
 
   private func formattedPrice(_ price: Double?, settings: MarketWidgetSettings) -> String {
-    guard let price else { return "—" }
-    let locale = Locale(identifier: settings.locale)
-    let precision = max(0, min(8, settings.fractionDigits))
-    let digits = price > 0 && price < 0.01 ? max(precision, 6) : precision
-    if settings.isCrypto {
-      let number = price.formatted(.number.precision(.fractionLength(0...digits)).locale(locale))
-      return "\(number) \(settings.ticker)"
-    }
-    return price.formatted(
-      .currency(code: settings.ticker).precision(.fractionLength(digits)).locale(locale))
+    settings.formatter.string(price)
   }
 
   private func smallPrice(_ price: Double?, settings: MarketWidgetSettings) -> Text {
-    let formatted = formattedPrice(price, settings: settings)
-    let separator = Locale(identifier: settings.locale).decimalSeparator ?? "."
-    var attributed = AttributedString(formatted)
-    attributed.font = .custom("Inter-SemiBold", size: 28)
-    attributed.foregroundColor = palette.base
-    attributed.kern = -1.5
-    if let range = attributed.range(of: separator),
-      attributed[range.upperBound...].characters.first?.isNumber == true
-    {
-      let end =
-        attributed[range.upperBound...].characters.firstIndex(where: { !$0.isNumber })
-        ?? attributed.endIndex
-      let decimal = range.lowerBound..<end
-      attributed[decimal].font = .custom("Inter-SemiBold", size: 20)
-      attributed[decimal].foregroundColor = palette.muted
-      attributed[decimal].kern = -1
-    }
-    return Text(attributed)
+    palette.amount(
+      formattedPrice(price, settings: settings), decimalSeparator: settings.formatter.decimalSeparator)
   }
 }
 
-private struct MarketPalette {
+struct MarketPalette {
   let dark: Bool
   var canvas: Color { dark ? .black : .white }
   var base: Color { dark ? .white : .black }
@@ -231,14 +203,35 @@ private struct MarketPalette {
       ? color(dark ? 0x70cb5d : 0x32632a) : color(dark ? 0xff8486 : 0x9a2b2d)
   }
 
-  private func color(_ hex: UInt32) -> Color {
+  func amount(_ formatted: String, decimalSeparator: String) -> Text {
+    var attributed = AttributedString(formatted)
+    attributed.font = .custom("Inter-SemiBold", size: 28)
+    attributed.foregroundColor = base
+    attributed.kern = -1.5
+    if let range = attributed.range(of: decimalSeparator),
+      attributed[range.upperBound...].characters.first?.isNumber == true
+    {
+      let end =
+        attributed[range.upperBound...].characters.firstIndex(where: { !$0.isNumber })
+        ?? attributed.endIndex
+      let decimal = range.lowerBound..<end
+      attributed[decimal].font = .custom("Inter-SemiBold", size: 20)
+      attributed[decimal].foregroundColor = muted
+      attributed[decimal].kern = -1
+    }
+    return Text(attributed)
+  }
+
+  var control: Color { dark ? color(0x1f1f1f) : color(0xf0f0f0) }
+
+  func color(_ hex: UInt32) -> Color {
     Color(
       red: Double(hex >> 16) / 255, green: Double((hex >> 8) & 255) / 255,
       blue: Double(hex & 255) / 255)
   }
 }
 
-private struct MarketSparkline: View {
+struct MarketSparkline: View {
   let points: [MarketPoint]
   let color: Color
 

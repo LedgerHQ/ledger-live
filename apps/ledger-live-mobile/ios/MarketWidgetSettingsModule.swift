@@ -18,6 +18,16 @@ final class MarketWidgetSettingsModule: NSObject {
     WidgetCenter.shared.reloadTimelines(ofKind: MarketWidgetSettings.rankedKind)
   }
 
+  @objc(updateBalance:)
+  func updateBalance(_ snapshot: String) {
+    guard
+      let balance = try? JSONDecoder().decode(
+        BalanceWidgetSnapshot.self, from: Data(snapshot.utf8)),
+      balance.save()
+    else { return }
+    WidgetCenter.shared.reloadTimelines(ofKind: BalanceWidgetSnapshot.kind)
+  }
+
   @objc(syncInstalledWidgets:rejecter:)
   func syncInstalledWidgets(
     _ resolve: @escaping RCTPromiseResolveBlock,

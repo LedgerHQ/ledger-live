@@ -13,6 +13,7 @@
 		19DFFD7B2E6C6389922AC4C2 /* MarketWidgetSettingsModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 073773A2432851B92FE7706A /* MarketWidgetSettingsModule.m */; };
 		1A8F08A22F5AE36AD25FE2CA /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA1B4A9DFEF8D6DC650B1B8B /* SwiftUI.framework */; };
 		1D4423473B4E447C3C40A968 /* MarketData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5997633650CDFE118F63A4B4 /* MarketData.swift */; };
+		22690F5329460684B50E68CB /* BalanceWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3767788983901FFC0F58CC1 /* BalanceWidgetData.swift */; };
 		2EA091AF2C3FBD5900B6181E /* GoogleService-Info-Testing.plist in Resources */ = {isa = PBXBuildFile; fileRef = 2EA091AE2C3FBD5900B6181E /* GoogleService-Info-Testing.plist */; };
 		3217E89BBB7B14E036E12AAB /* Inter-SemiBold.otf in Resources */ = {isa = PBXBuildFile; fileRef = F3993D7FF61549FE9270BC06 /* Inter-SemiBold.otf */; };
 		3222D5A056A31833480F9D78 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F81DDF7AC01E44CA69244092 /* WidgetKit.framework */; };
@@ -20,9 +21,11 @@
 		426E73E1B31645388A7FDBCE /* AppleWalletModule.m in Sources */ = {isa = PBXBuildFile; fileRef = E45CE71FCE184F60BE140697 /* AppleWalletModule.m */; };
 		4FC3C175BE2B6E7CB86AB016 /* MarketWidgetInstalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FBA1CCB91617E79C756550F /* MarketWidgetInstalls.swift */; };
 		515E9C2C8C0049EC992210D9 /* Inter-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 3B6982A2E67F482A8069215B /* Inter-Medium.otf */; };
+		6FD302334BE3AD3429D3897E /* WidgetAmountFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B024941BD9407FBE1E56C1FA /* WidgetAmountFormatter.swift */; };
 		736E344A2DBD095DA8213AD3 /* SelectMarketAssetIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A66E48096E34C270F90E34 /* SelectMarketAssetIntent.swift */; };
 		8635664E32B20BA4DE43EA6D /* MarketWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 403E67E9D6207728D921E790 /* MarketWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8B512650B674AEC4851D1AE3 /* MarketWidgetSettingsModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 901C9A63E805F82AA17E4B83 /* MarketWidgetSettingsModule.swift */; };
+		8F99010396EFD3F6656F8F1E /* WidgetAmountFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B024941BD9407FBE1E56C1FA /* WidgetAmountFormatter.swift */; };
 		8FEE5E712C0E76D8000BCC4A /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6DAD30034C4F7F686CC5CD30 /* Foundation.framework */; };
 		93F73E84DA1863E9C5CD905D /* Inter-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 3B6982A2E67F482A8069215B /* Inter-Medium.otf */; };
 		98626A1E5A61599CA1723CF2 /* Pods_ledgerlivemobile.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D2FF455C6D480B1F5F19E871 /* Pods_ledgerlivemobile.framework */; };
@@ -38,6 +41,7 @@
 		BC25CCBE6BEA4D62BE203C17 /* libz.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 5F63C9E4AC284203A95B417E /* libz.tbd */; };
 		BC26C23ED1C649E7849FF99A /* HMAlphaMono-Medium.otf in Resources */ = {isa = PBXBuildFile; fileRef = 1EA470840B7C44A3BF38FA4A /* HMAlphaMono-Medium.otf */; };
 		BE56B5CD1D2B452B609171FC /* MarketWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB2E703CB2DB3480B96A7A81 /* MarketWidgetView.swift */; };
+		BF2C72666E404F71240E4DD8 /* BalanceWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3767788983901FFC0F58CC1 /* BalanceWidgetData.swift */; };
 		CA0B38082EDF3E62005A0FAA /* BluetoothHelperModule.m in Sources */ = {isa = PBXBuildFile; fileRef = CA0B38072EDF3E62005A0FAA /* BluetoothHelperModule.m */; };
 		CA33C2532ED88BBB003C128E /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA33C2502ED88BBB003C128E /* AppDelegate.swift */; };
 		CA3D2EB42EDDA65A008E836E /* BrazeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3D2EB32EDDA65A008E836E /* BrazeManager.swift */; };
@@ -47,6 +51,7 @@
 		CA3D2EC22EDE0D9B008E836E /* BluetoothHelperModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA3D2EC12EDE0D93008E836E /* BluetoothHelperModule.swift */; };
 		CC402071F8F95C285ABE64FE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 76A56A669A600994BA8C8C2D /* Assets.xcassets */; };
 		CF6CD080F7A0EA78AF6A3B4D /* MarketWidgetSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1560A734F1E68EB10A4D5539 /* MarketWidgetSettings.swift */; };
+		D4F95D0A9745D0CB2712CE42 /* BalanceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08351173675BE57CA7C6ADA /* BalanceWidget.swift */; };
 		D8935ABB872A6A310E929286 /* AppIntents.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CF9263A2FFF2C3B3A1D6C6B8 /* AppIntents.framework */; };
 		D93C63AD261B4E7183B66B1C /* Inter-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = 4C2397DC873B4F8E91B750A8 /* Inter-Regular.otf */; };
 		E20C4D65AA319148684032D2 /* MarketData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5997633650CDFE118F63A4B4 /* MarketData.swift */; };
@@ -124,9 +129,11 @@
 		A7E1C0DE0000000000000002 /* URLSessionWebSocketProvider.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = URLSessionWebSocketProvider.m; sourceTree = "<group>"; };
 		A7E1C0DE0000000000000003 /* URLSessionWebSocketProvider.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = URLSessionWebSocketProvider.h; sourceTree = "<group>"; };
 		ADB2A550442C64936574B49B /* Pods-ledgerlivemobile.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.debug.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.debug.xcconfig"; sourceTree = "<group>"; };
+		B024941BD9407FBE1E56C1FA /* WidgetAmountFormatter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetAmountFormatter.swift; sourceTree = "<group>"; };
 		BA451DE627CE516700AAB209 /* GoogleService-Info-Production.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Production.plist"; sourceTree = "<group>"; };
 		BA451DE727CE516700AAB209 /* GoogleService-Info-Staging.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info-Staging.plist"; sourceTree = "<group>"; };
 		BAE7948F27D7C46A00C465F5 /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		C08351173675BE57CA7C6ADA /* BalanceWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BalanceWidget.swift; sourceTree = "<group>"; };
 		C900DA4D404CF00B311DC501 /* Pods-ledgerlivemobile.nightly.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-ledgerlivemobile.nightly.xcconfig"; path = "Target Support Files/Pods-ledgerlivemobile/Pods-ledgerlivemobile.nightly.xcconfig"; sourceTree = "<group>"; };
 		CA0B38072EDF3E62005A0FAA /* BluetoothHelperModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BluetoothHelperModule.m; sourceTree = "<group>"; };
 		CA33C2502ED88BBB003C128E /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -156,6 +163,7 @@
 		E9558F092AF93CE300BBEB55 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E9558F0A2AF93CE500BBEB55 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E978BF722D91A2A800E9B78E /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		F3767788983901FFC0F58CC1 /* BalanceWidgetData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BalanceWidgetData.swift; sourceTree = "<group>"; };
 		F3993D7FF61549FE9270BC06 /* Inter-SemiBold.otf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = "Inter-SemiBold.otf"; path = "../assets/fonts/Inter-SemiBold.otf"; sourceTree = "<group>"; };
 		F81DDF7AC01E44CA69244092 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		F837348622721A48009D747A /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
@@ -196,6 +204,8 @@
 				5997633650CDFE118F63A4B4 /* MarketData.swift */,
 				82B42E679638EDB896AEE71F /* MarketRepository.swift */,
 				9FBA1CCB91617E79C756550F /* MarketWidgetInstalls.swift */,
+				F3767788983901FFC0F58CC1 /* BalanceWidgetData.swift */,
+				B024941BD9407FBE1E56C1FA /* WidgetAmountFormatter.swift */,
 			);
 			name = Core;
 			path = Core;
@@ -345,6 +355,7 @@
 				76A56A669A600994BA8C8C2D /* Assets.xcassets */,
 				1DF0E4CCF2DF6033791CDF55 /* PrivacyInfo.xcprivacy */,
 				98A66E48096E34C270F90E34 /* SelectMarketAssetIntent.swift */,
+				C08351173675BE57CA7C6ADA /* BalanceWidget.swift */,
 			);
 			name = MarketWidgets;
 			path = MarketWidgets;
@@ -740,6 +751,8 @@
 				E9F7C7238C2551D3C9F7FB9D /* SelectMarketAssetIntent.swift in Sources */,
 				E20C4D65AA319148684032D2 /* MarketData.swift in Sources */,
 				4FC3C175BE2B6E7CB86AB016 /* MarketWidgetInstalls.swift in Sources */,
+				BF2C72666E404F71240E4DD8 /* BalanceWidgetData.swift in Sources */,
+				6FD302334BE3AD3429D3897E /* WidgetAmountFormatter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -753,6 +766,9 @@
 				B2C69598041A00FDBBCEAC23 /* MarketWidgets.swift in Sources */,
 				BE56B5CD1D2B452B609171FC /* MarketWidgetView.swift in Sources */,
 				736E344A2DBD095DA8213AD3 /* SelectMarketAssetIntent.swift in Sources */,
+				22690F5329460684B50E68CB /* BalanceWidgetData.swift in Sources */,
+				8F99010396EFD3F6656F8F1E /* WidgetAmountFormatter.swift in Sources */,
+				D4F95D0A9745D0CB2712CE42 /* BalanceWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
