@@ -12,8 +12,11 @@ The Agent Intent agents list of Ledger Wallet Mobile, with its empty state. It r
   onCopyPrompt={copy}
   onHowItWorks={openGuide}
   onAddAgentAvailabilityChange={showAddButton}
+  onClose={leaveAgents}
 />
 ```
+
+When the agents cannot be loaded, the error page offers Try again, and Close when `onClose` is given.
 
 The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for `agentAppUrl`, example prompts copied through `onCopyPrompt`, and how it works, with `onHowItWorks` under the security model card. Pulling it down refetches the agents, so one enrolled on the web shows up. The "+" button is offered as soon as the list has loaded, empty or not.
 

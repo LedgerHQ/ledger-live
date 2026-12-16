@@ -90,7 +90,11 @@ export function AgentsView(props: AgentsViewProps) {
       return <LoadingState />;
     case "error":
       return (
-        <ErrorState description={t("agentIntent.error.description")} onRetry={props.onRetry} />
+        <ErrorState
+          description={t("agentIntent.error.description")}
+          onRetry={props.onRetry}
+          onClose={props.onClose}
+        />
       );
     case "empty":
       return <AgentsEmptyView {...props} />;

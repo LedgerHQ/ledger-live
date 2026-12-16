@@ -28,6 +28,7 @@ export function useAgentsViewModel({
   onCopyPrompt,
   onHowItWorks,
   onAddAgentAvailabilityChange,
+  onClose,
 }: AgentsProps): AgentsViewProps {
   const { data, isLoading, isFetching, refetch } = useGetAgentProfilesQuery();
   const [isPromptExpanded, setIsPromptExpanded] = useState(true);
@@ -55,7 +56,7 @@ export function useAgentsViewModel({
   }, [hasLoaded, onAddAgentAvailabilityChange]);
 
   if (isLoading || (isFetching && !data)) return { status: "loading" };
-  if (!data) return { status: "error", onRetry: refetch };
+  if (!data) return { status: "error", onRetry: refetch, onClose };
   if (isEmpty) {
     const prompt = buildAgentSetupPrompt(agentAppUrl);
     return {

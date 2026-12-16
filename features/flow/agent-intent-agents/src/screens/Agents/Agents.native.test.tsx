@@ -9,6 +9,7 @@ import {
 import { mockAgentProfileRecord } from "@domain/entity-agent-intent/schema.mock";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { Agents } from "./Agents";
+import type { AgentsProps } from "./types";
 import { buildAgentSetupPrompt } from "../../agentSetupPrompt";
 
 const AGENT_APP_URL = "https://app.agents.ledger.com";
@@ -37,13 +38,14 @@ function pullToRefresh(scrollViewTestId: string) {
   return () => screen.getByTestId(scrollViewTestId).props.refreshControl.props.refreshing;
 }
 
-function renderAgents() {
+function renderAgents(overrides: Partial<AgentsProps> = {}) {
   const props = {
     agentAppUrl: AGENT_APP_URL,
     onOpenAgent: jest.fn(),
     onCopyPrompt: jest.fn(),
     onHowItWorks: jest.fn(),
     onAddAgentAvailabilityChange: jest.fn(),
+    ...overrides,
   };
   renderWithProviders(<Agents {...props} />);
   return props;
@@ -292,6 +294,17 @@ describe("Agents (Native)", () => {
 
     expect(await screen.findByText("Oscar\u2019s agent")).toBeVisible();
     expect(listProfiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("should leave the agents with Close when they cannot be loaded", async () => {
+    listProfiles.mockImplementation(() => agentIntentErrorResponse(500, "Boom"));
+    const onClose = jest.fn();
+    const user = userEvent.setup();
+    renderAgents({ onClose });
+
+    await user.press(await screen.findByRole("button", { name: "Close" }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("should show a placeholder while it retries", async () => {

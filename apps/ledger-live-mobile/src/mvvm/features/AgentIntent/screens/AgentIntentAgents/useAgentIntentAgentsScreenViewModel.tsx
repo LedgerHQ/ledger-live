@@ -1,16 +1,21 @@
 import React, { useCallback } from "react";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AgentsProps } from "@features/flow-agent-intent-agents";
+import { AGENT_INTENT_SOURCE } from "@features/flow-agent-intent-entry-points";
 import { ScreenName } from "~/const";
 import { AddAgentHeaderButton } from "../../components/AddAgentHeaderButton";
 import { useAgentSetupPromptActions } from "../../hooks/useAgentSetupPromptActions";
 import type { AgentIntentNavigatorParamList } from "../../types";
 
+type Props = NativeStackScreenProps<AgentIntentNavigatorParamList, ScreenName.AgentIntent>;
+
 const renderAddAgentButton = () => <AddAgentHeaderButton />;
 
 export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
-  const navigation = useNavigation<NativeStackNavigationProp<AgentIntentNavigatorParamList>>();
+  const navigation = useNavigation<Props["navigation"]>();
+  const { params } = useRoute<Props["route"]>();
+  const isTabRoot = params?.source === AGENT_INTENT_SOURCE.navBar;
 
   const onOpenAgent = useCallback<AgentsProps["onOpenAgent"]>(
     (agentPubkey, name) => navigation.navigate(ScreenName.AgentIntentAgent, { agentPubkey, name }),
@@ -22,6 +27,7 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
       navigation.setOptions({ headerRight: isAvailable ? renderAddAgentButton : undefined }),
     [navigation],
   );
+  const onClose = useCallback(() => navigation.goBack(), [navigation]);
 
   return {
     agentAppUrl,
@@ -29,5 +35,6 @@ export function useAgentIntentAgentsScreenViewModel(): AgentsProps {
     onCopyPrompt,
     onHowItWorks,
     onAddAgentAvailabilityChange,
+    onClose: isTabRoot ? undefined : onClose,
   };
 }
