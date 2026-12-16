@@ -17,7 +17,7 @@ on:
 jobs:
   create-hotfix:
     name: Create Hotfix
-    runs-on: ledger-wallet-4cpu-aws-public-docker
+    runs-on: ledger-wallet-4cpu-aws-public-docker-cached
     permissions:
       contents: read
       id-token: write
