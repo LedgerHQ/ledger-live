@@ -67,6 +67,23 @@ describe("HorizontalScroll", () => {
     expect(mockScrollRight).toHaveBeenCalledTimes(1);
   });
 
+  it("notifies the edge that was clicked, once", async () => {
+    mockUseHorizontalScroll.mockReturnValue({ ...AT_START, isAtStart: false });
+    const onScrollLeft = jest.fn();
+    const onScrollRight = jest.fn();
+    render(
+      <HorizontalScroll onScrollLeft={onScrollLeft} onScrollRight={onScrollRight}>
+        <div>content</div>
+      </HorizontalScroll>,
+    );
+
+    await userEvent.click(screen.getByLabelText("common.scrollRight"));
+
+    expect(onScrollRight).toHaveBeenCalledTimes(1);
+    expect(onScrollLeft).not.toHaveBeenCalled();
+    expect(mockScrollRight).toHaveBeenCalledTimes(1);
+  });
+
   it("reveals an edge arrow for keyboard focus, not only on hover", () => {
     renderScroll();
 

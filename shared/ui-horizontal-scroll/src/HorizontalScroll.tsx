@@ -9,6 +9,8 @@ export type HorizontalScrollProps = Readonly<{
   scrollContainerClassName?: string;
   scrollContainerTestId?: string;
   hideGradient?: boolean;
+  onScrollLeft?: () => void;
+  onScrollRight?: () => void;
   "data-testid"?: string;
 }>;
 
@@ -19,14 +21,25 @@ export function HorizontalScroll({
   scrollContainerClassName,
   scrollContainerTestId,
   hideGradient,
+  onScrollLeft,
+  onScrollRight,
   ...rest
 }: HorizontalScrollProps) {
   const { scrollContainerRef, isAtStart, isAtEnd, scrollLeft, scrollRight } = useHorizontalScroll();
 
+  const handleScrollLeft = () => {
+    onScrollLeft?.();
+    scrollLeft();
+  };
+  const handleScrollRight = () => {
+    onScrollRight?.();
+    scrollRight();
+  };
+
   return (
     <div className={cn("group relative", className)} {...rest}>
       {!isAtStart && (
-        <ScrollEdge direction="left" onClick={scrollLeft} hideGradient={hideGradient} />
+        <ScrollEdge direction="left" onClick={handleScrollLeft} hideGradient={hideGradient} />
       )}
       <div
         ref={scrollContainerRef}
@@ -36,7 +49,7 @@ export function HorizontalScroll({
         {children}
       </div>
       {!isAtEnd && (
-        <ScrollEdge direction="right" onClick={scrollRight} hideGradient={hideGradient} />
+        <ScrollEdge direction="right" onClick={handleScrollRight} hideGradient={hideGradient} />
       )}
     </div>
   );
