@@ -80,6 +80,7 @@ export const englishCopy = {
       },
     },
     karaoke: {
+      clickToContinue: "Click to continue",
       recover: {
         description:
           "Physical recovery sheets get lost or damaged. Ledger Recover keeps an encrypted backup linked to your identity.",

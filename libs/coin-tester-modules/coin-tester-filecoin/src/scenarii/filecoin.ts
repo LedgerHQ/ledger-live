@@ -40,7 +40,7 @@ function tokenAccount(account: Account) {
   return account.subAccounts?.find(sub => sub.id === subAccountId);
 }
 
-function makeTransactions(strategy: string): FilecoinScenarioTransaction[] {
+function makeTransactions(): FilecoinScenarioTransaction[] {
   const sendNative: FilecoinScenarioTransaction = {
     name: "Send 1 FIL to an f1 recipient",
     amount: SEND_FIL,
@@ -119,12 +119,7 @@ function makeTransactions(strategy: string): FilecoinScenarioTransaction[] {
     },
   };
 
-  return [
-    sendNative,
-    sendToEthAddress,
-    ...(strategy === "legacy" ? [sendToken, sendAllToken] : []),
-    sendMax,
-  ];
+  return [sendNative, sendToEthAddress, sendToken, sendAllToken, sendMax];
 }
 
 export const scenarioFilecoin: Scenario<GenericTransaction, Account> = {
@@ -143,45 +138,38 @@ export const scenarioFilecoin: Scenario<GenericTransaction, Account> = {
       generic: buildGenericFilecoinSigner(TEST_MNEMONIC),
     });
 
-    await fundAccount(sandbox, address, strategy === "legacy");
+    await fundAccount(sandbox, address, true);
 
     const account = makeFilecoinAccount(address, 0);
     subAccountId = usdfcSubAccountId(account.id);
     return { currencyBridge, accountBridge, account, retryInterval: 4000, retryLimit: 15 };
   },
 
-  getTransactions: (_, strategy) => makeTransactions(strategy),
+  getTransactions: () => makeTransactions(),
 
   mockIndexer: async (_account, optimistic) => {
     await waitForMessage(optimistic.hash);
   },
 
-  beforeAll: (account, strategy) => {
+  beforeAll: account => {
     expect(account.currency.id).toBe(FILECOIN.id);
     expect(account.balance).toStrictEqual(TOKEN_UNIT.times(FIL_AIRDROP));
     expect(account.operations.filter(op => op.type === "IN")).toHaveLength(1);
     expect(account.operations.filter(op => op.type === "OUT")).toHaveLength(0);
-    if (strategy === "legacy") {
-      const token = tokenAccount(account);
-      expect(token?.token.id).toBe(USDFC.id);
-      expect(token?.balance).toStrictEqual(TOKEN_UNIT.times(USDFC_AIRDROP));
-      expect(token?.operations.filter(op => op.type === "IN")).toHaveLength(1);
-    }
+    const token = tokenAccount(account);
+    expect(token?.token.id).toBe(USDFC.id);
+    expect(token?.balance).toStrictEqual(TOKEN_UNIT.times(USDFC_AIRDROP));
+    expect(token?.operations.filter(op => op.type === "IN")).toHaveLength(1);
   },
 
-  afterAll: (account, strategy) => {
+  afterAll: account => {
     const count = (type: string) => account.operations.filter(op => op.type === type).length;
-    if (strategy === "legacy") {
-      expect(count("OUT")).toBe(3);
-      expect(count("FEES")).toBe(2);
-      expect(count("IN")).toBe(1);
-      const token = tokenAccount(account);
-      expect(token?.operations.filter(op => op.type === "OUT")).toHaveLength(2);
-      expect(token?.operations.filter(op => op.type === "IN")).toHaveLength(1);
-    } else {
-      expect(count("OUT")).toBe(3);
-      expect(count("IN")).toBe(1);
-    }
+    expect(count("OUT")).toBe(3);
+    expect(count("FEES")).toBe(2);
+    expect(count("IN")).toBe(1);
+    const token = tokenAccount(account);
+    expect(token?.operations.filter(op => op.type === "OUT")).toHaveLength(2);
+    expect(token?.operations.filter(op => op.type === "IN")).toHaveLength(1);
   },
 
   teardown: async () => {

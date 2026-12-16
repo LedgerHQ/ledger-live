@@ -1,10 +1,10 @@
 import React, { useMemo } from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { useTheme } from "styled-components/native";
+import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import { useTranslation } from "~/context/Locale";
 import { ScreenName } from "~/const";
 import MarketScreen from "LLM/features/Market/screens/MarketScreen";
-import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
+import { getStackNavigationConfigV4 } from "LLM/components/Navigation";
 import { MarketNavigatorStackParamList } from "./Navigator";
 import TransparentHeaderNavigationOptions from "~/navigation/TransparentHeaderNavigationOptions";
 
@@ -18,9 +18,12 @@ const options = {
 } as const;
 
 export default function MarketWalletTabNavigator() {
-  const { colors } = useTheme();
+  const { theme } = useTheme();
   const { t } = useTranslation();
-  const stackNavigationConfig = useMemo(() => getStackNavigatorConfig(colors, true), [colors]);
+  const stackNavigationConfig = useMemo(
+    () => getStackNavigationConfigV4(theme, undefined, true),
+    [theme],
+  );
   const marketScreenOptions = useMemo(() => ({ ...options, title: t("market.title") }), [t]);
   return (
     <Stack.Navigator screenOptions={stackNavigationConfig} initialRouteName={ScreenName.MarketList}>

@@ -1,6 +1,6 @@
 import React from "react";
 import { ServicesEntryPoints } from "@features/flow-portfolio-services-entry-points";
-import { HorizontalScroll } from "LLD/components/HorizontalScroll";
+import { HorizontalScroll } from "@shared/ui-horizontal-scroll/web";
 import { PORTFOLIO_TRACKING_PAGE_NAME } from "LLD/utils/constants";
 import { usePortfolioServicesEntryPointsViewModel } from "./usePortfolioServicesEntryPointsViewModel";
 

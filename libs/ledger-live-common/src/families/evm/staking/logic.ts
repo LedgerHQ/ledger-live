@@ -30,7 +30,7 @@ const getChainIdByCurrencyId = (currencyId: string): ChainId | undefined => {
 };
 
 // Turns a coin-evm helper taking a chain id into one taking a currency id.
-const byCurrencyId =
+export const byCurrencyId =
   <A extends unknown[], R>(fn: (chainId: ChainId, ...args: A) => R, fallback: R) =>
   (currencyId: string, ...args: A): R => {
     const chainId = getChainIdByCurrencyId(currencyId);

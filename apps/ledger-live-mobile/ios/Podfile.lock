@@ -3492,7 +3492,7 @@ PODS:
     - RNFBApp
     - SocketRocket
     - Yoga
-  - RNGestureHandler (2.32.0):
+  - RNGestureHandler (3.5.1):
     - boost
     - DoubleConversion
     - fast_float
@@ -3519,6 +3519,7 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
+    - RNWorklets (>= 0.8.0)
     - SocketRocket
     - Yoga
   - RNKeychain (10.0.0):
@@ -4092,7 +4093,7 @@ DEPENDENCIES:
   - "RNFBApp (from `../../../node_modules/.pnpm/@react-native-firebase+app@26.4.1_expo@57.0.31__860d1d882e3bc5301de3fa53becf86b2/node_modules/@react-native-firebase/app`)"
   - "RNFBMessaging (from `../../../node_modules/.pnpm/@react-native-firebase+messaging@26.4.1_@react-_5a3ba271f28814884582c5d87ac65999/node_modules/@react-native-firebase/messaging`)"
   - "RNFBRemoteConfig (from `../../../node_modules/.pnpm/@react-native-firebase+remote-config@26.4.1_@re_6ab707c4e32b3f426bc72d67e6cde1d8/node_modules/@react-native-firebase/remote-config`)"
-  - "RNGestureHandler (from `../../../node_modules/.pnpm/react-native-gesture-handler@2.32.0_react-nativ_c2892ba43ae4a4c2e3edf98a6197105b/node_modules/react-native-gesture-handler`)"
+  - "RNGestureHandler (from `../../../node_modules/.pnpm/react-native-gesture-handler@3.5.1_react-native_48656405188a010b9f2dc66322acac83/node_modules/react-native-gesture-handler`)"
   - "RNKeychain (from `../../../node_modules/.pnpm/react-native-keychain@10.0.0/node_modules/react-native-keychain`)"
   - "RNReanimated (from `../../../node_modules/.pnpm/react-native-reanimated@4.5.1_patch_hash=a16018_8c1674c67e0f0f0a997acf43ed127d59/node_modules/react-native-reanimated`)"
   - "RNScreens (from `../../../node_modules/.pnpm/react-native-screens@4.26.2_react-native@0.86.3_9205a2d3d75c9f3cb7a61fa1bdbf454f/node_modules/react-native-screens`)"
@@ -4410,7 +4411,7 @@ EXTERNAL SOURCES:
   RNFBRemoteConfig:
     :path: "../../../node_modules/.pnpm/@react-native-firebase+remote-config@26.4.1_@re_6ab707c4e32b3f426bc72d67e6cde1d8/node_modules/@react-native-firebase/remote-config"
   RNGestureHandler:
-    :path: "../../../node_modules/.pnpm/react-native-gesture-handler@2.32.0_react-nativ_c2892ba43ae4a4c2e3edf98a6197105b/node_modules/react-native-gesture-handler"
+    :path: "../../../node_modules/.pnpm/react-native-gesture-handler@3.5.1_react-native_48656405188a010b9f2dc66322acac83/node_modules/react-native-gesture-handler"
   RNKeychain:
     :path: "../../../node_modules/.pnpm/react-native-keychain@10.0.0/node_modules/react-native-keychain"
   RNReanimated:
@@ -4601,7 +4602,7 @@ SPEC CHECKSUMS:
   RNFBApp: 5c6a44428dd4909fa63dfaed47fa38bc17ef0408
   RNFBMessaging: a15976ccf79192d392a4aea535957c685a338bdc
   RNFBRemoteConfig: f0131d05043d271b3b87fa4d97a14440c5e966b6
-  RNGestureHandler: 89c0c079dc88636fed9580bb581bd7df69ef33d0
+  RNGestureHandler: 806f041ece119eecfcb75fed112fa9c1ac30a0f4
   RNKeychain: 76d042fc1dfba47f3945920bc82e0bce9ad1ff55
   RNReanimated: 2906cae461986321f3ccec1d5d30b779f36347a4
   RNScreens: 7a423c912ca9e107b37f54f32292186de32bfcaf
