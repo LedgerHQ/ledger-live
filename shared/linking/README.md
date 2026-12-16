@@ -62,6 +62,17 @@ Pass `{ sensitive: true }` when the URL carries user data (an address, an id). T
 openLink(explorerUrl, { sensitive: true });
 ```
 
+### In-app browser
+
+Pass `{ inApp: true }` to open a link in an in-app browser when the app configures `openInApp`. Without it, or when `openInApp` is missing (Desktop), the link opens through `openExternal`. `assertSafeUrl` and `onLinkOpened` run either way. Mobile wires `openInApp` with `openInAppBrowser` from `@shared/linking/native`, which owns `expo-web-browser`.
+
+```tsx
+openLink(articleUrl, { inApp: true });
+openLink(articleUrl, { inApp: { enableBarCollapsing: true } });
+```
+
+`inApp` also takes `InAppBrowserOptions`, the options of the in-app browser (for example `enableBarCollapsing`, `showTitle`, `enableDefaultShareMenuItem`, `toolbarColor`, `dismissButtonStyle`), forwarded to `openInApp`. The type belongs to this package: `openInAppBrowser` adapts it to `expo-web-browser`, so callers and Desktop never see the library types. A platform ignores the options it does not support. `createTask: false` is the default, so the Android browser stays inside the app task; pass `createTask: true` to change it. An option that Expo adds later needs a line in `InAppBrowserOptions` first.
+
 ### Feature-colocated URLs
 
 Each feature owns its URLs:
@@ -87,3 +98,6 @@ export const FEATURE_URLS = {
 | `LinkingConfig`    | Config type for the provider                                  |
 | `LocalizationConfig` | Localization subset of the config                          |
 | `OpenExternal`     | Type for the platform-specific open function                  |
+| `OpenLinkOptions`  | Options of `openLink`: `sensitive`, `inApp`                   |
+| `InAppBrowserOptions` | Options of the in-app browser, adapted to Expo on mobile  |
+| `openInAppBrowser` | Mobile only, from `@shared/linking/native`: opens a URL in the in-app browser |

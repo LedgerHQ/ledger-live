@@ -172,7 +172,9 @@ describe("useAssetDetailNewsViewModel", () => {
         position: 2,
         asset: "bitcoin",
       });
-      expect(mockOpenLink).toHaveBeenCalledWith("https://www.theblock.co/");
+      expect(mockOpenLink).toHaveBeenCalledWith("https://www.theblock.co/", {
+        inApp: { enableBarCollapsing: true, showTitle: true, enableDefaultShareMenuItem: true },
+      });
     });
 
     it("tracks the previous and next arrows", () => {
