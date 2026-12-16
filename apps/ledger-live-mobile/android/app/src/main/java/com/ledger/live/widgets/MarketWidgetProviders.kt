@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
@@ -23,6 +24,7 @@ import kotlin.math.ceil
 private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 private const val RECEIVER_BUDGET_MS = 9_000L
+private const val TAG = "MarketWidget"
 
 abstract class MarketWidgetProvider : AppWidgetProvider() {
     protected abstract val kind: String
@@ -59,7 +61,7 @@ abstract class MarketWidgetProvider : AppWidgetProvider() {
                     val size = sizeOf(manager, id)
                     val views = withTimeoutOrNull(RECEIVER_BUDGET_MS / appWidgetIds.size) {
                         build(context, id, size)
-                    } ?: unavailable(context, size)
+                    } ?: unavailable(context, size).also { Log.w(TAG, "Market widget update timed out") }
                     manager.updateAppWidget(id, views)
                 }
             } finally {
@@ -76,7 +78,10 @@ abstract class MarketWidgetProvider : AppWidgetProvider() {
             return WidgetRender.message(context, R.string.widget_market_title, R.string.widget_market_disabled, link)
         }
         return runCatching { render(context, settings, appWidgetId, size) }
-            .getOrElse { unavailable(context, size) }
+            .getOrElse { error ->
+                Log.w(TAG, "Market widget update failed", error)
+                unavailable(context, size)
+            }
     }
 
     private fun unavailable(context: Context, size: String) = WidgetRender.message(
