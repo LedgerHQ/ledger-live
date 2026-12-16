@@ -1,0 +1,3 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="16dp" android:height="16dp" android:viewportWidth="16" android:viewportHeight="16">
+  <path android:pathData="M2.66683 5.33329L4.66683 3.33329L6.66683 5.33329M4.66683 3.33329V12.6666M13.3335 10.6666L11.3335 12.6666L9.3335 10.6666M11.3335 12.6666L11.3335 3.33329" android:strokeColor="@color/widget_wallet_on_surface" android:strokeWidth="1.3" android:strokeLineCap="round" android:strokeLineJoin="round" />
+</vector>

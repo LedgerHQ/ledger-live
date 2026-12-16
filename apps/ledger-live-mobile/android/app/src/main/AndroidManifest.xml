@@ -102,6 +102,38 @@
         </intent-filter>
         <meta-data android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" android:resource="@xml/usb_device_filter" />
       </activity>
+      <receiver android:name=".widgets.MarketAssetWidgetProvider" android:label="@string/widget_market_asset_name" android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_market_asset_info" />
+      </receiver>
+      <receiver android:name=".widgets.MarketRankingsWidgetProvider" android:label="@string/widget_market_rankings_name" android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_market_rankings_info" />
+      </receiver>
+      <receiver android:name=".widgets.BalanceWidgetProvider" android:label="@string/widget_balance_title" android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_balance_info" />
+      </receiver>
+      <receiver android:name=".widgets.WalletWidgetProvider" android:label="@string/widget_wallet_name" android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_wallet_info" />
+      </receiver>
+      <activity
+        android:name=".widgets.MarketAssetConfigureActivity"
+        android:exported="true"
+        android:theme="@style/Theme.AppCompat.DayNight.DarkActionBar">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+        </intent-filter>
+      </activity>
       <activity android:taskAffinity="" android:name="com.facebook.flipper.android.diagnostics.FlipperDiagnosticActivity"
         android:exported="true"/>
     </application>

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { NativeModules, Platform } from "react-native";
+import { NativeModules } from "react-native";
 import { useFeature } from "@features/platform-feature-flags";
 import { useSelector } from "~/context/hooks";
 import { counterValueCurrencySelector, localeSelector } from "~/reducers/settings";
@@ -23,7 +23,6 @@ export function MarketWidgetSettingsSync() {
   const fractionDigits = currency.units[0].magnitude;
 
   useEffect(() => {
-    if (Platform.OS !== "ios") return;
     const module: MarketWidgetSettingsModule | undefined = NativeModules.MarketWidgetSettingsModule;
     module?.updateSettings(enabled, currency.ticker, isCrypto, fractionDigits, locale);
   }, [enabled, currency.ticker, isCrypto, fractionDigits, locale]);

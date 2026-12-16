@@ -87,13 +87,25 @@ describe("MarketWidgetInstallTracking", () => {
     expect(mockedTrack).not.toHaveBeenCalled();
   });
 
-  it("does nothing on Android", async () => {
+  it("tracks Android widgets the same way", async () => {
     Platform.OS = "android";
+    syncInstalledWidgets.mockResolvedValue({
+      added: [{ widget: "balance", size: "large" }],
+      removed: [],
+    });
 
     render(<MarketWidgetInstallTracking />);
     await settle();
 
-    expect(syncInstalledWidgets).not.toHaveBeenCalled();
+    expect(mockedTrack).toHaveBeenCalledWith("widget_added", { widget: "balance", size: "large" });
+  });
+
+  it("does nothing when the app has no widget module", async () => {
+    delete NativeModules.MarketWidgetSettingsModule;
+
+    render(<MarketWidgetInstallTracking />);
+    await settle();
+
     expect(mockedTrack).not.toHaveBeenCalled();
   });
 });

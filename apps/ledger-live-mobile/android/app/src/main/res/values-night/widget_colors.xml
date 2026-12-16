@@ -1,0 +1,8 @@
+<resources>
+  <color name="widget_canvas">#000000</color>
+  <color name="widget_base">#FFFFFF</color>
+  <color name="widget_muted">#9C9C9C</color>
+  <color name="widget_up">#70CB5D</color>
+  <color name="widget_down">#FF8486</color>
+  <color name="widget_control">#1F1F1F</color>
+</resources>

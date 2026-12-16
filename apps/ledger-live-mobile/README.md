@@ -67,21 +67,29 @@ pnpm mobile pod              # iOS: run before first build and after changing na
 pnpm mobile android:clean    # Android: clean storage like a fresh app install
 ```
 
-## iOS Market widgets
+## Home screen widgets
 
 On iOS 17 or later, enable `widgets` in Settings → Debug → Feature flags, then add **Market Asset** or **Market Rankings** from the Home Screen widget gallery. Use **Edit Widget** to select the asset for the small widget. Select the medium size for three assets, or the large size (including extra large on iPad) for six. The flag controls widget data after the wallet opens and syncs it; iOS can still list the widgets in the gallery while the flag is off.
 
+### Android widgets
+
+On Android, enable the same flag, then long-press the home screen, open **Widgets** and pick **Market Asset**, **Market Rankings** or **Balance** under Ledger Wallet. The code is in `android/app/src/main/java/com/ledger/live/widgets/`. The widgets use `RemoteViews`, no Compose. The app keeps their settings in the `ledger_widgets` shared preferences. Market widgets fetch their own data when Android asks for an update (every 30 minutes at most, within the 10-second limit of a broadcast receiver) or when the wallet changes the currency. Placing **Market Asset** opens a picker with the top 50 assets; it can be reconfigured later on Android 12 and above. Resize **Market Rankings** to four rows high for six assets, and **Balance** to four cells wide for the chart.
+
+### Balance widget
+
+Add **Balance** from the widget gallery in the small or medium size. The widget never computes the balance: after each sync, the wallet sends the total, the 1-day change, the 24 hourly chart points, the currency, the locale, the Hide balance setting and the sync time, and the widget shows them with that time. A sync that fails on some accounts can still change the balance, so the wallet sends it then too; if nothing changed, the widget keeps the previous time. The refresh button opens the wallet, which syncs again and updates the widget. The eye button hides or shows the amount on the widget only, until Hide balance changes in the app. A zero balance shows the Deposit button. The `balance` param of the `widgets` flag turns it off.
+
 ### Widget analytics
 
-The widget extension never sends analytics itself, so every event carries the same Segment user as the rest of the app and follows the same tracking consent. The app sends them:
+The widgets never send analytics themselves, so every event carries the same Segment user as the rest of the app and follows the same tracking consent. The app sends them:
 
 | Event | When | Properties |
 | --- | --- | --- |
-| `deeplink_clicked` | The user taps a widget or one of its rows | `deeplinkSource: "widget"`, `deeplinkCampaign: "market"`, `widget`, `size`, `asset` (asset taps only) |
+| `deeplink_clicked` | The user taps a widget, one of its rows or buttons | `deeplinkSource: "widget"`, `deeplinkCampaign: "market"` or `"balance"`, `widget`, `size`, `asset` (Market asset taps), `action` (Balance: `open`, `refresh`, `deposit`) |
 | `widget_added` | The app opens or returns to the foreground and finds a new widget | `widget`, `size` |
 | `widget_removed` | The app opens or returns to the foreground and a widget is gone | `widget`, `size` |
 
-`size` is `small`, `large` or `xlarge`, matching the product spec: the iPhone medium widget is `large`, and the iPhone large and iPad extra-large widgets are `xlarge`. iOS has no install callback, so install and removal events arrive the next time the app is active, not at the moment the user adds or removes the widget. WidgetKit also lists widgets with identical settings once, so adding or removing a second widget of the same size and asset is not reported.
+`widget` is `market` or `balance`. `size` is `small`, `large` or `xlarge`, matching the product spec: the iPhone medium widget is `large`, and the iPhone large and iPad extra-large widgets are `xlarge`. On both platforms, install and removal events arrive the next time the app is active, not at the moment the user adds or removes the widget. WidgetKit also lists widgets with identical settings once, so adding or removing a second widget of the same size and asset is not reported.
 
 Widget links must keep `ajs_prop_source=widget`. Without it the app treats the link as internal and skips the password lock while it opens.
 

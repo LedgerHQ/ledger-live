@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { AppState, NativeModules, Platform } from "react-native";
+import { AppState, NativeModules } from "react-native";
 import { track } from "@shared/analytics";
 
 type InstalledWidget = Readonly<{ widget: string; size: string }>;
@@ -33,8 +33,6 @@ async function trackInstalledWidgetChanges() {
 
 export function MarketWidgetInstallTracking() {
   useEffect(() => {
-    if (Platform.OS !== "ios") return;
-
     trackInstalledWidgetChanges();
     const subscription = AppState.addEventListener("change", state => {
       if (state === "active") trackInstalledWidgetChanges();
