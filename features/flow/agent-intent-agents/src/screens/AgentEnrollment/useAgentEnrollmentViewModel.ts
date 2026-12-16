@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type AgentProfileList, useGetAgentProfilesQuery } from "@domain/api-agent-intent";
 import { AgentPubkeySchema } from "@domain/entity-agent-intent";
 import {
@@ -19,6 +19,7 @@ import type {
   EnrollmentProblem,
   EnrollmentStep,
 } from "./types";
+import { useAgentProfileEdits } from "./useAgentProfileEdits";
 
 type KnownAgents = Readonly<{ avatar: AgentAvatar; alreadyAdded: boolean }>;
 
@@ -75,9 +76,10 @@ export function useAgentEnrollmentViewModel({
   search,
   port,
   onDone,
+  onClose,
   onOpenAgent,
 }: AgentEnrollmentProps): AgentEnrollmentViewProps {
-  const validation = useMemo(() => port.validateLink(search), [port, search]);
+  const [validation, setValidation] = useState(() => port.validateLink(search));
   const request = validation.status === "valid" ? validation.request : undefined;
   const [openedAt] = useState(Date.now);
   const { data, fulfilledTimeStamp, isLoading, isFetching, refetch } = useGetAgentProfilesQuery(
@@ -90,6 +92,9 @@ export function useAgentEnrollmentViewModel({
   const [problem, setProblem] = useState<EnrollmentProblem>();
   const [commit, setCommit] = useState<EnrollmentCommit>("none");
   const [delivery, setDelivery] = useState<EnrollmentDelivery>();
+  const [isAgentIdInfoOpen, setIsAgentIdInfoOpen] = useState(false);
+  const profileEdits = useAgentProfileEdits();
+  const { edits } = profileEdits;
   const steps = useRef<AgentEnrollmentSteps | undefined>(undefined);
   const mounted = useRef(true);
 
@@ -170,9 +175,10 @@ export function useAgentEnrollmentViewModel({
     async (enrollment: AgentEnrollmentSteps) => {
       setStep("saving");
       try {
-        await enrollment.saveProfile(
-          knownAgents ? { iconRef: formatAgentIconRef(knownAgents.avatar) } : undefined,
-        );
+        await enrollment.saveProfile({
+          ...(knownAgents && { iconRef: formatAgentIconRef(knownAgents.avatar) }),
+          ...edits,
+        });
       } catch {
         failApproval({ kind: "profile" });
         return;
@@ -181,7 +187,7 @@ export function useAgentEnrollmentViewModel({
       setStep("review");
       await deliver();
     },
-    [deliver, failApproval, knownAgents],
+    [deliver, edits, failApproval, knownAgents],
   );
 
   const approve = useCallback(async () => {
@@ -214,14 +220,22 @@ export function useAgentEnrollmentViewModel({
   }, [failApproval, onDone, request, stepsFor]);
 
   if (validation.status === "invalid") {
-    return { status: "invalid", reason: validation.reason, recovery: validation.recovery, onDone };
+    return {
+      status: "invalid",
+      reason: validation.reason,
+      recovery: validation.recovery,
+      onRetry: () => setValidation(port.validateLink(search)),
+      onClose,
+    };
   }
   if (!knownAgents) {
     if (isLoading || isFetching) return { status: "loading" };
     return { status: "error", onRetry: () => void refetch() };
   }
 
-  const { publicKey, name, description, source } = validation.request;
+  const { publicKey, source } = validation.request;
+  const name = edits.name ?? validation.request.name;
+  const description = edits.description ?? validation.request.description;
   const agentPubkey = AgentPubkeySchema.safeParse(publicKey);
   const openAgent = () => (agentPubkey.success ? onOpenAgent(agentPubkey.data, name) : onDone());
   const recovery = validation.request.recovery === true;
@@ -235,13 +249,14 @@ export function useAgentEnrollmentViewModel({
     };
   }
   if (knownAgents.alreadyAdded) {
-    return { status: "alreadyAdded", name, onOpenAgent: openAgent };
+    return { status: "alreadyAdded", name, onOpenAgent: openAgent, onClose };
   }
   return {
     status: "review",
     agent: {
       name,
       description,
+      isDescriptionWrittenByAgent: edits.description === undefined,
       agentId: formatAgentId(publicKey),
       sourceLabel: agentSourceLabel(source),
       source,
@@ -252,8 +267,16 @@ export function useAgentEnrollmentViewModel({
     commit,
     problem,
     canApprove: port.startEnrollment !== undefined,
+    profileSheet: profileEdits.sheet,
+    onEditName: () => profileEdits.startEdit("name", name),
+    onEditDescription: () => profileEdits.startEdit("description", description),
+    isAgentIdInfoOpen,
+    onShowAgentIdInfo: () => setIsAgentIdInfoOpen(true),
+    onHideAgentIdInfo: () => setIsAgentIdInfoOpen(false),
     onApprove: () => void approve(),
     onReject: () => void reject(),
     onContinue: () => void deliver(),
+    onDismissProblem: () =>
+      setProblem(current => (current?.kind === "declined" ? undefined : current)),
   };
 }

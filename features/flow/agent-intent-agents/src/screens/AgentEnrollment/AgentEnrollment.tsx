@@ -3,8 +3,10 @@ import type { AgentEnrollmentProps } from "./types";
 import { AgentEnrollmentView } from "./AgentEnrollmentView";
 import { useAgentEnrollmentViewModel } from "./useAgentEnrollmentViewModel";
 
-function LinkEnrollment(props: AgentEnrollmentProps) {
-  return <AgentEnrollmentView {...useAgentEnrollmentViewModel(props)} />;
+function LinkEnrollment({ headerHeight = 0, ...props }: AgentEnrollmentProps) {
+  return (
+    <AgentEnrollmentView {...useAgentEnrollmentViewModel(props)} headerHeight={headerHeight} />
+  );
 }
 
 export function AgentEnrollment(props: AgentEnrollmentProps) {
