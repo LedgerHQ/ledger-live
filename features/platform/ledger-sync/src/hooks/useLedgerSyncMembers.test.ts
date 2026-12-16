@@ -474,4 +474,154 @@ describe("useLedgerSyncMembers", () => {
     });
     await waitFor(() => expect(result.current.isFetchedAfterMount).toBe(true));
   });
+
+  it("should not count a cached completion as fetched after the mount, whatever the clock says", async () => {
+    const second = deferred<ReturnType<typeof member>[]>();
+    const listMembers = jest
+      .fn()
+      .mockResolvedValueOnce([member("member-1")])
+      .mockReturnValueOnce(second.promise);
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+    const { result: first, store } = renderLedgerSyncHook(() =>
+      useLedgerSyncMembers({ client, onError: jest.fn() }),
+    );
+    await waitFor(() => expect(first.current.isFetchedAfterMount).toBe(true));
+    // The clock stands still: nothing orders the completion before the second mount but its id.
+    jest.spyOn(Date, "now").mockReturnValue(Date.now());
+
+    const { result } = renderHook(() => useLedgerSyncMembers({ client, onError: jest.fn() }), {
+      wrapper: ({ children }: Readonly<{ children: ReactNode }>) =>
+        createElement(Provider, { store } as ComponentProps<typeof Provider>, children),
+    });
+
+    expect(result.current.isFetchedAfterMount).toBe(false);
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
+    expect(result.current.isFetchedAfterMount).toBe(false);
+    await act(async () => {
+      second.resolve([member("member-2")]);
+    });
+    await waitFor(() => expect(result.current.isFetchedAfterMount).toBe(true));
+  });
+
+  describe("onError", () => {
+    it("should run once for a failing request, whatever the number of renders", async () => {
+      const failure = new KeyRingNotAllowedError();
+      const client = fakeKeyRingClient({
+        getStream: () => fakeStream(),
+        listMembers: jest.fn().mockRejectedValue(failure),
+      });
+      const onError = jest.fn();
+      const { result, rerender } = renderLedgerSyncHook(
+        ({ tick }) => {
+          void tick;
+          // A new function on each render, as the apps pass it.
+          return useLedgerSyncMembers({ client, onError: error => onError(error) });
+        },
+        { initialProps: { tick: 0 } },
+      );
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      rerender({ tick: 1 });
+      rerender({ tick: 2 });
+      await act(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+      expect(onError).toHaveBeenCalledTimes(1);
+      expect(onError).toHaveBeenCalledWith(failure);
+    });
+
+    it("should run again for each new failing request", async () => {
+      const listMembers = jest
+        .fn()
+        .mockRejectedValueOnce(new KeyRingNotAllowedError())
+        .mockRejectedValueOnce(new KeyRingNotAllowedError());
+      const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+      const onError = jest.fn();
+      const { result } = renderLedgerSyncHook(() => useLedgerSyncMembers({ client, onError }));
+      await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+
+      await act(() => result.current.refetch());
+
+      await waitFor(() => expect(onError).toHaveBeenCalledTimes(2));
+    });
+
+    it("should run for the failure of a thrown error as well, once", async () => {
+      const client = fakeKeyRingClient({
+        getStream: () => fakeStream(),
+        listMembers: jest.fn(() => {
+          throw new KeyRingNotAllowedError();
+        }),
+      });
+      const onError = jest.fn();
+      const { result, rerender } = renderLedgerSyncHook(() =>
+        useLedgerSyncMembers({ client, onError }),
+      );
+      await waitFor(() => expect(result.current.isError).toBe(true));
+
+      rerender();
+      await act(() => new Promise(resolve => setTimeout(resolve, 20)));
+
+      expect(onError).toHaveBeenCalledTimes(1);
+    });
+
+    it("should call the latest onError, not the one of the render that started the request", async () => {
+      const failure = deferred<never>();
+      const client = fakeKeyRingClient({
+        getStream: () => fakeStream(),
+        listMembers: jest.fn(() => failure.promise),
+      });
+      const first = jest.fn();
+      const latest = jest.fn();
+      const { rerender } = renderLedgerSyncHook(
+        ({ onError }) => useLedgerSyncMembers({ client, onError }),
+        { initialProps: { onError: first } },
+      );
+      rerender({ onError: latest });
+
+      await act(async () => {
+        failure.reject(new KeyRingNotAllowedError());
+      });
+
+      await waitFor(() => expect(latest).toHaveBeenCalledTimes(1));
+      expect(first).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("when the client is replaced while a request is held", () => {
+    it.each([
+      [
+        "success",
+        (held: ReturnType<typeof deferred<never>>) => held.resolve([member("old")] as never),
+      ],
+      [
+        "failure",
+        (held: ReturnType<typeof deferred<never>>) => held.reject(new KeyRingNotAllowedError()),
+      ],
+    ])("should show nothing of the late %s of the old client", async (_name, settle) => {
+      const held = deferred<never>();
+      const oldClient = fakeKeyRingClient({
+        getStream: () => fakeStream(),
+        listMembers: jest.fn(() => held.promise),
+      });
+      const newClient = fakeKeyRingClient({
+        getStream: () => fakeStream(),
+        listMembers: jest.fn().mockResolvedValue([member("new")]),
+      });
+      const onError = jest.fn();
+      const { result, rerender } = renderLedgerSyncHook(
+        ({ client }) => useLedgerSyncMembers({ client, onError }),
+        { initialProps: { client: oldClient } },
+      );
+      await waitFor(() => expect(result.current.isFetching).toBe(true));
+
+      rerender({ client: newClient });
+      await waitFor(() => expect(result.current.data).toEqual([member("new")]));
+      await act(async () => {
+        settle(held);
+      });
+
+      expect(result.current.data).toEqual([member("new")]);
+      expect(result.current.isError).toBe(false);
+      expect(onError).not.toHaveBeenCalled();
+    });
+  });
 });

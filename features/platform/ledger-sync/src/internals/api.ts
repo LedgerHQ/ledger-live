@@ -102,27 +102,33 @@ async function listMembers(
   getState: () => unknown,
   signal: AbortSignal,
 ): Promise<{ data: KeyRingMember[] } | { error: Error }> {
-  // Read before the wait: a request for a stream never fetches another one's members.
-  const state = readRootState(getState());
   if (!(await whenOnline(getState, signal))) return { error: abortedError() };
+  // Read after the wait: the key ring may have changed while the network was down.
+  const state = readRootState(getState());
   if (!selectHasKeyRingMemberKey(state)) {
     return { error: new LedgerSyncMembersUnresolvedError(membersQueryKey(streamRef)) };
   }
   const session = selectKeyRingSession(state);
+  // A request for a stream never fetches, nor reports, another one's members.
+  if (!isStreamOf(client, session, streamRef)) return { error: abortedError() };
   const result = await settle(() => client.listMembers(session));
   if (signal.aborted) return result;
-  // The outcome of a member that is gone is not the current member's, a list or a failure: ask
-  // again as the current member, for the same stream only.
+  // The outcome, a list or a failure, is accepted only while its stream is still the current one.
   const currentSession = selectKeyRingSession(readRootState(getState()));
+  if (!isStreamOf(client, currentSession, streamRef)) return { error: abortedError() };
+  // The outcome of a member that is gone is not the current member's: ask again as the current one.
   if (isSameKeyRingMember(session, currentSession)) return result;
-  const currentRef = client.getStream(currentSession)?.ref;
-  const isSameStream =
-    streamRef !== null &&
-    currentRef?.treeId === streamRef.treeId &&
-    currentRef.streamPath === streamRef.streamPath;
-  return isSameStream
-    ? listMembers(client, streamRef, getState, signal)
-    : { error: abortedError() };
+  return listMembers(client, streamRef, getState, signal);
+}
+
+function isStreamOf(
+  client: KeyRingClient,
+  session: KeyRingSession,
+  streamRef: KeyRingStreamRef | null,
+): boolean {
+  const current = client.getStream(session)?.ref ?? null;
+  if (current === null || streamRef === null) return current === streamRef;
+  return current.treeId === streamRef.treeId && current.streamPath === streamRef.streamPath;
 }
 
 /**
@@ -173,6 +179,17 @@ async function deleteBackup(
   } catch (error) {
     throw new LedgerSyncDestroyPartialError(error);
   }
+}
+
+/** The failure the cache holds for the members list of `arg`, if any. */
+export function selectLedgerSyncMembersError(
+  state: LedgerSyncRootState,
+  arg: LedgerSyncMembersArg,
+): Error | SerializedError | undefined {
+  const apiState = state as unknown as Parameters<
+    ReturnType<typeof ledgerSyncApi.endpoints.listLedgerSyncMembers.select>
+  >[0];
+  return ledgerSyncApi.endpoints.listLedgerSyncMembers.select(arg)(apiState).error;
 }
 
 /** Invalidates the members list, which a mounted `useLedgerSyncMembers` fetches again. */
@@ -227,8 +244,16 @@ export function membersQueryKey(streamRef: KeyRingStreamRef | null): readonly un
 export function errorOf(error: Error | SerializedError | undefined): Error | null {
   if (error === undefined) return null;
   if (error instanceof Error) return error;
-  return Object.assign(new Error(error.message), { name: error.name ?? "Error" });
+  // One Error per failure: a render that reads the same failure again gets the same Error.
+  let rebuilt = rebuiltErrors.get(error);
+  if (!rebuilt) {
+    rebuilt = Object.assign(new Error(error.message), { name: error.name ?? "Error" });
+    rebuiltErrors.set(error, rebuilt);
+  }
+  return rebuilt;
 }
+
+const rebuiltErrors = new WeakMap<SerializedError, Error>();
 
 type LedgerSyncRestoreArg = Readonly<{
   client: KeyRingClient;

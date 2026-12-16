@@ -30,6 +30,7 @@ import {
   newTreeUpdate,
 } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
+import { ledgerSyncApi, membersArgOf } from "../internals/api";
 import { useLedgerSyncErrorRecovery } from "./useLedgerSyncErrorRecovery";
 import { useLedgerSyncMembers } from "./useLedgerSyncMembers";
 
@@ -146,15 +147,20 @@ describe("useLedgerSyncErrorRecovery", () => {
     expect(onReset).toHaveBeenCalledTimes(resets);
   });
 
-  it("should not reset again on an error that already caused a reset", () => {
-    const { result, onReset } = renderRecovery();
-    const error = new KeyRingMemberRemovedError();
-    act(() => result.current.handleError(error));
+  it("should forget the members cache with the reset, so a rejoined stream starts clean", async () => {
+    const { result, store } = renderRecovery();
+    const arg = membersArgOf(
+      fakeKeyRingClient({ getStream: () => fakeStream() }),
+      fakeStream().ref,
+    );
+    await store.dispatch(
+      ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(arg, { subscribe: false }),
+    );
+    expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(1);
 
-    act(() => result.current.handleError(error));
     act(() => result.current.handleError(new KeyRingMemberRemovedError()));
 
-    expect(onReset).toHaveBeenCalledTimes(2);
+    expect(Object.keys(store.getState().ledgerSyncApi.queries)).toHaveLength(0);
   });
 
   it("should not reset on an error that only reads like unresolved members", () => {
@@ -215,6 +221,34 @@ describe("useLedgerSyncMembers with useLedgerSyncErrorRecovery", () => {
 
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(selectIsKeyRingMember(store.getState())).toBe(true);
+  });
+
+  it("should reset once when two consumers of one cached failure recover from it", async () => {
+    const listMembers = jest.fn().mockRejectedValue(new KeyRingMemberRemovedError());
+    const client = fakeKeyRingClient({
+      getStream: () => fakeStream(),
+      listMembers,
+      invalidateAuth: jest.fn(),
+    });
+    const onReset = jest.fn();
+    const { store } = renderLedgerSyncHook(() => {
+      const { handleError } = useLedgerSyncErrorRecovery({
+        client,
+        onReset,
+        resetOnUnresolvedMembers: false,
+      });
+      return [
+        useLedgerSyncMembers({ client, onError: handleError }),
+        useLedgerSyncMembers({ client, onError: handleError }),
+      ];
+    });
+
+    await waitFor(() => expect(onReset).toHaveBeenCalled());
+    await act(() => new Promise(resolve => setTimeout(resolve, 100)));
+
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expect(listMembers).toHaveBeenCalledTimes(1);
+    expect(selectIsKeyRingMember(store.getState())).toBe(false);
   });
 
   it("should start one restore for an outdated key tree while that restore is pending", async () => {

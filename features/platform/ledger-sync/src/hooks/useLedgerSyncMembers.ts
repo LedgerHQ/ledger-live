@@ -1,15 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { selectHasKeyRingMemberKey, selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { selectKeyRingSession } from "@features/platform-key-ring";
 import type { LedgerSyncMembers, LedgerSyncMembersOptions } from "../types";
-import { errorOf, ledgerSyncApi, membersArgOf, selectLedgerSyncOnline } from "../internals/api";
-import { useLedgerSyncDispatch, useLedgerSyncSelector } from "../internals/store";
+import {
+  errorOf,
+  ledgerSyncApi,
+  membersArgOf,
+  selectLedgerSyncMembersError,
+  selectLedgerSyncOnline,
+} from "../internals/api";
+import {
+  useLedgerSyncDispatch,
+  useLedgerSyncSelector,
+  useLedgerSyncStore,
+} from "../internals/store";
 
 /**
  * The members of the key tree, fetched again on mount, focus, reconnection and key rotation,
  * never retried. The query is keyed on the stream: a member key change alone does not fetch it
  * again. While the network is down a fetch waits instead of failing, and the list or the error
- * already shown stays. While the query is in error, `onError` runs after each render. A `refetch` without a
+ * already shown stays. `onError` runs once for each failing request, on the latest callback. A `refetch` without a
  * member key fails with `LedgerSyncMembersUnresolvedError`.
  *
  * @example
@@ -23,6 +33,7 @@ export function useLedgerSyncMembers({
   onError,
 }: LedgerSyncMembersOptions): LedgerSyncMembers {
   const dispatch = useLedgerSyncDispatch();
+  const store = useLedgerSyncStore();
   const session = useLedgerSyncSelector(selectKeyRingSession);
   const isMember = useLedgerSyncSelector(selectIsKeyRingMember);
   const hasMemberKey = useLedgerSyncSelector(selectHasKeyRingMemberKey);
@@ -31,10 +42,6 @@ export function useLedgerSyncMembers({
   const arg = useMemo(() => membersArgOf(client, streamRef), [client, streamRef]);
   const isOnline = useLedgerSyncSelector(selectLedgerSyncOnline);
   const skip = streamRef === null || !(isMember && hasMemberKey);
-  const [mountedAt] = useState(Date.now);
-  // The argument whose request completed after the mount, kept through the refetches.
-  const [completedArg, setCompletedArg] = useState<typeof arg | null>(null);
-
   const subscription = membersEndpoint.useQuerySubscription(arg, {
     skip,
     refetchOnMountOrArgChange: true,
@@ -44,13 +51,16 @@ export function useLedgerSyncMembers({
   // Read apart from the subscription: a refetch while skipped still shows its result.
   const query = membersEndpoint.useQueryState(arg);
 
-  // A request in flight at mount is joined: its outcome counts as fetched after mount.
-  const [requestIdAtMount] = useState(() => (query.isFetching ? query.requestId : undefined));
-  const isCompletedAfterMount =
+  // The requests this hook sees complete are tracked by request id, not by the clock: a request
+  // in flight when the hook first reads an argument is joined, and counts as fetched after mount.
+  const [tracking, setTracking] = useState(() => startTracking(arg, query));
+  const current = tracking.arg === arg ? tracking : startTracking(arg, query);
+  const hasCompleted =
     !query.isFetching &&
-    query.startedTimeStamp !== undefined &&
-    (query.startedTimeStamp >= mountedAt || query.requestId === requestIdAtMount);
-  if (isCompletedAfterMount && completedArg !== arg) setCompletedArg(arg);
+    query.requestId !== undefined &&
+    (current.joinedRequest || query.requestId !== current.requestId);
+  const next = hasCompleted && !current.completed ? { ...current, completed: true } : current;
+  if (next !== tracking) setTracking(next);
 
   const error = errorOf(query.error);
   // The error stays until a success, through the refetches.
@@ -59,11 +69,14 @@ export function useLedgerSyncMembers({
   const members = query.currentData;
   const isPending = !isError && members === undefined;
 
+  // The failure is reported once per request, to the latest `onError`, and only while the cache
+  // still holds it: a reset that dropped it already answered it.
+  const reportError = useEffectEvent((failure: Error) => {
+    if (selectLedgerSyncMembersError(store.getState(), arg) === query.error) onError(failure);
+  });
   useEffect(() => {
-    if (error) {
-      onError(error);
-    }
-  }, [onError, error]);
+    if (error) reportError(error);
+  }, [error]);
 
   async function refetch() {
     if (skip) {
@@ -80,10 +93,22 @@ export function useLedgerSyncMembers({
     isLoading: isPending && query.isFetching && isOnline,
     isError,
     isFetching: query.isFetching && isOnline,
-    isFetchedAfterMount: isCompletedAfterMount || completedArg === arg,
+    isFetchedAfterMount: next.completed,
     isPending,
     refetch,
   };
 }
 
 const membersEndpoint = ledgerSyncApi.endpoints.listLedgerSyncMembers;
+
+function startTracking(
+  arg: ReturnType<typeof membersArgOf>,
+  query: Readonly<{ requestId?: string; isFetching: boolean }>,
+) {
+  return {
+    arg,
+    requestId: query.requestId,
+    joinedRequest: query.isFetching,
+    completed: false,
+  };
+}

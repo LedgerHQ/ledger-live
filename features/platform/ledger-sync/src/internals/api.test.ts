@@ -5,6 +5,7 @@ import { act, waitFor } from "@testing-library/react";
 import { setupListeners } from "@reduxjs/toolkit/query";
 import {
   KeyRingMemberRemovedError,
+  classifyKeyRingError,
   commitKeyRingMemberKey,
   resetKeyRingState,
   selectKeyRingSession,
@@ -260,34 +261,85 @@ describe("ledgerSyncApi offline requests", () => {
     expect(destroy).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["restoreKeyRing", "restore", newTreeUpdate()],
-    ["listLedgerSyncMembers", "listMembers", [member("member-1")]],
-  ] as const)(
-    "should send %s with the session of the key ring that asked, not the one it has when the network is back",
-    async (endpoint, method, answer) => {
-      jest.useFakeTimers();
-      const call = jest.fn().mockResolvedValue(answer);
-      const client = fakeKeyRingClient({ getStream: () => fakeStream(), [method]: call });
-      const store = renderStore();
-      const startSession = selectKeyRingSession(store.getState());
-      store.dispatch(ledgerSyncApi.internalActions.onOffline());
+  it("should send restoreKeyRing with the session of the key ring that asked, not the one it has when the network is back", async () => {
+    jest.useFakeTimers();
+    const restore = jest.fn().mockResolvedValue(newTreeUpdate());
+    const client = fakeKeyRingClient({ restore });
+    const store = renderStore();
+    const startSession = selectKeyRingSession(store.getState());
+    store.dispatch(ledgerSyncApi.internalActions.onOffline());
 
-      const request = dispatchers[endpoint](store, client);
-      await jest.advanceTimersByTimeAsync(1_000);
-      store.dispatch(resetKeyRingState());
-      store.dispatch(
-        commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()),
-      );
-      const latestSession = selectKeyRingSession(store.getState());
-      store.dispatch(ledgerSyncApi.internalActions.onOnline());
-      await jest.advanceTimersByTimeAsync(1_000);
-      await request;
+    const request = dispatchers.restoreKeyRing(store, client);
+    await jest.advanceTimersByTimeAsync(1_000);
+    store.dispatch(resetKeyRingState());
+    store.dispatch(commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()));
+    const latestSession = selectKeyRingSession(store.getState());
+    store.dispatch(ledgerSyncApi.internalActions.onOnline());
+    await jest.advanceTimersByTimeAsync(1_000);
+    await request;
 
-      expect(latestSession).not.toEqual(startSession);
-      expect(call).toHaveBeenCalledWith(startSession);
-    },
-  );
+    expect(latestSession).not.toEqual(startSession);
+    expect(restore).toHaveBeenCalledWith(startSession);
+  });
+
+  it("should list the members as the member the key ring has when the network is back, for the same stream", async () => {
+    jest.useFakeTimers();
+    const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+    const store = renderStore();
+    store.dispatch(ledgerSyncApi.internalActions.onOffline());
+
+    const request = dispatchers.listLedgerSyncMembers(store, client);
+    await jest.advanceTimersByTimeAsync(1_000);
+    store.dispatch(resetKeyRingState());
+    store.dispatch(commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()));
+    const latestSession = selectKeyRingSession(store.getState());
+    store.dispatch(ledgerSyncApi.internalActions.onOnline());
+    await jest.advanceTimersByTimeAsync(1_000);
+    const result = await request;
+
+    expect(result.data).toEqual([member("member-1")]);
+    expect(listMembers).toHaveBeenCalledTimes(1);
+    expect(listMembers).toHaveBeenCalledWith(latestSession);
+  });
+
+  it("should not list the members of a stream that changed while the network was down", async () => {
+    jest.useFakeTimers();
+    const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
+    let stream = fakeStream();
+    const client = fakeKeyRingClient({ getStream: () => stream, listMembers });
+    const store = renderStore();
+    store.dispatch(ledgerSyncApi.internalActions.onOffline());
+
+    const request = dispatchers.listLedgerSyncMembers(store, client);
+    await jest.advanceTimersByTimeAsync(1_000);
+    stream = fakeStream("other-root");
+    store.dispatch(ledgerSyncApi.internalActions.onOnline());
+    await jest.advanceTimersByTimeAsync(1_000);
+    const result = await request;
+
+    expect(result.data).toBeUndefined();
+    expect(result.error).toBeDefined();
+    expect(listMembers).not.toHaveBeenCalled();
+  });
+
+  it("should stop waiting for the network, past the cache lifetime, when the members request is aborted", async () => {
+    jest.useFakeTimers();
+    const listMembers = jest.fn().mockResolvedValue([member("member-1")]);
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), listMembers });
+    const store = renderStore();
+    store.dispatch(ledgerSyncApi.internalActions.onOffline());
+
+    const request = dispatchers.listLedgerSyncMembers(store, client);
+    await jest.advanceTimersByTimeAsync(5 * 60_000);
+    request.abort();
+    store.dispatch(ledgerSyncApi.internalActions.onOnline());
+    await jest.advanceTimersByTimeAsync(1_000);
+    const result = await request;
+
+    expect(result.error).toBeDefined();
+    expect(listMembers).not.toHaveBeenCalled();
+  });
 });
 
 describe("ledgerSyncApi members of a replaced membership", () => {
@@ -307,7 +359,7 @@ describe("ledgerSyncApi members of a replaced membership", () => {
         membersArgOf(client, fakeStream().ref),
       ),
     );
-    await Promise.resolve();
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(1));
     store.dispatch(resetKeyRingState());
     store.dispatch(commitKeyRingMemberKey(newMemberKey));
     stale.reject(new KeyRingMemberRemovedError());
@@ -320,29 +372,56 @@ describe("ledgerSyncApi members of a replaced membership", () => {
   });
 });
 
-describe("ledgerSyncApi members of another stream", () => {
-  it("should not fetch the members of another stream under the stream of the request", async () => {
-    const stale = deferred<ReturnType<typeof member>[]>();
-    const listMembers = jest.fn().mockReturnValueOnce(stale.promise);
-    let stream = fakeStream();
-    const client = fakeKeyRingClient({ getStream: () => stream, listMembers });
-    const store = renderStore();
-    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+async function lateOutcome(
+  settleStale: (stale: ReturnType<typeof deferred<never>>) => void,
+  { replaceMember }: Readonly<{ replaceMember: boolean }>,
+) {
+  const stale = deferred<never>();
+  const listMembers = jest.fn().mockReturnValueOnce(stale.promise);
+  let stream = fakeStream();
+  const client = fakeKeyRingClient({ getStream: () => stream, listMembers });
+  const store = renderStore();
+  const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
 
-    const request = store.dispatch(
-      ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(
-        membersArgOf(client, fakeStream().ref),
-      ),
-    );
-    await Promise.resolve();
+  const request = store.dispatch(
+    ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(membersArgOf(client, fakeStream().ref)),
+  );
+  await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(1));
+  if (replaceMember) {
     store.dispatch(resetKeyRingState());
     store.dispatch(commitKeyRingMemberKey(newMemberKey));
-    stream = fakeStream("other-root");
-    stale.resolve([member("old-member")]);
-    const result = await request;
+  }
+  stream = fakeStream("other-root");
+  settleStale(stale);
+  return { result: await request, listMembers };
+}
+
+describe("ledgerSyncApi members of another stream", () => {
+  it.each([
+    ["a replaced member", true],
+    ["the same member", false],
+  ])("should not report the members of another stream, with %s", async (_name, replaceMember) => {
+    const { result, listMembers } = await lateOutcome(
+      stale => stale.resolve([member("old-member")] as never),
+      { replaceMember },
+    );
 
     expect(result.data).toBeUndefined();
     expect(result.error).toBeDefined();
+    expect(listMembers).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a replaced member", true],
+    ["the same member", false],
+  ])("should not report the failure of another stream, with %s", async (_name, replaceMember) => {
+    const { result, listMembers } = await lateOutcome(
+      stale => stale.reject(new KeyRingMemberRemovedError()),
+      { replaceMember },
+    );
+
+    expect(result.data).toBeUndefined();
+    expect(classifyKeyRingError(result.error)).not.toBe("member-removed");
     expect(listMembers).toHaveBeenCalledTimes(1);
   });
 });

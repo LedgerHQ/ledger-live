@@ -68,7 +68,7 @@ export type LedgerSyncMembers = Readonly<{
 /** Options of `useLedgerSyncMembers`. */
 export type LedgerSyncMembersOptions = Readonly<{
   client: KeyRingClient;
-  /** Called after each render while the query is in error, as the apps did. */
+  /** Called once for each failing request, with the latest callback of the render. */
   onError: (error: Error) => void;
 }>;
 
