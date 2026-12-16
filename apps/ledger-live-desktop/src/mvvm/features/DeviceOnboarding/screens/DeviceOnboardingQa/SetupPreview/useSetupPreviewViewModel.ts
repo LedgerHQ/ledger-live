@@ -20,6 +20,7 @@ import type {
 const screens = [
   { value: "intro", label: PREVIEW_COPY.introScreen },
   { value: "setup", label: PREVIEW_COPY.setupScreen },
+  { value: "recover", label: PREVIEW_COPY.recoverScreen },
 ] as const;
 
 const models = PREVIEW_MODELS.map(({ id, productName }) => ({ value: id, label: productName }));
@@ -31,6 +32,8 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
 
   const [check, setCheck] = useState<PreviewCheck>("none");
   const [dialogOnTop, setDialogOnTop] = useState<PreviewToggle>("off");
+  const [recoverDetail, setRecoverDetail] = useState<PreviewToggle>("on");
+  const [recoverLastAction, setRecoverLastAction] = useState<string | null>(null);
   const [recoveryKeySupport, setRecoveryKeySupport] = useState<PreviewToggle>("on");
   const [counterfeitWarning, setCounterfeitWarning] = useState<PreviewToggle>("on");
 
@@ -81,6 +84,18 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
       suspendSheets: dialogOnTop === "on",
       onFinish: () => setScreen("setup"),
     },
+    recoverDetail,
+    onRecoverDetailChange: setRecoverDetail,
+    recover: {
+      showsDetail: recoverDetail === "on",
+      suspendSheets: dialogOnTop === "on",
+      onSkip: () => setRecoverLastAction(PREVIEW_COPY.recoverSkip),
+      onRemindLater: () => setRecoverLastAction(PREVIEW_COPY.recoverRemindLater),
+      onOpenLiveApp: () => setRecoverLastAction(PREVIEW_COPY.recoverOpen),
+      onClose,
+    },
+    recoverLastAction,
+    onRecoverReplay: () => setRecoverLastAction(null),
     setup: stage
       ? {
           device,
