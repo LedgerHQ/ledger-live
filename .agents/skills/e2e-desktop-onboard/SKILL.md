@@ -283,7 +283,7 @@ You're all set! Run tests from the repo root:
   DISABLE_TRANSACTION_BROADCAST=1 pnpm e2e:desktop test:playwright tests/specs/<testFile>.spec.ts
 
   # Generate and view Allure report after a test run
-  pnpm e2e:desktop allure
+  pnpm e2e:desktop allure:report
 ```
 
 If anything failed, list the remaining issues and offer to help fix them.
