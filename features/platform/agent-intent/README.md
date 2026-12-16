@@ -128,6 +128,15 @@ encrypted relay. With the identity `ready`:
    `AgentStreamStillOpenError` otherwise), and then forgets the agent's records on this trustchain.
    The profile is deleted on its own with `AgentProfilePort.delete`.
 
+Concurrency. These flows stay correct across lost responses, lagging listings, `close()`, deadlines
+and app restarts, and the records make a retry refuse what may not be listed yet. They do not
+guarantee a result while another wallet changes the agent's access during a step: rotating App-18 or
+Ledger Sync, or adding or removing the agent elsewhere. Where such a change would make a step report
+a wrong result, the step checks the state again at its end, or before reusing an earlier result: the
+stream it wrote or closed, no other open stream after a removal, the App-18 generation, the shared
+stream, Ledger Sync membership. Anything else another wallet changes is reconciled by the agents
+list and by running the removal again.
+
 `agentRestoreOffer` says which access the agent screen can restore, `agentFingerprint` the code the
 agent shows for its key (`AgentPublicKeyError` for a key that is not on secp256k1), and
 `findSenderAccount` the wallet account an intent is sent from.
