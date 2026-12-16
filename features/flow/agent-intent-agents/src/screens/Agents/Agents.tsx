@@ -1,5 +1,5 @@
 import React from "react";
-import type { AgentsProps } from "./Agents.types";
+import type { AgentsProps } from "./types";
 import { AgentsView } from "./AgentsView";
 import { useAgentsViewModel } from "./useAgentsViewModel";
 
