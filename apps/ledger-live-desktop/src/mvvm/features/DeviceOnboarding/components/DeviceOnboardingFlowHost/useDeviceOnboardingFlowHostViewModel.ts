@@ -17,11 +17,13 @@ import {
   isOsCheckAfterSetup,
   leaveRules,
   phaseOf,
+  restoreRecoverState,
   setupRecoversDrop,
   toChecksScreenProps,
   toSetupChecks,
   useContinueChecks,
   useLatched,
+  useRestoreDismissal,
   useSeededFunnelTracking,
   useSessionReconnect,
   useUnseededStage,
@@ -40,6 +42,8 @@ import { useSeededLedgerSyncOffer } from "../../hooks/useSeededLedgerSyncOffer";
 import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
+import { useRecoverRestoreAvailable } from "../../hooks/useRecoverRestoreAvailable";
+import { useRecoverRestoreContinue } from "../../hooks/useRecoverRestoreContinue";
 import {
   useDeviceOnboardingFunnelSheets,
   type FunnelSheets,
@@ -198,6 +202,7 @@ function useUnseededSetup(
   isSeeded: boolean,
   liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
   funnelRecoversDrop: boolean,
+  visibleMachineState: string | null,
 ) {
   const isUnseeded = run.context?.onboardedOnEntry === false;
   const currentStep = run.context?.currentOnboardingStep ?? null;
@@ -212,6 +217,7 @@ function useUnseededSetup(
     unseeded: isUnseeded,
     device: liveDevice,
     machineState: run.state,
+    visibleState: visibleMachineState,
     currentStep,
     seeded: isSeeded,
     hasSetupProgress,
@@ -413,11 +419,15 @@ export function useDeviceOnboardingFlowHostViewModel({
     updateFlowActive,
     onQuit,
   });
+  const recoverRestoreAvailable = useRecoverRestoreAvailable();
+  const restoreDismissal = useRestoreDismissal(run.state, recoverRestoreAvailable);
+  const continueRestore = useRecoverRestoreContinue(run.device ?? null);
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
     run,
     run.snapshot?.context.isOnboarded === true,
     liveDevice,
     deviceOffDuringChecks,
+    restoreDismissal.visibleState,
   );
 
   const activation = useLedgerSyncActivation();
@@ -489,6 +499,23 @@ export function useDeviceOnboardingFlowHostViewModel({
           unlockSheet,
           quitConfirmation: visibleQuitConfirmation,
         };
+  } else if (
+    onboardingDevice &&
+    dmkModelId &&
+    isUnseeded &&
+    restoreDismissal.visibleState === restoreRecoverState
+  ) {
+    model = {
+      status: "recoverRestore",
+      recoverRestore: {
+        deviceType: dmkModelId,
+        deviceVersions: run.snapshot?.context ?? {},
+        onClose: restoreDismissal.dismiss,
+        onContinue: continueRestore,
+      },
+      unlockSheet,
+      quitConfirmation: visibleQuitConfirmation,
+    };
   } else if (onboardingDevice && visibleStage) {
     model = {
       status: "setup",
