@@ -15,5 +15,3 @@ export function AppLockGate({ children }: AppLockGateProps): React.JSX.Element {
 
   return <>{children}</>;
 }
-
-export default AppLockGate;

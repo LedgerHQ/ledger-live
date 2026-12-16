@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type React from "react";
 import { useHardResetConfirmLabels } from "@features/flow-settings/web";
 import { PasswordIncorrectError } from "@ledgerhq/live-common/errors";
+import { trackPage } from "@shared/analytics";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { fetchAccounts } from "~/renderer/actions/accounts";
 import { fetchAgentIntentIdentity } from "~/renderer/actions/agentIntentIdentity";
@@ -70,6 +71,10 @@ export function useUnlockScreenViewModel(): UnlockScreenViewModel {
   );
 
   const onOpenHardReset = useCallback(() => {
+    trackPage(
+      { category: "Modal", name: "HardReset" },
+      { updateRoutes: true, refreshSource: true },
+    );
     setIsHardResetOpen(true);
   }, []);
 
@@ -89,7 +94,8 @@ export function useUnlockScreenViewModel(): UnlockScreenViewModel {
   useEffect(() => {
     if (!isLocked || isHardResetOpen) return;
 
-    const handleKeyDown = () => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.target !== document.body) return;
       inputRef.current?.focus();
     };
 

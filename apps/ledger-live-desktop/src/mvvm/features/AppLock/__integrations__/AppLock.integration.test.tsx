@@ -1,5 +1,6 @@
 import React from "react";
 import { selectPersistedAgentIntentIdentity } from "@domain/entity-agent-intent-identity";
+import { trackPage } from "@shared/analytics";
 import { act, render, screen, waitFor } from "tests/testSetup";
 import { lock } from "~/renderer/actions/application";
 import { useHardReset } from "~/renderer/reset";
@@ -162,6 +163,44 @@ describe("AppLockGate", () => {
     expect(input).toHaveAttribute("type", "text");
     await user.click(toggle);
     expect(input).toHaveAttribute("type", "password");
+  });
+
+  it("should let keyboard users reveal the password and tab through to Confirm", async () => {
+    const { user } = render(
+      <AppLockGate>
+        <div />
+      </AppLockGate>,
+      { initialState: { application: { isLocked: true } } },
+    );
+
+    const input = screen.getByLabelText("Enter password");
+    await user.type(input, "password");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Show password" })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(input).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name: "Hide password" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Forgot your password?" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Confirm" })).toHaveFocus();
+  });
+
+  it("should track the hard reset screen only when the dialog opens", async () => {
+    const { user } = render(
+      <AppLockGate>
+        <div />
+      </AppLockGate>,
+      { initialState: { application: { isLocked: true } } },
+    );
+
+    expect(trackPage).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Forgot your password?" }));
+    expect(trackPage).toHaveBeenCalledTimes(1);
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: "Modal", name: "HardReset" }),
+      expect.anything(),
+    );
   });
 
   it("opens and confirms the hard reset dialog when the user clicks lost password", async () => {

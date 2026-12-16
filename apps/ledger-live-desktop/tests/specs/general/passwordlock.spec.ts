@@ -96,7 +96,7 @@ test("Enable password lock", async ({ page, userdataFile }) => {
 
   await test.step("Disable password lock: Set wrong password", async () => {
     await passwordlockModal.disablePassword("password");
-    await expect(lockscreenPage.inputError).toBeVisible();
+    await expect(passwordlockModal.inputError).toBeVisible();
     await layout.expectTopBarLockButtonToBeVisible();
     await expect.soft(modal.container).toHaveScreenshot("passwordlock-disable-bad-password.png");
   });
