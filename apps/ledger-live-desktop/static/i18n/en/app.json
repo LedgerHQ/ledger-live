@@ -11061,13 +11061,6 @@
   "stocks": {
     "explore": "Explore all"
   },
-  "nftEntryPoint": {
-    "title": "NFT (Non Fungible Tokens)",
-    "entry": {
-      "magiceden": "Magic Eden",
-      "opensea": "OpenSea"
-    }
-  },
   "topBar": {
     "searchPlaceholder": "Search assets",
     "searchPlaceholders": {
