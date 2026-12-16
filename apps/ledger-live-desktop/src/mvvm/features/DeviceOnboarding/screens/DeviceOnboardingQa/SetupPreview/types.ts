@@ -2,13 +2,11 @@ import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type {
   SyncOfferPhase,
   SetupScreenProps,
-  UnseededIntroWebScreenProps,
-} from "@features/flow-device-onboarding";
-import type {
-  RecoverNewSeedWebScreenProps,
   SuccessScreenProps,
+  UnseededIntroWebScreenProps,
   UnseededSuccessScreenProps,
-} from "@features/flow-device-onboarding/web";
+} from "@features/flow-device-onboarding";
+import type { RecoverNewSeedWebScreenProps } from "@features/flow-device-onboarding/web";
 
 export type SetupPreviewProps = Readonly<{
   onClose: () => void;

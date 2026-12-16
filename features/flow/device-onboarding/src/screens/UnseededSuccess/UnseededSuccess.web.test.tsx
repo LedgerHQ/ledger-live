@@ -1,23 +1,11 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { I18nTestProvider } from "@shared/i18n/testing";
 import { unseededSuccessKaraokeTestIds } from "../../testIds";
 import { UnseededSuccessScreen } from "./UnseededSuccess";
 
 const PHRASE_READING_MS = 2200;
-
-const copy = {
-  deviceOnboarding: {
-    karaoke: {
-      clickToContinue: "Click to continue",
-      success: {
-        allSet: "You’re in control.",
-        timeToExplore: "Time to explore your portfolio.",
-        cta: "Explore now",
-      },
-    },
-  },
-};
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -32,7 +20,7 @@ afterEach(() => {
 function renderSuccess() {
   const onDone = jest.fn();
   render(
-    <I18nTestProvider resources={{ en: { translation: copy } }}>
+    <I18nTestProvider>
       <UnseededSuccessScreen onDone={onDone} />
     </I18nTestProvider>,
   );
@@ -40,29 +28,30 @@ function renderSuccess() {
 }
 
 describe("UnseededSuccessScreen (web)", () => {
-  it("should show its phrases on their own, then the Explore now button with the last one", () => {
+  it("should advance automatically and show the action with the last phrase", () => {
     renderSuccess();
 
-    expect(screen.getByTestId(unseededSuccessKaraokeTestIds.screen)).toBeInTheDocument();
-    expect(screen.getByText("You’re in control.")).toBeInTheDocument();
+    expect(screen.getByTestId(unseededSuccessKaraokeTestIds.screen)).toBeVisible();
+    expect(screen.getByText("deviceOnboarding.karaoke.success.allSet")).toBeVisible();
     expect(screen.queryByTestId(unseededSuccessKaraokeTestIds.action)).toBeNull();
 
     act(() => void jest.advanceTimersByTime(PHRASE_READING_MS));
 
-    expect(screen.getByText("Time to explore your portfolio.")).toBeInTheDocument();
-    expect(screen.getByTestId(unseededSuccessKaraokeTestIds.action)).toHaveTextContent(
-      "Explore now",
+    expect(screen.getByText("deviceOnboarding.karaoke.success.timeToExplore")).toBeVisible();
+    expect(screen.getByTestId(unseededSuccessKaraokeTestIds.action)).toHaveAccessibleName(
+      "deviceOnboarding.karaoke.success.cta",
     );
   });
 
-  it("should finish on the button only, not when the last phrase has been shown", () => {
+  it("should finish on the button only, not when the last phrase has been shown", async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
     const { onDone } = renderSuccess();
 
     act(() => void jest.advanceTimersByTime(PHRASE_READING_MS * 5));
 
     expect(onDone).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByTestId(unseededSuccessKaraokeTestIds.action));
+    await user.click(screen.getByRole("button", { name: "deviceOnboarding.karaoke.success.cta" }));
 
     expect(onDone).toHaveBeenCalledTimes(1);
   });

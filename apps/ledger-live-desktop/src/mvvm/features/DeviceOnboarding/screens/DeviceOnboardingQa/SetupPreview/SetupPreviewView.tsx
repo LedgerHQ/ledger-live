@@ -3,6 +3,8 @@ import { Button, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import {
   DeviceOnboardingFlowPortsProvider,
+  SuccessScreen,
+  UnseededSuccessScreen,
   type DeviceOnboardingFlowPorts,
 } from "@features/flow-device-onboarding";
 import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
@@ -10,9 +12,7 @@ import {
   SyncOfferScreen,
   RecoverNewSeedScreen,
   SetupScreen,
-  SuccessScreen,
   UnseededIntroScreen,
-  UnseededSuccessScreen,
 } from "@features/flow-device-onboarding/web";
 import { renderSkipLedgerSync } from "LLD/features/DeviceOnboarding/components/SkipLedgerSyncDialog";
 import { PREVIEW_COPY } from "./copy";

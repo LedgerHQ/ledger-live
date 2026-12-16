@@ -2,16 +2,14 @@ import React from "react";
 import { DeviceModelId as DmkDeviceModelId } from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import {
-  successKaraokeTestIds,
-  unseededSuccessKaraokeTestIds,
-} from "@features/flow-device-onboarding/testing";
 import type { UnseededFunnel } from "@features/flow-device-onboarding";
 import { SeedPath } from "@features/platform-device-onboarding";
 import { unseededProps } from "@features/platform-device-onboarding-analytics";
 import { track } from "@shared/analytics";
-import { act, fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
+import { act, render, screen, withFlagOverrides } from "tests/testSetup";
+import { saveSettings } from "~/renderer/actions/settings";
 import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
+import { t } from "~/renderer/i18n/init";
 import { useUnseededDoneTracking } from "../../hooks/useUnseededDoneTracking";
 import { UnseededSuccess } from "../UnseededSuccess/UnseededSuccess";
 import { Success } from "./Success";
@@ -22,10 +20,22 @@ jest.mock("react-router", () => ({
   useNavigate: () => mockNavigate,
 }));
 
-const mockRedirectToPostOnboarding = jest.fn();
-jest.mock("~/renderer/hooks/useAutoRedirectToPostOnboarding", () => ({
-  useRedirectToPostOnboardingCallback: () => mockRedirectToPostOnboarding,
+const mockOpenRecover = jest.fn();
+jest.mock("~/renderer/hooks/useAutoRedirectToPostOnboarding/useOpenRecoverCallback", () => ({
+  useOpenRecoverCallback: () => mockOpenRecover,
 }));
+
+const mockOpenPostOnboarding = jest.fn();
+jest.mock("~/renderer/hooks/useAutoRedirectToPostOnboarding/useOpenPostOnboardingCallback", () => ({
+  useOpenPostOnboardingCallback: () => mockOpenPostOnboarding,
+}));
+
+jest.mock("~/renderer/actions/settings", () => {
+  const actual = jest.requireActual<typeof import("~/renderer/actions/settings")>(
+    "~/renderer/actions/settings",
+  );
+  return { ...actual, saveSettings: jest.fn(actual.saveSettings) };
+});
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -42,7 +52,6 @@ const screens = [
   {
     name: "Success (new seed)",
     Screen: Success,
-    testIds: successKaraokeTestIds,
     seedPath: SeedPath.NewSeed,
     seedConfiguration: "new_seed",
     onboardingUseCase: OnboardingUseCase.setupDevice,
@@ -50,7 +59,6 @@ const screens = [
   {
     name: "UnseededSuccess (restore)",
     Screen: UnseededSuccess,
-    testIds: unseededSuccessKaraokeTestIds,
     seedPath: SeedPath.RestorePhrase,
     seedConfiguration: "restore_seed",
     onboardingUseCase: OnboardingUseCase.recoveryPhrase,
@@ -60,7 +68,6 @@ const screens = [
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
-  mockRedirectToPostOnboarding.mockReturnValue(false);
 });
 
 afterEach(() => {
@@ -69,7 +76,7 @@ afterEach(() => {
 
 function renderScreen(
   { Screen, seedPath, onboardingUseCase }: (typeof screens)[number],
-  { wasReadOnlyAtEntry = true, sawRecoverPitch = false } = {},
+  { wasReadOnlyAtEntry = true, sawRecoverPitch = false, recoverUpsellEnabled = false } = {},
 ) {
   const funnel: UnseededFunnel = {
     props: unseededProps(DmkDeviceModelId.STAX, seedPath),
@@ -87,9 +94,15 @@ function renderScreen(
       />
     );
   }
-  const view = render(<Harness />, {
+  const { store, user } = render(<Harness />, {
+    userEventOptions: { advanceTimers: jest.advanceTimersByTime },
     initialState: {
-      ...withFlagOverrides({}),
+      ...withFlagOverrides({
+        recoverUpsellPostOnboarding: {
+          enabled: recoverUpsellEnabled,
+          params: { deviceIds: [DeviceModelId.stax] },
+        },
+      }),
       settings: {
         hasCompletedOnboarding: false,
         lastOnboardedDevice: null,
@@ -100,28 +113,32 @@ function renderScreen(
     },
   });
   act(() => void jest.advanceTimersByTime(PHRASE_READING_MS * 5));
-  return view;
+  const finishButton = screen.getByRole("button", {
+    name: t("deviceOnboarding.karaoke.success.cta"),
+  });
+  return { store, user, finishButton };
 }
 
 const doneEvents = () =>
   jest.mocked(track).mock.calls.filter(([event]) => event === "onboarding_done");
 
 describe.each(screens)("$name (desktop)", scenario => {
-  const { testIds, seedConfiguration, onboardingUseCase } = scenario;
+  const { seedConfiguration, onboardingUseCase } = scenario;
 
-  it("finishes on Explore now only: nothing happens when the last phrase has been shown", () => {
+  it("does not finish automatically after the last phrase", () => {
     const { store } = renderScreen(scenario);
 
     expect(doneEvents()).toHaveLength(0);
     expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
     expect(mockNavigate).not.toHaveBeenCalled();
-    expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
+    expect(mockOpenRecover).not.toHaveBeenCalled();
+    expect(mockOpenPostOnboarding).not.toHaveBeenCalled();
   });
 
-  it("sends onboarding_done once, completes the onboarding and keeps the use case", () => {
-    const { store } = renderScreen(scenario);
+  it("sends onboarding_done once, completes the onboarding and keeps the use case", async () => {
+    const { store, user, finishButton } = renderScreen(scenario);
 
-    fireEvent.click(screen.getByTestId(testIds.action));
+    await user.click(finishButton);
 
     expect(doneEvents()).toEqual([
       [
@@ -142,56 +159,65 @@ describe.each(screens)("$name (desktop)", scenario => {
     });
   });
 
-  it("lands on the post-onboarding redirect of the completion for a read-only user", () => {
-    mockRedirectToPostOnboarding.mockReturnValue(true);
-    renderScreen(scenario);
+  it("opens post-onboarding for a read-only user when the Recover upsell is disabled", async () => {
+    const { user, finishButton } = renderScreen(scenario);
 
-    fireEvent.click(screen.getByTestId(testIds.action));
+    await user.click(finishButton);
 
-    expect(mockRedirectToPostOnboarding).toHaveBeenCalledTimes(1);
+    expect(mockOpenPostOnboarding).toHaveBeenCalledWith(
+      expect.objectContaining({ deviceModelId: stax.modelId }),
+    );
+    expect(mockOpenRecover).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("lands on the portfolio when the user was not read-only at entry", () => {
-    const { store } = renderScreen(scenario, { wasReadOnlyAtEntry: false });
+  it("lands on the portfolio when the user was not read-only at entry", async () => {
+    const { store, user, finishButton } = renderScreen(scenario, { wasReadOnlyAtEntry: false });
 
-    fireEvent.click(screen.getByTestId(testIds.action));
+    await user.click(finishButton);
 
     expect(store.getState().settings.hasBeenRedirectedToPostOnboarding).toBe(true);
-    expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
+    expect(mockOpenRecover).not.toHaveBeenCalled();
+    expect(mockOpenPostOnboarding).not.toHaveBeenCalled();
     expect(mockNavigate).toHaveBeenCalledWith("/");
   });
 
-  it("marks Recover as offered when the user saw the pitch, so the landing offers no second upsell", () => {
-    mockRedirectToPostOnboarding.mockImplementation(() => {
-      mockNavigate("/post-onboarding-hub");
-      return true;
+  it("opens post-onboarding instead of offering Recover again after the pitch", async () => {
+    const { store, user, finishButton } = renderScreen(scenario, {
+      recoverUpsellEnabled: true,
+      sawRecoverPitch: true,
     });
-    const { store } = renderScreen(scenario, { sawRecoverPitch: true });
 
-    fireEvent.click(screen.getByTestId(testIds.action));
+    await user.click(finishButton);
 
     expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
-    expect(mockNavigate).toHaveBeenCalledWith("/post-onboarding-hub");
+    expect(mockOpenPostOnboarding).toHaveBeenCalledTimes(1);
+    expect(mockOpenRecover).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("leaves Recover not offered when the user did not see the pitch", () => {
-    const { store } = renderScreen(scenario, { sawRecoverPitch: false });
+  it("offers Recover to an eligible user who did not see the pitch", async () => {
+    const { store, user, finishButton } = renderScreen(scenario, { recoverUpsellEnabled: true });
 
-    fireEvent.click(screen.getByTestId(testIds.action));
+    await user.click(finishButton);
 
     expect(store.getState().settings.hasBeenUpsoldRecover).toBe(false);
+    expect(mockOpenRecover).toHaveBeenCalledTimes(1);
+    expect(mockOpenPostOnboarding).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("does nothing on a second press: no second event and no second completion", () => {
-    mockRedirectToPostOnboarding.mockReturnValue(true);
-    renderScreen(scenario);
+  it("does nothing on a second press: no second event and no second completion", async () => {
+    const { store, user, finishButton } = renderScreen(scenario);
 
-    fireEvent.click(screen.getByTestId(testIds.action));
-    fireEvent.click(screen.getByTestId(testIds.action));
+    await user.click(finishButton);
+    await user.click(finishButton);
 
     expect(doneEvents()).toHaveLength(1);
-    expect(mockRedirectToPostOnboarding).toHaveBeenCalledTimes(1);
+    expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+    expect(
+      jest.mocked(saveSettings).mock.calls.filter(([settings]) => settings.hasCompletedOnboarding),
+    ).toHaveLength(1);
+    expect(mockOpenPostOnboarding).toHaveBeenCalledTimes(1);
   });
 });

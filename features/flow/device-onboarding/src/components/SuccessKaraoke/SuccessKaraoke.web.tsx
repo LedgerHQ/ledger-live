@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-react";
 import { Karaoke } from "@shared/ui-karaoke/web";
-import { successKaraokeTestIds } from "../../testIds";
+import { unseededSuccessKaraokeTestIds } from "../../testIds";
 
 type SuccessKaraokeProps = Readonly<{
   phrases: readonly string[];
@@ -23,13 +23,13 @@ export function SuccessKaraoke({
       phrases={phrases}
       tapLabel={tapLabel}
       autoAdvanceMs={autoAdvanceMs}
-      testID={successKaraokeTestIds.screen}
+      testID={unseededSuccessKaraokeTestIds.screen}
       action={
         <Button
           appearance="base"
           size="lg"
           isFull
-          data-testid={successKaraokeTestIds.action}
+          data-testid={unseededSuccessKaraokeTestIds.action}
           onClick={onAction}
         >
           {actionLabel}

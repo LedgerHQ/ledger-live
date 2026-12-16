@@ -1,5 +1,5 @@
 import React from "react";
-import { UnseededSuccessScreen } from "@features/flow-device-onboarding/web";
+import { UnseededSuccessScreen } from "@features/flow-device-onboarding";
 import { useUnseededSuccessFinish } from "../../hooks/useUnseededSuccessFinish";
 import type { UnseededSuccessProps } from "../Success/types";
 
