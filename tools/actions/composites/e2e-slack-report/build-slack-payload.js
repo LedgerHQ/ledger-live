@@ -31,8 +31,8 @@ function rowsFromEnv(env) {
       emoji: env[`ROW${i}_EMOJI`] || "",
       label,
       flags: env[`ROW${i}_FLAGS`] || "",
-      // Rendered as " · <device>" after the feature flags (mobile). Desktop leaves this empty
-      // and bakes the device into the label instead (e.g. "linux (nanoSP)").
+      // Shown after the label (mobile). Desktop leaves this empty and bakes the device into
+      // the label instead (e.g. "linux (nanoSP)").
       device: env[`ROW${i}_DEVICE`] || "",
       summary: env[`ROW${i}_SUMMARY`] || "No test results",
       reportUrl: env[`ROW${i}_REPORT_URL`] || "",
@@ -60,10 +60,12 @@ function modelFromEnv(env) {
   };
 }
 
-/** `<emoji> <label> · FF '<flags>'[ · <device>] : <summary>` */
-function resultLine(row) {
-  const deviceMid = row.device ? ` · ${row.device}` : "";
-  return `${row.emoji} ${row.label} · FF '${row.flags}'${deviceMid} : ${row.summary}`;
+/** `*<label>*  ·  `<device>`  ·  FF '<flags>'`, keeping only the parts that are set. */
+function rowTitle(row) {
+  const parts = [`*${row.label}*`];
+  if (row.device) parts.push(`\`${row.device}\``);
+  if (row.flags) parts.push(`FF '${row.flags}'`);
+  return parts.join("  ·  ");
 }
 
 /**
@@ -89,19 +91,33 @@ function buildSlackPayload(model) {
       type: "header",
       text: {
         type: "plain_text",
-        text: `:ledger-logo: ${product} tests results on ${ref} - ${headerDevices}${smokeSuffix}`,
+        text: `:ledger-logo: ${product}${smokeSuffix}`,
         emoji: true,
       },
+    },
+    {
+      type: "context",
+      elements: [{ type: "mrkdwn", text: `Branch: \`${ref}\`  ·  ${headerDevices}` }],
     },
     { type: "divider" },
   ];
 
-  for (const row of rows) {
-    blocks.push({
+  // One block per row: title and summary on the left, the row's Allure report button on the right.
+  rows.forEach((row, i) => {
+    const section = {
       type: "section",
-      text: { type: "mrkdwn", text: resultLine(row) },
-    });
-  }
+      text: { type: "mrkdwn", text: `${rowTitle(row)}\n${row.summary}` },
+    };
+    if (row.qaaUrl) {
+      section.accessory = {
+        type: "button",
+        text: { type: "plain_text", text: "Allure Report", emoji: true },
+        url: row.qaaUrl,
+        action_id: `allure_report_${i}`,
+      };
+    }
+    blocks.push(section);
+  });
 
   for (const row of rows) {
     if (!row.missingShards) continue;
@@ -116,35 +132,16 @@ function buildSlackPayload(model) {
 
   blocks.push({ type: "divider" });
 
-  // Primary call to action: the new QAA Allure portal — one green button per row with a report.
-  const qaaRows = rows.filter(row => row.qaaUrl);
-  if (qaaRows.length > 0) {
-    blocks.push({
-      type: "section",
-      text: { type: "mrkdwn", text: "🆕 *New QAA Allure report*" },
-    });
-    blocks.push({
-      type: "actions",
-      elements: qaaRows.map((row, i) => ({
-        type: "button",
-        text: { type: "plain_text", text: `${row.emoji} ${row.label}`, emoji: true },
-        url: row.qaaUrl,
-        style: "primary",
-        action_id: `qaa_report_${i}`,
-      })),
-    });
-  }
-
-  // Secondary links demoted to one muted line: legacy Allure per row, then the workflow run.
-  const secondary = [];
+  // Footer: legacy Allure links (when a row has one), then the workflow run.
+  const footer = [];
   const legacyLinks = rows
     .filter(row => row.reportUrl)
-    .map(row => `<${row.reportUrl}|${row.emoji} ${row.label}>`);
-  if (legacyLinks.length > 0) secondary.push(`Legacy Allure: ${legacyLinks.join(" · ")}`);
-  secondary.push(`<${runUrl}|⚙️ Workflow run>`);
+    .map(row => `<${row.reportUrl}|${row.emoji ? `${row.emoji} ` : ""}${row.label}>`);
+  if (legacyLinks.length > 0) footer.push(`Legacy Allure: ${legacyLinks.join(" · ")}`);
+  footer.push(`<${runUrl}|View workflow run>`);
   blocks.push({
     type: "context",
-    elements: [{ type: "mrkdwn", text: secondary.join("   ·   ") }],
+    elements: [{ type: "mrkdwn", text: footer.join("   ·   ") }],
   });
 
   return {
