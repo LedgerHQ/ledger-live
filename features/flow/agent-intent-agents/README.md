@@ -7,6 +7,7 @@ The Agent Intent agents list of Ledger Wallet Mobile, with its empty state. It r
 
 ```tsx
 <Agents
+  canListAgents={hasIdentity}
   agentAppUrl="https://app.agents.ledger.com"
   onOpenAgent={openAgent}
   onCopyPrompt={copy}
@@ -18,7 +19,7 @@ The Agent Intent agents list of Ledger Wallet Mobile, with its empty state. It r
 
 When the agents cannot be loaded, the error page offers Try again, and Close when `onClose` is given.
 
-The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for `agentAppUrl`, example prompts copied through `onCopyPrompt`, and how it works, with `onHowItWorks` under the security model card. Pulling it down refetches the agents, so one enrolled on the web shows up. The "+" button is offered as soon as the list has loaded, empty or not.
+The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for `agentAppUrl`, example prompts copied through `onCopyPrompt`, and how it works, with `onHowItWorks` under the security model card. Pulling it down refetches the agents, so one enrolled on the web shows up. The "+" button is offered as soon as the list has loaded, empty or not. Without `canListAgents` (no Agent Intent identity yet) the list is not read: the empty state and "+" show at once.
 
 `AddAgent` shows the same prompt behind the list's "+" button.
 
@@ -27,10 +28,10 @@ The empty state shows the agent setup prompt of `@ledgerhq/agent-intent-sdk` for
 ```tsx
 <AgentEnrollment
   search={linkQuery}
-  port={{ validateLink, startEnrollment }}
+  port={{ canListAgents, validateLink, startEnrollment }}
   onDone={backToAgents}
   onOpenAgent={openAgent}
 />
 ```
 
-The steps follow `createAgentEnrollment` of `@features/platform-agent-intent`, with `runDeviceSteps` and `reject` already bound to the device session and the agent's access by the app. Without `startEnrollment` the approval stays disabled. Once the device steps succeed, Reject is no longer offered and the approval only retries the profile; a `reject` refused with `AgentEnrollmentCommittedError` keeps the review open instead of leaving. `previewAgentLink` reads a link without checking its signature: only for display until `validateAgentLink` is available.
+The steps follow `createAgentEnrollment` of `@features/platform-agent-intent`, with `runDeviceSteps` and `reject` already bound to the device session and the agent's access by the app. Without `startEnrollment` the approval stays disabled. Without `canListAgents` the review does not read the agents list. A `runDeviceSteps` rejected with `AgentLedgerSyncRequiredError` goes back to the review with no error, while the app turns on Ledger Sync. Once the device steps succeed, Reject is no longer offered and the approval only retries the profile; a `reject` refused with `AgentEnrollmentCommittedError` keeps the review open instead of leaving. `previewAgentLink` reads a link without checking its signature: only for display until `validateAgentLink` is available.

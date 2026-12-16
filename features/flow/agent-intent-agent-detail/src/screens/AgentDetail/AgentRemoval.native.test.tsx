@@ -75,6 +75,7 @@ async function startRemoval(removeAgentAccess: RemoveAgentAccess) {
       agentPubkey={profile.agentPubkey}
       onTitleChange={jest.fn()}
       onOpenIntent={jest.fn()}
+      onCopyPrompt={jest.fn()}
       removal={{ removeAgentAccess, onRemoved }}
       trackUsdRates={jest.fn()}
     />,

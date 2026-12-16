@@ -12817,7 +12817,8 @@
       "activeSince": "Active since {{date}}",
       "proposals": "Pending intents",
       "viewHistory": "View history",
-      "noProposals": "No pending proposals",
+      "noIntentsYet": "No intents yet. Start by trying one of the example prompts.",
+      "nothingPending": "Nothing pending now",
       "unavailableProposals_one": "{{count}} proposal could not be displayed.",
       "unavailableProposals_other": "{{count}} proposals could not be displayed.",
       "moreProposals": "Show more",
@@ -12869,7 +12870,6 @@
     "history": {
       "title": "Resolved requests history",
       "loadFailed": "We could not load the history of this agent.",
-      "empty": "No resolved requests yet",
       "unavailable_one": "{{count}} request could not be displayed.",
       "unavailable_other": "{{count}} requests could not be displayed."
     },
@@ -12908,7 +12908,6 @@
         "description": "You would now receive {{refreshed}}. The agent proposed {{proposed}}.",
         "descriptionWithChange": "You would now receive {{refreshed}}. The agent proposed {{proposed}} ({{change}})."
       },
-      "standing": "Amounts may vary and your quote will be refreshed when signing.",
       "disclaimer": "Crypto transaction services referenced or facilitated through Ledger Agent Intent are provided by third-party service providers. Ledger provides no financial advice or recommendations on the use of these third-party services.",
       "unofferedApproval": {
         "sold_token_unavailable": "The details of the token to approve couldn't be loaded.",

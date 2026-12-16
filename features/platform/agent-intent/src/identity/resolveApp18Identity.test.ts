@@ -21,7 +21,7 @@ import {
   namedError,
   OTHER_PUBKEY,
 } from "../__tests__/identityTestKit";
-import { resolveApp18Identity } from "./resolveApp18Identity";
+import { resolveApp18Identity, restoreApp18Identity } from "./resolveApp18Identity";
 
 type Harness = ReturnType<typeof createDependencies>;
 
@@ -369,5 +369,44 @@ describe("resolveApp18Identity", () => {
         expectStoreUntouched(harness);
       });
     });
+  });
+});
+
+describe("restoreApp18Identity", () => {
+  it("should restore the stored identity without the device", async () => {
+    const harness = createDependencies();
+    const identity = withStored(harness);
+
+    await expect(restoreApp18Identity(harness.dependencies)).resolves.toEqual(identity);
+    expect(harness.trustchain.initMemberCredentials).not.toHaveBeenCalled();
+    expectStoreUntouched(harness);
+  });
+
+  it("should give no identity and store nothing when the wallet has none yet", async () => {
+    const harness = createDependencies();
+
+    await expect(restoreApp18Identity(harness.dependencies)).resolves.toBeUndefined();
+    expect(harness.trustchain.initMemberCredentials).not.toHaveBeenCalled();
+    expectStoreUntouched(harness);
+  });
+
+  it("should keep pending credentials for the next device step", async () => {
+    const harness = createDependencies();
+    const memberCredentials = buildCredentials({ pubkey: OTHER_PUBKEY });
+    harness.store.load.mockResolvedValue({ status: "pending", memberCredentials });
+
+    await expect(restoreApp18Identity(harness.dependencies)).resolves.toBeUndefined();
+    expectStoreUntouched(harness);
+  });
+
+  it("should clear the identity of another seed than the Ledger Sync one", async () => {
+    const harness = createDependencies();
+    const stored = withStored(harness);
+
+    await expect(
+      restoreApp18Identity(harness.dependencies, { ledgerSyncRootId: "root-2" }),
+    ).resolves.toBeUndefined();
+    expect(harness.store.clear).toHaveBeenCalledWith(stored.memberCredentials);
+    expect(harness.trustchain.initMemberCredentials).not.toHaveBeenCalled();
   });
 });

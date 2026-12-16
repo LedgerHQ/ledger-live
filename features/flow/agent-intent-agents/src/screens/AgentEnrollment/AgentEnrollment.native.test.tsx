@@ -75,11 +75,23 @@ function failingToStart(): AgentEnrollmentPort["startEnrollment"] {
   };
 }
 
+function ledgerSyncRequired() {
+  const error = new Error("Ledger Sync is off");
+  error.name = "AgentLedgerSyncRequiredError";
+  return error;
+}
+
 function renderEnrollment({
   search = enrollmentLink(),
   steps,
-}: { search?: Record<string, string>; steps?: AgentEnrollmentSteps } = {}) {
+  canListAgents = true,
+}: {
+  search?: Record<string, string>;
+  steps?: AgentEnrollmentSteps;
+  canListAgents?: boolean;
+} = {}) {
   const port: AgentEnrollmentPort = {
+    canListAgents,
     validateLink: previewAgentLink,
     ...(steps && { startEnrollment: () => steps }),
   };
@@ -236,7 +248,7 @@ describe("AgentEnrollment (Native)", () => {
     renderWithProviders(
       <AgentEnrollment
         search={enrollmentLink({ signature: "" })}
-        port={{ validateLink }}
+        port={{ canListAgents: true, validateLink }}
         onDone={jest.fn()}
         onClose={jest.fn()}
         onOpenAgent={jest.fn()}
@@ -328,6 +340,42 @@ describe("AgentEnrollment (Native)", () => {
     expect(onOpenAgent).toHaveBeenCalledWith(NEW_AGENT_KEY, "Portfolio Bot");
   });
 
+  it("should add a first agent without reading the agents list of a wallet without identity", async () => {
+    const user = userEvent.setup();
+    const listProfiles = jest.fn(() => HttpResponse.json([existingProfile]));
+    server.use(http.get(AGENT_PROFILES_URL, listProfiles));
+    const steps = fakeSteps();
+    renderEnrollment({ steps, canListAgents: false });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+
+    expect(
+      await screen.findByText("The encrypted result was delivered and acknowledged by your agent."),
+    ).toBeVisible();
+    expect(steps.saveProfile).toHaveBeenCalledWith({
+      iconRef: expect.stringMatching(/^agent-mark:v1:\d+:\d+$/),
+    });
+    expect(listProfiles).not.toHaveBeenCalled();
+  });
+
+  it("should stay on the review without a problem while the app turns on Ledger Sync", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({ runDeviceSteps: jest.fn().mockRejectedValue(ledgerSyncRequired()) });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("agent-intent-enrollment-approve")).toBeEnabled(),
+    );
+    expect(
+      screen.queryByText("The agent could not be added. Check your connection and try again."),
+    ).toBeNull();
+    expect(steps.saveProfile).not.toHaveBeenCalled();
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+    expect(steps.runDeviceSteps).toHaveBeenCalledTimes(2);
+  });
+
   it("should not ask the device anything when the agent is not reachable", async () => {
     const user = userEvent.setup();
     const steps = fakeSteps({ connect: jest.fn().mockRejectedValue(new Error("closed")) });
@@ -360,7 +408,11 @@ describe("AgentEnrollment (Native)", () => {
     const user = userEvent.setup();
     const props = {
       search: enrollmentLink(),
-      port: { validateLink: previewAgentLink, startEnrollment: failingToStart() },
+      port: {
+        canListAgents: true,
+        validateLink: previewAgentLink,
+        startEnrollment: failingToStart(),
+      },
       onDone: jest.fn(),
       onClose: jest.fn(),
       onOpenAgent: jest.fn(),
@@ -383,7 +435,11 @@ describe("AgentEnrollment (Native)", () => {
     renderWithProviders(
       <AgentEnrollment
         search={enrollmentLink()}
-        port={{ validateLink: previewAgentLink, startEnrollment: failingToStart() }}
+        port={{
+          canListAgents: true,
+          validateLink: previewAgentLink,
+          startEnrollment: failingToStart(),
+        }}
         onDone={onDone}
         onClose={jest.fn()}
         onOpenAgent={jest.fn()}
@@ -522,7 +578,7 @@ describe("AgentEnrollment (Native)", () => {
     );
     const props = {
       search: enrollmentLink({ publicKey: NEW_AGENT_KEY }),
-      port: { validateLink: previewAgentLink },
+      port: { canListAgents: true, validateLink: previewAgentLink },
       onDone: jest.fn(),
       onClose: jest.fn(),
       onOpenAgent: jest.fn(),
@@ -555,7 +611,7 @@ describe("AgentEnrollment (Native)", () => {
       .mockReturnValueOnce(firstSteps)
       .mockReturnValueOnce(secondSteps);
     const props = {
-      port: { validateLink: previewAgentLink, startEnrollment },
+      port: { canListAgents: true, validateLink: previewAgentLink, startEnrollment },
       onDone: jest.fn(),
       onClose: jest.fn(),
       onOpenAgent: jest.fn(),

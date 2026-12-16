@@ -8,11 +8,13 @@ const ENROLLMENT_PATH = /^\/agents\/new\/?$/;
 
 export function handleAgentIntentDeeplink({
   isAgentIntentEnabled,
+  canOpenIntents,
   pathname,
   search = "",
   config,
 }: {
   isAgentIntentEnabled: boolean;
+  canOpenIntents: boolean;
   pathname: string;
   search?: string;
   config: Parameters<typeof getStateFromPath>[1];
@@ -20,7 +22,7 @@ export function handleAgentIntentDeeplink({
   if (!isAgentIntentEnabled) return getStateFromPath("portfolio", config);
 
   const intentId = AgentIntentIdSchema.safeParse(INTENT_PATH.exec(pathname)?.[1]);
-  if (intentId.success) {
+  if (intentId.success && canOpenIntents) {
     return getStateFromPath(`${AGENT_INTENT_DEEP_LINK_PATH}/intents/${intentId.data}`, config);
   }
   if (ENROLLMENT_PATH.test(pathname)) {

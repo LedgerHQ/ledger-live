@@ -10,6 +10,7 @@ import {
   createApp18Sdk,
   createIdentityStore,
   ledgerSyncRootIdFor,
+  restoreApp18Identity,
   sharedApp18IdentityRunner,
   type App18IdentityStepState,
 } from "@features/platform-agent-intent";
@@ -101,6 +102,27 @@ export function useApp18IdentityStep() {
     });
   }, [store, runner, isMockEnv, name, ledgerSyncApiBaseUrl, ledgerSyncTrustchain]);
 
+  const restore = useCallback(async () => {
+    if (isMockEnv) return undefined;
+    const { trustchainApiBaseUrl } = appConfig;
+    return restoreApp18Identity(
+      {
+        store: createIdentityStore(store, agentIntentEnvironmentOfSession(appConfigSession)),
+        trustchain: createApp18Sdk({
+          name,
+          apiBaseUrl: trustchainApiBaseUrl,
+          createSdk: context => getSdk(false, context, withDevice),
+        }),
+      },
+      {
+        ledgerSyncRootId: ledgerSyncRootIdFor({
+          trustchainApiBaseUrl,
+          ledgerSync: { apiBaseUrl: ledgerSyncApiBaseUrl, trustchain: ledgerSyncTrustchain },
+        }),
+      },
+    );
+  }, [store, isMockEnv, name, ledgerSyncApiBaseUrl, ledgerSyncTrustchain]);
+
   const cancel = useCallback(() => runner.cancel(), [runner]);
   // A sheet closing after the step settled must not reset its result.
   const cancelDeviceStep = useCallback(() => runner.cancelDeviceStep(), [runner]);
@@ -115,5 +137,5 @@ export function useApp18IdentityStep() {
       />
     ) : null;
 
-  return { state, start, cancel, element };
+  return { state, start, restore, cancel, element };
 }

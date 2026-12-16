@@ -9,6 +9,7 @@ export type AgentDetailProps = Readonly<{
   onTitleChange: (title: string) => void;
   onOpenIntent: (intentId: AgentIntentId) => void;
   onViewHistory?: () => void;
+  onCopyPrompt: (prompt: string) => void;
   removal?: AgentRemovalPorts;
   trackUsdRates: TrackUsdRates;
   headerHeight?: number;
@@ -34,8 +35,10 @@ export type AgentDetailViewProps =
       proposals: readonly ProposalData[];
       unavailableProposalCount: number;
       moreProposals: MoreProposals | undefined;
+      hasHistory: boolean;
       onOpenIntent: (intentId: AgentIntentId) => void;
       onViewHistory?: () => void;
+      onCopyExample: (prompt: string) => void;
       onRemove?: () => void;
       removalSheet?: AgentRemovalSheetProps;
     }>;

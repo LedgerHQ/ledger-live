@@ -51,6 +51,7 @@ function renderDetail(state?: Record<string, unknown>) {
     onTitleChange: jest.fn(),
     onOpenIntent: jest.fn(),
     onViewHistory: jest.fn(),
+    onCopyPrompt: jest.fn(),
     trackUsdRates: jest.fn(),
   };
   renderWithProviders(<AgentDetail {...props} />, { state });
@@ -203,6 +204,7 @@ describe("AgentDetail (Native)", () => {
 
     expect(await screen.findByText("2 proposals could not be displayed.")).toBeVisible();
     expect(screen.queryByTestId("agent-intent-no-proposals")).toBeNull();
+    expect(screen.queryByTestId("agent-intent-prompt-examples")).toBeNull();
   });
 
   it("should refresh the counts with the pending proposals", async () => {
@@ -283,6 +285,7 @@ describe("AgentDetail (Native)", () => {
         agentPubkey={profile.agentPubkey}
         onTitleChange={jest.fn()}
         onOpenIntent={jest.fn()}
+        onCopyPrompt={jest.fn()}
         trackUsdRates={jest.fn()}
       />,
     );
@@ -297,6 +300,7 @@ describe("AgentDetail (Native)", () => {
         agentPubkey={profile.agentPubkey}
         onTitleChange={jest.fn()}
         onOpenIntent={jest.fn()}
+        onCopyPrompt={jest.fn()}
         trackUsdRates={jest.fn()}
       />,
     );
@@ -305,11 +309,65 @@ describe("AgentDetail (Native)", () => {
     expect(screen.queryByText("Remove agent")).toBeNull();
   });
 
-  it("should say so when no proposal is pending", async () => {
-    listIntents.mockImplementation(() => HttpResponse.json([]));
+  it("should not offer the history while every intent of the agent is pending", async () => {
+    getStats.mockImplementation(() =>
+      HttpResponse.json(mockAgentIntentStats({ total: 2, approved: 0, rejected: 0 })),
+    );
     renderDetail();
 
-    expect(await screen.findByTestId("agent-intent-no-proposals")).toBeVisible();
+    expect(await screen.findByText("Send SOL")).toBeVisible();
+    expect(screen.queryByText("View history")).toBeNull();
+    expect(screen.queryByTestId("agent-intent-prompt-examples")).toBeNull();
+  });
+
+  it("should suggest example prompts to an agent that proposed nothing yet", async () => {
+    listIntents.mockImplementation(() => HttpResponse.json([]));
+    getStats.mockImplementation(() =>
+      HttpResponse.json(mockAgentIntentStats({ total: 0, approved: 0, rejected: 0 })),
+    );
+    renderDetail();
+
+    expect(
+      await screen.findByText("No intents yet. Start by trying one of the example prompts."),
+    ).toBeVisible();
+    expect(screen.getAllByTestId(/^agent-intent-example-/)).toHaveLength(6);
+    expect(screen.queryByText("View history")).toBeNull();
+  });
+
+  it("should suggest example prompts and offer the history when nothing is pending", async () => {
+    listIntents.mockImplementation(() => HttpResponse.json([]));
+    const { onViewHistory } = renderDetail();
+    const user = userEvent.setup();
+
+    expect(await screen.findByText("Nothing pending now")).toBeVisible();
+    expect(screen.getAllByTestId(/^agent-intent-example-/)).toHaveLength(6);
+    await user.press(screen.getByText("View history"));
+
+    expect(onViewHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it("should offer the history of intents that ended without a decision", async () => {
+    listIntents.mockImplementation(() => HttpResponse.json([]));
+    getStats.mockImplementation(() =>
+      HttpResponse.json(mockAgentIntentStats({ total: 1, approved: 0, rejected: 0 })),
+    );
+    renderDetail();
+
+    expect(await screen.findByText("Nothing pending now")).toBeVisible();
+    expect(screen.getByText("View history")).toBeVisible();
+  });
+
+  it("should copy an example prompt", async () => {
+    listIntents.mockImplementation(() => HttpResponse.json([]));
+    const { onCopyPrompt } = renderDetail();
+    const user = userEvent.setup();
+
+    await user.press(await screen.findByLabelText("Copy the Buy a gift card prompt"));
+
+    expect(onCopyPrompt).toHaveBeenCalledWith(
+      "Get me a $[amount] Amazon gift card on Bitrefill or CoinGate and propose the payment in [asset] via Ledger Agent Intent.",
+    );
+    expect(onCopyPrompt).toHaveBeenCalledTimes(1);
   });
 
   it("should still show an agent that has no profile", async () => {

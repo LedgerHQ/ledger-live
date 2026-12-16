@@ -34,13 +34,45 @@ export type ResolvedApp18Identity =
   | { readonly type: "ready"; readonly identity: App18Identity }
   | App18DeviceStep;
 
+type StoredApp18Identity = {
+  readonly identity?: App18Identity;
+  readonly pending?: MemberCredentials;
+  readonly discarded?: DiscardedApp18Identity;
+};
+
+export async function restoreApp18Identity(
+  dependencies: App18IdentityDependencies,
+  options: ResolveApp18IdentityOptions = {},
+): Promise<App18Identity | undefined> {
+  const { identity } = await readStoredIdentity(dependencies, options);
+  return identity;
+}
+
 export async function resolveApp18Identity(
   dependencies: App18IdentityDependencies,
   options: ResolveApp18IdentityOptions = {},
 ): Promise<ResolvedApp18Identity> {
-  const { store, trustchain } = dependencies;
   const { ledgerSyncRootId } = options;
   const ledgerSync = ledgerSyncRootId !== undefined && { ledgerSyncRootId };
+  const { identity, pending, discarded } = await readStoredIdentity(dependencies, options);
+  if (identity) return { type: "ready", identity };
+  if (pending) return { type: "device-step", memberCredentials: pending, ...ledgerSync };
+
+  const memberCredentials = await dependencies.trustchain.initMemberCredentials();
+  await dependencies.store.savePending(memberCredentials);
+  return {
+    type: "device-step",
+    memberCredentials,
+    ...ledgerSync,
+    ...(discarded !== undefined && { discarded }),
+  };
+}
+
+async function readStoredIdentity(
+  dependencies: App18IdentityDependencies,
+  { ledgerSyncRootId }: ResolveApp18IdentityOptions,
+): Promise<StoredApp18Identity> {
+  const { store } = dependencies;
   let { recovered, discarded } = await loadRecoveredIdentity(store);
 
   if (
@@ -55,23 +87,13 @@ export async function resolveApp18Identity(
 
   if (recovered?.status === "unverified") {
     const ready = await restoreStoredIdentity(dependencies, recovered.identity);
-    if (ready) return { type: "ready", identity: ready };
+    if (ready) return { identity: ready };
     // Like Ledger Sync after an ejection: a removed member comes back only with new credentials.
     await store.clear(recovered.identity.memberCredentials);
     discarded = "removed";
   }
-  if (recovered?.status === "pending") {
-    return { type: "device-step", memberCredentials: recovered.memberCredentials, ...ledgerSync };
-  }
-
-  const memberCredentials = await trustchain.initMemberCredentials();
-  await store.savePending(memberCredentials);
-  return {
-    type: "device-step",
-    memberCredentials,
-    ...ledgerSync,
-    ...(discarded !== undefined && { discarded }),
-  };
+  if (recovered?.status === "pending") return { pending: recovered.memberCredentials };
+  return discarded === undefined ? {} : { discarded };
 }
 
 function isCorruptStoreError(error: unknown): boolean {

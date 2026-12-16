@@ -12,7 +12,6 @@ type AgentIntentIdentityGateViewProps = Readonly<{
   leaveLabel: string;
   onAction: () => void;
   onLeave?: () => void;
-  deviceStep: React.ReactNode;
 }>;
 
 function GateContent({
@@ -23,7 +22,7 @@ function GateContent({
   leaveLabel,
   onAction,
   onLeave,
-}: Omit<AgentIntentIdentityGateViewProps, "deviceStep">) {
+}: AgentIntentIdentityGateViewProps) {
   if (status === "loading") return <LoadingState />;
   if (status === "failed") {
     return <ErrorState description={description} onRetry={onAction} onClose={onLeave} />;
@@ -59,14 +58,10 @@ function GateContent({
   );
 }
 
-export function AgentIntentIdentityGateView({
-  deviceStep,
-  ...content
-}: AgentIntentIdentityGateViewProps) {
+export function AgentIntentIdentityGateView(props: AgentIntentIdentityGateViewProps) {
   return (
     <SafeAreaView isFlex testID="agent-intent-identity-gate">
-      <GateContent {...content} />
-      {deviceStep}
+      <GateContent {...props} />
     </SafeAreaView>
   );
 }

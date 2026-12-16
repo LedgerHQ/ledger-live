@@ -43,8 +43,9 @@ const hasExpired = (request: AgentLinkRequest) => Date.parse(request.expiresAt) 
 
 const errorName = (error: unknown) => (error instanceof Error ? error.name : "");
 
-function deviceStepProblem(error: unknown): EnrollmentProblem {
+function deviceStepProblem(error: unknown): EnrollmentProblem | undefined {
   const name = errorName(error);
+  if (name === "AgentLedgerSyncRequiredError") return undefined;
   if (name === "UserRefusedOnDevice") return { kind: "declined" };
   if (name === "AgentRequestExpiredError") return { kind: "failed", reason: "expired" };
   if (name === "AgentRecoveryTrustchainMismatchError") {
@@ -84,7 +85,7 @@ export function useAgentEnrollmentViewModel({
   const [openedAt] = useState(Date.now);
   const { data, fulfilledTimeStamp, isLoading, isFetching, refetch } = useGetAgentProfilesQuery(
     undefined,
-    { skip: !request, refetchOnMountOrArgChange: true },
+    { skip: !request || !port.canListAgents, refetchOnMountOrArgChange: true },
   );
   const isFetchedSinceOpened = fulfilledTimeStamp !== undefined && fulfilledTimeStamp >= openedAt;
   const [knownAgents, setKnownAgents] = useState<KnownAgents>();
@@ -98,6 +99,9 @@ export function useAgentEnrollmentViewModel({
   const steps = useRef<AgentEnrollmentSteps | undefined>(undefined);
   const mounted = useRef(true);
 
+  if (request && !knownAgents && !port.canListAgents) {
+    setKnownAgents({ avatar: pickAgentAvatar([]), alreadyAdded: false });
+  }
   if (request && !knownAgents && data && isFetchedSinceOpened && !isFetching) {
     setKnownAgents(readKnownAgents(request, data));
   }
@@ -118,7 +122,7 @@ export function useAgentEnrollmentViewModel({
     [port],
   );
 
-  const failApproval = useCallback((approvalProblem: EnrollmentProblem) => {
+  const failApproval = useCallback((approvalProblem: EnrollmentProblem | undefined) => {
     if (!mounted.current) return;
     setStep("review");
     setProblem(approvalProblem);
@@ -140,8 +144,8 @@ export function useAgentEnrollmentViewModel({
     }
     if (!mounted.current) return;
     setDelivery("delivered");
-    void refetch();
-  }, [refetch, request]);
+    if (port.canListAgents) void refetch();
+  }, [port.canListAgents, refetch, request]);
 
   const runDeviceApproval = useCallback(
     async (enrollment: AgentEnrollmentSteps): Promise<boolean> => {

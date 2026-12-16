@@ -53,6 +53,7 @@ import {
   AGENT_INTENT_DEEP_LINK_PATH,
   handleAgentIntentDeeplink,
 } from "./deeplinks/handleAgentIntentDeeplink";
+import { selectCanUseAgentIntentApi } from "LLM/features/AgentIntent/identity/selectCanUseAgentIntentApi";
 import { resolveMarketOrAssetDeeplinkIntent } from "./deeplinks/resolveMarketOrAssetDeeplinkIntent";
 import { handleMarketBannerDeeplink } from "./deeplinks/handleMarketBannerDeeplink";
 import { handleAccountDeeplink } from "./deeplinks/handleAccountDeeplink";
@@ -873,6 +874,7 @@ export const DeeplinksProvider = ({
           if (hostname === AGENT_INTENT_DEEP_LINK_PATH) {
             return handleAgentIntentDeeplink({
               isAgentIntentEnabled: agentIntentFlag?.enabled ?? false,
+              canOpenIntents: selectCanUseAgentIntentApi(store.getState()),
               pathname,
               search: url.search,
               config,

@@ -10,7 +10,7 @@ type AgentIntentIdentityGateProps = Readonly<{
 
 export function AgentIntentIdentityGate({ children, onLeave }: AgentIntentIdentityGateProps) {
   const { t } = useTranslation();
-  const { status, element, start } = useAgentIntentIdentityGateViewModel();
+  const { status, start } = useAgentIntentIdentityGateViewModel();
 
   if (status === "open") return <>{children}</>;
 
@@ -26,7 +26,6 @@ export function AgentIntentIdentityGate({ children, onLeave }: AgentIntentIdenti
       leaveLabel={t("agentIntent.identity.leave")}
       onAction={start}
       onLeave={onLeave}
-      deviceStep={element}
     />
   );
 }

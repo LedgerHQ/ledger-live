@@ -1,16 +1,34 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useFeature } from "@features/platform-feature-flags";
 import { useApp18IdentityStep } from "./useApp18IdentityStep";
 
 export type AgentIntentIdentityGateStatus = "open" | "loading" | "prompt" | "failed";
 
+type RestoreStatus = "restoring" | "restored" | "failed";
+
 export function useAgentIntentIdentityGateViewModel() {
   const isAuthEnabled = useFeature("lwmAgentIntentAuth")?.enabled === true;
   const isGateRequired = isAuthEnabled && process.env.MSW_ENABLED !== "true";
-  const { state, start, cancel, element } = useApp18IdentityStep();
+  const { restore } = useApp18IdentityStep();
+  const [restoreStatus, setRestoreStatus] = useState<RestoreStatus>("restoring");
   const hasStarted = useRef(false);
-  const [hasBeenActive, setHasBeenActive] = useState(false);
-  if (state.status !== "idle" && !hasBeenActive) setHasBeenActive(true);
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => {
+      isMounted.current = false;
+    };
+  }, []);
+
+  const start = useCallback(async () => {
+    setRestoreStatus("restoring");
+    const status = await restore().then(
+      (): RestoreStatus => "restored",
+      (): RestoreStatus => "failed",
+    );
+    if (isMounted.current) setRestoreStatus(status);
+  }, [restore]);
 
   useEffect(() => {
     if (!isGateRequired || hasStarted.current) return;
@@ -18,18 +36,13 @@ export function useAgentIntentIdentityGateViewModel() {
     void start();
   }, [isGateRequired, start]);
 
-  useEffect(() => cancel, [cancel]);
-
-  return { status: getStatus(isGateRequired, hasBeenActive, state.status), element, start };
+  return { status: getStatus(isGateRequired, restoreStatus), start };
 }
 
 function getStatus(
   isGateRequired: boolean,
-  hasBeenActive: boolean,
-  identityStatus: ReturnType<typeof useApp18IdentityStep>["state"]["status"],
+  restoreStatus: RestoreStatus,
 ): AgentIntentIdentityGateStatus {
-  if (!isGateRequired || identityStatus === "ready") return "open";
-  if (identityStatus === "failed") return "failed";
-  if (identityStatus === "idle" && hasBeenActive) return "prompt";
-  return "loading";
+  if (!isGateRequired || restoreStatus === "restored") return "open";
+  return restoreStatus === "failed" ? "failed" : "loading";
 }

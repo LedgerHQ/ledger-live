@@ -1,6 +1,6 @@
 import React from "react";
 import { FlatList } from "react-native";
-import { Banner, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Banner } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
 import { ErrorState, IntentRow, LoadingState } from "@features/platform-agent-intent/native";
 import { MoreProposalsFooter } from "../../MoreProposalsFooter";
@@ -22,7 +22,6 @@ function ReadyHistory({
   onOpenIntent,
 }: ReadyProps) {
   const { t } = useTranslation();
-  const isEmpty = intents.length === 0 && unavailableIntentCount === 0 && !moreIntents;
   return (
     <FlatList
       data={intents}
@@ -35,13 +34,6 @@ function ReadyHistory({
             appearance="warning"
             title={t("agentIntent.history.unavailable", { count: unavailableIntentCount })}
           />
-        ) : null
-      }
-      ListEmptyComponent={
-        isEmpty ? (
-          <Text typography="body2" lx={{ color: "muted" }} testID="agent-intent-history-empty">
-            {t("agentIntent.history.empty")}
-          </Text>
         ) : null
       }
       ListFooterComponent={moreIntents ? <MoreProposalsFooter {...moreIntents} /> : null}
