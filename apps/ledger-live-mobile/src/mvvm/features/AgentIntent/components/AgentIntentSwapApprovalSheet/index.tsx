@@ -197,15 +197,13 @@ function SheetContent({
     >
       <BottomSheetHeader />
       {step && infoState ? (
-        <Box lx={{ paddingHorizontal: "s16" }}>
-          <InfoState
-            size="hug"
-            testID={`agent-intent-approval-${step}`}
-            {...infoState}
-            primaryCta={undefined}
-            secondaryCta={undefined}
-          />
-        </Box>
+        <InfoState
+          size="hug"
+          testID={`agent-intent-approval-${step}`}
+          {...infoState}
+          primaryCta={undefined}
+          secondaryCta={undefined}
+        />
       ) : null}
     </BottomSheetScrollView>
   );
