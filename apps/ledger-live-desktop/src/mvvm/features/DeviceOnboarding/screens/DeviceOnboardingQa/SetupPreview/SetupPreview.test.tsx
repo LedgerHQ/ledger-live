@@ -182,6 +182,56 @@ describe("SetupPreview", () => {
     expect(screen.queryByTestId("device-onboarding-setup-unknown-sheet")).toBeNull();
     expect(screen.getByTestId("device-onboarding-setup-stage-loading")).toBeVisible();
   });
+
+  describe("Ledger Sync offer screen", () => {
+    const syncCopy = {
+      skipDialogTitle: t("deviceOnboarding.skipLedgerSync.title"),
+      goBack: t("deviceOnboarding.skipLedgerSync.goBack"),
+      enableSync: t("deviceOnboarding.skipLedgerSync.enableSync"),
+    };
+
+    async function openSyncOffer() {
+      const rendered = renderPreview();
+      await rendered.user.click(screen.getByRole("button", { name: PREVIEW_COPY.syncOfferScreen }));
+      return rendered;
+    }
+
+    const lastAction = () => screen.getByTestId("device-onboarding-qa-sync-last-action");
+
+    it("should offer No, enable sync in the skip dialog of an unseeded device and activate", async () => {
+      const { user } = await openSyncOffer();
+
+      await user.click(screen.getByTestId("device-onboarding-sync-offer-skip"));
+      expect(screen.getByText(syncCopy.skipDialogTitle)).toBeVisible();
+      expect(screen.getByText(syncCopy.enableSync)).toBeVisible();
+      expect(screen.queryByText(syncCopy.goBack)).toBeNull();
+
+      await user.click(screen.getByText(syncCopy.enableSync));
+
+      expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: activate`);
+      expect(
+        screen.getByRole("button", { name: PREVIEW_COPY.syncPhaseSynchronizing, pressed: true }),
+      ).toBeVisible();
+    });
+
+    it("should keep No, go back in the skip dialog of a seeded device", async () => {
+      const { user } = await openSyncOffer();
+      await user.click(screen.getByRole("button", { name: PREVIEW_COPY.syncDeviceSeeded }));
+
+      await user.click(screen.getByTestId("device-onboarding-sync-offer-skip"));
+
+      expect(screen.getByText(syncCopy.goBack)).toBeVisible();
+      expect(screen.queryByText(syncCopy.enableSync)).toBeNull();
+    });
+
+    it("should report the close button of the offer", async () => {
+      const { user } = await openSyncOffer();
+
+      await user.click(screen.getByTestId("device-onboarding-sync-offer-quit"));
+
+      expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: quit`);
+    });
+  });
 });
 
 describe("SetupPreview Recover pitch actions", () => {

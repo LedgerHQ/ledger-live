@@ -31,6 +31,7 @@ const mockRun = {
   state: null as string | null,
   error: null as string | null,
   sendableEvents: [] as Array<{ event: { type: string } }>,
+  device: null as DeviceOnboardingQaFunnelProps["run"]["device"],
   liveDevice: null as { deviceId: string; modelId: string; wired: boolean } | null,
 };
 
@@ -43,6 +44,7 @@ beforeEach(() => {
   mockRun.error = null;
   mockRun.actorRef.current = null;
   mockRun.sendableEvents = [];
+  mockRun.device = null;
   mockRun.liveDevice = null;
   lastRunInput = undefined;
   jest.mocked(useDeviceOnboardingRun).mockImplementation(input => {
@@ -125,6 +127,20 @@ describe("DeviceOnboardingQaTool", () => {
       expect.objectContaining({ status: "idle", send: expect.any(Function) }),
       expect.anything(),
     );
+  });
+
+  it("should forward session loss even when the last known device stays the same", () => {
+    mockRun.liveDevice = { deviceId: "nano", modelId: "nanoX", wired: true };
+    mockRun.device = { name: "Nano", modelId: "nanoX", sessionId: "session", wired: true };
+    const { result, rerender } = renderViewModel();
+    act(() => result.current.onStart());
+    expect(result.current.funnel?.run.device).toBe(mockRun.device);
+
+    mockRun.device = null;
+    rerender();
+
+    expect(result.current.funnel?.run.device).toBeNull();
+    expect(result.current.funnel?.run.liveDevice).toBe(mockRun.liveDevice);
   });
 
   it("starts the machine inputs from the port", () => {

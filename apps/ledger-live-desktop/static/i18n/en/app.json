@@ -3287,7 +3287,8 @@
       "title": "Skip enabling sync?",
       "description": "If you skip, you'll have to manually re-add all your crypto accounts if you ever switch to a new phone or computer. You can always enable it later from your Ledger Wallet settings.",
       "confirm": "Yes, skip",
-      "goBack": "No, go back"
+      "goBack": "No, go back",
+      "enableSync": "No, enable sync"
     },
     "quitConfirmation": {
       "title": "Pause setup now?",

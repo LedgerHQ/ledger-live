@@ -24,6 +24,7 @@ export type DeviceOnboardingQaFunnelRun = Pick<
   | "state"
   | "context"
   | "snapshot"
+  | "device"
   | "liveDevice"
   | "status"
   | "error"
