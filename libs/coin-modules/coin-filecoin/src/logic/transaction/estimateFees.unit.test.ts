@@ -1,5 +1,9 @@
 import { fetchEstimatedFees } from "../../network/api";
-import { estimateFees, FILECOIN_GAS_LIMIT_PARAMETER } from "./estimateFees";
+import {
+  estimateFees,
+  FILECOIN_ESTIMATION_FAILED_PARAMETER,
+  FILECOIN_GAS_LIMIT_PARAMETER,
+} from "./estimateFees";
 
 jest.mock("../../network/api");
 jest.mock("@ledgerhq/logs");
@@ -124,7 +128,7 @@ describe("estimateFees", () => {
     const result = await estimateFees(intent);
     expect(result.value).toBe(100_000_000_000n);
     // No gas set: a fallback must never reach the device as signable gas.
-    expect(result.parameters).toEqual({});
+    expect(result.parameters).toEqual({ [FILECOIN_ESTIMATION_FAILED_PARAMETER]: true });
   });
 
   it("throws on invalid sender address", async () => {
