@@ -3,18 +3,26 @@ import type { AccountShapeInfo } from "@ledgerhq/ledger-wallet-framework/bridge/
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import type { ScanAccountEvent } from "@ledgerhq/types-live";
+import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
+import type { Operation, ScanAccountEvent } from "@ledgerhq/types-live";
 import { lastValueFrom, reduce, toArray } from "rxjs";
 import { createBridges } from "./bridge";
 import type { CardanoSigner } from "./signer";
 import { cardanoTestnetCoinConfig, createMockContext } from "./fixtures/config";
 import { makeGetAccountShape } from "./synchronisation";
-import { ACCOUNT_KEYS } from "./test/fixtures";
+import { ACCOUNT_KEYS, TOKEN } from "./test/fixtures";
 import type { CardanoAccount } from "./types";
 
 const signerContext = (() => {
   throw new Error("the signer is not expected: the xpub is provided");
 }) as unknown as SignerContext<CardanoSigner>;
+
+const withTokenOperations = (account: CardanoAccount, operations: Operation[]) => ({
+  ...account,
+  subAccounts: account.subAccounts?.map((subAccount, index) =>
+    index === 0 ? { ...subAccount, operations } : subAccount,
+  ),
+});
 
 const xpub = ACCOUNT_KEYS[0].publicKeyHex + ACCOUNT_KEYS[0].chainCodeHex;
 
@@ -114,10 +122,17 @@ describe("accountBridge.sync gap limit (integration)", () => {
       createMockContext(() => ({ ...cardanoTestnetCoinConfig, keychainObservableRange })),
     );
 
+  const tokensById: Record<string, TokenCurrency> = {};
+  const tokenOf = (policyId: string, assetName: string): TokenCurrency => {
+    const id = `cardano_testnet/native/${policyId}${assetName}` as TokenCurrency["id"];
+    return (tokensById[id] ??= { ...TOKEN, id, contractAddress: `${policyId}${assetName}` });
+  };
+
   beforeAll(() => {
     setCryptoAssetsStore({
-      findTokenById: async () => undefined,
-      findTokenByAddressInCurrency: async () => undefined,
+      findTokenById: async id => tokensById[id],
+      findTokenByAddressInCurrency: async (policyId, _currencyId, assetName) =>
+        tokenOf(policyId, assetName ?? ""),
       getTokensSyncHash: async () => "integration",
     });
   });
@@ -178,13 +193,52 @@ describe("accountBridge.sync gap limit (integration)", () => {
     });
   }, 240_000);
 
-  it("drops a stored operation inside the resync window that the explorer no longer reports", async () => {
+  it("keeps a stored operation inside the resync window that the explorer no longer reports", async () => {
     const scanned = await scanFundedAccount();
     const [newest, ...older] = scanned.operations;
     const ghost = { ...newest, id: "ghost-op", hash: "ghost-hash" };
 
     const synced = await syncWith(3, { ...scanned, operations: [newest, ghost, ...older] });
 
-    expect(synced.operations.map(({ id }) => id)).toEqual(scanned.operations.map(({ id }) => id));
+    expect(synced.operations.map(({ id }) => id)).toEqual([
+      newest.id,
+      ghost.id,
+      ...older.map(({ id }) => id),
+    ]);
+  }, 240_000);
+
+  it("restores a token operation older than the stored token history when the gap limit changes", async () => {
+    const scanned = await scanFundedAccount();
+    const [tokenOperation] = scanned.subAccounts?.[0].operations ?? [];
+    const newerStored: Operation = {
+      ...tokenOperation,
+      id: "newer-token-op",
+      hash: "newer-token-hash",
+      blockHeight: (tokenOperation.blockHeight ?? 0) + 1,
+      date: new Date(tokenOperation.date.getTime() + 1000),
+    };
+
+    const synced = await syncWith(20, withTokenOperations(scanned, [newerStored]));
+
+    expect(synced.subAccounts?.[0].operations.map(({ id }) => id)).toEqual([
+      newerStored.id,
+      tokenOperation.id,
+    ]);
+  }, 240_000);
+
+  it("keeps the token history identical on an incremental sync", async () => {
+    const scanned = await scanFundedAccount();
+
+    const synced = await syncWith(3, scanned);
+
+    expect({
+      ids: synced.subAccounts?.[0].operations.map(({ id }) => id),
+      sameReferences: synced.subAccounts?.[0].operations.every(
+        (op, index) => op === scanned.subAccounts?.[0].operations[index],
+      ),
+    }).toEqual({
+      ids: scanned.subAccounts?.[0].operations.map(({ id }) => id),
+      sameReferences: true,
+    });
   }, 240_000);
 });

@@ -4,7 +4,7 @@ import {
   emptyHistoryCache,
   encodeTokenAccountId,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
-import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
+import { mergeOpsKeepingOlder } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
@@ -155,7 +155,7 @@ export async function buildSubAccounts({
     const initialTokenAccount = tokenAccountsById[tokenAccountId];
     const oldOperations = initialTokenAccount?.operations || [];
     const newOperations = tokenOperationsByAccId[tokenAccountId] || [];
-    const operations = mergeOps(oldOperations, newOperations);
+    const operations = mergeOpsKeepingOlder(oldOperations, newOperations);
     const { token: tokenCurrency } = await decodeTokenAccountId(tokenAccountId);
     if (tokenCurrency) {
       const accountBalance = balanceOf(tokenCurrency);

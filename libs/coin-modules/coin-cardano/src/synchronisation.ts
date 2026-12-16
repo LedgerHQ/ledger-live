@@ -3,8 +3,7 @@ import { encodeAccountId, getSyncHash } from "@ledgerhq/ledger-wallet-framework/
 import {
   AccountShapeInfo,
   GetAccountShape,
-  mergeOps,
-  sameOp,
+  mergeOpsKeepingOlder,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
@@ -191,11 +190,7 @@ export const makeGetAccountShape =
       ),
     );
 
-    const storedOperationsById = new Map(oldOperations.map(o => [o.id, o]));
-    const operations = mergeOps(Object.values(stableOperationsByIds), newOperations).map(op => {
-      const stored = storedOperationsById.get(op.id);
-      return stored && sameOp(stored, op) ? stored : op;
-    });
+    const operations = mergeOpsKeepingOlder(oldOperations, newOperations);
 
     return {
       id: accountId,

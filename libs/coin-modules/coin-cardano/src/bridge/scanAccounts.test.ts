@@ -218,6 +218,18 @@ const resync = (
       .pipe(reduce((current, updater) => updater(current), account)),
   );
 
+const idsOf = (operations: Operation[]) => operations.map(op => op.id);
+
+const tokenIdsOf = (account: CardanoAccount) =>
+  account.subAccounts?.[0].operations.map(op => op.id);
+
+const withTokenOperations = (account: CardanoAccount, operations: Operation[]) => ({
+  ...account,
+  subAccounts: account.subAccounts?.map((subAccount, index) =>
+    index === 0 ? { ...subAccount, operations } : subAccount,
+  ),
+});
+
 const failedRows = (operations: Operation[]) =>
   operations.filter(op => op.hasFailed).map(op => op.hash);
 
@@ -531,8 +543,6 @@ describe("currencyBridge.scanAccounts", () => {
   });
 
   describe("resync keeps the stored history and only drops what the explorer no longer reports", () => {
-    const idsOf = (operations: Operation[]) => operations.map(op => op.id);
-
     it("keeps the operations below the resync window although the explorer does not return them", async () => {
       const [funded] = await scan();
       mockGetTransactions.mockClear();
@@ -586,7 +596,7 @@ describe("currencyBridge.scanAccounts", () => {
       });
     });
 
-    it("drops a stored operation inside the window that the explorer no longer reports", async () => {
+    it("keeps a stored operation inside the window that the explorer no longer reports", async () => {
       const [funded] = await scan();
       const [send, receive] = funded.operations;
       const ghost: Operation = {
@@ -599,7 +609,7 @@ describe("currencyBridge.scanAccounts", () => {
 
       const synced = await resync({ ...funded, operations: [send, ghost, receive] });
 
-      expect(idsOf(synced.operations)).toEqual([send.id, receive.id]);
+      expect(idsOf(synced.operations)).toEqual([send.id, ghost.id, receive.id]);
     });
 
     it("keeps a stored operation below the window that the explorer does not report", async () => {
@@ -616,6 +626,57 @@ describe("currencyBridge.scanAccounts", () => {
       const synced = await resync({ ...funded, operations: [send, receive, old] });
 
       expect(idsOf(synced.operations)).toEqual([send.id, receive.id, old.id]);
+    });
+  });
+
+  describe("resync of the token history", () => {
+    it("restores the token operations older than the stored token history when the gap limit changes", async () => {
+      const [funded] = await scan();
+      const stored = withTokenOperations(
+        funded,
+        funded.subAccounts?.[0].operations.slice(0, -1) ?? [],
+      );
+
+      const synced = await resync(stored, 30);
+
+      expect({
+        tokenIds: tokenIdsOf(synced),
+        tokenCount: synced.subAccounts?.[0].operationsCount,
+        creationDate: synced.subAccounts?.[0].creationDate,
+      }).toEqual({
+        tokenIds: tokenIdsOf(funded),
+        tokenCount: funded.subAccounts?.[0].operationsCount,
+        creationDate: funded.subAccounts?.[0].creationDate,
+      });
+    });
+
+    it("keeps the token history and its references on an incremental sync", async () => {
+      const [funded] = await scan();
+
+      const synced = await resync(funded);
+
+      expect({
+        tokenIds: tokenIdsOf(synced),
+        sameReferences: synced.subAccounts?.[0].operations.every(
+          (op, index) => op === funded.subAccounts?.[0].operations[index],
+        ),
+      }).toEqual({ tokenIds: tokenIdsOf(funded), sameReferences: true });
+    });
+
+    it("keeps a stored token operation that the explorer does not report when the gap limit changes", async () => {
+      const [funded] = await scan();
+      const [send, receive] = funded.subAccounts?.[0].operations ?? [];
+      const ghost: Operation = {
+        ...send,
+        id: "ghost-token-op",
+        hash: "ghost-hash",
+        blockHeight: 150,
+        date: new Date("2023-11-14T22:16:00.000Z"),
+      };
+
+      const synced = await resync(withTokenOperations(funded, [send, ghost, receive]), 30);
+
+      expect(tokenIdsOf(synced)).toEqual([send.id, ghost.id, receive.id]);
     });
   });
 });
