@@ -192,6 +192,7 @@ function useUnseededSetup(
 
 export function useDeviceOnboardingFlowHostViewModel({
   run,
+  recoverNewSeed,
   applyExits = false,
   onClose,
   onRetry,
@@ -283,8 +284,8 @@ export function useDeviceOnboardingFlowHostViewModel({
   );
 
   const unseededOffer = useUnseededLedgerSyncOffer({
-    isSetupDone: isUnseeded && run.state === "done",
-    isDeviceConnected: (run.device ?? null) !== null,
+    isSetupDone: isUnseeded && run.state === "done" && !recoverNewSeed,
+    isDeviceConnected: run.device !== null,
   });
   const syncOffer = unseededOffer.isOpen
     ? {
@@ -322,6 +323,16 @@ export function useDeviceOnboardingFlowHostViewModel({
       closeLabel,
       onRetry: handleRetry,
       onQuit: activeOnQuit,
+      quitConfirmation: visibleQuitConfirmation,
+    };
+  } else if (recoverNewSeed) {
+    model = {
+      status: "recoverNewSeed",
+      recoverNewSeed: {
+        ...recoverNewSeed,
+        suspendSheets: screenSuspendSheets,
+        onClose: onQuit,
+      },
       quitConfirmation: visibleQuitConfirmation,
     };
   } else if (onboardingDevice && dmkModelId && isUnseeded && run.state === "awaitingStart") {
