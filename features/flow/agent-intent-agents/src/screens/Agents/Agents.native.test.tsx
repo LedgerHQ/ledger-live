@@ -40,6 +40,7 @@ function pullToRefresh(scrollViewTestId: string) {
 
 function renderAgents(overrides: Partial<AgentsProps> = {}) {
   const props = {
+    canListAgents: true,
     agentAppUrl: AGENT_APP_URL,
     onOpenAgent: jest.fn(),
     onCopyPrompt: jest.fn(),
@@ -108,6 +109,15 @@ describe("Agents (Native)", () => {
 
     await screen.findByText("Oscar\u2019s agent");
     expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it("should show the landing page and offer to add an agent without reading the list while the wallet has no identity", async () => {
+    const { onAddAgentAvailabilityChange } = renderAgents({ canListAgents: false });
+
+    expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
+    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
+    expect(pullToRefresh("agent-intent-empty")()).toBe(false);
+    expect(listProfiles).not.toHaveBeenCalled();
   });
 
   it("should offer to add an agent from the empty state", async () => {

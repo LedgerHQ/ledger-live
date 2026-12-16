@@ -48,6 +48,7 @@ export type AgentEnrollmentSteps = Readonly<{
 }>;
 
 export type AgentEnrollmentPort = Readonly<{
+  canListAgents: boolean;
   validateLink: (search: Readonly<Record<string, unknown>>) => AgentLinkValidation;
   startEnrollment?: (request: AgentLinkRequest) => AgentEnrollmentSteps;
 }>;

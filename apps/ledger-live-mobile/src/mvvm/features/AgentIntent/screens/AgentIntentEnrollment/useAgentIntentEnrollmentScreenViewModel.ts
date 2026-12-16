@@ -19,7 +19,7 @@ export function useAgentIntentEnrollmentScreenViewModel() {
   const { params } = useRoute<Props["route"]>();
   const search = params ?? NO_SEARCH;
   const headerHeight = useHeaderHeight();
-  const { port, deviceStep } = useAgentEnrollmentPort(search);
+  const { port, deviceStep, ledgerSyncActivationDrawer } = useAgentEnrollmentPort(search);
 
   const onDone = useCallback(() => {
     navigation.popTo(ScreenName.AgentIntent, {});
@@ -41,5 +41,5 @@ export function useAgentIntentEnrollmentScreenViewModel() {
     onOpenAgent,
     headerHeight,
   };
-  return { enrollment, deviceStep };
+  return { enrollment, deviceStep, ledgerSyncActivationDrawer };
 }

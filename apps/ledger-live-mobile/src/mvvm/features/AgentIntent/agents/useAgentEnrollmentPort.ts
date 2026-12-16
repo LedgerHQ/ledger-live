@@ -1,19 +1,36 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { type AgentProfileList, useGetAgentProfilesQuery } from "@domain/api-agent-intent";
+import { selectPersistedAgentIntentIdentity } from "@domain/entity-agent-intent-identity";
 import type {
   AgentEnrollmentPort,
   AgentEnrollmentSteps,
   AgentLinkRequest,
 } from "@features/flow-agent-intent-agents";
-import { createAgentEnrollment, type AgentAccessStatus } from "@features/platform-agent-intent";
+import {
+  AgentRecoveryTrustchainMismatchError,
+  createAgentEnrollment,
+  type AgentAccessStatus,
+} from "@features/platform-agent-intent";
+import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { useContactsLedgerSyncActivationDrawer } from "LLM/features/Contacts/hooks/useContactsLedgerSyncActivationDrawer";
+import { useSelector, useStore } from "~/context/hooks";
+import { saveAgentIntentIdentity } from "~/db";
 import { appConfig } from "~/setup";
+import { selectCanUseAgentIntentApi } from "../identity/selectCanUseAgentIntentApi";
 import { signedLinkRequest, validateEnrollmentLink } from "./agentLinkValidation";
+import { ensureApp18IdentityOnSession } from "./ensureApp18IdentityOnSession";
 import { possibleCommitStore } from "./possibleCommitStore";
 import { accessStatusOf, useAgentAccess } from "./useAgentAccess";
 import { useAgentDeviceStep } from "./useAgentDeviceStep";
 import { useAgentProfilePort } from "./useAgentProfilePort";
 
 type Search = Readonly<Record<string, unknown>>;
+
+const NO_AGENTS: AgentProfileList = { profiles: [], unreadable: [] };
+
+class AgentLedgerSyncRequiredError extends Error {
+  override name = "AgentLedgerSyncRequiredError";
+}
 
 function app18StatusOf(
   list: AgentProfileList | undefined,
@@ -28,16 +45,24 @@ function app18StatusOf(
 }
 
 export function useAgentEnrollmentPort(search: Search) {
+  const store = useStore();
   const access = useAgentAccess();
   const profiles = useAgentProfilePort();
   const { runOnDevice, deviceStep } = useAgentDeviceStep();
-  const { data: agentProfiles } = useGetAgentProfilesQuery();
+  const { ledgerSyncActivationDrawer, openLedgerSyncActivationDrawer } =
+    useContactsLedgerSyncActivationDrawer();
+  const canListAgents = useSelector(selectCanUseAgentIntentApi);
+  const { data: agentProfiles } = useGetAgentProfilesQuery(undefined, { skip: !canListAgents });
   const agentProfilesRef = useRef(agentProfiles);
   useLayoutEffect(() => {
-    agentProfilesRef.current = agentProfiles;
+    agentProfilesRef.current = access.hasIdentity ? agentProfiles : NO_AGENTS;
   });
 
   const port = useMemo<AgentEnrollmentPort>(() => {
+    const persistIdentity = () =>
+      Promise.resolve().then(() =>
+        saveAgentIntentIdentity(selectPersistedAgentIntentIdentity(store.getState())),
+      );
     const startEnrollment = (request: AgentLinkRequest): AgentEnrollmentSteps => {
       const environment = access.environment();
       const linkRequest = signedLinkRequest(search, environment, request);
@@ -53,9 +78,21 @@ export function useAgentEnrollmentPort(search: Search) {
       return {
         connect: () => enrollment.connect(),
         runDeviceSteps: async () => {
-          const identity = access.identity();
+          const isRecovery = request.recovery === true;
+          if (isRecovery && !access.hasIdentity) throw new AgentRecoveryTrustchainMismatchError();
+          if (!isRecovery && !trustchainSelector(store.getState())) {
+            openLedgerSyncActivationDrawer();
+            throw new AgentLedgerSyncRequiredError();
+          }
           const ledgerSync = access.ledgerSync();
           return runOnDevice(async session => {
+            const identity = access.hasIdentity
+              ? access.identity()
+              : await ensureApp18IdentityOnSession(session, {
+                  store: access.identityStore(),
+                  persist: persistIdentity,
+                  ledgerSyncRootId: ledgerSync?.rootId,
+                });
             const holdsAccountAccess = await access
               .app16Membership(session)
               .hasMember(linkRequest.publicKey);
@@ -78,10 +115,11 @@ export function useAgentEnrollmentPort(search: Search) {
       };
     };
     return {
+      canListAgents,
       validateLink: linkSearch => validateEnrollmentLink(linkSearch, access.environment()),
-      ...(access.hasIdentity && { startEnrollment }),
+      startEnrollment,
     };
-  }, [access, profiles, runOnDevice, search]);
+  }, [access, canListAgents, openLedgerSyncActivationDrawer, profiles, runOnDevice, search, store]);
 
-  return { port, deviceStep };
+  return { port, deviceStep, ledgerSyncActivationDrawer };
 }

@@ -2,6 +2,7 @@ import type { AgentPubkey } from "@domain/entity-agent-intent";
 import type { AgentAvatar } from "@features/platform-agent-intent";
 
 export type AgentsProps = Readonly<{
+  canListAgents: boolean;
   agentAppUrl: string;
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
   onCopyPrompt: (prompt: string) => void;
