@@ -1,18 +1,9 @@
-import React, { type ReactNode } from "react";
+import React from "react";
 import { cn } from "@ledgerhq/lumen-design-core/cn";
 import { ScrollEdge } from "./ScrollEdge";
+import { ScrollEdgeGroup } from "./ScrollEdgeGroup";
+import type { HorizontalScrollProps } from "./HorizontalScroll.types";
 import { useHorizontalScroll } from "./useHorizontalScroll";
-
-export type HorizontalScrollProps = Readonly<{
-  children: ReactNode;
-  className?: string;
-  scrollContainerClassName?: string;
-  scrollContainerTestId?: string;
-  hideGradient?: boolean;
-  onScrollLeft?: () => void;
-  onScrollRight?: () => void;
-  "data-testid"?: string;
-}>;
 
 /** Scrolls its children horizontally, with arrows on the edges that have more to show. */
 export function HorizontalScroll({
@@ -37,7 +28,7 @@ export function HorizontalScroll({
   };
 
   return (
-    <div className={cn("group relative", className)} {...rest}>
+    <ScrollEdgeGroup className={className} {...rest}>
       {!isAtStart && (
         <ScrollEdge direction="left" onClick={handleScrollLeft} hideGradient={hideGradient} />
       )}
@@ -51,6 +42,6 @@ export function HorizontalScroll({
       {!isAtEnd && (
         <ScrollEdge direction="right" onClick={handleScrollRight} hideGradient={hideGradient} />
       )}
-    </div>
+    </ScrollEdgeGroup>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 
-import { ScrollEdge } from "LLD/components/HorizontalScroll/ScrollEdge";
+import { ScrollEdge, ScrollEdgeGroup } from "@shared/ui-horizontal-scroll/web";
 import {
   HARDWARE_CAROUSEL_ITEM_GAP_PX,
   HARDWARE_CAROUSEL_SLIDE_WIDTH_PX,
@@ -84,7 +84,7 @@ function CategoryCarousel({ slides, leadingSlide }: CategoryCarouselProps) {
   const scrollNext = () => emblaApi?.scrollNext();
 
   return (
-    <div className="group relative" data-testid="category-carousel">
+    <ScrollEdgeGroup data-testid="category-carousel">
       {canScrollPrev && <ScrollEdge direction="left" onClick={scrollPrev} />}
       {canScrollNext && <ScrollEdge direction="right" onClick={scrollNext} />}
       <div ref={emblaRef} className="overflow-hidden">
@@ -103,6 +103,6 @@ function CategoryCarousel({ slides, leadingSlide }: CategoryCarouselProps) {
           ))}
         </div>
       </div>
-    </div>
+    </ScrollEdgeGroup>
   );
 }

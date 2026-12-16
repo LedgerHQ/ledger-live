@@ -89,6 +89,18 @@ describe("HorizontalScroll", () => {
 
     const arrowWrapper = screen.getByLabelText("common.scrollRight").parentElement;
 
-    expect(arrowWrapper).toHaveClass("focus-within:opacity-100", "group-hover:opacity-100");
+    expect(arrowWrapper).toHaveClass(
+      "focus-within:opacity-100",
+      "group-hover/horizontal-scroll:opacity-100",
+    );
+  });
+
+  it("scopes its hover group so the cards it contains keep their own hover state", () => {
+    renderScroll();
+
+    const root = screen.getByTestId("carousel");
+
+    expect(root).toHaveClass("group/horizontal-scroll");
+    expect(root).not.toHaveClass("group");
   });
 });

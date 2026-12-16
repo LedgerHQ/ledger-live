@@ -7,7 +7,7 @@ import {
   SubheaderRow,
   SubheaderTitle,
 } from "@ledgerhq/lumen-ui-react";
-import { HorizontalScroll } from "@shared/ui-horizontal-scroll";
+import { HorizontalScroll } from "@shared/ui-horizontal-scroll/web";
 import type { AssetDetailNewsViewProps } from "./AssetDetailNewsView.types";
 
 export function AssetDetailNewsView({
