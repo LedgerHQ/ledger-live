@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@ledgerhq/devices": "catalog:",
+    "@ledgerhq/live-network": "catalog:",
     "@reduxjs/toolkit": "catalog:",
     "@shared/api-services": "workspace:^",
     "@shared/auth": "workspace:^",
