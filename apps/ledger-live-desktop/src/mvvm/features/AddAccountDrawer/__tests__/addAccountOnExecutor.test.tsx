@@ -52,12 +52,14 @@ jest.mock("@shared/analytics", () => ({
 
 const SOURCE = "MADSource";
 
-function setup(enabledCurrencyIds: string[] = ["arbitrum"], enabled = true) {
+function setup(excludedCurrencyIds: string[] = [], enabled = true) {
   const rendered = render(<ModularDrawerAddAccountFlowManager currency={arbitrumCurrency} />, {
     initialState: {
       settings: AFTER_ONBOARDING_STATE,
       modularDialog: { source: SOURCE, flow: "Add account" },
-      ...withFlagOverrides({ addAccountDeviceIntent: { enabled, params: { enabledCurrencyIds } } }),
+      ...withFlagOverrides({
+        addAccountDeviceIntent: { enabled, params: { excludedCurrencyIds } },
+      }),
     },
   });
   connectAccounts(rendered.store);
@@ -111,11 +113,10 @@ describe("ModularDrawerAddAccountFlowManager on the Device Intent Executor", () 
   });
 
   it.each([
-    ["the flag is off", ["arbitrum"], false],
-    ["the currency is not listed", ["bitcoin"], true],
-    ["no currency is listed", [], true],
-  ])("keeps the legacy flow when %s", (_, enabledCurrencyIds, enabled) => {
-    setup(enabledCurrencyIds, enabled);
+    ["the flag is off", [], false],
+    ["the currency is excluded", ["arbitrum"], true],
+  ])("keeps the legacy flow when %s", (_, excludedCurrencyIds, enabled) => {
+    setup(excludedCurrencyIds, enabled);
 
     expect(screen.queryByTestId("new-add-account-flow")).not.toBeInTheDocument();
     expect(trackPage).toHaveBeenCalledWith(
