@@ -14,14 +14,10 @@ const METHOD_INVOKE_EVM = 3844450837;
 export const FILECOIN_GAS_LIMIT_PARAMETER = "filecoinGasLimit";
 
 // Default fallback fee used when token simulation fails due to zero native balance.
-// This is a best-effort estimate; the actual fee will be validated at sign time.
+// It carries no gas set, so craftTransaction estimates again and never signs this guess.
 const DEFAULT_FEE_FALLBACK: FeeEstimation = {
   value: 100_000_000_000n,
-  parameters: {
-    gasFeeCap: "100000",
-    [FILECOIN_GAS_LIMIT_PARAMETER]: "1000000",
-    gasPremium: "1000",
-  },
+  parameters: {},
 };
 
 type FeeRequestParams = {

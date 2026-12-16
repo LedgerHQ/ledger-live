@@ -123,12 +123,8 @@ describe("estimateFees", () => {
 
     const result = await estimateFees(intent);
     expect(result.value).toBe(100_000_000_000n);
-    expect(result.parameters).toEqual({
-      gasFeeCap: "100000",
-      [FILECOIN_GAS_LIMIT_PARAMETER]: "1000000",
-      gasPremium: "1000",
-    });
-    expect(result.parameters).not.toHaveProperty("gasLimit");
+    // No gas set: a fallback must never reach the device as signable gas.
+    expect(result.parameters).toEqual({});
   });
 
   it("throws on invalid sender address", async () => {

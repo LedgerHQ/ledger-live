@@ -38,6 +38,23 @@ describe("filecoin transaction serialization", () => {
     expect(fromTransactionRaw(toTransactionRaw(transaction))).toEqual(transaction);
   });
 
+  it.each([7, 0])("keeps an explicit nonce %i, which the generic signing uses as is", nonce => {
+    const transaction: GenericTransaction = {
+      family: "filecoin",
+      mode: "send",
+      amount: new BigNumber(1),
+      recipient: "f1plmg3kklvmnodfboimcq5w27mnfs2hwjtas6gia",
+      useAllAmount: false,
+      fees: null,
+      nonce: new BigNumber(nonce),
+    };
+
+    const raw = toTransactionRaw(transaction);
+
+    expect(raw).toMatchObject({ nonce: String(nonce) });
+    expect(fromTransactionRaw(raw)).toEqual(transaction);
+  });
+
   it("keeps the legacy gas fields of a legacy transaction", () => {
     const transaction: LegacyTransaction = {
       family: "filecoin",
