@@ -20,10 +20,10 @@ import {
 } from "@ledgerhq/coin-evm/staking";
 import { getNodeApi } from "@ledgerhq/coin-evm/network";
 import { getNextSequence } from "@ledgerhq/coin-evm/logic";
-import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
+import { CHAIN_ID, type ChainId, type EvmConfigInfo } from "@ledgerhq/coin-evm/config";
 import { getCurrencyConfiguration } from "../../../config";
 import { buildContext } from "../../../bridge/generic-coin-framework/api/context";
-import { getStakingContract } from "../staking/logic";
+import { byCurrencyId, getStakingContract } from "../staking/logic";
 import { probeExplorerReadiness } from "../explorerProbe";
 
 export async function getTokenFromAsset(
@@ -170,21 +170,38 @@ export async function refreshOperations(
   return refreshedOperationsOrNull.filter((op): op is LiveOperation => !!op);
 }
 
-const CURRENCIES_WITH_READINESS: ReadonlySet<string> = new Set(["sei_evm", "adi"]);
+type AccountReadinessFn = (currency: CryptoCurrency, address: string) => Promise<AccountReadiness>;
 
 /**
  * A Sei account can only transact (swap included) once its EVM (0x) address is
- * associated on-chain with its Cosmos (sei1) address. ADI's readiness is regional and the same
- * for every address.
+ * associated on-chain with its Cosmos (sei1) address.
  */
+const getSeiAccountReadiness: AccountReadinessFn = async (currency, address) => {
+  const config = getCurrencyConfiguration<EvmConfigInfo>(currency.id);
+  const unassociated = await isSeiAccountUnassociated(config, address);
+  return unassociated ? { ready: false, reason: "activationRequired" } : { ready: true };
+};
+
+/** ADI's readiness is regional and the same for every address. */
+const getAdiAccountReadiness: AccountReadinessFn = currency => probeExplorerReadiness(currency);
+
+const accountReadinessByChainId = new Map<ChainId, AccountReadinessFn>([
+  [CHAIN_ID.SEI_EVM, getSeiAccountReadiness],
+  [CHAIN_ID.ADI, getAdiAccountReadiness],
+]);
+
+const getAccountReadinessFn = byCurrencyId(
+  (chainId: ChainId) => accountReadinessByChainId.get(chainId),
+  undefined,
+);
+
+/** A currency without a registered readiness is ready. */
 export async function getAccountReadiness(
   currency: CryptoCurrency,
   address: string,
 ): Promise<AccountReadiness> {
-  if (currency.id === "adi") return probeExplorerReadiness(currency);
-  const config = getCurrencyConfiguration<EvmConfigInfo>(currency.id);
-  const unassociated = await isSeiAccountUnassociated(config, address);
-  return unassociated ? { ready: false, reason: "activationRequired" } : { ready: true };
+  const readiness = getAccountReadinessFn(currency.id);
+  return readiness ? readiness(currency, address) : { ready: true };
 }
 
 export async function validateTransaction(
@@ -257,7 +274,7 @@ export default function evmBridge(currency: CryptoCurrency): BridgeApi {
         : stake.amount,
     ...(getStakingContract(currency.id) ? { stakingSupported: true } : {}),
     // Sei (activation) and ADI (region) have a readiness; elsewhere it stays undefined (= ready).
-    ...(CURRENCIES_WITH_READINESS.has(currency.id) ? { getAccountReadiness } : {}),
+    ...(getAccountReadinessFn(currency.id) ? { getAccountReadiness } : {}),
     // Config comes from `getCurrencyConfiguration` (the live-common config source), available at
     // bridge-assembly time. Only expose refreshOperations
     // for explorer-less chains (e.g. core) — explorer-backed chains rely on the explorer's results.

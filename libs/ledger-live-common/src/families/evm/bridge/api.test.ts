@@ -366,6 +366,11 @@ describe("evm bridge", () => {
     });
 
     it("exposes getAccountReadiness only for sei_evm and adi", () => {
+      LiveConfig.setConfig({
+        config_currency_ethereum: { type: "object", default: { chainId: CHAIN_ID.ETHEREUM } },
+        config_currency_sei_evm: { type: "object", default: { chainId: CHAIN_ID.SEI_EVM } },
+        config_currency_adi: { type: "object", default: { chainId: CHAIN_ID.ADI } },
+      } as never);
       expect(evmBridge(ethereum)).not.toHaveProperty("getAccountReadiness");
       expect(evmBridge(seiEvm).getAccountReadiness).toEqual(expect.any(Function));
       expect(evmBridge(adi).getAccountReadiness).toEqual(expect.any(Function));
@@ -538,7 +543,9 @@ describe("evm bridge", () => {
 
     beforeEach(() => {
       LiveConfig.setConfig({
-        config_currency_sei_evm: { type: "object", default: {} },
+        config_currency_ethereum: { type: "object", default: { chainId: CHAIN_ID.ETHEREUM } },
+        config_currency_sei_evm: { type: "object", default: { chainId: CHAIN_ID.SEI_EVM } },
+        config_currency_adi: { type: "object", default: { chainId: CHAIN_ID.ADI } },
       } as never);
     });
 
@@ -553,6 +560,13 @@ describe("evm bridge", () => {
         ready: false,
         reason: "activationRequired",
       });
+    });
+
+    it("is ready for a currency without a registered readiness", async () => {
+      jest.mocked(isSeiAccountUnassociated).mockClear();
+
+      await expect(getAccountReadiness(ethereum, address)).resolves.toEqual({ ready: true });
+      expect(isSeiAccountUnassociated).not.toHaveBeenCalled();
     });
 
     it("returns the explorer probe result for adi and ignores the address", async () => {
