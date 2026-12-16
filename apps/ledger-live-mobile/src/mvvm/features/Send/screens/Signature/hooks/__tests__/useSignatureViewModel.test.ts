@@ -130,6 +130,22 @@ describe("useSignatureViewModel in a sponsored transfer", () => {
 
     expect(mockStopSigning).toHaveBeenCalled();
   });
+
+  it("names the connected device once the executor runs the intent", () => {
+    const { result } = renderHook(() => useSignatureViewModel());
+
+    act(() =>
+      result.current.onExecutorStateChanged({
+        type: "executingIntent",
+        connectionResult: { compatDeviceName: "Lily's Flex" },
+      } as never),
+    );
+
+    expect(result.current.intentExtraProps).toEqual({
+      sponsoredTransfer: true,
+      deviceName: "Lily's Flex",
+    });
+  });
 });
 
 describe("useSignatureViewModel in a standard send", () => {

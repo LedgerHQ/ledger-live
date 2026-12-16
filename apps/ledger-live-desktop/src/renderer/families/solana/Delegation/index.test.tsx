@@ -167,6 +167,22 @@ describe("solana Delegations", () => {
     expect(store.getState().modals.MODAL_SOLANA_DELEGATION_DEACTIVATE?.isOpened).not.toBe(true);
   });
 
+  it("opens the deactivation in the stake position dialog, on its confirmation", async () => {
+    const account = solanaAccount();
+    const { shown, store, user } = renderDelegations(account);
+
+    await user.click(manageButtons()[0]);
+    await user.click(screen.getByRole("button", { name: "Deactivate" }));
+
+    expect(shown.result.current.request).toMatchObject({
+      origin: "account",
+      accountId: account.id,
+      positionId: STAKE_ACCOUNT,
+      intent: "deactivate",
+    });
+    expect(store.getState().modals.MODAL_SOLANA_DELEGATION_DEACTIVATE?.isOpened).not.toBe(true);
+  });
+
   it("keeps the legacy modal of Reactivate", async () => {
     const { store, user } = renderDelegations(solanaAccount());
 

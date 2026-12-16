@@ -30,8 +30,14 @@ import { appConfig, appConfigSession } from "~/setup";
 import { sleepingListener } from "./sleepingListener";
 import { createMobileFeatureFlagsMiddleware } from "./middleware/feature-flags";
 import { createMobileCountervaluesMiddleware } from "./middleware/countervalues";
-import { createMobileAuthMiddleware } from "./middleware/auth";
+import { agentIntentEnvironmentOfSession } from "@features/platform-agent-intent";
+import {
+  createMobileAgentIntentAuthMiddleware,
+  createMobileAuthMiddleware,
+} from "./middleware/auth";
 import { devToolsSanitizers } from "./devToolsSanitizers";
+import { createAgentIntentIdentityPersistence } from "./middleware/agentIntentIdentity";
+import { saveAgentIntentIdentity } from "~/db";
 
 export const store = configureStore({
   reducer: reducers,
@@ -55,6 +61,12 @@ export const store = configureStore({
       }),
     )
       .concat(createMobileAuthMiddleware(appConfig))
+      .concat(
+        createMobileAgentIntentAuthMiddleware(
+          appConfig,
+          agentIntentEnvironmentOfSession(appConfigSession),
+        ),
+      )
       .concat(rebootMiddleware)
       .concat(
         createIdentitiesSyncMiddleware({
@@ -73,7 +85,8 @@ export const store = configureStore({
         }),
       )
       .concat(sleepingListener.middleware)
-      .concat(createMobileCountervaluesMiddleware()),
+      .concat(createMobileCountervaluesMiddleware())
+      .concat(createAgentIntentIdentityPersistence(saveAgentIntentIdentity)),
 
   enhancers: getDefaultEnhancers => {
     const enhancers = getDefaultEnhancers();

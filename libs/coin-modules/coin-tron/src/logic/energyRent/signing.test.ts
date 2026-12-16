@@ -133,8 +133,15 @@ describe("rentPayment", () => {
     expect(rentPayment(orderPaying("1", "usdt")).amount).toBe(1_000_000n);
   });
 
+  it("reserves a rent paid in TRX, in sun, against the native asset", () => {
+    expect(rentPayment(orderPaying("1.535", "TRX"))).toEqual({
+      asset: { type: "native", unit: { name: "TRX", code: "TRX", magnitude: 6 } },
+      amount: 1_535_000n,
+    });
+  });
+
   it.each([
-    ["a TRX-priced order", orderPaying("3.2", "TRX")],
+    ["an order in a coin rent cannot be paid in", orderPaying("3.2", "USDC")],
     ["a zero amount", orderPaying("0")],
     ["a non-numeric amount", orderPaying("abc")],
   ])("throws on %s", (_label, order) => {

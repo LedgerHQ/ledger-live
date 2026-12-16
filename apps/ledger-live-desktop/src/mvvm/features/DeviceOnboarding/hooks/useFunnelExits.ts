@@ -88,6 +88,13 @@ export function useFunnelExits({
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
       onExit?.({ reason, context });
       if (!applyExits) return;
+      if (context.onboardedOnEntry === false) {
+        if (reason === "completed") return;
+        if (reason === "userQuit") {
+          navigate("/");
+          return;
+        }
+      }
       const outcome = exitOutcome(reason, context);
       switch (reason) {
         case "completed":

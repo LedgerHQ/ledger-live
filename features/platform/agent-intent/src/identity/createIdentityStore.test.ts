@@ -8,6 +8,7 @@ import {
   IdentityStoreCorruptError,
   IdentityStoreInvalidRecordError,
   IdentityStoreLockedError,
+  IdentityStoreWriteError,
 } from "../errors";
 import {
   buildCredentials,
@@ -234,6 +235,53 @@ describe("createIdentityStore", () => {
       await production.clear({ ...credentials, pubkey: credentials.pubkey.toUpperCase() });
 
       await expect(production.load()).resolves.toBeUndefined();
+    });
+  });
+
+  describe("a write the app refused", () => {
+    function refusingWrites() {
+      const reduxStore = createIdentityReduxStore();
+      reduxStore.dispatch(importAgentIntentIdentity({ production: completeRecord }));
+      // Like a persistence middleware that refuses the action after a failed write.
+      const host = { getState: reduxStore.getState, dispatch: () => undefined };
+      return createIdentityStore(host, "production");
+    }
+
+    it("should reject pending credentials the store did not keep", async () => {
+      const reduxStore = createIdentityReduxStore();
+      reduxStore.dispatch(importAgentIntentIdentity(undefined));
+      const store = createIdentityStore(
+        { getState: reduxStore.getState, dispatch: () => undefined },
+        "production",
+      );
+
+      await expect(store.savePending(credentials)).rejects.toBeInstanceOf(IdentityStoreWriteError);
+    });
+
+    it("should reject a complete identity the store did not keep", async () => {
+      const store = refusingWrites();
+      const trustchain = { ...mockApp18Trustchain(), rootId: "another-root" };
+
+      await expect(
+        store.saveComplete({ memberCredentials: credentials, trustchain }),
+      ).rejects.toBeInstanceOf(IdentityStoreWriteError);
+    });
+
+    it("should reject a clear of a corrupt record the store did not apply", async () => {
+      const reduxStore = createIdentityReduxStore();
+      reduxStore.dispatch(importAgentIntentIdentity({ production: "garbage" }));
+      const store = createIdentityStore(
+        { getState: reduxStore.getState, dispatch: () => undefined },
+        "production",
+      );
+
+      await expect(store.clear("corrupt")).rejects.toBeInstanceOf(IdentityStoreWriteError);
+    });
+
+    it("should reject a clear the store did not apply", async () => {
+      const store = refusingWrites();
+
+      await expect(store.clear(credentials)).rejects.toBeInstanceOf(IdentityStoreWriteError);
     });
   });
 });

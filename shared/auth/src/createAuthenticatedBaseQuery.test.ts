@@ -1,3 +1,4 @@
+import { AuthIdentityChangedError } from "./errors";
 import { configureStore } from "@reduxjs/toolkit";
 import { createApi } from "@reduxjs/toolkit/query";
 import { HttpResponse, http } from "msw";
@@ -273,6 +274,184 @@ describe("createAuthenticatedBaseQuery", () => {
       "AuthenticatedBaseQuery failed to authenticate:",
       authenticationError,
     );
+  });
+
+  it("should send nothing when the identity changed while the request waited for its token", async () => {
+    withToken.mockImplementation(() => Promise.reject(new AuthIdentityChangedError()));
+
+    const { status, error } = await store.dispatch(api.endpoints.gatedQuery.initiate());
+
+    expect(status).toBe("rejected");
+    expect(error).toMatchObject({ status: "CUSTOM_ERROR" });
+    expect(endpoints.private).not.toHaveBeenCalled();
+  });
+
+  it.each([1, 2, 3, 4, 5])(
+    "should send only with the identity current when the request leaves, the identity changing %i microtasks after the headers",
+    async depth => {
+      let identity = "A";
+      const sentAs: string[] = [];
+      const identityApi = createApi({
+        reducerPath: `postHeadersTestApi${depth}`,
+        baseQuery: createAuthenticatedBaseQuery({
+          baseUrl: API_BASE_URL,
+          prepareHeaders: async headers => {
+            let later = Promise.resolve();
+            for (let hop = 0; hop < depth; hop += 1) later = later.then(() => undefined);
+            void later.then(() => {
+              identity = "B";
+            });
+            return headers;
+          },
+          fetchFn: (...request) => {
+            sentAs.push(identity);
+            return fetch(...request);
+          },
+        }),
+        endpoints: build => ({
+          gatedQuery: build.query<{ ok: boolean }, void>({ query: () => "/private" }),
+        }),
+      });
+      const identityStore = configureStore({
+        reducer: { [identityApi.reducerPath]: identityApi.reducer },
+        middleware: getDefaultMiddleware =>
+          getDefaultMiddleware()
+            .concat(
+              createAuthMiddleware({
+                createAuthProvider: () => authProvider,
+                isFeatureEnabled: () => true,
+                identityOf: () => identity,
+              }),
+            )
+            .concat(identityApi.middleware),
+      });
+
+      await identityStore.dispatch(identityApi.endpoints.gatedQuery.initiate());
+
+      expect(sentAs.every(sent => sent === "A")).toBe(true);
+    },
+  );
+
+  it("should send nothing when the identity changes while the headers are prepared", async () => {
+    let identity = "A";
+    const identityApi = createApi({
+      reducerPath: "identityChangeTestApi",
+      baseQuery: createAuthenticatedBaseQuery({
+        baseUrl: API_BASE_URL,
+        prepareHeaders: async headers => {
+          await Promise.resolve();
+          identity = "B";
+          return headers;
+        },
+      }),
+      endpoints: build => ({
+        gatedQuery: build.query<{ ok: boolean }, void>({ query: () => "/private" }),
+      }),
+    });
+    const identityStore = configureStore({
+      reducer: { [identityApi.reducerPath]: identityApi.reducer },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware()
+          .concat(
+            createAuthMiddleware({
+              createAuthProvider: () => authProvider,
+              isFeatureEnabled: () => true,
+              identityOf: () => identity,
+            }),
+          )
+          .concat(identityApi.middleware),
+    });
+
+    const { status, error } = await identityStore.dispatch(
+      identityApi.endpoints.gatedQuery.initiate(),
+    );
+
+    expect(status).toBe("rejected");
+    expect(error).toMatchObject({ status: "CUSTOM_ERROR" });
+    expect(endpoints.private).not.toHaveBeenCalled();
+  });
+
+  it("should fall back to one unauthenticated request when the sign-in after a 401 fails", async () => {
+    endpoints.private.mockReturnValueOnce(HttpResponse.json({ ok: false }, { status: 401 }));
+    withToken.mockImplementation(async ({ queryFn }) => {
+      await queryFn({ tokenType: "Bearer", accessToken: "access-token" });
+      throw new Error("refresh failed");
+    });
+
+    const { status } = await store.dispatch(api.endpoints.gatedQuery.initiate());
+
+    expect(status).toBe("fulfilled");
+    expect(endpoints.private).toHaveBeenCalledTimes(2);
+  });
+
+  it("should send nothing more when the sign-in after a 401 fails for an identity-bound provider", async () => {
+    endpoints.private.mockReturnValue(HttpResponse.json({ ok: false }, { status: 401 }));
+    const identityApi = createApi({
+      reducerPath: "refreshFailureTestApi",
+      baseQuery: createAuthenticatedBaseQuery({ baseUrl: API_BASE_URL }),
+      endpoints: build => ({
+        gatedQuery: build.query<{ ok: boolean }, void>({ query: () => "/private" }),
+      }),
+    });
+    const identityStore = configureStore({
+      reducer: { [identityApi.reducerPath]: identityApi.reducer },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware()
+          .concat(
+            createAuthMiddleware({
+              createAuthProvider: () => ({
+                async withToken({ queryFn }) {
+                  await queryFn({ tokenType: "Bearer", accessToken: "access-token" });
+                  throw new Error("refresh failed");
+                },
+              }),
+              isFeatureEnabled: () => true,
+              identityOf: () => "A",
+            }),
+          )
+          .concat(identityApi.middleware),
+    });
+
+    const { status, error } = await identityStore.dispatch(
+      identityApi.endpoints.gatedQuery.initiate(),
+    );
+
+    expect(status).toBe("rejected");
+    expect(error).toMatchObject({ status: "CUSTOM_ERROR" });
+    expect(endpoints.private).toHaveBeenCalledTimes(1);
+  });
+
+  it("should send nothing when an identity-bound provider cannot sign in", async () => {
+    const identityApi = createApi({
+      reducerPath: "signInFailureTestApi",
+      baseQuery: createAuthenticatedBaseQuery({ baseUrl: API_BASE_URL }),
+      endpoints: build => ({
+        gatedQuery: build.query<{ ok: boolean }, void>({ query: () => "/private" }),
+      }),
+    });
+    const identityStore = configureStore({
+      reducer: { [identityApi.reducerPath]: identityApi.reducer },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware()
+          .concat(
+            createAuthMiddleware({
+              createAuthProvider: () => ({
+                withToken: () => Promise.reject(new Error("keycloak down")),
+              }),
+              isFeatureEnabled: () => true,
+              identityOf: () => "A",
+            }),
+          )
+          .concat(identityApi.middleware),
+    });
+
+    const { status, error } = await identityStore.dispatch(
+      identityApi.endpoints.gatedQuery.initiate(),
+    );
+
+    expect(status).toBe("rejected");
+    expect(error).toMatchObject({ status: "CUSTOM_ERROR" });
+    expect(endpoints.private).not.toHaveBeenCalled();
   });
 
   it("falls back to an unauthenticated request when the store has no auth middleware", async () => {

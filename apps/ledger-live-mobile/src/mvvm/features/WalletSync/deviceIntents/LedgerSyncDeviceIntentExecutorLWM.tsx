@@ -6,6 +6,7 @@ import type {
   Intent,
 } from "@features/platform-device-intent";
 import type { LedgerSyncJobState } from "@features/platform-intent-wallet-sync";
+import type { DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import {
   buildDeviceInitializationInput,
   DeviceIntentExecutor,
@@ -18,9 +19,13 @@ const noop = () => undefined;
 
 type LedgerSyncDeviceIntentExecutorLWMProps<Input, Result> = Readonly<{
   intent: Intent<LedgerSyncJobState, Input, undefined, Result>;
-  onUserCancel: () => void;
+  onUserCancel: (failure: DeviceFlowFailure | null) => void;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
   onIntentJobStateChanged?: (jobState: LedgerSyncJobState) => void;
+  isRequestingToBeOpened?: boolean;
+  onDeviceSheetDismissed?: () => void;
+  /** The lowest Ledger Sync app version the run accepts: the executor updates an older one first. */
+  minVersion?: string;
 }>;
 
 /**
@@ -32,24 +37,35 @@ export function LedgerSyncDeviceIntentExecutorLWM<Input, Result>({
   onUserCancel,
   onExecutorStateChanged = noop,
   onIntentJobStateChanged,
+  isRequestingToBeOpened,
+  onDeviceSheetDismissed,
+  minVersion,
 }: LedgerSyncDeviceIntentExecutorLWMProps<Input, Result>): React.ReactElement | null {
   const [initializationInput, setInitializationInput] = useState<InitializationInput | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    buildDeviceInitializationInput({ appRequest: { appName: TRUSTCHAIN_APP_NAME } }).then(input => {
-      if (!cancelled) setInitializationInput(input);
-    }, onUserCancel);
+    buildDeviceInitializationInput({
+      appRequest: { appName: TRUSTCHAIN_APP_NAME },
+      ...(minVersion !== undefined && { minVersion }),
+    }).then(
+      input => {
+        if (!cancelled) setInitializationInput(input);
+      },
+      () => onUserCancel(null),
+    );
     return () => {
       cancelled = true;
     };
-  }, [onUserCancel]);
+  }, [onUserCancel, minVersion]);
 
   if (!initializationInput) return null;
 
   return (
     <DeviceIntentExecutor<LedgerSyncJobState, Input, undefined, Result>
       enabled
+      isRequestingToBeOpened={isRequestingToBeOpened}
+      onDeviceSheetDismissed={onDeviceSheetDismissed}
       sourceFlow="ledger_sync"
       deviceConnectionParams={CONNECTION_PARAMS}
       deviceInitializationInput={initializationInput}

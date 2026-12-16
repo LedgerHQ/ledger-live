@@ -13,7 +13,7 @@ import {
   type AgentPubkey,
 } from "@domain/entity-agent-intent";
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
-import { agentIntentApi } from "@shared/api-services";
+import { agentIntentApi, isFetchBaseQueryError } from "@shared/api-services";
 import { z } from "zod";
 import { AGENT_INTENT_TAGS } from "./constants";
 import { readAgentIntentFailure } from "./failure";
@@ -87,8 +87,12 @@ function nextIntentCursor(
   return nextCursor && !alreadyFollowed ? nextCursor : undefined;
 }
 
-function isMissingProfile(error: FetchBaseQueryError): boolean {
-  return error.status === 404 && MissingAgentProfileBodySchema.safeParse(error.data).success;
+export function isMissingAgentProfile(error: unknown): boolean {
+  return (
+    isFetchBaseQueryError(error) &&
+    error.status === 404 &&
+    MissingAgentProfileBodySchema.safeParse(error.data).success
+  );
 }
 
 /** RTK Query runs `invalidatesTags` with the raw argument even when `argSchema` refused it. */
@@ -210,7 +214,7 @@ export const agentIntentReviewerApi = agentIntentApi
         queryFn: async (agentPubkey, _api, _extraOptions, baseQuery) => {
           const result = await baseQuery(profilePath(agentPubkey));
           if (result.error) {
-            return isMissingProfile(result.error) ? { data: null } : { error: result.error };
+            return isMissingAgentProfile(result.error) ? { data: null } : { error: result.error };
           }
           const profile = AgentProfileRecordSchema.safeParse(result.data);
           return profile.success

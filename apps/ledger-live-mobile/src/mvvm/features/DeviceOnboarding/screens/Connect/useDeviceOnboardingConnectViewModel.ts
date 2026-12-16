@@ -19,6 +19,7 @@ import { useOfferSync } from "../../hooks/useOfferSync";
 import type { DeviceUnlockSheetProps } from "../../types";
 import {
   deviceLockedState,
+  readingState,
   shouldRevealFunnel,
   toDeviceUnlockSheetProps,
 } from "@features/flow-device-onboarding";
@@ -46,6 +47,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
   const [pairedDevice, setPairedDevice] = useState<Device>();
   const [languageDone, setLanguageDone] = useState(false);
   const revealed = useRef(false);
+  const lockedAtStartup = useRef(false);
 
   const pairedKnownDevices = useMemo(
     () => selectPairedKnownDevices(knownDevices, pairedDevice?.deviceId),
@@ -73,15 +75,26 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     context?.onboardedOnEntry === false;
   const onLanguageDone = useCallback(() => setLanguageDone(true), []);
 
+  useEffect(() => {
+    if (state === deviceLockedState) {
+      lockedAtStartup.current = true;
+    } else if (state !== readingState && state !== "awaitingSession") {
+      lockedAtStartup.current = false;
+    }
+  }, [state]);
+
   // Keep the pairing screen until the machine knows which screen comes next.
   useEffect(() => {
     if (!pairedDevice || revealed.current) return;
     if (!shouldRevealFunnel(state, error)) return;
     if (offerLanguage && !languageDone) return;
     revealed.current = true;
+    const wasLockedAtStartup =
+      state === "awaitingSession" && error === null && lockedAtStartup.current;
     navigation.replace(ScreenName.DeviceOnboardingFunnel, {
       pairedDeviceId: pairedDevice.deviceId,
       wasReadOnlyAtEntry,
+      ...(wasLockedAtStartup ? { lockedAtStartup: true as const } : {}),
     });
   }, [error, languageDone, navigation, offerLanguage, pairedDevice, state, wasReadOnlyAtEntry]);
 

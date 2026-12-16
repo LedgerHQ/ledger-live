@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { Tag } from "@ledgerhq/lumen-ui-react";
 import type { Device, DeviceModelId } from "@ledgerhq/types-devices";
 import Animation from "~/renderer/animations";
 import useTheme from "~/renderer/hooks/useTheme";
@@ -11,6 +12,7 @@ type SimplifiedTransactionConfirmProps = Readonly<{
   device?: Device | null;
   /** For callers that only know the model, such as the device intent executor. */
   deviceModelId?: DeviceModelId | null;
+  deviceName?: string;
   title?: string;
   onShown?: () => void;
 }>;
@@ -18,6 +20,7 @@ type SimplifiedTransactionConfirmProps = Readonly<{
 export const SimplifiedTransactionConfirm = ({
   device,
   deviceModelId: deviceModelIdProp,
+  deviceName,
   title,
   onShown,
 }: SimplifiedTransactionConfirmProps) => {
@@ -40,6 +43,7 @@ export const SimplifiedTransactionConfirm = ({
     >
       <DeviceBlocker />
       <Animation animation={getDeviceAnimation(deviceModelId, type, "verify")} />
+      {deviceName ? <Tag size="md" appearance="base" label={deviceName} /> : null}
       <h2 className="heading-3-semi-bold text-base" data-testid="send-signature-title">
         {title ?? t("newSendFlow.sign.title", { wording: getProductName(deviceModelId) })}
       </h2>

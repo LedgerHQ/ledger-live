@@ -4146,6 +4146,14 @@
       "cta": "Trade"
     }
   },
+  "assetDetailNews": {
+    "title": "News",
+    "timeAgo": {
+      "minutes": "{{count}}m ago",
+      "hours": "{{count}}h ago",
+      "days": "{{count}}d ago"
+    }
+  },
   "servicesEntryPoints": {
     "perps": {
       "title": "Perps",
@@ -5269,7 +5277,48 @@
       },
       "analyticsConsole": {
         "title": "Allow analytics console",
-        "description": "Display and allow opening analytics console."
+        "description": "Display and allow opening analytics console.",
+        "headerTitle": "Analytics",
+        "searchPlaceholder": "Search events or properties...",
+        "clearEvents": "Clear events",
+        "closeConsole": "Close console",
+        "extraProps": "Extra props",
+        "extraPropsAriaLabel": "Show extra properties",
+        "hideSync": "Hide Sync",
+        "hideSyncAriaLabel": "Hide Sync events",
+        "hideSyncInfoAriaLabel": "About Hide Sync",
+        "hideSyncTooltip": "Hides Sync events (names starting with \"Sync\") to keep the feed focused on user actions.",
+        "sourceFilterAriaLabel": "Filter events by source",
+        "sources": {
+          "all": "All",
+          "wallet": "Wallet",
+          "walletApps": "Wallet Apps"
+        },
+        "empty": {
+          "noEventsTitle": "No events yet",
+          "noEventsDescription": "Interact with the app to see analytics events here.",
+          "noMatchingTitle": "No matching events"
+        },
+        "actions": {
+          "togglePosition": "Move console to opposite side",
+          "toggleVisibility": "Toggle analytics console"
+        },
+        "trackingStatus": {
+          "label": "Tracking:",
+          "enabled": "Enabled",
+          "disabled": "Disabled",
+          "disabledWithReason": "Disabled ({{reason}})"
+        },
+        "visibility": {
+          "pill": "Analytics console: {{mode}}",
+          "hidden": "Hidden",
+          "opaque": "Opaque",
+          "transparent": "Transparent"
+        },
+        "event": {
+          "copy": "Copy event",
+          "copied": "Event copied"
+        }
       },
       "themeToggle": {
         "title": "Theme toggle",
@@ -6630,7 +6679,7 @@
       },
       "sponsoredRentSignature": {
         "title": "Approve network fees sponsoring",
-        "terms": "By signing this transaction, you agree to <0>{{provider}}'s Terms and Conditions</0>.",
+        "terms": "By signing this transaction, you agree to {{provider}}'s <0>Terms and Conditions</0>.",
         "crafting": "Preparing energy rental…",
         "cancelled": {
           "title": "Energy rental canceled",
@@ -7147,6 +7196,7 @@
     },
     "actions": {
       "cancelOsUpdate": "Cancel OS update",
+      "continueOsUpdate": "Continue OS update",
       "close": "Close",
       "finish": "Finish"
     },
@@ -7226,6 +7276,11 @@
       "description": "Secure connection is mandatory to continue updating your {{productName}}.",
       "retry": "Retry secure connection",
       "cancel": "Cancel secure connection"
+    },
+    "deprecatedApps": {
+      "title": "Some apps will be removed",
+      "description": "These apps are no longer <bold>maintained</bold>, so they won’t be <bold>accessible</bold> from your {{productName}} after this update:",
+      "confirmation": "Before you continue, make sure you’ll still be able to access these apps another way."
     },
     "installFirmwareRefused": {
       "title": "OS update installation cancelled on {{productName}}",
@@ -7347,8 +7402,8 @@
               }
             },
             "unknown": {
-              "title": "Pairing unsuccessful",
-              "description": "Please try again or read our Bluetooth troubleshooting article below for more guidance.",
+              "title": "Connection failed",
+              "description": "Please try again.",
               "tip": "Make sure your device is unlocked.",
               "cta": {
                 "retry": "Try again",
@@ -11922,6 +11977,16 @@
       "submit": "Change name"
     }
   },
+  "assetDetailAbout": {
+    "title": "About",
+    "showMore": "Show more",
+    "showLess": "Show less",
+    "links": {
+      "website": "Website",
+      "twitter": "X (Twitter)",
+      "whitepaper": "White paper"
+    }
+  },
   "assetDetail": {
     "balanceGraph": {
       "marketPrice": "Market price",
@@ -12604,7 +12669,10 @@
       "main": "Analytics"
     },
     "allocation": {
-      "title": "Asset Allocation"
+      "title": "Asset Allocation",
+      "other": "Other",
+      "otherAssets_one": "{{count}} asset",
+      "otherAssets_other": "{{count}} assets"
     },
     "actions": {
       "swap": "Swap"
@@ -12845,6 +12913,10 @@
         "confirm": "This agent never had access to my accounts"
       },
       "removingAccess": "Removing this agent’s access…",
+      "accountAccessProgress": {
+        "title": "Removing account access",
+        "description": "This can take a few minutes. Keep the app open."
+      },
       "finish": {
         "withAccountAccess": "Your agent’s read access to your accounts and its Agent Intent access have been removed. Tap “Finish removal” to delete its profile.",
         "withoutAccountAccess": "Your agent’s Agent Intent access has been removed. Tap “Finish removal” to delete its profile.",
@@ -14045,10 +14117,10 @@
     "actions": {
       "earnMore": "Earn more",
       "deactivate": "Deactivate",
-      "withdraw": "Withdraw"
+      "withdraw": "Withdraw",
+      "deactivationOngoing": "Deactivation ongoing"
     },
     "notice": {
-      "deactivating": "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
       "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
       "updating": "This position is updating. Some details may be out of date."
     },

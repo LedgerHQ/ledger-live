@@ -2,12 +2,9 @@ import { useCallback } from "react";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import {
-  type AgentEnrollmentPort,
-  type AgentEnrollmentProps,
-  previewAgentLink,
-} from "@features/flow-agent-intent-agents";
+import type { AgentEnrollmentProps } from "@features/flow-agent-intent-agents";
 import { ScreenName } from "~/const";
+import { useAgentEnrollmentPort } from "../../agents/useAgentEnrollmentPort";
 import type { AgentIntentNavigatorParamList } from "../../types";
 
 type Props = NativeStackScreenProps<
@@ -15,14 +12,14 @@ type Props = NativeStackScreenProps<
   ScreenName.AgentIntentEnrollment
 >;
 
-const AGENT_ENROLLMENT_PORT: AgentEnrollmentPort = {
-  validateLink: search => previewAgentLink(search),
-};
+const NO_SEARCH = {};
 
-export function useAgentIntentEnrollmentScreenViewModel(): AgentEnrollmentProps {
+export function useAgentIntentEnrollmentScreenViewModel() {
   const navigation = useNavigation<Props["navigation"]>();
   const { params } = useRoute<Props["route"]>();
+  const search = params ?? NO_SEARCH;
   const headerHeight = useHeaderHeight();
+  const { port, deviceStep } = useAgentEnrollmentPort(search);
 
   const onDone = useCallback(() => {
     navigation.popTo(ScreenName.AgentIntent, {});
@@ -36,12 +33,13 @@ export function useAgentIntentEnrollmentScreenViewModel(): AgentEnrollmentProps 
     [navigation],
   );
 
-  return {
-    search: params ?? {},
-    port: AGENT_ENROLLMENT_PORT,
+  const enrollment: AgentEnrollmentProps = {
+    search,
+    port,
     onDone,
     onClose,
     onOpenAgent,
     headerHeight,
   };
+  return { enrollment, deviceStep };
 }
