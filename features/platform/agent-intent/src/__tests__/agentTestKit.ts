@@ -93,7 +93,13 @@ export function walletIdentity() {
   });
 }
 
-/** `getStreams` answers each call with the next listing, then keeps the last one. */
+export const APP_16_STREAM_PATH = "m/0'/16'/1'";
+const APP_16_PREFIX = "m/0'/16'/";
+
+/**
+ * `getStreams` answers each App-18 call with the next listing, then keeps the last one. An App-16
+ * listing shows one open Ledger Sync stream holding every member the grants added.
+ */
 export function createAgentSession(listings: readonly (readonly TrustchainStream[])[] = [[]]) {
   let call = 0;
   const callbacks: TrustchainDeviceCallbacks = {};
@@ -112,7 +118,8 @@ export function createAgentSession(listings: readonly (readonly TrustchainStream
         Promise<TrustchainStream[]>,
         [Trustchain, MemberCredentials, { readonly pathPrefix: string }]
       >()
-      .mockImplementation(() => {
+      .mockImplementation((...[, , { pathPrefix }]) => {
+        if (pathPrefix === APP_16_PREFIX) return Promise.resolve(app16Streams());
         const listing = listings[Math.min(call, listings.length - 1)] ?? [];
         call += 1;
         return Promise.resolve([...listing]);
@@ -128,11 +135,26 @@ export function createAgentSession(listings: readonly (readonly TrustchainStream
       .mockResolvedValue(true),
     addMemberToApplicationWithDevice: jest
       .fn<Promise<string>, [string, Trustchain, TrustchainMember, TrustchainDeviceCallbacks?]>()
-      .mockResolvedValue("m/0'/16'/1'"),
+      .mockResolvedValue(APP_16_STREAM_PATH),
   };
+  const app16Streams = (): TrustchainStream[] => [
+    {
+      path: APP_16_STREAM_PATH,
+      members: sdk.addMemberToApplicationWithDevice.mock.calls.map(([, , member]) => member),
+      closed: false,
+    },
+  ];
   const session: AgentDeviceSession = { sdk, deviceId: DEVICE_ID, callbacks };
   const { store } = createDependencies();
   const identity = walletIdentity();
   store.load.mockResolvedValue({ status: "unverified", identity });
-  return { sdk, session, store, identity, callbacks, dependencies: { store, session } };
+  return {
+    sdk,
+    session,
+    store,
+    identity,
+    callbacks,
+    app16Streams,
+    dependencies: { store, session },
+  };
 }

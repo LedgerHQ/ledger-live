@@ -4,6 +4,7 @@ import {
   recoveryRequest,
   recoverySearch,
   uncompressedKeyEnrollmentSearch,
+  describedEnrollmentSearch,
   namedEnrollmentSearch,
   namedRecoverySearch,
 } from "../__tests__/agentLinkKit";
@@ -82,6 +83,7 @@ describe("validateAgentLink", () => {
       ["a combining grapheme joiner only", "\u034F"],
       ["a Hangul filler only", "\u3164"],
       ["a blank braille pattern only", "\u2800"],
+      ["a half fill space only", "\u303F"],
       ["a null notehead only", "\u{1D159}"],
       ["a combining accent only", "\u0301"],
     ])("should refuse a name with %s", (_label, name) => {
@@ -107,6 +109,28 @@ describe("validateAgentLink", () => {
         reason: "unsupported-name",
       });
     });
+  });
+
+  it.each([
+    ["a NUL character", "Reads balances\u0000"],
+    ["a lone surrogate", "Reads balances \uD83D"],
+    ["an escape character", "Reads \u001B[31mbalances"],
+  ])(
+    "should refuse a description with %s, which the profile cannot store",
+    (_label, description) => {
+      expect(validateAgentLink(describedEnrollmentSearch(description), "production")).toMatchObject(
+        {
+          status: "invalid",
+          reason: "unsupported-description",
+        },
+      );
+    },
+  );
+
+  it("should accept a description on several lines with tabs", () => {
+    expect(
+      validateAgentLink(describedEnrollmentSearch("Reads balances.\n\tNever sends."), "production"),
+    ).toMatchObject({ status: "valid" });
   });
 
   it("should refuse an expired link", () => {

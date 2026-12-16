@@ -1,6 +1,7 @@
 import type { App18Identity } from "@domain/entity-agent-intent-identity";
 import {
   AgentAccessPendingError,
+  AgentAccountAccessRemainsError,
   AgentApp16AccessError,
   AgentDeviceStepExpiredError,
 } from "../errors";
@@ -114,6 +115,12 @@ export async function removeAgentAccess(
         },
       },
     );
+    // Another wallet may have given the agent account access while the closes ran.
+    if (holdsAccountAccess !== undefined) {
+      const holdsAccountAccessNow = await app16.hasMember(agentPublicKey);
+      if (holdsAccountAccessNow === undefined) throw new AgentApp16AccessError();
+      if (holdsAccountAccessNow) throw new AgentAccountAccessRemainsError();
+    }
     // The marks stood for accesses that may not be listed yet, and none is left. Kept on a failure:
     // they expire, and until then only refuse more than needed.
     await ignoreFailure(() => possibleCommits.forgetAgent(agentKey, rootId));

@@ -12,9 +12,15 @@ import {
 } from "../internals/agentIntentSdk/recovery";
 
 const COMPRESSED_PUBLIC_KEY = /^0[23][0-9a-f]{64}$/i;
-// Default-ignorable code points, the blank braille pattern and the null notehead render as nothing.
+// Default-ignorable code points, the blank braille pattern, the half fill space and the null
+// notehead render as nothing.
 const VISIBLE_CHARACTER =
-  /(?![\p{Default_Ignorable_Code_Point}\u2800\u{1D159}])[\p{L}\p{N}\p{P}\p{S}]/u;
+  /(?![\p{Default_Ignorable_Code_Point}\u2800\u303F\u{1D159}])[\p{L}\p{N}\p{P}\p{S}]/u;
+// The BFF stores the description as JSON text, which takes no NUL and no lone surrogate; line
+// breaks and tabs are fine.
+function isStorableDescription(description: string): boolean {
+  return !/\p{Cc}|\p{Surrogate}/u.test(description.replace(/[\n\r\t]/g, ""));
+}
 
 /** A signed request with a relay channel: the only kind the completion can be delivered for. */
 export type AgentLinkRequest = AgentEnrollmentChannelRequest;
@@ -28,7 +34,8 @@ export type AgentLinkValidation =
         | "channel-required"
         | "environment-mismatch"
         | "unsupported-public-key"
-        | "unsupported-name";
+        | "unsupported-name"
+        | "unsupported-description";
       readonly message: string;
     };
 
@@ -104,6 +111,13 @@ export function validateAgentLink(
       status: "invalid",
       reason: "unsupported-name",
       message: `This ${kind} link names the agent with nothing visible: ask the agent for a name`,
+    };
+  }
+  if (!isStorableDescription(request.description)) {
+    return {
+      status: "invalid",
+      reason: "unsupported-description",
+      message: `This ${kind} link describes the agent with control characters or malformed Unicode: ask the agent for a new link`,
     };
   }
   return { status: "valid", request: channelRequest };

@@ -5,6 +5,7 @@ import type {
   TrustchainStream,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
 import {
+  AgentApp18AccessLostError,
   AgentLegacyAccessError,
   AgentStreamMismatchError,
   AgentStreamNotListedError,
@@ -64,13 +65,48 @@ export async function addAgentToApp18(
     const refreshed = await listAgentStreams(session, trustchain, identity);
     stream = refreshed.find(listed => listed.path === path && !listed.closed);
     if (stream === undefined) throw new AgentStreamNotListedError(path);
-    // A rotation during the prompt would leave the new stream under the closed generation.
-    await assertNotRotated(sdk, identity, trustchain);
+    // Another wallet may have put the agent in the shared stream during the prompt.
+    assertNotInSharedStream(
+      await readApplicationStream(sdk, trustchain, identity),
+      agent.publicKey,
+    );
   }
 
+  // Last, also for a reused stream: a rotation meanwhile would leave the access in a closed
+  // generation.
+  await assertNotRotated(sdk, identity, trustchain);
   assertAgentStream(stream, agent.publicKey, currentMember);
   await saveRestoredTrustchain(store, identity, trustchain);
   return { trustchainId: identity.trustchain.rootId, streamPath: stream.path };
+}
+
+/**
+ * After a later step, or before reusing an earlier result: the agent's stream is still open in the
+ * current generation, holding the agent. Another wallet may have rotated App-18 or removed the agent
+ * meanwhile.
+ */
+export async function assertAgentAccessCurrent(
+  { session }: Pick<AgentAccessDependencies, "session">,
+  {
+    identity,
+    agentPublicKey,
+    access,
+  }: { identity: App18Identity; agentPublicKey: string; access: App18AgentAccess },
+): Promise<void> {
+  const current = await session.sdk.restoreTrustchain(
+    identity.trustchain,
+    identity.memberCredentials,
+  );
+  if (!access.streamPath.startsWith(`${current.applicationPath}/`)) {
+    throw new App18StreamRotatedError();
+  }
+  const open = (await listAgentStreams(session, current, identity)).some(
+    stream =>
+      stream.path === access.streamPath &&
+      !stream.closed &&
+      stream.members.some(({ id }) => sameId(id, agentPublicKey)),
+  );
+  if (!open) throw new AgentApp18AccessLostError(access.streamPath);
 }
 
 export type RemoveAgentInput = {

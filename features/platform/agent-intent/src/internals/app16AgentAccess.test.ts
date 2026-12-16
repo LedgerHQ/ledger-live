@@ -1,5 +1,11 @@
-import { AGENT_PUBKEY, DEVICE_ID, agentKey, createAgentSession } from "../__tests__/agentTestKit";
-import { App16ContextError } from "../errors";
+import {
+  AGENT_PUBKEY,
+  DEVICE_ID,
+  agentKey,
+  agentMember,
+  createAgentSession,
+} from "../__tests__/agentTestKit";
+import { AgentAccountAccessIncompleteError, App16ContextError } from "../errors";
 import type { LedgerSyncContext } from "../agents/agentAccess";
 import { grantApp16Access } from "./app16AgentAccess";
 
@@ -12,9 +18,14 @@ const app18 = { rootId: "root-1", environment: "production" } as const;
 
 describe("grantApp16Access", () => {
   it("should add the agent to the latest Ledger Sync stream and report the path the SDK used", async () => {
-    const { session, sdk, callbacks } = createAgentSession();
+    const { session, sdk, callbacks, identity } = createAgentSession();
 
-    const access = await grantApp16Access(session, { ledgerSync, app18, agent: agentKey });
+    const access = await grantApp16Access(session, {
+      ledgerSync,
+      app18,
+      agent: agentKey,
+      identity,
+    });
 
     expect(access).toEqual({
       mode: "direct-app16-key-reader",
@@ -32,13 +43,14 @@ describe("grantApp16Access", () => {
   });
 
   it("should accept the same trustchain whatever the case of its root", async () => {
-    const { session } = createAgentSession();
+    const { session, identity } = createAgentSession();
 
     await expect(
       grantApp16Access(session, {
         ledgerSync: { ...ledgerSync, rootId: "ROOT-1" },
         app18,
         agent: agentKey,
+        identity,
       }),
     ).resolves.toMatchObject({ trustchainId: "ROOT-1" });
   });
@@ -48,11 +60,66 @@ describe("grantApp16Access", () => {
     ["another trustchain than Agent Intent's", { ...ledgerSync, rootId: "root-2" }],
     ["another environment than Agent Intent's", { ...ledgerSync, environment: "staging" as const }],
   ])("should refuse %s before the device", async (_label, context) => {
-    const { session, sdk } = createAgentSession();
+    const { session, sdk, identity } = createAgentSession();
 
     await expect(
-      grantApp16Access(session, { ledgerSync: context, app18, agent: agentKey }),
+      grantApp16Access(session, { ledgerSync: context, app18, agent: agentKey, identity }),
     ).rejects.toBeInstanceOf(App16ContextError);
     expect(sdk.addMemberToApplicationWithDevice).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      "a newer generation without the agent",
+      [
+        { path: "m/0'/16'/1'", members: [agentMember()], closed: false },
+        { path: "m/0'/16'/2'", members: [], closed: false },
+      ],
+    ],
+    [
+      "the granted generation closed",
+      [{ path: "m/0'/16'/1'", members: [agentMember()], closed: true }],
+    ],
+    [
+      "the granted generation without the agent",
+      [{ path: "m/0'/16'/1'", members: [], closed: false }],
+    ],
+  ])("should refuse a grant when the Ledger Sync listing shows %s", async (_label, streams) => {
+    const { session, sdk, identity } = createAgentSession();
+    sdk.getStreams.mockImplementation(async (...[, , { pathPrefix }]) =>
+      pathPrefix === "m/0'/16'/" ? streams : [],
+    );
+
+    await expect(
+      grantApp16Access(session, { ledgerSync, app18, agent: agentKey, identity }),
+    ).rejects.toBeInstanceOf(AgentAccountAccessIncompleteError);
+  });
+
+  it("should read the Ledger Sync streams with the App-18 credentials, ignoring permissions", async () => {
+    const { session, sdk, identity } = createAgentSession();
+
+    await grantApp16Access(session, { ledgerSync, app18, agent: agentKey, identity });
+
+    expect(sdk.getStreams).toHaveBeenCalledWith(
+      expect.objectContaining({ rootId: "root-1" }),
+      identity.memberCredentials,
+      { pathPrefix: "m/0'/16'/", ignorePermissionsChecks: true },
+    );
+  });
+
+  it("should report the latest Ledger Sync generation when another member rotated it with the agent", async () => {
+    const { session, sdk, identity } = createAgentSession();
+    sdk.getStreams.mockImplementation(async (...[, , { pathPrefix }]) =>
+      pathPrefix === "m/0'/16'/"
+        ? [
+            { path: "m/0'/16'/1'", members: [agentMember()], closed: true },
+            { path: "m/0'/16'/2'", members: [agentMember()], closed: false },
+          ]
+        : [],
+    );
+
+    await expect(
+      grantApp16Access(session, { ledgerSync, app18, agent: agentKey, identity }),
+    ).resolves.toMatchObject({ applicationPath: "m/0'/16'/2'" });
   });
 });

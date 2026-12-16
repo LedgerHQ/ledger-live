@@ -1,4 +1,4 @@
-import type { AgentSource } from "../internals/agentIntentSdk/enrollment";
+import type { AgentSource } from "../agents/agentAccess";
 
 export type AgentProfileInput = {
   readonly name: string;
@@ -10,7 +10,7 @@ export type AgentProfileInput = {
 /** The BFF agent profile endpoints, authenticated by the app. */
 export interface AgentProfilePort {
   create(agentPublicKey: string, profile: AgentProfileInput): Promise<void>;
-  /** Keeps the stored avatar; `missing` when the agent has no profile to update. */
+  /** Keeps the stored avatar when `iconRef` is absent; `missing` when the agent has no profile. */
   update(agentPublicKey: string, profile: AgentProfileInput): Promise<"updated" | "missing">;
   delete(agentPublicKey: string): Promise<void>;
 }
@@ -84,7 +84,10 @@ export interface PossibleCommitStorePort {
 
 /** The wallet's Ledger Sync membership, which only its WalletSync flows can change. */
 export interface App16MembershipPort {
-  /** Undefined when Ledger Sync is off or its members cannot be read. */
+  /**
+   * The current membership, read again on each call (a removal reads it before and after its
+   * steps); undefined when Ledger Sync is off or its members cannot be read.
+   */
   hasMember(agentPublicKey: string): Promise<boolean | undefined>;
   removeMember(agentPublicKey: string): Promise<void>;
 }

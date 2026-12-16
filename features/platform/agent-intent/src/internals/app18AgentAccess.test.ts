@@ -168,12 +168,48 @@ describe("addAgentToApp18", () => {
     expect(harness.sdk.createStreamWithDevice).toHaveBeenCalledTimes(1);
   });
 
-  it("should read the App-18 application stream once", async () => {
+  it("should read the App-18 application stream once before the device write, and again after it", async () => {
     const harness = createAgentSession([[], [agentStream(STREAM_PATH)]]);
+    harness.sdk.createStreamWithDevice.mockImplementationOnce(async () => {
+      expect(harness.sdk.getApplicationStream).toHaveBeenCalledTimes(1);
+    });
+
+    await addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey });
+
+    expect(harness.sdk.getApplicationStream).toHaveBeenCalledTimes(2);
+  });
+
+  it("should read the App-18 application stream once when the agent already holds its stream", async () => {
+    const harness = createAgentSession([[agentStream(STREAM_PATH)]]);
 
     await addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey });
 
     expect(harness.sdk.getApplicationStream).toHaveBeenCalledTimes(1);
+  });
+
+  it("should fail when another wallet put the agent in the shared App-18 stream during the device prompt", async () => {
+    const harness = createAgentSession([[], [agentStream(STREAM_PATH)]]);
+    harness.sdk.getApplicationStream
+      .mockResolvedValueOnce(buildStream([buildMember()]))
+      .mockResolvedValueOnce(buildStream([buildMember(), agentMember()]));
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(AgentLegacyAccessError);
+    expect(harness.sdk.createStreamWithDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it("should fail when another wallet rotated the App-18 stream while an existing stream was read", async () => {
+    const harness = createAgentSession([[agentStream(STREAM_PATH)]]);
+    const { trustchain } = harness.identity;
+    harness.sdk.restoreTrustchain
+      .mockResolvedValueOnce(trustchain)
+      .mockResolvedValueOnce({ ...trustchain, applicationPath: "m/0'/18'/1'" });
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(App18StreamRotatedError);
+    expect(harness.sdk.createStreamWithDevice).not.toHaveBeenCalled();
   });
 
   it("should not save the identity when the restored trustchain is unchanged", async () => {

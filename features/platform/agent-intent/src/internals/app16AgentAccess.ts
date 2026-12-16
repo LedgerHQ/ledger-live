@@ -1,5 +1,5 @@
-import type { AgentIntentEnvironment } from "@domain/entity-agent-intent-identity";
-import { App16ContextError } from "../errors";
+import type { AgentIntentEnvironment, App18Identity } from "@domain/entity-agent-intent-identity";
+import { AgentAccountAccessIncompleteError, App16ContextError } from "../errors";
 import type { App16AccountAccess, LedgerSyncContext } from "../agents/agentAccess";
 import { encodeAgentMemberName } from "./agentIntentSdk/agentMembers";
 import { APP_16_AGENT_PERMISSIONS } from "./constants";
@@ -8,12 +8,15 @@ import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import type { AgentKey } from "./app18AgentAccess";
 
 const APP_16_APPLICATION_PATH = /^m\/0'\/16'\/\d+'$/;
+const APP_16_PREFIX = "m/0'/16'/";
 
 export type GrantApp16AccessInput = {
   readonly ledgerSync: LedgerSyncContext;
   /** The trustchain and environment of the App-18 session the agent joined. */
   readonly app18: { readonly rootId: string; readonly environment: AgentIntentEnvironment };
   readonly agent: AgentKey;
+  /** The App-18 identity whose credentials read the Ledger Sync streams after the grant. */
+  readonly identity: App18Identity;
 };
 
 /**
@@ -22,17 +25,18 @@ export type GrantApp16AccessInput = {
  */
 export async function grantApp16Access(
   session: AgentDeviceSession,
-  { ledgerSync, app18, agent }: GrantApp16AccessInput,
+  { ledgerSync, app18, agent, identity }: GrantApp16AccessInput,
 ): Promise<App16AccountAccess> {
   assertLedgerSyncContext(ledgerSync, app18);
-  const applicationPath = await session.sdk.addMemberToApplicationWithDevice(
+  // Names the application only: the SDK resolves its latest stream and reads no key.
+  const application = {
+    rootId: ledgerSync.rootId,
+    applicationPath: ledgerSync.applicationPath,
+    walletSyncEncryptionKey: "",
+  };
+  await session.sdk.addMemberToApplicationWithDevice(
     session.deviceId,
-    // Names the application only: the SDK resolves its latest stream and reads no key.
-    {
-      rootId: ledgerSync.rootId,
-      applicationPath: ledgerSync.applicationPath,
-      walletSyncEncryptionKey: "",
-    },
+    application,
     {
       id: agent.publicKey,
       name: encodeAgentMemberName(agent.name),
@@ -40,12 +44,35 @@ export async function grantApp16Access(
     },
     session.callbacks,
   );
+  // Another member may have rotated Ledger Sync during the prompt: the latest open generation holding
+  // the agent is the access, whichever the grant wrote to.
+  const streams = await session.sdk.getStreams(application, identity.memberCredentials, {
+    pathPrefix: APP_16_PREFIX,
+    ignorePermissionsChecks: true,
+  });
+  const latest = streams
+    .filter(({ path }) => APP_16_APPLICATION_PATH.test(path))
+    .reduce<(typeof streams)[number] | undefined>(
+      (newest, stream) =>
+        newest === undefined || generationOf(stream.path) > generationOf(newest.path)
+          ? stream
+          : newest,
+      undefined,
+    );
+  const holdsAgent = latest?.members.some(({ id }) => sameId(id, agent.publicKey)) ?? false;
+  if (latest === undefined || latest.closed || !holdsAgent) {
+    throw new AgentAccountAccessIncompleteError();
+  }
   return {
     mode: "direct-app16-key-reader",
     environment: ledgerSync.environment,
     trustchainId: ledgerSync.rootId,
-    applicationPath,
+    applicationPath: latest.path,
   };
+}
+
+function generationOf(path: string): number {
+  return Number.parseInt(path.slice(APP_16_PREFIX.length), 10);
 }
 
 export function assertLedgerSyncContext(

@@ -49,11 +49,12 @@ of Ledger Sync.
 An agent sends a signed link; the wallet adds it to its own App-18 stream and answers over an
 encrypted relay. With the identity `ready`:
 
-1. `validateAgentLink(search, environment)`: an enrollment (v2) or recovery (v3) link with a relay
-   channel, a compressed agent key and a name a Ledger device takes (210 bytes in UTF-8 at most)
-   and the wallet can show (no control characters or line breaks, and at least one letter, digit,
-   punctuation mark or symbol that renders),
-   for this environment.
+1. `validateAgentLink(search, environment)`, with the link's query parameters (a repeated one as
+   an array): an enrollment (v2) or recovery (v3) link with a relay channel, a compressed agent key,
+   a name a Ledger device takes (210 bytes in UTF-8 at most) and the wallet can show (no control
+   characters or line breaks, and at least one letter, digit, punctuation mark or symbol that
+   renders), and a description the BFF can store (no control characters but line breaks and tabs,
+   no malformed Unicode), for this environment.
 2. `createAgentEnrollment(dependencies, request)`, a new one refused once the request expired
    (`AgentRequestExpiredError`), then in order. One enrollment or removal runs
    per agent and `PossibleCommitStorePort` (one per app). An enrollment holds the agent until
@@ -67,20 +68,31 @@ encrypted relay. With the identity `ready`:
    (`AgentEnrollmentClosedError`):
    - `connect()` before any device work, so an unreachable agent stops the flow early;
    - `runDeviceSteps(session, { identity, environment, ledgerSync, app16 })` in one Device Intent
-     session: the agent's App-18 stream, then, for an enrollment the user shares accounts with, its
-     Ledger Sync access. A retry skips the steps already done. Without `ledgerSync`, an enrollment
-     needs `app16` (the agents list's status) to be missing and no Ledger Sync grant started for
-     the agent on this trustchain, by this request or another, also before a restart: a completion
-     without access would hide access the agent may hold. The Ledger Sync context is checked
-     before any device step. An agent the web app left in its shared App-18 stream is refused,
-     with or without its own stream;
-   - `saveProfile({ iconRef })`: creates the BFF profile, or updates it for a recovery (and creates
-     it when it was deleted). A failed create updates the profile a lost response may have left.
-     Its failure never undoes the device steps;
+     session, on the link's environment (`AgentEnvironmentMismatchError` otherwise): the agent's
+     App-18 stream, then, for an enrollment the user shares accounts with, its Ledger Sync access:
+     the latest Ledger Sync generation, open and holding the agent
+     (`AgentAccountAccessIncompleteError` otherwise). A retry skips the steps already done. Before
+     reusing an earlier App-18 result, and after the Ledger Sync step, the agent's App-18 stream
+     must still be open with the agent in the current generation (`AgentApp18AccessLostError` or
+     `App18StreamRotatedError` otherwise), and a retry adds the agent again. Without `ledgerSync`,
+     an enrollment needs `app16` (the agents list's status) to be missing and no Ledger Sync grant
+     started for the agent on this trustchain, by this request or another, also before a restart: a
+     completion without access would hide access the agent may hold. The Ledger Sync context is
+     checked before any device step. An agent the web app left in its shared App-18 stream is
+     refused, with or without its own stream;
+   - `saveProfile({ iconRef })`, once the device steps succeeded (`AgentDeviceStepsMissingError`
+     before, `AgentDeviceStepsRunningError` while they run, `AgentEnrollmentRejectedError` after a
+     rejection): creates the BFF profile, or updates
+     it for a recovery (and creates it when it was deleted). A failed create updates the profile a
+     lost response may have left. Its failure never undoes the device steps;
    - `deliver()`: the completion, with account access or without it. Without it, it waits for a
      Ledger Sync grant that may have committed, also before a restart, and needs the last `app16`
-     to be missing. Its first call fixes the completion and refuses any device step from then on;
-     a retry resends it only when the agent did not acknowledge it.
+     to be missing. The first call that passes these checks fixes the completion and refuses any
+     device step from then on; a retry resends it only when the agent did not acknowledge it.
+
+   `connect()`, `deliver()` and `reject()` are refused once the request expired
+   (`AgentRequestExpiredError`), and a relay failure, also from `close()`, comes as
+   `AgentRelayError` with its cause; `close()` releases the agent all the same.
 
    `reject({ app18, app16 })` is refused while device steps run, once a device step of any link of
    the agent may have committed, and while either access is present or unknown, for a recovery too.
@@ -100,29 +112,31 @@ encrypted relay. With the identity `ready`:
    until it forgot the records, or after a failure rewrote them. A record written before a device
    step must succeed, or the step does not start; its later rewrites and forgets are best effort,
    and a failing store never fails the step for them. A record refuses for
-   `POSSIBLE_COMMIT_RETENTION_MS` after a lost
-   response, and for a step that never settled (the app stopped) at most `DEVICE_STEP_WINDOW_MS`
-   plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. Before anything changes, a removal
-   records each stream it closes, so a retry refuses while the listing lacks one of them. Its
-   closes may write for `DEVICE_STEP_WINDOW_MS` from then, or from the end of the Ledger Sync
-   access removal (`AgentDeviceStepExpiredError` after it, before a prompt or once the user
-   approved), and the records last
-   `POSSIBLE_COMMIT_RETENTION_MS` past that, or past a later failure. Once the Ledger Sync access
-   is removed, it forgets the agent's grant records on this trustchain, so a retry after a failed
-   close is not refused for them. A removal completes once the App-18 stream was not rotated
-   meanwhile (`App18StreamRotatedError` otherwise, as for an enrollment's device write), the
-   shared App-18 stream still lacks
-   the agent and the listing shows each stream it closed as closed, and no other open stream of
-   the agent (`AgentLegacyAccessError` or `AgentStreamStillOpenError` otherwise), and then forgets
-   the agent's records on this trustchain. The profile is deleted on its own with
-   `AgentProfilePort.delete`.
+   `POSSIBLE_COMMIT_RETENTION_MS` after a lost response, and for a step that never settled (the app
+   stopped) at most `DEVICE_STEP_WINDOW_MS` plus `POSSIBLE_COMMIT_RETENTION_MS` after the step
+   started. Before anything changes, a removal records each stream it closes, so a retry refuses
+   while the listing lacks one of them. Its closes may write for `DEVICE_STEP_WINDOW_MS` from then,
+   or from the end of the Ledger Sync access removal (`AgentDeviceStepExpiredError` after it, before
+   a prompt or once the user approved), and the records last `POSSIBLE_COMMIT_RETENTION_MS` past
+   that, or past a later failure. Once the Ledger Sync access is removed, it forgets the agent's
+   grant records on this trustchain, so a retry after a failed close is not refused for them. A
+   removal completes once Ledger Sync, read again, no longer holds the agent
+   (`AgentAccountAccessRemainsError`, or `AgentApp16AccessError` when it cannot be read), the App-18
+   stream was not rotated meanwhile (`App18StreamRotatedError` otherwise, as for an enrollment's
+   device write), the shared App-18 stream still lacks the agent and the listing shows each stream
+   it closed as closed, and no other open stream of the agent (`AgentLegacyAccessError` or
+   `AgentStreamStillOpenError` otherwise), and then forgets the agent's records on this trustchain.
+   The profile is deleted on its own with `AgentProfilePort.delete`.
 
 `agentRestoreOffer` says which access the agent screen can restore, `agentFingerprint` the code the
-agent shows for its key, and `findSenderAccount` the wallet account an intent is sent from.
+agent shows for its key (`AgentPublicKeyError` for a key that is not on secp256k1), and
+`findSenderAccount` the wallet account an intent is sent from.
 
 What the app provides:
 - `AgentDeviceSession`: the App-18 SDK `createApp18Sdk` builds on the Device Intent session.
-- `relayBaseUrl`: the Trustchain API of the link's environment.
+- `relayBaseUrl`: the origin of the Trustchain API of the link's environment; a path is dropped.
+- Ports and relay that settle: a call that never does holds the agent until the app restarts, so
+  each port bounds its own requests.
 - `AgentProfilePort` over the BFF profile endpoints, `PossibleCommitStorePort` kept across app
   restarts, under the agent's lowercase key. One record per device step attempt: kept past the
   step's last allowed write while it may still write, then `POSSIBLE_COMMIT_RETENTION_MS` after it
@@ -131,7 +145,8 @@ What the app provides:
   signed anything, the user refused or the expiry stopped it. One record per stream a removal
   closes, shared by its retries: kept past the closes' last allowed write, then
   `POSSIBLE_COMMIT_RETENTION_MS`, or that long after the last failure, and forgotten only by
-  `forgetAgent`. `App16MembershipPort` over the wallet's Ledger Sync.
+  `forgetAgent`. `App16MembershipPort` over the wallet's Ledger Sync, reading the current
+  membership on each call.
 
 The link validation, the relay, the stream paths, the member name and the fingerprint are a
 temporary copy of `@ledgerhq/agent-intent-sdk` in `src/internals/agentIntentSdk`, until the wallet

@@ -10,14 +10,15 @@ import {
   AgentEnrollmentCommittedError,
   AgentEnrollmentInProgressError,
   AgentEnrollmentRejectedError,
+  AgentEnvironmentMismatchError,
   AgentRecoveryTrustchainMismatchError,
+  AgentRelayError,
   AgentRequestExpiredError,
 } from "../errors";
-import { agentCompletionPayload, openAgentChannel } from "../internals/agentChannel";
+import { agentCompletionPayload, openAgentChannel, throughRelay } from "../internals/agentChannel";
 import { agentOperation, holdAgent } from "../internals/agentOperations";
 import { DEVICE_STEP_WINDOW_MS, watchDevice } from "../internals/deviceStepWindow";
 import { ignoreFailure } from "../internals/ignoreFailure";
-import type { EnrollmentChannelWebSocketFactory } from "../internals/agentIntentSdk/enrollmentChannel";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import {
   POSSIBLE_COMMIT_RETENTION_MS,
@@ -28,8 +29,13 @@ import type { IdentityStorePort } from "../ports/identityStore";
 import { isAgentRecoveryRequest, type AgentLinkRequest } from "./agentLink";
 import type { AgentAccessStatus } from "./agentRemoval";
 import { assertLedgerSyncContext, grantApp16Access } from "../internals/app16AgentAccess";
-import { addAgentToApp18 } from "../internals/app18AgentAccess";
-import type { App16AccountAccess, App18AgentAccess, LedgerSyncContext } from "./agentAccess";
+import { addAgentToApp18, assertAgentAccessCurrent } from "../internals/app18AgentAccess";
+import type {
+  AgentRelayWebSocketFactory,
+  App16AccountAccess,
+  App18AgentAccess,
+  LedgerSyncContext,
+} from "./agentAccess";
 
 export type AgentEnrollmentDependencies = {
   readonly store: IdentityStorePort;
@@ -41,7 +47,7 @@ export type AgentEnrollmentDependencies = {
   readonly possibleCommits: PossibleCommitStorePort;
   /** The Trustchain API of the link's environment, which relays the completion. */
   readonly relayBaseUrl: string;
-  readonly webSocketFactory?: EnrollmentChannelWebSocketFactory;
+  readonly webSocketFactory?: AgentRelayWebSocketFactory;
 };
 
 export type AgentDeviceStepsInput = {
@@ -168,6 +174,11 @@ function startAgentEnrollment(
       throw new AgentRequestExpiredError();
     }
   };
+  // Before a relay call: the agent stopped waiting at the expiry, and the relay's own check would
+  // throw an error the app cannot tell apart.
+  const assertNotPastExpiry = () => {
+    if (Date.parse(request.expiresAt) <= Date.now()) throw new AgentRequestExpiredError();
+  };
   const assertOpen = () => {
     if (closed) throw new AgentEnrollmentClosedError();
   };
@@ -235,6 +246,8 @@ function startAgentEnrollment(
     const device = watchDevice(session, attempt.assertWritable);
     let access: App18AgentAccess;
     try {
+      // Again after the record write: the user may have left, or the deadline passed, meanwhile.
+      attempt.assertWritable();
       access = await addAgentToApp18(
         { store, session: device.session },
         { identity, agent, beforeDeviceWrite: attempt.assertWritable },
@@ -263,7 +276,7 @@ function startAgentEnrollment(
     session: AgentDeviceSession,
     ledgerSync: LedgerSyncContext,
     app18Access: App18AgentAccess,
-    environment: AgentIntentEnvironment,
+    { identity, environment }: Pick<AgentDeviceStepsInput, "identity" | "environment">,
   ): Promise<App16AccountAccess> => {
     const rootId = app18Access.trustchainId;
     assertMayWrite();
@@ -278,6 +291,7 @@ function startAgentEnrollment(
         ledgerSync,
         app18: { rootId, environment },
         agent,
+        identity,
       });
     } catch (error) {
       if (device.nothingCommitted(error)) {
@@ -306,6 +320,8 @@ function startAgentEnrollment(
     session: AgentDeviceSession,
     { identity, environment, ledgerSync, app16 }: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult> => {
+    // The agent checks the environment of the access it gets against the one it signed.
+    if (environment !== request.channel.environment) throw new AgentEnvironmentMismatchError();
     knownAccountAccess = app16;
     const rootId = app18?.trustchainId ?? identity.trustchain.rootId;
     const sharing = !recovery && ledgerSync !== undefined && accountAccess === undefined;
@@ -315,13 +331,29 @@ function startAgentEnrollment(
       if (mayHideAccountAccess) throw new AgentAccountAccessPossibleError();
     }
     if (sharing) assertLedgerSyncContext(ledgerSync, { rootId, environment });
+    // Another wallet may have rotated App-18 or removed the agent since an earlier run, or during
+    // the Ledger Sync step. A failure drops the access, so a retry adds the agent again.
+    const assertApp18Current = async (access: App18AgentAccess) => {
+      try {
+        await assertAgentAccessCurrent(
+          { session },
+          { identity, agentPublicKey: agent.publicKey, access },
+        );
+      } catch (error) {
+        if (app18 === access) app18 = undefined;
+        throw error;
+      }
+    };
+    // Before a Ledger Sync prompt for an agent that may have lost its App-18 access.
+    if (app18 !== undefined) await assertApp18Current(app18);
     if (app18 === undefined) {
       assertMayWrite();
       app18 = await runApp18Step(session, identity);
     }
     if (sharing) {
       assertMayWrite();
-      accountAccess = await runApp16Step(session, ledgerSync, app18, environment);
+      accountAccess = await runApp16Step(session, ledgerSync, app18, { identity, environment });
+      await assertApp18Current(app18);
     }
     return { app18, ...(accountAccess && { accountAccess }) };
   };
@@ -348,8 +380,12 @@ function startAgentEnrollment(
       rejecting = rejectionSent;
       throw new AgentEnrollmentClosedError();
     }
+    if (Date.parse(request.expiresAt) <= Date.now()) {
+      rejecting = rejectionSent;
+      throw new AgentRequestExpiredError();
+    }
     rejectionSent = true;
-    await channel.reject();
+    await throughRelay(() => channel.reject());
   };
 
   const deliverOnce = async (): Promise<void> => {
@@ -375,7 +411,9 @@ function startAgentEnrollment(
     // marks stay: the agents list may not show this access yet to another link of the agent.
     if (!delivered) {
       assertOpen();
-      await channel.deliver(completion);
+      assertNotPastExpiry();
+      const payload = completion;
+      await throughRelay(() => channel.deliver(payload));
       delivered = true;
     }
   };
@@ -408,7 +446,8 @@ function startAgentEnrollment(
 
     async connect() {
       assertOpen();
-      await channel.connect();
+      assertNotPastExpiry();
+      await throughRelay(() => channel.connect());
     },
 
     runDeviceSteps(session, input) {
@@ -425,6 +464,9 @@ function startAgentEnrollment(
 
     saveProfile(options = {}) {
       if (closed) return Promise.reject(new AgentEnrollmentClosedError());
+      if (rejecting) return Promise.reject(new AgentEnrollmentRejectedError());
+      if (running !== undefined) return Promise.reject(new AgentDeviceStepsRunningError());
+      if (app18 === undefined) return Promise.reject(new AgentDeviceStepsMissingError());
       const saving = saveProfileOnce(options).finally(() => profileSaves.delete(saving));
       profileSaves.add(saving);
       return saving;
@@ -450,8 +492,14 @@ function startAgentEnrollment(
 
     close: () => {
       closed = true;
-      channel.close();
-      onClose([running, rejection, delivery, ...profileSaves].filter(step => step !== undefined));
+      try {
+        channel.close();
+      } catch (error) {
+        throw new AgentRelayError(error);
+      } finally {
+        // Also when the relay throws: the hold is released once the calls still running settle.
+        onClose([running, rejection, delivery, ...profileSaves].filter(step => step !== undefined));
+      }
     },
   };
 }

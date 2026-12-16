@@ -64,6 +64,11 @@ export const namedEnrollmentSearch = (name: string) =>
     createAgentEnrollmentRequest(agentIdentity, { ...requestFields, name, channel }),
   );
 
+export const describedEnrollmentSearch = (description: string) =>
+  agentEnrollmentSearch(
+    createAgentEnrollmentRequest(agentIdentity, { ...requestFields, description, channel }),
+  );
+
 export const namedRecoverySearch = (name: string) =>
   agentRecoverySearch(
     createAgentRecoveryRequest(agentIdentity, {

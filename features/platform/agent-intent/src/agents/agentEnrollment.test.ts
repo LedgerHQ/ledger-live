@@ -20,11 +20,14 @@ import {
   AgentDeviceStepExpiredError,
   AgentDeviceStepsMissingError,
   AgentDeviceStepsRunningError,
+  AgentApp18AccessLostError,
   AgentEnrollmentClosedError,
   AgentEnrollmentCommittedError,
   AgentEnrollmentInProgressError,
   AgentEnrollmentRejectedError,
+  AgentEnvironmentMismatchError,
   AgentRecoveryTrustchainMismatchError,
+  AgentRelayError,
   AgentRequestExpiredError,
   AgentStreamNotListedError,
   App16ContextError,
@@ -60,11 +63,12 @@ type CreateStream = (
 function setup(request: AgentLinkRequest = enrollmentRequest()) {
   const harness = createAgentSession();
   let writtenPath: string | undefined;
-  harness.sdk.getStreams.mockImplementation(async () =>
-    writtenPath === undefined
+  harness.sdk.getStreams.mockImplementation(async (...[, , { pathPrefix }]) => {
+    if (pathPrefix === "m/0'/16'/") return harness.app16Streams();
+    return writtenPath === undefined
       ? []
-      : [agentStream(writtenPath, [{ id: request.publicKey, name: request.name, permissions: 0 }])],
-  );
+      : [agentStream(writtenPath, [{ id: request.publicKey, name: request.name, permissions: 0 }])];
+  });
   const createStream = (implementation: CreateStream) =>
     harness.sdk.createStreamWithDevice.mockImplementation(implementation);
   createStream(async (...[, , path]) => {
@@ -821,7 +825,8 @@ describe("createAgentEnrollment", () => {
 
   describe("saveProfile", () => {
     it("should create the profile of an enrolled agent with its avatar", async () => {
-      const { enrollment, profiles, request } = setup();
+      const { enrollment, profiles, request, session, steps } = setup();
+      await enrollment.runDeviceSteps(session, steps);
 
       await enrollment.saveProfile({ iconRef: "icon-1" });
 
@@ -835,7 +840,8 @@ describe("createAgentEnrollment", () => {
     });
 
     it("should update the profile of a recovered agent", async () => {
-      const { enrollment, profiles } = setup(recoveryRequest("root-1"));
+      const { enrollment, profiles, session, steps } = setup(recoveryRequest("root-1"));
+      await enrollment.runDeviceSteps(session, steps);
 
       await enrollment.saveProfile();
 
@@ -844,7 +850,8 @@ describe("createAgentEnrollment", () => {
     });
 
     it("should create the profile of a recovered agent whose profile was deleted", async () => {
-      const { enrollment, profiles } = setup(recoveryRequest("root-1"));
+      const { enrollment, profiles, session, steps } = setup(recoveryRequest("root-1"));
+      await enrollment.runDeviceSteps(session, steps);
       profiles.update.mockResolvedValue("missing");
 
       await enrollment.saveProfile();
@@ -853,7 +860,8 @@ describe("createAgentEnrollment", () => {
     });
 
     it("should update the profile a create whose response was lost left", async () => {
-      const { enrollment, profiles } = setup();
+      const { enrollment, profiles, session, steps } = setup();
+      await enrollment.runDeviceSteps(session, steps);
       profiles.create.mockRejectedValueOnce(new Error("conflict"));
 
       await enrollment.saveProfile();
@@ -862,7 +870,8 @@ describe("createAgentEnrollment", () => {
     });
 
     it("should report the create's failure when no profile was left to update", async () => {
-      const { enrollment, profiles } = setup();
+      const { enrollment, profiles, session, steps } = setup();
+      await enrollment.runDeviceSteps(session, steps);
       profiles.create.mockRejectedValueOnce(new Error("bad request"));
       profiles.update.mockResolvedValue("missing");
 
@@ -994,6 +1003,7 @@ describe("createAgentEnrollment review fixes", () => {
       AgentRequestExpiredError,
     );
     expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+    expect(sdk.restoreTrustchain).not.toHaveBeenCalled();
     expect(marks.size).toBe(0);
   });
 
@@ -1554,7 +1564,8 @@ describe("createAgentEnrollment audit fixes", () => {
 
   describe("a call running when the enrollment closes", () => {
     it("should not create the profile once closed during the recovery's update", async () => {
-      const { enrollment, profiles } = setup(recoveryRequest("root-1"));
+      const { enrollment, profiles, session, steps } = setup(recoveryRequest("root-1"));
+      await enrollment.runDeviceSteps(session, steps);
       const updated = deferred<"updated" | "missing">();
       profiles.update.mockImplementationOnce(() => updated.promise);
       const saving = enrollment.saveProfile();
@@ -1867,6 +1878,201 @@ describe("createAgentEnrollment audit fixes", () => {
       );
 
       expect(again).not.toBe(enrollment);
+    });
+  });
+});
+
+const pastExpiry = (request: AgentLinkRequest) =>
+  jest.spyOn(Date, "now").mockReturnValue(Date.parse(request.expiresAt) + 1);
+
+describe("createAgentEnrollment around the device steps", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("should refuse a delivery once the request expired, before the relay", async () => {
+    const { enrollment, session, steps, channel, request } = setup();
+    await enrollment.runDeviceSteps(session, steps);
+    pastExpiry(request);
+
+    await expect(enrollment.deliver()).rejects.toBeInstanceOf(AgentRequestExpiredError);
+    expect(channel.deliver).not.toHaveBeenCalled();
+  });
+
+  it("should refuse to connect or reject once the request expired, before the relay", async () => {
+    const { enrollment, channel, request } = setup();
+    pastExpiry(request);
+
+    await expect(enrollment.connect()).rejects.toBeInstanceOf(AgentRequestExpiredError);
+    await expect(enrollment.reject({ app18: "missing", app16: "missing" })).rejects.toBeInstanceOf(
+      AgentRequestExpiredError,
+    );
+    expect(channel.connect).not.toHaveBeenCalled();
+    expect(channel.reject).not.toHaveBeenCalled();
+  });
+
+  it("should give a relay failure this package's error type, with its cause", async () => {
+    const { enrollment, channel } = setup();
+    const cause = new Error("socket closed");
+    channel.connect.mockRejectedValueOnce(cause);
+
+    const connecting = enrollment.connect();
+    await expect(connecting).rejects.toBeInstanceOf(AgentRelayError);
+    await expect(connecting).rejects.toMatchObject({ cause });
+  });
+
+  it.each([
+    ["deliver", "deliver"],
+    ["reject", "reject"],
+  ] as const)(
+    "should give a failure of the relay's %s this package's error type",
+    async (_label, call) => {
+      const { enrollment, session, steps, channel } = setup();
+      channel[call].mockRejectedValueOnce(new Error("relay down"));
+      if (call === "deliver") await enrollment.runDeviceSteps(session, steps);
+
+      const sending =
+        call === "deliver"
+          ? enrollment.deliver()
+          : enrollment.reject({ app18: "missing", app16: "missing" });
+      await expect(sending).rejects.toBeInstanceOf(AgentRelayError);
+    },
+  );
+
+  it("should pass this package's own errors from the relay through unchanged", async () => {
+    const { enrollment, channel } = setup();
+    const closed = new AgentEnrollmentClosedError();
+    channel.connect.mockRejectedValueOnce(closed);
+
+    await expect(enrollment.connect()).rejects.toBe(closed);
+  });
+
+  it("should refuse device steps on another environment than the link's", async () => {
+    const { enrollment, session, steps, sdk } = setup();
+
+    await expect(
+      enrollment.runDeviceSteps(session, { ...steps, environment: "staging" }),
+    ).rejects.toBeInstanceOf(AgentEnvironmentMismatchError);
+    expect(sdk.createStreamWithDevice).not.toHaveBeenCalled();
+  });
+
+  it("should save no profile before the device steps", async () => {
+    const { enrollment, profiles } = setup();
+
+    await expect(enrollment.saveProfile()).rejects.toBeInstanceOf(AgentDeviceStepsMissingError);
+    expect(profiles.create).not.toHaveBeenCalled();
+  });
+
+  it("should save no profile while the device steps run", async () => {
+    const { enrollment, session, steps, createStream, profiles } = setup();
+    const written = deferred<undefined>();
+    createStream(async () => {
+      await written.promise;
+    });
+    const running = enrollment.runDeviceSteps(session, steps);
+
+    await expect(enrollment.saveProfile()).rejects.toBeInstanceOf(AgentDeviceStepsRunningError);
+    written.resolve(undefined);
+    await running.catch(() => undefined);
+    expect(profiles.create).not.toHaveBeenCalled();
+  });
+
+  it("should save no profile once a rejection started", async () => {
+    const { enrollment, profiles } = setup();
+    await enrollment.reject({ app18: "missing", app16: "missing" });
+
+    await expect(enrollment.saveProfile()).rejects.toBeInstanceOf(AgentEnrollmentRejectedError);
+    expect(profiles.create).not.toHaveBeenCalled();
+  });
+
+  it("should release the agent when closing the relay throws", () => {
+    const { enrollment, channel, store, profiles, possibleCommits, request } = setup();
+    channel.close.mockImplementationOnce(() => {
+      throw new Error("socket");
+    });
+
+    expect(() => enrollment.close()).toThrow(AgentRelayError);
+    const again = createAgentEnrollment(
+      { store, profiles, possibleCommits, relayBaseUrl: "https://relay" },
+      request,
+    );
+    expect(again).not.toBe(enrollment);
+  });
+
+  describe("the App-18 access after the Ledger Sync step", () => {
+    it("should fail, and run the App-18 step again on a retry, when the agent left its stream meanwhile", async () => {
+      const { enrollment, session, steps, sdk, app16Streams } = setup();
+      const listStreams = sdk.getStreams.getMockImplementation();
+      sdk.addMemberToApplicationWithDevice.mockImplementationOnce(async () => {
+        sdk.getStreams.mockImplementation(async (...[, , { pathPrefix }]) =>
+          pathPrefix === "m/0'/16'/" ? app16Streams() : [],
+        );
+        return "m/0'/16'/1'";
+      });
+
+      await expect(
+        enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+      ).rejects.toBeInstanceOf(AgentApp18AccessLostError);
+      if (listStreams) sdk.getStreams.mockImplementation(listStreams);
+      const app18Reads = sdk.getApplicationStream.mock.calls.length;
+
+      await expect(
+        enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+      ).resolves.toMatchObject({ accountAccess: { applicationPath: "m/0'/16'/1'" } });
+      expect(sdk.getApplicationStream.mock.calls.length).toBeGreaterThan(app18Reads);
+    });
+
+    it("should ask no Ledger Sync approval on a retry for an agent that lost its App-18 stream", async () => {
+      const { enrollment, session, steps, sdk, app16Streams } = setup();
+      sdk.addMemberToApplicationWithDevice.mockRejectedValueOnce(namedError("UserRefusedOnDevice"));
+      await expect(enrollment.runDeviceSteps(session, { ...steps, ledgerSync })).rejects.toThrow(
+        "failure",
+      );
+      sdk.getStreams.mockImplementation(async (...[, , { pathPrefix }]) =>
+        pathPrefix === "m/0'/16'/" ? app16Streams() : [],
+      );
+
+      await expect(
+        enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+      ).rejects.toBeInstanceOf(AgentApp18AccessLostError);
+      expect(sdk.addMemberToApplicationWithDevice).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["closed", (stream: ReturnType<typeof agentStream>) => ({ ...stream, closed: true })],
+      [
+        "without the agent",
+        (stream: ReturnType<typeof agentStream>) => ({ ...stream, members: [] }),
+      ],
+    ])(
+      "should fail when the agent's App-18 stream is %s after the Ledger Sync step",
+      async (_label, change) => {
+        const { enrollment, session, steps, sdk, app16Streams } = setup();
+        const listStreams = sdk.getStreams.getMockImplementation();
+        sdk.addMemberToApplicationWithDevice.mockImplementationOnce(async () => {
+          sdk.getStreams.mockImplementation(async (...args) => {
+            const listed = (await listStreams?.(...args)) ?? [];
+            return args[2].pathPrefix === "m/0'/16'/" ? app16Streams() : listed.map(change);
+          });
+          return "m/0'/16'/1'";
+        });
+
+        await expect(
+          enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+        ).rejects.toBeInstanceOf(AgentApp18AccessLostError);
+      },
+    );
+
+    it("should fail when another wallet rotated the App-18 stream meanwhile", async () => {
+      const { enrollment, session, steps, sdk, identity } = setup();
+      sdk.restoreTrustchain
+        .mockResolvedValueOnce(identity.trustchain)
+        .mockResolvedValueOnce(identity.trustchain)
+        .mockResolvedValueOnce({ ...identity.trustchain, applicationPath: "m/0'/18'/1'" });
+
+      await expect(
+        enrollment.runDeviceSteps(session, { ...steps, ledgerSync }),
+      ).rejects.toBeInstanceOf(App18StreamRotatedError);
     });
   });
 });

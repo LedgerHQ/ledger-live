@@ -85,10 +85,21 @@ export class App18IdentityStaleError extends AgentIntentError {
   }
 }
 
+export class AgentApp18AccessLostError extends AgentIntentError {
+  override name = "AgentApp18AccessLostError" as const;
+  readonly path: string;
+  constructor(path: string) {
+    super(
+      `The agent's App-18 stream ${path} is no longer open with the agent in it: run the device steps again`,
+    );
+    this.path = path;
+  }
+}
+
 export class App18StreamRotatedError extends AgentIntentError {
   override name = "App18StreamRotatedError" as const;
   constructor() {
-    super("Another wallet rotated the App-18 stream while this step ran: start it again");
+    super("The App-18 stream was rotated since this step read it: start it again");
   }
 }
 
@@ -164,6 +175,36 @@ export class AgentAccountAccessIncompleteError extends AgentIntentError {
     super(
       "A Ledger Sync grant for this agent may be pending or committed: share account access again before delivery",
     );
+  }
+}
+
+export class AgentEnvironmentMismatchError extends AgentIntentError {
+  override name = "AgentEnvironmentMismatchError" as const;
+  constructor() {
+    super("The device steps run on another Agent Intent environment than the agent's link");
+  }
+}
+
+export class AgentRelayError extends AgentIntentError {
+  override name = "AgentRelayError" as const;
+  constructor(cause: unknown) {
+    super(`The agent's relay failed: ${cause instanceof Error ? cause.message : String(cause)}`, {
+      cause,
+    });
+  }
+}
+
+export class AgentPublicKeyError extends AgentIntentError {
+  override name = "AgentPublicKeyError" as const;
+  constructor(cause: unknown) {
+    super("The agent's public key is not a secp256k1 public key", { cause });
+  }
+}
+
+export class AgentAccountAccessRemainsError extends AgentIntentError {
+  override name = "AgentAccountAccessRemainsError" as const;
+  constructor() {
+    super("The agent still holds Ledger Sync access after the removal: remove it again");
   }
 }
 

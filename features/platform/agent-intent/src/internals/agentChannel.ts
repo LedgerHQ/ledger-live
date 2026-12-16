@@ -6,6 +6,7 @@ import {
 } from "./agentIntentSdk/enrollmentChannel";
 import { serializeAgentRecoveryCompletion } from "./agentIntentSdk/recovery";
 import type { App16AccountAccess } from "../agents/agentAccess";
+import { AgentIntentError, AgentRelayError } from "../errors";
 import { isAgentRecoveryRequest, type AgentLinkRequest } from "../agents/agentLink";
 
 export type AgentEnrollmentChannel = Pick<
@@ -23,6 +24,15 @@ export function openAgentChannel(
     relayBaseUrl,
     ...(webSocketFactory && { webSocketFactory }),
   });
+}
+
+/** Runs a relay call, giving the app this package's error type for what the relay throws. */
+export async function throughRelay<T>(call: () => Promise<T>): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    throw error instanceof AgentIntentError ? error : new AgentRelayError(error);
+  }
 }
 
 export function agentCompletionPayload(
