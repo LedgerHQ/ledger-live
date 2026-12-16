@@ -97,8 +97,9 @@ encrypted relay. With the identity `ready`:
    have been given is not listed yet, also next to a listed stream: an App-18 record without a
    stream, or with one the listing lacks (`AgentAccessPendingError`), or while an enrollment or
    another removal of the agent runs (`AgentEnrollmentInProgressError`): a removal holds the agent
-   until it forgot the records, or after a failure rewrote them. A record's own writes and
-   forgets are best effort: a failing store never fails a step. A record refuses for
+   until it forgot the records, or after a failure rewrote them. A record written before a device
+   step must succeed, or the step does not start; its later rewrites and forgets are best effort,
+   and a failing store never fails the step for them. A record refuses for
    `POSSIBLE_COMMIT_RETENTION_MS` after a lost
    response, and for a step that never settled (the app stopped) at most `DEVICE_STEP_WINDOW_MS`
    plus `POSSIBLE_COMMIT_RETENTION_MS` after the step started. Before anything changes, a removal
@@ -108,7 +109,9 @@ encrypted relay. With the identity `ready`:
    approved), and the records last
    `POSSIBLE_COMMIT_RETENTION_MS` past that, or past a later failure. Once the Ledger Sync access
    is removed, it forgets the agent's grant records on this trustchain, so a retry after a failed
-   close is not refused for them. A removal completes once the shared App-18 stream still lacks
+   close is not refused for them. A removal completes once the App-18 stream was not rotated
+   meanwhile (`App18StreamRotatedError` otherwise, as for an enrollment's device write), the
+   shared App-18 stream still lacks
    the agent and the listing shows each stream it closed as closed, and no other open stream of
    the agent (`AgentLegacyAccessError` or `AgentStreamStillOpenError` otherwise), and then forgets
    the agent's records on this trustchain. The profile is deleted on its own with

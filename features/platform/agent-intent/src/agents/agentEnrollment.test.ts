@@ -28,6 +28,7 @@ import {
   AgentRequestExpiredError,
   AgentStreamNotListedError,
   App16ContextError,
+  App18StreamRotatedError,
 } from "../errors";
 import { openAgentChannel } from "../internals/agentChannel";
 import { DEVICE_STEP_WINDOW_MS } from "../internals/deviceStepWindow";
@@ -567,6 +568,22 @@ describe("createAgentEnrollment", () => {
       expect([...marks.values()].map(mark => mark.trustchainId)).toEqual([
         steps.identity.trustchain.rootId,
       ]);
+      await expect(
+        enrollment.reject({ app18: "missing", app16: "missing" }),
+      ).rejects.toBeInstanceOf(AgentEnrollmentCommittedError);
+    });
+
+    it("should keep the mark when another wallet rotated the App-18 stream during the device write", async () => {
+      const { enrollment, session, steps, sdk, identity, marks } = setup();
+      sdk.restoreTrustchain
+        .mockResolvedValueOnce(identity.trustchain)
+        .mockResolvedValueOnce({ ...identity.trustchain, applicationPath: "m/0'/18'/1'" });
+
+      await expect(enrollment.runDeviceSteps(session, steps)).rejects.toBeInstanceOf(
+        App18StreamRotatedError,
+      );
+
+      expect([...marks.values()].map(mark => mark.streamPath)).toEqual([undefined]);
       await expect(
         enrollment.reject({ app18: "missing", app16: "missing" }),
       ).rejects.toBeInstanceOf(AgentEnrollmentCommittedError);

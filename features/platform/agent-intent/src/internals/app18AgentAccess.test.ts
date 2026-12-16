@@ -14,6 +14,7 @@ import {
   AgentStreamNotListedError,
   AgentStreamStillOpenError,
   App18IdentityStaleError,
+  App18StreamRotatedError,
   App18StreamClosedError,
 } from "../errors";
 import { addAgentToApp18, removeAgentFromApp18 } from "./app18AgentAccess";
@@ -154,6 +155,19 @@ describe("addAgentToApp18", () => {
     ).rejects.toBeInstanceOf(AgentStreamNotListedError);
   });
 
+  it("should fail when another wallet rotated the App-18 stream during the device prompt", async () => {
+    const harness = createAgentSession([[], [agentStream(STREAM_PATH)]]);
+    const { trustchain } = harness.identity;
+    harness.sdk.restoreTrustchain
+      .mockResolvedValueOnce(trustchain)
+      .mockResolvedValueOnce({ ...trustchain, applicationPath: "m/0'/18'/1'" });
+
+    await expect(
+      addAgentToApp18(harness.dependencies, { identity: harness.identity, agent: agentKey }),
+    ).rejects.toBeInstanceOf(App18StreamRotatedError);
+    expect(harness.sdk.createStreamWithDevice).toHaveBeenCalledTimes(1);
+  });
+
   it("should read the App-18 application stream once", async () => {
     const harness = createAgentSession([[], [agentStream(STREAM_PATH)]]);
 
@@ -277,6 +291,31 @@ describe("removeAgentFromApp18", () => {
       }),
     ).rejects.toBeInstanceOf(AgentLegacyAccessError);
     expect(harness.sdk.closeStreamWithDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it("should fail when another wallet rotated the App-18 stream during the closes", async () => {
+    const open = agentStream(STREAM_PATH);
+    const harness = createAgentSession([[open], [{ ...open, closed: true }]]);
+    const { trustchain } = harness.identity;
+    harness.sdk.restoreTrustchain
+      .mockResolvedValueOnce(trustchain)
+      .mockResolvedValueOnce({ ...trustchain, applicationPath: "m/0'/18'/1'" });
+
+    await expect(
+      removeAgentFromApp18(harness.dependencies, {
+        identity: harness.identity,
+        agentPublicKey: AGENT_PUBKEY,
+      }),
+    ).rejects.toBeInstanceOf(App18StreamRotatedError);
+    expect(harness.sdk.closeStreamWithDevice).toHaveBeenCalledTimes(1);
+    // After the final reads: a rotation only raises the generation, so they were current.
+    const lastRestore = Math.max(...harness.sdk.restoreTrustchain.mock.invocationCallOrder);
+    expect(lastRestore).toBeGreaterThan(
+      Math.max(...harness.sdk.getStreams.mock.invocationCallOrder),
+    );
+    expect(lastRestore).toBeGreaterThan(
+      Math.max(...harness.sdk.getApplicationStream.mock.invocationCallOrder),
+    );
   });
 
   it("should fail when another wallet put the agent in the shared App-18 stream while nothing was to close", async () => {

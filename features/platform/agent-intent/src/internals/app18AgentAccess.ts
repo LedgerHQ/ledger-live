@@ -10,13 +10,11 @@ import {
   AgentStreamNotListedError,
   AgentStreamStillOpenError,
   App18StreamMissingError,
+  App18StreamRotatedError,
 } from "../errors";
 import type { App18AgentAccess } from "../agents/agentAccess";
 import { encodeAgentMemberName, isAgentMember } from "./agentIntentSdk/agentMembers";
-import {
-  findOpenAgentSubtreeStream,
-  nextAgentSubtreePath,
-} from "./agentIntentSdk/agentStreams";
+import { findOpenAgentSubtreeStream, nextAgentSubtreePath } from "./agentIntentSdk/agentStreams";
 import { APP_18_AGENT_PERMISSIONS } from "./constants";
 import { ownMemberOf } from "./ownMember";
 import { assertStoredFor, sameId } from "./storedIdentity";
@@ -66,6 +64,8 @@ export async function addAgentToApp18(
     const refreshed = await listAgentStreams(session, trustchain, identity);
     stream = refreshed.find(listed => listed.path === path && !listed.closed);
     if (stream === undefined) throw new AgentStreamNotListedError(path);
+    // A rotation during the prompt would leave the new stream under the closed generation.
+    await assertNotRotated(sdk, identity, trustchain);
   }
 
   assertAgentStream(stream, agent.publicKey, currentMember);
@@ -126,8 +126,20 @@ export async function removeAgentFromApp18(
   );
   const stillOpen = openStreamsHolding(relisted, agentPublicKey)[0] ?? notClosed;
   if (stillOpen !== undefined) throw new AgentStreamStillOpenError(stillOpen.path);
+  // After the reads: a rotation in the meantime would hide its new generation from them.
+  await assertNotRotated(sdk, identity, trustchain);
   await saveRestoredTrustchain(store, identity, trustchain);
   return { closedPaths: targets.map(({ path }) => path) };
+}
+
+/** A rotation only raises the generation, so an unchanged path proves the reads before were current. */
+async function assertNotRotated(
+  sdk: AgentDeviceSession["sdk"],
+  identity: App18Identity,
+  trustchain: Trustchain,
+): Promise<void> {
+  const current = await sdk.restoreTrustchain(identity.trustchain, identity.memberCredentials);
+  if (current.applicationPath !== trustchain.applicationPath) throw new App18StreamRotatedError();
 }
 
 function readApplicationStream(

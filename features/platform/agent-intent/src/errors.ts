@@ -85,6 +85,13 @@ export class App18IdentityStaleError extends AgentIntentError {
   }
 }
 
+export class App18StreamRotatedError extends AgentIntentError {
+  override name = "App18StreamRotatedError" as const;
+  constructor() {
+    super("Another wallet rotated the App-18 stream while this step ran: start it again");
+  }
+}
+
 export class App18IdentitySeedMismatchError extends AgentIntentError {
   override name = "App18IdentitySeedMismatchError" as const;
   constructor() {
