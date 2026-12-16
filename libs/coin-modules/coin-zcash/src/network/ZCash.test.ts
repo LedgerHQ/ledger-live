@@ -445,7 +445,7 @@ describe("createZCashClientWith", () => {
   // ── PCZT signing methods (buildTransaction / finalizeTransaction / broadcastTransaction) ──
   //
   // These are conditionally attached to the client only when the matching
-  // optional job dep is provided (RN stubs omit them entirely).
+  // optional job dep is provided (the React Native client omits them).
 
   describe("buildTransaction()", () => {
     const args: Omit<BuildTransactionArgs, "requestId"> = {

@@ -116,7 +116,7 @@ export default defineConfig({
       },
     },
     {
-      files: ["coin-zcash/src/network/stubs/engine.native.ts"],
+      files: ["coin-zcash/src/network/native/engine.native.ts"],
       rules: {
         "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
       },

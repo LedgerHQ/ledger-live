@@ -87,7 +87,7 @@
       "default": "./lib-es/types/index.js"
     },
     "./network/ZCash": {
-      "react-native": "./src/network/stubs/ZCash.native.ts",
+      "react-native": "./src/network/native/ZCash.native.ts",
       "@ledgerhq/source": "./src/network/ZCash.ts",
       "types": "./lib/network/ZCash.d.ts",
       "import": "./lib-es/network/ZCash.js",

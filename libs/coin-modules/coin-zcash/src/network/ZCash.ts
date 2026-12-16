@@ -3,9 +3,10 @@
  *
  * Drives the napi-rs Rust engine (`@ledgerhq/zcash-utils`) **directly** from
  * the current Node-compatible process -- no IPC, no UtilityProcess. Intended
- * for plain Node runtimes: coin-tester, integration tests, Ledger Live Mobile
- * (when we later wire it up), or any context where `require()` of a native
- * `.node` addon is allowed.
+ * for plain Node runtimes: coin-tester, integration tests, or any context where
+ * `require()` of a native `.node` addon is allowed. Ledger Live Mobile does not
+ * load this file: its `react-native` export condition resolves
+ * `./network/ZCash` to {@link ./native/ZCash.native}.
  *
  * For the Electron renderer, use {@link ./ZCashIPC.createZCashIPCClient}
  * instead. It exposes the exact same {@link ZCashClient} surface but delegates

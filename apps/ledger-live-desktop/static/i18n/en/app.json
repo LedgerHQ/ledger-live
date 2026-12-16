@@ -8698,6 +8698,9 @@
     "ZcashV7FundsNotSpendable": {
       "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
     },
+    "ZcashEngineUnavailable": {
+      "title": "Private Zcash is not available in this version of the app"
+    },
     "ZcashShieldedKeyMissing": {
       "title": "Activate your private balance first",
       "description": "This transfer needs the viewing key from your device. Activate your private balance to enable it."

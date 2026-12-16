@@ -61,7 +61,7 @@ export function createZCashClientWith(deps: ZCashClientDeps, args: ZCashClientAr
   const network = args.network ?? "mainnet";
 
   // Capture optional jobs as consts so their presence narrows inside closures.
-  // When a job is absent (e.g. RN stubs) we omit the corresponding client
+  // When a job is absent (e.g. the React Native client) we omit the corresponding client
   // method entirely rather than defining one that throws, so capability checks
   // like `if (!client.buildTransaction)` behave consistently across environments.
   const {

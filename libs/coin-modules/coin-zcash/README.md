@@ -14,8 +14,10 @@ from the `zcashShielded` feature flag (see `libs/ledger-live-common/src/bridge/z
   transfer flows (transparent → transparent, transparent → shielded, shielded → transparent,
   shielded → shielded), each crafted, signed and broadcast as a PCZT, and syncs the
   shielded pools alongside the transparent one.
-- **Transparent-only** (no native engine — React Native, or the desktop app with the flag
-  off): syncs and sends transparent funds only, through `@ledgerhq/wallet-btc` and the
+- **Read-only on React Native**: the mobile app links `@ledgerhq/zcash-utils-react-native`,
+  which syncs shielded notes (`src/network/native`). It has no send jobs yet, so mobile
+  cannot craft or sign a shielded transfer.
+- **Transparent-only** (the desktop app with the flag off): syncs and sends transparent funds only, through `@ledgerhq/wallet-btc` and the
   device's legacy transaction signing (`src/legacy`). A shielded recipient is refused.
 
 Either way this module owns the transparent (UTXO) path itself; `@ledgerhq/coin-bitcoin` no
@@ -50,7 +52,7 @@ encrypted to a viewing key the api's address argument does not carry.
   shielded), operation mapping, serialization and wallet-btc account plumbing. The only
   bespoke residue is `bridge/signOperation.ts` (PCZT device-signing orchestration).
 - `src/network/` — data access: the `@ledgerhq/zcash-utils` native engine, the in-process /
-  Electron-IPC / React-Native-stub client polymorphism, and the UtilityProcess IPC bridge.
+  Electron-IPC / React Native client polymorphism, and the UtilityProcess IPC bridge.
 - `src/signer/` — device signer resolution (`getAddress`, `getFullViewingKey`, xpub
   composition).
 - `src/types/` — bridge, signer and error type contracts (self-contained — no
