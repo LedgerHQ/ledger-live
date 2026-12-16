@@ -23,8 +23,9 @@ inputs:
     required: false
     default: "false"
   header_devices:
-    description: 'Device portion of the header, e.g. "iOS:nanoX / Android:pixel" or "nanoSP + stax".'
-    required: true
+    description: 'Device portion of the header, e.g. "iOS:nanoX / Android:pixel" or "nanoSP + stax". Empty when each row already names its device.'
+    required: false
+    default: ""
   run_url:
     description: "Full URL of the workflow run (for the Workflow link)."
     required: true

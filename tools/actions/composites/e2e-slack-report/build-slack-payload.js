@@ -60,12 +60,36 @@ function modelFromEnv(env) {
   };
 }
 
-/** `*<label>*  ·  `<device>`  ·  FF '<flags>'`, keeping only the parts that are set. */
+/** `<emoji> *<label>*  ·  `<device>`  ·  FF '<flags>'`, keeping only the parts that are set. */
 function rowTitle(row) {
-  const parts = [`*${row.label}*`];
+  const parts = [`${row.emoji ? `${row.emoji} ` : ""}*${row.label}*`];
   if (row.device) parts.push(`\`${row.device}\``);
   if (row.flags) parts.push(`FF '${row.flags}'`);
   return parts.join("  ·  ");
+}
+
+/**
+ * Turn "❌ 19 passed, 7 failed, 0 broken, 12 skipped, 38 total" into "19 passed, *7 failed*, 12 skipped".
+ * Zero counts and the total are dropped; failed and broken counts are bold. Anything that is not an
+ * Allure summary is returned unchanged.
+ */
+function compactSummary(summary) {
+  const counts = {};
+  const re = /(\d+)\s+(passed|failed|broken|skipped)/g;
+  let match;
+  let matched = false;
+  while ((match = re.exec(summary)) !== null) {
+    matched = true;
+    counts[match[2]] = Number(match[1]);
+  }
+  if (!matched) return summary;
+  const parts = ["passed", "failed", "broken", "skipped"].flatMap(key => {
+    const count = counts[key] || 0;
+    if (count === 0) return [];
+    const text = `${count} ${key}`;
+    return key === "failed" || key === "broken" ? [`*${text}*`] : [text];
+  });
+  return parts.length > 0 ? parts.join(", ") : "No test results";
 }
 
 /**
@@ -85,19 +109,25 @@ function attachmentColor(rows) {
  */
 function buildSlackPayload(model) {
   const { product, ref, smokeSuffix, headerDevices, runUrl, rows } = model;
+  // A product that already starts with its own emoji (WDIO) keeps it; the others get the Ledger logo.
+  const title = product.startsWith(":")
+    ? `${product}${smokeSuffix}`
+    : `:ledger-logo: ${product}${smokeSuffix}`;
+  const devices = (headerDevices || "").trim();
+  const context = devices ? `Branch: \`${ref}\`  ·  ${devices}` : `Branch: \`${ref}\``;
 
   const blocks = [
     {
       type: "header",
       text: {
         type: "plain_text",
-        text: `:ledger-logo: ${product}${smokeSuffix}`,
+        text: title,
         emoji: true,
       },
     },
     {
       type: "context",
-      elements: [{ type: "mrkdwn", text: `Branch: \`${ref}\`  ·  ${headerDevices}` }],
+      elements: [{ type: "mrkdwn", text: context }],
     },
     { type: "divider" },
   ];
@@ -106,7 +136,7 @@ function buildSlackPayload(model) {
   rows.forEach((row, i) => {
     const section = {
       type: "section",
-      text: { type: "mrkdwn", text: `${rowTitle(row)}\n${row.summary}` },
+      text: { type: "mrkdwn", text: `${rowTitle(row)}\n${compactSummary(row.summary)}` },
     };
     if (row.qaaUrl) {
       section.accessory = {
