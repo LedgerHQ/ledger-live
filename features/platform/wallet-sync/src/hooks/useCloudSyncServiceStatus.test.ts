@@ -332,7 +332,7 @@ describe("useCloudSyncServiceStatus", () => {
 
       expect(result.current.error).toBeInstanceOf(CloudSyncServiceStatusError);
       expect(result.current.error).toMatchObject({ kind: "invalid-response" });
-      expect(result.current.error?.message).toContain("version");
+      expect(result.current.error?.message).toMatch(/rejected: version: [^;]*$/);
       expect(result.current).toMatchObject({ state: "failed", data: undefined, isLoading: false });
       stopListeners();
     },

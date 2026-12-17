@@ -17,6 +17,16 @@ function makeStore() {
   return store;
 }
 
+// The error names each failing path as `path: message`, after the prefix.
+function failingPathsOf(error: unknown): string[] {
+  const message = (error as { error?: string }).error ?? "";
+  return message
+    .slice(message.indexOf(": ") + 2)
+    .split("; ")
+    .map(issue => issue.slice(0, issue.indexOf(": ")))
+    .sort();
+}
+
 describe("cloudSyncStatusApi configuration", () => {
   it("is the Cloud Sync service api, mutated in place by injectEndpoints", () => {
     expect(cloudSyncStatusApi).toBe(cloudSyncApi);
@@ -76,10 +86,11 @@ describe("getCloudSyncServiceStatus", () => {
   });
 
   it.each([
-    ["an empty object", {}],
-    ["a body with the wrong types", { name: 1, version: null }],
-    ["a body without a version", { name: "cloud-sync" }],
-  ])("is a query error on %s", async (_label, body) => {
+    ["an empty object", {}, ["name", "version"]],
+    ["a body with the wrong types", { name: 1, version: null }, ["name", "version"]],
+    ["a body without a version", { name: "cloud-sync" }, ["version"]],
+    ["a body without a name", { version: "1.2.3" }, ["name"]],
+  ])("is a query error on %s", async (_label, body, failingPaths) => {
     jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
     let calls = 0;
     server.use(
@@ -100,7 +111,7 @@ describe("getCloudSyncServiceStatus", () => {
     expect(calls).toBe(4);
     expect(result.isError).toBe(true);
     expect(result.error).toMatchObject({ status: "CUSTOM_ERROR" });
-    expect(JSON.stringify(result.error)).toContain("version");
+    expect(failingPathsOf(result.error)).toEqual(failingPaths);
   });
 
   it("sends a failed request again 3 times, after 1, 2 and 4 seconds", async () => {

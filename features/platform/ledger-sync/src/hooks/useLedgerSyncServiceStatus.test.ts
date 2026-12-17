@@ -124,6 +124,8 @@ describe("useLedgerSyncServiceStatus", () => {
 
     await waitFor(() => expect(result.current.state).toBe("failed"), RETRIES_DONE);
     expect(result.current.error).toMatchObject({ kind: "invalid-response" });
+    // Only the missing field is named: the name that was sent is not.
+    expect(result.current.error?.message).toMatch(/rejected: version: [^;]*$/);
     expect(endpoints.keyRingStatus).toHaveBeenCalledTimes(1);
   });
 
