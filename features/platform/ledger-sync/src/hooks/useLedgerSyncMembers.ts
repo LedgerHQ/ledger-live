@@ -10,6 +10,11 @@ import {
   selectLedgerSyncOnline,
 } from "../internals/api";
 import {
+  membersLoadingOf,
+  startMembersTracking,
+  trackMembersCompletion,
+} from "../internals/membersTracking";
+import {
   useLedgerSyncDispatch,
   useLedgerSyncSelector,
   useLedgerSyncStore,
@@ -19,8 +24,11 @@ import {
  * The members of the key tree, fetched again on mount, focus, reconnection and key rotation,
  * never retried. The query is keyed on the stream: a member key change alone does not fetch it
  * again. While the network is down a fetch waits instead of failing, and the list or the error
- * already shown stays. `onError` runs once for each failing request, on the latest callback. A `refetch` without a
- * member key fails with `LedgerSyncMembersUnresolvedError`.
+ * already shown stays. `onError` runs once for each failing request, on the latest callback. A
+ * `refetch` without a member key fails with `LedgerSyncMembersUnresolvedError`.
+ *
+ * The hook only wires: which request counts as fetched after the mount, and what loads, are the
+ * functions of `internals/membersTracking`, tested apart.
  *
  * @example
  * ```ts
@@ -51,23 +59,21 @@ export function useLedgerSyncMembers({
   // Read apart from the subscription: a refetch while skipped still shows its result.
   const query = membersEndpoint.useQueryState(arg);
 
-  // The requests this hook sees complete are tracked by request id, not by the clock: a request
-  // in flight when the hook first reads an argument is joined, and counts as fetched after mount.
-  const [tracking, setTracking] = useState(() => startTracking(arg, query));
-  const current = tracking.arg === arg ? tracking : startTracking(arg, query);
-  const hasCompleted =
-    !query.isFetching &&
-    query.requestId !== undefined &&
-    (current.joinedRequest || query.requestId !== current.requestId);
-  const next = hasCompleted && !current.completed ? { ...current, completed: true } : current;
-  if (next !== tracking) setTracking(next);
+  const [tracking, setTracking] = useState(() => startMembersTracking(arg, query));
+  const nextTracking = trackMembersCompletion(tracking, arg, query);
+  if (nextTracking !== tracking) setTracking(nextTracking);
 
   const error = errorOf(query.error);
   // The error stays until a success, through the refetches.
   const isError = error !== null;
   // The list of the current key tree and client only: the one of a previous one is not shown.
   const members = query.currentData;
-  const isPending = !isError && members === undefined;
+  const loading = membersLoadingOf({
+    hasData: members !== undefined,
+    hasError: isError,
+    isFetching: query.isFetching,
+    isOnline,
+  });
 
   // The failure is reported once per request, to the latest `onError`, and only while the cache
   // still holds it: a reset that dropped it already answered it.
@@ -89,26 +95,13 @@ export function useLedgerSyncMembers({
   return {
     data: members,
     error,
-    // Offline, a fetch that waits for the network is not a fetch in progress.
-    isLoading: isPending && query.isFetching && isOnline,
+    isLoading: loading.isLoading,
     isError,
-    isFetching: query.isFetching && isOnline,
-    isFetchedAfterMount: next.completed,
-    isPending,
+    isFetching: loading.isFetching,
+    isFetchedAfterMount: nextTracking.completed,
+    isPending: loading.isPending,
     refetch,
   };
 }
 
 const membersEndpoint = ledgerSyncApi.endpoints.listLedgerSyncMembers;
-
-function startTracking(
-  arg: ReturnType<typeof membersArgOf>,
-  query: Readonly<{ requestId?: string; isFetching: boolean }>,
-) {
-  return {
-    arg,
-    requestId: query.requestId,
-    joinedRequest: query.isFetching,
-    completed: false,
-  };
-}
