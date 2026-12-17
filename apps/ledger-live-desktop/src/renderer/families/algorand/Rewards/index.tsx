@@ -37,6 +37,9 @@ const RewardsSection = ({
       }),
     );
   }, [dispatch, account, parentAccount]);
+
+  if (!rewards) return null;
+
   const rewardsDisabled = rewards.lte(0);
   return (
     <TableContainer mb={6}>
