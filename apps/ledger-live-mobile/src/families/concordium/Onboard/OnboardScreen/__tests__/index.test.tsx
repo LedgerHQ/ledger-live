@@ -2,12 +2,17 @@ import React from "react";
 import { render, screen, userEvent } from "@tests/test-renderer";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import OnboardScreen from "../index";
+import { walletConnectStorage } from "../../walletConnectStorage";
 import type { State } from "~/reducers/types";
 
 const mockDisconnectAllSessions = jest.fn();
+const mockSetWalletConnect = jest.fn();
 
 jest.mock("@ledgerhq/coin-concordium/network/walletConnect", () => ({
-  setWalletConnect: () => ({ disconnectAllSessions: mockDisconnectAllSessions }),
+  setWalletConnect: (storage: unknown) => {
+    mockSetWalletConnect(storage);
+    return { disconnectAllSessions: mockDisconnectAllSessions };
+  },
   getWalletConnect: () => ({ disconnectAllSessions: mockDisconnectAllSessions }),
   clearWalletConnect: jest.fn(),
 }));
@@ -120,6 +125,12 @@ describe("OnboardScreen", () => {
   it("should render StepOnboard initially", () => {
     render(<OnboardScreen />, { overrideInitialState });
     expect(screen.getByText("StepOnboard")).toBeDefined();
+  });
+
+  it("should set up WalletConnect with the MMKV-backed storage", () => {
+    render(<OnboardScreen />, { overrideInitialState });
+
+    expect(mockSetWalletConnect).toHaveBeenCalledWith(walletConnectStorage);
   });
 
   it("should transition to StepPair when agree is pressed", async () => {

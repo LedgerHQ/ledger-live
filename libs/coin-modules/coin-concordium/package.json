@@ -166,6 +166,11 @@
       "require": "./lib/network/walletConnect.js",
       "default": "./lib-es/network/walletConnect.js"
     },
+    "./network/walletConnectStorage": {
+      "@ledgerhq/source": "./src/network/walletConnectStorage.ts",
+      "require": "./lib/network/walletConnectStorage.js",
+      "default": "./lib-es/network/walletConnectStorage.js"
+    },
     "./*": {
       "@ledgerhq/source": "./src/*.ts",
       "require": "./lib/*.js",
@@ -185,6 +190,7 @@
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
     "@ledgerhq/live-network": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
+    "@walletconnect/safe-json": "1.0.2",
     "@walletconnect/sign-client": "2.26.0",
     "@walletconnect/types": "2.26.0",
     "axios": "catalog:",

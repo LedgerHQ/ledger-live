@@ -17,6 +17,7 @@ import { NavigatorName, ScreenName } from "~/const";
 import { accountsSelector } from "~/reducers/accounts";
 import { lastConnectedDeviceSelector } from "~/reducers/settings";
 import type { ConcordiumOnboardAccountParamList } from "../types";
+import { walletConnectStorage } from "../walletConnectStorage";
 import StepOnboard from "./components/StepOnboard";
 import StepPair from "./components/StepPair";
 import StepPairSuccess from "./components/StepPairSuccess";
@@ -65,7 +66,7 @@ export default function OnboardScreen() {
   const accountName = creatableAccount ? getDefaultAccountName(creatableAccount) : undefined;
 
   useEffect(() => {
-    setWalletConnect();
+    setWalletConnect(walletConnectStorage);
     return () => {
       getWalletConnect()?.disconnectAllSessions();
       clearWalletConnect();

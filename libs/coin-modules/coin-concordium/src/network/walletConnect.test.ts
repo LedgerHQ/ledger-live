@@ -1,6 +1,7 @@
 import type { SessionTypes } from "@walletconnect/types";
 import { CONCORDIUM_CHAIN_IDS } from "../constants";
 import { noopLogger } from "../test/fixtures";
+import { createWalletConnectStorage } from "./walletConnectStorage";
 
 const RELAY_URL = "wss://relay.walletconnect.com";
 const PROJECT_ID = "test-project-id";
@@ -91,6 +92,31 @@ describe("walletConnect", () => {
         expect(mockSignClientInit).toHaveBeenCalledWith(
           expect.objectContaining({ relayUrl: RELAY_URL }),
         );
+      });
+
+      it("should leave the storage to WalletConnect by default", async () => {
+        await new ConcordiumWalletConnect().getClient(SETTINGS, noopLogger);
+
+        expect(mockSignClientInit).toHaveBeenCalledWith({
+          projectId: PROJECT_ID,
+          relayUrl: RELAY_URL,
+        });
+      });
+
+      it("should initialize SignClient with the injected storage", async () => {
+        const storage = createWalletConnectStorage({
+          getAllKeys: () => [],
+          getString: () => undefined,
+          set: () => {},
+          remove: () => {},
+        });
+        await setWalletConnect(storage).getClient(SETTINGS, noopLogger);
+
+        expect(mockSignClientInit).toHaveBeenCalledWith({
+          projectId: PROJECT_ID,
+          relayUrl: RELAY_URL,
+          storage,
+        });
       });
 
       it("should return cached client on subsequent calls", async () => {

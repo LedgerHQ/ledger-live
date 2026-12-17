@@ -8,6 +8,7 @@ import type {
   IDAppCreateAccountResponse,
 } from "../types";
 import { CONCORDIUM_CHAIN_IDS } from "../constants";
+import type { WalletConnectStorage } from "./walletConnectStorage";
 
 const REQUEST_CREATE_ACCOUNT_EXPIRY = 7 * 24 * 60 * 60; // 7 days in seconds
 
@@ -25,7 +26,11 @@ let sharedSettings: WalletConnectSettings | null = null;
 /** The logger of the last pairing, which cleanup reuses: apps create instances without a context. */
 let sharedLogger: Logger = () => {};
 
-function getSharedSignClient(settings: WalletConnectSettings, logger: Logger): Promise<SignClient> {
+function getSharedSignClient(
+  settings: WalletConnectSettings,
+  logger: Logger,
+  storage: WalletConnectStorage | undefined,
+): Promise<SignClient> {
   sharedLogger = logger;
   if (
     sharedSettings &&
@@ -41,6 +46,7 @@ function getSharedSignClient(settings: WalletConnectSettings, logger: Logger): P
   sharedSignClient ??= SignClient.init({
     projectId: settings.projectId,
     relayUrl: settings.relayUrl,
+    ...(storage && { storage }),
   }).catch((error: unknown) => {
     sharedSignClient = null;
     sharedSettings = null;
@@ -62,10 +68,13 @@ export class ConcordiumWalletConnect {
    */
   private readonly approvedTopics = new Set<string>();
 
+  /** Defaults to WalletConnect's own store, AsyncStorage on React Native. */
+  constructor(private readonly storage?: WalletConnectStorage) {}
+
   /** Initializes the shared client on first use, and reports a settings change on every call. */
   async getClient(settings: WalletConnectSettings, logger: Logger): Promise<SignClient> {
     try {
-      this.client = await getSharedSignClient(settings, logger);
+      this.client = await getSharedSignClient(settings, logger, this.storage);
 
       return this.client;
     } catch (error) {
@@ -229,8 +238,8 @@ export class ConcordiumWalletConnect {
 
 let walletConnect: ConcordiumWalletConnect | null = null;
 
-export function setWalletConnect(): ConcordiumWalletConnect {
-  walletConnect = walletConnect || new ConcordiumWalletConnect();
+export function setWalletConnect(storage?: WalletConnectStorage): ConcordiumWalletConnect {
+  walletConnect = walletConnect || new ConcordiumWalletConnect(storage);
 
   return walletConnect;
 }
