@@ -62,12 +62,14 @@ const ports = createFakePorts({
 function renderIntro({
   deviceModelId = DeviceModelId.NANO_X,
   counterfeitWarningEnabled = false,
+  touchscreenCounterfeitWarningEnabled = false,
   suspendSheets = false,
   withClose = false,
   funnelProps = null,
 }: {
   deviceModelId?: DeviceModelId;
   counterfeitWarningEnabled?: boolean;
+  touchscreenCounterfeitWarningEnabled?: boolean;
   suspendSheets?: boolean;
   withClose?: boolean;
   funnelProps?: FunnelProps | null;
@@ -76,7 +78,7 @@ function renderIntro({
   const onClose = jest.fn();
   const view = (suspend: boolean) => (
     <I18nTestProvider resources={{ en: { translation: copy } }}>
-      <DeviceOnboardingFlowPortsProvider ports={ports}>
+      <DeviceOnboardingFlowPortsProvider ports={{ ...ports, touchscreenCounterfeitWarningEnabled }}>
         <UnseededIntroScreen
           deviceModelId={deviceModelId}
           counterfeitWarningEnabled={counterfeitWarningEnabled}
@@ -123,6 +125,27 @@ describe("UnseededIntroScreen (web)", () => {
       deviceModelId: DeviceModelId.STAX,
       counterfeitWarningEnabled: true,
     });
+
+    clickAction();
+
+    expect(screen.queryByText("counterfeit-warning")).toBeNull();
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show the counterfeit warning to a touchscreen device on its own flag", () => {
+    const { onFinish } = renderIntro({
+      deviceModelId: DeviceModelId.STAX,
+      touchscreenCounterfeitWarningEnabled: true,
+    });
+
+    clickAction();
+
+    expect(screen.getByText("counterfeit-warning")).toBeVisible();
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it("should not show the touchscreen warning to a legacy Nano", () => {
+    const { onFinish } = renderIntro({ touchscreenCounterfeitWarningEnabled: true });
 
     clickAction();
 

@@ -12,6 +12,7 @@ import { DeviceModelId } from "@ledgerhq/types-devices";
 import { act } from "@testing-library/react";
 import { Subject } from "rxjs";
 import { render, renderHook, screen, waitFor, withFlagOverrides } from "tests/testSetup";
+import { useDeviceOnboardingRun } from "@features/platform-device-onboarding";
 import DeviceOnboardingSelectDevice from "../SelectDevice";
 import DeviceOnboardingConnect from "./index";
 import { useDeviceOnboardingConnectViewModel } from "./useDeviceOnboardingConnectViewModel";
@@ -19,6 +20,11 @@ import { useDeviceOnboardingConnectViewModel } from "./useDeviceOnboardingConnec
 jest.mock("@shared/lottie/web", () => ({
   Lottie: () => <div data-testid="lottie" />,
 }));
+
+jest.mock("@features/platform-device-onboarding", () => {
+  const actual = jest.requireActual("@features/platform-device-onboarding");
+  return { ...actual, useDeviceOnboardingRun: jest.fn(actual.useDeviceOnboardingRun) };
+});
 
 const connectedStax = {
   transport: "WEB-HID" as TransportIdentifier,
@@ -109,12 +115,29 @@ describe("DeviceOnboardingConnect", () => {
 
   it.each([
     ["the flag is off", { enabled: false }],
-    ["only unseeded devices are on", { enabled: true, params: { connectUnseededDevice: true } }],
+    [
+      "both device kinds are off",
+      { enabled: true, params: { connectSeededDevice: false, connectUnseededDevice: false } },
+    ],
   ])("should keep the old device selection when %s", (_, deviceOnboarding) => {
     renderConnect(withFlagOverrides({ deviceOnboarding }));
 
     expect(screen.getByTestId("select-device")).toBeInTheDocument();
     expect(connectNewDevice).not.toHaveBeenCalled();
+  });
+
+  it("should open the connect screen when only unseeded devices are on", () => {
+    renderConnect(
+      withFlagOverrides({
+        deviceOnboarding: {
+          enabled: true,
+          params: { connectSeededDevice: false, connectUnseededDevice: true },
+        },
+      }),
+    );
+
+    expect(screen.getByTestId("device-onboarding-connect")).toBeVisible();
+    expect(connectNewDevice).toHaveBeenCalled();
   });
 
   it("should start looking for a device when the screen opens", () => {
@@ -201,6 +224,45 @@ describe("DeviceOnboardingConnect", () => {
     expect(await screen.findByTestId("device-onboarding-flow-host")).toBeVisible();
     expect(screen.queryByTestId("device-onboarding-connect")).not.toBeInTheDocument();
     expect(screen.queryByTestId("device-onboarding-qa-status")).not.toBeInTheDocument();
+  });
+
+  it("should offer Ledger Sync after a seeded device when it is eligible", () => {
+    renderHook(() => useDeviceOnboardingConnectViewModel(), {
+      initialState: withFlagOverrides({
+        deviceOnboarding: {
+          enabled: true,
+          params: { connectSeededDevice: true, offerLedgerSync: true },
+        },
+        lldWalletSync: { enabled: true },
+      }),
+    });
+
+    expect(useDeviceOnboardingRun).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        flags: expect.objectContaining({ connectSeededDevice: true, offerSync: true }),
+      }),
+    );
+  });
+
+  it("should run the machine for unseeded devices and leave the Ledger Sync offer to the host", () => {
+    renderHook(() => useDeviceOnboardingConnectViewModel(), {
+      initialState: withFlagOverrides({
+        deviceOnboarding: {
+          enabled: true,
+          params: {
+            connectSeededDevice: false,
+            connectUnseededDevice: true,
+            offerLedgerSync: true,
+          },
+        },
+      }),
+    });
+
+    expect(useDeviceOnboardingRun).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        flags: expect.objectContaining({ connectUnseededDevice: true, offerSync: false }),
+      }),
+    );
   });
 
   it("should still close the session of an earlier attempt after a retry", async () => {

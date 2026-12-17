@@ -50,12 +50,9 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     useDeviceOnboardingRunSetup();
   // Taken once: a session opened by an earlier attempt is still ours after a retry.
   const [sessionsBeforeOnboarding] = useState(() => openSessionIds(dmk));
+  // The machine offers Ledger Sync only after a seeded device. The host shows the unseeded offer.
   const offerSync = useOfferSync();
-  // An unseeded device goes to the legacy onboarding: its setup end is not built yet.
-  const flags = useMemo(
-    () => ({ ...machineInputs, offerSync, connectUnseededDevice: false }),
-    [machineInputs, offerSync],
-  );
+  const flags = useMemo(() => ({ ...machineInputs, offerSync }), [machineInputs, offerSync]);
 
   const leaveOnboarding = useFunnelExits({
     runDevice,
