@@ -67,7 +67,7 @@ const AMOUNT_OPTIONAL_TYPES = new Set([
 const MIN_DELEGATION = BigInt(MIN_DELEGATION_AMOUNT.toFixed(0));
 
 const FORMATTED_MIN_DELEGATION = formatCurrencyUnit(
-  multiversxDefaults.multiversx.unit,
+  multiversxDefaults.elrond.unit,
   MIN_DELEGATION_AMOUNT,
   { showCode: true },
 );

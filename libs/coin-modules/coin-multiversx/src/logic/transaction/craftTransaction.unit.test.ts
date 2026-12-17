@@ -72,6 +72,30 @@ describe("craftTransaction", () => {
     expect(decoded.endsWith("@01f4")).toBe(true);
   });
 
+  // The device signs these exact bytes, so the order must match the legacy buildTransaction.
+  it("serializes data between gasLimit and chainID, in the legacy order", async () => {
+    const esdtIntent: TransactionIntent = {
+      ...nativeIntent(),
+      amount: 500n,
+      asset: { type: "esdt", assetReference: "USDC-c76f1f" },
+    };
+
+    const result = await craftTransaction(makeApi(), esdtIntent);
+
+    expect(Object.keys(JSON.parse(result.transaction))).toEqual([
+      "nonce",
+      "value",
+      "receiver",
+      "sender",
+      "gasPrice",
+      "gasLimit",
+      "data",
+      "chainID",
+      "version",
+      "options",
+    ]);
+  });
+
   it("crafts a delegate staking transaction", async () => {
     const api = makeApi(1);
     const intent = {

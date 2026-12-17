@@ -83,10 +83,10 @@ export async function craftTransaction(
     sender: intent.sender,
     gasPrice: GAS_PRICE,
     gasLimit: effectiveGasLimit,
+    ...(data ? { data } : {}),
     chainID,
     version: TRANSACTION_VERSION_DEFAULT,
     options: TRANSACTION_OPTIONS_TX_HASH_SIGN,
-    ...(data ? { data } : {}),
   };
 
   const fees = customFees ?? (await estimateFees(intent, { gasLimit: effectiveGasLimit }));

@@ -3,18 +3,15 @@ import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { CryptoAssetsStore } from "@ledgerhq/types-live";
-import multiversxBridge, { getAssetFromToken, getTokenFromAsset, computeIntentType } from "./api";
+import { esdtToken } from "../__mocks__/esdt.mock";
+import multiversxBridge, {
+  getAssetFromToken,
+  getTokenFromAsset,
+  computeIntentType,
+  getDeviceSignOptions,
+} from "./api";
 
 jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore");
-
-const mockToken = {
-  id: "elrond/esdt/555344432d633736663166",
-  tokenType: "esdt",
-  contractAddress: "erd1qqqqqqqqqqqqqqqpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqzllls8a5w6u",
-  tokenIdentifier: "USDC-c76f1f",
-  name: "WrappedUSDC",
-  units: [{ name: "WrappedUSDC", code: "USDC", magnitude: 6 }],
-} as unknown as TokenCurrency;
 
 const multiversx = getCryptoCurrencyById("elrond");
 
@@ -76,7 +73,7 @@ describe("multiversx bridge", () => {
     });
 
     it("calls findTokenByAddressInCurrency with ESDT SC + identifier", async () => {
-      mockFindTokenByAddressInCurrency.mockResolvedValue(mockToken);
+      mockFindTokenByAddressInCurrency.mockResolvedValue(esdtToken);
       const asset: AssetInfo = {
         type: "esdt",
         assetReference: "USDC-c76f1f",
@@ -90,7 +87,7 @@ describe("multiversx bridge", () => {
         multiversx.id,
         "USDC-c76f1f",
       );
-      expect(result).toBe(mockToken);
+      expect(result).toBe(esdtToken);
     });
 
     it("returns undefined when token is not found", async () => {
@@ -109,7 +106,7 @@ describe("multiversx bridge", () => {
 
   describe("getAssetFromToken", () => {
     it("returns correct AssetInfo with all fields mapped properly", () => {
-      const result = getAssetFromToken(mockToken);
+      const result = getAssetFromToken(esdtToken);
 
       expect(result).toEqual({
         type: "esdt",
@@ -119,13 +116,13 @@ describe("multiversx bridge", () => {
     });
 
     it("uses token.tokenType for type", () => {
-      const result = getAssetFromToken(mockToken);
+      const result = getAssetFromToken(esdtToken);
 
-      expect(result?.type).toBe(mockToken.tokenType);
+      expect(result?.type).toBe(esdtToken.tokenType);
     });
 
     it("uses ESDT system SC as assetOwner", () => {
-      const result = getAssetFromToken(mockToken);
+      const result = getAssetFromToken(esdtToken);
 
       expect(result).toHaveProperty(
         "assetOwner",
@@ -134,9 +131,26 @@ describe("multiversx bridge", () => {
     });
 
     it("returns undefined when tokenIdentifier is missing", () => {
-      const token = { ...mockToken, tokenIdentifier: undefined } as unknown as TokenCurrency;
+      const token = { ...esdtToken, tokenIdentifier: undefined } as unknown as TokenCurrency;
 
       expect(getAssetFromToken(token)).toBeUndefined();
+    });
+  });
+
+  describe("getDeviceSignOptions", () => {
+    const account = { subAccounts: [{ id: "sub-1", token: esdtToken }] };
+
+    it("passes the token for a sub-account send, which app-multiversx clear-signs with", () => {
+      expect(getDeviceSignOptions({ subAccountId: "sub-1" }, account as never)).toEqual({
+        token: esdtToken,
+      });
+    });
+
+    it.each([
+      ["a main-account send", {}],
+      ["a sub-account the sync has not produced yet", { subAccountId: "sub-unknown" }],
+    ])("supplies nothing for %s", (_case, transaction) => {
+      expect(getDeviceSignOptions(transaction, account as never)).toBeUndefined();
     });
   });
 
