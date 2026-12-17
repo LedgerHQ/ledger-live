@@ -16,10 +16,9 @@ import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
 import { useCloseDeviceOnboarding } from "../../hooks/useCloseDeviceOnboarding";
 import { useDeviceOnboardingRunSetup } from "../../hooks/useDeviceOnboardingRunSetup";
 import { useFunnelExits } from "../../hooks/useFunnelExits";
+import { useOfferSync } from "../../hooks/useOfferSync";
 import { hasPreviousScreen } from "../../utils/hasPreviousScreen";
 import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "../../utils/routes";
-
-const noLedgerSyncOffer = () => undefined;
 
 const openSessionIds = (dmk: ReturnType<typeof useDeviceOnboardingRunSetup>["dmk"]) =>
   new Set(dmk.listConnectedDevices().map(device => device.sessionId));
@@ -51,17 +50,17 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     useDeviceOnboardingRunSetup();
   // Taken once: a session opened by an earlier attempt is still ours after a retry.
   const [sessionsBeforeOnboarding] = useState(() => openSessionIds(dmk));
+  const offerSync = useOfferSync();
   // An unseeded device goes to the legacy onboarding: its setup end is not built yet.
   const flags = useMemo(
-    () => ({ ...machineInputs, offerSync: false, connectUnseededDevice: false }),
-    [machineInputs],
+    () => ({ ...machineInputs, offerSync, connectUnseededDevice: false }),
+    [machineInputs, offerSync],
   );
 
   const leaveOnboarding = useFunnelExits({
     runDevice,
     wasReadOnlyAtEntry,
     applyExits: true,
-    onOfferLedgerSync: noLedgerSyncOffer,
     entryState: location.state,
   });
 
@@ -72,6 +71,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     releaseRejectedConnection,
     leaveOnboarding,
     flags,
+    defersSyncOffer: true,
   });
   const host = useDeviceOnboardingRunHost(run, connector);
   const {

@@ -55,7 +55,6 @@ function render({
   entryState?: unknown;
 } = {}) {
   const onExit = jest.fn();
-  const onOfferLedgerSync = jest.fn();
   const view = renderHook(
     () =>
       useFunnelExits({
@@ -63,7 +62,6 @@ function render({
         wasReadOnlyAtEntry,
         applyExits,
         onExit,
-        onOfferLedgerSync,
         entryState,
       }),
     {
@@ -81,7 +79,7 @@ function render({
   );
   const leave = (reason: DeviceOnboardingExitReason) =>
     act(() => view.result.current(reason, context));
-  return { ...view, leave, onExit, onOfferLedgerSync };
+  return { ...view, leave, onExit };
 }
 
 function settings(store: { getState: () => { settings: Record<string, unknown> } }) {
@@ -104,12 +102,11 @@ describe("useFunnelExits", () => {
       "legacyFallback",
       "userQuit",
     ])("only reports the %s exit", reason => {
-      const { leave, onExit, onOfferLedgerSync, store } = render({ applyExits: false });
+      const { leave, onExit, store } = render({ applyExits: false });
 
       leave(reason);
 
       expect(onExit).toHaveBeenCalledWith({ reason, context });
-      expect(onOfferLedgerSync).not.toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
       expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
       expect(settings(store).hasCompletedOnboarding).toBe(false);
@@ -163,13 +160,14 @@ describe("useFunnelExits", () => {
       expect(mockRedirectToPostOnboarding).toHaveBeenCalledTimes(1);
     });
 
-    it("hands the offer to the host", () => {
+    it("leaves the offer to the host, which completes onboarding when the offer ends", () => {
       mockExitOutcome.mockReturnValue("syncOffer");
-      const { leave, onOfferLedgerSync, store } = render();
+      const { leave, onExit, store } = render();
 
       leave("offerLedgerSync");
 
-      expect(onOfferLedgerSync).toHaveBeenCalledTimes(1);
+      expect(onExit).toHaveBeenCalledWith({ reason: "offerLedgerSync", context });
+      expect(mockNavigate).not.toHaveBeenCalled();
       expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 

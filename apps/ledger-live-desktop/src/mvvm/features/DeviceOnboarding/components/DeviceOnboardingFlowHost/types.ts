@@ -36,6 +36,8 @@ export type DeviceOnboardingFlowHostProps = Readonly<{
       }
     | Extract<FlowModel, { status: "success" | "unseededSuccessKaraoke" }>
     | null;
+  /** Ends the funnel of a seeded device from its Ledger Sync offer, whichever way the offer ends. */
+  onFinishSyncOffer: () => void;
   applyExits?: boolean;
   onClose: () => void;
   onRetry?: () => void;

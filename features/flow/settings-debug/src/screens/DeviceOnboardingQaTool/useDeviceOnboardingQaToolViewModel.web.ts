@@ -53,7 +53,7 @@ export function useDeviceOnboardingQaToolViewModel<
 
   const reportExit = useCallback<DeviceOnboardingLeave>((reason, context) => {
     setExit({ reason, deviceModelId: context.deviceModelId, sessionId: context.sessionId });
-    if (!isExitDeferredToHost(reason, context)) {
+    if (!isExitDeferredToHost(reason, context, { defersSyncOffer: true })) {
       setIsFunnelOpen(false);
     }
   }, []);
@@ -72,6 +72,7 @@ export function useDeviceOnboardingQaToolViewModel<
     releaseRejectedConnection,
     leaveOnboarding,
     flags: machineInputs,
+    defersSyncOffer: true,
   });
   const host = useRunHost(run, connector);
   const closeFirmwareHandover =

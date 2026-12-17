@@ -28,7 +28,6 @@ type UseFunnelExitsInput = {
   /** Off: an exit is only reported through `onExit`; nothing is saved and nothing navigates. */
   applyExits: boolean;
   onExit?: (exit: FunnelExit) => void;
-  onOfferLedgerSync: () => void;
   /** The location state of the entry, kept on the legacy onboarding (e.g. `fromQuickAction`). */
   entryState?: unknown;
 };
@@ -44,7 +43,6 @@ export function useFunnelExits({
   wasReadOnlyAtEntry,
   applyExits,
   onExit,
-  onOfferLedgerSync,
   entryState,
 }: UseFunnelExitsInput) {
   const dispatch = useDispatch();
@@ -96,7 +94,6 @@ export function useFunnelExits({
           complete();
           return;
         case "offerLedgerSync":
-          onOfferLedgerSync();
           return;
         case "resumeFirmwareUpdate": {
           const osUpdateRecoversDevice =
@@ -117,16 +114,6 @@ export function useFunnelExits({
           return;
       }
     },
-    [
-      applyExits,
-      complete,
-      device,
-      entryState,
-      goBack,
-      isOsUpdatesEnabled,
-      navigate,
-      onExit,
-      onOfferLedgerSync,
-    ],
+    [applyExits, complete, device, entryState, goBack, isOsUpdatesEnabled, navigate, onExit],
   );
 }

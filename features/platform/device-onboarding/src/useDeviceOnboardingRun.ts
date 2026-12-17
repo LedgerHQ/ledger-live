@@ -33,6 +33,8 @@ export type UseDeviceOnboardingRunInput<TDevice extends OnboardingDevice = Onboa
   leaveOnboarding: DeviceOnboardingLeave;
   /** What the host reads from its `deviceOnboarding` feature flag. */
   flags: Pick<DeviceOnboardingInput, "offerSync" | "connectUnseededDevice" | "connectSeededDevice">;
+  /** The host shows the Ledger Sync offer itself: the run keeps its session open after that exit. */
+  defersSyncOffer?: boolean;
   /** Watches every machine update from the actor's creation. The funnel passes none. */
   inspect?: (event: OnboardingInspectionEvent) => void;
 };
@@ -70,6 +72,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   releaseRejectedConnection,
   leaveOnboarding,
   flags,
+  defersSyncOffer = false,
   inspect,
 }: UseDeviceOnboardingRunInput<TDevice>): OnboardingRun<TDevice> {
   const [status, setStatus] = useState<DeviceOnboardingStatus>("idle");
@@ -99,6 +102,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   const releaseRef = useRef<Promise<void>>(Promise.resolve());
   const connectRef = useRef<() => void>(() => undefined);
   const deferExitStatus = useRef(false);
+  const defersSyncOfferRef = useRef(defersSyncOffer);
 
   const handleDone = useCallback(() => {
     connectionRef.current?.unsubscribe();
@@ -129,7 +133,9 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
     onEvent: event => onEventRef.current(event),
     onDone: handleDone,
     leaveOnboarding: (reason, leavingContext) => {
-      deferExitStatus.current = isExitDeferredToHost(reason, leavingContext);
+      deferExitStatus.current = isExitDeferredToHost(reason, leavingContext, {
+        defersSyncOffer: defersSyncOfferRef.current,
+      });
       leaveOnboardingRef.current(reason, leavingContext);
     },
   });
@@ -151,6 +157,10 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
   useEffect(() => {
     onEventRef.current = handleEvent;
   }, [handleEvent]);
+
+  useEffect(() => {
+    defersSyncOfferRef.current = defersSyncOffer;
+  }, [defersSyncOffer]);
 
   const forwardSessionEvent = useCallback(
     (event: SessionEvent) => {

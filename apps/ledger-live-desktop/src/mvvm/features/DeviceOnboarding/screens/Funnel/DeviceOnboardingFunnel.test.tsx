@@ -12,6 +12,7 @@ import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import { recoverNewSeedTestIds, syncOfferTestIds } from "@features/flow-device-onboarding/testing";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
+import { skipLedgerSyncDialogTestIds } from "../../components/SkipLedgerSyncDialog";
 import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 import { urls } from "~/config/urls";
 import { t } from "~/renderer/i18n/init";
@@ -893,6 +894,7 @@ describe("DeviceOnboardingFunnel", () => {
         renderDone();
 
         expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+        expect(screen.getByTestId(syncOfferTestIds.glow)).toBeInTheDocument();
       });
 
       it("should leave no funnel control reachable while the offer is open", () => {
@@ -981,6 +983,96 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(screen.getByTestId("device-onboarding-reconnect-failed-sheet")).toBeVisible();
       expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    });
+  });
+
+  describe("seeded Ledger Sync offer", () => {
+    const seededContext = { onboardedOnEntry: true } as FakeRun["context"];
+
+    function renderOffer({
+      applyExits = true,
+      device = nanoSession,
+      state = "syncOffer",
+    }: { applyExits?: boolean; device?: FakeRun["device"]; state?: string } = {}) {
+      const props = funnelProps(fakeRun({ state, context: seededContext, device }), {
+        applyExits,
+        wasReadOnlyAtEntry: false,
+      });
+      const view = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: {
+          ...withFlagOverrides({ deviceOnboarding: { enabled: true, params: {} } }),
+          settings: { hasCompletedOnboarding: false },
+        },
+      });
+      return { ...view, props };
+    }
+
+    it("should offer Ledger Sync once the machine reaches its sync offer", () => {
+      renderOffer();
+
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should show the seeded offer without the glow of the unseeded one", () => {
+      renderOffer();
+
+      expect(screen.queryByTestId(syncOfferTestIds.glow)).toBeNull();
+    });
+
+    it("should not offer Ledger Sync while the checks run", () => {
+      renderOffer({ state: "checks.checksIdle" });
+
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+    });
+
+    it("should complete onboarding when the user closes the offer", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+    });
+
+    it("should complete onboarding when the user confirms skipping", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.skip));
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      await user.click(await screen.findByTestId(skipLedgerSyncDialogTestIds.confirm));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep the offer when the user goes back from the skip confirmation", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.skip));
+      await user.click(await screen.findByTestId(skipLedgerSyncDialogTestIds.goBack));
+
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("should still let the user skip when the device dropped during the offer", async () => {
+      const { user, store } = renderOffer({ device: null });
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+    });
+
+    it("should only dismiss the funnel, and save nothing, when exits are not applied", async () => {
+      const { user, store, props } = renderOffer({ applyExits: false });
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
 
