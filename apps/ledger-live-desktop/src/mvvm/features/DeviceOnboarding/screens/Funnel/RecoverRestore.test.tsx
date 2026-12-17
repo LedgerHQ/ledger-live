@@ -1,9 +1,13 @@
 import React from "react";
 import { Route, Routes, useLocation } from "react-router";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { DeviceModelId as LedgerModelId } from "@ledgerhq/types-devices";
 import { OnboardingStep } from "@ledgerhq/live-common/hw/extractOnboardingState";
-import { SeedPath } from "@features/platform-device-onboarding";
+import { OnboardingStep as SetupStep, SeedPath } from "@features/platform-device-onboarding";
+import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
+import { RecoverRouteGuard } from "LLD/features/LargeScreenUpsell/RecoverTriggerModal/RecoverRouteGuard";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
+import { useDeepLinkHandler } from "~/renderer/hooks/useDeeplinking/useDeepLinkHandler";
 import RecoverPlayer from "~/renderer/screens/recover/Player";
 import { RecoverRestoreRoutes } from "../../components/RecoverRestoreRoutes";
 import { DEVICE_ONBOARDING_CONNECT_ROUTE } from "../../utils/routes";
@@ -26,10 +30,23 @@ jest.mock("~/renderer/components/WebRecoverPlayer", () => ({
 
 function CurrentRoute() {
   const { pathname, search } = useLocation();
-  return <output data-testid="route">{pathname + search}</output>;
+  const { handler } = useDeepLinkHandler();
+  return (
+    <>
+      <output data-testid="route">{pathname + search}</output>
+      <button onClick={() => handler("ledgerlive://recover/protect-test?step=2", false)}>
+        Open email link
+      </button>
+    </>
+  );
 }
 
-function renderSetup({ recover = true, services = true, applyExits = true } = {}) {
+function renderSetup({
+  recover = true,
+  services = true,
+  applyExits = true,
+  nanoSOnly = false,
+} = {}) {
   const send = jest.fn(() => true);
   const actorRef = { current: null };
   const device = { deviceId: "setup-id", modelId: "nanoX", wired: true };
@@ -37,6 +54,7 @@ function renderSetup({ recover = true, services = true, applyExits = true } = {}
     const context = {
       deviceModelId: DeviceModelId.NANO_X,
       onboardedOnEntry: false,
+      currentSetupStep: state === "deviceSetup.pin" ? SetupStep.Pin : SetupStep.RecoverRestore,
       pollingPaused,
     };
     const run: DeviceOnboardingFunnelProps["run"] = {
@@ -46,7 +64,10 @@ function renderSetup({ recover = true, services = true, applyExits = true } = {}
         context: { ...context, seedPath: SeedPath.Recover, lastDeviceState: null },
       } as DeviceOnboardingFunnelProps["run"]["snapshot"],
       liveDevice: device,
-      device: { sessionId: "setup-session", modelId: "nanoX", wired: true, name: "Nano X" },
+      device:
+        state === "awaitingSession"
+          ? null
+          : { sessionId: "setup-session", modelId: "nanoX", wired: true, name: "Nano X" },
       status: "running",
       error: null,
       actorRef,
@@ -57,7 +78,13 @@ function renderSetup({ recover = true, services = true, applyExits = true } = {}
     return (
       <>
         <CurrentRoute />
-        <RecoverRestoreRoutes player={<RecoverPlayer />}>
+        <RecoverRestoreRoutes
+          player={
+            <RecoverRouteGuard>
+              <RecoverPlayer />
+            </RecoverRouteGuard>
+          }
+        >
           <Route
             path="/onboarding/*"
             element={
@@ -85,12 +112,24 @@ function renderSetup({ recover = true, services = true, applyExits = true } = {}
       </>
     );
   };
+  const upsell = FEATURE_FLAGS_DEFAULTS.largeScreenUpsell.params;
+  if (!upsell) throw new Error("Missing large screen upsell settings");
   const view = render(tree(false), {
     initialRoute: DEVICE_ONBOARDING_CONNECT_ROUTE,
-    initialState: withFlagOverrides({
-      deviceOnboarding: { enabled: true, params: { recover } },
-      protectServicesDesktop: { enabled: services, params: { protectId: "protect-test" } },
-    }),
+    initialState: {
+      ...withFlagOverrides({
+        deviceOnboarding: { enabled: true, params: { recover } },
+        protectServicesDesktop: { enabled: services, params: { protectId: "protect-test" } },
+        largeScreenUpsell: {
+          enabled: true,
+          params: {
+            ...upsell,
+            banners: { ...upsell.banners, "recover-page-block-nano-s-only": true },
+          },
+        },
+      }),
+      settings: { devicesModelList: nanoSOnly ? [LedgerModelId.nanoS] : [] },
+    },
   });
   return {
     send,
@@ -127,6 +166,52 @@ describe("Recover restore during setup", () => {
     expect(screen.getByTestId("route")).toHaveTextContent(DEVICE_ONBOARDING_CONNECT_ROUTE);
     expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
     expect(send.mock.calls).toEqual([[{ type: "PAUSE_POLLING" }], [{ type: "RESUME_POLLING" }]]);
+  });
+
+  it.each(["deviceLocked", "awaitingSession"])(
+    "keeps Recover closed after a short break in %s until the device changes step",
+    async state => {
+      const { update, user, send } = renderSetup();
+      update(true);
+      update(true, state);
+      expect(screen.getByTestId("route")).toHaveTextContent("/recover/protect-test");
+      update(true, "readingState");
+      update(true, "deviceSetup.waiting");
+      await user.click(await screen.findByRole("button", { name: "Close Recover" }));
+      update(false);
+      expect(send.mock.calls).toEqual([[{ type: "PAUSE_POLLING" }], [{ type: "RESUME_POLLING" }]]);
+      expect(screen.getByTestId("route")).toHaveTextContent(DEVICE_ONBOARDING_CONNECT_ROUTE);
+
+      update(false, "deviceSetup.pin");
+      update(false);
+      update(true);
+      expect(screen.getByRole("button", { name: "Close Recover" })).toBeVisible();
+    },
+  );
+
+  it("keeps the same setup after an email link and returns with one close", async () => {
+    const { update, user, send } = renderSetup();
+    const host = screen.getByTestId("device-onboarding-flow-host");
+    update(true);
+    await user.click(screen.getByRole("button", { name: "Open email link" }));
+    expect(screen.getByTestId("route")).toHaveTextContent("/recover/protect-test?step=2");
+    expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
+    expect(send).not.toHaveBeenCalledWith({ type: "RESUME_POLLING" });
+    expect(mockPoll).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        device: expect.objectContaining({ deviceId: "setup-id" }),
+        stopPolling: false,
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "Close Recover" }));
+    expect(screen.getByTestId("route")).toHaveTextContent(DEVICE_ONBOARDING_CONNECT_ROUTE);
+    expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
+  });
+
+  it("opens Recover for the new Nano X even if only a Nano S was saved", () => {
+    const { update } = renderSetup({ nanoSOnly: true });
+    update(true);
+    expect(screen.getByRole("button", { name: "Close Recover" })).toBeVisible();
   });
 
   it("returns when the device leaves the Recover step", () => {

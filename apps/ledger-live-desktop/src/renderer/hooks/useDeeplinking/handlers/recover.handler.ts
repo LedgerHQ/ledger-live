@@ -7,29 +7,27 @@ export const recoverHandler: DeeplinkHandler<"recover"> = (route, context) => {
   // When no path (e.g. ledgerwallet://recover), use default Ledger Recover app id from feature flag
   const appId = path || recoverAppId || "";
   const targetPath = `/recover/${appId}`;
-  const isSameRecoverRoute = targetPath === currentPathname && search === currentSearch;
+  if (targetPath !== currentPathname) return navigate(targetPath, undefined, search);
+
+  const previous: RecoverState =
+    currentLocationState !== null &&
+    typeof currentLocationState === "object" &&
+    !Array.isArray(currentLocationState)
+      ? { ...currentLocationState }
+      : {};
+  if (search !== currentSearch) {
+    if (previous.deviceOnboardingLocation) {
+      return navigate(targetPath, previous, search, { replace: true });
+    }
+    return navigate(targetPath, undefined, search);
+  }
 
   /**
    * useDeepLinkHandler.navigate skips routerNavigate when pathname + search + state are unchanged.
    * Recover email links often repeat the same URL while the user already has Recover open; we still
    * need a navigation + webview remount so the embedded app can advance (see RecoverPlayer key).
    */
-  let navigationState: RecoverState | undefined;
-  if (isSameRecoverRoute) {
-    const prev =
-      currentLocationState !== null &&
-      currentLocationState !== undefined &&
-      typeof currentLocationState === "object" &&
-      !Array.isArray(currentLocationState)
-        ? { ...currentLocationState }
-        : {};
-    navigationState = {
-      ...prev,
-      recoverDeeplinkAt: String(Date.now()),
-    };
-  }
-
-  navigate(targetPath, navigationState, search);
+  navigate(targetPath, { ...previous, recoverDeeplinkAt: String(Date.now()) }, search);
 };
 
 export const recoverRestoreFlowHandler: DeeplinkHandler<"recover-restore-flow"> = (

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { Source, useCustomPath } from "@ledgerhq/live-common/hooks/recoverFeatureFlag";
 import { restoreRecoverState, useRestoreDismissal } from "@features/flow-device-onboarding";
+import { OnboardingStep } from "@features/platform-device-onboarding";
 import { useFeature } from "@features/platform-feature-flags";
 import type { RecoverState } from "~/renderer/screens/recover/Player";
 import type { DeviceOnboardingFlowHostRun } from "../components/DeviceOnboardingFlowHost/types";
@@ -21,7 +22,12 @@ export function useRecoverRestoreHandoff({ run, device, enabled }: Input) {
   const recover = useFeature("protectServicesDesktop");
   const path = useCustomPath(recover, "restore", Source.LLD_ONBOARDING_24);
   const available = enabled && !!path && !!device && !!run.device;
-  const { dismiss, visibleState } = useRestoreDismissal(run.state, available);
+  const lastSetupState =
+    run.context?.currentSetupStep === OnboardingStep.RecoverRestore
+      ? restoreRecoverState
+      : run.state;
+  const { dismiss, visibleState: restoreState } = useRestoreDismissal(lastSetupState, available);
+  const visibleState = run.state === restoreRecoverState ? restoreState : run.state;
   const shouldPause = isOpen || visibleState === restoreRecoverState;
   const { send } = run;
   const paused = run.context?.pollingPaused;
@@ -35,11 +41,11 @@ export function useRecoverRestoreHandoff({ run, device, enabled }: Input) {
   }, [send, shouldPause]);
 
   useEffect(() => {
-    if (isOpen) {
-      dismiss();
-      return;
-    }
-    if (!shouldPause || !paused || !path || !device) return;
+    if (isOpen && visibleState === restoreRecoverState) dismiss();
+  }, [dismiss, isOpen, visibleState]);
+
+  useEffect(() => {
+    if (isOpen || !shouldPause || !paused || !path || !device) return;
     const state: RecoverState = {
       fromOnboarding: true,
       deviceOnboardingLocation: location,
@@ -47,7 +53,7 @@ export function useRecoverRestoreHandoff({ run, device, enabled }: Input) {
       deviceId: device.deviceId,
     };
     navigate(path, { state });
-  }, [device, dismiss, isOpen, location, navigate, path, paused, shouldPause]);
+  }, [device, isOpen, location, navigate, path, paused, shouldPause]);
 
   return { visibleState, focused: !isOpen };
 }

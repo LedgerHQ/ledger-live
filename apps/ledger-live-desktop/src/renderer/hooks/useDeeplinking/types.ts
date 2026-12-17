@@ -8,6 +8,7 @@ export type NavigateFn = (
     [k: string]: string | number | boolean | object | null | undefined;
   },
   search?: string,
+  options?: { replace: boolean },
 ) => void;
 
 export type OpenAddAccountFlowFn = (
