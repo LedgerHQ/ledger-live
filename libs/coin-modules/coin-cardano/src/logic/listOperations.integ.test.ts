@@ -863,4 +863,40 @@ describe("listOperations", () => {
       }
     }, 30000);
   });
+
+  describe("vote delegation transactions", () => {
+    it.each([
+      [
+        "Always No Confidence",
+        "addr1q8mgw8geggkl2hs0m6rq3pgt69uxttpqcgu6euxje5tt6plxjtjrnskhhtt03g6l3sr98p9t8mtlajr26vmwjzep77pqxn8cms",
+        "f4d249a997ddd2e177b526f109fc13a4c5e67c29f01feec9a1155759de2c739d",
+        12857021,
+        { type: "noConfidence" },
+      ],
+      [
+        "a DRep",
+        "addr1q82s7x2xlalxzk8uzxuthj2lc786vlj0smc3tj2tx3qffdwzx35ssq7mg3dh4rtyeycdyj7mrqzftt6vqwzcnptvjedqvx56vg",
+        "be07dfc8aace581f1d82b850698d7bd25f72be0accc63285a288b9505f880d08",
+        11013153,
+        {
+          type: "drep",
+          dRepId: "drep1ygpt657cq2674lw59epj4mg2u6cxnceefpl72vnxnxa203qarl0wf",
+        },
+      ],
+    ])(
+      "classifies the mainnet transaction that delegates the vote to %s",
+      async (_name, address, hash, height, voteTarget) => {
+        const { items } = await listOperations(config, "cardano", address, {
+          minHeight: height,
+          order: "desc",
+          limit: 20,
+        });
+
+        const op = items.find(item => item.tx.hash === hash);
+        expect(op?.type).toBe("DELEGATE_VOTE");
+        expect(op?.details).toMatchObject({ familyExtra: { voteTarget } });
+      },
+      30000,
+    );
+  });
 });

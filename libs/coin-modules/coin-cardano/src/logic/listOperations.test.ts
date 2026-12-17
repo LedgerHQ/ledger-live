@@ -653,7 +653,7 @@ describe("listOperations", () => {
         const { items } = await listOperations(config, "cardano", ADDRESS, options);
 
         expect(items[0].type).toBe("DELEGATE_VOTE");
-        expect(items[0].details).toMatchObject({ voteTarget: target });
+        expect(items[0].details).toMatchObject({ familyExtra: { voteTarget: target } });
         expect(items[0].value).toBe(0n);
       },
     );
@@ -703,7 +703,7 @@ describe("listOperations", () => {
       const { items } = await listOperations(config, "cardano", ADDRESS, options);
 
       expect(items[0].type).toBe("IN");
-      expect(items[0].details).not.toHaveProperty("voteTarget");
+      expect(items[0].details).not.toHaveProperty("familyExtra");
     });
 
     it("keeps DELEGATE for a pool delegation that carries the automatic Abstain", async () => {
@@ -728,7 +728,61 @@ describe("listOperations", () => {
       const { items } = await listOperations(config, "cardano", ADDRESS, options);
 
       expect(items[0].type).toBe("DELEGATE");
-      expect(items[0].details).not.toHaveProperty("voteTarget");
+      expect(items[0].details).not.toHaveProperty("familyExtra");
+    });
+
+    it("keeps IN for a vote in a transaction that credits the account", async () => {
+      mockResponse([
+        makeTx({
+          certificate: {
+            ...emptyCertificate,
+            voteDelegations: [{ index: 0, stakeHex: OWN_STAKE_HEX, dRepHex: DREP_HEX }],
+          },
+          inputs: [
+            {
+              txId: "in-0",
+              index: 0,
+              address: COUNTERPARTY_ADDRESS,
+              value: "10000000",
+              paymentKey: OTHER_PAYMENT_HASH,
+              tokens: [],
+            },
+          ],
+          outputs: [ownOutput("5000000")],
+        }),
+      ]);
+
+      const { items } = await listOperations(config, "cardano", ADDRESS, options);
+
+      expect(items[0].type).toBe("IN");
+      expect(items[0].details).not.toHaveProperty("familyExtra");
+    });
+
+    it("records the vote target of a pool delegation that votes for a DRep", async () => {
+      mockResponse([
+        makeTx({
+          certificate: {
+            ...emptyCertificate,
+            stakeDelegations: [
+              {
+                index: 1,
+                poolKeyHash: POOL_KEY_HASH,
+                stakeCredential: { type: HashType.ADDRESS, key: STAKE_HASH },
+              },
+            ],
+            voteDelegations: [{ index: 0, stakeHex: OWN_STAKE_HEX, dRepHex: "3" }],
+          },
+          inputs: [ownInput("3000000")],
+          outputs: [ownOutput("2800000")],
+        }),
+      ]);
+
+      const { items } = await listOperations(config, "cardano", ADDRESS, options);
+
+      expect(items[0].type).toBe("DELEGATE");
+      expect(items[0].details).toMatchObject({
+        familyExtra: { voteTarget: { type: "noConfidence" } },
+      });
     });
 
     it("labels a vote delegation without a target when the backend sends a DRep code it does not know", async () => {
@@ -746,7 +800,7 @@ describe("listOperations", () => {
       const { items } = await listOperations(config, "cardano", ADDRESS, options);
 
       expect(items[0].type).toBe("DELEGATE_VOTE");
-      expect(items[0].details).not.toHaveProperty("voteTarget");
+      expect(items[0].details).not.toHaveProperty("familyExtra");
     });
   });
 

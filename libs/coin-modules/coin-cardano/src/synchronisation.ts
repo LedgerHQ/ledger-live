@@ -275,17 +275,22 @@ export function mapTxToAccountOperation(
   }
 
   // Only certificates of this account's stake key classify the operation. A vote delegation next to
-  // a pool (un)delegation (the automatic Abstain) keeps the pool type and records no vote target.
+  // a pool (un)delegation (the automatic Abstain) keeps the pool type. A vote in a transaction that
+  // credits the account (funded by someone else) stays IN.
   const voteDelegation = findVoteDelegation(tx, stakeCredential.key, networkParams.networkId);
+  const voteTarget = voteDelegation?.voteTarget;
   let mainOperationType: OperationType;
   if (findOwnedStakeDelegation(tx, stakeCredential.key)) {
     mainOperationType = "DELEGATE";
+    if (voteTarget && voteTarget.type !== "abstain") {
+      extra.voteTarget = voteTarget;
+    }
   } else if (refund !== undefined) {
     mainOperationType = "UNDELEGATE";
-  } else if (voteDelegation) {
+  } else if (voteDelegation && !operationValue.isGreaterThan(0)) {
     mainOperationType = "DELEGATE_VOTE";
-    if (voteDelegation.voteTarget) {
-      extra.voteTarget = voteDelegation.voteTarget;
+    if (voteTarget) {
+      extra.voteTarget = voteTarget;
     }
   } else {
     mainOperationType = getOperationType({

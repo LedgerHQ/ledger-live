@@ -123,7 +123,8 @@ function computeValue(tx: APITransaction, paymentKey: string): bigint {
 }
 
 // Only certificates of this account's stake key classify the operation. A vote delegation next to a
-// pool (un)delegation (the automatic Abstain) keeps the pool type and records no vote target.
+// pool (un)delegation (the automatic Abstain) keeps the pool type. A vote in a transaction that
+// credits the account (funded by someone else) stays IN.
 function determineOperationType(
   tx: APITransaction,
   stakeKey: string | undefined,
@@ -141,7 +142,7 @@ function determineOperationType(
       return "UNDELEGATE";
     }
 
-    if (findVoteDelegation(tx, stakeKey, networkId)) {
+    if (operationValue <= 0n && findVoteDelegation(tx, stakeKey, networkId)) {
       return "DELEGATE_VOTE";
     }
   }
@@ -247,12 +248,14 @@ function toNativeOperation(
     fees,
   );
 
+  // A pool delegation records the vote target only when it is a deliberate choice, not the Abstain
+  // that a pool delegation carries automatically.
   const voteTarget =
-    type === "DELEGATE_VOTE" && stakeKey
+    stakeKey && (type === "DELEGATE_VOTE" || type === "DELEGATE")
       ? findVoteDelegation(tx, stakeKey, networkParams.networkId)?.voteTarget
       : undefined;
-  if (voteTarget) {
-    details.voteTarget = voteTarget;
+  if (voteTarget && (type === "DELEGATE_VOTE" || voteTarget.type !== "abstain")) {
+    details.familyExtra = { voteTarget };
   }
 
   // Operation.value must exclude the fee for the types the adapter re-adds it to. A pure-fee

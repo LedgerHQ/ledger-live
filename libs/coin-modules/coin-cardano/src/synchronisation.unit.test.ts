@@ -404,9 +404,10 @@ describe("makeGetAccountShape", () => {
       it("reclassifies a vote delegation stored by the previous model without duplicating it", async () => {
         const xpub = getCardanoAccountFixture({}).xpub ?? "";
         const stakeHex = `e1${getAccountStakeCredential(xpub, 0).key}`;
+        // Below the incremental window, so only the full replay fetches it again.
         const voteTx = makeTx({
           hash: "vote",
-          blockHeight: 5,
+          blockHeight: 100,
           fees: "200000",
           inputs: [
             {
@@ -435,7 +436,7 @@ describe("makeGetAccountShape", () => {
               id: "stored",
               hash: "vote",
               type: "FEES",
-              blockHeight: 5,
+              blockHeight: 100,
               date: new Date(2026, 0, 1),
             },
           ] as Operation[],
@@ -444,9 +445,26 @@ describe("makeGetAccountShape", () => {
         const result = await shape(accountShapeInfo, { paginationConfig: {} });
 
         expect(CARDANO_UTXO_MODEL_VERSION).toBeGreaterThan(1);
+        expect(getTransactionsMock.mock.calls[0][4]).toBe(0);
         expect(result.operations?.map(({ hash, type }) => ({ hash, type }))).toEqual([
           { hash: "vote", type: "DELEGATE_VOTE" },
         ]);
+      });
+
+      it("replays again after a failed replay, then stores the current model version", async () => {
+        getTransactionsMock.mockRejectedValueOnce(new Error("explorer down"));
+        getTransactionsMock.mockResolvedValue({ ...credentials, transactions: [] });
+        const stored = await syncedAccountWithPhantomOutput(1);
+        accountShapeInfo.initialAccount = stored;
+
+        await expect(shape(accountShapeInfo, { paginationConfig: {} })).rejects.toThrow(
+          "explorer down",
+        );
+        const retried = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(stored.cardanoResources.utxoModelVersion).toBe(1);
+        expect(getTransactionsMock.mock.calls.map(call => call[4])).toEqual([0, 0]);
+        expect(retried.cardanoResources?.utxoModelVersion).toBe(CARDANO_UTXO_MODEL_VERSION);
       });
 
       it("rebuilds a saved legacy account from the explorer history when it gives no index", async () => {

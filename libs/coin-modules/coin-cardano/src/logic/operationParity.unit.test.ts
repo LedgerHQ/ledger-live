@@ -45,7 +45,15 @@ const foreignDelegation = {
   stakeCredential: { type: HashType.ADDRESS, key: FOREIGN_STAKE_HASH },
 };
 
-const scenarios: Array<[string, Partial<TransactionCertificates>, boolean, OperationType]> = [
+type Scenario = [
+  name: string,
+  certificate: Partial<TransactionCertificates>,
+  incoming: boolean,
+  type: OperationType,
+  overrides?: Partial<APITransaction>,
+];
+
+const scenarios: Scenario[] = [
   [
     "a vote delegation to a DRep",
     { voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_HASH), dRepHex: DREP_HEX }] },
@@ -98,6 +106,47 @@ const scenarios: Array<[string, Partial<TransactionCertificates>, boolean, Opera
     false,
     "DELEGATE_VOTE",
   ],
+  [
+    "a pool delegation with a vote delegation to No Confidence",
+    {
+      stakeDelegations: [ownDelegation],
+      voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_HASH), dRepHex: "3" }],
+    },
+    false,
+    "DELEGATE",
+  ],
+  [
+    "a vote delegation in a transaction that credits the account",
+    { voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_HASH), dRepHex: DREP_HEX }] },
+    true,
+    "IN",
+  ],
+  [
+    "a de-registration with a vote delegation",
+    {
+      stakeDeRegsConway: [{ index: 0, stakeHex: rewardHex(STAKE_HASH), deposit: "2000000" }],
+      voteDelegations: [{ index: 1, stakeHex: rewardHex(STAKE_HASH), dRepHex: DREP_HEX }],
+    },
+    false,
+    "UNDELEGATE",
+    { outputs: [{ address: ADDRESS, value: "4800000", paymentKey: PAYMENT_HASH, tokens: [] }] },
+  ],
+  [
+    "a vote delegation with a reward withdrawal",
+    { voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_HASH), dRepHex: DREP_HEX }] },
+    false,
+    "DELEGATE_VOTE",
+    {
+      withdrawals: [
+        {
+          stakeCredential: { type: HashType.ADDRESS, key: STAKE_HASH },
+          stakeHex: rewardHex(STAKE_HASH),
+          amount: "1000000",
+        },
+      ],
+      outputs: [{ address: ADDRESS, value: "3800000", paymentKey: PAYMENT_HASH, tokens: [] }],
+    },
+  ],
   ["a pool delegation", { stakeDelegations: [ownDelegation] }, false, "DELEGATE"],
   [
     "a de-registration",
@@ -124,7 +173,11 @@ const scenarios: Array<[string, Partial<TransactionCertificates>, boolean, Opera
   ],
 ];
 
-function makeTx(certificate: Partial<TransactionCertificates>, incoming: boolean): APITransaction {
+function makeTx(
+  certificate: Partial<TransactionCertificates>,
+  incoming: boolean,
+  overrides: Partial<APITransaction> = {},
+): APITransaction {
   return {
     fees: "200000",
     hash: "tx-hash",
@@ -142,6 +195,7 @@ function makeTx(certificate: Partial<TransactionCertificates>, incoming: boolean
     ],
     outputs: [{ address: ADDRESS, value: "2800000", paymentKey: PAYMENT_HASH, tokens: [] }],
     certificate: { ...noCertificates, ...certificate },
+    ...overrides,
   };
 }
 
@@ -160,8 +214,15 @@ function viaLedgerWallet(tx: APITransaction) {
     } as never,
     { stakeKeyDeposit: "2000000" } as never,
   );
-  return { type: op.type, voteTarget: op.extra.voteTarget };
+  return {
+    type: op.type,
+    voteTarget: op.extra.voteTarget,
+    value: op.value.toString(),
+    fee: op.fee.toString(),
+  };
 }
+
+const feeReadded = new Set<string>(["OUT", "FEES", "DELEGATE", "UNDELEGATE", "DELEGATE_VOTE"]);
 
 async function viaCoinModuleApi(tx: APITransaction) {
   jest.mocked(network).mockImplementation(((req: { url?: string }) =>
@@ -173,14 +234,24 @@ async function viaCoinModuleApi(tx: APITransaction) {
   const { items } = await listOperations(config, "cardano", ADDRESS, {
     limit: 100,
   } as ListOperationsOptions);
-  return { type: items[0].type, voteTarget: items[0].details?.voteTarget };
+  const [item] = items;
+  // The generic adapter adds the fee back to the value of these types.
+  const value = feeReadded.has(item.type) ? item.value + item.tx.fees : item.value;
+  const familyExtra = item.details?.familyExtra as { voteTarget?: unknown } | undefined;
+  return {
+    type: item.type,
+    voteTarget: familyExtra?.voteTarget,
+    value: value.toString(),
+    fee: item.tx.fees.toString(),
+  };
 }
 
 describe("operation classification", () => {
   it.each(scenarios)(
     "gives Ledger Wallet and the coin module API the same result for %s",
-    async (_, certificate, incoming, type) => {
-      const tx = makeTx(certificate, incoming);
+    // A rest parameter: jest reads a fixed fifth parameter as a `done` callback for rows without overrides.
+    async (...[, certificate, incoming, type, overrides]: Scenario) => {
+      const tx = makeTx(certificate, incoming, overrides);
       const legacy = viaLedgerWallet(tx);
 
       expect(legacy.type).toBe(type);
