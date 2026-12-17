@@ -116,6 +116,25 @@ describe("trackMembersCompletion", () => {
   });
 });
 
+describe("trackMembersCompletion with a rebuilt argument", () => {
+  it("should keep the completion when the argument is a new object for the same client and stream", () => {
+    const completed = trackMembersCompletion(
+      startMembersTracking(arg, { isFetching: false }),
+      arg,
+      {
+        requestId: id("first"),
+        isFetching: false,
+      },
+    );
+    const sameEntry = membersArgOf(client, { ...fakeStream().ref });
+
+    expect(
+      trackMembersCompletion(completed, sameEntry, { requestId: id("first"), isFetching: false })
+        .completed,
+    ).toBe(true);
+  });
+});
+
 describe("membersLoadingOf", () => {
   const idle = { hasData: false, hasError: false, isFetching: false, isOnline: true };
 

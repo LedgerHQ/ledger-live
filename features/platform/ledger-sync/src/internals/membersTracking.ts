@@ -27,6 +27,15 @@ export type MembersTracking = Readonly<{
 }>;
 
 /** The tracking of a hook that reads `arg` for the first time. */
+/** Whether two arguments read the same cache entry: the same client and stream, a new object or not. */
+function isSameMembersArg(a: LedgerSyncMembersArg, b: LedgerSyncMembersArg): boolean {
+  return (
+    a.clientId === b.clientId &&
+    a.streamRef?.treeId === b.streamRef?.treeId &&
+    a.streamRef?.streamPath === b.streamRef?.streamPath
+  );
+}
+
 export function startMembersTracking(
   arg: LedgerSyncMembersArg,
   request: MembersRequestView,
@@ -45,7 +54,9 @@ export function trackMembersCompletion(
   arg: LedgerSyncMembersArg,
   request: MembersRequestView,
 ): MembersTracking {
-  const current = tracking.arg === arg ? tracking : startMembersTracking(arg, request);
+  const current = isSameMembersArg(tracking.arg, arg)
+    ? tracking
+    : startMembersTracking(arg, request);
   const hasCompleted =
     !request.isFetching &&
     request.requestId !== undefined &&

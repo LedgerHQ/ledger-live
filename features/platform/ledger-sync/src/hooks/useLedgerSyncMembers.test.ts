@@ -544,6 +544,22 @@ describe("useLedgerSyncMembers", () => {
       await waitFor(() => expect(onError).toHaveBeenCalledTimes(2));
     });
 
+    it("should run again when a new request fails with the same Error object", async () => {
+      const failure = new KeyRingNotAllowedError();
+      const client = fakeKeyRingClient({
+        getStream: () => fakeStream(),
+        listMembers: jest.fn().mockRejectedValue(failure),
+      });
+      const onError = jest.fn();
+      const { result } = renderLedgerSyncHook(() => useLedgerSyncMembers({ client, onError }));
+      await waitFor(() => expect(onError).toHaveBeenCalledTimes(1));
+
+      await act(() => result.current.refetch());
+
+      await waitFor(() => expect(onError).toHaveBeenCalledTimes(2));
+      expect(onError).toHaveBeenLastCalledWith(failure);
+    });
+
     it("should run for the failure of a thrown error as well, once", async () => {
       const client = fakeKeyRingClient({
         getStream: () => fakeStream(),

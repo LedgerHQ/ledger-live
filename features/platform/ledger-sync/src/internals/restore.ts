@@ -15,6 +15,7 @@ import {
   isSameLedgerSyncOperation,
   startLedgerSyncOperation,
   type LedgerSyncOperation,
+  isLedgerSyncOperationSuperseded,
 } from "./operation";
 import { resetLedgerSyncKeyRing } from "./reset";
 import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
@@ -58,6 +59,10 @@ export function runSharedRestore(
   { retry, session }: RestoreOptions,
 ): Promise<LedgerSyncRestoreOutcome> {
   const operation = startLedgerSyncOperation(context.store.getState(), session);
+  // A late call with a session the key ring left must not supersede the restore that is current.
+  if (isLedgerSyncOperationSuperseded(context.store.getState(), operation)) {
+    return Promise.resolve({ type: "dropped" });
+  }
   const pending = pendingRestores.get(context.store);
   if (pending && pending.client === client && pending.retry === retry) {
     if (isSameLedgerSyncOperation(pending.operation, operation)) return pending.outcome;

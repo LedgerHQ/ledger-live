@@ -315,6 +315,33 @@ describe("runSharedRestore", () => {
     expect(restore).toHaveBeenCalledTimes(1);
   });
 
+  it("should drop a late call with a session the key ring left, without superseding the current restore", async () => {
+    const held = deferred<ReturnType<typeof newTreeUpdate>>();
+    const restore = jest.fn(() => held.promise);
+    const client = fakeKeyRingClient({ restore });
+    const store = renderStore();
+    const context = createRestoreContext(store, store.dispatch);
+    const staleSession = selectKeyRingSession(store.getState());
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+    act(() => {
+      store.dispatch(resetKeyRingState());
+      store.dispatch(commitKeyRingMemberKey(newMemberKey));
+    });
+    const current = runSharedRestore(context, client, retried);
+    await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
+
+    const stale = runSharedRestore(context, client, { retry: false, session: staleSession });
+    await act(async () => {
+      held.resolve(newTreeUpdate("restored-root"));
+      await current;
+    });
+
+    await expect(stale).resolves.toEqual({ type: "dropped" });
+    await expect(current).resolves.toEqual({ type: "restored" });
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(selectKeyRingTreeId(store.getState())).toBe("restored-root");
+  });
+
   describe("restoreForRefresh", () => {
     const resetOnOutdated = new Set(["outdated" as const]);
 

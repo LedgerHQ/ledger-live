@@ -86,9 +86,10 @@ export function useLedgerSyncMembers({
   const reportError = useEffectEvent((failure: Error) => {
     if (selectLedgerSyncMembersError(store.getState(), arg) === query.error) onError(failure);
   });
+  // Keyed on the request too: two requests can fail with the same Error object.
   useEffect(() => {
-    if (error) reportError(error);
-  }, [error]);
+    if (error && !query.isFetching && query.requestId !== undefined) reportError(error);
+  }, [error, query.requestId, query.isFetching]);
 
   async function refetch() {
     if (skip) {
