@@ -1,10 +1,13 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { FilecoinFeeEstimationFailed } from "@ledgerhq/coin-filecoin/errors";
+import { FILECOIN_ESTIMATION_FAILED_PARAMETER } from "@ledgerhq/coin-filecoin/logic/transaction/estimateFees";
 import network from "@ledgerhq/live-network";
 import type { Account, SignOperationEvent } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { lastValueFrom } from "rxjs";
 import { toArray } from "rxjs/operators";
 import { getCoinModuleApi } from "../../bridge/generic-coin-framework/api";
+import { genericGetTransactionStatus } from "../../bridge/generic-coin-framework/getTransactionStatus";
 import { genericPrepareTransaction } from "../../bridge/generic-coin-framework/prepareTransaction";
 import { genericSignOperation } from "../../bridge/generic-coin-framework/signOperation";
 import type { GenericTransaction } from "../../bridge/generic-coin-framework/types";
@@ -37,6 +40,7 @@ type EstimateRequest = { from: string; to: string };
 describe("Filecoin send on the generic framework", () => {
   const estimateRequests: EstimateRequest[] = [];
   let signing = false;
+  let estimationFails = false;
   const signedPayloads: string[] = [];
   const signer = {
     getAddress: jest.fn().mockResolvedValue({ publicKey: "pubkey" }),
@@ -53,16 +57,18 @@ describe("Filecoin send on the generic framework", () => {
     jest.clearAllMocks();
     estimateRequests.length = 0;
     signing = false;
+    estimationFails = false;
     signedPayloads.length = 0;
     jest.mocked(getCoinModuleApi).mockResolvedValue(createLocalFilecoinApi("filecoin") as never);
     jest.mocked(getBridgeApi).mockResolvedValue(filecoinBridge(currency));
   });
 
-  function runSend(pendingNonces: number[]) {
+  function runSend(pendingNonces: number[], balance = new BigNumber(10 ** 18)) {
     const sender = SENDER;
     jest.mocked(network).mockImplementation((async (request: { data: string }) => {
       const body: EstimateRequest = JSON.parse(request.data);
       estimateRequests.push(body);
+      if (estimationFails && !signing) throw new Error("simulation failed");
       return { data: signing ? estimationAtSign : estimationAtPrepare };
     }) as never);
 
@@ -73,8 +79,8 @@ describe("Filecoin send on the generic framework", () => {
       freshAddressPath: "44'/461'/0'/0/0",
       derivationMode: "",
       xpub: "",
-      balance: new BigNumber(10 ** 18),
-      spendableBalance: new BigNumber(10 ** 18),
+      balance,
+      spendableBalance: balance,
       subAccounts: [],
       pendingOperations: pendingNonces.map(nonce => ({
         transactionSequenceNumber: new BigNumber(nonce),
@@ -136,5 +142,45 @@ describe("Filecoin send on the generic framework", () => {
     const { message } = await prepareAndSign([NETWORK_NONCE]);
 
     expect(message.nonce).toBe(NETWORK_NONCE + 1);
+  });
+  describe("status of a send whose estimation failed", () => {
+    async function prepareWithFailedEstimation(balance?: BigNumber) {
+      estimationFails = true;
+      const { account, draft } = runSend([], balance);
+      const prepared = await genericPrepareTransaction("filecoin", "local")(account, draft);
+      return { account, prepared };
+    }
+
+    it("carries the fallback marker from the estimation to the prepared transaction", async () => {
+      const { prepared } = await prepareWithFailedEstimation();
+
+      expect(prepared.feeParameters).toEqual({ [FILECOIN_ESTIMATION_FAILED_PARAMETER]: true });
+    });
+
+    it("rejects the status of a funded account, so the send is prepared again", async () => {
+      const { account, prepared } = await prepareWithFailedEstimation();
+
+      await expect(genericGetTransactionStatus("local")(account, prepared)).rejects.toBeInstanceOf(
+        FilecoinFeeEstimationFailed,
+      );
+    });
+
+    it("reports the balance error of an account that cannot pay the fallback fee", async () => {
+      const { account, prepared } = await prepareWithFailedEstimation(new BigNumber(0));
+
+      const status = await genericGetTransactionStatus("local")(account, prepared);
+
+      expect(status.errors.amount).toBeInstanceOf(Error);
+      expect(status.errors.fees).toBeUndefined();
+    });
+
+    it("validates the send once the estimation succeeds", async () => {
+      const { account, draft } = runSend([]);
+      const prepared = await genericPrepareTransaction("filecoin", "local")(account, draft);
+
+      const status = await genericGetTransactionStatus("local")(account, prepared);
+
+      expect(status.errors).toEqual({});
+    });
   });
 });
