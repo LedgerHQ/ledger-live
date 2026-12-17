@@ -61,7 +61,14 @@ export class DeviceVideoRecorder {
           stdio: "ignore",
         },
       );
-      this.iosRecording = { proc, filePath };
+      const recording = { proc, filePath };
+      proc.on("error", error => {
+        artifactsLogger.warn(`iOS screen recording process error: ${sanitizeError(error)}`);
+        if (this.iosRecording === recording) {
+          this.iosRecording = undefined;
+        }
+      });
+      this.iosRecording = recording;
     } catch (error) {
       artifactsLogger.warn(`Could not start screen recording: ${sanitizeError(error)}`);
     }

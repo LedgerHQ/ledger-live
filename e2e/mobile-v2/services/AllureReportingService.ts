@@ -47,6 +47,8 @@ export class AllureReportingService {
   }
 
   onWorkerStart(cid: string, caps: WebdriverIO.Capabilities, specs: string[]): void {
+    // Only record automatically on the final retry when retries are enabled (CI);
+    // local runs (`specFileRetries: 0`) stay fast and can opt in via `E2E_FORCE_VIDEO=true`.
     let isLastRetry = false;
     if (this.specFileRetries > 0 && specs.length > 0) {
       const key = specs.join(",");

@@ -95,22 +95,24 @@ export class SpeculosUtils {
     ]);
     SpeculosUtils.failedRunIds.clear();
 
-    const attachments: Array<{ name: string; content: string }> = [];
-    for (const deviceId of deviceIds) {
-      try {
-        const [logs, status] = await Promise.all([
-          fetchSpeculinhoLogs(deviceId),
-          fetchSpeculinhoStatus(deviceId),
-        ]);
-        attachments.push(
-          { name: `Speculos ${deviceId} logs`, content: logs },
-          { name: `Speculos ${deviceId} status`, content: status },
-        );
-      } catch (error) {
-        speculosUtilsLogger.warn(`captureSpeculinhoLogs: ${sanitizeError(error)}`);
-      }
-    }
-    return attachments;
+    const perDevice = await Promise.all(
+      Array.from(deviceIds).map(async deviceId => {
+        try {
+          const [logs, status] = await Promise.all([
+            fetchSpeculinhoLogs(deviceId),
+            fetchSpeculinhoStatus(deviceId),
+          ]);
+          return [
+            { name: `Speculos ${deviceId} logs`, content: logs },
+            { name: `Speculos ${deviceId} status`, content: status },
+          ];
+        } catch (error) {
+          speculosUtilsLogger.warn(`captureSpeculinhoLogs: ${sanitizeError(error)}`);
+          return [];
+        }
+      }),
+    );
+    return perDevice.flat();
   };
 
   static readonly captureSpeculosScreenshots = async (
@@ -152,11 +154,17 @@ export class SpeculosUtils {
       }
     };
 
-    const entries = Array.from(SpeculosUtils.speculosDevices.entries());
-    const results = await Promise.all(
-      entries.map(([deviceId, apiPort]) => captureOne(deviceId, apiPort)),
-    );
-    return results.filter((item): item is { name: string; content: Buffer } => item !== undefined);
+    // Run sequentially with a per-instance timeout: `waitForSpeculosReady` mutates shared
+    // remote Speculos URL/token globals read by `takeScreenshot`, so parallel remote captures
+    // could mix credentials while sequential per-instance deadlines still preserve healthy shots.
+    const screenshots: Array<{ name: string; content: Buffer }> = [];
+    for (const [deviceId, apiPort] of SpeculosUtils.speculosDevices.entries()) {
+      const result = await captureOne(deviceId, apiPort);
+      if (result) {
+        screenshots.push(result);
+      }
+    }
+    return screenshots;
   };
 
   static readonly setExchangeDependencies = (dependencies: Dependency[]) =>

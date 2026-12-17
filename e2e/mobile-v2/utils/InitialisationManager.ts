@@ -40,6 +40,14 @@ export class InitializationManager {
       const deadline = setupDeadline();
       const { speculosApp, cliCommands = [], cliCommandsOnApp = [], featureFlags } = options;
 
+      const runLevelFlags = getMergedFeatureFlags();
+      const mergedFeatureFlags = getMergedFeatureFlags(featureFlags);
+      await addAttachment(
+        "Feature Flags",
+        JSON.stringify(mergedFeatureFlags, null, 2),
+        "application/json",
+      );
+
       // Group commands by app name
       const commandsByAppMap = new Map<string, { app: SpeculosAppType; cmds: CliCommand[] }>();
       for (const { app, cmd } of cliCommandsOnApp) {
@@ -92,8 +100,6 @@ export class InitializationManager {
 
       // Finalize setup only after successful global CLI run
       await loadConfig(userDataPathSpeculos, true);
-      const runLevelFlags = getMergedFeatureFlags();
-      const mergedFeatureFlags = getMergedFeatureFlags(featureFlags);
 
       const customData = driver.capabilities["custom:data"];
       if (customData?.captureBridgeEnv) {
@@ -108,12 +114,6 @@ export class InitializationManager {
       } else {
         await setFeatureFlags(mergedFeatureFlags);
       }
-
-      await addAttachment(
-        "Feature Flags",
-        JSON.stringify(mergedFeatureFlags, null, 2),
-        "application/json",
-      );
     } finally {
       rmSync(userDataPathSpeculos, { force: true });
     }
