@@ -174,6 +174,8 @@ function toDelegationRaw({
   ticker,
   name,
   dRepHex,
+  dRepName,
+  dRepRetired,
   rewards,
 }: CardanoDelegation): CardanoDelegationRaw {
   return {
@@ -183,6 +185,8 @@ function toDelegationRaw({
     ticker,
     name,
     dRepHex,
+    ...(dRepName !== undefined && { dRepName }),
+    ...(dRepRetired !== undefined && { dRepRetired }),
     rewards: rewards.toString(),
   };
 }
@@ -194,6 +198,8 @@ function fromDelegationRaw({
   ticker,
   name,
   dRepHex,
+  dRepName,
+  dRepRetired,
   rewards,
 }: CardanoDelegationRaw): CardanoDelegation {
   return {
@@ -203,6 +209,8 @@ function fromDelegationRaw({
     ticker,
     name,
     dRepHex,
+    ...(dRepName !== undefined && { dRepName }),
+    ...(dRepRetired !== undefined && { dRepRetired }),
     rewards: new BigNumber(rewards),
   };
 }
