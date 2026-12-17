@@ -63,7 +63,9 @@ export function createDestroyContext(
  * In order: the Cloud Sync data, the membership of the key tree, then, if the key ring still has
  * the member the deletion started with, `onBeforeReset`, the reset, `ledgersync_deactivated`, the
  * empty wallet sync state and `onAfterReset`. A callback that throws does not stop these steps:
- * the first error is thrown once they ran.
+ * the first error is thrown once they ran. A joined call adds its callbacks: every caller's
+ * `onBeforeReset`, `onAfterReset` and `onError` run, in the order of the calls, and every caller
+ * gets the same outcome.
  */
 export function destroyLedgerSyncBackup(
   context: DestroyContext,
@@ -72,14 +74,18 @@ export function destroyLedgerSyncBackup(
   const operation = startLedgerSyncOperation(context.store.getState());
   const pending = pendingDeletions.get(context.store);
   if (pending && pending.client === request.client) {
-    if (isSameLedgerSyncOperation(pending.operation, operation)) return pending.outcome;
+    if (isSameLedgerSyncOperation(pending.operation, operation)) {
+      pending.callers.push(callerOf(request));
+      return pending.outcome;
+    }
   }
-  const outcome = runDeletion(context, request, operation).finally(() => {
+  const callers = [callerOf(request)];
+  const outcome = runDeletion(context, request, operation, callers).finally(() => {
     if (pendingDeletions.get(context.store)?.outcome === outcome) {
       pendingDeletions.delete(context.store);
     }
   });
-  pendingDeletions.set(context.store, { client: request.client, operation, outcome });
+  pendingDeletions.set(context.store, { client: request.client, operation, outcome, callers });
   return outcome;
 }
 
@@ -91,8 +97,16 @@ const pendingDeletions = new WeakMap<
     client: KeyRingClient;
     operation: LedgerSyncOperation;
     outcome: Promise<LedgerSyncDestroyOutcome>;
+    /** The callers of this deletion, the first one and those that joined it since. */
+    callers: DestroyCaller[];
   }>
 >();
+
+type DestroyCaller = Pick<DestroyRequest, "callbacks" | "resetRequest">;
+
+function callerOf({ callbacks, resetRequest }: DestroyRequest): DestroyCaller {
+  return { callbacks, resetRequest };
+}
 
 // What each store deleted through each client of a deletion that failed half way, until one ends or
 // the member changes: another client reaches another backend, whose data is not deleted yet. The
@@ -141,8 +155,9 @@ function deletionMemoryOf(
 
 async function runDeletion(
   { store, dispatch }: DestroyContext,
-  { client, cloudSync, deleteBackup, callbacks, resetRequest }: DestroyRequest,
+  { client, cloudSync, deleteBackup }: DestroyRequest,
   operation: LedgerSyncOperation,
+  callers: readonly DestroyCaller[],
 ): Promise<LedgerSyncDestroyOutcome> {
   let deletion: LedgerSyncBackupDeletion;
   try {
@@ -154,10 +169,10 @@ async function runDeletion(
   } catch (error) {
     // The key ring was reset or joined again meanwhile: the failure is not the current one's.
     if (!isSameKeyRingMember(selectKeyRingSession(store.getState()), operation.session)) {
-      resetRequest();
+      for (const caller of callers) caller.resetRequest();
       return { type: "superseded", backupDeleted: error instanceof LedgerSyncDestroyPartialError };
     }
-    callbacks.onError?.();
+    for (const caller of callers) caller.callbacks.onError?.();
     throw error;
   }
   if (deletion.type === "no-member-key") return { type: "unavailable", reason: "no-member-key" };
@@ -177,11 +192,11 @@ async function runDeletion(
       failures.push(error);
     }
   };
-  runCallback(callbacks.onBeforeReset);
+  for (const caller of callers) runCallback(caller.callbacks.onBeforeReset);
   if (!resetLedgerSyncKeyRing(dispatch, session)) return { type: "superseded", backupDeleted };
   trackLedgerSyncDeactivated();
   dispatch(walletSyncUpdate({ data: null, version: 0 }));
-  runCallback(callbacks.onAfterReset);
+  for (const caller of callers) runCallback(caller.callbacks.onAfterReset);
   if (failures.length > 0) throw failures[0];
   return deletion.type === "deleted"
     ? { type: "destroyed", treeDestroyed: deletion.treeDestroyed }

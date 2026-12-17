@@ -396,4 +396,78 @@ describe("useDestroyLedgerSync", () => {
     expect(client.destroy).toHaveBeenCalledTimes(1);
     unsubscribe();
   });
+
+  describe("with two hooks of one store, the second joining the deletion of the first", () => {
+    function renderTwo(cloudSyncDestroy: () => Promise<void>) {
+      const client = fakeKeyRingClient({
+        getStream: () => fakeStream(),
+        destroy: jest.fn().mockResolvedValue({ treeDestroyed: true }),
+      });
+      const cloudSync = { destroy: jest.fn(cloudSyncDestroy) };
+      const first = { onBeforeReset: jest.fn(), onAfterReset: jest.fn(), onError: jest.fn() };
+      const second = { onBeforeReset: jest.fn(), onAfterReset: jest.fn(), onError: jest.fn() };
+      const rendered = renderLedgerSyncHook(() => ({
+        first: useDestroyLedgerSync({ client, cloudSync, ...first }),
+        second: useDestroyLedgerSync({ client, cloudSync, ...second }),
+      }));
+      return { ...rendered, cloudSync, first, second };
+    }
+
+    it("should run the callbacks of both and show the request on both", async () => {
+      const deletion = deferred<void>();
+      const { result, cloudSync, first, second } = renderTwo(() => deletion.promise);
+      let outcomes: Promise<LedgerSyncDestroyOutcome[]> = Promise.resolve([]);
+      act(() => {
+        const a = result.current.first.destroy();
+        const b = result.current.second.destroy();
+        outcomes = Promise.all([a, b]);
+      });
+      await waitFor(() => expect(result.current.second.isPending).toBe(true));
+      expect(result.current.first.isPending).toBe(true);
+
+      await act(async () => {
+        deletion.resolve();
+        await outcomes;
+      });
+
+      await expect(outcomes).resolves.toEqual([
+        { type: "destroyed", treeDestroyed: true },
+        { type: "destroyed", treeDestroyed: true },
+      ]);
+      expect(cloudSync.destroy).toHaveBeenCalledTimes(1);
+      for (const callbacks of [first, second]) {
+        expect(callbacks.onBeforeReset).toHaveBeenCalledTimes(1);
+        expect(callbacks.onAfterReset).toHaveBeenCalledTimes(1);
+        expect(callbacks.onError).not.toHaveBeenCalled();
+      }
+      expect(result.current.second.isPending).toBe(false);
+    });
+
+    it("should call the onError of both and show the error on both when the deletion fails", async () => {
+      const failure = new Error("Cloud Sync down");
+      const deletion = deferred<void>();
+      const { result, first, second } = renderTwo(() => deletion.promise);
+      let settled: Promise<unknown[]> = Promise.resolve([]);
+      act(() => {
+        settled = Promise.allSettled([
+          result.current.first.destroy(),
+          result.current.second.destroy(),
+        ]);
+      });
+
+      await act(async () => {
+        deletion.reject(failure);
+        await settled;
+      });
+
+      await expect(settled).resolves.toEqual([
+        { status: "rejected", reason: failure },
+        { status: "rejected", reason: failure },
+      ]);
+      expect(first.onError).toHaveBeenCalledTimes(1);
+      expect(second.onError).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(result.current.second.error).toBe(failure));
+      expect(result.current.first.error).toBe(failure);
+    });
+  });
 });

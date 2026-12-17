@@ -14,7 +14,8 @@ import { useLedgerSyncDispatch, useLedgerSyncStore } from "../internals/store";
  * after `onError`; one that leaves the Cloud Sync data deleted is a `LedgerSyncDestroyPartialError`
  * and the next `destroy` resumes without deleting it again. A failure that arrives after the key
  * ring was reset or joined again is `superseded` too, and `error` shows nothing of it. A `destroy` while one is pending for
- * the same key ring returns its outcome.
+ * the same key ring joins it: its
+ * callbacks run too, and every hook of the store shows the same `isPending` and `error`.
  *
  * @example
  * ```ts
@@ -35,7 +36,10 @@ export function useDestroyLedgerSync({
 }: LedgerSyncDestroyOptions): LedgerSyncDestroy {
   const dispatch = useLedgerSyncDispatch();
   const store = useLedgerSyncStore();
-  const [deleteBackup, deletion] = ledgerSyncApi.endpoints.destroyLedgerSync.useMutation();
+  const [deleteBackup, deletion] = ledgerSyncApi.endpoints.destroyLedgerSync.useMutation({
+    // One deletion per store: every hook shows the request state of the one in flight.
+    fixedCacheKey: DESTROY_REQUEST_KEY,
+  });
   // A deletion outlives renders, and the `reset` of a mutation changes with every request: the one
   // of the latest render forgets the request that is on screen.
   const resetDeletion = useRef(deletion.reset);
@@ -56,3 +60,5 @@ export function useDestroyLedgerSync({
     error: errorOf(deletion.error),
   };
 }
+
+const DESTROY_REQUEST_KEY = "ledgerSyncDestroy";
