@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { deviceReportsRecoveryKey } from "@features/platform-device-onboarding";
@@ -22,7 +22,10 @@ import {
   type FlowModel,
   type OnboardingDevice,
 } from "@features/flow-device-onboarding";
+import type { SyncOfferPhase } from "@features/flow-device-onboarding/web";
 import { urls } from "~/config/urls";
+import { useLedgerSyncActivation } from "../../hooks/useLedgerSyncActivation";
+import { useSeededLedgerSyncOffer } from "../../hooks/useSeededLedgerSyncOffer";
 import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
 import {
@@ -34,6 +37,7 @@ import type {
   DeviceOnboardingFlowHostLiveDevice,
   DeviceOnboardingFlowHostProps,
   DeviceOnboardingFlowHostRun,
+  DeviceOnboardingFlowHostSyncOffer,
   DeviceOnboardingFlowHostViewProps,
 } from "./types";
 
@@ -190,9 +194,28 @@ function useUnseededSetup(
   return { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection };
 }
 
+type OpenSyncOffer = Readonly<{
+  isOpen: boolean;
+  phase: SyncOfferPhase;
+  activationRun: ReactNode;
+  onActivate: () => void;
+  onSkip: () => void;
+  onQuit: () => void;
+  onContinue: () => void;
+}>;
+
+function toSyncOffer(
+  { isOpen, activationRun, ...screen }: OpenSyncOffer,
+  isUnseeded: boolean,
+): DeviceOnboardingFlowHostSyncOffer | null {
+  if (!isOpen) return null;
+  return { screen: { ...screen, showGlow: true, isUnseeded, funnelProps: null }, activationRun };
+}
+
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   postSetup,
+  onFinishSyncOffer,
   applyExits = false,
   onClose,
   onRetry,
@@ -283,25 +306,18 @@ export function useDeviceOnboardingFlowHostViewModel({
     deviceOffDuringChecks,
   );
 
+  const activation = useLedgerSyncActivation();
   const unseededOffer = useUnseededLedgerSyncOffer({
     isSetupDone: isUnseeded && run.state === "done" && postSetup?.status !== "recoverNewSeed",
     isDeviceConnected: run.device !== null,
+    activation,
   });
-  const syncOffer = unseededOffer.isOpen
-    ? {
-        screen: {
-          phase: unseededOffer.phase,
-          showGlow: true,
-          isUnseeded: true,
-          funnelProps: null,
-          onActivate: unseededOffer.onActivate,
-          onSkip: unseededOffer.onSkip,
-          onQuit: unseededOffer.onQuit,
-          onContinue: unseededOffer.onContinue,
-        },
-        activationRun: unseededOffer.activationRun,
-      }
-    : null;
+  const seededOffer = useSeededLedgerSyncOffer({
+    isOffered: isSeeded && run.state === "syncOffer",
+    onFinish: onFinishSyncOffer,
+    activation,
+  });
+  const syncOffer = toSyncOffer(unseededOffer, true) ?? toSyncOffer(seededOffer, false);
 
   const recoveringDrop =
     powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);

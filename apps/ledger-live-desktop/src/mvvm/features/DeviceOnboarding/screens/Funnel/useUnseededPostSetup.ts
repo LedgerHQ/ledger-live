@@ -7,6 +7,7 @@ import { useRecoverNewSeedAvailable } from "../../hooks/useRecoverNewSeedAvailab
 import { useUnseededDoneTracking } from "../../hooks/useUnseededDoneTracking";
 import { useUnseededSuccessFinish } from "../../hooks/useUnseededSuccessFinish";
 import type { DeviceOnboardingFunnelProps } from "./DeviceOnboardingFunnel";
+import { useRunLedgerDevice } from "./useRunLedgerDevice";
 
 export function useUnseededPostSetup({
   run,
@@ -17,7 +18,7 @@ export function useUnseededPostSetup({
 }: DeviceOnboardingFunnelProps): DeviceOnboardingFlowHostProps["postSetup"] {
   const context = run.snapshot?.context;
   const modelId = context ? dmkToLedgerDeviceIdMap[context.deviceModelId] : null;
-  const device = run.liveDevice && modelId ? { ...run.liveDevice, modelId } : null;
+  const device = useRunLedgerDevice(run);
   const funnel = useUnseededFunnel(applyExits ? (context ?? null) : null);
   const trackUnseededDone = useUnseededDoneTracking({
     funnel,

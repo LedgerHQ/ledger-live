@@ -9,6 +9,10 @@ describe("isExitDeferredToHost", () => {
     expect(isExitDeferredToHost("completed", { onboardedOnEntry: true })).toBe(false);
   });
 
+  it("defers the exit of a seeded device that offers Ledger Sync", () => {
+    expect(isExitDeferredToHost("offerLedgerSync", { onboardedOnEntry: true })).toBe(true);
+  });
+
   it("does not defer a quit", () => {
     expect(isExitDeferredToHost("userQuit", { onboardedOnEntry: false })).toBe(false);
   });

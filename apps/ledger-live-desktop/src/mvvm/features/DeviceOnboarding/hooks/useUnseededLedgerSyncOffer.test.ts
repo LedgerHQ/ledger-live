@@ -8,14 +8,11 @@ import { useUnseededLedgerSyncOffer } from "./useUnseededLedgerSyncOffer";
 const mockStart = jest.fn();
 let mockStatus: LedgerSyncActivationStatus = "idle";
 const activationRunElement = React.createElement("div", { "data-testid": "activation-run" });
-
-jest.mock("./useLedgerSyncActivation", () => ({
-  useLedgerSyncActivation: () => ({
-    status: mockStatus,
-    start: mockStart,
-    activationRun: activationRunElement,
-  }),
-}));
+const activation = () => ({
+  status: mockStatus,
+  start: mockStart,
+  activationRun: activationRunElement,
+});
 
 type Conditions = {
   deviceOnboardingEnabled?: boolean;
@@ -45,7 +42,7 @@ function renderOffer({
   };
   return renderHook(
     (props: { isSetupDone: boolean; isDeviceConnected: boolean }) =>
-      useUnseededLedgerSyncOffer(props),
+      useUnseededLedgerSyncOffer({ ...props, activation: activation() }),
     { initialState, initialProps: { isSetupDone, isDeviceConnected } },
   );
 }
