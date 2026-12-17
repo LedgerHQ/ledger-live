@@ -14,6 +14,7 @@ import BigNumber from "bignumber.js";
 import uniqBy from "lodash/uniqBy";
 import { APITransaction } from "./api/api-types";
 import { getDelegationInfo } from "./api/getDelegationInfo";
+import { withDRepRetirement } from "./logic/dReps";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
@@ -161,8 +162,12 @@ export const makeGetAccountShape =
           stakeCred: stakeCredential,
         }).getBech32(),
       }));
-    const cardanoNetworkInfo = await fetchNetworkInfo(config);
-    const delegationInfo = await getDelegationInfo(config, stakeCredential.key);
+    const getDelegation = async () =>
+      withDRepRetirement(config, await getDelegationInfo(config, stakeCredential.key));
+    const [cardanoNetworkInfo, delegationInfo] = await Promise.all([
+      fetchNetworkInfo(config),
+      getDelegation(),
+    ]);
 
     const minAdaForTokens = calculateMinAdaForTokens(
       freshAddresses[0].address,
