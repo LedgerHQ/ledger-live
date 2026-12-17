@@ -93,4 +93,35 @@ describe("KeyRingCloudSync.destroy", () => {
 
     expect(saved).toEqual([{ type: "deleted-data" }]);
   });
+
+  it("should keep the guard of the deletion in flight when a second one is rejected", async () => {
+    const { cloudSync, saved } = setup();
+    const gate = { release: () => {} };
+    const held = new Promise<void>(resolve => {
+      gate.release = resolve;
+    });
+    server.use(
+      http.delete(`${BASE}/atomic/v1/:slug`, async () => {
+        await held;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const first = cloudSync.destroy(stream, { shouldSaveDeletion: () => false });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    await expect(cloudSync.destroy(stream)).rejects.toBeInstanceOf(Error);
+    gate.release();
+    await first;
+
+    expect(saved).toEqual([]);
+  });
+
+  it("should accept a new deletion once the one in flight ended, with its own guard", async () => {
+    const { cloudSync, saved } = setup();
+    await cloudSync.destroy(stream, { shouldSaveDeletion: () => false });
+
+    await cloudSync.destroy(stream);
+
+    expect(saved).toEqual([{ type: "deleted-data" }]);
+  });
 });
