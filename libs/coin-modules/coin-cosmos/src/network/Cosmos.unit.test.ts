@@ -156,7 +156,7 @@ describe("CosmosApi", () => {
     });
 
     it("keeps an account number above 2^53 exact", async () => {
-      // XION (Cosmos SDK 0.55) numbers new accounts from 2^63.
+      // VERONA (Cosmos SDK 0.55) numbers new accounts from 2^63.
       mockAxiosResponse({
         account: {
           "@type": "/cosmos.auth.v1beta1.BaseAccount",

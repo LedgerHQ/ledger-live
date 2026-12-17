@@ -2,4 +2,4 @@
 "@ledgerhq/coin-cosmos": minor
 ---
 
-Fix signing for Cosmos accounts numbered above 2^53 - 1 (XION accounts since v32)
+Fix signing for Cosmos accounts numbered above 2^53 - 1 (VERONA accounts since v32)

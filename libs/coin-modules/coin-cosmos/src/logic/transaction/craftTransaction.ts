@@ -75,7 +75,8 @@ export async function craftTransaction(
   const chainId = (await api.getNodeInfo()).default_node_info.network;
 
   // makeSignDoc in @cosmjs/amino < 0.39 rejects account numbers above 2^53 - 1 ("Input not in
-  // int53 range"), but the field is a uint64 and some chains (XION since v32) assign 2^63 and above.
+  // int53 range"), but the field is a uint64 and some chains assign 2^63 and above (VERONA,
+  // currency id `xion`, since v32).
   const signDoc: StdSignDoc = {
     ...makeSignDoc(
       aminoMsgs,
