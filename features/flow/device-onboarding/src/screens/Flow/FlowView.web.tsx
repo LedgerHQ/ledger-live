@@ -5,7 +5,9 @@ import { ReconnectSheet } from "../../components/ReconnectSheet/ReconnectSheet";
 import { ChecksScreen } from "../Checks/Checks";
 import { RecoverNewSeedScreen } from "../RecoverNewSeed/RecoverNewSeed";
 import { SetupScreen } from "../Setup/Setup";
+import { SuccessScreen } from "../Success/Success";
 import { UnseededIntroScreen } from "../UnseededIntro/UnseededIntro";
+import { UnseededSuccessScreen } from "../UnseededSuccess/UnseededSuccess";
 import type { FlowModel } from "./types";
 import type { FlowViewProps } from "./useFlowViewModel";
 
@@ -106,6 +108,10 @@ function Body({
       );
     case "recoverNewSeed":
       return <RecoverNewSeedScreen {...model.recoverNewSeed} />;
+    case "success":
+      return <SuccessScreen {...model.success} />;
+    case "unseededSuccessKaraoke":
+      return <UnseededSuccessScreen {...model.unseededSuccessKaraoke} />;
     case "connecting":
       return (
         <>

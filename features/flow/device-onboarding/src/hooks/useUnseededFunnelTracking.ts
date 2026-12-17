@@ -124,7 +124,7 @@ function isRecoveryKeyAfterNewSeed(machineState: string, context: DeviceOnboardi
 }
 
 /** Rebuilt only when a field it reads changes, so the props keep their identity between polls. */
-function useStableFunnel(context: DeviceOnboardingContext | null): UnseededFunnel | null {
+export function useUnseededFunnel(context: DeviceOnboardingContext | null): UnseededFunnel | null {
   const unseeded = context?.onboardedOnEntry === false;
   const deviceModelId = context?.deviceModelId ?? null;
   const seedPath = context?.seedPath ?? null;
@@ -159,7 +159,7 @@ export function useUnseededFunnelTracking({
   machineContext,
   focused,
 }: Input): UnseededFunnel | null {
-  const funnel = useStableFunnel(machineContext);
+  const funnel = useUnseededFunnel(machineContext);
   const started = useRef(false);
   const finished = useRef(false);
   const lastPage = useRef<OnboardingPage | null>(null);
