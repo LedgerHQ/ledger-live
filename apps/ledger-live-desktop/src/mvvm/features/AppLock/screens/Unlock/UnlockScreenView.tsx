@@ -48,7 +48,11 @@ export function UnlockScreenView({
             value={password}
             onChange={event => onPasswordChange(event.target.value)}
             status={hasWrongPassword ? "error" : undefined}
-            helperText={hasWrongPassword ? t("errors.PasswordIncorrect.title") : undefined}
+            helperText={
+              hasWrongPassword
+                ? t("settings.security.passwordDialog.unlock.wrongPassword")
+                : undefined
+            }
             suffix={
               <IconButton
                 type="button"
@@ -74,7 +78,7 @@ export function UnlockScreenView({
                 onClick={onOpenHardReset}
                 data-testid="lockscreen-forgotten-button"
               >
-                {t("common.lockScreen.forgotPassword")}
+                {t("settings.security.passwordDialog.unlock.forgotPassword")}
               </button>
             </Link>
 
@@ -87,7 +91,7 @@ export function UnlockScreenView({
               loading={isSubmitting}
               data-testid="lockscreen-login-button"
             >
-              {t("common.confirm")}
+              {t("settings.security.passwordDialog.unlock.submit")}
             </Button>
           </div>
         </form>
