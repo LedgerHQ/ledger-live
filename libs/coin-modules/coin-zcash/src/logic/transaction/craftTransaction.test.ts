@@ -1,12 +1,11 @@
 import { craftIronwoodTransaction, craftTransaction } from "./craftTransaction";
 import { combine } from "./combine";
-import {
-  contextWithNu8,
-  contextWithZaino,
-  TEST_ZAINO_ENDPOINT,
-  testContext,
-} from "../../test/coinConfig";
+import { contextWithZaino, TEST_ZAINO_ENDPOINT, testContext } from "../../test/coinConfig";
 import type { CraftPlan, IronwoodCraftPlan } from "./craftTransaction";
+import {
+  ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT,
+  ZCASH_TESTNET_NU8_ACTIVATION_HEIGHT,
+} from "../network";
 
 const buildTransaction = jest.fn(async () => ({ pcztHex: "01", nActionsOrchard: 2 }));
 const buildIronwoodTransaction = jest.fn(async () => ({ pcztHex: "02", nActionsIronwood: 2 }));
@@ -46,6 +45,7 @@ describe("craftTransaction", () => {
       ...plan,
       ...TEST_ZAINO_ENDPOINT,
       seedFingerprint: "00".repeat(32),
+      nu8ActivationHeight: ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT,
     });
     expect(buildIronwoodTransaction).not.toHaveBeenCalled();
   });
@@ -61,24 +61,34 @@ describe("craftTransaction", () => {
   it.each([
     ["craftTransaction", craftTransaction, buildTransaction],
     ["craftIronwoodTransaction", craftIronwoodTransaction, buildIronwoodTransaction],
-  ])("%s passes the NU8 activation height the coin config sets", async (_name, craft, build) => {
-    await craft(contextWithNu8({ activationHeight: 3_700_000 }), "zcash", plan);
+  ])("%s passes the network's NU8 activation height", async (_name, craft, build) => {
+    await craft(testContext, "zcash", plan);
 
-    expect(build).toHaveBeenCalledWith(expect.objectContaining({ nu8ActivationHeight: 3_700_000 }));
-  });
-
-  it("keeps the coin config's NU8 activation height over one smuggled into the plan", async () => {
-    const smuggled = { ...plan, nu8ActivationHeight: 1 } as unknown as typeof plan;
-
-    await craftTransaction(contextWithNu8({ activationHeight: 3_700_000 }), "zcash", smuggled);
-
-    expect(buildTransaction).toHaveBeenCalledWith(
-      expect.objectContaining({ nu8ActivationHeight: 3_700_000 }),
+    expect(build).toHaveBeenCalledWith(
+      expect.objectContaining({ nu8ActivationHeight: ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT }),
     );
   });
 
-  it("passes no NU8 activation height when the coin config sets none", async () => {
-    await craftTransaction(contextWithNu8(null), "zcash", plan);
+  it("keeps the network's NU8 activation height over one smuggled into the plan", async () => {
+    const smuggled = { ...plan, nu8ActivationHeight: 1 } as unknown as typeof plan;
+
+    await craftTransaction(testContext, "zcash", smuggled);
+
+    expect(buildTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ nu8ActivationHeight: ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT }),
+    );
+  });
+
+  it("passes the testnet NU8 activation height on testnet", async () => {
+    await craftTransaction(testContext, "zcash_testnet", plan);
+
+    expect(buildTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ nu8ActivationHeight: ZCASH_TESTNET_NU8_ACTIVATION_HEIGHT }),
+    );
+  });
+
+  it("passes no NU8 activation height on regtest", async () => {
+    await craftTransaction(testContext, "zcash_regtest", plan);
 
     expect(buildTransaction).toHaveBeenCalledWith(
       expect.not.objectContaining({ nu8ActivationHeight: expect.anything() }),

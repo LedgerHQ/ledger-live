@@ -1,5 +1,3 @@
-import type { ZcashConfig } from "../config";
-
 export type ZcashNetwork = "mainnet" | "testnet";
 
 /**
@@ -10,14 +8,16 @@ export function zcashNetworkOf(currencyId: string): ZcashNetwork {
   return currencyId === "zcash_testnet" ? "testnet" : "mainnet";
 }
 
-/** The testnet NU8 height the bundled zcash-utils also schedules. */
+/** ZIP 280 NU8 activation heights. */
+export const ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT = 3_685_000;
 export const ZCASH_TESTNET_NU8_ACTIVATION_HEIGHT = 4_726_000;
 
-/**
- * The NU8 activation height the coin config sets, or `undefined` when it sets none or a value
- * that is not a positive integer. The libraries reject a height at or below NU7.
- */
-export function nu8ActivationHeightOf(nu8: ZcashConfig["nu8"]): number | undefined {
-  const height: unknown = nu8?.activationHeight;
-  return Number.isSafeInteger(height) && (height as number) > 0 ? (height as number) : undefined;
+const NU8_ACTIVATION_HEIGHT_BY_CURRENCY: Record<string, number> = {
+  zcash: ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT,
+  zcash_testnet: ZCASH_TESTNET_NU8_ACTIVATION_HEIGHT,
+};
+
+/** The currency network's NU8 activation height; none on regtest, which schedules its upgrades itself. */
+export function nu8ActivationHeightOf(currencyId: string): number | undefined {
+  return NU8_ACTIVATION_HEIGHT_BY_CURRENCY[currencyId];
 }

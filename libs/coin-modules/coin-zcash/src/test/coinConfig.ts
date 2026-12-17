@@ -28,9 +28,3 @@ export const contextWithZip2009 = (zip2009: ZcashConfig["zip2009"]): ZcashContex
   ...testContext,
   config: () => Promise.resolve({ ...TEST_CONFIG, ...(zip2009 !== undefined && { zip2009 }) }),
 });
-
-/** A {@link testContext} whose coin config carries the given `nu8` setting. */
-export const contextWithNu8 = (nu8: ZcashConfig["nu8"]): ZcashContext => ({
-  ...testContext,
-  config: () => Promise.resolve({ ...TEST_CONFIG, ...(nu8 !== undefined && { nu8 }) }),
-});

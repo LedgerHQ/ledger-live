@@ -4,8 +4,9 @@ import { firstValueFrom, toArray } from "rxjs";
 import type { TransactionInfo } from "@ledgerhq/wallet-btc/index";
 import type { Transaction, ZcashAccount } from "../types/bridge";
 import type { BitcoinCreateTransactionLike, BitcoinSigner, SignerContext } from "../types/signer";
-import { contextWithNu8, testContext } from "../test/coinConfig";
+import { testContext } from "../test/coinConfig";
 import { LEGACY_MARGINAL_FEE } from "../logic/coin-selection";
+import { ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT } from "../logic/network";
 import { buildLegacySignOperation, buildPreparedLegacySignOperation } from "./signOperation";
 import {
   buildLegacyTransaction,
@@ -155,33 +156,19 @@ describe("buildLegacySignOperation", () => {
     expect(createPaymentTransaction.mock.calls[0][0].network).toBe("testnet");
   });
 
-  it("hands the device the NU8 activation height the coin config sets", async () => {
+  it("hands the device the mainnet NU8 activation height", async () => {
     const { createPaymentTransaction, signerContext } = makeSigner();
 
     await firstValueFrom(
       buildLegacySignOperation(
         signerContext,
-        contextWithNu8({ activationHeight: 3_700_000 }),
+        testContext,
       )({ account, deviceId: "d", transaction }).pipe(toArray()),
     );
 
-    expect(createPaymentTransaction.mock.calls[0][0].nu8ActivationHeight).toBe(3_700_000);
-  });
-
-  it.each([
-    ["sets none", testContext],
-    ["sets a null height", contextWithNu8({ activationHeight: null })],
-  ])("hands the device no NU8 height when the coin config %s", async (_label, context) => {
-    const { createPaymentTransaction, signerContext } = makeSigner();
-
-    await firstValueFrom(
-      buildLegacySignOperation(
-        signerContext,
-        context,
-      )({ account, deviceId: "d", transaction }).pipe(toArray()),
+    expect(createPaymentTransaction.mock.calls[0][0].nu8ActivationHeight).toBe(
+      ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT,
     );
-
-    expect(createPaymentTransaction.mock.calls[0][0]).not.toHaveProperty("nu8ActivationHeight");
   });
 
   it("reports the device steps and returns an outgoing operation carrying its inputs", async () => {
@@ -284,18 +271,20 @@ describe("buildPreparedLegacySignOperation", () => {
     });
   });
 
-  it("hands the device the NU8 activation height the coin config sets", async () => {
+  it("hands the device the mainnet NU8 activation height", async () => {
     const { createPaymentTransaction, signerContext } = makeSigner();
     mockBuildPrepared.mockResolvedValue(txInfo);
 
     await firstValueFrom(
       buildPreparedLegacySignOperation(
         signerContext,
-        contextWithNu8({ activationHeight: 3_700_000 }),
+        testContext,
       )({ account, deviceId: "d", transaction }).pipe(toArray()),
     );
 
-    expect(createPaymentTransaction.mock.calls[0][0].nu8ActivationHeight).toBe(3_700_000);
+    expect(createPaymentTransaction.mock.calls[0][0].nu8ActivationHeight).toBe(
+      ZCASH_MAINNET_NU8_ACTIVATION_HEIGHT,
+    );
   });
 
   it("does not reach the device when the send is dismissed while it builds", async () => {
