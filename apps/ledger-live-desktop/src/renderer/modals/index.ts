@@ -11,7 +11,6 @@ import MODAL_SIGN_TRANSACTION from "./SignTransaction";
 import MODAL_SIGN_RAW_TRANSACTION from "./SignRawTransaction";
 import MODAL_NO_FUNDS_STAKE from "./NoFundsStake";
 import MODAL_SETTINGS_ACCOUNT from "./SettingsAccount";
-import MODAL_RELEASE_NOTES from "./ReleaseNotes";
 import MODAL_TROUBLESHOOT_NETWORK from "./TroubleshootNetwork";
 import MODAL_SYSTEM_LANGUAGE_AVAILABLE from "./SystemLanguageAvailable";
 import MODAL_START_STAKE from "./StartStake";
@@ -40,7 +39,6 @@ const globalModals: GlobalModals = {
   MODAL_SIGN_RAW_TRANSACTION,
   MODAL_NO_FUNDS_STAKE,
   MODAL_SETTINGS_ACCOUNT,
-  MODAL_RELEASE_NOTES,
   MODAL_TROUBLESHOOT_NETWORK,
   MODAL_SYSTEM_LANGUAGE_AVAILABLE,
   MODAL_TERM_OF_USE_UPDATE,
