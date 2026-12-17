@@ -22,6 +22,7 @@ const noop = () => undefined;
 type LedgerSyncDeviceIntentExecutorLWDProps<Input, Result> = Readonly<{
   intent: Intent<KeyRingJobState, Input, undefined, Result>;
   onUserCancel: () => void;
+  expectedSessionId?: string | null;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
 }>;
 
@@ -32,6 +33,7 @@ type LedgerSyncDeviceIntentExecutorLWDProps<Input, Result> = Readonly<{
 export function LedgerSyncDeviceIntentExecutorLWD<Input, Result>({
   intent,
   onUserCancel,
+  expectedSessionId,
   onExecutorStateChanged = noop,
 }: LedgerSyncDeviceIntentExecutorLWDProps<Input, Result>): React.ReactElement | null {
   const [initializationInput, setInitializationInput] = useState<InitializationInput | null>(null);
@@ -59,7 +61,7 @@ export function LedgerSyncDeviceIntentExecutorLWD<Input, Result>({
     <DeviceIntentExecutor<KeyRingJobState, Input, undefined, Result>
       enabled
       sourceFlow="ledger_sync"
-      deviceConnectionParams={CONNECTION_PARAMS}
+      deviceConnectionParams={{ ...CONNECTION_PARAMS, expectedSessionId }}
       deviceInitializationInput={initializationInput}
       intent={intent}
       intentComponentExtraProps={undefined}

@@ -1,7 +1,4 @@
-import type {
-  DeviceConnectionParams,
-  DeviceConnectionResult,
-} from "@features/platform-device-intent";
+import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import {
   BaseConnectionErrorTypes,
   connectDevice,
@@ -22,6 +19,7 @@ import { getEnvDefault, setEnv } from "@shared/env";
 import type { State } from "~/renderer/reducers";
 import createStore, { type ReduxStore } from "~/state-manager/configureStore";
 
+import type { DesktopDeviceConnectionParams } from "../types";
 import { useConnectionViewModel } from "./useConnectionViewModel";
 
 const mockHandleConnect = jest.fn();
@@ -57,12 +55,13 @@ type ConnectDeviceObserver = {
 const mockedUseDeviceManagementKit = jest.mocked(useDeviceManagementKit);
 const mockedConnectDevice = jest.mocked(connectDevice);
 const mockedTrack = jest.mocked(track);
-const mockDmk = { id: "dmk" } as unknown as ReturnType<typeof useDeviceManagementKit>;
+const getConnectedDevice = jest.fn();
+const mockDmk = { getConnectedDevice } as unknown as ReturnType<typeof useDeviceManagementKit>;
 
 let connectDeviceObserver: ConnectDeviceObserver | undefined;
 let mockUnsubscribe: jest.Mock;
 
-const defaultDeviceConnectionParams: DeviceConnectionParams = {
+const defaultDeviceConnectionParams: DesktopDeviceConnectionParams = {
   acceptedDeviceModelIds: [],
 };
 
@@ -88,7 +87,7 @@ function renderViewModel({
   onConnected = jest.fn(),
 }: {
   knownDevices?: KnownDevice[];
-  deviceConnectionParams?: DeviceConnectionParams;
+  deviceConnectionParams?: DesktopDeviceConnectionParams;
   onConnected?: (connectionResult: DeviceConnectionResult) => void;
 } = {}) {
   const store = createStore({
@@ -189,6 +188,78 @@ describe("useConnectionViewModel", () => {
       dmk: mockDmk,
       onConnected: expect.any(Function),
       isMockServerEnabled: false,
+    });
+  });
+
+  describe("when a session is required", () => {
+    const deviceConnectionParams = { acceptedDeviceModelIds: [], expectedSessionId: "session-id" };
+
+    it("uses the requested session without looking for other devices", () => {
+      const connection = makeConnectionResult();
+      getConnectedDevice.mockReturnValueOnce(connection.connectedDevice);
+      const onConnected = jest.fn();
+
+      const { result } = renderViewModel({ deviceConnectionParams, onConnected });
+
+      expect(getConnectedDevice).toHaveBeenCalledWith({ sessionId: "session-id" });
+      expect(mockedConnectDevice).not.toHaveBeenCalled();
+      expect(onConnected).toHaveBeenCalledWith(connection);
+      expect(result.current.state.type).toBe(ConnectDeviceUIStateTypes.Connected);
+    });
+
+    it("shows an error when the offer opened without a session", () => {
+      const onConnected = jest.fn();
+      const { result } = renderViewModel({
+        deviceConnectionParams: { ...deviceConnectionParams, expectedSessionId: null },
+        onConnected,
+      });
+
+      expect(result.current.state.type).toBe(ConnectDeviceUIStateTypes.UnknownError);
+      expect(getConnectedDevice).not.toHaveBeenCalled();
+      expect(mockedConnectDevice).not.toHaveBeenCalled();
+      expect(onConnected).not.toHaveBeenCalled();
+    });
+
+    it("reports a closed session without starting discovery", () => {
+      getConnectedDevice.mockImplementationOnce(() => {
+        throw new Error("Session closed");
+      });
+      const onConnected = jest.fn();
+
+      const { result } = renderViewModel({ deviceConnectionParams, onConnected });
+
+      expect(result.current.state.type).toBe(ConnectDeviceUIStateTypes.UnknownError);
+      expect(mockReportFailure).toHaveBeenLastCalledWith(
+        expect.objectContaining({ countsAsFailure: true }),
+      );
+      expect(mockedConnectDevice).not.toHaveBeenCalled();
+      expect(onConnected).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { reason: "another session", sessionId: "other-session", model: DeviceModelId.nanoX },
+      { reason: "an unsupported model", sessionId: "session-id", model: DeviceModelId.stax },
+    ])("rejects $reason", ({ sessionId, model }) => {
+      getConnectedDevice.mockReturnValueOnce({
+        ...makeConnectionResult().connectedDevice,
+        sessionId,
+      });
+      const onConnected = jest.fn();
+
+      const { result } = renderViewModel({
+        deviceConnectionParams: {
+          ...deviceConnectionParams,
+          acceptedDeviceModelIds: [ledgerToDmkDeviceIdMap[model]],
+        },
+        onConnected,
+      });
+
+      expect(result.current.state.type).toBe(ConnectDeviceUIStateTypes.UnknownError);
+      expect(mockReportFailure).toHaveBeenLastCalledWith(
+        expect.objectContaining({ countsAsFailure: true }),
+      );
+      expect(onConnected).not.toHaveBeenCalled();
+      expect(mockedTrack).not.toHaveBeenCalled();
     });
   });
 

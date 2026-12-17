@@ -7,6 +7,7 @@ import {
 import { getKeyRingDeviceInitialization } from "@features/platform-key-ring";
 import { buildAddMemberIntent, INITIALIZATION_INPUT } from "./__tests__/ledgerSyncIntentTestKit";
 import { LedgerSyncDeviceIntentExecutorLWD } from "./LedgerSyncDeviceIntentExecutorLWD";
+import { LedgerSyncIntentRun } from "./LedgerSyncIntentRun";
 
 jest.mock("@features/platform-key-ring", () => ({
   ...jest.requireActual("@features/platform-key-ring"),
@@ -45,6 +46,23 @@ describe("LedgerSyncDeviceIntentExecutorLWD", () => {
       deviceInitializationInput: INITIALIZATION_INPUT,
       intent,
     });
+  });
+
+  it("passes the setup session from the Sync run to the desktop executor", async () => {
+    jest.mocked(buildDeviceInitializationInput).mockResolvedValue(INITIALIZATION_INPUT);
+    render(
+      <LedgerSyncIntentRun
+        createRunIntent={() => intent}
+        onUserCancel={jest.fn()}
+        expectedSessionId="setup-session"
+      />,
+    );
+
+    await waitFor(() =>
+      expect(
+        jest.mocked(DeviceIntentExecutor).mock.calls.at(-1)?.[0].deviceConnectionParams,
+      ).toMatchObject({ expectedSessionId: "setup-session" }),
+    );
   });
 
   it("should give the flow back when the initialization input cannot be built", async () => {

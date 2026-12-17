@@ -22,18 +22,19 @@ import { IntentError } from "./components/IntentError";
 import { InvalidOperation } from "./components/InvalidOperation";
 import Connection from "./Connection";
 import ContextInitializer, { InitializerConfig } from "./ContextInitializer";
-import type { InitializationInput } from "./types";
+import type { DesktopDeviceConnectionParams, InitializationInput } from "./types";
 import { useDeviceIntentExecutorViewModel } from "./useDeviceIntentExecutorViewModel";
 
 export { buildDeviceInitializationInput } from "./ContextInitializer/utils/buildDeviceInitializationInput";
-export type { InitializationInput } from "./types";
+export type { DesktopDeviceConnectionParams, InitializationInput } from "./types";
 export { ContinueOnDevice } from "./components/DeviceGenericStates/ContinueOnDevice";
 export type { SourceFlow } from "@ledgerhq/live-dmk-shared";
 
 type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
   DeviceIntentExecutorProps<JobState, Input, ExtraProps, InitializationInput, Result>,
-  "onUserCancel"
+  "onUserCancel" | "deviceConnectionParams"
 > & {
+  deviceConnectionParams: DesktopDeviceConnectionParams;
   /** Gets the error screen the user closed, if any. */
   onUserCancel: (failure: DeviceFlowFailure | null) => void;
   initializerConfig?: InitializerConfig;

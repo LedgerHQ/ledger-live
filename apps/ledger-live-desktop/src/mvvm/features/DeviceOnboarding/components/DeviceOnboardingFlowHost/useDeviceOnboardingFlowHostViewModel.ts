@@ -399,13 +399,17 @@ export function useDeviceOnboardingFlowHostViewModel({
     deviceOffDuringChecks,
   );
 
-  const activation = useLedgerSyncActivation();
+  const seededSyncOffered = isSeeded && run.state === "syncOffer";
+  const activation = useLedgerSyncActivation({
+    isOffered: unseededSyncOffered || seededSyncOffered,
+    deviceSessionId: run.device?.sessionId ?? null,
+  });
   const unseededOffer = useUnseededLedgerSyncOffer({
     isOffered: unseededSyncOffered,
     activation,
   });
   const seededOffer = useSeededLedgerSyncOffer({
-    isOffered: isSeeded && run.state === "syncOffer",
+    isOffered: seededSyncOffered,
     onFinish: onFinishSyncOffer,
     activation,
   });

@@ -7,6 +7,7 @@ type LedgerSyncIntentRunProps<Input, Result> = Readonly<{
   /** Builds the intent of the run, once, when the run mounts. */
   createRunIntent: () => Intent<KeyRingJobState, Input, undefined, Result>;
   onUserCancel: () => void;
+  expectedSessionId?: string | null;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
 }>;
 
@@ -14,6 +15,7 @@ type LedgerSyncIntentRunProps<Input, Result> = Readonly<{
 export function LedgerSyncIntentRun<Input, Result>({
   createRunIntent,
   onUserCancel,
+  expectedSessionId,
   onExecutorStateChanged,
 }: LedgerSyncIntentRunProps<Input, Result>) {
   const [intent] = useState(createRunIntent);
@@ -21,6 +23,7 @@ export function LedgerSyncIntentRun<Input, Result>({
     <LedgerSyncDeviceIntentExecutorLWD
       intent={intent}
       onUserCancel={onUserCancel}
+      expectedSessionId={expectedSessionId}
       onExecutorStateChanged={onExecutorStateChanged}
     />
   );

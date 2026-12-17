@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type {
-  DeviceConnectionParams,
-  DeviceConnectionResult,
-} from "@features/platform-device-intent";
+import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import { dmkToLedgerDeviceIdMap, getConnectDeviceFailure } from "@ledgerhq/live-dmk-shared";
 import { useDeviceIntentTracking } from "@ledgerhq/live-dmk-shared/react";
 import {
@@ -17,6 +14,7 @@ import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useLazyOnboardingActions } from "LLD/hooks/useLazyOnboardingActions";
 import { addNewDeviceModel } from "~/renderer/actions/settings";
 import { knownDevicesSelector } from "~/renderer/reducers/knownDevices";
+import type { DesktopDeviceConnectionParams } from "../types";
 import {
   getTrackingTransport,
   trackDeviceConnected,
@@ -25,7 +23,7 @@ import {
 } from "../utils/trackDeviceIntent";
 
 type UseConnectionViewModelParams = {
-  deviceConnectionParams: DeviceConnectionParams;
+  deviceConnectionParams: DesktopDeviceConnectionParams;
   onConnected: (connectionResult: DeviceConnectionResult) => void;
 };
 
@@ -36,7 +34,7 @@ export type ConnectionViewModel = {
 };
 
 export function useConnectionViewModel({
-  deviceConnectionParams,
+  deviceConnectionParams: { acceptedDeviceModelIds, expectedSessionId },
   onConnected,
 }: UseConnectionViewModelParams): ConnectionViewModel {
   const dispatch = useDispatch();
@@ -100,9 +98,42 @@ export function useConnectionViewModel({
       reportFailure(getConnectDeviceFailure(nextState, getTrackingTransport));
     };
 
+    if (expectedSessionId !== undefined) {
+      let device;
+      try {
+        device = expectedSessionId
+          ? dmk.getConnectedDevice({ sessionId: expectedSessionId })
+          : null;
+      } catch (error) {
+        handleState({ type: ConnectDeviceUIStateTypes.UnknownError, error });
+        return;
+      }
+      if (
+        !device ||
+        device.sessionId !== expectedSessionId ||
+        (acceptedDeviceModelIds.length > 0 && !acceptedDeviceModelIds.includes(device.modelId))
+      ) {
+        handleState({
+          type: ConnectDeviceUIStateTypes.UnknownError,
+          error: new Error("The connected device does not match the requested device"),
+        });
+        return;
+      }
+      handleState({ type: ConnectDeviceUIStateTypes.Connected });
+      wrappedOnConnected({
+        dmk,
+        sessionId: device.sessionId,
+        connectedDevice: device,
+        compatDeviceId: device.id,
+        compatDeviceName: device.name,
+        compatDeviceWired: device.type === "USB",
+      });
+      return;
+    }
+
     const subscription = connectDevice({
       knownDevices: knownDevicesRef.current,
-      acceptedDeviceModelIds: deviceConnectionParams.acceptedDeviceModelIds.map(
+      acceptedDeviceModelIds: acceptedDeviceModelIds.map(
         deviceModelId => dmkToLedgerDeviceIdMap[deviceModelId],
       ),
       dmk,
@@ -113,7 +144,7 @@ export function useConnectionViewModel({
     return () => {
       subscription.unsubscribe();
     };
-  }, [deviceConnectionParams.acceptedDeviceModelIds, dmk, reportFailure, wrappedOnConnected]);
+  }, [acceptedDeviceModelIds, dmk, expectedSessionId, reportFailure, wrappedOnConnected]);
 
   return {
     state,

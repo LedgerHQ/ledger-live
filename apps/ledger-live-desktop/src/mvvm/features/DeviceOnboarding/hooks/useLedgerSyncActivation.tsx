@@ -34,11 +34,10 @@ const DEFAULT_WATCH_INITIAL_TIMEOUT = 1000;
 const VISUAL_PENDING_TIMEOUT = 1000;
 const SETTLE_MARGIN = 500;
 
-/**
- * Runs the Ledger Sync add member intent on the device the funnel already connected, without the
- * Wallet Sync drawer. Render `activationRun` while the funnel shows the activation.
- */
-export function useLedgerSyncActivation() {
+type Input = Readonly<{ isOffered: boolean; deviceSessionId: string | null }>;
+
+/** Keep the session that opened the offer, even while waiting for the member key. */
+export function useLedgerSyncActivation({ isOffered, deviceSessionId }: Input) {
   const dispatch = useDispatch();
   const client = useKeyRingClient();
   const session = useSelector(selectKeyRingSession);
@@ -49,7 +48,13 @@ export function useLedgerSyncActivation() {
     useFeature("lldWalletSync")?.params?.watchConfig?.initialTimeout ||
     DEFAULT_WATCH_INITIAL_TIMEOUT;
 
+  const [offer, setOffer] = useState<{ sessionId: string | null } | null>(null);
   const [run, setRun] = useState<"idle" | "running" | "abandoned">("idle");
+  if (isOffered && !offer) setOffer({ sessionId: deviceSessionId });
+  if (!isOffered && offer) {
+    setOffer(null);
+    setRun("idle");
+  }
   const [hasSettled, setHasSettled] = useState(false);
   const [hasSucceeded, setHasSucceeded] = useState(false);
   const hasTrackedRef = useRef(false);
@@ -108,9 +113,14 @@ export function useLedgerSyncActivation() {
   });
   const isRunMounted = run === "running" && !hasTrustchain && hasMemberKey;
 
-  const activationRun = isRunMounted ? (
-    <LedgerSyncIntentRun createRunIntent={createRunIntent} onUserCancel={abandon} />
-  ) : null;
+  const activationRun =
+    isRunMounted && offer ? (
+      <LedgerSyncIntentRun
+        createRunIntent={createRunIntent}
+        onUserCancel={abandon}
+        expectedSessionId={offer.sessionId}
+      />
+    ) : null;
 
   return { status, start, activationRun };
 }
