@@ -430,6 +430,12 @@ export class NewSendModal extends Modal {
     return this.readAmount();
   }
 
+  @step("Verify the crypto amount settles at $0")
+  async expectSettledCryptoAmount(amount: string) {
+    await this.waitForSettledAmount();
+    await expect.poll(() => this.readAmount()).toBe(amount);
+  }
+
   @step("Verify the crypto amount is lower than $0")
   async expectCryptoAmountLowerThan(reference: string) {
     await this.waitForSettledAmount();
