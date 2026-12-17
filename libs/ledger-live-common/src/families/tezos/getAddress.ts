@@ -6,8 +6,8 @@ import type { TezosSigner } from "./types";
 import { curveForPath } from "./curve";
 
 const getAddress = (signerContext: SignerContext<TezosSigner>): GetAddressFn => {
-  return async (deviceId: string, { path, verify, derivationMode }: GetAddressOptions) => {
-    const curve = curveForPath(path, derivationMode);
+  return async (deviceId: string, { path, verify, curve: explicitCurve }: GetAddressOptions) => {
+    const curve = curveForPath(path, explicitCurve);
     const r = await signerContext(deviceId, async signer => {
       const { address, publicKey: raw } = await signer.getAddress(path, {
         verify: !!verify,

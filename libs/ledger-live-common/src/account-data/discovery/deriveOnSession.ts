@@ -17,6 +17,7 @@ import { getAccountDescriptorType, loadSetupForFamily } from "../../coin-modules
 import type Transport from "@ledgerhq/hw-transport";
 import type { RunOnTransport } from "../../coin-modules/types";
 import getAddress from "../../hw/getAddress";
+import { curveFromAccountPath } from "../../families/tezos/curve";
 import { recordDerivedLegacyHints } from "./derivedLegacyHints";
 
 /** Runs a device job on a transport of the session. */
@@ -107,13 +108,22 @@ export function deriveOnTransport(runDeviceJob: RunDeviceJob): DeriveAccount {
       if (derivedSeed !== undefined && fromDescriptorPath(candidate.addressPath) === seedPath) {
         seedIdentifierPromise = Promise.resolve(derivedSeed);
       } else {
+        const seedCurve =
+          family === "tezos"
+            ? curveFromAccountPath(fromDescriptorPath(candidate.addressPath))
+            : undefined;
         const readSeed = async (): Promise<string | undefined> => {
           const res = await settledThenAborted(
             defer(() =>
               runnerOf(signal)(transport =>
                 from(
                   Promise.resolve(
-                    getAddress(transport, { currency, path: seedPath, derivationMode }),
+                    getAddress(transport, {
+                      currency,
+                      path: seedPath,
+                      derivationMode,
+                      curve: seedCurve,
+                    }),
                   ),
                 ),
               ),
