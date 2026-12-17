@@ -20,7 +20,11 @@ const baseDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 
 function loadTimingData(platform, testRootDir) {
   try {
-    const timingFile = path.join(testRootDir, "artifacts", `e2e-test-results-${platform}.json`);
+    const isV2 = path.basename(testRootDir) === "mobile-v2";
+    const timingFileName = isV2
+      ? `e2e-spec-timings-${platform}.json`
+      : `e2e-test-results-${platform}.json`;
+    const timingFile = path.join(testRootDir, "artifacts", timingFileName);
     if (fs.existsSync(timingFile)) {
       const timingData = JSON.parse(fs.readFileSync(timingFile, "utf8"));
       console.error(`[shard-tests] Loaded timing data from ${timingFile}`);
