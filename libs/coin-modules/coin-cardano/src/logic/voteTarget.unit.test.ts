@@ -5,8 +5,11 @@ import {
   NO_CONFIDENCE_VOTE_TARGET,
   createDRepVoteTarget,
   formatDRepId,
+  isSameVoteTarget,
+  normalizeVoteTarget,
   parseDRepId,
   type DRepCredential,
+  type VoteTarget,
 } from "./voteTarget";
 
 const ZEROS = "00".repeat(28);
@@ -200,6 +203,46 @@ describe("DRep ID", () => {
     it("names Always Abstain and Always No Confidence explicitly", () => {
       expect(ABSTAIN_VOTE_TARGET).toEqual({ type: "abstain" });
       expect(NO_CONFIDENCE_VOTE_TARGET).toEqual({ type: "noConfidence" });
+    });
+  });
+
+  describe("normalizeVoteTarget", () => {
+    it("returns a DRep target with its ID in canonical lowercase form", () => {
+      expect(
+        normalizeVoteTarget({ type: "drep", dRepId: SEQUENCE_KEY_VECTOR.dRepId.toUpperCase() }),
+      ).toEqual({ type: "drep", dRepId: SEQUENCE_KEY_VECTOR.dRepId });
+    });
+
+    it.each([ABSTAIN_VOTE_TARGET, NO_CONFIDENCE_VOTE_TARGET])("returns %p unchanged", target => {
+      expect(normalizeVoteTarget(target)).toEqual(target);
+    });
+
+    it.each([
+      ["no target", undefined],
+      ["an unknown target type", { type: "pool" } as unknown as VoteTarget],
+      ["an invalid DRep ID", { type: "drep", dRepId: "drep1invalid" } as VoteTarget],
+    ])("rejects %s with CardanoInvalidDRepId", (_name, target) => {
+      expect(() => normalizeVoteTarget(target)).toThrow(CardanoInvalidDRepId);
+    });
+  });
+
+  describe("isSameVoteTarget", () => {
+    const keyTarget: VoteTarget = { type: "drep", dRepId: KEY_ONES_VECTOR.dRepId };
+    const scriptTarget: VoteTarget = { type: "drep", dRepId: SCRIPT_ZEROS_VECTOR.dRepId };
+
+    it.each<[string, VoteTarget, string | undefined, boolean]>([
+      ["a key DRep and its CIP-129 hex", keyTarget, `22${ONES}`, true],
+      ["a key DRep and its CIP-129 hex in uppercase", keyTarget, `22${ONES}`.toUpperCase(), true],
+      ["a script DRep and its CIP-129 hex", scriptTarget, `23${ZEROS}`, true],
+      ["a key DRep and the script DRep with the same hash", keyTarget, `23${ONES}`, false],
+      ["a DRep and another DRep", keyTarget, `22${ZEROS}`, false],
+      ["Always Abstain and code 2", ABSTAIN_VOTE_TARGET, "2", true],
+      ["Always No Confidence and code 3", NO_CONFIDENCE_VOTE_TARGET, "3", true],
+      ["Always Abstain and code 3", ABSTAIN_VOTE_TARGET, "3", false],
+      ["Always Abstain and no vote delegation", ABSTAIN_VOTE_TARGET, undefined, false],
+      ["a DRep and no vote delegation", keyTarget, undefined, false],
+    ])("compares %s", (_name, target, dRepHex, expected) => {
+      expect(isSameVoteTarget(target, dRepHex)).toBe(expected);
     });
   });
 });

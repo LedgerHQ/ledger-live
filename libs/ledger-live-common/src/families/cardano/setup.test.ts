@@ -74,6 +74,18 @@ describe("cardano setup createSigner", () => {
     });
   });
 
+  it("reads the Cardano app version from the device", async () => {
+    const result = await runWithSigner(
+      `
+      => d700000000
+      <= 08000a009000
+      `,
+      signer => signer.getAppVersion(),
+    );
+
+    expect(result).toEqual({ major: 8, minor: 0, patch: 10 });
+  });
+
   it("reads the extended public key of the second account from the device", async () => {
     const result = await runWithSigner(SECOND_ACCOUNT_PUBLIC_KEY_APDUS, signer =>
       signer.getPublicKey("1852'/1815'/1'"),

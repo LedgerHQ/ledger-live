@@ -76,6 +76,7 @@ describe("makeGetAccountShape", () => {
     const fakeSigner: CardanoSigner = {
       getAddress: jest.fn(),
       sign: jest.fn(),
+      getAppVersion: jest.fn(),
       getPublicKey: jest.fn().mockResolvedValue(pubKeyMock),
     };
     signerContext = <T>(_: string, fn: (signer: CardanoSigner) => Promise<T>) => fn(fakeSigner);
