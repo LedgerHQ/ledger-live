@@ -18,6 +18,7 @@ import type { AssetDetailNavigatorParamsList } from "../../types";
 import { useAssetActionsAvailability } from "./components/Footer/useFooterViewModel";
 import { useAssetCoinOptionsViewModel } from "./components/CoinOptions/useAssetCoinOptionsViewModel";
 import { useAssetMarketData } from "./hooks/useAssetMarketData";
+import { useAssetNewsPageProperties } from "./hooks/useAssetNewsPageProperties";
 import { useReceiveNetworkLedgerIds } from "./hooks/useReceiveNetworkLedgerIds";
 import { isRobinhoodExclusiveAsset } from "./utils/isRobinhoodExclusiveAsset";
 
@@ -149,6 +150,17 @@ export function useAssetDetailViewModel() {
     hasPositiveBalance &&
     isRobinhoodExclusiveAsset(receiveLedgerIds);
 
+  const {
+    pageProperties: newsPageProperties,
+    onNewsContentChange,
+    onAboutContentChange,
+  } = useAssetNewsPageProperties({
+    assetKey: currency?.id ?? marketId,
+    marketId,
+    ledgerId: ledgerIds[0],
+    isMarketLoading,
+  });
+
   const coinOptions = useAssetCoinOptionsViewModel({
     currency,
     currencyId,
@@ -173,6 +185,9 @@ export function useAssetDetailViewModel() {
     coinOptions,
     isLoading,
     ledgerIds: receiveLedgerIds,
+    newsPageProperties,
+    onNewsContentChange,
+    onAboutContentChange,
     shouldRedirectToMarket,
   };
 }

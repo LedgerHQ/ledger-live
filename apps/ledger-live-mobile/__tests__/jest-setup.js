@@ -122,6 +122,8 @@ jest.mock("react-native-gesture-handler", () => {
     BaseButton: TouchableOpacity,
     RectButton: TouchableOpacity,
     BorderlessButton: TouchableOpacity,
+    LegacyRectButton: TouchableOpacity,
+    LegacyBorderlessButton: TouchableOpacity,
   };
 });
 

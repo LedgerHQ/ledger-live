@@ -13,8 +13,7 @@ export const makeAccount = (
   currency: CryptoCurrency,
   subAccounts: TokenAccount[] = [],
 ): CosmosAccount & StakingAccount => {
-  // Empty derivation-mode suffix matches the cosmos convention seen in
-  // coin-cosmos/src/synchronisation.integ.test.ts (`js:2:cosmos:<addr>:`).
+  // Empty derivation-mode suffix: the cosmos account id convention (`js:2:cosmos:<addr>:`).
   const id = `js:2:${currency.id}:${address}:`;
   const { derivationMode, xpubOrAddress } = decodeAccountId(id);
   const scheme = getDerivationScheme({ derivationMode, currency });

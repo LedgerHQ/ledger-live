@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { selectCurrenciesSettings } from "@domain/entity-settings-asset-management";
 import {
   findCryptoAssetUnit,
   toCryptoAsset,
@@ -8,10 +9,7 @@ import { updateCurrencySettings } from "~/actions/settings";
 import { useDispatch, useSelector, useStore } from "~/context/hooks";
 import { currencySettingsDefaults } from "~/helpers/CurrencySettingsDefaults";
 import { cryptoCurrenciesSelector } from "~/reducers/accounts";
-import { currencySettingsSelector } from "~/reducers/settings";
-import type { State } from "~/reducers/types";
-
-const settingsSelector = (state: State) => state.settingsAssetManagement;
+import { confirmationsNbForCurrencySelector, currencySettingsSelector } from "~/reducers/settings";
 
 /**
  * The crypto assets of the user's accounts that have a confirmations setting, as the legacy
@@ -23,7 +21,7 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
   const dispatch = useDispatch();
   const store = useStore();
   const currencies = useSelector(cryptoCurrenciesSelector);
-  const settings = useSelector(settingsSelector);
+  const currenciesSettings = useSelector(selectCurrenciesSettings);
 
   const assets = useMemo(
     () =>
@@ -33,12 +31,12 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
         return [
           toCryptoAsset(
             currency,
-            currencySettingsSelector(settings, { currency }),
+            currencySettingsSelector({ currenciesSettings }, { currency }),
             confirmationsNb,
           ),
         ];
       }),
-    [currencies, settings],
+    [currencies, currenciesSettings],
   );
 
   const setConfirmations = useCallback(
@@ -57,12 +55,7 @@ export function useCryptoAssetsSettings(): CryptoAssetsPort {
       const currency = currencies.find(candidate => candidate.id === assetId);
       const unit = currency && findCryptoAssetUnit(currency, id);
       if (!currency || !unit) return;
-      const { confirmationsNb } = currencySettingsSelector(
-        store.getState().settingsAssetManagement,
-        {
-          currency,
-        },
-      );
+      const confirmationsNb = confirmationsNbForCurrencySelector(store.getState(), { currency });
       dispatch(
         updateCurrencySettings({ ticker: currency.ticker, patch: { unit, confirmationsNb } }),
       );

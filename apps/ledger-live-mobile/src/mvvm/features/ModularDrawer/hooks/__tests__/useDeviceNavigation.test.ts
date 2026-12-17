@@ -134,9 +134,9 @@ describe("useDeviceNavigation", () => {
   });
 });
 
-const onExecutor = (flow: string, enabledCurrencyIds: string[], enabled = true) =>
+const onExecutor = (flow: string, excludedCurrencyIds: string[], enabled = true) =>
   withFlagOverrides(
-    { addAccountDeviceIntent: { enabled, params: { enabledCurrencyIds } } },
+    { addAccountDeviceIntent: { enabled, params: { excludedCurrencyIds } } },
     (state: State): State => ({
       ...withDevice(state),
       modularDrawer: { ...state.modularDrawer, flow },
@@ -163,8 +163,8 @@ const navigateTo = (
 describe("useDeviceNavigation with Add Account on the executor", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("opens the executor flow for a listed currency", () => {
-    const [navigator, target] = navigateTo(onExecutor("add_account", [mockBtcCryptoCurrency.id]));
+  it("opens the executor flow for a currency that is not excluded", () => {
+    const [navigator, target] = navigateTo(onExecutor("add_account", []));
 
     expect(navigator).toBe(NavigatorName.AddAccounts);
     expect(target).toMatchObject({
@@ -176,7 +176,7 @@ describe("useDeviceNavigation with Add Account on the executor", () => {
   it("runs a token on the executor through its parent currency", () => {
     const parent = getCryptoCurrencyById(arbitrumToken.parentCurrencyId);
 
-    const [, target] = navigateTo(onExecutor("add_account", [parent.id]), arbitrumToken);
+    const [, target] = navigateTo(onExecutor("add_account", []), arbitrumToken);
 
     expect(target).toMatchObject({
       screen: ScreenName.AddAccountOnExecutor,
@@ -185,9 +185,9 @@ describe("useDeviceNavigation with Add Account on the executor", () => {
   });
 
   it.each([
-    ["the flag is off", onExecutor("add_account", [mockBtcCryptoCurrency.id], false)],
-    ["the currency is not listed", onExecutor("add_account", ["ethereum"])],
-    ["the flow is inline", onExecutor("receive", [mockBtcCryptoCurrency.id])],
+    ["the flag is off", onExecutor("add_account", [], false)],
+    ["the currency is excluded", onExecutor("add_account", [mockBtcCryptoCurrency.id])],
+    ["the flow is inline", onExecutor("receive", [])],
   ])("keeps the device list when %s", (_, overrideInitialState) => {
     const [navigator, target] = navigateTo(overrideInitialState);
 

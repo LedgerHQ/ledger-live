@@ -10,6 +10,7 @@ export type DeviceOnboardingFunnelRun = Pick<
   | "state"
   | "context"
   | "snapshot"
+  | "device"
   | "liveDevice"
   | "status"
   | "error"

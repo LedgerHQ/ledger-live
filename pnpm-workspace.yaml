@@ -121,6 +121,7 @@ catalog:
   expo-device: 57.0.2
   expo-document-picker: 57.0.3
   expo-file-system: 57.0.7
+  expo-image: 57.0.5
   expo-image-loader: 57.0.1
   expo-image-manipulator: 57.0.21
   expo-image-picker: 57.0.20
@@ -204,9 +205,9 @@ catalog:
   react-native-config: 1.7.2
   react-native-draggable-flatlist: 4.0.3
   react-native-fast-crypto: "3"
-  react-native-gesture-handler: 2.32.0
+  react-native-gesture-handler: 3.5.1
   react-native-keychain: 10.0.0
-  react-native-reanimated: 4.5.1
+  react-native-reanimated: 4.5.3
   react-native-worklets: 0.10.1
   react-native-safe-area-context: 5.7.0
   react-native-share: 12.2.0
@@ -257,7 +258,7 @@ catalog:
   rimraf: 4.4.1
   zx: 8.8.5
   # Modules published by coin-modules
-  "@ledgerhq/coin-evm": 19.3.18
+  "@ledgerhq/coin-evm": 19.4.4
   "@ledgerhq/coin-hypercore": 4.2.7
   "@ledgerhq/coin-module-framework": 13.9.0
   "@ledgerhq/coin-solana": 5.0.0
@@ -363,7 +364,7 @@ patchedDependencies:
   "bigint-buffer@1.1.5": "patches/bigint-buffer@1.1.5.patch"
   "expo@57.0.31": "patches/expo@57.0.31.patch"
   "expo-modules-core@57.0.24": "patches/expo-modules-core@57.0.24.patch"
-  "react-native-reanimated@4.5.1": "patches/react-native-reanimated@4.5.1.patch"
+  "react-native-reanimated@4.5.3": "patches/react-native-reanimated@4.5.3.patch"
 
 allowBuilds:
   "@apollo/protobufjs": true

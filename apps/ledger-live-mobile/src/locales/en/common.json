@@ -4725,23 +4725,15 @@
         "empty": "You have no hidden assets.",
         "showToken": "Show {{token}}"
       },
-      "cryptoAssets": {
-        "title": "Crypto assets",
-        "description": "Select a crypto asset to edit its settings.",
-        "placeholder": "Select crypto asset",
-        "searchPlaceholder": "Search crypto assets",
-        "empty": "No crypto asset found",
-        "noSettings": "No settings for this asset"
-      },
-      "cryptoAssetConfirmations": {
-        "title": "Number of confirmations",
-        "description": "Set the number of network confirmations for a transaction to be marked as confirmed.",
-        "decrease": "Decrease the number of confirmations",
-        "increase": "Increase the number of confirmations"
-      },
-      "cryptoAssetUnit": {
-        "title": "Unit",
-        "description": "Choose the unit to be used"
+      "assetSettings": {
+        "title": "Asset settings",
+        "description": "Manage units and number of network confirmations.",
+        "listDescription": "Select an asset to manage its settings",
+        "sheetTitle": "{{asset}} settings",
+        "confirmations": "Number of confirmation",
+        "confirmationsHint": "Enter a whole number between {{min}} and {{max}}.",
+        "unit": "Unit",
+        "confirm": "Confirm"
       }
     },
     "security": {
@@ -12268,13 +12260,6 @@
       "button": "Got it!"
     }
   },
-  "nftEntryPoint": {
-    "title": "Your NFTs",
-    "entry": {
-      "magiceden": "Magic Eden",
-      "opensea": "OpenSea"
-    }
-  },
   "geoBlocking": {
     "title": "Location unavailable",
     "description": "Ledger Wallet is not available in this location.",
@@ -12356,7 +12341,9 @@
     "title": "Fund Perpetuals",
     "withdrawTitle": "Withdraw",
     "currencies": "{{sendTicker}} → {{receiveTicker}}",
-    "returnToPerps": "Return to Perps"
+    "returnToPerps": "Return to Perps",
+    "withdrawRefunded": "Your withdrawal couldn't be completed. The funds are back in your Perps balance.",
+    "withdrawExpired": "Your withdrawal expired before it was processed. The funds are still in your Perps balance."
   },
   "perpsDeposit": {
     "title": "Deposit",

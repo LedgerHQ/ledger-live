@@ -91,6 +91,7 @@ export class InitializationManager {
       await loadConfig(userDataPathSpeculos, true);
       await setFeatureFlags({
         brazePushNotifications: { enabled: false },
+        releaseTour: { enabled: false },
         llmModularDrawer: {
           enabled: true,
           params: {

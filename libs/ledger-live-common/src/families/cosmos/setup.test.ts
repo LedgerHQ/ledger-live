@@ -1,5 +1,8 @@
+import cosmosCoinConfig from "@ledgerhq/coin-cosmos/config";
 import Transport from "@ledgerhq/hw-transport";
+import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { DmkSignerCosmos, LegacySignerCosmos } from "@ledgerhq/live-signer-cosmos";
+import { liveConfig } from "../../config/sharedConfig";
 import { createSigner, setCosmosLdmkEnabled } from "./setup";
 
 jest.mock("@ledgerhq/live-signer-cosmos", () => ({
@@ -48,5 +51,15 @@ describe("createSigner (Cosmos device)", () => {
 
     expect(DmkSignerCosmos).toHaveBeenCalledWith({ id: "dmk" }, "session-1");
     expect(LegacySignerCosmos).not.toHaveBeenCalled();
+  });
+});
+
+describe("coin config (Cosmos)", () => {
+  it("serves the live config of each currency once the setup is loaded", () => {
+    LiveConfig.setConfig(liveConfig);
+
+    expect(cosmosCoinConfig.getCoinConfig("osmo")).toBe(
+      LiveConfig.getValueByKey("config_currency_osmo"),
+    );
   });
 });

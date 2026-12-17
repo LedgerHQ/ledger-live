@@ -290,7 +290,8 @@ describe("getCompleteSwapHistory", () => {
   describe("an entry held by the receiving account (perps withdraw)", () => {
     const txHash = "0xpayouthash";
     const source = genAccount("withdraw-source", { operationsSize: 0, currency: ethereum });
-    const makeReceiver = (operationId: string): Account => {
+    const submittedAt = new Date("2026-01-01T10:00:00.000Z");
+    const makeReceiver = (operationId: string, status = "pending"): Account => {
       const receiver = genAccount("withdraw-receiver", { operationsSize: 0, currency: ethereum });
       const payout = makeOperation({
         id: `${receiver.id}-${txHash}-IN`,
@@ -307,7 +308,9 @@ describe("getCompleteSwapHistory", () => {
           {
             ...makeSwapOperation(receiver.id, payout),
             operationId,
+            status,
             fromAccountId: source.id,
+            createdAt: submittedAt.getTime(),
           },
         ],
       };
@@ -320,11 +323,27 @@ describe("getCompleteSwapHistory", () => {
 
       expect(section.data[0].fromAccount.id).toBe(source.id);
       expect(section.data[0].toAccount.id).toBe(receiver.id);
-      expect(section.data[0].operation.hash).toBe(txHash);
+      expect(section.data[0].operation?.hash).toBe(txHash);
     });
 
-    it("is left out until it is anchored to an operation", async () => {
-      expect(await getCompleteSwapHistory([source, makeReceiver("")])).toEqual([]);
+    it.each(["pending", "refunded", "expired"])(
+      "shows a %s withdraw without a payout tx, dated by its submit",
+      async status => {
+        const [section] = await getCompleteSwapHistory([source, makeReceiver("", status)]);
+
+        expect(section.data[0]).toMatchObject({ swapId: "swap-id-1", status, date: submittedAt });
+        expect(section.data[0].operation).toBeUndefined();
+        expect(section.data[0].fromAccount.id).toBe(source.id);
+      },
+    );
+
+    it("is dated by its submit once anchored, until the payout operation is synced", async () => {
+      const receiver = { ...makeReceiver("0xnotsyncedyet"), operations: [] };
+
+      const [section] = await getCompleteSwapHistory([source, receiver]);
+
+      expect(section.data[0].date).toEqual(submittedAt);
+      expect(section.data[0].operation).toBeUndefined();
     });
 
     it("is left out when the source account is gone", async () => {

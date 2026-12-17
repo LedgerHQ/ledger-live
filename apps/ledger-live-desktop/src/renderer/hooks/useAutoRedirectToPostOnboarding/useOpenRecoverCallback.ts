@@ -19,6 +19,12 @@ import {
 import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
 import { setHasBeenUpsoldRecover } from "~/renderer/actions/settings";
 
+export const touchScreenDeviceModelIds: readonly DeviceModelId[] = [
+  DeviceModelId.stax,
+  DeviceModelId.europa,
+  DeviceModelId.apex,
+];
+
 export function useOpenRecoverCallback() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -41,9 +47,7 @@ export function useOpenRecoverCallback() {
         fallbackRedirection();
       } else if (
         lastOnboardedDevice &&
-        [DeviceModelId.stax, DeviceModelId.europa, DeviceModelId.apex].includes(
-          lastOnboardedDevice.modelId,
-        ) &&
+        touchScreenDeviceModelIds.includes(lastOnboardedDevice.modelId) &&
         touchScreenPath
       ) {
         redirect(touchScreenPath);

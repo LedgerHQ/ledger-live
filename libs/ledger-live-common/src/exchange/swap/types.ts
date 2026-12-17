@@ -115,6 +115,8 @@ export type SwapStatus = {
   finalAmount?: string;
   /** The payout transaction hash, returned once known (e.g. perps withdraw). */
   txHash?: string;
+  /** The payin transaction hash (swapkit_hyperliquid), returned once known. */
+  payinTxHash?: string;
 };
 
 // -----
@@ -187,7 +189,9 @@ export type MappedSwapOperation = {
   toAccount: AccountLike;
   toParentAccount?: Account;
   toExists: boolean;
-  operation: Operation;
+  /** Missing for a withdraw whose payout is not synced, or that has none. */
+  operation?: Operation;
+  date: Date;
   provider: string;
   swapId: string;
   status: string;

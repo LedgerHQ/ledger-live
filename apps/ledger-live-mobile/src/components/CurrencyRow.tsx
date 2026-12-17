@@ -1,5 +1,4 @@
 import React, { useCallback } from "react";
-import { RectButton } from "react-native-gesture-handler";
 import { type CryptoCurrency, getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { useTheme } from "@react-navigation/native";
@@ -7,7 +6,7 @@ import styled from "styled-components/native";
 import { Flex, Tag } from "@ledgerhq/native-ui";
 import LText from "./LText";
 import CircleCurrencyIcon from "./CircleCurrencyIcon";
-import { Pressable } from "react-native";
+import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 
 const StyledPressable = styled(Pressable)`
   flex-direction: row;
@@ -19,7 +18,7 @@ type Props = {
   currency: CryptoCurrency | TokenCurrency;
   onPress: (_: CryptoCurrency | TokenCurrency) => void;
   isOK?: boolean;
-  style?: React.ComponentProps<typeof RectButton>["style"];
+  style?: StyleProp<ViewStyle>;
   iconSize?: number;
 };
 

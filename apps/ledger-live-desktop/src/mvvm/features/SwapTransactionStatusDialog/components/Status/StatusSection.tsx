@@ -15,6 +15,7 @@ type StatusSectionProps = Readonly<{
   receiveStatus: TransactionStatusValue;
   sentAmount?: string;
   receivedAmount?: string;
+  notice?: string;
   isLoading: boolean;
 }>;
 
@@ -25,6 +26,7 @@ export function StatusSection({
   receiveStatus,
   sentAmount,
   receivedAmount,
+  notice,
   isLoading,
 }: StatusSectionProps) {
   const { t } = useTranslation();
@@ -60,6 +62,11 @@ export function StatusSection({
           testId="swap-transaction-status-receive"
         />
       </div>
+      {notice && (
+        <p className="mt-8 body-3 text-muted" data-testid="swap-transaction-status-notice">
+          {notice}
+        </p>
+      )}
     </section>
   );
 }
