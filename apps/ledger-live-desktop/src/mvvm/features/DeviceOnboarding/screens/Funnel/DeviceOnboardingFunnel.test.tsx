@@ -1,7 +1,9 @@
 import React from "react";
+import { keyRingTreeSet } from "@domain/entity-key-ring";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { act, fireEvent, render, screen, withFlagOverrides, within } from "tests/testSetup";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import {
   OnboardingStep,
@@ -97,11 +99,18 @@ function renderFunnel(run: FakeRun, overrides: Partial<DeviceOnboardingQaFunnelP
 
 function finishSetup(
   seedPath: SeedPath,
-  { applyExits = true, recover = false, detail = false } = {},
+  {
+    applyExits = true,
+    recover = false,
+    detail = false,
+    offerLedgerSync = false,
+    connected = true,
+  } = {},
 ) {
   const context = { onboardedOnEntry: false, deviceModelId: DeviceModelId.NANO_X };
   const run = fakeRun({
     state: "deviceSetup.pin",
+    device: connected ? nanoSession : null,
     context: context as FakeRun["context"],
     snapshot: {
       // The machine always holds the keys the unseeded funnel reads.
@@ -115,7 +124,7 @@ function finishSetup(
       ...withFlagOverrides({
         protectServicesDesktop: { enabled: recover },
         recoverDetailedDrawerOnboarding: { enabled: detail },
-        deviceOnboarding: { params: { recover } },
+        deviceOnboarding: { enabled: true, params: { recover, offerLedgerSync } },
       }),
       settings: { hasCompletedOnboarding: false, hasBeenUpsoldRecover: false },
     },
@@ -299,6 +308,7 @@ describe("DeviceOnboardingFunnel", () => {
     beforeEach(() => {
       jest.useFakeTimers();
       jest.mocked(track).mockClear();
+      jest.mocked(trackPage).mockClear();
     });
 
     afterEach(() => {
@@ -333,6 +343,76 @@ describe("DeviceOnboardingFunnel", () => {
         expect(mockNavigate).toHaveBeenCalledWith("/");
       },
     );
+
+    it("tracks the Sync page and close button when the user skips Sync", () => {
+      finishSetup(SeedPath.NewSeed, { offerLedgerSync: true });
+      const props = { platform: "lld", seedConfiguration: "new_seed" };
+      expect(jest.mocked(trackPage).mock.calls.map(([page]) => page)).toContainEqual(
+        expect.objectContaining({ category: "Ledger Sync", props: expect.objectContaining(props) }),
+      );
+
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      expect(track).toHaveBeenCalledWith(
+        "button_clicked",
+        expect.objectContaining({ ...props, button: "close" }),
+      );
+      advancePhrase();
+      fireEvent.click(explore());
+      expect(doneEvents()[0][1]).toMatchObject({
+        ledger_sync_eligibility: "yes",
+        ledger_sync_done: "no",
+      });
+    });
+
+    it("keeps the Sync offer in the done event after activation", () => {
+      const { store } = finishSetup(SeedPath.NewSeed, { offerLedgerSync: true });
+      expect(track).toHaveBeenCalledWith(
+        "onboarding_started",
+        expect.objectContaining({ ledger_sync_eligibility: "yes" }),
+      );
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+
+      act(() => {
+        store.dispatch(keyRingTreeSet(mockKeyRingTreeRecord()));
+      });
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      advancePhrase();
+      fireEvent.click(explore());
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "yes", ledger_sync_done: "yes" }),
+        ],
+      ]);
+    });
+
+    it("reports no Sync offer when the device is missing at the end of setup", () => {
+      finishSetup(SeedPath.RestorePhrase, { offerLedgerSync: true, connected: false });
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      advancePhrase();
+      fireEvent.click(explore());
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+        ],
+      ]);
+    });
+
+    it("reports no Sync offer when the user leaves for Recover", () => {
+      finishSetup(SeedPath.NewSeed, { recover: true, offerLedgerSync: true });
+      advanceRecoverPitch();
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.protect));
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+        ],
+      ]);
+    });
 
     it("should remember the Recover pitch when skipping it before new seed success", () => {
       const { store } = finishSetup(SeedPath.NewSeed, { recover: true });

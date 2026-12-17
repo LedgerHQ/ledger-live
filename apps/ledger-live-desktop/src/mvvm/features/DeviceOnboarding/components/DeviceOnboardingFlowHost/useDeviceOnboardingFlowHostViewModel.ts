@@ -6,6 +6,7 @@ import {
   onboardingButtons,
   onboardingPages,
   onboardingScreen,
+  type FunnelProps,
 } from "@features/platform-device-onboarding-analytics";
 import {
   checksScreenForPhase,
@@ -13,8 +14,6 @@ import {
   holdsPreviousStage,
   holdsUpdateUntilSetup,
   unseededChecksTracking,
-  useRestoreDismissal,
-  useUnseededFunnelTracking,
   isOsCheckAfterSetup,
   leaveRules,
   phaseOf,
@@ -235,7 +234,7 @@ function useUnseededSetup(
   return { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection };
 }
 
-/** The seeded funnel tracking of the host. The unseeded path sends nothing yet. */
+/** The seeded funnel tracking of the host. */
 function useFunnelTracking(run: DeviceOnboardingFlowHostRun) {
   const [firmwareUpdateStarted, setFirmwareUpdateStarted] = useState(false);
   const { funnelProps, trackClick, screensFor } = useSeededFunnelTracking({
@@ -267,10 +266,11 @@ type OpenSyncOffer = Readonly<{
 function toSyncOffer(
   { isOpen, activationRun, ...screen }: OpenSyncOffer,
   isUnseeded: boolean,
+  funnelProps: FunnelProps | null,
 ): DeviceOnboardingFlowHostSyncOffer | null {
   if (!isOpen) return null;
   return {
-    screen: { ...screen, showGlow: isUnseeded, isUnseeded, funnelProps: null },
+    screen: { ...screen, showGlow: isUnseeded, isUnseeded, funnelProps },
     activationRun,
   };
 }
@@ -300,6 +300,8 @@ function useRetry(connect: () => void, onRetry?: () => void) {
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   postSetup,
+  unseededFunnelProps,
+  unseededSyncOffered,
   onFinishSyncOffer,
   applyExits = false,
   onClose,
@@ -321,22 +323,13 @@ export function useDeviceOnboardingFlowHostViewModel({
   } = useDeviceOnboardingFunnelSheets({ run });
 
   const seeded = useFunnelTracking(run);
-  // Desktop has no Recover screen yet: the restore choice stands where Recover would be.
-  const restoreDismissal = useRestoreDismissal(run.state, false);
-  // A QA run without exits is not a real onboarding: it sends no funnel events, as useUnseededPostSetup.
-  const unseededFunnel = useUnseededFunnelTracking({
-    machineState: restoreDismissal.visibleState,
-    machineContext: applyExits ? (run.snapshot?.context ?? null) : null,
-    focused: true,
-    actorRef: run.actorRef,
-    platform: FUNNEL_PLATFORM,
-  });
   // A seeded device keeps the seeded funnel; an unseeded one takes the unseeded funnel instead.
   const checksTracking = useMemo(
-    () => (unseededFunnel ? unseededChecksTracking(unseededFunnel.props) : seeded.checksTracking),
-    [unseededFunnel, seeded.checksTracking],
+    () =>
+      unseededFunnelProps ? unseededChecksTracking(unseededFunnelProps) : seeded.checksTracking,
+    [unseededFunnelProps, seeded.checksTracking],
   );
-  const funnelProps = unseededFunnel?.props ?? seeded.funnelProps;
+  const funnelProps = unseededFunnelProps ?? seeded.funnelProps;
 
   const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
   const isSeeded = run.context?.onboardedOnEntry === true;
@@ -408,8 +401,7 @@ export function useDeviceOnboardingFlowHostViewModel({
 
   const activation = useLedgerSyncActivation();
   const unseededOffer = useUnseededLedgerSyncOffer({
-    isSetupDone: isUnseeded && run.state === "done" && postSetup?.status !== "recoverNewSeed",
-    isDeviceConnected: run.device !== null,
+    isOffered: unseededSyncOffered,
     activation,
   });
   const seededOffer = useSeededLedgerSyncOffer({
@@ -417,7 +409,8 @@ export function useDeviceOnboardingFlowHostViewModel({
     onFinish: onFinishSyncOffer,
     activation,
   });
-  const syncOffer = toSyncOffer(unseededOffer, true) ?? toSyncOffer(seededOffer, false);
+  const syncOffer =
+    toSyncOffer(unseededOffer, true, unseededFunnelProps) ?? toSyncOffer(seededOffer, false, null);
 
   const recoveringDrop =
     powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);

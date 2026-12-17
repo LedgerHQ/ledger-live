@@ -35,6 +35,8 @@ type Input = Readonly<{
   actorRef: Readonly<{ current: unknown }>;
   /** Set by a host whose global `platform` is not the plan's: the unseeded funnel sends this one. */
   platform?: string;
+  /** Desktop decides the unseeded offer outside the machine. */
+  ledgerSyncEligible?: boolean;
 }>;
 
 export type UnseededFunnel = Readonly<{ props: FunnelProps; status: UnseededStatus }>;
@@ -144,13 +146,13 @@ export function useUnseededFunnel(
   context: DeviceOnboardingContext | null,
   actor: unknown = null,
   platform?: string,
+  ledgerSyncEligible = context?.offerSync === true,
 ): UnseededFunnel | null {
   const unseeded = context?.onboardedOnEntry === false;
   const deviceModelId = context?.deviceModelId ?? null;
   const seedPath = context?.seedPath ?? null;
   const firmwareVersion = context?.firmwareVersion ?? null;
   const firmwareVersionOnEntry = context?.firmwareVersionOnEntry ?? null;
-  const offerSync = context?.offerSync === true;
   const firmwareUpdateAvailability = useKnownFirmwareAvailability(
     context?.firmware?.kind ?? null,
     actor,
@@ -164,7 +166,7 @@ export function useUnseededFunnel(
         firmwareVersion,
         platform,
       }),
-      status: { ledgerSyncEligible: offerSync, firmwareUpdateAvailability },
+      status: { ledgerSyncEligible, firmwareUpdateAvailability },
     };
   }, [
     unseeded,
@@ -172,7 +174,7 @@ export function useUnseededFunnel(
     seedPath,
     firmwareVersionOnEntry,
     firmwareVersion,
-    offerSync,
+    ledgerSyncEligible,
     firmwareUpdateAvailability,
     platform,
   ]);
@@ -200,9 +202,10 @@ export function useUnseededFunnelTracking({
   focused,
   actorRef,
   platform,
+  ledgerSyncEligible,
 }: Input): UnseededFunnel | null {
   const actor = actorRef?.current ?? null;
-  const funnel = useUnseededFunnel(machineContext, actor, platform);
+  const funnel = useUnseededFunnel(machineContext, actor, platform, ledgerSyncEligible);
   const started = useRef(false);
   const finished = useRef(false);
   const lastPage = useRef<OnboardingPage | null>(null);

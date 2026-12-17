@@ -84,7 +84,11 @@ function renderScreen(
   };
 
   function Harness() {
-    const trackUnseededDone = useUnseededDoneTracking({ funnel, firmwareKind: null });
+    const trackUnseededDone = useUnseededDoneTracking({
+      funnel,
+      firmwareKind: null,
+      syncOffered: true,
+    });
     return (
       <Screen
         device={stax}

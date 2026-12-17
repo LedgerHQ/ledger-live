@@ -3,6 +3,7 @@ import { keyRingTreeSet } from "@domain/entity-key-ring";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import type { LedgerSyncActivationStatus } from "./useLedgerSyncActivation";
+import { useUnseededLedgerSyncEligibility } from "./useUnseededLedgerSyncEligibility";
 import { useUnseededLedgerSyncOffer } from "./useUnseededLedgerSyncOffer";
 
 const mockStart = jest.fn();
@@ -41,8 +42,10 @@ function renderOffer({
     trustchain: { trustchain: hasTrustchain ? trustchain : null, memberCredentials: null },
   };
   return renderHook(
-    (props: { isSetupDone: boolean; isDeviceConnected: boolean }) =>
-      useUnseededLedgerSyncOffer({ ...props, activation: activation() }),
+    (props: { isSetupDone: boolean; isDeviceConnected: boolean }) => {
+      const { offered } = useUnseededLedgerSyncEligibility(props);
+      return useUnseededLedgerSyncOffer({ isOffered: offered, activation: activation() });
+    },
     { initialState, initialProps: { isSetupDone, isDeviceConnected } },
   );
 }

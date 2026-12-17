@@ -1,5 +1,6 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { OnboardingRun } from "@features/platform-device-onboarding";
+import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
 import type { ReactNode } from "react";
 import type {
   FlowModel,
@@ -29,6 +30,8 @@ export type DeviceOnboardingFlowHostUpdateHost = Pick<
 
 export type DeviceOnboardingFlowHostProps = Readonly<{
   run: DeviceOnboardingFlowHostRun;
+  unseededFunnelProps: FunnelProps | null;
+  unseededSyncOffered: boolean;
   postSetup:
     | {
         status: "recoverNewSeed";
