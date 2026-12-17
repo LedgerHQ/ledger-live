@@ -269,7 +269,10 @@ function toSyncOffer(
   isUnseeded: boolean,
 ): DeviceOnboardingFlowHostSyncOffer | null {
   if (!isOpen) return null;
-  return { screen: { ...screen, showGlow: true, isUnseeded, funnelProps: null }, activationRun };
+  return {
+    screen: { ...screen, showGlow: isUnseeded, isUnseeded, funnelProps: null },
+    activationRun,
+  };
 }
 
 /** A failed run shows the retry screen, unless a retry is in flight or another sheet is recovering. */

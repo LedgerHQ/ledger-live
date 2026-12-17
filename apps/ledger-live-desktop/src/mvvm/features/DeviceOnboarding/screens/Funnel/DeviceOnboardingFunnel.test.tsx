@@ -894,6 +894,7 @@ describe("DeviceOnboardingFunnel", () => {
         renderDone();
 
         expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+        expect(screen.getByTestId(syncOfferTestIds.glow)).toBeInTheDocument();
       });
 
       it("should leave no funnel control reachable while the offer is open", () => {
@@ -1011,6 +1012,12 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should show the seeded offer without the glow of the unseeded one", () => {
+      renderOffer();
+
+      expect(screen.queryByTestId(syncOfferTestIds.glow)).toBeNull();
     });
 
     it("should not offer Ledger Sync while the checks run", () => {
