@@ -98,8 +98,15 @@ export const ledgerSyncApi = createApi({
       LedgerSyncMembershipRequestArg
     >({
       queryFn: async ({ client, getStartSession, getPairingOptions }, { getState, signal }) => {
+        // The pairing belongs to the key ring it starts on: no handshake if that one changed while
+        // the network was down.
+        const startSession = getStartSession();
+        const operation = startLedgerSyncOperation(readRootState(getState()), startSession);
         if (!(await whenOnline(getState, signal))) return { error: abortedError() };
-        const session = getStartSession() ?? selectKeyRingSession(readRootState(getState()));
+        if (!isLedgerSyncOperationCurrent(readRootState(getState()), operation)) {
+          return { error: abortedError() };
+        }
+        const session = startSession ?? operation.session;
         return settle(() => client.acceptMembershipRequest(session, getPairingOptions()));
       },
     }),

@@ -285,6 +285,56 @@ describe("ledgerSyncApi offline requests", () => {
     expect(restore).toHaveBeenCalledWith(startSession);
   });
 
+  describe.each([
+    ["member-key", false],
+    ["session", true],
+  ])("with the %s binding of a pairing", (_binding, keepsSession) => {
+    async function pairWhileOffline(replace: boolean) {
+      jest.useFakeTimers();
+      const accept = jest.fn().mockResolvedValue(null);
+      const client = fakeKeyRingClient({ acceptMembershipRequest: accept });
+      const store = renderStore();
+      const startSession = selectKeyRingSession(store.getState());
+      store.dispatch(ledgerSyncApi.internalActions.onOffline());
+
+      const request = store.dispatch(
+        ledgerSyncApi.endpoints.acceptLedgerSyncMembershipRequest.initiate({
+          client,
+          getStartSession: () => (keepsSession ? startSession : undefined),
+          getPairingOptions: () => ({
+            memberName: "Desktop",
+            onDisplayQRCode: jest.fn(),
+            onDisplayDigits: jest.fn(),
+          }),
+        }),
+      );
+      await jest.advanceTimersByTimeAsync(1_000);
+      if (replace) {
+        store.dispatch(resetKeyRingState());
+        store.dispatch(
+          commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()),
+        );
+      }
+      store.dispatch(ledgerSyncApi.internalActions.onOnline());
+      await jest.advanceTimersByTimeAsync(1_000);
+      return { result: await request, accept, startSession };
+    }
+
+    it("should not start a handshake for a key ring replaced while the network was down", async () => {
+      const { result, accept } = await pairWhileOffline(true);
+
+      expect(result.error).toBeDefined();
+      expect(accept).not.toHaveBeenCalled();
+    });
+
+    it("should start the handshake of the key ring that asked when it is still the current one", async () => {
+      const { result, accept, startSession } = await pairWhileOffline(false);
+
+      expect(result.error).toBeUndefined();
+      expect(accept).toHaveBeenCalledWith(startSession, expect.anything());
+    });
+  });
+
   it("should list the members as the member the key ring has when the network is back, for the same stream", async () => {
     jest.useFakeTimers();
     const listMembers = jest.fn().mockResolvedValue([member("member-1")]);

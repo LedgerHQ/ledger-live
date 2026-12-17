@@ -7,6 +7,7 @@ import {
   KeyRingError,
   KeyRingMemberRemovedError,
   assertKeyRingMember,
+  commitKeyRingTree,
   resetKeyRingState,
   selectKeyRingSession,
 } from "@features/platform-key-ring";
@@ -47,6 +48,80 @@ describe("useLedgerSyncMemberRemoval", () => {
     expect(outcome).toEqual({ type: "dropped" });
     expect(onRemoved).not.toHaveBeenCalled();
     expect(selectKeyRingTreeId(store.getState())).not.toBe("rotated-root");
+  });
+
+  it("should drop the key tree of a removal that another key tree replaced while it ran", async () => {
+    const rotated = deferred<ReturnType<typeof newTreeUpdate>>();
+    const onRemoved = jest.fn();
+    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncMemberRemoval());
+    const session = selectKeyRingSession(store.getState());
+    let pending!: Promise<LedgerSyncDeviceOutcome>;
+    act(() => {
+      pending = result.current({
+        client: fakeKeyRingClient({ removeMember: () => rotated.promise }),
+        session,
+        member: removed,
+        onRemoved,
+      });
+    });
+    act(() => {
+      store.dispatch(commitKeyRingTree(newTreeUpdate("paired-root")));
+    });
+
+    await act(async () => {
+      rotated.resolve(newTreeUpdate("rotated-root"));
+      await pending;
+    });
+
+    await expect(pending).resolves.toEqual({ type: "dropped" });
+    expect(selectKeyRingTreeId(store.getState())).toBe("paired-root");
+    expect(onRemoved).not.toHaveBeenCalled();
+  });
+
+  it("should resolve dropped for a failure that ends after the key ring was reset", async () => {
+    const rotated = deferred<ReturnType<typeof newTreeUpdate>>();
+    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncMemberRemoval());
+    const session = selectKeyRingSession(store.getState());
+    let pending!: Promise<LedgerSyncDeviceOutcome>;
+    act(() => {
+      pending = result.current({
+        client: fakeKeyRingClient({ removeMember: () => rotated.promise }),
+        session,
+        member: removed,
+        onRemoved: jest.fn(),
+      });
+    });
+    act(() => {
+      store.dispatch(resetKeyRingState());
+    });
+
+    await act(async () => {
+      rotated.reject(new KeyRingError("network", "offline"));
+      await pending;
+    });
+
+    await expect(pending).resolves.toEqual({ type: "dropped" });
+  });
+
+  it("should report an error of onRemoved as a failure, apart from the device call", async () => {
+    const failure = new Error("navigation failed");
+    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncMemberRemoval());
+
+    let outcome: LedgerSyncDeviceOutcome | undefined;
+    await act(async () => {
+      outcome = await result.current({
+        client: fakeKeyRingClient({
+          removeMember: () => Promise.resolve(newTreeUpdate("rotated")),
+        }),
+        session: selectKeyRingSession(store.getState()),
+        member: removed,
+        onRemoved: () => {
+          throw failure;
+        },
+      });
+    });
+
+    expect(outcome).toMatchObject({ type: "failed", error: failure });
   });
 
   it("should remove the member, store the rotated key tree, then call onRemoved", async () => {

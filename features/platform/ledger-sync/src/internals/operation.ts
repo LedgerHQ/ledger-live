@@ -49,6 +49,18 @@ export function isLedgerSyncOperationCurrent(
 }
 
 /**
+ * Whether the key ring changed since `operation` started: it had a member key and no longer is
+ * the same member and key tree. An operation that never had a member key was not superseded: a
+ * failure of it is its own.
+ */
+export function isLedgerSyncOperationSuperseded(
+  state: LedgerSyncRootState,
+  operation: LedgerSyncOperation,
+): boolean {
+  return hasKeyRingMemberKey(operation.session) && !isLedgerSyncOperationCurrent(state, operation);
+}
+
+/**
  * Dispatches `action` unless the key ring changed since `operation` started, as
  * `isLedgerSyncOperationCurrent` reads it. Returns whether it was dispatched. A thunk.
  */

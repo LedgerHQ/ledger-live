@@ -1,14 +1,20 @@
 import { useCallback } from "react";
-import { acceptKeyRingResult, commitKeyRingTree } from "@features/platform-key-ring";
+import { commitKeyRingTree } from "@features/platform-key-ring";
 import { deviceOutcomeOfError } from "../internals/deviceOutcome";
 import type { LedgerSyncActivationOptions, LedgerSyncDeviceOutcome } from "../types";
-import { useLedgerSyncDispatch } from "../internals/store";
+import {
+  acceptLedgerSyncResult,
+  isLedgerSyncOperationSuperseded,
+  startLedgerSyncOperation,
+} from "../internals/operation";
+import { useLedgerSyncDispatch, useLedgerSyncStore } from "../internals/store";
 
 /**
  * The legacy (non-DIE) activation: joins the key tree of the device seed, stores it, then calls
  * `onActivated`. Resolves the outcome instead of throwing; the app picks its screen from the
- * failure reason. A key ring reset while it runs drops the key tree: the outcome is `dropped`, not a
- * failure, and `onActivated` is not called. The returned function keeps its identity.
+ * failure reason. A key ring reset, or another key tree stored, while it runs drops its result, key tree or
+ * failure: the outcome is `dropped`, not a failure, and `onActivated` is not called. An error
+ * thrown by `onActivated` is a `failed` outcome, apart from the failures of the device call. The returned function keeps its identity.
  *
  * @example
  * ```ts
@@ -26,6 +32,7 @@ export function useLedgerSyncActivation(): (
   options: LedgerSyncActivationOptions,
 ) => Promise<LedgerSyncDeviceOutcome> {
   const dispatch = useLedgerSyncDispatch();
+  const store = useLedgerSyncStore();
 
   return useCallback(
     async ({
@@ -37,21 +44,32 @@ export function useLedgerSyncActivation(): (
       assertReady,
       onActivated,
     }: LedgerSyncActivationOptions): Promise<LedgerSyncDeviceOutcome> => {
+      // The key ring the call belongs to: its result, a key tree or a failure, is dropped once the
+      // key ring changed.
+      const operation = startLedgerSyncOperation(store.getState(), session);
+      let activation: Awaited<ReturnType<typeof client.activate>>;
       try {
         assertReady?.();
-        const activation = await client.activate(session, {
+        activation = await client.activate(session, {
           legacyDeviceId,
           callbacks,
           allowTreeCreation,
         });
-        const isStored = dispatch(acceptKeyRingResult(commitKeyRingTree(activation.tree), session));
-        if (!isStored) return { type: "dropped" };
+      } catch (error) {
+        if (isLedgerSyncOperationSuperseded(store.getState(), operation))
+          return { type: "dropped" };
+        return deviceOutcomeOfError(error);
+      }
+      if (!dispatch(acceptLedgerSyncResult(commitKeyRingTree(activation.tree), operation))) {
+        return { type: "dropped" };
+      }
+      try {
         onActivated(activation);
-        return { type: "done" };
       } catch (error) {
         return deviceOutcomeOfError(error);
       }
+      return { type: "done" };
     },
-    [dispatch],
+    [dispatch, store],
   );
 }

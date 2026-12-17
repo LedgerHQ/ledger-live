@@ -1,14 +1,20 @@
 import { useCallback } from "react";
-import { acceptKeyRingResult, commitKeyRingTree } from "@features/platform-key-ring";
+import { commitKeyRingTree } from "@features/platform-key-ring";
 import { deviceOutcomeOfError } from "../internals/deviceOutcome";
 import type { LedgerSyncDeviceOutcome, LedgerSyncMemberRemovalOptions } from "../types";
-import { useLedgerSyncDispatch } from "../internals/store";
+import {
+  acceptLedgerSyncResult,
+  isLedgerSyncOperationSuperseded,
+  startLedgerSyncOperation,
+} from "../internals/operation";
+import { useLedgerSyncDispatch, useLedgerSyncStore } from "../internals/store";
 
 /**
  * The legacy (non-DIE) removal of another instance: removes it, stores the rotated key tree, then
- * calls `onRemoved`. Resolves the outcome instead of throwing. A key ring reset while it runs drops
- * the key tree: the outcome is `dropped`, not a failure, and `onRemoved` is not called. The returned function keeps
- * its identity.
+ * calls `onRemoved`. Resolves the outcome instead of throwing. A key ring reset, or another key
+ * tree stored, while it runs drops its result, key tree or failure: the outcome is `dropped`, not a
+ * failure, and `onRemoved` is not called. An error thrown by `onRemoved` is a `failed` outcome,
+ * apart from the failures of the device call. The returned function keeps its identity.
  *
  * @example
  * ```ts
@@ -27,6 +33,7 @@ export function useLedgerSyncMemberRemoval(): (
   options: LedgerSyncMemberRemovalOptions,
 ) => Promise<LedgerSyncDeviceOutcome> {
   const dispatch = useLedgerSyncDispatch();
+  const store = useLedgerSyncStore();
 
   return useCallback(
     async ({
@@ -38,17 +45,28 @@ export function useLedgerSyncMemberRemoval(): (
       assertReady,
       onRemoved,
     }: LedgerSyncMemberRemovalOptions): Promise<LedgerSyncDeviceOutcome> => {
+      // The key ring the call belongs to: its result, a key tree or a failure, is dropped once the
+      // key ring changed.
+      const operation = startLedgerSyncOperation(store.getState(), session);
+      let tree: Awaited<ReturnType<typeof client.removeMember>>;
       try {
         assertReady?.();
-        const tree = await client.removeMember(session, { legacyDeviceId, member, callbacks });
-        const isStored = dispatch(acceptKeyRingResult(commitKeyRingTree(tree), session));
-        if (!isStored) return { type: "dropped" };
+        tree = await client.removeMember(session, { legacyDeviceId, member, callbacks });
+      } catch (error) {
+        if (isLedgerSyncOperationSuperseded(store.getState(), operation))
+          return { type: "dropped" };
+        return deviceOutcomeOfError(error);
+      }
+      if (!dispatch(acceptLedgerSyncResult(commitKeyRingTree(tree), operation))) {
+        return { type: "dropped" };
+      }
+      try {
         onRemoved();
-        return { type: "done" };
       } catch (error) {
         return deviceOutcomeOfError(error);
       }
+      return { type: "done" };
     },
-    [dispatch],
+    [dispatch, store],
   );
 }

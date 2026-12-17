@@ -5,6 +5,7 @@ import { act } from "@testing-library/react";
 import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import {
   KeyRingError,
+  commitKeyRingTree,
   resetKeyRingState,
   selectKeyRingSession,
   type KeyRingActivation,
@@ -78,6 +79,82 @@ describe("useLedgerSyncActivation", () => {
     expect(outcome).toEqual({ type: "dropped" });
     expect(onActivated).not.toHaveBeenCalled();
     expect(selectKeyRingTreeId(store.getState())).not.toBe("activated-root");
+  });
+
+  it("should drop the key tree of an activation that another key tree replaced while it ran", async () => {
+    const activation = deferred<KeyRingActivation>();
+    const onActivated = jest.fn();
+    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncActivation());
+    const session = selectKeyRingSession(store.getState());
+    let pending!: Promise<LedgerSyncDeviceOutcome>;
+    act(() => {
+      pending = result.current({
+        allowTreeCreation: true,
+        client: fakeKeyRingClient({ activate: () => activation.promise }),
+        session,
+        onActivated,
+      });
+    });
+    act(() => {
+      store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root")));
+    });
+
+    await act(async () => {
+      activation.resolve(activationOf("activated-root"));
+      await pending;
+    });
+
+    await expect(pending).resolves.toEqual({ type: "dropped" });
+    expect(selectKeyRingTreeId(store.getState())).toBe("rotated-root");
+    expect(onActivated).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a failure", new KeyRingError("network", "offline")],
+    ["a refusal on the device", new KeyRingError("user-refused", "refused")],
+  ])("should resolve dropped for %s that ends after the key ring was reset", async (_, error) => {
+    const activation = deferred<KeyRingActivation>();
+    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncActivation());
+    const session = selectKeyRingSession(store.getState());
+    let pending!: Promise<LedgerSyncDeviceOutcome>;
+    act(() => {
+      pending = result.current({
+        allowTreeCreation: true,
+        client: fakeKeyRingClient({ activate: () => activation.promise }),
+        session,
+        onActivated: jest.fn(),
+      });
+    });
+    act(() => {
+      store.dispatch(resetKeyRingState());
+    });
+
+    await act(async () => {
+      activation.reject(error);
+      await pending;
+    });
+
+    await expect(pending).resolves.toEqual({ type: "dropped" });
+  });
+
+  it("should report an error of onActivated as a failure, apart from the device call", async () => {
+    const failure = new Error("navigation failed");
+    const { result, store } = renderLedgerSyncHook(() => useLedgerSyncActivation());
+
+    let outcome: LedgerSyncDeviceOutcome | undefined;
+    await act(async () => {
+      outcome = await result.current({
+        allowTreeCreation: true,
+        client: fakeKeyRingClient({ activate: () => Promise.resolve(activationOf("activated")) }),
+        session: selectKeyRingSession(store.getState()),
+        onActivated: () => {
+          throw failure;
+        },
+      });
+    });
+
+    expect(outcome).toMatchObject({ type: "failed", error: failure });
+    expect(selectKeyRingTreeId(store.getState())).toBe("activated");
   });
 
   it.each([true, false])("should pass the allowTreeCreation policy %p of the app", async value => {
