@@ -6,10 +6,11 @@ import { useTokensData } from "@features/platform-currencies";
 import { createFixtureAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import type { AlgorandAccount } from "@ledgerhq/live-common/families/algorand/types";
 import { mockDomMeasurements } from "LLD/features/__tests__/shared";
+import { importLLDCoinFamily } from "~/renderer/families";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import Body from "../Body";
 
-let mockStepTransaction: unknown;
+let mockTransaction: unknown;
 
 jest.mock("@features/platform-currencies", () => {
   return {
@@ -29,15 +30,17 @@ jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => {
 });
 jest.mock("@ledgerhq/live-common/bridge/useBridgeTransaction", () => {
   const { useState } = jest.requireActual("react");
+  const { BigNumber } = jest.requireActual("bignumber.js");
 
   return {
     __esModule: true,
     default: function useBridgeTransaction(_bridge: unknown, init: () => { transaction: object }) {
       const [state, setState] = useState(init);
+      mockTransaction = state.transaction;
 
       return {
         ...state,
-        status: { errors: {}, warnings: {} },
+        status: { errors: {}, warnings: {}, estimatedFees: new BigNumber(1000) },
         updateTransaction: (updater: (transaction: object) => object) => {
           setState((current: typeof state) => {
             return { ...current, transaction: updater(current.transaction) };
@@ -47,26 +50,14 @@ jest.mock("@ledgerhq/live-common/bridge/useBridgeTransaction", () => {
     },
   };
 });
-jest.mock("~/renderer/components/Stepper", () => {
-  return {
-    __esModule: true,
-    default: (props: {
-      steps: { id: string; component: React.ComponentType<object> }[];
-      stepId: string;
-      transaction: unknown;
-    }) => {
-      mockStepTransaction = props.transaction;
-      const { component: Step } = props.steps.find(step => step.id === props.stepId)!;
-
-      return <Step {...props} />;
-    },
-  };
-});
-
 const algorandCurrency = getCryptoCurrencyById("algorand");
 const account = createFixtureAccount("01", algorandCurrency) as AlgorandAccount;
 
 describe("Algorand OptInFlowModal", () => {
+  beforeAll(async () => {
+    await importLLDCoinFamily("algorand");
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockDomMeasurements();
@@ -81,11 +72,11 @@ describe("Algorand OptInFlowModal", () => {
       { initialState: { settings: AFTER_ONBOARDING_STATE } },
     );
 
-    await user.click(screen.getByRole("combobox"));
+    await user.click(await screen.findByRole("combobox"));
     await user.click(await screen.findByText("USDC"));
 
     await waitFor(() => {
-      expect(mockStepTransaction).toMatchObject({
+      expect(mockTransaction).toMatchObject({
         mode: "optIn",
         assetId: asaToken.id,
         assetReference: ASA_ID,
@@ -93,5 +84,7 @@ describe("Algorand OptInFlowModal", () => {
         recipient: account.freshAddress,
       });
     });
+    expect(screen.getByText(`- ID ${ASA_ID}`)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
   });
 });
