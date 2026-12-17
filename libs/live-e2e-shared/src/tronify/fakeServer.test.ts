@@ -103,14 +103,35 @@ type Order = {
   transaction: Payment;
 };
 type Quote = { payCoinCode: string; payCoinAmt: string; pledgeNum: number; fromAddress: string };
-type PayOrders = { data: { orderId: string; orderStatus: string }[] };
-type AccountResource = { EnergyLimit?: number; EnergyUsed?: number; freeNetLimit?: number };
+type TradeInfo = { orderStatus?: string; pledgeTxIds?: { pledgeHash: string }[] };
+type Included = {
+  txID?: string;
+  ret?: { contractRet: string }[];
+  raw_data?: { contract: { type: string; parameter: { value: Record<string, unknown> } }[] };
+};
+type IncludedInfo = {
+  id?: string;
+  blockNumber?: number;
+  blockTimeStamp?: number;
+  receipt?: { result: string };
+  log?: { address: string; topics: string[]; data: string }[];
+};
+type AccountResource = {
+  EnergyLimit?: number;
+  EnergyUsed?: number;
+  freeNetLimit?: number;
+  TotalEnergyLimit: number;
+  TotalEnergyWeight: number;
+};
 type Accounts = { data: { address: string; balance?: number; trc20: Record<string, string>[] }[] };
 type UpstreamCall = { method?: string; url?: string; body: unknown };
 
 type Upstream = { url: string; calls: UpstreamCall[]; close(): Promise<void> };
 
-// Stands in for TronGrid: one active account, a resource read, and an echo for everything else.
+const HEAD = { number: 70_000_000, timestamp: 1_796_851_308_000 };
+
+// Stands in for TronGrid: a head block, one active account, a resource read, and an echo for
+// everything else.
 async function startUpstream(): Promise<Upstream> {
   const calls: UpstreamCall[] = [];
   const server = http.createServer(async (req, res) => {
@@ -137,6 +158,8 @@ async function startUpstream(): Promise<Upstream> {
       };
     } else if (pathname === `/v1/accounts/${UNKNOWN_ACCOUNT}`) {
       payload = { data: [], success: true, meta: { at: 1, page_size: 0 } };
+    } else if (pathname === "/wallet/getnowblock") {
+      payload = { blockID: "head", block_header: { raw_data: HEAD } };
     } else if (pathname === "/wallet/getaccountresource") {
       const inactive = searchParams.get("address") === base58ToHex(UNKNOWN_ACCOUNT);
       payload = inactive
@@ -192,18 +215,28 @@ const uploadHash = ({ orderId, transaction }: Order) =>
     fromHash: transaction.txID,
     signedData: { ...transaction, signature: ["00"] },
   });
-const orderStatus = async ({ orderId }: Order) => {
-  const { data } = await post<Envelope<PayOrders>>("/api/tronRent/mypayorder", {
-    fromAddress: PAYER,
-    orderType: "2",
-    page: 1,
-    pageSize: 50,
-    sourceFlag: "ledger-live",
-  });
-  return data.data.find(entry => entry.orderId === orderId)?.orderStatus;
-};
+const tradeInfo = async (orderId: string) =>
+  (await post<Envelope<TradeInfo>>("/api/tronRent/tradeInfo", { orderId })).data;
+const orderStatus = async ({ orderId }: Order) => (await tradeInfo(orderId)).orderStatus;
+const readTransaction = async (txid: string, node = "wallet") => ({
+  transaction: await post<Included>(`/trongrid/${node}/gettransactionbyid`, { value: txid }),
+  info: await post<IncludedInfo>(`/trongrid/${node}/gettransactioninfobyid`, { value: txid }),
+});
+const readHead = () => get("/trongrid/wallet/getnowblock");
 const energy = () =>
   get<AccountResource>(`/trongrid/wallet/getaccountresource?address=${base58ToHex(PAYER)}`);
+const usdtOnChain = async (address: string) => {
+  const { constant_result } = await post<{ constant_result: string[] }>(
+    "/trongrid/wallet/triggerconstantcontract",
+    {
+      owner_address: base58ToHex(address),
+      contract_address: base58ToHex(USDT),
+      function_selector: "balanceOf(address)",
+      parameter: base58ToHex(address).slice(2).padStart(64, "0"),
+    },
+  );
+  return BigInt(`0x${constant_result[0]}`);
+};
 const usdtOf = async (address: string) => {
   const { data } = await get<Accounts>(`/trongrid/v1/accounts/${address}`);
   return data[0].trc20.find(entry => USDT in entry)?.[USDT];
@@ -329,47 +362,134 @@ test("quoteError fails the quote", async () => {
   assert.ok(resMsg);
 });
 
-test("submitFailed refuses the signed payment and reports the order timed out", async () => {
+test("submitFailed refuses the signed payment, which never reaches the chain", async () => {
   fake.setScenario("submitFailed");
   const { data } = await order();
 
   assert.notEqual((await uploadHash(data)).resCode, 100);
-  // coin-tron reads "timeout" as failed, which live-common takes as a payment that never landed.
-  assert.equal(await orderStatus(data), "timeout");
+
+  assert.equal(await orderStatus(data), "wait_deposit_send");
+  assert.deepEqual(await readTransaction(data.transaction.txID), { transaction: {}, info: {} });
   assert.equal((await energy()).EnergyLimit, 0);
 });
 
 test("happy delivers the energy once the paid order has been polled", async () => {
   const { data } = await order();
   assert.equal(await orderStatus(data), "wait_deposit_send");
-  assert.deepEqual(await energy(), {
-    freeNetLimit: UPSTREAM_FREE_NET,
-    EnergyLimit: 0,
-    EnergyUsed: 0,
-  });
+  assert.equal((await energy()).EnergyLimit, 0);
 
   assert.equal((await uploadHash(data)).resCode, 100);
   assert.equal((await energy()).EnergyLimit, 0);
-  assert.equal(await orderStatus(data), "wait_sale");
-  assert.deepEqual(await energy(), {
-    freeNetLimit: UPSTREAM_FREE_NET,
-    EnergyLimit: data.pledgeNum,
-    EnergyUsed: 0,
+  assert.deepEqual(await tradeInfo(data.orderId), {
+    orderId: data.orderId,
+    pledgeNum: 128_685,
+    salePledgeNum: 0,
+    freezePledgeNum: 0,
+    orderStatus: "wait_sale",
+    pledgeTxIds: [],
   });
+
+  const { EnergyLimit, EnergyUsed } = await energy();
+  assert.deepEqual([EnergyLimit, EnergyUsed], [data.pledgeNum, 0]);
   assert.equal(await orderStatus(data), "complete");
 });
 
-test("deliveryTimeout times the paid order out and never delivers", async () => {
+test("should include a paid rent in the block after TronGrid's head, finalized at once", async () => {
+  const { data } = await order();
+  const { txID } = data.transaction;
+  await readHead();
+  assert.deepEqual(await readTransaction(txID), { transaction: {}, info: {} });
+
+  await uploadHash(data);
+
+  for (const node of ["wallet", "walletsolidity"]) {
+    const { transaction, info } = await readTransaction(txID, node);
+    assert.deepEqual(transaction, { txID, ret: [{ contractRet: "SUCCESS" }] });
+    assert.deepEqual(
+      [info.id, info.blockNumber, info.blockTimeStamp, info.receipt?.result],
+      [txID, HEAD.number + 1, HEAD.timestamp + 3_000, "SUCCESS"],
+    );
+    // The USDT contract's Transfer event, from the payer to the payee, for the quoted rent.
+    assert.deepEqual(info.log, [
+      {
+        address: base58ToHex(USDT).slice(2),
+        topics: [
+          "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          base58ToHex(PAYER).slice(2).padStart(64, "0"),
+          base58ToHex(data.platformAddr).slice(2).padStart(64, "0"),
+        ],
+        data: (3_169_455).toString(16).padStart(64, "0"),
+      },
+    ]);
+  }
+  assert.ok(!upstream.calls.some(({ url }) => url?.includes("gettransaction")));
+});
+
+test("should prove a landed rent with a delegation of the energy it ordered", async () => {
+  const { data } = await order();
+  await readHead();
+  await uploadHash(data);
+  await tradeInfo(data.orderId);
+
+  const { pledgeTxIds } = await tradeInfo(data.orderId);
+  assert.equal(pledgeTxIds?.length, 1);
+  const { transaction, info } = await readTransaction(pledgeTxIds[0].pledgeHash);
+
+  assert.equal(info.blockNumber, HEAD.number + 2);
+  const [contract] = transaction.raw_data?.contract ?? [];
+  const { receiver_address, resource, balance } = contract.parameter.value;
+  assert.deepEqual(
+    [contract.type, receiver_address, resource],
+    ["DelegateResourceContract", base58ToHex(PAYER), "ENERGY"],
+  );
+  const { TotalEnergyLimit, TotalEnergyWeight } = await energy();
+  const delegated = (Number(balance) / 1_000_000) * (TotalEnergyLimit / TotalEnergyWeight);
+  assert.equal(Math.floor(delegated), data.pledgeNum);
+});
+
+test("should answer that an order it never placed is unknown", async () => {
+  const { resCode } = await post<Envelope<unknown>>("/api/tronRent/tradeInfo", { orderId: "x" });
+
+  assert.equal(resCode, 105);
+});
+
+test("should take a paid rent out of the payer's USDT, and date the payer's balances", async () => {
+  const { data } = await order();
+  await readHead();
+  assert.equal(await usdtOnChain(PAYER), 50_000_000n);
+
+  await uploadHash(data);
+
+  assert.equal(await usdtOnChain(PAYER), 46_830_545n);
+  assert.equal(await usdtOf(PAYER), "46830545");
+  assert.equal(await usdtOf(UNKNOWN_ACCOUNT), "50000000");
+  const account = await post<{ balance: number; latest_opration_time: number }>(
+    "/trongrid/wallet/getaccount",
+    { address: base58ToHex(PAYER) },
+  );
+  assert.deepEqual([account.balance, account.latest_opration_time], [20_000_000, HEAD.timestamp]);
+});
+
+test("should look up a transaction that isn't its own on TronGrid", async () => {
+  await readTransaction("ab".repeat(32), "walletsolidity");
+
+  assert.deepEqual(
+    upstream.calls.map(({ url }) => url),
+    ["/walletsolidity/gettransactionbyid", "/walletsolidity/gettransactioninfobyid"],
+  );
+});
+
+test("deliveryTimeout keeps the paid order waiting and never delivers", async () => {
   fake.setScenario("deliveryTimeout");
   const { data } = await order();
   await uploadHash(data);
 
   assert.equal(await orderStatus(data), "wait_sale");
-  assert.equal(await orderStatus(data), "timeout");
+  assert.equal(await orderStatus(data), "wait_sale");
   assert.equal((await energy()).EnergyLimit, 0);
 });
 
-test("should deliver a timed-out paid order once its rent lands late", async () => {
+test("should deliver a paid order once its rent lands late", async () => {
   fake.setScenario("deliveryTimeout");
   const { data } = await order();
   await uploadHash(data);
@@ -427,12 +547,10 @@ test("synthesizes an active account for an address TronGrid has no data for", as
     { address: base58ToHex(UNKNOWN_ACCOUNT), balance: 20_000_000, trc20: [{ [USDT]: "50000000" }] },
   ]);
   // The app reads an account without free bandwidth as empty.
-  assert.deepEqual(
-    await get<AccountResource>(
-      `/trongrid/wallet/getaccountresource?address=${base58ToHex(UNKNOWN_ACCOUNT)}`,
-    ),
-    { freeNetLimit: 600, EnergyLimit: 0, EnergyUsed: 0 },
+  const { freeNetLimit, EnergyLimit, EnergyUsed } = await get<AccountResource>(
+    `/trongrid/wallet/getaccountresource?address=${base58ToHex(UNKNOWN_ACCOUNT)}`,
   );
+  assert.deepEqual([freeNetLimit, EnergyLimit, EnergyUsed], [600, 0, 0]);
 });
 
 test("should keep TronGrid's free bandwidth when it reports one", async () => {
@@ -493,6 +611,21 @@ test("answers broadcasts locally and never forwards them", async () => {
       "/trongrid/wallet/broadcasthex",
     ],
   );
+});
+
+test("should find a broadcast transaction on chain, in the block after TronGrid's head", async () => {
+  const txID = "cd".repeat(32);
+  await readHead();
+  await post("/trongrid/wallet/broadcasttransaction", { txID, raw_data_hex: "0a02" });
+
+  const { transaction, info } = await readTransaction(txID);
+
+  assert.deepEqual(transaction, {
+    txID,
+    ret: [{ contractRet: "SUCCESS" }],
+    raw_data_hex: "0a02",
+  });
+  assert.deepEqual([info.blockNumber, info.receipt?.result], [HEAD.number + 1, "SUCCESS"]);
 });
 
 test("should redact signatures and signed transactions when it logs a request", async () => {

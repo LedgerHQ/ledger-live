@@ -49,6 +49,7 @@ export function buildApprovedOffer(
     asset: quote.feeAsset,
     rent: quote.value,
     networkFees: quote.networkFees,
+    topUp: quote.topUp,
     transfer: sponsoredTransferOf(intent),
     comparison: {
       fiatCurrency,

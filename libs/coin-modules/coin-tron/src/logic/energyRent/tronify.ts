@@ -1,7 +1,6 @@
 import {
   addTronRentRecord,
   checkEligibility,
-  myPayOrder,
   queryPreorderInfo,
   uploadHash,
 } from "../../network/tronify";
@@ -9,14 +8,13 @@ import type {
   AddTronRentRecordData,
   QueryPreorderInfoData,
   TronifyEnergyOrderParams,
-  TronifyOrderStatus,
 } from "../../network/tronify/types";
 import type { TronCoinConfig } from "../../config";
 import { TronifyApiError } from "../../types/errors";
 import type { RentPayCoin } from "../constants";
 import { tronTxIdFromRawDataHex } from "../utils";
 import { assertPayCoinEnabled } from "./paymentPolicy";
-import type { EnergyProvider, EnergyRentQuote, EnergyRentRequest, EnergyRentStatus } from "./types";
+import type { EnergyProvider, EnergyRentQuote, EnergyRentRequest } from "./types";
 
 type TronifyDuration = Pick<TronifyEnergyOrderParams, "pledgeDay" | "pledgeHour" | "pledgeMinute">;
 
@@ -32,22 +30,6 @@ function toTronifyDuration(seconds: number): TronifyDuration {
 function durationToSeconds({ pledgeDay, pledgeHour, pledgeMinute }: TronifyDuration): number {
   return Number(pledgeDay) * 86_400 + Number(pledgeHour) * 3_600 + Number(pledgeMinute) * 60;
 }
-
-// [assumption] Mapping of Tronify's purchase-order lifecycle onto our status; to be confirmed
-// with Tronify (reconciliation Q7). `wait_sale` means the payment landed and the order is
-// waiting to be filled by a seller, i.e. energy not yet delegated.
-const ORDER_STATUS: Record<TronifyOrderStatus, EnergyRentStatus> = {
-  wait_deposit_send: "pending",
-  wait_sale: "paid",
-  complete: "delivered",
-  timeout: "failed",
-};
-
-/** Any value other than "0" (completed) or "1" (active) makes Tronify return every order. */
-const ALL_ORDERS = "2";
-
-// A just-created order is among the most recent, so a single page suffices in practice.
-const ORDER_LOOKUP_PAGE_SIZE = 50;
 
 // Fails here on a partial/unsignable order (from unvalidated provider data) so it surfaces as a
 // retryable craft failure rather than reaching the device or submitting an undefined hash.
@@ -122,6 +104,8 @@ export const tronifyProvider: EnergyProvider = {
     };
   },
 
+  rentalSeconds: request => durationToSeconds(toTronifyDuration(request.durationSeconds)),
+
   async createOrder(logger, config, request) {
     const params = toOrderParams(config, request);
     const data = await addTronRentRecord(logger, config, params);
@@ -142,19 +126,6 @@ export const tronifyProvider: EnergyProvider = {
       fromHash: signedTransaction.txID,
       signedData: signedTransaction,
     });
-  },
-
-  async getOrderStatus(logger, config, { orderId, payerAddress }) {
-    // `mypayorder` has no orderId filter, so we page through the payer's orders and match.
-    const { data } = await myPayOrder(logger, config, {
-      fromAddress: payerAddress,
-      orderType: ALL_ORDERS,
-      page: 1,
-      pageSize: ORDER_LOOKUP_PAGE_SIZE,
-    });
-
-    const order = data.find(entry => entry.orderId === orderId);
-    return order ? (ORDER_STATUS[order.orderStatus] ?? "unknown") : "unknown";
   },
 
   checkEligibility,

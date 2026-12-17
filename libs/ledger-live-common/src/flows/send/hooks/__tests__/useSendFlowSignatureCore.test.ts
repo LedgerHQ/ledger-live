@@ -455,4 +455,72 @@ describe("useSendFlowSignatureCore", () => {
       expect(params.onFinish).not.toHaveBeenCalled();
     });
   });
+
+  describe("a rent's transfer", () => {
+    const renderTransfer = (overrides: ParamsOverrides) => {
+      const params = createParams(overrides);
+      const hook = renderHook(
+        ({ hookParams }: { hookParams: UseSendFlowSignatureCoreParams }) =>
+          useSendFlowSignatureCore(hookParams),
+        { initialProps: { hookParams: params } },
+      );
+      return { params, ...hook };
+    };
+
+    it.each([
+      ["its payment", "txA", "txA"],
+      ["no payment, which the bridge refuses, when it's unknown", null, ""],
+    ])("is signed against %s", (_label, paymentTxId, expected) => {
+      const { params, result } = renderTransfer({
+        rentedTransfer: { paymentTxId, sentOperation: null },
+      });
+
+      expect(result.current.request?.transaction).toEqual({
+        ...params.transaction,
+        sponsoredPaymentTxId: expected,
+      });
+    });
+
+    it("leaves any other transaction as is", () => {
+      const { params, result } = renderTransfer({ rentedTransfer: null });
+
+      expect(result.current.request?.transaction).toBe(params.transaction);
+    });
+
+    it("is settled once, without the device, when it was sent before", async () => {
+      const sentOperation = createSignedOperation();
+      const operation = createOperation("settled-operation-id");
+      const { params, result, rerender } = renderTransfer({
+        rentedTransfer: { paymentTxId: "txA", sentOperation },
+        broadcast: jest.fn().mockResolvedValue(operation),
+      });
+      expect(result.current.request).toBeNull();
+
+      await waitFor(() =>
+        expect(params.operation.onOperationBroadcasted).toHaveBeenCalledWith(operation),
+      );
+      rerender({ hookParams: { ...params, broadcast: jest.fn(), onFinish: jest.fn() } });
+
+      expect(params.broadcast).toHaveBeenCalledTimes(1);
+      expect(params.broadcast).toHaveBeenCalledWith(sentOperation);
+      expect(params.onFinish).toHaveBeenCalledWith(SEND_FLOW_COMPLETION.SUCCESS);
+    });
+
+    it("reports its outcome though a sync re-prepared the transaction meanwhile", async () => {
+      const broadcastResult = createDeferred<Operation>();
+      const { params, rerender } = renderTransfer({
+        rentedTransfer: { paymentTxId: "txA", sentOperation: createSignedOperation() },
+        broadcast: jest.fn().mockReturnValue(broadcastResult.promise),
+      });
+
+      rerender({
+        hookParams: { ...params, transaction: createTransaction(), status: createStatus() },
+      });
+      broadcastResult.resolve(createOperation());
+
+      await waitFor(() =>
+        expect(params.onFinish).toHaveBeenCalledWith(SEND_FLOW_COMPLETION.SUCCESS),
+      );
+    });
+  });
 });

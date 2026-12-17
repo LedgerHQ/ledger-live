@@ -197,7 +197,7 @@ export function runNewSendFlowSponsoredDeliveryTimeoutTest(options: SponsoredTes
   sponsoredSendSuite({
     ...options,
     suite: "energy delivery timeout",
-    test: "Send paying the network fee in USDT fails with Retry locked when energy never arrives, and a reopened Send waits for it",
+    test: "Send paying the network fee in USDT offers no second rent when energy never arrives, and a reopened Send waits for it",
     scenario: "deliveryTimeout",
     body: async fake => {
       await reachAmountStep(transaction);
@@ -206,9 +206,8 @@ export function runNewSendFlowSponsoredDeliveryTimeoutTest(options: SponsoredTes
       await app.newSend.tapReviewNewFlow();
       await signRentPayment(fake);
 
-      await app.newSend.expectSponsoredFailure("Energy was not delivered.");
-      await app.newSend.expectRetryLocked();
-      // The locked Retry must not order a second rent.
+      await app.newSend.expectEnergyNotDelivered();
+      await app.newSend.expectRetryOffered("Check again");
       jestExpect(requestCount(fake, RENT_ORDER_PATH)).toBe(1);
       await app.newSend.cancelSponsoredFailure();
       const quotesBefore = requestCount(fake, RENT_QUOTE_PATH);

@@ -725,13 +725,15 @@ describe("SponsoredSendProvider", () => {
     renderContext();
     const { releasePendingOperation } = (useSponsoredSendSession as jest.Mock).mock.calls[0][0];
 
-    releasePendingOperation("tron", "op");
+    releasePendingOperation("tron", "txA");
 
     const { accountId, updater } = mockDispatch.mock.calls[0][0].payload;
     expect(accountId).toBe("tron");
-    expect(updater({ id: "tron", pendingOperations: [{ id: "op" }, { id: "other" }] })).toEqual({
+    expect(
+      updater({ id: "tron", pendingOperations: [{ hash: "txA" }, { hash: "other" }] }),
+    ).toEqual({
       id: "tron",
-      pendingOperations: [{ id: "other" }],
+      pendingOperations: [{ hash: "other" }],
     });
   });
 

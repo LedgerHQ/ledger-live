@@ -31,18 +31,19 @@ jest.mock("~/renderer/components/DeviceAction", () => ({
     }),
 }));
 
-function mockViewModel(isSponsoredTransfer: boolean) {
+function mockViewModel(isSponsoredTransfer: boolean, isSettlingTransfer = false) {
   jest.mocked(useSignatureViewModel).mockReturnValue({
     account: {},
     parentAccount: null,
     transaction: {},
     action: {},
-    request: {},
+    request: isSettlingTransfer ? null : {},
     onDeviceActionResult: jest.fn(),
     finishWithError: jest.fn(),
     onLockedDeviceShown: jest.fn(),
     onDeviceConfirmationShown: jest.fn(),
     isSponsoredTransfer,
+    isSettlingTransfer,
     deviceName: "Lily's Flex",
   } as unknown as ReturnType<typeof useSignatureViewModel>);
 }
@@ -58,6 +59,15 @@ describe("SignatureDeviceActionScreen", () => {
       screen.getByText("Follow the instructions displayed on your Secure Screen."),
     ).toBeVisible();
     expect(screen.getByText("Lily's Flex")).toBeVisible();
+  });
+
+  it("shows a sent transfer as pending instead of asking for the device", () => {
+    mockViewModel(true, true);
+
+    render(<SignatureDeviceActionScreen />);
+
+    expect(screen.getByTestId("send-signature-step")).toHaveTextContent(/\S/);
+    expect(screen.queryByTestId("send-signature-title")).toBeNull();
   });
 
   it("keeps the device prompt of a standard send", () => {

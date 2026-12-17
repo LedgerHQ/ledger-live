@@ -122,7 +122,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
     test.use({ tronifyScenario: { scenario: "deliveryTimeout" } });
 
     test(
-      `[${label}] - Send - fee paid in USDT - retry locked until energy arrives`,
+      `[${label}] - Send - fee paid in USDT - no second rent until energy arrives`,
       testOptions("B2CQA-6707"),
       async ({ app, tronify }) => {
         await reachAmountStep({ app, tx });
@@ -138,8 +138,8 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
         await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_RENT.quoted, payee });
         await app.newSendFlow.waitForSponsoredPolling();
 
-        await app.newSendFlow.expectSponsoredFailure("Energy was not delivered.");
-        await app.newSendFlow.expectRetryLocked();
+        await app.newSendFlow.expectEnergyNotDelivered();
+        await app.newSendFlow.expectRetryOffered("Check again");
         await app.newSendFlow.cancelSponsoredFailure();
         const quotesBefore = await tronify.rentQuoteCount();
 

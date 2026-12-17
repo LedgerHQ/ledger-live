@@ -43,25 +43,42 @@ function renderInDeviceIntentDialog(intentComponent: React.ReactElement) {
 describe("SignTransactionIntentComponentLWD", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("asks to continue on the device while the signature is requested", () => {
+  it.each(["pending", "device-signature-requested"] as const)(
+    "asks to continue on the device while a standard send is %s",
+    type => {
+      render(
+        <SignTransactionIntentComponentLWD
+          jobState={{ type, deviceModelId: DeviceModelId.stax }}
+          extraProps={extraProps}
+          onClose={jest.fn()}
+        />,
+      );
+
+      expect(screen.getByTestId("send-signature-title")).toHaveTextContent(
+        "Continue on your Ledger Stax",
+      );
+      expect(extraProps.onDeviceConfirmationShown).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("shows a loader until the device is asked to sign a sponsored transfer", () => {
     render(
       <SignTransactionIntentComponentLWD
-        jobState={{ type: "device-signature-requested", deviceModelId: DeviceModelId.stax }}
-        extraProps={extraProps}
+        jobState={{ type: "pending", deviceModelId: DeviceModelId.stax }}
+        extraProps={sponsoredExtraProps}
         onClose={jest.fn()}
       />,
     );
 
-    expect(screen.getByTestId("send-signature-title")).toHaveTextContent(
-      "Continue on your Ledger Stax",
-    );
-    expect(extraProps.onDeviceConfirmationShown).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId("send-signature-loading")).toBeVisible();
+    expect(screen.queryByTestId("send-signature-prompt")).toBeNull();
+    expect(extraProps.onDeviceConfirmationShown).not.toHaveBeenCalled();
   });
 
   it("titles the sponsored transfer signature", () => {
     render(
       <SignTransactionIntentComponentLWD
-        jobState={{ type: "pending", deviceModelId: DeviceModelId.stax }}
+        jobState={{ type: "device-signature-requested", deviceModelId: DeviceModelId.stax }}
         extraProps={{ ...extraProps, sponsoredTransfer: true }}
         onClose={jest.fn()}
       />,
@@ -73,7 +90,7 @@ describe("SignTransactionIntentComponentLWD", () => {
   it("names the device that signs a sponsored transfer", () => {
     render(
       <SignTransactionIntentComponentLWD
-        jobState={{ type: "pending", deviceModelId: DeviceModelId.europa }}
+        jobState={{ type: "device-signature-requested", deviceModelId: DeviceModelId.europa }}
         extraProps={sponsoredExtraProps}
         onClose={jest.fn()}
       />,

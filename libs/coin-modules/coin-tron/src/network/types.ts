@@ -327,5 +327,6 @@ export type TriggerConstantContractResponse = {
   };
   transaction?: {
     ret?: { ret?: string }[];
+    raw_data?: { expiration?: number };
   };
 };
