@@ -84,6 +84,17 @@ Set `E2E_MOBILE_FEATURE_FLAGS` to a preset from [`utils/featureFlags.ts`](utils/
 E2E_MOBILE_FEATURE_FLAGS=account-detail pnpm android --spec specs/my-spec.spec.ts
 ```
 
+## Failure videos and device logs
+
+A failing test gets a screen recording and the device logs (logcat on Android, the simulator syslog on iOS) attached to its Allure result.
+
+- **Video:** recorded on the last retry only, so on CI it covers the retried attempt. Local runs have no retries and record nothing unless you set `E2E_FORCE_VIDEO=true`, which records every attempt.
+- **Device logs:** always captured locally. On CI they're captured only when `E2E_DEVICE_LOGS=true`, which the WDIO workflow doesn't set yet.
+
+```bash
+E2E_FORCE_VIDEO=true pnpm android --spec specs/my-spec.spec.ts
+```
+
 ## Documentation
 
 For more information on specific topics refer to the following files in the `docs` folder:
