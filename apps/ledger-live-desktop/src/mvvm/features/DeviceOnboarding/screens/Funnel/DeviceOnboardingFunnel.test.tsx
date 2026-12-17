@@ -1,6 +1,9 @@
 import React from "react";
-import { keyRingTreeSet } from "@domain/entity-key-ring";
-import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
+import { keyRingMemberKeySet, keyRingTreeSet } from "@domain/entity-key-ring";
+import {
+  mockKeyRingMemberKeyRecord,
+  mockKeyRingTreeRecord,
+} from "@domain/entity-key-ring/schema.mock";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { act, fireEvent, render, screen, withFlagOverrides, within } from "tests/testSetup";
 import { track, trackPage } from "@shared/analytics";
@@ -12,6 +15,7 @@ import {
 } from "@features/platform-device-onboarding";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import { recoverNewSeedTestIds, syncOfferTestIds } from "@features/flow-device-onboarding/testing";
+import { LedgerSyncIntentRun } from "LLD/features/WalletSync/deviceIntents/LedgerSyncIntentRun";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
 import { skipLedgerSyncDialogTestIds } from "../../components/SkipLedgerSyncDialog";
@@ -34,6 +38,10 @@ jest.mock("react-router", () => ({
 
 jest.mock("~/renderer/linking", () => ({
   openURL: jest.fn(),
+}));
+
+jest.mock("LLD/features/WalletSync/deviceIntents/LedgerSyncIntentRun", () => ({
+  LedgerSyncIntentRun: jest.fn(() => null),
 }));
 
 const nanoX = {
@@ -1138,6 +1146,18 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
       expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
       expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("does not use a later session if the seeded offer opened without one", async () => {
+      const { user, store, props, rerender } = renderOffer({ device: null });
+      act(() => {
+        store.dispatch(keyRingMemberKeySet(mockKeyRingMemberKeyRecord()));
+      });
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...props.run, device: nanoSession }} />);
+
+      await user.click(screen.getByTestId(syncOfferTestIds.activate));
+
+      expect(jest.mocked(LedgerSyncIntentRun).mock.calls.at(-1)?.[0].expectedSessionId).toBeNull();
     });
 
     it("should still let the user skip when the device dropped during the offer", async () => {

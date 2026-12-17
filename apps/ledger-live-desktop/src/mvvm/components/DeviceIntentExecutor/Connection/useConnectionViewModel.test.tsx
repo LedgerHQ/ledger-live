@@ -98,12 +98,10 @@ function renderViewModel({
   });
 
   const rendered = renderHook(
-    () =>
-      useConnectionViewModel({
-        deviceConnectionParams,
-        onConnected,
-      }),
+    (params: DesktopDeviceConnectionParams) =>
+      useConnectionViewModel({ deviceConnectionParams: params, onConnected }),
     {
+      initialProps: deviceConnectionParams,
       wrapper: ({ children }) => <TestWrapper store={store}>{children}</TestWrapper>,
     },
   );
@@ -205,6 +203,19 @@ describe("useConnectionViewModel", () => {
       expect(mockedConnectDevice).not.toHaveBeenCalled();
       expect(onConnected).toHaveBeenCalledWith(connection);
       expect(result.current.state.type).toBe(ConnectDeviceUIStateTypes.Connected);
+    });
+
+    it("calls onConnected once when the same session gets a new params object", () => {
+      const connection = makeConnectionResult();
+      getConnectedDevice.mockReturnValueOnce(connection.connectedDevice);
+      const onConnected = jest.fn();
+      const { rerender } = renderViewModel({ deviceConnectionParams, onConnected });
+
+      rerender({ ...deviceConnectionParams });
+
+      expect(getConnectedDevice).toHaveBeenCalledTimes(1);
+      expect(onConnected).toHaveBeenCalledTimes(1);
+      expect(onConnected).toHaveBeenCalledWith(connection);
     });
 
     it("shows an error when the offer opened without a session", () => {
