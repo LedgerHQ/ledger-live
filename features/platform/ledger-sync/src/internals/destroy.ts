@@ -169,7 +169,9 @@ async function runDeletion(
   } catch (error) {
     // The key ring was reset or joined again meanwhile: the failure is not the current one's.
     if (!isSameKeyRingMember(selectKeyRingSession(store.getState()), operation.session)) {
-      for (const caller of callers) caller.resetRequest();
+      // The request state is shared by every deletion of the store: a newer one may own it now.
+      const ownsRequestState = pendingDeletions.get(store)?.callers === callers;
+      if (ownsRequestState) for (const caller of callers) caller.resetRequest();
       return { type: "superseded", backupDeleted: error instanceof LedgerSyncDestroyPartialError };
     }
     for (const caller of callers) caller.callbacks.onError?.();

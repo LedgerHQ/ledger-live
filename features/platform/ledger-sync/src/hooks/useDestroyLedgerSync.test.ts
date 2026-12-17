@@ -470,4 +470,42 @@ describe("useDestroyLedgerSync", () => {
       expect(result.current.first.error).toBe(failure);
     });
   });
+
+  it("should keep the request state of a newer deletion when a superseded one fails", async () => {
+    const older = deferred<void>();
+    const newer = deferred<void>();
+    const { result, cloudSync, store } = renderDestroy();
+    cloudSync.destroy.mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+    let first: Promise<LedgerSyncDestroyOutcome> = Promise.resolve({ type: "local-reset" });
+    act(() => {
+      first = result.current.destroy();
+    });
+    await waitFor(() => expect(cloudSync.destroy).toHaveBeenCalledTimes(1));
+    act(() => {
+      store.dispatch(resetKeyRingState());
+      store.dispatch(commitKeyRingMemberKey(newMemberKey));
+      store.dispatch(commitKeyRingTree(newTreeUpdate("joined-again-root")));
+    });
+    let second: Promise<unknown> = Promise.resolve();
+    act(() => {
+      second = result.current.destroy().catch((error: unknown) => error);
+    });
+    await waitFor(() => expect(cloudSync.destroy).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      older.reject(new Error("older failed"));
+      await first;
+    });
+
+    await expect(first).resolves.toEqual({ type: "superseded", backupDeleted: false });
+    expect(result.current.isPending).toBe(true);
+    const failure = new Error("newer failed");
+    await act(async () => {
+      newer.reject(failure);
+      await second;
+    });
+    await waitFor(() => expect(result.current.error).toBe(failure));
+    expect(result.current.isPending).toBe(false);
+  });
 });
