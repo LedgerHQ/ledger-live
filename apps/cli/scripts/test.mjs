@@ -6,7 +6,7 @@ if (os.platform() === "win32") {
   usePowerShell();
 }
 
-const p = await $`node ./bin/index.js version`;
+const p = await $`node ./bin/index.js --help`;
 
 const acceptedWarnings = [
   "bigint: Failed to load bindings, pure JS will be used (try npm run rebuild?)", // https://ledgerhq.atlassian.net/browse/LIVE-5477
