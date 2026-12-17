@@ -120,10 +120,11 @@ export function seededProps(
 export function unseededProps(
   deviceModelId: DeviceModelId,
   seedPath: SeedPath | null,
-  versions: DeviceVersions = {},
+  versions: DeviceVersions & FunnelPlatform = {},
 ): FunnelProps {
   const seedConfiguration = toSeedConfiguration(seedPath);
   return {
+    ...(versions.platform ? overrideExtraProps({ platform: versions.platform }, ["platform"]) : {}),
     sourceFlow: "onboarding",
     "onboarding type": "unseeded device",
     ...(seedConfiguration ? { seedConfiguration } : {}),

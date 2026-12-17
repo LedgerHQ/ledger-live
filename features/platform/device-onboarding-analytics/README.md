@@ -15,7 +15,7 @@ The app owns the screens and decides when to track. This package owns what is se
 - `trackOnboardingPage`, `trackOnboardingClick`, `onboardingScreen`: pages and clicks, for any funnel.
 - `trackSeededStarted`, `trackSeededDone`, `trackSeededAborted`: the seeded milestones.
 - `trackUnseededStarted`, `trackUnseededSetupFinished`, `trackRecoverOffered`: the unseeded milestones.
-- `karaokes`, `karaokeScreen`, `trackKaraokePage`, `trackKaraokeAdvanced`, `trackKaraokeCompleted`:
+- `karaokes`, `trackKaraokePage`, `trackKaraokeAdvanced`, `trackKaraokeCompleted`:
   the karaoke events.
 - `setupPage`, `setupSuccessPages`: the device setup pages read from the onboarding machine state.
 - `toSeededResult`, `toFirmwareUpdateAvailability`: the funnel result read from the onboarding machine context.
