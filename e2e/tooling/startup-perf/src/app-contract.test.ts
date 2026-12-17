@@ -11,7 +11,6 @@ import {
   ACCOUNT_ORDER_KEY,
   GENERAL_TERMS_VERSION,
   IDENTITIES_KEY,
-  MIGRATION_DONE,
   STORAGE_FILE,
 } from "./measure/storage.ts";
 import { parseStartupLog, STARTUP_LOG_MARKER } from "./measure/startup-log.ts";
@@ -143,9 +142,6 @@ describe("the mobile app of this checkout", () => {
   it("reads the keys storage.ts writes before the first launch", () => {
     const storageIds = read(APP, "src/mvvm/storage/mmkvStorageWrapper/constants.ts");
     assertIncludes(storageIds, `ID: "${STORAGE_FILE}"`);
-    const migration = read(APP, "src/mvvm/storage/utils/migrations/constants.ts");
-    assertIncludes(migration, `MIGRATION_STATUS_KEY = "${MIGRATION_DONE[0]}"`);
-    assertIncludes(migration, `COMPLETED: "${MIGRATION_DONE[1]}"`);
     const db = read(APP, "src/db.ts");
     assertIncludes(db, `ACCOUNTS_KEY_SORT = "${ACCOUNT_ORDER_KEY}"`);
     assertIncludes(db, `ACCOUNTS_DB_PREFIX = "${ACCOUNT_KEY_PREFIX}"`);

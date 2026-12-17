@@ -27,7 +27,6 @@ import { CameraPermissionsScreen } from "LLM/features/Settings/sections/debug/Ca
 import { CrashesToolScreen } from "LLM/features/Settings/sections/debug/CrashesTool/CrashesToolScreen";
 import { LogsToolScreen } from "LLM/features/Settings/sections/debug/LogsTool/LogsToolScreen";
 import { NetworkToolScreen } from "LLM/features/Settings/sections/debug/NetworkTool/NetworkToolScreen";
-import { StorageMigrationToolScreen } from "LLM/features/Settings/sections/debug/StorageMigrationTool/StorageMigrationToolScreen";
 import { LottieToolScreen } from "LLM/features/Settings/sections/debug/LottieTool/LottieToolScreen";
 import { VideosToolScreen } from "LLM/features/Settings/sections/debug/VideosTool/VideosToolScreen";
 import { TransactionsAlertsToolScreen } from "LLM/features/Settings/sections/debug/TransactionsAlertsTool/TransactionsAlertsToolScreen";
@@ -621,14 +620,6 @@ export default function SettingsNavigator() {
         options={{
           ...settingsNavConfig,
           title: t("settings.debug.entries.bluetoothAndLocation"),
-        }}
-      />
-      <Stack.Screen
-        name={ScreenName.DebugStorageMigration}
-        component={StorageMigrationToolScreen}
-        options={{
-          ...settingsNavConfig,
-          title: t("settings.debug.entries.storageMigration"),
         }}
       />
       <Stack.Screen

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback } from "react";
 import { shallowEqual } from "react-redux";
 import { useSelector } from "~/context/hooks";
 import { useFocusEffect } from "@react-navigation/native";
@@ -20,7 +20,6 @@ import { useLNUpsellBannerState } from "LLM/features/LNUpsell";
 import { useAutoRedirectToPostOnboarding } from "~/hooks/useAutoRedirectToPostOnboarding";
 import { usePostOnboardingCompletionTracking } from "~/logic/postOnboarding/usePostOnboardingCompletionTracking";
 import { useWallet40Theme } from "LLM/hooks/useWallet40Theme";
-import storage from "LLM/storage";
 import { ScreenName } from "~/const";
 import { usePortfolioRumView } from "./usePortfolioRumView";
 
@@ -44,10 +43,6 @@ const usePortfolioViewModel = (navigation: {
   const llmDatadog = useFeature("llmDatadog");
   const allAccounts = useSelector(flattenAccountsSelector, shallowEqual);
   const { backgroundColor } = useWallet40Theme();
-
-  useEffect(() => {
-    void storage.handleMigration();
-  }, []);
 
   const onBackFromUpdate = useCallback(() => {
     navigation.goBack();

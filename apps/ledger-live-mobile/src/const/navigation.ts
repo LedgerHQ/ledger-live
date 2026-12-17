@@ -99,7 +99,6 @@ export enum ScreenName {
   DebugCustomLockScreen = "DebugCustomLockScreen",
   DebugPostOnboarding = "DebugPostOnboarding",
   DebugBluetoothAndLocationServices = "DebugBluetoothAndLocationServices",
-  DebugStorageMigration = "DebugStorageMigration",
   DebugSettings = "DebugSettings",
   DebugSnackbars = "DebugSnackbars",
   DebugTransactionsAlerts = "DebugTransactionsAlerts",

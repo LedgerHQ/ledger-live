@@ -11,8 +11,6 @@ export const ACCOUNT_KEY_PREFIX = "accounts.active.";
 export const ACCOUNT_ORDER_KEY = "accounts.sort";
 // The client ids, which the app saves at every start (DBSave's saveAtStart): never written here.
 export const IDENTITIES_KEY = "identities";
-// Set, the app reads MMKV and skips its AsyncStorage migration, as on a fresh install.
-export const MIGRATION_DONE: [string, string] = ["migration-status", "completed"];
 
 // A multiple of the 4 KiB (Android x86_64) and 16 KiB (iOS arm64) pages MMKV maps.
 const PAGE_SIZE = 16_384;
@@ -174,7 +172,7 @@ export function isStringValue(value: Buffer): boolean {
 
 /** What a fresh install saves once the E2E bridge imported `userdata`, terms accepted. */
 export function storageEntries(userdata: Userdata): Array<[string, string]> {
-  const entries: Array<[string, string]> = [MIGRATION_DONE];
+  const entries: Array<[string, string]> = [];
   const json = (key: string, value: unknown) => entries.push([key, JSON.stringify(value)]);
   json("settings", { ...userdata.settings, generalTermsVersionAccepted: GENERAL_TERMS_VERSION });
   const ids: string[] = [];

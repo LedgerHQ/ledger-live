@@ -6,8 +6,6 @@ export * from "./screens/NetworkTool/NetworkTool";
 export type * from "./screens/NetworkTool/NetworkTool.types";
 export * from "./screens/CrashesTool/CrashesTool";
 export type * from "./screens/CrashesTool/CrashesTool.types";
-export * from "./screens/StorageMigrationTool/StorageMigrationTool";
-export type * from "./screens/StorageMigrationTool/StorageMigrationTool.types";
 export * from "./screens/ApplicationStateTool/ApplicationStateTool";
 export type * from "./screens/ApplicationStateTool/ApplicationStateTool.types";
 export * from "./screens/SwapTool/SwapTool";

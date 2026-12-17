@@ -65,7 +65,6 @@ export const MOBILE_DEBUG_SCREEN_ROUTES = {
   applicationState: ScreenName.DebugStore,
   network: ScreenName.DebugNetwork,
   crashes: ScreenName.DebugCrash,
-  storageMigration: ScreenName.DebugStorageMigration,
   bluetoothAndLocation: ScreenName.DebugBluetoothAndLocationServices,
   cameraPermission: ScreenName.DebugCameraPermissions,
 

@@ -5536,27 +5536,6 @@
         "optimistic": "Optimistic (wait the for first permission request to resolve before showing \"permission missing\" screen)",
         "mount": "Mount a camera requiring component"
       },
-      "storageMigration": {
-        "summary_one": "Storage type: {{storageType}} and {{count}} error",
-        "summary_other": "Storage type: {{storageType}} and {{count}} errors",
-        "migration": "Migration:",
-        "migrate": {
-          "helper": "Migrate data from AsyncStorage to MMKV",
-          "button": "Migrate"
-        },
-        "reset": {
-          "helper": "Reset the migration state. Use if you need to test or rerun auto-migration on next startup",
-          "button": "Reset"
-        },
-        "copy": {
-          "helper": "Copy key value pairs from storage to clipboard as JSON",
-          "button": "Copy"
-        },
-        "triggerError": {
-          "helper": "Trigger an error to test error handling",
-          "button": "Trigger an error"
-        }
-      },
       "applicationState": {
         "readInfo": "Read and modify the application state.",
         "unsavedInfo": "Changes are not persisted until you confirm.",
@@ -5678,7 +5657,6 @@
         "applicationState": "Application state",
         "network": "Network connectivity",
         "crashes": "Crashes",
-        "storageMigration": "Storage migration",
         "bluetoothAndLocation": "Bluetooth and location",
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",

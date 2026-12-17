@@ -104,7 +104,6 @@ describe("storageEntries", () => {
     assert.deepEqual(
       entries.map(([key]) => key),
       [
-        "migration-status",
         "settings",
         "accounts.active.js:2:ethereum:0xA:",
         "accounts.active.js:2:solana:B:",
@@ -113,7 +112,6 @@ describe("storageEntries", () => {
       ],
     );
     const values = Object.fromEntries(entries);
-    assert.equal(values["migration-status"], "completed");
     assert.deepEqual(JSON.parse(values.settings), {
       hasCompletedOnboarding: true,
       shareAnalytics: false,

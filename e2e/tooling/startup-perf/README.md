@@ -346,7 +346,7 @@ pnpm --filter @ledgerhq/mobile-startup-perf test        # also: typecheck, lint,
 They run in the "E2E Tooling Checks" PR job when this folder changes. `app-contract.test.ts` checks
 the mobile app of the checkout against what the measurement needs: `prepare-build.mts` still applies
 (LIVE-36190 included), the E2E bridge still starts only with `E2E` or `DETOX`, the app still reads the
-storage `storage.ts` writes (instance, keys, migration status, terms version) and saves its client
+storage `storage.ts` writes (instance, keys, terms version) and saves its client
 ids at every start, and it still writes its startup to the device log as `startup-log.ts` reads it.
 The package does not depend on `live-mobile`, so a mobile PR does not run it: an app change that
 breaks the measurement fails this test at the next change to this folder, and a workflow run before

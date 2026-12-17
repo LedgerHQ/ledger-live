@@ -1,13 +1,5 @@
-import type { MigrationStatus } from "./utils/migrations/types";
-
 /** Application storage interface used to store data in the application. */
 export interface Storage {
-  /** Get the current storage state. */
-  getState(): StorageState;
-
-  /** Trigger syntax error for debugging */
-  incrementNumberOfErrorsDebug(error: unknown): void;
-
   /** Get all keys in application storage. */
   keys(): Promise<string[]>;
 
@@ -91,34 +83,4 @@ export interface Storage {
 
   /** Gets the content of the storage as a JSON string. */
   stringify(): Promise<string>;
-
-  /** Migrate the current application storage engine from AsyncStorage to MMKV. */
-  migrate(): Promise<void> | void;
-
-  /** Fully reset the migration state to be able migrate again. */
-  resetMigration(): Promise<void> | void;
-
-  /** Automatically handle the migration process. */
-  handleMigration(): Promise<void> | void;
 }
-
-/** Internal state of the {@link Storage}. */
-export interface StorageState {
-  /** Indicates the current storage type. */
-  storageType: StorageType;
-  /** Indicates the current migration status, if any */
-  migrationStatus: MigrationStatus;
-  /** Number of reading errors triggered during the use */
-  numberOfReadErrors: number;
-  /** Last Error to have been triggered (for analytics purpose) */
-  lastError?: {
-    stackTrace: string;
-    key: string | null;
-  };
-}
-
-/** Initializer callback function to initialize {@link StorageState} state. */
-export type StorageInitializer = (state: StorageState) => void | Promise<void>;
-
-/** Represents all the available storage types. */
-export type StorageType = "MMKV" | "AsyncStorage";

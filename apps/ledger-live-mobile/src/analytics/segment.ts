@@ -75,9 +75,9 @@ import { NavigatorName } from "~/const";
 import { AnonymousIpPlugin } from "./AnonymousIpPlugin";
 import { UserIdPlugin } from "./UserIdPlugin";
 import { BrazePlugin } from "./BrazePlugin";
+import { segmentPersistor } from "./segmentPersistor";
 import { Maybe } from "../types/helpers";
 import { aggregateData, getUniqueModelIdList } from "../logic/modelIdList";
-import { getMigrationUserProps } from "LLM/storage/utils/migrations/analytics";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getVersionedRedirects } from "LLM/hooks/useStake/useVersionedStakePrograms";
 import {
@@ -477,7 +477,6 @@ const extraProperties = async (store: AppStore) => {
   const ledgerSyncAtributes = getLedgerSyncAttributes(state);
   const rebornAttributes = getRebornAttributes();
   const mevProtectionAttributes = getMEVAttributes(state);
-  const migrationToMMKV = getMigrationUserProps();
   const wallet40Attributes = getWallet40Attributes(analyticsFeatureFlagMethod, "lwm");
   const onboardingWidgetFlag = analyticsFeatureFlagMethod?.("onboardingWidget");
   const onboardingCounterfeitWarningAttributes = getOnboardingCounterfeitWarningAttributes(
@@ -564,7 +563,6 @@ const extraProperties = async (store: AppStore) => {
     ...backupHubAttributes,
     ...productTourAttributes,
     ...lazyOnboardingBannerAttributes,
-    migrationToMMKV,
     tokenWithFunds,
     isLDMKCosmosSignerEnabled: ldmkCosmosSigner?.enabled,
     isLDMKPolkadotSignerEnabled: ldmkPolkadotSigner?.enabled,
@@ -643,6 +641,7 @@ export const start = async (store: AppStore): Promise<SegmentClient | undefined>
     segmentClient = createClient({
       writeKey: token,
       debug: !!ANALYTICS_LOGS,
+      storePersistor: segmentPersistor,
     });
     // This allows us to not retrieve users ip addresses for privacy reasons
     segmentClient.add({ plugin: new AnonymousIpPlugin() });

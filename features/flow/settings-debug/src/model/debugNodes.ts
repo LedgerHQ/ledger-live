@@ -61,7 +61,6 @@ export const DEBUG_NODES = [
     mobileTool("applicationState", "DatabaseLock", ["storage"]),
     mobileTool("network", "NetworkWarning", ["network"]),
     mobileTool("crashes", "Warning"),
-    mobileTool("storageMigration", "DatabaseLock", ["storage", "destructive"]),
     mobileTool("bluetoothAndLocation", "Bluetooth", ["device"]),
     mobileTool("cameraPermission", "Eye"),
   ]),
