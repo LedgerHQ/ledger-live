@@ -77,6 +77,7 @@ export type EnrollmentProblem =
 export type EnrollmentAgent = Readonly<{
   name: string;
   description: string;
+  isNameWrittenByAgent: boolean;
   isDescriptionWrittenByAgent: boolean;
   agentId: string;
   sourceLabel: string;
