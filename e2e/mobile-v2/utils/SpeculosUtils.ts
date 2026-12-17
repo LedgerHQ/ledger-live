@@ -103,29 +103,32 @@ export class SpeculosUtils {
     perInstanceTimeoutMs = 5_000,
   ): Promise<Array<{ name: string; content: Buffer }>> => {
     // Run sequentially with a per-instance timeout: `waitForSpeculosReady` mutates shared
-    // remote Speculos URL/token globals read by `takeScreenshot`, so parallel remote captures
-    // could mix credentials while sequential per-instance deadlines still preserve healthy shots.
+    // remote Speculos URL/token globals read by `takeScreenshot`. Awaiting readiness directly
+    // (using its own timeout) ensures it settles before moving to the next device.
     const screenshots: Array<{ name: string; content: Buffer }> = [];
     for (const [deviceId, apiPort] of SpeculosUtils.speculosDevices.entries()) {
-      const result = await runWithTimeout(
-        async () => {
-          if (SpeculosUtils.isSpeculosRemote()) {
-            await waitForSpeculosReady(deviceId, {
-              interval: 2_000,
-              timeout: perInstanceTimeoutMs,
-            });
-          }
-          const screenshot = await takeScreenshot(apiPort);
-          return screenshot
-            ? { name: `Speculos Screenshot – port ${apiPort}`, content: screenshot }
-            : undefined;
-        },
+      if (SpeculosUtils.isSpeculosRemote()) {
+        try {
+          await waitForSpeculosReady(deviceId, {
+            interval: 2_000,
+            timeout: perInstanceTimeoutMs,
+          });
+        } catch (error) {
+          speculosUtilsLogger.warn(
+            `Skipping screenshot for Speculos ${deviceId} (port ${apiPort}): ${sanitizeError(error)}`,
+          );
+          continue;
+        }
+      }
+
+      const screenshot = await runWithTimeout(
+        () => takeScreenshot(apiPort),
         perInstanceTimeoutMs,
         `captureSpeculosScreenshot(${deviceId}:${apiPort})`,
         speculosUtilsLogger,
       );
-      if (result) {
-        screenshots.push(result);
+      if (screenshot) {
+        screenshots.push({ name: `Speculos Screenshot – port ${apiPort}`, content: screenshot });
       }
     }
     return screenshots;
