@@ -890,6 +890,7 @@ jobs:
           run_url: ${{ env.RUN_URL }}
           row1_emoji: ":green_apple:"
           row1_label: ${{ env.IOS_LABEL }}
+          row1_flags: "defaults"
           row1_device: ${{ fromJSON(needs.determine-builds.outputs.plan).ios_device }}
           row1_summary: ${{ needs.allure-report-ios.outputs.summary_message }}
           row1_status: ${{ needs.allure-report-ios.outputs.finalStatus }}
@@ -897,6 +898,7 @@ jobs:
           row1_qaa_url: ${{ needs.allure-report-ios.outputs.qaa-report-url }}
           row2_emoji: ":robot_face:"
           row2_label: ${{ env.ANDROID_LABEL }}
+          row2_flags: "defaults"
           row2_device: ${{ fromJSON(needs.determine-builds.outputs.plan).android_device }}
           row2_summary: ${{ needs.allure-report-android.outputs.summary_message }}
           row2_status: ${{ needs.allure-report-android.outputs.finalStatus }}
