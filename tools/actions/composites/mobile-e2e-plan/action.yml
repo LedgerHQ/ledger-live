@@ -261,7 +261,7 @@ runs:
 
     - name: Generate shards matrix and test files
       id: generate-shards
-      uses: LedgerHQ/ledger-live/tools/actions/composites/generate-shards-matrix@develop
+      uses: LedgerHQ/ledger-live/tools/actions/composites/generate-shards-matrix@ci-test/wdio-timing
       with:
         test_framework: ${{ inputs.test_framework }}
         test_directory: ${{ inputs.test_directory }}
