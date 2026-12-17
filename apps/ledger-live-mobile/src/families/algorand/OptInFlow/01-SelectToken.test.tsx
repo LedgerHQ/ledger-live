@@ -1,8 +1,12 @@
 import React from "react";
 import { render, screen } from "@tests/test-renderer";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { createFixtureAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
+import {
+  createFixtureAccount,
+  createFixtureTokenAccount,
+} from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { ASA_ID, asaToken } from "@ledgerhq/live-common/families/algorand/__mocks__/asa.mock";
+import type { AlgorandAccount } from "@ledgerhq/live-common/families/algorand/types";
 import { useTokensData } from "@features/platform-currencies";
 import { ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
@@ -33,7 +37,7 @@ jest.mock("@ledgerhq/live-common/bridge/useBridgeTransaction", () => {
 type Props = React.ComponentProps<typeof SelectToken>;
 
 const algorandCurrency = getCryptoCurrencyById("algorand");
-const account = createFixtureAccount("01", algorandCurrency);
+const account: AlgorandAccount = createFixtureAccount("01", algorandCurrency);
 
 const mockNavigate = jest.fn();
 const mockNavigation = { navigate: mockNavigate } as unknown as Props["navigation"];
@@ -42,6 +46,15 @@ const mockRoute = {
   name: ScreenName.AlgorandOptInSelectToken,
   params: { accountId: account.id },
 } as unknown as Props["route"];
+
+function renderScreen(activeAccount: AlgorandAccount) {
+  return render(<SelectToken navigation={mockNavigation} route={mockRoute} />, {
+    overrideInitialState: (state: State): State => ({
+      ...state,
+      accounts: { ...state.accounts, active: [activeAccount] },
+    }),
+  });
+}
 
 describe("Algorand OptInFlow - select token", () => {
   beforeEach(() => {
@@ -53,12 +66,7 @@ describe("Algorand OptInFlow - select token", () => {
   });
 
   it("sends an opt-in for the chosen ASA, owned by and sent to the account itself", async () => {
-    const { user } = render(<SelectToken navigation={mockNavigation} route={mockRoute} />, {
-      overrideInitialState: (state: State): State => ({
-        ...state,
-        accounts: { ...state.accounts, active: [account] },
-      }),
-    });
+    const { user } = renderScreen(account);
 
     await user.press(screen.getByText("USDC"));
 
@@ -73,5 +81,18 @@ describe("Algorand OptInFlow - select token", () => {
         recipient: account.freshAddress,
       }),
     });
+  });
+
+  it("warns instead of opting in when the account already holds the ASA", async () => {
+    const { user } = renderScreen({
+      ...account,
+      subAccounts: [createFixtureTokenAccount("01", asaToken)],
+    });
+
+    await user.press(screen.getByText("USDC"));
+    const warning = await screen.findByText("Asset already added");
+
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(warning).toBeVisible();
   });
 });
