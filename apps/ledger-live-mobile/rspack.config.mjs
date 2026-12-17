@@ -107,11 +107,22 @@ function getRsdoctorPlugin() {
   // resolve.fallback object below. Disable loader analysis until a fixed Rsdoctor
   // ships; bundle analysis (the PR report) is unaffected.
   const features = { loader: false };
+  // Measurement branch only (beads lp-chf): env switches to time each Rsdoctor cost.
+  const isOff = name => process.env[name] === "0";
+  if (isOff("RSDOCTOR_PLUGINS")) features.plugins = false;
+  const supports = isOff("RSDOCTOR_PARSE_BUNDLE") ? { parseBundle: false } : {};
+  const linter = isOff("RSDOCTOR_LINTER")
+    ? {
+        level: "Error",
+        rules: Object.fromEntries(Object.keys(RSDOCTOR_LINTER.rules).map(rule => [rule, "off"])),
+      }
+    : RSDOCTOR_LINTER;
   const options = isCI
     ? {
         disableClientServer: true,
         features,
-        linter: RSDOCTOR_LINTER,
+        supports,
+        linter,
         output: {
           mode: "brief",
           options: { type: ["json"] },
