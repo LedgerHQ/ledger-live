@@ -1,0 +1,58 @@
+name: web-tools-deploy
+
+# Manual deploy and rollback: needs secret ARGOCD_TOKEN and variable ARGOCD_SERVER.
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "Image tag to deploy (as pushed by web-tools-build, e.g. 12-1a2b3c4)"
+        type: string
+        required: true
+      chart_version:
+        description: "web-app chart version (targetRevision)"
+        type: string
+        required: true
+        default: "0.1.4"
+
+permissions:
+  contents: read
+
+env:
+  ARGOCD_APP: web-tools
+
+jobs:
+  deploy:
+    runs-on: ledger-wallet-1cpu-aws-public-cached
+    timeout-minutes: 15
+    concurrency:
+      group: web-tools-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Install ArgoCD CLI
+        # Keep in step with the argo-cd chart appVersion in sre-argocd (argocd/prod/argocd-applicationset.yaml)
+        env:
+          ARGOCD_VERSION: v3.5.7
+          ARGOCD_SHA256: e9b7c3f5316b8546bdd499dfb8d874e413a5e3605899a55ec2ce0b668a3e2801
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL --proto '=https' --tlsv1.2 -o "$HOME/.local/bin/argocd" \
+            "https://github.com/argoproj/argo-cd/releases/download/${ARGOCD_VERSION}/argocd-linux-amd64"
+          echo "${ARGOCD_SHA256}  $HOME/.local/bin/argocd" | sha256sum --check --strict
+          chmod +x "$HOME/.local/bin/argocd"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Deploy
+        env:
+          ARGOCD_SERVER: ${{ vars.ARGOCD_SERVER }}
+          ARGOCD_AUTH_TOKEN: ${{ secrets.ARGOCD_TOKEN }}
+          APP_VERSION: ${{ inputs.app_version }}
+          CHART_VERSION: ${{ inputs.chart_version }}
+        run: |
+          # the OCI chart is source 1 of a multi-source app
+          argocd app set "$ARGOCD_APP" \
+            --source-position 1 \
+            --revision "$CHART_VERSION" \
+            -p image.tag="$APP_VERSION" \
+            --grpc-web
+          argocd app sync "$ARGOCD_APP" --grpc-web
+          argocd app wait "$ARGOCD_APP" --health --timeout 300 --grpc-web

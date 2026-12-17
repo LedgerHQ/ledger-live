@@ -1,0 +1,72 @@
+name: web-tools-build
+
+# Builds and pushes the web-tools image; deploy is manual (web-tools-deploy.yml).
+on:
+  push:
+    branches: [develop]
+    paths:
+      - apps/web-tools/**
+      - .github/workflows/web-tools-build.yml
+      - .github/workflows/web-tools-deploy.yml
+
+concurrency:
+  group: web-tools-build-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  REGISTRY: ${{ vars.JFROG_HOST }}
+  IMAGE: infra-oci-web-apps-prod-green/web-tools/prod
+
+jobs:
+  build:
+    runs-on: ledger-wallet-4cpu-aws-public-docker-cached
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Image version
+        id: version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          echo "version=${RUN_NUMBER}-${SHA:0:7}" >> "$GITHUB_OUTPUT"
+          echo "Image tag to deploy: ${RUN_NUMBER}-${SHA:0:7}" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+      - name: Locate npmrc
+        run: echo "NPMRC_FILE=$HOME/.npmrc" >> "$GITHUB_ENV"
+
+      - name: JFrog OIDC login (docker registry)
+        id: jfrog
+        uses: jfrog/setup-jfrog-cli@5a4fbe1e30dbb570cc62d2513421c4b9bc3c9959 # v4
+        env:
+          JF_URL: https://${{ env.REGISTRY }}
+        with:
+          oidc-provider-name: github-oidc
+          oidc-audience: jfrog-github # mandatory — else "Invalid audience"
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ steps.jfrog.outputs.oidc-user }}
+          password: ${{ steps.jfrog.outputs.oidc-token }}
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: ./apps/web-tools/Dockerfile
+          platforms: linux/amd64
+          secret-files: |
+            npmrc=${{ env.NPMRC_FILE }}
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.version.outputs.version }}
