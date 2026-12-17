@@ -21,8 +21,12 @@ export function useUnseededIntroViewModel({
   onClose,
 }: UnseededIntroScreenProps): UnseededIntroViewProps {
   const copy = useUnseededIntroKaraokeCopy();
-  const { renderCounterfeitWarning } = useDeviceOnboardingFlowPorts();
-  const needsWarning = counterfeitWarningEnabled && isLegacyNano(deviceModelId);
+  const { renderCounterfeitWarning, touchscreenCounterfeitWarningEnabled } =
+    useDeviceOnboardingFlowPorts();
+  const isLegacy = isLegacyNano(deviceModelId);
+  const needsWarning = isLegacy
+    ? counterfeitWarningEnabled
+    : touchscreenCounterfeitWarningEnabled === true;
   const [isWarningOpen, setIsWarningOpen] = useState(false);
   const hasFinished = useRef(false);
 

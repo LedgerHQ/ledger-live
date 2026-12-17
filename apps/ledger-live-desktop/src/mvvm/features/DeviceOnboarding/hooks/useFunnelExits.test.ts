@@ -45,6 +45,7 @@ function render({
   currentDevice = device,
   runDevice,
   osUpdatesEnabled = false,
+  touchscreenWarning = false,
   entryState,
 }: {
   wasReadOnlyAtEntry?: boolean;
@@ -52,6 +53,7 @@ function render({
   currentDevice?: typeof device;
   runDevice?: typeof device;
   osUpdatesEnabled?: boolean;
+  touchscreenWarning?: boolean;
   entryState?: unknown;
 } = {}) {
   const onExit = jest.fn();
@@ -66,7 +68,10 @@ function render({
       }),
     {
       initialState: {
-        ...withFlagOverrides({ ldmkOsUpdates: { enabled: osUpdatesEnabled } }),
+        ...withFlagOverrides({
+          ldmkOsUpdates: { enabled: osUpdatesEnabled },
+          lwdOnboardingCounterfeitWarningTouchscreens: { enabled: touchscreenWarning },
+        }),
         devices: { currentDevice, devices: [currentDevice] },
         settings: {
           hasCompletedOnboarding: false,
@@ -192,6 +197,15 @@ describe("useFunnelExits", () => {
       expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 
+    it("hands the update through the device picker when the touchscreen counterfeit warning is on", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave } = render({ osUpdatesEnabled: true, touchscreenWarning: true });
+
+      leave("resumeFirmwareUpdate");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+    });
+
     it("keeps a Nano on the firmware recovery route when ldmkOsUpdates is on, since it has no sync onboarding", () => {
       mockExitOutcome.mockReturnValue("aborted");
       const { leave } = render({ osUpdatesEnabled: true, currentDevice: nano });
@@ -243,6 +257,15 @@ describe("useFunnelExits", () => {
       expect(mockNavigate).toHaveBeenCalledWith(`/onboarding/sync/${DeviceModelId.stax}`, {
         state: undefined,
       });
+    });
+
+    it("sends a touchscreen to the device selection when its counterfeit warning is on", () => {
+      mockExitOutcome.mockReturnValue("legacy");
+      const { leave } = render({ touchscreenWarning: true });
+
+      leave("legacyFallback");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { state: undefined });
     });
 
     it("sends a Nano to the device selection on a legacy outcome", () => {

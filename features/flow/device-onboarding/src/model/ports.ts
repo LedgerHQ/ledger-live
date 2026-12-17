@@ -67,6 +67,8 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   isNewFirmwareUpdateUxSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
   /** Android cannot update every device over Bluetooth: it then asks for a USB cable. */
   isAndroid: boolean;
+  /** The counterfeit warning flag of the touchscreen devices, apart from the one of legacy Nanos. Defaults to false. */
+  touchscreenCounterfeitWarningEnabled?: boolean;
   /** Slots for app drawers that the legacy onboarding and the firmware update also use. */
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
   renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;
