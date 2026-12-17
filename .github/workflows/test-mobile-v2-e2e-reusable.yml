@@ -834,7 +834,7 @@ jobs:
           {
             if [ -n "$SUMMARY_MESSAGE" ]; then printf '%s\n\n' "$SUMMARY_MESSAGE"; fi
             if [ -n "$MISSING_SHARDS" ]; then printf '⚠️ Missing results for shard(s): %s.\n\n' "$MISSING_SHARDS"; fi
-            if [ -n "$QAA_REPORT_URL" ]; then printf '[🆕 New QAA Allure report](%s)\n' "$QAA_REPORT_URL"; fi
+            if [ -n "$QAA_REPORT_URL" ]; then printf '[📊 Allure report](%s)\n' "$QAA_REPORT_URL"; fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Write failed tests summary
         if: ${{ !cancelled() }}
@@ -911,7 +911,7 @@ jobs:
           {
             if [ -n "$SUMMARY_MESSAGE" ]; then printf '%s\n\n' "$SUMMARY_MESSAGE"; fi
             if [ -n "$MISSING_SHARDS" ]; then printf '⚠️ Missing results for shard(s): %s.\n\n' "$MISSING_SHARDS"; fi
-            if [ -n "$QAA_REPORT_URL" ]; then printf '[🆕 New QAA Allure report](%s)\n' "$QAA_REPORT_URL"; fi
+            if [ -n "$QAA_REPORT_URL" ]; then printf '[📊 Allure report](%s)\n' "$QAA_REPORT_URL"; fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Write failed tests summary
         if: ${{ !cancelled() }}
