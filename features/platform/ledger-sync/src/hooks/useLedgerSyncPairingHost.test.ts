@@ -563,4 +563,30 @@ describe("useLedgerSyncPairingHost", () => {
       expect(result.current.url).toBeNull();
     });
   });
+
+  it("should keep the newer pairing's QR code and digits from an older one that shows its own late", async () => {
+    const seen: KeyRingAcceptMembershipRequestOptions[] = [];
+    const { result, onDisplayDigits } = renderHost(
+      pairingThat(options => {
+        seen.push(options);
+        return new Promise<never>(() => undefined);
+      }),
+      {},
+      NOT_MEMBER,
+    );
+    act(() => result.current.start());
+    act(() => result.current.start());
+    await waitFor(() => expect(seen).toHaveLength(2));
+    act(() => seen[1].onDisplayQRCode("ledgerlive://newer"));
+
+    act(() => {
+      seen[0].onDisplayQRCode("ledgerlive://older");
+      seen[0].onDisplayDigits("1111");
+    });
+
+    expect(result.current.url).toBe("ledgerlive://newer");
+    expect(onDisplayDigits).not.toHaveBeenCalled();
+    act(() => seen[1].onDisplayDigits("2222"));
+    expect(onDisplayDigits).toHaveBeenCalledWith("2222");
+  });
 });

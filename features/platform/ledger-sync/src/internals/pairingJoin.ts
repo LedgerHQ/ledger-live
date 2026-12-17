@@ -1,7 +1,11 @@
 import type { RefObject } from "react";
 import type { Store } from "@reduxjs/toolkit";
 import type { KeyRingSession, KeyRingTreeUpdate } from "@features/platform-key-ring";
-import type { LedgerSyncPairingDropped, LedgerSyncPairingJoinOptions } from "../types";
+import type {
+  LedgerSyncPairingDropped,
+  LedgerSyncPairingJoinOptions,
+  LedgerSyncPairingSuperseded,
+} from "../types";
 import {
   isLedgerSyncOperationCurrent,
   startLedgerSyncOperation,
@@ -62,7 +66,7 @@ export async function startJoinPairing(
   context: PairingJoinContext,
   scannedUrl: string,
   session: KeyRingSession,
-): Promise<true | LedgerSyncPairingDropped | undefined> {
+): Promise<true | LedgerSyncPairingDropped | LedgerSyncPairingSuperseded | undefined> {
   const { client, memberName } = context.readLatest().options;
   // The key ring the pairing belongs to: its result is dropped once it changed.
   const operation = startLedgerSyncOperation(context.store.getState(), session);
@@ -71,7 +75,11 @@ export async function startJoinPairing(
     const tree = await client.requestMembership(session, {
       memberName,
       scannedUrl,
-      onRequestPairingCode: (config, submit) => onPairingCodeRequested(context, config, submit),
+      onRequestPairingCode: (config, submit) => {
+        // The handshake of a replaced pairing goes on: it must not take the newer one's digits.
+        if (!isSupersededPairing(context, operation))
+          onPairingCodeRequested(context, config, submit);
+      },
     });
     return onJoinSucceeded(context, operation, tree);
   } catch (error) {
@@ -137,8 +145,8 @@ export function onJoinSucceeded(
   context: PairingJoinContext,
   operation: LedgerSyncOperation,
   tree: KeyRingTreeUpdate | null,
-): true | LedgerSyncPairingDropped {
-  if (isSupersededPairing(context, operation)) return { type: "dropped" };
+): true | LedgerSyncPairingDropped | LedgerSyncPairingSuperseded {
+  if (isSupersededPairing(context, operation)) return { type: "superseded" };
   if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
     return dropJoinPairing(context, operation);
   }
@@ -167,8 +175,8 @@ export function onJoinFailed(
   context: PairingJoinContext,
   operation: LedgerSyncOperation,
   error: unknown,
-): LedgerSyncPairingDropped | undefined {
-  if (isSupersededPairing(context, operation)) return { type: "dropped" };
+): LedgerSyncPairingDropped | LedgerSyncPairingSuperseded | undefined {
+  if (isSupersededPairing(context, operation)) return { type: "superseded" };
   if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
     return dropJoinPairing(context, operation);
   }

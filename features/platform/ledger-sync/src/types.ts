@@ -249,13 +249,16 @@ export type LedgerSyncPairingJoinOptions = Readonly<{
    * The pairing was dropped: Ledger Sync was reset, or another key tree was stored, while it ran.
    * The digits state is cleared, and neither `onJoined` nor `onFailure` runs. Runs once per
    * dropped pairing, unless the hook started a newer pairing since: the older one then ends
-   * silently, and its `start` still resolves dropped.
+   * silently, and its `start` resolves superseded.
    */
   onDropped: () => void;
 }>;
 
 /** How a pairing that Ledger Sync dropped ends: nothing was stored and the app was told. */
 export type LedgerSyncPairingDropped = Readonly<{ type: "dropped" }>;
+
+/** How a pairing ends that the hook replaced with a newer one: nothing done, the newer one runs. */
+export type LedgerSyncPairingSuperseded = Readonly<{ type: "superseded" }>;
 
 /** What `useLedgerSyncPairingJoin` returns. */
 export type LedgerSyncPairingJoin = Readonly<{
@@ -265,13 +268,14 @@ export type LedgerSyncPairingJoin = Readonly<{
   setInput: (input: string | null) => void;
   /**
    * Joins the key tree of the scanned host. Resolves true on success, undefined on a failure
-   * `onFailure` handled, and `{ type: "dropped" }` when Ledger Sync was reset or another key tree
-   * was stored since it started: `onDropped` ran.
+   * `onFailure` handled, `{ type: "dropped" }` when Ledger Sync was reset or another key tree was
+   * stored since it started (`onDropped` ran), and `{ type: "superseded" }` when a newer `start`
+   * of this hook replaced it: no callback ran and the newer pairing goes on.
    */
   start: (
     scannedUrl: string,
     session: KeyRingSession,
-  ) => Promise<true | LedgerSyncPairingDropped | undefined>;
+  ) => Promise<true | LedgerSyncPairingDropped | LedgerSyncPairingSuperseded | undefined>;
   /** Sends the typed digits to the pairing. */
   sendDigits: (input: string) => boolean;
 }>;

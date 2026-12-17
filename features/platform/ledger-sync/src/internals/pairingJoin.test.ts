@@ -220,7 +220,7 @@ describe("a pairing the key ring left behind", () => {
     expect(options.onDropped).toHaveBeenCalledTimes(1);
   });
 
-  it("should resolve dropped but touch nothing when a pairing of the hook started since", async () => {
+  it("should resolve superseded but touch nothing when a pairing of the hook started since", async () => {
     const { context, operation, options, sequence, store, latest } = setup();
     await changes[0][1](store);
     latest.current = {
@@ -229,8 +229,8 @@ describe("a pairing the key ring left behind", () => {
     };
     sequence.length = 0;
 
-    expect(onJoinSucceeded(context, operation, null)).toEqual({ type: "dropped" });
-    expect(onJoinFailed(context, operation, new Error("late"))).toEqual({ type: "dropped" });
+    expect(onJoinSucceeded(context, operation, null)).toEqual({ type: "superseded" });
+    expect(onJoinFailed(context, operation, new Error("late"))).toEqual({ type: "superseded" });
 
     expect(sequence).toEqual([]);
     expect(options.onDropped).not.toHaveBeenCalled();

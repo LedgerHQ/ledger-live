@@ -254,7 +254,7 @@ describe("useLedgerSyncPairingJoin", () => {
       expect(onFailure).not.toHaveBeenCalled();
     });
 
-    it("should resolve dropped, leaving the digits of a pairing started since", async () => {
+    it("should resolve superseded, leaving the digits of a pairing started since", async () => {
       const first = deferred<KeyRingTreeUpdate | null>();
       const second = deferred<KeyRingTreeUpdate | null>();
       const { result, store, onDropped } = renderJoin(
@@ -285,7 +285,7 @@ describe("useLedgerSyncPairingJoin", () => {
         outcome = await pending;
       });
 
-      expect(outcome).toEqual({ type: "dropped" });
+      expect(outcome).toEqual({ type: "superseded" });
       expect(onDropped).not.toHaveBeenCalled();
       expect(result.current.digitsCount).toBe(6);
     });
@@ -397,7 +397,7 @@ describe("useLedgerSyncPairingJoin", () => {
           run.reject(new KeyRingError("pairing-protocol")),
       ],
     ])(
-      "should resolve the first as dropped on its late %s, leaving the second one's digits",
+      "should resolve the first as superseded on its late %s, leaving the second one's digits",
       async (_, settle) => {
         const first = deferred<KeyRingTreeUpdate | null>();
         const second = deferred<KeyRingTreeUpdate | null>();
@@ -428,7 +428,7 @@ describe("useLedgerSyncPairingJoin", () => {
           outcome = await firstOutcome;
         });
 
-        expect(outcome).toEqual({ type: "dropped" });
+        expect(outcome).toEqual({ type: "superseded" });
         expect(result.current.digitsCount).toBe(6);
         expect(selectKeyRingTreeId(store.getState())).not.toBe("first-root");
         expect(onJoined).not.toHaveBeenCalled();
@@ -436,5 +436,33 @@ describe("useLedgerSyncPairingJoin", () => {
         expect(onDropped).not.toHaveBeenCalled();
       },
     );
+  });
+
+  it("should keep the newer pairing's digits and submit target from an older one that asks late", async () => {
+    const seen: KeyRingRequestMembershipOptions[] = [];
+    const submitOlder = jest.fn();
+    const submitNewer = jest.fn();
+    const { result, store } = renderJoin(
+      jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>((_session, options) => {
+        seen.push(options);
+        return new Promise<never>(() => undefined);
+      }),
+    );
+    const session = selectKeyRingSession(store.getState());
+    act(() => {
+      void result.current.start("url-a", session);
+      void result.current.start("url-b", session);
+    });
+    await waitFor(() => expect(seen).toHaveLength(2));
+    act(() => seen[1].onRequestPairingCode({ digits: 6, connected: true }, submitNewer));
+
+    act(() => seen[0].onRequestPairingCode({ digits: 4, connected: true }, submitOlder));
+    act(() => {
+      result.current.sendDigits("123456");
+    });
+
+    expect(result.current.digitsCount).toBe(6);
+    expect(submitNewer).toHaveBeenCalledWith("123456");
+    expect(submitOlder).not.toHaveBeenCalled();
   });
 });

@@ -111,13 +111,21 @@ export function startHostPairing(
   // The key ring the pairing belongs to: its result is dropped once it changed.
   const operation = startLedgerSyncOperation(context.store.getState(), boundSession);
   context.recordLatestOperation(operation);
+  // The handshake of a replaced pairing goes on: its QR code and digits must not cover the newer one.
+  const whileLatest =
+    <Args extends unknown[]>(step: (...args: Args) => void) =>
+    (...args: Args) => {
+      if (!isSupersededPairing(context, operation)) step(...args);
+    };
   void acceptMembershipRequest({
     client: options.client,
     getStartSession: () => boundSession,
     getPairingOptions: () => ({
       memberName: options.memberName,
-      onDisplayQRCode: context.setUrl,
-      onDisplayDigits: options.onDisplayDigits,
+      onDisplayQRCode: whileLatest(context.setUrl),
+      onDisplayDigits: whileLatest((digits: string) =>
+        context.readLatest().options.onDisplayDigits(digits),
+      ),
     }),
   }).then(result => {
     if ("data" in result) onPairingSucceeded(context, operation, result.data);
