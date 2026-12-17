@@ -71,6 +71,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     releaseRejectedConnection,
     leaveOnboarding,
     flags,
+    defersSyncOffer: true,
   });
   const host = useDeviceOnboardingRunHost(run, connector);
   const {
