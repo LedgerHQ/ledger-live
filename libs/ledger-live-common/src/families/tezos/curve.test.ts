@@ -2,6 +2,7 @@ import { TezosCurves } from "@ledgerhq/hw-app-tezos";
 import {
   getDerivationModesForCurrency,
   getDerivationScheme,
+  getSeedIdentifierDerivation,
   runAccountDerivationScheme,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
@@ -40,15 +41,19 @@ describe("curveForPath", () => {
     expect(curveForPath("44'/1729'/0")).toBe(TezosCurves.ED25519);
   });
 
-  it("path wins over a conflicting mode", () => {
-    expect(curveForPath("44'/1729'/0'", "tezbox")).toBe(TezosCurves.SECP256K1);
-    expect(curveForPath("44'/1729'/0'/0'", "tezosSecp256k1")).toBe(TezosCurves.ED25519);
+  it("an explicit mode wins over the path", () => {
+    expect(curveForPath("44'/1729'/0'", "tezbox")).toBe(TezosCurves.ED25519);
+    expect(curveForPath("44'/1729'/0'/0'", "tezosSecp256k1")).toBe(TezosCurves.SECP256K1);
   });
 
-  it("falls back to the mode for an unrecognized path", () => {
-    expect(curveForPath("44'/60'/0'", "tezosSecp256k1")).toBe(TezosCurves.SECP256K1);
-    expect(curveForPath("44'/60'/0'", "tezbox")).toBe(TezosCurves.ED25519);
+  it.each(modes)("seed path keeps the mode curve for %s", mode => {
+    const expected = mode === "tezosSecp256k1" ? TezosCurves.SECP256K1 : TezosCurves.ED25519;
+    const seedPath = getSeedIdentifierDerivation(tezos, mode);
+    expect(curveForPath(seedPath, mode)).toBe(expected);
+  });
+
+  it("infers ed25519 for non-tezos paths without a mode", () => {
+    expect(curveForPath("44'/60'/0'")).toBe(TezosCurves.ED25519);
     expect(curveForPath("garbage")).toBe(TezosCurves.ED25519);
-    expect(curveForPath("garbage", "tezosSecp256k1")).toBe(TezosCurves.SECP256K1);
   });
 });
