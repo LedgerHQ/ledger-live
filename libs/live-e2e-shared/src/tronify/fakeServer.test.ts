@@ -2,14 +2,23 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import test, { afterEach, beforeEach } from "node:test";
+import { SigningKey, computeAddress } from "ethers";
 import {
   expectRentOrderedFromFake,
   expectUsdtTransferBroadcastToFake,
+  FAKE_TRONIFY_TRX_RENT,
   startFakeTronify,
   TRONIFY_E2E_PAYEES,
   type FakeTronify,
 } from "./fakeServer";
-import { base58ToHex, encodeRentPaymentRawData, tronTxId } from "./txA";
+import {
+  base58ToHex,
+  decodeTrxTransfer,
+  encodeRentPaymentRawData,
+  encodeTrxRentPaymentRawData,
+  hexToBase58,
+  tronTxId,
+} from "./txA";
 
 const PAYER = "TGZWHs5PSSkg5o1jEqBEGoVmKByKqko7NM";
 const UNKNOWN_ACCOUNT = "TYVnihygBiy6ZY4vYNzAcK9yMvAmYPhuVq";
@@ -775,4 +784,250 @@ test("answers CORS preflights so a renderer can call it", async () => {
     "content-type,x-ledger-client-version",
   );
   assert.equal(fake.log().length, 0);
+});
+
+// TRX mode: a payer whose key the test holds, so the fake can check who signed the payment.
+const TRX_PAYER_KEY = new SigningKey(`0x${"42".repeat(32)}`);
+const TRX_PAYER_HEX = `41${computeAddress(TRX_PAYER_KEY.publicKey).slice(2).toLowerCase()}`;
+const TRX_PAYER = hexToBase58(TRX_PAYER_HEX);
+const TRX_ORDER_REQUEST = (({ extraTrxNum: _usdtOnly, ...rest }) => ({
+  ...rest,
+  fromAddress: TRX_PAYER,
+  pledgeAddress: TRX_PAYER,
+}))(ORDER_REQUEST);
+// Real TRX quotes and orders carry no USDT price and no top-up.
+const USDT_ONLY_KEYS = ["payCoinCode", "payCoinAmt", "extraTrxNum", "transferTrxFee"];
+
+type TrxOrder = Order & { pledgeTrxNum: string };
+
+const trxQuote = () =>
+  post<Envelope<Record<string, unknown>>>("/api/tronRent/queryPreorderInfo", TRX_ORDER_REQUEST);
+const trxOrder = () =>
+  post<Envelope<TrxOrder>>("/api/tronRent/addTronRentRecord", TRX_ORDER_REQUEST);
+
+const signHex = (rawDataHex: string, key = TRX_PAYER_KEY) => {
+  const { r, s, yParity } = key.sign(`0x${tronTxId(rawDataHex)}`);
+  return `${r.slice(2)}${s.slice(2)}0${yParity}`;
+};
+
+type SignedUpload = { order: TrxOrder; rawDataHex?: string; key?: SigningKey };
+
+const uploadSigned = ({ order, rawDataHex = order.transaction.raw_data_hex, key }: SignedUpload) =>
+  post<Envelope<unknown>>("/api/tronRent/uploadHash", {
+    orderId: order.orderId,
+    fromHash: tronTxId(rawDataHex),
+    signedData: {
+      ...order.transaction,
+      raw_data_hex: rawDataHex,
+      txID: tronTxId(rawDataHex),
+      signature: [signHex(rawDataHex, key)],
+    },
+  });
+
+type PaymentChange = { payeeHex?: string; amount?: bigint; expiration?: number };
+
+const tamperedPayment = (order: TrxOrder, change: PaymentChange) => {
+  const { raw_data: raw } = order.transaction;
+  return encodeTrxRentPaymentRawData({
+    ownerHex: TRX_PAYER_HEX,
+    payeeHex: change.payeeHex ?? base58ToHex(order.platformAddr),
+    amountBaseUnits: change.amount ?? 6_578_499n,
+    refBlockBytes: raw.ref_block_bytes,
+    refBlockHash: raw.ref_block_hash,
+    expiration: change.expiration ?? raw.expiration,
+    timestamp: raw.timestamp,
+  });
+};
+
+const trxResources = () =>
+  get<AccountResource & { freeNetUsed?: number }>(
+    `/trongrid/wallet/getaccountresource?address=${TRX_PAYER_HEX}`,
+  );
+const trxOf = async (address: string) =>
+  (await get<Accounts>(`/trongrid/v1/accounts/${address}`)).data[0].balance;
+
+test("should quote a rent in TRX when the request leaves out extraTrxNum", async () => {
+  const { data } = await trxQuote();
+
+  assert.equal(data.pledgeTrxNum, FAKE_TRONIFY_TRX_RENT.quoted);
+  assert.equal(data.pledgeNum, 64_285);
+  assert.deepEqual(
+    USDT_ONLY_KEYS.filter(key => key in data),
+    [],
+  );
+  assert.deepEqual(
+    Object.keys(data).sort(),
+    QUOTE_KEYS.filter(key => !USDT_ONLY_KEYS.includes(key)).sort(),
+  );
+});
+
+test("should keep quoting in USDT when the request sets extraTrxNum", async () => {
+  const { data } = await quote();
+
+  assert.deepEqual([data.payCoinCode, data.pledgeNum], ["USDT", 128_685]);
+});
+
+test("should order a TRX rent paid with a plain TRX transfer to a listed payee", async () => {
+  const { data } = await trxOrder();
+  const { raw_data: raw, raw_data_hex: rawDataHex, txID } = data.transaction;
+
+  assert.deepEqual(
+    Object.keys(data).sort(),
+    ORDER_KEYS.filter(key => !USDT_ONLY_KEYS.includes(key)).sort(),
+  );
+  assert.equal(data.pledgeTrxNum, "6.578499");
+  assert.equal(data.platformAddr, TRONIFY_E2E_PAYEES[0]);
+  assert.deepEqual(decodeTrxTransfer(rawDataHex), {
+    payerHex: TRX_PAYER_HEX,
+    payeeHex: base58ToHex(TRONIFY_E2E_PAYEES[0]),
+    amountBaseUnits: 6_578_499n,
+  });
+  assert.equal(rawDataHex, tamperedPayment(data, {}));
+  assert.equal(txID, tronTxId(rawDataHex));
+  assert.equal("fee_limit" in raw, false);
+  assert.deepEqual(raw.contract[0], {
+    parameter: {
+      value: {
+        owner_address: TRX_PAYER_HEX,
+        to_address: base58ToHex(TRONIFY_E2E_PAYEES[0]),
+        amount: 6_578_499,
+      },
+      type_url: "type.googleapis.com/protocol.TransferContract",
+    },
+    type: "TransferContract",
+  });
+});
+
+test("should raise a TRX order's rent under priceRose", async () => {
+  fake.setScenario("priceRose");
+
+  assert.equal((await trxOrder()).data.pledgeTrxNum, FAKE_TRONIFY_TRX_RENT.raised);
+});
+
+test("should quote a TRX rent above coin-tron's default cap under overCap", async () => {
+  fake.setScenario("overCap");
+
+  assert.equal((await trxQuote()).data.pledgeTrxNum, "31");
+});
+
+test("should accept a TRX payment signed by the payer", async () => {
+  const { data } = await trxOrder();
+
+  assert.equal((await uploadSigned({ order: data })).resCode, 100);
+  assert.equal(await orderStatus(data), "wait_sale");
+});
+
+test("should refuse a TRX payment to another payee, and keep the order unpaid", async () => {
+  const { data } = await trxOrder();
+  const rawDataHex = tamperedPayment(data, { payeeHex: base58ToHex(TRONIFY_E2E_PAYEES[1]) });
+
+  const { resCode, resMsg } = await uploadSigned({ order: data, rawDataHex });
+
+  assert.notEqual(resCode, 100);
+  assert.match(resMsg, /payee/);
+  assert.equal(await orderStatus(data), "wait_deposit_send");
+});
+
+test("should refuse a TRX payment of another amount", async () => {
+  const { data } = await trxOrder();
+  const rawDataHex = tamperedPayment(data, { amount: 6_578_498n });
+
+  const { resCode, resMsg } = await uploadSigned({ order: data, rawDataHex });
+
+  assert.notEqual(resCode, 100);
+  assert.match(resMsg, /6578498 sun/);
+  assert.equal(await orderStatus(data), "wait_deposit_send");
+});
+
+test("should refuse a signed TRX payment that isn't the order's own transaction", async () => {
+  const { data } = await trxOrder();
+  const rawDataHex = tamperedPayment(data, {
+    expiration: data.transaction.raw_data.expiration + 1,
+  });
+
+  const { resCode, resMsg } = await uploadSigned({ order: data, rawDataHex });
+
+  assert.notEqual(resCode, 100);
+  assert.match(resMsg, /not the order's payment/);
+  assert.equal(await orderStatus(data), "wait_deposit_send");
+});
+
+test("should refuse a TRX payment signed by another key", async () => {
+  const { data } = await trxOrder();
+  const stranger = new SigningKey(`0x${"24".repeat(32)}`);
+
+  const { resMsg } = await uploadSigned({ order: data, key: stranger });
+
+  assert.match(resMsg, /not signed by the payer/);
+  assert.equal(await orderStatus(data), "wait_deposit_send");
+});
+
+test("should refuse a TRX payment uploaded without a valid signature", async () => {
+  const { data } = await trxOrder();
+
+  const { resMsg } = await uploadHash(data);
+
+  assert.match(resMsg, /not signed by the payer/);
+  assert.equal(await orderStatus(data), "wait_deposit_send");
+});
+
+test("should include a TRX payment as a TRX transfer, then deliver in the next block", async () => {
+  const { data } = await trxOrder();
+  const { txID } = data.transaction;
+  await readHead();
+  await uploadSigned({ order: data });
+
+  const payment = await readTransaction(txID);
+  assert.deepEqual(payment.transaction.raw_data?.contract, data.transaction.raw_data.contract);
+  assert.deepEqual(
+    [payment.info.blockNumber, payment.info.receipt],
+    [HEAD.number + 1, { result: "SUCCESS", net_usage: 267 }],
+  );
+  assert.equal((payment.info as { fee?: number }).fee, 0);
+  assert.equal(payment.info.log, undefined);
+  const firstPoll = await tradeInfo(data.orderId);
+  assert.equal(firstPoll.pledgeTxIds?.length, 0);
+
+  const { pledgeTxIds } = await tradeInfo(data.orderId);
+  const delegation = await readTransaction(pledgeTxIds?.[0].pledgeHash ?? "");
+  assert.equal(delegation.info.blockNumber, HEAD.number + 2);
+  assert.equal((await trxResources()).EnergyLimit, 64_285);
+});
+
+test("should take a paid TRX rent out of the payer's TRX and free bandwidth, not its USDT", async () => {
+  const { data } = await trxOrder();
+  assert.equal(await trxOf(TRX_PAYER), 20_000_000);
+  assert.equal((await trxResources()).freeNetUsed, undefined);
+
+  await uploadSigned({ order: data });
+
+  assert.equal(await trxOf(TRX_PAYER), 20_000_000 - 6_578_499);
+  assert.equal(await usdtOf(TRX_PAYER), "50000000");
+  assert.equal(await usdtOnChain(TRX_PAYER), 50_000_000n);
+  assert.equal((await trxResources()).freeNetUsed, 267);
+  const account = await post<{ balance: number }>("/trongrid/wallet/getaccount", {
+    address: TRX_PAYER_HEX,
+  });
+  assert.equal(account.balance, 20_000_000 - 6_578_499);
+});
+
+test("should lower only the TRX balance when insufficientBalance is given trxBalanceSun", async () => {
+  fake.setScenario("insufficientBalance", { usdtBalance: 50_000_000, trxBalanceSun: 1_000_000 });
+
+  assert.equal(await trxOf(TRX_PAYER), 1_000_000);
+  assert.equal(await usdtOf(TRX_PAYER), "50000000");
+});
+
+test("should keep the TRX balance under insufficientBalance when not given trxBalanceSun", async () => {
+  fake.setScenario("insufficientBalance");
+
+  assert.equal(await trxOf(TRX_PAYER), 20_000_000);
+});
+
+test("should leave TRX and bandwidth alone when a USDT rent is paid", async () => {
+  const { data } = await order();
+  await uploadHash(data);
+
+  assert.equal(await trxOf(PAYER), 20_000_000);
+  assert.equal("freeNetUsed" in (await energy()), false);
 });
