@@ -12785,6 +12785,11 @@
       "unreadable_other": "{{count}} agents could not be displayed."
     },
     "enrollment": {
+      "deviceProgress": {
+        "connectingLedgerSync": "Connecting to Ledger Sync",
+        "connectingAgentIntent": "Connecting to Ledger Agent Intent",
+        "registeringAgent": "Registering agent"
+      },
       "newTitle": "New agent",
       "recoverTitle": "Recover agent",
       "cannotDo": {

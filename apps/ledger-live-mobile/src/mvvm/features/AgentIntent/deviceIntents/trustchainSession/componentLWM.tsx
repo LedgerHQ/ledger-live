@@ -1,16 +1,23 @@
-import React, { useState } from "react";
-import { View, type LayoutChangeEvent } from "react-native";
+import React from "react";
 import { Box, Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
 import type { TrustchainSessionJobState } from "@features/platform-intent-wallet-sync";
 import ModalLock from "~/components/ModalLock";
 import { Trans } from "~/context/Locale";
+import { LoadingContent } from "LLM/components/DeviceIntentExecutor/components/DeviceGenericStates/LoadingContent";
 import { LedgerSyncJobStateContent } from "../../../WalletSync/deviceIntents/LedgerSyncJobStateLWM";
 import {
+  type TrustchainSessionActivity,
   type TrustchainSessionActivityStore,
   useTrustchainSessionActivity,
 } from "./sessionActivity";
 
 const TEST_ID = "agent-intent-device-step";
+
+const ENROLLMENT_PROGRESS_TITLE_KEYS: Partial<Record<TrustchainSessionActivity, string>> = {
+  "connecting-ledger-sync": "agentIntent.enrollment.deviceProgress.connectingLedgerSync",
+  "connecting-agent-intent": "agentIntent.enrollment.deviceProgress.connectingAgentIntent",
+  "registering-agent": "agentIntent.enrollment.deviceProgress.registeringAgent",
+};
 
 type TrustchainSessionComponentLWMProps = Readonly<{
   jobState: TrustchainSessionJobState | undefined;
@@ -33,29 +40,25 @@ export function createTrustchainSessionComponentLWM(activityStore: TrustchainSes
     onClose,
   }: TrustchainSessionComponentLWMProps) {
     const activity = useTrustchainSessionActivity(activityStore);
-    const [tallestHeight, setTallestHeight] = useState(0);
-    const keepTallestHeight = (event: LayoutChangeEvent) => {
-      const { height } = event.nativeEvent.layout;
-      setTallestHeight(current => Math.max(current, height));
-    };
     const isWaitingForTheDevice = jobState?.type === "awaiting-device-confirmation";
-    const showsRemovalProgress =
-      activity === "removing-account-access" && isOnDevice(jobState) && !isWaitingForTheDevice;
+    const showsActivity = isOnDevice(jobState) && !isWaitingForTheDevice;
+    const showsRemovalProgress = showsActivity && activity === "removing-account-access";
+    const enrollmentProgressTitleKey =
+      showsActivity && activity ? ENROLLMENT_PROGRESS_TITLE_KEYS[activity] : undefined;
 
     return (
       <>
         {isOnDevice(jobState) ? <ModalLock /> : null}
-        <View
-          style={{ minHeight: tallestHeight, justifyContent: "center" }}
-          onLayout={keepTallestHeight}
-          testID={`${TEST_ID}-content`}
-        >
-          {showsRemovalProgress ? (
-            <RemovingAccountAccess />
-          ) : (
-            <LedgerSyncJobStateContent jobState={jobState} onClose={onClose} testID={TEST_ID} />
-          )}
-        </View>
+        {showsRemovalProgress ? (
+          <RemovingAccountAccess />
+        ) : enrollmentProgressTitleKey ? (
+          <LoadingContent
+            title={<Trans i18nKey={enrollmentProgressTitleKey} />}
+            testID={`${TEST_ID}-${activity}`}
+          />
+        ) : (
+          <LedgerSyncJobStateContent jobState={jobState} onClose={onClose} testID={TEST_ID} />
+        )}
       </>
     );
   };

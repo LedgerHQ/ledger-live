@@ -18,6 +18,7 @@ import { saveAgentIntentIdentity } from "~/db";
 import { appConfig } from "~/setup";
 import { selectCanUseAgentIntentApi } from "../identity/selectCanUseAgentIntentApi";
 import { signedLinkRequest, validateEnrollmentLink } from "./agentLinkValidation";
+import { createEnrollmentProgress } from "./enrollmentProgress";
 import { ensureApp18IdentityOnSession } from "./ensureApp18IdentityOnSession";
 import { possibleCommitStore } from "./possibleCommitStore";
 import { accessStatusOf, useAgentAccess } from "./useAgentAccess";
@@ -85,7 +86,12 @@ export function useAgentEnrollmentPort(search: Search) {
             throw new AgentLedgerSyncRequiredError();
           }
           const ledgerSync = access.ledgerSync();
-          return runOnDevice(async session => {
+          return runOnDevice(async (deviceSession, progress) => {
+            const enrollmentProgress = createEnrollmentProgress(progress.show);
+            const session = {
+              ...deviceSession,
+              callbacks: enrollmentProgress.trackConfirmations(deviceSession.callbacks),
+            };
             const identity = access.hasIdentity
               ? access.identity()
               : await ensureApp18IdentityOnSession(session, {
@@ -96,11 +102,13 @@ export function useAgentEnrollmentPort(search: Search) {
             const holdsAccountAccess = await access
               .app16Membership(session)
               .hasMember(linkRequest.publicKey);
+            enrollmentProgress.startRegistration();
             return enrollment.runDeviceSteps(session, {
               identity,
               environment,
               ...(ledgerSync && { ledgerSync }),
               app16: accessStatusOf(holdsAccountAccess),
+              onAgentRegistered: enrollmentProgress.agentRegistered,
             });
           });
         },

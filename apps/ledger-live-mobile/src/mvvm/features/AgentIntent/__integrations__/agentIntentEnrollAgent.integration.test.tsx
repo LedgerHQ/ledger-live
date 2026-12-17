@@ -34,6 +34,10 @@ jest.mock("@features/platform-agent-intent", () => ({
 }));
 
 const mockSession = { deviceId: "compat-1" } as TrustchainSession;
+const mockProgress = {
+  during: <T,>(_activity: unknown, task: () => Promise<T>) => task(),
+  show: jest.fn(),
+};
 
 jest.mock("../agents/ensureApp18IdentityOnSession", () => ({
   ensureApp18IdentityOnSession: jest.fn(),
@@ -48,7 +52,9 @@ jest.mock("LLM/features/Contacts/components/ContactsLedgerSyncActivationDrawer",
 
 jest.mock("../agents/useAgentDeviceStep", () => ({
   useAgentDeviceStep: () => ({
-    runOnDevice: (work: (session: TrustchainSession) => Promise<unknown>) => work(mockSession),
+    runOnDevice: (
+      work: (session: TrustchainSession, progress: typeof mockProgress) => Promise<unknown>,
+    ) => work(mockSession, mockProgress),
     deviceStep: null,
   }),
 }));
@@ -157,11 +163,11 @@ describe("Agent Intent agent enrollment", () => {
       await screen.findByText("The encrypted result was delivered and acknowledged by your agent."),
     ).toBeVisible();
     expect(ensureApp18IdentityOnSession).toHaveBeenCalledWith(
-      mockSession,
+      expect.objectContaining(mockSession),
       expect.objectContaining({ persist: expect.any(Function) }),
     );
     expect(enrollment.runDeviceSteps).toHaveBeenCalledWith(
-      mockSession,
+      expect.objectContaining(mockSession),
       expect.objectContaining({ identity: created }),
     );
   });
@@ -214,8 +220,13 @@ describe("Agent Intent agent enrollment", () => {
     );
     expect(enrollment.connect).toHaveBeenCalledTimes(1);
     expect(enrollment.runDeviceSteps).toHaveBeenCalledWith(
-      mockSession,
-      expect.objectContaining({ identity: IDENTITY, environment: ENVIRONMENT, app16: "unknown" }),
+      expect.objectContaining(mockSession),
+      expect.objectContaining({
+        identity: IDENTITY,
+        environment: ENVIRONMENT,
+        app16: "unknown",
+        onAgentRegistered: expect.any(Function),
+      }),
     );
     expect(ensureApp18IdentityOnSession).not.toHaveBeenCalled();
     expect(enrollment.saveProfile).toHaveBeenCalledWith({

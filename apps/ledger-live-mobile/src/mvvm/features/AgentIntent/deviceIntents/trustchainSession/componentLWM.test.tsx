@@ -1,7 +1,7 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type { TrustchainSessionJobState } from "@features/platform-intent-wallet-sync";
-import { fireEvent, render, screen } from "@tests/test-renderer";
+import { render, screen } from "@tests/test-renderer";
 import { createTrustchainSessionComponentLWM } from "./componentLWM";
 import {
   createTrustchainSessionActivityStore,
@@ -34,12 +34,6 @@ function renderSession(
   };
 }
 
-function layOut(height: number) {
-  fireEvent(screen.getByTestId("agent-intent-device-step-content"), "layout", {
-    nativeEvent: { layout: { x: 0, y: 0, width: 360, height } },
-  });
-}
-
 describe("TrustchainSessionComponentLWM", () => {
   it("should keep the drawer locked from the start of the device step until its outcome", () => {
     const { store, showJobState } = renderSession(undefined);
@@ -61,15 +55,13 @@ describe("TrustchainSessionComponentLWM", () => {
     expect(store.getState().appstate.modalLock).toBe(false);
   });
 
-  it("should keep the height of the device confirmation while it loads between device steps", () => {
+  it("should show the compact loading screen between device steps, not the device confirmation", () => {
     const { showJobState } = renderSession(AWAITING_CONFIRMATION);
-    layOut(420);
 
     showJobState({ type: "processing" });
-    layOut(160);
 
     expect(screen.getByTestId("agent-intent-device-step-processing")).toBeVisible();
-    expect(screen.getByTestId("agent-intent-device-step-content")).toHaveStyle({ minHeight: 420 });
+    expect(screen.queryByTestId("agent-intent-device-step-continue-on-device")).toBeNull();
   });
 
   it.each<TrustchainSessionJobState | undefined>([
@@ -82,6 +74,23 @@ describe("TrustchainSessionComponentLWM", () => {
     expect(screen.getByText("Removing account access")).toBeVisible();
     expect(screen.getByText("This can take a few minutes. Keep the app open.")).toBeVisible();
     expect(store.getState().appstate.modalLock).toBe(true);
+  });
+
+  it.each<[TrustchainSessionActivity, string]>([
+    ["connecting-ledger-sync", "Connecting to Ledger Sync"],
+    ["connecting-agent-intent", "Connecting to Ledger Agent Intent"],
+    ["registering-agent", "Registering agent"],
+  ])("should name the enrolment step %s while the device works", (activity, title) => {
+    renderSession({ type: "processing" }, activity);
+
+    expect(screen.getByText(title)).toBeVisible();
+  });
+
+  it("should ask to continue on the device instead of naming the enrolment step", () => {
+    renderSession(AWAITING_CONFIRMATION, "registering-agent");
+
+    expect(screen.queryByText("Registering agent")).toBeNull();
+    expect(screen.getByTestId("agent-intent-device-step-continue-on-device")).toBeVisible();
   });
 
   it("should ask to continue on the device when it asks for a confirmation during the removal", () => {
