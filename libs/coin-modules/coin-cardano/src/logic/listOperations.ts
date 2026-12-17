@@ -10,15 +10,17 @@ import { OperationType } from "@ledgerhq/types-live";
 import { log } from "@ledgerhq/logs";
 import network from "@ledgerhq/live-network/network";
 import BigNumber from "bignumber.js";
-import { APITransaction, HashType, StakeDelegationCertificate } from "../api/api-types";
+import { APITransaction } from "../api/api-types";
 import { fetchNetworkInfo } from "../api/getNetworkInfo";
 import {
   getMemoFromTx,
   isHexString,
   decodeTokenName,
   getBech32PoolId,
+  findOwnedStakeDelegation,
   findStakeRegistration,
   findStakeDeRegistration,
+  findVoteDelegation,
   findWithdrawal,
   getOperationType,
   isFailedTransaction,
@@ -120,21 +122,8 @@ function computeValue(tx: APITransaction, paymentKey: string): bigint {
   return totalReceived - totalSpent;
 }
 
-// Finds a delegation certificate belonging to THIS account's stake key.
-// A transaction may carry certificates for several accounts, so matching on the
-// stake key is required before attributing the delegation (and its pool) to us.
-function findOwnedStakeDelegation(
-  tx: APITransaction,
-  stakeKey: string,
-): StakeDelegationCertificate | undefined {
-  return tx.certificate.stakeDelegations?.find(
-    cert => cert.stakeCredential.type === HashType.ADDRESS && cert.stakeCredential.key === stakeKey,
-  );
-}
-
-// Staking types (DELEGATE/UNDELEGATE) are only assigned when the certificate
-// belongs to this account's stake key. Certificates for other accounts present
-// in the same transaction must not reclassify our operation.
+// Only certificates of this account's stake key classify the operation. A vote delegation next to a
+// pool (un)delegation (the automatic Abstain) keeps the pool type and records no vote target.
 function determineOperationType(
   tx: APITransaction,
   stakeKey: string | undefined,
@@ -150,6 +139,10 @@ function determineOperationType(
 
     if (findStakeDeRegistration(tx, stakeKey, networkId, stakeKeyDeposit) !== undefined) {
       return "UNDELEGATE";
+    }
+
+    if (findVoteDelegation(tx, stakeKey, networkId)) {
+      return "DELEGATE_VOTE";
     }
   }
 
@@ -229,14 +222,27 @@ function toNativeOperation(
     fees,
   );
 
+  const voteTarget =
+    type === "DELEGATE_VOTE" && stakeKey
+      ? findVoteDelegation(tx, stakeKey, networkParams.networkId)?.voteTarget
+      : undefined;
+  if (voteTarget) {
+    details.voteTarget = voteTarget;
+  }
+
   // The generic-coin-framework adapter re-adds tx.fees to native OUT/FEES/DELEGATE/
-  // UNDELEGATE operations (libs/ledger-live-common/src/bridge/generic-coin-framework/utils.ts),
+  // UNDELEGATE/DELEGATE_VOTE operations
+  // (libs/ledger-live-common/src/bridge/generic-coin-framework/utils.ts),
   // so Operation.value must EXCLUDE the fee for those types to avoid double-counting.
   // IN/NONE are passed through as-is by the adapter. A pure-fee self-transfer (FEES)
   // therefore carries value 0 — the adapter surfaces the fee.
   const magnitude = operationValue >= 0n ? operationValue : -operationValue;
   const adapterReaddsFee =
-    type === "OUT" || type === "FEES" || type === "DELEGATE" || type === "UNDELEGATE";
+    type === "OUT" ||
+    type === "FEES" ||
+    type === "DELEGATE" ||
+    type === "UNDELEGATE" ||
+    type === "DELEGATE_VOTE";
   const value = adapterReaddsFee ? (magnitude > fees ? magnitude - fees : 0n) : magnitude;
 
   const assetInfo: AssetInfo = { type: "native" };

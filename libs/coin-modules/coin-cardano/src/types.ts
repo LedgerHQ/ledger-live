@@ -26,8 +26,9 @@ export enum NetworkId {
   mainnet = 1,
 }
 
-// Bump to replay every account from block 0, e.g. once the explorer returns outputs[].index.
-export const CARDANO_UTXO_MODEL_VERSION = 1;
+// Bump to replay every account from block 0, e.g. once the explorer returns outputs[].index, or
+// when stored operations need reclassifying. Sends wait for the replay (see `isUtxoModelCurrent`).
+export const CARDANO_UTXO_MODEL_VERSION = 2;
 
 export type BipPath = {
   purpose: number;

@@ -11,7 +11,7 @@ import ShelleyTypeAddress from "@stricahq/typhonjs/dist/address/ShelleyTypeAddre
 import bech32 from "bech32";
 import BigNumber from "bignumber.js";
 import groupBy from "lodash/groupBy";
-import { APITransaction, HashType } from "./api/api-types";
+import { APITransaction, HashType, StakeDelegationCertificate } from "./api/api-types";
 import {
   CARDANO_COIN_TYPE,
   CARDANO_MAX_SUPPLY,
@@ -20,6 +20,7 @@ import {
   STAKING_ADDRESS_INDEX,
   TTL_GAP,
 } from "./constants";
+import { type VoteTarget, voteTargetFromBackend } from "./logic/voteTarget";
 import { getNetworkParameters } from "./networks";
 import {
   CARDANO_UTXO_MODEL_VERSION,
@@ -539,6 +540,43 @@ export function findStakeDeRegistration(
   }
 
   return undefined;
+}
+
+/**
+ * A transaction may carry certificates for several accounts, so a delegation counts as ours only
+ * when it names this account's stake key.
+ */
+export function findOwnedStakeDelegation(
+  tx: APITransaction,
+  stakeKey: string,
+): StakeDelegationCertificate | undefined {
+  return tx.certificate.stakeDelegations?.find(
+    cert => cert.stakeCredential.type === HashType.ADDRESS && cert.stakeCredential.key === stakeKey,
+  );
+}
+
+/**
+ * This account's vote delegation in the transaction, if any. `voteTarget` is undefined when the
+ * backend sends a DRep code we cannot read. When the transaction carries several for the account,
+ * the last one is the one the ledger keeps.
+ */
+export function findVoteDelegation(
+  tx: APITransaction,
+  stakeKey: string,
+  networkId: number,
+): { voteTarget: VoteTarget | undefined } | undefined {
+  const certificates = tx.certificate.voteDelegations;
+  if (!certificates?.length) {
+    return undefined;
+  }
+
+  const stakeHex = getRewardAddress(stakeKey, networkId).getHex().toLowerCase();
+  const own = certificates.filter(c => c.stakeHex.toLowerCase() === stakeHex);
+  const last = own.reduce<(typeof own)[number] | undefined>(
+    (latest, c) => (latest === undefined || c.index >= latest.index ? c : latest),
+    undefined,
+  );
+  return last && { voteTarget: voteTargetFromBackend(last.dRepHex) };
 }
 
 export function findWithdrawal(tx: APITransaction, stakeKey: string): string | undefined {

@@ -23,6 +23,7 @@ import {
   CardanoDelegation,
   PaymentCredential,
 } from "./types";
+import { getAccountStakeCredential } from "./logic";
 import { createMockContext } from "./fixtures/config";
 import { getCardanoAccountFixture } from "./fixtures/accounts";
 import { getProtocolParamsFixture } from "./fixtures/protocolParams";
@@ -400,6 +401,54 @@ describe("makeGetAccountShape", () => {
         },
       );
 
+      it("reclassifies a vote delegation stored by the previous model without duplicating it", async () => {
+        const xpub = getCardanoAccountFixture({}).xpub ?? "";
+        const stakeHex = `e1${getAccountStakeCredential(xpub, 0).key}`;
+        const voteTx = makeTx({
+          hash: "vote",
+          blockHeight: 5,
+          fees: "200000",
+          inputs: [
+            {
+              txId: "in",
+              index: 0,
+              address: "addr",
+              value: "3000000",
+              paymentKey: "key",
+              tokens: [],
+            },
+          ],
+          outputs: [ownOutput("2800000")],
+          certificate: {
+            stakeRegistrations: [],
+            stakeDeRegistrations: [],
+            stakeDelegations: [],
+            voteDelegations: [{ index: 0, stakeHex, dRepHex: "2" }],
+          },
+        });
+        getTransactionsMock.mockResolvedValue({ ...credentials, transactions: [voteTx] });
+        accountShapeInfo.initialAccount = {
+          ...(await syncedAccountWithPhantomOutput(1)),
+          xpub,
+          operations: [
+            {
+              id: "stored",
+              hash: "vote",
+              type: "FEES",
+              blockHeight: 5,
+              date: new Date(2026, 0, 1),
+            },
+          ] as Operation[],
+        };
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(CARDANO_UTXO_MODEL_VERSION).toBeGreaterThan(1);
+        expect(result.operations?.map(({ hash, type }) => ({ hash, type }))).toEqual([
+          { hash: "vote", type: "DELEGATE_VOTE" },
+        ]);
+      });
+
       it("rebuilds a saved legacy account from the explorer history when it gives no index", async () => {
         const legacy = await syncedAccountWithPhantomOutput(undefined);
         const fixture = getCardanoAccountFixture({}).cardanoResources;
@@ -656,6 +705,169 @@ describe("mapTxToAccountOperation", () => {
           rewards: expect.stringMatching(/^10\s*ADA$/),
         },
       });
+    });
+  });
+
+  describe("certificate ownership and vote delegation", () => {
+    const foreignStakeKey = "9999";
+    const foreignStakeHex = new TyphonAddress.RewardAddress(TyphonTypes.NetworkId.TESTNET, {
+      type: TyphonTypes.HashType.ADDRESS,
+      hash: Buffer.from(foreignStakeKey, "hex"),
+    }).getHex();
+    // Mainnet DRep: CIP-129 payload as the backend reports it, and the ID shown to users.
+    const dRepHex = "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab";
+    const dRepId = "drep1ygqgayvx8yzsaj9hprja3l6jy3v4px9z3u8uvecuvm3f92ce7mckx";
+
+    const emptyCertificate = {
+      stakeRegistrations: [],
+      stakeDeRegistrations: [],
+      stakeDelegations: [],
+    };
+
+    // The account spends 3 ADA (1 ADA fee + 2 ADA), unless it is only credited by another account.
+    const certificateTx = (
+      certificate: APITransaction["certificate"],
+      { incoming = false }: { incoming?: boolean } = {},
+    ): APITransaction => ({
+      fees: (1e6).toString(),
+      hash: "txHash",
+      inputs: [
+        {
+          index: 1,
+          txId: "txId1",
+          address: accountAddress.getHex(),
+          value: (10e6).toString(),
+          tokens: [],
+          paymentKey: incoming ? "9999" : paymentCredKey,
+        },
+      ],
+      outputs: [
+        {
+          address: accountAddress.getHex(),
+          value: (incoming ? 5e6 : 7e6).toString(),
+          tokens: [],
+          paymentKey: paymentCredKey,
+        },
+      ],
+      timestamp: "2024-01-01T00:00:00.000Z",
+      blockHeight: 0,
+      certificate,
+    });
+
+    it("labels a vote delegation with its target and reports the registration deposit", () => {
+      const op = mapTx(
+        certificateTx({
+          ...emptyCertificate,
+          stakeRegsConway: [{ index: 0, deposit: (2e6).toString(), stakeHex: stakeCredHex }],
+          voteDelegations: [{ index: 1, stakeHex: stakeCredHex, dRepHex }],
+        }),
+      );
+
+      expect(op).toMatchObject({
+        type: "DELEGATE_VOTE",
+        value: new BigNumber(3e6),
+        extra: {
+          deposit: expect.stringMatching(/^2\s*ADA$/),
+          voteTarget: { type: "drep", dRepId },
+        },
+      });
+    });
+
+    it.each([
+      ["Always Abstain", "2", { type: "abstain" }],
+      ["Always No Confidence", "3", { type: "noConfidence" }],
+    ])("labels a vote delegation to %s", (_, code, voteTarget) => {
+      const op = mapTx(
+        certificateTx({
+          ...emptyCertificate,
+          voteDelegations: [{ index: 0, stakeHex: stakeCredHex, dRepHex: code }],
+        }),
+      );
+
+      expect(op.type).toBe("DELEGATE_VOTE");
+      expect(op.extra).toMatchObject({ voteTarget });
+    });
+
+    it("keeps DELEGATE for a pool delegation that carries the automatic Abstain", () => {
+      const op = mapTx(
+        certificateTx({
+          ...emptyCertificate,
+          stakeDelegations: [
+            { index: 1, poolKeyHash: "pool", stakeCredential: { key: stakeCredKey, type: 0 } },
+          ],
+          voteDelegations: [{ index: 0, stakeHex: stakeCredHex, dRepHex: "2" }],
+        }),
+      );
+
+      expect(op.type).toBe("DELEGATE");
+      expect(op.extra).not.toHaveProperty("voteTarget");
+    });
+
+    it("does not label another account's vote delegation", () => {
+      const op = mapTx(
+        certificateTx(
+          {
+            ...emptyCertificate,
+            voteDelegations: [{ index: 0, stakeHex: foreignStakeHex, dRepHex }],
+          },
+          { incoming: true },
+        ),
+      );
+
+      expect(op.type).toBe("IN");
+      expect(op.extra).not.toHaveProperty("voteTarget");
+    });
+
+    it("does not label another account's pool delegation as DELEGATE", () => {
+      const op = mapTx(
+        certificateTx(
+          {
+            ...emptyCertificate,
+            stakeDelegations: [
+              {
+                index: 0,
+                poolKeyHash: "pool",
+                stakeCredential: { key: foreignStakeKey, type: 0 },
+              },
+            ],
+          },
+          { incoming: true },
+        ),
+      );
+
+      expect(op.type).toBe("IN");
+    });
+
+    it.each([
+      [
+        "pre-Conway",
+        {
+          stakeDeRegistrations: [{ index: 0, stakeCredential: { key: foreignStakeKey, type: 0 } }],
+        },
+      ],
+      [
+        "Conway",
+        {
+          stakeDeRegsConway: [{ index: 0, deposit: (2e6).toString(), stakeHex: foreignStakeHex }],
+        },
+      ],
+    ])("does not label another account's %s de-registration as UNDELEGATE", (_, certificate) => {
+      const op = mapTx(certificateTx({ ...emptyCertificate, ...certificate }, { incoming: true }));
+
+      expect(op.type).toBe("IN");
+      expect(op.extra).not.toHaveProperty("refund");
+    });
+
+    it("labels a vote delegation without a target when the backend sends a DRep code it does not know", () => {
+      const op = mapTx(
+        certificateTx({
+          ...emptyCertificate,
+          voteDelegations: [{ index: 0, stakeHex: stakeCredHex, dRepHex: "zz" }],
+        }),
+      );
+
+      expect(op.type).toBe("DELEGATE_VOTE");
+      expect(op.extra).not.toHaveProperty("voteTarget");
     });
   });
 });
