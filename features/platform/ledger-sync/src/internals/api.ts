@@ -304,7 +304,8 @@ export type LedgerSyncDestroyArg = Readonly<{
   memory: LedgerSyncDeletionMemory;
 }>;
 
-type LedgerSyncMembershipRequestArg = Readonly<{
+/** The pairing a host starts: the client, its start session and its options, read by getters. */
+export type LedgerSyncMembershipRequestArg = Readonly<{
   client: KeyRingClient;
   /**
    * The session the pairing was started with, or `undefined` for the latest one of the store once

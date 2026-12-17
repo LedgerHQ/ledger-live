@@ -1,8 +1,12 @@
 import type { RefObject } from "react";
 import type { Store } from "@reduxjs/toolkit";
-import type { KeyRingTreeUpdate } from "@features/platform-key-ring";
+import type { KeyRingSession, KeyRingTreeUpdate } from "@features/platform-key-ring";
 import type { LedgerSyncPairingDropped, LedgerSyncPairingJoinOptions } from "../types";
-import { isLedgerSyncOperationCurrent, type LedgerSyncOperation } from "./operation";
+import {
+  isLedgerSyncOperationCurrent,
+  startLedgerSyncOperation,
+  type LedgerSyncOperation,
+} from "./operation";
 import { storePairedKeyRingTree } from "./pairedTree";
 import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 
@@ -23,6 +27,8 @@ export type PairingJoinContext = Readonly<{
   /** Sends the typed digits to the pairing, once it asked for them. */
   submitDigits: RefObject<((digits: string) => void) | null>;
   readLatest: () => PairingJoinLatest;
+  /** Makes `operation` the latest pairing of the hook, at once: it may end before any render. */
+  recordLatestOperation: (operation: LedgerSyncOperation) => void;
 }>;
 
 /** Binds the steps below to the store, the digits state and the latest render of the hook. */
@@ -41,7 +47,45 @@ export function createPairingJoinContext(
     setInput,
     submitDigits,
     readLatest: () => latest.current,
+    recordLatestOperation: operation => {
+      latest.current = { ...latest.current, latestOperation: operation };
+    },
   };
+}
+
+/**
+ * Joins the key tree of the host whose QR code was scanned, as the member of `session`: records it
+ * as the latest pairing of the hook, asks for the digits, then hands its end to `onJoinSucceeded`
+ * or `onJoinFailed` and resolves what they return.
+ */
+export async function startJoinPairing(
+  context: PairingJoinContext,
+  scannedUrl: string,
+  session: KeyRingSession,
+): Promise<true | LedgerSyncPairingDropped | undefined> {
+  const { client, memberName } = context.readLatest().options;
+  // The key ring the pairing belongs to: its result is dropped once it changed.
+  const operation = startLedgerSyncOperation(context.store.getState(), session);
+  context.recordLatestOperation(operation);
+  try {
+    const tree = await client.requestMembership(session, {
+      memberName,
+      scannedUrl,
+      onRequestPairingCode: (config, submit) => onPairingCodeRequested(context, config, submit),
+    });
+    return onJoinSucceeded(context, operation, tree);
+  } catch (error) {
+    return onJoinFailed(context, operation, error);
+  }
+}
+
+/**
+ * Whether the hook started another pairing since `operation`: the newer one owns the digits state,
+ * the screen and its own outcome, so the older one resolves dropped and touches nothing, nor
+ * stores its key tree: the newer pairing stores its own.
+ */
+function isSupersededPairing(context: PairingJoinContext, operation: LedgerSyncOperation): boolean {
+  return context.readLatest().latestOperation !== operation;
 }
 
 function clearDigitsState(context: PairingJoinContext) {
@@ -94,6 +138,7 @@ export function onJoinSucceeded(
   operation: LedgerSyncOperation,
   tree: KeyRingTreeUpdate | null,
 ): true | LedgerSyncPairingDropped {
+  if (isSupersededPairing(context, operation)) return { type: "dropped" };
   if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
     return dropJoinPairing(context, operation);
   }
@@ -123,6 +168,7 @@ export function onJoinFailed(
   operation: LedgerSyncOperation,
   error: unknown,
 ): LedgerSyncPairingDropped | undefined {
+  if (isSupersededPairing(context, operation)) return { type: "dropped" };
   if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
     return dropJoinPairing(context, operation);
   }

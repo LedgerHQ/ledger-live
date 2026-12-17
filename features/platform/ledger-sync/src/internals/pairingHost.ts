@@ -1,13 +1,19 @@
 import type { RefObject } from "react";
-import type { Store } from "@reduxjs/toolkit";
+import type { SerializedError, Store } from "@reduxjs/toolkit";
 import {
   classifyKeyRingError,
   KeyRingPairingClosedError,
+  hasKeyRingMemberKey,
+  type KeyRingSession,
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
 import type { LedgerSyncPairingHostOptions } from "../types";
-import { invalidateLedgerSyncMembers } from "./api";
-import { isLedgerSyncOperationCurrent, type LedgerSyncOperation } from "./operation";
+import { errorOf, invalidateLedgerSyncMembers, type LedgerSyncMembershipRequestArg } from "./api";
+import {
+  isLedgerSyncOperationCurrent,
+  startLedgerSyncOperation,
+  type LedgerSyncOperation,
+} from "./operation";
 import { storePairedKeyRingTree } from "./pairedTree";
 import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 
@@ -33,6 +39,8 @@ export type PairingHostContext = Readonly<{
   /** Forgets the request state of the pairing, so the hook shows no error for a dropped one. */
   resetRequest: () => void;
   readLatest: () => PairingHostLatest;
+  /** Makes `operation` the latest pairing of the hook, at once: it may end before any render. */
+  recordLatestOperation: (operation: LedgerSyncOperation) => void;
 }>;
 
 /**
@@ -49,6 +57,15 @@ function dropHostPairing(context: PairingHostContext, operation: LedgerSyncOpera
   options.onDropped();
 }
 
+/**
+ * Whether the hook started another pairing since `operation`: the newer one owns the QR code, the
+ * screen and its own outcome, so the older one ends silently, success or failure. It stores no key
+ * tree either: the newer pairing stores its own.
+ */
+function isSupersededPairing(context: PairingHostContext, operation: LedgerSyncOperation): boolean {
+  return context.readLatest().latestOperation !== operation;
+}
+
 /** Binds the steps below to the store, the QR code state and the latest render of the hook. */
 export function createPairingHostContext(
   store: Store<LedgerSyncRootState>,
@@ -57,7 +74,56 @@ export function createPairingHostContext(
   resetRequest: () => void,
   latest: RefObject<PairingHostLatest>,
 ): PairingHostContext {
-  return { store, dispatch, setUrl, resetRequest, readLatest: () => latest.current };
+  return {
+    store,
+    dispatch,
+    setUrl,
+    resetRequest,
+    readLatest: () => latest.current,
+    recordLatestOperation: operation => {
+      latest.current = { ...latest.current, latestOperation: operation };
+    },
+  };
+}
+
+/** What starts a hosted pairing: the session it binds, and the mutation that runs it. */
+export type HostPairingStart = Readonly<{
+  startSession: KeyRingSession;
+  startBinding: LedgerSyncPairingHostOptions["startBinding"];
+  acceptMembershipRequest: (
+    arg: LedgerSyncMembershipRequestArg,
+  ) => PromiseLike<{ data: KeyRingTreeUpdate | null } | { error: Error | SerializedError }>;
+}>;
+
+/**
+ * Starts a hosted pairing when `startSession` has a member key: records it as the latest pairing
+ * of the hook, runs the mutation with the latest options, then hands its end to
+ * `onPairingSucceeded` or `onPairingFailed`. The "session" binding pairs `startSession`; the
+ * "member-key" binding pairs the session of the store once the network is up.
+ */
+export function startHostPairing(
+  context: PairingHostContext,
+  { startSession, startBinding, acceptMembershipRequest }: HostPairingStart,
+): void {
+  if (!hasKeyRingMemberKey(startSession)) return;
+  const { options } = context.readLatest();
+  const boundSession = startBinding === "session" ? startSession : undefined;
+  // The key ring the pairing belongs to: its result is dropped once it changed.
+  const operation = startLedgerSyncOperation(context.store.getState(), boundSession);
+  context.recordLatestOperation(operation);
+  void acceptMembershipRequest({
+    client: options.client,
+    getStartSession: () => boundSession,
+    getPairingOptions: () => ({
+      memberName: options.memberName,
+      onDisplayQRCode: context.setUrl,
+      onDisplayDigits: options.onDisplayDigits,
+    }),
+  }).then(result => {
+    if ("data" in result) onPairingSucceeded(context, operation, result.data);
+    else
+      onPairingFailed(context, operation, errorOf(result.error) ?? new Error("The pairing failed"));
+  });
 }
 
 /**
@@ -72,6 +138,7 @@ export function onPairingSucceeded(
   operation: LedgerSyncOperation,
   tree: KeyRingTreeUpdate | null,
 ) {
+  if (isSupersededPairing(context, operation)) return;
   if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
     dropHostPairing(context, operation);
     return;
@@ -109,6 +176,7 @@ export function onPairingFailed(
   operation: LedgerSyncOperation,
   error: Error,
 ) {
+  if (isSupersededPairing(context, operation)) return;
   if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
     dropHostPairing(context, operation);
     return;

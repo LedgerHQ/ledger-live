@@ -8,6 +8,7 @@ import {
   KeyRingError,
   resetKeyRingState,
   type KeyRingTreeUpdate,
+  selectKeyRingSession,
 } from "@features/platform-key-ring";
 import type { LedgerSyncPairingJoinOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
@@ -16,6 +17,7 @@ import { renderLedgerSyncHook } from "../__tests__/harness";
 import { startLedgerSyncOperation } from "./operation";
 import {
   createPairingJoinContext,
+  startJoinPairing,
   onJoinFailed,
   onJoinSucceeded,
   onPairingCodeRequested,
@@ -247,4 +249,36 @@ describe("a pairing the key ring left behind", () => {
       expect(options.onDropped).toHaveBeenCalledTimes(1);
     },
   );
+});
+
+describe("startJoinPairing", () => {
+  it("should record the pairing as the latest one and resolve its success", async () => {
+    const requestMembership = jest.fn().mockResolvedValue(null);
+    const { context, latest, options, store } = setup({
+      client: { requestMembership } as never,
+    });
+
+    const outcome = await startJoinPairing(context, "url", selectKeyRingSession(store.getState()));
+
+    expect(outcome).toBe(true);
+    expect(latest.current.latestOperation).not.toBeNull();
+    expect(options.onJoined).toHaveBeenCalledTimes(1);
+    expect(requestMembership).toHaveBeenCalledWith(
+      selectKeyRingSession(store.getState()),
+      expect.objectContaining({ scannedUrl: "url", memberName: "Mobile" }),
+    );
+  });
+
+  it("should hand a failure to the app and resolve undefined once it handled it", async () => {
+    const failure = new KeyRingError("pairing-protocol");
+    const { context, options, store } = setup({
+      client: { requestMembership: jest.fn().mockRejectedValue(failure) } as never,
+      onFailure: jest.fn(() => true),
+    });
+
+    const outcome = await startJoinPairing(context, "url", selectKeyRingSession(store.getState()));
+
+    expect(outcome).toBeUndefined();
+    expect(options.onFailure).toHaveBeenCalledWith(failure);
+  });
 });

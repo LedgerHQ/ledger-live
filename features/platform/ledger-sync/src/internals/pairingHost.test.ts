@@ -1,7 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-import { selectKeyRingTreeId } from "@domain/entity-key-ring";
+import keyRingReducer, { selectKeyRingTreeId } from "@domain/entity-key-ring";
+import { waitFor } from "@testing-library/react";
 import {
   KeyRingError,
   KeyRingPairingClosedError,
@@ -9,6 +10,7 @@ import {
   commitKeyRingTree,
   resetKeyRingState,
   type KeyRingTreeUpdate,
+  selectKeyRingSession,
 } from "@features/platform-key-ring";
 import type { LedgerSyncPairingHostOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
@@ -18,6 +20,7 @@ import { startLedgerSyncOperation } from "./operation";
 import {
   MIN_TIME_TO_REFRESH,
   createPairingHostContext,
+  startHostPairing,
   onPairingFailed,
   onPairingSucceeded,
   type PairingHostLatest,
@@ -293,4 +296,70 @@ describe("a pairing the key ring left behind", () => {
       expect(resetRequest).toHaveBeenCalledTimes(2);
     },
   );
+});
+
+describe("startHostPairing", () => {
+  it("should record the pairing as the latest one and hand a success to onPairingSucceeded", async () => {
+    const { context, latest, options, store } = setup();
+    const accept = jest.fn().mockResolvedValue({ data: null });
+
+    startHostPairing(context, {
+      startSession: selectKeyRingSession(store.getState()),
+      startBinding: "session",
+      acceptMembershipRequest: accept,
+    });
+
+    expect(latest.current.latestOperation).not.toBeNull();
+    expect(accept).toHaveBeenCalledWith(expect.objectContaining({ client: options.client }));
+    await waitFor(() => expect(options.onPaired).toHaveBeenCalledTimes(1));
+  });
+
+  it.each([
+    ["session", true],
+    ["member-key", false],
+  ] as const)(
+    "should pass the start session only with the %s binding",
+    async (startBinding, passesSession) => {
+      const { context, store } = setup();
+      const startSession = selectKeyRingSession(store.getState());
+      const accept = jest.fn().mockResolvedValue({ data: null });
+
+      startHostPairing(context, { startSession, startBinding, acceptMembershipRequest: accept });
+
+      const [{ getStartSession }] = accept.mock.calls[0];
+      expect(getStartSession()).toBe(passesSession ? startSession : undefined);
+    },
+  );
+
+  it("should hand a failure to onPairingFailed, as an Error", async () => {
+    const { context, options, store } = setup();
+    const failure = new KeyRingError("pairing-protocol");
+
+    startHostPairing(context, {
+      startSession: selectKeyRingSession(store.getState()),
+      startBinding: "member-key",
+      acceptMembershipRequest: jest.fn().mockResolvedValue({ error: failure }),
+    });
+
+    await waitFor(() =>
+      expect(options.onFailure).toHaveBeenCalledWith(expect.objectContaining({ error: failure })),
+    );
+  });
+
+  it("should start nothing without a member key", () => {
+    const { context, latest, operation } = setup();
+    const accept = jest.fn();
+    const noMemberKey = selectKeyRingSession({
+      trustchain: keyRingReducer(undefined, { type: "init" }),
+    });
+
+    startHostPairing(context, {
+      startSession: noMemberKey,
+      startBinding: "session",
+      acceptMembershipRequest: accept,
+    });
+
+    expect(accept).not.toHaveBeenCalled();
+    expect(latest.current.latestOperation).toBe(operation);
+  });
 });
