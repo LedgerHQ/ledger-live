@@ -154,11 +154,12 @@ function deletionMemoryOf(
 }
 
 async function runDeletion(
-  { store, dispatch }: DestroyContext,
+  context: DestroyContext,
   { client, cloudSync, deleteBackup }: DestroyRequest,
   operation: LedgerSyncOperation,
   callers: readonly DestroyCaller[],
 ): Promise<LedgerSyncDestroyOutcome> {
+  const { store } = context;
   let deletion: LedgerSyncBackupDeletion;
   try {
     deletion = await deleteBackup({
@@ -167,40 +168,73 @@ async function runDeletion(
       memory: deletionMemoryOf(store, client),
     }).unwrap();
   } catch (error) {
-    // The key ring was reset or joined again meanwhile: the failure is not the current one's.
-    if (!isSameKeyRingMember(selectKeyRingSession(store.getState()), operation.session)) {
-      // The request state is shared by every deletion of the store: a newer one may own it now.
-      const ownsRequestState = pendingDeletions.get(store)?.callers === callers;
-      if (ownsRequestState) for (const caller of callers) caller.resetRequest();
-      return { type: "superseded", backupDeleted: error instanceof LedgerSyncDestroyPartialError };
-    }
-    for (const caller of callers) caller.callbacks.onError?.();
-    throw error;
+    return endFailedDeletion(store, operation, callers, error);
   }
   if (deletion.type === "no-member-key") return { type: "unavailable", reason: "no-member-key" };
   if (deletion.type === "superseded") return { type: "superseded", backupDeleted: false };
+  return resetAfterDeletion(context, operation, callers, deletion);
+}
 
+/**
+ * The end of a deletion that failed: superseded when the key ring was reset or joined again
+ * meanwhile, as the failure is not the current one's; otherwise every caller's `onError`, then the
+ * failure is thrown.
+ */
+function endFailedDeletion(
+  store: Store<LedgerSyncRootState>,
+  operation: LedgerSyncOperation,
+  callers: readonly DestroyCaller[],
+  error: unknown,
+): LedgerSyncDestroyOutcome {
+  if (!isSameKeyRingMember(selectKeyRingSession(store.getState()), operation.session)) {
+    // The request state is shared by every deletion of the store: a newer one may own it now.
+    const ownsRequestState = pendingDeletions.get(store)?.callers === callers;
+    if (ownsRequestState) for (const caller of callers) caller.resetRequest();
+    return { type: "superseded", backupDeleted: error instanceof LedgerSyncDestroyPartialError };
+  }
+  for (const caller of callers) caller.callbacks.onError?.();
+  throw error;
+}
+
+/** The reset after a deletion that reached the backends, or found nothing to delete there. */
+function resetAfterDeletion(
+  { store, dispatch }: DestroyContext,
+  { session }: LedgerSyncOperation,
+  callers: readonly DestroyCaller[],
+  deletion:
+    | Readonly<{ type: "deleted"; treeDestroyed: boolean }>
+    | Readonly<{ type: "no-key-tree" }>,
+): LedgerSyncDestroyOutcome {
   const backupDeleted = deletion.type === "deleted";
   // Only the member must be the same: a key tree stored in between is the one this member left.
-  const { session } = operation;
   if (!isSameKeyRingMember(selectKeyRingSession(store.getState()), session)) {
     return { type: "superseded", backupDeleted };
   }
-  const failures: unknown[] = [];
-  const runCallback = (callback: (() => void) | undefined) => {
-    try {
-      callback?.();
-    } catch (error) {
-      failures.push(error);
-    }
-  };
-  for (const caller of callers) runCallback(caller.callbacks.onBeforeReset);
+  const callbacks = callbackRunner();
+  for (const caller of callers) callbacks.run(caller.callbacks.onBeforeReset);
   if (!resetLedgerSyncKeyRing(dispatch, session)) return { type: "superseded", backupDeleted };
   trackLedgerSyncDeactivated();
   dispatch(walletSyncUpdate({ data: null, version: 0 }));
-  for (const caller of callers) runCallback(caller.callbacks.onAfterReset);
-  if (failures.length > 0) throw failures[0];
+  for (const caller of callers) callbacks.run(caller.callbacks.onAfterReset);
+  callbacks.throwFirstFailure();
   return deletion.type === "deleted"
     ? { type: "destroyed", treeDestroyed: deletion.treeDestroyed }
     : { type: "local-reset" };
+}
+
+/** Runs the app callbacks so that one that throws does not stop the others. */
+function callbackRunner() {
+  const failures: unknown[] = [];
+  return {
+    run(callback: (() => void) | undefined) {
+      try {
+        callback?.();
+      } catch (error) {
+        failures.push(error);
+      }
+    },
+    throwFirstFailure() {
+      if (failures.length > 0) throw failures[0];
+    },
+  };
 }

@@ -8,7 +8,7 @@ export type LedgerSyncRequestId = z.infer<typeof LedgerSyncRequestIdSchema>;
 
 /** What the hook reads of the request of the members list it shows. */
 export type MembersRequestView = Readonly<{
-  requestId?: LedgerSyncRequestId | undefined;
+  requestId?: LedgerSyncRequestId;
   isFetching: boolean;
 }>;
 
