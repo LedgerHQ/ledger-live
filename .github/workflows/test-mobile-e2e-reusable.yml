@@ -116,6 +116,21 @@ on:
         required: false
         type: string
         default: ""
+      ci_smoke:
+        description: "ci-test only: mirror the PR smoke run"
+        required: false
+        type: boolean
+        default: false
+      macos_runner_label:
+        description: "ci-test only: macOS runner pool"
+        required: false
+        type: string
+        default: ""
+      max_shards:
+        description: "ci-test only: max shards per platform (0 = no cap)"
+        required: false
+        type: number
+        default: 0
 
   workflow_call:
     inputs:
@@ -734,7 +749,7 @@ jobs:
       - name: Check iOS simulators are ready
         # 10 minutes for the simulator checks, plus up to 6 for the trust store update wait.
         timeout-minutes: 16
-        uses: LedgerHQ/ledger-live/tools/actions/composites/check-ios-simulators@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/check-ios-simulators@ci-test/ios-trust-store
 
       - name: Check the exclusive lock store (R2)
         id: exclusive-lock
@@ -769,6 +784,19 @@ jobs:
           E2E_EXCLUSIVE_LOCK_PRIORITY: ${{ contains(fromJSON('["release","hotfix"]'), inputs.ref || github.ref_name) && 'high' || 'normal' }}
         run: |
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests:test:ci -- -p ios $([[ "$PRODUCTION" == "true" ]] && printf %s '--production') $SHARD_TEST_FILES --outputFile=artifacts/${{ env.E2E_TEST_RESULTS_PREFIX_IOS }}-${{ matrix.shard }}.json
+
+      - name: Dump trustd trust store logs
+        if: always()
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          for ((i = 1; i <= ${IOS_SIMULATOR_COUNT:-0}; i++)); do
+            name="iOS Simulator"; ((i == 1)) || name="iOS Simulator $i"
+            echo "===== $name"
+            xcrun simctl spawn "$name" log show --last 60m --style compact \
+              --predicate 'process == "trustd" AND (eventMessage CONTAINS "Opening db" OR eventMessage CONTAINS "PKITrustSupplementals" OR eventMessage CONTAINS "Pinning database" OR eventMessage CONTAINS "SecPinningDb: unable to create")' \
+              | grep -E '^[0-9]{4}-' | grep -v 'Compatibility Version' | cut -c1-260 || true
+          done
 
       - name: Add workflow inputs to Allure environment
         if: (!cancelled() || steps.run-ios.outcome == 'cancelled') && matrix.shard == 1
