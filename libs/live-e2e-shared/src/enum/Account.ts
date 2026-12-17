@@ -359,6 +359,21 @@ export class Account {
     accountPath: "44'/111111'/1'/0/1",
   });
 
+  // [UNCERTAIN] Seed derivation and funding of the Filecoin accounts are pending QA; the paths follow
+  // the first Ledger Wallet derivation, so they read "Filecoin 1" and "Filecoin 2" after add account.
+  static readonly FIL_1 = new Account({
+    currency: Currency.FIL,
+    accountName: "Filecoin 1",
+    index: 0,
+    accountPath: "44'/1'/0'/0/0",
+  });
+  static readonly FIL_2 = new Account({
+    currency: Currency.FIL,
+    accountName: "Filecoin 2",
+    index: 1,
+    accountPath: "44'/1'/0'/0/1",
+  });
+
   static readonly LTC_1 = new Account({
     currency: Currency.LTC,
     accountName: "Litecoin 1",
