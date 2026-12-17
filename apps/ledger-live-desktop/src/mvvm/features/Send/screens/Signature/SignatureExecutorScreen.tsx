@@ -24,10 +24,6 @@ export const SignatureExecutorScreen = () => {
     onUserCancel,
   } = useSignatureExecutorViewModel();
 
-  if (!account || !transaction || !request || !deviceInitializationInput || !signatureIntent) {
-    return null;
-  }
-
   // Once signed, the executor must not stay mounted: a disconnect would offer a Retry that signs again.
   if (isSigned) {
     return (
@@ -35,6 +31,10 @@ export const SignatureExecutorScreen = () => {
         <SignatureBroadcastPending />
       </div>
     );
+  }
+
+  if (!account || !transaction || !request || !deviceInitializationInput || !signatureIntent) {
+    return null;
   }
 
   return (

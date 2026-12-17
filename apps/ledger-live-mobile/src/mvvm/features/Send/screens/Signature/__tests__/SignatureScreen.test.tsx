@@ -1,4 +1,5 @@
 import React from "react";
+import { BackHandler } from "react-native";
 import { Observable } from "rxjs";
 import type { SignatureRequest } from "@ledgerhq/live-common/flows/send/hooks/useSendFlowSignatureCore";
 import type { SignTransactionIntent } from "@ledgerhq/live-common/intents/signTransactionIntent";
@@ -102,8 +103,10 @@ function buildViewModel(overrides: Partial<SignatureViewModel> = {}): SignatureV
     signatureIntent: mockSignatureIntent,
     intentExtraProps: { sponsoredTransfer: false },
     isSigningCompleted: false,
+    isSettlingTransfer: false,
     onExecutorStateChanged: jest.fn(),
     onIntentJobStateChanged: jest.fn(),
+    onIntentJobComplete: jest.fn(),
     onIntentJobError: jest.fn(),
     onUserCancel: jest.fn(),
     ...overrides,
@@ -197,6 +200,7 @@ describe("SignatureScreen", () => {
         intentComponentExtraProps: viewModel.intentExtraProps,
         onExecutorStateChanged: viewModel.onExecutorStateChanged,
         onIntentJobStateChanged: viewModel.onIntentJobStateChanged,
+        onIntentJobComplete: viewModel.onIntentJobComplete,
         onIntentJobError: viewModel.onIntentJobError,
         onUserCancel: viewModel.onUserCancel,
       }),
@@ -242,5 +246,21 @@ describe("SignatureScreen", () => {
 
     expect(screen.getByTestId("send-signature-step")).toBeOnTheScreen();
     expect(mockSignatureDeviceActionView).not.toHaveBeenCalled();
+  });
+
+  it("should show a loader that Android back can't leave, without the device, once a transfer is signed", () => {
+    const onBackPress = jest.spyOn(BackHandler, "addEventListener");
+    mockSponsoredPhase = "TRANSFER";
+    jest
+      .mocked(UseSignatureViewModelModule.useSignatureViewModel)
+      .mockReturnValue(buildViewModel({ isSettlingTransfer: true }));
+
+    render(<SignatureScreen />);
+
+    expect(screen.getByTestId("send-signature-loading")).toBeOnTheScreen();
+    expect(onBackPress).toHaveBeenCalledWith("hardwareBackPress", expect.any(Function));
+    const [, goBack] = onBackPress.mock.calls[0];
+    expect(goBack({ type: "hardwareBackPress", timeStamp: 0 })).toBe(true);
+    expect(mockDeviceIntentExecutor).not.toHaveBeenCalled();
   });
 });

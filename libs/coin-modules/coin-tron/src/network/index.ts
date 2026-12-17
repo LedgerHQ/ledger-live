@@ -35,6 +35,7 @@ import {
 import {
   AccountTronAPI,
   Block,
+  BlockTransactionAPI,
   BlockWithTransactionsAPI,
   ChainParameters,
   ChainParametersAPI,
@@ -346,6 +347,15 @@ export const getChainParameters = makeLRUCache(
   hours(1, 8),
 );
 
+/** Sun burned per byte of bandwidth, read afresh; undefined when the node leaves it out. */
+export async function getCurrentBandwidthPrice(
+  logger: Logger,
+  config: TronCoinConfig,
+): Promise<number | undefined> {
+  const data = await fetch<ChainParametersAPI>(logger, config, `/wallet/getchainparameters`);
+  return data.chainParameter?.find(({ key }) => key === CHAIN_PARAMETER_KEYS.transactionFee)?.value;
+}
+
 export async function craftTrc20Transaction(
   logger: Logger,
   config: TronCoinConfig,
@@ -539,8 +549,61 @@ export async function fetchTronAccount(
   return fetchTronAccountOrEmpty(logger, config, addr);
 }
 
-export async function getLastBlock(logger: Logger, config: TronCoinConfig): Promise<Block> {
-  const data = await fetch(logger, config, `/wallet/getnowblock`);
+/** `finalized` state can't be reverted; it trails `head` by about 19 blocks. */
+export type ChainState = "head" | "finalized";
+
+const NODE_API: Record<ChainState, string> = { head: "/wallet", finalized: "/walletsolidity" };
+
+/** `asOf` tells how recent a balance is, in chain time; undefined when the reply doesn't say. */
+export type DatedBalance = { balance: BigNumber; asOf: number | undefined };
+
+/** Liquid TRX in sun. `asOf` is the time of the block before the account's last transaction. */
+export async function getDatedTrxBalance(
+  logger: Logger,
+  config: TronCoinConfig,
+  address: string,
+): Promise<DatedBalance> {
+  const account = await post<unknown, { balance?: number; latest_opration_time?: number }>(
+    logger,
+    config,
+    `/wallet/getaccount`,
+    { address: decode58Check(address) },
+  );
+  return { balance: new BigNumber(account.balance ?? 0), asOf: account.latest_opration_time };
+}
+
+/** java-tron dates a transaction it builds from its head block, and lets it live this long. */
+const NODE_TRANSACTION_LIFETIME_MS = 60_000;
+
+/** TRC-20 balance in base units. `asOf` is the time of the head block it was read at. */
+export async function getDatedTrc20Balance(
+  logger: Logger,
+  config: TronCoinConfig,
+  address: string,
+  tokenAddress: string,
+): Promise<DatedBalance> {
+  const owner = decode58Check(address);
+  const { constant_result, transaction } = await triggerConstantContract(logger, config, {
+    ownerAddress: owner,
+    contractAddress: decode58Check(tokenAddress),
+    functionSelector: "balanceOf(address)",
+    parameter: owner.slice(2).padStart(64, "0"),
+  });
+  const balanceHex = constant_result?.[0];
+  if (!balanceHex) throw new Error(`Unreadable balance of token ${tokenAddress}`);
+  const expiration = transaction?.raw_data?.expiration;
+  return {
+    balance: new BigNumber(balanceHex, 16),
+    asOf: expiration === undefined ? undefined : expiration - NODE_TRANSACTION_LIFETIME_MS,
+  };
+}
+
+export async function getLastBlock(
+  logger: Logger,
+  config: TronCoinConfig,
+  state: ChainState = "head",
+): Promise<Block> {
+  const data = await fetch(logger, config, `${NODE_API[state]}/getnowblock`);
   return toBlock(data);
 }
 
@@ -612,15 +675,31 @@ export async function getTransactionInfoById(
   logger: Logger,
   config: TronCoinConfig,
   txId: string,
+  state: ChainState = "head",
 ): Promise<TransactionInfoTronAPI | undefined> {
   const info = await post<{ value: string }, TransactionInfoTronAPI>(
     logger,
     config,
-    `/wallet/gettransactioninfobyid`,
+    `${NODE_API[state]}/gettransactioninfobyid`,
     { value: txId },
   );
   // TronGrid answers `{}` for a transaction it does not know (yet).
   return info?.id ? info : undefined;
+}
+
+export async function getTransactionById(
+  logger: Logger,
+  config: TronCoinConfig,
+  txId: string,
+  state: ChainState = "head",
+): Promise<BlockTransactionAPI | undefined> {
+  const tx = await post<{ value: string }, Partial<BlockTransactionAPI>>(
+    logger,
+    config,
+    `${NODE_API[state]}/gettransactionbyid`,
+    { value: txId },
+  );
+  return tx?.txID ? (tx as BlockTransactionAPI) : undefined;
 }
 
 /**
@@ -1046,6 +1125,22 @@ export const getTronAccountNetwork = async (
 
 const accountNameKey = (config: TronCoinConfig, addr: string): string =>
   `${config.explorer.url}:${addr}`;
+
+/** The network-wide figures that turn staked TRX into energy; `address` may be any account. */
+export const getEnergyStakeTotals = async (
+  logger: Logger,
+  config: TronCoinConfig,
+  address: string,
+): Promise<{ limit: BigNumber; weight: BigNumber } | undefined> => {
+  const { TotalEnergyLimit, TotalEnergyWeight } = await fetch(
+    logger,
+    config,
+    `/wallet/getaccountresource?address=${encodeURIComponent(decode58Check(address))}`,
+  );
+  const limit = new BigNumber(TotalEnergyLimit);
+  const weight = new BigNumber(TotalEnergyWeight);
+  return limit.isGreaterThan(0) && weight.isGreaterThan(0) ? { limit, weight } : undefined;
+};
 
 // cache for account names (name is unchanged over time)
 export const accountNamesCache = makeLRUCache(

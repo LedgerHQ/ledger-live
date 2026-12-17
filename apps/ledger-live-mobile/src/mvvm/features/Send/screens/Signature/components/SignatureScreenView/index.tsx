@@ -15,7 +15,6 @@ import { useSendFlowTrackingProperties } from "../../../../hooks/useSendFlowTrac
 import type { SignatureExtraProps } from "../../intents/signTransactionIntent/types";
 
 const deviceConnectionParams = { acceptedDeviceModelIds: [] };
-const noop = () => undefined;
 
 type SignatureScreenViewProps = Readonly<{
   deviceInitializationInput: InitializationInput;
@@ -23,6 +22,7 @@ type SignatureScreenViewProps = Readonly<{
   intentExtraProps: SignatureExtraProps;
   onExecutorStateChanged: (executorState: ExecutorState) => void;
   onIntentJobStateChanged: (jobState: SignTransactionIntentJobState) => void;
+  onIntentJobComplete: () => void;
   onIntentJobError: (error: unknown) => void;
   onUserCancel: () => void;
 }>;
@@ -33,6 +33,7 @@ export function SignatureScreenView({
   intentExtraProps,
   onExecutorStateChanged,
   onIntentJobStateChanged,
+  onIntentJobComplete,
   onIntentJobError,
   onUserCancel,
 }: SignatureScreenViewProps) {
@@ -60,7 +61,7 @@ export function SignatureScreenView({
         intentComponentExtraProps={intentExtraProps}
         onExecutorStateChanged={onExecutorStateChanged}
         onIntentJobStateChanged={onIntentJobStateChanged}
-        onIntentJobComplete={noop}
+        onIntentJobComplete={onIntentJobComplete}
         onIntentJobError={onIntentJobError}
         cancelIntentRequestId={undefined}
         onUserCancel={onUserCancel}

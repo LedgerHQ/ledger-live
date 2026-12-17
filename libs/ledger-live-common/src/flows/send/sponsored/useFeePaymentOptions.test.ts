@@ -37,6 +37,7 @@ const quoteOf = (feeAsset: SponsoredFeeAsset): SponsoredFeeQuote => ({
   value: 3_200_000n,
   originalValue: 13_000_000n,
   networkFees: { rentPayment: 0n, transfer: 0n },
+  topUp: { total: 0n, forPayment: 0n },
 });
 
 const offerOf = (

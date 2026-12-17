@@ -25,7 +25,7 @@ export function SignTransactionIntentComponentLWM({
   }
 
   const isSponsored = extraProps.sponsoredTransfer;
-  const isCloseLocked = isSponsored && jobState.type !== "signed" && jobState.type !== "cancelled";
+  const isCloseLocked = isSponsored && jobState.type !== "cancelled";
 
   return (
     <>
@@ -44,6 +44,11 @@ type SignatureBodyProps = Readonly<{
 
 function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
   const { t } = useTranslation();
+  const isTransferBeingChecked = extraProps.sponsoredTransfer && jobState.type === "pending";
+
+  if (isTransferBeingChecked) {
+    return <SignatureLoading />;
+  }
 
   switch (jobState.type) {
     case "pending":
@@ -62,19 +67,7 @@ function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
     case "device-streaming":
     case "device-signature-granted":
     case "signed":
-      return (
-        <View
-          style={{
-            flex: 1,
-            height: "100%",
-            minHeight: 320,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <InfiniteLoader testID="send-signature-loading" />
-        </View>
-      );
+      return <SignatureLoading />;
     case "cancelled":
       return (
         <InfoState
@@ -98,6 +91,22 @@ function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
     default:
       return assertNever(jobState);
   }
+}
+
+function SignatureLoading() {
+  return (
+    <View
+      style={{
+        flex: 1,
+        height: "100%",
+        minHeight: 320,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
+      <InfiniteLoader testID="send-signature-loading" />
+    </View>
+  );
 }
 
 function assertNever(value: never): never {

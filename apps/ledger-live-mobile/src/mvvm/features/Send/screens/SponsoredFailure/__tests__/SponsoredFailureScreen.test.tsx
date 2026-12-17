@@ -13,7 +13,7 @@ jest.mock("../hooks/useSponsoredFailureViewModel", () => ({
 const buildViewModel = (
   overrides: Partial<SponsoredFailureViewModel> = {},
 ): SponsoredFailureViewModel => ({
-  message: "Energy was not delivered.",
+  message: "We couldn't confirm that the energy arrived.",
   retryBlockedMessage: null,
   retryLabel: "Pay again and retry",
   retryDisabled: false,
@@ -30,7 +30,7 @@ describe("SponsoredFailureScreen", () => {
 
     const { user } = render(<SponsoredFailureScreen />);
 
-    expect(screen.getByText("Energy was not delivered.")).toBeOnTheScreen();
+    expect(screen.getByText("We couldn't confirm that the energy arrived.")).toBeOnTheScreen();
     await user.press(screen.getByTestId("send-sponsored-failure-retry"));
     await user.press(screen.getByTestId("send-sponsored-failure-cancel"));
     expect(viewModel.onRetry).toHaveBeenCalled();

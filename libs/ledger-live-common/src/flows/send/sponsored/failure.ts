@@ -1,7 +1,7 @@
 import type { Account, AccountLike } from "@ledgerhq/types-live";
-import type { RentPayment } from "../../../bridge/generic-coin-framework/sponsored";
+import type { SponsoredTransferBlock } from "../../../bridge/generic-coin-framework/sponsored";
 import type { Transaction } from "../../../generated/types";
-import { SponsoredRentShortfallError } from "./errors";
+import { SponsoredRentShortfallError, SponsoredTransferFailedError } from "./errors";
 import { formatRentPayment } from "./feeAsset";
 import { getRentShortfall, type SponsoredShortfall } from "./offerAffordability";
 import { SPONSORED_FAILURE_KIND, type SponsoredState } from "./types";
@@ -10,23 +10,45 @@ export const SPONSORED_FAILURE_MESSAGE = {
   INSUFFICIENT_FUNDS: "insufficientFunds",
   PRICE_INCREASED: "priceIncreased",
   RENT_PAYMENT: "rentPayment",
-  RENT_PAYMENT_REPORTED_FAILED: "rentPaymentReportedFailed",
+  PAYMENT_UNCONFIRMED: "paymentUnconfirmed",
+  PAYMENT_FAILED: "paymentFailed",
   DELIVERY_FAILED: "deliveryFailed",
+  BLOCKED_ENERGY: "blockedEnergy",
+  BLOCKED_FEE: "blockedFee",
+  BLOCKED_TRX: "blockedTrx",
+  BLOCKED_TOKEN: "blockedToken",
+  BLOCKED_UNREADABLE: "blockedUnreadable",
   TRANSFER: "transfer",
+  TRANSFER_FAILED: "transferFailed",
+  TRANSFER_UNCONFIRMED: "transferUnconfirmed",
 } as const;
 
 export type SponsoredFailureMessage =
   (typeof SPONSORED_FAILURE_MESSAGE)[keyof typeof SPONSORED_FAILURE_MESSAGE];
 
-type FailureMessageState = Pick<
-  SponsoredState,
-  "failureKind" | "rentOrderRejection" | "retryLockedUntil"
->;
+/** What the failure screen's main button does. */
+export const SPONSORED_RETRY = {
+  RETRY: "retry",
+  ACCEPT_PRICE: "acceptPrice",
+  /** Looks at the same order or transfer again, and pays nothing. */
+  CHECK_AGAIN: "checkAgain",
+  START_AGAIN: "startAgain",
+} as const;
 
-function rentPaymentFailureMessage(state: FailureMessageState): SponsoredFailureMessage {
-  const sentPaymentMayLand = state.retryLockedUntil !== null;
-  if (sentPaymentMayLand) return SPONSORED_FAILURE_MESSAGE.RENT_PAYMENT_REPORTED_FAILED;
-  switch (state.rentOrderRejection?.reason) {
+export type SponsoredRetry = (typeof SPONSORED_RETRY)[keyof typeof SPONSORED_RETRY];
+
+const BLOCKED_MESSAGE: Record<SponsoredTransferBlock, SponsoredFailureMessage> = {
+  energy: SPONSORED_FAILURE_MESSAGE.BLOCKED_ENERGY,
+  fee: SPONSORED_FAILURE_MESSAGE.BLOCKED_FEE,
+  trx: SPONSORED_FAILURE_MESSAGE.BLOCKED_TRX,
+  token: SPONSORED_FAILURE_MESSAGE.BLOCKED_TOKEN,
+  unreadable: SPONSORED_FAILURE_MESSAGE.BLOCKED_UNREADABLE,
+};
+
+function rentPaymentFailureMessage(
+  rejection: SponsoredState["rentOrderRejection"],
+): SponsoredFailureMessage {
+  switch (rejection?.reason) {
     case "insufficientBalance":
       return SPONSORED_FAILURE_MESSAGE.INSUFFICIENT_FUNDS;
     case "priceAboveApproved":
@@ -37,17 +59,63 @@ function rentPaymentFailureMessage(state: FailureMessageState): SponsoredFailure
 }
 
 export function getSponsoredFailureMessage(
-  state: FailureMessageState,
+  state: Pick<
+    SponsoredState,
+    "failureKind" | "failureError" | "rentOrderRejection" | "transferBlock"
+  >,
 ): SponsoredFailureMessage | null {
   switch (state.failureKind) {
     case null:
       return null;
     case SPONSORED_FAILURE_KIND.RENT_PAYMENT:
-      return rentPaymentFailureMessage(state);
+      return rentPaymentFailureMessage(state.rentOrderRejection);
+    case SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED:
+      return SPONSORED_FAILURE_MESSAGE.PAYMENT_UNCONFIRMED;
+    case SPONSORED_FAILURE_KIND.PAYMENT_FAILED:
+      return SPONSORED_FAILURE_MESSAGE.PAYMENT_FAILED;
     case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
       return SPONSORED_FAILURE_MESSAGE.DELIVERY_FAILED;
+    case SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED:
+      return BLOCKED_MESSAGE[state.transferBlock ?? "unreadable"];
     case SPONSORED_FAILURE_KIND.TRANSFER:
-      return SPONSORED_FAILURE_MESSAGE.TRANSFER;
+      return state.failureError instanceof SponsoredTransferFailedError
+        ? SPONSORED_FAILURE_MESSAGE.TRANSFER_FAILED
+        : SPONSORED_FAILURE_MESSAGE.TRANSFER;
+    case SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED:
+      return SPONSORED_FAILURE_MESSAGE.TRANSFER_UNCONFIRMED;
+  }
+}
+
+export function getSponsoredRetry(
+  state: Pick<SponsoredState, "failureKind" | "rentOrderRejection">,
+): SponsoredRetry {
+  switch (state.failureKind) {
+    case SPONSORED_FAILURE_KIND.PAYMENT_FAILED:
+      return SPONSORED_RETRY.START_AGAIN;
+    case SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED:
+    case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
+    case SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED:
+    case SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED:
+      return SPONSORED_RETRY.CHECK_AGAIN;
+    default:
+      return state.rentOrderRejection?.reason === "priceAboveApproved"
+        ? SPONSORED_RETRY.ACCEPT_PRICE
+        : SPONSORED_RETRY.RETRY;
+  }
+}
+
+/** The transaction the failure is about, for the user to look up; null when none was sent. */
+export function getSponsoredFailureTxId(
+  state: Pick<SponsoredState, "failureKind" | "paymentTxId" | "unresolvedTransfer">,
+): string | null {
+  switch (state.failureKind) {
+    case null:
+    case SPONSORED_FAILURE_KIND.RENT_PAYMENT:
+      return null;
+    case SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED:
+      return state.unresolvedTransfer?.txId ?? null;
+    default:
+      return state.paymentTxId;
   }
 }
 
@@ -60,57 +128,30 @@ export function formatSponsoredOfferedFee(
   return formatRentPayment(rejection.offered, locale);
 }
 
-/** Rounded up to the minute, so the time shown is never one Retry is still locked at. */
-export function formatSponsoredRetryTime(retryLockedUntil: number, locale: string): string {
-  const minute = 60_000;
-  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "numeric" }).format(
-    new Date(Math.ceil(retryLockedUntil / minute) * minute),
-  );
-}
-
-type RetryRentState = Pick<
-  SponsoredState,
-  "failureKind" | "rentPayment" | "rentOrderRejection" | "boundOffer"
->;
-
 const NO_NETWORK_FEES = { rentPayment: 0n, transfer: 0n };
 
-function rentOrderedOnRetry(state: RetryRentState): RentPayment | null {
-  switch (state.failureKind) {
-    case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
-      return state.rentPayment;
-    case SPONSORED_FAILURE_KIND.RENT_PAYMENT:
-      return state.rentOrderRejection?.reason === "priceAboveApproved"
-        ? state.rentOrderRejection.offered
-        : null;
-    default:
-      return null;
-  }
-}
-
-/** What ordering the rent again on Retry would lack; null when it can be paid, or orders none.
- * Retrying a delivery failure pays a second rent while the first is only a pending reservation,
- * which coin-tron's on-chain balance check can't see; the payer's pending ops include it.
- * Accepting a price rise binds that price for every later Retry, so it must fit before it's
- * offered. */
+/** What accepting a risen price would lack; null when it can be paid, or Retry accepts none. The
+ * accepted price is bound for every later Retry, so it must fit before it's offered. */
 export function getSponsoredRetryShortfall({
   state,
   mainAccount,
   account,
   transaction,
 }: Readonly<{
-  state: RetryRentState;
+  state: Pick<SponsoredState, "rentOrderRejection" | "boundOffer">;
   mainAccount: Account | null;
   account: AccountLike | null | undefined;
   transaction: Transaction | null | undefined;
 }>): SponsoredShortfall | null {
-  const rent = rentOrderedOnRetry(state);
-  if (!mainAccount || !account || !transaction || !rent) return null;
+  const rejection = state.rentOrderRejection;
+  if (!mainAccount || !account || !transaction || rejection?.reason !== "priceAboveApproved") {
+    return null;
+  }
   return getRentShortfall({
     mainAccount,
     account,
     transaction,
-    rent,
+    rent: rejection.offered,
     networkFees: state.boundOffer?.networkFees ?? NO_NETWORK_FEES,
   });
 }
