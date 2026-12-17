@@ -1,7 +1,7 @@
 import { useSelector } from "react-redux";
 import { cloudSyncStatusApi } from "@domain/api-cloud-sync-status";
 import { selectIsCloudSyncOnline } from "@shared/api-services";
-import { CloudSyncServiceStatusError } from "../cloudSync/serviceStatusError";
+import { CloudSyncServiceStatusError } from "../errors";
 
 /** The name and version of the Cloud Sync backend, as it reports them. */
 export type CloudSyncServiceStatusView = Readonly<{ name: string; version: string }>;

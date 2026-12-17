@@ -10,7 +10,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { Provider } from "react-redux";
 import { cloudSyncApi } from "@shared/api-services";
-import { CloudSyncServiceStatusError } from "../cloudSync/serviceStatusError";
+import { CloudSyncServiceStatusError } from "../errors";
 import { useCloudSyncServiceStatus } from "./useCloudSyncServiceStatus";
 
 const BASE_URL = "https://cloud-sync.test";
