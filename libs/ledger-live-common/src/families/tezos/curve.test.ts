@@ -49,14 +49,14 @@ describe("getTezosCurve", () => {
     expect(getTezosCurve("44'/1729'/0'", "")).toBe(TezosCurves.ED25519);
   });
 
-  it.each(["44'/1729'/3'", "m/44'/1729'/3'", "44h/1729h/3h", "44H/1729H/3H"])(
+  it.each(["44'/1729'/3'", "m/44'/1729'/3'"])(
     "uses secp256k1 for the tz2 account path %s",
     path => {
       expect(getTezosCurve(path)).toBe(TezosCurves.SECP256K1);
     },
   );
 
-  it.each(["44'/1729'/3'/0'", "44'/1729'/0'/0'/3'", "44'/1729'/3", "44'/1/3'"])(
+  it.each(["44'/1729'/3'/0'", "44'/1729'/0'/0'/3'", "44'/1729'/3", "44'/1/3'", "44h/1729h/3h"])(
     "uses ed25519 for the path %s",
     path => {
       expect(getTezosCurve(path)).toBe(TezosCurves.ED25519);

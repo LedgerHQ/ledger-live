@@ -2,7 +2,7 @@ import type { Curve } from "./types";
 
 const ED25519 = 0x00 satisfies Curve;
 const SECP256K1 = 0x01 satisfies Curve;
-const TZ2_ACCOUNT_PATH = /^(?:m\/)?44['hH]\/1729['hH]\/\d+['hH]$/;
+const TZ2_ACCOUNT_PATH = /^(?:m\/)?44'\/1729'\/\d+'$/;
 
 export function curveForDerivationMode(derivationMode?: string): Curve {
   return derivationMode === "tezosSecp256k1" ? SECP256K1 : ED25519;
