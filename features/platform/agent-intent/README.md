@@ -121,7 +121,8 @@ encrypted relay. With the identity `ready`:
    that, or past a later failure. Once the Ledger Sync access is removed, it forgets the agent's
    grant records on this trustchain, so a retry after a failed close is not refused for them. A
    removal completes once Ledger Sync, read again, no longer holds the agent
-   (`AgentAccountAccessRemainsError`, or `AgentApp16AccessError` when it cannot be read), the App-18
+   (`AgentAccountAccessRemainsError`, or `AgentApp16AccessError` when it cannot be read, unless the
+   user confirmed removal without account access and the first read failed too), the App-18
    stream was not rotated meanwhile (`App18StreamRotatedError` otherwise, as for an enrollment's
    device write), the shared App-18 stream still lacks the agent and the listing shows each stream
    it closed as closed, and no other open stream of the agent (`AgentLegacyAccessError` or
