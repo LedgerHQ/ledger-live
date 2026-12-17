@@ -1,10 +1,5 @@
 import { z } from "zod";
-import {
-  AVATAR_COLOR_IDS,
-  AVATAR_ICON_IDS,
-  DEFAULT_AVATAR_COLOR_ID,
-  DEFAULT_AVATAR_ICON_ID,
-} from "./constants";
+import { DEFAULT_AVATAR_COLOR_ID, DEFAULT_AVATAR_ICON_ID } from "./constants";
 import type { AvatarCatalogue, ResolvedAvatar, StoredAvatar } from "./types";
 
 export const AvatarStateSchema = z.object({ icon: z.string(), color: z.string() });
@@ -26,11 +21,6 @@ export const defaultAvatar: ResolvedAvatar = {
   color: DEFAULT_AVATAR_COLOR_ID,
 };
 
-export const defaultAvatarCatalogue: AvatarCatalogue = {
-  icons: AVATAR_ICON_IDS,
-  colors: AVATAR_COLOR_IDS,
-};
-
 const idSetsByCatalogue = new WeakMap<
   AvatarCatalogue,
   { icons: ReadonlySet<string>; colors: ReadonlySet<string> }
@@ -44,19 +34,17 @@ function idSetsOf(catalogue: AvatarCatalogue) {
   return idSets;
 }
 
-export function isAvatarIconId(id: string, catalogue = defaultAvatarCatalogue): boolean {
+export function isAvatarIconId(id: string, catalogue: AvatarCatalogue): boolean {
   return idSetsOf(catalogue).icons.has(id);
 }
 
-export function isAvatarColorId(id: string, catalogue = defaultAvatarCatalogue): boolean {
+export function isAvatarColorId(id: string, catalogue: AvatarCatalogue): boolean {
   return idSetsOf(catalogue).colors.has(id);
 }
 
-export function resolveAvatar(
-  avatar: StoredAvatar,
-  catalogue = defaultAvatarCatalogue,
-): ResolvedAvatar {
+export function resolveAvatar(avatar: StoredAvatar, catalogue?: AvatarCatalogue): ResolvedAvatar {
   if (avatar === null) return defaultAvatar;
+  if (catalogue === undefined) return { icon: avatar.icon, color: avatar.color };
   return {
     icon: isAvatarIconId(avatar.icon, catalogue) ? avatar.icon : DEFAULT_AVATAR_ICON_ID,
     color: isAvatarColorId(avatar.color, catalogue) ? avatar.color : DEFAULT_AVATAR_COLOR_ID,

@@ -9,10 +9,10 @@ The avatar a user chose for their profile: the icon and the colour, as ids only.
 
 | Export | What it is |
 | --- | --- |
-| `AVATAR_ICON_IDS`, `AVATAR_COLOR_IDS`, `defaultAvatarCatalogue` | The ids the CDN served when this version was released, used until the manifest is fetched or when it cannot be |
+| `DEFAULT_AVATAR_ICON_ID`, `DEFAULT_AVATAR_COLOR_ID` | The default avatar, also the fallback for an id the catalogue does not list |
 | `AvatarCatalogueSchema`, `AvatarCatalogue` | The shape of the CDN manifest |
 | `AvatarState`, `ResolvedAvatar` | The raw ids as stored and synced, and the same ids narrowed to the ones a catalogue knows |
-| `resolveAvatar`, `selectResolvedAvatar` | Fall back to the default avatar for an id the catalogue does not know. `selectResolvedAvatar` uses the bundled catalogue, `resolveAvatar` takes a fetched one |
+| `resolveAvatar`, `selectResolvedAvatar` | `resolveAvatar` falls back to the default for an id the fetched catalogue does not list, and keeps the stored ids while no catalogue is known. `selectResolvedAvatar` has no catalogue |
 | `avatarSlice`, `setAvatar`, `selectAvatar` | The store, mounted at `avatar` |
 
 ## Rules

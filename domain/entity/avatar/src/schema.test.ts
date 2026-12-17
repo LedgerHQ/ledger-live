@@ -4,7 +4,6 @@ import {
   AvatarDistantSchema,
   AvatarStateSchema,
   isAvatarColorId,
-  defaultAvatarCatalogue,
   isAvatarIconId,
   resolveAvatar,
 } from "./schema";
@@ -88,74 +87,55 @@ describe("AvatarCatalogueSchema", () => {
 });
 
 describe("resolveAvatar", () => {
-  it("keeps known ids", () => {
-    expect(resolveAvatar({ icon: "beer", color: "yellow" })).toEqual({
-      icon: "beer",
-      color: "yellow",
-    });
-  });
+  const catalogue = { icons: ["user", "beer", "robot"], colors: ["black", "yellow", "pink"] };
 
   it("is the default avatar when none was chosen", () => {
     expect(resolveAvatar(null)).toEqual({
       icon: DEFAULT_AVATAR_ICON_ID,
       color: DEFAULT_AVATAR_COLOR_ID,
     });
+    expect(resolveAvatar(null, catalogue)).toEqual(resolveAvatar(null));
   });
 
-  it("falls back to the default icon for an unknown icon", () => {
-    expect(resolveAvatar({ icon: "robot", color: "yellow" })).toEqual({
-      icon: DEFAULT_AVATAR_ICON_ID,
-      color: "yellow",
+  it("keeps the stored ids until a catalogue is known", () => {
+    expect(resolveAvatar({ icon: "robot", color: "pink" })).toEqual({
+      icon: "robot",
+      color: "pink",
     });
   });
 
-  it("falls back to the default colour for an unknown colour", () => {
-    expect(resolveAvatar({ icon: "beer", color: "pink" })).toEqual({
-      icon: "beer",
-      color: DEFAULT_AVATAR_COLOR_ID,
-    });
-  });
-});
-
-describe("resolveAvatar with a fetched catalogue", () => {
-  const catalogue = { icons: ["user", "robot"], colors: ["black", "pink"] };
-
-  it("keeps ids only the fetched catalogue knows", () => {
+  it("keeps ids the catalogue knows", () => {
     expect(resolveAvatar({ icon: "robot", color: "pink" }, catalogue)).toEqual({
       icon: "robot",
       color: "pink",
     });
   });
 
-  it("falls back for ids the fetched catalogue dropped", () => {
-    expect(resolveAvatar({ icon: "beer", color: "yellow" }, catalogue)).toEqual({
+  it("falls back to the default icon for an icon the catalogue does not know", () => {
+    expect(resolveAvatar({ icon: "hammer", color: "yellow" }, catalogue)).toEqual({
       icon: DEFAULT_AVATAR_ICON_ID,
+      color: "yellow",
+    });
+  });
+
+  it("falls back to the default colour for a colour the catalogue does not know", () => {
+    expect(resolveAvatar({ icon: "beer", color: "blue" }, catalogue)).toEqual({
+      icon: "beer",
       color: DEFAULT_AVATAR_COLOR_ID,
     });
   });
 });
 
 describe("avatar id guards", () => {
-  it("bundles every icon and colour the CDN served at release", () => {
-    expect(defaultAvatarCatalogue.icons).toHaveLength(13);
-    expect(defaultAvatarCatalogue.colors).toHaveLength(6);
-  });
+  const catalogue = { icons: ["robot"], colors: ["pink"] };
 
-  it("knows the icons and colours of the CDN", () => {
-    expect(isAvatarIconId("hammer")).toBe(true);
-    expect(isAvatarColorId("white")).toBe(true);
-  });
-
-  it("rejects ids the CDN does not serve", () => {
-    expect(isAvatarIconId("robot")).toBe(false);
-    expect(isAvatarColorId("pink")).toBe(false);
-  });
-
-  it("checks against the catalogue it is given", () => {
-    const catalogue = { icons: ["robot"], colors: ["pink"] };
-
+  it("knows the ids of the catalogue", () => {
     expect(isAvatarIconId("robot", catalogue)).toBe(true);
     expect(isAvatarColorId("pink", catalogue)).toBe(true);
+  });
+
+  it("rejects ids the catalogue does not list", () => {
     expect(isAvatarIconId("hammer", catalogue)).toBe(false);
+    expect(isAvatarColorId("white", catalogue)).toBe(false);
   });
 });
