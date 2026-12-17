@@ -15,6 +15,8 @@ import { previewAgentLink } from "./agentLinkPreview";
 
 const NEW_AGENT_KEY = `03${"ab".repeat(32)}`;
 const OTHER_AGENT_KEY = `03${"cd".repeat(32)}`;
+const EDITED_NAME_DISCLAIMER = "Once your agent is added, you won't be able to change the name.";
+const AGENT_NAME_DISCLAIMER = `This name was provided by the AI agent. ${EDITED_NAME_DISCLAIMER}`;
 
 const existingProfile = mockAgentProfileRecord({
   profile: {
@@ -167,6 +169,48 @@ describe("AgentEnrollment (Native)", () => {
     expect(onOpenAgent).toHaveBeenCalledWith(NEW_AGENT_KEY, "Savings bot");
   });
 
+  it("should say under the name, not the description, that the name is fixed once added", async () => {
+    const user = userEvent.setup();
+    renderEnrollment();
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+
+    expect(screen.getByText(AGENT_NAME_DISCLAIMER)).toBeVisible();
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-sheet-dismiss"));
+    await user.press(screen.getByTestId("agent-intent-enrollment-edit-description"));
+
+    expect(screen.queryByText(AGENT_NAME_DISCLAIMER)).toBeNull();
+    expect(screen.queryByText(EDITED_NAME_DISCLAIMER)).toBeNull();
+  });
+
+  it("should not credit the agent with a name the user changed", async () => {
+    const user = userEvent.setup();
+    renderEnrollment();
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+    await user.type(screen.getByTestId("agent-intent-enrollment-profile-input"), " v2");
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-save"));
+    await user.press(screen.getByTestId("agent-intent-enrollment-edit-name"));
+
+    expect(screen.getByText(EDITED_NAME_DISCLAIMER)).toBeVisible();
+    expect(screen.queryByText(AGENT_NAME_DISCLAIMER)).toBeNull();
+  });
+
+  it("should pin Save to the sheet footer so the keyboard cannot cover it", async () => {
+    const user = userEvent.setup();
+    renderEnrollment();
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+
+    expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+    expect(
+      within(screen.getByTestId("agent-intent-enrollment-profile-form")).queryByRole("button", {
+        name: "Save",
+      }),
+    ).toBeNull();
+    expect(screen.queryByText("Cancel")).toBeNull();
+  });
+
   it.each([
     ["is blank", "   "],
     ["is over 80 characters", "n".repeat(81)],
@@ -192,14 +236,14 @@ describe("AgentEnrollment (Native)", () => {
     expect(screen.getByTestId("agent-intent-enrollment-profile-save")).toBeDisabled();
   });
 
-  it("should keep the agent's name when the edit is cancelled", async () => {
+  it("should keep the agent's name when the edit sheet is closed without saving", async () => {
     const user = userEvent.setup();
     const steps = fakeSteps();
     renderEnrollment({ steps });
 
     await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
     await user.type(screen.getByTestId("agent-intent-enrollment-profile-input"), " v2");
-    await user.press(screen.getByText("Cancel"));
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-sheet-dismiss"));
     await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
     await screen.findByText("Continue");
 

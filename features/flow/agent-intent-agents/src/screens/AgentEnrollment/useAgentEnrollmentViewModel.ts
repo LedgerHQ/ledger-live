@@ -260,6 +260,7 @@ export function useAgentEnrollmentViewModel({
     agent: {
       name,
       description,
+      isNameWrittenByAgent: edits.name === undefined,
       isDescriptionWrittenByAgent: edits.description === undefined,
       agentId: formatAgentId(publicKey),
       sourceLabel: agentSourceLabel(source),

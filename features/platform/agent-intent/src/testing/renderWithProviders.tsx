@@ -131,8 +131,10 @@ const RESOURCES = {
           editProfile: {
             nameTitle: "Agent name",
             descriptionTitle: "Role description",
+            nameDisclaimer:
+              "This name was provided by the AI agent. Once your agent is added, you won't be able to change the name.",
+            editedNameDisclaimer: "Once your agent is added, you won't be able to change the name.",
             save: "Save",
-            cancel: "Cancel",
           },
           agentIdDescription:
             "When you approve, your agent's ID is registered by your Ledger device, ensuring only your agent can send you proposals. A unique cryptographic identity created during onboarding. It appears on every proposal to verify its authenticity.",

@@ -25,7 +25,11 @@ import {
   Information,
   LedgerLogo,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
-import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
+import {
+  QueuedBottomSheet,
+  useBottomSheetBottomInset,
+  useBottomSheetFooterInset,
+} from "@shared/ui-queued-bottom-sheet";
 import { useBottomSheetKeyboardAwareInput } from "@shared/ui-queued-bottom-sheet/keyboard";
 import { useTranslation } from "@shared/i18n";
 import { InfoState, type InfoStateProps } from "@shared/ui-info-state";
@@ -252,9 +256,12 @@ function AboutAgent({
   );
 }
 
-function AgentProfileForm({ sheet }: Readonly<{ sheet: AgentProfileSheet }>) {
+function AgentProfileForm({
+  sheet,
+  isNameWrittenByAgent,
+}: Readonly<{ sheet: AgentProfileSheet; isNameWrittenByAgent: boolean }>) {
   const { t } = useTranslation();
-  const bottomInset = useBottomSheetBottomInset();
+  const footerInset = useBottomSheetFooterInset();
   const inputRef = useRef<NativeTextInput>(null);
   const keyboardAwareProps = useBottomSheetKeyboardAwareInput(inputRef);
   const isDescription = sheet.field === "description";
@@ -265,11 +272,12 @@ function AgentProfileForm({ sheet }: Readonly<{ sheet: AgentProfileSheet }>) {
   );
   return (
     <BottomSheetScrollView
-      contentContainerStyle={{ paddingBottom: bottomInset + SHEET_BOTTOM_SPACING }}
+      contentContainerStyle={{ paddingBottom: footerInset + SHEET_BOTTOM_SPACING }}
       keyboardShouldPersistTaps="handled"
+      testID="agent-intent-enrollment-profile-form"
     >
       <BottomSheetHeader density="expanded" title={title} />
-      <Box lx={{ gap: "s16" }}>
+      <Box lx={{ gap: "s8" }}>
         <TextInput
           ref={inputRef}
           label={title}
@@ -283,34 +291,61 @@ function AgentProfileForm({ sheet }: Readonly<{ sheet: AgentProfileSheet }>) {
           testID="agent-intent-enrollment-profile-input"
           {...keyboardAwareProps}
         />
-        <Button
-          appearance="base"
-          size="lg"
-          isFull
-          disabled={!sheet.canSave}
-          onPress={sheet.onSave}
-          testID="agent-intent-enrollment-profile-save"
-        >
-          {t("agentIntent.enrollment.editProfile.save")}
-        </Button>
-        <Button appearance="gray" size="lg" isFull onPress={sheet.onCancel}>
-          {t("agentIntent.enrollment.editProfile.cancel")}
-        </Button>
+        {isDescription ? null : (
+          <Text typography="body3" lx={{ color: "mutedSubtle" }}>
+            {t(
+              isNameWrittenByAgent
+                ? "agentIntent.enrollment.editProfile.nameDisclaimer"
+                : "agentIntent.enrollment.editProfile.editedNameDisclaimer",
+            )}
+          </Text>
+        )}
       </Box>
     </BottomSheetScrollView>
   );
 }
 
-function AgentProfileEditSheet({ sheet }: Readonly<{ sheet: AgentProfileSheet | undefined }>) {
+function AgentProfileSaveButton({
+  canSave,
+  onSave,
+}: Readonly<Pick<AgentProfileSheet, "canSave" | "onSave">>) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      appearance="base"
+      size="lg"
+      isFull
+      disabled={!canSave}
+      onPress={onSave}
+      testID="agent-intent-enrollment-profile-save"
+    >
+      {t("agentIntent.enrollment.editProfile.save")}
+    </Button>
+  );
+}
+
+function AgentProfileEditSheet({
+  sheet,
+  isNameWrittenByAgent,
+}: Readonly<{ sheet: AgentProfileSheet | undefined; isNameWrittenByAgent: boolean }>) {
   return (
     <QueuedBottomSheet
       isRequestingToBeOpened={sheet !== undefined}
       onClose={sheet?.onCancel}
-      enableDynamicSizing
-      contentHasBottomSpace
+      // Fixed height: a content-sized sheet re-snaps behind the keyboard (see the package README).
+      snapPoints="fullWithOffset"
+      footer={
+        sheet ? <AgentProfileSaveButton canSave={sheet.canSave} onSave={sheet.onSave} /> : null
+      }
       testID="agent-intent-enrollment-profile-sheet"
     >
-      {sheet ? <AgentProfileForm key={sheet.field} sheet={sheet} /> : null}
+      {sheet ? (
+        <AgentProfileForm
+          key={sheet.field}
+          sheet={sheet}
+          isNameWrittenByAgent={isNameWrittenByAgent}
+        />
+      ) : null}
     </QueuedBottomSheet>
   );
 }
@@ -612,7 +647,10 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
       </AgentHalftoneScrollView>
       <ReviewFooter {...props} problem={isDeclined ? undefined : problem} />
       <AgentIdInfoSheet isOpen={isAgentIdInfoOpen} onClose={onHideAgentIdInfo} />
-      <AgentProfileEditSheet sheet={profileSheet} />
+      <AgentProfileEditSheet
+        sheet={profileSheet}
+        isNameWrittenByAgent={agent.isNameWrittenByAgent}
+      />
       <DeclinedSheet
         isOpen={isDeclined}
         recovery={recovery}

@@ -12733,8 +12733,9 @@
       "editProfile": {
         "nameTitle": "Agent name",
         "descriptionTitle": "Role description",
-        "save": "Save",
-        "cancel": "Cancel"
+        "nameDisclaimer": "This name was provided by the AI agent. Once your agent is added, you won't be able to change the name.",
+        "editedNameDisclaimer": "Once your agent is added, you won't be able to change the name.",
+        "save": "Save"
       },
       "agentIdDescription": "When you approve, your agent's ID is registered by your Ledger device, ensuring only your agent can send you proposals. A unique cryptographic identity created during onboarding. It appears on every proposal to verify its authenticity.",
       "disclaimer": "Any AI agent used in connection with Ledger Agent Intent is a third-party tool and is not provided, operated, or endorsed by Ledger. Ledger provides no recommendations on the use of any AI agent.",
