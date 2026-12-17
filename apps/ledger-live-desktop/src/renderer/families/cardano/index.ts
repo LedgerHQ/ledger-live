@@ -5,9 +5,11 @@ import sendRecipientFields from "./SendRecipientFields";
 import AccountBalanceSummaryFooter from "./AccountBalanceSummaryFooter";
 import accountHeaderManageActions from "./AccountHeaderManageActions";
 import { receiveAddressConfig } from "./receiveAddressConfig";
+import operationDetails from "./operationDetails";
 import { CardanoFamily } from "./types";
 
 const family: CardanoFamily = {
+  operationDetails,
   AccountBodyHeader,
   AccountDetailDelegations,
   AccountDetailBalanceSummary,

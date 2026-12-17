@@ -198,6 +198,7 @@
       "UNKNOWN": "Unknown",
       "REVEAL": "Revealed",
       "DELEGATE": "Delegated",
+      "DELEGATE_VOTE": "Vote delegated",
       "REDELEGATE": "Redelegated",
       "UNDELEGATE": "Undelegated",
       "APPROVE": "Approved",
@@ -2226,6 +2227,8 @@
       "memo": "Memo",
       "assetId": "Asset ID",
       "rewards": "Earned rewards",
+      "deposit": "Deposit",
+      "voteDelegatedTo": "Vote delegated to",
       "autoClaimedRewards": "Auto Claimed Rewards",
       "bondedAmount": "Bonded Amount",
       "unbondedAmount": "Unbonded Amount",
@@ -3679,6 +3682,10 @@
     }
   },
   "cardano": {
+    "voteTarget": {
+      "abstain": "Always Abstain",
+      "noConfidence": "Always No Confidence"
+    },
     "account": {
       "stakingRewardsBanner": {
         "cardTitle": "Total balance doesn't include staking rewards"
