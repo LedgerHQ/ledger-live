@@ -107,7 +107,11 @@ function finishSetup(
     connected = true,
   } = {},
 ) {
-  const context = { onboardedOnEntry: false, deviceModelId: DeviceModelId.NANO_X };
+  const context = {
+    onboardedOnEntry: false,
+    deviceModelId: DeviceModelId.NANO_X,
+    offerSync: false,
+  };
   const run = fakeRun({
     state: "deviceSetup.pin",
     device: connected ? nanoSession : null,
@@ -364,12 +368,11 @@ describe("DeviceOnboardingFunnel", () => {
       });
     });
 
-    it("keeps the Sync offer in the done event after activation", () => {
+    it("uses the desktop Sync offer for every milestone even when the machine offer is off", () => {
       const { store } = finishSetup(SeedPath.NewSeed, { offerLedgerSync: true });
-      expect(track).toHaveBeenCalledWith(
-        "onboarding_started",
-        expect.objectContaining({ ledger_sync_eligibility: "yes" }),
-      );
+      const eligible = expect.objectContaining({ ledger_sync_eligibility: "yes" });
+      expect(track).toHaveBeenCalledWith("onboarding_started", eligible);
+      expect(track).toHaveBeenCalledWith("onboarding_device_setup_finished", eligible);
       expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
 
       act(() => {
