@@ -796,7 +796,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
   /** A transaction of a rent or of the app, or undefined when TronGrid is the one to ask. */
   function findTransaction(txid: string): { transaction: Json; info: Json } | undefined {
     const paid = orders.find(order => order.paymentTxId === txid);
-    if (paid && paid.paidIn) {
+    if (paid?.paidIn) {
       return paid.payCoin === "TRX"
         ? trxPaymentOf(paid, paid.paidIn)
         : paymentOf(paid, paid.paidIn);
