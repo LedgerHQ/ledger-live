@@ -6,6 +6,7 @@ import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currenc
 import { deriveOnSession, deriveOnTransport, type RunDeviceJob } from "./deriveOnSession";
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import type { RunOnTransport } from "../../coin-modules/types";
+import type { DerivationMode } from "@ledgerhq/types-live";
 import { LegacyDeriveUnsupportedError } from "./errors";
 import { clearDerivedLegacyHints, readDerivedLegacyHints } from "./legacyAccountHints";
 
@@ -248,7 +249,7 @@ describe("deriveOnTransport with the family resolver", () => {
     expect(hints?.publicKey).toMatch(/^addr@/);
   });
 
-  it.each([
+  it.each<[DerivationMode, string]>([
     ["tezbox", "ed25519"],
     ["tezosSecp256k1", "secp256k1"],
   ])("reads the Tezos %s seed with the curve of the candidate path", async (mode, curve) => {
