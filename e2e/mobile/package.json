@@ -20,9 +20,8 @@
     "test:android:debug": "pnpm test:detox --configuration android.emu.debug",
     "build:ios:debug": "nx run live-mobile:e2e:build -- --configuration ios.sim.debug",
     "build:android:debug": "nx run live-mobile:e2e:build -- --configuration android.emu.debug",
-    "allure:generate": "pnpm dlx allure-commandline@2.28.0 generate ./artifacts --clean -o ./artifacts/allure-report",
-    "allure:open": "pnpm dlx allure-commandline@2.28.0 open ./artifacts/allure-report",
-    "allure": "pnpm run allure:generate && pnpm run allure:open"
+    "allure:generate": "pnpm dlx allure@3.34.1 generate ./artifacts --clean -o ./allure-report",
+    "allure:report": "pnpm run allure:generate --open"
   },
   "dependencies": {
     "@ledgerhq/logs": "catalog:",
