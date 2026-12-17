@@ -4,7 +4,6 @@
 import { act } from "@testing-library/react";
 import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import {
-  KeyRingMemberRemovedError,
   KeyRingError,
   resetKeyRingState,
   selectKeyRingSession,
@@ -76,11 +75,7 @@ describe("useLedgerSyncActivation", () => {
       outcome = await pending;
     });
 
-    expect(outcome).toEqual({
-      type: "failed",
-      reason: "unknown",
-      error: expect.any(KeyRingMemberRemovedError),
-    });
+    expect(outcome).toEqual({ type: "dropped" });
     expect(onActivated).not.toHaveBeenCalled();
     expect(selectKeyRingTreeId(store.getState())).not.toBe("activated-root");
   });

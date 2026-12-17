@@ -259,12 +259,13 @@ export type LedgerSyncPairingJoin = Readonly<{
 /**
  * The end of a legacy activation or removal. A refusal on the device is `rejected`, not a failure:
  * the app offers a retry. `reason` is the `KeyRingFailureReason` of `@features/platform-key-ring`.
- * A key ring reset while the device call ran drops its key tree, which belongs to a key ring that
- * is gone: `failed` with reason `unknown` and a `KeyRingMemberRemovedError`, and `onActivated` or
- * `onRemoved` does not run.
+ * `dropped`: Ledger Sync was reset while the device call ran, so its key tree belongs to a key
+ * ring that is gone and was not stored. Nothing failed, and `onActivated` or `onRemoved` did not
+ * run: the app shows no screen for it.
  */
 export type LedgerSyncDeviceOutcome =
   | Readonly<{ type: "done" }>
+  | Readonly<{ type: "dropped" }>
   | Readonly<{ type: "rejected"; error: Error }>
   | Readonly<{ type: "failed"; reason: KeyRingFailureReason; error: Error }>;
 

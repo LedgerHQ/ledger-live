@@ -24,7 +24,7 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `useKeyRingRuntime` | The key ring runtime of the thunk `extraArgument`, for the app's `createKeyRingClient` |
 | `useLedgerSyncPairingHost` | Shows the QR code another instance scans; `startBinding`, `notifyPaired`, `onFailure` |
 | `useLedgerSyncPairingJoin` | Joins the key tree of a scanned QR code; `onFailure` |
-| `useLedgerSyncActivation`, `useLedgerSyncMemberRemoval` | The legacy (non-DIE) device calls; each returns the function that takes the options and resolves a `LedgerSyncDeviceOutcome`: `done`, `rejected` (refused on the device) or `failed` with a key ring reason; a key ring reset while the call runs is a `failed` with a `KeyRingMemberRemovedError`, nothing stored |
+| `useLedgerSyncActivation`, `useLedgerSyncMemberRemoval` | The legacy (non-DIE) device calls; each returns the function that takes the options and resolves a `LedgerSyncDeviceOutcome`: `done`, `dropped` (the key ring was reset or replaced while the call ran: nothing stored, no callback), `rejected` (refused on the device) or `failed` with a key ring reason |
 | `useLedgerSyncResultAcceptance` | Accepts device intent results once per Ledger Sync |
 | `buildAddMemberIntentInput`, `buildRemoveMemberIntentInput`, `ledgerSyncResultOrder` | Device intent inputs with the one result order of the process |
 | `WalletSyncContext`, `useWalletSyncUserState` | The watch loop state; each app mounts the provider |

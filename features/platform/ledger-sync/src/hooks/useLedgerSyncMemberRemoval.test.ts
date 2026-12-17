@@ -44,11 +44,7 @@ describe("useLedgerSyncMemberRemoval", () => {
       outcome = await pending;
     });
 
-    expect(outcome).toEqual({
-      type: "failed",
-      reason: "unknown",
-      error: expect.any(KeyRingMemberRemovedError),
-    });
+    expect(outcome).toEqual({ type: "dropped" });
     expect(onRemoved).not.toHaveBeenCalled();
     expect(selectKeyRingTreeId(store.getState())).not.toBe("rotated-root");
   });
