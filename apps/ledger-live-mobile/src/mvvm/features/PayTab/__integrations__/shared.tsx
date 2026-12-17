@@ -425,7 +425,7 @@ export function renderPayTabWithCardApi() {
 
 export async function selectUsdcOnEthereum(user: Awaited<ReturnType<typeof renderPayTab>>["user"]) {
   await user.press(await screen.findByTestId("action-tile-request"));
-  await user.press(await screen.findByTestId("asset-item-USDC"));
+  await user.press(await screen.findByTestId("asset-item-meta-urn:crypto:meta-currency:usd_coin"));
   expect(await screen.findByText(/select network/i)).toBeVisible();
   await user.press(await screen.findByTestId("network-item-Ethereum"));
   expect(await screen.findByText(/select account/i)).toBeVisible();

@@ -161,7 +161,6 @@ describe.each(DRAWER_VARIANTS)(
 
       const ethereumRow = getByTestId("asset-item-meta-urn:crypto:meta-currency:ethereum");
       expect(ethereumRow).toBeVisible();
-      expect(ethereumRow).toContainElement(getByTestId("asset-item-ETH"));
       expect(getByTestId("asset-item-meta-bitcoin")).toBeVisible();
     });
 

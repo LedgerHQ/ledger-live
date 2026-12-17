@@ -21,7 +21,7 @@ describe("Receive - create an account", () => {
   $TmsLink("B2CQA-1861");
   newReceiveTmsLinks("B2CQA-7010").forEach(tmsLink => $TmsLink(tmsLink));
   (isSmokeTestRun ? it.skip : it)(`Receive - create an account on a network`, async () => {
-    await app.modularDrawer.selectCurrencyByTicker(Account.ETH_1.currency.ticker);
+    await app.modularDrawer.selectCurrency(Account.ETH_1.currency);
     await app.modularDrawer.selectNetwork(Currency.BASE.name);
     await app.modularDrawer.tapAddNewOrExistingAccountButtonMAD();
     const scannedAccounts = await app.addAccount.getNumberOfScannedAccounts();
@@ -34,7 +34,7 @@ describe("Receive - create an account", () => {
 
     await app.portfolio.openReceiveDrawer();
 
-    await app.modularDrawer.selectCurrencyByTicker(Account.ETH_1.currency.ticker);
+    await app.modularDrawer.selectCurrency(Account.ETH_1.currency);
     await app.modularDrawer.selectNetwork(Currency.BASE.name);
     await app.modularDrawer.validateNumberOfAccounts(scannedAccounts - 1);
   });

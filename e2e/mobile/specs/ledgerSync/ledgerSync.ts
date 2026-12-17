@@ -137,7 +137,7 @@ export function runLedgerSyncAddAccountTest(options: TestMetaOptions) {
 
       await app.portfolio.addAccount();
       await app.addAccount.importWithYourLedgerIfAsked();
-      await app.modularDrawer.selectCurrencyByTicker(Currency.ETH.ticker);
+      await app.modularDrawer.selectCurrency(Currency.ETH);
       await app.modularDrawer.selectNetworkIfAsked(Currency.ETH.name);
 
       const accountId = await app.addAccount.addAccountAtIndex({
