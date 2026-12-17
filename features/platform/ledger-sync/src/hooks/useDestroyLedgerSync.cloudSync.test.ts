@@ -165,6 +165,29 @@ describe("useDestroyLedgerSync with the Cloud Sync adapter of the apps", () => {
     expect(selectIsKeyRingMember(store.getState())).toBe(false);
   });
 
+  it("should delete the Cloud Sync data again when a watch cycle uploaded it between the attempts", async () => {
+    const { result, store } = render();
+    result.current.leaveTree.mockRejectedValueOnce(new Error("leaving failed"));
+    await act(async () => {
+      await result.current.destroy().catch(() => undefined);
+    });
+    expect(deletions).toEqual(["mock-root-id"]);
+
+    // What the watcher saves once it pushed the local wallet again.
+    act(() => {
+      store.dispatch(walletSyncUpdate({ data: { accounts: ["re-uploaded"] }, version: 1 }));
+    });
+    let outcome: LedgerSyncDestroyOutcome | undefined;
+    await act(async () => {
+      outcome = await result.current.destroy();
+    });
+
+    expect(outcome).toEqual({ type: "destroyed", treeDestroyed: true });
+    expect(deletions).toEqual(["mock-root-id", "mock-root-id"]);
+    expect(result.current.leaveTree).toHaveBeenCalledTimes(2);
+    expect(walletDocument(store)).toEqual({ data: null, version: 0 });
+  });
+
   it("should leave nothing local changed when the server refuses the deletion", async () => {
     server.use(
       http.delete(`${BASE}/atomic/v1/:slug`, () => new HttpResponse(null, { status: 500 })),

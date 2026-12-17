@@ -170,7 +170,8 @@ export function dropLedgerSyncMembers() {
  * Deletes the Cloud Sync data, then leaves the key tree, for the key ring `operation` started on.
  * Nothing remote runs for a key ring that changed since. A failure to leave the key tree after the
  * Cloud Sync data was deleted is a `LedgerSyncDestroyPartialError`, and the next attempt, for the
- * same member and stream, does not delete the Cloud Sync data again.
+ * same member, stream and client, does not delete the Cloud Sync data again, unless a document was
+ * saved since, as a watcher upload does: the data is back, so it is deleted again.
  */
 async function deleteBackup(
   { client, cloudSync, memory }: LedgerSyncDestroyArg,

@@ -95,13 +95,22 @@ const pendingDeletions = new WeakMap<
 >();
 
 // What each store deleted through each client of a deletion that failed half way, until one ends or
-// the member changes: another client reaches another backend, whose data is not deleted yet.
+// the member changes: another client reaches another backend, whose data is not deleted yet. The
+// wallet sync state saved by the deletion tells whether a document was saved since, a watcher
+// upload included: the Cloud Sync data then is back, and the next attempt deletes it again.
 const memories = new WeakMap<
   object,
-  WeakMap<object, { session: KeyRingSession; streamRef: KeyRingStreamRef }>
+  WeakMap<
+    object,
+    { session: KeyRingSession; streamRef: KeyRingStreamRef; walletSyncState: unknown }
+  >
 >();
 
-function deletionMemoryOf(store: object, client: object): LedgerSyncDeletionMemory {
+function deletionMemoryOf(
+  store: Store<LedgerSyncRootState>,
+  client: object,
+): LedgerSyncDeletionMemory {
+  const readWalletSyncState = () => store.getState().walletSync?.walletSyncState;
   const ofClient = () => {
     let clients = memories.get(store);
     if (!clients) {
@@ -115,13 +124,14 @@ function deletionMemoryOf(store: object, client: object): LedgerSyncDeletionMemo
       const remembered = memories.get(store)?.get(client);
       return (
         remembered !== undefined &&
+        remembered.walletSyncState === readWalletSyncState() &&
         isSameKeyRingMember(remembered.session, session) &&
         remembered.streamRef.treeId === streamRef.treeId &&
         remembered.streamRef.streamPath === streamRef.streamPath
       );
     },
     rememberCloudSyncDeleted(session, streamRef) {
-      ofClient().set(client, { session, streamRef });
+      ofClient().set(client, { session, streamRef, walletSyncState: readWalletSyncState() });
     },
     forget() {
       memories.get(store)?.delete(client);
