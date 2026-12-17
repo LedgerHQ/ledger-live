@@ -52,6 +52,12 @@ Widget links must keep `ajs_prop_source=widget`. Without it the app treats the l
 
 ## Tests
 
-- `pnpm test`: the hooks.
-- `xcrun swift test --package-path features/platform/widgets/ios` from the repository root: the iOS data layer.
-- `e2e/mobile-v2/specs/balanceWidget.spec.ts` and `marketAssetWidget.spec.ts`: add a widget from the home screen on both platforms.
+| Command | What it covers |
+| --- | --- |
+| `pnpm test` | The hooks (Jest). |
+| `pnpm test:ios` | The Swift package on an iOS simulator: the data layer, and each widget rendered in every state and size. Set `IOS_SIMULATOR_ID` to pick a simulator. |
+| `pnpm test:android` | The Android library with Robolectric: each widget's `RemoteViews` built for every state and inflated like a launcher does, so a view class widgets may not use fails the test. Runs through the app's Gradle project. |
+
+CI: `.github/workflows/test-widgets-native-reusable.yml` runs `test:android` and `test:ios`. Until it is on develop, start it by hand from the Actions tab. Then call it from `build-and-test-pr.yml` when `features/platform/widgets` is affected.
+
+The e2e specs `e2e/mobile-v2/specs/balanceWidget.spec.ts` and `marketAssetWidget.spec.ts` add a widget from the home screen on both platforms.

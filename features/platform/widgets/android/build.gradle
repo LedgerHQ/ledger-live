@@ -12,6 +12,16 @@ android {
   defaultConfig {
     minSdkVersion rootExtOrDefault("minSdkVersion", 25)
   }
+
+  testOptions {
+    unitTests {
+      includeAndroidResources = true
+    }
+  }
+}
+
+configurations {
+  robolectricAndroid
 }
 
 repositories {
@@ -25,4 +35,21 @@ dependencies {
   implementation "androidx.appcompat:appcompat:1.7.0"
   implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.8.7"
   implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
+
+  testImplementation "junit:junit:4.13.2"
+  testImplementation "androidx.test:core:1.6.1"
+  testImplementation "org.robolectric:robolectric:4.16"
+  robolectricAndroid "org.robolectric:android-all-instrumented:15-robolectric-13954326-i7"
+}
+
+// Robolectric downloads this jar from Maven Central at test time; resolving it with Gradle keeps CI on JFrog.
+def robolectricDir = layout.buildDirectory.dir("robolectric")
+def copyRobolectricAndroid = tasks.register("copyRobolectricAndroid", Copy) {
+  from configurations.robolectricAndroid
+  into robolectricDir
+}
+tasks.withType(Test).configureEach {
+  dependsOn copyRobolectricAndroid
+  systemProperty "robolectric.offline", "true"
+  systemProperty "robolectric.dependency.dir", robolectricDir.get().asFile.absolutePath
 }

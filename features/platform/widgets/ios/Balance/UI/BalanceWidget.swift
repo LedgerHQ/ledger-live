@@ -20,14 +20,15 @@ struct BalanceEntry: TimelineEntry {
     return Self(date: .now, state: .balance(snapshot, hidden: false))
   }
 
-  static func load() -> Self {
-    guard let snapshot = BalanceWidgetSnapshot.load() else {
+  static func load(from defaults: UserDefaults? = MarketWidgetSettings.sharedDefaults) -> Self {
+    guard let snapshot = BalanceWidgetSnapshot.load(from: defaults) else {
       return Self(date: .now, state: .needsWallet)
     }
     guard snapshot.enabled else { return Self(date: .now, state: .disabled) }
     return Self(
       date: .now,
-      state: .balance(snapshot, hidden: BalanceWidgetVisibility.isHidden(snapshot)))
+      state: .balance(
+        snapshot, hidden: BalanceWidgetVisibility.isHidden(snapshot, defaults: defaults)))
   }
 }
 
@@ -54,7 +55,10 @@ struct ToggleBalanceVisibilityIntent: AppIntent {
 }
 
 struct BalanceWidgetView: View {
-  @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetFamily) private var environmentFamily
+  /// Tests set the size: WidgetKit's environment value cannot be set outside a widget.
+  var familyOverride: WidgetFamily? = nil
+  private var family: WidgetFamily { familyOverride ?? environmentFamily }
   @Environment(\.colorScheme) private var colorScheme
   let entry: BalanceEntry
 
@@ -86,7 +90,7 @@ struct BalanceWidgetView: View {
   }
 
   /// Small widgets ignore `Link`, so their whole-widget URL carries the only action.
-  private var widgetAction: BalanceWidgetLink.Action {
+  var widgetAction: BalanceWidgetLink.Action {
     guard family == .systemSmall, case .balance(let snapshot, _) = entry.state, snapshot.isEmpty
     else { return .open }
     return .deposit

@@ -57,7 +57,7 @@ class BalanceWidgetProvider : AppWidgetProvider() {
         return build(context, WidgetRender.sizeName(width, 0, "balance"))
     }
 
-    private fun build(context: Context, size: String): RemoteViews {
+    internal fun build(context: Context, size: String): RemoteViews {
         val store = WidgetStore(context)
         val open = WidgetLink.uri("portfolio", widget = "balance", size = size, extra = mapOf("action" to "open"))
         val snapshot = store.balance

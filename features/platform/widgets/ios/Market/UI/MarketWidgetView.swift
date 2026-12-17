@@ -2,7 +2,10 @@ import SwiftUI
 import WidgetKit
 
 struct MarketWidgetView: View {
-  @Environment(\.widgetFamily) private var family
+  @Environment(\.widgetFamily) private var environmentFamily
+  /// Tests set the size: WidgetKit's environment value cannot be set outside a widget.
+  var familyOverride: WidgetFamily? = nil
+  private var family: WidgetFamily { familyOverride ?? environmentFamily }
   @Environment(\.colorScheme) private var colorScheme
   let entry: MarketEntry
 

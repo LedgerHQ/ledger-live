@@ -1,7 +1,7 @@
 import Foundation
 import XCTest
 
-@testable import WidgetsCore
+@testable import Widgets
 
 final class WidgetsCoreTests: XCTestCase {
   func testUsesSupportedPageSizesAndMarketCapOrder() throws {

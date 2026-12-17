@@ -19,7 +19,9 @@
     "format:check": "oxfmt src --check",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "coverage": "jest --coverage"
+    "coverage": "jest --coverage",
+    "test:ios": "./scripts/test-ios.sh",
+    "test:android": "./scripts/test-android.sh"
   },
   "devDependencies": {
     "@ledgerhq/test-quarantine": "workspace:*",

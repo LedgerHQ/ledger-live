@@ -23,7 +23,7 @@ class QuickActionsWidgetProvider : AppWidgetProvider() {
         appWidgetIds.forEach { manager.updateAppWidget(it, views) }
     }
 
-    private fun build(context: Context): RemoteViews {
+    internal fun build(context: Context): RemoteViews {
         val store = WidgetStore(context)
         val snapshot = store.balance?.takeIf { it.enabled }
         return RemoteViews(context.packageName, R.layout.widget_quick_actions).apply {
