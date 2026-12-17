@@ -109,12 +109,23 @@ describe("DeviceOnboardingConnect", () => {
 
   it.each([
     ["the flag is off", { enabled: false }],
-    ["only unseeded devices are on", { enabled: true, params: { connectUnseededDevice: true } }],
+    ["no device kind is on", { enabled: true, params: {} }],
   ])("should keep the old device selection when %s", (_, deviceOnboarding) => {
     renderConnect(withFlagOverrides({ deviceOnboarding }));
 
     expect(screen.getByTestId("select-device")).toBeInTheDocument();
     expect(connectNewDevice).not.toHaveBeenCalled();
+  });
+
+  it("should open the new connect screen when only unseeded devices are on", () => {
+    renderConnect(
+      withFlagOverrides({
+        deviceOnboarding: { enabled: true, params: { connectUnseededDevice: true } },
+      }),
+    );
+
+    expect(screen.getByTestId("device-onboarding-connect")).toBeVisible();
+    expect(connectNewDevice).toHaveBeenCalled();
   });
 
   it("should start looking for a device when the screen opens", () => {
