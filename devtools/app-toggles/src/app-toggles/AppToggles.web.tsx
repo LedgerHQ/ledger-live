@@ -36,13 +36,7 @@ function ToggleRow({ toggle }: Readonly<{ toggle: AppToggle }>) {
           </span>
         )}
       </div>
-      <Switch
-        id={switchId}
-        size="sm"
-        selected={toggle.isOn}
-        disabled={isLocked}
-        onChange={toggle.onChange}
-      />
+      <Switch id={switchId} selected={toggle.isOn} disabled={isLocked} onChange={toggle.onChange} />
     </div>
   );
 }
