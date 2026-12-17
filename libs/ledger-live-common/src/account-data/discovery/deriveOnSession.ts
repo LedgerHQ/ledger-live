@@ -61,7 +61,7 @@ export function deriveOnTransport(runDeviceJob: RunDeviceJob): DeriveAccount {
       if (isUpdateYourApp(error)) return null;
       throw error;
     });
-    if (!result) return result;
+    if (result === null) return null;
 
     const descriptor = "descriptor" in result ? result.descriptor : result;
     await recordLegacyHints({

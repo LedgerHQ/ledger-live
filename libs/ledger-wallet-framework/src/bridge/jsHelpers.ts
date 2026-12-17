@@ -589,12 +589,13 @@ export const makeScanAccounts =
             let result: GetAddressResult = derivationsCache[seedCacheKey];
 
             if (!result) {
+              const curve = getCurveForLegacyDerivationMode(currency, derivationMode);
               try {
                 result = await getAddressFn(deviceId, {
                   currency,
                   path,
                   derivationMode,
-                  curve: getCurveForLegacyDerivationMode(currency, derivationMode),
+                  ...(curve && { curve }),
                 });
 
                 derivationsCache[seedCacheKey] = result;

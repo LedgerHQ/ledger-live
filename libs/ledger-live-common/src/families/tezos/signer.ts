@@ -42,9 +42,8 @@ const createSignerTezos: CreateSigner<TezosSigner> = (transport: Transport) => {
 };
 
 export const tezosGetAddress = (signerContext: SignerContext<TezosSigner>): GetAddressFn => {
-  return async (deviceId, { path, verify, curve }) => {
-    return signerContext(deviceId, signer => signer.getAddress(path, { verify, curve }));
-  };
+  return (deviceId, { path, verify, curve }) =>
+    signerContext(deviceId, signer => signer.getAddress(path, { verify, curve }));
 };
 
 const context = executeWithSigner(createSignerTezos);
