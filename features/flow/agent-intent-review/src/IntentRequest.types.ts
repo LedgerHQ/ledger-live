@@ -92,4 +92,5 @@ export type IntentRequestViewProps =
       status: "ready";
       request: RequestData;
       actions: RequestActions;
+      isSenderAccountMissing: boolean;
     }>;
