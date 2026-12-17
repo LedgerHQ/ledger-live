@@ -159,7 +159,8 @@ describe("toTxLifecyclePayload", () => {
     [ErrorCategory.DeviceAppError, "device_error"],
     [ErrorCategory.Blockchain, "broadcast_error"],
     [ErrorCategory.LedgerBackend, "broadcast_error"],
-    [ErrorCategory.NetworkNoResponse, "unknown"],
+    [ErrorCategory.LedgerNoResponse, "unknown"],
+    [ErrorCategory.BlockchainNoResponse, "unknown"],
     [ErrorCategory.Unknown, "unknown"],
   ])("maps %s to the %s failure class", (errorCategory, expected) => {
     const payload = toTxLifecyclePayload(

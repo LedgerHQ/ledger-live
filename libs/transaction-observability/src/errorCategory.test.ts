@@ -192,6 +192,11 @@ describe("classifyTransactionError with a named error", () => {
       ErrorCategory.DeviceAppError,
     ],
     [
+      "CeloAppTransactionSigningFailed",
+      { name: "CeloAppTransactionSigningFailed", statusWord: 0x6a80 },
+      ErrorCategory.DeviceAppError,
+    ],
+    [
       "LockedDeviceError with a status code",
       { name: "LockedDeviceError", statusCode: 0x5515 },
       ErrorCategory.DeviceDisconnected,
@@ -341,26 +346,36 @@ describe("classifyTransactionError with an HTTP failure", () => {
       "an Axios timeout to Ledger",
       { name: "AxiosError", code: "ECONNABORTED", config: { url: LEDGER_URL } },
       Broadcast,
-      ErrorCategory.NetworkNoResponse,
+      ErrorCategory.LedgerNoResponse,
     ],
     [
       "an Axios network error to a third party",
       { name: "AxiosError", code: "ERR_NETWORK", config: { url: OTHER_URL } },
       Sign,
-      ErrorCategory.NetworkNoResponse,
+      ErrorCategory.BlockchainNoResponse,
     ],
     [
       "an Axios error with no config",
       { name: "AxiosError", code: "ERR_NETWORK" },
       Sign,
-      ErrorCategory.NetworkNoResponse,
+      ErrorCategory.BlockchainNoResponse,
     ],
-    ["NetworkDown", { name: "NetworkDown" }, Broadcast, ErrorCategory.NetworkNoResponse],
+    ["NetworkDown", { name: "NetworkDown" }, Broadcast, ErrorCategory.BlockchainNoResponse],
+    [
+      "an Axios timeout with a relative url and a Ledger base",
+      {
+        name: "AxiosError",
+        code: "ECONNABORTED",
+        config: { url: "/v1/tx", baseURL: "https://polkadot.coin.ledger.com" },
+      },
+      Sign,
+      ErrorCategory.LedgerNoResponse,
+    ],
     [
       "a Ledger 5xx with no status",
       { name: "LedgerAPI5xx", url: LEDGER_URL },
       Sign,
-      ErrorCategory.NetworkNoResponse,
+      ErrorCategory.LedgerNoResponse,
     ],
     [
       "an Axios 5xx to Ledger",

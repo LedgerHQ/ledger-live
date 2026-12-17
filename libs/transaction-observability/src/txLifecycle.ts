@@ -130,7 +130,8 @@ function failureClass(event: Extract<LogEvent, { status: "failure" }>): TxLifecy
     case ErrorCategory.Validation:
       return "broadcast_error";
     case ErrorCategory.Geolocation:
-    case ErrorCategory.NetworkNoResponse:
+    case ErrorCategory.LedgerNoResponse:
+    case ErrorCategory.BlockchainNoResponse:
     case ErrorCategory.Unknown:
       return "unknown";
   }
