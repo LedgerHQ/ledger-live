@@ -17,7 +17,8 @@ import {
 import { LedgerSyncDestroyPartialError, LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncCloudSyncPort } from "../types";
 import { clientIdentityOf, type LedgerSyncClientId } from "./clientIdentity";
-import { isLedgerSyncOperationCurrent, type LedgerSyncOperation } from "./operation";
+import { heldLedgerSyncOperation, type LedgerSyncOperationTicket } from "./heldOperations";
+import { isLedgerSyncOperationCurrent } from "./operation";
 import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 
 const LEDGER_SYNC_MEMBERS_TAG = "LedgerSyncMembers";
@@ -63,9 +64,10 @@ export const ledgerSyncApi = createApi({
       keepUnusedDataFor: UNUSED_DATA_LIFETIME_SECONDS,
     }),
     restoreKeyRing: build.mutation<KeyRingTreeUpdate, LedgerSyncRestoreArg>({
-      queryFn: async ({ client, getSession, retry }, { getState, signal }) => {
+      queryFn: async ({ client, ticket, retry }, { getState, signal }) => {
         // Read before the wait: the restore belongs to the key ring that asked for it.
-        const session = getSession();
+        const session = heldLedgerSyncOperation(ticket)?.session;
+        if (session === undefined) return { error: abortedError() };
         if (!(await whenOnline(getState, signal))) return { error: abortedError() };
         return retry
           ? settleWithRetries(() => client.restore(session), getState, signal)
@@ -156,10 +158,11 @@ export function dropLedgerSyncMembers() {
  * same member and stream, does not delete the Cloud Sync data again.
  */
 async function deleteBackup(
-  { client, cloudSync, getOperation, memory }: LedgerSyncDestroyArg,
+  { client, cloudSync, ticket, memory }: LedgerSyncDestroyArg,
   readState: () => LedgerSyncRootState,
 ): Promise<LedgerSyncBackupDeletion> {
-  const operation = getOperation();
+  const operation = heldLedgerSyncOperation(ticket);
+  if (operation === undefined) return { type: "superseded" };
   const { session } = operation;
   if (!hasKeyRingMemberKey(session)) return { type: "no-member-key" };
   if (!isLedgerSyncOperationCurrent(readState(), operation)) return { type: "superseded" };
@@ -257,8 +260,8 @@ const rebuiltErrors = new WeakMap<SerializedError, Error>();
 
 type LedgerSyncRestoreArg = Readonly<{
   client: KeyRingClient;
-  /** The session the restore calls the client with. A function, so no key reaches the arguments. */
-  getSession: () => KeyRingSession;
+  /** The operation, so the session, the restore calls the client with: held apart, not an argument. */
+  ticket: LedgerSyncOperationTicket;
   /** True: a failure is sent again 3 times, after 1, 2 and 4 seconds. False: it stands. */
   retry: boolean;
 }>;
@@ -285,8 +288,8 @@ export type LedgerSyncDeletionMemory = Readonly<{
 export type LedgerSyncDestroyArg = Readonly<{
   client: KeyRingClient;
   cloudSync: LedgerSyncCloudSyncPort;
-  /** A function, so the key ring session is not part of the argument the logs and the cache keep. */
-  getOperation: () => LedgerSyncOperation;
+  /** The operation the deletion belongs to: held apart, so no session is part of the argument. */
+  ticket: LedgerSyncOperationTicket;
   memory: LedgerSyncDeletionMemory;
 }>;
 

@@ -58,7 +58,7 @@ Behaviour, the same as the query library the apps used before:
 
 While the network is down, every request waits for it, retries included, and a screen keeps the data and the error it shows, however long it lasts. The members list is keyed on the key tree stream and on the client, so a rotation, another tree or a client rebuilt after an environment change fetches it again, and two hooks share one entry. The key ring status is keyed on the client too.
 
-No argument or cache entry holds a key. A request carries the client, and reads the key ring session from the store when it runs. A pairing that must keep the session it started with gets it, and its instance name, from functions, so neither is a value of the argument. A test searches the stored state and actions for them.
+No argument or cache entry holds a key. A members or status request carries the client and plain identifiers, and reads the key ring session from the store when it runs. A restore and a backup deletion belong to the key ring they started on: the argument carries a ticket, a plain number, and the operation it stands for is held apart for the time of the request. A pairing started with the `session` binding is the one request whose argument carries a function that hands over its session, and its instance name comes from a function too, so neither is a value of the argument. A test searches the stored state and actions for the sessions of the restore, the deletion and the pairing.
 
 ## Peer dependencies
 

@@ -26,6 +26,7 @@ import { useLedgerSyncPairingHost } from "../hooks/useLedgerSyncPairingHost";
 import { useRestoreKeyRing } from "../hooks/useRestoreKeyRing";
 import type { LedgerSyncCloudSyncPort } from "../types";
 import { ledgerSyncApi, membersArgOf, statusArgOf } from "./api";
+import { heldLedgerSyncOperationCount, holdLedgerSyncOperation } from "./heldOperations";
 import { startLedgerSyncOperation } from "./operation";
 
 afterEach(() => jest.useRealTimers());
@@ -38,10 +39,7 @@ function destroyArg(
   return {
     client,
     cloudSync,
-    getOperation: (() => {
-      const operation = startLedgerSyncOperation(store.getState());
-      return () => operation;
-    })(),
+    ticket: holdLedgerSyncOperation(startLedgerSyncOperation(store.getState())),
     memory: {
       isCloudSyncDeleted: () => false,
       rememberCloudSyncDeleted: jest.fn(),
@@ -51,7 +49,11 @@ function destroyArg(
 }
 
 function restoreArg(store: ReturnType<typeof renderStore>, client: KeyRingClient) {
-  return { client, retry: true, getSession: () => selectKeyRingSession(store.getState()) };
+  return {
+    client,
+    retry: true,
+    ticket: holdLedgerSyncOperation(startLedgerSyncOperation(store.getState())),
+  };
 }
 
 function renderStore() {
@@ -535,6 +537,63 @@ describe("ledgerSyncApi cache", () => {
       );
       for (const sessionObject of sessionObjects) expect(stored.has(sessionObject)).toBe(false);
     }
+  });
+
+  it("should not reach the session of a restore or of a backup deletion from the stored state or actions", async () => {
+    const restore = jest.fn().mockResolvedValue(newTreeUpdate("restored-root"));
+    const destroy = jest.fn().mockResolvedValue({ treeDestroyed: true });
+    const client = fakeKeyRingClient({ getStream: () => fakeStream(), restore, destroy });
+    const cloudSync = { destroy: jest.fn().mockResolvedValue(undefined) };
+    const apiActions: unknown[] = [];
+    const { result, store } = renderLedgerSyncHook(
+      () => ({
+        restore: useRestoreKeyRing(client),
+        destroy: useDestroyLedgerSync({ client, cloudSync }),
+      }),
+      { apiActions },
+    );
+    const { memberCredentials, trustchain } = store.getState().trustchain;
+    const secrets = [memberCredentials?.privatekey, trustchain?.walletSyncEncryptionKey];
+    const heldBefore = heldLedgerSyncOperationCount();
+
+    await act(async () => {
+      await result.current.restore.refetch();
+    });
+    await act(async () => {
+      await result.current.destroy.destroy();
+    });
+
+    const argsOf = (endpoint: string) =>
+      apiActions.flatMap(action => {
+        const meta = (action as { meta?: { arg?: Record<string, unknown> } }).meta;
+        return meta?.arg?.endpointName === endpoint ? [meta.arg.originalArgs] : [];
+      }) as Array<Record<string, unknown>>;
+    const restoreArgs = argsOf("restoreKeyRing");
+    const destroyArgs = argsOf("destroyLedgerSync");
+    expect(restoreArgs.length).toBeGreaterThan(0);
+    expect(destroyArgs.length).toBeGreaterThan(0);
+    // Plain identifiers only: no getter that leads to a session, as the pairing host has.
+    for (const arg of restoreArgs) {
+      expect(Object.keys(arg).sort()).toEqual(["client", "retry", "ticket"]);
+      expect(typeof arg.ticket).toBe("number");
+    }
+    for (const arg of destroyArgs) {
+      expect(Object.keys(arg).sort()).toEqual(["client", "cloudSync", "memory", "ticket"]);
+      expect(typeof arg.ticket).toBe("number");
+    }
+    const stored = reachableValues({ state: store.getState().ledgerSyncApi, apiActions });
+    for (const secret of secrets) expect(stored.has(secret)).toBe(false);
+    const sessions = [restore.mock.calls[0][0], destroy.mock.calls[0][0]];
+    for (const session of sessions) {
+      expect(session).toBeDefined();
+      expect(stored.has(session)).toBe(false);
+      const sessionObjects = [...reachableValues(session)].filter(
+        value => typeof value === "object" && value !== null,
+      );
+      for (const sessionObject of sessionObjects) expect(stored.has(sessionObject)).toBe(false);
+    }
+    // Held only while the request runs.
+    expect(heldLedgerSyncOperationCount()).toBe(heldBefore);
   });
 });
 
