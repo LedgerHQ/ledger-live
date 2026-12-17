@@ -36,7 +36,6 @@ export type GetAddressOptions = {
   path: string;
   derivationMode?: DerivationMode;
   verify?: boolean;
-  askChainCode?: boolean;
   forceFormat?: string;
   devicePath?: string;
   segwit?: boolean;
