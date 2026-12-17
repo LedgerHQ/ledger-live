@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import { useLaunchOnboardingRoute } from "LLD/features/DeviceOnboarding/entry";
 import { useTranslation } from "react-i18next";
-import { useFeature, useWalletFeaturesConfig } from "@features/platform-feature-flags";
+import { useFeature } from "@features/platform-feature-flags";
 import { SETTINGS_TRACKING_PAGES, trackSettingsButton } from "@features/flow-settings";
 import type { DesktopHelpPort } from "@features/flow-settings-help";
 import { HelpPageWithSlots, type HelpSlots } from "@features/flow-settings-help/web";
@@ -61,7 +62,7 @@ function useDesktopHelpPort() {
   const navigate = useNavigate();
   const softReset = useSoftReset();
   const hardReset = useHardReset();
-  const { shouldUseLazyOnboarding } = useWalletFeaturesConfig("desktop");
+  const launchOnboardingRoute = useLaunchOnboardingRoute();
   const [fallbackOpened, setFallbackOpened] = useState(false);
   const closeFallback = useCallback(() => setFallbackOpened(false), []);
 
@@ -101,10 +102,10 @@ function useDesktopHelpPort() {
         files.openUserDataDirectory().catch(error => logger.error(error));
       },
       launchOnboarding: () => {
-        navigate(shouldUseLazyOnboarding ? "/onboarding/select-device" : "/onboarding");
+        navigate(launchOnboardingRoute);
       },
     }),
-    [supportUrl, academyUrl, statusUrl, clearCache, resetApp, navigate, shouldUseLazyOnboarding],
+    [supportUrl, academyUrl, statusUrl, clearCache, resetApp, navigate, launchOnboardingRoute],
   );
 
   return { port, fallbackOpened, closeFallback };

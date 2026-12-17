@@ -22,6 +22,7 @@ import TriggerAppReady from "~/renderer/components/TriggerAppReady";
 import ContextMenuWrapper from "~/renderer/components/ContextMenu/ContextMenuWrapper";
 import DebugUpdater from "~/renderer/components/debug/DebugUpdater";
 import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
+import { useOpensDeviceOnboarding } from "LLD/features/DeviceOnboarding/entry";
 import DebugFirmwareUpdater from "~/renderer/components/debug/DebugFirmwareUpdater";
 import Page from "LLD/components/Page";
 import NightlyLayer from "LLD/components/NightlyLayer";
@@ -111,7 +112,8 @@ const SyncOnboarding = lazy(() => import("./components/SyncOnboarding"));
 const RecoverPlayer = lazy(() => import("~/renderer/screens/recover/Player"));
 
 const RecoverRestore = lazy(() => import("~/renderer/components/RecoverRestore"));
-const Onboarding = lazy(() => import("~/renderer/components/Onboarding"));
+const loadOnboarding = () => import("~/renderer/components/Onboarding");
+const Onboarding = lazy(loadOnboarding);
 const PostOnboardingScreen = lazy(() => import("~/renderer/components/PostOnboardingScreen"));
 const USBTroubleshooting = lazy(() => import("~/renderer/screens/USBTroubleshooting"));
 const AssetDetails = lazy(() => import("LLD/features/AssetDetail"));
@@ -132,6 +134,8 @@ const LoaderWrapper = styled.div`
   justify-content: center;
   margin: auto;
 `;
+
+const OnboardingFallback = () => <div className="size-full bg-canvas" />;
 
 const Fallback = () => (
   <LoaderWrapper>
@@ -356,6 +360,11 @@ export default function Default() {
   useSuppressQ3TourForNewUsers();
   useClearOsUpdatesOnDeviceChange();
 
+  const opensDeviceOnboarding = useOpensDeviceOnboarding();
+  useEffect(() => {
+    if (opensDeviceOnboarding) void loadOnboarding();
+  }, [opensDeviceOnboarding]);
+
   useEffect(() => {
     if (typeof ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled === "boolean") {
       setSolanaTxcEnabled(ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled);
@@ -451,7 +460,9 @@ export default function Default() {
                       path="/onboarding/*"
                       element={
                         <>
-                          <Suspense fallback={<Fallback />}>
+                          <Suspense
+                            fallback={opensDeviceOnboarding ? <OnboardingFallback /> : <Fallback />}
+                          >
                             <Onboarding />
                           </Suspense>
                           <Drawer />
