@@ -512,7 +512,7 @@ export function useDeviceOnboardingFlowHostViewModel({
         deviceType: dmkModelId,
         deviceVersions: run.snapshot?.context ?? {},
         onClose: restoreDismissal.dismiss,
-        onContinue: continueRestore,
+        onContinue: applyExits ? continueRestore : (onDismissFunnel ?? onClose),
       },
       unlockSheet,
       quitConfirmation: visibleQuitConfirmation,

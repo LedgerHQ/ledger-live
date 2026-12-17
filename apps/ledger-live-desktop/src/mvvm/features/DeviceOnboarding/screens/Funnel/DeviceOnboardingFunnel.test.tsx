@@ -1675,7 +1675,7 @@ describe("DeviceOnboardingFunnel", () => {
     });
 
     it("should confirm the status and open the Recover restore page with the device on Continue", () => {
-      renderFunnel(restoreRun(), {}, recoverEnabled);
+      renderFunnel(restoreRun(), { applyExits: true }, recoverEnabled);
 
       fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
 
@@ -1686,8 +1686,34 @@ describe("DeviceOnboardingFunnel", () => {
       );
     });
 
+    it("should dismiss the QA funnel without confirming or navigating when applyExits is off", () => {
+      const onDismissFunnel = jest.fn();
+      const { props } = renderFunnel(
+        restoreRun(),
+        { applyExits: false, onDismissFunnel },
+        recoverEnabled,
+      );
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+
+      expect(onDismissFunnel).toHaveBeenCalledTimes(1);
+      expect(props.onClose).not.toHaveBeenCalled();
+      expect(mockConfirmRecoverOnboardingStatus).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("should fall back to onClose when the QA funnel has no dismissal handler", () => {
+      const { props } = renderFunnel(restoreRun(), { applyExits: false }, recoverEnabled);
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+
+      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(mockConfirmRecoverOnboardingStatus).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
     it("should not open Recover with the last known device after losing the session", () => {
-      const { rerenderWith } = renderFunnel(restoreRun(), {}, recoverEnabled);
+      const { rerenderWith } = renderFunnel(restoreRun(), { applyExits: true }, recoverEnabled);
       rerenderWith(restoreRun({ device: null }));
 
       fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
