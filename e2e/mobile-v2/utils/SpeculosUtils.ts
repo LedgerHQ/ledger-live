@@ -44,16 +44,16 @@ const SPECULOS_STDERR_MARKER = "--- Speculos stderr ---";
 async function attachSpeculosOutputToAllure(message: string): Promise<void> {
   if (message.includes(SPECULOS_STDOUT_MARKER)) {
     const afterStdout = message.indexOf(SPECULOS_STDOUT_MARKER) + SPECULOS_STDOUT_MARKER.length;
-    const rest = message.slice(afterStdout).replace(/^\n+/, "");
+    const rest = message.slice(afterStdout);
     const endOfStdout = rest.includes(SPECULOS_STDERR_MARKER)
       ? rest.indexOf(SPECULOS_STDERR_MARKER)
       : rest.length;
-    const stdout = rest.slice(0, endOfStdout).replace(/\n+$/, "").trim();
+    const stdout = rest.slice(0, endOfStdout).trim();
     if (stdout) await addAttachment("Speculos stdout", stdout, "text/plain");
   }
   if (message.includes(SPECULOS_STDERR_MARKER)) {
     const afterStderr = message.indexOf(SPECULOS_STDERR_MARKER) + SPECULOS_STDERR_MARKER.length;
-    const stderr = message.slice(afterStderr).replace(/^\n+/, "").replace(/\n+$/, "").trim();
+    const stderr = message.slice(afterStderr).trim();
     if (stderr) await addAttachment("Speculos stderr", stderr, "text/plain");
   }
 }

@@ -67,17 +67,23 @@ type ParsedLogsPayload = {
 
 function stripConsoleFormatting(text: string): string {
   return text
-    .replace(/%c\s*\[[^\]]*\]\s*/g, "")
-    .replace(/%c[^%]*?(?=\s*\{|$)/g, "")
-    .replace(/\s*background:\s*#[0-9a-fA-F]+\s*;\s*color:\s*#[0-9a-fA-F]+\s*;?\s*/g, "")
-    .replace(/\s*color:\s*#[0-9a-fA-F]+\s*;?\s*/g, "")
+    .replace(/%c\s*\[[^\]]*\]/g, "")
+    .replace(/%c[^%{]*/g, "")
+    .replace(/background:\s*#[0-9a-fA-F]+\s*;\s*color:\s*#[0-9a-fA-F]+\s*;?/g, "")
+    .replace(/color:\s*#[0-9a-fA-F]+\s*;?/g, "")
     .trim();
 }
 
-function splitSummaryAndJson(text: string): { summary: string; body: string | null } {
+function findJsonStart(text: string): number {
   const brace = text.indexOf("{");
   const bracket = text.indexOf("[");
-  const jsonStart = brace === -1 ? bracket : bracket === -1 ? brace : Math.min(brace, bracket);
+  if (brace === -1) return bracket;
+  if (bracket === -1) return brace;
+  return Math.min(brace, bracket);
+}
+
+function splitSummaryAndJson(text: string): { summary: string; body: string | null } {
+  const jsonStart = findJsonStart(text);
   if (jsonStart === -1) return { summary: text, body: null };
 
   const summary = text.slice(0, jsonStart).trim();

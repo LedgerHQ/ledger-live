@@ -133,15 +133,22 @@ function getLogType(): "logcat" | "syslog" {
   return driver.isAndroid ? "logcat" : "syslog";
 }
 
+function toLogString(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return "";
+}
+
 function formatLogEntry(entry: unknown): string {
-  if (typeof entry !== "object" || entry === null) return String(entry);
+  if (typeof entry !== "object" || entry === null) return toLogString(entry);
   const record = entry;
   const timestamp =
     "timestamp" in record && record.timestamp
       ? new Date(Number(record.timestamp)).toISOString()
       : "";
-  const level = "level" in record && record.level ? `[${String(record.level)}]` : "";
-  const message = "message" in record && record.message ? String(record.message) : "";
+  const levelText = "level" in record ? toLogString(record.level) : "";
+  const level = levelText ? `[${levelText}]` : "";
+  const message = "message" in record ? toLogString(record.message) : "";
   return [timestamp, level, message].filter(Boolean).join(" ");
 }
 
