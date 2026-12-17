@@ -16,11 +16,18 @@ import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 import { urls } from "~/config/urls";
 import { t } from "~/renderer/i18n/init";
 import { openURL } from "~/renderer/linking";
+import { NEVER, throwError } from "rxjs";
+import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
   trackPage: jest.fn(),
+}));
+
+jest.mock("@ledgerhq/live-common/hw/deviceAccess", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/hw/deviceAccess"),
+  withDevice: jest.fn(),
 }));
 
 const mockNavigate = jest.fn();
@@ -133,6 +140,9 @@ describe("DeviceOnboardingFunnel", () => {
   beforeEach(() => {
     jest.mocked(openURL).mockClear();
     mockNavigate.mockClear();
+    jest
+      .mocked(withDevice)
+      .mockImplementation(() => () => throwError(() => new Error("device unreadable")));
   });
 
   describe("locked device", () => {
@@ -718,6 +728,14 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should hold the unseeded intro while the device language is being checked", () => {
+      jest.mocked(withDevice).mockImplementation(() => () => NEVER);
+
+      renderFunnel(fakeRun({ state: "awaitingStart", context: unseededContext }));
+
+      expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
     });
 
     it("should offer Retry instead of the retained intro when the device drops during the intro", () => {

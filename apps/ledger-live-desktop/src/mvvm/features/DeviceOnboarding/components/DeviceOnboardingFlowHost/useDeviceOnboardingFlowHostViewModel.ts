@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { deviceReportsRecoveryKey } from "@features/platform-device-onboarding";
@@ -23,6 +23,8 @@ import {
   type OnboardingDevice,
 } from "@features/flow-device-onboarding";
 import { urls } from "~/config/urls";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import { useChangeLanguagePrompt } from "~/renderer/components/SyncOnboarding/Manual/EarlySecurityChecks/useChangeLanguagePrompt";
 import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
 import {
@@ -308,6 +310,28 @@ export function useDeviceOnboardingFlowHostViewModel({
 
   const retryInFlight = run.status === "connecting";
 
+  const atUnseededIntro =
+    onboardingDevice !== null && dmkModelId !== null && isUnseeded && run.state === "awaitingStart";
+  const [languageDone, setLanguageDone] = useState(false);
+  const languageDevice = useMemo<Device | undefined>(
+    () =>
+      liveDevice
+        ? {
+            deviceId: liveDevice.deviceId,
+            deviceName: liveDevice.deviceName,
+            modelId: liveDevice.modelId as Device["modelId"],
+            wired: liveDevice.wired ?? true,
+          }
+        : undefined,
+    [liveDevice],
+  );
+  const onLanguageDone = useCallback(() => setLanguageDone(true), []);
+  const { languageDialog } = useChangeLanguagePrompt({
+    device: atUnseededIntro && !languageDone ? languageDevice : undefined,
+    onDone: onLanguageDone,
+    presentation: "dialog",
+  });
+
   let model: FlowModel;
   if (
     (run.error || (phase === "failed" && !retryInFlight)) &&
@@ -337,7 +361,19 @@ export function useDeviceOnboardingFlowHostViewModel({
     };
   } else if (postSetup) {
     model = postSetup;
-  } else if (onboardingDevice && dmkModelId && isUnseeded && run.state === "awaitingStart") {
+  } else if (atUnseededIntro && !languageDone) {
+    model = {
+      status: "connecting",
+      title: t("deviceOnboarding.connection.connecting"),
+      closeLabel,
+      onQuit: activeOnQuit,
+      unlockSheet,
+      powerOnSheet,
+      reconnectSheet,
+      suspendSheets: screenSuspendSheets,
+      quitConfirmation: visibleQuitConfirmation,
+    };
+  } else if (onboardingDevice && dmkModelId && atUnseededIntro && languageDone) {
     model = {
       status: "unseededIntroKaraoke",
       unseededIntroKaraoke: {
@@ -411,5 +447,5 @@ export function useDeviceOnboardingFlowHostViewModel({
     };
   }
 
-  return { model, syncOffer, updateDialogs: updateHost ?? null };
+  return { model, syncOffer, updateDialogs: updateHost ?? null, languageDialog };
 }

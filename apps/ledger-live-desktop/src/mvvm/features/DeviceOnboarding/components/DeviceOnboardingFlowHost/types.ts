@@ -1,6 +1,7 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { OnboardingRun } from "@features/platform-device-onboarding";
 import type { ReactNode } from "react";
+import type { DeviceLanguageDialogProps } from "../DeviceLanguageDialog/types";
 import type {
   FlowModel,
   RecoverNewSeedWebScreenProps,
@@ -55,4 +56,5 @@ export type DeviceOnboardingFlowHostViewProps = Readonly<{
   model: FlowModel;
   syncOffer: DeviceOnboardingFlowHostSyncOffer | null;
   updateDialogs: DeviceOnboardingFlowHostUpdateHost | null;
+  languageDialog: DeviceLanguageDialogProps | null;
 }>;
