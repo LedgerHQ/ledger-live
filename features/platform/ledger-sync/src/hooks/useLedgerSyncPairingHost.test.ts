@@ -18,9 +18,10 @@ import {
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import type { LedgerSyncPairingHostOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
-import { deferred, newTreeUpdate } from "../__tests__/fixtures";
+import { deferred, fakeStream, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { ledgerSyncApi } from "../internals/api";
+import { useLedgerSyncMembers } from "./useLedgerSyncMembers";
 import { useLedgerSyncPairingHost } from "./useLedgerSyncPairingHost";
 
 type HostPairing = (
@@ -576,6 +577,7 @@ describe("useLedgerSyncPairingHost", () => {
       NOT_MEMBER,
     );
     act(() => result.current.start());
+    await waitFor(() => expect(seen).toHaveLength(1));
     act(() => result.current.start());
     await waitFor(() => expect(seen).toHaveLength(2));
     act(() => seen[1].onDisplayQRCode("ledgerlive://newer"));
@@ -613,5 +615,45 @@ describe("useLedgerSyncPairingHost", () => {
     act(() => result.current.start());
 
     expect(result.current.url).toBeNull();
+  });
+
+  it("should refresh the members after the newer pairing succeeds while an older handshake still runs", async () => {
+    const newer = deferred<KeyRingTreeUpdate | null>();
+    const runs = [new Promise<never>(() => undefined), newer.promise];
+    let index = 0;
+    const acceptMembershipRequest = pairingThat(() => runs[index++]);
+    const listMembers = jest.fn().mockResolvedValue([]);
+    const client = fakeKeyRingClient({
+      acceptMembershipRequest,
+      getStream: () => fakeStream(),
+      listMembers,
+    });
+    const { result } = renderLedgerSyncHook(() => ({
+      host: useLedgerSyncPairingHost({
+        client,
+        memberName: "Desktop",
+        startBinding: "member-key",
+        notifyPaired: "after-members-refresh",
+        getActivatedEventProperties: () => ({ flow: "Ledger Sync" }),
+        onDisplayDigits: jest.fn(),
+        onPaired: jest.fn(),
+        onDigitsCleared: jest.fn(),
+        onFailure: jest.fn(),
+        onDropped: jest.fn(),
+      }),
+      members: useLedgerSyncMembers({ client, onError: jest.fn() }),
+    }));
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(1));
+    act(() => result.current.host.start());
+    await waitFor(() => expect(acceptMembershipRequest).toHaveBeenCalledTimes(1));
+    act(() => result.current.host.start());
+    await waitFor(() => expect(acceptMembershipRequest).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      newer.resolve(null);
+      await newer.promise;
+    });
+
+    await waitFor(() => expect(listMembers).toHaveBeenCalledTimes(2));
   });
 });

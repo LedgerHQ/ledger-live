@@ -137,7 +137,9 @@ function endFailedDeletion(
     if (ownsRequestState) for (const caller of callers) caller.resetRequest();
     return { type: "superseded", backupDeleted: error instanceof LedgerSyncDestroyPartialError };
   }
-  for (const caller of callers) caller.callbacks.onError?.();
+  // One `onError` that throws must neither silence the others nor replace the deletion failure.
+  const callbacks = callbackRunner();
+  for (const caller of callers) callbacks.run(caller.callbacks.onError);
   throw error;
 }
 

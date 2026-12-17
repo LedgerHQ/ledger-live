@@ -508,4 +508,31 @@ describe("useDestroyLedgerSync", () => {
     await waitFor(() => expect(result.current.error).toBe(failure));
     expect(result.current.isPending).toBe(false);
   });
+
+  it("should notify every joined caller and keep the deletion failure when one onError throws", async () => {
+    const deletion = deferred<void>();
+    const { result, first, second } = renderTwo(() => deletion.promise);
+    first.onError.mockImplementation(() => {
+      throw new Error("first onError failed");
+    });
+    const failure = new Error("Cloud Sync down");
+    let settled: Promise<unknown[]> = Promise.resolve([]);
+    act(() => {
+      settled = Promise.allSettled([
+        result.current.first.destroy(),
+        result.current.second.destroy(),
+      ]);
+    });
+
+    await act(async () => {
+      deletion.reject(failure);
+      await settled;
+    });
+
+    await expect(settled).resolves.toEqual([
+      { status: "rejected", reason: failure },
+      { status: "rejected", reason: failure },
+    ]);
+    expect(second.onError).toHaveBeenCalledTimes(1);
+  });
 });

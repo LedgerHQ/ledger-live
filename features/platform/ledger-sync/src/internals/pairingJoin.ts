@@ -73,8 +73,9 @@ export async function startJoinPairing(
   context.recordLatestOperation(operation);
   // The digits of a pairing this one replaces belong to a handshake nobody waits for.
   clearDigitsState(context);
+  let tree: KeyRingTreeUpdate | null;
   try {
-    const tree = await client.requestMembership(session, {
+    tree = await client.requestMembership(session, {
       memberName,
       scannedUrl,
       onRequestPairingCode: (config, submit) => {
@@ -83,10 +84,11 @@ export async function startJoinPairing(
           onPairingCodeRequested(context, config, submit);
       },
     });
-    return onJoinSucceeded(context, operation, tree);
   } catch (error) {
     return onJoinFailed(context, operation, error);
   }
+  // Outside the catch: an error of `onJoined` is the app's, not a failure of the pairing.
+  return onJoinSucceeded(context, operation, tree);
 }
 
 /**

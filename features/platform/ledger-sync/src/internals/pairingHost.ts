@@ -29,6 +29,8 @@ export type PairingHostLatest = Readonly<{
   latestOperation: LedgerSyncOperation | null;
   /** Forgets the request state of the pairing: `reset` of the mutation of the latest render. */
   resetPairing: () => void;
+  /** Ends the request of the latest pairing this hook started, if any. */
+  abortLatestRequest: (() => void) | null;
 }>;
 
 /** What the steps of a hosted pairing act on. */
@@ -41,6 +43,8 @@ export type PairingHostContext = Readonly<{
   readLatest: () => PairingHostLatest;
   /** Makes `operation` the latest pairing of the hook, at once: it may end before any render. */
   recordLatestOperation: (operation: LedgerSyncOperation) => void;
+  /** Keeps how to end the request of the latest pairing, for the pairing that replaces it. */
+  recordLatestRequest: (abort: () => void) => void;
 }>;
 
 /**
@@ -83,6 +87,9 @@ export function createPairingHostContext(
     recordLatestOperation: operation => {
       latest.current = { ...latest.current, latestOperation: operation };
     },
+    recordLatestRequest: abort => {
+      latest.current = { ...latest.current, abortLatestRequest: abort };
+    },
   };
 }
 
@@ -90,9 +97,11 @@ export function createPairingHostContext(
 export type HostPairingStart = Readonly<{
   startSession: KeyRingSession;
   startBinding: LedgerSyncPairingHostOptions["startBinding"];
-  acceptMembershipRequest: (
-    arg: LedgerSyncMembershipRequestArg,
-  ) => PromiseLike<{ data: KeyRingTreeUpdate | null } | { error: Error | SerializedError }>;
+  acceptMembershipRequest: (arg: LedgerSyncMembershipRequestArg) => PromiseLike<
+    { data: KeyRingTreeUpdate | null } | { error: Error | SerializedError }
+  > & {
+    abort: () => void;
+  };
 }>;
 
 /**
@@ -106,7 +115,7 @@ export function startHostPairing(
   { startSession, startBinding, acceptMembershipRequest }: HostPairingStart,
 ): void {
   if (!hasKeyRingMemberKey(startSession)) return;
-  const { options } = context.readLatest();
+  const { options, abortLatestRequest: abortReplacedRequest } = context.readLatest();
   const boundSession = startBinding === "session" ? startSession : undefined;
   // The key ring the pairing belongs to: its result is dropped once it changed.
   const operation = startLedgerSyncOperation(context.store.getState(), boundSession);
@@ -119,7 +128,7 @@ export function startHostPairing(
     (...args: Args) => {
       if (!isSupersededPairing(context, operation)) step(...args);
     };
-  void acceptMembershipRequest({
+  const request = acceptMembershipRequest({
     client: options.client,
     getStartSession: () => boundSession,
     getPairingOptions: () => ({
@@ -129,7 +138,11 @@ export function startHostPairing(
         context.readLatest().options.onDisplayDigits(digits),
       ),
     }),
-  }).then(result => {
+  });
+  // A pending request holds back the members refresh of a newer pairing that succeeds.
+  abortReplacedRequest?.();
+  context.recordLatestRequest(() => request.abort());
+  void request.then(result => {
     if ("data" in result) onPairingSucceeded(context, operation, result.data);
     else
       onPairingFailed(context, operation, errorOf(result.error) ?? new Error("The pairing failed"));

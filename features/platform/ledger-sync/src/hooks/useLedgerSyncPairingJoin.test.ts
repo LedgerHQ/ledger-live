@@ -493,4 +493,26 @@ describe("useLedgerSyncPairingJoin", () => {
     expect(result.current.digitsCount).toBeNull();
     expect(submitOlder).not.toHaveBeenCalled();
   });
+
+  it("should reject with an error of onJoined, not report the stored pairing as dropped", async () => {
+    const failure = new Error("navigation failed");
+    const { result, store, onDropped, onFailure } = renderJoin(
+      jest.fn().mockResolvedValue(newTreeUpdate("joined-root")),
+      {
+        onJoined: () => {
+          throw failure;
+        },
+      },
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.start("url", selectKeyRingSession(store.getState())),
+      ).rejects.toBe(failure);
+    });
+
+    expect(selectKeyRingTreeId(store.getState())).toBe("joined-root");
+    expect(onDropped).not.toHaveBeenCalled();
+    expect(onFailure).not.toHaveBeenCalled();
+  });
 });

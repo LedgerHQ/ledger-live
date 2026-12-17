@@ -1,4 +1,6 @@
 import { configureStore } from "@reduxjs/toolkit";
+import { http } from "msw";
+import { setupServer } from "msw/node";
 import { cloudSyncApi } from "./api";
 
 // Captured at import time: the tests below inject into this same api object.
@@ -14,9 +16,13 @@ describe("cloudSyncApi", () => {
   });
 });
 
-describe("cloudSyncApi base query", () => {
-  let fetchSpy: jest.SpyInstance;
+const endpoint = jest.fn<Response, []>();
+const server = setupServer(http.all("https://cloud.test/*", () => endpoint()));
 
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterAll(() => server.close());
+
+describe("cloudSyncApi base query", () => {
   // The base query is private, so drive it the way a use case does: through injected endpoints.
   function probeStore() {
     const api = cloudSyncApi.injectEndpoints({
@@ -36,15 +42,12 @@ describe("cloudSyncApi base query", () => {
   }
 
   beforeEach(() => {
-    jest.useFakeTimers();
-    fetchSpy = jest
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(() => Promise.resolve(new Response("down", { status: 503 })));
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    endpoint.mockReset().mockImplementation(() => new Response("down", { status: 503 }));
   });
 
   afterEach(() => {
     jest.useRealTimers();
-    fetchSpy.mockRestore();
   });
 
   it("retries a failed query 3 times, after 1, 2 and 4 seconds", async () => {
@@ -52,46 +55,45 @@ describe("cloudSyncApi base query", () => {
     const request = store.dispatch(api.endpoints.probeQuery.initiate("https://cloud.test/_info"));
 
     await jest.advanceTimersByTimeAsync(0);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(endpoint).toHaveBeenCalledTimes(1);
     await jest.advanceTimersByTimeAsync(999);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(endpoint).toHaveBeenCalledTimes(1);
     await jest.advanceTimersByTimeAsync(1);
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(endpoint).toHaveBeenCalledTimes(2);
     await jest.advanceTimersByTimeAsync(1999);
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(endpoint).toHaveBeenCalledTimes(2);
     await jest.advanceTimersByTimeAsync(1);
-    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(endpoint).toHaveBeenCalledTimes(3);
     await jest.advanceTimersByTimeAsync(3999);
-    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(endpoint).toHaveBeenCalledTimes(3);
     await jest.advanceTimersByTimeAsync(1);
-    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(endpoint).toHaveBeenCalledTimes(4);
 
     expect((await request).isError).toBe(true);
     await jest.advanceTimersByTimeAsync(60_000);
-    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(endpoint).toHaveBeenCalledTimes(4);
   });
 
   it("retries a query that failed with a client error too", async () => {
-    fetchSpy.mockImplementation(() => Promise.resolve(new Response("nope", { status: 404 })));
+    endpoint.mockImplementation(() => new Response("nope", { status: 404 }));
     const { api, store } = probeStore();
     const request = store.dispatch(api.endpoints.probeQuery.initiate("https://cloud.test/_info"));
 
     await jest.advanceTimersByTimeAsync(60_000);
 
     expect((await request).isError).toBe(true);
-    expect(fetchSpy).toHaveBeenCalledTimes(4);
+    expect(endpoint).toHaveBeenCalledTimes(4);
   });
 
   it("waits for the network before retrying a query, and fails only once it is up", async () => {
-    fetchSpy
-      .mockImplementationOnce(() => Promise.resolve(new Response("down", { status: 503 })))
-      .mockImplementation(() =>
-        Promise.resolve(
+    endpoint
+      .mockImplementationOnce(() => new Response("down", { status: 503 }))
+      .mockImplementation(
+        () =>
           new Response(JSON.stringify({ up: true }), {
             status: 200,
             headers: { "content-type": "application/json" },
           }),
-        ),
       );
     const { api, store } = probeStore();
     const request = store.dispatch(api.endpoints.probeQuery.initiate("https://cloud.test/_info"));
@@ -100,17 +102,17 @@ describe("cloudSyncApi base query", () => {
       isSettled = true;
     });
     await jest.advanceTimersByTimeAsync(0);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(endpoint).toHaveBeenCalledTimes(1);
 
     store.dispatch(cloudSyncApi.internalActions.onOffline());
     await jest.advanceTimersByTimeAsync(60_000);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(endpoint).toHaveBeenCalledTimes(1);
     expect(isSettled).toBe(false);
 
     store.dispatch(cloudSyncApi.internalActions.onOnline());
     await jest.advanceTimersByTimeAsync(1_000);
 
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(endpoint).toHaveBeenCalledTimes(2);
     expect((await request).data).toEqual({ up: true });
   });
 
@@ -120,11 +122,11 @@ describe("cloudSyncApi base query", () => {
 
     const request = store.dispatch(api.endpoints.probeQuery.initiate("https://cloud.test/_info"));
     await jest.advanceTimersByTimeAsync(60_000);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(endpoint).not.toHaveBeenCalled();
 
     request.abort();
     expect((await request).isError).toBe(true);
-    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(endpoint).not.toHaveBeenCalled();
   });
 
   it("never retries a mutation", async () => {
@@ -134,6 +136,6 @@ describe("cloudSyncApi base query", () => {
     await jest.advanceTimersByTimeAsync(60_000);
 
     expect((await request).error).toBeDefined();
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(endpoint).toHaveBeenCalledTimes(1);
   });
 });

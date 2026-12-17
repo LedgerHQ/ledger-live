@@ -65,6 +65,7 @@ export function useLedgerSyncPairingHost(
     start: () => {},
     latestOperation: null,
     resetPairing: pairing.reset,
+    abortLatestRequest: null,
   });
 
   const startSession = startBinding === "session" ? session : memberKeySession;

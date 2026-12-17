@@ -55,6 +55,7 @@ function setup(
       start,
       latestOperation: operation,
       resetPairing: jest.fn(),
+      abortLatestRequest: null,
     },
   };
   const resetRequest = jest.fn(() => sequence.push("resetRequest"));
@@ -75,6 +76,7 @@ describe("createPairingHostContext", () => {
       start: nextStart,
       latestOperation: null,
       resetPairing: jest.fn(),
+      abortLatestRequest: null,
     };
 
     expect(context.readLatest().start).toBe(nextStart);
