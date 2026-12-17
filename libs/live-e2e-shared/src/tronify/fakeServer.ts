@@ -7,6 +7,7 @@ import {
   decodeTrxTransfer,
   encodeRentPaymentRawData,
   encodeTrxRentPaymentRawData,
+  signedTxBandwidth,
   hexToBase58,
   isUsdtTransfer,
   recoverSignerHex,
@@ -198,8 +199,6 @@ const raised = (rent: bigint) => (rent * 3n + 1n) / 2n;
 const QUOTED_TRX_RENT = 6_578_499n;
 // Above coin-tron's 30 TRX default maxRentAmountTrx.
 const OVER_CAP_TRX_RENT = 31_000_000n;
-// A real TRX rent payment: 133 bytes of raw_data, signed, charged to the payer's free bandwidth.
-const TRX_RENT_PAYMENT_BANDWIDTH = 267;
 // In USDT mode Tronify also rents the energy its own payment burns: 64285 asked, 128685 quoted.
 const RENT_PAYMENT_ENERGY = 64_400;
 const USDT_TRANSFER_ENERGY = 64_285;
@@ -255,6 +254,8 @@ type Order = {
   /** In base units of `payCoin`. */
   rent: bigint;
   paymentTxId: string;
+  /** TRX payments only: charged to the payer's free bandwidth. */
+  paymentBandwidth?: number;
   delegationTxId: string;
   /** The block that includes the payment, once it's uploaded. */
   paidIn: Block | null;
@@ -498,7 +499,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
   const trxLeft = (hex: string) => leftAfterRents({ hex, payCoin: "TRX", balance: trxBalance() });
 
   const bandwidthUsedByRents = (hex: string) =>
-    paidOrdersOf(hex).filter(order => order.payCoin === "TRX").length * TRX_RENT_PAYMENT_BANDWIDTH;
+    paidOrdersOf(hex).reduce((sum, order) => sum + (order.paymentBandwidth ?? 0), 0);
 
   // The fields a quote and an order share.
   const offer = (body: OrderRequest, rent: bigint) => ({
@@ -573,6 +574,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       payCoin: "TRX",
       rent,
       paymentTxId,
+      paymentBandwidth: signedTxBandwidth(rawDataHex),
       delegationTxId: tronTxId(Buffer.from(orderId, "utf8").toString("hex")),
       paidIn: null,
       statusReads: 0,
@@ -761,7 +763,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       },
       info: {
         fee: 0,
-        receipt: { result: "SUCCESS", net_usage: TRX_RENT_PAYMENT_BANDWIDTH },
+        receipt: { result: "SUCCESS", net_usage: order.paymentBandwidth },
       },
     });
 
