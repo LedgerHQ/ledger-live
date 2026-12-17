@@ -1,4 +1,5 @@
 import { byId, byIdMatching } from "@e2e-mobile/components/ElementHandle";
+import { withoutIdleWait } from "@e2e-mobile/utils/IdleWaitUtils";
 import { step } from "@wdio/allure-reporter";
 
 // Full discovery on a fresh currency, dominated by the derivation scan.
@@ -54,7 +55,7 @@ export class AddAccountDrawer {
   async finishAccountsDiscovery() {
     await step("Finish account discovery", async () => {
       await this.continueButton.tap();
-      await this.continueButton.waitNotVisible();
+      await this.continueButton.waitNotExist();
     });
   }
 
@@ -77,8 +78,8 @@ export class AddAccountDrawer {
 
   async addAccountAtIndex(options: AccountAtIndexOptions) {
     const { currencyName, index = 0 } = options;
-    return await step(`Add only discovered ${currencyName} account at index ${index}`, async () =>
-      this.withoutIdleWait(async () => {
+    return await step(`Add only discovered ${currencyName} account at index ${index}`, () =>
+      withoutIdleWait(async () => {
         await this.waitAccountsDiscovery();
         const accountCount = await this.accountItem.count();
         // A lone discovered account arrives already selected, so tapping it would clear the selection
@@ -92,16 +93,5 @@ export class AddAccountDrawer {
         return accountId;
       }),
     );
-  }
-
-  // Like Detox's disableSynchronization: discovery animates throughout, so each idle wait stalls a command
-  private async withoutIdleWait<T>(action: () => Promise<T>): Promise<T> {
-    const { waitForIdleTimeout } = await driver.getSettings();
-    await driver.updateSettings({ waitForIdleTimeout: 0 });
-    try {
-      return await action();
-    } finally {
-      await driver.updateSettings({ waitForIdleTimeout });
-    }
   }
 }
