@@ -107,8 +107,8 @@ describe("getCloudSyncServiceStatus", () => {
     await jest.advanceTimersByTimeAsync(7000);
     const result = await request;
 
-    // Sent again like any failure: the malformed body is a failed attempt.
-    expect(calls).toBe(4);
+    // Checked once the request settled: a malformed body is not sent again.
+    expect(calls).toBe(1);
     expect(result.isError).toBe(true);
     expect(result.error).toMatchObject({ status: "CUSTOM_ERROR" });
     expect(failingPathsOf(result.error)).toEqual(failingPaths);

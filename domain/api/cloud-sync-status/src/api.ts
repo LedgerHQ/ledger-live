@@ -1,7 +1,8 @@
 import { cloudSyncApi } from "@shared/api-services";
 import {
   CLOUD_SYNC_STATUS_TAGS,
-  checkCloudSyncServiceStatus,
+  CloudSyncServiceStatusSchema,
+  describeCloudSyncStatusFailure,
   type CloudSyncServiceStatus,
 } from "./internals";
 
@@ -22,8 +23,9 @@ export const cloudSyncStatusApi = cloudSyncApi
       getCloudSyncServiceStatus: build.query<CloudSyncServiceStatus, string>({
         query: cloudSyncApiBaseUrl => ({ url: `${cloudSyncApiBaseUrl}/_info`, method: "GET" }),
         providesTags: [...CLOUD_SYNC_STATUS_TAGS],
-        // Checked inside the attempt, so a malformed body is sent again like any other failure.
-        extraOptions: { validateResponse: checkCloudSyncServiceStatus },
+        // Checked once the request settled, retries included: a malformed body is not sent again.
+        responseSchema: CloudSyncServiceStatusSchema,
+        catchSchemaFailure: describeCloudSyncStatusFailure,
         keepUnusedDataFor: FIVE_MINUTES_IN_SECONDS,
       }),
     }),

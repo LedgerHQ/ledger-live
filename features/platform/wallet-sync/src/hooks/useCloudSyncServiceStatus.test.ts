@@ -222,7 +222,7 @@ describe("useCloudSyncServiceStatus", () => {
   it(
     "keeps the failure when the network goes down, until a request succeeds",
     async () => {
-      respondWith = () => HttpResponse.json({ name: "cloud-sync" });
+      respondWith = () => new HttpResponse(null, { status: 503 });
       const { result, stopListeners } = await renderFailedStatus();
       const failure = result.current.error;
 
@@ -361,6 +361,8 @@ describe("useCloudSyncServiceStatus", () => {
 
       expect(result.current.error).toBeInstanceOf(CloudSyncServiceStatusError);
       expect(result.current.error).toMatchObject({ kind: "invalid-response" });
+      // Checked once the request settled: a malformed body is not sent again.
+      expect(requests).toBe(1);
       expect(result.current.error?.message).toMatch(/rejected: version: [^;]*$/);
       expect(result.current).toMatchObject({ state: "failed", data: undefined, isLoading: false });
       stopListeners();
@@ -403,7 +405,7 @@ describe("useCloudSyncServiceStatus", () => {
   it(
     "keeps the failure while the next request runs, until one succeeds",
     async () => {
-      respondWith = () => HttpResponse.json({ name: "cloud-sync" });
+      respondWith = () => new HttpResponse(null, { status: 503 });
       const { result, stopListeners } = await renderFailedStatus();
       const gate = { release: () => {} };
       const gated = new Promise<void>(resolve => {

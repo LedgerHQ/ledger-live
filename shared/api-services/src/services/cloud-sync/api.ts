@@ -11,15 +11,6 @@ import { CLOUD_SYNC_REDUCER_PATH } from "./constants";
 import { cloudSyncBackoff, shouldRetryCloudSyncRequest } from "./retry";
 import { whenCloudSyncOnline } from "./waitForNetwork";
 
-/** What an endpoint of the Cloud Sync api passes as its `extraOptions`. */
-export type CloudSyncExtraOptions = Readonly<{
-  /**
-   * Checks the body of a successful response and returns its failure, if any. The failure is the
-   * error of the attempt, so the query is sent again like any other failure, up to 3 times.
-   */
-  validateResponse?: (body: unknown) => FetchBaseQueryError | undefined;
-}>;
-
 const fetchQuery = fetchBaseQuery({ baseUrl: "" });
 
 // Each attempt waits for the network, retries included, as the query library did: the request
@@ -28,18 +19,13 @@ const fetchWhenOnline: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError,
-  CloudSyncExtraOptions | undefined,
+  object,
   FetchBaseQueryMeta
 > = async (args, api, extraOptions) => {
   if (!(await whenCloudSyncOnline(api))) {
     return { error: { status: "FETCH_ERROR", error: "The request was aborted" } };
   }
-  const result = await fetchQuery(args, api, extraOptions ?? {});
-  const validateResponse = extraOptions?.validateResponse;
-  if (result.error || !validateResponse) return result;
-  const failure = validateResponse(result.data);
-  if (!failure) return result;
-  return result.meta ? { error: failure, meta: result.meta } : { error: failure };
+  return fetchQuery(args, api, extraOptions);
 };
 
 /**
