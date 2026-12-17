@@ -1,4 +1,5 @@
 import type { ContactId } from "@domain/entity-contact";
+import type { PaySuccessSummaryRow } from "./PaySuccessSummary";
 
 export type PaySuccessRecipient = Readonly<{
   id: ContactId;
@@ -19,3 +20,12 @@ export type PaySuccessProps = Readonly<{
   onViewTransaction: () => void;
   onClose: () => void;
 }>;
+
+export type PaySuccessViewProps = Omit<
+  PaySuccessProps,
+  "fromAccountName" | "networkIcon" | "estimatedTime"
+> &
+  Readonly<{
+    rows: ReadonlyArray<PaySuccessSummaryRow>;
+    meAvatarUrl: string;
+  }>;

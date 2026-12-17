@@ -50,6 +50,7 @@ export function ContactsListView({
   const isPopulated = viewModel.displayMode === "populated";
   const hasNoResults = "status" in viewModel && viewModel.status === "no-results";
   const me = "me" in viewModel ? viewModel.me : undefined;
+  const { meAvatarUrl } = viewModel;
   const { bottom: bottomSafeAreaInset } = useSafeAreaInsets();
   // The full page is drawn edge to edge, so the last row would sit under the Android navigation bar
   // or the iOS home indicator. A bottom sheet host already spaces itself off them, and padding here
@@ -84,12 +85,13 @@ export function ContactsListView({
       <Box onLayout={onContactRowLayout}>
         <ContactsSavedContactListItem
           contact={item}
+          meAvatarUrl={meAvatarUrl}
           addressCountLabel={labels.formatAddressCount(item.addressCount)}
           onOpen={onOpenContact}
         />
       </Box>
     ),
-    [labels, onContactRowLayout, onOpenContact],
+    [labels, meAvatarUrl, onContactRowLayout, onOpenContact],
   );
   const rowLayouts = useMemo(
     () => createContactsListRowLayouts(sections, sectionHeaderHeight, contactRowHeight),
@@ -116,6 +118,7 @@ export function ContactsListView({
   const listHeader = (
     <ContactsListHeader
       me={me}
+      meAvatarUrl={meAvatarUrl}
       labels={labels}
       showAddContact={!isPopulated && !hasNoResults}
       onOpenContact={onOpenContact}

@@ -14,6 +14,10 @@ jest.mock("@features/platform-feature-flags", () => ({
   useFeature: () => ({ enabled: false }),
 }));
 
+jest.mock("@features/platform-avatar", () => ({
+  useMyAvatarUrl: () => "https://avatars.test/me.png",
+}));
+
 jest.mock("~/context/Locale", () => ({
   useTranslation: () => ({
     t: (key: string, values?: Record<string, string>) =>

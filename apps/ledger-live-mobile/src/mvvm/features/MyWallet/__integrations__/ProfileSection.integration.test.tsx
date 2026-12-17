@@ -29,4 +29,40 @@ describe("ProfileSection", () => {
     expect(screen.getByTestId("my-wallet-avatar")).toBeVisible();
     expect(screen.queryByText("Upgrade my Ledger")).toBeNull();
   });
+
+  it("should not offer to edit the avatar when the avatar flag is off", () => {
+    render(<ProfileSection />);
+
+    expect(screen.queryByTestId("user-avatar-edit-badge")).toBeNull();
+  });
+
+  describe("with the avatar flag on", () => {
+    const withAvatar = withFlagOverrides({ avatar: { enabled: true } });
+
+    it("should show the edit badge on the avatar", () => {
+      render(<ProfileSection />, { overrideInitialState: withAvatar });
+
+      expect(screen.getByTestId("user-avatar-edit-badge")).toBeVisible();
+    });
+
+    it("should apply the chosen icon and colour", async () => {
+      const { user, store } = render(<ProfileSection />, { overrideInitialState: withAvatar });
+
+      await user.press(screen.getByTestId("my-wallet-avatar"));
+      await user.press(await screen.findByTestId("avatar-picker-icon-beer"));
+      await user.press(screen.getByTestId("avatar-picker-color-yellow"));
+      await user.press(screen.getByTestId("avatar-picker-apply"));
+
+      expect(store.getState().avatar).toEqual({ icon: "beer", color: "yellow" });
+    });
+
+    it("should not save an avatar when the picker is left without applying", async () => {
+      const { user, store } = render(<ProfileSection />, { overrideInitialState: withAvatar });
+
+      await user.press(screen.getByTestId("my-wallet-avatar"));
+      await user.press(await screen.findByTestId("avatar-picker-icon-beer"));
+
+      expect(store.getState().avatar).toBeNull();
+    });
+  });
 });

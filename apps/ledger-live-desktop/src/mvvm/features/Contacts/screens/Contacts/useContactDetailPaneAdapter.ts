@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { ContactIdSchema, type ContactId } from "@domain/entity-contact";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   useContactDisplayName,
   useContacts,
@@ -118,6 +119,7 @@ export function useContactDetailPaneAdapter(
     },
     [analytics, meContact.id, onAddAddress],
   );
+  const meAvatarUrl = useMyAvatarUrl();
   const detail = useMemo<ContactDetailViewProps | undefined>(() => {
     const contact = populatedContactDetail?.contact ?? emptyContact;
 
@@ -127,6 +129,7 @@ export function useContactDetailPaneAdapter(
 
     return {
       contact,
+      meAvatarUrl,
       onAddAddress: () => handleAddAddress(contact),
       ledgerWalletAccountsIntent: detailSharedState?.ledgerWalletAccountsIntent,
       onOpenLedgerWalletAccounts,
@@ -143,6 +146,7 @@ export function useContactDetailPaneAdapter(
     emptyContact,
     editDeleteDialogs.detailActions,
     handleAddAddress,
+    meAvatarUrl,
     onOpenLedgerWalletAccounts,
     onOpenAddressDetail,
     populatedContactDetail,

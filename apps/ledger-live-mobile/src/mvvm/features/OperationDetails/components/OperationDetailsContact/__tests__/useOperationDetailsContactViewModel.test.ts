@@ -1,3 +1,4 @@
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
 import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
 import { addContact } from "@domain/entity-contact";
 import {
@@ -7,6 +8,8 @@ import {
   mockMeContact,
 } from "@domain/entity-contact/schema.mock";
 import type { Contact } from "@domain/entity-contact";
+import { setAvatar } from "@domain/entity-avatar";
+import { getAvatarUrl, getDefaultAvatarUrl } from "@features/platform-avatar";
 import { useOperationDetailsContactViewModel } from "../useOperationDetailsContactViewModel";
 
 const contactAddress = "0x1ad23b2cf8d2e0591ea417eb82f7cd9746c53034";
@@ -86,6 +89,39 @@ describe("useOperationDetailsContactViewModel", () => {
 
     expect(result.current).toMatchObject({ rawName: "Contact myself", isMe: true });
     expect(result.current?.name).toContain("Contact myself");
+  });
+
+  it("should expose the chosen avatar url for the Me contact when the avatar flag is on", () => {
+    const { result, store } = renderHook(
+      () => useOperationDetailsContactViewModel(meAddress, "ethereum"),
+      {
+        overrideInitialState: withFlagOverrides(
+          {
+            avatar: { enabled: true },
+            lwmContacts: { enabled: true, params: { newBadge: false, excludedCurrencyIds: [] } },
+          },
+          state => ({ ...state, contacts: { ...state.contacts, contacts: [me] } }),
+        ),
+      },
+    );
+
+    expect(result.current?.meAvatarUrl).toBe(
+      getAvatarUrl(mockAvatar({ icon: "user", color: "black" })),
+    );
+
+    act(() => {
+      store.dispatch(setAvatar(mockAvatar({ icon: "beer", color: "yellow" })));
+    });
+
+    expect(result.current?.meAvatarUrl).toBe(
+      getAvatarUrl(mockAvatar({ icon: "beer", color: "yellow" })),
+    );
+  });
+
+  it("should expose the default avatar url when the avatar flag is off", () => {
+    const { result } = renderViewModel(meAddress, "ethereum");
+
+    expect(result.current?.meAvatarUrl).toBe(getDefaultAvatarUrl());
   });
 
   it("should return nothing when the address is not in the contact list", () => {

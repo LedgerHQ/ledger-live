@@ -11,12 +11,14 @@ import {
   dadaService,
   defineApiServices,
   earnService,
+  lwIconsService,
   portfolioService,
   pushDevicesService,
   swapService,
   type ApiServicesState,
 } from "@shared/api-services";
 import { getEnv } from "@shared/env";
+import { LW_ICONS_CDN_URL } from "@features/platform-avatar";
 import {
   isCardSessionCurrent,
   isCardUsEnv,
@@ -44,6 +46,7 @@ export const apiServices = defineApiServices([
   cvsService(() => ({ getCountervaluesServiceUrl: () => getEnv("LEDGER_COUNTERVALUES_API") })),
   dadaService(),
   earnService(() => ({ earnApiBaseUrl: getEarnApiBaseUrl() })),
+  lwIconsService(() => ({ lwIconsCdnUrl: LW_ICONS_CDN_URL })),
   // POC, dev only: empty disables the service.
   portfolioService(() => ({ portfolioServiceUrl: getPortfolioServiceUrl() })),
   pushDevicesService(() => ({ pushDevicesServiceUrl: getEnv("PUSH_DEVICES_SERVICE_URL") })),

@@ -9,23 +9,21 @@ import {
   ListItemTitle,
 } from "@ledgerhq/lumen-ui-rnative";
 import { ContactAvatar, useContactDisplayName } from "@features/platform-contacts";
-import { useContactsCompactListCopy } from "../../copy/useContactsCompactListCopy";
 import type { ContactsCompactListLabels } from "../../types";
-import type { ContactsCompactListProps } from "./ContactsCompactList.types";
-import {
-  getCompactContactAddressDescription,
-  getDisplayedCompactContacts,
-} from "./utils/ContactsCompactList.utils";
+import type { ContactsCompactListViewProps } from "./ContactsCompactList.types";
+import { getCompactContactAddressDescription } from "./utils/ContactsCompactList.utils";
 
 type ContactsCompactRowProps = Readonly<{
   contact: Contact;
   labels: ContactsCompactListLabels;
+  meAvatarUrl: string;
   onSelectContact: (contact: Contact) => void;
 }>;
 
 function ContactsCompactRow({
   contact,
   labels,
+  meAvatarUrl,
   onSelectContact,
 }: ContactsCompactRowProps): React.JSX.Element {
   const getDisplayName = useContactDisplayName();
@@ -38,7 +36,13 @@ function ContactsCompactRow({
       lx={{ marginHorizontal: "-s8" }}
     >
       <ListItemLeading>
-        <ContactAvatar contactId={contact.id} name={contact.name} isMe={contact.isMe} size="md" />
+        <ContactAvatar
+          contactId={contact.id}
+          name={contact.name}
+          isMe={contact.isMe}
+          meAvatarUrl={meAvatarUrl}
+          size="md"
+        />
         <ListItemContent>
           <ListItemTitle>{getDisplayName(contact)}</ListItemTitle>
           <ListItemDescription>
@@ -50,22 +54,21 @@ function ContactsCompactRow({
   );
 }
 
-export function ContactsCompactList({
+export function ContactsCompactListView({
   contacts,
-  maxContacts,
+  labels,
+  meAvatarUrl,
   onSelectContact,
   testID,
-}: ContactsCompactListProps): React.JSX.Element {
-  const labels = useContactsCompactListCopy();
-  const displayedContacts = getDisplayedCompactContacts(contacts, maxContacts);
-
+}: ContactsCompactListViewProps): React.JSX.Element {
   return (
     <Box testID={testID}>
-      {displayedContacts.map(contact => (
+      {contacts.map(contact => (
         <ContactsCompactRow
           key={contact.id}
           contact={contact}
           labels={labels}
+          meAvatarUrl={meAvatarUrl}
           onSelectContact={onSelectContact}
         />
       ))}

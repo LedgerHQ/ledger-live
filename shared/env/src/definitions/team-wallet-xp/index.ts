@@ -91,11 +91,6 @@ const teamWalletXp = {
     parser: boolParser,
     desc: "allow the creation of legacy accounts",
   },
-  LW_ICONS_AVATARS_CDN_BASE_URL: {
-    def: "https://lw-icons.ledger.com/cdn/Avatars/v1/192x192",
-    parser: stringParser,
-    desc: "Base URL for Ledger Wallet icons CDN",
-  },
   EXPERIMENTAL_LANGUAGES: {
     def: false,
     parser: boolParser,

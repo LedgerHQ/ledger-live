@@ -25,6 +25,9 @@ jest.mock("@shared/analytics", () => ({
   trackPage: jest.fn(),
 }));
 jest.mock("LLD/hooks/redux");
+jest.mock("@features/platform-avatar", () => ({
+  useMyAvatarUrl: () => "https://cdn.test/yellow/beer.png",
+}));
 jest.mock("@features/platform-contacts", () => ({
   useContactDisplayName: jest.requireActual<typeof import("@features/platform-contacts")>(
     "@features/platform-contacts",

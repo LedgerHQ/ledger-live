@@ -39,6 +39,7 @@ export function ContactsList({
   const showNoResults = isContactsSearchNoResultsViewModel(viewModel);
   const showAddContact = !showNoResults;
   const me = "me" in viewModel ? viewModel.me : undefined;
+  const { meAvatarUrl } = viewModel;
 
   let savedContactsContent: React.ReactNode = null;
   if (showNoResults) {
@@ -60,6 +61,7 @@ export function ContactsList({
                 <ContactsSavedListItem
                   key={contact.contactId}
                   contact={contact}
+                  meAvatarUrl={meAvatarUrl}
                   formatAddressCount={labels.formatAddressCount}
                   onOpen={onOpenContact}
                 />
@@ -84,7 +86,7 @@ export function ContactsList({
         {me ? (
           <ContactsMeListItem
             contact={me}
-
+            meAvatarUrl={meAvatarUrl}
             formatAddressCount={labels.formatAddressCount}
             onOpen={onOpenMe}
           />

@@ -3,7 +3,8 @@ import { fireEvent, screen } from "@testing-library/react-native";
 import { ContactIdSchema } from "@domain/entity-contact";
 import { PaySuccess } from "../PaySuccess";
 import type { PaySuccessProps } from "../PaySuccess.types";
-import { renderPaySuccess } from "./shared";
+import { CHOSEN_AVATAR_URL } from "../../../__tests__/avatarState";
+import { makeAvatarStore, renderPaySuccess } from "./shared";
 
 const baseProps: PaySuccessProps = {
   recipient: { id: ContactIdSchema.parse("contact-ada"), name: "Ada", isMe: false },
@@ -14,8 +15,11 @@ const baseProps: PaySuccessProps = {
   onClose: jest.fn(),
 };
 
-function renderStep(overrides: Partial<PaySuccessProps> = {}) {
-  return renderPaySuccess(<PaySuccess {...baseProps} {...overrides} />);
+function renderStep(
+  overrides: Partial<PaySuccessProps> = {},
+  store?: Parameters<typeof renderPaySuccess>[1],
+) {
+  return renderPaySuccess(<PaySuccess {...baseProps} {...overrides} />, store);
 }
 
 describe("PaySuccess (Native)", () => {
@@ -49,6 +53,15 @@ describe("PaySuccess (Native)", () => {
     expect(screen.getByTestId("pay-success-step")).toBeVisible();
     expect(screen.getByTestId("pay-success-title")).toHaveTextContent("You paid 0x1ad2...c53034");
     expect(screen.getByText("100 USDC")).toBeVisible();
+  });
+
+  it("should show the chosen avatar when the recipient is Me", () => {
+    renderStep(
+      { recipient: { id: ContactIdSchema.parse("contact-me"), name: "Me", isMe: true } },
+      makeAvatarStore({ isEnabled: true }),
+    );
+
+    expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveProp("src", CHOSEN_AVATAR_URL);
   });
 
   it("should hide the view transaction button when the operation is not available", () => {

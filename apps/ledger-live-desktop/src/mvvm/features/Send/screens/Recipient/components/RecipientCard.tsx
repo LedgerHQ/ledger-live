@@ -21,6 +21,7 @@ type RecipientCardProps = Readonly<{
   recipient: string;
   description?: string;
   contact?: MatchedContact;
+  meAvatarUrl: string;
   isReady: boolean;
   showActions: boolean;
   hasAddressBook: boolean;
@@ -36,6 +37,7 @@ export function RecipientCard({
   recipient,
   description,
   contact,
+  meAvatarUrl,
   isReady,
   showActions,
   hasAddressBook,
@@ -69,6 +71,7 @@ export function RecipientCard({
               contactId={ContactIdSchema.parse(contact.contactId)}
               name={contact.contactName}
               isMe={contact.isMe}
+              meAvatarUrl={meAvatarUrl}
               size="md"
               ariaHidden
               testID="send-recipient-card-avatar"

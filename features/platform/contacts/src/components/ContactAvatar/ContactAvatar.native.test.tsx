@@ -3,7 +3,8 @@ import { render as renderWithoutI18n, screen } from "@testing-library/react-nati
 import { ContactsI18nTestProvider } from "../../testing/ContactsI18nTestProvider";
 import { ContactIdSchema, DEFAULT_ME_CONTACT_ID } from "@domain/entity-contact";
 import { ContactAvatar } from ".";
-import { ME_AVATAR_URL } from "../MeAvatar/meAvatarUrl";
+
+const ME_AVATAR_URL = "https://cdn.test/yellow/beer.png";
 
 const render = (ui: React.ReactElement) =>
   renderWithoutI18n(ui, { wrapper: ContactsI18nTestProvider });
@@ -20,7 +21,14 @@ describe("ContactAvatar", () => {
   it("should pass the contact details to the Lumen avatar in the list", () => {
     const contactId = ContactIdSchema.parse("contact-elodie");
 
-    render(<ContactAvatar isMe={false} contactId={contactId} name="élodie" />);
+    render(
+      <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
+        isMe={false}
+        contactId={contactId}
+        name="élodie"
+      />,
+    );
 
     const avatar = screen.getByTestId(`contacts-avatar-${contactId}`);
 
@@ -36,6 +44,7 @@ describe("ContactAvatar", () => {
 
     render(
       <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
         isMe={false}
         contactId={contactId}
         name="Benoit Jean"
@@ -56,7 +65,15 @@ describe("ContactAvatar", () => {
   it.each(["xs", "md", "lg", "2xl"] as const)("should support the %s Lumen avatar size", size => {
     const contactId = ContactIdSchema.parse(`contact-${size}`);
 
-    render(<ContactAvatar isMe={false} contactId={contactId} name="Benoit" size={size} />);
+    render(
+      <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
+        isMe={false}
+        contactId={contactId}
+        name="Benoit"
+        size={size}
+      />,
+    );
 
     expect(screen.getByTestId(`contacts-avatar-${contactId}`)).toHaveProp("size", size);
   });
@@ -66,6 +83,7 @@ describe("ContactAvatar", () => {
 
     render(
       <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
         isMe
         contactId={contactId}
         name="My Wallet"

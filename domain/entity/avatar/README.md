@@ -20,4 +20,4 @@ The avatar a user chose for their profile: the icon and the colour, as ids only.
 ## Rules
 
 - The raw state keeps an id written by a newer app version untouched, so two app versions never overwrite each other's choice. Only display goes through `resolveAvatar`.
-- Which ids the picker offers, in which order, and the CDN urls belong to `@features/platform-avatar`.
+- Which ids exist is the manifest of the CDN, read by `@domain/api-avatar`. The order the picker shows them in and the image urls belong to `@features/platform-avatar`.

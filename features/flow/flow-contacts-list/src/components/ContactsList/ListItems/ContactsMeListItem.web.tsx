@@ -11,12 +11,14 @@ import type { ContactsListItem } from "../../../types";
 
 type ContactsMeListItemProps = Readonly<{
   contact: ContactsListItem;
+  meAvatarUrl: string;
   formatAddressCount: (count: number) => string;
   onOpen: (contactId: ContactsListItem["contactId"]) => void;
 }>;
 
 export function ContactsMeListItem({
   contact,
+  meAvatarUrl,
   formatAddressCount,
   onOpen,
 }: ContactsMeListItemProps): React.ReactNode {
@@ -33,6 +35,7 @@ export function ContactsMeListItem({
           contactId={contact.contactId}
           name={contact.name}
           isMe={contact.isMe}
+          meAvatarUrl={meAvatarUrl}
           size="md"
           ariaHidden
           testID="contacts-me-avatar"
