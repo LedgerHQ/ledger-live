@@ -45,17 +45,27 @@ function render({
   currentDevice = device,
   runDevice,
   osUpdatesEnabled = false,
+  entryState,
 }: {
   wasReadOnlyAtEntry?: boolean;
   applyExits?: boolean;
   currentDevice?: typeof device;
   runDevice?: typeof device;
   osUpdatesEnabled?: boolean;
+  entryState?: unknown;
 } = {}) {
   const onExit = jest.fn();
   const onOfferLedgerSync = jest.fn();
   const view = renderHook(
-    () => useFunnelExits({ runDevice, wasReadOnlyAtEntry, applyExits, onExit, onOfferLedgerSync }),
+    () =>
+      useFunnelExits({
+        runDevice,
+        wasReadOnlyAtEntry,
+        applyExits,
+        onExit,
+        onOfferLedgerSync,
+        entryState,
+      }),
     {
       initialState: {
         ...withFlagOverrides({ ldmkOsUpdates: { enabled: osUpdatesEnabled } }),
@@ -232,7 +242,9 @@ describe("useFunnelExits", () => {
 
       leave("legacyFallback");
 
-      expect(mockNavigate).toHaveBeenCalledWith(`/onboarding/sync/${DeviceModelId.stax}`);
+      expect(mockNavigate).toHaveBeenCalledWith(`/onboarding/sync/${DeviceModelId.stax}`, {
+        state: undefined,
+      });
     });
 
     it("sends a Nano to the device selection on a legacy outcome", () => {
@@ -241,7 +253,18 @@ describe("useFunnelExits", () => {
 
       leave("legacyFallback");
 
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { state: undefined });
+    });
+
+    it("keeps the entry state on a legacy outcome, so Back still knows the quick action", () => {
+      mockExitOutcome.mockReturnValue("legacy");
+      const { leave } = render({ currentDevice: nano, entryState: { fromQuickAction: true } });
+
+      leave("legacyFallback");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", {
+        state: { fromQuickAction: true },
+      });
     });
 
     it("saves the device of the run, not the last discovered one", () => {
@@ -258,7 +281,7 @@ describe("useFunnelExits", () => {
 
       leave("legacyFallback");
 
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { state: undefined });
     });
 
     it("goes back one entry on userQuit when there is a previous screen", () => {

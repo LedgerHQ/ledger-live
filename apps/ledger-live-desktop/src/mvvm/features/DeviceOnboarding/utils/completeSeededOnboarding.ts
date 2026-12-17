@@ -13,17 +13,20 @@ type CompleteSeededOnboardingInput = {
   dispatch: ReturnType<typeof useDispatch>;
   device: Device | null;
   wasReadOnlyAtEntry: boolean;
+  /** Off for an unseeded device: the use case that the entry chose stays. */
+  setsOnboardingUseCase?: boolean;
 };
 
 export function completeSeededOnboarding({
   dispatch,
   device,
   wasReadOnlyAtEntry,
+  setsOnboardingUseCase = true,
 }: CompleteSeededOnboardingInput) {
   dispatch(saveSettings({ hasCompletedOnboarding: true }));
   dispatch(setLastOnboardedDevice(device));
   if (!wasReadOnlyAtEntry) return;
   dispatch(setHasRedirectedToPostOnboarding(false));
   dispatch(setHasBeenUpsoldRecover(false));
-  dispatch(setOnboardingUseCase(OnboardingUseCase.connectDevice));
+  if (setsOnboardingUseCase) dispatch(setOnboardingUseCase(OnboardingUseCase.connectDevice));
 }

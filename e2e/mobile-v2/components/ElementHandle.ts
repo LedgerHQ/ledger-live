@@ -2,7 +2,7 @@ import { StrictSelectorError } from "webdriverio";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
 import { ensureContext } from "@e2e-mobile/context/EnsureContext";
-import { idMatchingSelector, idSelector, webTestIdSelector } from "./Selectors";
+import { idMatchingSelector, idSelector, textSelector, webTestIdSelector } from "./Selectors";
 
 export type ElementHandleOptions = {
   parent?: ElementHandle;
@@ -203,8 +203,13 @@ export class ElementHandle {
   }
 
   async tap() {
-    const { element } = await this.getElement();
+    const { element } = await this.getElement({ wait: "exist" });
     await element.tap();
+  }
+
+  async scrollTo(container?: ElementHandle) {
+    const { element } = await this.getElement();
+    await element.scrollIntoView({ scrollableElement: container?.wdioElement });
   }
 
   async getText() {
@@ -262,6 +267,10 @@ export const by = (selector: string) => {
 
 export const byId = (id: string) => {
   return new ElementHandle(idSelector(id));
+};
+
+export const byText = (text: string) => {
+  return new ElementHandle(textSelector(text));
 };
 
 export const byIdMatching = (pattern: RegExp) => {

@@ -3,6 +3,11 @@ export const webTestIdSelector = (id: string) => `[data-testid="${id}"]`;
 export const idSelector = (id: string) =>
   driver.isAndroid ? `android=new UiSelector().resourceId("${id}")` : `~${id}`;
 
+export const textSelector = (text: string) =>
+  driver.isAndroid
+    ? `android=new UiSelector().text("${text}")`
+    : `-ios class chain:**/XCUIElementTypeStaticText[\`label == "${text}"\`][1]`;
+
 export const idMatchingSelector = (pattern: RegExp) => {
   const unsupportedFlags = pattern.flags.replace("i", "");
   if (unsupportedFlags) {

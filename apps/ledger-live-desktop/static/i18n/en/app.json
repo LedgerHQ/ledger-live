@@ -3209,6 +3209,13 @@
         "setUp": "It cryptographically verifies your Ledger OS™ authenticity.",
         "cta": "Start Genuine Check"
       },
+      "success": {
+        "ready": "You’re all set.",
+        "walletReady": "Your wallet is ready.",
+        "allSet": "You’re in control.",
+        "timeToExplore": "Time to explore your portfolio.",
+        "cta": "Explore now"
+      },
       "recover": {
         "tooManyBackups": "There’s no such thing as too many backups.",
         "encryptedBackup": "Especially an encrypted backup.",

@@ -1,6 +1,6 @@
 import type { Account, AccountLike } from "@ledgerhq/types-live";
 
-import type { ResolvedQuotesInput } from "@domain/api-swap-quotes";
+import type { ResolvedQuotesInput } from "@domain/api-swap";
 
 import { getAccountIdFromWalletAccountId } from "../../converters";
 import type { QuotesInput } from "./types";

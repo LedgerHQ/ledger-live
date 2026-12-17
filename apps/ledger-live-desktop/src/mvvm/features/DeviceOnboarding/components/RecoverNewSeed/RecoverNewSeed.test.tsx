@@ -7,7 +7,7 @@ import type { UnseededFunnel } from "@features/flow-device-onboarding";
 import { SeedPath } from "@features/platform-device-onboarding";
 import { unseededProps } from "@features/platform-device-onboarding-analytics";
 import { track } from "@shared/analytics";
-import { act, fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
+import { act, render, screen, withFlagOverrides } from "tests/testSetup";
 import { t } from "~/renderer/i18n/init";
 import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
 import { RecoverNewSeed } from "./RecoverNewSeed";
@@ -68,6 +68,7 @@ function renderPitch({
       {...handlers}
     />,
     {
+      userEventOptions: { advanceTimers: jest.advanceTimersByTime },
       initialState: {
         ...withFlagOverrides({
           protectServicesDesktop: { enabled: true },
@@ -78,6 +79,7 @@ function renderPitch({
           lastOnboardedDevice: null,
           hasBeenUpsoldRecover: false,
           hasBeenRedirectedToPostOnboarding: true,
+          onboardingUseCase: OnboardingUseCase.setupDevice,
         },
       },
     },
@@ -88,13 +90,13 @@ function renderPitch({
   return { ...view, ...handlers };
 }
 
-const click = (testId: string) => fireEvent.click(screen.getByTestId(testId));
-
 describe("RecoverNewSeed (desktop)", () => {
-  it("goes on when the user skips, and leaves the onboarding as it is", () => {
-    const { store, onContinue, trackUnseededDone } = renderPitch();
+  it("goes on when the user skips, and leaves the onboarding as it is", async () => {
+    const { user, store, onContinue, trackUnseededDone } = renderPitch();
 
-    click(recoverNewSeedTestIds.skip);
+    await user.click(
+      screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.skip") }),
+    );
 
     expect(onContinue).toHaveBeenCalledTimes(1);
     expect(trackUnseededDone).not.toHaveBeenCalled();
@@ -102,11 +104,15 @@ describe("RecoverNewSeed (desktop)", () => {
     expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
   });
 
-  it("adds the Recover post-onboarding action, sends its event and goes on on Remind me later", () => {
-    const { store, onContinue } = renderPitch({ detailedDrawer: true });
+  it("adds the Recover post-onboarding action, sends its event and goes on on Remind me later", async () => {
+    const { user, store, onContinue } = renderPitch({ detailedDrawer: true });
 
-    click(recoverNewSeedTestIds.protect);
-    click(recoverNewSeedTestIds.sheetRemind);
+    await user.click(
+      screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.sheet.remindLater") }),
+    );
 
     expect(store.getState().postOnboarding.actionsToComplete).toContain(
       PostOnboardingActionId.recover,
@@ -119,17 +125,19 @@ describe("RecoverNewSeed (desktop)", () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("asks to leave from the close button", () => {
-    const { onClose } = renderPitch();
+  it("asks to leave from the close button", async () => {
+    const { user, onClose } = renderPitch();
 
-    fireEvent.click(screen.getByRole("button", { name: t("deviceOnboarding.checks.close") }));
+    await user.click(screen.getByRole("button", { name: t("deviceOnboarding.checks.close") }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("hides the detail dialog while the quit confirmation is open", () => {
-    const { rerender, ...rest } = renderPitch({ detailedDrawer: true });
-    click(recoverNewSeedTestIds.protect);
+  it("hides the detail dialog while the quit confirmation is open", async () => {
+    const { user, rerender, ...rest } = renderPitch({ detailedDrawer: true });
+    await user.click(
+      screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
+    );
     expect(screen.getByTestId(recoverNewSeedTestIds.sheet)).toBeVisible();
 
     rerender(
@@ -148,20 +156,24 @@ describe("RecoverNewSeed (desktop)", () => {
   });
 
   describe("opening Recover", () => {
-    it("opens the detail dialog first with the flag on, without leaving yet", () => {
-      const { trackUnseededDone } = renderPitch({ detailedDrawer: true });
+    it("opens the detail dialog first with the flag on, without leaving yet", async () => {
+      const { user, trackUnseededDone } = renderPitch({ detailedDrawer: true });
 
-      click(recoverNewSeedTestIds.protect);
+      await user.click(
+        screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
+      );
 
       expect(screen.getByTestId(recoverNewSeedTestIds.sheet)).toBeVisible();
       expect(mockNavigate).not.toHaveBeenCalled();
       expect(trackUnseededDone).not.toHaveBeenCalled();
     });
 
-    it("completes the onboarding and lands on the touchscreen Recover page for a Stax", () => {
-      const { store, trackUnseededDone } = renderPitch({ device: stax });
+    it("completes the onboarding and lands on the touchscreen Recover page for a Stax", async () => {
+      const { user, store, trackUnseededDone } = renderPitch({ device: stax });
 
-      click(recoverNewSeedTestIds.protect);
+      await user.click(
+        screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
+      );
 
       const { settings } = store.getState();
       expect(trackUnseededDone).toHaveBeenCalledTimes(1);
@@ -169,18 +181,25 @@ describe("RecoverNewSeed (desktop)", () => {
       expect(settings.lastOnboardedDevice).toEqual(stax);
       expect(settings.hasBeenUpsoldRecover).toBe(true);
       expect(settings.hasBeenRedirectedToPostOnboarding).toBe(false);
-      expect(settings.onboardingUseCase).toBe(OnboardingUseCase.connectDevice);
+      expect(settings.onboardingUseCase).toBe(OnboardingUseCase.setupDevice);
       expect(mockNavigate).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringMatching(/^\/recover\/.*ajs_recover_campaign=touchscreen-onboarding/),
       );
     });
 
-    it("opens the same page from Get started now, with the flag on", () => {
-      const { store, trackUnseededDone } = renderPitch({ device: stax, detailedDrawer: true });
+    it("opens the same page from Get started now, with the flag on", async () => {
+      const { user, store, trackUnseededDone } = renderPitch({
+        device: stax,
+        detailedDrawer: true,
+      });
 
-      click(recoverNewSeedTestIds.protect);
-      click(recoverNewSeedTestIds.sheetStart);
+      await user.click(
+        screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
+      );
+      await user.click(
+        screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.sheet.start") }),
+      );
 
       expect(trackUnseededDone).toHaveBeenCalledTimes(1);
       expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
@@ -189,10 +208,12 @@ describe("RecoverNewSeed (desktop)", () => {
       );
     });
 
-    it("lands on the upsell page of the existing Desktop upsell for a Nano X", () => {
-      const { store } = renderPitch({ device: nanoX });
+    it("lands on the upsell page of the existing Desktop upsell for a Nano X", async () => {
+      const { user, store } = renderPitch({ device: nanoX });
 
-      click(recoverNewSeedTestIds.protect);
+      await user.click(
+        screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
+      );
 
       expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
       expect(mockNavigate).toHaveBeenCalledWith(
@@ -200,10 +221,12 @@ describe("RecoverNewSeed (desktop)", () => {
       );
     });
 
-    it("keeps what the user already did when the onboarding was not read only", () => {
-      const { store } = renderPitch({ wasReadOnlyAtEntry: false });
+    it("keeps what the user already did when the onboarding was not read only", async () => {
+      const { user, store } = renderPitch({ wasReadOnlyAtEntry: false });
 
-      click(recoverNewSeedTestIds.protect);
+      await user.click(
+        screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
+      );
 
       const { settings } = store.getState();
       expect(settings.hasCompletedOnboarding).toBe(true);

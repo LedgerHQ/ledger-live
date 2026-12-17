@@ -28,7 +28,7 @@ export const unseededIntroKaraokeTestIds = {
 } as const;
 
 export const unseededSuccessKaraokeTestIds = {
-  screen: "device-onboarding-success-karaoke",
+  ...successKaraokeTestIds,
   action: "device-onboarding-success-karaoke-action",
 } as const;
 

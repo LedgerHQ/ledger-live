@@ -414,7 +414,7 @@ features/platform/wallet-api-operation-details/                              @le
 domain/entity/predictions/                                                   @ledgerhq/trading
 devtools/predictions/                                                        @ledgerhq/trading
 domain/api/card-management/                                                  @ledgerhq/trading
-/domain/api/swap-quotes/                                                     @ledgerhq/trading
+/domain/api/swap/                                                            @ledgerhq/trading
 /shared/api-services/src/services/card/                                      @ledgerhq/trading
 apps/ledger-live-desktop/src/renderer/components/ProviderIcon/               @ledgerhq/trading @ledgerhq/earn
 apps/ledger-live-desktop/src/renderer/components/WebPTXPlayer/               @ledgerhq/trading @ledgerhq/earn

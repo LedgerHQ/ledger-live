@@ -100,19 +100,21 @@ describe("FlowScreen (web)", () => {
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
 
-  it("returns null for statuses without a web view yet", () => {
-    const { container } = render(
-      <FlowScreen
-        model={{
-          status: "success",
-          success: { onFinish: jest.fn() },
-          quitConfirmation: null,
-        }}
-      />,
-      { wrapper: Wrapper },
-    );
+  const { karaoke } = englishCopy.deviceOnboarding;
+  it.each(["success", "unseededSuccessKaraoke"] as const)(
+    "should finish %s only when the user presses the final action",
+    status => {
+      const finish = jest.fn();
+      const model: FlowModel =
+        status === "success"
+          ? { status, success: { onFinish: finish }, quitConfirmation: null }
+          : { status, unseededSuccessKaraoke: { onDone: finish }, quitConfirmation: null };
+      render(<FlowScreen model={model} />, { wrapper: Wrapper });
 
-    expect(screen.queryByTestId(checksTestIds.screen)).not.toBeInTheDocument();
-    expect(container.querySelector("button")).toBeNull();
-  });
+      fireEvent.click(screen.getByRole("button", { name: karaoke.clickToContinue }));
+      expect(finish).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: karaoke.success.cta }));
+      expect(finish).toHaveBeenCalledTimes(1);
+    },
+  );
 });
