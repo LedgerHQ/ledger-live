@@ -1,21 +1,25 @@
 import { rejectBalanceOptions } from "@ledgerhq/coin-module-framework/api/getBalance/rejectBalanceOptions";
 import type {
-  CoinModuleImpl,
+  Balance,
+  BalanceOptions,
   BroadcastConfig,
+  CoinModuleImpl,
   CraftedTransaction,
   FeeEstimation,
   ListOperationsOptions,
   Operation,
   Page,
   TransactionIntent,
-  BalanceOptions,
+  TransactionValidation,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { craftTransactionData } from "@ledgerhq/coin-module-framework/logic/craftTransactionData";
+import { hexToU8a } from "@polkadot/util";
 import type { PolkadotCoinConfig, PolkadotContext } from "../config";
+import { POLKADOT_NULL_ADDRESS } from "../constants";
 import {
   broadcast,
-  craftEstimationTransaction,
   craftTransaction,
+  type CreateExtrinsicArg,
   defaultExtrinsicArg,
   estimateFees,
   getBalance,
@@ -23,21 +27,44 @@ import {
   getBlockInfo,
   lastBlock,
   listOperations,
+  parseCraftedTransaction,
+  resolveSignPayload,
+  serializeCraftedTransaction,
+  signExtrinsic,
+  validateIntent,
 } from "../logic";
 import { validateAddress } from "../logic/validateAddress";
+import polkadotAPI from "../network";
 
-// The caller builds the PolkadotContext and passes it to each method (ADR-019). Each method resolves
-// config via `await context.config()` and threads it as the required first argument down through the
-// logic/network layers, so the currency-keyed singleton is no longer used on the api path.
-// Checked against CoinModuleImpl with `satisfies` rather than annotated as it, so the precise shape
-// survives and a caller sees exactly which methods exist.
-//
-// Omitted rather than stubbed: `call`, `register`, `craftRawTransaction`, `getStakes`,
-// `getRewards`, `getValidators`, `validateIntent` and `getNextSequence`. The consumer resolver
-// applies `withDefaults`, which answers "not supported" for each.
-//
-// `combine` stays and keeps throwing: it is a required method, so it cannot be omitted — the device
-// signature is attached by the signer rather than here.
+function assertNativeTransfer(intent: TransactionIntent): void {
+  if (intent.intentType !== "transaction" || intent.asset.type !== "native") {
+    throw new Error("only native transfers are supported");
+  }
+}
+
+function toExtrinsicArg(intent: TransactionIntent, forEstimation: boolean): CreateExtrinsicArg {
+  assertNativeTransfer(intent);
+  const amount = forEstimation && intent.amount < 0n ? 0n : intent.amount;
+  const recipient = forEstimation ? POLKADOT_NULL_ADDRESS : intent.recipient;
+  return { ...defaultExtrinsicArg(amount, recipient), useAllAmount: intent.useAllAmount };
+}
+
+async function nextSequence(
+  config: PolkadotCoinConfig,
+  currencyId: string,
+  address: string,
+): Promise<bigint> {
+  return BigInt((await polkadotAPI.getBalances(config, address, currencyId)).nonce);
+}
+
+async function resolveNonce(
+  config: PolkadotCoinConfig,
+  currencyId: string,
+  intent: TransactionIntent,
+): Promise<number> {
+  return Number(intent.sequence ?? (await nextSequence(config, currencyId, intent.sender)));
+}
+
 export function createApi(currencyId: string) {
   return {
     broadcast: async (
@@ -48,13 +75,19 @@ export function createApi(currencyId: string) {
       const config = await context.config();
       return broadcast(config, transaction, currencyId);
     },
-    combine: (
-      _context: PolkadotContext,
-      _tx: string,
-      _signature: string[],
+    combine: async (
+      context: PolkadotContext,
+      tx: string,
+      signatures: string[],
       _options?: { pubkey?: string },
-    ) => {
-      throw new Error("UnsupportedMethod");
+    ): Promise<string> => {
+      if (signatures.length !== 1 || !signatures[0]) {
+        throw new Error("combine expects exactly one signature");
+      }
+      const config = await context.config();
+      const { unsigned } = parseCraftedTransaction(tx);
+      const { registry } = await polkadotAPI.getRegistry(config, currencyId);
+      return signExtrinsic(unsigned, hexToU8a(signatures[0]), registry);
     },
     craftTransaction: (context, transactionIntent, options?) =>
       craft(context, currencyId, transactionIntent, options?.customFees),
@@ -62,7 +95,7 @@ export function createApi(currencyId: string) {
       estimate(context, currencyId, transactionIntent),
     getBalance: async (context: PolkadotContext, address: string, options?: BalanceOptions) => {
       const config = await context.config();
-      return rejectBalanceOptions(() => getBalance(config, address), options);
+      return rejectBalanceOptions(() => getBalance(config, address, currencyId), options);
     },
     getBlock: async (context, height) => {
       const config = await context.config();
@@ -72,12 +105,26 @@ export function createApi(currencyId: string) {
       const config = await context.config();
       return getBlockInfo(config, height);
     },
+    getNextSequence: async (context: PolkadotContext, address: string): Promise<bigint> =>
+      nextSequence(await context.config(), currencyId, address),
     lastBlock: async context => {
       const config = await context.config();
       return lastBlock(config);
     },
     listOperations: (context, address, options) => operations(context, address, options),
     validateAddress: async (context, address) => validateAddress(await context.config(), address),
+    validateIntent: async (
+      context: PolkadotContext,
+      transactionIntent: TransactionIntent,
+      balances: Balance[],
+      options?: { customFees?: FeeEstimation },
+    ): Promise<TransactionValidation> => {
+      assertNativeTransfer(transactionIntent);
+      const estimatedFees =
+        options?.customFees?.value ??
+        (await estimate(context, currencyId, transactionIntent)).value;
+      return validateIntent(context, currencyId, transactionIntent, balances, estimatedFees);
+    },
     craftTransactionData: (_context, intent) => craftTransactionData(intent),
   } satisfies CoinModuleImpl<PolkadotCoinConfig>;
 }
@@ -89,20 +136,19 @@ async function craft(
   _customFees?: FeeEstimation,
 ): Promise<CraftedTransaction> {
   const config = await context.config();
-  const extrinsicArg = defaultExtrinsicArg(transactionIntent.amount, transactionIntent.recipient);
-  //TODO: Retrieve correctly the nonce via a call to the node `await api.rpc.system.accountNextIndex(address)`
-  const nonce = 0;
-  const tx = await craftTransaction(
+  const extrinsicArg = toExtrinsicArg(transactionIntent, false);
+  const nonce = await resolveNonce(config, currencyId, transactionIntent);
+  const coreTx = await craftTransaction(
     config,
     transactionIntent.sender,
     nonce,
     extrinsicArg,
     currencyId,
   );
-  const extrinsic = tx.registry.createType("Extrinsic", tx.unsigned, {
-    version: tx.unsigned.version,
-  });
-  return { transaction: extrinsic.toHex() };
+  const { unsigned, payload, metadataBlob } = await resolveSignPayload(config, coreTx, currencyId);
+  return {
+    transaction: serializeCraftedTransaction(unsigned, payload, metadataBlob),
+  };
 }
 
 async function estimate(
@@ -111,10 +157,13 @@ async function estimate(
   transactionIntent: TransactionIntent,
 ): Promise<FeeEstimation> {
   const config = await context.config();
-  const tx = await craftEstimationTransaction(
+  const extrinsicArg = toExtrinsicArg(transactionIntent, true);
+  const nonce = await resolveNonce(config, currencyId, transactionIntent);
+  const tx = await craftTransaction(
     config,
     transactionIntent.sender,
-    transactionIntent.amount,
+    nonce,
+    extrinsicArg,
     currencyId,
   );
   const value = await estimateFees(config, tx, currencyId);
@@ -124,11 +173,19 @@ async function estimate(
 async function operations(
   context: PolkadotContext,
   address: string,
-  { minHeight }: ListOperationsOptions,
+  { minHeight, cursor, limit }: ListOperationsOptions,
 ): Promise<Page<Operation>> {
   const config = await context.config();
-  // The indexer client fetches every page from `minHeight`, so the result is never paginated.
-  // `limit`, `cursor` and `order` are not supported.
-  const [items] = await listOperations(context.logger, config, address, { startAt: minHeight });
-  return { items };
+  const [allSinceMinHeight] = await listOperations(context.logger, config, address, {
+    startAt: minHeight,
+  });
+  const start = cursor === undefined ? 0 : allSinceMinHeight.findIndex(op => op.id === cursor) + 1;
+  if (cursor !== undefined && start === 0) {
+    throw new Error(`Unknown operations cursor: ${String(cursor)}`);
+  }
+  const items = limit
+    ? allSinceMinHeight.slice(start, start + limit)
+    : allSinceMinHeight.slice(start);
+  const hasMore = start + items.length < allSinceMinHeight.length;
+  return hasMore ? { items, next: items[items.length - 1].id } : { items };
 }
