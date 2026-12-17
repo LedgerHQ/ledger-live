@@ -14,11 +14,13 @@ import {
   type KeyRingTreeUpdate,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
-import type { LedgerSyncPairingJoinOptions } from "../types";
+import type { LedgerSyncPairingJoin, LedgerSyncPairingJoinOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
 import { deferred, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { useLedgerSyncPairingJoin } from "./useLedgerSyncPairingJoin";
+
+type StartOutcome = Awaited<ReturnType<LedgerSyncPairingJoin["start"]>>;
 
 type JoinPairing = (
   session: KeyRingSession,
@@ -33,6 +35,7 @@ function renderJoin(
   const vendor = listenToAnalytics();
   const onJoined = jest.fn();
   const onFailure = jest.fn(() => false);
+  const onDropped = jest.fn();
   const rendered = renderLedgerSyncHook(
     () =>
       useLedgerSyncPairingJoin({
@@ -41,11 +44,20 @@ function renderJoin(
         getActivatedEventProperties: () => ({ flow: "Ledger Sync" }),
         onJoined,
         onFailure,
+        onDropped,
         ...options,
       }),
     { trustchain },
   );
-  return { ...rendered, onJoined, onFailure, vendor };
+  return { ...rendered, onJoined, onFailure, onDropped, vendor };
+}
+
+// A pairing that asked for 4 digits, then waits for `held`.
+function askingForDigits(held: { promise: Promise<KeyRingTreeUpdate | null> }) {
+  return jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>((_session, options) => {
+    options.onRequestPairingCode({ digits: 4, connected: true }, jest.fn());
+    return held.promise;
+  });
 }
 
 afterEach(stopAnalytics);
@@ -64,7 +76,7 @@ describe("useLedgerSyncPairingJoin", () => {
     const { result, store, onJoined, vendor } = renderJoin(requestMembership);
     const session = selectKeyRingSession(store.getState());
 
-    let joined: Promise<true | undefined> = Promise.resolve(undefined);
+    let joined: Promise<StartOutcome> = Promise.resolve(undefined);
     act(() => {
       joined = result.current.start("https://pairing.test/qr", session);
     });
@@ -118,7 +130,7 @@ describe("useLedgerSyncPairingJoin", () => {
     const onFailure = jest.fn(() => true);
     const { result, store, onJoined } = renderJoin(requestMembership, { onFailure });
 
-    let outcome: true | undefined = true;
+    let outcome: StartOutcome = true;
     await act(async () => {
       outcome = await result.current.start("url", selectKeyRingSession(store.getState()));
     });
@@ -146,14 +158,13 @@ describe("useLedgerSyncPairingJoin", () => {
   });
 
   describe("when Ledger Sync is reset while the pairing runs", () => {
-    it("should drop its key tree, resolve undefined and call no success callback or tracking", async () => {
+    it("should drop its key tree, clear the digits, tell the app once and resolve dropped", async () => {
       const held = deferred<KeyRingTreeUpdate | null>();
-      const requestMembership = jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(
-        () => held.promise,
+      const { result, store, onJoined, onFailure, onDropped, vendor } = renderJoin(
+        askingForDigits(held),
       );
-      const { result, store, onJoined, vendor } = renderJoin(requestMembership);
-      let outcome: true | undefined = true;
-      let pending: Promise<true | undefined> = Promise.resolve(undefined);
+      let outcome: StartOutcome = true;
+      let pending: Promise<StartOutcome> = Promise.resolve(undefined);
       act(() => {
         pending = result.current.start("url", selectKeyRingSession(store.getState()));
       });
@@ -166,20 +177,23 @@ describe("useLedgerSyncPairingJoin", () => {
         outcome = await pending;
       });
 
-      expect(outcome).toBeUndefined();
+      expect(outcome).toEqual({ type: "dropped" });
+      expect(result.current.digitsCount).toBeNull();
+      expect(onDropped).toHaveBeenCalledTimes(1);
+      expect(onFailure).not.toHaveBeenCalled();
       expect(selectKeyRingTreeId(store.getState())).not.toBe("joined-root");
       expect(onJoined).not.toHaveBeenCalled();
       await flushAnalytics();
       expect(vendor).not.toHaveBeenCalled();
     });
 
-    it("should resolve undefined for a pairing that ended without a key tree", async () => {
+    it("should resolve dropped for a pairing that ended without a key tree", async () => {
       const held = deferred<KeyRingTreeUpdate | null>();
-      const { result, store, onJoined } = renderJoin(
+      const { result, store, onJoined, onDropped } = renderJoin(
         jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(() => held.promise),
       );
-      let outcome: true | undefined = true;
-      let pending: Promise<true | undefined> = Promise.resolve(undefined);
+      let outcome: StartOutcome = true;
+      let pending: Promise<StartOutcome> = Promise.resolve(undefined);
       act(() => {
         pending = result.current.start("url", selectKeyRingSession(store.getState()));
       });
@@ -192,17 +206,18 @@ describe("useLedgerSyncPairingJoin", () => {
         outcome = await pending;
       });
 
-      expect(outcome).toBeUndefined();
+      expect(outcome).toEqual({ type: "dropped" });
+      expect(onDropped).toHaveBeenCalledTimes(1);
       expect(onJoined).not.toHaveBeenCalled();
     });
 
-    it("should swallow its late failure: the app is not asked to handle it, nothing is thrown", async () => {
+    it("should drop its late failure: the app is not asked to handle it, nothing is thrown", async () => {
       const held = deferred<KeyRingTreeUpdate | null>();
-      const { result, store, onFailure } = renderJoin(
+      const { result, store, onFailure, onDropped } = renderJoin(
         jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(() => held.promise),
       );
-      let outcome: true | undefined = true;
-      let pending: Promise<true | undefined> = Promise.resolve(undefined);
+      let outcome: StartOutcome = true;
+      let pending: Promise<StartOutcome> = Promise.resolve(undefined);
       act(() => {
         pending = result.current.start("url", selectKeyRingSession(store.getState()));
       });
@@ -215,17 +230,50 @@ describe("useLedgerSyncPairingJoin", () => {
         outcome = await pending;
       });
 
-      expect(outcome).toBeUndefined();
+      expect(outcome).toEqual({ type: "dropped" });
+      expect(onDropped).toHaveBeenCalledTimes(1);
       expect(onFailure).not.toHaveBeenCalled();
+    });
+
+    it("should leave the digits of a pairing started since", async () => {
+      const first = deferred<KeyRingTreeUpdate | null>();
+      const second = deferred<KeyRingTreeUpdate | null>();
+      const { result, store, onDropped } = renderJoin(
+        jest
+          .fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>()
+          .mockImplementationOnce(() => first.promise)
+          .mockImplementationOnce((_session, options) => {
+            options.onRequestPairingCode({ digits: 6, connected: true }, jest.fn());
+            return second.promise;
+          }),
+      );
+      let pending: Promise<StartOutcome> = Promise.resolve(undefined);
+      act(() => {
+        pending = result.current.start("url", selectKeyRingSession(store.getState()));
+      });
+      act(() => {
+        store.dispatch(resetKeyRingState());
+      });
+      await waitFor(() => expect(store.getState().trustchain.memberCredentials).not.toBeNull());
+      act(() => {
+        void result.current.start("url", selectKeyRingSession(store.getState()));
+      });
+      expect(result.current.digitsCount).toBe(6);
+
+      await act(async () => {
+        first.resolve(null);
+        await pending;
+      });
+
+      expect(onDropped).toHaveBeenCalledTimes(1);
+      expect(result.current.digitsCount).toBe(6);
     });
   });
 
   it("should drop the key tree of a pairing that another key tree replaced while it ran", async () => {
     const held = deferred<KeyRingTreeUpdate | null>();
-    const { result, store, onJoined } = renderJoin(
-      jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(() => held.promise),
-    );
-    let pending: Promise<true | undefined> = Promise.resolve(undefined);
+    const { result, store, onJoined, onDropped } = renderJoin(askingForDigits(held));
+    let pending: Promise<StartOutcome> = Promise.resolve(undefined);
     act(() => {
       pending = result.current.start("url", selectKeyRingSession(store.getState()));
     });
@@ -239,6 +287,25 @@ describe("useLedgerSyncPairingJoin", () => {
     });
 
     expect(selectKeyRingTreeId(store.getState())).toBe("rotated-root");
+    await expect(pending).resolves.toEqual({ type: "dropped" });
+    expect(result.current.digitsCount).toBeNull();
+    expect(onDropped).toHaveBeenCalledTimes(1);
     expect(onJoined).not.toHaveBeenCalled();
+  });
+
+  it("should not tell the app of a dropped pairing for a success or a handled failure", async () => {
+    const onFailure = jest.fn(() => true);
+    const { result, store, onDropped } = renderJoin(
+      jest.fn().mockResolvedValueOnce(null).mockRejectedValueOnce(new Error("handled")),
+      { onFailure },
+    );
+
+    await act(async () => {
+      await result.current.start("url", selectKeyRingSession(store.getState()));
+      await result.current.start("url", selectKeyRingSession(store.getState()));
+    });
+
+    expect(onFailure).toHaveBeenCalledTimes(1);
+    expect(onDropped).not.toHaveBeenCalled();
   });
 });

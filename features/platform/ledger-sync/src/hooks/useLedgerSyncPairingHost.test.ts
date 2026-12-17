@@ -48,6 +48,7 @@ function renderHost(
       sequence.push("onDigitsCleared");
     }),
     onFailure: jest.fn(),
+    onDropped: jest.fn(),
   };
   const rendered = renderLedgerSyncHook(
     () =>
@@ -264,6 +265,7 @@ describe("useLedgerSyncPairingHost", () => {
         onDigitsCleared: () => undefined,
         getActivatedEventProperties: () => ({}),
         onFailure: () => undefined,
+        onDropped: () => undefined,
       });
       const { start } = host;
       useEffect(() => {
@@ -279,15 +281,19 @@ describe("useLedgerSyncPairingHost", () => {
   });
 
   describe("when Ledger Sync is reset while the pairing runs", () => {
-    it("should drop its key tree and call no success callback or tracking", async () => {
+    it("should drop its key tree, clear the QR code and tell the app once, with no other callback", async () => {
       const held = deferred<KeyRingTreeUpdate | null>();
-      const acceptMembershipRequest = pairingThat(() => held.promise);
-      const { result, store, onPaired, onDigitsCleared, vendor } = renderHost(
+      const acceptMembershipRequest = pairingThat(options => {
+        options.onDisplayQRCode("ledgerlive://pairing");
+        return held.promise;
+      });
+      const { result, store, onPaired, onDigitsCleared, onFailure, onDropped, vendor } = renderHost(
         acceptMembershipRequest,
         {},
         NOT_MEMBER,
       );
       act(() => result.current.start());
+      await waitFor(() => expect(result.current.url).toBe("ledgerlive://pairing"));
       act(() => {
         store.dispatch(resetKeyRingState());
       });
@@ -298,15 +304,18 @@ describe("useLedgerSyncPairingHost", () => {
       });
 
       expect(selectKeyRingTreeId(store.getState())).not.toBe("paired-root");
+      expect(result.current.url).toBeNull();
+      expect(onDropped).toHaveBeenCalledTimes(1);
       expect(onPaired).not.toHaveBeenCalled();
       expect(onDigitsCleared).not.toHaveBeenCalled();
+      expect(onFailure).not.toHaveBeenCalled();
       await flushAnalytics();
       expect(vendor).not.toHaveBeenCalled();
     });
 
-    it("should call no success callback when it ended without a key tree", async () => {
+    it("should tell the app it was dropped when it ended without a key tree", async () => {
       const held = deferred<KeyRingTreeUpdate | null>();
-      const { result, store, onPaired } = renderHost(pairingThat(() => held.promise));
+      const { result, store, onPaired, onDropped } = renderHost(pairingThat(() => held.promise));
       act(() => result.current.start());
       act(() => {
         store.dispatch(resetKeyRingState());
@@ -317,12 +326,13 @@ describe("useLedgerSyncPairingHost", () => {
         await held.promise;
       });
 
+      expect(onDropped).toHaveBeenCalledTimes(1);
       expect(onPaired).not.toHaveBeenCalled();
     });
 
-    it("should ignore its late failure: no report, no restart", async () => {
+    it("should drop its late failure: no report, no restart, the app is told it was dropped", async () => {
       const held = deferred<KeyRingTreeUpdate | null>();
-      const { result, store, onFailure } = renderHost(pairingThat(() => held.promise));
+      const { result, store, onFailure, onDropped } = renderHost(pairingThat(() => held.promise));
       act(() => result.current.start());
       act(() => {
         store.dispatch(resetKeyRingState());
@@ -334,13 +344,53 @@ describe("useLedgerSyncPairingHost", () => {
       });
 
       expect(onFailure).not.toHaveBeenCalled();
+      expect(onDropped).toHaveBeenCalledTimes(1);
+    });
+
+    it("should leave the QR code of a pairing started since", async () => {
+      const first = deferred<KeyRingTreeUpdate | null>();
+      const second = deferred<KeyRingTreeUpdate | null>();
+      const runs = [first, second];
+      let index = 0;
+      const { result, store, onDropped } = renderHost(
+        pairingThat(options => {
+          const run = runs[index];
+          options.onDisplayQRCode(`ledgerlive://pairing-${index}`);
+          index += 1;
+          return run.promise;
+        }),
+        {},
+        NOT_MEMBER,
+      );
+      act(() => result.current.start());
+      await waitFor(() => expect(result.current.url).toBe("ledgerlive://pairing-0"));
+      act(() => {
+        store.dispatch(resetKeyRingState());
+      });
+      await waitFor(() => expect(store.getState().trustchain.memberCredentials).not.toBeNull());
+      act(() => result.current.start());
+      await waitFor(() => expect(result.current.url).toBe("ledgerlive://pairing-1"));
+
+      await act(async () => {
+        first.resolve(null);
+        await first.promise;
+      });
+
+      expect(onDropped).toHaveBeenCalledTimes(1);
+      expect(result.current.url).toBe("ledgerlive://pairing-1");
     });
   });
 
   it("should drop the key tree of a pairing that another key tree replaced while it ran", async () => {
     const held = deferred<KeyRingTreeUpdate | null>();
-    const { result, store, onPaired } = renderHost(pairingThat(() => held.promise));
+    const { result, store, onPaired, onDropped, onDigitsCleared } = renderHost(
+      pairingThat(options => {
+        options.onDisplayQRCode("ledgerlive://pairing");
+        return held.promise;
+      }),
+    );
     act(() => result.current.start());
+    await waitFor(() => expect(result.current.url).toBe("ledgerlive://pairing"));
     act(() => {
       store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root")));
     });
@@ -351,6 +401,19 @@ describe("useLedgerSyncPairingHost", () => {
     });
 
     expect(selectKeyRingTreeId(store.getState())).toBe("rotated-root");
+    expect(result.current.url).toBeNull();
+    expect(onDropped).toHaveBeenCalledTimes(1);
     expect(onPaired).not.toHaveBeenCalled();
+    expect(onDigitsCleared).not.toHaveBeenCalled();
+  });
+
+  it("should not tell the app of a dropped pairing for one that ended normally", async () => {
+    const { result, onDropped } = renderHost(pairingThat(() => Promise.resolve(null)));
+
+    await act(async () => {
+      result.current.start();
+    });
+
+    expect(onDropped).not.toHaveBeenCalled();
   });
 });

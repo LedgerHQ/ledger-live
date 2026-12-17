@@ -29,6 +29,24 @@ export type PairingHostContext = Readonly<{
   readLatest: () => PairingHostLatest;
 }>;
 
+// The latest pairing started on each store: the QR code belongs to it, not to an older one that
+// ends late.
+const latestPairings = new WeakMap<object, LedgerSyncOperation>();
+
+/** A pairing of `operation` starts: it owns the QR code from now on. */
+export function beginHostPairing(context: PairingHostContext, operation: LedgerSyncOperation) {
+  latestPairings.set(context.store, operation);
+}
+
+/**
+ * The pairing of `operation` was dropped: clears the QR code, unless a pairing started since owns
+ * it, and tells the app once. No other callback runs.
+ */
+function dropHostPairing(context: PairingHostContext, operation: LedgerSyncOperation) {
+  if (latestPairings.get(context.store) === operation) context.setUrl(null);
+  context.readLatest().options.onDropped();
+}
+
 /** Binds the steps below to the store, the QR code state and the latest render of the hook. */
 export function createPairingHostContext(
   store: Store<LedgerSyncRootState>,
@@ -42,16 +60,19 @@ export function createPairingHostContext(
 /**
  * A pairing ended: stores the key tree, tracks the activation of a first key tree, tells the app
  * before or after the members list is fetched again, then clears the QR code and the digits.
- * `tree` is null when the pairing ended without a key tree to store. Nothing of it happens when
- * the key ring changed since `operation` started: the pairing belongs to a key ring that is gone,
- * and the QR code and the digits belong to the pairing the app started since, if any.
+ * `tree` is null when the pairing ended without a key tree to store. When the key ring changed
+ * since `operation` started, or the key tree was not stored, the pairing is dropped: the app is
+ * told with `onDropped`, and nothing else happens.
  */
 export function onPairingSucceeded(
   context: PairingHostContext,
   operation: LedgerSyncOperation,
   tree: KeyRingTreeUpdate | null,
 ) {
-  if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) return;
+  if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
+    dropHostPairing(context, operation);
+    return;
+  }
   const { options, isMember: wasMember } = context.readLatest();
   if (tree) {
     const isStored = storePairedKeyRingTree(
@@ -61,7 +82,10 @@ export function onPairingSucceeded(
       wasMember,
       options.getActivatedEventProperties,
     );
-    if (!isStored) return;
+    if (!isStored) {
+      dropHostPairing(context, operation);
+      return;
+    }
   }
   if (options.notifyPaired === "before-members-refresh") options.onPaired();
   context.dispatch(invalidateLedgerSyncMembers());
@@ -73,15 +97,19 @@ export function onPairingSucceeded(
 /**
  * A pairing failed: a channel closed after `MIN_TIME_TO_REFRESH` starts a new pairing, a channel
  * closed sooner is dropped, and any other failure goes to the app with its category and a restart.
- * A failure of a pairing that the key ring changed since `operation` started is ignored: its
- * restart and its recovery belong to a key ring that is gone.
+ * A pairing that the key ring changed since `operation` started is dropped, its failure with it:
+ * its restart and its recovery belong to a key ring that is gone, and the app is told with
+ * `onDropped`.
  */
 export function onPairingFailed(
   context: PairingHostContext,
   operation: LedgerSyncOperation,
   error: Error,
 ) {
-  if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) return;
+  if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
+    dropHostPairing(context, operation);
+    return;
+  }
   const { options, start: restart } = context.readLatest();
   const category = classifyKeyRingError(error);
   if (category === "pairing-closed") {

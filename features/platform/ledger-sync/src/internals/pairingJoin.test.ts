@@ -15,6 +15,7 @@ import { mockEnvironmentKeyRingClient, newTreeUpdate } from "../__tests__/fixtur
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { startLedgerSyncOperation } from "./operation";
 import {
+  beginJoinPairing,
   createPairingJoinContext,
   onJoinFailed,
   onJoinSucceeded,
@@ -34,6 +35,7 @@ function setup(
     getActivatedEventProperties: () => ({ flow: "Ledger Sync" }),
     onJoined: jest.fn(() => sequence.push("onJoined")),
     onFailure: jest.fn(() => false),
+    onDropped: jest.fn(() => sequence.push("onDropped")),
     ...overrides,
   } as unknown as LedgerSyncPairingJoinOptions;
   const { store } = renderLedgerSyncHook(() => null);
@@ -50,6 +52,7 @@ function setup(
     submitDigits,
     latest,
   );
+  beginJoinPairing(context, operation);
   return {
     context,
     operation,
@@ -184,44 +187,59 @@ describe("a pairing the key ring left behind", () => {
     ],
   ] as const;
 
-  it.each(changes)("should do nothing of a success once %s", async (_, change) => {
-    const vendor = listenToAnalytics();
-    const { context, operation, options, sequence, store, submitDigits } = setup();
-    submitDigits.current = jest.fn();
-    await change(store);
-    const treeIdBefore = selectKeyRingTreeId(store.getState());
-
-    expect(onJoinSucceeded(context, operation, tree)).toBe(false);
-
-    expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
-    expect(sequence).toEqual([]);
-    expect(options.onJoined).not.toHaveBeenCalled();
-    expect(submitDigits.current).not.toBeNull();
-    await flushAnalytics();
-    expect(vendor).not.toHaveBeenCalled();
-  });
-
   it.each(changes)(
-    "should do nothing of a success without a key tree once %s",
+    "should drop a success once %s: clear the digits, tell the app",
     async (_, change) => {
-      const { context, operation, options, store } = setup();
+      const vendor = listenToAnalytics();
+      const { context, operation, options, sequence, store, submitDigits } = setup();
+      submitDigits.current = jest.fn();
       await change(store);
+      const treeIdBefore = selectKeyRingTreeId(store.getState());
 
-      expect(onJoinSucceeded(context, operation, null)).toBe(false);
+      expect(onJoinSucceeded(context, operation, tree)).toEqual({ type: "dropped" });
 
+      expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
+      expect(sequence).toEqual(["digits:null", "input:null", "onDropped"]);
       expect(options.onJoined).not.toHaveBeenCalled();
+      expect(options.onFailure).not.toHaveBeenCalled();
+      expect(submitDigits.current).toBeNull();
+      await flushAnalytics();
+      expect(vendor).not.toHaveBeenCalled();
     },
   );
 
+  it.each(changes)("should drop a success without a key tree once %s", async (_, change) => {
+    const { context, operation, options, store } = setup();
+    await change(store);
+
+    expect(onJoinSucceeded(context, operation, null)).toEqual({ type: "dropped" });
+
+    expect(options.onJoined).not.toHaveBeenCalled();
+    expect(options.onDropped).toHaveBeenCalledTimes(1);
+  });
+
+  it("should leave the digits to a pairing started since, and still tell the app", async () => {
+    const { context, operation, options, sequence, store } = setup();
+    await changes[0][1](store);
+    beginJoinPairing(context, startLedgerSyncOperation(store.getState()));
+    sequence.length = 0;
+
+    expect(onJoinSucceeded(context, operation, null)).toEqual({ type: "dropped" });
+
+    expect(sequence).toEqual(["onDropped"]);
+    expect(options.onDropped).toHaveBeenCalledTimes(1);
+  });
+
   it.each(changes)(
-    "should swallow a late failure once %s, handled by the app or not",
+    "should drop a late failure once %s, handled by the app or not: the app is told, nothing is thrown",
     async (_, change) => {
       const { context, operation, options, store } = setup();
       await change(store);
 
-      expect(onJoinFailed(context, operation, new Error("late"))).toBeUndefined();
+      expect(onJoinFailed(context, operation, new Error("late"))).toEqual({ type: "dropped" });
 
       expect(options.onFailure).not.toHaveBeenCalled();
+      expect(options.onDropped).toHaveBeenCalledTimes(1);
     },
   );
 });

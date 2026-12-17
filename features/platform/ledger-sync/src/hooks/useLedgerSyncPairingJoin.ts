@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { selectIsKeyRingMember } from "@domain/entity-key-ring";
 import type { KeyRingSession } from "@features/platform-key-ring";
-import type { LedgerSyncPairingJoin, LedgerSyncPairingJoinOptions } from "../types";
+import type {
+  LedgerSyncPairingDropped,
+  LedgerSyncPairingJoin,
+  LedgerSyncPairingJoinOptions,
+} from "../types";
 import {
+  beginJoinPairing,
   createPairingJoinContext,
   onJoinFailed,
   onJoinSucceeded,
@@ -24,7 +29,8 @@ import {
  * A pairing outlives renders: when it ends, `onJoinSucceeded` and `onJoinFailed` read the options
  * and the membership of the latest render, not those it started with. It also belongs to the
  * member and the key tree it started on: once Ledger Sync was reset, or another key tree was
- * stored, its result is dropped, success or failure, and `start` resolves undefined.
+ * stored, its result is dropped, success or failure: the digits state is cleared, only
+ * `onDropped` runs and `start` resolves `{ type: "dropped" }`.
  *
  * @example
  * ```ts
@@ -34,6 +40,7 @@ import {
  *   getActivatedEventProperties,
  *   onJoined,
  *   onFailure,
+ *   onDropped,
  * });
  * if (hasMemberKey) start(scannedUrl, session);
  * ```
@@ -58,18 +65,22 @@ export function useLedgerSyncPairingJoin(
   });
 
   const start = useCallback(
-    async (scannedUrl: string, session: KeyRingSession): Promise<true | undefined> => {
+    async (
+      scannedUrl: string,
+      session: KeyRingSession,
+    ): Promise<true | LedgerSyncPairingDropped | undefined> => {
       const { client, memberName } = latest.current.options;
       const context = contextOfPairing();
       // The key ring the pairing belongs to: its result is dropped once it changed.
       const operation = startLedgerSyncOperation(store.getState(), session);
+      beginJoinPairing(context, operation);
       try {
         const tree = await client.requestMembership(session, {
           memberName,
           scannedUrl,
           onRequestPairingCode: (config, submit) => onPairingCodeRequested(context, config, submit),
         });
-        return onJoinSucceeded(context, operation, tree) ? true : undefined;
+        return onJoinSucceeded(context, operation, tree);
       } catch (e) {
         return onJoinFailed(context, operation, e);
       }

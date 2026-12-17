@@ -456,6 +456,7 @@ describe("ledgerSyncApi cache", () => {
           onPaired: jest.fn(),
           onDigitsCleared: jest.fn(),
           onFailure: jest.fn(),
+          onDropped: jest.fn(),
         }),
       }),
       { apiActions },
@@ -513,6 +514,7 @@ describe("ledgerSyncApi cache", () => {
           onPaired: jest.fn(),
           onDigitsCleared: jest.fn(),
           onFailure: jest.fn(),
+          onDropped: jest.fn(),
         }),
       { apiActions },
     );

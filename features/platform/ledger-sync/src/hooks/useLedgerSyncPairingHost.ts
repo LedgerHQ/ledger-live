@@ -8,6 +8,7 @@ import {
 import type { LedgerSyncPairingHost, LedgerSyncPairingHostOptions } from "../types";
 import { errorOf, ledgerSyncApi } from "../internals/api";
 import {
+  beginHostPairing,
   createPairingHostContext,
   onPairingFailed,
   onPairingSucceeded,
@@ -29,7 +30,8 @@ import {
  * A pairing outlives renders: when it ends, `onPairingSucceeded` and `onPairingFailed` read the
  * options, the membership and the `start` of the latest render, not those it started with. It also
  * belongs to the member and the key tree it started on: once Ledger Sync was reset, or another key
- * tree was stored, its result is dropped, success or failure, and no callback runs.
+ * tree was stored, its result is dropped, success or failure: the QR code is cleared and only
+ * `onDropped` runs.
  *
  * @example
  * ```ts
@@ -42,6 +44,7 @@ import {
  *   onPaired: () => navigation.navigate(ScreenName.WalletSyncLoading, { created: false }),
  *   onDigitsCleared: () => setPinCode(null),
  *   getActivatedEventProperties: () => ({ flow: trackingFlow }),
+ *   onDropped: () => setCurrentStep(Steps.Activation),
  *   onFailure: ({ category }) => {
  *     if (category === "no-tree-for-seed") setCurrentStep(Steps.UnbackedError);
  *   },
@@ -72,6 +75,8 @@ export function useLedgerSyncPairingHost(
       store.getState(),
       startBinding === "session" ? startSession : undefined,
     );
+
+    beginHostPairing(context, operation);
 
     void acceptMembershipRequest({
       client: current.client,

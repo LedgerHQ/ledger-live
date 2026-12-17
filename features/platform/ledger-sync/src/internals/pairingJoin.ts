@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import type { Store } from "@reduxjs/toolkit";
 import type { KeyRingTreeUpdate } from "@features/platform-key-ring";
-import type { LedgerSyncPairingJoinOptions } from "../types";
+import type { LedgerSyncPairingDropped, LedgerSyncPairingJoinOptions } from "../types";
 import { isLedgerSyncOperationCurrent, type LedgerSyncOperation } from "./operation";
 import { storePairedKeyRingTree } from "./pairedTree";
 import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
@@ -42,6 +42,34 @@ export function createPairingJoinContext(
   };
 }
 
+// The latest pairing started on each store: the digits state belongs to it, not to an older one
+// that ends late.
+const latestPairings = new WeakMap<object, LedgerSyncOperation>();
+
+/** A pairing of `operation` starts: it owns the digits state from now on. */
+export function beginJoinPairing(context: PairingJoinContext, operation: LedgerSyncOperation) {
+  latestPairings.set(context.store, operation);
+}
+
+function clearDigitsState(context: PairingJoinContext) {
+  context.setDigitsCount(null);
+  context.setInput(null);
+  context.submitDigits.current = null;
+}
+
+/**
+ * The pairing of `operation` was dropped: clears the digits state, unless a pairing started since
+ * owns it, and tells the app once. No other callback runs.
+ */
+function dropJoinPairing(
+  context: PairingJoinContext,
+  operation: LedgerSyncOperation,
+): LedgerSyncPairingDropped {
+  if (latestPairings.get(context.store) === operation) clearDigitsState(context);
+  context.readLatest().options.onDropped();
+  return { type: "dropped" };
+}
+
 /** The pairing asks for the digits the host shows: keeps how many, and where to send them. */
 export function onPairingCodeRequested(
   context: PairingJoinContext,
@@ -60,15 +88,17 @@ export function sendPairingDigits(context: PairingJoinContext, digits: string) {
 /**
  * The pairing ended: stores the key tree, tracks the activation of a first key tree, clears the
  * digits state, then tells the app. `tree` is null when it ended without a key tree to store.
- * Returns false, with none of it done, when the key ring changed since `operation` started: the
- * pairing belongs to a key ring that is gone, and the digits state to the pairing started since.
+ * Returns `{ type: "dropped" }`, with `onDropped` called and nothing stored, when the key ring
+ * changed since `operation` started or the key tree was not stored.
  */
 export function onJoinSucceeded(
   context: PairingJoinContext,
   operation: LedgerSyncOperation,
   tree: KeyRingTreeUpdate | null,
-): boolean {
-  if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) return false;
+): true | LedgerSyncPairingDropped {
+  if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
+    return dropJoinPairing(context, operation);
+  }
   const { options, isMember: wasMember } = context.readLatest();
   if (tree) {
     const isStored = storePairedKeyRingTree(
@@ -78,25 +108,26 @@ export function onJoinSucceeded(
       wasMember,
       options.getActivatedEventProperties,
     );
-    if (!isStored) return false;
+    if (!isStored) return dropJoinPairing(context, operation);
   }
-  context.setDigitsCount(null);
-  context.setInput(null);
-  context.submitDigits.current = null;
+  clearDigitsState(context);
   options.onJoined();
   return true;
 }
 
 /**
- * The pairing failed: the app handles it, or `error` is thrown again. A failure of a pairing that
- * the key ring changed since `operation` started is ignored: it belongs to a key ring that is gone.
+ * The pairing failed: the app handles it, or `error` is thrown again. A pairing that the key ring
+ * changed since `operation` started is dropped, its failure with it: the app is told with
+ * `onDropped`, and `{ type: "dropped" }` is returned.
  */
 export function onJoinFailed(
   context: PairingJoinContext,
   operation: LedgerSyncOperation,
   error: unknown,
-): undefined {
-  if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) return;
+): LedgerSyncPairingDropped | undefined {
+  if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
+    return dropJoinPairing(context, operation);
+  }
   if (context.readLatest().options.onFailure(error)) return;
   throw error;
 }

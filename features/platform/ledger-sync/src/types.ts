@@ -215,6 +215,12 @@ export type LedgerSyncPairingHostOptions = Readonly<{
   getActivatedEventProperties: () => LedgerSyncFlowProperties;
   /** Any failure but a closed channel, which restarts on its own after 30 seconds. */
   onFailure: (failure: LedgerSyncPairingHostFailure) => void;
+  /**
+   * The pairing was dropped: Ledger Sync was reset, or another key tree was stored, while it ran.
+   * The QR code is cleared, and none of `onPaired`, `onDigitsCleared` and `onFailure` runs. Runs
+   * once per dropped pairing.
+   */
+  onDropped: () => void;
 }>;
 
 /** What `useLedgerSyncPairingHost` returns. */
@@ -238,7 +244,16 @@ export type LedgerSyncPairingJoinOptions = Readonly<{
   onJoined: () => void;
   /** Returns true when the app handled the failure; any other failure is thrown again. */
   onFailure: (error: unknown) => boolean;
+  /**
+   * The pairing was dropped: Ledger Sync was reset, or another key tree was stored, while it ran.
+   * The digits state is cleared, and neither `onJoined` nor `onFailure` runs. Runs once per
+   * dropped pairing.
+   */
+  onDropped: () => void;
 }>;
+
+/** How a pairing that Ledger Sync dropped ends: nothing was stored and the app was told. */
+export type LedgerSyncPairingDropped = Readonly<{ type: "dropped" }>;
 
 /** What `useLedgerSyncPairingJoin` returns. */
 export type LedgerSyncPairingJoin = Readonly<{
@@ -248,10 +263,13 @@ export type LedgerSyncPairingJoin = Readonly<{
   setInput: (input: string | null) => void;
   /**
    * Joins the key tree of the scanned host. Resolves true on success, undefined on a failure
-   * `onFailure` handled, or when Ledger Sync was reset or another key tree was stored since it
-   * started: that pairing is dropped.
+   * `onFailure` handled, and `{ type: "dropped" }` when Ledger Sync was reset or another key tree
+   * was stored since it started: `onDropped` ran.
    */
-  start: (scannedUrl: string, session: KeyRingSession) => Promise<true | undefined>;
+  start: (
+    scannedUrl: string,
+    session: KeyRingSession,
+  ) => Promise<true | LedgerSyncPairingDropped | undefined>;
   /** Sends the typed digits to the pairing. */
   sendDigits: (input: string) => boolean;
 }>;

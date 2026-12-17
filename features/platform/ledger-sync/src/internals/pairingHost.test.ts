@@ -17,6 +17,7 @@ import { renderLedgerSyncHook } from "../__tests__/harness";
 import { startLedgerSyncOperation } from "./operation";
 import {
   MIN_TIME_TO_REFRESH,
+  beginHostPairing,
   createPairingHostContext,
   onPairingFailed,
   onPairingSucceeded,
@@ -38,6 +39,7 @@ function setup(
     onDigitsCleared: jest.fn(() => sequence.push("onDigitsCleared")),
     getActivatedEventProperties: () => ({ flow: "Ledger Sync" }),
     onFailure: jest.fn(),
+    onDropped: jest.fn(() => sequence.push("onDropped")),
     ...overrides,
   } as unknown as LedgerSyncPairingHostOptions;
   const { store } = renderLedgerSyncHook(() => null, { sequence });
@@ -46,6 +48,7 @@ function setup(
   const start = jest.fn();
   const latest: { current: PairingHostLatest } = { current: { options, isMember, start } };
   const context = createPairingHostContext(store, store.dispatch, setUrl, latest);
+  beginHostPairing(context, operation);
   return { context, operation, options, store, setUrl, start, latest, sequence };
 }
 
@@ -199,41 +202,57 @@ describe("a pairing the key ring left behind", () => {
     ],
   ] as const;
 
-  it.each(changes)("should do nothing of a success once %s", async (_, change) => {
-    const vendor = listenToAnalytics();
-    const { context, operation, options, sequence, store, setUrl } = setup({}, { isMember: false });
-    await change(store);
-    const treeIdBefore = selectKeyRingTreeId(store.getState());
-    sequence.length = 0;
-
-    onPairingSucceeded(context, operation, tree);
-
-    expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
-    expect(sequence).toEqual([]);
-    expect(options.onPaired).not.toHaveBeenCalled();
-    expect(options.onDigitsCleared).not.toHaveBeenCalled();
-    expect(setUrl).not.toHaveBeenCalled();
-    await flushAnalytics();
-    expect(vendor).not.toHaveBeenCalled();
-  });
-
   it.each(changes)(
-    "should do nothing of a success without a key tree once %s",
+    "should drop a success once %s: clear the QR code, tell the app",
     async (_, change) => {
-      const { context, operation, options, sequence, store, setUrl } = setup();
+      const vendor = listenToAnalytics();
+      const { context, operation, options, sequence, store, setUrl } = setup(
+        {},
+        { isMember: false },
+      );
       await change(store);
+      const treeIdBefore = selectKeyRingTreeId(store.getState());
       sequence.length = 0;
 
-      onPairingSucceeded(context, operation, null);
+      onPairingSucceeded(context, operation, tree);
 
-      expect(sequence).toEqual([]);
+      expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
+      expect(sequence).toEqual(["setUrl:null", "onDropped"]);
       expect(options.onPaired).not.toHaveBeenCalled();
-      expect(setUrl).not.toHaveBeenCalled();
+      expect(options.onDigitsCleared).not.toHaveBeenCalled();
+      expect(options.onFailure).not.toHaveBeenCalled();
+      expect(setUrl).toHaveBeenCalledTimes(1);
+      await flushAnalytics();
+      expect(vendor).not.toHaveBeenCalled();
     },
   );
 
+  it.each(changes)("should drop a success without a key tree once %s", async (_, change) => {
+    const { context, operation, options, sequence, store, setUrl } = setup();
+    await change(store);
+    sequence.length = 0;
+
+    onPairingSucceeded(context, operation, null);
+
+    expect(sequence).toEqual(["setUrl:null", "onDropped"]);
+    expect(options.onPaired).not.toHaveBeenCalled();
+    expect(setUrl).toHaveBeenCalledTimes(1);
+  });
+
+  it("should leave the QR code to a pairing started since, and still tell the app", async () => {
+    const { context, operation, options, sequence, store, setUrl } = setup();
+    await changes[0][1](store);
+    beginHostPairing(context, startLedgerSyncOperation(store.getState()));
+    sequence.length = 0;
+
+    onPairingSucceeded(context, operation, null);
+
+    expect(setUrl).not.toHaveBeenCalled();
+    expect(options.onDropped).toHaveBeenCalledTimes(1);
+  });
+
   it.each(changes)(
-    "should ignore a late failure once %s, its restart and its report",
+    "should drop a late failure once %s: no restart, no report, the app is told once",
     async (_, change) => {
       const { context, operation, options, start, store } = setup();
       await change(store);
@@ -247,6 +266,7 @@ describe("a pairing the key ring left behind", () => {
 
       expect(start).not.toHaveBeenCalled();
       expect(options.onFailure).not.toHaveBeenCalled();
+      expect(options.onDropped).toHaveBeenCalledTimes(2);
     },
   );
 });
