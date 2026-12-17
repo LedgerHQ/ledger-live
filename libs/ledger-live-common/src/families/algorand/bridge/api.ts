@@ -14,6 +14,7 @@ import omit from "lodash/omit";
 
 const OPT_TYPES = new Set(["OPT_IN", "OPT_OUT"]);
 const INCOMING_TYPES = new Set(["IN", "REWARD"]);
+const FEE_INCLUSIVE_TYPES = new Set(["OUT", ...OPT_TYPES]);
 
 export function getTokenFromAsset(asset: AssetInfo): Promise<TokenCurrency | undefined> {
   const assetReference = "assetReference" in asset ? asset.assetReference : undefined;
@@ -112,7 +113,7 @@ function mergeRepeatedNativeOperations(address: string, operations: Operation[])
 }
 
 function addLeg(address: string, merged: Operation, leg: Operation): Operation {
-  const hasFeeInValue = leg.type === "OUT" && isFeePaidBy(address, leg);
+  const hasFeeInValue = FEE_INCLUSIVE_TYPES.has(leg.type) && isFeePaidBy(address, leg);
   const legValue = hasFeeInValue ? leg.value.minus(leg.fee) : leg.value;
 
   return {

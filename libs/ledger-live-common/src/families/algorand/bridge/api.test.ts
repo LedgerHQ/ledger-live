@@ -169,6 +169,18 @@ describe("Algorand synced operations", () => {
     ]);
   });
 
+  it("charges the fee once when an app call opts the account in several times", async () => {
+    const appCall = makeTransaction({ id: "ROOT", rootId: "ROOT", type: "appl" });
+    const optIn = makeAssetTransfer({ to: ALICE, amount: 0, id: "ROOT-inner-0", rootId: "ROOT" });
+    const otherOptIn = { ...optIn, id: "ROOT-inner-1" };
+
+    const operations = await syncOperations([appCall, optIn, otherOptIn]);
+
+    expect(operations).toEqual([
+      expect.objectContaining({ type: "OPT_IN", value: new BigNumber(1000) }),
+    ]);
+  });
+
   it("charges the fee of an app call and sums the payments it sends back", async () => {
     const appCall = makeTransaction({
       id: "ROOT",
