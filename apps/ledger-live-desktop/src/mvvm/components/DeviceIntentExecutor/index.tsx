@@ -26,7 +26,7 @@ import type { DesktopDeviceConnectionParams, InitializationInput } from "./types
 import { useDeviceIntentExecutorViewModel } from "./useDeviceIntentExecutorViewModel";
 
 export { buildDeviceInitializationInput } from "./ContextInitializer/utils/buildDeviceInitializationInput";
-export type { DesktopDeviceConnectionParams, InitializationInput } from "./types";
+export type { InitializationInput } from "./types";
 export { ContinueOnDevice } from "./components/DeviceGenericStates/ContinueOnDevice";
 export type { SourceFlow } from "@ledgerhq/live-dmk-shared";
 
