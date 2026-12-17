@@ -1,4 +1,4 @@
-import { KeyRingMemberIdSchema } from "@domain/entity-key-ring";
+import { KeyRingMemberIdSchema, KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { mockKeyRingMemberKeyRecord } from "@domain/entity-key-ring/schema.mock";
 import { KeyRingMemberRemovedError, keyRingErrorForDisplay } from "../errors";
@@ -68,14 +68,16 @@ describe("isSameKeyRingTree", () => {
     expect(isSameKeyRingTree(session, copy)).toBe(true);
   });
 
-  it.each([
-    ["another tree id", { rootId: "other-root" }],
+  const changes: Array<[string, Partial<NonNullable<typeof tree>>]> = [
+    ["another tree id", { rootId: KeyRingTreeIdSchema.parse("other-root") }],
     ["another path, as after a rotation", { applicationPath: "m/0'/16'/9'" }],
     ["another encryption key", { walletSyncEncryptionKey: "another-key" }],
-  ])("is false for %s, the member key kept", (_, change) => {
+  ];
+
+  it.each(changes)("is false for %s, the member key kept", (_, change) => {
     const session = selectKeyRingSession({ trustchain: state });
     const changed = selectKeyRingSession({
-      trustchain: { ...state, trustchain: { ...tree!, ...change } as typeof tree },
+      trustchain: { ...state, trustchain: { ...tree!, ...change } },
     });
 
     expect(isSameKeyRingTree(session, changed)).toBe(false);
