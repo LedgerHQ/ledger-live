@@ -2,6 +2,7 @@ import { device } from "detox";
 import { Step } from "jest-allure2-reporter/api";
 import { delay, escapeRegExp, isAndroid } from "@e2e/helpers/commonHelpers";
 import { byId, byIdWithDescendantText, byText } from "@e2e/helpers/elements/native";
+import { isNewSettingsEnabled } from "@e2e/utils/featureFlagUtils";
 import { INTERVAL, TIMEOUT } from "@e2e/utils/timeouts";
 
 type TranslatedRowOptions = {
@@ -29,11 +30,19 @@ export default class SettingsGeneralPage {
 
   @Step("Toggle password")
   async togglePassword() {
+    if (isNewSettingsEnabled()) {
+      await app.newSettings.togglePassword();
+      return;
+    }
     await this.passwordSettingsSwitch.tap();
   }
 
   @Step("Expect password toggle to be {{{0}}}")
   async expectPasswordToggleValue(value: "ON" | "OFF") {
+    if (isNewSettingsEnabled()) {
+      await app.newSettings.expectPasswordToggleValue(value);
+      return;
+    }
     const expected = value === "ON";
     await this.passwordSettingsSwitch.expectToggleValue(expected);
   }
@@ -45,29 +54,52 @@ export default class SettingsGeneralPage {
 
   @Step("Navigate to language select")
   async navigateToLanguageSelect() {
+    if (isNewSettingsEnabled()) {
+      return;
+    }
     await this.enterLanguageMenuButton.tap();
   }
 
   @Step("Go to Ledger Sync")
   async navigateToLedgerSync() {
+    if (isNewSettingsEnabled()) {
+      await app.newSettings.openLedgerSync();
+      return;
+    }
     await this.enterLedgerSync.tap();
   }
 
   /** The row renders the same id whether or not a backup exists; only its destination changes. */
   @Step("Expect the Ledger Sync entry point to be visible")
   async expectLedgerSyncEntryPoint() {
+    if (isNewSettingsEnabled()) {
+      await app.newSettings.expectLedgerSyncRow();
+      return;
+    }
     await this.enterLedgerSync.waitVisible();
     await this.enterLedgerSync.expectVisible();
   }
 
   @Step("Select language {{{0}}}")
   async selectLanguage(lang: string) {
+    if (isNewSettingsEnabled()) {
+      await app.newSettings.searchAndSelectGeneralOption({
+        row: "language",
+        query: lang,
+        optionLabel: lang,
+      });
+      return;
+    }
     await this.localizedText(lang).scrollTo(this.languageScrollView);
     await this.localizedText(lang).tap();
   }
 
   @Step("Expect preferred currency button")
   async expectPreferredCurrencyButton() {
+    if (isNewSettingsEnabled()) {
+      await app.newSettings.expectSectionDisplayed("security");
+      return;
+    }
     await this.countervalueSettingsRow.expectVisible();
   }
 
@@ -94,6 +126,15 @@ export default class SettingsGeneralPage {
 
   @Step("Change counter value to {{{0}}}")
   async changeCounterValue(currency: string) {
+    if (isNewSettingsEnabled()) {
+      const currencyName = currency.split(" - ")[0];
+      await app.newSettings.searchAndSelectGeneralOption({
+        row: "currency",
+        query: currencyName,
+        optionLabel: currencyName,
+      });
+      return;
+    }
     await this.clickOnCountervalueSettingsRow();
     await this.compactSettingsRow(currency).scrollTo(this.counterValueSettingsFlatList);
     await this.compactSettingsRow(currency).tap();
@@ -101,6 +142,10 @@ export default class SettingsGeneralPage {
 
   @Step("Expect counter value to be {{{0}}}")
   async expectCounterValue(currency: string) {
+    if (isNewSettingsEnabled()) {
+      await app.newSettings.expectGeneralOption("currency", currency);
+      return;
+    }
     await this.countervalueTickerSettingsRow.waitVisible();
     await this.countervalueTickerSettingsRow.expectText(currency);
   }
@@ -119,7 +164,9 @@ export default class SettingsGeneralPage {
   async setupRevampedPasswordAndLock(password: string) {
     await app.appLock.choosePassword(password);
     await app.appLock.confirmPassword(password);
-    await this.passwordSettingsSwitch.waitVisible(TIMEOUT.medium);
+    if (!isNewSettingsEnabled()) {
+      await this.passwordSettingsSwitch.waitVisible(TIMEOUT.medium);
+    }
     await this.expectPasswordToggleValue("ON");
     await this.sendToBackgroundAndBack(REVAMPED_LOCK_GRACE_MS);
   }
