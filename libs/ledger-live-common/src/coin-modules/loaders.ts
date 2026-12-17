@@ -540,6 +540,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["zcash", "zcash_testnet"],
     accountDescriptorType: "utxo",
     loadSetup: () => import("../families/zcash/setup"),
+    loadAccount: () => import("@ledgerhq/coin-zcash/account").then(m => m.default),
     loadAccountReceive: () => import("../families/zcash/accountReceive").then(m => m.default),
     loadWalletApiAdapter: () => import("../families/zcash/walletApiAdapter").then(m => m.default),
     loadPlatformAdapter: () => import("../families/zcash/platformAdapter").then(m => m.default),

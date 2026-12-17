@@ -1,5 +1,4 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
-import { SHIELDED_ADDRESS_FORMAT } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { AddressSchema } from "@domain/entity-network";
 import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { genAccount } from "../mock/account";
@@ -38,7 +37,7 @@ describe("toReceiveVerifyAddressOptions", () => {
         path: DerivationPathSchema.parse("m/44h/145h/0h/0/0"),
         address: AddressSchema.parse("qp3wjpa3"),
       }),
-    ).resolves.toMatchObject({ currency: { id: "bitcoin_cash" }, forceFormat: "cashaddr" });
+    ).resolves.toMatchObject({ currency: { id: "bitcoin_cash" }, cashaddr: true });
   });
 
   it("asks the device for the shielded address at the account's transparent path", async () => {
@@ -46,9 +45,26 @@ describe("toReceiveVerifyAddressOptions", () => {
       currency: expect.objectContaining({ id: "zcash" }),
       derivationMode: zcash.derivationMode,
       path: zcash.freshAddressPath,
-      forceFormat: SHIELDED_ADDRESS_FORMAT,
+      shielded: true,
       verify: true,
     });
+  });
+
+  it("asks a Bitcoin account for its plain address, without any cashaddr or shielded param", async () => {
+    const btc = genAccount("btc", { currency: getCryptoCurrencyById("bitcoin") });
+    const options = await toReceiveVerifyAddressOptions(btc, {
+      type: "address",
+      path: DerivationPathSchema.parse("m/84h/0h/0h/0/0"),
+      address: AddressSchema.parse("bc1qaddress"),
+    });
+    expect(options).not.toHaveProperty("cashaddr");
+    expect(options).not.toHaveProperty("shielded");
+  });
+
+  it("refuses a shielded address on a family that cannot show one", async () => {
+    await expect(
+      toReceiveVerifyAddressOptions(ethereum, { ...shielded, address: shown.address }),
+    ).rejects.toThrow("evm cannot show a shielded address");
   });
 
   it("asks nothing for an address the device is given", async () => {

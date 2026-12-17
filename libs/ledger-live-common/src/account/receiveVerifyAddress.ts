@@ -1,8 +1,6 @@
+import invariant from "invariant";
 import type { Account } from "@ledgerhq/types-live";
-import {
-  SHIELDED_ADDRESS_FORMAT,
-  type GetAddressOptions,
-} from "@ledgerhq/ledger-wallet-framework/derivation";
+import type { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { ReceiveVerification } from "@domain/entity-account-receive";
 import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import { loadAccountModuleForFamily } from "../coin-modules/registry";
@@ -28,17 +26,19 @@ export async function toReceiveVerifyAddressOptions(
   account: Account,
   verification: ReceiveVerification,
 ): Promise<GetAddressOptions | undefined> {
+  if (verification.type !== "address" && verification.type !== "shieldedAddress") return undefined;
+  const accountModule = await loadAccountModuleForFamily(account.currency.family);
   if (verification.type === "shieldedAddress") {
+    const shieldedParams = accountModule?.injectShieldedGetAddressParams?.(account);
+    invariant(shieldedParams, `${account.currency.family} cannot show a shielded address`);
     return {
+      ...shieldedParams,
       currency: account.currency,
       derivationMode: account.derivationMode,
       path: account.freshAddressPath,
-      forceFormat: SHIELDED_ADDRESS_FORMAT,
       verify: true,
     };
   }
-  if (verification.type !== "address") return undefined;
-  const accountModule = await loadAccountModuleForFamily(account.currency.family);
   return {
     ...accountModule?.injectGetAddressParams?.(account),
     currency: account.currency,

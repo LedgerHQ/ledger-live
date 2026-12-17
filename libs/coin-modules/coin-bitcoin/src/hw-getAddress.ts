@@ -7,6 +7,7 @@ import { UnsupportedDerivation } from "@ledgerhq/ledger-wallet-framework/errors"
 import { AddressFormat, BitcoinAddress, SignerContext } from "./signer";
 import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
+import { requestsCashAddr } from "./getAddressParams";
 
 const FORMAT_BY_PURPOSE: Readonly<Record<string, AddressFormat>> = {
   "44": "legacy",
@@ -39,11 +40,9 @@ const getFormatFromMode = (derivationMode: DerivationMode | undefined): AddressF
   return isAddressFormat(format) ? format : "legacy";
 };
 
-const resolveFormat = ({ path, derivationMode, forceFormat }: GetAddressOptions): AddressFormat => {
-  if (forceFormat) {
-    if (!isAddressFormat(forceFormat)) throw new Error(`Unsupported address format ${forceFormat}`);
-    return forceFormat;
-  }
+const resolveFormat = (options: GetAddressOptions): AddressFormat => {
+  if (requestsCashAddr(options)) return "cashaddr";
+  const { path, derivationMode } = options;
   const modeFormat = getFormatFromMode(derivationMode);
   if (modeFormat === "cashaddr") return modeFormat;
   return getFormatFromPath(path) ?? modeFormat;
