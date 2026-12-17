@@ -10,15 +10,7 @@ module.exports = {
   transformIgnorePatterns: ["/node_modules/.pnpm/(?!(@ledgerhq|@noble)\\+)"],
   setupFilesAfterEnv: ["@ledgerhq/disable-network-setup", "@ledgerhq/test-quarantine/jest-retries"],
   transform: {
-    "^.+\\.(ts|tsx)?$": [
-      "@swc/jest",
-      {
-        jsc: {
-          target: "esnext",
-        },
-      },
-    ],
-    "node_modules[\\\\/]\\.pnpm[\\\\/]@noble\\+.+\\.js$": [
+    "^.+\\.(t|j)sx?$": [
       "@swc/jest",
       {
         jsc: {
