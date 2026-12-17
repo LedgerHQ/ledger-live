@@ -262,18 +262,17 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["filecoin"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/filecoin/setup"),
-    loadTransaction: () => import("@ledgerhq/coin-filecoin/transaction").then(m => m.default),
+    loadTransaction: () => import("../families/filecoin/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-filecoin/deviceTransactionConfig").then(m => m.default),
+      import("../families/filecoin/deviceTransactionConfig").then(m => m.default),
     loadSigner: () => import("../families/filecoin/signer").then(m => m.default),
     loadBridgeExtensions: () =>
       import("../families/filecoin/bridgeExtensions").then(m => m.default),
     loadLocalApi: () =>
       import("../families/filecoin/coinModuleApi").then(m => m.createLocalFilecoinApi),
     loadBridgeApi: () => import("../families/filecoin/bridge/api").then(m => m.default),
-    // The flag routes the balance reads of every Filecoin account to the coin module, whichever
-    // bridge the account uses, so it stays off until the family is switched over.
-    localApiServesAccountData: false,
+    // Applies to both bridges: the LiveConfig key does not roll it back.
+    localApiServesAccountData: true,
   },
   {
     family: "hedera",
