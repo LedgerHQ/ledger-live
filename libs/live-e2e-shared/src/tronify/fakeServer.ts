@@ -47,14 +47,16 @@ export const USDT_UNIT = { name: "USDT", code: "USDT", magnitude: 6 };
 /** Whether the app also offers to pay the rent in TRX. */
 export type TronifyCoinConfigOptions = { trxPayment?: boolean };
 
+export type FakeTronifyCoinConfigOptions = TronifyCoinConfigOptions & {
+  host?: string;
+  port?: number;
+};
+
 /** The `config_currency_tron` override that points the app's Tron explorer and Tronify at the fake,
  * never at the real services. */
-export function fakeTronifyCoinConfig(
-  host?: string,
-  port?: number,
-  options: TronifyCoinConfigOptions = {},
-) {
-  return tronifyCoinConfig(fakeTronifyUrls(host, port), options);
+export function fakeTronifyCoinConfig(options: FakeTronifyCoinConfigOptions = {}) {
+  const { host, port, ...configOptions } = options;
+  return tronifyCoinConfig(fakeTronifyUrls(host, port), configOptions);
 }
 
 /** {@link fakeTronifyCoinConfig} for a fake already listening, on whatever port it got. */
