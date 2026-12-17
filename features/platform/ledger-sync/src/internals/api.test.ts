@@ -26,20 +26,16 @@ import { useLedgerSyncPairingHost } from "../hooks/useLedgerSyncPairingHost";
 import { useRestoreKeyRing } from "../hooks/useRestoreKeyRing";
 import type { LedgerSyncCloudSyncPort } from "../types";
 import { ledgerSyncApi, membersArgOf, statusArgOf } from "./api";
-import { heldLedgerSyncOperationCount, holdLedgerSyncOperation } from "./heldOperations";
-import { startLedgerSyncOperation } from "./operation";
 
 afterEach(() => jest.useRealTimers());
 
 function destroyArg(
-  store: ReturnType<typeof renderStore>,
   client: KeyRingClient,
   cloudSync: LedgerSyncCloudSyncPort = { destroy: jest.fn().mockResolvedValue(undefined) },
 ) {
   return {
     client,
     cloudSync,
-    ticket: holdLedgerSyncOperation(startLedgerSyncOperation(store.getState())),
     memory: {
       isCloudSyncDeleted: () => false,
       rememberCloudSyncDeleted: jest.fn(),
@@ -48,12 +44,8 @@ function destroyArg(
   };
 }
 
-function restoreArg(store: ReturnType<typeof renderStore>, client: KeyRingClient) {
-  return {
-    client,
-    retry: true,
-    ticket: holdLedgerSyncOperation(startLedgerSyncOperation(store.getState())),
-  };
+function restoreArg(client: KeyRingClient) {
+  return { client, retry: true };
 }
 
 function renderStore() {
@@ -72,7 +64,7 @@ describe("ledgerSyncApi retries", () => {
 
     const request =
       endpoint === "restoreKeyRing"
-        ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)))
+        ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(client)))
         : store.dispatch(
             ledgerSyncApi.endpoints.getKeyRingServiceStatus.initiate(statusArgOf(client)),
           );
@@ -108,9 +100,7 @@ describe("ledgerSyncApi retries", () => {
 
       const request =
         endpoint === "restoreKeyRing"
-          ? store.dispatch(
-              ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
-            )
+          ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(client)))
           : store.dispatch(
               ledgerSyncApi.endpoints.getKeyRingServiceStatus.initiate(statusArgOf(client)),
             );
@@ -142,7 +132,7 @@ describe("ledgerSyncApi retries", () => {
     const store = renderStore();
 
     const request = store.dispatch(
-      ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
+      ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(client)),
     );
     await jest.advanceTimersByTimeAsync(0);
     expect(restore).toHaveBeenCalledTimes(1);
@@ -178,7 +168,7 @@ describe("ledgerSyncApi retries", () => {
     });
 
     const request = store.dispatch(
-      ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
+      ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(client)),
     );
     request.abort();
     const result = await request;
@@ -209,13 +199,9 @@ describe("ledgerSyncApi aborted requests", () => {
 
       const request =
         endpoint === "restoreKeyRing"
-          ? store.dispatch(
-              ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client)),
-            )
+          ? store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(client)))
           : store.dispatch(
-              ledgerSyncApi.endpoints.destroyLedgerSync.initiate(
-                destroyArg(store, client, cloudSync),
-              ),
+              ledgerSyncApi.endpoints.destroyLedgerSync.initiate(destroyArg(client, cloudSync)),
             );
       request.abort();
       const result = await request;
@@ -230,9 +216,9 @@ describe("ledgerSyncApi aborted requests", () => {
 describe("ledgerSyncApi offline requests", () => {
   const dispatchers = {
     restoreKeyRing: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
-      store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(store, client))),
+      store.dispatch(ledgerSyncApi.endpoints.restoreKeyRing.initiate(restoreArg(client))),
     destroyLedgerSync: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
-      store.dispatch(ledgerSyncApi.endpoints.destroyLedgerSync.initiate(destroyArg(store, client))),
+      store.dispatch(ledgerSyncApi.endpoints.destroyLedgerSync.initiate(destroyArg(client))),
     listLedgerSyncMembers: (store: ReturnType<typeof renderStore>, client: KeyRingClient) =>
       store.dispatch(
         ledgerSyncApi.endpoints.listLedgerSyncMembers.initiate(
@@ -249,7 +235,7 @@ describe("ledgerSyncApi offline requests", () => {
     const store = renderStore();
     store.dispatch(ledgerSyncApi.internalActions.onOffline());
     const request = store.dispatch(
-      ledgerSyncApi.endpoints.destroyLedgerSync.initiate(destroyArg(store, client, cloudSync)),
+      ledgerSyncApi.endpoints.destroyLedgerSync.initiate(destroyArg(client, cloudSync)),
     );
     await jest.advanceTimersByTimeAsync(1_000);
     store.dispatch(resetKeyRingState());
@@ -263,7 +249,26 @@ describe("ledgerSyncApi offline requests", () => {
     expect(destroy).not.toHaveBeenCalled();
   });
 
-  it("should send restoreKeyRing with the session of the key ring that asked, not the one it has when the network is back", async () => {
+  it("should not restore a key ring that was replaced while the network was down", async () => {
+    jest.useFakeTimers();
+    const restore = jest.fn().mockResolvedValue(newTreeUpdate());
+    const client = fakeKeyRingClient({ restore });
+    const store = renderStore();
+    store.dispatch(ledgerSyncApi.internalActions.onOffline());
+
+    const request = dispatchers.restoreKeyRing(store, client);
+    await jest.advanceTimersByTimeAsync(1_000);
+    store.dispatch(resetKeyRingState());
+    store.dispatch(commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()));
+    store.dispatch(ledgerSyncApi.internalActions.onOnline());
+    await jest.advanceTimersByTimeAsync(1_000);
+    const result = await request;
+
+    expect(result.error).toBeDefined();
+    expect(restore).not.toHaveBeenCalled();
+  });
+
+  it("should restore the key ring that asked, when it is still the current one", async () => {
     jest.useFakeTimers();
     const restore = jest.fn().mockResolvedValue(newTreeUpdate());
     const client = fakeKeyRingClient({ restore });
@@ -273,14 +278,10 @@ describe("ledgerSyncApi offline requests", () => {
 
     const request = dispatchers.restoreKeyRing(store, client);
     await jest.advanceTimersByTimeAsync(1_000);
-    store.dispatch(resetKeyRingState());
-    store.dispatch(commitKeyRingMemberKey(await mockEnvironmentKeyRingClient().createMemberKey()));
-    const latestSession = selectKeyRingSession(store.getState());
     store.dispatch(ledgerSyncApi.internalActions.onOnline());
     await jest.advanceTimersByTimeAsync(1_000);
     await request;
 
-    expect(latestSession).not.toEqual(startSession);
     expect(restore).toHaveBeenCalledWith(startSession);
   });
 
@@ -554,7 +555,6 @@ describe("ledgerSyncApi cache", () => {
     );
     const { memberCredentials, trustchain } = store.getState().trustchain;
     const secrets = [memberCredentials?.privatekey, trustchain?.walletSyncEncryptionKey];
-    const heldBefore = heldLedgerSyncOperationCount();
 
     await act(async () => {
       await result.current.restore.refetch();
@@ -572,14 +572,12 @@ describe("ledgerSyncApi cache", () => {
     const destroyArgs = argsOf("destroyLedgerSync");
     expect(restoreArgs.length).toBeGreaterThan(0);
     expect(destroyArgs.length).toBeGreaterThan(0);
-    // Plain identifiers only: no getter that leads to a session, as the pairing host has.
+    // No getter that leads to a session, as only the pairing host has.
     for (const arg of restoreArgs) {
-      expect(Object.keys(arg).sort()).toEqual(["client", "retry", "ticket"]);
-      expect(typeof arg.ticket).toBe("number");
+      expect(Object.keys(arg).sort()).toEqual(["client", "retry"]);
     }
     for (const arg of destroyArgs) {
-      expect(Object.keys(arg).sort()).toEqual(["client", "cloudSync", "memory", "ticket"]);
-      expect(typeof arg.ticket).toBe("number");
+      expect(Object.keys(arg).sort()).toEqual(["client", "cloudSync", "memory"]);
     }
     const stored = reachableValues({ state: store.getState().ledgerSyncApi, apiActions });
     for (const secret of secrets) expect(stored.has(secret)).toBe(false);
@@ -592,8 +590,6 @@ describe("ledgerSyncApi cache", () => {
       );
       for (const sessionObject of sessionObjects) expect(stored.has(sessionObject)).toBe(false);
     }
-    // Held only while the request runs.
-    expect(heldLedgerSyncOperationCount()).toBe(heldBefore);
   });
 });
 

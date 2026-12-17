@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { act } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { selectIsKeyRingMember, selectKeyRingTreeId } from "@domain/entity-key-ring";
 import {
   KeyRingMemberRemovedError,
@@ -100,6 +100,7 @@ describe("runSharedRestore", () => {
     const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
 
     const first = runSharedRestore(context, client, retried);
+    await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
     act(() => {
       store.dispatch(resetKeyRingState());
       store.dispatch(commitKeyRingMemberKey(newMemberKey));
@@ -187,13 +188,15 @@ describe("runSharedRestore", () => {
   ])("when %s stores another key tree while the restore is held", (_, otherRoot) => {
     it("should drop the key tree that arrives after it", async () => {
       const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const restore = jest.fn(() => held.promise);
       const store = renderStore();
       const pending = runSharedRestore(
         createRestoreContext(store, store.dispatch),
-        fakeKeyRingClient({ restore: () => held.promise }),
+        fakeKeyRingClient({ restore }),
         retried,
       );
 
+      await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
       act(() => {
         store.dispatch(commitKeyRingTree(newTreeUpdate(otherRoot)));
       });
@@ -208,13 +211,15 @@ describe("runSharedRestore", () => {
 
     it("should drop the failure that arrives after it, as no failure of the key ring", async () => {
       const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const restore = jest.fn(() => held.promise);
       const store = renderStore();
       const pending = runSharedRestore(
         createRestoreContext(store, store.dispatch),
-        fakeKeyRingClient({ restore: () => held.promise }),
+        fakeKeyRingClient({ restore }),
         { retry: false },
       );
 
+      await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
       act(() => {
         store.dispatch(commitKeyRingTree(newTreeUpdate(otherRoot)));
       });
@@ -229,13 +234,15 @@ describe("runSharedRestore", () => {
 
   it("should drop the failure that arrives after a reset", async () => {
     const held = deferred<ReturnType<typeof newTreeUpdate>>();
+    const restore = jest.fn(() => held.promise);
     const store = renderStore();
     const pending = runSharedRestore(
       createRestoreContext(store, store.dispatch),
-      fakeKeyRingClient({ restore: () => held.promise }),
+      fakeKeyRingClient({ restore }),
       { retry: false },
     );
 
+    await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
     act(() => {
       store.dispatch(resetKeyRingState());
     });
@@ -345,14 +352,16 @@ describe("runSharedRestore", () => {
 
     it("should not reset on the failure of a restore a rotation left behind", async () => {
       const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const restore = jest.fn(() => held.promise);
       const store = renderStore();
       const refresh = restoreForRefresh(
         createRestoreContext(store, store.dispatch),
-        fakeKeyRingClient({ restore: () => held.promise }),
+        fakeKeyRingClient({ restore }),
         selectKeyRingSession(store.getState()),
         resetOnOutdated,
       );
 
+      await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
       act(() => {
         store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root")));
       });
@@ -367,14 +376,16 @@ describe("runSharedRestore", () => {
 
     it("should not overwrite the key tree a rotation stored with the restore it held", async () => {
       const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const restore = jest.fn(() => held.promise);
       const store = renderStore();
       const refresh = restoreForRefresh(
         createRestoreContext(store, store.dispatch),
-        fakeKeyRingClient({ restore: () => held.promise }),
+        fakeKeyRingClient({ restore }),
         selectKeyRingSession(store.getState()),
         resetOnOutdated,
       );
 
+      await waitFor(() => expect(restore).toHaveBeenCalledTimes(1));
       act(() => {
         store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root")));
       });
@@ -388,11 +399,12 @@ describe("runSharedRestore", () => {
 
     it("should drop the key tree of a watcher restore that a restore of the recovery superseded", async () => {
       const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const restore = jest.fn(() => held.promise);
       const store = renderStore();
       const context = createRestoreContext(store, store.dispatch);
       const refresh = restoreForRefresh(
         context,
-        fakeKeyRingClient({ restore: () => held.promise }),
+        fakeKeyRingClient({ restore }),
         selectKeyRingSession(store.getState()),
         resetOnOutdated,
       );

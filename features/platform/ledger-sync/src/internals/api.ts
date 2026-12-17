@@ -17,8 +17,11 @@ import {
 import { LedgerSyncDestroyPartialError, LedgerSyncMembersUnresolvedError } from "../errors";
 import type { LedgerSyncCloudSyncPort } from "../types";
 import { clientIdentityOf, type LedgerSyncClientId } from "./clientIdentity";
-import { heldLedgerSyncOperation, type LedgerSyncOperationTicket } from "./heldOperations";
-import { isLedgerSyncOperationCurrent } from "./operation";
+import {
+  isLedgerSyncOperationCurrent,
+  startLedgerSyncOperation,
+  type LedgerSyncOperation,
+} from "./operation";
 import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 
 const LEDGER_SYNC_MEMBERS_TAG = "LedgerSyncMembers";
@@ -64,11 +67,14 @@ export const ledgerSyncApi = createApi({
       keepUnusedDataFor: UNUSED_DATA_LIFETIME_SECONDS,
     }),
     restoreKeyRing: build.mutation<KeyRingTreeUpdate, LedgerSyncRestoreArg>({
-      queryFn: async ({ client, ticket, retry }, { getState, signal }) => {
-        // Read before the wait: the restore belongs to the key ring that asked for it.
-        const session = heldLedgerSyncOperation(ticket)?.session;
-        if (session === undefined) return { error: abortedError() };
+      queryFn: async ({ client, retry }, { getState, signal }) => {
+        // The restore belongs to the key ring it starts on, and ends if that one changed meanwhile.
+        const operation = startLedgerSyncOperation(readRootState(getState()));
         if (!(await whenOnline(getState, signal))) return { error: abortedError() };
+        if (!isLedgerSyncOperationCurrent(readRootState(getState()), operation)) {
+          return { error: abortedError() };
+        }
+        const { session } = operation;
         return retry
           ? settleWithRetries(() => client.restore(session), getState, signal)
           : settle(() => client.restore(session));
@@ -76,8 +82,10 @@ export const ledgerSyncApi = createApi({
     }),
     destroyLedgerSync: build.mutation<LedgerSyncBackupDeletion, LedgerSyncDestroyArg>({
       queryFn: async (arg, { getState, signal }) => {
+        // The deletion belongs to the key ring it starts on: nothing runs if that one changed.
+        const operation = startLedgerSyncOperation(readRootState(getState()));
         if (!(await whenOnline(getState, signal))) return { error: abortedError() };
-        return settle(() => deleteBackup(arg, () => readRootState(getState())));
+        return settle(() => deleteBackup(arg, operation, () => readRootState(getState())));
       },
     }),
     /**
@@ -158,11 +166,10 @@ export function dropLedgerSyncMembers() {
  * same member and stream, does not delete the Cloud Sync data again.
  */
 async function deleteBackup(
-  { client, cloudSync, ticket, memory }: LedgerSyncDestroyArg,
+  { client, cloudSync, memory }: LedgerSyncDestroyArg,
+  operation: LedgerSyncOperation,
   readState: () => LedgerSyncRootState,
 ): Promise<LedgerSyncBackupDeletion> {
-  const operation = heldLedgerSyncOperation(ticket);
-  if (operation === undefined) return { type: "superseded" };
   const { session } = operation;
   if (!hasKeyRingMemberKey(session)) return { type: "no-member-key" };
   if (!isLedgerSyncOperationCurrent(readState(), operation)) return { type: "superseded" };
@@ -260,8 +267,6 @@ const rebuiltErrors = new WeakMap<SerializedError, Error>();
 
 type LedgerSyncRestoreArg = Readonly<{
   client: KeyRingClient;
-  /** The operation, so the session, the restore calls the client with: held apart, not an argument. */
-  ticket: LedgerSyncOperationTicket;
   /** True: a failure is sent again 3 times, after 1, 2 and 4 seconds. False: it stands. */
   retry: boolean;
 }>;
@@ -288,8 +293,6 @@ export type LedgerSyncDeletionMemory = Readonly<{
 export type LedgerSyncDestroyArg = Readonly<{
   client: KeyRingClient;
   cloudSync: LedgerSyncCloudSyncPort;
-  /** The operation the deletion belongs to: held apart, so no session is part of the argument. */
-  ticket: LedgerSyncOperationTicket;
   memory: LedgerSyncDeletionMemory;
 }>;
 

@@ -23,7 +23,6 @@ import {
   startLedgerSyncOperation,
   type LedgerSyncOperation,
 } from "./operation";
-import { withHeldLedgerSyncOperation } from "./heldOperations";
 import { resetLedgerSyncKeyRing } from "./reset";
 import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 
@@ -121,9 +120,11 @@ async function runDeletion(
 ): Promise<LedgerSyncDestroyOutcome> {
   let deletion: LedgerSyncBackupDeletion;
   try {
-    deletion = await withHeldLedgerSyncOperation(operation, ticket =>
-      deleteBackup({ client, cloudSync, ticket, memory: deletionMemoryOf(store) }).unwrap(),
-    );
+    deletion = await deleteBackup({
+      client,
+      cloudSync,
+      memory: deletionMemoryOf(store),
+    }).unwrap();
   } catch (error) {
     callbacks.onError?.();
     throw error;

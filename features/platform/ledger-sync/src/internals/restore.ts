@@ -9,7 +9,6 @@ import {
 import type { LedgerSyncRestoreOutcome } from "../types";
 import { trackLedgerSyncDeactivated } from "./analytics";
 import { errorOf, ledgerSyncApi } from "./api";
-import { withHeldLedgerSyncOperation } from "./heldOperations";
 import {
   acceptLedgerSyncResult,
   isLedgerSyncOperationCurrent,
@@ -115,10 +114,8 @@ async function restoreKeyRing(
 ): Promise<LedgerSyncRestoreOutcome> {
   const { retry, operation, generation } = run;
   // Untracked: no request state in the store, so no render of the caller per restore.
-  const result = await withHeldLedgerSyncOperation(operation, ticket =>
-    dispatch(
-      ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client, retry, ticket }, { track: false }),
-    ),
+  const result = await dispatch(
+    ledgerSyncApi.endpoints.restoreKeyRing.initiate({ client, retry }, { track: false }),
   );
   // A failure is validated as a key tree is: one that a newer restore or a key ring change left
   // behind says nothing about the current key ring.
