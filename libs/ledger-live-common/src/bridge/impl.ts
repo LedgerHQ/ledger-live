@@ -49,11 +49,9 @@ import {
 // run the non-regression pass by enabling the key remotely, and it stays the kill switch once
 // the default is flipped (LIVE-36413).
 //
-// config_stacks_generic_bridge=false falls back to the legacy bridge for incident recovery
-// (LIVE-36417); takes effect after app restart or clearBridgeCache("stacks").
-//
-// config_filecoin_generic_bridge and config_algorand_generic_bridge are read only once their family is
-// in genericCoinFrameworkFamilies.json; until then the family list alone decides the route.
+// config_stacks_generic_bridge=false and config_algorand_generic_bridge=false fall back to the
+// legacy bridge for incident recovery (LIVE-36417, LIVE-35924); takes effect after app restart or
+// clearBridgeCache(family).
 const genericBridgeConfigKeys: Record<string, string> = {
   algorand: "config_algorand_generic_bridge",
   filecoin: "config_filecoin_generic_bridge",
