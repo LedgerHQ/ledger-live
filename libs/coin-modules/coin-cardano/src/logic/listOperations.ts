@@ -152,6 +152,55 @@ function determineOperationType(
   });
 }
 
+// Native operation types the generic-coin-framework adapter re-adds tx.fees to, which would
+// double-count the fee in Operation.value
+// (libs/ledger-live-common/src/bridge/generic-coin-framework/utils.ts).
+// IN/NONE are passed through as-is by the adapter.
+const FEE_READDED_TYPES: ReadonlySet<OperationType> = new Set<OperationType>([
+  "OUT",
+  "FEES",
+  "DELEGATE",
+  "UNDELEGATE",
+  "DELEGATE_VOTE",
+]);
+
+// Details of this account's stake key certificates and withdrawals, plus the amount they move
+// out of the payment-key value (refund and rewards are not spent by the account).
+function getStakeKeyDetails(
+  tx: APITransaction,
+  stakeKey: string,
+  currencyId: string,
+  networkId: number,
+  stakeKeyDeposit: string,
+): { details: Record<string, unknown>; valueAdjustment: bigint } {
+  const details: Record<string, unknown> = {};
+  let valueAdjustment = 0n;
+
+  const registration = findStakeRegistration(tx, stakeKey, networkId, stakeKeyDeposit);
+  if (registration) {
+    details.deposit = registration;
+  }
+
+  const deRegistration = findStakeDeRegistration(tx, stakeKey, networkId, stakeKeyDeposit);
+  if (deRegistration) {
+    valueAdjustment += safeBigInt(deRegistration);
+    details.refund = deRegistration;
+  }
+
+  const withdrawal = findWithdrawal(tx, stakeKey);
+  if (withdrawal) {
+    valueAdjustment += safeBigInt(withdrawal);
+    details.rewards = withdrawal;
+  }
+
+  const ownedDelegation = findOwnedStakeDelegation(tx, stakeKey);
+  if (ownedDelegation) {
+    details.poolId = getBech32PoolId(ownedDelegation.poolKeyHash, currencyId);
+  }
+
+  return { details, valueAdjustment };
+}
+
 function toNativeOperation(
   currencyId: string,
   paymentKey: string,
@@ -173,39 +222,15 @@ function toNativeOperation(
   let operationValue = computeValue(tx, paymentKey);
 
   if (stakeKey) {
-    const registration = findStakeRegistration(
+    const stakeKeyDetails = getStakeKeyDetails(
       tx,
       stakeKey,
+      currencyId,
       networkParams.networkId,
       stakeKeyDeposit,
     );
-    if (registration) {
-      details.deposit = registration;
-    }
-
-    const deRegistration = findStakeDeRegistration(
-      tx,
-      stakeKey,
-      networkParams.networkId,
-      stakeKeyDeposit,
-    );
-    if (deRegistration) {
-      const refundAmount = safeBigInt(deRegistration);
-      operationValue = operationValue - refundAmount;
-      details.refund = deRegistration;
-    }
-
-    const withdrawal = findWithdrawal(tx, stakeKey);
-    if (withdrawal) {
-      const withdrawalAmount = safeBigInt(withdrawal);
-      operationValue = operationValue - withdrawalAmount;
-      details.rewards = withdrawal;
-    }
-  }
-
-  const ownedDelegation = stakeKey ? findOwnedStakeDelegation(tx, stakeKey) : undefined;
-  if (ownedDelegation) {
-    details.poolId = getBech32PoolId(ownedDelegation.poolKeyHash, currencyId);
+    Object.assign(details, stakeKeyDetails.details);
+    operationValue -= stakeKeyDetails.valueAdjustment;
   }
 
   if (tx.metadata?.hash) {
@@ -230,20 +255,14 @@ function toNativeOperation(
     details.voteTarget = voteTarget;
   }
 
-  // The generic-coin-framework adapter re-adds tx.fees to native OUT/FEES/DELEGATE/
-  // UNDELEGATE/DELEGATE_VOTE operations
-  // (libs/ledger-live-common/src/bridge/generic-coin-framework/utils.ts),
-  // so Operation.value must EXCLUDE the fee for those types to avoid double-counting.
-  // IN/NONE are passed through as-is by the adapter. A pure-fee self-transfer (FEES)
-  // therefore carries value 0 — the adapter surfaces the fee.
+  // Operation.value must exclude the fee for the types the adapter re-adds it to. A pure-fee
+  // self-transfer (FEES) therefore carries value 0: the adapter surfaces the fee.
   const magnitude = operationValue >= 0n ? operationValue : -operationValue;
-  const adapterReaddsFee =
-    type === "OUT" ||
-    type === "FEES" ||
-    type === "DELEGATE" ||
-    type === "UNDELEGATE" ||
-    type === "DELEGATE_VOTE";
-  const value = adapterReaddsFee ? (magnitude > fees ? magnitude - fees : 0n) : magnitude;
+  const value = FEE_READDED_TYPES.has(type)
+    ? magnitude > fees
+      ? magnitude - fees
+      : 0n
+    : magnitude;
 
   const assetInfo: AssetInfo = { type: "native" };
 

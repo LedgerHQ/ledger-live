@@ -50,7 +50,7 @@ export function buildAccountBridge(
     postSync: postSyncPatch,
     // A stale model replays the whole history. Merging it into the stored operations would keep a
     // reclassified operation twice, since the operation id includes its type.
-    shouldMergeOps: async account => isUtxoModelCurrent(account.cardanoResources),
+    shouldMergeOps: account => Promise.resolve(isUtxoModelCurrent(account.cardanoResources)),
   });
 
   const getAddress = resolver(signerContext);
