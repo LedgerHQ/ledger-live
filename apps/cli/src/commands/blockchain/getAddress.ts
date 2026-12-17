@@ -3,6 +3,7 @@ import { map } from "rxjs/operators";
 import { asDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
+import { CASHADDR_GET_ADDRESS_PARAMS } from "@ledgerhq/live-common/families/bitcoin/logic";
 import { CurrencyCommonOpts, currencyOpt, findCurrency } from "../../scan";
 
 export type GetAddressJobOpts = CurrencyCommonOpts &
@@ -44,6 +45,7 @@ export default {
             currency,
             path,
             derivationMode: asDerivationMode(arg.derivationMode || ""),
+            ...(currency.id === "bitcoin_cash" && CASHADDR_GET_ADDRESS_PARAMS),
           }),
         ).pipe(map(result => JSON.stringify(result))),
       );
