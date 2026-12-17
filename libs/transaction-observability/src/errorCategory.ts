@@ -4,7 +4,7 @@ import { TransactionStage } from "./logEvent";
  * Normalized, countable error categories spanning the sign and broadcast stages.
  *
  * Shared taxonomy with the Earn live app's classifier (LIVE-34203). Ledger Wallet can only
- * classify what it observes (device / user / gas / blockchain / Ledger backend); `validation`, `partner` and
+ * classify what it observes (device / user / gas / blockchain / Ledger backend / network); `validation`, `partner` and
  * `geolocation` originate in the app and are classified app-side using the same values.
  *
  * `Unknown` is a measurement of this list, not a resting place: a rising `unknown` share means
@@ -23,6 +23,8 @@ export enum ErrorCategory {
   Partner = "partner",
   Blockchain = "blockchain",
   LedgerBackend = "ledger_backend",
+  /** A request that got no HTTP response: the user's connection or an unavailable server. */
+  NetworkNoResponse = "network_no_response",
   /** Pre-sign checks (mostly app-side). */
   Validation = "validation",
   Unknown = "unknown",
@@ -158,11 +160,12 @@ function isLedgerHost(fields: HttpFailureFields): boolean {
   }
 }
 
-/** ADR rule D2: an HTTP failure is a Ledger backend failure only when a Ledger host causes it. */
+/** ADR rule D2: an HTTP failure is a Ledger backend failure only when a Ledger host answers. */
 function classifyHttpFailure(error: Error, stage: FailureStage | undefined): ErrorCategory {
   const fields = error as HttpFailureFields;
   const status = httpStatusOf(fields);
-  const isRequestRefused = status !== undefined && status >= 400 && status < 500 && status !== 429;
+  if (status === undefined) return ErrorCategory.NetworkNoResponse;
+  const isRequestRefused = status >= 400 && status < 500 && status !== 429;
   // A 4xx outside the sign stage is the node that refuses the transaction.
   if (isRequestRefused && stage !== TransactionStage.Sign) return ErrorCategory.Blockchain;
   return isLedgerHost(fields) ? ErrorCategory.LedgerBackend : ErrorCategory.Blockchain;

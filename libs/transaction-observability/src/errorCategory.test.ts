@@ -341,18 +341,38 @@ describe("classifyTransactionError with an HTTP failure", () => {
       "an Axios timeout to Ledger",
       { name: "AxiosError", code: "ECONNABORTED", config: { url: LEDGER_URL } },
       Broadcast,
-      ErrorCategory.LedgerBackend,
+      ErrorCategory.NetworkNoResponse,
     ],
     [
       "an Axios network error to a third party",
       { name: "AxiosError", code: "ERR_NETWORK", config: { url: OTHER_URL } },
       Sign,
-      ErrorCategory.Blockchain,
+      ErrorCategory.NetworkNoResponse,
+    ],
+    [
+      "an Axios error with no config",
+      { name: "AxiosError", code: "ERR_NETWORK" },
+      Sign,
+      ErrorCategory.NetworkNoResponse,
+    ],
+    ["NetworkDown", { name: "NetworkDown" }, Broadcast, ErrorCategory.NetworkNoResponse],
+    [
+      "a Ledger 5xx with no status",
+      { name: "LedgerAPI5xx", url: LEDGER_URL },
+      Sign,
+      ErrorCategory.NetworkNoResponse,
+    ],
+    [
+      "an Axios 5xx to Ledger",
+      { name: "AxiosError", response: { status: 503 }, config: { url: LEDGER_URL } },
+      Broadcast,
+      ErrorCategory.LedgerBackend,
     ],
     [
       "an Axios relative url with a Ledger base",
       {
         name: "AxiosError",
+        response: { status: 503 },
         config: { url: "/v1/tx", baseURL: "https://polkadot.coin.ledger.com" },
       },
       Broadcast,
@@ -360,7 +380,11 @@ describe("classifyTransactionError with an HTTP failure", () => {
     ],
     [
       "an Axios relative url with a third-party base",
-      { name: "AxiosError", config: { url: "/v1/tx", baseURL: "https://rpc.example.org" } },
+      {
+        name: "AxiosError",
+        response: { status: 503 },
+        config: { url: "/v1/tx", baseURL: "https://rpc.example.org" },
+      },
       Sign,
       ErrorCategory.Blockchain,
     ],
@@ -376,13 +400,6 @@ describe("classifyTransactionError with an HTTP failure", () => {
       Broadcast,
       ErrorCategory.Blockchain,
     ],
-    [
-      "an Axios error with no config",
-      { name: "AxiosError", code: "ERR_NETWORK" },
-      Sign,
-      ErrorCategory.Blockchain,
-    ],
-    ["NetworkDown", { name: "NetworkDown" }, Broadcast, ErrorCategory.Blockchain],
     [
       "a Ledger 4xx about a low nonce",
       { name: "LedgerAPI4xx", status: 400, url: LEDGER_URL, message: "nonce too low" },
