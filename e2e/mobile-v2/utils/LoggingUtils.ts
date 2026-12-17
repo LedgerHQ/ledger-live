@@ -67,7 +67,7 @@ type ParsedLogsPayload = {
 
 function stripConsoleFormatting(text: string): string {
   return text
-    .replace(/%c/g, "")
+    .replaceAll("%c", "")
     .replace(/background:\s*#[0-9a-fA-F]+\s*;\s*color:\s*#[0-9a-fA-F]+\s*;?/g, "")
     .replace(/color:\s*#[0-9a-fA-F]+\s*;?/g, "")
     .replace(/\s{2,}/g, " ")
@@ -83,10 +83,7 @@ function parseJsonFrom(text: string, start: number): unknown {
 }
 
 function splitSummaryAndJson(text: string): { summary: string; body: string | null } {
-  const jsonStarts = [text.indexOf("{"), text.indexOf("[")]
-    .filter(start => start !== -1)
-    .toSorted((a, b) => a - b);
-  for (const start of jsonStarts) {
+  for (const { index: start } of text.matchAll(/[[{]/g)) {
     const parsed = parseJsonFrom(text, start);
     if (parsed !== undefined) {
       const summary = text.slice(0, start).trim();
