@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { openURL } from "~/renderer/linking";
 import { urls } from "~/config/urls";
+import { useDeviceOnboardingEntryRoute } from "LLD/features/DeviceOnboarding/entry";
 
 interface LazyOnboardingActions {
   handleConnect: () => void;
@@ -12,10 +13,11 @@ interface LazyOnboardingActions {
 export function useLazyOnboardingActions(): LazyOnboardingActions {
   const navigate = useNavigate();
   const urlBuyDevice = useLocalizedUrl(urls.buyDevice);
+  const deviceEntryRoute = useDeviceOnboardingEntryRoute();
 
   const handleConnect = useCallback(() => {
-    navigate("/onboarding/select-device", { state: { fromQuickAction: true } });
-  }, [navigate]);
+    navigate(deviceEntryRoute, { state: { fromQuickAction: true } });
+  }, [navigate, deviceEntryRoute]);
 
   const handleBuyDevice = useCallback(() => openURL(urlBuyDevice), [urlBuyDevice]);
 
