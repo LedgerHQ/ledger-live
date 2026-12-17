@@ -1,6 +1,6 @@
 ---
-"@ledgerhq/ledger-wallet-framework": minor
-"@ledgerhq/coin-bitcoin": minor
+"@ledgerhq/ledger-wallet-framework": major
+"@ledgerhq/coin-bitcoin": major
 "@ledgerhq/coin-zcash": minor
 "@ledgerhq/live-common": minor
 ---

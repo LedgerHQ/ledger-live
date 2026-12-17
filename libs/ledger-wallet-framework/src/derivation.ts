@@ -31,7 +31,6 @@ export type GetAddressResult = {
   publicKey: string;
   chainCode?: string;
 };
-/** The kind of address derived at a path: `shielded` asks for the account's shielded address instead of its transparent one. */
 export type AddressKind = "shielded";
 
 export type GetAddressOptions = {
