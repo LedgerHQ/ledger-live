@@ -399,7 +399,8 @@ export function useDeviceOnboardingFlowHostViewModel({
   });
   const recoverRestoreAvailable = useRecoverRestoreAvailable();
   const restoreDismissal = useRestoreDismissal(run.state, recoverRestoreAvailable);
-  const continueRestore = useRecoverRestoreContinue(run.device ?? null);
+  const isDeviceConnected = run.device !== null;
+  const continueRestore = useRecoverRestoreContinue(isDeviceConnected ? liveDevice : null);
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
     run,
     run.snapshot?.context.isOnboarded === true,
