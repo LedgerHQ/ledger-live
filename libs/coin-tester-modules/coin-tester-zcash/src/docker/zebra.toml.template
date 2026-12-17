@@ -55,9 +55,10 @@ NU6 = 2
 # otherwise). The heights above are the canonical regtest set
 # @ledgerhq/zcash-utils assumes (NU7 and NU8 unscheduled): a test that
 # schedules either must hand the same height to the builder, see
-# zcashClientTestSeam.ts. The builder refuses an NU8 height without an NU7 one, so a test that schedules NU8 schedules NU7 too. Only activation
-# heights are set here; ZIP 218's block-rate constants are zebra's own and are
-# not overridden (see the README's ZIP 218 section).
+# zcashClientTestSeam.ts. The builder refuses an NU8 height without an NU7
+# one, so a test that schedules NU8 schedules NU7 too. Only activation heights
+# are set here; ZIP 218's block-rate constants are zebra's own and are not
+# overridden (see the README's ZIP 218 section).
 {{NU7_ACTIVATION}}
 {{NU8_ACTIVATION}}
 
