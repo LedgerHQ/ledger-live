@@ -31,15 +31,27 @@ export type GetAddressResult = {
   publicKey: string;
   chainCode?: string;
 };
+export type AddressCurve = "ed25519" | "secp256k1";
+
 export type GetAddressOptions = {
   currency: CryptoCurrency;
   path: string;
   derivationMode?: DerivationMode;
+  curve?: AddressCurve | undefined;
   verify?: boolean;
   askChainCode?: boolean;
   forceFormat?: string;
   devicePath?: string;
   segwit?: boolean;
+};
+
+/** The curve a legacy derivation mode implies, for the families whose path alone does not tell it. */
+export const getCurveForLegacyDerivationMode = (
+  currency: CryptoCurrency,
+  derivationMode: DerivationMode,
+): AddressCurve | undefined => {
+  if (currency.family !== "tezos") return undefined;
+  return derivationMode === "tezosSecp256k1" ? "secp256k1" : "ed25519";
 };
 
 /** The `forceFormat` asking the device for the account's shielded address instead of its transparent one. */

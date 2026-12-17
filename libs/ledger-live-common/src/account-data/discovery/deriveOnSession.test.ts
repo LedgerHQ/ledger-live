@@ -1,5 +1,6 @@
 import { Observable, of, throwError } from "rxjs";
 import Transport from "@ledgerhq/hw-transport";
+import { curveFromAccountPath } from "../../families/tezos/curve";
 import { candidateOf } from "@features/platform-account-discovery/testing";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { deriveOnSession, deriveOnTransport, type RunDeviceJob } from "./deriveOnSession";
@@ -245,6 +246,23 @@ describe("deriveOnTransport with the family resolver", () => {
     const hints = d0 && "key" in d0 ? readDerivedLegacyHints(d0) : undefined;
     expect(hints?.seedIdentifier).toMatch(/^addr@/);
     expect(hints?.publicKey).toMatch(/^addr@/);
+  });
+
+  it.each([
+    ["tezbox", "ed25519"],
+    ["tezosSecp256k1", "secp256k1"],
+  ])("reads the Tezos %s seed with the curve of the candidate path", async (mode, curve) => {
+    loadSetupForFamily.mockResolvedValue({ legacySeed: { seedCurve: curveFromAccountPath } });
+    const tezos = getCryptoCurrencyById("tezos");
+    getAddress.mockImplementation((_t, { path }: { path: string }) =>
+      Promise.resolve({ address: `tz@${path}`, publicKey: `pk@${path}`, path }),
+    );
+    await deriveOnTransport(runOnTransport)(
+      candidateOf(tezos, mode, 1),
+      new AbortController().signal,
+    );
+    const seedCall = getAddress.mock.calls.find(([, opts]) => opts.path === "44'/1729'/0'");
+    expect(seedCall?.[1]).toMatchObject({ curve });
   });
 
   it("propagates device failures during the seedIdentifier read", async () => {

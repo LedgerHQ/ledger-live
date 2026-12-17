@@ -114,7 +114,12 @@ export function createLegacyHintsRecorder(): (derivation: LegacyDerivation) => P
               runner(transport =>
                 from(
                   Promise.resolve(
-                    getAddress(transport, { currency, path: seedPath, derivationMode }),
+                    getAddress(transport, {
+                      currency,
+                      path: seedPath,
+                      derivationMode,
+                      curve: hook?.seedCurve?.(fromDescriptorPath(candidate.addressPath)),
+                    }),
                   ),
                 ),
               ),

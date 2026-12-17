@@ -1,3 +1,4 @@
+import type { AddressCurve } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type {
   Account,
   AccountBridge,
@@ -145,6 +146,8 @@ export type FamilySetup<
 export type LegacySeedHook = {
   /** Casper's generic signer exposes the algorithm-tagged address as its publicKey. */
   readonly identifierFrom?: "address" | "publicKey";
+  /** Tezos's seed path is shared by every mode, so the curve of the seed read comes from the candidate's address path. */
+  readonly seedCurve?: (addressPath: string) => AddressCurve;
 };
 
 /** Emits `waiting` for each account, then its progress, `failed` for an account another seed derives; rethrows any other error but a refusal, so a disconnect reaches the Device Intent's retry. */

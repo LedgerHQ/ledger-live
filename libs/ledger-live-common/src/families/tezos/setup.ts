@@ -6,7 +6,9 @@ import tezosResolver from "./getAddress";
 import Xtz, { Curve } from "@ledgerhq/hw-app-tezos";
 import Transport from "@ledgerhq/hw-transport";
 import { createMessageSigner, createResolver, CreateSigner } from "../../bridge/setup";
+import type { LegacySeedHook } from "../../coin-modules/types";
 import { Resolver } from "../../hw/getAddress/types";
+import { curveFromAccountPath } from "./curve";
 
 const createSigner: CreateSigner<TezosSigner> = (transport: Transport) => {
   const xtz = new Xtz(transport);
@@ -36,4 +38,6 @@ const messageSigner = {
   signMessage: createMessageSigner(createSigner, signMessage),
 };
 
-export { messageSigner, resolver };
+const legacySeed: LegacySeedHook = { seedCurve: curveFromAccountPath };
+
+export { messageSigner, resolver, legacySeed };
