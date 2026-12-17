@@ -7,6 +7,7 @@ import { Team } from "../enum/Team";
 const BST_CURRENCY_IDS = new Set([
   // BST 1: @ledgerhq/blockchain-support
   "aptos",
+  "filecoin",
   "kaspa",
   "mina",
   "near",

@@ -9,6 +9,7 @@ import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { BroadcastFlow, shouldRunSharedAccountFlow } from "@e2e/helpers/broadcastRotation";
 import { declareBroadcastAccounts } from "@e2e/helpers/exclusiveLock";
+import { overrideLiveConfig } from "@e2e/bridge/server";
 import type { LiveDataCommandOptions } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import type { InitOptions } from "@e2e/utils/initUtil";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
@@ -26,12 +27,15 @@ export type SendTestOptions = {
   sharedAccountFlow?: BroadcastFlow;
   /** Skips the send on LNS even though its currency is supported there. */
   skipLNS?: boolean;
+  /** Live config keys applied before the accounts import, so nothing syncs on the default config. */
+  liveConfigOverrides?: Record<string, unknown>;
 };
 
 export const beforeAllFunction = async (
   transaction: TransactionType,
   options?: SendTestOptions,
 ) => {
+  if (options?.liveConfigOverrides) await overrideLiveConfig(options.liveConfigOverrides);
   await app.init({
     speculosApp: transaction.accountToDebit.currency.speculosApp,
     settings: options?.settings,

@@ -66,6 +66,8 @@ export class AppInfos {
 
   static readonly KASPA = new AppInfos("Kaspa");
 
+  static readonly FILECOIN = new AppInfos("Filecoin");
+
   static readonly HEDERA = new AppInfos("Hedera");
 
   static readonly SUI = new AppInfos("Sui");
