@@ -2,6 +2,7 @@ import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
 import type { State } from "~/reducers/types";
 import { usePerpsHandlers } from "../usePerpsHandlers";
 import { handlers as perpsHandlers } from "@ledgerhq/live-common/wallet-api/Perps/server";
+import { track } from "@shared/analytics";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import {
   getDepositRequestId,
@@ -67,6 +68,7 @@ describe("usePerpsHandlers", () => {
         "withdraw.execute": expect.any(Function),
         "migration.execute": expect.any(Function),
       },
+      track,
     });
   });
 
