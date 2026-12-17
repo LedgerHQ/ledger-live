@@ -11,6 +11,8 @@ import {
   validateStartSyncArgs,
 } from "./engine.native";
 
+const PHONE_SHIELDED_BATCH_SIZE = 2_000;
+
 const reactNativeDeps: ZCashClientDeps = {
   getChainTipJob,
   findBlockHeightJob,
@@ -20,6 +22,7 @@ const reactNativeDeps: ZCashClientDeps = {
   createSyncTimeEstimator,
   transactionDetailsJob,
   deriveShieldedAddress,
+  shieldedBatchSize: PHONE_SHIELDED_BATCH_SIZE,
 };
 
 export function createZCashClient(args: ZCashClientArgs): ZCashClient {

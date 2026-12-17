@@ -52,6 +52,7 @@ export type ZCashClientDeps = {
     ufvk?: string,
   ) => Promise<TransactionDetailsResult[]>;
   deriveShieldedAddress: (ufvk: string) => Promise<string>;
+  shieldedBatchSize?: number;
 };
 
 // ── DI factory (for tests) ──────────────────────────────────────────────
@@ -75,6 +76,7 @@ export function createZCashClientWith(deps: ZCashClientDeps, args: ZCashClientAr
   return {
     grpcUrl,
     network,
+    ...(deps.shieldedBatchSize !== undefined && { shieldedBatchSize: deps.shieldedBatchSize }),
 
     getChainTip(): Promise<number> {
       return deps.getChainTipJob(grpcUrl);

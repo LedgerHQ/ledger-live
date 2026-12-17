@@ -679,7 +679,7 @@ export const zcashSyncShielded = (
   acc: AccountShapeInfo<ZcashAccount>,
   _syncConfig: SyncConfig,
   endpoint: ZainoEndpoint,
-  maxBatchSize: number,
+  configuredBatchSize: number | undefined,
 ): Observable<ShieldedSyncResult> =>
   defer(() => {
     const viewingKey = acc.initialAccount?.privateInfo?.ufvk;
@@ -723,7 +723,8 @@ export const zcashSyncShielded = (
             client.syncShielded({
               startBlockHeight,
               viewingKey,
-              maxBatchSize,
+              maxBatchSize:
+                configuredBatchSize ?? client.shieldedBatchSize ?? ZCASH_SHIELDED_BATCH_SIZE,
               ...(knownNullifiers.length > 0 && { knownNullifiers }),
             }),
           ),
@@ -1043,7 +1044,7 @@ export function buildExtraSyncObservable(
           info,
           syncConfig,
           zainoEndpoint(config.zaino.url, info.currency.id),
-          config.zaino.batchSize ?? ZCASH_SHIELDED_BATCH_SIZE,
+          config.zaino.batchSize,
         ),
       ).pipe(timeout(config.zaino.timeoutMs ?? ZCASH_SHIELDED_CHUNK_TIMEOUT_MS)),
     ),
