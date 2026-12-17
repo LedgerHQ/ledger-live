@@ -6,7 +6,9 @@ import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { makeCipher } from "@shared/cloud-sync";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import {
+  KeyRingMemberRemovedError,
   KeyRingNetworkError,
+  KeyRingOutdatedError,
   type KeyRingRotationHandler,
   type KeyRingStream,
 } from "@features/platform-key-ring";
@@ -17,6 +19,7 @@ import {
   createRotationReencryption,
   registerRotationReencryption,
 } from "../cloudSync/rotationReencryption";
+import type { KeyRingWatchConfig } from "../cloudSync/keyRingWatchConfig";
 import { createKeyRingWatchLoop } from "../internals/keyRingWatchLoop";
 
 const API = "https://cloud-sync.test";
@@ -338,7 +341,10 @@ describe("a loop that stops with a response in flight", () => {
 });
 
 describe("the notification stream of a loop", () => {
-  function notifiedSetup(notifications: Observable<number>) {
+  function notifiedSetup(
+    notifications: Observable<number>,
+    watchConfig: KeyRingWatchConfig = { initialTimeout: 60000 },
+  ) {
     const cloudSync = {
       pull: jest.fn(async () => undefined),
       push: jest.fn(async () => undefined),
@@ -346,19 +352,20 @@ describe("the notification stream of a loop", () => {
       listenNotifications: jest.fn(() => notifications),
     };
     const onError = jest.fn();
+    const onRefreshNeeded = jest.fn(async () => undefined);
     const loop = createKeyRingWatchLoop({
       walletsync,
       cloudSync,
       stream: fakeStream(),
-      watchConfig: { notificationsEnabled: true, initialTimeout: 60000 },
+      watchConfig: { ...watchConfig, notificationsEnabled: true },
       getState: () => ({ value: "local" }),
       localStateSelector: state => state,
       latestDistantStateSelector: () => ({ value: "local" }),
       localIncrementUpdate: async () => undefined,
-      onRefreshNeeded: async () => undefined,
+      onRefreshNeeded,
       onError,
     });
-    return { loop, onError, cloudSync };
+    return { loop, onError, onRefreshNeeded, cloudSync };
   }
 
   it("reports its error to onError", () => {
@@ -380,6 +387,34 @@ describe("the notification stream of a loop", () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith(failure);
     loop.unsubscribe();
+  });
+
+  it.each([
+    ["a removal", new KeyRingMemberRemovedError()],
+    ["an outdated key", new KeyRingOutdatedError()],
+  ])("asks for a refresh on %s, as a cycle does", (_label, failure) => {
+    const { loop, onError, onRefreshNeeded } = notifiedSetup(throwError(() => failure));
+    expect(onRefreshNeeded).toHaveBeenCalledTimes(1);
+    expect(onError).not.toHaveBeenCalled();
+    loop.unsubscribe();
+  });
+
+  it("keeps polling after the notification stream fails", async () => {
+    jest.useFakeTimers();
+    try {
+      const { loop, cloudSync } = notifiedSetup(
+        throwError(() => new KeyRingNetworkError()),
+        {
+          initialTimeout: 1,
+          pollingInterval: 10,
+        },
+      );
+      await jest.advanceTimersByTimeAsync(25);
+      expect(cloudSync.pull).toHaveBeenCalledTimes(3);
+      loop.unsubscribe();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("runs a cycle on each notification", async () => {
