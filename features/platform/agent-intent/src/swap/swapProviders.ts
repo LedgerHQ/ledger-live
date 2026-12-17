@@ -116,13 +116,11 @@ export const SWAP_PROVIDERS: SwapProviderRegistry = {
     iconSlug: "oneinch",
     aliases: ["1inch"],
     dex: ONEINCH,
-    pluginAppName: "1inch",
   },
   velora: {
     displayName: "Velora",
     iconSlug: "velora",
     dex: VELORA,
-    pluginAppName: "Velora",
   },
   okx: {
     displayName: "OKX",

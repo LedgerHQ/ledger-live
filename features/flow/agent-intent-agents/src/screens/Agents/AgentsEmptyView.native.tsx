@@ -167,7 +167,7 @@ function Hero({
   );
 }
 
-function Examples({ onCopyExample }: Pick<AgentsEmptyViewProps, "onCopyExample">) {
+function Examples() {
   const { t } = useTranslation();
   return (
     <Box lx={{ gap: "s12" }}>
@@ -177,7 +177,7 @@ function Examples({ onCopyExample }: Pick<AgentsEmptyViewProps, "onCopyExample">
           {t("agentIntent.hub.empty.examples.description")}
         </SubheaderDescription>
       </Subheader>
-      <AgentPromptExamples onCopyExample={onCopyExample} />
+      <AgentPromptExamples />
     </Box>
   );
 }
@@ -298,7 +298,6 @@ export function AgentsEmptyView({
   isPromptExpanded,
   onTogglePrompt,
   onCopyPrompt,
-  onCopyExample,
   onHowItWorks,
   expandedGuideCard,
   onToggleGuideCard,
@@ -323,7 +322,7 @@ export function AgentsEmptyView({
             onTogglePrompt={onTogglePrompt}
             onCopyPrompt={onCopyPrompt}
           />
-          <Examples onCopyExample={onCopyExample} />
+          <Examples />
           <Guide
             onHowItWorks={onHowItWorks}
             expandedGuideCard={expandedGuideCard}

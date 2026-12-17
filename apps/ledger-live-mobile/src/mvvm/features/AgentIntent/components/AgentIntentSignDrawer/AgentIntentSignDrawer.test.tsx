@@ -137,32 +137,23 @@ describe("AgentIntentSignDrawer", () => {
     });
   });
 
-  it("should prepare a swap and sign it with its provider's plugin next to the coin app", async () => {
-    mockInitializationInput(null);
-    const swap = mockSwapOperation({ provider: "velora" });
+  it.each(["velora", "oneinch", "lifi"])(
+    "should prepare a %s swap and sign it in the coin app alone",
+    async provider => {
+      mockInitializationInput(null);
+      const swap = mockSwapOperation({ provider });
 
-    renderDrawer(jest.fn(), swap);
-    await orchestrationParams().buildDeviceInitializationInput();
+      renderDrawer(jest.fn(), swap);
+      await orchestrationParams().buildDeviceInitializationInput();
 
-    expect(useAgentIntentSwapPreparation).toHaveBeenLastCalledWith(swap, TARGET.account);
-    expect(orchestrationParams().prepareSwap).toBe(prepareSwap);
-    expect(buildDeviceInitializationInput).toHaveBeenCalledWith({
-      appRequest: { account: TARGET.account, dependencies: [{ appName: "Velora" }] },
-      flow: FlowName.swap,
-    });
-  });
-
-  it("should sign a swap with no plugin in the coin app alone", async () => {
-    mockInitializationInput(null);
-
-    renderDrawer(jest.fn(), mockSwapOperation({ provider: "lifi" }));
-    await orchestrationParams().buildDeviceInitializationInput();
-
-    expect(buildDeviceInitializationInput).toHaveBeenCalledWith({
-      appRequest: { account: TARGET.account },
-      flow: FlowName.swap,
-    });
-  });
+      expect(useAgentIntentSwapPreparation).toHaveBeenLastCalledWith(swap, TARGET.account);
+      expect(orchestrationParams().prepareSwap).toBe(prepareSwap);
+      expect(buildDeviceInitializationInput).toHaveBeenCalledWith({
+        appRequest: { account: TARGET.account },
+        flow: FlowName.swap,
+      });
+    },
+  );
 
   it("should keep the sent transaction and stop the device executor once signing is over", () => {
     mockInitializationInput({ appName: "Ethereum" });

@@ -27,6 +27,7 @@ import {
 
 export type DeviceStepProgress = Readonly<{
   during: <T>(activity: TrustchainSessionActivity, task: () => Promise<T>) => Promise<T>;
+  show: (activity: TrustchainSessionActivity | undefined) => void;
 }>;
 
 export type RunOnDevice = <T>(
@@ -69,6 +70,7 @@ export function useAgentDeviceStep(): Readonly<{
               activity.show(undefined);
             }
           },
+          show: activity.show,
         };
         const intent = createIntent(
           createTrustchainSessionIntentLWMDefinition(activity),

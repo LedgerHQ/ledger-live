@@ -56,13 +56,12 @@ describe("the built-in registry", () => {
     expect(withEndpoint).toEqual(["oneinch", "velora", "okx"]);
   });
 
-  it("should sign 1inch and Velora swaps with their plugin, and OKX and LI.FI with the Ethereum app", () => {
-    expect(swapProviderPluginAppName("oneinch")).toBe("1inch");
-    expect(swapProviderPluginAppName("1inch")).toBe("1inch");
-    expect(swapProviderPluginAppName("velora")).toBe("Velora");
-    expect(swapProviderPluginAppName("okx")).toBeUndefined();
-    expect(swapProviderPluginAppName("lifi")).toBeUndefined();
-  });
+  it.each(["oneinch", "1inch", "velora", "okx", "lifi"])(
+    "should sign a %s swap in the Ethereum app, since the 1inch and Velora plugins are retired",
+    provider => {
+      expect(swapProviderPluginAppName(provider)).toBeUndefined();
+    },
+  );
 
   it("should give a plugin or an approval proxy only to a provider that builds at its own endpoint", () => {
     for (const provider of Object.values(SWAP_PROVIDERS)) {
