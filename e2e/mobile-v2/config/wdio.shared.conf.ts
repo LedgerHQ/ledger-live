@@ -6,6 +6,7 @@ import path from "node:path";
 import { initBridge, closeBridge, getEnvs, getFlags } from "@e2e-mobile/bridge/server";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { releaseOrphanedSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
+import { TimingService } from "@e2e-mobile/services/TimingService";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import {
   APPIUM_BIN,
@@ -21,6 +22,8 @@ import type { ActiveAppInfo } from "webdriverio";
 
 const ARTIFACTS_PATH = "artifacts";
 const NANO_APP_CATALOG_PATH = `${ARTIFACTS_PATH}/appVersion/nano-app-catalog.json`;
+const TIMING_OUTPUT_PATH =
+  process.env.E2E_TIMING_OUTPUT_FILE || `${ARTIFACTS_PATH}/e2e-spec-timings.json`;
 const INSTANCES_COUNT = Number(process.env.E2E_WDIO_INSTANCES) || 1;
 const IS_INSPECT_ENABLED = process.argv.includes("--inspect-wdio");
 
@@ -130,16 +133,19 @@ export const baseConfig: WebdriverIO.Config = {
   // Services take over a specific job you don't want to take care of. They enhance
   // your test setup with almost no effort. Unlike plugins, they don't add new
   // commands. Instead, they hook themselves up into the test process.
-  services: Array.from({ length: INSTANCES_COUNT }, (_, i) => [
-    "appium",
-    {
-      command: APPIUM_BIN,
-      args: {
-        allowInsecure: "uiautomator2:chromedriver_autodownload",
-        port: 4723 + i,
+  services: [
+    ...Array.from({ length: INSTANCES_COUNT }, (_, i): [string, Record<string, unknown>] => [
+      "appium",
+      {
+        command: APPIUM_BIN,
+        args: {
+          allowInsecure: "uiautomator2:chromedriver_autodownload",
+          port: 4723 + i,
+        },
       },
-    },
-  ]),
+    ]),
+    [TimingService, { outputPath: TIMING_OUTPUT_PATH }],
+  ],
   // Framework you want to run your specs with.
   // The following are supported: Mocha, Jasmine, and Cucumber
   // see also: https://webdriver.io/docs/frameworks
