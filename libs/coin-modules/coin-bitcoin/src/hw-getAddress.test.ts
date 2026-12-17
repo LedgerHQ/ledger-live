@@ -10,6 +10,7 @@ import resolver from "./hw-getAddress";
 import type { AddressFormat, BitcoinAddress, SignerContext } from "./signer";
 
 const PATH = "84'/0'/0'/0/0";
+const UNRECOGNIZED_PURPOSE_PATH = "1'/0'/0'/0/0";
 const ADDRESS = "bc1qhh568mfmwu7ymvwhu5e4mttpfg4ehxfpvhjs64";
 const PUBLIC_KEY = "04c621f37493d99f39ca12fb02ba7fe1687b1650b875dcb6733f386a98958e65";
 const CHAIN_CODE = "a45d311c31a80bf06cc38d8ed7934bd1e8a7b2d48b2868a70258a86e094bacfb";
@@ -152,23 +153,23 @@ describe("bitcoin address resolver", () => {
   });
 
   it.each<DerivationMode>(["", "unsplit", "segwit", "segwit_unsplit", "native_segwit", "taproot"])(
-    "picks the same format from the path of the %j derivation mode as from the mode itself",
+    "picks the same format from the path of the %j derivation mode as from the mode alone",
     async derivationMode => {
       const path = runDerivationScheme(
         getDerivationScheme({ derivationMode, currency: bitcoin }),
         bitcoin,
       );
       const fromPath = signerReturning(derivedAddress);
-      const fromMode = signerReturning(derivedAddress);
+      const fromModeAlone = signerReturning(derivedAddress);
 
       await resolver(fromPath.signerContext, TEST_LOGGER)("device", { currency: bitcoin, path });
-      await resolver(fromMode.signerContext, TEST_LOGGER)("device", {
+      await resolver(fromModeAlone.signerContext, TEST_LOGGER)("device", {
         currency: bitcoin,
-        path,
+        path: UNRECOGNIZED_PURPOSE_PATH,
         derivationMode,
       });
 
-      expect(fromPath.calls).toEqual(fromMode.calls);
+      expect(fromPath.calls[0][1]).toEqual(fromModeAlone.calls[0][1]);
     },
   );
 
