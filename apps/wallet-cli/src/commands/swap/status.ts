@@ -70,6 +70,7 @@ export default defineCommand({
           },
         ],
         flags.network,
+        { throwOnFusionError: true },
       );
       if (!Array.isArray(raw) || raw.length === 0) {
         throw new Error(

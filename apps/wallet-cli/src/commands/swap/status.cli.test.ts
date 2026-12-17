@@ -215,3 +215,39 @@ describe("swap status for a 1inch Fusion order", () => {
     expect(error.message).toContain("Unknown network (--network): not-a-network");
   });
 });
+
+describe("swap status when the Fusion lookup fails", () => {
+  const server = new MockServer([
+    statusRoute(requests =>
+      requests.some(({ provider }) => provider === "oneinchfusion")
+        ? new Response("fusion unavailable", { status: 500 })
+        : Response.json(requests.map(req => ({ ...req, status: "unknown" }))),
+    ),
+  ]);
+
+  beforeAll(() => server.start());
+  afterAll(() => server.stop());
+
+  it("fails instead of reporting the swap as pending", async () => {
+    const { stdout, exitCode } = await runCli(
+      [
+        "swap",
+        "status",
+        "--swap-id",
+        "missing-swap",
+        "--provider",
+        "oneinch",
+        "--network",
+        "ethereum",
+        "--output",
+        "json",
+      ],
+      { WALLET_CLI_MOCK_PORT: String(server.port) },
+    );
+    expect(exitCode).toBe(1);
+
+    const data = JSON.parse(stdout);
+    expect(data.ok).toBe(false);
+    expect(data.status).toBeUndefined();
+  });
+});
