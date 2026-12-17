@@ -2,7 +2,7 @@ import ecc from "@bitcoinerlab/secp256k1";
 import BIP32Factory from "bip32";
 import { mnemonicToSeed } from "bip39";
 import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
-import { blake2b } from "@noble/hashes/blake2b";
+import { blake2b } from "@noble/hashes/blake2.js";
 import type { KaspaSigner, KaspaAddress } from "@ledgerhq/coin-kaspa/types/signer";
 import { KaspaHwTransaction } from "@ledgerhq/coin-kaspa/types/kaspaHwTransaction";
 import { publicKeyToAddress } from "@ledgerhq/coin-kaspa/logic/kaspaAddresses";

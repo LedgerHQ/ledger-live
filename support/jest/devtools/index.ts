@@ -47,6 +47,7 @@ const WEB_TRANSFORM_ALLOWLIST = [
   "@ledgerhq\\+lumen-ui-react",
   "@ledgerhq\\+lumen-design-core",
   "@ledgerhq\\+lumen-utils-shared",
+  "@noble\\+",
 ];
 
 // CI runs these projects with `nx --parallel=4` and two jest workers each, under coverage

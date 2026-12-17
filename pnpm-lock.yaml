@@ -409,8 +409,8 @@ catalogs:
       specifier: 2.5.0
       version: 2.5.0
     '@noble/hashes':
-      specifier: 1.8.0
-      version: 1.8.0
+      specifier: 2.5.0
+      version: 2.5.0
     '@nx/devkit':
       specifier: 24.0.6
       version: 24.0.6
@@ -3526,7 +3526,7 @@ importers:
         version: 2.1.2
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -6162,7 +6162,7 @@ importers:
         version: link:../../domain/entity/network
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
     devDependencies:
       '@domain/entity-currency':
         specifier: workspace:*
@@ -17715,7 +17715,7 @@ importers:
         version: link:../../../domain/entity/network
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -18272,7 +18272,7 @@ importers:
         version: 0.3.1(@ledgerhq/context-module@2.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -20542,9 +20542,6 @@ importers:
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
-      '@noble/hashes':
-        specifier: 'catalog:'
-        version: 1.8.0
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -20638,7 +20635,7 @@ importers:
         version: link:../../wallet-btc
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -21527,7 +21524,7 @@ importers:
         version: link:../../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21934,7 +21931,7 @@ importers:
         version: link:../../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -22556,7 +22553,7 @@ importers:
         version: 2.14.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -23274,7 +23271,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -23694,7 +23691,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@stellar/stellar-sdk':
         specifier: ^14.0.0
         version: 14.0.0(debug@4.4.3)
@@ -23767,7 +23764,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -23913,7 +23910,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -24123,7 +24120,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -24267,7 +24264,7 @@ importers:
         version: link:../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       semver:
         specifier: 'catalog:'
         version: 7.8.6
@@ -24993,7 +24990,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -25599,7 +25596,7 @@ importers:
         version: 6.37.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -25657,7 +25654,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -26509,7 +26506,7 @@ importers:
         version: 6.37.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bs58check:
         specifier: 'catalog:'
         version: 4.0.0
@@ -26969,7 +26966,7 @@ importers:
         version: link:../types-devices
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       purify-ts:
         specifier: ^2.1.0
         version: 2.1.0
@@ -28807,7 +28804,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -53514,7 +53511,7 @@ snapshots:
     dependencies:
       '@dfinity/cbor': 0.2.3
       '@noble/curves': 2.5.0
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@scure/bip32': 2.3.0
       '@scure/bip39': 2.3.0
       asn1js: 3.1.0
@@ -54955,7 +54952,7 @@ snapshots:
       '@mysten/bcs': 2.1.0
       '@mysten/utils': 0.4.0
       '@noble/curves': 2.5.0
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@protobuf-ts/grpcweb-transport': 2.11.1
       '@protobuf-ts/runtime': 2.11.1
       '@protobuf-ts/runtime-rpc': 2.11.1
@@ -60993,7 +60990,7 @@ snapshots:
 
   '@xrplf/isomorphic@1.0.2(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       eventemitter3: 5.0.1
       ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
@@ -61258,7 +61255,7 @@ snapshots:
       '@electron/rebuild': 4.2.1
       '@electron/universal': 2.0.3
       '@malept/flatpak-bundler': 0.4.0
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@peculiar/webcrypto': 1.7.1
       '@types/fs-extra': 9.0.13
       ajv: 8.20.0
@@ -65350,7 +65347,7 @@ snapshots:
       '@ipld/dag-cbor': 9.2.7
       '@ledgerhq/errors': 6.37.0
       '@noble/curves': 1.9.7
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.4(@typescript/typescript6@6.0.2)(zod@4.6.7)

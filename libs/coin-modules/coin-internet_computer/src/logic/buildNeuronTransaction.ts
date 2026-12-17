@@ -1,7 +1,7 @@
 import { makeNonce, ReadRequestType, requestIdOf, SubmitRequestType } from "@icp-sdk/core/agent";
 import { IDL } from "@icp-sdk/core/candid";
 import { Principal } from "@icp-sdk/core/principal";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { KNOWN_TOPICS, MAINNET_GOVERNANCE_CANISTER_ID } from "../consts";
 import { encodeCanisterIdlFunc, getCanisterIdlFunc, governanceIdlFactory } from "../network/candid";
 import { ICPNeuron, InternetComputerOperation, Transaction } from "../types";
