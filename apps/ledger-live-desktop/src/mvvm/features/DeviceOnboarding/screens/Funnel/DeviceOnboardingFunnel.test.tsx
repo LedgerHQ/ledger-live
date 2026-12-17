@@ -2,7 +2,15 @@ import React from "react";
 import { keyRingTreeSet } from "@domain/entity-key-ring";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
-import { act, fireEvent, render, screen, withFlagOverrides, within } from "tests/testSetup";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  withFlagOverrides,
+  within,
+} from "tests/testSetup";
 import { track, trackPage } from "@shared/analytics";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import {
@@ -14,6 +22,8 @@ import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import { recoverNewSeedTestIds, syncOfferTestIds } from "@features/flow-device-onboarding/testing";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
+import { useResumeAddAccountAfterOnboarding } from "LLD/features/Portfolio/hooks/useResumeAddAccountAfterOnboarding";
+import { setShouldResumeAddAccountAfterOnboarding } from "~/renderer/reducers/onboarding";
 import { skipLedgerSyncDialogTestIds } from "../../components/SkipLedgerSyncDialog";
 import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 import { urls } from "~/config/urls";
@@ -27,6 +37,11 @@ jest.mock("@shared/analytics", () => ({
 }));
 
 const mockNavigate = jest.fn();
+const mockOpenAssetFlow = jest.fn();
+jest.mock("LLD/features/ModularDialog/hooks/useOpenAssetFlow", () => ({
+  useOpenAssetFlow: () => ({ openAssetFlow: mockOpenAssetFlow }),
+}));
+
 jest.mock("react-router", () => ({
   ...jest.requireActual("react-router"),
   useNavigate: () => mockNavigate,
@@ -105,6 +120,7 @@ function finishSetup(
     detail = false,
     offerLedgerSync = false,
     connected = true,
+    wasReadOnlyAtEntry = false,
   } = {},
 ) {
   const context = {
@@ -122,7 +138,7 @@ function finishSetup(
     } as FakeRun["snapshot"],
   });
   const onDismissFunnel = jest.fn();
-  const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry: false });
+  const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry });
   const { rerender, store } = render(<DeviceOnboardingFunnel {...props} />, {
     initialState: {
       ...withFlagOverrides({
@@ -415,6 +431,58 @@ describe("DeviceOnboardingFunnel", () => {
           expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
         ],
       ]);
+    });
+
+    it("finishes once when the user closes Recover before the Sync offer", () => {
+      const { store } = finishSetup(SeedPath.NewSeed, { recover: true, offerLedgerSync: true });
+      advanceRecoverPitch();
+      const close = screen.getByTestId(recoverNewSeedTestIds.close);
+      fireEvent.click(close);
+      fireEvent.click(close);
+
+      expect(store.getState().settings).toMatchObject({
+        hasCompletedOnboarding: true,
+        lastOnboardedDevice: nanoX,
+        hasBeenUpsoldRecover: true,
+      });
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+        ],
+      ]);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+    });
+
+    it("lets Portfolio resume Add Account after the first device setup", () => {
+      const { store } = finishSetup(SeedPath.NewSeed, { recover: true, wasReadOnlyAtEntry: true });
+      act(() => {
+        store.dispatch(setShouldResumeAddAccountAfterOnboarding(true));
+      });
+      advanceRecoverPitch();
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.close));
+
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+      expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
+      renderHook(useResumeAddAccountAfterOnboarding, { store });
+      expect(mockOpenAssetFlow).toHaveBeenCalledTimes(1);
+      expect(store.getState().onboarding.shouldResumeAddAccountAfterOnboarding).toBe(false);
+    });
+
+    it("only dismisses the Recover offer in QA without exits", () => {
+      const { store, onDismissFunnel } = finishSetup(SeedPath.NewSeed, {
+        recover: true,
+        applyExits: false,
+      });
+      const before = store.getState().settings;
+      advanceRecoverPitch();
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.close));
+
+      expect(onDismissFunnel).toHaveBeenCalledTimes(1);
+      expect(store.getState().settings).toEqual(before);
+      expect(doneEvents()).toHaveLength(0);
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it("should remember the Recover pitch when skipping it before new seed success", () => {

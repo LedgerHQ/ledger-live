@@ -434,7 +434,6 @@ export function useDeviceOnboardingFlowHostViewModel({
       recoverNewSeed: {
         ...postSetup.recoverNewSeed,
         suspendSheets: screenSuspendSheets,
-        onClose: onQuit,
       },
       quitConfirmation: visibleQuitConfirmation,
     };

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useNavigate } from "react-router";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import {
@@ -12,7 +12,10 @@ import type { UnseededFunnel } from "@features/flow-device-onboarding";
 import { useFeature } from "@features/platform-feature-flags";
 import { track } from "@shared/analytics";
 import { useDispatch } from "LLD/hooks/redux";
-import { setHasBeenUpsoldRecover } from "~/renderer/actions/settings";
+import {
+  setHasBeenUpsoldRecover,
+  setHasRedirectedToPostOnboarding,
+} from "~/renderer/actions/settings";
 import { touchScreenDeviceModelIds } from "~/renderer/hooks/useAutoRedirectToPostOnboarding/useOpenRecoverCallback";
 import { completeSeededOnboarding } from "../utils/completeSeededOnboarding";
 
@@ -46,17 +49,28 @@ export function useRecoverNewSeedActions({
   const isTouchScreen = device !== null && touchScreenDeviceModelIds.includes(device.modelId);
   const recoverPath = isTouchScreen ? touchScreenPath : upsellPath;
 
-  const openRecover = useCallback(() => {
-    trackUnseededDone();
-    completeSeededOnboarding({
-      dispatch,
-      device,
-      wasReadOnlyAtEntry,
-      setsOnboardingUseCase: false,
-    });
-    dispatch(setHasBeenUpsoldRecover(true));
-    navigate(recoverPath ?? "/");
-  }, [device, dispatch, navigate, recoverPath, trackUnseededDone, wasReadOnlyAtEntry]);
+  const finished = useRef(false);
+  const finishPitch = useCallback(
+    (exit: "open" | "close") => {
+      if (finished.current) return;
+      finished.current = true;
+      trackUnseededDone();
+      completeSeededOnboarding({
+        dispatch,
+        device,
+        wasReadOnlyAtEntry,
+        setsOnboardingUseCase: false,
+      });
+      dispatch(setHasBeenUpsoldRecover(true));
+      if (exit === "close" && wasReadOnlyAtEntry) {
+        dispatch(setHasRedirectedToPostOnboarding(true));
+      }
+      navigate(exit === "open" ? (recoverPath ?? "/") : "/");
+    },
+    [device, dispatch, navigate, recoverPath, trackUnseededDone, wasReadOnlyAtEntry],
+  );
+  const openRecover = useCallback(() => finishPitch("open"), [finishPitch]);
+  const closePitch = useCallback(() => finishPitch("close"), [finishPitch]);
 
   const remindLater = useCallback(() => {
     dispatch(addPostOnboardingAction({ actionId: PostOnboardingActionId.recover }));
@@ -64,5 +78,5 @@ export function useRecoverNewSeedActions({
     onContinue();
   }, [dispatch, funnel, onContinue]);
 
-  return { showsDetail, openRecover, remindLater };
+  return { showsDetail, openRecover, closePitch, remindLater };
 }

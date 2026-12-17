@@ -3,13 +3,13 @@ import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import {
   doneState,
   toUnseededDone,
-  useRestoreDismissal,
   useUnseededFunnelTracking,
 } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingFlowHostProps } from "../../components/DeviceOnboardingFlowHost";
 import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useRecoverNewSeedActions } from "../../hooks/useRecoverNewSeedActions";
 import { useRecoverNewSeedAvailable } from "../../hooks/useRecoverNewSeedAvailable";
+import { useRecoverRestoreHandoff } from "../../hooks/useRecoverRestoreHandoff";
 import { useUnseededLedgerSyncEligibility } from "../../hooks/useUnseededLedgerSyncEligibility";
 import { useUnseededDoneTracking } from "../../hooks/useUnseededDoneTracking";
 import { useUnseededSuccessFinish } from "../../hooks/useUnseededSuccessFinish";
@@ -40,11 +40,15 @@ export function useUnseededPostSetup({
     isSetupDone: isUnseededDone && done?.status !== "recoverNewSeed",
     isDeviceConnected: run.device !== null,
   });
-  const { visibleState } = useRestoreDismissal(run.state, false);
+  const { visibleState, focused } = useRecoverRestoreHandoff({
+    run,
+    device,
+    enabled: applyExits && recoverAvailable,
+  });
   const funnel = useUnseededFunnelTracking({
     machineState: visibleState,
     machineContext: applyExits ? (context ?? null) : null,
-    focused: true,
+    focused,
     actorRef: run.actorRef,
     platform: FUNNEL_PLATFORM,
     ledgerSyncEligible: sync.eligible,
@@ -55,7 +59,7 @@ export function useUnseededPostSetup({
     syncOffered: sync.offered,
   });
   const onContinue = useCallback(() => setPastRecover(true), []);
-  const { showsDetail, remindLater, openRecover } = useRecoverNewSeedActions({
+  const { showsDetail, remindLater, openRecover, closePitch } = useRecoverNewSeedActions({
     funnel,
     device,
     wasReadOnlyAtEntry,
@@ -78,6 +82,7 @@ export function useUnseededPostSetup({
       recoverNewSeed: {
         funnel,
         showsDetail,
+        onClose: applyExits ? closePitch : dismiss,
         onSkip: onContinue,
         onRemindLater: applyExits ? remindLater : onContinue,
         onOpenLiveApp: applyExits ? openRecover : dismiss,
