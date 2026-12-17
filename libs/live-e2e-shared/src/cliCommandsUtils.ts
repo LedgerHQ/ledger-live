@@ -49,6 +49,9 @@ function named<T extends (...args: never[]) => unknown>(name: string, cmd: T): T
   return cmd;
 }
 
+const isCashAddrAccount = (account: Account | TokenAccount) =>
+  account.derivationMode === "cashaddr";
+
 export const getAccountAddress = async (account: Account | TokenAccount): Promise<string> => {
   if (account.currency.id === Currency.HBAR.id) {
     invariant(account.address, "hedera: account address must be pre-set");
@@ -78,7 +81,7 @@ export const getAccountAddress = async (account: Account | TokenAccount): Promis
   const { address } = await runCliGetAddress({
     currency: account.currency.speculosApp.name,
     path: account.accountPath,
-    derivationMode: account.derivationMode,
+    cashaddr: isCashAddrAccount(account),
   });
 
   account.address = address;
@@ -175,7 +178,7 @@ export const addEmptyAccountCommand = (account: Account, options?: LiveDataComma
         await runCliGetAddress({
           currency: speculosCurrency,
           path: getSeedIdentifierDerivation(cryptoCurrency, derivationMode as DerivationMode),
-          derivationMode,
+          seedDerivationMode: derivationMode,
         })
       ).publicKey;
 
@@ -185,7 +188,7 @@ export const addEmptyAccountCommand = (account: Account, options?: LiveDataComma
         await runCliGetAddress({
           currency: speculosCurrency,
           path: account.accountPath,
-          derivationMode,
+          cashaddr: isCashAddrAccount(account),
         })
       ).address;
 

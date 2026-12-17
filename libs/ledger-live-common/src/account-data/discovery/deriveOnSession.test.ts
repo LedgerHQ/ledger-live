@@ -7,6 +7,13 @@ import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import type { RunOnTransport } from "../../coin-modules/types";
 import { LegacyDeriveUnsupportedError } from "./errors";
 import { clearDerivedLegacyHints, readDerivedLegacyHints } from "./derivedLegacyHints";
+import {
+  getDerivationModesForCurrency,
+  getSeedIdentifierDerivation,
+} from "@ledgerhq/ledger-wallet-framework/derivation";
+import tezosResolver from "../../families/tezos/getAddress";
+import { curveForDerivationMode } from "../../families/tezos/curve";
+import type { TezosSigner } from "../../families/tezos/types";
 
 const loadSetupForFamily = jest.fn();
 const getAccountDescriptorType = jest.fn(() => "address");
@@ -21,6 +28,7 @@ jest.mock("../../hw/getAddress", () => ({
 }));
 
 const bitcoin = getCryptoCurrencyById("bitcoin");
+const tezos = getCryptoCurrencyById("tezos");
 const candidate = candidateOf(bitcoin, "native_segwit", 0);
 
 const anyTransport: Transport = Object.create(Transport.prototype);
@@ -148,7 +156,6 @@ describe("deriveOnTransport with the family resolver", () => {
     expect(getAddress).toHaveBeenCalledWith(anyTransport, {
       currency: ethereum,
       path: "44'/60'/0'/0/0",
-      derivationMode: "",
     });
     expect(descriptor).toEqual({
       purpose: "account",
@@ -171,7 +178,6 @@ describe("deriveOnTransport with the family resolver", () => {
     expect(getAddress).toHaveBeenCalledWith(anyTransport, {
       currency: ton,
       path: "44'/607'/0'/0'/2'/0'",
-      derivationMode: "ton",
     });
     expect(descriptor).toEqual({
       purpose: "account",
@@ -231,6 +237,31 @@ describe("deriveOnTransport with the family resolver", () => {
       address: vetAddress,
     });
   });
+
+  it.each(getDerivationModesForCurrency(tezos))(
+    "probes the Tezos seedIdentifier of the %s mode on the curve of the mode",
+    async derivationMode => {
+      getAddress.mockImplementation((_t, { path }: { path: string }) =>
+        Promise.resolve({ address: `tz-${path}`, publicKey: `pk-${path}`, path }),
+      );
+      await deriveOnTransport(runOnTransport)(
+        candidateOf(tezos, derivationMode, 1),
+        new AbortController().signal,
+      );
+      const seedPath = getSeedIdentifierDerivation(tezos, derivationMode);
+      const [[, accountOptions], [, seedOptions]] = getAddress.mock.calls;
+      expect(accountOptions).not.toHaveProperty("derivationMode");
+      expect(seedOptions).toEqual({ currency: tezos, path: seedPath, derivationMode });
+
+      const signerGetAddress = jest.fn().mockResolvedValue({ address: "tz", publicKey: "00" });
+      const signer: TezosSigner = { getAddress: signerGetAddress, signOperation: jest.fn() };
+      await tezosResolver((_deviceId, fn) => fn(signer))("device", seedOptions);
+      expect(signerGetAddress).toHaveBeenCalledWith(seedPath, {
+        verify: false,
+        curve: curveForDerivationMode(derivationMode),
+      });
+    },
+  );
 
   it("propagates device failures during the seedIdentifier read", async () => {
     const ethereum = getCryptoCurrencyById("ethereum");

@@ -34,6 +34,7 @@ export type GetAddressResult = {
 export type GetAddressOptions = {
   currency: CryptoCurrency;
   path: string;
+  /** @deprecated Read only by the legacy seed-identifier probe, where the path cannot tell the Tezos curve. */
   derivationMode?: DerivationMode;
   verify?: boolean;
   devicePath?: string;

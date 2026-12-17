@@ -48,7 +48,8 @@ export type LiveDataOpts = {
 export type GetAddressOpts = {
   currency: string;
   path: string;
-  derivationMode?: string;
+  cashaddr?: boolean;
+  seedDerivationMode?: string;
 };
 
 export type TokenApprovalOpts = {
@@ -241,7 +242,10 @@ export async function runCliGetAddress(opts: GetAddressOpts): Promise<GetAddress
   const cliOpts = ["getAddress"];
   cliOpts.push(`--currency+${opts.currency}`);
   cliOpts.push(`--path+${opts.path}`);
-  if (opts.derivationMode) cliOpts.push(`--derivationMode+${opts.derivationMode}`);
+  if (opts.cashaddr) cliOpts.push("--cashaddr");
+  if (opts.seedDerivationMode !== undefined) {
+    cliOpts.push(`--seedDerivationMode+${opts.seedDerivationMode}`);
+  }
   const output = await runCliCommandWithRetry(cliOpts.join("+"));
   return parseGetAddressCliOutput(output);
 }

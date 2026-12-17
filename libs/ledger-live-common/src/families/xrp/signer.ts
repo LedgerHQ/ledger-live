@@ -6,7 +6,7 @@ import type { CoinFrameworkSigner } from "../../bridge/generic-coin-framework/ty
 
 /**
  * Adapts the shapes the generic coin framework calls with onto the `XrpSigner` contract:
- * `getAddress` receives `boolean | { verify?, derivationMode? }` where the signer wants a
+ * `getAddress` receives `boolean | { verify? }` where the signer wants a
  * `display` flag, and `signTransaction` receives the framework's device-options object where
  * the signer wants `ed25519`. Which signer is behind it — DMK or legacy — is `setup.ts`'s call.
  */
@@ -15,7 +15,7 @@ export const createSigner = (transport: Transport) => {
   return {
     getAddress: async (
       path: string,
-      options?: boolean | { verify?: boolean; derivationMode?: string },
+      options?: boolean | { verify?: boolean },
       chainCode?: boolean,
       ed25519?: boolean,
     ) => {

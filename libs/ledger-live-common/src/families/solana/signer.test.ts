@@ -94,7 +94,7 @@ describe("createSigner", () => {
       mockGetAddress.mockResolvedValue({ address: addressBuffer });
 
       const signer = createSigner(dmkTransport);
-      await signer.getAddress("44'/501'/0'/0'", { derivationMode: "solanaMain" });
+      await signer.getAddress("44'/501'/0'/0'", {});
 
       expect(mockGetAddress).toHaveBeenCalledWith("44'/501'/0'/0'", false);
     });

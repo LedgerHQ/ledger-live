@@ -126,7 +126,6 @@ export const scenarioArc: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: "44'/60'/0'/0/0",
       currency: arc,
-      derivationMode: "",
     });
 
     provider = new ethers.JsonRpcProvider(rpc);

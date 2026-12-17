@@ -68,7 +68,7 @@ async function generateCoin(options: GenerateCoinOptions): Promise<string> {
       const { address } = await runCliGetAddress({
         currency: group.currency.speculosApp.name,
         path: accountPath,
-        ...(derivationMode ? { derivationMode } : {}),
+        cashaddr: derivationMode === "cashaddr",
       });
       setCachedAddressEntry({
         cache,

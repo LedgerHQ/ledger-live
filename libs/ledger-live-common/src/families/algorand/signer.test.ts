@@ -54,7 +54,7 @@ describe("Algorand coin framework signer", () => {
   it("does not ask the device to confirm the address while signing", async () => {
     const { transport, send } = makeTransport();
 
-    await createSigner(transport).getAddress(PATH, { derivationMode: "" });
+    await createSigner(transport).getAddress(PATH, {});
 
     expect(getP1Values(send, INS_GET_PUBLIC_KEY)).toEqual([0x00]);
   });

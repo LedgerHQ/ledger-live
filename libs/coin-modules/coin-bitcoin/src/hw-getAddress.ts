@@ -1,8 +1,4 @@
-import {
-  getAddressFormatDerivationMode,
-  type GetAddressOptions,
-} from "@ledgerhq/ledger-wallet-framework/derivation";
-import type { DerivationMode } from "@ledgerhq/types-live";
+import type { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { UnsupportedDerivation } from "@ledgerhq/ledger-wallet-framework/errors";
 import { AddressFormat, BitcoinAddress, SignerContext } from "./signer";
 import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
@@ -16,37 +12,16 @@ const FORMAT_BY_PURPOSE: Readonly<Record<string, AddressFormat>> = {
   "86": "bech32m",
 };
 
-const getFormatFromPath = (path: string): AddressFormat | undefined => {
+const getFormatFromPath = (path: string): AddressFormat => {
   const purpose = path
     .replace(/^m\//, "")
     .split("/")[0]
     ?.replace(/['hH]$/, "");
-  return purpose === undefined ? undefined : FORMAT_BY_PURPOSE[purpose];
+  return (purpose !== undefined && FORMAT_BY_PURPOSE[purpose]) || "legacy";
 };
 
-const ADDRESS_FORMATS: ReadonlySet<string> = new Set([
-  "legacy",
-  "p2sh",
-  "bech32",
-  "bech32m",
-  "cashaddr",
-]);
-
-const isAddressFormat = (format: string): format is AddressFormat => ADDRESS_FORMATS.has(format);
-
-const getFormatFromMode = (derivationMode: DerivationMode | undefined): AddressFormat => {
-  if (derivationMode === undefined) return "legacy";
-  const format = getAddressFormatDerivationMode(derivationMode);
-  return isAddressFormat(format) ? format : "legacy";
-};
-
-const resolveFormat = (options: GetAddressOptions): AddressFormat => {
-  if (requestsCashAddr(options)) return "cashaddr";
-  const { path, derivationMode } = options;
-  const modeFormat = getFormatFromMode(derivationMode);
-  if (modeFormat === "cashaddr") return modeFormat;
-  return getFormatFromPath(path) ?? modeFormat;
-};
+const resolveFormat = (options: GetAddressOptions): AddressFormat =>
+  requestsCashAddr(options) ? "cashaddr" : getFormatFromPath(options.path);
 
 const resolver = (signerContext: SignerContext, logger: Logger): GetAddressFn => {
   return async (deviceId: string, options: GetAddressOptions) => {

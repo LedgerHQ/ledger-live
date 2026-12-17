@@ -164,7 +164,6 @@ export const scenarioAlpenTestnet: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: "44'/60'/0'/0/0",
       currency: alpenTestnet,
-      derivationMode: "",
     });
 
     provider = new ethers.JsonRpcProvider(rpc);
