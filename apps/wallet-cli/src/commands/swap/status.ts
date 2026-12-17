@@ -45,7 +45,7 @@ export default defineCommand({
     }),
     network: option(z.string().min(1).optional(), {
       description:
-        "Currency id of the swap source account's network (e.g. ethereum). Needed for 1inch Fusion swaps",
+        "Currency id of the swap source account's network (e.g. ethereum). Only used for 1inch, to find Fusion orders",
     }),
     output: outputOption,
   },
@@ -80,7 +80,12 @@ export default defineCommand({
       const statusLine = mapSwapStatusLine(raw[0], flags["swap-id"]);
       if (statusLine === undefined) {
         const matchingProviders = await findProvidersOwningSwapId(flags["swap-id"], provider);
-        throw new SwapNotFoundForProviderError(flags["swap-id"], flags.provider, matchingProviders);
+        throw new SwapNotFoundForProviderError(
+          flags["swap-id"],
+          flags.provider,
+          matchingProviders,
+          provider === "oneinch" && flags.network === undefined,
+        );
       }
       out.swapStatus(statusLine);
     });

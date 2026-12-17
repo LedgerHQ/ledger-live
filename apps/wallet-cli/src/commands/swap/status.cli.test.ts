@@ -5,7 +5,7 @@ import { runCli } from "../../testing/cli-runner";
 const SWAP_ID = "swap-123";
 const PROVIDER = "exodus";
 
-type StatusRequest = { provider: string; swapId: string };
+type StatusRequest = { provider: string; swapId: string; network?: string };
 
 function answerLikeSwapApi(statusByProviderAndSwapId: Record<string, string>) {
   return (requests: StatusRequest[]) =>
@@ -157,7 +157,7 @@ describe("swap status for a 1inch Fusion order", () => {
   const server = new MockServer([
     statusRoute(requests =>
       Response.json(
-        requests.map((req: StatusRequest & { network?: string }) => ({
+        requests.map(req => ({
           ...req,
           status:
             req.provider === "oneinchfusion" &&
@@ -205,6 +205,7 @@ describe("swap status for a 1inch Fusion order", () => {
 
     const { error } = JSON.parse(stdout);
     expect(error.message).toContain(`was not found for provider "oneinch"`);
+    expect(error.message).toContain("re-run with --network <currencyId>");
   });
 
   it("fails when --network is not a known currency", async () => {
@@ -249,5 +250,7 @@ describe("swap status when the Fusion lookup fails", () => {
     const data = JSON.parse(stdout);
     expect(data.ok).toBe(false);
     expect(data.status).toBeUndefined();
+    expect(data.error.message).toContain("HTTP 500");
+    expect(data.error.message).not.toContain("was not found");
   });
 });
