@@ -3,7 +3,7 @@ import type { KeyRingWatchLoopHandle } from "../cloudSync/keyRingWatchConfig";
 import {
   createWatchLoopContext,
   debounceUserIntent,
-  routeLoopError,
+  routeNotificationError,
   runCycle,
   schedulePoll,
   stopLoop,
@@ -15,7 +15,8 @@ import {
  * are enabled; each cycle pulls, applies the local incremental update, then pushes the local diff.
  * One cycle runs at a time. An error of a cycle or of the notification stream takes the same
  * path: `outdated` or `member-removed` calls `onRefreshNeeded`, one refresh at a time and
- * with no cycle beside it; any other error, and a refresh that fails, go to `onError`. A failed
+ * with no cycle beside it (a refresh that a notification asks for during a cycle starts when the
+ * cycle ends); any other error, and a refresh that fails, go to `onError`. A failed
  * notification stream ends the notifications, not the polling. Once stopped, the loop starts no
  * cycle and no refresh and reports nothing. The body only wires: it builds the context, starts
  * the first poll and the notification subscription, and hands back the handle that stops them.
@@ -38,7 +39,7 @@ export function createKeyRingWatchLoop<
           void runCycle(context);
         },
         error: error => {
-          void routeLoopError(context, error);
+          void routeNotificationError(context, error);
         },
       })
     : null;

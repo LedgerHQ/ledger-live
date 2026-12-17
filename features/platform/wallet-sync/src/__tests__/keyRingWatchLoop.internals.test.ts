@@ -9,6 +9,7 @@ import {
   refreshKeyTree,
   reportLoopError,
   routeLoopError,
+  routeNotificationError,
   runCycle,
   schedulePoll,
   stopLoop,
@@ -37,12 +38,14 @@ const stream: KeyRingStream = {
 };
 
 function deferred() {
-  const pull: { finish: () => void; promise: Promise<void> } = {
+  const pull: { finish: () => void; fail: (error: Error) => void; promise: Promise<void> } = {
     finish: () => undefined,
+    fail: () => undefined,
     promise: Promise.resolve(),
   };
-  pull.promise = new Promise<void>(resolve => {
+  pull.promise = new Promise<void>((resolve, reject) => {
     pull.finish = resolve;
+    pull.fail = reject;
   });
   return pull;
 }
@@ -82,6 +85,7 @@ describe("createWatchLoopContext", () => {
       unsubscribed: false,
       pending: false,
       refreshing: false,
+      refreshQueued: false,
       timeout: null,
       visualTimeout: null,
     });
@@ -320,6 +324,84 @@ describe("routeLoopError", () => {
     stopLoop(context);
     await routeLoopError(context, new Error("late"));
     expect(params.onError).not.toHaveBeenCalled();
+  });
+});
+
+describe("routeNotificationError", () => {
+  const outdated = Object.assign(new Error("old"), { name: "TrustchainOutdated" });
+
+  it("asks for a refresh at once when no cycle runs", async () => {
+    const { context, params } = setup();
+    await routeNotificationError(context, outdated);
+    expect(params.onRefreshNeeded).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a removal", new KeyRingMemberRemovedError()],
+    ["an outdated error", outdated],
+  ])("starts the refresh on %s only after the cycle in flight pushed", async (_label, error) => {
+    const pull = deferred();
+    const calls: string[] = [];
+    const { context, cloudSync, params } = setup({
+      latestDistantStateSelector: () => ({ value: "old" }),
+      onRefreshNeeded: jest.fn(async () => {
+        calls.push("refresh");
+      }),
+    });
+    cloudSync.pull.mockReturnValue(pull.promise);
+    cloudSync.push.mockImplementation(async () => {
+      calls.push("push");
+    });
+
+    const cycle = runCycle(context);
+    await routeNotificationError(context, error);
+    expect(params.onRefreshNeeded).not.toHaveBeenCalled();
+    expect(context.refreshQueued).toBe(true);
+
+    pull.finish();
+    await cycle;
+    expect(calls).toEqual(["push", "refresh"]);
+    expect(context.refreshQueued).toBe(false);
+  });
+
+  it("runs one refresh when the cycle in flight also asks for one", async () => {
+    const pull = deferred();
+    const { context, cloudSync, params } = setup();
+    cloudSync.pull.mockReturnValue(pull.promise);
+
+    const cycle = runCycle(context);
+    await routeNotificationError(context, outdated);
+    pull.fail(new KeyRingMemberRemovedError());
+    await cycle;
+
+    expect(params.onRefreshNeeded).toHaveBeenCalledTimes(1);
+    expect(context.refreshQueued).toBe(false);
+  });
+
+  it("drops the queued refresh when the loop stops during the cycle", async () => {
+    const pull = deferred();
+    const { context, cloudSync, params } = setup();
+    cloudSync.pull.mockReturnValue(pull.promise);
+
+    const cycle = runCycle(context);
+    await routeNotificationError(context, outdated);
+    stopLoop(context);
+    pull.finish();
+    await cycle;
+
+    expect(params.onRefreshNeeded).not.toHaveBeenCalled();
+  });
+
+  it("reports any other error at once, even during a cycle", async () => {
+    const error = new Error("socket closed");
+    const { context, cloudSync, params } = setup();
+    cloudSync.pull.mockReturnValue(deferred().promise);
+
+    void runCycle(context);
+    await routeNotificationError(context, error);
+
+    expect(params.onError).toHaveBeenCalledWith(error);
+    expect(context.refreshQueued).toBe(false);
   });
 });
 

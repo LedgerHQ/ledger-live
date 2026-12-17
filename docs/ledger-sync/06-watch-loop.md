@@ -68,7 +68,8 @@ notifications; the polling goes on.
 Guarantees:
 
 - One cycle or one refresh runs at a time. While `onRefreshNeeded` runs, no cycle starts and a
-  second refresh is skipped.
+  second refresh is skipped. A refresh that a notification asks for while a cycle runs starts
+  when that cycle ends, so the cycle never merges or pushes beside it.
 - A reset that follows a reported error stops the loop before it dispatches, even for an error
   raised before the loop handle exists. The stop aborts the signal of the call in flight, so its
   response and its incremental merge save nothing.

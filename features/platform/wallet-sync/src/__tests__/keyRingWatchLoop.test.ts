@@ -399,6 +399,24 @@ describe("the notification stream of a loop", () => {
     loop.unsubscribe();
   });
 
+  it("starts the refresh a notification asks for only once the cycle in flight ended", async () => {
+    const { loop, onRefreshNeeded, cloudSync } = notifiedSetup(
+      new Observable<number>(subscriber => {
+        subscriber.next(1);
+        subscriber.error(new KeyRingOutdatedError());
+      }),
+    );
+    try {
+      expect(cloudSync.pull).toHaveBeenCalledTimes(1);
+      expect(onRefreshNeeded).not.toHaveBeenCalled();
+
+      await new Promise(resolve => setTimeout(resolve, 5));
+      expect(onRefreshNeeded).toHaveBeenCalledTimes(1);
+    } finally {
+      loop.unsubscribe();
+    }
+  });
+
   it("keeps polling after the notification stream fails", async () => {
     jest.useFakeTimers();
     try {

@@ -55,6 +55,8 @@ export type WatchLoopContext<
   pending: boolean;
   /** True while `onRefreshNeeded` runs: no cycle and no second refresh starts beside it. */
   refreshing: boolean;
+  /** Set by a notification that asks for a refresh during a cycle: it starts when the cycle ends. */
+  refreshQueued: boolean;
   timeout: ReturnType<typeof setTimeout> | null;
   visualTimeout: ReturnType<typeof setTimeout> | null;
 };
@@ -81,14 +83,16 @@ export function createWatchLoopContext<
     stopController: new AbortController(),
     pending: false,
     refreshing: false,
+    refreshQueued: false,
     timeout: null,
     visualTimeout: null,
   };
 }
 
 /**
- * Runs one cycle: pulls, applies the local incremental update, then pushes the local diff.
- * Does nothing when a cycle or a refresh is already running, or the loop is stopped.
+ * Runs one cycle: pulls, applies the local incremental update, then pushes the local diff, then
+ * starts the refresh a notification queued meanwhile. Does nothing when a cycle or a refresh is
+ * already running, or the loop is stopped.
  */
 export async function runCycle<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
   context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
@@ -108,6 +112,7 @@ export async function runCycle<UserState, LocalState, Update, Schema extends Zod
     clearVisualTimeout(context);
     if (setVisualPending && !context.unsubscribed) setVisualPending(false);
   }
+  if (context.refreshQueued && !context.unsubscribed) await refreshKeyTree(context);
 }
 
 async function syncOnce<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
@@ -155,8 +160,7 @@ export async function routeLoopError<
   error: unknown,
 ): Promise<void> {
   if (context.unsubscribed) return;
-  const category = classifyKeyRingError(error);
-  if (category === "member-removed" || category === "outdated") {
+  if (asksForRefresh(error)) {
     await refreshKeyTree(context);
     return;
   }
@@ -164,8 +168,35 @@ export async function routeLoopError<
 }
 
 /**
- * Calls `onRefreshNeeded` unless a refresh already runs; a refresh that throws goes to
- * `onError`, unless the loop stopped meanwhile.
+ * Routes an error of the notification stream as `routeLoopError` does, except that a refresh it
+ * asks for while a cycle runs is queued until that cycle ends, so the cycle never merges or
+ * pushes beside the refresh.
+ */
+export async function routeNotificationError<
+  UserState,
+  LocalState,
+  Update,
+  Schema extends ZodType,
+  DistantState,
+>(
+  context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
+  error: unknown,
+): Promise<void> {
+  if (context.pending && !context.refreshing && !context.unsubscribed && asksForRefresh(error)) {
+    context.refreshQueued = true;
+    return;
+  }
+  await routeLoopError(context, error);
+}
+
+function asksForRefresh(error: unknown): boolean {
+  const category = classifyKeyRingError(error);
+  return category === "member-removed" || category === "outdated";
+}
+
+/**
+ * Calls `onRefreshNeeded` unless a refresh already runs, and clears the queued refresh it
+ * covers; a refresh that throws goes to `onError`, unless the loop stopped meanwhile.
  */
 export async function refreshKeyTree<
   UserState,
@@ -174,6 +205,7 @@ export async function refreshKeyTree<
   Schema extends ZodType,
   DistantState,
 >(context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>): Promise<void> {
+  context.refreshQueued = false;
   if (context.refreshing) return;
   context.refreshing = true;
   try {
