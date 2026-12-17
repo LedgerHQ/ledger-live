@@ -5,13 +5,18 @@ import {
   DEFAULT_AVATAR_COLOR_ID,
   DEFAULT_AVATAR_ICON_ID,
 } from "./constants";
-import type { AvatarColorId, AvatarIconId, ResolvedAvatar, StoredAvatar } from "./types";
+import type { AvatarCatalogue, ResolvedAvatar, StoredAvatar } from "./types";
 
 export const AvatarStateSchema = z.object({ icon: z.string(), color: z.string() });
 
 export const AvatarDistantSchema = z.object({
   icon: z.string().optional(),
   color: z.string().optional(),
+});
+
+export const AvatarCatalogueSchema = z.object({
+  icons: z.array(z.string()),
+  colors: z.array(z.string()),
 });
 
 export const initialAvatarState: StoredAvatar = null;
@@ -21,21 +26,39 @@ export const defaultAvatar: ResolvedAvatar = {
   color: DEFAULT_AVATAR_COLOR_ID,
 };
 
-const ICON_IDS = new Set<string>(AVATAR_ICON_IDS);
-const COLOR_IDS = new Set<string>(AVATAR_COLOR_IDS);
+export const defaultAvatarCatalogue: AvatarCatalogue = {
+  icons: AVATAR_ICON_IDS,
+  colors: AVATAR_COLOR_IDS,
+};
 
-export function isAvatarIconId(id: string): id is AvatarIconId {
-  return ICON_IDS.has(id);
+const idSetsByCatalogue = new WeakMap<
+  AvatarCatalogue,
+  { icons: ReadonlySet<string>; colors: ReadonlySet<string> }
+>();
+
+function idSetsOf(catalogue: AvatarCatalogue) {
+  const cached = idSetsByCatalogue.get(catalogue);
+  if (cached) return cached;
+  const idSets = { icons: new Set(catalogue.icons), colors: new Set(catalogue.colors) };
+  idSetsByCatalogue.set(catalogue, idSets);
+  return idSets;
 }
 
-export function isAvatarColorId(id: string): id is AvatarColorId {
-  return COLOR_IDS.has(id);
+export function isAvatarIconId(id: string, catalogue = defaultAvatarCatalogue): boolean {
+  return idSetsOf(catalogue).icons.has(id);
 }
 
-export function resolveAvatar(avatar: StoredAvatar): ResolvedAvatar {
+export function isAvatarColorId(id: string, catalogue = defaultAvatarCatalogue): boolean {
+  return idSetsOf(catalogue).colors.has(id);
+}
+
+export function resolveAvatar(
+  avatar: StoredAvatar,
+  catalogue = defaultAvatarCatalogue,
+): ResolvedAvatar {
   if (avatar === null) return defaultAvatar;
   return {
-    icon: isAvatarIconId(avatar.icon) ? avatar.icon : DEFAULT_AVATAR_ICON_ID,
-    color: isAvatarColorId(avatar.color) ? avatar.color : DEFAULT_AVATAR_COLOR_ID,
+    icon: isAvatarIconId(avatar.icon, catalogue) ? avatar.icon : DEFAULT_AVATAR_ICON_ID,
+    color: isAvatarColorId(avatar.color, catalogue) ? avatar.color : DEFAULT_AVATAR_COLOR_ID,
   };
 }
