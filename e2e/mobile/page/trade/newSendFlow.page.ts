@@ -4,6 +4,7 @@ import { escapeRegExp } from "@e2e/helpers/commonHelpers";
 import { byId, byIdAndText, byIdWithDescendantText } from "@e2e/helpers/elements/native";
 import { isAccountDetailEnabled } from "@e2e/utils/featureFlagUtils";
 import { retryUntilTimeout } from "@e2e/utils/retry";
+import { TIMEOUT } from "@e2e/utils/timeouts";
 
 const wholeTextContaining = (text: string) =>
   new RegExp(String.raw`^[\s\S]*${escapeRegExp(text)}[\s\S]*$`);
@@ -79,7 +80,6 @@ export default class NewSendFlowPage {
   private readonly sponsoredFailure = byId("send-sponsored-failure");
   private readonly sponsoredFailureMessageShowing = (text: string) =>
     byIdAndText({ id: "send-sponsored-failure-description", text: wholeTextContaining(text) });
-  private readonly sponsoredFailureRetry = byId("send-sponsored-failure-retry");
   private readonly sponsoredFailureRetryShowing = (text: string) =>
     byIdWithDescendantText({ id: "send-sponsored-failure-retry", text: wholeTextContaining(text) });
   private readonly retryBlockedBanner = byId("send-sponsored-failure-retry-blocked");
@@ -291,12 +291,13 @@ export default class NewSendFlowPage {
     await this.sponsoredFailureMessageShowing(message).waitVisible();
   }
 
-  // A working Retry always leaves the failure screen, so a locked one must keep it up.
-  @Step("Verify Retry is locked while the paid rent may still land")
-  async expectRetryLocked() {
-    await this.retryBlockedBanner.waitVisible();
-    await this.sponsoredFailureRetry.tap();
-    await this.retryBlockedBanner.waitVisible();
+  // The app waits two minutes for the energy before it gives up.
+  @Step("Verify the paid rent's energy did not arrive in time")
+  async expectEnergyNotDelivered() {
+    await this.sponsoredFailure.waitVisible(TIMEOUT.xxxxlarge);
+    await this.sponsoredFailureMessageShowing(
+      "We couldn't confirm that the energy arrived.",
+    ).waitVisible();
   }
 
   @Step("Verify Retry is offered as {{{0}}}, with no banner blocking it")

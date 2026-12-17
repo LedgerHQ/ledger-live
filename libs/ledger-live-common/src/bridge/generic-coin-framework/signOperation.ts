@@ -4,6 +4,7 @@ import type { Account, DeviceId, SignOperationEvent, AccountBridge } from "@ledg
 import { getCoinModuleApi } from "./api";
 import { buildContext } from "./api/context";
 import { getBridgeApi } from "./bridge";
+import { admitTransferToSign, withSponsoredBurn } from "./sponsoredTransfer";
 import {
   bigNumberToBigIntDeep,
   buildOptimisticOperation,
@@ -99,6 +100,18 @@ export const genericSignOperation =
             { customFees },
           );
 
+          const sponsoredBurn =
+            transaction.sponsoredPaymentTxId === undefined
+              ? undefined
+              : await admitTransferToSign(
+                  account,
+                  kind,
+                  transaction.sponsoredPaymentTxId,
+                  unsigned,
+                );
+          // The check can take several seconds: the device must not ask once nobody is listening.
+          if (o.closed) return;
+
           /* Notify UI that the device is now showing the tx */
           o.next({ type: "device-signature-requested" });
           /* Sign on Ledger device */
@@ -113,6 +126,7 @@ export const genericSignOperation =
             txnSig,
             publicKey,
             sequence: transactionIntent.sequence,
+            sponsoredBurn,
           };
         });
 
@@ -129,12 +143,16 @@ export const genericSignOperation =
             pubkey: signedInfo.publicKey,
           },
         );
-        const operation = buildOptimisticOperation(
+        const optimisticOperation = buildOptimisticOperation(
           account,
           transaction,
           signedInfo.sequence,
           bridgeApi.describeOptimisticOperation,
         );
+        const operation =
+          signedInfo.sponsoredBurn === undefined
+            ? optimisticOperation
+            : withSponsoredBurn(optimisticOperation, signedInfo.sponsoredBurn);
         if (!operation.id) {
           log("Generic coin-framework", "buildOptimisticOperation", operation);
         }
