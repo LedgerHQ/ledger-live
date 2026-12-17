@@ -1,5 +1,7 @@
 import { defineCommand, option } from "@bunli/core";
+import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getMultipleStatus } from "@ledgerhq/live-common/exchange/swap/getStatus";
+import { getSwapStatuses } from "@ledgerhq/live-common/exchange/swap/getSwapStatuses";
 import { z } from "zod";
 import { walletCliDebug } from "../../shared/log";
 import { createCommandOutput } from "../../output";
@@ -41,6 +43,10 @@ export default defineCommand({
     provider: option(z.string().min(1, "Provider is required"), {
       description: "Partner identifier",
     }),
+    network: option(z.string().min(1).optional(), {
+      description:
+        "Currency id of the swap source account's network (e.g. ethereum). Needed for 1inch Fusion swaps",
+    }),
     output: outputOption,
   },
   handler: async ({ flags }) => {
@@ -52,13 +58,19 @@ export default defineCommand({
     const provider = resolveSwapProvider(flags.provider);
     const flowId = swapFlowId();
     await out.run(async () => {
+      if (flags.network !== undefined && !findCryptoCurrencyById(flags.network)) {
+        throw new Error(`Unknown network (--network): ${flags.network}`);
+      }
       trackSwapStatusPolled({ flowId, swapId: flags["swap-id"], provider });
-      const raw = await getMultipleStatus([
-        {
-          provider,
-          swapId: flags["swap-id"],
-        },
-      ]);
+      const raw = await getSwapStatuses(
+        [
+          {
+            provider,
+            swapId: flags["swap-id"],
+          },
+        ],
+        flags.network,
+      );
       if (!Array.isArray(raw) || raw.length === 0) {
         throw new Error(
           `No swap status found for swap id "${flags["swap-id"]}"${flags.provider ? ` and provider "${flags.provider}"` : ""}.`,

@@ -150,3 +150,68 @@ describe("swap status when the provider lookup fails", () => {
     expect(error.message).not.toContain("re-run with");
   });
 });
+
+describe("swap status for a 1inch Fusion order", () => {
+  const FUSION_SWAP_ID = "fusion-order-1";
+
+  const server = new MockServer([
+    statusRoute(requests =>
+      Response.json(
+        requests.map((req: StatusRequest & { network?: string }) => ({
+          ...req,
+          status:
+            req.provider === "oneinchfusion" &&
+            req.swapId === FUSION_SWAP_ID &&
+            req.network === "ethereum"
+              ? "finished"
+              : "unknown",
+        })),
+      ),
+    ),
+  ]);
+
+  beforeAll(() => server.start());
+  afterAll(() => server.stop());
+
+  function runFusionStatus(...extraArgs: string[]) {
+    return runCli(
+      [
+        "swap",
+        "status",
+        "--swap-id",
+        FUSION_SWAP_ID,
+        "--provider",
+        "oneinch",
+        "--output",
+        "json",
+        ...extraArgs,
+      ],
+      { WALLET_CLI_MOCK_PORT: String(server.port) },
+    );
+  }
+
+  it("returns the real status when --network is given", async () => {
+    const { stdout, stderr, exitCode } = await runFusionStatus("--network", "ethereum");
+    expect(exitCode, `stderr: ${stderr}`).toBe(0);
+
+    const data = JSON.parse(stdout);
+    expect(data.swapId).toBe(FUSION_SWAP_ID);
+    expect(data.status).toBe("FINISHED");
+  });
+
+  it("does not find the order without --network", async () => {
+    const { stdout, exitCode } = await runFusionStatus();
+    expect(exitCode).toBe(1);
+
+    const { error } = JSON.parse(stdout);
+    expect(error.message).toContain(`was not found for provider "oneinch"`);
+  });
+
+  it("fails when --network is not a known currency", async () => {
+    const { stdout, exitCode } = await runFusionStatus("--network", "not-a-network");
+    expect(exitCode).toBe(1);
+
+    const { error } = JSON.parse(stdout);
+    expect(error.message).toContain("Unknown network (--network): not-a-network");
+  });
+});
