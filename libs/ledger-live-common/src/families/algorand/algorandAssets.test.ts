@@ -1,13 +1,9 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import type { AlgorandContext } from "@ledgerhq/coin-algorand/config";
-import {
-  AlgoTransactionType,
-  getAccount,
-  getAccountTransactions,
-} from "@ledgerhq/coin-algorand/network";
+import { getAccount, getAccountTransactions } from "@ledgerhq/coin-algorand/network";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { ASA_ID, asaToken } from "./__mocks__/asa.mock";
+import { context, makeAssetTransfer } from "./__mocks__/transaction.mock";
 import { createLocalAlgorandApi } from "./coinModuleApi";
 import { getCoinModuleApi } from "../../bridge/generic-coin-framework/api";
 import { buildSubAccounts } from "../../bridge/generic-coin-framework/buildSubAccounts";
@@ -28,11 +24,6 @@ jest.mock("../../bridge/generic-coin-framework/api", () => ({ getCoinModuleApi: 
 const SENDER = "SENDER_ADDRESS";
 const RECIPIENT = "RECIPIENT_ADDRESS";
 
-const context = {
-  config: async () => ({ node: "https://node.test", indexer: "https://indexer.test" }),
-  logger: jest.fn(),
-} as unknown as AlgorandContext;
-
 const asaSubAccount = {
   type: "TokenAccount",
   id: "algorand-account+asa",
@@ -49,29 +40,14 @@ const account = {
   pendingOperations: [],
 } as unknown as Account;
 
-const incomingAsaTransfer = {
+const incomingAsaTransfer = makeAssetTransfer({
   id: "TX_ASA",
   rootId: "TX_ASA",
-  type: AlgoTransactionType.ASSET_TRANSFER,
   senderAddress: RECIPIENT,
   feesPayer: RECIPIENT,
-  fee: new BigNumber(1000),
-  round: 1000,
-  timestamp: "1700000000",
-  note: "",
-  senderRewards: new BigNumber(0),
-  recipientRewards: new BigNumber(0),
-  closeRewards: undefined,
-  closeAmount: undefined,
-  details: {
-    assetAmount: new BigNumber(500),
-    assetSenderAddress: undefined,
-    assetRecipientAddress: SENDER,
-    assetId: ASA_ID,
-    assetCloseToAddress: undefined,
-    assetCloseAmount: undefined,
-  },
-};
+  to: SENDER,
+  amount: 500,
+});
 
 describe("Algorand ASA on the generic adapter", () => {
   beforeEach(() => {
