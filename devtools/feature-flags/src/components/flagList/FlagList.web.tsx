@@ -5,6 +5,7 @@ import { FlagListSummary } from "../flagListSummary/FlagListSummary";
 import { Divider } from "@ledgerhq/lumen-ui-react";
 import { FlagDetailsDialog } from "../flagDetailsDialog/FlagDetailsDialog";
 import { ToolBar } from "../toolBar/ToolBar";
+import { FirebaseProjectTag } from "../firebaseProjectTag/FirebaseProjectTag";
 import { useFlagListViewModel, type FlagListViewProps } from "./useFlagListViewModel";
 
 function FlagListView({
@@ -12,6 +13,7 @@ function FlagListView({
   overrideCount,
   numberOfFlags,
   numberOfFilteredFlags,
+  firebaseProject,
   sortedFlagIds,
   getFlagDisplayState,
   setOverride,
@@ -23,6 +25,7 @@ function FlagListView({
   return (
     <div>
       <div className="sticky top-0 z-10 bg-canvas">
+        <FirebaseProjectTag project={firebaseProject} />
         <ToolBar {...toolBarProps} />
         <Divider />
         <FlagListSummary

@@ -19,6 +19,9 @@ jest.mock(
   }),
   { virtual: true },
 );
+jest.mock("@react-native-firebase/app", () => ({
+  getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
+}));
 jest.mock(
   "@devtools/bindings",
   () => ({
@@ -124,7 +127,10 @@ describe("DevToolsScreen", () => {
     const props = devToolsSpy.mock.lastCall![0];
 
     expect(props.config).toEqual([
-      { id: "feature-flags", config: { marker: "ff-props" } },
+      {
+        id: "feature-flags",
+        config: { marker: "ff-props", firebaseProject: "ledger-live-staging" },
+      },
       { id: "env", config: { marker: "env-props" } },
       { id: "app-config", config: { marker: "app-config-props" } },
       { id: "coin-config", config: { marker: "coin-config-props" } },

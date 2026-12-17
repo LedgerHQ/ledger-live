@@ -9,6 +9,7 @@ import { setHasDismissedContactsFeatureIntroduction } from "~/renderer/actions/s
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { createKeyRingDebugSdk } from "@features/platform-key-ring/devtools";
 import { useKeyRingDevToolCallbacks } from "./useKeyRingDevToolCallbacks";
+import { getFirebaseConfig } from "~/firebase-setup";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import {
   useFeatureFlagsToolProps,
@@ -72,7 +73,11 @@ export function useDevToolsScreenViewModel({
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: locationState } = useLocation();
   const dispatch = useDispatch();
-  const featureFlagsToolProps = useFeatureFlagsToolProps();
+  const baseFeatureFlagsToolProps = useFeatureFlagsToolProps();
+  const featureFlagsToolProps = useMemo(
+    () => ({ ...baseFeatureFlagsToolProps, firebaseProject: getFirebaseConfig().projectId }),
+    [baseFeatureFlagsToolProps],
+  );
   const payCardToolProps = usePayCardToolProps();
   const envToolProps = useEnvDevToolProps();
   const appConfigToolProps = useAppConfigToolProps();

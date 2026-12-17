@@ -10,10 +10,10 @@ import { useFlagListViewModel, type FlagListViewProps } from "./useFlagListViewM
 const keyExtractor = (id: FeatureId) => id;
 const renderItem: ListRenderItem<FeatureId> = ({ item }) => <FlagRow id={item} />;
 
-function FlagListView({ toolBarProps, sortedFlagIds }: FlagListViewProps) {
+function FlagListView({ toolBarProps, sortedFlagIds, firebaseProject }: FlagListViewProps) {
   return (
     <>
-      <ToolBar {...toolBarProps} />
+      <ToolBar {...toolBarProps} firebaseProject={firebaseProject} />
       <FlatList
         style={{ flex: 1 }}
         windowSize={5}
