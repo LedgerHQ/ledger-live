@@ -1,7 +1,7 @@
 # @domain/entity-account-descriptor
 
 > [!CAUTION]
-> **Status: UNSTABLE** — New package, API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 ## Why
 
