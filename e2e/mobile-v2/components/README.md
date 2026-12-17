@@ -1,6 +1,6 @@
 # ElementHandle — Design Notes
 
-`ElementHandle` adds custom indexing, parent checks, and wait loops on top of WebdriverIO to work around behaviours that otherwise cause hidden `waitforTimeout` stalls or crashes.
+`ElementHandle` adds custom indexing, parent checks, and wait loops on top of WebdriverIO to work around behaviours that otherwise stall, crash, hide the real error, or overrun the caller's timeout.
 
 ## Out-of-range positive index (`$$().at(n)` / `elements[n]`)
 
@@ -18,18 +18,34 @@
 - `$` and `$$` are not in WDIO's `implicitWait` skip list. Querying a child when any ancestor is missing waits for `waitforTimeout` and throws `Can't call $ on element ... because element wasn't found`.
 - **Workaround:** Non-waiting checks verify ancestors first and return `false` immediately if any ancestor is missing. Assertions wait for ancestors under the caller's timeout and pass only the remaining budget to the matcher.
 
-## Stale-id stall in `waitForDisplayed({ reverse: true })`
+## Waits (`waitVisible` / `waitNotVisible` / `waitExist` / `waitNotExist`)
 
-- Calling `isDisplayed()` on a stored `elementId` whose node was removed mid-wait can stall Appium and trigger WDIO's stale-element refetch.
-- **Workaround:** Wait loops re-resolve and poll visibility/existence directly via `driver.waitUntil` under a single timeout instead of polling a stored element id.
+- `waitNotVisible`: `waitForDisplayed({ reverse: true })` calls `isDisplayed()` on a stored `elementId`. If the node is removed mid-wait, this can stall Appium and trigger WDIO's stale-element refetch.
+- `waitForDisplayed` and `waitForExist` resolve through WDIO's own retry, which stacks `waitforTimeout` on top of the caller's timeout for indexed elements and missing ancestors (see the index and parent sections above).
+- **Workaround:** Every `wait*` method re-resolves and polls `isVisible()` or `isExisting()` through `driver.waitUntil` under the caller's single timeout, instead of polling a stored element id.
 
 ## Absent target in text assertions (`toHaveText` / `getText()`)
 
 - `getText()` is not in WDIO's `implicitWait` skip list. Calling `toHaveText` on an absent unindexed element triggers WDIO's `implicitWait` and waits `waitforTimeout` regardless of the matcher's `wait` option.
 - **Workaround:** Text assertions pre-wait for the target to exist under the caller's timeout and pass only the remaining budget to the matcher.
 
-## Context switching and strict-selector errors during waits
+## Context switching during waits
 
 - Switching into a webview can take some time; doing it inside the wait timer or inside a poll loop eats into the caller's timeout budget and risks retrying a switch failure.
+- **Workaround:** Context switching happens before the wait or assertion timer starts.
+
+## Duplicate-selector errors during waits
+
 - `driver.waitUntil` retries thrown errors until timeout, which would mask duplicate-selector bugs (`StrictSelectorError`) as slow timeouts.
-- **Workaround:** Context switching happens before the wait or assertion timer starts, and wait loops abort immediately on `StrictSelectorError` instead of retrying.
+- **Workaround:** Wait loops abort immediately on `StrictSelectorError` instead of retrying.
+
+## Strict mode and index 0 (`first` / `atIndex(0)`)
+
+- WDIO's `$` is strict: a selector that matches several elements throws `StrictSelectorError`. That is the right default for an unindexed handle, but `first` and `atIndex(0)` ask for the first match on purpose.
+- **Workaround:** Index 0 resolves through `$` with `{ strict: false }`, so it takes the first match instead of throwing. Other indices go through `$$().at(n)`, and unindexed handles stay strict.
+
+## Missing element in `tap()` triggers an auto-scroll
+
+- WDIO's native `tap()` does not wait when the element has no id yet. It catches the "no such element" error and calls `scrollIntoView()` on the first `//android.widget.ScrollView`. During a screen transition the target is often not mounted yet, so this fallback runs.
+- On Android with gesture navigation, that scroll swipes from `0.95` of the ScrollView height to `0.05`, and `tap()` offers no option to change the percentage. On a full-screen ScrollView both ends fall inside the system gesture insets, so the swipe opens Recents, backgrounds the app, and the tap fails with "couldn't find the default scrollable element".
+- **Workaround:** `tap()` waits for the element to exist, up to the default `waitforTimeout`, before calling the native `tap()`, so the auto-scroll never runs.
