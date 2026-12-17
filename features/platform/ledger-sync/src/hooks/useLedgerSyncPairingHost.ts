@@ -70,13 +70,21 @@ export function useLedgerSyncPairingHost(
     isMember,
     start: () => {},
     latestOperation,
+    resetPairing: pairing.reset,
   });
 
   const startSession = startBinding === "session" ? session : memberKeySession;
   const start = useCallback(() => {
     if (!hasKeyRingMemberKey(startSession)) return;
     const { options: current } = latest.current;
-    const context = createPairingHostContext(store, dispatch, setUrl, latest);
+    const context = createPairingHostContext(
+      store,
+      dispatch,
+      setUrl,
+      // Read when the pairing ends: the `reset` of RTK Query changes with every request.
+      () => latest.current.resetPairing(),
+      latest,
+    );
     // The key ring the pairing belongs to: its result is dropped once it changed.
     const operation = startLedgerSyncOperation(
       store.getState(),
@@ -103,7 +111,7 @@ export function useLedgerSyncPairingHost(
   }, [store, dispatch, acceptMembershipRequest, startSession, startBinding]);
 
   useEffect(() => {
-    latest.current = { options, isMember, start, latestOperation };
+    latest.current = { options, isMember, start, latestOperation, resetPairing: pairing.reset };
   });
 
   return { url, error: errorOf(pairing.error), isLoading: pairing.isLoading, start };

@@ -21,6 +21,8 @@ export type PairingHostLatest = Readonly<{
   start: () => void;
   /** The operation of the latest pairing this hook started, if any. */
   latestOperation: LedgerSyncOperation | null;
+  /** Forgets the request state of the pairing: `reset` of the mutation of the latest render. */
+  resetPairing: () => void;
 }>;
 
 /** What the steps of a hosted pairing act on. */
@@ -28,11 +30,14 @@ export type PairingHostContext = Readonly<{
   store: Store<LedgerSyncRootState>;
   dispatch: LedgerSyncDispatch;
   setUrl: (url: string | null) => void;
+  /** Forgets the request state of the pairing, so the hook shows no error for a dropped one. */
+  resetRequest: () => void;
   readLatest: () => PairingHostLatest;
 }>;
 
 /**
- * The pairing of `operation` was dropped: clears the QR code and tells the app once, if it is the
+ * The pairing of `operation` was dropped: clears the QR code and the request state, which would
+ * show a failure of a pairing that nobody waits for, and tells the app once, if it is the
  * latest pairing of this hook. A pairing the hook started since owns the QR code and the screen:
  * the older one ends silently. No other callback runs.
  */
@@ -40,6 +45,7 @@ function dropHostPairing(context: PairingHostContext, operation: LedgerSyncOpera
   const { latestOperation, options } = context.readLatest();
   if (latestOperation !== operation) return;
   context.setUrl(null);
+  context.resetRequest();
   options.onDropped();
 }
 
@@ -48,9 +54,10 @@ export function createPairingHostContext(
   store: Store<LedgerSyncRootState>,
   dispatch: LedgerSyncDispatch,
   setUrl: (url: string | null) => void,
+  resetRequest: () => void,
   latest: RefObject<PairingHostLatest>,
 ): PairingHostContext {
-  return { store, dispatch, setUrl, readLatest: () => latest.current };
+  return { store, dispatch, setUrl, resetRequest, readLatest: () => latest.current };
 }
 
 /**

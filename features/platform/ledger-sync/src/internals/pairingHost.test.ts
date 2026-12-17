@@ -46,10 +46,17 @@ function setup(
   const setUrl = jest.fn((url: string | null) => sequence.push(`setUrl:${url}`));
   const start = jest.fn();
   const latest: { current: PairingHostLatest } = {
-    current: { options, isMember, start, latestOperation: operation },
+    current: {
+      options,
+      isMember,
+      start,
+      latestOperation: operation,
+      resetPairing: jest.fn(),
+    },
   };
-  const context = createPairingHostContext(store, store.dispatch, setUrl, latest);
-  return { context, operation, options, store, setUrl, start, latest, sequence };
+  const resetRequest = jest.fn(() => sequence.push("resetRequest"));
+  const context = createPairingHostContext(store, store.dispatch, setUrl, resetRequest, latest);
+  return { context, operation, options, store, setUrl, resetRequest, start, latest, sequence };
 }
 
 afterEach(stopAnalytics);
@@ -64,6 +71,7 @@ describe("createPairingHostContext", () => {
       isMember: false,
       start: nextStart,
       latestOperation: null,
+      resetPairing: jest.fn(),
     };
 
     expect(context.readLatest().start).toBe(nextStart);
@@ -222,7 +230,7 @@ describe("a pairing the key ring left behind", () => {
       onPairingSucceeded(context, operation, tree);
 
       expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
-      expect(sequence).toEqual(["setUrl:null", "onDropped"]);
+      expect(sequence).toEqual(["setUrl:null", "resetRequest", "onDropped"]);
       expect(options.onPaired).not.toHaveBeenCalled();
       expect(options.onDigitsCleared).not.toHaveBeenCalled();
       expect(options.onFailure).not.toHaveBeenCalled();
@@ -239,13 +247,14 @@ describe("a pairing the key ring left behind", () => {
 
     onPairingSucceeded(context, operation, null);
 
-    expect(sequence).toEqual(["setUrl:null", "onDropped"]);
+    expect(sequence).toEqual(["setUrl:null", "resetRequest", "onDropped"]);
     expect(options.onPaired).not.toHaveBeenCalled();
     expect(setUrl).toHaveBeenCalledTimes(1);
   });
 
   it("should end silently when a pairing of the hook started since: its QR code and screen stay", async () => {
-    const { context, operation, options, sequence, store, setUrl, start, latest } = setup();
+    const { context, operation, options, sequence, store, setUrl, resetRequest, start, latest } =
+      setup();
     await changes[0][1](store);
     latest.current = {
       ...latest.current,
@@ -259,6 +268,7 @@ describe("a pairing the key ring left behind", () => {
 
     expect(sequence).toEqual([]);
     expect(setUrl).not.toHaveBeenCalled();
+    expect(resetRequest).not.toHaveBeenCalled();
     expect(options.onDropped).not.toHaveBeenCalled();
     expect(options.onFailure).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
@@ -267,7 +277,7 @@ describe("a pairing the key ring left behind", () => {
   it.each(changes)(
     "should drop a late failure once %s: no restart, no report, the app is told once",
     async (_, change) => {
-      const { context, operation, options, start, store } = setup();
+      const { context, operation, options, resetRequest, start, store } = setup();
       await change(store);
 
       onPairingFailed(
@@ -280,6 +290,7 @@ describe("a pairing the key ring left behind", () => {
       expect(start).not.toHaveBeenCalled();
       expect(options.onFailure).not.toHaveBeenCalled();
       expect(options.onDropped).toHaveBeenCalledTimes(2);
+      expect(resetRequest).toHaveBeenCalledTimes(2);
     },
   );
 });

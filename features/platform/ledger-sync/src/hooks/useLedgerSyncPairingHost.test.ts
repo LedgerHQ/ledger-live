@@ -305,6 +305,7 @@ describe("useLedgerSyncPairingHost", () => {
 
       expect(selectKeyRingTreeId(store.getState())).not.toBe("paired-root");
       expect(result.current.url).toBeNull();
+      expect(result.current.error).toBeNull();
       expect(onDropped).toHaveBeenCalledTimes(1);
       expect(onPaired).not.toHaveBeenCalled();
       expect(onDigitsCleared).not.toHaveBeenCalled();
@@ -345,6 +346,8 @@ describe("useLedgerSyncPairingHost", () => {
 
       expect(onFailure).not.toHaveBeenCalled();
       expect(onDropped).toHaveBeenCalledTimes(1);
+      // The failed request is forgotten: no error page for a pairing nobody waits for.
+      expect(result.current.error).toBeNull();
     });
 
     it("should end silently, leaving the QR code of a pairing started since", async () => {
@@ -456,6 +459,7 @@ describe("useLedgerSyncPairingHost", () => {
 
     expect(selectKeyRingTreeId(store.getState())).toBe("rotated-root");
     expect(result.current.url).toBeNull();
+    expect(result.current.error).toBeNull();
     expect(onDropped).toHaveBeenCalledTimes(1);
     expect(onPaired).not.toHaveBeenCalled();
     expect(onDigitsCleared).not.toHaveBeenCalled();
