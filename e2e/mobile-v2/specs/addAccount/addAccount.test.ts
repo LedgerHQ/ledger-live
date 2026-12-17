@@ -30,6 +30,14 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
   const title = isSkipped ? "[not available on LNS] Add account" : "Add account";
 
   describeFn(title, () => {
+    before(async () => {
+      await InitializationManager.initialize({
+        speculosApp: currency.speculosApp,
+        featureFlags: CURRENCY_FEATURE_FLAGS.get(currency.id),
+      });
+      await pages.mainNavigation.waitForWallet40Ready();
+    });
+
     it(`[${currency.testLabel}] - Add account`, async () => {
       const team = coinTeamOwner(currency.id);
       await addOwner(team);
@@ -41,12 +49,6 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
       for (const tag of tags) {
         await addTag(tag);
       }
-
-      await InitializationManager.initialize({
-        speculosApp: currency.speculosApp,
-        featureFlags: CURRENCY_FEATURE_FLAGS.get(currency.id),
-      });
-      await pages.mainNavigation.waitForWallet40Ready();
 
       await pages.portfolio.addAccount();
       await pages.addAccount.importWithYourLedger();
