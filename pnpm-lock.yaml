@@ -17765,6 +17765,9 @@ importers:
       '@domain/entity-agent-intent-identity':
         specifier: workspace:*
         version: link:../../../domain/entity/agent-intent-identity
+      '@ledgerhq/agent-intent-sdk':
+        specifier: 0.6.1
+        version: 0.6.1
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -17775,6 +17778,9 @@ importers:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
+      '@noble/curves':
+        specifier: 'catalog:'
+        version: 2.5.0
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
@@ -17787,6 +17793,9 @@ importers:
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.12.4
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
@@ -34490,6 +34499,10 @@ packages:
     resolution: {integrity: sha512-NKgHA4wD4eVekOluVFjb1IDnDZAbjcOaizZEF3F3LTUyiKLduxJ4c+0LJ4EKYd+S38siDz6/eg2wlaRhaxeQ+Q==}
     engines: {node: '>=24.0.0'}
 
+  '@ledgerhq/agent-intent-sdk@0.6.1':
+    resolution: {integrity: sha512-IWQJOmSH+bXIekVnypJDQSZPGPL2rFDTB1FDlOXxEsmEXcgsJDVYndZRbCZwUTBK3S6BnMwPPVaTk75LZH3ZQg==}
+    engines: {node: '>=24.0.0'}
+
   '@ledgerhq/auth@0.4.0':
     resolution: {integrity: sha512-0y6WV35qZrxLbsVSRCBfGJhw1kqUvMZIsOxd1NVJrwqYwsQZybKENZzBeRIAYHBv+t4MqToeeCedmuzJo1xseQ==}
 
@@ -35073,6 +35086,10 @@ packages:
 
   '@noble/ciphers@2.2.0':
     resolution: {integrity: sha512-Z6pjIZ/8IJcCGzb2S/0Px5J81yij85xASuk1teLNeg75bfT07MV3a/O2Mtn1I2se43k3lkVEcFaR10N4cgQcZA==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/ciphers@2.4.0':
+    resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/ciphers@2.5.0':
@@ -54138,6 +54155,13 @@ snapshots:
       '@noble/hashes': 2.4.0
       bs58: 6.0.0
 
+  '@ledgerhq/agent-intent-sdk@0.6.1':
+    dependencies:
+      '@noble/ciphers': 2.4.0
+      '@noble/curves': 2.4.0
+      '@noble/hashes': 2.4.0
+      bs58: 6.0.0
+
   '@ledgerhq/auth@0.4.0':
     dependencies:
       jwt-decode: 4.0.0
@@ -55035,6 +55059,8 @@ snapshots:
   '@noble/ciphers@1.3.0': {}
 
   '@noble/ciphers@2.2.0': {}
+
+  '@noble/ciphers@2.4.0': {}
 
   '@noble/ciphers@2.5.0': {}
 
