@@ -1,14 +1,14 @@
 import { useCallback } from "react";
 import { acceptKeyRingResult, commitKeyRingTree } from "@features/platform-key-ring";
-import { deviceOutcomeOfError } from "../internals/deviceOutcome";
+import { deviceOutcomeOfError, staleKeyRingOutcome } from "../internals/deviceOutcome";
 import type { LedgerSyncActivationOptions, LedgerSyncDeviceOutcome } from "../types";
 import { useLedgerSyncDispatch } from "../internals/store";
 
 /**
  * The legacy (non-DIE) activation: joins the key tree of the device seed, stores it, then calls
  * `onActivated`. Resolves the outcome instead of throwing; the app picks its screen from the
- * failure reason. A key ring reset while it runs drops the key tree: the outcome is `dropped`, not a
- * failure, and `onActivated` is not called. The returned function keeps its identity.
+ * failure reason. A key ring reset while it runs drops the key tree: the outcome is a `failed` one, with
+ * a `KeyRingMemberRemovedError`, and `onActivated` is not called. The returned function keeps its identity.
  *
  * @example
  * ```ts
@@ -45,7 +45,7 @@ export function useLedgerSyncActivation(): (
           allowTreeCreation,
         });
         const isStored = dispatch(acceptKeyRingResult(commitKeyRingTree(activation.tree), session));
-        if (!isStored) return { type: "dropped" };
+        if (!isStored) return staleKeyRingOutcome();
         onActivated(activation);
         return { type: "done" };
       } catch (error) {
