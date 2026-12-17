@@ -13,6 +13,16 @@ export const ZAINO_GRPC_URL = "http://127.0.0.1:8137";
 // same pattern as coin-tester-cosmos's babylond.ts.
 const DOCKER_DIR = path.resolve(__dirname, "..", "src", "docker");
 
+export type RegtestNodeOptions = {
+  /** Height at which zebra schedules NU7. Unscheduled when omitted. */
+  nu7ActivationHeight?: number;
+  /** Height at which zebra schedules NU8. Unscheduled when omitted. */
+  nu8ActivationHeight?: number;
+};
+
+const activationLine = (name: string, height: number | undefined): string =>
+  height === undefined ? "" : `${name} = ${height}`;
+
 /**
  * Materializes `zebra.toml` from its template, substituting the tester's own
  * transparent address (re-encoded to its regtest form -- see
@@ -22,35 +32,31 @@ const DOCKER_DIR = path.resolve(__dirname, "..", "src", "docker");
  * every coinbase reward directly (no separate funding transaction step;
  * `should_allow_unshielded_coinbase_spends` makes it immediately spendable).
  *
- * `nu7ActivationHeight` schedules NU7 at that height; left undefined, NU7
- * stays unscheduled, which is zebra's Regtest default.
+ * `nu7ActivationHeight` and `nu8ActivationHeight` schedule NU7 and NU8 at
+ * those heights; left undefined, each stays unscheduled, which is zebra's
+ * Regtest default.
  */
 export function writeZebraConfig(
   minerAddress: string,
-  nu7ActivationHeight?: number,
+  options: RegtestNodeOptions = {},
   dockerDir: string = DOCKER_DIR,
 ): void {
   const template = readFileSync(`${dockerDir}/zebra.toml.template`, "utf8");
   const regtestMinerAddress = toRegtestAddress(minerAddress);
-  const nu7Line = nu7ActivationHeight === undefined ? "" : `NU7 = ${nu7ActivationHeight}`;
   writeFileSync(
     `${dockerDir}/zebra.toml`,
     template
       .replace("{{MINER_ADDRESS}}", regtestMinerAddress)
-      .replace("{{NU7_ACTIVATION}}", nu7Line),
+      .replace("{{NU7_ACTIVATION}}", activationLine("NU7", options.nu7ActivationHeight))
+      .replace("{{NU8_ACTIVATION}}", activationLine("NU8", options.nu8ActivationHeight)),
   );
 }
-
-export type RegtestNodeOptions = {
-  /** Height at which zebra schedules NU7. Unscheduled when omitted. */
-  nu7ActivationHeight?: number;
-};
 
 export const spawnRegtestNode = async (
   minerAddress: string,
   options: RegtestNodeOptions = {},
 ): Promise<void> => {
-  writeZebraConfig(minerAddress, options.nu7ActivationHeight);
+  writeZebraConfig(minerAddress, options);
 
   console.log("Starting zebra + zaino regtest stack...");
   await compose.upAll({

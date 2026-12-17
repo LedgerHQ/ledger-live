@@ -37,8 +37,23 @@ height, and covers a transparent send before, across and after the activation:
 Run it alone with `pnpm jest --runTestsByPath src/nu7Activation.test.ts --runInBand` from this
 package's directory. It shares host ports with the existing scenario, so the two never run in
 parallel (`pnpm start` runs them in sequence). The zebra and zaino versions in
-`src/docker/docker-compose.yml` are the ones Ledger runs in production; the first zaino build
-compiles it from source and is slow.
+`src/docker/docker-compose.yml` are the ones Ledger runs in production (zebra 8.0.1, zaino 0.12.0);
+the first zaino build compiles it from source and is slow.
+
+## NU8 activation test
+
+`src/nu8Activation.test.ts` is the same test one upgrade later. It schedules NU7 at height 3 (NU8
+follows NU7 in the upgrade order) and NU8 at a low regtest height, so the crossing under test is
+the one into NU8:
+
+- before it, the builder caps the expiry one block below NU8 and signs against NU7's consensus
+  branch id (`0x77190ad9`), with the same "expiry too close to activation" boundary;
+- zaino keeps following zebra's tip past the activation block;
+- after it, the branch id is NU8's (`0x42e13092`, ZIP 280) and the default expiry delta is still
+  120 blocks.
+
+Run it alone with `pnpm jest --runTestsByPath src/nu8Activation.test.ts --runInBand`. Like the NU7
+test it owns the host ports, so it runs in sequence with the others.
 
 ## ZIP 218 block-count constants
 
