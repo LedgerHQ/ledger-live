@@ -51,11 +51,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     useDeviceOnboardingRunSetup();
   // Taken once: a session opened by an earlier attempt is still ours after a retry.
   const [sessionsBeforeOnboarding] = useState(() => openSessionIds(dmk));
-  // An unseeded device goes to the legacy onboarding: its setup end is not built yet.
-  const flags = useMemo(
-    () => ({ ...machineInputs, offerSync: false, connectUnseededDevice: false }),
-    [machineInputs],
-  );
+  const flags = useMemo(() => ({ ...machineInputs, offerSync: false }), [machineInputs]);
 
   const leaveOnboarding = useFunnelExits({
     runDevice,
