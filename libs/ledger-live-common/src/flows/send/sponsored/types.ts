@@ -3,11 +3,14 @@ import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
 import type { Currency } from "@domain/entity-currency";
 import type {
   EnergyRentOrder,
+  RentNetworkFees,
   RentOrderRejection,
   RentPayment,
+  RentTopUp,
   SponsoredFeeAsset,
-  SponsoredFeeQuote,
+  SponsoredTransferBlock,
 } from "../../../bridge/generic-coin-framework/sponsored";
+import type { SignedTransfer } from "../../../bridge/generic-coin-framework/sponsoredRents";
 import type { ComparedUnit } from "./feeComparison";
 import type { SponsoredShortfall } from "./offerAffordability";
 
@@ -31,10 +34,20 @@ export type SponsoredPhase = (typeof SPONSORED_PHASE)[keyof typeof SPONSORED_PHA
 export type SponsoredEligibility = "pending" | "allowed" | "blocked" | "notApplicable";
 
 export const SPONSORED_FAILURE_KIND = {
+  // Nothing was sent: the only failure a new order may follow.
   RENT_PAYMENT: "RENT_PAYMENT",
-  // Poll timeout or provider failure — same outcome: funds moved, retry re-crafts.
+  // Sent, and may still land.
+  PAYMENT_UNCONFIRMED: "PAYMENT_UNCONFIRMED",
+  // Final on-chain, so the approval is spent: the user starts again.
+  PAYMENT_FAILED: "PAYMENT_FAILED",
+  // Paid, but this order's energy wasn't seen arriving.
   DELIVERY_FAILED: "DELIVERY_FAILED",
+  // Delivered, but the transfer can't go through as approved. Nothing was signed.
+  TRANSFER_BLOCKED: "TRANSFER_BLOCKED",
+  // No transfer can still go through, so another one may be signed.
   TRANSFER: "TRANSFER",
+  // Handed to the network, and may have gone through.
+  TRANSFER_UNCONFIRMED: "TRANSFER_UNCONFIRMED",
 } as const;
 export type SponsoredFailureKind =
   (typeof SPONSORED_FAILURE_KIND)[keyof typeof SPONSORED_FAILURE_KIND];
@@ -94,16 +107,19 @@ export type SponsoredState = Readonly<{
   toSign: string | null;
   rentPayment: RentPayment | null;
   payerAddress: string | null;
-  // Delivery poll gates TX-C on receiverAddress's on-chain energy reaching energyNeeded.
   receiverAddress: string | null;
   energyNeeded: bigint | null;
   paymentTxId: string | null;
+  /** The order's delivery was proven once, whatever happened since. */
+  energyDelivered: boolean;
   failureKind: SponsoredFailureKind | null;
   failureError: Error | null;
   /** Why the rent order failed, when the flow can tell the user. */
   rentOrderRejection: RentOrderRejection | null;
-  /** Retry stays off until then, in ms since epoch: a payment we sent may still land. */
-  retryLockedUntil: number | null;
+  /** Why the transfer wasn't given to the device. */
+  transferBlock: SponsoredTransferBlock | null;
+  /** A transfer handed to the network, until its outcome is known: TRANSFER settles it first. */
+  unresolvedTransfer: SignedTransfer | null;
   /** The offer approved when Review was pressed, kept until reset or the next press. */
   reviewedOffer: ApprovedSponsoredOffer | null;
   /** The approval the cycle's crafts are bound to, from its first craft until reset: it outlives the
@@ -155,7 +171,8 @@ export type ApprovedSponsoredOffer = Readonly<{
   feeOptionId: string;
   asset: SponsoredFeeAsset;
   rent: bigint;
-  networkFees: SponsoredFeeQuote["networkFees"];
+  networkFees: RentNetworkFees;
+  topUp: RentTopUp;
   transfer: SponsoredTransfer;
   comparison: SponsoredComparisonSnapshot;
 }>;

@@ -203,24 +203,6 @@ export class EnergyRentProviderNotConfigured extends Error {
   }
 }
 
-/** Carries `paymentTxId` for the support/refund message. */
-export class EnergyDelegationTimeoutError extends Error {
-  override name = "EnergyDelegationTimeoutError";
-  paymentTxId?: string;
-  constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "EnergyDelegationTimeoutError");
-    if (fields) Object.assign(this, fields);
-  }
-}
-
-export class EnergyDeliveryAbortedError extends Error {
-  override name = "EnergyDeliveryAbortedError";
-  constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "EnergyDeliveryAbortedError");
-    if (fields) Object.assign(this, fields);
-  }
-}
-
 export class EnergyRentUnsupportedIntent extends Error {
   override name = "EnergyRentUnsupportedIntent";
   constructor(message?: string, fields?: Record<string, unknown>) {

@@ -35,6 +35,7 @@ const quote = (
   value,
   originalValue,
   networkFees: { rentPayment, transfer },
+  topUp: { total: 0n, forPayment: 0n },
 });
 
 const option = (
