@@ -1,7 +1,16 @@
+import { z } from "zod";
 import type { LedgerSyncMembersArg } from "./api";
 
+/** The id RTK Query gives a request, as the tracking compares it: not any string. */
+export const LedgerSyncRequestIdSchema = z.string().brand<"LedgerSyncRequestId">();
+
+export type LedgerSyncRequestId = z.infer<typeof LedgerSyncRequestIdSchema>;
+
 /** What the hook reads of the request of the members list it shows. */
-export type MembersRequestView = Readonly<{ requestId?: string; isFetching: boolean }>;
+export type MembersRequestView = Readonly<{
+  requestId?: LedgerSyncRequestId | undefined;
+  isFetching: boolean;
+}>;
 
 /**
  * What a `useLedgerSyncMembers` remembers of the requests of one argument: the request it first
@@ -10,7 +19,7 @@ export type MembersRequestView = Readonly<{ requestId?: string; isFetching: bool
 export type MembersTracking = Readonly<{
   arg: LedgerSyncMembersArg;
   /** The request the hook first saw for `arg`: a cached one that completed, one in flight, or none. */
-  requestId: string | undefined;
+  requestId: LedgerSyncRequestId | undefined;
   /** A request was in flight when the hook first read `arg`: the hook joined it. */
   joinedRequest: boolean;
   /** A request of `arg` completed after the hook first read it. Kept through the refetches. */

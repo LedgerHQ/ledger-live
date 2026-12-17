@@ -1,41 +1,47 @@
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { fakeStream } from "../__tests__/fixtures";
 import { membersArgOf } from "./api";
-import { membersLoadingOf, startMembersTracking, trackMembersCompletion } from "./membersTracking";
+import {
+  LedgerSyncRequestIdSchema,
+  membersLoadingOf,
+  startMembersTracking,
+  trackMembersCompletion,
+} from "./membersTracking";
 
+const id = (value: string) => LedgerSyncRequestIdSchema.parse(value);
 const client = fakeKeyRingClient({ getStream: () => fakeStream() });
 const arg = membersArgOf(client, fakeStream().ref);
 const otherArg = membersArgOf(client, fakeStream("other-root").ref);
 
 describe("trackMembersCompletion", () => {
   it("should not count a request that completed before the first read", () => {
-    const tracking = startMembersTracking(arg, { requestId: "cached", isFetching: false });
+    const tracking = startMembersTracking(arg, { requestId: id("cached"), isFetching: false });
 
-    expect(trackMembersCompletion(tracking, arg, { requestId: "cached", isFetching: false })).toBe(
-      tracking,
-    );
+    expect(
+      trackMembersCompletion(tracking, arg, { requestId: id("cached"), isFetching: false }),
+    ).toBe(tracking);
   });
 
   it("should count the request in flight at the first read, once it completes", () => {
-    const tracking = startMembersTracking(arg, { requestId: "joined", isFetching: true });
+    const tracking = startMembersTracking(arg, { requestId: id("joined"), isFetching: true });
 
-    expect(trackMembersCompletion(tracking, arg, { requestId: "joined", isFetching: true })).toBe(
-      tracking,
-    );
     expect(
-      trackMembersCompletion(tracking, arg, { requestId: "joined", isFetching: false }),
+      trackMembersCompletion(tracking, arg, { requestId: id("joined"), isFetching: true }),
+    ).toBe(tracking);
+    expect(
+      trackMembersCompletion(tracking, arg, { requestId: id("joined"), isFetching: false }),
     ).toMatchObject({ completed: true });
   });
 
   it("should count the request that began after the first read", () => {
-    const tracking = startMembersTracking(arg, { requestId: "cached", isFetching: false });
+    const tracking = startMembersTracking(arg, { requestId: id("cached"), isFetching: false });
 
     const refetching = trackMembersCompletion(tracking, arg, {
-      requestId: "after-mount",
+      requestId: id("after-mount"),
       isFetching: true,
     });
     const completed = trackMembersCompletion(refetching, arg, {
-      requestId: "after-mount",
+      requestId: id("after-mount"),
       isFetching: false,
     });
 
@@ -47,7 +53,8 @@ describe("trackMembersCompletion", () => {
     const tracking = startMembersTracking(arg, { isFetching: false });
 
     expect(
-      trackMembersCompletion(tracking, arg, { requestId: "first", isFetching: false }).completed,
+      trackMembersCompletion(tracking, arg, { requestId: id("first"), isFetching: false })
+        .completed,
     ).toBe(true);
   });
 
@@ -61,11 +68,11 @@ describe("trackMembersCompletion", () => {
     const completed = trackMembersCompletion(
       startMembersTracking(arg, { isFetching: false }),
       arg,
-      { requestId: "first", isFetching: false },
+      { requestId: id("first"), isFetching: false },
     );
 
     const refetching = trackMembersCompletion(completed, arg, {
-      requestId: "second",
+      requestId: id("second"),
       isFetching: true,
     });
 
@@ -77,30 +84,30 @@ describe("trackMembersCompletion", () => {
     const completed = trackMembersCompletion(
       startMembersTracking(arg, { isFetching: false }),
       arg,
-      { requestId: "first", isFetching: false },
+      { requestId: id("first"), isFetching: false },
     );
 
     const other = trackMembersCompletion(completed, otherArg, {
-      requestId: "cached-other",
+      requestId: id("cached-other"),
       isFetching: false,
     });
 
-    expect(other).toMatchObject({ arg: otherArg, requestId: "cached-other", completed: false });
+    expect(other).toMatchObject({ arg: otherArg, requestId: id("cached-other"), completed: false });
   });
 
   it("should join a request in flight when the argument changes", () => {
     const completed = trackMembersCompletion(
       startMembersTracking(arg, { isFetching: false }),
       arg,
-      { requestId: "first", isFetching: false },
+      { requestId: id("first"), isFetching: false },
     );
 
     const joined = trackMembersCompletion(completed, otherArg, {
-      requestId: "other",
+      requestId: id("other"),
       isFetching: true,
     });
     const done = trackMembersCompletion(joined, otherArg, {
-      requestId: "other",
+      requestId: id("other"),
       isFetching: false,
     });
 

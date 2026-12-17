@@ -10,6 +10,7 @@ import {
   selectLedgerSyncOnline,
 } from "../internals/api";
 import {
+  LedgerSyncRequestIdSchema,
   membersLoadingOf,
   startMembersTracking,
   trackMembersCompletion,
@@ -59,8 +60,13 @@ export function useLedgerSyncMembers({
   // Read apart from the subscription: a refetch while skipped still shows its result.
   const query = membersEndpoint.useQueryState(arg);
 
-  const [tracking, setTracking] = useState(() => startMembersTracking(arg, query));
-  const nextTracking = trackMembersCompletion(tracking, arg, query);
+  const request = {
+    requestId:
+      query.requestId === undefined ? undefined : LedgerSyncRequestIdSchema.parse(query.requestId),
+    isFetching: query.isFetching,
+  };
+  const [tracking, setTracking] = useState(() => startMembersTracking(arg, request));
+  const nextTracking = trackMembersCompletion(tracking, arg, request);
   if (nextTracking !== tracking) setTracking(nextTracking);
 
   const error = errorOf(query.error);
