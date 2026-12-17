@@ -70,7 +70,6 @@ function buildPhase(
         intent: createIntent(defs.getAddressLegacyTransportCompat, {
           currencyId: "ethereum",
           path: "44'/60'/0'/0/0",
-          derivationMode: "",
         }),
         extraProps: {},
         deviceInitializationInput: ETHEREUM_INITIALIZATION_INPUT,
@@ -82,7 +81,6 @@ function buildPhase(
         intent: createIntent(defs.getAddressLegacyTransportCompat, {
           currencyId: "bitcoin",
           path: "84'/0'/0'/0/0",
-          derivationMode: "native_segwit",
         }),
         extraProps: {},
         deviceInitializationInput: BITCOIN_INITIALIZATION_INPUT,
