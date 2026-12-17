@@ -1,5 +1,10 @@
 import { rmSync } from "node:fs";
-import { applyDefaultTestMetadata } from "@e2e-mobile/utils/AllureUtils";
+import {
+  applyDefaultTestMetadata,
+  resetSuiteDescriptionHtml,
+  resetTestDescriptionHtml,
+  setDescriptionScope,
+} from "@e2e-mobile/utils/AllureUtils";
 import { clearDeviceLogs, DeviceVideoRecorder } from "@e2e-mobile/utils/DeviceArtifacts";
 import {
   finalizeEnvironmentFile,
@@ -99,6 +104,27 @@ export class AllureReportingService {
     installStderrCapture();
   }
 
+  beforeSuite(): void {
+    resetSuiteDescriptionHtml();
+  }
+
+  async beforeHook(test: { title?: string }, _context: unknown, hookName?: string): Promise<void> {
+    const isBeforeAll = hookName === "before" || Boolean(test?.title?.startsWith('"before all"'));
+    const isBeforeEach =
+      hookName === "beforeEach" || Boolean(test?.title?.startsWith('"before each"'));
+    if (!isBeforeAll && !isBeforeEach) return;
+
+    if (isBeforeAll) {
+      setDescriptionScope("suite");
+    } else {
+      resetTestDescriptionHtml();
+      setDescriptionScope("test");
+    }
+
+    this.diagnosticsCapturedForTest = false;
+    await this.recorder.startIfEnabled(this.isLastRetry);
+  }
+
   async beforeTest(test: { file?: string }): Promise<void> {
     this.diagnosticsCapturedForTest = false;
     resetStderrCapture();
@@ -119,9 +145,15 @@ export class AllureReportingService {
     if (!result.passed) {
       await this.captureDiagnosticsOnce();
     }
+    resetTestDescriptionHtml();
   }
 
-  afterSession(): void {
+  afterSuite(): void {
+    resetSuiteDescriptionHtml();
+  }
+
+  async afterSession(): Promise<void> {
+    await this.recorder.stop(false);
     uninstallStderrCapture();
   }
 

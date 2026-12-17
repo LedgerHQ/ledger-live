@@ -37,6 +37,7 @@ export class DeviceVideoRecorder {
 
   async startIfEnabled(isLastRetry: boolean): Promise<void> {
     if (!isLastRetry && process.env.E2E_FORCE_VIDEO !== "true") return;
+    if (this.androidRecordingActive || this.iosRecording) return;
 
     try {
       if (driver.isAndroid) {

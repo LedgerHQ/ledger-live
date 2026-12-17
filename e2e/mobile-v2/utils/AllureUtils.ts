@@ -13,7 +13,10 @@ import type { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import type { PlacementOptions } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 
 const JIRA_BROWSE_URL = "https://ledgerhq.atlassian.net/browse";
-const descriptionParagraphs: string[] = [];
+const suiteDescriptionParagraphs: string[] = [];
+const testDescriptionParagraphs: string[] = [];
+let defaultFileParagraph: string | undefined;
+let descriptionScope: "suite" | "test" = "test";
 
 export function escapeHtml(text: string): string {
   return text
@@ -61,24 +64,55 @@ export async function addTestTags(tags: string[]): Promise<void> {
   }
 }
 
-function resetDescriptionHtml(): void {
-  descriptionParagraphs.length = 0;
+export function setDescriptionScope(scope: "suite" | "test"): void {
+  descriptionScope = scope;
+}
+
+export function resetTestDescriptionHtml(): void {
+  defaultFileParagraph = undefined;
+  testDescriptionParagraphs.length = 0;
+}
+
+export function resetSuiteDescriptionHtml(): void {
+  suiteDescriptionParagraphs.length = 0;
+  resetTestDescriptionHtml();
+  descriptionScope = "test";
+}
+
+async function renderDescriptionHtml(): Promise<void> {
+  const blocks = new Set<string>();
+  if (defaultFileParagraph) {
+    blocks.add(defaultFileParagraph);
+  }
+  for (const block of suiteDescriptionParagraphs) {
+    blocks.add(block);
+  }
+  for (const block of testDescriptionParagraphs) {
+    blocks.add(block);
+  }
+  if (blocks.size > 0) {
+    await addDescription([...blocks].join("\n"), "html");
+  }
 }
 
 /**
- * Appends a deduplicated HTML block to the current test's Allure description.
- * `@wdio/allure-reporter`'s `addDescription` replaces the previous description, so we accumulate blocks here.
+ * Appends a deduplicated HTML block to the current suite or test's Allure description.
+ * `@wdio/allure-reporter`'s `addDescription` replaces the previous description, so we accumulate
+ * suite-level blocks (e.g. Speculos started in `before()`) separately from per-test blocks and
+ * replay them for every test in the suite.
  */
 export async function appendDescriptionHtml(html: string): Promise<void> {
-  if (!descriptionParagraphs.includes(html)) {
-    descriptionParagraphs.push(html);
+  const target =
+    descriptionScope === "suite" ? suiteDescriptionParagraphs : testDescriptionParagraphs;
+  if (!target.includes(html)) {
+    target.push(html);
   }
-  await addDescription(descriptionParagraphs.join("\n"), "html");
+  await renderDescriptionHtml();
 }
 
 /** Attaches default per-test metadata (host, sourceFile, test file / shard description). */
 export async function applyDefaultTestMetadata(specFile?: string): Promise<void> {
-  resetDescriptionHtml();
+  descriptionScope = "test";
 
   if (process.env.RUNNER_NAME) {
     addLabel("host", process.env.RUNNER_NAME);
@@ -91,6 +125,8 @@ export async function applyDefaultTestMetadata(specFile?: string): Promise<void>
     const shortName = fileName.replace(/(?:\.spec)?\.[^.]+$/, "") || "unknown";
     const shardIndex = process.env.SHARD_INDEX;
     const shardLine = shardIndex ? `<br>🔢 Shard: ${escapeHtml(shardIndex)}` : "";
-    await appendDescriptionHtml(`<p>📄 Test file: ${escapeHtml(shortName)}${shardLine}</p>`);
+    defaultFileParagraph = `<p>📄 Test file: ${escapeHtml(shortName)}${shardLine}</p>`;
   }
+
+  await renderDescriptionHtml();
 }
