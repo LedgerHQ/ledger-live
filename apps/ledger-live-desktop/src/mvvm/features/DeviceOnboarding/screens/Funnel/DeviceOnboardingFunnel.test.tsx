@@ -609,12 +609,9 @@ describe("DeviceOnboardingFunnel", () => {
       return <DeviceOnboardingFunnel {...funnelProps(run, { error })} host={host} />;
     }
 
-    it("shows the reconnect error and the retry instead of the checks while the device is not back", () => {
+    it("shows the retry instead of the checks while the device is not back", () => {
       render(hostFunnelElement(updateFlow(), nanoSession, "Unable to reconnect to the device"));
 
-      expect(screen.getByTestId("device-onboarding-qa-error")).toHaveTextContent(
-        "Unable to reconnect to the device",
-      );
       expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
     });
 

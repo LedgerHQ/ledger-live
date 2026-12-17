@@ -51,6 +51,7 @@ const mockDmk = {
 };
 
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
+  ...jest.requireActual("@ledgerhq/live-dmk-desktop"),
   ConnectDeviceUIStateTypes: {},
   DeviceManagementKitTransport: class {
     static open() {

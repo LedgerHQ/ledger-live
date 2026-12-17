@@ -1,6 +1,7 @@
 import { DeviceModelId } from "@ledgerhq/devices";
 import { ConnectDeviceUIStateTypes } from "@ledgerhq/live-dmk-desktop";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
 import { firstValueFrom } from "rxjs";
 import { createDeviceOnboardingConnector } from "./deviceConnector";
 import { releaseUnopenedConnection } from "./ports";
@@ -153,6 +154,43 @@ describe("createDeviceOnboardingConnector", () => {
       await releaseUnopenedConnection(event.connection);
 
       expect(disconnectTransport).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("adopted session", () => {
+    const result = {
+      dmk: { disconnect: disconnectTransport },
+      sessionId: "session-adopted",
+      connectedDevice: connectedNanoX,
+      compatDeviceId: "nano-x-id",
+      compatDeviceName: "Nano X 1A2B",
+      compatDeviceWired: true,
+    } as unknown as DeviceConnectionResult;
+
+    it("should give the run a connection to the device that another screen connected", () => {
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+
+      expect(connector.adopt(result, { isNewSession: true })).toEqual({
+        dmk: result.dmk,
+        sessionId: "session-adopted",
+        reportedName: "Nano X 1A2B",
+        device: nanoX,
+      });
+      expect(openTransport).not.toHaveBeenCalled();
+    });
+
+    it("should reconnect the adopted device by its paired id", () => {
+      connectDevice.mockReturnValue({ subscribe: () => ({ unsubscribe: () => undefined }) });
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+      connector.adopt(result, { isNewSession: true });
+
+      connector.connect({ pairedDeviceId: "nano-x-id" }).subscribe().unsubscribe();
+
+      expect(connectDevice).toHaveBeenCalledWith(
+        expect.objectContaining({
+          knownDevices: [expect.objectContaining({ id: "nano-x-id", transport: "web-hid" })],
+        }),
+      );
     });
   });
 

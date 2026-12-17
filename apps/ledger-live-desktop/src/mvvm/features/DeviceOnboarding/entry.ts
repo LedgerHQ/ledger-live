@@ -1,0 +1,1 @@
+export { DEVICE_ONBOARDING_CONNECT_PATH, FIRMWARE_RECOVERY_PATH } from "./utils/routes";
