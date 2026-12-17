@@ -45,7 +45,7 @@ export const runEmptyBalanceWidgetTest = ({
       await pages.homeScreen.expectWidgetButton(emptyBalanceAction);
 
       await pages.homeScreen.tapWidgetButton(emptyBalanceAction);
-      await pages.portfolio.waitForPageToLoad();
+      await pages.modularDrawer.expectDrawerVisible();
     });
   });
 };

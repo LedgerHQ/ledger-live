@@ -48,8 +48,8 @@ class BalanceWidgetProvider : AppWidgetProvider() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return RemoteViews(
                 mapOf(
-                    SizeF(110f, 110f) to build(context, "small"),
-                    SizeF(WidgetRender.LARGE_MIN_WIDTH_DP.toFloat(), 110f) to build(context, "large"),
+                    SizeF(110f, 150f) to build(context, "small"),
+                    SizeF(WidgetRender.LARGE_MIN_WIDTH_DP.toFloat(), 150f) to build(context, "large"),
                 ),
             )
         }
@@ -80,7 +80,7 @@ class BalanceWidgetProvider : AppWidgetProvider() {
 
             val showTrend = !snapshot.isEmpty && snapshot.changeRatio != null
             setViewVisibility(R.id.trend_row, if (showTrend) View.VISIBLE else View.GONE)
-            if (showTrend) WidgetRender.trend(this, snapshot.changeRatio, formatter)
+            if (showTrend) WidgetRender.trend(context, this, snapshot.changeRatio, formatter)
 
             setViewVisibility(R.id.balance_controls, if (snapshot.isEmpty) View.GONE else View.VISIBLE)
             setViewVisibility(R.id.balance_deposit, if (snapshot.isEmpty) View.VISIBLE else View.GONE)
@@ -109,8 +109,10 @@ class BalanceWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun link(size: String, action: String) =
-        WidgetLink.uri("portfolio", widget = "balance", size = size, extra = mapOf("action" to action))
+    private fun link(size: String, action: String) = WidgetLink.uri(
+        if (action == "deposit") "receive" else "portfolio",
+        widget = "balance", size = size, extra = mapOf("action" to action),
+    )
 
     private fun updatedLabel(context: Context, updatedAt: Long): String =
         if (DateUtils.isToday(updatedAt)) DateFormat.getTimeFormat(context).format(Date(updatedAt))

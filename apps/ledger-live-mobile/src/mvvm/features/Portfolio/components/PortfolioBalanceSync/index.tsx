@@ -35,6 +35,7 @@ export function PortfolioBalanceSync(): null {
     syncPhase,
     isCvPending,
     triggerRefresh,
+    hasAccounts,
   } = usePortfolioBalance();
 
   const locale = useSelector(localeSelector);
@@ -50,6 +51,8 @@ export function PortfolioBalanceSync(): null {
     },
     locale,
     hideBalance,
+    hasAccounts,
+    balanceAvailable: rawBalanceAvailable,
   });
 
   const lastItem = portfolio.balanceHistory[portfolio.balanceHistory.length - 1];

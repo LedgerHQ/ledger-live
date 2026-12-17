@@ -242,6 +242,7 @@ platform :ios do
         path: XCODE_PROJECT,
         targets: [PROJECT_NAME],
         code_sign_identity: code_sign_identity,
+        bundle_identifier: MY_APP_ID,
         profile_name: MY_PROFILE
       )
       update_code_signing_settings(
@@ -249,6 +250,7 @@ platform :ios do
         path: XCODE_PROJECT,
         targets: ["MarketWidgets"],
         code_sign_identity: code_sign_identity,
+        bundle_identifier: "#{MY_APP_ID}.MarketWidgets",
         profile_name: widget_profile
       )
     end

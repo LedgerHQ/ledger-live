@@ -11,6 +11,7 @@ type WidgetsModule = Readonly<{
   updateSettings: (
     enabled: boolean,
     ticker: string,
+    countervalueId: string,
     isCrypto: boolean,
     fractionDigits: number,
     locale: string,

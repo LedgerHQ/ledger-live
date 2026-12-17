@@ -44,6 +44,11 @@ class WidgetAmountFormatter(
             return "$symbol ••••"
         }
 
+    fun signedPercent(ratio: Double): String {
+        val magnitude = percentMagnitude(ratio)
+        return if (ratio > 0) "+$magnitude" else if (ratio < 0) "-$magnitude" else magnitude
+    }
+
     fun percentMagnitude(ratio: Double): String =
         NumberFormat.getPercentInstance(locale).apply {
             minimumFractionDigits = 2

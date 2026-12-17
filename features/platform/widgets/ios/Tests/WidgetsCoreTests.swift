@@ -377,6 +377,49 @@ final class WidgetsCoreTests: XCTestCase {
       InstalledMarketWidget(widget: "balance", size: "large"))
   }
 
+  func testCryptoCountervalueConvertsWithTheCurrencyIdNotTheTicker() async throws {
+    let client = makeClient { request in
+      let url = try XCTUnwrap(request.url)
+      switch url.path {
+      case "/v3/spot/simple":
+        XCTAssertEqual(self.query(url), ["froms": "usd", "to": "bitcoin"])
+        return (200, #"{"USD":0.00002}"#)
+      default: throw URLError(.unsupportedURL)
+      }
+    }
+    let settings = MarketWidgetSettings(
+      enabled: true, ticker: "BTC", isCrypto: true, fractionDigits: 8, locale: "en-US",
+      countervalueId: "bitcoin")
+    let currency = try await client.currency(for: settings)
+    XCTAssertEqual(currency.ticker, "usd")
+    XCTAssertEqual(currency.usdRate, 0.00002)
+  }
+
+  func testAFailedSyncWithAnUnchangedBalanceKeepsThePreviousTime() throws {
+    let suite = "market-widget-tests.\(UUID())"
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    balance().save(to: defaults)
+
+    var unchanged = balance()
+    unchanged.updatedAt += 60_000
+    XCTAssertFalse(unchanged.save(confirmed: false, to: defaults))
+    XCTAssertEqual(BalanceWidgetSnapshot.load(from: defaults)?.updatedAt, balance().updatedAt)
+
+    var changed = balance(1_300)
+    changed.updatedAt += 60_000
+    XCTAssertTrue(changed.save(confirmed: false, to: defaults))
+    XCTAssertEqual(BalanceWidgetSnapshot.load(from: defaults)?.updatedAt, changed.updatedAt)
+
+    XCTAssertTrue(unchanged.save(to: defaults))
+  }
+
+  func testDepositOpensTheReceiveFlow() throws {
+    let url = try XCTUnwrap(BalanceWidgetLink.url(size: "small", action: .deposit))
+    XCTAssertEqual(url.host, "receive")
+    XCTAssertEqual(query(url)["ajs_prop_source"], "widget")
+  }
+
   private func balance(_ amount: Double = 1_258.93, discreet: Bool = false)
     -> BalanceWidgetSnapshot
   {

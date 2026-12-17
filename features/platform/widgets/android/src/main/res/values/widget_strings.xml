@@ -19,6 +19,8 @@
   <string name="widget_balance_refresh">Refresh in Ledger Wallet</string>
   <string name="widget_balance_deposit">Deposit</string>
   <string name="widget_one_day">· 1D</string>
+  <string name="widget_one_day_change">1-day change: %1$s</string>
+  <string name="widget_one_day_change_unavailable">1-day change unavailable</string>
   <string name="widget_loading">Loading…</string>
   <string name="widget_quick_actions_name">Ledger Wallet</string>
   <string name="widget_quick_actions_description">See your balance and reach Transfer, Swap and Buy.</string>

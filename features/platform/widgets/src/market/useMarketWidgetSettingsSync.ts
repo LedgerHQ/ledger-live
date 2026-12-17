@@ -5,13 +5,21 @@ import { getWidgetsModule } from "../core/widgetsModule";
 
 export function useMarketWidgetSettingsSync({
   currency,
+  countervalueId,
   locale,
-}: Readonly<{ currency: WidgetCurrency; locale: string }>) {
+}: Readonly<{ currency: WidgetCurrency; countervalueId: string; locale: string }>) {
   const flag = useFeature("widgets");
   const enabled = flag?.enabled === true && flag.params?.market !== false;
   const { ticker, isCrypto, fractionDigits } = currency;
 
   useEffect(() => {
-    getWidgetsModule()?.updateSettings(enabled, ticker, isCrypto, fractionDigits, locale);
-  }, [enabled, ticker, isCrypto, fractionDigits, locale]);
+    getWidgetsModule()?.updateSettings(
+      enabled,
+      ticker,
+      countervalueId,
+      isCrypto,
+      fractionDigits,
+      locale,
+    );
+  }, [enabled, ticker, countervalueId, isCrypto, fractionDigits, locale]);
 }

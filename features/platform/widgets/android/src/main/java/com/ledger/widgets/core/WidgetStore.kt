@@ -11,6 +11,7 @@ data class MarketWidgetSettings(
     val isCrypto: Boolean,
     val fractionDigits: Int,
     val locale: String,
+    val countervalueId: String? = null,
 ) {
     val formatter get() = WidgetAmountFormatter(ticker, isCrypto, fractionDigits, locale)
 
@@ -20,6 +21,7 @@ data class MarketWidgetSettings(
         .put("isCrypto", isCrypto)
         .put("fractionDigits", fractionDigits)
         .put("locale", locale)
+        .put("countervalueId", countervalueId ?: JSONObject.NULL)
         .toString()
 
     companion object {
@@ -28,6 +30,7 @@ data class MarketWidgetSettings(
             MarketWidgetSettings(
                 o.getBoolean("enabled"), o.getString("ticker"), o.getBoolean("isCrypto"),
                 o.getInt("fractionDigits"), o.getString("locale"),
+                if (o.isNull("countervalueId")) null else o.getString("countervalueId"),
             )
         }.getOrNull()
     }
@@ -44,8 +47,10 @@ data class BalanceWidgetSnapshot(
     val locale: String,
     val discreet: Boolean,
     val updatedAt: Long,
+    val hasAccounts: Boolean? = null,
 ) {
     val isEmpty get() = balance <= 0
+    val hasNoAccounts get() = hasAccounts?.not() ?: isEmpty
     val formatter get() = WidgetAmountFormatter(ticker, isCrypto, fractionDigits, locale)
 
     fun toJson(): String = JSONObject()
@@ -59,6 +64,7 @@ data class BalanceWidgetSnapshot(
         .put("locale", locale)
         .put("discreet", discreet)
         .put("updatedAt", updatedAt)
+        .put("hasAccounts", hasAccounts ?: JSONObject.NULL)
         .toString()
 
     companion object {
@@ -76,12 +82,13 @@ data class BalanceWidgetSnapshot(
                 locale = o.getString("locale"),
                 discreet = o.getBoolean("discreet"),
                 updatedAt = o.getLong("updatedAt"),
+                hasAccounts = if (o.isNull("hasAccounts")) null else o.getBoolean("hasAccounts"),
             )
         }.getOrNull()
     }
 }
 
-data class InstalledWidget(val widget: String, val size: String)
+data class InstalledWidget(val appWidgetId: Int, val widget: String, val size: String)
 
 class WidgetStore(context: Context) {
     private val prefs: SharedPreferences =
@@ -100,8 +107,14 @@ class WidgetStore(context: Context) {
     val balance: BalanceWidgetSnapshot?
         get() = prefs.getString(BALANCE, null)?.let(BalanceWidgetSnapshot::fromJson)
 
-    fun saveBalance(snapshot: BalanceWidgetSnapshot): Boolean {
+    /** [confirmed] is false after a failed sync: an unchanged balance then keeps its previous time. */
+    fun saveBalance(incoming: BalanceWidgetSnapshot, confirmed: Boolean = true): Boolean {
         val previous = balance
+        val snapshot = if (!confirmed && previous != null && previous == incoming.copy(updatedAt = previous.updatedAt)) {
+            previous
+        } else {
+            incoming
+        }
         if (snapshot == previous) return false
         prefs.edit().apply {
             if (previous?.discreet != snapshot.discreet) remove(BALANCE_HIDDEN)
@@ -141,12 +154,12 @@ class WidgetStore(context: Context) {
                 val array = JSONArray(json)
                 List(array.length()) {
                     val o = array.getJSONObject(it)
-                    InstalledWidget(o.getString("widget"), o.getString("size"))
+                    InstalledWidget(o.optInt("appWidgetId", -1), o.getString("widget"), o.getString("size"))
                 }
             }.getOrNull()
         }
         val encoded = JSONArray(current.map {
-            JSONObject().put("widget", it.widget).put("size", it.size)
+            JSONObject().put("appWidgetId", it.appWidgetId).put("widget", it.widget).put("size", it.size)
         })
         prefs.edit().putString(INSTALLED, encoded.toString()).apply()
         return installChanges(previous, current)
@@ -165,12 +178,12 @@ class WidgetStore(context: Context) {
             previous: List<InstalledWidget>?,
             current: List<InstalledWidget>,
         ): Pair<List<InstalledWidget>, List<InstalledWidget>> {
-            val before = (previous ?: emptyList()).groupingBy { it }.eachCount()
-            val after = current.groupingBy { it }.eachCount()
-            fun excess(a: Map<InstalledWidget, Int>, b: Map<InstalledWidget, Int>) =
-                a.flatMap { (widget, count) -> List(maxOf(0, count - (b[widget] ?: 0))) { widget } }
-                    .sortedWith(compareBy({ it.widget }, { it.size }))
-            return excess(after, before) to excess(before, after)
+            val before = (previous ?: emptyList()).map { it.appWidgetId }.toSet()
+            val after = current.map { it.appWidgetId }.toSet()
+            val order = compareBy<InstalledWidget>({ it.widget }, { it.size })
+            val added = current.filter { it.appWidgetId !in before }.sortedWith(order)
+            val removed = (previous ?: emptyList()).filter { it.appWidgetId !in after }.sortedWith(order)
+            return added to removed
         }
     }
 }

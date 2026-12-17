@@ -19,6 +19,12 @@ export class ModularDrawerPage {
   }
 
   // steps
+  async expectDrawerVisible() {
+    await step("Expect the modular drawer to be open", async () => {
+      await this.modularFlowView.expectVisible();
+    });
+  }
+
   async performSearchByTicker(ticker: string) {
     await step(`Perform search in modular drawer with ticker: ${ticker}`, async () => {
       await this.searchBar.replaceText(ticker);

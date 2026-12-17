@@ -67,7 +67,10 @@ struct MarketEntry: TimelineEntry {
         entries: [self, .init(date: expiration, state: .unavailable)],
         policy: .after(min(expiration, date.addingTimeInterval(15 * 60))))
     case .quotes:
-      return Timeline(entries: [self], policy: .after(date.addingTimeInterval(30 * 60)))
+      let expiration = date.addingTimeInterval(MarketRepository.cacheLifetime)
+      return Timeline(
+        entries: [self, .init(date: expiration, state: .unavailable)],
+        policy: .after(date.addingTimeInterval(30 * 60)))
     case .unavailable:
       return Timeline(entries: [self], policy: .after(date.addingTimeInterval(15 * 60)))
     }

@@ -7,8 +7,10 @@ import {
   useBalanceWidgetSync,
 } from "./useBalanceWidgetSync";
 
+let mockBalanceEnabled = true;
+
 jest.mock("@features/platform-feature-flags", () => ({
-  useFeature: () => ({ enabled: true, params: { balance: true } }),
+  useFeature: () => ({ enabled: true, params: { balance: mockBalanceEnabled } }),
 }));
 
 const updateBalance = jest.fn();
@@ -37,6 +39,7 @@ const renderSync = (
 ) => {
   let phase = syncPhase;
   let current = portfolio;
+  let priced = true;
   const view = renderHook(() =>
     useBalanceWidgetSync({
       portfolio: current,
@@ -45,12 +48,15 @@ const renderSync = (
       currency: usd,
       locale: "en-US",
       hideBalance,
+      hasAccounts: true,
+      balanceAvailable: priced,
     }),
   );
   return {
-    moveTo: (next: WidgetSyncPhase, nextPortfolio: TestPortfolio = current) => {
+    moveTo: (next: WidgetSyncPhase, nextPortfolio: TestPortfolio = current, isPriced = true) => {
       phase = next;
       current = nextPortfolio;
+      priced = isPriced;
       view.rerender(undefined);
     },
   };
@@ -58,6 +64,7 @@ const renderSync = (
 
 describe("BalanceWidgetSync", () => {
   beforeEach(() => {
+    mockBalanceEnabled = true;
     let now = 1_000;
     jest.spyOn(Date, "now").mockImplementation(() => (now += 1_000));
     updateBalance.mockReset();
@@ -81,6 +88,31 @@ describe("BalanceWidgetSync", () => {
     expect(
       toSyncedBalance({ balanceHistory: [], countervalueChange: { percentage: null } }, usd, 1),
     ).toMatchObject({ balance: 0, changeRatio: null, points: [] });
+  });
+
+  it("sends no balance data when the Balance widget is turned off", () => {
+    mockBalanceEnabled = false;
+    renderSync("synced");
+
+    expect(sent()).toEqual([
+      expect.objectContaining({ enabled: false, balance: 0, points: [], changeRatio: null }),
+    ]);
+  });
+
+  it("marks only completed syncs as confirmed, with the accounts presence", () => {
+    const { moveTo } = renderSync("synced");
+    moveTo("syncing");
+    moveTo("failed");
+
+    expect(sent().map(update => update.confirmed)).toEqual([true, false, false]);
+    expect(sent().every(update => update.hasAccounts)).toBe(true);
+  });
+
+  it("keeps the last balance while the wallet cannot price it", () => {
+    const { moveTo } = renderSync("synced");
+    moveTo("synced", withBalance(0), false);
+
+    expect(sent().every(update => update.balance === 1_258.93)).toBe(true);
   });
 
   it("sends nothing before the first completed sync", () => {

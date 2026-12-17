@@ -83,7 +83,8 @@ class MarketClient {
         }.getOrNull()
         val usable = !settings.isCrypto && (supported == null || ticker in supported)
         if (usable) return QuoteCurrency(ticker, 1.0)
-        val rates = JSONObject(get(url("/v3/spot/simple", mapOf("froms" to "usd", "to" to ticker))))
+        val rateCurrency = settings.countervalueId?.lowercase() ?: ticker
+        val rates = JSONObject(get(url("/v3/spot/simple", mapOf("froms" to "usd", "to" to rateCurrency))))
         val rate = rates.optDoubleOrNull("USD") ?: rates.optDoubleOrNull("usd")
         if (rate == null || !rate.isFinite() || rate <= 0) throw IOException("No USD rate for $ticker")
         return QuoteCurrency("usd", rate)

@@ -44,6 +44,23 @@ function isSameBalance(a: SyncedBalance, b: SyncedBalance): boolean {
   );
 }
 
+function disabledSnapshot(currency: WidgetCurrency, locale: string) {
+  return {
+    enabled: false,
+    balance: 0,
+    changeRatio: null,
+    points: [],
+    ticker: currency.ticker,
+    isCrypto: currency.isCrypto,
+    fractionDigits: currency.fractionDigits,
+    locale,
+    discreet: true,
+    hasAccounts: false,
+    updatedAt: 0,
+    confirmed: true,
+  };
+}
+
 export function isBalanceRefreshLink(url: string): boolean {
   try {
     return BALANCE_REFRESH_LINK.test(decodeURIComponent(url));
@@ -59,6 +76,9 @@ export type BalanceWidgetSyncInput = Readonly<{
   currency: WidgetCurrency;
   locale: string;
   hideBalance: boolean;
+  hasAccounts: boolean;
+  /** False while the wallet cannot price its accounts yet, e.g. right after a currency switch. */
+  balanceAvailable: boolean;
 }>;
 
 export function useBalanceWidgetSync({
@@ -68,6 +88,8 @@ export function useBalanceWidgetSync({
   currency,
   locale,
   hideBalance: discreet,
+  hasAccounts,
+  balanceAvailable,
 }: BalanceWidgetSyncInput) {
   const flag = useFeature("widgets");
   const enabled = flag?.enabled === true && flag.params?.balance !== false;
@@ -81,7 +103,7 @@ export function useBalanceWidgetSync({
   );
 
   useEffect(() => {
-    const settled = syncPhase !== "syncing";
+    const settled = syncPhase !== "syncing" && (balanceAvailable || !hasAccounts);
     const justSettled = settled && previousPhase.current !== syncPhase;
     const changedWhileSettled = settled && lastSynced.current?.source !== current;
     previousPhase.current = syncPhase;
@@ -94,11 +116,23 @@ export function useBalanceWidgetSync({
       lastSynced.current = { source: current, balance: keepPreviousTime ? previous : next };
     }
     const module = getWidgetsModule();
-    if (!module || !lastSynced.current) return;
+    if (!module) return;
+    if (!enabled) {
+      module.updateBalance(JSON.stringify(disabledSnapshot(current, locale)));
+      return;
+    }
+    if (!lastSynced.current) return;
     module.updateBalance(
-      JSON.stringify({ ...lastSynced.current.balance, enabled, discreet, locale }),
+      JSON.stringify({
+        ...lastSynced.current.balance,
+        enabled,
+        discreet,
+        locale,
+        hasAccounts,
+        confirmed: syncPhase === "synced",
+      }),
     );
-  }, [syncPhase, current, enabled, discreet, locale]);
+  }, [syncPhase, current, enabled, discreet, locale, hasAccounts, balanceAvailable]);
 
   useEffect(() => {
     const subscription = Linking.addEventListener("url", ({ url }) => {

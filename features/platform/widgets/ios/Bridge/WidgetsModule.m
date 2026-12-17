@@ -4,6 +4,7 @@
 
 RCT_EXTERN_METHOD(updateSettings:(BOOL)enabled
                   ticker:(NSString *)ticker
+                  countervalueId:(NSString *)countervalueId
                   isCrypto:(BOOL)isCrypto
                   fractionDigits:(NSInteger)fractionDigits
                   locale:(NSString *)locale)

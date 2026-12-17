@@ -10,6 +10,7 @@ struct MarketWidgetSettings: Codable, Equatable {
   let isCrypto: Bool
   let fractionDigits: Int
   let locale: String
+  var countervalueId: String? = nil
 
   static var sharedDefaults: UserDefaults? {
     guard let id = Bundle.main.bundleIdentifier else { return nil }

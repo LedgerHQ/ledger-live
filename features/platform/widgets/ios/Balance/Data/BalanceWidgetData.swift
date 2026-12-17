@@ -13,7 +13,8 @@ struct BalanceWidgetSnapshot: Codable, Equatable {
   let fractionDigits: Int
   let locale: String
   let discreet: Bool
-  let updatedAt: Double
+  var updatedAt: Double
+  var hasAccounts: Bool? = nil
 
   var updatedDate: Date { Date(timeIntervalSince1970: updatedAt / 1_000) }
   var isEmpty: Bool { balance <= 0 }
@@ -27,14 +28,29 @@ struct BalanceWidgetSnapshot: Codable, Equatable {
     return try? JSONDecoder().decode(Self.self, from: data)
   }
 
+  /// `confirmed` is false after a failed sync: an unchanged balance then keeps its previous time.
   @discardableResult
-  func save(to defaults: UserDefaults? = MarketWidgetSettings.sharedDefaults) -> Bool {
+  func save(
+    confirmed: Bool = true, to defaults: UserDefaults? = MarketWidgetSettings.sharedDefaults
+  ) -> Bool {
     guard let defaults else { return false }
     let previous = Self.load(from: defaults)
-    guard self != previous, let data = try? JSONEncoder().encode(self) else { return false }
-    if previous?.discreet != discreet { BalanceWidgetVisibility.reset(defaults: defaults) }
+    var snapshot = self
+    if !confirmed, let previous, previous.isSameData(as: self) {
+      snapshot.updatedAt = previous.updatedAt
+    }
+    guard snapshot != previous, let data = try? JSONEncoder().encode(snapshot) else { return false }
+    if previous?.discreet != snapshot.discreet { BalanceWidgetVisibility.reset(defaults: defaults) }
     defaults.set(data, forKey: Self.storageKey)
     return true
+  }
+}
+
+extension BalanceWidgetSnapshot {
+  fileprivate func isSameData(as other: Self) -> Bool {
+    var aligned = other
+    aligned.updatedAt = updatedAt
+    return aligned == self
   }
 }
 
@@ -64,6 +80,7 @@ enum BalanceWidgetLink {
 
   static func url(size: String, action: Action) -> URL? {
     WidgetLink.url(
-      host: "portfolio", widget: "balance", size: size, extra: ["action": action.rawValue])
+      host: action == .deposit ? "receive" : "portfolio", widget: "balance", size: size,
+      extra: ["action": action.rawValue])
   }
 }

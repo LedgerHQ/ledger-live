@@ -82,7 +82,14 @@ struct BalanceWidgetView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .padding(12)
     .containerBackground(palette.canvas, for: .widget)
-    .widgetURL(link(.open))
+    .widgetURL(link(widgetAction))
+  }
+
+  /// Small widgets ignore `Link`, so their whole-widget URL carries the only action.
+  private var widgetAction: BalanceWidgetLink.Action {
+    guard family == .systemSmall, case .balance(let snapshot, _) = entry.state, snapshot.isEmpty
+    else { return .open }
+    return .deposit
   }
 
   @ViewBuilder
@@ -102,6 +109,7 @@ struct BalanceWidgetView: View {
         }
         .layoutPriority(1)
         chart(snapshot)
+          .privacySensitive()
           .frame(maxWidth: 173, maxHeight: 89)
           .frame(maxWidth: .infinity, alignment: .trailing)
           .accessibilityHidden(true)
@@ -124,6 +132,7 @@ struct BalanceWidgetView: View {
       amount(snapshot, hidden: hidden)
         .lineLimit(1)
         .minimumScaleFactor(0.5)
+        .privacySensitive()
       if !snapshot.isEmpty, let change = snapshot.changeRatio {
         trend(change, formatter: snapshot.formatter)
       }
@@ -170,13 +179,10 @@ struct BalanceWidgetView: View {
   @ViewBuilder
   private func controls(_ snapshot: BalanceWidgetSnapshot, hidden: Bool) -> some View {
     if snapshot.isEmpty {
-      Link(destination: link(.deposit)) {
-        Text("Deposit")
-          .font(.custom("Inter-SemiBold", size: 14))
-          .foregroundStyle(palette.base)
-          .padding(.horizontal, 16)
-          .frame(height: 40)
-          .background(palette.control, in: Capsule())
+      if family == .systemSmall {
+        depositLabel
+      } else {
+        Link(destination: link(.deposit)) { depositLabel }
       }
     } else {
       HStack(spacing: 8) {
@@ -187,12 +193,24 @@ struct BalanceWidgetView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(hidden ? "Show balance" : "Hide balance")
-        Link(destination: link(.refresh)) {
-          circle(Image(systemName: "arrow.clockwise").resizable().fontWeight(.medium))
+        if family != .systemSmall {
+          Link(destination: link(.refresh)) {
+            circle(Image(systemName: "arrow.clockwise").resizable().fontWeight(.medium))
+          }
+          .accessibilityLabel("Refresh in Ledger Wallet")
         }
-        .accessibilityLabel("Refresh in Ledger Wallet")
       }
     }
+  }
+
+  private var depositLabel: some View {
+    Text("Deposit")
+      .font(.custom("Inter-SemiBold", size: 14))
+      .foregroundStyle(palette.base)
+      .padding(.horizontal, 16)
+      .frame(height: 40)
+      .background(palette.control, in: Capsule())
+      .accessibilityAddTraits(.isButton)
   }
 
   private func circle(_ icon: some View, selected: Bool = false) -> some View {

@@ -50,7 +50,13 @@ object WidgetRender {
         return text
     }
 
-    fun trend(views: RemoteViews, change: Double?, formatter: WidgetAmountFormatter, prefix: String = "trend") {
+    fun trend(
+        context: Context,
+        views: RemoteViews,
+        change: Double?,
+        formatter: WidgetAmountFormatter,
+        prefix: String = "trend",
+    ) {
         val ids = TrendIds.of(prefix)
         views.setViewVisibility(ids.up, View.GONE)
         views.setViewVisibility(ids.down, View.GONE)
@@ -59,18 +65,22 @@ object WidgetRender {
             change == null -> {
                 views.setViewVisibility(ids.flat, View.VISIBLE)
                 views.setTextViewText(ids.flat, "—")
+                views.setContentDescription(ids.flat, context.getString(R.string.widget_one_day_change_unavailable))
             }
             change == 0.0 -> {
                 views.setViewVisibility(ids.flat, View.VISIBLE)
                 views.setTextViewText(ids.flat, formatter.percentMagnitude(0.0))
+                views.setContentDescription(ids.flat, context.getString(R.string.widget_one_day_change, formatter.signedPercent(0.0)))
             }
             change > 0 -> {
                 views.setViewVisibility(ids.up, View.VISIBLE)
                 views.setTextViewText(ids.upText, formatter.percentMagnitude(change))
+                views.setContentDescription(ids.up, context.getString(R.string.widget_one_day_change, formatter.signedPercent(change)))
             }
             else -> {
                 views.setViewVisibility(ids.down, View.VISIBLE)
                 views.setTextViewText(ids.downText, formatter.percentMagnitude(change))
+                views.setContentDescription(ids.down, context.getString(R.string.widget_one_day_change, formatter.signedPercent(change)))
             }
         }
     }
@@ -179,6 +189,6 @@ object WidgetRender {
         else -> "small"
     }
 
-    const val XLARGE_MIN_HEIGHT_DP = 220
-    const val LARGE_MIN_WIDTH_DP = 250
+    const val XLARGE_MIN_HEIGHT_DP = 280
+    const val LARGE_MIN_WIDTH_DP = 320
 }

@@ -145,8 +145,9 @@ struct MarketClient {
       ticker: ticker, isCrypto: settings.isCrypto, supported: supported)
     guard requestTicker != ticker else { return .init(ticker: ticker, usdRate: 1) }
 
+    let rateCurrency = settings.countervalueId?.lowercased() ?? ticker
     let rates: [String: Double] = try await get(
-      Self.url(path: "/v3/spot/simple", query: ["froms": "usd", "to": ticker]))
+      Self.url(path: "/v3/spot/simple", query: ["froms": "usd", "to": rateCurrency]))
     guard let rate = rates["USD"] ?? rates["usd"], rate.isFinite, rate > 0 else {
       throw MarketDataError.noRate
     }

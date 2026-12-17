@@ -31,6 +31,12 @@ class MarketAssetConfigureActivity : AppCompatActivity() {
         setContentView(list)
         val store = WidgetStore(this)
         val selected = store.selectedAsset(appWidgetId)
+        val settings = store.marketSettings
+        if (settings?.enabled != true) {
+            val message = if (settings == null) R.string.widget_market_needs_wallet else R.string.widget_market_disabled
+            list.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, listOf(getString(message)))
+            return
+        }
 
         lifecycleScope.launch {
             val assets = withContext(Dispatchers.IO) {

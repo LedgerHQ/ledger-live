@@ -38,7 +38,7 @@ class QuickActionsWidgetProvider : AppWidgetProvider() {
                     setTextViewText(R.id.wallet_subtitle, context.getString(R.string.widget_quick_actions_setup_subtitle))
                     setOnClickPendingIntent(R.id.wallet_action, WidgetRender.open(context, link("portfolio", "open")))
                 }
-                snapshot.isEmpty -> {
+                snapshot.hasNoAccounts -> {
                     setTextViewText(R.id.wallet_title, context.getString(R.string.widget_quick_actions_empty_title))
                     setTextViewText(R.id.wallet_subtitle, context.getString(R.string.widget_quick_actions_empty_subtitle))
                     setContentDescription(R.id.wallet_action, context.getString(R.string.widget_quick_actions_add_account))

@@ -14,6 +14,7 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.ledger.widgets.R
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,6 +27,8 @@ import com.ledger.widgets.core.WidgetRender
 import com.ledger.widgets.core.WidgetStore
 
 private val widgetScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+private val refreshGenerations = ConcurrentHashMap<Int, Int>()
 
 private const val RECEIVER_BUDGET_MS = 9_000L
 private const val TAG = "MarketWidget"
@@ -62,11 +65,12 @@ abstract class MarketWidgetProvider : AppWidgetProvider() {
         widgetScope.launch {
             try {
                 appWidgetIds.forEach { id ->
+                    val generation = refreshGenerations.merge(id, 1, Int::plus)
                     val size = sizeOf(manager, id)
                     val views = withTimeoutOrNull(RECEIVER_BUDGET_MS / appWidgetIds.size) {
                         build(context, id, size)
                     } ?: unavailable(context, size).also { Log.w(TAG, "Market widget update timed out") }
-                    manager.updateAppWidget(id, views)
+                    if (refreshGenerations[id] == generation) manager.updateAppWidget(id, views)
                 }
             } finally {
                 pending.finish()
@@ -139,7 +143,7 @@ class MarketAssetWidgetProvider : MarketWidgetProvider() {
                 R.id.asset_price,
                 WidgetRender.amount(context, formatter.format(quote.price), formatter.decimalSeparator),
             )
-            WidgetRender.trend(this, quote.asset.change24h?.div(100), formatter)
+            WidgetRender.trend(context, this, quote.asset.change24h?.div(100), formatter)
             setViewVisibility(R.id.stale_label, if (result.isCached) View.VISIBLE else View.GONE)
             val link = quote.asset.destination(size) ?: WidgetLink.uri("market", widget = "market", size = size)
             setOnClickPendingIntent(R.id.widget_root, WidgetRender.open(context, link))
@@ -196,7 +200,7 @@ class MarketRankingsWidgetProvider : MarketWidgetProvider() {
                     setTextViewText(R.id.row_ticker, quote.asset.ticker.uppercase())
                     setTextViewText(R.id.row_price, formatter.format(quote.price))
                     val change = quote.asset.change24h?.div(100)
-                    WidgetRender.trend(this, change, formatter, prefix = "row")
+                    WidgetRender.trend(context, this, change, formatter, prefix = "row")
                     WidgetRender.sparkline(context, quote.points, WidgetRender.trendColor(context, change), sparklineWidthDp, 40)
                         ?.let { setImageViewBitmap(R.id.row_sparkline, it) }
                     quote.asset.destination(size)?.let {

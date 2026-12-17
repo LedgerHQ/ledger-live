@@ -8,6 +8,7 @@ import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.WritableArray
+import org.json.JSONObject
 import com.ledger.widgets.balance.BalanceWidgetProvider
 import com.ledger.widgets.market.MarketAssetWidgetProvider
 import com.ledger.widgets.market.MarketRankingsWidgetProvider
@@ -26,15 +27,23 @@ class WidgetsModule(
     override fun getName(): String = NAME
 
     @ReactMethod
-    fun updateSettings(enabled: Boolean, ticker: String, isCrypto: Boolean, fractionDigits: Double, locale: String) {
-        val settings = MarketWidgetSettings(enabled, ticker, isCrypto, fractionDigits.toInt(), locale)
+    fun updateSettings(
+        enabled: Boolean,
+        ticker: String,
+        countervalueId: String,
+        isCrypto: Boolean,
+        fractionDigits: Double,
+        locale: String,
+    ) {
+        val settings = MarketWidgetSettings(enabled, ticker, isCrypto, fractionDigits.toInt(), locale, countervalueId)
         if (store.saveMarketSettings(settings)) MarketWidgetProvider.updateAll(reactContext)
     }
 
     @ReactMethod
     fun updateBalance(snapshot: String) {
         val balance = BalanceWidgetSnapshot.fromJson(snapshot) ?: return
-        if (!store.saveBalance(balance)) return
+        val confirmed = runCatching { JSONObject(snapshot).optBoolean("confirmed", true) }.getOrDefault(true)
+        if (!store.saveBalance(balance, confirmed)) return
         BalanceWidgetProvider.updateAll(reactContext)
         QuickActionsWidgetProvider.updateAll(reactContext)
     }
@@ -64,6 +73,7 @@ class WidgetsModule(
             manager.getAppWidgetIds(ComponentName(reactContext, provider)).map { id ->
                 val options = manager.getAppWidgetOptions(id)
                 InstalledWidget(
+                    id,
                     widget,
                     WidgetRender.sizeName(
                         options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
