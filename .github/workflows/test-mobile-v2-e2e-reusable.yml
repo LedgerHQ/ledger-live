@@ -784,7 +784,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Write failed tests summary
         if: ${{ !cancelled() }}
-        uses: LedgerHQ/ledger-live/tools/actions/composites/get-failed-tests-summary@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/get-failed-tests-summary@ci-test/qaa-1886-review-fixes
         with:
           results-path: ios-test-artifacts/allure/results
           runner: wdio
@@ -861,7 +861,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Write failed tests summary
         if: ${{ !cancelled() }}
-        uses: LedgerHQ/ledger-live/tools/actions/composites/get-failed-tests-summary@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/get-failed-tests-summary@ci-test/qaa-1886-review-fixes
         with:
           results-path: android-test-artifacts/allure/results
           runner: wdio
@@ -880,7 +880,7 @@ jobs:
     steps:
       - name: Report e2e results to Slack
         if: ${{ env.SLACK_TOKEN != '' }}
-        uses: LedgerHQ/ledger-live/tools/actions/composites/e2e-slack-report@develop
+        uses: LedgerHQ/ledger-live/tools/actions/composites/e2e-slack-report@ci-test/qaa-1886-review-fixes
         with:
           token: ${{ env.SLACK_TOKEN }}
           channel: CTMQ0S5SB
