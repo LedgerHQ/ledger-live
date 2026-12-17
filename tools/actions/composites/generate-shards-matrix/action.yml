@@ -1,6 +1,10 @@
 name: "Generate Shards Matrix"
 description: "Generates iOS and Android test file lists and sharding matrices for E2E tests with pre-computed shard assignments"
 inputs:
+  test_framework:
+    description: "Test framework (detox or wdio)"
+    required: false
+    default: "detox"
   test_directory:
     description: "Directory containing test files (default: e2e/mobile)"
     required: false
@@ -109,7 +113,7 @@ runs:
       continue-on-error: true
       uses: tespkg/actions-cache/restore@570a8ae32f67c95bcaca3f8cc88702cd318291e9 # v1.10.0
       with:
-        path: ${{ inputs.test_directory }}/artifacts/e2e-test-results-ios.json
+        path: ${{ inputs.test_directory }}/artifacts/${{ inputs.test_framework == 'wdio' && 'e2e-spec-timings-ios.json' || 'e2e-test-results-ios.json' }}
         key: "${{ inputs.ios_timing_cache_key }}"
         accessKey: ${{ inputs.aws_access_key_id }}
         secretKey: ${{ inputs.aws_secret_access_key }}
@@ -124,7 +128,7 @@ runs:
       continue-on-error: true
       uses: tespkg/actions-cache/restore@570a8ae32f67c95bcaca3f8cc88702cd318291e9 # v1.10.0
       with:
-        path: ${{ inputs.test_directory }}/artifacts/e2e-test-results-android.json
+        path: ${{ inputs.test_directory }}/artifacts/${{ inputs.test_framework == 'wdio' && 'e2e-spec-timings-android.json' || 'e2e-test-results-android.json' }}
         key: "${{ inputs.android_timing_cache_key }}"
         accessKey: ${{ inputs.aws_access_key_id }}
         secretKey: ${{ inputs.aws_secret_access_key }}
