@@ -4,12 +4,12 @@ import {
   DialogBody,
   DialogFooter,
   DialogHeader,
-  IconButton,
   Spot,
   useTheme,
 } from "@ledgerhq/lumen-ui-react";
-import { Close, IdCard, ShieldCheck, Wallet } from "@ledgerhq/lumen-ui-react/symbols";
+import { IdCard, ShieldCheck, Wallet } from "@ledgerhq/lumen-ui-react/symbols";
 import { Karaoke } from "@shared/ui-karaoke/web";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { FunnelDialog } from "../../components/FunnelDialog/FunnelDialog";
 import { recoverNewSeedTestIds } from "../../testIds";
 import recoverShieldDark from "../../assets/recoverShieldDark.webp";
@@ -59,16 +59,11 @@ export function RecoverNewSeedView({
           onSkip={onSkip}
         />
       </Karaoke.Final>
-      <div className="absolute end-0 top-0 p-16">
-        <IconButton
-          appearance="transparent"
-          size="md"
-          icon={Close}
-          aria-label={closeLabel}
-          onClick={onClose}
-          data-testid={recoverNewSeedTestIds.close}
-        />
-      </div>
+      <DeviceOnboardingCloseBar
+        label={closeLabel}
+        testID={recoverNewSeedTestIds.close}
+        onPress={onClose}
+      />
       {sheet ? <DetailDialog {...sheet} /> : null}
     </Karaoke.Root>
   );

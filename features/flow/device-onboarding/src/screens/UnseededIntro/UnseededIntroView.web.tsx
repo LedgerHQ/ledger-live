@@ -43,7 +43,6 @@ export function UnseededIntroView({
           label={closeLabel}
           testID={unseededIntroKaraokeTestIds.close}
           onPress={onClose}
-          className="absolute inset-x-0 top-0 flex justify-end px-[28px] pt-[30px]"
         />
       </Karaoke.Root>
       {counterfeitWarning ? renderCounterfeitWarning(counterfeitWarning) : null}
