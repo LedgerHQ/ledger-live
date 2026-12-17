@@ -383,4 +383,58 @@ describe("useLedgerSyncPairingJoin", () => {
     expect(onFailure).toHaveBeenCalledTimes(1);
     expect(onDropped).not.toHaveBeenCalled();
   });
+
+  describe("when a second pairing starts while the first one runs, on the same key ring", () => {
+    it.each([
+      [
+        "success",
+        (run: ReturnType<typeof deferred<KeyRingTreeUpdate | null>>) =>
+          run.resolve(newTreeUpdate("first-root")),
+      ],
+      [
+        "failure",
+        (run: ReturnType<typeof deferred<KeyRingTreeUpdate | null>>) =>
+          run.reject(new KeyRingError("pairing-protocol")),
+      ],
+    ])(
+      "should resolve the first as dropped on its late %s, leaving the second one's digits",
+      async (_, settle) => {
+        const first = deferred<KeyRingTreeUpdate | null>();
+        const second = deferred<KeyRingTreeUpdate | null>();
+        const onFailure = jest.fn(() => true);
+        const { result, store, onJoined, onDropped } = renderJoin(
+          jest
+            .fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>()
+            .mockImplementationOnce(() => first.promise)
+            .mockImplementationOnce((_session, options) => {
+              options.onRequestPairingCode({ digits: 6, connected: true }, jest.fn());
+              return second.promise;
+            }),
+          { onFailure },
+        );
+        const session = selectKeyRingSession(store.getState());
+        let firstOutcome: Promise<StartOutcome> = Promise.resolve(undefined);
+        act(() => {
+          firstOutcome = result.current.start("url", session);
+        });
+        act(() => {
+          void result.current.start("url", session);
+        });
+        await waitFor(() => expect(result.current.digitsCount).toBe(6));
+
+        let outcome: StartOutcome = true;
+        await act(async () => {
+          settle(first);
+          outcome = await firstOutcome;
+        });
+
+        expect(outcome).toEqual({ type: "dropped" });
+        expect(result.current.digitsCount).toBe(6);
+        expect(selectKeyRingTreeId(store.getState())).not.toBe("first-root");
+        expect(onJoined).not.toHaveBeenCalled();
+        expect(onFailure).not.toHaveBeenCalled();
+        expect(onDropped).not.toHaveBeenCalled();
+      },
+    );
+  });
 });

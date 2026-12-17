@@ -77,6 +77,24 @@ function pairingThat(
 
 afterEach(stopAnalytics);
 
+function renderOverlap() {
+  const first = deferred<KeyRingTreeUpdate | null>();
+  const second = deferred<KeyRingTreeUpdate | null>();
+  const runs = [first, second];
+  let index = 0;
+  const rendered = renderHost(
+    pairingThat(options => {
+      options.onDisplayQRCode(`ledgerlive://pairing-${index}`);
+      const run = runs[index];
+      index += 1;
+      return run.promise;
+    }),
+    {},
+    NOT_MEMBER,
+  );
+  return { ...rendered, first, second };
+}
+
 describe("useLedgerSyncPairingHost", () => {
   it("should show the QR code URL and pass the digits to the app", async () => {
     const acceptMembershipRequest = pairingThat(options => {
@@ -490,5 +508,59 @@ describe("useLedgerSyncPairingHost", () => {
     });
 
     expect(onDropped).not.toHaveBeenCalled();
+  });
+
+  describe("when a second pairing starts while the first one runs, on the same key ring", () => {
+    it.each([
+      [
+        "success",
+        (run: ReturnType<typeof deferred<KeyRingTreeUpdate | null>>) =>
+          run.resolve(newTreeUpdate("first-root")),
+      ],
+      [
+        "failure",
+        (run: ReturnType<typeof deferred<KeyRingTreeUpdate | null>>) =>
+          run.reject(new KeyRingError("pairing-protocol")),
+      ],
+    ])(
+      "should end the first silently on its late %s, leaving the second one's QR code",
+      async (_, settle) => {
+        const { result, store, first, onPaired, onDigitsCleared, onFailure, onDropped } =
+          renderOverlap();
+        act(() => result.current.start());
+        await waitFor(() => expect(result.current.url).toBe("ledgerlive://pairing-0"));
+        act(() => result.current.start());
+        await waitFor(() => expect(result.current.url).toBe("ledgerlive://pairing-1"));
+
+        await act(async () => {
+          settle(first);
+          await first.promise.catch(() => undefined);
+        });
+
+        expect(result.current.url).toBe("ledgerlive://pairing-1");
+        expect(selectKeyRingTreeId(store.getState())).not.toBe("first-root");
+        expect(onPaired).not.toHaveBeenCalled();
+        expect(onDigitsCleared).not.toHaveBeenCalled();
+        expect(onFailure).not.toHaveBeenCalled();
+        expect(onDropped).not.toHaveBeenCalled();
+      },
+    );
+
+    it("should still end the second one normally", async () => {
+      const { result, first, second, onPaired } = renderOverlap();
+      act(() => result.current.start());
+      await waitFor(() => expect(result.current.url).toBe("ledgerlive://pairing-0"));
+      act(() => result.current.start());
+      await waitFor(() => expect(result.current.url).toBe("ledgerlive://pairing-1"));
+
+      await act(async () => {
+        first.resolve(null);
+        second.resolve(null);
+        await Promise.all([first.promise, second.promise]);
+      });
+
+      expect(onPaired).toHaveBeenCalledTimes(1);
+      expect(result.current.url).toBeNull();
+    });
   });
 });
