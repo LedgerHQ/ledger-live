@@ -143,6 +143,51 @@ describe("Filecoin send on the generic framework", () => {
 
     expect(message.nonce).toBe(NETWORK_NONCE + 1);
   });
+
+  describe("native send max", () => {
+    // Gas that depends on the transferred value, as for an InvokeEVM recipient: a zero draft
+    // amount is estimated lower than the final one.
+    const gasLimitFor = (value: string) => (value === "0" ? 100 : 300);
+
+    it("signs the gas estimated for the final max amount, not for the draft one", async () => {
+      const { account, draft } = runSend([]);
+      const estimatedValues: string[] = [];
+      jest.mocked(network).mockImplementation((async (request: { data: string }) => {
+        const body: { value?: string } = JSON.parse(request.data);
+        estimatedValues.push(body.value ?? "0");
+        return {
+          data: { ...estimationAtPrepare, gas_limit: gasLimitFor(body.value ?? "0") },
+        };
+      }) as never);
+
+      // The bridge hook prepares again on every new transaction reference, until it is stable.
+      let prepared = {
+        ...draft,
+        amount: new BigNumber(0),
+        useAllAmount: true,
+      } as GenericTransaction;
+      for (let pass = 0; pass < 5; pass++) {
+        const next = await genericPrepareTransaction("filecoin", "local")(account, prepared);
+        if (next === prepared) break;
+        prepared = next;
+      }
+
+      expect(estimatedValues.at(-1)).toBe(prepared.amount.toFixed());
+      expect(prepared.amount.gt(0)).toBe(true);
+
+      signing = true;
+      await lastValueFrom(
+        genericSignOperation(
+          "filecoin",
+          "local",
+        )(signerContext as never)({ account, transaction: prepared, deviceId: "" }).pipe(toArray()),
+      );
+      expect(JSON.parse(signedPayloads[0]).message.gasLimit).toBe(
+        gasLimitFor(prepared.amount.toFixed()),
+      );
+    });
+  });
+
   describe("status of a send whose estimation failed", () => {
     async function prepareWithFailedEstimation(balance?: BigNumber) {
       estimationFails = true;
@@ -160,15 +205,15 @@ describe("Filecoin send on the generic framework", () => {
     it("rejects the status of a funded account, so the send is prepared again", async () => {
       const { account, prepared } = await prepareWithFailedEstimation();
 
-      await expect(genericGetTransactionStatus("local")(account, prepared)).rejects.toBeInstanceOf(
-        FilecoinFeeEstimationFailed,
-      );
+      await expect(
+        genericGetTransactionStatus("filecoin", "local")(account, prepared),
+      ).rejects.toBeInstanceOf(FilecoinFeeEstimationFailed);
     });
 
     it("reports the balance error of an account that cannot pay the fallback fee", async () => {
       const { account, prepared } = await prepareWithFailedEstimation(new BigNumber(0));
 
-      const status = await genericGetTransactionStatus("local")(account, prepared);
+      const status = await genericGetTransactionStatus("filecoin", "local")(account, prepared);
 
       expect(status.errors.amount).toBeInstanceOf(Error);
       expect(status.errors.fees).toBeUndefined();
@@ -178,7 +223,7 @@ describe("Filecoin send on the generic framework", () => {
       const { account, draft } = runSend([]);
       const prepared = await genericPrepareTransaction("filecoin", "local")(account, draft);
 
-      const status = await genericGetTransactionStatus("local")(account, prepared);
+      const status = await genericGetTransactionStatus("filecoin", "local")(account, prepared);
 
       expect(status.errors).toEqual({});
     });
