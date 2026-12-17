@@ -143,9 +143,6 @@ export const perCoinLogic: Partial<Record<string, CoinLogic>> = {
       return str.startsWith(prefix) ? str.slice(prefix.length) : str;
     },
     syncReplaceAddress: addr => bchToCashaddrAddressWithoutPrefix(addr),
-    injectGetAddressParams: () => ({
-      forceFormat: "cashaddr",
-    }),
   },
 };
 

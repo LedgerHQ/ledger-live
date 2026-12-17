@@ -54,7 +54,6 @@ export type RequiresDerivation = {
   currencyId: string;
   path: string;
   derivationMode: DerivationMode;
-  forceFormat?: string;
 };
 export type Input = {
   deviceId: string;

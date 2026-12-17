@@ -145,7 +145,6 @@ describe("buildConnectAppDeviceActionInput", () => {
           currencyId: "ethereum",
           derivationMode: "ethM" as any,
           path: "44'/60'/0'/0/0",
-          forceFormat: "eip55",
         },
       }),
       getDeprecationConfig: mockGetDeprecationConfig,
@@ -169,7 +168,6 @@ describe("buildConnectAppDeviceActionInput", () => {
       currency: { id: "ethereum" },
       derivationMode: "ethM",
       path: "44'/60'/0'/0/0",
-      forceFormat: "eip55",
     });
   });
 

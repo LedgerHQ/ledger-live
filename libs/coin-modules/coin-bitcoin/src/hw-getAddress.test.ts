@@ -16,6 +16,7 @@ const PUBLIC_KEY = "04c621f37493d99f39ca12fb02ba7fe1687b1650b875dcb6733f386a9895
 const CHAIN_CODE = "a45d311c31a80bf06cc38d8ed7934bd1e8a7b2d48b2868a70258a86e094bacfb";
 
 const bitcoin = getCryptoCurrencyById("bitcoin");
+const bitcoinCash = getCryptoCurrencyById("bitcoin_cash");
 
 type SignerCall = [string, { verify?: boolean; format?: AddressFormat } | undefined];
 
@@ -139,14 +140,13 @@ describe("bitcoin address resolver", () => {
     expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
   });
 
-  it("forces cashaddr over the purpose of the path", async () => {
+  it("derives a cashaddr address for Bitcoin Cash whatever the purpose of the path", async () => {
     const { signerContext, calls } = signerReturning(derivedAddress);
 
     await resolver(signerContext, TEST_LOGGER)("device", {
-      currency: bitcoin,
+      currency: bitcoinCash,
       path: "44'/145'/0'/0/0",
       derivationMode: "",
-      forceFormat: "cashaddr",
     });
 
     expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
@@ -196,32 +196,6 @@ describe("bitcoin address resolver", () => {
     });
 
     expect(calls).toEqual([["84'/0'/0'/0/0", { verify: false, format: "bech32" }]]);
-  });
-
-  it("rejects an unknown forced format instead of showing another address", async () => {
-    const { signerContext, calls } = signerReturning(derivedAddress);
-
-    await expect(
-      resolver(signerContext, TEST_LOGGER)("device", {
-        currency: bitcoin,
-        path: PATH,
-        forceFormat: "unknown",
-      }),
-    ).rejects.toThrow("Unsupported address format unknown");
-    expect(calls).toEqual([]);
-  });
-
-  it("forces the requested format over the one of the derivation mode", async () => {
-    const { signerContext, calls } = signerReturning(derivedAddress);
-
-    await resolver(signerContext, TEST_LOGGER)("device", {
-      currency: bitcoin,
-      path: PATH,
-      derivationMode: "native_segwit",
-      forceFormat: "legacy",
-    });
-
-    expect(calls).toEqual([[PATH, { verify: false, format: "legacy" }]]);
   });
 
   it.each(["invalid format", "Unsupported address format"])(

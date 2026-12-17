@@ -1,4 +1,3 @@
-import { SHIELDED_ADDRESS_FORMAT } from "@ledgerhq/ledger-wallet-framework/derivation";
 import resolver from "./getAddress";
 import type { SignerContext } from "../types/signer";
 
@@ -49,11 +48,11 @@ describe("getAddress resolver", () => {
     );
   });
 
-  it("asks the device for the shielded address at the BIP-44 path when the format is shielded", async () => {
+  it("asks the device for the shielded address at the BIP-44 path when the address kind is shielded", async () => {
     const result = await resolver(signerContext)("deviceId", {
       path: PATH,
       verify: true,
-      forceFormat: SHIELDED_ADDRESS_FORMAT,
+      addressKind: "shielded",
     } as never);
 
     expect(result).toEqual({ address: UNIFIED_ADDRESS, path: PATH, publicKey: "" });
@@ -64,7 +63,7 @@ describe("getAddress resolver", () => {
   it("asks for the shielded address without display when verify is not set", async () => {
     await resolver(signerContext)("deviceId", {
       path: PATH,
-      forceFormat: SHIELDED_ADDRESS_FORMAT,
+      addressKind: "shielded",
     } as never);
 
     expect(signer.getShieldedAddress).toHaveBeenCalledWith(PATH, false);

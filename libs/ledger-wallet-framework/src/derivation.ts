@@ -31,19 +31,19 @@ export type GetAddressResult = {
   publicKey: string;
   chainCode?: string;
 };
+/** The kind of address derived at a path: `shielded` asks for the account's shielded address instead of its transparent one. */
+export type AddressKind = "shielded";
+
 export type GetAddressOptions = {
   currency: CryptoCurrency;
   path: string;
   derivationMode?: DerivationMode;
   verify?: boolean;
   askChainCode?: boolean;
-  forceFormat?: string;
+  addressKind?: AddressKind;
   devicePath?: string;
   segwit?: boolean;
 };
-
-/** The `forceFormat` asking the device for the account's shielded address instead of its transparent one. */
-export const SHIELDED_ADDRESS_FORMAT = "shielded";
 
 const modes: Readonly<Record<DerivationMode, ModeSpec>> = Object.freeze({
   // this is "default" by convention

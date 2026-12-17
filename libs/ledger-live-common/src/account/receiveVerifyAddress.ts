@@ -1,8 +1,5 @@
 import type { Account } from "@ledgerhq/types-live";
-import {
-  SHIELDED_ADDRESS_FORMAT,
-  type GetAddressOptions,
-} from "@ledgerhq/ledger-wallet-framework/derivation";
+import type { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { ReceiveVerification } from "@domain/entity-account-receive";
 import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import { loadAccountModuleForFamily } from "../coin-modules/registry";
@@ -33,7 +30,7 @@ export async function toReceiveVerifyAddressOptions(
       currency: account.currency,
       derivationMode: account.derivationMode,
       path: account.freshAddressPath,
-      forceFormat: SHIELDED_ADDRESS_FORMAT,
+      addressKind: "shielded",
       verify: true,
     };
   }

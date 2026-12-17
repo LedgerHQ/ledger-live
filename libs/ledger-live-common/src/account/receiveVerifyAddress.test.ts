@@ -1,5 +1,4 @@
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
-import { SHIELDED_ADDRESS_FORMAT } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { AddressSchema } from "@domain/entity-network";
 import { DerivationPathSchema } from "@domain/entity-derivation-path";
 import { genAccount } from "../mock/account";
@@ -30,7 +29,7 @@ describe("toReceiveVerifyAddressOptions", () => {
     });
   });
 
-  it("asks a Bitcoin Cash device for its cashaddr address, as the receive bridge does", async () => {
+  it("hands the Bitcoin Cash currency to the resolver deciding its cashaddr format", async () => {
     const bch = genAccount("bch", { currency: getCryptoCurrencyById("bitcoin_cash") });
     await expect(
       toReceiveVerifyAddressOptions(bch, {
@@ -38,7 +37,12 @@ describe("toReceiveVerifyAddressOptions", () => {
         path: DerivationPathSchema.parse("m/44h/145h/0h/0/0"),
         address: AddressSchema.parse("qp3wjpa3"),
       }),
-    ).resolves.toMatchObject({ currency: { id: "bitcoin_cash" }, forceFormat: "cashaddr" });
+    ).resolves.toEqual({
+      currency: expect.objectContaining({ id: "bitcoin_cash" }),
+      derivationMode: bch.derivationMode,
+      path: "44'/145'/0'/0/0",
+      verify: true,
+    });
   });
 
   it("asks the device for the shielded address at the account's transparent path", async () => {
@@ -46,7 +50,7 @@ describe("toReceiveVerifyAddressOptions", () => {
       currency: expect.objectContaining({ id: "zcash" }),
       derivationMode: zcash.derivationMode,
       path: zcash.freshAddressPath,
-      forceFormat: SHIELDED_ADDRESS_FORMAT,
+      addressKind: "shielded",
       verify: true,
     });
   });

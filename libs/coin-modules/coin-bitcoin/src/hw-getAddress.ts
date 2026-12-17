@@ -39,11 +39,8 @@ const getFormatFromMode = (derivationMode: DerivationMode | undefined): AddressF
   return isAddressFormat(format) ? format : "legacy";
 };
 
-const resolveFormat = ({ path, derivationMode, forceFormat }: GetAddressOptions): AddressFormat => {
-  if (forceFormat) {
-    if (!isAddressFormat(forceFormat)) throw new Error(`Unsupported address format ${forceFormat}`);
-    return forceFormat;
-  }
+const resolveFormat = ({ currency, path, derivationMode }: GetAddressOptions): AddressFormat => {
+  if (currency.id === "bitcoin_cash") return "cashaddr";
   const modeFormat = getFormatFromMode(derivationMode);
   if (modeFormat === "cashaddr") return modeFormat;
   return getFormatFromPath(path) ?? modeFormat;
