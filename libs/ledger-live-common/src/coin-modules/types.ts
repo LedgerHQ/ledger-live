@@ -138,6 +138,14 @@ export type FamilySetup<
   deriveAccountDescriptor?: DeriveAccountDescriptor;
   /** The device step after selection that makes a discovered descriptor addable (Aleo: its view key); the loader's `accountCompletion` announces it. */
   completeAccountDescriptors?: CompleteAccountDescriptors;
+  /** How the legacy `Account.seedIdentifier` is read for the family; the generic public key read when absent. */
+  legacySeed?: LegacySeedHook;
+};
+
+/** A family's deviation from the generic seed identifier read, for the legacy `Account` only. */
+export type LegacySeedHook = {
+  /** Casper's generic signer exposes the algorithm-tagged address as its publicKey. */
+  readonly identifierFrom?: "address" | "publicKey";
 };
 
 /** Emits `waiting` for each account, then its progress, `failed` for an account another seed derives; rethrows any other error but a refusal, so a disconnect reaches the Device Intent's retry. */

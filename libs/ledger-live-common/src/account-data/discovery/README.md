@@ -11,3 +11,9 @@ Polkadot also has one: once Polkadot migrated to Asset Hub, the account is named
 ## Completion
 
 After the user selected accounts, `completeOnSession` runs the device step of a family that needs one (`FamilySetup.completeAccountDescriptors`, announced by the loader's `accountCompletion`). It shares the session queue of `deriveOnSession` (`session.ts`), so it never overlaps a derivation still running. `needsCompletion` reads the loader only. A completed account keeps its descriptor; the device's answer is its account context, which the host hands to `syncDetached` to rebuild the full account.
+
+## Two sunsets
+
+The folder as a whole is transitional until each family derives its descriptor with a DMK signer kit outside live-common. Inside it, `legacyAccountHints.ts` has its own, earlier sunset: it exists only to fill `Account.seedIdentifier` for `placeholderAccount`, and goes when the `Account` type is retired. A family that deviates from the generic seed read sets `legacySeed` in its setup (Casper reads it from the address).
+
+Imports are locked by this package's `oxlint.config.mts`: the folder is for the apps' `account-data-setup` and the Polkadot derivation, and `legacyAccountHints` is for `deriveOnSession` and `placeholderAccount` (and their tests) only.
