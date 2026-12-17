@@ -93,6 +93,7 @@ describe("onPairingSucceeded", () => {
         "onPaired",
         "ledgerSyncApi/invalidateTags",
         "setUrl:null",
+        "resetRequest",
         "onDigitsCleared",
       ],
     ],
@@ -103,6 +104,7 @@ describe("onPairingSucceeded", () => {
         "ledgerSyncApi/invalidateTags",
         "onPaired",
         "setUrl:null",
+        "resetRequest",
         "onDigitsCleared",
       ],
     ],
@@ -139,6 +141,7 @@ describe("onPairingSucceeded", () => {
       "onPaired",
       "ledgerSyncApi/invalidateTags",
       "setUrl:null",
+      "resetRequest",
       "onDigitsCleared",
     ]);
     expect(vendor).not.toHaveBeenCalled();

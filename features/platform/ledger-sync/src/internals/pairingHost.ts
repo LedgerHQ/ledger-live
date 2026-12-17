@@ -171,6 +171,8 @@ export function onPairingSucceeded(
   context.dispatch(invalidateLedgerSyncMembers());
   if (options.notifyPaired === "after-members-refresh") options.onPaired();
   context.setUrl(null);
+  // The key tree now lives in the key ring slice only, not in the request state too.
+  context.resetRequest();
   options.onDigitsCleared();
 }
 

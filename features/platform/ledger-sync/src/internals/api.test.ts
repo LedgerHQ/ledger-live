@@ -482,7 +482,7 @@ describe("ledgerSyncApi cache", () => {
       listMembers: jest.fn().mockResolvedValue([member("member-1")]),
       restore: jest.fn().mockRejectedValue(new Error("restore refused")),
       destroy: jest.fn().mockResolvedValue({ treeDestroyed: true }),
-      acceptMembershipRequest: jest.fn().mockResolvedValue(null),
+      acceptMembershipRequest: jest.fn().mockResolvedValue(newTreeUpdate("paired-root")),
     });
     const cloudSync = { destroy: jest.fn().mockResolvedValue(undefined) };
     const apiActions: unknown[] = [];
@@ -535,8 +535,13 @@ describe("ledgerSyncApi cache", () => {
       "privatekey",
       "walletsyncencryptionkey",
       memberName.toLowerCase(),
-      '"kind":"keyring',
     ]) {
+      expect(serialized).not.toContain(forbidden);
+    }
+    // A key tree a pairing resolves is in its fulfilled action, but the state keeps no handle once
+    // the key ring slice stored it.
+    expect(JSON.stringify(state).toLowerCase()).not.toContain('"kind":"keyring');
+    for (const forbidden of ['"kind":"keyringsession', '"kind":"keyringstream']) {
       expect(serialized).not.toContain(forbidden);
     }
   });
