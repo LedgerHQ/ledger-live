@@ -13,6 +13,9 @@ function CurrentState() {
 }
 
 const mockNavigate = jest.fn();
+jest.mock("~/firebase-setup", () => ({
+  getFirebaseConfig: () => ({ projectId: "ledger-live-staging" }),
+}));
 jest.mock("react-router", () => ({
   ...jest.requireActual("react-router"),
   useNavigate: () => mockNavigate,
@@ -133,7 +136,10 @@ describe("DevToolsScreen", () => {
     expect(devToolsSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         config: [
-          { id: "feature-flags", config: { marker: "ff-props" } },
+          {
+            id: "feature-flags",
+            config: { marker: "ff-props", firebaseProject: "ledger-live-staging" },
+          },
           { id: "env", config: { marker: "env-props" } },
           { id: "app-config", config: { marker: "app-config-props" } },
           { id: "coin-config", config: { marker: "coin-config-props" } },

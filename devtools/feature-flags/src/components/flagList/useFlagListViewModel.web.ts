@@ -15,6 +15,7 @@ export interface FlagListViewProps {
   readonly overrideCount: number;
   readonly numberOfFlags: number;
   readonly numberOfFilteredFlags: number;
+  readonly firebaseProject?: string;
   readonly sortedFlagIds: FeatureId[];
   readonly getFlagDisplayState: (id: FeatureId) => FlagDisplayState;
   readonly setOverride: FeatureFlagsToolProps["setOverride"];
@@ -63,6 +64,7 @@ export function useFlagListViewModel(props: FeatureFlagsToolProps): FlagListView
     overrideCount: Object.keys(overrides).length,
     numberOfFlags: ALL_FLAG_IDS.length,
     numberOfFilteredFlags: filteredFlagIds.length,
+    firebaseProject: props.firebaseProject,
     sortedFlagIds,
     getFlagDisplayState,
     setOverride,
