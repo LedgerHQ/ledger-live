@@ -17,15 +17,14 @@ echo "nproc=$(nproc) os.cpus=$(node -p 'os.cpus().length') availableParallelism=
 # name;extra env (space separated);minify flag ("" = Repack default, minified for --dev false)
 VARIANTS=(
   "base;RSDOCTOR=0;--minify false"
-  "base-rust-half;RSDOCTOR=0 RAYON_NUM_THREADS=$HALF TOKIO_WORKER_THREADS=$HALF;--minify false"
   "rsd;RSDOCTOR=1;--minify false"
-  "rsd-noplugins;RSDOCTOR=1 RSDOCTOR_PLUGINS=0;--minify false"
-  "rsd-noparse;RSDOCTOR=1 RSDOCTOR_PARSE_BUNDLE=0;--minify false"
-  "rsd-nolinter;RSDOCTOR=1 RSDOCTOR_LINTER=0;--minify false"
-  "rsd-lean;RSDOCTOR=1 RSDOCTOR_PLUGINS=0 RSDOCTOR_PARSE_BUNDLE=0 RSDOCTOR_LINTER=0;--minify false"
-  "job-min;RSDOCTOR=1 DETOX=0;"
-  "job-nomin;RSDOCTOR=1 DETOX=0;--minify false"
+  "rsd-nocjs;RSDOCTOR=1 RSDOCTOR_CJS_REQUIRE=0;--minify false"
+  "rsd-debug;RSDOCTOR=1 DEBUG=rsdoctor;--minify false"
+  "rsd-nocjs-debug;RSDOCTOR=1 RSDOCTOR_CJS_REQUIRE=0 DEBUG=rsdoctor;--minify false"
 )
+# Earlier variants (run 49973638084): base-rust-half, rsd-noplugins, rsd-noparse, rsd-nolinter,
+# rsd-lean, job-min, job-nomin. HALF is kept for reference.
+: "$HALF"
 
 # cgroup v2 first, v1 as a fallback. memory.peak cannot be reset between variants, so sample current usage.
 read_memory() {

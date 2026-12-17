@@ -111,12 +111,16 @@ function getRsdoctorPlugin() {
   const isOff = name => process.env[name] === "0";
   if (isOff("RSDOCTOR_PLUGINS")) features.plugins = false;
   const supports = isOff("RSDOCTOR_PARSE_BUNDLE") ? { parseBundle: false } : {};
-  const linter = isOff("RSDOCTOR_LINTER")
+  const ourRules = isOff("RSDOCTOR_LINTER")
     ? {
         level: "Error",
         rules: Object.fromEntries(Object.keys(RSDOCTOR_LINTER.rules).map(rule => [rule, "off"])),
       }
     : RSDOCTOR_LINTER;
+  // cjs-require is a default rule (not in RSDOCTOR_LINTER) that reports ~63k warnings per build.
+  const linter = isOff("RSDOCTOR_CJS_REQUIRE")
+    ? { ...ourRules, rules: { ...ourRules.rules, "cjs-require": "off" } }
+    : ourRules;
   const options = isCI
     ? {
         disableClientServer: true,
