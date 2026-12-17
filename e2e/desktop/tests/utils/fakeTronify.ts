@@ -1,9 +1,11 @@
 import { expect } from "@playwright/test";
 import {
-  ELIGIBILITY_PATH,
   RENT_ORDER_PATH,
   RENT_PAYMENT_UPLOAD_PATH,
   RENT_QUOTE_PATH,
+  expectEligibilityCheckedByFake,
+  expectOneEligibilityCheckAndNoRentFromFake,
+  expectTronGridReachedByFake,
   hasUsdtTransferBroadcast,
   type FakeTronify,
 } from "@ledgerhq/live-e2e-shared/tronify/index";
@@ -66,23 +68,17 @@ export class FakeTronifyChecks {
    */
   @step("Expect the app to call the fake TronGrid")
   async expectTronGridReached() {
-    await expect.poll(() => this.reachedTronGrid(), { timeout: FAKE_TIMEOUT_MS }).toBe(true);
+    await expectTronGridReachedByFake(this.fake, FAKE_TIMEOUT_MS);
   }
 
   @step("Expect the app to have asked Tronify whether it serves the user")
   async expectEligibilityChecked() {
-    await expect
-      .poll(() => this.requestCount(ELIGIBILITY_PATH), { timeout: FAKE_TIMEOUT_MS })
-      .toBeGreaterThan(0);
+    await expectEligibilityCheckedByFake(this.fake, FAKE_TIMEOUT_MS);
   }
 
   @step("Expect one eligibility check, and no rent quote or order")
   expectOneEligibilityCheckAndNoRent(): Promise<void> {
-    expect({
-      eligibilityChecks: this.requestCount(ELIGIBILITY_PATH),
-      quotes: this.requestCount(RENT_QUOTE_PATH),
-      orders: this.requestCount(RENT_ORDER_PATH),
-    }).toEqual({ eligibilityChecks: 1, quotes: 0, orders: 0 });
+    expectOneEligibilityCheckAndNoRentFromFake(this.fake);
     return Promise.resolve();
   }
 

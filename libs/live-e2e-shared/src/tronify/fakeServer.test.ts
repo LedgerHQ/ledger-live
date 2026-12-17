@@ -3,6 +3,8 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import test, { afterEach, beforeEach } from "node:test";
 import {
+  expectEligibilityCheckedByFake,
+  expectOneEligibilityCheckAndNoRentFromFake,
   expectRentOrderedFromFake,
   expectTronGridReachedByFake,
   expectUsdtTransferBroadcastToFake,
@@ -622,6 +624,39 @@ test("should refuse to sign a transfer when no TronGrid call reached the fake", 
   await quote();
 
   await assert.rejects(expectTronGridReachedByFake(fake, 300), /refusing to sign a transfer/);
+});
+
+test("should resolve when an eligibility check reaches the fake while it waits", async () => {
+  const waited = expectEligibilityCheckedByFake(fake, 5_000);
+  await checkEligibility();
+
+  await waited;
+});
+
+test("should reject when no eligibility check reached the fake", async () => {
+  await quote();
+
+  await assert.rejects(expectEligibilityCheckedByFake(fake, 300), /no eligibility check/);
+});
+
+test("should accept one eligibility check and no rent", async () => {
+  await checkEligibility();
+
+  expectOneEligibilityCheckAndNoRentFromFake(fake);
+});
+
+test("should reject a second eligibility check", async () => {
+  await checkEligibility();
+  await checkEligibility();
+
+  assert.throws(() => expectOneEligibilityCheckAndNoRentFromFake(fake), /"eligibilityChecks":2/);
+});
+
+test("should reject a rent quote after the eligibility check", async () => {
+  await checkEligibility();
+  await quote();
+
+  assert.throws(() => expectOneEligibilityCheckAndNoRentFromFake(fake), /"quotes":1/);
 });
 
 test("should keep each broadcast's raw data until the scenario changes", async () => {

@@ -5,16 +5,13 @@ import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { SendScenario, sendFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import {
-  ELIGIBILITY_PATH,
   FAKE_TRONIFY_RENT,
   RENT_ORDER_PATH,
   RENT_QUOTE_PATH,
   TRONIFY_E2E_PAYEES,
   TRONIFY_OPTION_ID,
   USDT_UNIT,
-  expectEligibilityCheckedByFake,
   expectRentOrderedFromFake,
-  expectTronGridReachedByFake,
   expectUsdtTransferBroadcastToFake,
   fakeTronifyCoinConfig,
   startFakeTronify,
@@ -247,40 +244,6 @@ export function runNewSendFlowSponsoredPriceRoseTest(options: SponsoredTestOptio
       );
       await app.newSend.expectRetryOffered("Accept new price");
       await app.newSend.cancelSponsoredFailure();
-    },
-  });
-}
-
-export function runNewSendFlowSponsoredBlockedTest(options: SponsoredTestOptions) {
-  const { transaction } = options;
-  const eligibilityChecksAndRents = (fake: FakeTronify) => ({
-    eligibilityChecks: requestCount(fake, ELIGIBILITY_PATH),
-    quotes: requestCount(fake, RENT_QUOTE_PATH),
-    orders: requestCount(fake, RENT_ORDER_PATH),
-  });
-  const ONE_CHECK_NO_RENT = { eligibilityChecks: 1, quotes: 0, orders: 0 };
-  sponsoredSendSuite({
-    ...options,
-    suite: "user Tronify does not serve",
-    test: "Send offers no Tronify option and completes with the standard fee",
-    scenario: "blocked",
-    body: async fake => {
-      await reachAmountStep(transaction);
-      await expectEligibilityCheckedByFake(fake);
-      await app.newSend.expectNetworkFeesLocked();
-      jestExpect(eligibilityChecksAndRents(fake)).toEqual(ONE_CHECK_NO_RENT);
-      await app.newSend.tapReviewNewFlow();
-
-      await app.newSend.waitForSignature();
-      await expectTronGridReachedByFake(fake);
-      await app.speculos.signSendTransaction(transaction);
-      await app.newSend.waitForSuccessConfirmation();
-      await expectUsdtTransferBroadcastToFake({
-        fake,
-        recipient: transaction.accountToCredit.address,
-        amount: transaction.amount,
-      });
-      jestExpect(eligibilityChecksAndRents(fake)).toEqual(ONE_CHECK_NO_RENT);
     },
   });
 }

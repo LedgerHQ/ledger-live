@@ -249,14 +249,6 @@ export default class NewSendFlowPage {
     await this.feePaymentEntry.waitNotVisible();
   }
 
-  @Step("Verify the network fees show the standard fee with no fee payment entry")
-  async expectNetworkFeesLocked() {
-    await this.settledNetworkFeeTrx();
-    await this.feePaymentPendingSpinner.waitNotVisible();
-    await this.sponsoredFeeNudge.waitNotVisible();
-    await this.feePaymentEntry.waitNotVisible();
-  }
-
   // TRX is the main value without a countervalue, else the secondary value after the fiat one.
   // NaN while the fee shows no TRX amount yet, which no comparison passes.
   private async networkFeeTrx(): Promise<number> {

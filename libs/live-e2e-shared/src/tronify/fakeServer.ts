@@ -127,6 +127,21 @@ export async function expectEligibilityCheckedByFake(
   });
 }
 
+/** Throws unless the app asked Tronify once whether it serves the user, and asked for no rent. */
+export function expectOneEligibilityCheckAndNoRentFromFake(fake: Pick<FakeTronify, "log">): void {
+  const count = (prefix: string) => fake.log().filter(({ path }) => path.startsWith(prefix)).length;
+  const seen = {
+    eligibilityChecks: count(ELIGIBILITY_PATH),
+    quotes: count(RENT_QUOTE_PATH),
+    orders: count(RENT_ORDER_PATH),
+  };
+  if (seen.eligibilityChecks !== 1 || seen.quotes !== 0 || seen.orders !== 0) {
+    throw new Error(
+      `fake Tronify expected one eligibility check and no rent, got ${JSON.stringify(seen)}`,
+    );
+  }
+}
+
 type UsdtTransferOptions = {
   fake: Pick<FakeTronify, "broadcasts">;
   recipient: string | undefined;
