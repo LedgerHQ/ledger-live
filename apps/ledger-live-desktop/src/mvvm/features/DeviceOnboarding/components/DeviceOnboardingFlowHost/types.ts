@@ -29,7 +29,13 @@ export type DeviceOnboardingFlowHostUpdateHost = Pick<
 
 export type DeviceOnboardingFlowHostProps = Readonly<{
   run: DeviceOnboardingFlowHostRun;
-  recoverNewSeed: Omit<RecoverNewSeedWebScreenProps, "onClose" | "suspendSheets"> | null;
+  postSetup:
+    | {
+        status: "recoverNewSeed";
+        recoverNewSeed: Omit<RecoverNewSeedWebScreenProps, "onClose" | "suspendSheets">;
+      }
+    | Extract<FlowModel, { status: "success" | "unseededSuccessKaraoke" }>
+    | null;
   applyExits?: boolean;
   onClose: () => void;
   onRetry?: () => void;

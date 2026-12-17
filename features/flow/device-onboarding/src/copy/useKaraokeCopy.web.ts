@@ -19,3 +19,35 @@ export function useUnseededIntroKaraokeCopy() {
     [t],
   );
 }
+
+export function useSuccessKaraokeCopy() {
+  const { t } = useTranslation();
+
+  return useMemo(
+    () => ({
+      phrases: [
+        t("deviceOnboarding.karaoke.success.ready"),
+        t("deviceOnboarding.karaoke.success.walletReady"),
+      ],
+      tapLabel: t("deviceOnboarding.karaoke.clickToContinue"),
+      actionLabel: t("deviceOnboarding.karaoke.success.cta"),
+    }),
+    [t],
+  );
+}
+
+export function useUnseededSuccessKaraokeCopy() {
+  const { t } = useTranslation();
+
+  return useMemo(
+    () => ({
+      phrases: [
+        t("deviceOnboarding.karaoke.success.allSet"),
+        t("deviceOnboarding.karaoke.success.timeToExplore"),
+      ],
+      tapLabel: t("deviceOnboarding.karaoke.clickToContinue"),
+      actionLabel: t("deviceOnboarding.karaoke.success.cta"),
+    }),
+    [t],
+  );
+}

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import { UNSAFE_NavigationContext, useNavigate } from "react-router";
 import { isSyncOnboardingSupported } from "@ledgerhq/live-common/device/use-cases/isSyncOnboardingSupported";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
@@ -9,10 +9,10 @@ import type {
   DeviceOnboardingExitReason,
 } from "@features/platform-device-onboarding";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { useRedirectToPostOnboardingCallback } from "~/renderer/hooks/useAutoRedirectToPostOnboarding";
 import { getCurrentDevice } from "~/renderer/reducers/devices";
 import { lastSeenDeviceSelector } from "~/renderer/reducers/settings";
 import { completeSeededOnboarding } from "../utils/completeSeededOnboarding";
+import { useCompletionLanding } from "./useCompletionLanding";
 import { hasPreviousScreen } from "../utils/hasPreviousScreen";
 import { FIRMWARE_RECOVERY_UPDATE_ROUTE, NANO_ONBOARDING_ROUTE } from "../utils/routes";
 
@@ -49,10 +49,8 @@ export function useFunnelExits({
   const { navigator } = useContext(UNSAFE_NavigationContext);
   const currentDevice = useSelector(getCurrentDevice);
   const lastSeenDevice = useSelector(lastSeenDeviceSelector);
-  const redirectToPostOnboarding = useRedirectToPostOnboardingCallback();
   const isOsUpdatesEnabled = useFeature("ldmkOsUpdates")?.enabled ?? false;
   const hasCompletedRef = useRef(false);
-  const hasLandedRef = useRef(false);
   const [hasCompleted, setHasCompleted] = useState(false);
 
   const lastSeenModelId = lastSeenDevice?.modelId;
@@ -64,13 +62,7 @@ export function useFunnelExits({
     [runDevice, currentDevice, lastSeenModelId],
   );
 
-  // The landing waits for a render: the redirect reads the settings the completion just saved.
-  useEffect(() => {
-    if (!hasCompleted || hasLandedRef.current) return;
-    hasLandedRef.current = true;
-    if (wasReadOnlyAtEntry && redirectToPostOnboarding()) return;
-    navigate("/");
-  }, [hasCompleted, navigate, redirectToPostOnboarding, wasReadOnlyAtEntry]);
+  useCompletionLanding({ hasCompleted, wasReadOnlyAtEntry });
 
   const complete = useCallback(() => {
     if (hasCompletedRef.current) return;

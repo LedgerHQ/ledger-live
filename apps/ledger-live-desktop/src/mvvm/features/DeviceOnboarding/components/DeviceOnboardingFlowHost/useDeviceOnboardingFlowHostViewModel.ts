@@ -192,7 +192,7 @@ function useUnseededSetup(
 
 export function useDeviceOnboardingFlowHostViewModel({
   run,
-  recoverNewSeed,
+  postSetup,
   applyExits = false,
   onClose,
   onRetry,
@@ -284,7 +284,7 @@ export function useDeviceOnboardingFlowHostViewModel({
   );
 
   const unseededOffer = useUnseededLedgerSyncOffer({
-    isSetupDone: isUnseeded && run.state === "done" && !recoverNewSeed,
+    isSetupDone: isUnseeded && run.state === "done" && postSetup?.status !== "recoverNewSeed",
     isDeviceConnected: run.device !== null,
   });
   const syncOffer = unseededOffer.isOpen
@@ -325,16 +325,18 @@ export function useDeviceOnboardingFlowHostViewModel({
       onQuit: activeOnQuit,
       quitConfirmation: visibleQuitConfirmation,
     };
-  } else if (recoverNewSeed) {
+  } else if (postSetup?.status === "recoverNewSeed") {
     model = {
       status: "recoverNewSeed",
       recoverNewSeed: {
-        ...recoverNewSeed,
+        ...postSetup.recoverNewSeed,
         suspendSheets: screenSuspendSheets,
         onClose: onQuit,
       },
       quitConfirmation: visibleQuitConfirmation,
     };
+  } else if (postSetup) {
+    model = postSetup;
   } else if (onboardingDevice && dmkModelId && isUnseeded && run.state === "awaitingStart") {
     model = {
       status: "unseededIntroKaraoke",
