@@ -529,7 +529,7 @@ jobs:
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:android -- --spec "${SPEC_FILES[@]}"
 
       - name: Add workflow inputs to Allure environment
-        if: (!cancelled() || steps.run-android.outcome == 'cancelled')
+        if: (!cancelled() || steps.run-android.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''
         continue-on-error: true
         uses: LedgerHQ/ledger-live/tools/actions/composites/add-allure-run-context@develop
         with:
@@ -683,7 +683,7 @@ jobs:
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:ios -- --spec "${SPEC_FILES[@]}"
 
       - name: Add workflow inputs to Allure environment
-        if: (!cancelled() || steps.run-ios.outcome == 'cancelled')
+        if: (!cancelled() || steps.run-ios.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''
         continue-on-error: true
         uses: LedgerHQ/ledger-live/tools/actions/composites/add-allure-run-context@develop
         with:
