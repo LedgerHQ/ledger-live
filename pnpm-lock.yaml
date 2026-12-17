@@ -569,7 +569,7 @@ catalogs:
       version: 30.0.0
     '@types/lodash':
       specifier: ^4.17.21
-      version: 4.17.27
+      version: 4.17.28
     '@types/node':
       specifier: 24.12.4
       version: 24.12.4
@@ -2021,7 +2021,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -3301,7 +3301,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -7802,7 +7802,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -10623,7 +10623,7 @@ importers:
         version: 2.2.37
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
@@ -10732,7 +10732,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -10825,7 +10825,7 @@ importers:
         version: link:../../shared/feature-flags
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -16693,7 +16693,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
@@ -17862,7 +17862,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
@@ -19111,7 +19111,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@typescript/native':
         specifier: 'catalog:'
         version: typescript@7.0.2
@@ -20490,7 +20490,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -20581,7 +20581,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -20690,7 +20690,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -20872,7 +20872,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -21318,7 +21318,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -21555,7 +21555,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -22338,7 +22338,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -22408,7 +22408,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -25177,7 +25177,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/minimatch':
         specifier: 5.1.2
         version: 5.1.2
@@ -25468,7 +25468,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -28641,7 +28641,7 @@ importers:
         version: 3.3.5
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
@@ -28868,7 +28868,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -29079,7 +29079,7 @@ importers:
         version: 30.0.0
       '@types/lodash':
         specifier: 'catalog:'
-        version: 4.17.27
+        version: 4.17.28
       '@types/react':
         specifier: 19.2.17
         version: 19.2.17
@@ -39658,8 +39658,8 @@ packages:
   '@types/linkify-it@5.0.0':
     resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
 
-  '@types/lodash@4.17.27':
-    resolution: {integrity: sha512-VenMRv/eKNrspX9v3H4dbmjsrnCOYdYBG3kxXKk3dG6X+urBGcj2Prww3xw1U5K4FV/mE4h5GbWd0szEKf+9ew==}
+  '@types/lodash@4.17.28':
+    resolution: {integrity: sha512-2iP9dTMtHQOGZq086o7CyIVz5h3hCS7xqG1dZg3hfbxqcB5/ZaFD+vOp9ebR8YlbCQr84OQjBiv/qgITjHSrYA==}
 
   '@types/markdown-it@14.1.1':
     resolution: {integrity: sha512-4NpsnpYl2Gt1ljyBGrKMxFYAYvpqbnnkgP/i/g+NLpjEUa3obn1XJCur9YbEXKDAkaXqsR1LbDnGEJ0MmKFxfg==}
@@ -60010,7 +60010,7 @@ snapshots:
 
   '@types/linkify-it@5.0.0': {}
 
-  '@types/lodash@4.17.27': {}
+  '@types/lodash@4.17.28': {}
 
   '@types/markdown-it@14.1.1':
     dependencies:
