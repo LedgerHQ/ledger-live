@@ -10,6 +10,25 @@ import {
   WALLET_FRAMEWORK_CURRENCY_TYPES,
 } from "@support/lint/restricted-imports";
 
+const DISCOVERY_IMPORTS = {
+  group: ["**/discovery/**"],
+  message:
+    "account-data/discovery is transitional: only the apps' account-data-setup and the polkadot derivation import it.",
+};
+
+const LEGACY_ACCOUNT_HINTS = {
+  group: ["**/legacyAccountHints"],
+  message:
+    "legacyAccountHints is a temporary Account transition: only deriveOnSession and placeholderAccount import it.",
+};
+
+const BASE_RESTRICTED_IMPORTS = {
+  paths: [LODASH, CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...WALLET_FRAMEWORK_CURRENCY_TYPES],
+  patterns: [LIVE_COMMON_LIB, LIVE_COMMON_CURRENCY_ACCESSORS, COIN_MODULE_CREATE_API],
+};
+
+const DISCOVERY_LOCKS = [DISCOVERY_IMPORTS, LEGACY_ACCOUNT_HINTS];
+
 export default defineConfig({
   env: { browser: true, es6: true, node: true },
   globals: { Atomics: "readonly", SharedArrayBuffer: "readonly" },
@@ -26,8 +45,8 @@ export default defineConfig({
     "eslint/no-restricted-imports": [
       "error",
       {
-        paths: [LODASH, CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...WALLET_FRAMEWORK_CURRENCY_TYPES],
-        patterns: [LIVE_COMMON_LIB, LIVE_COMMON_CURRENCY_ACCESSORS, COIN_MODULE_CREATE_API],
+        ...BASE_RESTRICTED_IMPORTS,
+        patterns: [...BASE_RESTRICTED_IMPORTS.patterns, ...DISCOVERY_LOCKS],
       },
     ],
     "import/no-duplicates": "error",
@@ -76,7 +95,10 @@ export default defineConfig({
       rules: {
         "typescript/no-explicit-any": "warn",
         "eslint/no-console": "off",
-        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": [
+          "error",
+          { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT], patterns: DISCOVERY_LOCKS },
+        ],
       },
     },
     {
@@ -87,8 +109,30 @@ export default defineConfig({
         "src/families/canton/bridge/mock.ts",
       ],
       rules: {
-        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": [
+          "error",
+          { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT], patterns: DISCOVERY_LOCKS },
+        ],
       },
+    },
+    {
+      files: ["src/families/polkadot/deriveAccountDescriptor.{ts,test.ts}"],
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            ...BASE_RESTRICTED_IMPORTS,
+            patterns: [...BASE_RESTRICTED_IMPORTS.patterns, LEGACY_ACCOUNT_HINTS],
+          },
+        ],
+      },
+    },
+    {
+      files: [
+        "src/account-data/discovery/deriveOnSession.{ts,test.ts}",
+        "src/account-data/full-sync/placeholderAccount.{ts,test.ts}",
+      ],
+      rules: { "eslint/no-restricted-imports": ["error", BASE_RESTRICTED_IMPORTS] },
     },
   ],
 });
