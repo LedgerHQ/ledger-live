@@ -34,7 +34,7 @@ global.console = console;
 // Same budget as scenarii.test.ts: a cold zaino build alone takes ~25 minutes.
 jest.setTimeout(50 * 60 * 1000);
 
-// NU8 follows NU7 in the upgrade order, so NU7 is scheduled first. It is active from
+// The builder refuses an NU8 schedule without NU7, so NU7 is scheduled too. It is active from
 // the first blocks, so the crossing under test is the one into NU8 and the
 // expiry delta is already the post-NU7 one on both sides of it.
 const NU7_ACTIVATION_HEIGHT = 3;

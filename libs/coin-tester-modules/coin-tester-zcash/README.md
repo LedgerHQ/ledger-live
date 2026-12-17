@@ -42,9 +42,9 @@ the first zaino build compiles it from source and is slow.
 
 ## NU8 activation test
 
-`src/nu8Activation.test.ts` is the same test one upgrade later. It schedules NU7 at height 3 (NU8
-follows NU7 in the upgrade order) and NU8 at a low regtest height, so the crossing under test is
-the one into NU8:
+`src/nu8Activation.test.ts` is the same test one upgrade later. It schedules NU7 at height 3
+(`@ledgerhq/zcash-utils` refuses an NU8 schedule without NU7) and NU8 at a low regtest height, so
+the crossing under test is the one into NU8:
 
 - before it, the builder caps the expiry one block below NU8 and signs against NU7's consensus
   branch id (`0x77190ad9`), with the same "expiry too close to activation" boundary;
