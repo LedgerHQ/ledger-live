@@ -1,35 +1,25 @@
 import { useCallback, useState } from "react";
 import { ledgerSyncOfferPhase } from "../utils/ledgerSyncOfferPhase";
 import type { LedgerSyncActivation } from "./useLedgerSyncActivation";
-import { useOfferSync } from "./useOfferSync";
 
 type UseUnseededLedgerSyncOfferInput = Readonly<{
-  /** The machine is on its completed state and the Recover pitch is behind. */
-  isSetupDone: boolean;
-  isDeviceConnected: boolean;
+  isOffered: boolean;
   activation: LedgerSyncActivation;
 }>;
 
-type OfferState = "pending" | "shown" | "closed";
-
-/** Decided once, when the setup is done. Every exit ends the offer and none completes the funnel. */
+/** Closing the offer shows the success screen. It does not end onboarding. */
 export function useUnseededLedgerSyncOffer({
-  isSetupDone,
-  isDeviceConnected,
+  isOffered,
   activation: { status, start, activationRun },
 }: UseUnseededLedgerSyncOfferInput) {
-  const isEligible = useOfferSync({ requiresWalletSync: false });
-  const [state, setState] = useState<OfferState>("pending");
-
-  if (state === "pending" && isSetupDone)
-    setState(isEligible && isDeviceConnected ? "shown" : "closed");
-
-  const end = useCallback(() => setState("closed"), []);
+  const [closed, setClosed] = useState(false);
+  const end = useCallback(() => setClosed(true), []);
+  const isOpen = isOffered && !closed;
 
   return {
-    isOpen: state === "shown",
+    isOpen,
     phase: ledgerSyncOfferPhase(status),
-    activationRun: state === "shown" ? activationRun : null,
+    activationRun: isOpen ? activationRun : null,
     onActivate: start,
     onSkip: end,
     onQuit: end,

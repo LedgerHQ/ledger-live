@@ -13,7 +13,7 @@ export function useDeviceOnboardingFunnelViewModel({
   // The host is route-agnostic: the QA screen, which lives inside the app Router, owns the exit to "/".
   const navigate = useNavigate();
   const onExitToApp = useCallback(() => navigate("/"), [navigate]);
-  const postSetup = useUnseededPostSetup(funnel);
+  const unseeded = useUnseededPostSetup(funnel);
   const finishSyncOffer = useSeededSyncOfferFinish({
     device: useRunLedgerDevice(funnel.run),
     wasReadOnlyAtEntry: funnel.wasReadOnlyAtEntry,
@@ -21,7 +21,7 @@ export function useDeviceOnboardingFunnelViewModel({
 
   return {
     run: funnel.run,
-    postSetup,
+    ...unseeded,
     onFinishSyncOffer: funnel.applyExits
       ? finishSyncOffer
       : (funnel.onDismissFunnel ?? funnel.onClose),

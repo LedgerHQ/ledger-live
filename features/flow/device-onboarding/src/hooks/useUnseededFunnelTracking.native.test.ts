@@ -40,7 +40,7 @@ function context(overrides: Partial<DeviceOnboardingContext> = {}): DeviceOnboar
 }
 
 /** Walks the hook through the machine states, and returns what it sent, in order. */
-function walk(steps: readonly Step[]): string[] {
+function walk(steps: readonly Step[], ledgerSyncEligible?: boolean): string[] {
   const sent: string[] = [];
   jest.mocked(trackPage).mockImplementation(({ category }) => {
     sent.push(`Page ${category}`);
@@ -56,6 +56,7 @@ function walk(steps: readonly Step[]): string[] {
       machineContext: context(step.context),
       focused: step.focused ?? true,
       actorRef,
+      ledgerSyncEligible,
     }),
   );
   for (step of steps.slice(1)) {
@@ -74,6 +75,29 @@ beforeEach(() => {
 });
 
 describe("useUnseededFunnelTracking", () => {
+  it.each([
+    { host: true, machine: false, expected: "yes" },
+    { host: false, machine: true, expected: "no" },
+    { host: undefined, machine: true, expected: "yes" },
+    { host: undefined, machine: false, expected: "no" },
+  ])(
+    "reports Sync eligibility as $expected when host=$host and machine=$machine",
+    ({ host, machine, expected }) => {
+      const context = { offerSync: machine };
+      walk(
+        [
+          { state: "awaitingStart", context },
+          { state: "done", context },
+        ],
+        host,
+      );
+
+      const props = expect.objectContaining({ ledger_sync_eligibility: expected });
+      expect(track).toHaveBeenCalledWith("onboarding_started", props);
+      expect(track).toHaveBeenCalledWith("onboarding_device_setup_finished", props);
+    },
+  );
+
   it("should send the new seed funnel of the tracking plan, step by step", () => {
     const sent = walk([
       { state: "readingState" },
