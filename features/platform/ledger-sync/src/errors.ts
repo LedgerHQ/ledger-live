@@ -12,8 +12,8 @@ export class LedgerSyncMembersUnresolvedError extends Error {
 
 /**
  * The Cloud Sync data was deleted, but this instance could not leave the key tree: the backup is
- * half deleted. `destroy` again resumes at the key tree without deleting the Cloud Sync data a
- * second time. The failure of the key ring is its `cause`.
+ * half deleted. `destroy` again deletes the Cloud Sync data again, then leaves the key tree. The
+ * failure of the key ring is its `cause`.
  */
 export class LedgerSyncDestroyPartialError extends Error {
   override name = "LedgerSyncDestroyPartialError";

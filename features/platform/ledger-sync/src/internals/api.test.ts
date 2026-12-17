@@ -36,11 +36,6 @@ function destroyArg(
   return {
     client,
     cloudSync,
-    memory: {
-      isCloudSyncDeleted: () => false,
-      rememberCloudSyncDeleted: jest.fn(),
-      forget: jest.fn(),
-    },
   };
 }
 
@@ -629,7 +624,7 @@ describe("ledgerSyncApi cache", () => {
       expect(Object.keys(arg).sort()).toEqual(["client", "retry"]);
     }
     for (const arg of destroyArgs) {
-      expect(Object.keys(arg).sort()).toEqual(["client", "cloudSync", "memory"]);
+      expect(Object.keys(arg).sort()).toEqual(["client", "cloudSync"]);
     }
     const stored = reachableValues({ state: store.getState().ledgerSyncApi, apiActions });
     for (const secret of secrets) expect(stored.has(secret)).toBe(false);

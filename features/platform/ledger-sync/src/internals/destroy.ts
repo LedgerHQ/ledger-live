@@ -4,8 +4,6 @@ import {
   isSameKeyRingMember,
   selectKeyRingSession,
   type KeyRingClient,
-  type KeyRingSession,
-  type KeyRingStreamRef,
 } from "@features/platform-key-ring";
 import type {
   LedgerSyncCloudSyncPort,
@@ -14,11 +12,7 @@ import type {
 } from "../types";
 import { LedgerSyncDestroyPartialError } from "../errors";
 import { trackLedgerSyncDeactivated } from "./analytics";
-import type {
-  LedgerSyncBackupDeletion,
-  LedgerSyncDeletionMemory,
-  LedgerSyncDestroyArg,
-} from "./api";
+import type { LedgerSyncBackupDeletion, LedgerSyncDestroyArg } from "./api";
 import {
   isSameLedgerSyncOperation,
   startLedgerSyncOperation,
@@ -108,51 +102,6 @@ function callerOf({ callbacks, resetRequest }: DestroyRequest): DestroyCaller {
   return { callbacks, resetRequest };
 }
 
-// What each store deleted through each client of a deletion that failed half way, until one ends or
-// the member changes: another client reaches another backend, whose data is not deleted yet. The
-// wallet sync state saved by the deletion tells whether a document was saved since, a watcher
-// upload included: the Cloud Sync data then is back, and the next attempt deletes it again.
-const memories = new WeakMap<
-  object,
-  WeakMap<
-    object,
-    { session: KeyRingSession; streamRef: KeyRingStreamRef; walletSyncState: unknown }
-  >
->();
-
-function deletionMemoryOf(
-  store: Store<LedgerSyncRootState>,
-  client: object,
-): LedgerSyncDeletionMemory {
-  const readWalletSyncState = () => store.getState().walletSync?.walletSyncState;
-  const ofClient = () => {
-    let clients = memories.get(store);
-    if (!clients) {
-      clients = new WeakMap();
-      memories.set(store, clients);
-    }
-    return clients;
-  };
-  return {
-    isCloudSyncDeleted(session, streamRef) {
-      const remembered = memories.get(store)?.get(client);
-      return (
-        remembered !== undefined &&
-        remembered.walletSyncState === readWalletSyncState() &&
-        isSameKeyRingMember(remembered.session, session) &&
-        remembered.streamRef.treeId === streamRef.treeId &&
-        remembered.streamRef.streamPath === streamRef.streamPath
-      );
-    },
-    rememberCloudSyncDeleted(session, streamRef) {
-      ofClient().set(client, { session, streamRef, walletSyncState: readWalletSyncState() });
-    },
-    forget() {
-      memories.get(store)?.delete(client);
-    },
-  };
-}
-
 async function runDeletion(
   context: DestroyContext,
   { client, cloudSync, deleteBackup }: DestroyRequest,
@@ -162,11 +111,7 @@ async function runDeletion(
   const { store } = context;
   let deletion: LedgerSyncBackupDeletion;
   try {
-    deletion = await deleteBackup({
-      client,
-      cloudSync,
-      memory: deletionMemoryOf(store, client),
-    }).unwrap();
+    deletion = await deleteBackup({ client, cloudSync }).unwrap();
   } catch (error) {
     return endFailedDeletion(store, operation, callers, error);
   }

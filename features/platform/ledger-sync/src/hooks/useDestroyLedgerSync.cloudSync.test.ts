@@ -140,7 +140,7 @@ describe("useDestroyLedgerSync with the Cloud Sync adapter of the apps", () => {
     expect(selectIsKeyRingMember(store.getState())).toBe(true);
   });
 
-  it("should leave the key tree on a retry without deleting the Cloud Sync data twice", async () => {
+  it("should delete the Cloud Sync data again on a retry, then leave the key tree", async () => {
     const { result, store } = render();
     result.current.leaveTree.mockRejectedValueOnce(new Error("leaving failed"));
 
@@ -160,7 +160,7 @@ describe("useDestroyLedgerSync with the Cloud Sync adapter of the apps", () => {
     });
 
     expect(outcome).toEqual({ type: "destroyed", treeDestroyed: true });
-    expect(deletions).toEqual(["mock-root-id"]);
+    expect(deletions).toEqual(["mock-root-id", "mock-root-id"]);
     expect(result.current.leaveTree).toHaveBeenCalledTimes(2);
     expect(selectIsKeyRingMember(store.getState())).toBe(false);
   });

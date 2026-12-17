@@ -12,7 +12,7 @@ import { useLedgerSyncDispatch, useLedgerSyncStore } from "../internals/store";
  * ring is not wiped). On `destroyed` and `local-reset`, in order: `onBeforeReset`, a new member
  * key, `ledgersync_deactivated`, an empty wallet sync state, `onAfterReset`. A failure rejects
  * after `onError`; one that leaves the Cloud Sync data deleted is a `LedgerSyncDestroyPartialError`
- * and the next `destroy` resumes without deleting it again. A failure that arrives after the key
+ * and the next `destroy` deletes it again before it leaves the key tree. A failure that arrives after the key
  * ring was reset or joined again is `superseded` too, and `error` shows nothing of it. A `destroy` while one is pending for
  * the same key ring joins it: its
  * callbacks run too, and every hook of the store shows the same `isPending` and `error`.

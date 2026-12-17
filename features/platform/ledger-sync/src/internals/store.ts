@@ -13,12 +13,10 @@ export const useLedgerSyncStore = useStore.withTypes<Store<LedgerSyncRootState>>
 
 /**
  * The slices this package reads: both apps mount the key ring slice under `trustchain`, and the
- * Ledger Sync api under its reducer path, and the wallet sync slice under `walletSync`.
+ * Ledger Sync api under its reducer path.
  */
 export type LedgerSyncRootState = Readonly<{
   trustchain: KeyRingState;
-  /** Changes with every Cloud Sync document this instance saves: a push, a pull, a deletion. */
-  walletSync?: Readonly<{ walletSyncState: unknown }>;
   ledgerSyncApi?: Readonly<{
     config: Readonly<{ online: boolean }>;
     queries?: Readonly<Record<string, Readonly<{ endpointName?: string }> | undefined>>;

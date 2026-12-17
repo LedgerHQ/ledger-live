@@ -229,7 +229,7 @@ describe("useDestroyLedgerSync", () => {
     expect(outcome).toEqual({ type: "destroyed", treeDestroyed: false });
   });
 
-  it("should keep the key ring and let a retry skip the Cloud Sync data it deleted", async () => {
+  it("should keep the key ring, then delete the Cloud Sync data again on a retry before leaving", async () => {
     const onError = jest.fn();
     const failure = new Error("leaving the tree failed");
     const { result, leaveTree, cloudSync, store } = renderDestroy({ onError });
@@ -251,7 +251,7 @@ describe("useDestroyLedgerSync", () => {
     });
 
     expect(outcome).toEqual({ type: "destroyed", treeDestroyed: true });
-    expect(cloudSync.destroy).toHaveBeenCalledTimes(1);
+    expect(cloudSync.destroy).toHaveBeenCalledTimes(2);
     expect(leaveTree).toHaveBeenCalledTimes(2);
     expect(selectIsKeyRingMember(store.getState())).toBe(false);
   });

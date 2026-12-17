@@ -9,7 +9,6 @@ import {
   resetKeyRingState,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
-import { LedgerSyncDestroyPartialError } from "../errors";
 import { listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
 import {
   deferred,
@@ -172,20 +171,6 @@ describe("destroyLedgerSyncBackup", () => {
     await expect(second).resolves.toEqual({ type: "local-reset" });
   });
 
-  it("should not carry the memory of a half deletion to another store", async () => {
-    const first = setup();
-    first.leaveTree.mockRejectedValueOnce(new Error("leaving failed"));
-    await expect(destroyLedgerSyncBackup(first.context, first.request())).rejects.toBeInstanceOf(
-      LedgerSyncDestroyPartialError,
-    );
-
-    const second = setup();
-    await destroyLedgerSyncBackup(second.context, second.request());
-
-    expect(first.cloudSync.destroy).toHaveBeenCalledTimes(1);
-    expect(second.cloudSync.destroy).toHaveBeenCalledTimes(1);
-  });
-
   it("should map each deletion of the endpoint to an outcome", async () => {
     const { context, request } = setup();
     const deletions: [LedgerSyncBackupDeletion, unknown][] = [
@@ -234,27 +219,5 @@ describe("destroyLedgerSyncBackup", () => {
       expect(cloudSync.destroy).toHaveBeenCalledTimes(1);
       expect(onError).not.toHaveBeenCalled();
     });
-  });
-
-  it("should delete the Cloud Sync data again through another client after a half deletion", async () => {
-    const { context, request, cloudSync, leaveTree } = setup();
-    leaveTree.mockRejectedValueOnce(new Error("leaving failed"));
-    await expect(destroyLedgerSyncBackup(context, request())).rejects.toBeInstanceOf(
-      LedgerSyncDestroyPartialError,
-    );
-    const otherCloudSync = { destroy: jest.fn().mockResolvedValue(undefined) };
-    const otherClient = fakeKeyRingClient({
-      getStream: () => fakeStream(),
-      destroy: jest.fn().mockResolvedValue({ treeDestroyed: true }),
-    });
-
-    await destroyLedgerSyncBackup(context, {
-      ...request(),
-      client: otherClient,
-      cloudSync: otherCloudSync,
-    });
-
-    expect(cloudSync.destroy).toHaveBeenCalledTimes(1);
-    expect(otherCloudSync.destroy).toHaveBeenCalledTimes(1);
   });
 });

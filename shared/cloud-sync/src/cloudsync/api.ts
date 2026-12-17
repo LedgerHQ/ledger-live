@@ -87,6 +87,11 @@ async function makeHttpError(res: Response, url: string, method: string) {
   return new CloudSyncHttpError(message, { status: res.status, url, method });
 }
 
+// A retry deletes again: a document another attempt already deleted is gone, not a failure.
+function isAlreadyDeleted(res: Response): boolean {
+  return res.status === 404;
+}
+
 async function apiFetch<T>(url: string, init: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (!res.ok) {
@@ -150,7 +155,7 @@ export function getCloudSyncApi(apiBaseURL: string) {
       method: "DELETE",
       headers: { Authorization: `Bearer ${jwt.accessToken}` },
     });
-    if (!res.ok) throw await makeHttpError(res, url, "DELETE");
+    if (!res.ok && !isAlreadyDeleted(res)) throw await makeHttpError(res, url, "DELETE");
   }
 
   function listenNotifications(

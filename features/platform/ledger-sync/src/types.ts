@@ -145,7 +145,7 @@ export type LedgerSyncDestroy = Readonly<{
   /**
    * Deletes the Cloud Sync data and leaves the key tree, and resolves how it ended. Rejects on
    * failure, after `onError`: with `LedgerSyncDestroyPartialError` when the Cloud Sync data was
-   * deleted already, which the next `destroy` does not delete again.
+   * deleted already. The next `destroy` deletes it again, then leaves the key tree.
    */
   destroy: () => Promise<LedgerSyncDestroyOutcome>;
   isPending: boolean;
