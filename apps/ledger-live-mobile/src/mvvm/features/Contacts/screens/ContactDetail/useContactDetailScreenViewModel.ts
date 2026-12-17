@@ -4,6 +4,7 @@ import type { RouteProp } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { v4 as uuid } from "uuid";
 import { addAddress, contactAddress } from "@domain/entity-contact";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   useContactsLedgerSyncMutationGuard,
   CONTACTS_EVENT_SOURCE,
@@ -102,6 +103,7 @@ export function useContactDetailScreenViewModel(): ContactDetailScreenViewModel 
   const trackedAddressDetailId = useRef<string | undefined>(undefined);
   const analytics = useContactsAnalytics();
   const meContact = useContactsMeContact();
+  const meAvatarUrl = useMyAvatarUrl();
   const navigation = useNavigation<NavigationProp>();
   const route =
     useRoute<RouteProp<MyWalletNavigatorStackParamList, typeof ScreenName.MyWalletContactDetail>>();
@@ -476,6 +478,7 @@ export function useContactDetailScreenViewModel(): ContactDetailScreenViewModel 
 
   const pageProps: ContactDetailViewProps = {
     contact,
+    meAvatarUrl,
     onAddAddress,
     ledgerWalletAccountsIntent: detailSharedState?.ledgerWalletAccountsIntent,
     onOpenLedgerWalletAccounts,

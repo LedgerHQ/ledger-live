@@ -52,6 +52,7 @@ jest.mock("@ledgerhq/lumen-ui-react", () => ({
 const mockedUseSendHeaderModel = jest.mocked(useSendHeaderModel);
 
 const baseModel = {
+  meAvatarUrl: "https://cdn.test/me.png",
   addressInputValue: "0x123456...12345678",
   descriptionText: "Base 1 · $5,969.83",
   handleBack: jest.fn(),

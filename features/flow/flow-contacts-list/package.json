@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@domain/entity-contact": "workspace:*",
+    "@features/platform-avatar": "workspace:^",
     "@features/platform-contacts": "workspace:^",
     "@shared/i18n": "workspace:*",
     "@ledgerhq/lumen-design-core": "catalog:",
@@ -50,6 +51,8 @@
     }
   },
   "devDependencies": {
+    "@domain/entity-avatar": "workspace:*",
+    "@shared/feature-flags": "workspace:^",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@support/jest": "workspace:*",
     "@support/lint": "workspace:*",

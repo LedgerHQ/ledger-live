@@ -5,6 +5,7 @@ import {
   SMALL_VALUE_OPERATIONS_THRESHOLD_REFERENCE_CURRENCY,
 } from "@ledgerhq/live-common/hideSmallValueTokenOperations/smallValueOperationsThreshold";
 import { ContactIdSchema, selectContactById, type Contact } from "@domain/entity-contact";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import { useDustFilteringFeature, useFeature } from "@features/platform-feature-flags";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useHideSmallValueTokenOperations } from "~/renderer/actions/settings";
@@ -50,6 +51,7 @@ export type HistoryViewModel = {
   dustFilterThreshold: string;
   onToggleHideSmallValueTokenOperations: () => void;
   contact?: Contact;
+  meAvatarUrl: string;
   showHistoryTypeSwitcher: boolean;
   historyTab: HistoryTab;
   cardAsset?: string;
@@ -59,6 +61,7 @@ export type HistoryViewModel = {
 
 export function useHistoryViewModel(): HistoryViewModel {
   const dispatch = useDispatch();
+  const meAvatarUrl = useMyAvatarUrl();
   const { showBackButton, navigateBack } = usePopNavigationBack(parseHistoryBackPath);
 
   const { state: locationState } = useLocation();
@@ -190,6 +193,7 @@ export function useHistoryViewModel(): HistoryViewModel {
     dustFilterThreshold,
     onToggleHideSmallValueTokenOperations,
     contact,
+    meAvatarUrl,
     showHistoryTypeSwitcher,
     historyTab,
     cardAsset,

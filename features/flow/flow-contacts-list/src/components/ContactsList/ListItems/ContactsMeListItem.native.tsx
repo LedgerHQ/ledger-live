@@ -11,12 +11,14 @@ import type { ContactsListItem } from "../../../types";
 
 type ContactsMeListItemProps = Readonly<{
   contact: ContactsListItem;
+  meAvatarUrl: string;
   addressCountLabel: string;
   onOpen: (contactId: ContactsListItem["contactId"]) => void;
 }>;
 
 export function ContactsMeListItem({
   contact,
+  meAvatarUrl,
   addressCountLabel,
   onOpen,
 }: ContactsMeListItemProps): React.JSX.Element {
@@ -34,6 +36,7 @@ export function ContactsMeListItem({
           contactId={contact.contactId}
           name={contact.name}
           isMe={contact.isMe}
+          meAvatarUrl={meAvatarUrl}
           size="md"
           testID="contacts-me-avatar"
         />

@@ -7,6 +7,8 @@ import {
   createPopulatedContactsListViewModel,
 } from "./viewModel";
 
+const ME_AVATAR_URL = "https://cdn.test/me.png";
+
 const me = mockMeContact({ addresses: [mockContactAddress()] });
 const ada = mockContact({ id: "contact-ada", name: "Ada" });
 const ben = mockContact({ id: "contact-ben", name: "Ben", addresses: [mockContactAddress()] });
@@ -19,11 +21,12 @@ const search = (query: string, meContact = me) =>
     [...contacts, meContact],
     query,
     formatTestContactDisplayName,
+    ME_AVATAR_URL,
   );
 
 describe("createContactsListViewModel", () => {
   it("keeps the raw Me name so the view renders it through the display name rule", () => {
-    expect(createEmptyContactsListViewModel(me).me).toEqual({
+    expect(createEmptyContactsListViewModel(me, ME_AVATAR_URL).me).toEqual({
       contactId: "contact-me",
       name: "Me",
       isMe: true,
@@ -33,11 +36,22 @@ describe("createContactsListViewModel", () => {
   });
 
   it("returns the empty list when Me is the only contact", () => {
-    expect(createContactsListViewModel(me, [me])).toEqual(createEmptyContactsListViewModel(me));
+    expect(createContactsListViewModel(me, [me], ME_AVATAR_URL)).toEqual(
+      createEmptyContactsListViewModel(me, ME_AVATAR_URL),
+    );
+  });
+
+  it("carries the avatar url of Me on every view model", () => {
+    expect(createEmptyContactsListViewModel(me, ME_AVATAR_URL).meAvatarUrl).toBe(ME_AVATAR_URL);
+    expect(createPopulatedContactsListViewModel(me, contacts, ME_AVATAR_URL).meAvatarUrl).toBe(
+      ME_AVATAR_URL,
+    );
+    expect(search("ben").meAvatarUrl).toBe(ME_AVATAR_URL);
+    expect(search("zzz").meAvatarUrl).toBe(ME_AVATAR_URL);
   });
 
   it("keeps Me apart and sorts saved contacts into alphabetical sections", () => {
-    const viewModel = createPopulatedContactsListViewModel(me, contacts);
+    const viewModel = createPopulatedContactsListViewModel(me, contacts, ME_AVATAR_URL);
 
     expect(viewModel.me.isMe).toBe(true);
     expect(viewModel.savedContacts.map(contact => [contact.name, contact.addressCount])).toEqual([
@@ -53,7 +67,7 @@ describe("createContactsSearchViewModel", () => {
   it("returns the full list for a blank query", () => {
     expect(search("  ")).toEqual({
       status: "results",
-      ...createPopulatedContactsListViewModel(me, contacts),
+      ...createPopulatedContactsListViewModel(me, contacts, ME_AVATAR_URL),
     });
   });
 
@@ -78,6 +92,10 @@ describe("createContactsSearchViewModel", () => {
   });
 
   it("returns no results when nothing matches", () => {
-    expect(search("zzz")).toEqual({ status: "no-results", displayMode: "empty" });
+    expect(search("zzz")).toEqual({
+      status: "no-results",
+      displayMode: "empty",
+      meAvatarUrl: ME_AVATAR_URL,
+    });
   });
 });

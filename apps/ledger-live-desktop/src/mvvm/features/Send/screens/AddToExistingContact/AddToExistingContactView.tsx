@@ -23,6 +23,7 @@ import { cn } from "LLD/utils/cn";
 
 export type AddToExistingContactViewProps = Readonly<{
   viewModel: ContactsPageViewModel;
+  meAvatarUrl: string;
   searchQuery: string;
   searchPlaceholder: string;
   searchNoResults: string;
@@ -34,10 +35,12 @@ export type AddToExistingContactViewProps = Readonly<{
 
 function ContactRow({
   contact,
+  meAvatarUrl,
   formatAddressCount,
   onSelectContact,
 }: Readonly<{
   contact: ContactsListItem;
+  meAvatarUrl: string;
   formatAddressCount: (count: number) => string;
   onSelectContact: (contactId: ContactId) => void;
 }>) {
@@ -53,6 +56,7 @@ function ContactRow({
           contactId={contact.contactId}
           name={contact.name}
           isMe={contact.isMe}
+          meAvatarUrl={meAvatarUrl}
           size="md"
           ariaHidden
           testID={
@@ -70,6 +74,7 @@ function ContactRow({
 
 export function AddToExistingContactView({
   viewModel,
+  meAvatarUrl,
   searchQuery,
   searchPlaceholder,
   searchNoResults,
@@ -112,6 +117,7 @@ export function AddToExistingContactView({
                 <ContactRow
                   key={contact.contactId}
                   contact={contact}
+                  meAvatarUrl={meAvatarUrl}
                   formatAddressCount={formatAddressCount}
                   onSelectContact={onSelectContact}
                 />
@@ -143,6 +149,7 @@ export function AddToExistingContactView({
         {me ? (
           <ContactRow
             contact={me}
+            meAvatarUrl={meAvatarUrl}
             formatAddressCount={formatAddressCount}
             onSelectContact={onSelectContact}
           />

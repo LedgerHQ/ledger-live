@@ -50,9 +50,51 @@ describe("useAvatarCatalogue", () => {
   it("is loading until the manifest arrives", () => {
     server.use(http.get(MANIFEST_URL, () => HttpResponse.json({ icons: [], colors: [] })));
 
-    const { result } = renderHook(() => useAvatarCatalogue(), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => useAvatarCatalogue({ isEnabled: true }), {
+      wrapper: makeWrapper(),
+    });
 
     expect(result.current).toEqual({ status: "loading" });
+  });
+
+  it("does not request the manifest while it is disabled", async () => {
+    const requested = jest.fn();
+    server.use(
+      http.get(MANIFEST_URL, () => {
+        requested();
+        return HttpResponse.json({ icons: [], colors: [] });
+      }),
+    );
+
+    const { result } = renderHook(() => useAvatarCatalogue({ isEnabled: false }), {
+      wrapper: makeWrapper(),
+    });
+    await new Promise(resolve => setTimeout(resolve, 50));
+
+    expect(result.current).toEqual({ status: "loading" });
+    expect(requested).not.toHaveBeenCalled();
+  });
+
+  it("requests the manifest once it is enabled, then serves it from the cache", async () => {
+    const requested = jest.fn();
+    server.use(
+      http.get(MANIFEST_URL, () => {
+        requested();
+        return HttpResponse.json({ icons: ["user"], colors: ["black"] });
+      }),
+    );
+    const { result, rerender } = renderHook(
+      ({ isEnabled }: { isEnabled: boolean }) => useAvatarCatalogue({ isEnabled }),
+      { wrapper: makeWrapper(), initialProps: { isEnabled: false } },
+    );
+
+    rerender({ isEnabled: true });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    rerender({ isEnabled: false });
+    rerender({ isEnabled: true });
+
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(requested).toHaveBeenCalledTimes(1);
   });
 
   it("lists the ids of the manifest, the default one first", async () => {
@@ -65,7 +107,9 @@ describe("useAvatarCatalogue", () => {
       ),
     );
 
-    const { result } = renderHook(() => useAvatarCatalogue(), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => useAvatarCatalogue({ isEnabled: true }), {
+      wrapper: makeWrapper(),
+    });
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(result.current).toEqual({
@@ -82,7 +126,9 @@ describe("useAvatarCatalogue", () => {
       http.get(MANIFEST_URL, () => HttpResponse.json({ icons: ["beer", "dog"], colors: ["blue"] })),
     );
 
-    const { result } = renderHook(() => useAvatarCatalogue(), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => useAvatarCatalogue({ isEnabled: true }), {
+      wrapper: makeWrapper(),
+    });
 
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(result.current).toMatchObject({
@@ -92,7 +138,9 @@ describe("useAvatarCatalogue", () => {
 
   it("reports an error, and loads the manifest again on retry", async () => {
     server.use(http.get(MANIFEST_URL, () => new HttpResponse(null, { status: 503 })));
-    const { result } = renderHook(() => useAvatarCatalogue(), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => useAvatarCatalogue({ isEnabled: true }), {
+      wrapper: makeWrapper(),
+    });
     await waitFor(() => expect(result.current.status).toBe("error"));
 
     server.use(

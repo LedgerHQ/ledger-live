@@ -3,6 +3,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockContact, mockMeContact } from "@domain/entity-contact/schema.mock";
 import { createContactCreationPort } from "@features/flow-contacts-add-contact";
+import { CHOSEN_AVATAR_URL } from "../../../__tests__/avatarState";
 import { Contacts } from "../Contacts";
 import {
   makeAddContactProps,
@@ -41,6 +42,16 @@ describe("Contacts (Web)", () => {
     expect(screen.getByTestId(`pay-contacts-tile-${me.id}`)).toBeVisible();
     await user.click(screen.getByTestId(`pay-contacts-tile-${me.id}`));
     expect(onContactPress).toHaveBeenCalledWith(me);
+  });
+
+  it("should show the chosen avatar on the Me row when the avatar flag is on", () => {
+    const me = mockMeContact();
+    renderContacts([me], makeAddContactProps(), makeContactsStore([me], { isEnabled: true }));
+
+    expect(screen.getByTestId(`contacts-avatar-${me.id}`)).toHaveAttribute(
+      "src",
+      CHOSEN_AVATAR_URL,
+    );
   });
 
   it("should open the add-contact dialog from the empty-state CTA", async () => {

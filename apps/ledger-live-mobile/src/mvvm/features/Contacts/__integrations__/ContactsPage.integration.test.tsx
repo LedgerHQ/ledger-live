@@ -9,6 +9,8 @@ import {
 } from "@features/flow-contacts-list";
 import { render, screen } from "@tests/test-renderer";
 
+const ME_AVATAR_URL = "https://cdn.test/me.png";
+
 function renderContactsPage(
   ledgerSyncStatus: "ready" | "checking",
   viewModel?: ContactsListViewModel,
@@ -22,7 +24,7 @@ function renderContactsPage(
       value={{ top: 0, right: 0, bottom: bottomSafeAreaInset, left: 0 }}
     >
       <ContactsView
-        viewModel={viewModel ?? createEmptyContactsListViewModel(me)}
+        viewModel={viewModel ?? createEmptyContactsListViewModel(me, ME_AVATAR_URL)}
         searchQuery=""
         onSearchQueryChange={jest.fn()}
         onOpenContact={onOpenContact}
@@ -68,10 +70,11 @@ describe("ContactsPage", () => {
 
   it("should keep the search input outside the populated Contacts list", () => {
     const me = mockMeContact();
-    const viewModel = createPopulatedContactsListViewModel(me, [
+    const viewModel = createPopulatedContactsListViewModel(
       me,
-      mockContact({ id: "contact-ada", name: "Ada" }),
-    ]);
+      [me, mockContact({ id: "contact-ada", name: "Ada" })],
+      ME_AVATAR_URL,
+    );
 
     renderContactsPage("ready", viewModel);
 
@@ -88,10 +91,11 @@ describe("ContactsPage", () => {
 
   it("should end the populated Contacts list above the system navigation bar", () => {
     const me = mockMeContact();
-    const viewModel = createPopulatedContactsListViewModel(me, [
+    const viewModel = createPopulatedContactsListViewModel(
       me,
-      mockContact({ id: "contact-ada", name: "Ada" }),
-    ]);
+      [me, mockContact({ id: "contact-ada", name: "Ada" })],
+      ME_AVATAR_URL,
+    );
 
     renderContactsPage("ready", viewModel, 48);
 

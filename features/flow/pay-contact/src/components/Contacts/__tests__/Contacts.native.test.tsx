@@ -8,7 +8,8 @@ import {
 } from "@domain/entity-contact/schema.mock";
 import type { OutgoingOperation } from "@features/platform-contacts";
 import { Contacts } from "../Contacts";
-import { makeContactsProps, renderWithContacts } from "./shared";
+import { CHOSEN_AVATAR_URL } from "../../../__tests__/avatarState";
+import { makeContactsProps, makeContactsStore, renderWithContacts } from "./shared";
 
 function contactTileLabels(): string[] {
   return screen
@@ -26,6 +27,17 @@ describe("Contacts (Native)", () => {
     expect(screen.getByText("Me")).toBeVisible();
     screen.getByTestId(`pay-contacts-tile-${me.id}`).props.onPress();
     expect(onContactPress).toHaveBeenCalledWith(me);
+  });
+
+  it("should show the chosen avatar on the Me tile when the avatar flag is on", () => {
+    const me = mockMeContact();
+    renderWithContacts(
+      [me],
+      <Contacts {...makeContactsProps()} />,
+      makeContactsStore([me], { isEnabled: true }),
+    );
+
+    expect(screen.getByTestId(`contacts-avatar-${me.id}`)).toHaveProp("src", CHOSEN_AVATAR_URL);
   });
 
   it("should render the me contact in its sorted position", () => {

@@ -1,3 +1,4 @@
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { addContact } from "@domain/entity-contact";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -113,5 +114,29 @@ describe("useOperationDetailsContactViewModel", () => {
     const { result } = renderViewModel(contactAddress, ethereum.id, true, [ben, me], ["ethereum"]);
 
     expect(result.current).toBeUndefined();
+  });
+
+  it("should carry the avatar chosen by the user when the avatar flag is on", () => {
+    const { result } = renderHook(
+      () =>
+        useOperationDetailsContactViewModel(
+          "0xdd3f8f1234567890123456789012345678901234",
+          ethereum.id,
+        ),
+      {
+        initialState: {
+          contacts: { contacts: [ben, me] },
+          avatar: mockAvatar({ icon: "beer", color: "yellow" }),
+          ...withFlagOverrides({
+            lwdContacts: { enabled: true, params: { newBadge: false, excludedCurrencyIds: [] } },
+            avatar: { enabled: true },
+          }),
+        },
+      },
+    );
+
+    expect(result.current?.meAvatarUrl).toBe(
+      "https://lw-icons.ledger.com/cdn/Avatars/v1/192x192/yellow/beer.png",
+    );
   });
 });

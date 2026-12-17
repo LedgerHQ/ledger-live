@@ -89,6 +89,7 @@ const contextMenuValue = {
   direction: "forward" as const,
   navigateTo: jest.fn(),
   goBack: jest.fn(),
+  openAvatarPicker: jest.fn(),
 };
 
 function renderContactsButton(initialState: ReturnType<typeof withFlagOverrides>) {

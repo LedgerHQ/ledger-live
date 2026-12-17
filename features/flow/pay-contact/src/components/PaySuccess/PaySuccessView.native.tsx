@@ -2,29 +2,21 @@ import React from "react";
 import { Button, Box, IconButton } from "@ledgerhq/lumen-ui-rnative";
 import { Close } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useTranslation } from "@shared/i18n";
-import type { PaySuccessProps } from "./PaySuccess.types";
+import type { PaySuccessViewProps } from "./PaySuccess.types";
 import { PaySuccessHero } from "./PaySuccessHero";
 import { PaySuccessSummary } from "./PaySuccessSummary";
-import { usePaySuccessSummaryRows } from "./usePaySuccessSummaryRows";
 
-export function PaySuccess({
+export function PaySuccessView({
   recipient,
   recipientLabel,
   amountFormatted,
-  fromAccountName,
-  networkIcon,
-  estimatedTime,
+  rows,
+  meAvatarUrl,
   canViewTransaction,
   onViewTransaction,
   onClose,
-}: PaySuccessProps) {
+}: PaySuccessViewProps) {
   const { t } = useTranslation();
-  const rows = usePaySuccessSummaryRows({
-    amountFormatted,
-    estimatedTime,
-    fromAccountName,
-    networkIcon,
-  });
 
   return (
     <Box
@@ -51,6 +43,7 @@ export function PaySuccess({
           recipient={recipient}
           recipientLabel={recipientLabel}
           amountFormatted={amountFormatted}
+          meAvatarUrl={meAvatarUrl}
         />
       </Box>
       {rows.length > 0 ? (

@@ -17,6 +17,7 @@ export type ContactsViewNativeProps = ContactsNativeProps &
     title: string;
     payLabel: string;
     contacts: readonly Contact[];
+    meAvatarUrl: string;
     hasMore: boolean;
   }>;
 
@@ -28,6 +29,7 @@ export function ContactsView({
   title,
   payLabel,
   contacts,
+  meAvatarUrl,
   hasMore,
   onPay,
   onContactPress,
@@ -55,7 +57,12 @@ export function ContactsView({
       >
         <PayTile label={payLabel} onPress={onPay} />
         {contacts.map(contact => (
-          <ContactTile key={contact.id} contact={contact} onPress={onContactPress} />
+          <ContactTile
+            key={contact.id}
+            contact={contact}
+            meAvatarUrl={meAvatarUrl}
+            onPress={onContactPress}
+          />
         ))}
       </ScrollView>
     </Box>

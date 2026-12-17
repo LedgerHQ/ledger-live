@@ -10,12 +10,14 @@ export type PaySuccessHeroProps = Readonly<{
   recipient?: PaySuccessRecipient;
   recipientLabel: string;
   amountFormatted: string;
+  meAvatarUrl: string;
 }>;
 
 export function PaySuccessHero({
   recipient,
   recipientLabel,
   amountFormatted,
+  meAvatarUrl,
 }: PaySuccessHeroProps) {
   const { t } = useTranslation();
 
@@ -26,6 +28,7 @@ export function PaySuccessHero({
           contactId={recipient.id}
           name={recipient.name}
           isMe={recipient.isMe}
+          meAvatarUrl={meAvatarUrl}
           size={AVATAR_SIZE}
           ariaHidden
         />
