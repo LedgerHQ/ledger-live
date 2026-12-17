@@ -18,6 +18,7 @@ import { log } from "@ledgerhq/logs";
 import { WrongDeviceForAccount } from "../errors";
 import {
   getSeedIdentifierDerivation,
+  getCurveForLegacyDerivationMode,
   getDerivationModesForCurrency,
   getDerivationScheme,
   runDerivationScheme,
@@ -593,6 +594,7 @@ export const makeScanAccounts =
                   currency,
                   path,
                   derivationMode,
+                  curve: getCurveForLegacyDerivationMode(currency, derivationMode),
                 });
 
                 derivationsCache[seedCacheKey] = result;
