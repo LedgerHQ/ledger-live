@@ -59,6 +59,21 @@ function renderDestroy(
 
 afterEach(stopAnalytics);
 
+function renderTwo(cloudSyncDestroy: () => Promise<void>) {
+  const client = fakeKeyRingClient({
+    getStream: () => fakeStream(),
+    destroy: jest.fn().mockResolvedValue({ treeDestroyed: true }),
+  });
+  const cloudSync = { destroy: jest.fn(cloudSyncDestroy) };
+  const first = { onBeforeReset: jest.fn(), onAfterReset: jest.fn(), onError: jest.fn() };
+  const second = { onBeforeReset: jest.fn(), onAfterReset: jest.fn(), onError: jest.fn() };
+  const rendered = renderLedgerSyncHook(() => ({
+    first: useDestroyLedgerSync({ client, cloudSync, ...first }),
+    second: useDestroyLedgerSync({ client, cloudSync, ...second }),
+  }));
+  return { ...rendered, cloudSync, first, second };
+}
+
 describe("useDestroyLedgerSync", () => {
   it("should delete the Cloud Sync data, then leave the key tree, then reset", async () => {
     const { result, client, cloudSync, sequence, store } = renderDestroy();
@@ -398,21 +413,6 @@ describe("useDestroyLedgerSync", () => {
   });
 
   describe("with two hooks of one store, the second joining the deletion of the first", () => {
-    function renderTwo(cloudSyncDestroy: () => Promise<void>) {
-      const client = fakeKeyRingClient({
-        getStream: () => fakeStream(),
-        destroy: jest.fn().mockResolvedValue({ treeDestroyed: true }),
-      });
-      const cloudSync = { destroy: jest.fn(cloudSyncDestroy) };
-      const first = { onBeforeReset: jest.fn(), onAfterReset: jest.fn(), onError: jest.fn() };
-      const second = { onBeforeReset: jest.fn(), onAfterReset: jest.fn(), onError: jest.fn() };
-      const rendered = renderLedgerSyncHook(() => ({
-        first: useDestroyLedgerSync({ client, cloudSync, ...first }),
-        second: useDestroyLedgerSync({ client, cloudSync, ...second }),
-      }));
-      return { ...rendered, cloudSync, first, second };
-    }
-
     it("should run the callbacks of both and show the request on both", async () => {
       const deletion = deferred<void>();
       const { result, cloudSync, first, second } = renderTwo(() => deletion.promise);
