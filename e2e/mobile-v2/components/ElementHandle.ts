@@ -178,7 +178,6 @@ export class ElementHandle {
   }
 
   async waitNotVisible(timeout = getTimeOut()) {
-    // Poll isVisible() directly: waitForDisplayed({ reverse: true }) stalls on stale removed nodes
     await this.pollUntil(
       async () => !(await this.isVisible()),
       timeout,
