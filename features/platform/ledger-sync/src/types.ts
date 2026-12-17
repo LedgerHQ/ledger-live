@@ -218,7 +218,8 @@ export type LedgerSyncPairingHostOptions = Readonly<{
   /**
    * The pairing was dropped: Ledger Sync was reset, or another key tree was stored, while it ran.
    * The QR code is cleared, and none of `onPaired`, `onDigitsCleared` and `onFailure` runs. Runs
-   * once per dropped pairing.
+   * once per dropped pairing, unless the hook started a newer pairing since: the older one then
+   * ends silently.
    */
   onDropped: () => void;
 }>;
@@ -247,7 +248,8 @@ export type LedgerSyncPairingJoinOptions = Readonly<{
   /**
    * The pairing was dropped: Ledger Sync was reset, or another key tree was stored, while it ran.
    * The digits state is cleared, and neither `onJoined` nor `onFailure` runs. Runs once per
-   * dropped pairing.
+   * dropped pairing, unless the hook started a newer pairing since: the older one then ends
+   * silently, and its `start` still resolves dropped.
    */
   onDropped: () => void;
 }>;

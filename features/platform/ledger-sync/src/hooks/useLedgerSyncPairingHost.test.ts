@@ -347,7 +347,7 @@ describe("useLedgerSyncPairingHost", () => {
       expect(onDropped).toHaveBeenCalledTimes(1);
     });
 
-    it("should leave the QR code of a pairing started since", async () => {
+    it("should end silently, leaving the QR code of a pairing started since", async () => {
       const first = deferred<KeyRingTreeUpdate | null>();
       const second = deferred<KeyRingTreeUpdate | null>();
       const runs = [first, second];
@@ -376,8 +376,62 @@ describe("useLedgerSyncPairingHost", () => {
         await first.promise;
       });
 
-      expect(onDropped).toHaveBeenCalledTimes(1);
+      expect(onDropped).not.toHaveBeenCalled();
       expect(result.current.url).toBe("ledgerlive://pairing-1");
+    });
+
+    it("should tell each hook of one store about its own dropped pairing, whatever the other started", async () => {
+      const first = deferred<KeyRingTreeUpdate | null>();
+      const second = deferred<KeyRingTreeUpdate | null>();
+      const onDroppedFirst = jest.fn();
+      const onDroppedSecond = jest.fn();
+      const client = (held: typeof first, url: string) =>
+        fakeKeyRingClient({
+          acceptMembershipRequest: pairingThat(options => {
+            options.onDisplayQRCode(url);
+            return held.promise;
+          }),
+        });
+      const base = {
+        memberName: "Desktop",
+        startBinding: "session",
+        notifyPaired: "before-members-refresh",
+        getActivatedEventProperties: () => ({ flow: "Ledger Sync" }),
+        onDisplayDigits: jest.fn(),
+        onPaired: jest.fn(),
+        onDigitsCleared: jest.fn(),
+        onFailure: jest.fn(),
+      } as const;
+      const { result, store } = renderLedgerSyncHook(() => ({
+        first: useLedgerSyncPairingHost({
+          ...base,
+          client: client(first, "ledgerlive://first"),
+          onDropped: onDroppedFirst,
+        }),
+        second: useLedgerSyncPairingHost({
+          ...base,
+          client: client(second, "ledgerlive://second"),
+          onDropped: onDroppedSecond,
+        }),
+      }));
+      act(() => result.current.first.start());
+      await waitFor(() => expect(result.current.first.url).toBe("ledgerlive://first"));
+      act(() => result.current.second.start());
+      await waitFor(() => expect(result.current.second.url).toBe("ledgerlive://second"));
+
+      act(() => {
+        store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root")));
+      });
+      await act(async () => {
+        first.resolve(null);
+        second.resolve(null);
+        await Promise.all([first.promise, second.promise]);
+      });
+
+      expect(onDroppedFirst).toHaveBeenCalledTimes(1);
+      expect(onDroppedSecond).toHaveBeenCalledTimes(1);
+      expect(result.current.first.url).toBeNull();
+      expect(result.current.second.url).toBeNull();
     });
   });
 

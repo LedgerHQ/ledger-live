@@ -10,6 +10,8 @@ import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 export type PairingJoinLatest = Readonly<{
   options: LedgerSyncPairingJoinOptions;
   isMember: boolean;
+  /** The operation of the latest pairing this hook started, if any. */
+  latestOperation: LedgerSyncOperation | null;
 }>;
 
 /** What the steps of a joined pairing act on. */
@@ -42,15 +44,6 @@ export function createPairingJoinContext(
   };
 }
 
-// The latest pairing started on each store: the digits state belongs to it, not to an older one
-// that ends late.
-const latestPairings = new WeakMap<object, LedgerSyncOperation>();
-
-/** A pairing of `operation` starts: it owns the digits state from now on. */
-export function beginJoinPairing(context: PairingJoinContext, operation: LedgerSyncOperation) {
-  latestPairings.set(context.store, operation);
-}
-
 function clearDigitsState(context: PairingJoinContext) {
   context.setDigitsCount(null);
   context.setInput(null);
@@ -58,15 +51,19 @@ function clearDigitsState(context: PairingJoinContext) {
 }
 
 /**
- * The pairing of `operation` was dropped: clears the digits state, unless a pairing started since
- * owns it, and tells the app once. No other callback runs.
+ * The pairing of `operation` was dropped: clears the digits state and tells the app once, if it is
+ * the latest pairing of this hook. A pairing the hook started since owns the digits state and the
+ * screen: the older one ends silently, with the same result. No other callback runs.
  */
 function dropJoinPairing(
   context: PairingJoinContext,
   operation: LedgerSyncOperation,
 ): LedgerSyncPairingDropped {
-  if (latestPairings.get(context.store) === operation) clearDigitsState(context);
-  context.readLatest().options.onDropped();
+  const { latestOperation, options } = context.readLatest();
+  if (latestOperation === operation) {
+    clearDigitsState(context);
+    options.onDropped();
+  }
   return { type: "dropped" };
 }
 
@@ -88,8 +85,9 @@ export function sendPairingDigits(context: PairingJoinContext, digits: string) {
 /**
  * The pairing ended: stores the key tree, tracks the activation of a first key tree, clears the
  * digits state, then tells the app. `tree` is null when it ended without a key tree to store.
- * Returns `{ type: "dropped" }`, with `onDropped` called and nothing stored, when the key ring
- * changed since `operation` started or the key tree was not stored.
+ * Returns `{ type: "dropped" }`, with nothing stored and `onDropped` called if it is the latest
+ * pairing of the hook, when the key ring changed since `operation` started or the key tree was
+ * not stored.
  */
 export function onJoinSucceeded(
   context: PairingJoinContext,
@@ -117,8 +115,8 @@ export function onJoinSucceeded(
 
 /**
  * The pairing failed: the app handles it, or `error` is thrown again. A pairing that the key ring
- * changed since `operation` started is dropped, its failure with it: the app is told with
- * `onDropped`, and `{ type: "dropped" }` is returned.
+ * changed since `operation` started is dropped, its failure with it: `{ type: "dropped" }` is
+ * returned, and the app is told with `onDropped` if it is the latest pairing of the hook.
  */
 export function onJoinFailed(
   context: PairingJoinContext,

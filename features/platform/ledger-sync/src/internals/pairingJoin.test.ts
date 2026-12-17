@@ -15,7 +15,6 @@ import { mockEnvironmentKeyRingClient, newTreeUpdate } from "../__tests__/fixtur
 import { renderLedgerSyncHook } from "../__tests__/harness";
 import { startLedgerSyncOperation } from "./operation";
 import {
-  beginJoinPairing,
   createPairingJoinContext,
   onJoinFailed,
   onJoinSucceeded,
@@ -43,7 +42,9 @@ function setup(
   const setDigitsCount = jest.fn((count: number | null) => sequence.push(`digits:${count}`));
   const setInput = jest.fn((input: string | null) => sequence.push(`input:${input}`));
   const submitDigits: { current: ((digits: string) => void) | null } = { current: null };
-  const latest: { current: PairingJoinLatest } = { current: { options, isMember } };
+  const latest: { current: PairingJoinLatest } = {
+    current: { options, isMember, latestOperation: operation },
+  };
   const context = createPairingJoinContext(
     store,
     store.dispatch,
@@ -52,7 +53,6 @@ function setup(
     submitDigits,
     latest,
   );
-  beginJoinPairing(context, operation);
   return {
     context,
     operation,
@@ -70,9 +70,9 @@ afterEach(stopAnalytics);
 
 describe("createPairingJoinContext", () => {
   it("should read the latest options and membership each time, not the ones it was created with", () => {
-    const { context, latest, options } = setup();
+    const { context, latest } = setup();
 
-    latest.current = { options, isMember: true };
+    latest.current = { ...latest.current, isMember: true };
 
     expect(context.readLatest().isMember).toBe(true);
   });
@@ -218,16 +218,21 @@ describe("a pairing the key ring left behind", () => {
     expect(options.onDropped).toHaveBeenCalledTimes(1);
   });
 
-  it("should leave the digits to a pairing started since, and still tell the app", async () => {
-    const { context, operation, options, sequence, store } = setup();
+  it("should resolve dropped but touch nothing when a pairing of the hook started since", async () => {
+    const { context, operation, options, sequence, store, latest } = setup();
     await changes[0][1](store);
-    beginJoinPairing(context, startLedgerSyncOperation(store.getState()));
+    latest.current = {
+      ...latest.current,
+      latestOperation: startLedgerSyncOperation(store.getState()),
+    };
     sequence.length = 0;
 
     expect(onJoinSucceeded(context, operation, null)).toEqual({ type: "dropped" });
+    expect(onJoinFailed(context, operation, new Error("late"))).toEqual({ type: "dropped" });
 
-    expect(sequence).toEqual(["onDropped"]);
-    expect(options.onDropped).toHaveBeenCalledTimes(1);
+    expect(sequence).toEqual([]);
+    expect(options.onDropped).not.toHaveBeenCalled();
+    expect(options.onFailure).not.toHaveBeenCalled();
   });
 
   it.each(changes)(

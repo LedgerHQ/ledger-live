@@ -7,7 +7,6 @@ import type {
   LedgerSyncPairingJoinOptions,
 } from "../types";
 import {
-  beginJoinPairing,
   createPairingJoinContext,
   onJoinFailed,
   onJoinSucceeded,
@@ -15,7 +14,7 @@ import {
   sendPairingDigits,
   type PairingJoinLatest,
 } from "../internals/pairingJoin";
-import { startLedgerSyncOperation } from "../internals/operation";
+import { startLedgerSyncOperation, type LedgerSyncOperation } from "../internals/operation";
 import {
   useLedgerSyncDispatch,
   useLedgerSyncSelector,
@@ -30,7 +29,8 @@ import {
  * and the membership of the latest render, not those it started with. It also belongs to the
  * member and the key tree it started on: once Ledger Sync was reset, or another key tree was
  * stored, its result is dropped, success or failure: the digits state is cleared, only
- * `onDropped` runs and `start` resolves `{ type: "dropped" }`.
+ * `onDropped` runs and `start` resolves `{ type: "dropped" }`. An older pairing of this hook that
+ * ends after a newer one started resolves dropped too, and touches nothing else.
  *
  * @example
  * ```ts
@@ -54,14 +54,16 @@ export function useLedgerSyncPairingJoin(
   const [digitsCount, setDigitsCount] = useState<number | null>(null);
   const [input, setInput] = useState<string | null>(null);
   const submitDigits = useRef<((digits: string) => void) | null>(null);
-  const latest = useRef<PairingJoinLatest>({ options, isMember });
+  // The latest pairing of this hook: an older one that ends late must not end the newer one.
+  const [latestOperation, setLatestOperation] = useState<LedgerSyncOperation | null>(null);
+  const latest = useRef<PairingJoinLatest>({ options, isMember, latestOperation });
   const contextOfPairing = useCallback(
     () => createPairingJoinContext(store, dispatch, setDigitsCount, setInput, submitDigits, latest),
     [store, dispatch],
   );
 
   useEffect(() => {
-    latest.current = { options, isMember };
+    latest.current = { options, isMember, latestOperation };
   });
 
   const start = useCallback(
@@ -73,7 +75,7 @@ export function useLedgerSyncPairingJoin(
       const context = contextOfPairing();
       // The key ring the pairing belongs to: its result is dropped once it changed.
       const operation = startLedgerSyncOperation(store.getState(), session);
-      beginJoinPairing(context, operation);
+      setLatestOperation(operation);
       try {
         const tree = await client.requestMembership(session, {
           memberName,

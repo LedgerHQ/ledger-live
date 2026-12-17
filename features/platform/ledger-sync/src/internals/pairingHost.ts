@@ -14,11 +14,13 @@ import type { LedgerSyncDispatch, LedgerSyncRootState } from "./store";
 /** A channel that closed after at least this long shows a new QR code. */
 export const MIN_TIME_TO_REFRESH = 30_000;
 
-/** What a pairing reads when it ends: the options, the membership and the `start` of the latest render. */
+/** What a pairing reads when it ends: the options, the membership, the `start` and the latest pairing of the latest render. */
 export type PairingHostLatest = Readonly<{
   options: LedgerSyncPairingHostOptions;
   isMember: boolean;
   start: () => void;
+  /** The operation of the latest pairing this hook started, if any. */
+  latestOperation: LedgerSyncOperation | null;
 }>;
 
 /** What the steps of a hosted pairing act on. */
@@ -29,22 +31,16 @@ export type PairingHostContext = Readonly<{
   readLatest: () => PairingHostLatest;
 }>;
 
-// The latest pairing started on each store: the QR code belongs to it, not to an older one that
-// ends late.
-const latestPairings = new WeakMap<object, LedgerSyncOperation>();
-
-/** A pairing of `operation` starts: it owns the QR code from now on. */
-export function beginHostPairing(context: PairingHostContext, operation: LedgerSyncOperation) {
-  latestPairings.set(context.store, operation);
-}
-
 /**
- * The pairing of `operation` was dropped: clears the QR code, unless a pairing started since owns
- * it, and tells the app once. No other callback runs.
+ * The pairing of `operation` was dropped: clears the QR code and tells the app once, if it is the
+ * latest pairing of this hook. A pairing the hook started since owns the QR code and the screen:
+ * the older one ends silently. No other callback runs.
  */
 function dropHostPairing(context: PairingHostContext, operation: LedgerSyncOperation) {
-  if (latestPairings.get(context.store) === operation) context.setUrl(null);
-  context.readLatest().options.onDropped();
+  const { latestOperation, options } = context.readLatest();
+  if (latestOperation !== operation) return;
+  context.setUrl(null);
+  options.onDropped();
 }
 
 /** Binds the steps below to the store, the QR code state and the latest render of the hook. */

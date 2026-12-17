@@ -17,7 +17,6 @@ import { renderLedgerSyncHook } from "../__tests__/harness";
 import { startLedgerSyncOperation } from "./operation";
 import {
   MIN_TIME_TO_REFRESH,
-  beginHostPairing,
   createPairingHostContext,
   onPairingFailed,
   onPairingSucceeded,
@@ -46,9 +45,10 @@ function setup(
   const operation = startLedgerSyncOperation(store.getState());
   const setUrl = jest.fn((url: string | null) => sequence.push(`setUrl:${url}`));
   const start = jest.fn();
-  const latest: { current: PairingHostLatest } = { current: { options, isMember, start } };
+  const latest: { current: PairingHostLatest } = {
+    current: { options, isMember, start, latestOperation: operation },
+  };
   const context = createPairingHostContext(store, store.dispatch, setUrl, latest);
-  beginHostPairing(context, operation);
   return { context, operation, options, store, setUrl, start, latest, sequence };
 }
 
@@ -59,7 +59,12 @@ describe("createPairingHostContext", () => {
     const { context, latest, options, start } = setup();
     const nextStart = jest.fn();
 
-    latest.current = { options, isMember: false, start: nextStart };
+    latest.current = {
+      options,
+      isMember: false,
+      start: nextStart,
+      latestOperation: null,
+    };
 
     expect(context.readLatest().start).toBe(nextStart);
     expect(context.readLatest().start).not.toBe(start);
@@ -239,16 +244,24 @@ describe("a pairing the key ring left behind", () => {
     expect(setUrl).toHaveBeenCalledTimes(1);
   });
 
-  it("should leave the QR code to a pairing started since, and still tell the app", async () => {
-    const { context, operation, options, sequence, store, setUrl } = setup();
+  it("should end silently when a pairing of the hook started since: its QR code and screen stay", async () => {
+    const { context, operation, options, sequence, store, setUrl, start, latest } = setup();
     await changes[0][1](store);
-    beginHostPairing(context, startLedgerSyncOperation(store.getState()));
+    latest.current = {
+      ...latest.current,
+      latestOperation: startLedgerSyncOperation(store.getState()),
+    };
     sequence.length = 0;
 
     onPairingSucceeded(context, operation, null);
+    onPairingSucceeded(context, operation, tree);
+    onPairingFailed(context, operation, new KeyRingError("pairing-protocol"));
 
+    expect(sequence).toEqual([]);
     expect(setUrl).not.toHaveBeenCalled();
-    expect(options.onDropped).toHaveBeenCalledTimes(1);
+    expect(options.onDropped).not.toHaveBeenCalled();
+    expect(options.onFailure).not.toHaveBeenCalled();
+    expect(start).not.toHaveBeenCalled();
   });
 
   it.each(changes)(

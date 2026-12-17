@@ -8,13 +8,12 @@ import {
 import type { LedgerSyncPairingHost, LedgerSyncPairingHostOptions } from "../types";
 import { errorOf, ledgerSyncApi } from "../internals/api";
 import {
-  beginHostPairing,
   createPairingHostContext,
   onPairingFailed,
   onPairingSucceeded,
   type PairingHostLatest,
 } from "../internals/pairingHost";
-import { startLedgerSyncOperation } from "../internals/operation";
+import { startLedgerSyncOperation, type LedgerSyncOperation } from "../internals/operation";
 import {
   useLedgerSyncDispatch,
   useLedgerSyncSelector,
@@ -31,7 +30,8 @@ import {
  * options, the membership and the `start` of the latest render, not those it started with. It also
  * belongs to the member and the key tree it started on: once Ledger Sync was reset, or another key
  * tree was stored, its result is dropped, success or failure: the QR code is cleared and only
- * `onDropped` runs.
+ * `onDropped` runs. An older pairing of this hook that ends after a newer one started does so
+ * silently: the newer one keeps the QR code and the screen.
  *
  * @example
  * ```ts
@@ -63,7 +63,14 @@ export function useLedgerSyncPairingHost(
   const [url, setUrl] = useState<string | null>(null);
   const [acceptMembershipRequest, pairing] =
     ledgerSyncApi.endpoints.acceptLedgerSyncMembershipRequest.useMutation();
-  const latest = useRef<PairingHostLatest>({ options, isMember, start: () => {} });
+  // The latest pairing of this hook: an older one that ends late must not end the newer one.
+  const [latestOperation, setLatestOperation] = useState<LedgerSyncOperation | null>(null);
+  const latest = useRef<PairingHostLatest>({
+    options,
+    isMember,
+    start: () => {},
+    latestOperation,
+  });
 
   const startSession = startBinding === "session" ? session : memberKeySession;
   const start = useCallback(() => {
@@ -76,7 +83,7 @@ export function useLedgerSyncPairingHost(
       startBinding === "session" ? startSession : undefined,
     );
 
-    beginHostPairing(context, operation);
+    setLatestOperation(operation);
 
     void acceptMembershipRequest({
       client: current.client,
@@ -96,7 +103,7 @@ export function useLedgerSyncPairingHost(
   }, [store, dispatch, acceptMembershipRequest, startSession, startBinding]);
 
   useEffect(() => {
-    latest.current = { options, isMember, start };
+    latest.current = { options, isMember, start, latestOperation };
   });
 
   return { url, error: errorOf(pairing.error), isLoading: pairing.isLoading, start };

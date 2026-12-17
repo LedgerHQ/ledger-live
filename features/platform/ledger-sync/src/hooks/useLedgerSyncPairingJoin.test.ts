@@ -235,7 +235,7 @@ describe("useLedgerSyncPairingJoin", () => {
       expect(onFailure).not.toHaveBeenCalled();
     });
 
-    it("should leave the digits of a pairing started since", async () => {
+    it("should resolve dropped, leaving the digits of a pairing started since", async () => {
       const first = deferred<KeyRingTreeUpdate | null>();
       const second = deferred<KeyRingTreeUpdate | null>();
       const { result, store, onDropped } = renderJoin(
@@ -247,6 +247,7 @@ describe("useLedgerSyncPairingJoin", () => {
             return second.promise;
           }),
       );
+      let outcome: StartOutcome = true;
       let pending: Promise<StartOutcome> = Promise.resolve(undefined);
       act(() => {
         pending = result.current.start("url", selectKeyRingSession(store.getState()));
@@ -262,11 +263,66 @@ describe("useLedgerSyncPairingJoin", () => {
 
       await act(async () => {
         first.resolve(null);
-        await pending;
+        outcome = await pending;
       });
 
-      expect(onDropped).toHaveBeenCalledTimes(1);
+      expect(outcome).toEqual({ type: "dropped" });
+      expect(onDropped).not.toHaveBeenCalled();
       expect(result.current.digitsCount).toBe(6);
+    });
+
+    it("should tell each hook of one store about its own dropped pairing, whatever the other started", async () => {
+      const first = deferred<KeyRingTreeUpdate | null>();
+      const second = deferred<KeyRingTreeUpdate | null>();
+      const onDroppedFirst = jest.fn();
+      const onDroppedSecond = jest.fn();
+      const base = {
+        memberName: "Mobile",
+        getActivatedEventProperties: () => ({ flow: "Ledger Sync" }),
+        onJoined: jest.fn(),
+        onFailure: jest.fn(() => false),
+      };
+      const { result, store } = renderLedgerSyncHook(
+        () => ({
+          first: useLedgerSyncPairingJoin({
+            ...base,
+            client: fakeKeyRingClient({ requestMembership: askingForDigits(first) }),
+            onDropped: onDroppedFirst,
+          }),
+          second: useLedgerSyncPairingJoin({
+            ...base,
+            client: fakeKeyRingClient({ requestMembership: askingForDigits(second) }),
+            onDropped: onDroppedSecond,
+          }),
+        }),
+        { trustchain: mockKeyRingState({ trustchain: null }) },
+      );
+      const session = selectKeyRingSession(store.getState());
+      let pendings: Array<Promise<StartOutcome>> = [];
+      act(() => {
+        pendings = [
+          result.current.first.start("url", session),
+          result.current.second.start("url", session),
+        ];
+      });
+      await waitFor(() => expect(result.current.first.digitsCount).toBe(4));
+      await waitFor(() => expect(result.current.second.digitsCount).toBe(4));
+
+      act(() => {
+        store.dispatch(commitKeyRingTree(newTreeUpdate("rotated-root")));
+      });
+      let outcomes: StartOutcome[] = [];
+      await act(async () => {
+        first.resolve(null);
+        second.resolve(null);
+        outcomes = await Promise.all(pendings);
+      });
+
+      expect(outcomes).toEqual([{ type: "dropped" }, { type: "dropped" }]);
+      expect(onDroppedFirst).toHaveBeenCalledTimes(1);
+      expect(onDroppedSecond).toHaveBeenCalledTimes(1);
+      expect(result.current.first.digitsCount).toBeNull();
+      expect(result.current.second.digitsCount).toBeNull();
     });
   });
 
