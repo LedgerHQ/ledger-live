@@ -157,6 +157,25 @@ describe("useLedgerSyncPairingJoin", () => {
     expect(result.current.sendDigits("123")).toBe(true);
   });
 
+  it("should tell the app of a pairing dropped before any render that followed its start", async () => {
+    const { result, store, onDropped, onFailure } = renderJoin(
+      jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>(() =>
+        Promise.reject(new KeyRingError("pairing-protocol")),
+      ),
+    );
+    const session = selectKeyRingSession(store.getState());
+
+    act(() => {
+      store.dispatch(resetKeyRingState());
+    });
+    // The session from before the reset, run outside act: no render happens before it ends.
+    const outcome = await result.current.start("url", session);
+
+    expect(outcome).toEqual({ type: "dropped" });
+    expect(onDropped).toHaveBeenCalledTimes(1);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
   describe("when Ledger Sync is reset while the pairing runs", () => {
     it("should drop its key tree, clear the digits, tell the app once and resolve dropped", async () => {
       const held = deferred<KeyRingTreeUpdate | null>();

@@ -280,6 +280,23 @@ describe("useLedgerSyncPairingHost", () => {
     expect(result.current.isLoading).toBe(true);
   });
 
+  it("should tell the app of a pairing dropped before any render that followed its start", async () => {
+    const acceptMembershipRequest = pairingThat(() => Promise.resolve(null));
+    const { result, store, onDropped, onPaired, onFailure } = renderHost(acceptMembershipRequest);
+
+    // The reset and the start in one tick: the start still holds the session from before it.
+    await act(async () => {
+      store.dispatch(resetKeyRingState());
+      result.current.start();
+    });
+
+    await waitFor(() => expect(onDropped).toHaveBeenCalledTimes(1));
+    expect(acceptMembershipRequest).not.toHaveBeenCalled();
+    expect(onPaired).not.toHaveBeenCalled();
+    expect(onFailure).not.toHaveBeenCalled();
+    expect(result.current.error).toBeNull();
+  });
+
   describe("when Ledger Sync is reset while the pairing runs", () => {
     it("should drop its key tree, clear the QR code and tell the app once, with no other callback", async () => {
       const held = deferred<KeyRingTreeUpdate | null>();

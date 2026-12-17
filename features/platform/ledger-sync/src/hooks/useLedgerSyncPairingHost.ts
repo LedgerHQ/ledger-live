@@ -64,12 +64,13 @@ export function useLedgerSyncPairingHost(
   const [acceptMembershipRequest, pairing] =
     ledgerSyncApi.endpoints.acceptLedgerSyncMembershipRequest.useMutation();
   // The latest pairing of this hook: an older one that ends late must not end the newer one.
-  const [latestOperation, setLatestOperation] = useState<LedgerSyncOperation | null>(null);
+  // Set in `start` itself: a pairing that ends before the next render is still the latest one.
+  const latestOperation = useRef<LedgerSyncOperation | null>(null);
   const latest = useRef<PairingHostLatest>({
     options,
     isMember,
     start: () => {},
-    latestOperation,
+    latestOperation: null,
     resetPairing: pairing.reset,
   });
 
@@ -91,7 +92,8 @@ export function useLedgerSyncPairingHost(
       startBinding === "session" ? startSession : undefined,
     );
 
-    setLatestOperation(operation);
+    latestOperation.current = operation;
+    latest.current = { ...latest.current, latestOperation: operation };
 
     void acceptMembershipRequest({
       client: current.client,
@@ -111,7 +113,13 @@ export function useLedgerSyncPairingHost(
   }, [store, dispatch, acceptMembershipRequest, startSession, startBinding]);
 
   useEffect(() => {
-    latest.current = { options, isMember, start, latestOperation, resetPairing: pairing.reset };
+    latest.current = {
+      options,
+      isMember,
+      start,
+      latestOperation: latestOperation.current,
+      resetPairing: pairing.reset,
+    };
   });
 
   return { url, error: errorOf(pairing.error), isLoading: pairing.isLoading, start };

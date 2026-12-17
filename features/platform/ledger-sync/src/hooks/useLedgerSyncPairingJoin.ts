@@ -55,15 +55,16 @@ export function useLedgerSyncPairingJoin(
   const [input, setInput] = useState<string | null>(null);
   const submitDigits = useRef<((digits: string) => void) | null>(null);
   // The latest pairing of this hook: an older one that ends late must not end the newer one.
-  const [latestOperation, setLatestOperation] = useState<LedgerSyncOperation | null>(null);
-  const latest = useRef<PairingJoinLatest>({ options, isMember, latestOperation });
+  // Set in `start` itself: a pairing that ends before the next render is still the latest one.
+  const latestOperation = useRef<LedgerSyncOperation | null>(null);
+  const latest = useRef<PairingJoinLatest>({ options, isMember, latestOperation: null });
   const contextOfPairing = useCallback(
     () => createPairingJoinContext(store, dispatch, setDigitsCount, setInput, submitDigits, latest),
     [store, dispatch],
   );
 
   useEffect(() => {
-    latest.current = { options, isMember, latestOperation };
+    latest.current = { options, isMember, latestOperation: latestOperation.current };
   });
 
   const start = useCallback(
@@ -75,7 +76,8 @@ export function useLedgerSyncPairingJoin(
       const context = contextOfPairing();
       // The key ring the pairing belongs to: its result is dropped once it changed.
       const operation = startLedgerSyncOperation(store.getState(), session);
-      setLatestOperation(operation);
+      latestOperation.current = operation;
+      latest.current = { ...latest.current, latestOperation: operation };
       try {
         const tree = await client.requestMembership(session, {
           memberName,
