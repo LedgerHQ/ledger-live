@@ -25,6 +25,8 @@ const sha256 = (bytes: Uint8Array): Buffer => createHash("sha256").update(bytes)
 
 const fromHex = (hex: string): Buffer => Buffer.from(hex, "hex");
 
+const HEX_BYTES = /^([0-9a-f]{2})+$/i;
+
 function varint(value: number | bigint): Buffer {
   const bytes: number[] = [];
   let rest = BigInt(value);
@@ -169,6 +171,8 @@ export type TrxTransfer = { payerHex: string; payeeHex: string; amountBaseUnits:
 
 /** The TRX transfer raw_data hex holds, or undefined when it holds anything else. */
 export function decodeTrxTransfer(rawDataHex: string): TrxTransfer | undefined {
+  // Buffer.from drops a trailing nibble or non-hex tail, which would decode a different upload.
+  if (!HEX_BYTES.test(rawDataHex)) return undefined;
   try {
     const contracts = readFields(fromHex(rawDataHex)).filter(({ field }) => field === 11);
     if (contracts.length !== 1 || !Buffer.isBuffer(contracts[0].value)) return undefined;
@@ -259,4 +263,14 @@ export function signedTransactionRawDataHex(signedHex: string): string {
     if (byte < 0x80) break;
   }
   return bytes.subarray(offset, offset + length).toString("hex");
+}
+
+// Mirrors coin-tron's signedTxBandwidth: https://github.com/tronprotocol/java-tron/blob/71654e1700b56712815d922e781538d18a648953/chainbase/src/main/java/org/tron/core/db/BandwidthProcessor.java#L114-L128
+const SIGNATURE_FIELD_BYTES = 1 + 1 + 65;
+const MAX_RESULT_SIZE_IN_TX = 64;
+
+/** The bandwidth a single-signature transaction with these raw bytes consumes on chain. */
+export function signedTxBandwidth(rawDataHex: string): number {
+  const length = rawDataHex.length / 2;
+  return 1 + varint(length).length + length + SIGNATURE_FIELD_BYTES + MAX_RESULT_SIZE_IN_TX;
 }

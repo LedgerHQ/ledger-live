@@ -9,6 +9,7 @@ import {
   isUsdtTransfer,
   recoverSignerHex,
   signedTransactionRawDataHex,
+  signedTxBandwidth,
   tronTxId,
 } from "./txA";
 
@@ -128,6 +129,7 @@ test("re-encodes a mainnet TRX rent payment byte for byte", () => {
   assert.equal(rawDataHex, MAINNET_TRX_PAYMENT_HEX);
   assert.equal(rawDataHex.length / 2, 133);
   assert.equal(tronTxId(rawDataHex), MAINNET_TRX_PAYMENT_TX_ID);
+  assert.equal(signedTxBandwidth(rawDataHex), 267);
 });
 
 test("reads the payer, payee and sun back out of a TRX transfer", () => {
@@ -141,6 +143,11 @@ test("reads the payer, payee and sun back out of a TRX transfer", () => {
 test("reads no TRX transfer out of a USDT payment or broken bytes", () => {
   assert.equal(decodeTrxTransfer(JUNE_PAYMENT_HEX), undefined);
   assert.equal(decodeTrxTransfer(MAINNET_TRX_PAYMENT_HEX.slice(0, -20)), undefined);
+});
+
+test("reads no TRX transfer out of hex with a dangling nibble or a non-hex tail", () => {
+  assert.equal(decodeTrxTransfer(`${MAINNET_TRX_PAYMENT_HEX}0`), undefined);
+  assert.equal(decodeTrxTransfer(`${MAINNET_TRX_PAYMENT_HEX}zz`), undefined);
 });
 
 test("recovers the payer from a mainnet payment's device signature", () => {

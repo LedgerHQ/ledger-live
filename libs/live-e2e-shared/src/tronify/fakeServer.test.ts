@@ -790,6 +790,8 @@ test("answers CORS preflights so a renderer can call it", async () => {
 const TRX_PAYER_KEY = new SigningKey(`0x${"42".repeat(32)}`);
 const TRX_PAYER_HEX = `41${computeAddress(TRX_PAYER_KEY.publicKey).slice(2).toLowerCase()}`;
 const TRX_PAYER = hexToBase58(TRX_PAYER_HEX);
+// 134 raw bytes: the fake's 6.578499 TRX takes one varint byte more than mainnet's 1.535 TRX.
+const TRX_PAYMENT_BANDWIDTH = 268;
 const TRX_ORDER_REQUEST = (({ extraTrxNum: _usdtOnly, ...rest }) => ({
   ...rest,
   fromAddress: TRX_PAYER,
@@ -981,7 +983,7 @@ test("should include a TRX payment as a TRX transfer, then deliver in the next b
   assert.deepEqual(payment.transaction.raw_data?.contract, data.transaction.raw_data.contract);
   assert.deepEqual(
     [payment.info.blockNumber, payment.info.receipt],
-    [HEAD.number + 1, { result: "SUCCESS", net_usage: 267 }],
+    [HEAD.number + 1, { result: "SUCCESS", net_usage: TRX_PAYMENT_BANDWIDTH }],
   );
   assert.equal((payment.info as { fee?: number }).fee, 0);
   assert.equal(payment.info.log, undefined);
@@ -1004,7 +1006,7 @@ test("should take a paid TRX rent out of the payer's TRX and free bandwidth, not
   assert.equal(await trxOf(TRX_PAYER), 20_000_000 - 6_578_499);
   assert.equal(await usdtOf(TRX_PAYER), "50000000");
   assert.equal(await usdtOnChain(TRX_PAYER), 50_000_000n);
-  assert.equal((await trxResources()).freeNetUsed, 267);
+  assert.equal((await trxResources()).freeNetUsed, TRX_PAYMENT_BANDWIDTH);
   const account = await post<{ balance: number }>("/trongrid/wallet/getaccount", {
     address: TRX_PAYER_HEX,
   });
