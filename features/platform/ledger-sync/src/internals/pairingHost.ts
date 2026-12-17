@@ -111,6 +111,8 @@ export function startHostPairing(
   // The key ring the pairing belongs to: its result is dropped once it changed.
   const operation = startLedgerSyncOperation(context.store.getState(), boundSession);
   context.recordLatestOperation(operation);
+  // The QR code of a pairing this one replaces leads to a handshake nobody waits for.
+  context.setUrl(null);
   // The handshake of a replaced pairing goes on: its QR code and digits must not cover the newer one.
   const whileLatest =
     <Args extends unknown[]>(step: (...args: Args) => void) =>

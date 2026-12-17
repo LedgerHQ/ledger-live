@@ -465,4 +465,32 @@ describe("useLedgerSyncPairingJoin", () => {
     expect(submitNewer).toHaveBeenCalledWith("123456");
     expect(submitOlder).not.toHaveBeenCalled();
   });
+
+  it("should clear the digits an older pairing asked for when a newer one starts", async () => {
+    const seen: KeyRingRequestMembershipOptions[] = [];
+    const submitOlder = jest.fn();
+    const { result, store } = renderJoin(
+      jest.fn<ReturnType<JoinPairing>, Parameters<JoinPairing>>((_session, options) => {
+        seen.push(options);
+        return new Promise<never>(() => undefined);
+      }),
+    );
+    const session = selectKeyRingSession(store.getState());
+    act(() => {
+      void result.current.start("url-a", session);
+    });
+    await waitFor(() => expect(seen).toHaveLength(1));
+    act(() => seen[0].onRequestPairingCode({ digits: 4, connected: true }, submitOlder));
+    expect(result.current.digitsCount).toBe(4);
+
+    act(() => {
+      void result.current.start("url-b", session);
+    });
+    act(() => {
+      result.current.sendDigits("1234");
+    });
+
+    expect(result.current.digitsCount).toBeNull();
+    expect(submitOlder).not.toHaveBeenCalled();
+  });
 });

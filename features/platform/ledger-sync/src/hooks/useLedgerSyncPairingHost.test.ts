@@ -20,6 +20,7 @@ import type { LedgerSyncPairingHostOptions } from "../types";
 import { flushAnalytics, listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
 import { deferred, newTreeUpdate } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
+import { ledgerSyncApi } from "../internals/api";
 import { useLedgerSyncPairingHost } from "./useLedgerSyncPairingHost";
 
 type HostPairing = (
@@ -588,5 +589,29 @@ describe("useLedgerSyncPairingHost", () => {
     expect(onDisplayDigits).not.toHaveBeenCalled();
     act(() => seen[1].onDisplayDigits("2222"));
     expect(onDisplayDigits).toHaveBeenCalledWith("2222");
+  });
+
+  it("should clear the QR code an older pairing showed when a newer one starts", async () => {
+    const seen: KeyRingAcceptMembershipRequestOptions[] = [];
+    const { result, store } = renderHost(
+      pairingThat(options => {
+        seen.push(options);
+        return new Promise<never>(() => undefined);
+      }),
+      {},
+      NOT_MEMBER,
+    );
+    act(() => result.current.start());
+    await waitFor(() => expect(seen).toHaveLength(1));
+    act(() => seen[0].onDisplayQRCode("ledgerlive://older"));
+    expect(result.current.url).toBe("ledgerlive://older");
+    // The newer pairing waits for the network: nothing replaces the older QR code meanwhile.
+    act(() => {
+      store.dispatch(ledgerSyncApi.internalActions.onOffline());
+    });
+
+    act(() => result.current.start());
+
+    expect(result.current.url).toBeNull();
   });
 });

@@ -23,8 +23,9 @@ import {
  * and the membership of the latest render, not those it started with. It also belongs to the
  * member and the key tree it started on: once Ledger Sync was reset, or another key tree was
  * stored, its result is dropped, success or failure: the digits state is cleared, only
- * `onDropped` runs and `start` resolves `{ type: "dropped" }`. An older pairing of this hook that
- * ends after a newer one started resolves dropped too, and touches nothing else.
+ * `onDropped` runs and `start` resolves `{ type: "dropped" }`. A newer `start` clears what an older
+ * pairing of this hook showed; that older pairing then resolves `{ type: "superseded" }` and
+ * touches nothing, with no callback.
  *
  * @example
  * ```ts

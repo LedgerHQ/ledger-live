@@ -71,6 +71,8 @@ export async function startJoinPairing(
   // The key ring the pairing belongs to: its result is dropped once it changed.
   const operation = startLedgerSyncOperation(context.store.getState(), session);
   context.recordLatestOperation(operation);
+  // The digits of a pairing this one replaces belong to a handshake nobody waits for.
+  clearDigitsState(context);
   try {
     const tree = await client.requestMembership(session, {
       memberName,
@@ -89,7 +91,7 @@ export async function startJoinPairing(
 
 /**
  * Whether the hook started another pairing since `operation`: the newer one owns the digits state,
- * the screen and its own outcome, so the older one resolves dropped and touches nothing, nor
+ * the screen and its own outcome, so the older one resolves superseded and touches nothing, nor
  * stores its key tree: the newer pairing stores its own.
  */
 function isSupersededPairing(context: PairingJoinContext, operation: LedgerSyncOperation): boolean {
@@ -104,8 +106,7 @@ function clearDigitsState(context: PairingJoinContext) {
 
 /**
  * The pairing of `operation` was dropped: clears the digits state and tells the app once, if it is
- * the latest pairing of this hook. A pairing the hook started since owns the digits state and the
- * screen: the older one ends silently, with the same result. No other callback runs.
+ * the latest pairing of this hook. No other callback runs.
  */
 function dropJoinPairing(
   context: PairingJoinContext,
