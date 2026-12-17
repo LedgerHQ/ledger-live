@@ -1,7 +1,12 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { deviceReportsRecoveryKey } from "@features/platform-device-onboarding";
+import {
+  onboardingButtons,
+  onboardingPages,
+  onboardingScreen,
+} from "@features/platform-device-onboarding-analytics";
 import {
   checksScreenForPhase,
   genuineCheckCompleted,
@@ -17,10 +22,14 @@ import {
   useContinueChecks,
   useHeldStage,
   useLatched,
+  useSeededFunnelTracking,
   useSessionReconnect,
   waitsForUpdatedDevice,
+  type ChecksTracking,
   type FlowModel,
   type OnboardingDevice,
+  type QuitConfirmationModel,
+  type SeededFunnelTracking,
 } from "@features/flow-device-onboarding";
 import { urls } from "~/config/urls";
 import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
@@ -41,11 +50,42 @@ type DmkModelId = OnboardingDevice["modelId"];
 
 const openHelp = () => openURL(urls.troubleshootingUSB);
 const noop = () => undefined;
-const noTracking = {
+const noTracking: ChecksTracking = {
   funnelProps: null,
   trackClick: noop,
   screensFor: () => [],
 };
+
+/** The tracking plan's platform for Desktop: the app's global `platform` is `desktop`. */
+const FUNNEL_PLATFORM = "lld";
+
+type PauseSetupTracking = Pick<SeededFunnelTracking, "funnelProps" | "trackClick"> &
+  Readonly<{ hidden: boolean }>;
+
+const pauseSetupPage = { page: onboardingPages.pauseSetupConfirmation };
+
+/** The Pause setup page while the dialog is open, and a click only for its two buttons. */
+function withPauseSetupTracking(
+  quitConfirmation: QuitConfirmationModel | null,
+  { funnelProps, trackClick, hidden }: PauseSetupTracking,
+): QuitConfirmationModel | null {
+  if (!quitConfirmation || hidden) return null;
+  return {
+    ...quitConfirmation,
+    screenTracking: funnelProps
+      ? onboardingScreen(onboardingPages.pauseSetupConfirmation, funnelProps)
+      : null,
+    onContinue: () => {
+      trackClick(onboardingButtons.continueSetup, pauseSetupPage);
+      quitConfirmation.onContinue();
+    },
+    onDismiss: quitConfirmation.onContinue,
+    onLeave: () => {
+      trackClick(onboardingButtons.leaveWithoutSaving, pauseSetupPage);
+      quitConfirmation.onLeave();
+    },
+  };
+}
 
 function readString(value: unknown): string | null {
   return typeof value === "string" ? value : null;
@@ -190,6 +230,66 @@ function useUnseededSetup(
   return { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection };
 }
 
+/** The seeded funnel tracking of the host. The unseeded path sends nothing yet. */
+function useFunnelTracking(run: DeviceOnboardingFlowHostRun) {
+  const [firmwareUpdateStarted, setFirmwareUpdateStarted] = useState(false);
+  const { funnelProps, trackClick, screensFor } = useSeededFunnelTracking({
+    machineState: run.state,
+    machineContext: run.snapshot?.context ?? null,
+    firmwareUpdateStarted,
+    platform: FUNNEL_PLATFORM,
+  });
+  const isUnseeded = run.context?.onboardedOnEntry === false;
+  const checksTracking = useMemo<ChecksTracking>(
+    () => (isUnseeded ? noTracking : { funnelProps, trackClick, screensFor }),
+    [isUnseeded, funnelProps, trackClick, screensFor],
+  );
+  const markUpdateAccepted = useCallback(() => setFirmwareUpdateStarted(true), []);
+
+  return { funnelProps, trackClick, checksTracking, markUpdateAccepted };
+}
+
+type UnseededOffer = ReturnType<typeof useUnseededLedgerSyncOffer>;
+
+function toSyncOffer(unseededOffer: UnseededOffer) {
+  if (!unseededOffer.isOpen) return null;
+  return {
+    screen: {
+      phase: unseededOffer.phase,
+      showGlow: true,
+      isUnseeded: true,
+      funnelProps: null,
+      onActivate: unseededOffer.onActivate,
+      onSkip: unseededOffer.onSkip,
+      onQuit: unseededOffer.onQuit,
+      onContinue: unseededOffer.onContinue,
+    },
+    activationRun: unseededOffer.activationRun,
+  };
+}
+
+/** A failed run shows the retry screen, unless a retry is in flight or another sheet is recovering. */
+function showsFailure(
+  run: DeviceOnboardingFlowHostRun,
+  phase: ReturnType<typeof phaseOf>,
+  recovering: boolean,
+): boolean {
+  const retryInFlight = run.status === "connecting";
+  const failed = run.error || (phase === "failed" && !retryInFlight);
+  return Boolean(failed) && !recovering;
+}
+
+/** Retries through the host's own handler when it has one, else reconnects the run. */
+function useRetry(connect: () => void, onRetry?: () => void) {
+  return useCallback(() => {
+    if (onRetry) {
+      onRetry();
+    } else {
+      connect();
+    }
+  }, [connect, onRetry]);
+}
+
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   postSetup,
@@ -212,6 +312,8 @@ export function useDeviceOnboardingFlowHostViewModel({
     suspendSheets: holdingLockedScreen,
   } = useDeviceOnboardingFunnelSheets({ run });
 
+  const { funnelProps, trackClick, checksTracking, markUpdateAccepted } = useFunnelTracking(run);
+
   const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
   const isSeeded = run.context?.onboardedOnEntry === true;
   const { onQuit, quitConfirmation, quitRequested } = useFunnelQuit({
@@ -225,21 +327,18 @@ export function useDeviceOnboardingFlowHostViewModel({
   });
 
   const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
-  const visibleQuitConfirmation = updateFlowActive ? null : quitConfirmation;
+  const visibleQuitConfirmation = withPauseSetupTracking(quitConfirmation, {
+    funnelProps,
+    trackClick,
+    hidden: updateFlowActive,
+  });
   const activeOnQuit = updateFlowActive ? undefined : onQuit;
   const funnelSuspendSheets =
     holdingLockedScreen || quitConfirmation?.isOpen === true || updateFlowActive;
   const screenSuspendSheets = funnelSuspendSheets || powerOnOpen || reconnect !== null;
   const closeLabel = t("common.close");
   const retryLabel = t("common.retry");
-  const { connect } = run;
-  const handleRetry = useCallback(() => {
-    if (onRetry) {
-      onRetry();
-    } else {
-      connect();
-    }
-  }, [connect, onRetry]);
+  const handleRetry = useRetry(run.connect, onRetry);
 
   const liveDevice = run.liveDevice;
   const dmkModelId = useDmkModelId(liveDevice, run.snapshot?.context.deviceModelId);
@@ -287,33 +386,13 @@ export function useDeviceOnboardingFlowHostViewModel({
     isSetupDone: isUnseeded && run.state === "done" && postSetup?.status !== "recoverNewSeed",
     isDeviceConnected: run.device !== null,
   });
-  const syncOffer = unseededOffer.isOpen
-    ? {
-        screen: {
-          phase: unseededOffer.phase,
-          showGlow: true,
-          isUnseeded: true,
-          funnelProps: null,
-          onActivate: unseededOffer.onActivate,
-          onSkip: unseededOffer.onSkip,
-          onQuit: unseededOffer.onQuit,
-          onContinue: unseededOffer.onContinue,
-        },
-        activationRun: unseededOffer.activationRun,
-      }
-    : null;
+  const syncOffer = toSyncOffer(unseededOffer);
 
   const recoveringDrop =
     powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);
 
-  const retryInFlight = run.status === "connecting";
-
   let model: FlowModel;
-  if (
-    (run.error || (phase === "failed" && !retryInFlight)) &&
-    !recoveringDrop &&
-    !updateFlowActive
-  ) {
+  if (showsFailure(run, phase, recoveringDrop || updateFlowActive)) {
     // A dropped session (awaitingSession) has no error but still needs a Retry: without it the
     // retained screen stays up with nothing to act on.
     model = {
@@ -386,9 +465,9 @@ export function useDeviceOnboardingFlowHostViewModel({
           firmwareUpToDate: run.context?.firmwareUpToDate === true,
           suspendSheets: screenSuspendSheets,
           updateAfterSetup: run.snapshot?.context.updateAfterSetup === true,
-          tracking: noTracking,
+          tracking: checksTracking,
           send: run.send,
-          onUpdateAccepted: noop,
+          onUpdateAccepted: markUpdateAccepted,
           onQuit: updateFlowActive ? undefined : onQuit,
         }),
       },
