@@ -53,7 +53,7 @@ import {
   updateAccountWithUpdater,
 } from "~/renderer/actions/accounts";
 import { lock, unlock } from "~/renderer/actions/application";
-import IsUnlocked from "~/renderer/components/IsUnlocked";
+import { AppLockGate } from "LLD/features/AppLock";
 import { OperationDetails } from "~/renderer/drawers/OperationDetails";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { importLLDCoinFamily } from "~/renderer/families";
@@ -331,7 +331,7 @@ function Harness({ syncState }: Readonly<{ syncState: BridgeSyncState }>) {
   return (
     <BridgeSyncContext.Provider value={sync}>
       <BridgeSyncStateContext.Provider value={syncState}>
-        <IsUnlocked>
+        <AppLockGate>
           <Routes>
             <Route path="/earn" element={<p>Earn dashboard</p>} />
             <Route path="/manager" element={<p>Manager</p>} />
@@ -339,7 +339,7 @@ function Harness({ syncState }: Readonly<{ syncState: BridgeSyncState }>) {
           <Suspense fallback={null}>
             <StakePositionDialogRoot />
           </Suspense>
-        </IsUnlocked>
+        </AppLockGate>
       </BridgeSyncStateContext.Provider>
     </BridgeSyncContext.Provider>
   );

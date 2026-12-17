@@ -70,7 +70,9 @@ test("Enable password lock", async ({ page, userdataFile }) => {
 
   await test.step("I lost my password", async () => {
     await lockscreenPage.lostPassword();
-    await expect.soft(modal.container).toHaveScreenshot("lockscreen-reset-app-modal.png");
+    await expect
+      .soft(lockscreenPage.hardResetDialog)
+      .toHaveScreenshot("lockscreen-reset-app-modal.png");
     await passwordlockModal.clickCancel();
   });
 
@@ -94,7 +96,7 @@ test("Enable password lock", async ({ page, userdataFile }) => {
 
   await test.step("Disable password lock: Set wrong password", async () => {
     await passwordlockModal.disablePassword("password");
-    await expect(lockscreenPage.inputError).toBeVisible();
+    await expect(passwordlockModal.inputError).toBeVisible();
     await layout.expectTopBarLockButtonToBeVisible();
     await expect.soft(modal.container).toHaveScreenshot("passwordlock-disable-bad-password.png");
   });

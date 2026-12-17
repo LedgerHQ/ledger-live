@@ -156,12 +156,6 @@
     "searchWithoutEllipsis": "Search",
     "manage": "Manage",
     "tryAgain": "Try again",
-    "lockScreen": {
-      "title": "Welcome back",
-      "description": "Enter your password to continue",
-      "inputPlaceholder": "Type your password",
-      "lostPassword": "I lost my password"
-    },
     "sync": {
       "syncing": "Synchronizing...",
       "upToDate": "Synchronized",
@@ -6014,6 +6008,11 @@
         "inputLabel": "Enter password",
         "reveal": "Show password",
         "hide": "Hide password",
+        "unlock": {
+          "wrongPassword": "The password entered is incorrect",
+          "forgotPassword": "Forgot your password?",
+          "submit": "Confirm"
+        },
         "current": {
           "title": "Change password",
           "description": "Enter your current password.",

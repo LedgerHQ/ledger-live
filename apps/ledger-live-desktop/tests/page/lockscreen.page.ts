@@ -6,7 +6,8 @@ export class LockscreenPage extends AppPage {
   private passwordInput = this.page.getByTestId("lockscreen-password-input");
   private forgottenButton = this.page.getByTestId("lockscreen-forgotten-button");
   private loginButton = this.page.getByTestId("lockscreen-login-button");
-  readonly inputError = this.page.locator("id=input-error"); // no data-testid because css style is applied
+  readonly inputError = this.page.locator('[aria-invalid="true"]');
+  readonly hardResetDialog = this.page.getByTestId("lockscreen-hard-reset-dialog");
   readonly logo = this.page.getByTestId("logo");
 
   async login(password: string) {
