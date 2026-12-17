@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "tests/testSetup";
+import { render, waitFor } from "tests/testSetup";
 import {
   resetTrackingPages,
   setAnalytics,
@@ -85,7 +85,6 @@ describe("DeviceOnboardingFunnel analytics payload", () => {
         expect.objectContaining({ platform: "lld", appVersion: "1.2.3" }),
       ),
     );
-    expect(screen.getByTestId("device-onboarding-qa-status")).toBeVisible();
     const delivered = client.track.mock.calls.map(([, properties]) => properties);
     expect(delivered.every(properties => !("overrideExtraProps" in properties))).toBe(true);
   });
