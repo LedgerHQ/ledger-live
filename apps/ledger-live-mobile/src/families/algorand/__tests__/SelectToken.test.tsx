@@ -1,5 +1,6 @@
 import React, { type ComponentProps } from "react";
 import { render, screen } from "@tests/test-renderer";
+import { server, http, HttpResponse } from "@tests/server";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { TokenCurrencyIdSchema, type TokenCurrency } from "@domain/entity-currency-token";
 import { useTokensData } from "@features/platform-currencies";
@@ -64,6 +65,18 @@ describe("algorand opt-in SelectToken", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+
+    server.use(
+      http.get("*/transactions/params", () => {
+        return HttpResponse.json({
+          fee: 0,
+          "min-fee": 1000,
+          "last-round": 1,
+          "genesis-id": "mainnet-v1.0",
+          "genesis-hash": "wGHE2Pwdvd7S12BL5FaOP20EGYesN73ktiC1qzkkit8=",
+        });
+      }),
+    );
 
     jest.mocked(useTokensData).mockReturnValue({
       data: { tokens: [heldToken, otherToken], pagination: { nextCursor: "" } },
