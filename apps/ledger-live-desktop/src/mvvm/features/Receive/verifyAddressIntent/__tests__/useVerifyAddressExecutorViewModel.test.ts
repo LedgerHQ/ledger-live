@@ -172,7 +172,7 @@ describe("useVerifyAddressExecutorViewModel", () => {
         currency: zcash.account.currency,
         derivationMode: zcash.account.derivationMode,
         path: zcash.account.freshAddressPath,
-        forceFormat: "shielded",
+        shielded: true,
         verify: true,
       });
       expect(

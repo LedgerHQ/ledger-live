@@ -5,7 +5,9 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { DerivationMode } from "@ledgerhq/types-live";
 import { TEST_LOGGER } from "./__tests__/fixtures/coinConfig";
-import { mockSigner } from "./fixtures/common.fixtures";
+import { createFixtureAccount, mockSigner } from "./fixtures/common.fixtures";
+import account from "./account";
+import { CASHADDR_GET_ADDRESS_PARAMS } from "./getAddressParams";
 import resolver from "./hw-getAddress";
 import type { AddressFormat, BitcoinAddress, SignerContext } from "./signer";
 
@@ -143,13 +145,43 @@ describe("bitcoin address resolver", () => {
     const { signerContext, calls } = signerReturning(derivedAddress);
 
     await resolver(signerContext, TEST_LOGGER)("device", {
+      ...CASHADDR_GET_ADDRESS_PARAMS,
       currency: bitcoin,
       path: "44'/145'/0'/0/0",
       derivationMode: "",
-      forceFormat: "cashaddr",
     });
 
     expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
+  });
+
+  it("asks a Bitcoin Cash account for cashaddr, as receive and the app check do", async () => {
+    const { signerContext, calls } = signerReturning(derivedAddress);
+    const bitcoinCash = getCryptoCurrencyById("bitcoin_cash");
+
+    await resolver(signerContext, TEST_LOGGER)("device", {
+      ...account.injectGetAddressParams({ ...createFixtureAccount(), currency: bitcoinCash }),
+      currency: bitcoinCash,
+      path: "44'/145'/0'/0/0",
+      derivationMode: "",
+    });
+
+    expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
+  });
+
+  it("keeps the legacy format of a Bitcoin Cash path without the account params, as scan does", async () => {
+    const { signerContext, calls } = signerReturning(derivedAddress);
+
+    await resolver(signerContext, TEST_LOGGER)("device", {
+      currency: getCryptoCurrencyById("bitcoin_cash"),
+      path: "44'/145'/0'/0/0",
+      derivationMode: "",
+    });
+
+    expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "legacy" }]]);
+  });
+
+  it("adds no params to a Bitcoin account", () => {
+    expect(account.injectGetAddressParams(createFixtureAccount())).toBeUndefined();
   });
 
   it.each<DerivationMode>(["", "unsplit", "segwit", "segwit_unsplit", "native_segwit", "taproot"])(
@@ -196,32 +228,6 @@ describe("bitcoin address resolver", () => {
     });
 
     expect(calls).toEqual([["84'/0'/0'/0/0", { verify: false, format: "bech32" }]]);
-  });
-
-  it("rejects an unknown forced format instead of showing another address", async () => {
-    const { signerContext, calls } = signerReturning(derivedAddress);
-
-    await expect(
-      resolver(signerContext, TEST_LOGGER)("device", {
-        currency: bitcoin,
-        path: PATH,
-        forceFormat: "unknown",
-      }),
-    ).rejects.toThrow("Unsupported address format unknown");
-    expect(calls).toEqual([]);
-  });
-
-  it("forces the requested format over the one of the derivation mode", async () => {
-    const { signerContext, calls } = signerReturning(derivedAddress);
-
-    await resolver(signerContext, TEST_LOGGER)("device", {
-      currency: bitcoin,
-      path: PATH,
-      derivationMode: "native_segwit",
-      forceFormat: "legacy",
-    });
-
-    expect(calls).toEqual([[PATH, { verify: false, format: "legacy" }]]);
   });
 
   it.each(["invalid format", "Unsupported address format"])(
