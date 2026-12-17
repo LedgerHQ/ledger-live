@@ -1,13 +1,11 @@
 import React from "react";
 import { Button, DialogHeader } from "@ledgerhq/lumen-ui-react";
-import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import {
   DeviceOnboardingFlowPortsProvider,
   SuccessScreen,
   UnseededSuccessScreen,
   type DeviceOnboardingFlowPorts,
 } from "@features/flow-device-onboarding";
-import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
 import {
   SyncOfferScreen,
   RecoverNewSeedScreen,
@@ -16,18 +14,13 @@ import {
 } from "@features/flow-device-onboarding/web";
 import { renderSkipLedgerSync } from "LLD/features/DeviceOnboarding/components/SkipLedgerSyncDialog";
 import { PREVIEW_COPY } from "./copy";
+import { renderCounterfeitWarning } from "LLD/features/DeviceOnboarding/ports/renderCounterfeitWarning";
 import { previewPorts } from "./previewPorts";
 import type { PreviewToggle, SetupPreviewOption, SetupPreviewViewProps } from "./types";
 
 const ports: DeviceOnboardingFlowPorts = {
   ...previewPorts,
-  renderCounterfeitWarning: ({ isOpen, deviceModelId, ...props }) => (
-    <CounterfeitWarningDialog
-      {...props}
-      open={isOpen}
-      deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]}
-    />
-  ),
+  renderCounterfeitWarning,
 };
 
 const toggleOptions: readonly SetupPreviewOption<PreviewToggle>[] = [

@@ -2,7 +2,6 @@ import React, { useMemo } from "react";
 import {
   QuitConfirmation,
   type DeviceOnboardingFlowPorts,
-  type CounterfeitWarningSlotProps,
   type FirmwareUpdateAvailableSlotProps,
   type PowerOnSheetSlotProps,
   type QuitConfirmationModel,
@@ -13,30 +12,15 @@ import {
   FirmwareUpdateAvailableDialog,
   PowerOnSheet,
 } from "@features/flow-device-onboarding/web";
-import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { useFeature } from "@features/platform-feature-flags";
-import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
 import { urls } from "~/config/urls";
 import { deviceOnboardingDeviceModel } from "../utils/deviceOnboardingDeviceModel";
+import { renderCounterfeitWarning } from "./renderCounterfeitWarning";
 
 const setupInfoUrls = { faq: urls.faq, recoveryPhrase: urls.whatIsARecoveryPhrase };
 
 function getContactSupportUrl(): string {
   return urls.contactSupport;
-}
-
-function renderCounterfeitWarning({
-  isOpen,
-  deviceModelId,
-  ...props
-}: CounterfeitWarningSlotProps) {
-  return (
-    <CounterfeitWarningDialog
-      {...props}
-      open={isOpen}
-      deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]}
-    />
-  );
 }
 
 function renderFirmwareUpdateAvailable(props: FirmwareUpdateAvailableSlotProps) {
@@ -83,6 +67,7 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
   const counterfeitWarningEnabled = useFeature("lwdOnboardingCounterfeitWarning")?.enabled === true;
   const touchscreenCounterfeitWarningEnabled =
     useFeature("lwdOnboardingCounterfeitWarningTouchscreens")?.enabled === true;
+
   return useMemo(
     () => ({
       getDeviceModel: deviceOnboardingDeviceModel,
