@@ -65,6 +65,10 @@ inputs:
     description: "Feature flag overrides, validated as JSON"
     required: false
     default: ""
+  feature_flags:
+    description: "Feature flag preset of the run, shown with the JSON overrides in the plan summary when set"
+    required: false
+    default: ""
   js_bundle_hash_ios:
     description: "Nx hash of live-mobile:e2e:bundle:ios, empty to build the bundle"
     required: false
@@ -174,7 +178,10 @@ runs:
       run: |
         node -e '
           try {
-            JSON.parse(process.argv[1]);
+            const parsed = JSON.parse(process.argv[1]);
+            if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+              throw new Error("expected a JSON object, such as {\"myFeature\":{\"enabled\":true}}");
+            }
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             console.error(`Invalid E2E_FEATURE_FLAGS_JSON: ${message}`);
@@ -385,6 +392,8 @@ runs:
         ANDROID_NATIVE: ${{ steps.check-android-native.outputs.cache-hit == 'true' && 'cached' || 'build' }}
         IOS_JS: ${{ inputs.build_mode == 'full' && 'bundled' || (steps.check-js.outputs.ios == 'true' && 'cached' || 'build') }}
         ANDROID_JS: ${{ inputs.build_mode == 'full' && 'bundled' || (steps.check-js.outputs.android == 'true' && 'cached' || 'build') }}
+        FEATURE_FLAGS: ${{ inputs.feature_flags }}
+        FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
       run: |
         {
           echo "## Mobile E2E plan"
@@ -395,4 +404,8 @@ runs:
           node e2e/tooling/filter/format-summary.mjs "${FILTER_PATTERN:-}" "- **Resolved filtered pattern:**"
           echo "- **iOS:** native $IOS_NATIVE, JS $IOS_JS"
           echo "- **Android:** native $ANDROID_NATIVE, JS $ANDROID_JS"
+          if [ -n "$FEATURE_FLAGS" ]; then
+            echo "- **Feature flags:** $FEATURE_FLAGS"
+            echo "- **JSON override feature flags:** ${FEATURE_FLAGS_JSON:-(none)}"
+          fi
         } >> "$GITHUB_STEP_SUMMARY"

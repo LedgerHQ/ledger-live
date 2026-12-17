@@ -77,6 +77,20 @@ on:
         required: false
         type: boolean
         default: false
+      feature_flags:
+        description: "Choose a feature flag set for the run"
+        required: false
+        type: choice
+        options:
+          - defaults
+          - account-detail
+          - new-receive
+        default: defaults
+      feature_flags_json:
+        description: "JSON to override feature flags"
+        required: false
+        type: string
+        default: ""
   workflow_call:
     inputs:
       ref:
@@ -152,6 +166,16 @@ on:
         required: false
         type: boolean
         default: false
+      feature_flags:
+        description: "Choose a feature flag set for the run"
+        required: false
+        type: string
+        default: defaults
+      feature_flags_json:
+        description: "JSON to override feature flags"
+        required: false
+        type: string
+        default: ""
     secrets:
       ANDROID_KEYSTORE_PASSWORD:
         required: true
@@ -285,6 +309,8 @@ jobs:
           max_shards: ${{ inputs.max_shards || 0 }}
           tests_type: ${{ inputs.tests_type }}
           production_firebase: ${{ inputs.production_firebase }}
+          feature_flags_json: ${{ inputs.feature_flags_json }}
+          feature_flags: ${{ inputs.feature_flags || 'defaults' }}
           js_bundle_hash_ios: ${{ steps.hashes.outputs.js_bundle_hash_ios }}
           js_bundle_hash_android: ${{ steps.hashes.outputs.js_bundle_hash_android }}
           native_fingerprint_ios: ${{ steps.hashes.outputs.native_fingerprint_ios }}
@@ -527,6 +553,8 @@ jobs:
           SEED: ${{ secrets.SEED_QAA_B2C }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
           REMOTE_SPECULOS: "true"
+          E2E_MOBILE_FEATURE_FLAGS: ${{ inputs.feature_flags }}
+          E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:android -- --spec "${SPEC_FILES[@]}"
@@ -691,6 +719,8 @@ jobs:
           SEED: ${{ secrets.SEED_QAA_B2C }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
           REMOTE_SPECULOS: "true"
+          E2E_MOBILE_FEATURE_FLAGS: ${{ inputs.feature_flags }}
+          E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:ios -- --spec "${SPEC_FILES[@]}"
@@ -912,7 +942,7 @@ jobs:
           run_url: ${{ env.RUN_URL }}
           row1_emoji: ":green_apple:"
           row1_label: ${{ env.IOS_LABEL }}
-          row1_flags: "defaults"
+          row1_flags: ${{ inputs.feature_flags || 'defaults' }}
           row1_device: ${{ fromJSON(needs.determine-builds.outputs.plan).ios_device }}
           row1_summary: ${{ needs.allure-report-ios.outputs.summary_message }}
           row1_status: ${{ needs.allure-report-ios.outputs.finalStatus }}
@@ -920,7 +950,7 @@ jobs:
           row1_qaa_url: ${{ needs.allure-report-ios.outputs.qaa-report-url }}
           row2_emoji: ":robot_face:"
           row2_label: ${{ env.ANDROID_LABEL }}
-          row2_flags: "defaults"
+          row2_flags: ${{ inputs.feature_flags || 'defaults' }}
           row2_device: ${{ fromJSON(needs.determine-builds.outputs.plan).android_device }}
           row2_summary: ${{ needs.allure-report-android.outputs.summary_message }}
           row2_status: ${{ needs.allure-report-android.outputs.finalStatus }}
