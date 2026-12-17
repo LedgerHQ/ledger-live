@@ -124,7 +124,7 @@ const XPUBS: Array<[string, string, string, string]> = [
 ];
 
 const ADDRESSES: Array<[string, string, string, string]> = [
-  ["bitcoin_cash", "legacy", "44'/145'/0'", "1LZru3UChDXkw4aYzn5dFdjvNDrKp3MtiA"],
+  ["bitcoin_cash", "legacy", "44'/145'/0'", "qrt2zkjjchuxkmr3f70tc2yppl5pxwr36uuur9lzm9"],
   ["bitcoin_gold", "legacy", "44'/156'/0'", "GQKMSSXGHiaHoF1Z2T6hEj9e3jQQZcaGGh"],
   ["bitcoin_gold", "segwit", "49'/156'/0'", "AeYje2FzXiAABiDXoY89ghj7YpupqwG5Dj"],
   ["dash", "legacy", "44'/5'/0'", "XiEvPwG7j1qWHXeHSSMyMQ5hJpMDevAN3T"],

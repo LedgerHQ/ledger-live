@@ -22,7 +22,6 @@ import { resolveAccountConfig } from "../explorer";
 import { calculateFees } from "./../cache";
 import { SignerContext } from "../signer";
 import { broadcast } from "../broadcast";
-import { perCoinLogic } from "../logic";
 import resolver from "../hw-getAddress";
 import { validateAddress } from "../logic/validateAddress";
 import buildSignRawOperation from "../signRawOperation";
@@ -51,16 +50,7 @@ function buildAccountBridge(signerContext: SignerContext, context: BitcoinContex
   });
 
   const getAddress = resolver(signerContext, context.logger);
-  const injectGetAddressParams = (account: BitcoinAccount) => {
-    const perCoin = perCoinLogic[account.currency.id];
-
-    if (perCoin && perCoin.injectGetAddressParams) {
-      return perCoin.injectGetAddressParams(account);
-    }
-  };
-  const receive = makeAccountBridgeReceive<BitcoinAccount>(getAddressWrapper(getAddress), {
-    injectGetAddressParams,
-  });
+  const receive = makeAccountBridgeReceive<BitcoinAccount>(getAddressWrapper(getAddress));
 
   const wrappedBroadcast: AccountBridge<Transaction, BitcoinAccount>["broadcast"] = async ({
     account,

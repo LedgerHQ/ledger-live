@@ -5,9 +5,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { DerivationMode } from "@ledgerhq/types-live";
 import { TEST_LOGGER } from "./__tests__/fixtures/coinConfig";
-import { createFixtureAccount, mockSigner } from "./fixtures/common.fixtures";
-import account from "./account";
-import { CASHADDR_GET_ADDRESS_PARAMS } from "./getAddressParams";
+import { mockSigner } from "./fixtures/common.fixtures";
 import resolver from "./hw-getAddress";
 import type { AddressFormat, BitcoinAddress, SignerContext } from "./signer";
 
@@ -141,48 +139,24 @@ describe("bitcoin address resolver", () => {
     expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
   });
 
-  it("forces cashaddr over the purpose of the path", async () => {
-    const { signerContext, calls } = signerReturning(derivedAddress);
+  it.each<[DerivationMode, string]>([
+    ["", "44'/145'/0'/0/0"],
+    ["unsplit", "44'/0'/0'/0/0"],
+    ["native_segwit", "84'/145'/0'/0/0"],
+  ])(
+    "asks Bitcoin Cash for cashaddr with the %j derivation mode on %s",
+    async (derivationMode, path) => {
+      const { signerContext, calls } = signerReturning(derivedAddress);
 
-    await resolver(signerContext, TEST_LOGGER)("device", {
-      ...CASHADDR_GET_ADDRESS_PARAMS,
-      currency: bitcoin,
-      path: "44'/145'/0'/0/0",
-      derivationMode: "",
-    });
+      await resolver(signerContext, TEST_LOGGER)("device", {
+        currency: getCryptoCurrencyById("bitcoin_cash"),
+        path,
+        derivationMode,
+      });
 
-    expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
-  });
-
-  it("asks a Bitcoin Cash account for cashaddr, as receive and the app check do", async () => {
-    const { signerContext, calls } = signerReturning(derivedAddress);
-    const bitcoinCash = getCryptoCurrencyById("bitcoin_cash");
-
-    await resolver(signerContext, TEST_LOGGER)("device", {
-      ...account.injectGetAddressParams({ ...createFixtureAccount(), currency: bitcoinCash }),
-      currency: bitcoinCash,
-      path: "44'/145'/0'/0/0",
-      derivationMode: "",
-    });
-
-    expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "cashaddr" }]]);
-  });
-
-  it("keeps the legacy format of a Bitcoin Cash path without the account params, as scan does", async () => {
-    const { signerContext, calls } = signerReturning(derivedAddress);
-
-    await resolver(signerContext, TEST_LOGGER)("device", {
-      currency: getCryptoCurrencyById("bitcoin_cash"),
-      path: "44'/145'/0'/0/0",
-      derivationMode: "",
-    });
-
-    expect(calls).toEqual([["44'/145'/0'/0/0", { verify: false, format: "legacy" }]]);
-  });
-
-  it("adds no params to a Bitcoin account", () => {
-    expect(account.injectGetAddressParams(createFixtureAccount())).toBeUndefined();
-  });
+      expect(calls).toEqual([[path, { verify: false, format: "cashaddr" }]]);
+    },
+  );
 
   it.each<DerivationMode>(["", "unsplit", "segwit", "segwit_unsplit", "native_segwit", "taproot"])(
     "picks the same format from the path of the %j derivation mode as from the mode alone",
