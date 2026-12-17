@@ -34,12 +34,19 @@ function matchingProvidersHint(matchingProviders: string[]): string {
   return ` Multiple providers report a status for this swap id: ${quoted}. Check which provider was used to create your swap, then re-run with that --provider.`;
 }
 
+const FUSION_NETWORK_HINT = " If this is a 1inch Fusion order, re-run with --network <currencyId>.";
+
 export class SwapNotFoundForProviderError extends Error {
   override name = "SwapNotFoundForProviderError";
 
-  constructor(swapId: string, provider: string, matchingProviders: string[]) {
+  constructor(
+    swapId: string,
+    provider: string,
+    matchingProviders: string[],
+    suggestNetwork = false,
+  ) {
     super(
-      `Swap "${swapId}" was not found for provider "${provider}". Check that --provider matches the provider used by swap execute.${matchingProvidersHint(matchingProviders)}`,
+      `Swap "${swapId}" was not found for provider "${provider}". Check that --provider matches the provider used by swap execute.${matchingProvidersHint(matchingProviders)}${suggestNetwork ? FUSION_NETWORK_HINT : ""}`,
     );
   }
 }
