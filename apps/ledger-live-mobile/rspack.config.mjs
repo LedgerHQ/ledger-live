@@ -308,6 +308,18 @@ export default withRozeniteUrlFix(
               },
               resolve: { fullySpecified: false },
             },
+            // Only WalletConnect: the app storage and Segment still read their data from AsyncStorage
+            {
+              test: /[\\/]@walletconnect[\\/]keyvaluestorage[\\/]/,
+              resolve: {
+                alias: {
+                  "@react-native-async-storage/async-storage$": path.resolve(
+                    __dirname,
+                    "src/walletConnectStorage.ts",
+                  ),
+                },
+              },
+            },
             {
               test: expoFetchModule,
               type: "javascript/auto",
