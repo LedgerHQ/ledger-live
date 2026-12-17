@@ -132,7 +132,7 @@ describe("Agent Intent", () => {
       expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
     });
 
-    it("should present the agents, prompt, examples and guide when the list is empty", async () => {
+    it("should present the prompt, examples and guide without add or copy buttons when the list is empty", async () => {
       server.use(
         http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
       );
@@ -146,23 +146,8 @@ describe("Agent Intent", () => {
       expect(screen.getByText("Claude Code")).toBeVisible();
       expect(screen.getByText("Analyze my portfolio")).toBeVisible();
       expect(screen.getByText("How it works")).toBeVisible();
-      expect(await screen.findAllByRole("button", { name: "Add an agent" })).not.toHaveLength(0);
-    });
-
-    it("should copy an example prompt from the empty list", async () => {
-      server.use(
-        http.get(`${AGENT_INTENT_MOCK_BFF_URL}/v1/agent-profiles`, () => HttpResponse.json([])),
-      );
-      const { user, store } = render(<AgentIntentNavigator />);
-
-      await user.press(await screen.findByLabelText("Copy the Analyze my portfolio prompt"));
-
-      expect(copyToClipboard).toHaveBeenCalledWith(
-        expect.stringContaining("Analyze my portfolio allocation"),
-      );
-      expect(store.getState().toasts.toasts).toEqual([
-        expect.objectContaining({ id: "agent-intent-prompt-copied", title: "Prompt copied" }),
-      ]);
+      expect(screen.queryByRole("button", { name: "Add an agent" })).toBeNull();
+      expect(screen.queryByLabelText("Copy the Analyze my portfolio prompt")).toBeNull();
     });
 
     it("should explain Ledger Sync each time its card opens from the empty list", async () => {

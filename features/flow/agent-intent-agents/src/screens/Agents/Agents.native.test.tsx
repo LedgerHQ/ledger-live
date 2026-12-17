@@ -111,21 +111,21 @@ describe("Agents (Native)", () => {
     expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
   });
 
-  it("should show the landing page and offer to add an agent without reading the list while the wallet has no identity", async () => {
+  it("should show the landing page without the add button or reading the list while the wallet has no identity", async () => {
     const { onAddAgentAvailabilityChange } = renderAgents({ canListAgents: false });
 
     expect(await screen.findByText("Use your agents in Ledger Wallet")).toBeVisible();
-    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
+    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(false);
     expect(pullToRefresh("agent-intent-empty")()).toBe(false);
     expect(listProfiles).not.toHaveBeenCalled();
   });
 
-  it("should offer to add an agent from the empty state", async () => {
+  it("should keep the add button hidden until the first agent is registered", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
     const { onAddAgentAvailabilityChange } = renderAgents();
 
     await screen.findByText("Use your agents in Ledger Wallet");
-    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(true);
+    expect(onAddAgentAvailabilityChange).toHaveBeenLastCalledWith(false);
   });
 
   it("should tell how many agents could not be read", async () => {
@@ -195,16 +195,12 @@ describe("Agents (Native)", () => {
     expect(screen.getByTestId("agent-intent-empty-prompt")).not.toHaveProp("numberOfLines", 3);
   });
 
-  it("should copy an example prompt", async () => {
+  it("should show the example prompts without copy buttons before the first agent", async () => {
     listProfiles.mockImplementation(() => HttpResponse.json([]));
-    const user = userEvent.setup();
-    const { onCopyPrompt } = renderAgents();
+    renderAgents();
 
-    await user.press(await screen.findByLabelText("Copy the Buy a gift card prompt"));
-
-    expect(onCopyPrompt).toHaveBeenCalledWith(
-      "Get me a $[amount] Amazon gift card on Bitrefill or CoinGate and propose the payment in [asset] via Ledger Agent Intent.",
-    );
+    expect(await screen.findByTestId("agent-intent-example-buyGiftCard")).toBeVisible();
+    expect(screen.queryByLabelText("Copy the Buy a gift card prompt")).toBeNull();
   });
 
   it("should expand one guide card at a time", async () => {
