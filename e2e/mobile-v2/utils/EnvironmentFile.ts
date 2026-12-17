@@ -12,11 +12,11 @@ import { getEnvs, getFlags } from "@e2e-mobile/bridge/server";
 
 const envLogger = logger("Allure Environment");
 
-const ALLURE_DIR = path.resolve("artifacts/allure");
-const ALLURE_RESULTS_DIR = path.join(ALLURE_DIR, "results");
-const STATIC_ENV_PATH = path.join(ALLURE_DIR, ".env-static.properties");
-const BRIDGE_ENV_PATH = path.join(ALLURE_DIR, ".env-bridge.properties");
-const FINAL_ENV_PATH = path.join(ALLURE_RESULTS_DIR, "environment.properties");
+const DEFAULT_ALLURE_DIR = path.resolve("artifacts/allure");
+
+function getBridgeEnvPath(allureDir = DEFAULT_ALLURE_DIR): string {
+  return path.join(path.resolve(allureDir), ".env-bridge.properties");
+}
 
 function formatEntries(entries: Record<string, string | undefined>): string {
   return Object.entries(entries)
@@ -53,10 +53,22 @@ async function readPackageMetadata(): Promise<{
   }
 }
 
-/** Resolves Speculos firmware and stages static run metadata during `onPrepare`. */
-export async function prepareEnvironmentFile(
+/** Returns true when this process/shard is responsible for writing `environment.properties`. */
+export function shouldWriteEnvironmentFile(): boolean {
+  const isSecondaryCiShard =
+    Boolean(process.env.CI) && Boolean(process.env.SHARD_INDEX) && process.env.SHARD_INDEX !== "1";
+  return !isSecondaryCiShard;
+}
+
+/**
+ * Resolves Speculos firmware and builds static run metadata in memory during `onPrepare`.
+ * Skipped on secondary CI shards so they avoid unnecessary firmware lookups.
+ */
+export async function prepareStaticEnvironment(
   capabilities: WebdriverIO.Capabilities[],
-): Promise<void> {
+): Promise<string> {
+  if (!shouldWriteEnvironmentFile()) return "";
+
   try {
     await getDeviceFirmwareVersion(getSpeculosModel());
   } catch (error) {
@@ -80,20 +92,12 @@ export async function prepareEnvironmentFile(
     "package.version": pkg.version,
   });
 
-  await mkdir(ALLURE_DIR, { recursive: true });
-  await writeFile(STATIC_ENV_PATH, `${staticLines}\n`, "utf8");
-}
-
-/** Returns true when this process/shard is responsible for writing `environment.properties`. */
-export function shouldWriteEnvironmentFile(): boolean {
-  const isSecondaryCiShard =
-    Boolean(process.env.CI) && Boolean(process.env.SHARD_INDEX) && process.env.SHARD_INDEX !== "1";
-  return !isSecondaryCiShard;
+  return staticLines ? `${staticLines}\n` : "";
 }
 
 /** Returns true once a complete bridge environment snapshot has been saved for this run. */
-export function hasBridgeEnvironmentSnapshot(): boolean {
-  return existsSync(BRIDGE_ENV_PATH);
+export function hasBridgeEnvironmentSnapshot(allureDir = DEFAULT_ALLURE_DIR): boolean {
+  return existsSync(getBridgeEnvPath(allureDir));
 }
 
 /**
@@ -101,7 +105,7 @@ export function hasBridgeEnvironmentSnapshot(): boolean {
  * before any spec-level overrides run. Only writes when both payloads arrive cleanly, and
  * preserves the first saved snapshot via exclusive creation (`wx`).
  */
-export async function captureBridgeEnvironment(): Promise<void> {
+export async function captureBridgeEnvironment(allureDir = DEFAULT_ALLURE_DIR): Promise<void> {
   try {
     const [rawFlags, rawEnvs] = await Promise.all([getFlags(), getEnvs()]);
     if (!rawFlags || !rawEnvs) {
@@ -112,8 +116,9 @@ export async function captureBridgeEnvironment(): Promise<void> {
     const content = formatFlagsData(JSON.parse(rawFlags)) + formatEnvData(JSON.parse(rawEnvs));
     if (!content) return;
 
-    await mkdir(ALLURE_DIR, { recursive: true });
-    await writeFile(BRIDGE_ENV_PATH, content, { encoding: "utf8", flag: "wx" });
+    const resolvedDir = path.resolve(allureDir);
+    await mkdir(resolvedDir, { recursive: true });
+    await writeFile(getBridgeEnvPath(resolvedDir), content, { encoding: "utf8", flag: "wx" });
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "EEXIST") return;
     envLogger.warn(`Could not capture bridge environment data: ${sanitizeError(error)}`);
@@ -121,24 +126,28 @@ export async function captureBridgeEnvironment(): Promise<void> {
 }
 
 /** Writes the final `environment.properties` during `onComplete` (CI shard 1 only). */
-export async function finalizeEnvironmentFile(): Promise<void> {
+export async function finalizeEnvironmentFile(
+  staticContent: string,
+  allureDir = DEFAULT_ALLURE_DIR,
+  allureResultsDir = path.join(DEFAULT_ALLURE_DIR, "results"),
+): Promise<void> {
+  const bridgeEnvPath = getBridgeEnvPath(allureDir);
+  const resolvedResultsDir = path.resolve(allureResultsDir);
+  const finalEnvPath = path.join(resolvedResultsDir, "environment.properties");
+
   try {
     if (!shouldWriteEnvironmentFile()) {
-      await rm(FINAL_ENV_PATH, { force: true });
+      await rm(finalEnvPath, { force: true });
       return;
     }
 
-    const [staticContent, bridgeContent] = await Promise.all([
-      readFile(STATIC_ENV_PATH, "utf8").catch(() => ""),
-      readFile(BRIDGE_ENV_PATH, "utf8").catch(() => ""),
-    ]);
-
+    const bridgeContent = await readFile(bridgeEnvPath, "utf8").catch(() => "");
     const combined = `${staticContent}${bridgeContent}`;
     if (!combined) return;
 
-    await mkdir(ALLURE_RESULTS_DIR, { recursive: true });
-    await writeFile(FINAL_ENV_PATH, combined, "utf8");
+    await mkdir(resolvedResultsDir, { recursive: true });
+    await writeFile(finalEnvPath, combined, "utf8");
   } finally {
-    await Promise.all([rm(STATIC_ENV_PATH, { force: true }), rm(BRIDGE_ENV_PATH, { force: true })]);
+    await rm(bridgeEnvPath, { force: true });
   }
 }

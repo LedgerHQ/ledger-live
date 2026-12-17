@@ -39,12 +39,8 @@ export function resetStderrCapture(): void {
   stderrChunks.length = 0;
 }
 
-export function getCapturedStderr(): string {
-  return stderrChunks.join("");
-}
-
-export async function attachStderrToAllure(overrideText?: string): Promise<void> {
-  const stderrText = (overrideText ?? getCapturedStderr()).trim();
+export async function attachStderrToAllure(): Promise<void> {
+  const stderrText = stderrChunks.join("").trim();
   if (stderrText) {
     await addAttachment("Test execution stderr", stderrText, "text/plain");
   }

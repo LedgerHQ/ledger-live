@@ -3,43 +3,17 @@ import logger from "@wdio/logger";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { getLogs } from "@e2e-mobile/bridge/server";
-import { captureDeviceLogs } from "@e2e-mobile/utils/DeviceArtifacts";
 import { switchToNativeApp } from "@e2e-mobile/context/SwitchToNativeApp";
+import { captureDeviceLogs } from "@e2e-mobile/utils/DeviceArtifacts";
 import { attachFailureLogsToAllure, attachStderrToAllure } from "@e2e-mobile/utils/LoggingUtils";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
+import { runWithTimeout } from "@e2e-mobile/utils/TimeoutUtils";
 
 const diagLogger = logger("Failure Diagnostics");
 
 const FAST_TIMEOUT_MS = 5_000;
 const SLOW_TIMEOUT_MS = 15_000;
 const GET_LOGS_TIMEOUT_MS = TIMEOUT.medium + 2_000;
-
-async function runBounded<T>(
-  operation: (isExpired: () => boolean) => Promise<T>,
-  timeoutMs: number,
-  label: string,
-): Promise<T | undefined> {
-  let timedOut = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const safeOperation = operation(() => timedOut).catch(error => {
-    diagLogger.warn(`${label} failed: ${sanitizeError(error)}`);
-    return undefined;
-  });
-  const timeout = new Promise<undefined>(resolve => {
-    timer = setTimeout(() => {
-      timedOut = true;
-      diagLogger.warn(`${label} timed out after ${timeoutMs}ms`);
-      resolve(undefined);
-    }, timeoutMs);
-  });
-
-  try {
-    const result = await Promise.race([safeOperation, timeout]);
-    return timedOut ? undefined : result;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-}
 
 async function captureNativeViewHierarchy(isExpired: () => boolean): Promise<string | undefined> {
   if (driver.capabilities["custom:state"]?.switchedWebview) {
@@ -55,10 +29,11 @@ async function captureNativeViewHierarchy(isExpired: () => boolean): Promise<str
 
 /** Captures and attaches failure diagnostics to Allure, bounding each fetch so teardown never hangs or leaks into later tests. */
 export async function captureFailureDiagnostics(): Promise<void> {
-  const screenshotBase64 = await runBounded(
+  const screenshotBase64 = await runWithTimeout(
     () => driver.takeScreenshot(),
     FAST_TIMEOUT_MS,
     "takeAppScreenshot",
+    diagLogger,
   );
   if (screenshotBase64) {
     await addAttachment(
@@ -73,40 +48,38 @@ export async function captureFailureDiagnostics(): Promise<void> {
     await addAttachment(screenshot.name, screenshot.content, "image/png");
   }
 
-  const speculinhoLogs = await runBounded(
+  const speculinhoLogs = await runWithTimeout(
     () => SpeculosUtils.captureSpeculinhoLogs(),
     SLOW_TIMEOUT_MS,
     "captureSpeculinhoLogs",
+    diagLogger,
   );
   for (const log of speculinhoLogs ?? []) {
     await addAttachment(log.name, log.content, "text/plain");
   }
 
-  const startupError = SpeculosUtils.consumeSpeculosStartupError();
-  if (startupError) {
-    await addAttachment("Speculos startup error", startupError, "text/plain");
-  }
+  await attachStderrToAllure();
 
-  await attachStderrToAllure(SpeculosUtils.consumeFailureStderr());
-
-  const logs = await runBounded(() => getLogs(), GET_LOGS_TIMEOUT_MS, "getLogs");
+  const logs = await runWithTimeout(() => getLogs(), GET_LOGS_TIMEOUT_MS, "getLogs", diagLogger);
   if (logs) {
     await attachFailureLogsToAllure(logs);
   }
 
-  const viewHierarchy = await runBounded(
+  const viewHierarchy = await runWithTimeout(
     isExpired => captureNativeViewHierarchy(isExpired),
     SLOW_TIMEOUT_MS,
     "captureNativeViewHierarchy",
+    diagLogger,
   );
   if (viewHierarchy) {
     await addAttachment("Native View Hierarchy at failure", viewHierarchy, "text/xml");
   }
 
-  const deviceLogs = await runBounded(
+  const deviceLogs = await runWithTimeout(
     () => captureDeviceLogs(),
     SLOW_TIMEOUT_MS,
     "captureDeviceLogs",
+    diagLogger,
   );
   if (deviceLogs) {
     await addAttachment("device.log", deviceLogs, "text/plain");

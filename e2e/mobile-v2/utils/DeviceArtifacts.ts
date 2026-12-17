@@ -6,6 +6,7 @@ import path from "node:path";
 import { addAttachment } from "@wdio/allure-reporter";
 import logger from "@wdio/logger";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared";
+import { runWithTimeout } from "@e2e-mobile/utils/TimeoutUtils";
 
 const artifactsLogger = logger("Device Artifacts");
 
@@ -83,31 +84,14 @@ export class DeviceVideoRecorder {
     if (!this.androidRecordingActive) return;
     this.androidRecordingActive = false;
 
-    let timedOut = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      const stopPromise = driver.stopRecordingScreen().catch(error => {
-        artifactsLogger.warn(`Could not stop/attach screen recording: ${sanitizeError(error)}`);
-        return undefined;
-      });
-      const timeoutPromise = new Promise<undefined>(resolve => {
-        timer = setTimeout(() => {
-          timedOut = true;
-          artifactsLogger.warn(
-            `stopRecordingScreen timed out after ${STOP_VIDEO_TIMEOUT_MS}ms; skipping video attachment`,
-          );
-          resolve(undefined);
-        }, STOP_VIDEO_TIMEOUT_MS);
-      });
-
-      const base64Video = await Promise.race([stopPromise, timeoutPromise]);
-      if (!timedOut && attachToAllure && base64Video) {
-        await addAttachment("Test Failure Video", Buffer.from(base64Video, "base64"), "video/mp4");
-      }
-    } catch (error) {
-      artifactsLogger.warn(`Could not stop/attach screen recording: ${sanitizeError(error)}`);
-    } finally {
-      if (timer) clearTimeout(timer);
+    const base64Video = await runWithTimeout(
+      () => driver.stopRecordingScreen(),
+      STOP_VIDEO_TIMEOUT_MS,
+      "stopRecordingScreen",
+      artifactsLogger,
+    );
+    if (attachToAllure && base64Video) {
+      await addAttachment("Test Failure Video", Buffer.from(base64Video, "base64"), "video/mp4");
     }
   }
 
@@ -117,17 +101,19 @@ export class DeviceVideoRecorder {
     this.iosRecording = undefined;
 
     try {
-      await new Promise<void>(resolve => {
-        const timer = setTimeout(() => {
-          proc.kill("SIGKILL");
-          resolve();
-        }, 10_000);
-        proc.once("close", () => {
-          clearTimeout(timer);
-          resolve();
+      if (proc.exitCode === null && proc.signalCode === null) {
+        await new Promise<void>(resolve => {
+          const timer = setTimeout(() => {
+            proc.kill("SIGKILL");
+            resolve();
+          }, 10_000);
+          proc.once("close", () => {
+            clearTimeout(timer);
+            resolve();
+          });
+          proc.kill("SIGINT");
         });
-        proc.kill("SIGINT");
-      });
+      }
 
       if (attachToAllure) {
         const videoBuffer = await readFile(filePath);

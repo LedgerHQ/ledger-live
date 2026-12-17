@@ -18,6 +18,8 @@ import { AllureReportingService } from "@e2e-mobile/services/AllureReportingServ
 import type { ActiveAppInfo } from "webdriverio";
 
 const ARTIFACTS_PATH = "artifacts";
+const ALLURE_DIR = `${ARTIFACTS_PATH}/allure`;
+const ALLURE_RESULTS_DIR = `${ALLURE_DIR}/results`;
 const NANO_APP_CATALOG_PATH = `${ARTIFACTS_PATH}/appVersion/nano-app-catalog.json`;
 const INSTANCES_COUNT = Number(process.env.E2E_WDIO_INSTANCES) || 1;
 const IS_INSPECT_ENABLED = process.argv.includes("--inspect-wdio");
@@ -138,7 +140,7 @@ export const baseConfig: WebdriverIO.Config = {
       },
     ]),
     [TimingService, { outputPath: process.env.E2E_TIMING_OUTPUT_FILE }],
-    [AllureReportingService, {}],
+    [AllureReportingService, { allureDir: ALLURE_DIR, allureResultsDir: ALLURE_RESULTS_DIR }],
   ],
   // Framework you want to run your specs with.
   // The following are supported: Mocha, Jasmine, and Cucumber
@@ -165,7 +167,7 @@ export const baseConfig: WebdriverIO.Config = {
     [
       "allure",
       {
-        outputDir: `${ARTIFACTS_PATH}/allure/results`,
+        outputDir: ALLURE_RESULTS_DIR,
         disableWebdriverStepsReporting: true,
         disableWebdriverScreenshotsReporting: true,
       },

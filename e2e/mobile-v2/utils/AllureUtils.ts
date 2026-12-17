@@ -61,7 +61,7 @@ export async function addTestTags(tags: string[]): Promise<void> {
   }
 }
 
-export function resetDescriptionHtml(): void {
+function resetDescriptionHtml(): void {
   descriptionParagraphs.length = 0;
 }
 

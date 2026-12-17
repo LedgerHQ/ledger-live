@@ -4,7 +4,7 @@ import { clearDeviceLogs, DeviceVideoRecorder } from "@e2e-mobile/utils/DeviceAr
 import {
   finalizeEnvironmentFile,
   hasBridgeEnvironmentSnapshot,
-  prepareEnvironmentFile,
+  prepareStaticEnvironment,
   shouldWriteEnvironmentFile,
 } from "@e2e-mobile/utils/EnvironmentFile";
 import { captureFailureDiagnostics } from "@e2e-mobile/utils/FailureDiagnostics";
@@ -14,26 +14,36 @@ import {
   uninstallStderrCapture,
 } from "@e2e-mobile/utils/LoggingUtils";
 
-const ALLURE_DIR = "artifacts/allure";
-
 /**
  * Custom WDIO service (launcher + worker) that owns Allure reporting lifecycle hooks and state:
  * - Launcher: cleans Allure results, tracks spec retries, designates a single worker to capture
  *   run-level bridge environment metadata (retrying on another worker if it exits without saving
- *   a snapshot), and finalizes `environment.properties`.
+ *   a snapshot), keeps static env content in memory, and finalizes `environment.properties`.
  * - Worker: installs stderr capture, manages last-retry video recording and device logs, and
  *   attaches failure diagnostics once per failing test.
  */
 export class AllureReportingService {
+  private readonly allureDir: string;
+  private readonly allureResultsDir: string;
+
   // Launcher-side state (main process)
   private readonly specAttempts = new Map<string, number>();
   private specFileRetries = 0;
+  private staticEnvContent = "";
   private bridgeEnvOwnerCid: string | undefined;
 
   // Worker-side state (per worker process)
   private readonly recorder = new DeviceVideoRecorder();
   private isLastRetry = false;
   private diagnosticsCapturedForTest = false;
+
+  constructor(options: Record<string, unknown> = {}) {
+    this.allureDir = typeof options.allureDir === "string" ? options.allureDir : "artifacts/allure";
+    this.allureResultsDir =
+      typeof options.allureResultsDir === "string"
+        ? options.allureResultsDir
+        : `${this.allureDir}/results`;
+  }
 
   // --- Launcher hooks ---
 
@@ -42,8 +52,8 @@ export class AllureReportingService {
     capabilities: WebdriverIO.Capabilities[],
   ): Promise<void> {
     this.specFileRetries = config.specFileRetries ?? 0;
-    rmSync(ALLURE_DIR, { recursive: true, force: true });
-    await prepareEnvironmentFile(capabilities);
+    rmSync(this.allureDir, { recursive: true, force: true });
+    this.staticEnvContent = await prepareStaticEnvironment(capabilities);
   }
 
   onWorkerStart(cid: string, caps: WebdriverIO.Capabilities, specs: string[]): void {
@@ -58,22 +68,28 @@ export class AllureReportingService {
     }
 
     const captureBridgeEnv =
-      shouldWriteEnvironmentFile() && !this.bridgeEnvOwnerCid && !hasBridgeEnvironmentSnapshot();
+      shouldWriteEnvironmentFile() &&
+      !this.bridgeEnvOwnerCid &&
+      !hasBridgeEnvironmentSnapshot(this.allureDir);
     if (captureBridgeEnv) {
       this.bridgeEnvOwnerCid = cid;
     }
 
-    caps["custom:data"] = { isLastRetry, captureBridgeEnv };
+    caps["custom:data"] = {
+      ...caps["custom:data"],
+      isLastRetry,
+      captureBridgeEnv,
+    };
   }
 
   onWorkerEnd(cid: string): void {
-    if (this.bridgeEnvOwnerCid === cid && !hasBridgeEnvironmentSnapshot()) {
+    if (this.bridgeEnvOwnerCid === cid && !hasBridgeEnvironmentSnapshot(this.allureDir)) {
       this.bridgeEnvOwnerCid = undefined;
     }
   }
 
   async onComplete(): Promise<void> {
-    await finalizeEnvironmentFile();
+    await finalizeEnvironmentFile(this.staticEnvContent, this.allureDir, this.allureResultsDir);
   }
 
   // --- Worker hooks ---
