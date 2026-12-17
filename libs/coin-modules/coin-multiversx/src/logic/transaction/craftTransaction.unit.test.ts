@@ -72,28 +72,26 @@ describe("craftTransaction", () => {
     expect(decoded.endsWith("@01f4")).toBe(true);
   });
 
-  // The device signs these exact bytes, so the order must match the legacy buildTransaction.
-  it("serializes data between gasLimit and chainID, in the legacy order", async () => {
-    const esdtIntent: TransactionIntent = {
-      ...nativeIntent(),
-      amount: 500n,
-      asset: { type: "esdt", assetReference: "USDC-c76f1f" },
-    };
+  it("serializes the same bytes as the legacy buildTransaction", async () => {
+    const result = await craftTransaction(
+      makeApi(1),
+      {
+        intentType: "transaction",
+        type: "send",
+        sender: SENDER,
+        recipient: "erd1qyu5wthldzr8wx5c9ucg8kjagg0jfs53s8nr3zpz3hypefsdd8ssycr6th",
+        amount: 1000000000000000000n,
+        asset: { type: "esdt", assetReference: "UTK-2f80e9" },
+      },
+      {
+        value: 1n,
+        parameters: { gasLimit: 50000000n },
+      },
+    );
 
-    const result = await craftTransaction(makeApi(), esdtIntent);
-
-    expect(Object.keys(JSON.parse(result.transaction))).toEqual([
-      "nonce",
-      "value",
-      "receiver",
-      "sender",
-      "gasPrice",
-      "gasLimit",
-      "data",
-      "chainID",
-      "version",
-      "options",
-    ]);
+    expect(result.transaction).toBe(
+      `{"nonce":1,"value":"0","receiver":"erd1qyu5wthldzr8wx5c9ucg8kjagg0jfs53s8nr3zpz3hypefsdd8ssycr6th","sender":"${SENDER}","gasPrice":1000000000,"gasLimit":50000000,"data":"RVNEVFRyYW5zZmVyQDU1NTQ0YjJkMzI2NjM4MzA2NTM5QDBkZTBiNmIzYTc2NDAwMDA=","chainID":"1","version":2,"options":1}`,
+    );
   });
 
   it("crafts a delegate staking transaction", async () => {
@@ -235,6 +233,30 @@ describe("craftTransaction", () => {
 
     const tx = JSON.parse(result.transaction);
     expect(tx.chainID).toBe("D");
+  });
+
+  it("uses the intent sequence as nonce when the network nonce is stale", async () => {
+    const api = makeApi(7);
+    const result = await craftTransaction(api, { ...nativeIntent(), sequence: 9n });
+
+    expect(JSON.parse(result.transaction).nonce).toBe(9);
+    expect(api.getAccountNonce).not.toHaveBeenCalled();
+  });
+
+  it("rejects a sequence that does not fit a JS number exactly", async () => {
+    const api = makeApi(7);
+    const sequence = BigInt(Number.MAX_SAFE_INTEGER) + 1n;
+
+    await expect(craftTransaction(api, { ...nativeIntent(), sequence })).rejects.toThrow(
+      `Invalid sequence: ${sequence}`,
+    );
+  });
+
+  it("fetches the nonce from the network when the intent has no sequence", async () => {
+    const api = makeApi(7);
+    await craftTransaction(api, nativeIntent());
+
+    expect(api.getAccountNonce).toHaveBeenCalledWith(SENDER);
   });
 
   it("defaults the withdraw receiver to the staking pool when no recipient is given", async () => {

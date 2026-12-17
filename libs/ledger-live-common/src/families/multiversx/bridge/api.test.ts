@@ -9,6 +9,7 @@ import multiversxBridge, {
   getTokenFromAsset,
   computeIntentType,
   getDeviceSignOptions,
+  describeOptimisticOperation,
 } from "./api";
 
 jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore");
@@ -151,6 +152,23 @@ describe("multiversx bridge", () => {
       ["a sub-account the sync has not produced yet", { subAccountId: "sub-unknown" }],
     ])("supplies nothing for %s", (_case, transaction) => {
       expect(getDeviceSignOptions(transaction, account as never)).toBeUndefined();
+    });
+  });
+
+  describe("describeOptimisticOperation", () => {
+    it.each([
+      ["unDelegate", "UNDELEGATE"],
+      ["claimRewards", "REWARD"],
+      ["reDelegateRewards", "DELEGATE"],
+    ])("keeps %s as %s and locks no amount", (mode, type) => {
+      const described = describeOptimisticOperation(mode);
+
+      expect(described?.type).toBe(type);
+      expect(described?.value?.isZero()).toBe(true);
+    });
+
+    it.each(["send", "delegate", "withdraw"])("keeps the generic row for %s", mode => {
+      expect(describeOptimisticOperation(mode)).toBeUndefined();
     });
   });
 

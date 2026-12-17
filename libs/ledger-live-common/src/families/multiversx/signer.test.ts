@@ -101,7 +101,7 @@ describe("multiversx signer", () => {
     ])("with %p sends display flag %p", async (options, display) => {
       const { transport, send } = makeFakeTransport();
 
-      await createSigner(transport).getAddress(PATH, options as never);
+      await createSigner(transport).getAddress(PATH, options);
 
       expect(send.mock.calls[0][2]).toBe(display);
     });

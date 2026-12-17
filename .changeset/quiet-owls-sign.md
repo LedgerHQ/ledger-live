@@ -1,6 +1,10 @@
 ---
-"@ledgerhq/coin-multiversx": minor
+"@ledgerhq/coin-multiversx": major
 "@ledgerhq/live-common": minor
+"ledger-live-desktop": minor
+"live-mobile": minor
+"@ledgerhq/hw-app-multiversx": minor
+"@shared/env": minor
 ---
 
-Add the MultiversX signer for the generic coin framework (not enabled yet) and the elrond default api and delegation urls, and serialize the data field before chainID in crafted transactions
+Add the MultiversX signer for the generic coin framework. Breaking: remove `multiversxDefaults.multiversx` (read `multiversxDefaults.elrond`) and the `MULTIVERSX_API_ENDPOINT` and `MULTIVERSX_DELEGATION_API_ENDPOINT` env variables

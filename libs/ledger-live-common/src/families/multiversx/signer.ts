@@ -16,7 +16,10 @@ type MultiversXDeviceSignOptions = {
 // The framework calls `getAddress` with an options object, which hw-app-multiversx reads as
 // `boolDisplay`: the user would be asked to confirm the address in the middle of signing.
 type MultiversXFrameworkSigner = Omit<MultiversXSigner, "getAddress"> & {
-  getAddress(path: string, options?: boolean | { verify?: boolean }): Promise<MultiversXAddress>;
+  getAddress(
+    path: string,
+    options?: boolean | { verify?: boolean; derivationMode?: string },
+  ): Promise<MultiversXAddress>;
   signTransaction(
     path: string,
     unsignedTx: string,
