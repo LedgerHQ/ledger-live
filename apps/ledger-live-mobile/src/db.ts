@@ -6,9 +6,11 @@ import type {
   RateMapRaw,
   CounterValuesStatus,
 } from "@domain/entity-market-countervalues";
+import type { RentStorage } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import { StateDB, useDBRaw } from "@ledgerhq/live-common/hooks/useDBRaw";
 import { useCallback } from "react";
 import storage from "LLM/storage";
+import { PENDING_ENERGY_RENTS_KEY } from "LLM/storage/constants";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import type { User } from "./types/store";
 import type {
@@ -405,6 +407,13 @@ export function getAgentIntentIdentity(): Promise<unknown> {
 export function saveAgentIntentIdentity(persisted: PersistedAgentIntentIdentity | undefined): void {
   if (persisted !== undefined) mmkvStorageWrapper.save(AGENT_INTENT_IDENTITY_KEY, persisted);
 }
+
+/** MMKV writes are synchronous, and throw when refused: a rent that isn't saved isn't paid. */
+export const pendingEnergyRentStorage: RentStorage = {
+  load: () => Promise.resolve().then(() => mmkvStorageWrapper.getStrict(PENDING_ENERGY_RENTS_KEY)),
+  save: rents =>
+    Promise.resolve().then(() => mmkvStorageWrapper.save(PENDING_ENERGY_RENTS_KEY, rents)),
+};
 
 export async function getWalletExportState(): Promise<ExportedWalletState> {
   const wallet = (await storage.get("wallet")) as ExportedWalletState;

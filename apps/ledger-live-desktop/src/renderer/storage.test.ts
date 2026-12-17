@@ -1,7 +1,14 @@
 import { db } from "~/renderer/bridge";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import * as flushInRoundsModule from "~/helpers/flushInRounds";
-import { flushPendingWrites, persistAgentIntentIdentity, resetAll, setKey } from "./storage";
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
+import {
+  flushPendingWrites,
+  openPendingEnergyRents,
+  persistAgentIntentIdentity,
+  resetAll,
+  setKey,
+} from "./storage";
 
 jest.mock("~/helpers/flushInRounds", () => ({
   __esModule: true,
@@ -234,5 +241,47 @@ describe("persistAgentIntentIdentity", () => {
     jest.mocked(db.saveNow).mockRejectedValueOnce(failure);
 
     await expect(persistAgentIntentIdentity(() => records)).rejects.toBe(failure);
+  });
+});
+
+describe("openPendingEnergyRents", () => {
+  const rents = [mockPendingEnergyRent()];
+
+  beforeEach(() => {
+    jest.mocked(db.setKey).mockClear();
+    jest.mocked(db.saveNow).mockClear();
+  });
+
+  it("should load the rents app.json holds", async () => {
+    jest.mocked(db.getKey).mockResolvedValueOnce(rents);
+
+    await expect(openPendingEnergyRents().load()).resolves.toEqual(rents);
+  });
+
+  it("should resolve a save once app.json holds the rents", async () => {
+    await openPendingEnergyRents().save(rents);
+
+    expect(db.setKey).toHaveBeenCalledWith("app", "pendingEnergyRents", rents);
+    expect(db.saveNow).toHaveBeenCalledWith("app");
+  });
+
+  it("should reject when the database is reset before app.json is written", async () => {
+    jest.mocked(db.saveNow).mockImplementationOnce(async () => {
+      await resetAll();
+    });
+
+    await expect(openPendingEnergyRents().save([])).rejects.toThrow("reset before");
+  });
+
+  it("should write nothing, and load nothing, once the database it opened was reset", async () => {
+    const storage = openPendingEnergyRents();
+    jest.mocked(db.getKey).mockResolvedValueOnce(rents);
+    const loading = storage.load();
+
+    await resetAll();
+
+    await expect(loading).rejects.toThrow("reset before");
+    await expect(storage.save(rents)).rejects.toThrow("reset before");
+    expect(db.setKey).not.toHaveBeenCalled();
   });
 });

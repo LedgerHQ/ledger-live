@@ -1,6 +1,7 @@
 import React, { useEffect, useState, ReactNode, useCallback } from "react";
 import { Provider } from "react-redux";
 import { Store } from "redux";
+import { loadRents } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import { importPostOnboardingState } from "@ledgerhq/live-common/postOnboarding/actions";
 import { restoreLargeScreenUpsellModalState } from "@ledgerhq/live-engagement/largeScreenUpsellModal";
 import { restorePredictionsState } from "@domain/entity-predictions";
@@ -16,6 +17,7 @@ import { backfillOnboardingDate } from "~/logic/postOnboarding/backfillOnboardin
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { upgradeSavedSettings } from "LLM/features/Settings/persistence/savedSettingsUpgrades";
 import { splitSavedSettings } from "LLM/features/Settings/persistence/savedSettingsSections";
+import { PENDING_ENERGY_RENTS_KEY } from "LLM/storage/constants";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import { logStartupEvent } from "LLM/utils/logStartupTime";
 import { logFirstCountervaluesLoad } from "LLM/utils/logStartup/logFirstCountervaluesLoad";
@@ -43,6 +45,7 @@ import {
   getReceiveVerifyHintState,
   getTrustchainState,
   getAgentIntentIdentity,
+  pendingEnergyRentStorage,
   getWalletExportState,
   getLargeMoverState,
   getIdentities,
@@ -206,6 +209,13 @@ const LedgerStoreProvider: React.FC<Props> = ({ onInitFinished, children, store 
       const legacyLiveAppValuesMigrated = migrateLegacyLiveAppValues().catch(error => {
         console.warn("Failed to migrate the legacy Live App values:", error);
       });
+
+      // Nothing waits for it: until it succeeds, no account can rent energy.
+      void readKey(
+        PENDING_ENERGY_RENTS_KEY,
+        () => loadRents(pendingEnergyRentStorage),
+        unreadableKeys,
+      );
 
       const blockingKeys = unreadableKeys.filter(key => BOOT_BLOCKING_KEYS.has(key));
       if (blockingKeys.length > 0) {

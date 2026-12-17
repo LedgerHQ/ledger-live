@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import fs from "fs/promises";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
 
 const readFileMock = jest.fn<(path: string) => Promise<Buffer>>();
 const writeFileMock = jest.fn<(path: string, data: string) => Promise<void>>();
@@ -267,6 +268,36 @@ describe("db (app namespace allow list + keepLegacy)", () => {
 
       await db.setEncryptionKey("test-password");
       expect(await db.getKey("app", "agentIntentIdentity", undefined)).toEqual(records);
+    });
+  });
+
+  describe("the pending energy rents", () => {
+    const rents = [mockPendingEnergyRent()];
+
+    it("should be stored as ciphertext behind a password, and read back after the unlock", async () => {
+      readFileMock.mockResolvedValueOnce(appJson({ pendingEnergyRents: rents }));
+      await db.setEncryptionKey("test-password");
+      const persisted = getWrittenData();
+      expect(typeof persisted.pendingEnergyRents).toBe("string");
+
+      readFileMock.mockResolvedValueOnce(appJson(persisted));
+      db.init(testDir);
+      await db.setEncryptionKey("test-password");
+
+      expect(await db.getKey("app", "pendingEnergyRents", undefined)).toEqual(rents);
+    });
+
+    it("should not fail the unlock when they can't be decrypted, nor be replaced", async () => {
+      readFileMock.mockResolvedValueOnce(appJson({ accounts: [], pendingEnergyRents: rents }));
+      await db.setEncryptionKey("test-password");
+      const unreadable = { ...getWrittenData(), pendingEnergyRents: "unreadable-ciphertext" };
+      readFileMock.mockResolvedValueOnce(appJson(unreadable));
+      db.init(testDir);
+
+      await expect(db.setEncryptionKey("test-password")).resolves.toBe(true);
+
+      await expect(db.setKey("app", "pendingEnergyRents", [])).rejects.toThrow("unreadable");
+      expect(getWrittenData().pendingEnergyRents).toBe("unreadable-ciphertext");
     });
   });
 

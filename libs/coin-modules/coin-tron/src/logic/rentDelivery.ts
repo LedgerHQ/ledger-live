@@ -1,7 +1,12 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../config";
-import { getEnergyStakeTotals, getLastBlock, type ChainState } from "../network";
+import {
+  getEnergyStakeTotals,
+  getLastBlock,
+  isTransactionUnknown,
+  type ChainState,
+} from "../network";
 import { decode58Check } from "../network/format";
 import { tradeInfo } from "../network/tronify";
 import type { TradeInfoData } from "../network/tronify/types";
@@ -21,10 +26,18 @@ const ORDER_LIFETIME_MS = 8 * 24 * 60 * 60 * 1000;
 
 const CLOSED_ORDER_STATUSES = new Set(["complete", "refund_complete"]);
 
+/** Tronify gave up waiting for the payment. */
+const UNPAID_ORDER_STATUS = "timeout";
+
+/** Past its expiry no block can include a payment, but a node and Tronify may tell it late. */
+const EXPIRED_PAYMENT_MARGIN_MS = 10 * 60 * 1000;
+
 /** What the chain is compared with to tell an order's delivery, fixed before its payment is signed. */
 export type RentDeliveryTerms = {
   /** The time of the chain's head before the order existed, in ms since epoch. */
   orderedAt: number;
+  /** When the payment stops being valid on-chain, in ms since epoch, read from its verified bytes. */
+  paymentExpiresAt: number;
   /** All the energy the order delivers: paid in USDT, that includes what the payment itself uses. */
   expectedEnergy: bigint;
   rentalSeconds: number;
@@ -54,7 +67,7 @@ export type RentDeliveryState = {
 };
 
 /** Whether the account may rent again without risking to pay twice for the same energy. */
-export type RentSettlement = "open" | "settled" | "paymentFailed";
+export type RentSettlement = "open" | "settled" | "paymentFailed" | "neverPaid";
 
 function movedOrderedUsdt({ info }: IncludedTransaction, rent: RentToDeliver): boolean {
   if (info.receipt?.result !== "SUCCESS") return false;
@@ -244,7 +257,45 @@ async function isProofFinalized(
   return delegations.every(sun => sun !== null);
 }
 
-/** Reads finalized data only. `proofIds` are the delegations that last proved this rent's delivery. */
+const rentLifetimeMs = ({ terms }: RentToDeliver): number =>
+  Math.max(ORDER_LIFETIME_MS, terms.rentalSeconds * 1000);
+
+async function isPaymentNowhere(
+  logger: Logger,
+  config: TronCoinConfig,
+  rent: RentToDeliver,
+): Promise<boolean> {
+  const txId = normalizeTxId(rent.paymentTxId);
+  if (!txId) return false;
+  const states: ChainState[] = ["head", "finalized"];
+  const unknown = await Promise.all(
+    states.map(state => isTransactionUnknown(logger, config, txId, state)),
+  );
+  return unknown.every(Boolean);
+}
+
+/** For a payment no finalized block shows. Past the order's lifetime the account may rent again
+ * whatever became of it, as for a paid rent. */
+async function readUnseenPaymentSettlement(
+  logger: Logger,
+  config: TronCoinConfig,
+  rent: RentToDeliver,
+): Promise<RentSettlement> {
+  const { time } = await getLastBlock(logger, config, "finalized");
+  if (time === undefined) return "open";
+  const sinceTooLate = time.getTime() - rent.terms.paymentExpiresAt - EXPIRED_PAYMENT_MARGIN_MS;
+  if (sinceTooLate < 0) return "open";
+  if (sinceTooLate >= rentLifetimeMs(rent)) return "settled";
+  // Read after that block, so a payment included before it should show.
+  const [order, isNowhere] = await Promise.all([
+    readOrder(logger, config, rent),
+    isPaymentNowhere(logger, config, rent),
+  ]);
+  return isNowhere && order?.orderStatus === UNPAID_ORDER_STATUS ? "neverPaid" : "open";
+}
+
+/** Settles on finalized data only. `proofIds` are the delegations that last proved this rent's
+ * delivery. */
 export async function readRentSettlement(
   logger: Logger,
   config: TronCoinConfig,
@@ -253,7 +304,7 @@ export async function readRentSettlement(
 ): Promise<RentSettlement> {
   const payment = await readPaymentAt(logger, config, rent, "finalized");
   if (payment.status === "failed") return "paymentFailed";
-  if (payment.status !== "paid") return "open";
+  if (payment.status !== "paid") return readUnseenPaymentSettlement(logger, config, rent);
   if (await isProofFinalized(logger, config, rent, proofIds)) return "settled";
 
   const order = await readOrder(logger, config, rent);
@@ -262,6 +313,7 @@ export async function readRentSettlement(
   }
 
   const { time } = await getLastBlock(logger, config, "finalized");
-  const lifetime = Math.max(ORDER_LIFETIME_MS, rent.terms.rentalSeconds * 1000);
-  return time !== undefined && time.getTime() >= payment.blockTime + lifetime ? "settled" : "open";
+  return time !== undefined && time.getTime() >= payment.blockTime + rentLifetimeMs(rent)
+    ? "settled"
+    : "open";
 }

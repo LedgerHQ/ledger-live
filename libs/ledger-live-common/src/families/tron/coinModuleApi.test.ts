@@ -57,7 +57,6 @@ describe("createLocalTronSponsoredApi", () => {
       transaction: { txID: "t" },
       payCoinCode: "TRX",
       payCoinAmt: "1.5",
-      paymentExpiresAt: 1,
     };
 
     api.estimateSponsoredFeeQuote(intent, "tronify-trx");

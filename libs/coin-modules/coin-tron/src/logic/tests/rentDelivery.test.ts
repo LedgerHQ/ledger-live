@@ -6,6 +6,7 @@ import {
   getLastBlock,
   getTransactionById,
   getTransactionInfoById,
+  isTransactionUnknown,
   type ChainState,
 } from "../../network";
 import { decode58Check } from "../../network/format";
@@ -25,6 +26,7 @@ jest.mock("../../network", () => ({
   getLastBlock: jest.fn(),
   getTransactionById: jest.fn(),
   getTransactionInfoById: jest.fn(),
+  isTransactionUnknown: jest.fn(),
 }));
 
 jest.mock("../../network/tronify", () => ({ tradeInfo: jest.fn() }));
@@ -50,6 +52,7 @@ const PAID_AMOUNT = 1_535_000;
 const PAYMENT_HEIGHT = 88_725_579;
 const PAYMENT_TIME = 1_796_851_335_000;
 const ORDER_TIME = PAYMENT_TIME - 27_000;
+const PAYMENT_EXPIRY = PAYMENT_TIME + 5 * 60_000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -63,6 +66,7 @@ const rentPaidIn = (
   paymentTxId: PAYMENT_ID,
   terms: {
     orderedAt: ORDER_TIME,
+    paymentExpiresAt: PAYMENT_EXPIRY,
     expectedEnergy: 15_000n,
     rentalSeconds: 600,
     payment: { payCoin, payee: PAYEE_HEX, amount: BigInt(PAID_AMOUNT) },
@@ -145,6 +149,9 @@ function givenChain(head: ChainTransaction[], finalized: ChainTransaction[] = []
   jest
     .mocked(getTransactionInfoById)
     .mockImplementation(async (_logger, _config, txId, state) => find(txId, state)?.info);
+  jest
+    .mocked(isTransactionUnknown)
+    .mockImplementation(async (_logger, _config, txId, state) => !find(txId, state));
 }
 
 const givenOrder = (pledgeHashes: (string | undefined)[], overrides = {}) =>
@@ -531,10 +538,95 @@ describe("readRentSettlement", () => {
     },
   );
 
-  it("never settles an unknown payment by time", async () => {
-    givenChain([]);
-    finalizedHeadAt(PAYMENT_TIME + 365 * DAY_MS);
+  describe("of a payment no finalized block shows", () => {
+    const TOO_LATE_TO_PAY = PAYMENT_EXPIRY + 10 * 60_000;
 
-    await expect(settlement()).resolves.toBe("open");
+    beforeEach(() => {
+      givenChain([]);
+      givenOrder([], { orderStatus: "timeout" });
+      finalizedHeadAt(TOO_LATE_TO_PAY);
+    });
+
+    it("is never paid from 10 minutes after the payment's expiry, in chain time", async () => {
+      finalizedHeadAt(TOO_LATE_TO_PAY - 1);
+      await expect(settlement()).resolves.toBe("open");
+
+      finalizedHeadAt(TOO_LATE_TO_PAY);
+      await expect(settlement()).resolves.toBe("neverPaid");
+    });
+
+    it.each([
+      ["another status", () => givenOrder([], { orderStatus: "wait_sale" })],
+      ["no status", () => givenOrder([], { orderStatus: undefined })],
+      ["nothing of the order", () => mockTradeInfo.mockResolvedValue(undefined)],
+      ["nothing at all", () => mockTradeInfo.mockRejectedValue(new Error("Tronify down"))],
+    ])("stays open while Tronify tells %s", async (_label, given) => {
+      given();
+
+      await expect(settlement()).resolves.toBe("open");
+    });
+
+    it.each(["head", "finalized"] as const)(
+      "stays open while the %s knows anything of the payment",
+      async state => {
+        jest
+          .mocked(isTransactionUnknown)
+          .mockImplementation(async (_logger, _config, _txId, asked) => asked !== state);
+
+        await expect(settlement()).resolves.toBe("open");
+      },
+    );
+
+    it("stays open for a payment id no node can look up", async () => {
+      await expect(settlement([], { ...rent, paymentTxId: "txA" })).resolves.toBe("open");
+    });
+
+    it("stays open while the finalized block has no time", async () => {
+      jest.mocked(getLastBlock).mockResolvedValue({ height: 1, hash: "" });
+
+      await expect(settlement()).resolves.toBe("open");
+    });
+
+    it("gives no answer while the payment can't be looked up", async () => {
+      jest.mocked(isTransactionUnknown).mockRejectedValue(new Error("node down"));
+
+      await expect(settlement()).rejects.toThrow("node down");
+    });
+
+    it("looks for the payment and the order only after the finalized block", async () => {
+      const reads: string[] = [];
+      jest.mocked(getLastBlock).mockImplementation(async () => {
+        await Promise.resolve();
+        reads.push("block");
+        return { height: 1, hash: "", time: new Date(TOO_LATE_TO_PAY) };
+      });
+      jest.mocked(isTransactionUnknown).mockImplementation(async () => {
+        reads.push("payment");
+        return true;
+      });
+      mockTradeInfo.mockImplementation(async () => {
+        reads.push("order");
+        return { orderId: "order-1", orderStatus: "timeout" };
+      });
+
+      await settlement();
+
+      expect(reads[0]).toBe("block");
+      expect(reads.slice(1).sort()).toEqual(["order", "payment", "payment"]);
+    });
+
+    it.each([
+      ["8 days", 600, 8 * DAY_MS],
+      ["the rental when it is longer", 30 * 86_400, 30 * DAY_MS],
+    ])("is settled %s later, whatever Tronify tells", async (_label, rentalSeconds, lifetime) => {
+      mockTradeInfo.mockRejectedValue(new Error("Tronify down"));
+      const longRent = rentPaidIn("TRX", { rentalSeconds });
+
+      finalizedHeadAt(TOO_LATE_TO_PAY + lifetime - 1);
+      await expect(settlement([], longRent)).resolves.toBe("open");
+
+      finalizedHeadAt(TOO_LATE_TO_PAY + lifetime);
+      await expect(settlement([], longRent)).resolves.toBe("settled");
+    });
   });
 });

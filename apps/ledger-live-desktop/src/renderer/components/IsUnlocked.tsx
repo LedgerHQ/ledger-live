@@ -9,6 +9,7 @@ import { useHardReset } from "~/renderer/reset";
 import { fetchAccounts } from "~/renderer/actions/accounts";
 import { fetchAgentIntentIdentity } from "~/renderer/actions/agentIntentIdentity";
 import { fetchTrustchain } from "~/renderer/actions/trustchain";
+import { loadPendingEnergyRents } from "~/renderer/pendingEnergyRents";
 import { unlock } from "~/renderer/actions/application";
 import { isLocked as isLockedSelector } from "~/renderer/reducers/application";
 import Box from "~/renderer/components/Box";
@@ -60,6 +61,7 @@ export default function IsUnlocked({ children }: { children: React.ReactNode }):
         }
         // After both branches, so the next unlock retries a read that failed.
         await dispatch(fetchAgentIntentIdentity());
+        void loadPendingEnergyRents();
         dispatch(unlock());
       } catch {
         setIncorrectPassword(new PasswordIncorrectError());

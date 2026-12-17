@@ -1324,7 +1324,7 @@ describe("estimateSponsoredFeeQuote", () => {
   it.each<RentPayCoin>(["USDT", "TRX"])(
     "returns a fresh %s fee asset per call, so mutating one never leaks into the next",
     async payCoin => {
-      config = tronifyConfigWith({ trxPaymentEnabled: true });
+      config = tronifyConfigWith({ payInTrxEnabled: true });
       mockGetEnergyRentQuote.mockResolvedValue(payCoin === "TRX" ? trxQuote : usdtQuote);
 
       const first = await estimateSponsoredFeeQuote(mockLogger, config, sendTrc20, payCoin);
@@ -1362,7 +1362,7 @@ const pools = (free: number, staked = 0, energy = 0) =>
   });
 
 describe("sponsored fees per pay coin", () => {
-  const trxConfig = tronifyConfigWith({ trxPaymentEnabled: true });
+  const trxConfig = tronifyConfigWith({ payInTrxEnabled: true });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -1560,7 +1560,7 @@ describe("sponsored fees per pay coin", () => {
   });
 
   it("gives no TRX quote above the TRX cap, and still quotes USDT", async () => {
-    const config = tronifyConfigWith({ trxPaymentEnabled: true, maxRentAmountTrx: 4 });
+    const config = tronifyConfigWith({ payInTrxEnabled: true, maxRentAmountTrx: 4 });
 
     await expect(estimateSponsoredFeeQuote(mockLogger, config, sendTrc20, "TRX")).rejects.toThrow(
       /4225000 TRX base units, above the 4000000 cap/,
@@ -1584,7 +1584,7 @@ describe("sponsored fees per pay coin", () => {
 });
 
 describe("buildEnergyRentRequest paid in TRX", () => {
-  const trxConfig = tronifyConfigWith({ trxPaymentEnabled: true });
+  const trxConfig = tronifyConfigWith({ payInTrxEnabled: true });
   const NETWORK_FEES = 620_000n;
 
   const trxBalance = (value: bigint, locked = 0n) =>
@@ -1619,7 +1619,7 @@ describe("buildEnergyRentRequest paid in TRX", () => {
   });
 
   it("applies the coin-config price margin, 0 included", async () => {
-    const config = tronifyConfigWith({ trxPaymentEnabled: true, rentPriceMargin: 0 });
+    const config = tronifyConfigWith({ payInTrxEnabled: true, rentPriceMargin: 0 });
 
     await expect(build(config)).resolves.toMatchObject({ maxPayCoinAmt: "4.225" });
   });

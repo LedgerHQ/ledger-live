@@ -20,6 +20,8 @@ export type EnergyRentRequest = {
 export type RentDeliveryTerms = {
   /** The time of the chain's head before the order existed, in ms since epoch. */
   orderedAt: number;
+  /** When the payment stops being valid on-chain, in ms since epoch, read from its verified bytes. */
+  paymentExpiresAt: number;
   expectedEnergy: bigint;
   rentalSeconds: number;
   payment: { payCoin: RentPayCoin; payee: string; amount: bigint };
@@ -30,8 +32,6 @@ export type EnergyRentOrder = {
   transaction: unknown;
   payCoinCode: string;
   payCoinAmt: string;
-  /** When the payment stops being valid on-chain, in ms since epoch, read from its verified bytes. */
-  paymentExpiresAt: number;
   delivery: RentDeliveryTerms;
 };
 
@@ -63,7 +63,7 @@ export type RentDeliveryState = {
 };
 
 /** Whether the account may rent again without risking to pay twice for the same energy. */
-export type RentSettlement = "open" | "settled" | "paymentFailed";
+export type RentSettlement = "open" | "settled" | "paymentFailed" | "neverPaid";
 
 /** The asset a sponsored fee is paid in, with the unit the Send flow displays it in: the framework's
  * `AssetInfo` only identifies an asset, so the seam carries the unit itself. */
@@ -170,7 +170,7 @@ export interface SponsoredCoinApi {
     rent: RentToDeliver,
     known?: { claimedElsewhere?: readonly string[]; proven?: readonly string[] },
   ): Promise<RentDeliveryState>;
-  /** Reads finalized data only. `proofIds` are the delegations that last proved the delivery. */
+  /** Settles on finalized data only. `proofIds` are the delegations that last proved the delivery. */
   readRentSettlement(rent: RentToDeliver, proofIds: readonly string[]): Promise<RentSettlement>;
   checkSponsoredTransfer(transfer: SponsoredTransferToCheck): Promise<SponsoredTransferCheck>;
   describeSentTransfer(signedTransaction: string): SentTransfer;

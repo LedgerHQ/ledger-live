@@ -5,6 +5,7 @@ import { track } from "@shared/analytics";
 import BigNumber from "bignumber.js";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
 import type {
   EnergyRentOrder,
   SponsoredCoinApi,
@@ -15,18 +16,17 @@ import {
   USDT_RENT_PAYMENT,
 } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/usdt";
 import {
-  holdRent,
-  markRentSubmitted,
+  loadRents,
   resetRentsForTests,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import { SponsoredTransferBlockedError } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredTransfer";
 import {
-  RENT,
   RENT_DELIVERED,
   RENT_PAID_ONLY,
   RENT_PAYMENT_FAILED,
   RENT_TERMS,
 } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/rent";
+import { fakeRentStorage } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/rentStorage";
 import {
   RENT_DELIVERY_TIMEOUT_MS,
   RENT_POLL_INTERVAL_MS,
@@ -286,8 +286,7 @@ function makeSeam(payer: Account): SponsoredCoinApi {
         transaction: { raw: `0a0${crafted}`, paymentTxId: `txA-${crafted}` },
         payCoinCode: "USDT",
         payCoinAmt: "3.2",
-        paymentExpiresAt: Date.now() + PAYMENT_VALIDITY_MS,
-        delivery: RENT_TERMS,
+        delivery: { ...RENT_TERMS, paymentExpiresAt: Date.now() + PAYMENT_VALIDITY_MS },
       };
     }),
     classifyRentOrderError: jest.fn().mockReturnValue(null),
@@ -386,9 +385,6 @@ describe("Sponsored send flow integration tests", () => {
 
   beforeEach(() => {
     jest.mocked(track).mockClear();
-  });
-
-  afterEach(() => {
     resetRentsForTests();
   });
 
@@ -718,13 +714,13 @@ describe("Sponsored send flow integration tests", () => {
     );
   });
 
-  it("should hold back the Tronify offer while a paid rent is arriving, then re-estimate the fee once it lands", async () => {
-    const recordRentPaidByEarlierSend = (payer: Account) => {
-      holdRent({ mainAccountId: payer.id, rent: RENT, energyNeeded: 65_000n, transfer: null });
-      markRentSubmitted(RENT.paymentTxId);
+  it("should hold back the Tronify offer while a rent paid before a restart is arriving, then re-estimate the fee once it lands", async () => {
+    const loadRentPaidBeforeRestart = (payer: Account) => {
+      resetRentsForTests(null);
+      void loadRents(fakeRentStorage([mockPendingEnergyRent({ mainAccountId: payer.id })]));
     };
     const { user } = renderSponsoredSend(100 * ONE_USDT, {
-      beforeRender: recordRentPaidByEarlierSend,
+      beforeRender: loadRentPaidBeforeRestart,
     });
 
     await user.press(await screen.findByText("50%"));

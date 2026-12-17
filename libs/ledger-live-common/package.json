@@ -138,6 +138,7 @@
     "@domain/entity-interest-rate": "workspace:^",
     "@domain/entity-market-countervalues": "workspace:*",
     "@domain/entity-network": "workspace:^",
+    "@domain/entity-pending-energy-rent": "workspace:^",
     "@domain/entity-recent-addresses": "workspace:^",
     "@features/platform-account-analytics": "workspace:^",
     "@features/platform-account-source-coin-module": "workspace:^",

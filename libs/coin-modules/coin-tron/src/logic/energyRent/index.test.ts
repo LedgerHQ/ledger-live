@@ -277,7 +277,7 @@ const refusal = (rule: string) => ({ name: "TronifyApiError", rule });
 
 describe("energyRent provider switch", () => {
   let config: TronCoinConfig;
-  const trxConfig = tronifyConfig({ trxPaymentEnabled: true });
+  const trxConfig = tronifyConfig({ payInTrxEnabled: true });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -528,9 +528,9 @@ describe("energyRent provider switch", () => {
         transaction,
         payCoinCode: "USDT",
         payCoinAmt: "3.12",
-        paymentExpiresAt: expiration,
         delivery: {
           orderedAt: CHAIN_HEAD.time.getTime(),
+          paymentExpiresAt: expiration,
           expectedEnergy: BigInt(ENERGY_OFFERED),
           rentalSeconds: 600,
           payment: { payCoin: "USDT", payee: RECIPIENT_HEX, amount: 3_120_000n },
@@ -714,9 +714,9 @@ describe("energyRent provider switch", () => {
           transaction: TRX_ORDER.transaction,
           payCoinCode: "TRX",
           payCoinAmt: "1.535",
-          paymentExpiresAt: TRX_EXPIRATION,
           delivery: {
             orderedAt: CHAIN_HEAD.time.getTime(),
+            paymentExpiresAt: TRX_EXPIRATION,
             expectedEnergy: 15_000n,
             rentalSeconds: 600,
             payment: { payCoin: "TRX", payee: RECIPIENT_HEX, amount: 1_535_000n },
@@ -734,7 +734,9 @@ describe("energyRent provider switch", () => {
           Number(realUtils.decodeRawData(TRX_ORDER.transaction.raw_data_hex).timestamp),
         );
 
-        await expect(craftTrx()).resolves.toMatchObject({ paymentExpiresAt: TRX_EXPIRATION });
+        await expect(craftTrx()).resolves.toMatchObject({
+          delivery: { paymentExpiresAt: TRX_EXPIRATION },
+        });
       });
 
       it("creates a TRX order when asked of the provider directly", async () => {
@@ -979,13 +981,13 @@ describe("energyRent provider switch", () => {
       });
 
       it("applies the TRX cap from coin-config", async () => {
-        const capped = tronifyConfig({ trxPaymentEnabled: true, maxRentAmountTrx: 1.5 });
+        const capped = tronifyConfig({ payInTrxEnabled: true, maxRentAmountTrx: 1.5 });
 
         await expect(craftTrx(TRX_ORDER, { config: capped })).rejects.toMatchObject(refusal("cap"));
       });
 
       it("accepts a payment of exactly the TRX cap from coin-config", async () => {
-        const capped = tronifyConfig({ trxPaymentEnabled: true, maxRentAmountTrx: 1.535 });
+        const capped = tronifyConfig({ payInTrxEnabled: true, maxRentAmountTrx: 1.535 });
 
         await expect(craftTrx(TRX_ORDER, { config: capped })).resolves.toMatchObject({
           orderId: TRX_ORDER.orderId,
@@ -1335,7 +1337,7 @@ describe("energyRent provider switch", () => {
 
           await expect(craftReal(rawDataHex, txId, payCoinAmt, payer)).resolves.toMatchObject({
             orderId: "order-1",
-            paymentExpiresAt: Number(raw_data.expiration),
+            delivery: { paymentExpiresAt: Number(raw_data.expiration) },
           });
         },
       );

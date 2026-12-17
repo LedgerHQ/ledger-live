@@ -3,10 +3,12 @@ import storage from "LLM/storage";
 import mmkvStorageWrapper, { mmkv } from "LLM/storage/mmkvStorageWrapper";
 import type { AccountRaw } from "@ledgerhq/types-live";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
 import {
   getAccounts,
   getAgentIntentIdentity,
   getCountervalues,
+  pendingEnergyRentStorage,
   saveAccounts,
   saveAgentIntentIdentity,
   saveCryptoAssetsCacheState,
@@ -90,6 +92,42 @@ describe("saveAgentIntentIdentity", () => {
     await saveAgentIntentIdentity(undefined);
 
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe("pendingEnergyRentStorage", () => {
+  beforeEach(async () => {
+    await mmkvStorageWrapper.delete("pendingEnergyRents");
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("should load nothing, then the list saved last", async () => {
+    await expect(pendingEnergyRentStorage.load()).resolves.toBeUndefined();
+
+    await pendingEnergyRentStorage.save([mockPendingEnergyRent()]);
+    const rents = [mockPendingEnergyRent({ paymentTxId: "payment-2" })];
+    await pendingEnergyRentStorage.save(rents);
+
+    await expect(pendingEnergyRentStorage.load()).resolves.toEqual(rents);
+  });
+
+  it("should reject when MMKV refuses the write", async () => {
+    const failure = new Error("Failed to set value");
+    jest.spyOn(mmkv, "set").mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    await expect(pendingEnergyRentStorage.save([mockPendingEnergyRent()])).rejects.toBe(failure);
+  });
+
+  it("should reject a list MMKV holds but cannot decode", async () => {
+    await pendingEnergyRentStorage.save([mockPendingEnergyRent()]);
+    jest.spyOn(mmkv, "getString").mockReturnValueOnce(undefined);
+
+    await expect(pendingEnergyRentStorage.load()).rejects.toThrow("cannot read it");
   });
 });
 

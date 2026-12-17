@@ -26,12 +26,16 @@ import {
 } from "../../bridge/generic-coin-framework/sponsored";
 import {
   PAYMENT_EXPIRY_MARGIN_MS,
-  getLatestRent,
+  areRentsLoaded,
+  dropRent,
+  getLatestRentTxId,
   getRentHold,
   holdRent,
+  isRentingBlocked,
   markRentSubmitted,
   readRent,
   refreshRentHold,
+  saveHeldRents,
 } from "../../bridge/generic-coin-framework/sponsoredRents";
 import type { GenericTransaction } from "../../bridge/generic-coin-framework/types";
 import { failureCategory } from "../../flows/send/sponsored/failureCategory";
@@ -222,9 +226,10 @@ export type TronifyRentOrder = {
   receiverAddress: string;
   transaction: unknown;
   paymentTxId: string;
-  energyNeeded: bigint;
   delivery: RentDeliveryTerms;
   signableUntilMs: number;
+  /** The payment of the account's newest rent when this order was requested. */
+  rentBeforeOrder: string | null;
 };
 
 // Module-level: the apps re-create `handlers()` in a `useMemo`, and an order must outlive that.
@@ -248,6 +253,15 @@ function startRentRequest(mainAccountId: string): () => boolean {
   const request = {};
   latestRentRequestByAccount.set(mainAccountId, request);
   return () => latestRentRequestByAccount.get(mainAccountId) === request;
+}
+
+/** No rent may be paid for an order requested before another one: that one's energy would pass for
+ * the order's. */
+function assertNoRentSince(mainAccountId: string, rentBeforeOrder: string | null): void {
+  if (isRentingBlocked(mainAccountId)) throw new ExchangeError(createTronifyRentPending());
+  if (getLatestRentTxId(mainAccountId) !== rentBeforeOrder) {
+    throw new ExchangeError(createTronifyOrderFailed("another rent was paid since this order"));
+  }
 }
 
 const replacedRentOrder = () =>
@@ -291,7 +305,7 @@ async function orderRentPayment(
   );
   if (!isLatestRentRequest()) throw replacedRentOrder();
   const order = await seam.craftEnergyRentTransaction(request, seam.feeOptionId);
-  const signableUntilMs = order.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS;
+  const signableUntilMs = order.delivery.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS;
   if (!Number.isFinite(signableUntilMs) || signableUntilMs <= Date.now()) {
     throw new Error("the rent payment expires before it can be signed");
   }
@@ -339,7 +353,8 @@ export async function createTronifyRentRecord(
   await assertTronifyEligible(seam);
   await refreshHold(seam, sender.payer);
   // An earlier rent isn't settled on-chain: a second one could pay for the same energy.
-  if (getRentHold(sender.payer.id)) throw new ExchangeError(createTronifyRentPending());
+  if (isRentingBlocked(sender.payer.id)) throw new ExchangeError(createTronifyRentPending());
+  const rentBeforeOrder = getLatestRentTxId(sender.payer.id);
 
   const { request, order, toSign, paymentTxId, signableUntilMs } = await orderRentPayment(
     seam,
@@ -350,6 +365,7 @@ export async function createTronifyRentRecord(
     throw toRentOrderError(seam, error);
   });
   if (!isLatestRentRequest()) throw replacedRentOrder();
+  assertNoRentSince(sender.payer.id, rentBeforeOrder);
 
   keepRentOrder({
     orderId: order.orderId,
@@ -358,9 +374,9 @@ export async function createTronifyRentRecord(
     receiverAddress: request.receiverAddress,
     transaction: order.transaction,
     paymentTxId,
-    energyNeeded: request.energy,
     delivery: order.delivery,
     signableUntilMs,
+    rentBeforeOrder,
   });
 
   return {
@@ -404,7 +420,7 @@ export async function uploadTronifyHash(
   const seam = await loadTronifySeam(payer);
   await refreshHold(seam, payer);
 
-  // No await from here to the submit: a concurrent upload of the same order finds it gone.
+  // No await from here to the hold: a concurrent upload of the same order finds it gone.
   const order = getTronifyRentOrder(params.orderId);
   if (!order) throw new ExchangeError(createTronifyOrderNotFound(params.orderId));
   if (order.mainAccountId !== payer.id) {
@@ -412,7 +428,7 @@ export async function uploadTronifyHash(
       createWrongTronifyParams({ fromAccountId: params.fromAccountId, orderId: params.orderId }),
     );
   }
-  if (getRentHold(payer.id)) throw new ExchangeError(createTronifyRentPending());
+  assertNoRentSince(payer.id, order.rentBeforeOrder);
 
   let signedTransaction: unknown;
   try {
@@ -436,9 +452,19 @@ export async function uploadTronifyHash(
   holdRent({
     mainAccountId,
     rent: { orderId, payerAddress, receiverAddress, paymentTxId, terms: order.delivery },
-    energyNeeded: order.energyNeeded,
     transfer: null,
   });
+  try {
+    // On disk before the submit: a restart must still find the hold.
+    await saveHeldRents();
+    // No await from here to the submit.
+    if (Date.now() >= order.signableUntilMs) throw new Error("the rent payment expired");
+  } catch (error) {
+    dropRent(paymentTxId);
+    throw toTronifyError(error, reason =>
+      createTronifyOrderFailed(`the rent payment wasn't sent: ${reason}`),
+    );
+  }
 
   await seam
     .submitEnergyRentPayment({ orderId, signedTransaction })
@@ -471,17 +497,17 @@ export async function isTronifyEnergyDelivered(
 
   const { payer } = resolveTronSender(params.fromAccountId, accounts);
   const seam = await loadTronifySeam(payer);
+  if (!areRentsLoaded()) return { delivered: false };
 
   const energyNeeded = BigInt(params.energyNeeded);
-  const latestPaymentTxId = () => getLatestRent(payer.id)?.rent.paymentTxId;
-  const paidBefore = latestPaymentTxId();
+  const paidBefore = getLatestRentTxId(payer.id);
   const held = getRentHold(payer.id);
   const heldArrived = !held || (await readRent(seam, held.rent.paymentTxId)).delivered;
   const delivered =
     heldArrived &&
     (await seam.isEnergyDelivered({ receiverAddress: payer.freshAddress, energyNeeded }));
   // A rent paid meanwhile wasn't checked, even if it's settled by now.
-  return { delivered: delivered && latestPaymentTxId() === paidBefore };
+  return { delivered: delivered && getLatestRentTxId(payer.id) === paidBefore };
 }
 
 export const tronifyHandlers = (deps: TronifyDeps) =>

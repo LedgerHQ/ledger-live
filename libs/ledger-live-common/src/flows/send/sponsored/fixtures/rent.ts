@@ -6,6 +6,7 @@ import type {
 
 export const RENT_TERMS: RentDeliveryTerms = {
   orderedAt: 1_000_000,
+  paymentExpiresAt: 1_360_000,
   expectedEnergy: 65_000n,
   rentalSeconds: 3_600,
   payment: { payCoin: "USDT", payee: "TPayee", amount: 3_200_000n },

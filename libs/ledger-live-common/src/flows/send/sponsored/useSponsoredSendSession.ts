@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
@@ -11,6 +11,10 @@ import type {
   RentPayment,
   SponsoredCoinApi,
 } from "../../../bridge/generic-coin-framework/sponsored";
+import {
+  areRentsLoaded,
+  subscribeRents,
+} from "../../../bridge/generic-coin-framework/sponsoredRents";
 import type { GenericTransaction } from "../../../bridge/generic-coin-framework/types";
 import type { Transaction } from "../../../generated/types";
 import { SponsoredRentNotReservedError, SponsoredSendUnavailableError } from "./errors";
@@ -106,11 +110,14 @@ export function useSponsoredSendSession({
   );
   const network = mainAccount?.currency.id ?? "";
 
+  // A saved rent can hold this account, so nothing is offered until they're read.
+  const rentsLoaded = useSyncExternalStore(subscribeRents, areRentsLoaded);
+
   const [seam, setSeam] = useState<SponsoredCoinApi | null>(null);
   useEffect(() => {
     let ignore = false;
     setSeam(null);
-    if (!enabled || !network) return;
+    if (!enabled || !rentsLoaded || !network) return;
     getSponsoredCoinApi(network, SEAM_KIND).then(
       resolved => {
         if (!ignore) setSeam(resolved);
@@ -123,7 +130,7 @@ export function useSponsoredSendSession({
     return () => {
       ignore = true;
     };
-  }, [enabled, network]);
+  }, [enabled, rentsLoaded, network]);
 
   // Asking Tronify discloses the user's IP, so only a send it could sponsor is worth the call.
   const asset = sentAsset(account);

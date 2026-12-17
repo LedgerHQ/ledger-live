@@ -124,6 +124,7 @@ const APP_NAMESPACE_ALLOWED_KEY_PATHS: ReadonlySet<string> = new Set([
   "settings",
   "trustchain",
   "agentIntentIdentity",
+  "pendingEnergyRents",
   "wallet",
   "market",
   "marketBanner",
@@ -254,13 +255,17 @@ const encryptedDataPaths = [
   ["app", "accounts"],
   ["app", "trustchain"],
   ["app", "agentIntentIdentity"],
+  ["app", "pendingEnergyRents"],
   ["app", "wallet"],
 ] as const;
 
 type EncryptedAppKeyPath = (typeof encryptedDataPaths)[number][1];
 
 /** A failure to decrypt them alone keeps their ciphertext and does not fail the unlock. */
-const OPTIONAL_ENCRYPTED_PATHS: ReadonlySet<EncryptedAppKeyPath> = new Set(["agentIntentIdentity"]);
+const OPTIONAL_ENCRYPTED_PATHS: ReadonlySet<EncryptedAppKeyPath> = new Set([
+  "agentIntentIdentity",
+  "pendingEnergyRents",
+]);
 
 let unreadablePaths = new Set<string>();
 const pathId = (ns: string, keyPath: string) => `${ns}.${keyPath}`;
@@ -270,6 +275,7 @@ const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
   accounts: [],
   trustchain: keyRingPersistedInitialState,
   agentIntentIdentity: {},
+  pendingEnergyRents: [],
   wallet: exportWalletState({ wallet: walletInitialState, contacts: contactsInitialState }),
 };
 

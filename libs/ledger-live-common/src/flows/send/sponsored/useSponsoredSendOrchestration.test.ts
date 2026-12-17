@@ -12,6 +12,7 @@ import type {
 } from "../../../bridge/generic-coin-framework/sponsored";
 import {
   PAYMENT_EXPIRY_MARGIN_MS,
+  RENT_SAVE_TIMEOUT_MS,
   getRent,
   getRentHold,
   holdRent,
@@ -39,6 +40,7 @@ import {
   RENT_TERMS,
 } from "./fixtures/rent";
 import { SPONSORED_FAILURE_KIND, SPONSORED_PHASE, type ApprovedSponsoredOffer } from "./types";
+import { fakeRentStorage } from "./fixtures/rentStorage";
 import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
 
@@ -73,8 +75,7 @@ const rentOrder = (overrides: Record<string, unknown> = {}) => ({
   transaction: {},
   payCoinCode: "USDT",
   payCoinAmt: "3.2",
-  paymentExpiresAt: PAYMENT_EXPIRES_AT,
-  delivery: RENT_TERMS,
+  delivery: { ...RENT_TERMS, paymentExpiresAt: PAYMENT_EXPIRES_AT },
   ...overrides,
 });
 
@@ -434,7 +435,7 @@ describe("an order priced above the approved fee", () => {
 
 test.each([
   ["a signable transaction", { transaction: null }],
-  ["a payment expiry", { paymentExpiresAt: undefined }],
+  ["a payment expiry", { delivery: { ...RENT_TERMS, paymentExpiresAt: undefined } }],
 ])("a crafted order without %s fails as RENT_PAYMENT, not CRAFT_SUCCESS", async (_label, gap) => {
   const seam = makeSeam({
     craftEnergyRentTransaction: jest.fn().mockResolvedValue(rentOrder(gap)),
@@ -915,7 +916,7 @@ test("happy path: craft -> RENT_SIGNING, startRentPayment -> TRANSFER", async ()
       payerAddress: "TPayer",
       receiverAddress: "TReceiver",
       paymentTxId: "txA",
-      terms: RENT_TERMS,
+      terms: { ...RENT_TERMS, paymentExpiresAt: PAYMENT_EXPIRES_AT },
     },
     { claimedElsewhere: [] },
   );
@@ -1264,8 +1265,10 @@ describe("the rent reservation", () => {
     return hook;
   };
 
-  it("is filed once, before the payment is submitted", async () => {
+  it("is filed once, before the rent is saved and its payment submitted", async () => {
     const seam = makeSeam();
+    const onSave = jest.fn();
+    resetRentsForTests(fakeRentStorage(undefined, onSave));
 
     await payWith(seam);
 
@@ -1277,9 +1280,11 @@ describe("the rent reservation", () => {
       networkFee: 0n,
       reservationSequence: "1.5",
     });
-    expect(reserveRentPayment.mock.invocationCallOrder[0]).toBeLessThan(
-      seam.submitEnergyRentPayment.mock.invocationCallOrder[0],
-    );
+    const [reserved] = reserveRentPayment.mock.invocationCallOrder;
+    const [saved] = onSave.mock.invocationCallOrder;
+    const [submitted] = seam.submitEnergyRentPayment.mock.invocationCallOrder;
+    expect(reserved).toBeLessThan(saved);
+    expect(saved).toBeLessThan(submitted);
   });
 
   it("carries the network fee approved for the payment of a TRX rent", async () => {
@@ -1357,7 +1362,6 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     holdRent({
       mainAccountId: MAIN_ACCOUNT_ID,
       rent: { ...RENT, orderId: "o-old", paymentTxId: "txOld" },
-      energyNeeded: 1_000n,
       transfer: null,
     });
   const renderHeld = () => renderHook(() => useSponsoredSendOrchestration(defaultParams));
@@ -1415,6 +1419,75 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
     expect(reserveRentPayment).not.toHaveBeenCalled();
     expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
+    expect(result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
+  });
+
+  it("should refuse the payment when another rent was paid and settled since the order", async () => {
+    const seam = makeSeam();
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const { result } = renderHeld();
+    await act(async () => {
+      await result.current.actions.craftRent(REVIEW_OFFER);
+    });
+    holdOtherRent();
+    settleRent("txOld");
+
+    await act(async () => {
+      await result.current.actions.startRentPayment("sig", "txA");
+    });
+
+    expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+    expect(reserveRentPayment).not.toHaveBeenCalled();
+    expect(result.current.state.failureError?.name).toBe("SponsoredRentOrderOutdatedError");
+
+    act(() => result.current.actions.retry());
+    await act(async () => {
+      await result.current.actions.craftRent(null);
+    });
+    await act(async () => {
+      await result.current.actions.startRentPayment("sig", "txA");
+    });
+
+    expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it("should refuse a rent paid while its order is being made, even once settled", async () => {
+    const orderGate = deferred<ReturnType<typeof rentOrder>>();
+    const seam = makeSeam({
+      craftEnergyRentTransaction: jest.fn().mockReturnValue(orderGate.promise),
+    });
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const { result } = renderHeld();
+    let craft!: Promise<void>;
+    act(() => {
+      craft = result.current.actions.craftRent(REVIEW_OFFER);
+    });
+    holdOtherRent();
+    settleRent("txOld");
+    await act(async () => {
+      orderGate.resolve(rentOrder());
+      await craft;
+    });
+
+    await act(async () => {
+      await result.current.actions.startRentPayment("sig", "txA");
+    });
+
+    expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+    expect(result.current.state.failureError?.name).toBe("SponsoredRentOrderOutdatedError");
+  });
+
+  it("should refuse a new order while the rents of an earlier run aren't loaded", async () => {
+    resetRentsForTests(null);
+    const seam = makeSeam();
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const { result } = renderHeld();
+
+    await act(async () => {
+      await result.current.actions.craftRent(REVIEW_OFFER);
+    });
+
+    expect(seam.buildEnergyRentRequest).not.toHaveBeenCalled();
     expect(result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
   });
 
@@ -1568,6 +1641,210 @@ describe("a rent this account paid elsewhere that is still pending", () => {
   });
 });
 
+describe("saving the hold before the payment is sent", () => {
+  const readyToPay = async (seam: ReturnType<typeof makeSeam>) => {
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const hook = renderHook(() => useSponsoredSendOrchestration(defaultParams));
+    await act(async () => {
+      await hook.result.current.actions.craftRent(REVIEW_OFFER);
+    });
+    return hook;
+  };
+  const expectNothingLeft = (seam: ReturnType<typeof makeSeam>) => {
+    expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+    expect(getRent("txA")).toBeNull();
+    expect(releasePendingOperation).toHaveBeenCalledWith("txA");
+  };
+
+  it("sends the payment only once its hold is on disk", async () => {
+    const disk = fakeRentStorage();
+    resetRentsForTests(disk);
+    let savedAtSubmit: unknown;
+    const seam = makeSeam({
+      submitEnergyRentPayment: jest.fn(async () => {
+        savedAtSubmit = disk.saved();
+      }),
+    });
+    const { result } = await readyToPay(seam);
+
+    await act(async () => {
+      await result.current.actions.startRentPayment("sig", "txA");
+    });
+
+    expect(savedAtSubmit).toMatchObject([{ mainAccountId: MAIN_ACCOUNT_ID, paymentTxId: "txA" }]);
+    expect(releasePendingOperation).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when the hold can't be saved, and Retry orders again", async () => {
+    const onSave = jest.fn().mockRejectedValueOnce(new Error("disk full"));
+    resetRentsForTests(fakeRentStorage(undefined, onSave));
+    const seam = makeSeam();
+    const { result } = await readyToPay(seam);
+
+    await act(async () => {
+      await result.current.actions.startRentPayment("sig", "txA");
+    });
+
+    expectNothingLeft(seam);
+    expect(result.current.state).toMatchObject({
+      phase: SPONSORED_PHASE.FAILED,
+      failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
+      failureError: { message: "disk full" },
+    });
+
+    act(() => result.current.actions.retry());
+    await act(async () => {
+      await result.current.actions.craftRent(null);
+    });
+    await act(async () => {
+      await result.current.actions.startRentPayment("sig", "txA");
+    });
+
+    expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing when the save takes too long", async () => {
+    resetRentsForTests(fakeRentStorage(undefined, () => new Promise(() => {})));
+    const seam = makeSeam();
+    const { result } = await readyToPay(seam);
+
+    jest.useFakeTimers();
+    try {
+      await act(async () => {
+        const paying = result.current.actions.startRentPayment("sig", "txA");
+        await jest.advanceTimersByTimeAsync(RENT_SAVE_TIMEOUT_MS);
+        await paying;
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expectNothingLeft(seam);
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
+  });
+
+  it.each(["reset", "unmount"])("sends nothing after a %s during the save", async how => {
+    const saveGate = deferred<void>();
+    resetRentsForTests(fakeRentStorage(undefined, () => saveGate.promise));
+    const seam = makeSeam();
+    const { result, unmount } = await readyToPay(seam);
+
+    await act(async () => {
+      const paying = result.current.actions.startRentPayment("sig", "txA");
+      await Promise.resolve();
+      if (how === "reset") result.current.actions.reset();
+      else unmount();
+      saveGate.resolve();
+      await paying;
+    });
+
+    expectNothingLeft(seam);
+    if (how === "reset") expect(result.current.state.phase).toBe(SPONSORED_PHASE.IDLE);
+  });
+
+  it("never sends once Send was closed, at whatever step after the save that happens", async () => {
+    const outcomes = new Set<string>();
+    for (let steps = 0; steps < 25; steps++) {
+      let closed = false;
+      let close = () => {};
+      let closing: Promise<void> | undefined;
+      const closeLater = async () => {
+        for (let step = 0; step < steps; step++) await Promise.resolve();
+        closed = true;
+        close();
+      };
+      resetRentsForTests(
+        fakeRentStorage(undefined, () => {
+          closing = closeLater();
+        }),
+      );
+      let closedWhenSent: boolean | null = null;
+      const seam = makeSeam({
+        submitEnergyRentPayment: jest.fn(async () => {
+          closedWhenSent = closed;
+        }),
+      });
+      const { result } = await readyToPay(seam);
+      close = () => result.current.actions.reset();
+
+      await act(async () => {
+        await result.current.actions.startRentPayment("sig", "txA");
+        await closing;
+      });
+
+      expect(closedWhenSent).not.toBe(true);
+      outcomes.add(closedWhenSent === null ? "not sent" : "sent before");
+    }
+    expect([...outcomes].sort()).toEqual(["not sent", "sent before"]);
+  });
+
+  it("sends nothing when the payment got too close to its expiry during the save", async () => {
+    let clock: jest.SpyInstance | undefined;
+    resetRentsForTests(
+      fakeRentStorage(undefined, () => {
+        clock = jest
+          .spyOn(Date, "now")
+          .mockReturnValue(PAYMENT_EXPIRES_AT - PAYMENT_EXPIRY_MARGIN_MS);
+      }),
+    );
+    const seam = makeSeam();
+    const { result } = await readyToPay(seam);
+
+    try {
+      await act(async () => {
+        await result.current.actions.startRentPayment("sig", "txA");
+      });
+    } finally {
+      clock?.mockRestore();
+    }
+
+    expectNothingLeft(seam);
+    expect(result.current.state.failureError?.name).toBe("SponsoredPaymentExpiredError");
+  });
+
+  it("keeps the hold another submit of the same payment took", async () => {
+    const seam = makeSeam();
+    const { result } = await readyToPay(seam);
+    holdRent({
+      mainAccountId: MAIN_ACCOUNT_ID,
+      rent: { ...RENT, paymentTxId: "txA" },
+      transfer: null,
+    });
+
+    await act(async () => {
+      await result.current.actions.startRentPayment("sig", "txA");
+    });
+
+    expect(result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
+    expect(releasePendingOperation).not.toHaveBeenCalled();
+  });
+
+  it("refuses a second flow's payment during the first one's save", async () => {
+    const saveGate = deferred<void>();
+    resetRentsForTests(fakeRentStorage(undefined, () => saveGate.promise));
+    const seam = makeSeam({
+      getEnergyRentSignaturePayload: jest
+        .fn()
+        .mockReturnValueOnce({ toSign: "0aA", paymentTxId: "txA" })
+        .mockReturnValueOnce({ toSign: "0aB", paymentTxId: "txB" }),
+    });
+    const first = await readyToPay(seam);
+    const second = await readyToPay(seam);
+
+    await act(async () => {
+      const paying = first.result.current.actions.startRentPayment("sigA", "txA");
+      await second.result.current.actions.startRentPayment("sigB", "txB");
+      saveGate.resolve();
+      await paying;
+    });
+
+    expect(second.result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
+    expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
+  });
+});
+
 describe("after the payment was sent", () => {
   beforeEach(() => jest.useFakeTimers());
   afterEach(() => jest.useRealTimers());
@@ -1579,7 +1856,9 @@ describe("after the payment was sent", () => {
     const seam = makeSeam({
       craftEnergyRentTransaction: jest
         .fn()
-        .mockResolvedValue(rentOrder({ paymentExpiresAt: Date.now() + 360_000 })),
+        .mockResolvedValue(
+          rentOrder({ delivery: { ...RENT_TERMS, paymentExpiresAt: Date.now() + 360_000 } }),
+        ),
       ...overrides,
     });
     mockGetSponsoredCoinApi.mockResolvedValue(seam);

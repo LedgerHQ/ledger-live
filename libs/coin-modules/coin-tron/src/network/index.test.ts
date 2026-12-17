@@ -41,6 +41,7 @@ import {
   getTronSuperRepresentatives,
   getUnwithdrawnReward,
   hydrateSuperRepresentatives,
+  isTransactionUnknown,
   legacyUnfreezeTronTransaction,
   post,
   triggerConstantContract,
@@ -674,6 +675,32 @@ describe("getLastBlock / getBlock / getBlockWithTransactions / getTransactionInf
     mockedNetwork.mockResolvedValueOnce(mockResponse({}));
 
     await expect(getTransactionById(mockLogger, mockConfig, "unknown")).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["both answers are empty", {}, {}, true],
+    ["the transaction is known without its receipt", { txID: "tx1" }, {}, false],
+    ["the receipt is known without its transaction", {}, { id: "tx1" }, false],
+    ["an answer names no transaction but isn't empty", { raw_data: {} }, {}, false],
+    ["an answer is a list", {}, [], false],
+  ])("isTransactionUnknown when %s", async (_label, transaction, receipt, expected) => {
+    mockedNetwork.mockImplementation(async ({ url }) =>
+      mockResponse(url?.endsWith("gettransactionbyid") ? transaction : receipt),
+    );
+
+    await expect(isTransactionUnknown(mockLogger, mockConfig, "tx1", "finalized")).resolves.toBe(
+      expected,
+    );
+    expect(mockedNetwork.mock.calls.map(([{ url, data }]) => [url, data])).toEqual([
+      [expect.stringContaining("/walletsolidity/gettransactionbyid"), { value: "tx1" }],
+      [expect.stringContaining("/walletsolidity/gettransactioninfobyid"), { value: "tx1" }],
+    ]);
+  });
+
+  it("isTransactionUnknown rejects when the node answers with an error", async () => {
+    mockedNetwork.mockResolvedValue(mockResponse({ Error: "node busy" }));
+
+    await expect(isTransactionUnknown(mockLogger, mockConfig, "tx1", "head")).rejects.toThrow();
   });
 
   it.each([

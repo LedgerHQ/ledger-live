@@ -71,6 +71,19 @@ describe("account persistence predicates", () => {
       expect(accountPersistedStateChanged(account, withDifferentBalance)).toBe(true);
     });
 
+    it("returns true when a pending operation is filed on a token account, or released", () => {
+      const account = genAccount("seed", { currency: Ethereum });
+      const token = { ...genTokenAccount(0, account, usdcToken), pendingOperations: [] };
+      const before: Account = { ...account, subAccounts: [token] };
+      const filed: Account = {
+        ...account,
+        subAccounts: [{ ...token, pendingOperations: account.operations.slice(0, 1) }],
+      };
+
+      expect(accountPersistedStateChanged(before, filed)).toBe(true);
+      expect(accountPersistedStateChanged(filed, before)).toBe(true);
+    });
+
     it("returns true when operationsCount changed", () => {
       const account = genAccount("seed", { currency: Ethereum, operationsSize: 2 });
       const withDifferentOpsCount = { ...account, operationsCount: account.operationsCount + 1 };

@@ -171,9 +171,10 @@ describe("maxRentBaseUnits in TRX", () => {
 describe("assertPayCoinEnabled", () => {
   it.each([
     ["missing", {}],
-    ["off", { trxPaymentEnabled: false }],
-    ["a string", { trxPaymentEnabled: "true" }],
-    ["a number", { trxPaymentEnabled: 1 }],
+    ["off", { payInTrxEnabled: false }],
+    ["a string", { payInTrxEnabled: "true" }],
+    ["a number", { payInTrxEnabled: 1 }],
+    ["only on under its older name", { trxPaymentEnabled: true }],
   ])("refuses TRX while its switch is %s, and still allows USDT", (_label, tronify) => {
     const config = tronifyConfig(tronify);
 
@@ -189,7 +190,7 @@ describe("assertPayCoinEnabled", () => {
 
   it("allows TRX when its switch is true", () => {
     expect(() =>
-      assertPayCoinEnabled(tronifyConfig({ trxPaymentEnabled: true }), "TRX"),
+      assertPayCoinEnabled(tronifyConfig({ payInTrxEnabled: true }), "TRX"),
     ).not.toThrow();
   });
 });

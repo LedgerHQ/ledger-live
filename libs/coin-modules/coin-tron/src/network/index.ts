@@ -702,6 +702,27 @@ export async function getTransactionById(
   return tx?.txID ? (tx as BlockTransactionAPI) : undefined;
 }
 
+/** Whether the node answers exactly `{}` for both the transaction and its receipt: any other answer,
+ * an error in a 200 reply included, isn't a "no". */
+export async function isTransactionUnknown(
+  logger: Logger,
+  config: TronCoinConfig,
+  txId: string,
+  state: ChainState,
+): Promise<boolean> {
+  const answers = await Promise.all(
+    ["gettransactionbyid", "gettransactioninfobyid"].map(endpoint =>
+      post<{ value: string }, object>(logger, config, `${NODE_API[state]}/${endpoint}`, {
+        value: txId,
+      }),
+    ),
+  );
+  return answers.every(isEmptyObject);
+}
+
+const isEmptyObject = (value: object): boolean =>
+  !Array.isArray(value) && Object.keys(value).length === 0;
+
 /**
  * A TRC20 transfer minted inside a contract's constructor reaches us with no token address at all:
  * TronGrid has no `token_info` for a contract created in that very transaction, and a

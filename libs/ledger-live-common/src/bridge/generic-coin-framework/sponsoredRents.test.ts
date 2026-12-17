@@ -1,3 +1,4 @@
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
 import type { SignedOperation } from "@ledgerhq/types-live";
 import {
   RENT,
@@ -6,16 +7,23 @@ import {
   RENT_PAYMENT_FAILED,
   RENT_PAYMENT_UNKNOWN,
 } from "../../flows/send/sponsored/fixtures/rent";
+import { fakeRentStorage } from "../../flows/send/sponsored/fixtures/rentStorage";
 import type { RentDeliveryState, SponsoredCoinApi } from "./sponsored";
 import {
-  getLatestRent,
+  RENT_SAVE_TIMEOUT_MS,
+  areRentsLoaded,
+  dropRent,
+  getLatestRentTxId,
   getRent,
   getRentHold,
   holdRent,
+  isRentingBlocked,
+  loadRents,
   markRentSubmitted,
   readRent,
   refreshRentHold,
   resetRentsForTests,
+  saveHeldRents,
   setSignedTransfer,
   settleRent,
   subscribeRents,
@@ -43,7 +51,6 @@ const payRent = (paymentTxId = "txA", mainAccountId = "acc-1") => {
   holdRent({
     mainAccountId,
     rent: { ...RENT, paymentTxId },
-    energyNeeded: 64_285n,
     transfer: null,
   });
   markRentSubmitted(paymentTxId);
@@ -58,7 +65,7 @@ beforeEach(() => {
 
 describe("the hold", () => {
   it("is taken before the payment's submit and ends once the rent is settled", () => {
-    holdRent({ mainAccountId: "acc-1", rent: RENT, energyNeeded: 1n, transfer: null });
+    holdRent({ mainAccountId: "acc-1", rent: RENT, transfer: null });
     expect(getRentHold("acc-1")).toMatchObject({ submitting: true, settled: false });
 
     markRentSubmitted("txA");
@@ -118,13 +125,13 @@ describe("the hold", () => {
   });
 
   it("tells the account's newest rent, settled or not", () => {
-    expect(getLatestRent("acc-1")).toBeNull();
+    expect(getLatestRentTxId("acc-1")).toBeNull();
     payRent("txA");
     payRent("txB");
     payRent("txOther", "acc-2");
     settleRent("txB");
 
-    expect(getLatestRent("acc-1")?.rent.paymentTxId).toBe("txB");
+    expect(getLatestRentTxId("acc-1")).toBe("txB");
   });
 });
 
@@ -345,7 +352,7 @@ describe("readRent", () => {
 
 describe("refreshRentHold", () => {
   it("reads nothing for an account without a hold, or while the payment is being submitted", async () => {
-    holdRent({ mainAccountId: "acc-1", rent: RENT, energyNeeded: 1n, transfer: null });
+    holdRent({ mainAccountId: "acc-1", rent: RENT, transfer: null });
 
     await refreshRentHold(seam, "acc-1");
     await refreshRentHold(seam, "acc-2");
@@ -390,6 +397,18 @@ describe("refreshRentHold", () => {
     expect(getRentHold("acc-1")).toBeNull();
   });
 
+  it("ends the hold of a payment that was never made, and says so", async () => {
+    payRent();
+    readRentDelivery.mockResolvedValue(RENT_PAYMENT_UNKNOWN);
+    readRentSettlement.mockResolvedValue("neverPaid");
+    const onRentUnpaid = jest.fn();
+
+    await refreshRentHold(seam, "acc-1", onRentUnpaid);
+
+    expect(onRentUnpaid).toHaveBeenCalledWith("txA");
+    expect(getRentHold("acc-1")).toBeNull();
+  });
+
   it.each([
     ["can be read", () => readRentDelivery.mockResolvedValue(RENT_PAYMENT_FAILED)],
     ["can't", () => readRentDelivery.mockRejectedValue(new Error("node down"))],
@@ -397,22 +416,22 @@ describe("refreshRentHold", () => {
     payRent();
     given();
     readRentSettlement.mockResolvedValue("paymentFailed");
-    const onPaymentFailed = jest.fn();
+    const onRentUnpaid = jest.fn();
 
-    await refreshRentHold(seam, "acc-1", onPaymentFailed);
+    await refreshRentHold(seam, "acc-1", onRentUnpaid);
 
-    expect(onPaymentFailed).toHaveBeenCalledWith("txA");
+    expect(onRentUnpaid).toHaveBeenCalledWith("txA");
     expect(getRentHold("acc-1")).toBeNull();
   });
 
   it("doesn't call a settled rent's payment failed", async () => {
     payRent();
     readRentSettlement.mockResolvedValue("settled");
-    const onPaymentFailed = jest.fn();
+    const onRentUnpaid = jest.fn();
 
-    await refreshRentHold(seam, "acc-1", onPaymentFailed);
+    await refreshRentHold(seam, "acc-1", onRentUnpaid);
 
-    expect(onPaymentFailed).not.toHaveBeenCalled();
+    expect(onRentUnpaid).not.toHaveBeenCalled();
   });
 
   it("keeps the hold when finalized data can't be read", async () => {
@@ -421,5 +440,183 @@ describe("refreshRentHold", () => {
 
     await expect(refreshRentHold(seam, "acc-1")).rejects.toThrow("node down");
     expect(getRentHold("acc-1")).not.toBeNull();
+  });
+});
+
+describe("the saved rents", () => {
+  const paymentIds = (saved: unknown) =>
+    (saved as { paymentTxId: string }[]).map(({ paymentTxId }) => paymentTxId);
+  const flushSaves = () => new Promise(resolve => setTimeout(resolve));
+
+  /** What the next run of the app finds. */
+  const restart = async (disk: ReturnType<typeof fakeRentStorage>) => {
+    resetRentsForTests(null);
+    await loadRents(disk);
+  };
+
+  it("block every account until they're loaded", async () => {
+    resetRentsForTests(null);
+    const listener = jest.fn();
+    subscribeRents(listener);
+    expect(areRentsLoaded()).toBe(false);
+    expect(isRentingBlocked("acc-1")).toBe(true);
+
+    await loadRents(fakeRentStorage());
+
+    expect(isRentingBlocked("acc-1")).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("hold their account again after a restart, until the chain settles them", async () => {
+    const disk = fakeRentStorage();
+    resetRentsForTests(disk);
+    payRent("txA");
+    await saveHeldRents();
+
+    await restart(disk);
+
+    expect(getRent("txA")).toMatchObject({
+      mainAccountId: "acc-1",
+      rent: { ...RENT, paymentTxId: "txA" },
+      transfer: null,
+      submitting: false,
+      settled: false,
+    });
+    expect(getLatestRentTxId("acc-1")).toBe("txA");
+    expect(isRentingBlocked("acc-1")).toBe(true);
+    expect(isRentingBlocked("acc-2")).toBe(false);
+
+    readRentSettlement.mockResolvedValue("settled");
+    await refreshRentHold(seam, "acc-1");
+    await flushSaves();
+
+    expect(isRentingBlocked("acc-1")).toBe(false);
+    expect(disk.saved()).toEqual([]);
+  });
+
+  it("never replace a rent already in memory, and load once", async () => {
+    const load = jest.fn(async () => [
+      mockPendingEnergyRent({ mainAccountId: "acc-1", paymentTxId: "txA" }),
+    ]);
+    const disk = { ...fakeRentStorage(), load };
+    await restart(disk);
+    const signed = { txId: "txC", signedOperation: {} as SignedOperation, sent: null };
+    setSignedTransfer("txA", signed);
+
+    await loadRents(disk);
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(getRent("txA")?.signedTransfer).toBe(signed);
+  });
+
+  it("keep the rent in memory when a slower load ends after it changed", async () => {
+    const saved = [mockPendingEnergyRent({ paymentTxId: "txA" })];
+    let answer!: (saved: unknown) => void;
+    const slow = { ...fakeRentStorage(), load: () => new Promise(resolve => (answer = resolve)) };
+    resetRentsForTests(null);
+    const slowLoad = loadRents(slow);
+    await loadRents(fakeRentStorage(saved));
+    settleRent("txA");
+
+    answer(saved);
+    await slowLoad;
+
+    expect(getRent("txA")).toMatchObject({ settled: true });
+  });
+
+  it.each([
+    ["are encrypted", "U2FsdGVkX1"],
+    ["hold one that can't be read", [mockPendingEnergyRent(), { paymentTxId: "txB" }]],
+  ])("keep every account blocked, and aren't overwritten, when they %s", async (_label, saved) => {
+    const onSave = jest.fn();
+    const disk = fakeRentStorage(saved, onSave);
+    resetRentsForTests(null);
+
+    await expect(loadRents(disk)).rejects.toThrow();
+    await expect(saveHeldRents()).rejects.toThrow("aren't loaded");
+
+    expect(isRentingBlocked("acc-1")).toBe(true);
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("can be loaded again after a read that failed", async () => {
+    const load = jest.fn().mockRejectedValueOnce(new Error("locked")).mockResolvedValue(undefined);
+    const disk = { ...fakeRentStorage(), load };
+    resetRentsForTests(null);
+    await expect(loadRents(disk)).rejects.toThrow("locked");
+
+    await loadRents(disk);
+
+    expect(areRentsLoaded()).toBe(true);
+  });
+
+  it("include both of two rents saved at once", async () => {
+    const disk = fakeRentStorage();
+    resetRentsForTests(disk);
+    payRent("txA", "acc-1");
+    const first = saveHeldRents();
+    payRent("txB", "acc-2");
+
+    await Promise.all([first, saveHeldRents()]);
+
+    expect(paymentIds(disk.saved())).toEqual(["txA", "txB"]);
+  });
+
+  it.each([
+    ["a settled", settleRent],
+    ["a dropped", dropRent],
+  ])("leave out %s one", async (_label, end) => {
+    const disk = fakeRentStorage();
+    resetRentsForTests(disk);
+    payRent("txA", "acc-1");
+    payRent("txB", "acc-2");
+    await saveHeldRents();
+
+    end("txA");
+    await flushSaves();
+
+    expect(paymentIds(disk.saved())).toEqual(["txB"]);
+  });
+
+  it("are written one list at a time, even after a write that took too long", async () => {
+    jest.useFakeTimers();
+    try {
+      const releases: (() => void)[] = [];
+      const disk = fakeRentStorage(undefined, () => new Promise(resolve => releases.push(resolve)));
+      resetRentsForTests(disk);
+      payRent("txA", "acc-1");
+      const late = saveHeldRents().catch(error => error);
+      await jest.advanceTimersByTimeAsync(RENT_SAVE_TIMEOUT_MS);
+      expect(await late).toMatchObject({ message: "Saving the held rents took too long" });
+
+      payRent("txB", "acc-2");
+      const next = saveHeldRents();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(releases).toHaveLength(1);
+      releases[0]();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(releases).toHaveLength(2);
+      releases[1]();
+      await next;
+
+      expect(paymentIds(disk.saved())).toEqual(["txA", "txB"]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("keep a rent whose settlement couldn't be saved, for the next run to settle again", async () => {
+    const onSave = jest.fn();
+    const disk = fakeRentStorage(undefined, onSave);
+    resetRentsForTests(disk);
+    payRent("txA");
+    await saveHeldRents();
+    onSave.mockRejectedValueOnce(new Error("disk full"));
+
+    settleRent("txA");
+    await flushSaves();
+    await restart(disk);
+
+    expect(getRentHold("acc-1")?.rent.paymentTxId).toBe("txA");
   });
 });
