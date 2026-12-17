@@ -3,7 +3,13 @@ import "../live-common-setup";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "bun:test";
 import http from "node:http";
 import https from "node:https";
-import { liveCommonAxiosDefaults, redirectHttpTo, runCleanups, runCli } from "./cli-runner";
+import {
+  liveCommonAxiosDefaults,
+  ORIGINAL_HOST_HEADER,
+  redirectHttpTo,
+  runCleanups,
+  runCli,
+} from "./cli-runner";
 import { MockServer } from "./mock-server";
 import { makeSessionDir } from "./session-fixture";
 import { pointStateHomeAt } from "./state-home";
@@ -31,26 +37,63 @@ describe("redirectHttpTo", () => {
   // `.invalid` never resolves, so a broken redirect fails fast instead of reaching the network.
   const EXTERNAL_HOST = "api.wallet-cli.invalid";
 
+  const receivedHosts: (string | null)[] = [];
   const server = new MockServer([
-    { method: "GET", match: "/url", response: { via: "url" } },
-    { method: "POST", match: "/options", response: { via: "options" } },
-    { method: "PUT", match: "/both", response: { via: "url-and-options" } },
+    {
+      method: "GET",
+      match: "/url",
+      response: { via: "url" },
+      onRequest: req => void receivedHosts.push(req.headers.get(ORIGINAL_HOST_HEADER)),
+    },
+    {
+      method: "POST",
+      match: "/options",
+      response: { via: "options" },
+      onRequest: req => void receivedHosts.push(req.headers.get(ORIGINAL_HOST_HEADER)),
+    },
+    {
+      method: "PUT",
+      match: "/both",
+      response: { via: "url-and-options" },
+      onRequest: req =>
+        Response.json({
+          via: "url-and-options",
+          host: req.headers.get(ORIGINAL_HOST_HEADER),
+          custom: req.headers.get("x-custom"),
+        }),
+    },
+    {
+      method: "POST",
+      match: "/fetch",
+      response: null,
+      onRequest: async req =>
+        Response.json({
+          host: req.headers.get(ORIGINAL_HOST_HEADER),
+          custom: req.headers.get("x-custom"),
+          body: await req.text(),
+        }),
+    },
     { method: "GET", match: "/local", response: { via: "local" } },
   ]);
 
   beforeAll(() => server.start());
   afterAll(() => server.stop());
-  afterEach(() => redirectHttpTo(null));
+  afterEach(() => {
+    receivedHosts.length = 0;
+    server.takeUnmatched();
+    return redirectHttpTo(null);
+  });
 
-  it("redirects an external http.request given a URL", async () => {
+  it("redirects an external http.request given a URL and preserves the original host", async () => {
     await redirectHttpTo(server.port);
 
     const reply = await send(cb => http.request(`http://${EXTERNAL_HOST}/url`, cb));
 
     expect(reply).toEqual({ status: 200, body: JSON.stringify({ via: "url" }) });
+    expect(receivedHosts).toEqual([EXTERNAL_HOST]);
   });
 
-  it("redirects an external https.request given options", async () => {
+  it("redirects an external https.request given options and preserves the original host", async () => {
     await redirectHttpTo(server.port);
 
     const reply = await send(cb =>
@@ -58,16 +101,59 @@ describe("redirectHttpTo", () => {
     );
 
     expect(reply).toEqual({ status: 200, body: JSON.stringify({ via: "options" }) });
+    expect(receivedHosts).toEqual([EXTERNAL_HOST]);
   });
 
-  it("keeps the method of an external https.request given a URL and options", async () => {
+  it("keeps the method, headers and original host of an external https.request given a URL and options", async () => {
     await redirectHttpTo(server.port);
 
     const reply = await send(cb =>
-      https.request(`https://${EXTERNAL_HOST}/both`, { method: "PUT" }, cb),
+      https.request(
+        `https://${EXTERNAL_HOST}/both`,
+        { method: "PUT", headers: { "x-custom": "ok" } },
+        cb,
+      ),
     );
 
-    expect(reply).toEqual({ status: 200, body: JSON.stringify({ via: "url-and-options" }) });
+    expect(reply).toEqual({
+      status: 200,
+      body: JSON.stringify({ via: "url-and-options", host: EXTERNAL_HOST, custom: "ok" }),
+    });
+  });
+
+  it("preserves the original host on redirected fetch calls for string, URL and Request inputs", async () => {
+    await redirectHttpTo(server.port);
+
+    const fromString = await fetch(`https://${EXTERNAL_HOST}/fetch`, {
+      method: "POST",
+      headers: { "x-custom": "from-string" },
+      body: "a",
+    }).then(r => r.json());
+    const fromUrl = await fetch(new URL(`https://${EXTERNAL_HOST}:8443/fetch`), {
+      method: "POST",
+      headers: { "x-custom": "from-url" },
+      body: "b",
+    }).then(r => r.json());
+    const fromRequest = await fetch(
+      new Request(`https://${EXTERNAL_HOST}/fetch`, {
+        method: "POST",
+        headers: { "x-custom": "from-request" },
+        body: "c",
+      }),
+    ).then(r => r.json());
+
+    expect(fromString).toEqual({ host: EXTERNAL_HOST, custom: "from-string", body: "a" });
+    expect(fromUrl).toEqual({ host: `${EXTERNAL_HOST}:8443`, custom: "from-url", body: "b" });
+    expect(fromRequest).toEqual({ host: EXTERNAL_HOST, custom: "from-request", body: "c" });
+  });
+
+  it("records and drains unmatched MockServer requests", async () => {
+    const res = await fetch(`http://localhost:${server.port}/no-such-route`);
+
+    expect(res.status).toBe(404);
+    expect(server.unmatched).toEqual(["GET /no-such-route"]);
+    expect(server.takeUnmatched()).toEqual(["GET /no-such-route"]);
+    expect(server.unmatched).toEqual([]);
   });
 
   it("leaves requests to localhost untouched", async () => {
