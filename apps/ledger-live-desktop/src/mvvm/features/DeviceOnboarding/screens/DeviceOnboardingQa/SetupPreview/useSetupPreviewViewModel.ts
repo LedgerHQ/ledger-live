@@ -122,7 +122,10 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
       deviceModelId: modelId,
       counterfeitWarningEnabled: counterfeitWarning === "on",
       suspendSheets: dialogOnTop === "on",
-      onFinish: () => setScreen("setup"),
+      onFinish: () => {
+        setScreen("setup");
+        return true;
+      },
     },
     recoverDetail,
     onRecoverDetailChange: setRecoverDetail,

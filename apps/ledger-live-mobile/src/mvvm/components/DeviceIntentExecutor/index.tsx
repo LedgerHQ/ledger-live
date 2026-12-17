@@ -8,7 +8,7 @@ import { DeviceIntentExecutorHeaderContext } from "@ledgerhq/live-dmk-shared/rea
 import { BottomSheetHeader, BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import React from "react";
-import { Platform, useWindowDimensions } from "react-native";
+import { Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DeviceDisconnected } from "./components/DeviceDisconnected";
 import { IntentError } from "./components/IntentError";
@@ -100,11 +100,11 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
         <DeviceIntentExecutorHeaderContext.Provider value={headerContextValue}>
           <BottomSheetScrollView
             contentContainerStyle={{ paddingBottom: bottomInset + 16 }}
-            stickyHeaderIndices={hasHeaderOverride ? undefined : [0]}
+            stickyHeaderIndices={[0]}
             bounces={false}
             showsVerticalScrollIndicator={false}
           >
-            {!hasHeaderOverride && <BottomSheetHeader density="expanded" />}
+            {hasHeaderOverride ? <View /> : <BottomSheetHeader density="expanded" />}
             <BaseDeviceIntentExecutor
               {...wrappedProps}
               platformConfig={platformConfig}

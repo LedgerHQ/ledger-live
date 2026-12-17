@@ -92,3 +92,41 @@ export function formatDRepId({ type, hash }: DRepCredential): string {
 export function createDRepVoteTarget(dRepId: string): VoteTarget {
   return { type: "drep", dRepId: formatDRepId(parseDRepId(dRepId)) };
 }
+
+/**
+ * Validates a vote target and returns it in canonical form. A target restored from raw JSON may
+ * carry an ID spelled differently from the one the device derives from the hash.
+ */
+export function normalizeVoteTarget(target: VoteTarget | undefined): VoteTarget {
+  switch (target?.type) {
+    case "drep":
+      return createDRepVoteTarget(target.dRepId);
+    case "abstain":
+      return ABSTAIN_VOTE_TARGET;
+    case "noConfidence":
+      return NO_CONFIDENCE_VOTE_TARGET;
+    default:
+      throw new CardanoInvalidDRepId("Missing vote target");
+  }
+}
+
+// The delegation endpoint reports Always Abstain / Always No Confidence as these codes, and a DRep
+// as the CIP-129 payload in hex (header byte + hash).
+const BACKEND_ABSTAIN = "2";
+const BACKEND_NO_CONFIDENCE = "3";
+
+/** Whether `target` is the vote delegation the delegation endpoint reports as `dRepHex`. */
+export function isSameVoteTarget(target: VoteTarget, dRepHex: string | undefined): boolean {
+  if (!dRepHex) return false;
+  switch (target.type) {
+    case "abstain":
+      return dRepHex === BACKEND_ABSTAIN;
+    case "noConfidence":
+      return dRepHex === BACKEND_NO_CONFIDENCE;
+    case "drep": {
+      const { words } = bech32.decode(formatDRepId(parseDRepId(target.dRepId)));
+      const payloadHex = Buffer.from(bech32.fromWords(words)).toString("hex");
+      return dRepHex.toLowerCase() === payloadHex;
+    }
+  }
+}

@@ -79,7 +79,7 @@ describe("getAddress resolver", () => {
       expect(mockSigner.getAddress).toHaveBeenCalledWith(mockPath, true, false);
     });
 
-    it("should always pass false as third parameter (askChainCode)", async () => {
+    it("should always pass false as third parameter", async () => {
       const getAddressFn = resolver(mockSignerContext);
       const options: GetAddressOptions = {
         path: mockPath,

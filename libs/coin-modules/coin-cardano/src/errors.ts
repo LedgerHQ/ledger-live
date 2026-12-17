@@ -47,6 +47,15 @@ export class CardanoInvalidDRepId extends Error {
   }
 }
 
+/** Warning: the vote delegation target is the account's current one. */
+export class CardanoVoteDelegationUnchanged extends Error {
+  override name = "CardanoVoteDelegationUnchanged";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoVoteDelegationUnchanged");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 /**
  * Cardano warning/error for high fees
  */

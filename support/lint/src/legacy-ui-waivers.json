@@ -201,7 +201,6 @@
     "apps/ledger-live-desktop/src/renderer/components/Input.tsx",
     "apps/ledger-live-desktop/src/renderer/components/InputCurrency.tsx",
     "apps/ledger-live-desktop/src/renderer/components/InputPassword.tsx",
-    "apps/ledger-live-desktop/src/renderer/components/IsUnlocked.tsx",
     "apps/ledger-live-desktop/src/renderer/components/Label.ts",
     "apps/ledger-live-desktop/src/renderer/components/LabelInfoTooltip.tsx",
     "apps/ledger-live-desktop/src/renderer/components/LabelWithExternalIcon.tsx",

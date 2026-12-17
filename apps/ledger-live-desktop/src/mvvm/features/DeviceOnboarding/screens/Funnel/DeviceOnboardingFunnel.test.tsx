@@ -50,6 +50,9 @@ const nanoSession: DeviceOnboardingSessionDevice = {
 
 type FakeRun = DeviceOnboardingQaFunnelProps["run"];
 
+// One actor for the whole test file: the funnel only starts over when the actor changes.
+const runActor = { current: {} };
+
 function fakeRun(overrides: Partial<FakeRun> = {}): FakeRun {
   return {
     state: "readingState",
@@ -59,6 +62,7 @@ function fakeRun(overrides: Partial<FakeRun> = {}): FakeRun {
     liveDevice: nanoX,
     status: "running",
     error: null,
+    actorRef: runActor,
     send: jest.fn(() => true),
     connect: jest.fn(),
     abortFirmwareReconnect: jest.fn(),
@@ -99,7 +103,10 @@ function finishSetup(
   const run = fakeRun({
     state: "deviceSetup.pin",
     context: context as FakeRun["context"],
-    snapshot: { context: { ...context, seedPath } } as FakeRun["snapshot"],
+    snapshot: {
+      // The machine always holds the keys the unseeded funnel reads.
+      context: { ...context, seedPath, lastDeviceState: null, recoveryKeyBackupOpen: false },
+    } as FakeRun["snapshot"],
   });
   const onDismissFunnel = jest.fn();
   const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry: false });
@@ -1065,10 +1072,13 @@ describe("DeviceOnboardingFunnel", () => {
   describe("unseeded Nano held back until seeded", () => {
     // The host reads the hold from the machine snapshot, so both the run and the snapshot carry the
     // unseeded Nano's firmware and entry state.
+    // The machine always holds the keys the unseeded funnel reads on every state.
     const unseededNano = {
       onboardedOnEntry: false,
       firmwareVersion: "2.4.0",
       deviceModelId: "nanoX",
+      lastDeviceState: null,
+      recoveryKeyBackupOpen: false,
     };
     const heldBackContext = unseededNano as unknown as FakeRun["context"];
     const heldBackSnapshot = {
@@ -1327,6 +1337,8 @@ describe("DeviceOnboardingFunnel", () => {
         onboardedOnEntry: false,
         firmwareVersion: "2.8.2",
         deviceModelId: "nanoX",
+        lastDeviceState: null,
+        recoveryKeyBackupOpen: false,
       };
       renderFunnel(
         fakeRun({

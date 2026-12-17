@@ -2,11 +2,17 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { I18nTestProvider } from "@shared/i18n/testing";
+import type { FunnelProps } from "@features/platform-device-onboarding-analytics";
 import { createFakePorts } from "../../__tests__/fakePorts";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
 import type { CounterfeitWarningSlotProps } from "../../model/ports";
 import { unseededIntroKaraokeTestIds } from "../../testIds";
 import { UnseededIntroScreen } from "./UnseededIntro";
+
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
+}));
 
 const PHRASE_READING_MS = 2200;
 
@@ -54,18 +60,27 @@ const ports = createFakePorts({
 });
 
 function renderIntro({
+  deviceModelId = DeviceModelId.NANO_X,
   counterfeitWarningEnabled = false,
   suspendSheets = false,
   withClose = false,
+  funnelProps = null,
+}: {
+  deviceModelId?: DeviceModelId;
+  counterfeitWarningEnabled?: boolean;
+  suspendSheets?: boolean;
+  withClose?: boolean;
+  funnelProps?: FunnelProps | null;
 } = {}) {
-  const onFinish = jest.fn();
+  const onFinish = jest.fn(() => true);
   const onClose = jest.fn();
   const view = (suspend: boolean) => (
     <I18nTestProvider resources={{ en: { translation: copy } }}>
       <DeviceOnboardingFlowPortsProvider ports={ports}>
         <UnseededIntroScreen
-          deviceModelId={DeviceModelId.STAX}
+          deviceModelId={deviceModelId}
           counterfeitWarningEnabled={counterfeitWarningEnabled}
+          funnelProps={funnelProps}
           suspendSheets={suspend}
           onFinish={onFinish}
           onClose={withClose ? onClose : undefined}
@@ -100,6 +115,18 @@ describe("UnseededIntroScreen (web)", () => {
     ).toBeVisible();
     fireEvent.click(screen.getByTestId(unseededIntroKaraokeTestIds.action));
 
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it("should show the counterfeit warning only to a legacy Nano, as on native", () => {
+    const { onFinish } = renderIntro({
+      deviceModelId: DeviceModelId.STAX,
+      counterfeitWarningEnabled: true,
+    });
+
+    clickAction();
+
+    expect(screen.queryByText("counterfeit-warning")).toBeNull();
     expect(onFinish).toHaveBeenCalledTimes(1);
   });
 

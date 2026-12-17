@@ -74,6 +74,12 @@ describe("SetupPreview", () => {
 
   it("should show the counterfeit warning after the intro, then the Setup screen", async () => {
     const { user } = renderPreview();
+    // The warning is for legacy Nanos only: the preview defaults to a Stax.
+    await user.click(
+      within(screen.getByRole("group", { name: PREVIEW_COPY.model })).getByRole("button", {
+        name: "Ledger Nano X",
+      }),
+    );
 
     await finishIntro(user);
 

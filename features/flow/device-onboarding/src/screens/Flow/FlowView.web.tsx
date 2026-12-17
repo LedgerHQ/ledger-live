@@ -42,13 +42,12 @@ function Connection({ model }: Readonly<{ model: FlowModel }>) {
   if (model.status !== "connecting" && model.status !== "failed") return null;
 
   return (
-    <div className="relative flex size-full flex-col bg-canvas">
+    <div className="relative isolate flex size-full flex-col bg-canvas">
       {model.onQuit ? (
         <DeviceOnboardingCloseBar
           label={model.closeLabel}
           testID="device-onboarding-flow-close"
           onPress={model.onQuit}
-          className="absolute inset-x-0 top-0 flex justify-end px-[28px] pt-[30px]"
         />
       ) : null}
       <div className="flex flex-1 flex-col items-center justify-center gap-16 p-16">

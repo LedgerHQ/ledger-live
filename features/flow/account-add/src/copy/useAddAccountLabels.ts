@@ -15,7 +15,6 @@ export function useAddAccountLabels() {
     stop: t("addAccount.flow.stop"),
     used: t("addAccount.flow.used"),
     fresh: t("addAccount.flow.new"),
-    selected: t("addAccount.flow.selected"),
     nothingToAdd: t("addAccount.flow.nothingToAdd"),
     alreadyEmpty: t("addAccount.flow.alreadyEmpty"),
     regionRestricted: t("addAccount.flow.regionRestricted"),

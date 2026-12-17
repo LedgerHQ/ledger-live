@@ -13,9 +13,8 @@
     "generate:utxo-addresses": "tsx scripts/generate/generateUtxoAddresses.ts",
     "test:playwright": "node scripts/playwrightWithDeferrals.mjs --config=playwright.config.ts",
     "test:playwright:setup": "playwright install chromium",
-    "allure:generate": "pnpm dlx allure-commandline@2.28.0 generate ./allure-results --clean -o ./allure-report",
-    "allure:open": "pnpm dlx allure-commandline@2.28.0 open ./allure-report",
-    "allure": "pnpm run allure:generate && pnpm run allure:open"
+    "allure:generate": "pnpm dlx allure@3.34.1 generate ./allure-results --clean -o ./allure-report",
+    "allure:report": "pnpm run allure:generate --open"
   },
   "dependencies": {
     "@features/platform-assets-table": "workspace:*",

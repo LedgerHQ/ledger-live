@@ -8,13 +8,13 @@
       "scanning": "Looking for accounts…",
       "selecting": "Select accounts",
       "found": "{{count}} accounts",
+      "found_one": "{{count}} account",
       "continue": "Continue",
       "rescan": "Scan again",
       "back": "Back",
       "stop": "Stop",
       "used": "Used",
       "new": "New",
-      "selected": "Selected",
       "nothingToAdd": "No accounts to add",
       "alreadyEmpty": "This account is already in your wallet",
       "regionRestricted": "This asset is not available in your region",
@@ -4234,6 +4234,7 @@
       "CREATE": "Created",
       "REVEAL": "Revealed",
       "DELEGATE": "Delegated",
+      "DELEGATE_VOTE": "Vote delegated",
       "UNDELEGATE": "Undelegated",
       "REDELEGATE": "Redelegated",
       "VOTE": "Voted",
@@ -4364,6 +4365,7 @@
       "delegatedTo": "Delegated to",
       "delegatedAmount": "Delegated amount",
       "deposit": "Deposit",
+      "voteDelegatedTo": "Vote delegated to",
       "redelegated": "Redelegated ({{amount}})",
       "redelegatedFrom": "Redelegated from",
       "redelegatedTo": "Redelegated to",
@@ -8284,6 +8286,10 @@
     }
   },
   "cardano": {
+    "voteTarget": {
+      "abstain": "Always Abstain",
+      "noConfidence": "Always No Confidence"
+    },
     "info": {
       "balanceDoesNotIncludeRewards": {
         "title": "Total balance doesn't include staking rewards"

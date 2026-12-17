@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { doneState, toUnseededDone, useUnseededFunnel } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingFlowHostProps } from "../../components/DeviceOnboardingFlowHost";
+import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useRecoverNewSeedActions } from "../../hooks/useRecoverNewSeedActions";
 import { useRecoverNewSeedAvailable } from "../../hooks/useRecoverNewSeedAvailable";
 import { useUnseededDoneTracking } from "../../hooks/useUnseededDoneTracking";
@@ -19,7 +20,11 @@ export function useUnseededPostSetup({
   const context = run.snapshot?.context;
   const modelId = context ? dmkToLedgerDeviceIdMap[context.deviceModelId] : null;
   const device = useRunLedgerDevice(run);
-  const funnel = useUnseededFunnel(applyExits ? (context ?? null) : null);
+  const funnel = useUnseededFunnel(
+    applyExits ? (context ?? null) : null,
+    run.actorRef?.current ?? null,
+    FUNNEL_PLATFORM,
+  );
   const trackUnseededDone = useUnseededDoneTracking({
     funnel,
     firmwareKind: context?.firmware?.kind ?? null,

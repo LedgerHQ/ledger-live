@@ -36,7 +36,7 @@ import {
  * function latestWalletStateSelector(state: State) { ... }
  *
  * export function useWatchWalletSync(): WalletSyncUserState {
- *   const keyRing = useTrustchainSdk();
+ *   const keyRing = useKeyRingClient();
  *   return useWalletSyncWatcher({
  *     walletSyncFeature: useFeature("lldWalletSync"),
  *     keyRing,

@@ -525,12 +525,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const rows = freshAccounts(journey.found, isHeldNow).map(account => ({
     accountUUID: account.accountUUID,
     title: foundRowTitle(props.currency, account.candidate),
-    detail: [
-      account.existence.used ? labels.used : labels.fresh,
-      journey.selected.has(account.accountUUID) ? labels.selected : undefined,
-    ]
-      .filter(label => label !== undefined)
-      .join(", "),
+    detail: account.existence.used ? labels.used : labels.fresh,
     selected: journey.selected.has(account.accountUUID),
   }));
 

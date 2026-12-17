@@ -35,6 +35,8 @@ export type SkipLedgerSyncSlotProps = Readonly<{
   onClose: () => void;
   /** The user closed it (header or backdrop), not code. */
   onClosePressed: () => void;
+  /** The user chose "Enable sync" in the skip dialog (desktop dialog); the mobile drawer has no such button. */
+  onGoBackPressed?: () => void;
   onActivate: () => void;
   onSkip: () => void;
   declineAction?: "goBack" | "enableSync";
