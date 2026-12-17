@@ -5,7 +5,7 @@ import {
 import { CurrencyNotSupported } from "../errors";
 import { decodeAccountId, getMainAccount, checkAccountSupported } from "../account";
 import { usesMockBridges } from "./mockMode";
-import type { CryptoCurrency } from "@domain/entity-currency-crypto";
+import { findCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import {
   Account,
   AccountBridge,
@@ -19,6 +19,7 @@ import {
 import { getCoinFrameworkAccountBridge } from "./generic-coin-framework/accountBridge";
 import { getCoinFrameworkCurrencyBridge } from "./generic-coin-framework/currencyBridge";
 import { isGenericCoinFrameworkFamily } from "./generic-coin-framework/genericCoinFrameworkFamilies";
+import { isAccountModuleCurrency } from "./generic-coin-framework/account-module/config";
 import { AddressesSanctionedError } from "@ledgerhq/ledger-wallet-framework/sanction/errors";
 import {
   loadSetupForFamily,
@@ -68,6 +69,21 @@ export function shouldUseGenericCoinFrameworkBridge(family: string) {
   return !configKey || Boolean(LiveConfig.getValueByKey(configKey));
 }
 
+/**
+ * A currency of a family on its legacy bridge can go through the generic bridge on its own
+ * (`config_generic_account_module`). Its bridges are then cached under `family|currency`, apart
+ * from the family's legacy ones.
+ */
+function routesThroughGenericBridge(currency: CryptoCurrency): boolean {
+  return shouldUseGenericCoinFrameworkBridge(currency.family) || isAccountModuleCurrency(currency);
+}
+
+function bridgeCacheKey(currency: CryptoCurrency): string {
+  return !shouldUseGenericCoinFrameworkBridge(currency.family) && isAccountModuleCurrency(currency)
+    ? `${currency.family}|${currency.id}`
+    : currency.family;
+}
+
 const currencyBridgePromiseCache: Record<string, Promise<CurrencyBridge>> = {};
 const accountBridgePromiseCache: Record<string, Promise<ResolvedAccountBridge<any>>> = {};
 const mockBridgePromiseCache: Record<string, Promise<ResolvedAccountBridge<any>> | undefined> = {};
@@ -99,8 +115,14 @@ export function clearBridgeCache(family?: string): void {
   delete accountBridgePromiseCache[family];
   delete mockBridgePromiseCache[family];
   const prefix = `${family}|`;
-  for (const k of Object.keys(unsupportedBridgePromiseCache)) {
-    if (k.startsWith(prefix)) delete unsupportedBridgePromiseCache[k];
+  for (const cache of [
+    currencyBridgePromiseCache,
+    accountBridgePromiseCache,
+    unsupportedBridgePromiseCache,
+  ]) {
+    for (const k of Object.keys(cache)) {
+      if (k.startsWith(prefix)) delete cache[k];
+    }
   }
 }
 
@@ -119,7 +141,7 @@ async function buildCurrencyBridge(currency: CryptoCurrency): Promise<CurrencyBr
     });
   }
 
-  if (shouldUseGenericCoinFrameworkBridge(family)) {
+  if (routesThroughGenericBridge(currency)) {
     return getCoinFrameworkCurrencyBridge(family, "local");
   }
 
@@ -133,16 +155,19 @@ async function buildCurrencyBridge(currency: CryptoCurrency): Promise<CurrencyBr
 }
 
 export const getCurrencyBridge = (currency: CryptoCurrency): Promise<CurrencyBridge> => {
-  const family = currency.family;
-  if (!currencyBridgePromiseCache[family]) {
-    currencyBridgePromiseCache[family] = annotatePromise(buildCurrencyBridge(currency));
+  const key = bridgeCacheKey(currency);
+  if (!currencyBridgePromiseCache[key]) {
+    currencyBridgePromiseCache[key] = annotatePromise(buildCurrencyBridge(currency));
   }
-  return currencyBridgePromiseCache[family];
+  return currencyBridgePromiseCache[key];
 };
 
-async function buildAccountBridgeForFamily(family: string): Promise<ResolvedAccountBridge<any>> {
+async function buildAccountBridgeForFamily(
+  family: string,
+  generic: boolean,
+): Promise<ResolvedAccountBridge<any>> {
   let rawBridge: AccountBridge<any>;
-  if (shouldUseGenericCoinFrameworkBridge(family)) {
+  if (generic) {
     rawBridge = await getCoinFrameworkAccountBridge(family, "local");
   } else {
     const setup = await loadSetupForFamily(family);
@@ -154,11 +179,27 @@ async function buildAccountBridgeForFamily(family: string): Promise<ResolvedAcco
   return wrapAccountBridge(rawBridge, family);
 }
 
-function getCachedBridgePromise(family: string): Promise<ResolvedAccountBridge<any>> {
-  if (!accountBridgePromiseCache[family]) {
-    accountBridgePromiseCache[family] = annotatePromise(buildAccountBridgeForFamily(family));
+function getCachedBridgePromise(
+  family: string,
+  currency?: CryptoCurrency,
+): Promise<ResolvedAccountBridge<any>> {
+  const key = currency ? bridgeCacheKey(currency) : family;
+  if (!accountBridgePromiseCache[key]) {
+    const generic = currency
+      ? routesThroughGenericBridge(currency)
+      : shouldUseGenericCoinFrameworkBridge(family);
+    accountBridgePromiseCache[key] = annotatePromise(buildAccountBridgeForFamily(family, generic));
   }
-  return accountBridgePromiseCache[family];
+  return accountBridgePromiseCache[key];
+}
+
+function currencyOfAccountId(accountId: string | undefined): CryptoCurrency | undefined {
+  if (!accountId) return undefined;
+  try {
+    return findCryptoCurrencyById(decodeAccountId(accountId).currencyId);
+  } catch {
+    return undefined;
+  }
 }
 
 export function getAccountBridgeByFamily(
@@ -179,7 +220,7 @@ export function getAccountBridgeByFamily(
                 mockBridge.loadCoinConfig?.();
                 return wrapAccountBridge(mockBridge.accountBridge, family);
               }
-              return getCachedBridgePromise(family);
+              return getCachedBridgePromise(family, currencyOfAccountId(accountId));
             })(),
           );
         }
@@ -190,7 +231,7 @@ export function getAccountBridgeByFamily(
       }
     }
   }
-  return getCachedBridgePromise(family);
+  return getCachedBridgePromise(family, currencyOfAccountId(accountId));
 }
 
 export function getAccountBridge(

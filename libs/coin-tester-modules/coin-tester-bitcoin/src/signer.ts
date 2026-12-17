@@ -280,7 +280,12 @@ export async function buildSigner(): Promise<BitcoinSigner> {
  */
 export type GenericBitcoinSigner = {
   getAddress: (path: string) => Promise<{ address: string; publicKey: string }>;
-  signTransaction: (path: string, unsignedPsbtBase64: string) => Promise<string>;
+  getXpub: (path: string) => Promise<string>;
+  signTransaction: (
+    path: string,
+    unsignedPsbtBase64: string,
+    options?: { inputPaths?: string[] },
+  ) => Promise<string>;
 };
 
 const stripMaster = (path: string): string => path.replace(/^m\//, "");
@@ -301,12 +306,17 @@ export async function buildGenericSigner(
       }).address!;
       return { address, publicKey: Buffer.from(publicKey).toString("hex") };
     },
-    signTransaction: async (path: string, unsignedPsbtBase64: string) => {
-      const node = nodeAt(path);
+    getXpub: async (path: string) => nodeAt(path).neutered().toBase58(),
+    signTransaction: async (
+      path: string,
+      unsignedPsbtBase64: string,
+      options?: { inputPaths?: string[] },
+    ) => {
       const psbt = bitcoin.Psbt.fromBase64(unsignedPsbtBase64, {
         network: bitcoin.networks.regtest,
       });
       for (let index = 0; index < psbt.inputCount; index++) {
+        const node = nodeAt(options?.inputPaths?.[index] ?? path);
         psbt.signInput(index, {
           publicKey: Buffer.from(node.publicKey),
           sign: (hash: Buffer) => Buffer.from(node.sign(hash)),

@@ -8,6 +8,26 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/serialization";
 
 export async function getAccountRawAssignHooks(network: string): Promise<AccountRawAssignHooks> {
+  return withAccountModuleRecord(await getFamilyAccountRawAssignHooks(network));
+}
+
+function withAccountModuleRecord(hooks: AccountRawAssignHooks): AccountRawAssignHooks {
+  const familyToRaw = hooks.assignToAccountRaw;
+  const familyFromRaw = hooks.assignFromAccountRaw;
+  return {
+    ...hooks,
+    assignToAccountRaw: (account, accountRaw) => {
+      familyToRaw?.(account, accountRaw);
+      if (account.accountModule) accountRaw.accountModule = account.accountModule;
+    },
+    assignFromAccountRaw: async (accountRaw, account) => {
+      await familyFromRaw?.(accountRaw, account);
+      if (accountRaw.accountModule) account.accountModule = accountRaw.accountModule;
+    },
+  };
+}
+
+async function getFamilyAccountRawAssignHooks(network: string): Promise<AccountRawAssignHooks> {
   const hooks = (await loadAccountRawAssignForFamily(network)) ?? {};
   const familyFromRaw = hooks.fromOperationExtraRaw;
   const familyToRaw = hooks.toOperationExtraRaw;

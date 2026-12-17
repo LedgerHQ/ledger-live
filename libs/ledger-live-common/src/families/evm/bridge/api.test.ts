@@ -349,14 +349,12 @@ describe("evm bridge", () => {
       } as never);
       expect(evmBridge(ethereum)).toMatchObject({
         syncVersion: "1",
-        excludesFeesPaidByOthers: true,
       });
 
       LiveConfig.setConfig({
         config_currency_ethereum: { type: "object", default: { feeCollectorContracts: [] } },
       } as never);
       expect(evmBridge(ethereum)).not.toHaveProperty("syncVersion");
-      expect(evmBridge(ethereum)).not.toHaveProperty("excludesFeesPaidByOthers");
     });
 
     it("exposes getAccountReadiness only for sei_evm", () => {

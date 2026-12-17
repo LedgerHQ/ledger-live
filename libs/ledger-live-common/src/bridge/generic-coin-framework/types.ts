@@ -7,6 +7,7 @@ import type {
 } from "@ledgerhq/types-live";
 import type { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
+import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import BigNumber from "bignumber.js";
 
 /**
@@ -215,6 +216,14 @@ export type CoinFrameworkSigner<S = unknown> = {
   getAddress: GetAddressFn;
   signMessage?: (message: string) => Promise<string>;
   context: SignerContext<S>;
+  /**
+   * The extended public key at an account-level path. Given, it keys the accounts the scan
+   * discovers on it, and the account module serves them from it.
+   */
+  getAccountXpub?: (
+    deviceId: string,
+    options: { currency: CryptoCurrency; path: string },
+  ) => Promise<string>;
 };
 
 export type AccountRawAssignHooks = {

@@ -5,6 +5,7 @@ import { getTransactionStatus as classicGetTransactionStatus } from "@ledgerhq/c
 import { fetchPoxInfo } from "@ledgerhq/coin-stacks/network/pox";
 import { genericGetTransactionStatus } from "../../../bridge/generic-coin-framework/getTransactionStatus";
 import type { StacksAccount, Transaction } from "../types";
+import { withAccountModuleBalances } from "../../../__tests__/test-helpers/accountModuleRecord";
 
 // validateIntent reads /v2/pox for the prepare-phase check; keep these cases off the network.
 jest.mock("@ledgerhq/coin-stacks/network/pox");
@@ -20,13 +21,13 @@ const mockNextCycle = (blocksUntilPreparePhase: number, blocksUntilRewardPhase: 
 const POOL_ADDRESS = "SPNX9YY3T4GR4XDSNRVWB2MDQVCTJMP3BGT7VCZA.native-pool-signer-manager";
 const FEE = new BigNumber(180);
 
-const account: StacksAccount = {
+const account: StacksAccount = withAccountModuleBalances({
   ...genAccount("stacks-staking-status", { currency: getCryptoCurrencyById("stacks") }),
   balance: new BigNumber(10_000_000),
   spendableBalance: new BigNumber(10_000_000),
   pendingOperations: [],
   subAccounts: [],
-};
+});
 
 // The transactions the mobile and desktop staking screens hand to the device step.
 const delegateTransaction: Transaction = {

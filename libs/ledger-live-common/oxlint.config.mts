@@ -83,6 +83,9 @@ export default defineConfig({
         "src/families/evm/getTokenAllowance.ts",
         "src/families/tezos/bridge/api.ts",
         "src/families/canton/bridge/mock.ts",
+        // The UTXO coin module has no getCoinModuleApi entry: the account module host applies
+        // withDefaults to what this loader returns.
+        "src/families/bitcoin/utxoCoinModule.ts",
       ],
       rules: { "eslint/no-restricted-imports": ["error", { paths: [BIGNUMBER_NAMED_IMPORT] }] },
     },

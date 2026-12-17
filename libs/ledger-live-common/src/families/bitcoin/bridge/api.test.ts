@@ -206,6 +206,15 @@ describe("buildIntentData", () => {
     expect(bitcoinBridge(getCryptoCurrencyById("bitcoin")).forwardsFeeParametersToCraft).toBe(true);
   });
 
+  it("tells the device signer the account's currency", () => {
+    const litecoin = getCryptoCurrencyById("litecoin");
+    const options = bitcoinBridge(litecoin).getDeviceSignOptions?.({}, {
+      currency: litecoin,
+    } as Account);
+
+    expect(options).toEqual({ currency: "litecoin" });
+  });
+
   describe("through transactionToIntent", () => {
     const account = { freshAddress: "bcrt1qsender", xpub: "xpub" } as Account;
     const transaction = {

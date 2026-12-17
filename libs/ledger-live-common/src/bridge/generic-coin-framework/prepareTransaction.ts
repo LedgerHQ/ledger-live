@@ -1,6 +1,6 @@
 import type { Account, AccountBridge } from "@ledgerhq/types-live";
-import { getCoinModuleApi } from "./api";
-import { buildContext } from "./api/context";
+import { bindAccountModule } from "./account-module/host";
+import { toAccountIntent } from "./account-module/intent";
 import { getBridgeApi } from "./bridge";
 import {
   bigNumberToBigIntDeep,
@@ -10,7 +10,6 @@ import {
   getPendingTokenSpent,
   toGasOptionsFromUnknown,
   toTransferFeeFromUnknown,
-  transactionToIntent,
 } from "./utils";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
@@ -93,9 +92,8 @@ export function genericPrepareTransaction(
   kind: string,
 ): AccountBridge<GenericTransaction>["prepareTransaction"] {
   return async (account, transaction) => {
-    const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
-    const context = buildContext(account.currency.id);
     const bridgeApi = await getBridgeApi(account.currency, network);
+    const bound = await bindAccountModule(account, kind, bridgeApi);
 
     const getAssetFromTokenForCurrency = bridgeApi.getAssetFromToken;
     const { assetReference, assetOwner } = getAssetFromTokenForCurrency
@@ -128,7 +126,7 @@ export function genericPrepareTransaction(
     // This includes `assetOwner` and `assetReference` that are not used by some apps that only rely on `subAccountId`
     // TODO Remove `assetOwner` and `assetReference` in order to maintain one unique way of identifying the type of asset
     // https://ledgerhq.atlassian.net/browse/LIVE-24044
-    const intent = transactionToIntent(
+    const intent = toAccountIntent(
       account,
       {
         ...transaction,
@@ -137,7 +135,6 @@ export function genericPrepareTransaction(
         amount,
       },
       bridgeApi.computeIntentType,
-      intent => coinModuleApi.craftTransactionData(context, intent),
       bridgeApi.buildIntentData,
     );
     const customFeesParameters = bigNumberToBigIntDeep({
@@ -153,7 +150,9 @@ export function genericPrepareTransaction(
     let estimated: FeeEstimation | undefined;
     if (!customParametersFees || transaction.useAllAmount) {
       try {
-        estimated = await coinModuleApi.estimateFees(context, intent, { customFeesParameters });
+        estimated = await bound.module.estimateFees(bound.context, bound.data, intent, {
+          customFeesParameters,
+        });
       } catch (error) {
         if (!bridgeApi.validatesRefusedEstimation) throw error;
         log("generic-coin-framework", "fee estimation failed", { error: String(error) });

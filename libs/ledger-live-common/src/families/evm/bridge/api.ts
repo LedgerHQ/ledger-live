@@ -261,9 +261,7 @@ export default function evmBridge(currency: CryptoCurrency): BridgeApi {
     // Bumped whenever the stored operations of a network that collects its fee in a contract (zkSync)
     // go stale, so they are rebuilt from scratch:
     // 1: a native send leaves out the fee another account, such as a paymaster, paid.
-    ...(collectsFeeInContract(currency)
-      ? { syncVersion: "1", excludesFeesPaidByOthers: true }
-      : {}),
+    ...(collectsFeeInContract(currency) ? { syncVersion: "1" } : {}),
     ...(() => {
       try {
         return getCurrencyConfiguration<EvmConfigInfo>(currency.id).explorer?.type === "none"

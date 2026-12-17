@@ -4,6 +4,10 @@ import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { fetchPoxInfo } from "@ledgerhq/coin-stacks/network/pox";
 import { genericGetTransactionStatus } from "../../../bridge/generic-coin-framework/getTransactionStatus";
 import type { StacksAccount, Transaction } from "../types";
+import {
+  nativeBalanceOf,
+  withAccountModuleBalances,
+} from "../../../__tests__/test-helpers/accountModuleRecord";
 
 jest.mock("@ledgerhq/coin-stacks/network/pox");
 
@@ -22,7 +26,7 @@ const tokenAccount = {
   operations: [],
 };
 
-const account = {
+const legacyAccount = {
   ...genAccount("stacks-transfer-status", { currency: getCryptoCurrencyById("stacks") }),
   freshAddress: SENDER,
   balance: new BigNumber(10_000_000),
@@ -30,6 +34,11 @@ const account = {
   pendingOperations: [],
   subAccounts: [tokenAccount],
 } as unknown as StacksAccount;
+
+const account = withAccountModuleBalances(legacyAccount, [
+  nativeBalanceOf(legacyAccount),
+  { value: 1000n, asset: { type: "token", assetReference: CONTRACT, assetOwner: SENDER } },
+]);
 
 const makeTransaction = (overrides: Partial<Transaction> = {}): Transaction =>
   ({

@@ -874,6 +874,12 @@ overrides:
   '@jest/create-cache-key-function': 30.5.1
   '@jest/types': 30.5.1
   expect: 30.5.2
+  '@ledgerhq/account-module-framework': file:./.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+  '@ledgerhq/account-module-single-address': file:./.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
+  '@ledgerhq/account-module-utxo': file:./.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
+  '@ledgerhq/account-module-framework>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+  '@ledgerhq/account-module-single-address>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+  '@ledgerhq/account-module-utxo>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
   pretty-format@^30.0.0: 30.5.1
   '@polkadot/rpc-provider>@polkadot/types-support': '-'
   '@polkadot/rpc-provider>mock-socket': '-'
@@ -24515,6 +24521,15 @@ importers:
       '@features/platform-wallet-api-signature-cancel':
         specifier: workspace:^
         version: link:../../features/platform/wallet-api-signature-cancel
+      '@ledgerhq/account-module-framework':
+        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+      '@ledgerhq/account-module-single-address':
+        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
+      '@ledgerhq/account-module-utxo':
+        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
       '@ledgerhq/asset-aggregation':
         specifier: workspace:^
         version: link:../asset-aggregation
@@ -24530,6 +24545,9 @@ importers:
       '@ledgerhq/coin-bitcoin':
         specifier: workspace:^
         version: link:../coin-modules/coin-bitcoin
+      '@ledgerhq/coin-bitcoin-utxo':
+        specifier: file:../../.account-module-tarballs/ledgerhq-coin-bitcoin-1.5.0.tgz
+        version: '@ledgerhq/coin-bitcoin@file:.account-module-tarballs/ledgerhq-coin-bitcoin-1.5.0.tgz(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(@typescript/typescript6@6.0.2)(debug@4.4.3)'
       '@ledgerhq/coin-canton':
         specifier: workspace:^
         version: link:../coin-modules/coin-canton
@@ -34081,12 +34099,30 @@ packages:
     resolution: {integrity: sha512-WPXQUaAeAMVaLTEFpoq3T2O1C+FstkjJnDQqy95Ck1UdILajsRhu6mhJ8H2f4NFPRBoCNN+qywTJfq/gGki5mw==}
     engines: {node: '>= 8.0.0'}
 
+  '@ledgerhq/account-module-framework@file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz':
+    resolution: {integrity: sha512-cD2Zy2fVpCSswXMkC7+TsDXYXWVR/JSja0ToE4imjo1BvuK7nyJDUXiXgDARXnwRypA3oLqPw8SXCP+EInSoeA==, tarball: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz}
+    version: 0.0.0
+
+  '@ledgerhq/account-module-single-address@file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz':
+    resolution: {integrity: sha512-fHDBwZlJgBGOK9n5qzbSJJPZqhfb98OEof3jlD3Jg6ZSWcAXShGY6965XclCOvCW5R/tb+vmdv36+mS8kgNpvg==, tarball: file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz}
+    version: 0.0.0
+
+  '@ledgerhq/account-module-utxo@file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz':
+    resolution: {integrity: sha512-SN0IiUS3J/77pCvyAkh5CiPrOfWfBPZvutf6uqsCgcDhjvo1TN0Zd+FgMDsPKi7OamAQ0J2b+0pSdAcgyDwWrg==, tarball: file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz}
+    version: 0.0.0
+
   '@ledgerhq/agent-intent-sdk@0.4.0':
     resolution: {integrity: sha512-NKgHA4wD4eVekOluVFjb1IDnDZAbjcOaizZEF3F3LTUyiKLduxJ4c+0LJ4EKYd+S38siDz6/eg2wlaRhaxeQ+Q==}
     engines: {node: '>=24.0.0'}
 
   '@ledgerhq/auth@0.4.0':
     resolution: {integrity: sha512-0y6WV35qZrxLbsVSRCBfGJhw1kqUvMZIsOxd1NVJrwqYwsQZybKENZzBeRIAYHBv+t4MqToeeCedmuzJo1xseQ==}
+
+  '@ledgerhq/coin-bitcoin@file:.account-module-tarballs/ledgerhq-coin-bitcoin-1.5.0.tgz':
+    resolution: {integrity: sha512-nfAUwtmOD0g31hACsB9bMB+n70qZQ0rthbYdKnZVps7OSMz/a8ezm0ODygROMVdh64qT85VA+mfv2o2pMFY1rg==, tarball: file:.account-module-tarballs/ledgerhq-coin-bitcoin-1.5.0.tgz}
+    version: 1.5.0
+    peerDependencies:
+      '@ledgerhq/live-network': ^3.1.0
 
   '@ledgerhq/coin-evm@19.3.15':
     resolution: {integrity: sha512-7gSmv45Uxa8pD+bnVqT7N2NZ9xZhkOBT9d1NOJGeZYOLiGwZaioq2EY9TciFzUK4HpkpHXmSqxH7rLFr3sO0+Q==}
@@ -34098,8 +34134,15 @@ packages:
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
+  '@ledgerhq/coin-module-framework@13.3.0':
+    resolution: {integrity: sha512-f4anD8B0rtZmlb+XcVhhNrqPgQ9ici9nVA2iy/bg/O5980l0UuMRF7Y5N1Goi+rOfQfNAPiBur/wMpoqIx5qwg==}
+
   '@ledgerhq/coin-module-framework@13.8.0':
     resolution: {integrity: sha512-gdX2/1TwGpnq32QDNSKQYw4auppjEL8Qq6laiXNVbD4R1YApX8PBzsP8gBlY3FIEojFkc3osunSS4PS9GSZUgw==}
+
+  '@ledgerhq/coin-module-framework@file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz':
+    resolution: {integrity: sha512-bPIpxX6hP36UZs8yLhXUl1NamxWF2eUZ5JU/vVBKeydIy4TfX1ds8aiaoGbn2iND5mxD1gnu43wtaLdodYjwdw==, tarball: file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz}
+    version: 13.6.0
 
   '@ledgerhq/coin-stellar@12.3.9':
     resolution: {integrity: sha512-336EFzznD7Y8Ikvopwn6OMPSVJ2pcFUh7nBSaSo2omtde8liKOtOWs7C4c9Ex5lF4xicYVtae/NCj6/amBJ8uw==}
@@ -34422,6 +34465,9 @@ packages:
 
   '@ledgerhq/wallet-api-simulator@2.4.5':
     resolution: {integrity: sha512-TAPAo+ZOU4XHr6zvkbWWx0AkJtHwcdVg9TCtsY9tr8F9w7Id6+ynpN7P6sm5KCJnq1VeLLhqlzMmaSniDXwTTw==}
+
+  '@ledgerhq/wallet-btc@2.0.0':
+    resolution: {integrity: sha512-7GwYoCZPXH+dyY1hE42MO+IAKfC/V8LGo2CHMNYpMD67Jv1mtD8uGfCYBn3gSk6S34eOp6Z+PnVxaXQkOqDNug==}
 
   '@ledgerhq/zcash-utils-darwin-arm64@2.14.0':
     resolution: {integrity: sha512-5iZT56+mTJEr6A2/DsBJhMHPQbOwNeWXuJ7EG9pvWtu/lb4HgLowKXdkhf/11dxyHSatdhGgE1hY9krkBEESHQ==}
@@ -53685,6 +53731,20 @@ snapshots:
     dependencies:
       vary: 1.1.2
 
+  '@ledgerhq/account-module-framework@file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz':
+    dependencies:
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+
+  '@ledgerhq/account-module-single-address@file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz':
+    dependencies:
+      '@ledgerhq/account-module-framework': file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+
+  '@ledgerhq/account-module-utxo@file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz':
+    dependencies:
+      '@ledgerhq/account-module-framework': file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+
   '@ledgerhq/agent-intent-sdk@0.4.0':
     dependencies:
       '@noble/curves': 2.4.0
@@ -53695,6 +53755,18 @@ snapshots:
     dependencies:
       jwt-decode: 4.0.0
       zod: 4.6.7
+
+  '@ledgerhq/coin-bitcoin@file:.account-module-tarballs/ledgerhq-coin-bitcoin-1.5.0.tgz(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(@typescript/typescript6@6.0.2)(debug@4.4.3)':
+    dependencies:
+      '@ledgerhq/coin-module-framework': 13.8.0
+      '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
+      '@ledgerhq/wallet-btc': 2.0.0(@typescript/typescript6@6.0.2)(debug@4.4.3)
+      bignumber.js: 9.1.2
+      bitcoinjs-lib: 7.0.5(@typescript/typescript6@6.0.2)
+      cashaddrjs: 0.4.4
+    transitivePeerDependencies:
+      - debug
+      - typescript
 
   '@ledgerhq/coin-evm@19.3.15(@ledgerhq/live-network@3.4.1(axios@1.21.1(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
     dependencies:
@@ -53717,7 +53789,15 @@ snapshots:
       '@ledgerhq/coin-module-framework': 13.8.0
       '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
 
+  '@ledgerhq/coin-module-framework@13.3.0':
+    dependencies:
+      bignumber.js: 9.1.2
+
   '@ledgerhq/coin-module-framework@13.8.0':
+    dependencies:
+      bignumber.js: 9.1.2
+
+  '@ledgerhq/coin-module-framework@file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz':
     dependencies:
       bignumber.js: 9.1.2
 
@@ -54248,6 +54328,27 @@ snapshots:
       - bufferutil
       - encoding
       - utf-8-validate
+
+  '@ledgerhq/wallet-btc@2.0.0(@typescript/typescript6@6.0.2)(debug@4.4.3)':
+    dependencies:
+      '@ledgerhq/coin-module-framework': 13.3.0
+      '@ledgerhq/live-network': 3.4.1(axios@1.21.1(debug@4.4.3))
+      '@noble/curves': 2.4.0
+      '@noble/hashes': 1.8.0
+      axios: 1.21.1(debug@4.4.3)
+      bchaddrjs: 0.5.2
+      bech32: 1.1.4
+      bignumber.js: 9.1.2
+      bitcoinjs-lib: 7.0.5(@typescript/typescript6@6.0.2)
+      bs58: 6.0.0
+      bs58check: 4.0.0
+      coininfo: 5.2.1
+      invariant: 2.2.4
+      lodash: 4.18.1
+      varuint-bitcoin: 2.0.1
+    transitivePeerDependencies:
+      - debug
+      - typescript
 
   '@ledgerhq/zcash-utils-darwin-arm64@2.14.0':
     optional: true

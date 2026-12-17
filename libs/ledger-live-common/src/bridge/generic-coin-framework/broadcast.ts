@@ -2,6 +2,7 @@ import { AccountBridge } from "@ledgerhq/types-live";
 import { patchOperationWithHash } from "@ledgerhq/ledger-wallet-framework/operation";
 import { getCoinModuleApi } from "./api";
 import { buildContext } from "./api/context";
+import { bindAccountModule, takeCrafted } from "./account-module/host";
 import { getBridgeApi } from "./bridge";
 import { GenericTransaction } from "./types";
 
@@ -11,8 +12,6 @@ export const genericBroadcast: (
 ) => AccountBridge<GenericTransaction>["broadcast"] =
   (network, kind) =>
   async ({ signedOperation: { signature, operation }, account, broadcastConfig }) => {
-    const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
-    const context = buildContext(account.currency.id);
     const bridgeApi = await getBridgeApi(account.currency, network);
     if (bridgeApi.validateTransaction) {
       const validation = await bridgeApi.validateTransaction(signature);
@@ -20,7 +19,23 @@ export const genericBroadcast: (
         throw validation.error;
       }
     }
-    const hash = await coinModuleApi.broadcast(context, signature, { broadcastConfig });
-
-    return patchOperationWithHash(operation, hash);
+    const crafted = takeCrafted(signature);
+    if (!crafted) {
+      const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
+      const hash = await coinModuleApi.broadcast(buildContext(account.currency.id), signature, {
+        broadcastConfig,
+      });
+      return patchOperationWithHash(operation, hash);
+    }
+    const bound = await bindAccountModule(account, kind, bridgeApi);
+    const broadcasted = await bound.module.broadcast(
+      bound.context,
+      bound.data,
+      signature,
+      crafted,
+      {
+        broadcastConfig,
+      },
+    );
+    return patchOperationWithHash(operation, broadcasted.hash);
   };

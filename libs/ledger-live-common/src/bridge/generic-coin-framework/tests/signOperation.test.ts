@@ -12,6 +12,7 @@ import { RETURN_CODES } from "@ledgerhq/coin-cosmos/types/index";
 import { LegacySignerCosmos } from "@ledgerhq/live-signer-cosmos";
 import { getDeviceSignOptions } from "../../../families/cosmos/bridge/api";
 import { createSigner as createCosmosSigner } from "../../../families/cosmos/signer";
+import { asCoinModule } from "./coinModuleStub";
 
 jest.mock("../api", () => ({
   getCoinModuleApi: jest.fn(),
@@ -59,13 +60,15 @@ describe("genericSignOperation", () => {
     jest.clearAllMocks();
 
     craftTransaction.mockResolvedValue({ transaction: "unsignedTx" });
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      craftTransaction,
-      craftTransactionData,
-      getAccountInfo: jest.fn().mockResolvedValue("pubKey"),
-      combine: jest.fn().mockResolvedValue("signedTx"),
-      getNextSequence: jest.fn().mockResolvedValue(1n),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        craftTransaction,
+        craftTransactionData,
+        getAccountInfo: jest.fn().mockResolvedValue("pubKey"),
+        combine: jest.fn().mockResolvedValue("signedTx"),
+        getNextSequence: jest.fn().mockResolvedValue(1n),
+      }),
+    );
 
     (buildOptimisticOperation as jest.Mock).mockReturnValue({ id: "mock-op" });
     (getBridgeApi as jest.Mock).mockResolvedValue({});
@@ -139,14 +142,16 @@ describe("genericSignOperation", () => {
 
   it("signs the prepared amount on useAllAmount without recomputing it via validateIntent", async () => {
     const validateIntent = jest.fn();
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      craftTransaction,
-      craftTransactionData,
-      getAccountInfo: jest.fn().mockResolvedValue("pubKey"),
-      combine: jest.fn().mockResolvedValue("signedTx"),
-      getNextSequence: jest.fn().mockResolvedValue(1n),
-      validateIntent,
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        craftTransaction,
+        craftTransactionData,
+        getAccountInfo: jest.fn().mockResolvedValue("pubKey"),
+        combine: jest.fn().mockResolvedValue("signedTx"),
+        getNextSequence: jest.fn().mockResolvedValue(1n),
+        validateIntent,
+      }),
+    );
 
     const signOperation = genericSignOperation("mainnet", "xrp")(mockSignerContext);
     const observable = signOperation({
@@ -215,12 +220,14 @@ describe("genericSignOperation", () => {
     const applyDeviceSignResult = jest.fn().mockReturnValue("resignedTx");
     (getBridgeApi as jest.Mock).mockResolvedValue({ getDeviceSignOptions, applyDeviceSignResult });
     const combine = jest.fn().mockResolvedValue("signedTx");
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      craftTransaction,
-      craftTransactionData,
-      combine,
-      getNextSequence: jest.fn().mockResolvedValue(1n),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        craftTransaction,
+        craftTransactionData,
+        combine,
+        getNextSequence: jest.fn().mockResolvedValue(1n),
+      }),
+    );
 
     const signOperation = genericSignOperation("mainnet", "xrp")(mockSignerContext);
     await lastValueFrom(signOperation({ account, transaction, deviceId: "" }).pipe(toArray()));

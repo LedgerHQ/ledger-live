@@ -3,15 +3,10 @@ import { FeeNotLoaded } from "@ledgerhq/ledger-wallet-framework/errors";
 import { AccountAwaitingSendPendingOperations, TokenNonTransferable } from "../../errors";
 import { isNonTransferableToken } from "../../account/nonTransferableTokens";
 import BigNumber from "bignumber.js";
-import { getCoinModuleApi } from "./api";
-import { buildContext } from "./api/context";
+import { bindAccountModule } from "./account-module/host";
+import { toAccountIntent } from "./account-module/intent";
 import { getBridgeApi } from "./bridge";
-import {
-  addAccountToBuyLinks,
-  bigNumberToBigIntDeep,
-  extractBalances,
-  transactionToIntent,
-} from "./utils";
+import { addAccountToBuyLinks, bigNumberToBigIntDeep } from "./utils";
 import type { GenericTransaction } from "./types";
 
 // => coin-framework validateIntent
@@ -20,9 +15,8 @@ export function genericGetTransactionStatus(
   kind: string,
 ): AccountBridge<GenericTransaction>["getTransactionStatus"] {
   return async (account, transaction) => {
-    const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
-    const context = buildContext(account.currency.id);
     const bridgeApi = await getBridgeApi(account.currency, network);
+    const bound = await bindAccountModule(account, kind, bridgeApi);
 
     const draftTransaction = {
       mode: transaction?.mode ?? "send",
@@ -54,11 +48,10 @@ export function genericGetTransactionStatus(
     }
 
     const buildIntentData = bridgeApi.buildIntentData;
-    const intent = transactionToIntent(
+    const intent = toAccountIntent(
       account,
       draftTransaction,
       bridgeApi.computeIntentType,
-      intent => coinModuleApi.craftTransactionData(context, intent),
       // The real transaction, not the draft: the draft is a field-by-field allowlist, so a field it
       // omits reads as `undefined` inside the hook with no type error, and this path would validate
       // an intent whose `data` differs from the one `signOperation` hands the device. Everything the
@@ -91,17 +84,7 @@ export function genericGetTransactionStatus(
     });
 
     const { errors, warnings, estimatedFees, amount, totalSpent, totalFees } =
-      await coinModuleApi.validateIntent(
-        context,
-        intent,
-        extractBalances(
-          account,
-          bridgeApi.getAssetFromToken,
-          bridgeApi.partitionsNativeBalance,
-          bridgeApi.getHeldNativeAmount,
-        ),
-        { customFees },
-      );
+      await bound.module.validateIntent(bound.context, bound.data, intent, { customFees });
 
     const tokenAccount = transaction.subAccountId
       ? account.subAccounts?.find(sub => sub.id === transaction.subAccountId)

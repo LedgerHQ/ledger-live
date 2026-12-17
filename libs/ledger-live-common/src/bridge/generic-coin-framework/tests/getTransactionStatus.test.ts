@@ -11,7 +11,8 @@ import nearBridge from "../../../families/near/bridge/api";
 import { genericGetTransactionStatus } from "../getTransactionStatus";
 import { getCoinModuleApi } from "../api";
 import { getBridgeApi } from "../bridge";
-import * as utils from "../utils";
+import { asCoinModule } from "./coinModuleStub";
+import { withAccountModuleBalances } from "../../../__tests__/test-helpers/accountModuleRecord";
 
 jest.mock("../api", () => ({
   getCoinModuleApi: jest.fn(),
@@ -21,12 +22,6 @@ jest.mock("../bridge", () => ({
   getBridgeApi: jest.fn(),
 }));
 
-jest.mock("../utils", () => ({
-  ...jest.requireActual("../utils"),
-  extractBalances: jest.fn(),
-}));
-
-const mockExtractBalances = utils.extractBalances as jest.Mock;
 const mockGetBridgeApi = getBridgeApi as jest.Mock;
 
 describe("genericGetTransactionStatus", () => {
@@ -55,8 +50,9 @@ describe("genericGetTransactionStatus", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     validateIntent.mockResolvedValue(validateIntentResult);
-    mockExtractBalances.mockReturnValue({});
-    (getCoinModuleApi as jest.Mock).mockReturnValue({ validateIntent, craftTransactionData });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({ validateIntent, craftTransactionData }),
+    );
     mockGetBridgeApi.mockResolvedValue({});
   });
 
@@ -110,33 +106,43 @@ describe("genericGetTransactionStatus", () => {
     );
   });
 
-  it.each([[true], [undefined]])(
-    "rebuilds the balances with the family's partitionsNativeBalance (%p)",
-    async partitionsNativeBalance => {
-      const getAssetFromToken = jest.fn();
-      const getHeldNativeAmount = jest.fn();
-      mockGetBridgeApi.mockResolvedValue({
-        partitionsNativeBalance,
-        getHeldNativeAmount,
-        getAssetFromToken,
-      });
-      const getStatus = genericGetTransactionStatus("mainnet", "evm");
+  it("validates against the stake partition the coin module stored, whatever the family's partitionsNativeBalance", async () => {
+    mockGetBridgeApi.mockResolvedValue({ partitionsNativeBalance: true });
+    const stored = [
+      { value: 700n, asset: { type: "native" }, locked: 10n },
+      {
+        value: 300n,
+        asset: { type: "native" },
+        locked: 300n,
+        stake: {
+          uid: "s1",
+          address: "0xSender",
+          delegate: "v1",
+          state: "active",
+          asset: { type: "native" },
+          amount: 300n,
+        },
+      },
+    ];
+    const getStatus = genericGetTransactionStatus("mainnet", "evm");
 
-      await getStatus(account, {
-        amount: new BigNumber(1),
-        useAllAmount: false,
-        recipient: "0x",
-        family: "evm",
-      } as any);
+    await getStatus(
+      withAccountModuleBalances(
+        { ...account, balance: new BigNumber(1000), spendableBalance: new BigNumber(690) },
+        stored as any,
+      ),
+      { amount: new BigNumber(1), useAllAmount: false, recipient: "0x", family: "evm" } as any,
+    );
 
-      expect(mockExtractBalances).toHaveBeenCalledWith(
-        account,
-        getAssetFromToken,
-        partitionsNativeBalance,
-        getHeldNativeAmount,
-      );
-    },
-  );
+    expect(validateIntent).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      stored.map(balance =>
+        expect.objectContaining({ value: balance.value, locked: balance.locked }),
+      ),
+      expect.anything(),
+    );
+  });
 
   it("carries familySpecificData through the draft transaction to the family's buildIntentData", async () => {
     const familySpecificData = { chosenOption: "OPTION_A", chosenList: [], chosenCount: 3 };
@@ -176,7 +182,9 @@ describe("genericGetTransactionStatus", () => {
 
   it("leaves the intent's data to the coin module when the family declares no buildIntentData", async () => {
     const craftTransactionData = jest.fn().mockReturnValue({ type: "none" });
-    (getCoinModuleApi as jest.Mock).mockReturnValue({ validateIntent, craftTransactionData });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({ validateIntent, craftTransactionData }),
+    );
     const getStatus = genericGetTransactionStatus("mainnet", "evm");
 
     await getStatus(account, {

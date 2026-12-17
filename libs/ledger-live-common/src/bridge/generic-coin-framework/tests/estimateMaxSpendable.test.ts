@@ -4,6 +4,8 @@ import * as coinframework from "../api";
 import { Account } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework/errors";
+import { asCoinModule } from "./coinModuleStub";
+import { withAccountModuleBalances } from "../../../__tests__/test-helpers/accountModuleRecord";
 
 // Mock the coin module API
 jest.mock("../api", () => ({
@@ -47,10 +49,12 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("returns the token account spendable balance directly for a TokenAccount", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock,
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock,
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -64,10 +68,12 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("subtracts estimated fee from spendable balance", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({ value: 10000n }),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({ value: 10000n }),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -80,10 +86,12 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("floors max spendable at zero when fee exceeds balance", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({ value: 100_000_000n }),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({ value: 100_000_000n }),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -98,10 +106,12 @@ describe("genericEstimateMaxSpendable", () => {
 
   it("rejects a failed estimation when the family does not opt in", async () => {
     const refusal = new Error("estimation failed");
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockRejectedValue(refusal),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockRejectedValue(refusal),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
 
@@ -112,10 +122,12 @@ describe("genericEstimateMaxSpendable", () => {
 
   it("returns 0 on a failed estimation when the family opts in", async () => {
     getBridgeApiMock.mockResolvedValueOnce({ validatesRefusedEstimation: true });
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockRejectedValue(new Error("estimation failed")),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockRejectedValue(new Error("estimation failed")),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -134,10 +146,12 @@ describe("genericEstimateMaxSpendable", () => {
         throw new Error("Unsupported transaction mode: bogus");
       },
     });
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock,
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock,
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
 
@@ -150,9 +164,11 @@ describe("genericEstimateMaxSpendable", () => {
   it("prices the send-max against the family's own intent data", async () => {
     const buildIntentData = jest.fn().mockReturnValue({ type: "familyx" });
     getBridgeApiMock.mockResolvedValueOnce({ buildIntentData });
-    mockedGetCoinModuleApi.mockReturnValue({
-      estimateFees: estimateFeesMock.mockResolvedValue({ value: 10000n }),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        estimateFees: estimateFeesMock.mockResolvedValue({ value: 10000n }),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     await estimate({
@@ -170,17 +186,20 @@ describe("genericEstimateMaxSpendable", () => {
     expect(estimateFeesMock).toHaveBeenCalledWith(
       expect.anything(), // context
       expect.objectContaining({ data: { type: "familyx" } }),
+      undefined,
     );
   });
 
   it("subtracts additionalFees surfaced in parameters", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({
-        value: 10000n,
-        parameters: { additionalFees: 5000n },
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({
+          value: 10000n,
+          parameters: { additionalFees: 5000n },
+        }),
       }),
-    });
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -193,10 +212,12 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("subtracts funds committed by pending native operations from the send-max", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({ value: 10000n }),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({ value: 10000n }),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -216,13 +237,15 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("uses parameters.amount when the coin module provides it", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({
-        value: 10000n,
-        parameters: { amount: 42n },
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({
+          value: 10000n,
+          parameters: { amount: 42n },
+        }),
       }),
-    });
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -235,13 +258,15 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("falls back to 0 when parameters.amount is not numeric", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({
-        value: 10000n,
-        parameters: { amount: null },
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({
+          value: 10000n,
+          parameters: { amount: null },
+        }),
       }),
-    });
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -259,10 +284,12 @@ describe("genericEstimateMaxSpendable", () => {
       spendableBalance: new BigNumber(5000),
     };
 
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({ value: 10000n }),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({ value: 10000n }),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -325,10 +352,12 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("returns full spendable balance if fee is 0", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({ value: 0n }),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({ value: 0n }),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -341,13 +370,15 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("overrides the estimated fee value with the provided one but keeps coin parameters", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({
-        value: 999n,
-        parameters: { amount: 42n },
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({
+          value: 999n,
+          parameters: { amount: 42n },
+        }),
       }),
-    });
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -362,10 +393,12 @@ describe("genericEstimateMaxSpendable", () => {
   });
 
   it("overrides the estimated fee value with the provided fees + additionalFees", async () => {
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({ value: 999n }),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({ value: 999n }),
+      }),
+    );
 
     const estimate = genericEstimateMaxSpendable("testnet", "local");
     const result = await estimate({
@@ -393,10 +426,12 @@ describe("genericEstimateMaxSpendable", () => {
         spendableBalance: new BigNumber(30_000_000),
       } as unknown as Account;
 
-      mockedGetCoinModuleApi.mockReturnValue({
-        craftTransactionData,
-        estimateFees: estimateFeesMock.mockResolvedValue({ value: 1_000_000n }),
-      });
+      mockedGetCoinModuleApi.mockReturnValue(
+        asCoinModule({
+          craftTransactionData,
+          estimateFees: estimateFeesMock.mockResolvedValue({ value: 1_000_000n }),
+        }),
+      );
 
       const estimate = genericEstimateMaxSpendable("mainnet", "near");
       const result = await estimate({
@@ -415,7 +450,7 @@ describe("genericEstimateMaxSpendable", () => {
     it("returns the liquid spendableBalance - fee, ignoring staked and unbonding principal", async () => {
       const { default: cosmosBridge } = await import("../../../families/cosmos/bridge/api");
       getBridgeApiMock.mockResolvedValueOnce(cosmosBridge(cosmos));
-      const cosmosAccount = {
+      const legacyCosmosAccount = {
         ...dummyAccount,
         currency: cosmos,
         freshAddress: "cosmos1sender",
@@ -439,11 +474,14 @@ describe("genericEstimateMaxSpendable", () => {
           ],
         },
       } as unknown as Account;
+      const cosmosAccount = withAccountModuleBalances(legacyCosmosAccount);
 
-      mockedGetCoinModuleApi.mockReturnValue({
-        craftTransactionData,
-        estimateFees: estimateFeesMock.mockResolvedValue({ value: 7_500n }),
-      });
+      mockedGetCoinModuleApi.mockReturnValue(
+        asCoinModule({
+          craftTransactionData,
+          estimateFees: estimateFeesMock.mockResolvedValue({ value: 7_500n }),
+        }),
+      );
 
       const estimate = genericEstimateMaxSpendable("cosmos", "cosmos");
       const result = await estimate({
@@ -463,6 +501,7 @@ describe("genericEstimateMaxSpendable", () => {
           amount: 5_000_000n,
           useAllAmount: true,
         }),
+        undefined,
       );
     });
   });
@@ -476,6 +515,16 @@ describe("genericEstimateMaxSpendable with filters", () => {
     { value: new BigNumber(15_000_000), pool: "reserve", private: true },
   ];
   const makeAccount = (overrides: Record<string, unknown> = {}) =>
+    withAccountModuleBalances(
+      makeLegacyAccount(overrides),
+      rows.map(row => ({
+        value: BigInt(row.value.toFixed()),
+        asset: { type: "native" as const },
+        pool: row.pool,
+        ...(row.locked ? { locked: BigInt(row.locked.toFixed()) } : {}),
+      })),
+    );
+  const makeLegacyAccount = (overrides: Record<string, unknown> = {}) =>
     ({
       id: "account_id",
       type: "Account",
@@ -495,10 +544,12 @@ describe("genericEstimateMaxSpendable with filters", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedGetCoinModuleApi.mockReturnValue({
-      craftTransactionData,
-      estimateFees: estimateFeesMock.mockResolvedValue({ value: 10_000n }),
-    });
+    mockedGetCoinModuleApi.mockReturnValue(
+      asCoinModule({
+        craftTransactionData,
+        estimateFees: estimateFeesMock.mockResolvedValue({ value: 10_000n }),
+      }),
+    );
   });
 
   it("sets the pool of the selected row on the intent and bounds the amount by the row", async () => {
@@ -516,6 +567,7 @@ describe("genericEstimateMaxSpendable with filters", () => {
     expect(estimateFeesMock).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ pool: "main", amount: 30_000_000n, useAllAmount: true }),
+      undefined,
     );
   });
 
@@ -533,6 +585,7 @@ describe("genericEstimateMaxSpendable with filters", () => {
     expect(estimateFeesMock).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ pool: "reserve" }),
+      undefined,
     );
   });
 

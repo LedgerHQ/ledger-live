@@ -194,5 +194,8 @@ export default function bitcoinBridge(_currency: CryptoCurrency): BridgeApi {
     // selects at the relay floor, where `optimize-size` can choose others. Under an absolute fee the
     // estimate returns no rate, so the caller's fee is still the one imposed.
     forwardsFeeParametersToCraft: true,
+    // hw-app-btc picks the app's protocol and the address network from the currency, which the
+    // generic signer context does not carry.
+    getDeviceSignOptions: (_transaction, account) => ({ currency: account.currency.id }),
   };
 }

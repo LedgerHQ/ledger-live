@@ -16,6 +16,7 @@ import { currencyDefaultsToLiveConfig } from "../../config";
 import { liveConfig } from "../../config/sharedConfig";
 import { estimateSolanaStakeDepositMax } from "./stakeDepositEstimate";
 import { createStakeAccountTransaction } from "./transactions";
+import { withAccountModuleBalances } from "../../__tests__/test-helpers/accountModuleRecord";
 
 type Phase = "estimate" | "prepare" | "validate";
 type MessageKind = "create" | "undelegate" | "withdraw";
@@ -190,7 +191,7 @@ function solanaAccount(
     operationsSize: 0,
     subAccountsCount: 0,
   });
-  return {
+  return withAccountModuleBalances({
     ...account,
     id: `js:2:solana:${ADDRESS}:solanaMain`,
     freshAddress: ADDRESS,
@@ -200,7 +201,7 @@ function solanaAccount(
     pendingOperations,
     subAccounts: [],
     ...overrides,
-  };
+  });
 }
 
 function pendingSend(valueLamports: number, feeLamports: number): Operation {

@@ -57,8 +57,11 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     ],
     accountDescriptorType: "utxo",
     loadSetup: () => import("../families/bitcoin/setup"),
+    loadSigner: () => import("../families/bitcoin/genericSigner").then(m => m.default),
     loadLocalApi: () =>
       import("../families/bitcoin/coinModuleApi").then(m => m.createLocalBitcoinApi),
+    loadUtxoCoinModule: () =>
+      import("../families/bitcoin/utxoCoinModule").then(m => m.createUtxoCoinModule),
     loadTransaction: () => import("@ledgerhq/coin-bitcoin/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-bitcoin/deviceTransactionConfig").then(m => m.default),

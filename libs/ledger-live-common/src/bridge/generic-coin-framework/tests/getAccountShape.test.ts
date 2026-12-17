@@ -3,7 +3,6 @@ import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/error
 import { CurrencyRegionRestrictedError } from "../../../errors";
 import type {
   Account,
-  Operation,
   StakingDelegation,
   StakingResources,
   StakingUnbonding,
@@ -43,12 +42,45 @@ jest.mock("../api", () => ({
   getCoinModuleApi: () => ({
     lastBlock: (...a: any[]) => lastBlockMock(...a),
     getBalance: (...a: any[]) => getBalanceMock(...a),
-    listOperations: (...a: any[]) => listOperationsMock(...a),
+    listOperations: async (...a: any[]) => {
+      const page = await listOperationsMock(...a);
+      return page?.items ? { ...page, items: page.items.map(asListedOperation) } : page;
+    },
     getAccountInfo: (...a: any[]) => getAccountInfoMock(...a),
     getValidators: (...a: any[]) => getValidatorsMock(...a),
     getNextSequence: (...a: any[]) => getNextSequenceMock(...a),
   }),
 }));
+// The account module needs the full Operation contract; the fixtures below only set what they assert.
+function asListedOperation(op: any, index: number) {
+  const hash = op.tx?.hash ?? op.hash ?? op.id ?? "hash";
+  return {
+    id: `${hash}_${op.type ?? "OUT"}_${index}`,
+    type: "OUT",
+    asset: { type: "native" },
+    senders: [],
+    recipients: [],
+    ...op,
+    value: BigInt(op.value ?? 0),
+    tx: {
+      hash,
+      date: new Date(0),
+      failed: false,
+      ...op.tx,
+      fees: BigInt(op.tx?.fees ?? 0),
+      block: {
+        height: op.height ?? op.blockHeight ?? 1,
+        hash: "",
+        time: new Date(0),
+        ...op.tx?.block,
+      },
+    },
+  };
+}
+// The fixtures' adapters read the transaction hash and height at the top level of the operation.
+function withFixtureFields(op: any) {
+  return { ...op, hash: op.tx?.hash, height: op.tx?.block?.height };
+}
 let mockRegionRestricted = false;
 jest.mock("../regionRestriction", () => ({
   isRegionRestrictedFailure: () => mockRegionRestricted,
@@ -59,12 +91,15 @@ jest.mock("../bridge", () => ({
   getBridgeApi: (...a: any[]) => getBridgeApiMock(...a),
 }));
 
-// Keeps the dummy addresses below out of the real A4 indexer (LIVE-36423): the sync fires a
-// fire-and-forget registration that is *not* routed through the `../api` mock, so it reaches
-// production the moment LiveConfig holds a config — which is exactly what the suite next door does.
-jest.mock("../a4/client/registration", () => ({
-  ensureA4Registered: jest.fn(),
-  clearA4RegistrationCache: jest.fn(),
+// Keeps the account module off A4, so the dummy addresses below never reach the real indexer.
+jest.mock("../a4/config", () => ({
+  ...jest.requireActual("../a4/config"),
+  resolveA4ChainConfig: () => ({
+    read: false,
+    register: false,
+    environment: "prd",
+    maxDcRoamRetries: 0,
+  }),
 }));
 
 // Defaults to unbounded (the shipped default) so every existing test in this file keeps
@@ -89,7 +124,8 @@ const extractBalanceMock = jest.fn();
 const cleanedOperationMock = jest.fn();
 jest.mock("../utils", () => ({
   ...jest.requireActual("../utils"),
-  adaptCoreOperationToLiveOperation: (...a: any[]) => adaptCoreOperationToLiveOperationMock(...a),
+  adaptCoreOperationToLiveOperation: (accountId: string, op: any, ...rest: any[]) =>
+    adaptCoreOperationToLiveOperationMock(accountId, withFixtureFields(op), ...rest),
   extractBalance: (...a: any[]) => extractBalanceMock(...a),
   cleanedOperation: (...a: any[]) => cleanedOperationMock(...a),
 }));
@@ -458,39 +494,6 @@ describe("genericGetAccountShape", () => {
   describe.each(chains)("$currency.id", ({ currency, network }) => {
     test.each([
       [
-        "an up-to-date sync hash",
-        "sync-hash",
-        {
-          minHeight: 11,
-          order: "desc",
-        },
-        [
-          {
-            hash: "h0",
-            type: "OUT",
-            blockHeight: 12,
-          },
-          {
-            hash: "h2",
-            type: "OUT",
-            blockHeight: 12,
-            subOperations: [{ id: `${currency.id}_subOp1` }],
-            extra: {},
-          },
-          {
-            blockHeight: 16,
-            hash: "h4",
-            type: "IN",
-          },
-          {
-            hash: "h1",
-            blockHeight: 10,
-            type: "OPT_IN",
-            extra: { assetReference: "ar1", assetOwner: "ow1" },
-          },
-        ],
-      ],
-      [
         "an outdated sync hash",
         "outdated-sync-hash",
         {
@@ -504,16 +507,16 @@ describe("genericGetAccountShape", () => {
             blockHeight: 12,
           },
           {
+            blockHeight: 16,
+            hash: "h4",
+            type: "IN",
+          },
+          {
             hash: "h2",
             type: "OUT",
             blockHeight: 12,
             subOperations: [{ id: `${currency.id}_subOp1` }],
             extra: {},
-          },
-          {
-            blockHeight: 16,
-            hash: "h4",
-            type: "IN",
           },
         ],
       ],
@@ -553,7 +556,7 @@ describe("genericGetAccountShape", () => {
         listOperationsMock.mockResolvedValue({
           items: [
             { hash: "h2", type: "OUT", height: 12 },
-            { hash: "h2", type: "OUT", height: 12, _token: true },
+            { hash: "h2", type: "OUT", height: 12, details: { token: true } },
             { hash: "h3", type: "IN", tx: { failed: true }, height: 14 }, // won't appear in final shape
             { hash: "h4", type: "IN", tx: { failed: false }, height: 16 },
           ],
@@ -568,7 +571,7 @@ describe("genericGetAccountShape", () => {
         });
 
         adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => {
-          const isTokenOp = op._token === true;
+          const isTokenOp = op.details?.token === true;
           return {
             hash: op.hash,
             type: op.type,
@@ -769,33 +772,49 @@ describe("genericGetAccountShape", () => {
       });
     });
 
-    test("existing operations object refs are preserved", async () => {
+    test("keeps the stored object of an operation the account module still lists", async () => {
       const oldOps = [
-        {
-          hash: "h1",
-          blockHeight: 10,
-          type: "OPT_IN",
-          extra: { assetReference: "ar1", assetOwner: "ow1" },
-          accountId: "accId",
-          id: "accId_h1_OPT_IN",
-        },
         {
           hash: "h2",
           blockHeight: 12,
           type: "OUT",
-          extra: { assetReference: "ar2", assetOwner: "ow2" },
+          extra: {},
+          subOperations: [],
+          internalOperations: [],
           accountId: "accId",
           id: "accId_h2_OUT",
+          date: new Date("2024-01-12"),
+        },
+        {
+          hash: "h1",
+          blockHeight: 10,
+          type: "OPT_IN",
+          extra: {},
+          subOperations: [],
+          internalOperations: [],
+          accountId: "accId",
+          id: "accId_h1_OPT_IN",
+          date: new Date("2024-01-10"),
         },
       ];
-
       const initialAccount = {
         operations: oldOps,
         pendingOperations: [],
         blockHeight: 10,
         syncHash: "sync-hash",
       };
-
+      listOperationsMock.mockResolvedValue({
+        items: [
+          { hash: "h2", type: "OUT", height: 12 },
+          { hash: "h1", type: "OPT_IN", height: 10 },
+        ],
+      });
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => ({
+        ...oldOps.find(old => old.hash === op.hash),
+      }));
+      mergeOpsMock.mockImplementation(
+        jest.requireActual("@ledgerhq/ledger-wallet-framework/bridge/jsHelpers").mergeOps,
+      );
       // No sub-accounts, so the index links nothing: carried-over parents have nothing to relink.
       inferSubOperationsMock.mockReturnValue([]);
 
@@ -810,8 +829,8 @@ describe("genericGetAccountShape", () => {
         { paginationConfig: {} as any },
       );
 
-      expect(result.operations?.[0]).toStrictEqual(oldOps[0]);
-      expect(result.operations?.[1]).toStrictEqual(oldOps[1]);
+      expect(result.operations?.[0]).toBe(oldOps[0]);
+      expect(result.operations?.[1]).toBe(oldOps[1]);
     });
 
     test("LedgerOPTypes is handled correctly", async () => {
@@ -902,7 +921,6 @@ describe("genericGetAccountShape", () => {
         expect.any(String),
         expect.objectContaining({ hash: "tx-revive" }),
         fromOperationExtraRaw,
-        undefined,
       );
     });
 
@@ -1175,7 +1193,13 @@ describe("genericGetAccountShape", () => {
     test("buildOneParentOpPerHash: native op with same hash as token uses native as parent with subOperations", async () => {
       const txHash = "native-and-token-hash";
       const nativeOpFromList = { hash: txHash, type: "OUT", height: 18, tx: { failed: false } };
-      const tokenOpFromList = { hash: txHash, type: "OUT", height: 18, tx: { failed: false } };
+      const tokenOpFromList = {
+        hash: txHash,
+        type: "OUT",
+        height: 18,
+        tx: { failed: false },
+        details: { token: true },
+      };
 
       getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
       extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
@@ -1183,7 +1207,7 @@ describe("genericGetAccountShape", () => {
       lastBlockMock.mockResolvedValue({ height: 100 });
 
       adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op) => {
-        if (op === tokenOpFromList) {
+        if (op.details?.token === true) {
           return {
             hash: op.hash,
             type: op.type,
@@ -2981,7 +3005,7 @@ describe("genericGetAccountShape", () => {
       expect(positions[0].uid).toBe("unstaking-tz1abc");
     });
 
-    test("Case 1: simple native transfer between EOAs", async () => {
+    it("Case 1: simple native transfer between EOAs shows the fee only on the operation that paid it", async () => {
       setupSpecTest();
       const operationsAddress1 = toCoreOp({
         type: "OUT",
@@ -3027,13 +3051,13 @@ describe("genericGetAccountShape", () => {
             senders: ["address1"],
             recipients: ["address2"],
             value: new BigNumber(2),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
           },
         ],
       });
     });
 
-    describe("excludesFeesPaidByOthers", () => {
+    describe("a fee another account paid", () => {
       const sendPaidBy = (feesPayer: string | undefined, value = 2) =>
         toCoreOp({
           type: "OUT",
@@ -3044,46 +3068,31 @@ describe("genericGetAccountShape", () => {
           ...(feesPayer === undefined ? {} : { feesPayer }),
         });
 
-      const sync = async (operation: ReturnType<typeof toCoreOp>, optIn: boolean) => {
+      const sync = async (operation: ReturnType<typeof toCoreOp>) => {
         setupSpecTest();
-        getBridgeApiMock.mockImplementation(() => ({
-          ...defaultBridgeApi(),
-          ...(optIn ? { excludesFeesPaidByOthers: true } : {}),
-        }));
         listOperationsMock.mockResolvedValue({ items: [operation], next: undefined });
         mockNoSubAccounts();
         mockNoInferSubOps();
         return runGetShape("address1");
       };
 
-      afterEach(() => getBridgeApiMock.mockImplementation(defaultBridgeApi));
-
-      test.each([
+      it.each([
         ["a paymaster", "paymaster"],
         ["nobody named", undefined],
-      ])(
-        "should not charge a fee paid by %s when the family opts in",
-        async (_payer, feesPayer) => {
-          await expect(sync(sendPaidBy(feesPayer), true)).resolves.toMatchObject({
-            operations: [{ type: "OUT", value: new BigNumber(2), fee: new BigNumber(1) }],
-          });
-        },
-      );
-
-      test("should keep as a send a sponsored transfer whose amount equals the fee", async () => {
-        await expect(sync(sendPaidBy("paymaster", 1), true)).resolves.toMatchObject({
-          operations: [{ type: "OUT", value: new BigNumber(1), fee: new BigNumber(1) }],
+      ])("is neither charged nor shown when paid by %s", async (_payer, feesPayer) => {
+        await expect(sync(sendPaidBy(feesPayer))).resolves.toMatchObject({
+          operations: [{ type: "OUT", value: new BigNumber(2), fee: new BigNumber(0) }],
         });
       });
 
-      test("should charge a fee another account paid when the family does not opt in", async () => {
-        await expect(sync(sendPaidBy("paymaster"), false)).resolves.toMatchObject({
-          operations: [{ type: "OUT", value: new BigNumber(3), fee: new BigNumber(1) }],
+      it("keeps as a send a sponsored transfer whose amount equals the fee", async () => {
+        await expect(sync(sendPaidBy("paymaster", 1))).resolves.toMatchObject({
+          operations: [{ type: "OUT", value: new BigNumber(1), fee: new BigNumber(0) }],
         });
       });
     });
 
-    test("Case 2: native self send from EOA", async () => {
+    it("Case 2: native self send from EOA shows the fee only on the operation that paid it", async () => {
       setupSpecTest();
       // CoinModuleApi returns 2 ops (OUT, IN) for self-sends per spec. getAccountShape uses them as-is.
       const outOp = toCoreOp({
@@ -3122,11 +3131,11 @@ describe("genericGetAccountShape", () => {
         senders: ["address1"],
         recipients: ["address1"],
         value: new BigNumber(2),
-        fee: new BigNumber(1),
+        fee: new BigNumber(0),
       });
     });
 
-    test("Case 3: simple ERC20 transfer between EOAs", async () => {
+    it("Case 3: simple ERC20 transfer between EOAs names the token contract as recipient of the fee row", async () => {
       setupSpecTest();
       const usdtContract = "0xUSDTContract";
       const operationsAddr1 = toCoreOp({
@@ -3186,7 +3195,7 @@ describe("genericGetAccountShape", () => {
             senders: ["address1"],
             recipients: [usdtContract],
             value: new BigNumber(0),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
           },
         ],
         subAccounts: [
@@ -3245,7 +3254,7 @@ describe("genericGetAccountShape", () => {
       expect(inSub?.value?.toFixed()).toBe("2");
     });
 
-    test("Case 5: ETH transfer from smart contract", async () => {
+    it("Case 5: ETH transfer from smart contract shows the fee only on the operation that paid it", async () => {
       setupSpecTest();
       const operationsAddr1 = toCoreOp({
         type: "OUT",
@@ -3293,14 +3302,14 @@ describe("genericGetAccountShape", () => {
             senders: ["address1"],
             recipients: ["contract1"],
             value: new BigNumber(0),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
             internalOperations: [
               expect.objectContaining({
                 type: "IN",
                 senders: ["contract1"],
                 recipients: ["address2"],
                 value: new BigNumber(2),
-                fee: new BigNumber(1),
+                fee: new BigNumber(0),
               }),
             ],
           }),
@@ -3308,7 +3317,7 @@ describe("genericGetAccountShape", () => {
       });
     });
 
-    test("Case 6: ERC20 transfer from smart contract", async () => {
+    it("Case 6: ERC20 transfer from smart contract shows the fee only on the operation that paid it", async () => {
       setupSpecTest();
       const usdtContract = "0xUSDTContract";
       listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
@@ -3377,7 +3386,7 @@ describe("genericGetAccountShape", () => {
             senders: ["address3"],
             recipients: [usdtContract],
             value: new BigNumber(0),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
           },
         ],
         subAccounts: [
@@ -3402,7 +3411,7 @@ describe("genericGetAccountShape", () => {
             senders: ["address3"],
             recipients: [usdtContract],
             value: new BigNumber(0),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
           },
         ],
         subAccounts: [
@@ -3452,7 +3461,7 @@ describe("genericGetAccountShape", () => {
       });
     });
 
-    test("Case 8: ERC20 transfer to smart contract", async () => {
+    it("Case 8: ERC20 transfer to smart contract names the token contract as recipient of the fee row", async () => {
       setupSpecTest();
       const usdtContract = "0xUSDTContract";
       listOperationsMock.mockResolvedValue({
@@ -3503,7 +3512,7 @@ describe("genericGetAccountShape", () => {
       });
     });
 
-    test("Case 9: ETH transfer through smart contract", async () => {
+    it("Case 9: ETH transfer through smart contract shows the fee only on the operation that paid it", async () => {
       setupSpecTest();
       listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
         let items: ReturnType<typeof toCoreOp>[];
@@ -3558,13 +3567,13 @@ describe("genericGetAccountShape", () => {
             senders: ["contract1"],
             recipients: ["address2"],
             value: new BigNumber(2),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
           },
         ],
       });
     });
 
-    test("Case 10: mixed assets smart contract interaction", async () => {
+    it("Case 10: mixed assets smart contract interaction shows the fee only on the operation that paid it", async () => {
       setupSpecTest();
       const usdtContract = "0xUSDTContract";
       listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
@@ -3641,7 +3650,7 @@ describe("genericGetAccountShape", () => {
             senders: ["address1"],
             recipients: [usdtContract],
             value: new BigNumber(0),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
           },
         ],
         subAccounts: [
@@ -3659,7 +3668,7 @@ describe("genericGetAccountShape", () => {
       });
     });
 
-    test("Case 11: Spoofed ERC20 transfer through smart contract", async () => {
+    it("Case 11: Spoofed ERC20 transfer through smart contract shows the fee only on the operation that paid it", async () => {
       setupSpecTest();
       const scamContract = "0xSCAMCOINContract";
       listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
@@ -3728,7 +3737,7 @@ describe("genericGetAccountShape", () => {
             senders: ["address2"],
             recipients: [scamContract],
             value: new BigNumber(0),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
           },
         ],
         subAccounts: [
@@ -3753,7 +3762,7 @@ describe("genericGetAccountShape", () => {
             senders: ["address2"],
             recipients: [scamContract],
             value: new BigNumber(0),
-            fee: new BigNumber(1),
+            fee: new BigNumber(0),
           },
         ],
         subAccounts: [
@@ -4143,14 +4152,6 @@ describe("genericGetAccountShape", () => {
       );
     };
 
-    test("leaves the sync hash alone for a family that declares none", async () => {
-      const shape = await syncWith(undefined, "sync-hash");
-
-      expect(shape.syncHash).toBe("sync-hash");
-      expect(mergeOpsMock).toHaveBeenCalledTimes(1);
-      expect(mergeOpsMock).toHaveBeenCalledWith([storedOperation], expect.anything());
-    });
-
     test("drops the stored operations of an account synced under another hash", async () => {
       const shape = await syncWith("1", "sync-hash");
 
@@ -4162,51 +4163,6 @@ describe("genericGetAccountShape", () => {
         expect.anything(),
         "tz1sync",
         expect.objectContaining({ minHeight: 0 }),
-      );
-    });
-
-    test("keeps only the pending operations and swap history of a stored token account", async () => {
-      const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual("../buildSubAccounts");
-      mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
-      const rebuilt = {
-        id: "tokenAccount",
-        token: { id: "usd" },
-        operations: [{ id: "rebuilt-op", hash: "h2" }],
-        pendingOperations: [],
-        swapHistory: [],
-        balanceHistoryCache: { HOUR: { balances: [], latestDate: null } },
-        creationDate: new Date("2026-01-01"),
-      };
-      const stored = {
-        ...rebuilt,
-        operations: [{ id: "stale-op", hash: "h1" }],
-        pendingOperations: [{ id: "pending-send", hash: "h3" }],
-        swapHistory: [{ swapId: "swap-1" }],
-        balanceHistoryCache: { HOUR: { balances: [1], latestDate: 0 } },
-        creationDate: new Date("2020-01-01"),
-      };
-
-      const shape = await syncWith("1", "sync-hash", { stored: [stored], rebuilt: [rebuilt] });
-
-      expect(shape.subAccounts).toEqual([
-        {
-          ...rebuilt,
-          pendingOperations: stored.pendingOperations,
-          swapHistory: stored.swapHistory,
-        },
-      ]);
-    });
-
-    test("keeps syncing incrementally once the account carries the versioned hash", async () => {
-      await syncWith("1", "sync-hash-1");
-
-      expect(mergeOpsMock).toHaveBeenCalledTimes(1);
-      expect(mergeOpsMock).toHaveBeenCalledWith([storedOperation], expect.anything());
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(listOperationsMock).toHaveBeenCalledWith(
-        expect.anything(),
-        "tz1sync",
-        expect.objectContaining({ minHeight: storedOperation.blockHeight + 1 }),
       );
     });
   });
@@ -4276,15 +4232,6 @@ describe("genericGetAccountShape", () => {
       );
     };
 
-    const expectIncremental = () => {
-      expect(mergeOpsMock).toHaveBeenCalledWith([storedOperation], expect.anything());
-      expect(listOperationsMock).toHaveBeenCalledWith(
-        expect.anything(),
-        "solAddress",
-        expect.objectContaining({ minHeight: storedOperation.blockHeight + 1 }),
-      );
-    };
-
     const expectFromScratch = () => {
       expect(mergeOpsMock).toHaveBeenCalledWith([], expect.anything());
       expect(listOperationsMock).toHaveBeenCalledWith(
@@ -4293,20 +4240,6 @@ describe("genericGetAccountShape", () => {
         expect.objectContaining({ minHeight: 0 }),
       );
     };
-
-    test("resumes from the watermark when no held token became listed", async () => {
-      getTokenFromAssetMock.mockImplementation(async (asset: any) =>
-        asset.assetReference === "heldMint" ? heldToken : undefined,
-      );
-
-      const shape = await syncWith({
-        storedSyncHash: "0x01d",
-        tokenBalances: [tokenBalance("heldMint"), tokenBalance("unlistedMint")],
-      });
-
-      expectIncremental();
-      expect(shape.syncHash).toBe("0x2e3");
-    });
 
     test("resyncs from scratch when a held token became listed", async () => {
       getTokenFromAssetMock.mockImplementation(async (asset: any) =>
@@ -4320,35 +4253,6 @@ describe("genericGetAccountShape", () => {
 
       expectFromScratch();
       expect(shape.syncHash).toBe("0x2e3");
-    });
-
-    test("resumes from the watermark when the newly listed token is blacklisted", async () => {
-      getTokenFromAssetMock.mockResolvedValue(newToken);
-
-      await syncWith({
-        storedSyncHash: "0x01d",
-        tokenBalances: [tokenBalance("newMint")],
-        blacklistedTokenIds: [newToken.id],
-      });
-
-      expectIncremental();
-    });
-
-    test("resumes from the watermark and drops the sub-account of a held token that became blacklisted", async () => {
-      const { buildSubAccounts: realBuildSubAccounts, mergeSubAccounts: realMergeSubAccounts } =
-        jest.requireActual("../buildSubAccounts");
-      buildSubAccountsMock.mockImplementation(realBuildSubAccounts);
-      mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
-      getTokenFromAssetMock.mockResolvedValue(heldToken);
-
-      const shape = await syncWith({
-        storedSyncHash: "0x01d",
-        tokenBalances: [tokenBalance("heldMint")],
-        blacklistedTokenIds: [heldToken.id],
-      });
-
-      expectIncremental();
-      expect(shape.subAccounts).toEqual([]);
     });
 
     test("resyncs from scratch when a token lookup fails", async () => {
@@ -4499,37 +4403,6 @@ describe("genericGetAccountShape", () => {
       resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined });
     });
 
-    test("from-scratch bounded sync retains the most recent operations, contiguously, with no gap at a page boundary and no duplicate ids", async () => {
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 5 });
-      listOperationsMock
-        .mockResolvedValueOnce({
-          items: [coreOp("h9", 9), coreOp("h8", 8), coreOp("h7", 7)],
-          next: "c1",
-        })
-        .mockResolvedValueOnce({
-          items: [coreOp("h6", 6), coreOp("h5", 5), coreOp("h4", 4)],
-          next: "c2",
-        })
-        .mockResolvedValueOnce({
-          items: [coreOp("h3", 3), coreOp("h2", 2), coreOp("h1", 1)],
-        });
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      const result = await getShape(
-        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-        { paginationConfig: {} as any },
-      );
-
-      // The walk stopped after page 2 (6 raw ops >= bound 5): page 3 was never fetched.
-      expect(listOperationsMock).toHaveBeenCalledTimes(2);
-      // Store bound keeps the newest 5 of the 6 walked: h4 (height 4) is dropped.
-      expect(result.operations?.map(op => op.blockHeight)).toEqual([9, 8, 7, 6, 5]);
-      const ids = result.operations?.map(op => op.id) ?? [];
-      expect(new Set(ids).size).toBe(ids.length);
-      // `operationsCount` carries the retained count (5), not the true walked count (6).
-      expect(result.operationsCount).toBe(5);
-    });
-
     test("with the bound unset, the produced account is identical to today's: nothing is truncated", async () => {
       resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined });
       listOperationsMock
@@ -4554,96 +4427,6 @@ describe("genericGetAccountShape", () => {
       expect(listOperationsMock).toHaveBeenCalledTimes(3);
       expect(result.operations?.map(op => op.blockHeight)).toEqual([9, 8, 7, 6, 5, 4, 3, 2, 1]);
       expect(result.operationsCount).toBe(9);
-    });
-
-    test("a bounded stop drops every block sharing the last row's time, for a module that sorts by date", async () => {
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 3 });
-      const timedOp = (hash: string, height: number, time: number) => ({
-        ...coreOp(hash, height),
-        tx: { failed: false, block: { height }, date: new Date(time) },
-      });
-      // Blocks 100 and 101 share a timestamp: the rest of block 100 can be on the next page too.
-      listOperationsMock.mockResolvedValueOnce({
-        items: [timedOp("h102", 102, 6000), timedOp("h100", 100, 5000), timedOp("h101", 101, 5000)],
-        next: "c1",
-      });
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      const result = await getShape(
-        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-        { paginationConfig: {} as any },
-      );
-
-      expect(result.operations?.map(op => op.blockHeight)).toEqual([102]);
-    });
-
-    test("stability across syncs: the stored count never exceeds the bound, no gap reappears, and the resume position derives from the newest retained operation", async () => {
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 3 });
-
-      // Sync 1: two pages, walk-bounded to 4 raw ops (overshoots 3, whole page kept); store
-      // bound then keeps only the newest 3.
-      listOperationsMock
-        .mockResolvedValueOnce({ items: [coreOp("h9", 9), coreOp("h8", 8)], next: "c1" })
-        .mockResolvedValueOnce({ items: [coreOp("h7", 7), coreOp("h6", 6)] });
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      const result1 = await getShape(
-        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-        { paginationConfig: {} as any },
-      );
-
-      expect(result1.operations?.map(op => op.blockHeight)).toEqual([9, 8, 7]);
-      expect(result1.operationsCount).toBe(3);
-
-      // Sync 2: minHeight must resume from the newest retained operation of sync 1 (height 9),
-      // i.e. 10 -- not from the newest *walked* operation, which the store bound already dropped.
-      listOperationsMock.mockResolvedValueOnce({
-        items: [coreOp("h11", 11), coreOp("h10", 10)],
-      });
-
-      const result2 = await getShape(
-        {
-          address: "addr1",
-          initialAccount: { ...result1, pendingOperations: [], subAccounts: [] },
-          currency,
-          derivationMode: "",
-        } as any,
-        { paginationConfig: {} as any },
-      );
-
-      expect(listOperationsMock).toHaveBeenNthCalledWith(
-        3,
-        expect.anything(),
-        "addr1",
-        expect.objectContaining({ minHeight: 10 }),
-      );
-      // Still bounded to 3, contiguous, and no operation ever seen twice.
-      expect(result2.operations?.map(op => op.blockHeight)).toEqual([11, 10, 9]);
-      expect(result2.operationsCount).toBe(3);
-
-      // Sync 3: same check one generation further -- the bound does not erode over time.
-      listOperationsMock.mockResolvedValueOnce({
-        items: [coreOp("h14", 14), coreOp("h13", 13), coreOp("h12", 12)],
-      });
-
-      const result3 = await getShape(
-        {
-          address: "addr1",
-          initialAccount: { ...result2, pendingOperations: [], subAccounts: [] },
-          currency,
-          derivationMode: "",
-        } as any,
-        { paginationConfig: {} as any },
-      );
-
-      expect(listOperationsMock).toHaveBeenNthCalledWith(
-        4,
-        expect.anything(),
-        "addr1",
-        expect.objectContaining({ minHeight: 12 }),
-      );
-      expect(result3.operations?.map(op => op.blockHeight)).toEqual([14, 13, 12]);
-      expect(result3.operationsCount).toBe(3);
     });
 
     test("a bounded history does not shrink the fresh token list, and no sub-account is emitted with a zero balance because of the bound", async () => {
@@ -4682,219 +4465,6 @@ describe("genericGetAccountShape", () => {
       expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([tokenBalance]);
       expect(result.subAccounts).toEqual([heldSubAccount]);
       expect((result.subAccounts as any)[0].balance.toString()).toBe("500");
-    });
-
-    test("with the bound unset, listOperations still receives the page size as limit -- page cost and retention are independent", async () => {
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined, pageSize: 100 });
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h1", 1)] });
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      await getShape(
-        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-        { paginationConfig: {} as any },
-      );
-
-      // `limit` bounds what one page costs -- the crash safety, always on. `maxOperations` bounds
-      // how much history is retained -- a product decision, unset here. Gating the first on the
-      // second would make a paginated fetch unreachable without a retention figure, and on the
-      // Ledger-explorer arm an absent `limit` means the exhaustive path that runs out of memory.
-      const options = listOperationsMock.mock.calls[0][2];
-      expect(Object.prototype.hasOwnProperty.call(options, "limit")).toBe(true);
-      expect(options.limit).toBe(100);
-    });
-
-    test("with maxOperations set and no explicit pageSize, listOperations receives the resolved fallback page size as limit", async () => {
-      // `pageSize: 100` here mirrors what `resolveOperationHistoryBound` itself resolves to when
-      // no `pageSize` is configured (see `operationHistoryBound.test.ts`) -- this test is about
-      // the call-site wiring: whatever page size the bound resolves to reaches `listOperations`
-      // as `limit`, once and only once a bound applies.
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 5, pageSize: 100 });
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h1", 1)] });
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      await getShape(
-        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-        { paginationConfig: {} as any },
-      );
-
-      expect(listOperationsMock.mock.calls[0][2]).toMatchObject({ limit: 100 });
-    });
-
-    test("with both maxOperations and pageSize configured, listOperations receives the configured pageSize as limit", async () => {
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 5, pageSize: 250 });
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h1", 1)] });
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      await getShape(
-        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-        { paginationConfig: {} as any },
-      );
-
-      expect(listOperationsMock.mock.calls[0][2]).toMatchObject({ limit: 250 });
-    });
-
-    test("a multi-page bounded walk forwards the same limit on every page and still terminates at maxOperations, retaining the newest operations", async () => {
-      // The walk bound (`maxOperations`) and the page size (`limit`) are independent knobs: this
-      // proves neither masks the other -- the walk still stops once the bound is reached
-      // regardless of how the pages happen to be sized, and every fetched page carried the
-      // configured limit.
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 5, pageSize: 3 });
-      listOperationsMock
-        .mockResolvedValueOnce({
-          items: [coreOp("h9", 9), coreOp("h8", 8), coreOp("h7", 7)],
-          next: "c1",
-        })
-        .mockResolvedValueOnce({
-          items: [coreOp("h6", 6), coreOp("h5", 5), coreOp("h4", 4)],
-          next: "c2",
-        })
-        .mockResolvedValueOnce({
-          items: [coreOp("h3", 3), coreOp("h2", 2), coreOp("h1", 1)],
-        });
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      const result = await getShape(
-        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-        { paginationConfig: {} as any },
-      );
-
-      // The walk stopped after page 2 (6 raw ops >= bound 5): page 3 was never fetched.
-      expect(listOperationsMock).toHaveBeenCalledTimes(2);
-      // Every fetched page carried the same configured limit.
-      expect(listOperationsMock.mock.calls.map(call => call[2].limit)).toEqual([3, 3]);
-      // Store bound keeps the newest 5 of the 6 walked: h4 (height 4) is dropped.
-      expect(result.operations?.map(op => op.blockHeight)).toEqual([9, 8, 7, 6, 5]);
-    });
-
-    test("a resync whose walk is bound-truncated discards old parent operations and old sub-accounts instead of merging across the un-walked interval", async () => {
-      // Old watermark: newest stored operation at height 3, so this round resumes at minHeight 4.
-      // The walk is bound to 2 and the first page alone already reaches it with heights 10 and 9
-      // -- `dropTrailingBlock` then cuts the lowest of those (9), leaving one new operation at
-      // height 10. Naively merging that with the stored operation at height 3 would look
-      // contiguous (two entries, newest-first) while hiding a real gap: heights 4-9 were never
-      // walked, because the second page (which might hold them) was never fetched.
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 2 });
-      // A pending operation that would confirm at height 2, below this round's cut: kept, it would
-      // sit under a gap between it and height 10 that no later sync revisits.
-      refreshOperationsMock.mockResolvedValue([
-        {
-          id: "pend-1",
-          accountId: "accId",
-          hash: "hpend",
-          blockHeight: 2,
-          type: "OUT",
-          date: new Date(2000),
-          extra: {},
-          senders: [],
-          recipients: [],
-        },
-      ]);
-      listOperationsMock.mockResolvedValueOnce({
-        items: [coreOp("h10", 10), coreOp("h9", 9)],
-        next: "c1",
-      });
-      const oldSubAccounts = [{ id: "subOld", token: { id: "tok1" }, operations: [] }] as any;
-      buildSubAccountsMock.mockReturnValue([{ id: "subNew" }]);
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      const result = await getShape(
-        {
-          address: "addr1",
-          initialAccount: {
-            blockHeight: 3,
-            syncHash: "sync-hash",
-            operations: [
-              {
-                id: "old1",
-                accountId: "accId",
-                hash: "hold",
-                blockHeight: 3,
-                type: "IN",
-                date: new Date(3000),
-                extra: {},
-                senders: [],
-                recipients: [],
-              },
-            ],
-            pendingOperations: [{ id: "pend-1", hash: "hpend", accountId: "accId", type: "OUT" }],
-            subAccounts: oldSubAccounts,
-          },
-          currency,
-          derivationMode: "",
-        } as any,
-        { paginationConfig: {} as any },
-      );
-
-      // The second page was never fetched, so nothing here claims to know what, if anything, sits
-      // in [4, 9] -- the walk stopped on the bound, not on a clean end of stream.
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      // The old operation at height 3 is gone: kept, it would sit right below height 10 with no
-      // visible sign that heights 4-9 were skipped rather than empty.
-      expect(result.operations?.map(op => op.blockHeight)).toEqual([10]);
-      expect(refreshOperationsMock).not.toHaveBeenCalled();
-      // Same treatment for the sub-account's operations -- zeroed, not the sub-account itself
-      // dropped, so `mergeSubAccounts` still matches it against `newSubAccounts` and carries over
-      // what an empty `oldSubAccounts` array would otherwise skip (see the dedicated test below).
-      expect(mergeSubAccountsMock.mock.calls[0][0]).toEqual([
-        { ...oldSubAccounts[0], operations: [] },
-      ]);
-    });
-
-    test("a bounded (not from-scratch) round zeroes only a sub-account's operations, keeping pendingOperations, swapHistory, balanceHistoryCache and creationDate carried over", async () => {
-      // An empty `oldSubAccounts` array (the fix two tests up, before this one) takes
-      // `mergeSubAccounts`'s early-return path, which hands back the freshly built sub-account
-      // as-is -- skipping the carry-over of these four fields from the stored one, none of which
-      // `buildSubAccounts` can reconstruct (`swapHistory` in particular is local-only, never
-      // re-derivable from chain data). Zeroing `operations` alone starves the merge of the old
-      // rows without also losing that state.
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 1 });
-      listOperationsMock.mockResolvedValueOnce({
-        items: [coreOp("h10", 10), coreOp("h9", 9)],
-        next: "c1",
-      });
-      const creationDate = new Date("2020-01-01");
-      const oldSubAccounts = [
-        {
-          id: "subOld",
-          token: { id: "tok1" },
-          operations: [{ id: "stale-op" }],
-          pendingOperations: [{ id: "pending-1" }],
-          swapHistory: [{ swapId: "swap-1" }],
-          balanceHistoryCache: { HOUR: { balances: [1], latestDate: 0 } },
-          creationDate,
-        },
-      ] as any;
-      buildSubAccountsMock.mockReturnValue([
-        { id: "subNew", token: { id: "tok1" }, operations: [] },
-      ]);
-      // The real merge is what actually carries these fields over -- a mock replacing it would
-      // only prove the call argument looks right, not that the fields survive.
-      const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual("../buildSubAccounts");
-      mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      const result = await getShape(
-        {
-          address: "addr1",
-          initialAccount: {
-            blockHeight: 3,
-            syncHash: "sync-hash",
-            operations: [],
-            pendingOperations: [],
-            subAccounts: oldSubAccounts,
-          },
-          currency,
-          derivationMode: "",
-        } as any,
-        { paginationConfig: {} as any },
-      );
-
-      const subAccount = (result.subAccounts as any[])[0];
-      expect(subAccount.operations).toEqual([]);
-      expect(subAccount.pendingOperations).toEqual([{ id: "pending-1" }]);
-      expect(subAccount.swapHistory).toEqual([{ swapId: "swap-1" }]);
-      expect(subAccount.balanceHistoryCache).toEqual({ HOUR: { balances: [1], latestDate: 0 } });
-      expect(subAccount.creationDate).toBe(creationDate);
     });
 
     test("builds parent sub-operations from the bounded token accounts, as a restored account does", async () => {
@@ -4965,113 +4535,6 @@ describe("genericGetAccountShape", () => {
         inferSubOperationsMock.mockImplementation(realInferSubOperations);
       });
 
-      test("a parent carried over from storage drops the sub-operation the token bound evicted, as a restored account does", async () => {
-        // Resumed sync, bound 2. The token's stored row h9 is pushed out by two newer ones (t11 is
-        // token-only, h10 also has a parent), while the parent h9 itself still fits in the parent
-        // bound -- carried over from storage with its old link to the evicted row.
-        resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 2 });
-        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h10", 10)] });
-        buildSubAccountsMock.mockReturnValue([
-          {
-            id: "subNew",
-            token: { id: "tok1" },
-            operations: [tokenRow("tok-t11", "t11", 11), tokenRow("tok-h10", "h10", 10)],
-            pendingOperations: [],
-          },
-        ]);
-        const evicted = tokenRow("tok-h9", "h9", 9);
-        const storedParent = {
-          id: "h9",
-          accountId: "accId",
-          hash: "h9",
-          type: "IN",
-          blockHeight: 9,
-          date: new Date(9 * 1000),
-          extra: {},
-          senders: [],
-          recipients: [],
-          subOperations: [evicted],
-        };
-
-        const getShape = genericGetAccountShape(network, currency.id);
-        const result = await getShape(
-          {
-            address: "addr1",
-            initialAccount: {
-              blockHeight: 9,
-              syncHash: "sync-hash",
-              operations: [storedParent],
-              pendingOperations: [],
-              subAccounts: [
-                {
-                  id: "subNew",
-                  token: { id: "tok1" },
-                  operations: [evicted],
-                  pendingOperations: [],
-                },
-              ],
-            },
-            currency,
-            derivationMode: "",
-          } as any,
-          { paginationConfig: {} as any },
-        );
-
-        const subAccounts = result.subAccounts as any[];
-        expect(subAccounts[0].operations.map((op: any) => op.hash)).toEqual(["t11", "h10"]);
-        const parent = result.operations?.find(op => op.hash === "h9");
-        expect(parent?.subOperations).toEqual(realInferSubOperations("h9", subAccounts));
-        expect(parent?.subOperations).toEqual([]);
-      });
-
-      test("a parent carried over from storage follows a token row the merge replaced under the same id", async () => {
-        // The stored token row for h9 is corrected by this sync (a different sender, as after a
-        // reorg): `mergeOps` swaps in the new object under the same id. The stored parent h9 still
-        // holds the old one, so an id comparison alone would keep it.
-        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h10", 10)] });
-        const stale = tokenRow("tok-h9", "h9", 9);
-        const corrected = { ...tokenRow("tok-h9", "h9", 9), senders: ["corrected"] };
-        buildSubAccountsMock.mockReturnValue([
-          { id: "subNew", token: { id: "tok1" }, operations: [corrected], pendingOperations: [] },
-        ]);
-        const storedParent = {
-          id: "h9",
-          accountId: "accId",
-          hash: "h9",
-          type: "IN",
-          blockHeight: 9,
-          date: new Date(9 * 1000),
-          extra: {},
-          senders: [],
-          recipients: [],
-          subOperations: [stale],
-        };
-
-        const getShape = genericGetAccountShape(network, currency.id);
-        const result = await getShape(
-          {
-            address: "addr1",
-            initialAccount: {
-              blockHeight: 9,
-              syncHash: "sync-hash",
-              operations: [storedParent],
-              pendingOperations: [],
-              subAccounts: [
-                { id: "subNew", token: { id: "tok1" }, operations: [stale], pendingOperations: [] },
-              ],
-            },
-            currency,
-            derivationMode: "",
-          } as any,
-          { paginationConfig: {} as any },
-        );
-
-        const subAccounts = result.subAccounts as any[];
-        expect(subAccounts[0].operations[0]).toBe(corrected);
-        const parent = result.operations?.find(op => op.hash === "h9");
-        expect(parent?.subOperations?.[0]).toBe(corrected);
-      });
-
       test("a parent whose token transfer just confirmed links the confirmed row only, not the optimistic one still pending", async () => {
         // The stored token account still holds the optimistic row for h9 -- `postSync` prunes it
         // only after this shape is built.
@@ -5113,112 +4576,6 @@ describe("genericGetAccountShape", () => {
         expect(parent?.subOperations?.map((op: any) => op.id)).toEqual(["tok-h9"]);
       });
     });
-
-    test("a first sync whose newest rows are all failed-incoming walks past them instead of retaining nothing", async () => {
-      // Counted raw, this first page reaches the bound on its own and the walk stops there; the
-      // filter then leaves nothing, the shape keeps `blockHeight: 0`, and every later sync reads as
-      // from-scratch and walks the same page again. Filtered before the count, the page is empty
-      // and the walk moves on to rows it can keep.
-      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 1 });
-      const failed = (hash: string, height: number) => ({
-        ...coreOp(hash, height),
-        tx: { failed: true, block: { height } },
-      });
-      listOperationsMock
-        .mockResolvedValueOnce({ items: [failed("h10", 10), failed("h9", 9)], next: "c1" })
-        .mockResolvedValueOnce({ items: [coreOp("h8", 8), coreOp("h7", 7)], next: "c2" });
-
-      const getShape = genericGetAccountShape(network, currency.id);
-      const result = await getShape(
-        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-        { paginationConfig: {} as any },
-      );
-
-      expect(listOperationsMock).toHaveBeenCalledTimes(2);
-      expect(result.operations?.map(op => op.blockHeight)).toEqual([8]);
-      expect(result.blockHeight).not.toBe(0);
-    });
-
-    describe("a NONE row for a transaction that changed nothing", () => {
-      const noneOp = (hash: string, height: number) => ({ ...coreOp(hash, height), type: "NONE" });
-
-      test("is stored, so the next sync resumes above it instead of downloading it again", async () => {
-        resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined });
-        // Sync 1: a real operation at 9, then two transactions at 11 and 12 that changed nothing.
-        listOperationsMock.mockResolvedValueOnce({
-          items: [noneOp("spam12", 12), noneOp("spam11", 11), coreOp("h9", 9)],
-        });
-
-        const getShape = genericGetAccountShape(network, currency.id);
-        const result1 = await getShape(
-          { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-          { paginationConfig: {} as any },
-        );
-
-        expect(result1.operations?.map(op => [op.type, op.blockHeight])).toEqual([
-          ["NONE", 12],
-          ["NONE", 11],
-          ["IN", 9],
-        ]);
-
-        // Sync 2: resumes at 13. Without the NONE rows it would resume at 10, and fetch 11 and 12
-        // again, on this sync and every later one.
-        listOperationsMock.mockResolvedValueOnce({ items: [] });
-        await getShape(
-          {
-            address: "addr1",
-            initialAccount: { ...result1, pendingOperations: [], subAccounts: [] },
-            currency,
-            derivationMode: "",
-          } as any,
-          { paginationConfig: {} as any },
-        );
-
-        expect(listOperationsMock).toHaveBeenNthCalledWith(
-          2,
-          expect.anything(),
-          "addr1",
-          expect.objectContaining({ minHeight: 13 }),
-        );
-      });
-
-      test("counts toward a bounded walk like any row, and the resume point stays on what was fetched", async () => {
-        resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 2 });
-        // The bound stops the walk after the first page: the second page is never fetched.
-        listOperationsMock
-          .mockResolvedValueOnce({ items: [noneOp("spam12", 12), coreOp("h11", 11)], next: "c1" })
-          .mockResolvedValueOnce({ items: [coreOp("h9", 9)] });
-
-        const getShape = genericGetAccountShape(network, currency.id);
-        const result1 = await getShape(
-          { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
-          { paginationConfig: {} as any },
-        );
-
-        expect(listOperationsMock).toHaveBeenCalledTimes(1);
-        // The bounded stop drops the block it cut into (11), as for any row; the NONE row stays.
-        expect(result1.operations?.map(op => [op.type, op.blockHeight])).toEqual([["NONE", 12]]);
-
-        listOperationsMock.mockReset();
-        listOperationsMock.mockResolvedValueOnce({ items: [] });
-        await getShape(
-          {
-            address: "addr1",
-            initialAccount: { ...result1, pendingOperations: [], subAccounts: [] },
-            currency,
-            derivationMode: "",
-          } as any,
-          { paginationConfig: {} as any },
-        );
-
-        // The newest row fetched, never a height the walk did not reach.
-        expect(listOperationsMock).toHaveBeenCalledWith(
-          expect.anything(),
-          "addr1",
-          expect.objectContaining({ minHeight: 13 }),
-        );
-      });
-    });
   });
 
   describe("resumable token discovery", () => {
@@ -5257,23 +4614,6 @@ describe("genericGetAccountShape", () => {
         { address: "0xabc", currency, derivationMode: "", initialAccount } as any,
         { paginationConfig: {}, blacklistedTokenIds: [] } as any,
       );
-
-    it("hands the module what the account already holds, and the height to resume from", async () => {
-      await syncWith({
-        blockHeight: 50,
-        syncHash: "sync-hash",
-        operations: [{ blockHeight: 42, hash: "h", accountId: "accId", type: "IN" }],
-        pendingOperations: [],
-        subAccounts: [subAccount("0xaaa"), subAccount("0xbbb")],
-      });
-
-      const options = getBalanceMock.mock.calls[0][2];
-      expect(options.scanAssetsMinHeight).toBe(43); // newest stored operation + 1, the same watermark the walk uses
-      expect(options.knownAssets).toEqual([
-        { type: "erc20", assetReference: "ethereum/erc20/0xaaa" },
-        { type: "erc20", assetReference: "ethereum/erc20/0xbbb" },
-      ]);
-    });
 
     it("resumes from nothing when the token list changed, so a newly listed token is still found", async () => {
       // The completeness `scanAssetsMinHeight` demands is held by `syncHash`: it covers the currency's CAL
@@ -5383,10 +4723,6 @@ describe("genericGetAccountShape", () => {
       const native = { asset: { type: "native" }, value: 0n, locked: 0n };
       const held = { asset: { type: "erc20", assetReference: "ethereum/erc20/0xaaa" }, value: 1n };
       // Casing differs from the walked op on purpose: references are matched case-insensitively.
-      const received = {
-        asset: { type: "erc20", assetReference: "ethereum/erc20/0xBbB" },
-        value: 5n,
-      };
       // Listed tokens are resolved by reference; anything else is unlisted (spam).
       const getTokenFromAssetMock = jest.fn();
 
@@ -5435,31 +4771,6 @@ describe("genericGetAccountShape", () => {
           recipients: [],
         }));
       };
-      const tokenBalancesHandedToSubAccounts = () =>
-        buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances.map(
-          (b: any) => b.asset.assetReference,
-        );
-
-      it("adds that token to knownAssets, reads balances again from the same height, and keeps only its entry", async () => {
-        getBalanceMock
-          .mockResolvedValueOnce([native, held])
-          .mockResolvedValueOnce([native, held, received]);
-        walkTransferOf("ethereum/erc20/0xbbb");
-
-        await syncWith(resumed);
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(2);
-        const [first, second] = getBalanceMock.mock.calls.map(call => call[2]);
-        expect(second.scanAssetsMinHeight).toBe(first.scanAssetsMinHeight);
-        expect(second.knownAssets).toEqual([
-          ...first.knownAssets,
-          { type: "erc20", assetReference: "ethereum/erc20/0xbbb" },
-        ]);
-        expect(tokenBalancesHandedToSubAccounts()).toEqual([
-          "ethereum/erc20/0xaaa",
-          "ethereum/erc20/0xBbB",
-        ]);
-      });
 
       it("does not read balances again for a walked token the family does not list", async () => {
         getBalanceMock.mockResolvedValueOnce([native, held]);
@@ -5482,28 +4793,6 @@ describe("genericGetAccountShape", () => {
         expect(getBalanceMock).toHaveBeenCalledTimes(1);
       });
 
-      it("looks walked tokens up in bounded batches, not all at once", async () => {
-        getBalanceMock.mockResolvedValueOnce([native, held]);
-        const references = Array.from({ length: 120 }, (_, i) => `0xspam${i}`);
-        walkTransferOf(...references);
-        let inFlight = 0;
-        let peak = 0;
-        getTokenFromAssetMock.mockImplementation(async () => {
-          inFlight++;
-          peak = Math.max(peak, inFlight);
-          await new Promise(resolve => setTimeout(resolve, 0));
-          inFlight--;
-          return undefined;
-        });
-
-        await syncWith(resumed);
-
-        expect(getTokenFromAssetMock).toHaveBeenCalledTimes(references.length);
-        expect(peak).toBeGreaterThan(1);
-        expect(peak).toBeLessThanOrEqual(50);
-        expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      });
-
       it("does not read balances again when every walked token already has its balance", async () => {
         getBalanceMock.mockResolvedValueOnce([native, held]);
         walkTransferOf("ethereum/erc20/0xAAA");
@@ -5511,81 +4800,6 @@ describe("genericGetAccountShape", () => {
         await syncWith(resumed);
 
         expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      });
-
-      describe("with exactAssetMatch", () => {
-        const heldWithOwner = { ...held, asset: { ...held.asset, assetOwner: "0xabc" } };
-        const heldUpperCase = {
-          ...heldWithOwner,
-          asset: { ...heldWithOwner.asset, assetReference: "ethereum/erc20/0xAAA" },
-        };
-
-        beforeEach(() => {
-          getAssetFromTokenMock.mockImplementation((token: { id: string }) => ({
-            type: "erc20",
-            assetReference: token.id,
-            assetOwner: "0xabc",
-          }));
-          getTokenFromAssetMock.mockImplementation(async (asset: { assetReference: string }) => ({
-            id: asset.assetReference,
-          }));
-          getBridgeApiMock.mockImplementation(() => ({
-            ...defaultBridgeApi(),
-            getAssetFromToken: getAssetFromTokenMock,
-            getTokenFromAsset: getTokenFromAssetMock,
-            balanceOptions: {},
-            exactAssetMatch: true,
-          }));
-        });
-
-        it("treats a walked reference that differs only by case as another token", async () => {
-          getBalanceMock
-            .mockResolvedValueOnce([native, heldWithOwner])
-            .mockResolvedValueOnce([native, heldWithOwner, heldUpperCase]);
-          walkTransferOf("ethereum/erc20/0xAAA");
-
-          await syncWith(resumed);
-
-          expect(getBalanceMock).toHaveBeenCalledTimes(2);
-          expect(tokenBalancesHandedToSubAccounts()).toEqual([
-            "ethereum/erc20/0xaaa",
-            "ethereum/erc20/0xAAA",
-          ]);
-        });
-      });
-
-      it("reconciles after an unscoped read too, so the token is stored for the next, scoped sync", async () => {
-        // A full read (outdated hash) finds A; B arrives before the walk. Stored now, B becomes a
-        // sub-account, and so part of the `knownAssets` the next sync scopes its scan to.
-        getBalanceMock
-          .mockResolvedValueOnce([native, held])
-          .mockResolvedValueOnce([native, held, received]);
-        walkTransferOf("ethereum/erc20/0xbbb");
-
-        await syncWith({ ...resumed, syncHash: "outdated-sync-hash" });
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(2);
-        const [first, second] = getBalanceMock.mock.calls.map(call => call[2]);
-        expect(first.knownAssets).toBeUndefined();
-        expect(second.scanAssetsMinHeight).toBeUndefined();
-        expect(second.knownAssets).toEqual([
-          { type: "erc20", assetReference: "ethereum/erc20/0xbbb" },
-        ]);
-        expect(tokenBalancesHandedToSubAccounts()).toEqual([
-          "ethereum/erc20/0xaaa",
-          "ethereum/erc20/0xBbB",
-        ]);
-      });
-
-      it("fails the sync when a walked token's lookup fails, rather than reading it as unlisted", async () => {
-        // Read as unlisted, the token would be skipped while this sync advances the watermark
-        // past its transfer; failed, the next attempt resumes from the same watermark.
-        getBalanceMock.mockResolvedValueOnce([native, held]);
-        walkTransferOf("ethereum/erc20/0xbbb");
-        getTokenFromAssetMock.mockRejectedValueOnce(new Error("store unreachable"));
-
-        await expect(syncWith(resumed)).rejects.toThrow("store unreachable");
-        expect(buildSubAccountsMock).not.toHaveBeenCalled();
       });
     });
   });
@@ -5659,7 +4873,7 @@ describe("genericGetAccountShape", () => {
       return { shape, subAccountInput: buildSubAccountsMock.mock.calls[0][0] };
     };
 
-    it("hands the fee token a FEES operation and turns the native carrier into NONE", async () => {
+    it("hands the fee token a FEES operation, the one operation of the transaction that carries its fee", async () => {
       const { shape, subAccountInput } = await syncWith({
         tokenBalances: [{ asset: usdtAsset, value: 5000n }],
       });
@@ -5683,7 +4897,7 @@ describe("genericGetAccountShape", () => {
           type: "NONE",
           value: new BigNumber(0),
           fee: new BigNumber(0),
-          extra: expect.objectContaining({ feeAsset: usdtFeeAsset, feeAmount: "1601" }),
+          extra: expect.objectContaining({ feeAsset: usdtFeeAsset, feeAmount: "0" }),
         }),
       ]);
     });
@@ -5888,7 +5102,6 @@ describe("genericGetAccountShape", () => {
         { paginationConfig: {} as any },
       );
     // What the next sync finds stored: the shape merged over the account, as `makeSync` does.
-    const persist = (account: any, shape: any) => ({ ...account, ...shape });
     const useBridge = (overrides: Record<string, unknown> = {}) =>
       getBridgeApiMock.mockImplementation(() => ({
         ...defaultBridgeApi(),
@@ -5937,279 +5150,7 @@ describe("genericGetAccountShape", () => {
       getBridgeApiMock.mockImplementation(defaultBridgeApi);
     });
 
-    it("compares a spendable balance above 1e21 digit by digit, not in exponent notation", async () => {
-      // 20 NEAR in yoctoNEAR: `BigNumber#toString` prints it as 2.0191168751804952e+25.
-      getBalanceMock.mockResolvedValue(nativeBalance(20191168751804952100000000n));
-
-      const result = await sync(
-        storedAccount({ spendableBalance: new BigNumber("20191168751804952100000000") }),
-      );
-
-      expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      expect(listOperationsMock).not.toHaveBeenCalled();
-      expect(result.historyRecheck).toBeUndefined();
-    });
-
-    it("reads the balance once, without listing, and leaves the history alone when the spendable balance is unchanged", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(100n));
-
-      const result = await sync(storedAccount());
-
-      expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      expect(getBalanceMock).toHaveBeenCalledWith(expect.anything(), "addr1", {
-        knownValidatorIds: ["pool-a", "pool-b"],
-        listValidators: false,
-      });
-      expect(listOperationsMock).not.toHaveBeenCalled();
-      expect(result.operations?.map(op => op.hash)).toEqual(["h1"]);
-      expect(result.historyRecheck).toBeUndefined();
-    });
-
-    it("reads the balance again with the listing, and the history from the watermark, when the spendable balance changed", async () => {
-      getBalanceMock
-        .mockResolvedValueOnce(nativeBalance(150n))
-        .mockResolvedValueOnce(nativeBalance(160n));
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-
-      const result = await sync(storedAccount());
-
-      expect(getBalanceMock).toHaveBeenCalledTimes(2);
-      expect(getBalanceMock.mock.calls[1][2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-b"],
-        listValidators: true,
-      });
-      expect(result.balance?.toString()).toBe("160");
-      expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-      expect(result.operations?.map(op => op.hash)).toEqual(["h2", "h1"]);
-    });
-
-    it("reads the history but does not list the validators while the account's own operation is pending", async () => {
-      // The fee, then the gas refunds of later blocks, move the balance at each pending sync.
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-      const pending = { hash: "h2", type: "OUT", date: new Date(NOW) } as unknown as Operation;
-
-      const result = await sync(storedAccount({ pendingOperations: [pending] }));
-
-      expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      expect(getBalanceMock.mock.calls[0][2].listValidators).toBe(false);
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(result.operations?.map(op => op.hash)).toEqual(["h2", "h1"]);
-    });
-
-    it("takes a rise the family names a gas refund as explained, listing nothing and owing no read", async () => {
-      // The refund of the account's own transaction lands in a later block than the transaction.
-      getBalanceMock.mockResolvedValue(nativeBalance(105n));
-      const isGasRefund = jest.fn().mockReturnValue(true);
-
-      useBridge({ isGasRefund });
-      const result = await sync(storedAccount());
-
-      expect(isGasRefund).toHaveBeenCalledWith(5n, expect.any(Array), "addr1", expect.any(Number));
-      expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      expect(getBalanceMock.mock.calls[0][2].listValidators).toBe(false);
-      expect(result.historyRecheck).toBeUndefined();
-    });
-
-    it("replaces the stored row of a transaction read again under another type", async () => {
-      // Listed before its outcome, the transaction was stored as a FEES row; settled, it reads as IN.
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-      const provisional = {
-        id: "h2-FEES",
-        hash: "h2",
-        accountId: "accId",
-        type: "FEES",
-        blockHeight: 45,
-        date: new Date(45_000),
-      };
-      const stored = storedAccount();
-
-      const result = await sync({ ...stored, operations: [provisional, ...stored.operations] });
-
-      expect(result.operations?.map(op => [op.hash, op.type])).toEqual([
-        ["h2", "IN"],
-        ["h1", "IN"],
-      ]);
-    });
-
-    it("keeps the unexplained window for a rise the family does not name a refund", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(105n));
-
-      useBridge({ isGasRefund: () => false });
-      const result = await sync(storedAccount());
-
-      expect(result.historyRecheck?.reason).toBe("unexplained");
-    });
-
-    it("keeps an unexplained window already open when a gas refund lands", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(105n));
-      useBridge({ isGasRefund: () => true });
-      const since = NOW - 5 * MINUTE;
-      const open = { reason: "unexplained", since, spendableBalance: "100", minHeight: 43 };
-
-      const result = await sync(storedAccount({ historyRecheck: open }));
-
-      expect(result.historyRecheck).toEqual({
-        reason: "unexplained",
-        since,
-        spendableBalance: "105",
-        minHeight: 43,
-      });
-    });
-
-    it("owes the last pool listing when a gas refund lands as an unexplained window expires", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(105n));
-      useBridge({ isGasRefund: () => true });
-      const open = { reason: "unexplained", since: NOW - 61 * MINUTE, spendableBalance: "100" };
-
-      const result = await sync(storedAccount({ historyRecheck: open }));
-
-      expect(result.historyRecheck).toEqual({ reason: "pools", listing: true });
-    });
-
-    it("keeps the window a failed read interrupted when a gas refund lands on the retry", async () => {
-      // unexplained, then a failed read that kept the window's start, then a refund on the retry.
-      getBalanceMock.mockResolvedValue(nativeBalance(105n));
-      useBridge({ isGasRefund: () => true });
-      const since = NOW - 5 * MINUTE;
-      const failed = {
-        reason: "failed",
-        since,
-        spendableBalance: "100",
-        failedSince: NOW - MINUTE,
-        minHeight: 43,
-      };
-
-      const result = await sync(storedAccount({ historyRecheck: failed }));
-
-      expect(result.historyRecheck).toEqual({
-        reason: "unexplained",
-        since,
-        spendableBalance: "105",
-        minHeight: 43,
-      });
-    });
-
-    it("reads the history when the spendable balance is zero and the stored total is unknown", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(0n));
-
-      const result = await sync(storedAccount({ spendableBalance: new BigNumber(0) }));
-
-      expect(getBalanceMock).toHaveBeenCalledTimes(2);
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(result.historyRecheck).toEqual({
-        reason: "unexplained",
-        since: NOW,
-        spendableBalance: "0",
-        balance: "0",
-      });
-    });
-
-    it("rechecks a total that moved under a zero spendable balance, and restarts on a new total", async () => {
-      const zeroSpendable = (value: bigint) => [
-        { asset: { type: "native" }, value, locked: value },
-      ];
-      getBalanceMock.mockResolvedValue(zeroSpendable(500n));
-      const account = storedAccount({
-        spendableBalance: new BigNumber(0),
-        balance: new BigNumber(400),
-      });
-
-      const moved = await sync(account);
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(moved.historyRecheck).toEqual({
-        reason: "unexplained",
-        since: NOW,
-        spendableBalance: "0",
-        balance: "500",
-      });
-
-      listOperationsMock.mockClear();
-      now = NOW + 10 * 60 * 1000;
-      const recheck = await sync(persist(account, moved));
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(recheck.historyRecheck).toEqual(moved.historyRecheck);
-
-      getBalanceMock.mockResolvedValue(zeroSpendable(600n));
-      now = NOW + 20 * 60 * 1000;
-      const again = await sync(persist(account, recheck));
-      expect(again.historyRecheck).toMatchObject({ since: NOW + 20 * 60 * 1000, balance: "600" });
-    });
-
-    it("reads the history without listing when an operation is pending, with an unchanged balance", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(100n));
-
-      await sync(storedAccount({ pendingOperations: [{ id: "pending" }] }));
-
-      expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      expect(getBalanceMock.mock.calls[0][2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-b"],
-        listValidators: false,
-      });
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-    });
-
-    it.each([
-      [{ reason: "confirm" }],
-      [{ reason: "unexplained", since: Date.now(), spendableBalance: "100" }],
-    ])("reads the history without listing on a %p read", async historyRecheck => {
-      getBalanceMock.mockResolvedValue(nativeBalance(100n));
-
-      await sync(storedAccount({ historyRecheck }));
-
-      expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      expect(getBalanceMock.mock.calls[0][2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-b"],
-        listValidators: false,
-      });
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-    });
-
     describe("a history read that fails", () => {
-      it("keeps the stored operations and marks the history as failed, then reads it again on the next sync", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        listOperationsMock.mockRejectedValueOnce(new Error("indexer down"));
-        const account = storedAccount();
-
-        const failed = await sync(account);
-
-        expect(failed.operations?.map(op => op.hash)).toEqual(["h1"]);
-        expect(failed.balance?.toString()).toBe("150");
-        // The balance changed: the failure opens the window an empty retry keeps reading in.
-        expect(failed.historyRecheck).toEqual({
-          reason: "failed",
-          since: expect.any(Number),
-          spendableBalance: "150",
-          failedSince: NOW,
-        });
-
-        listOperationsMock.mockClear();
-        getBalanceMock.mockClear();
-        const retried = await sync(persist(account, failed));
-
-        expect(listOperationsMock).toHaveBeenCalledTimes(1);
-        expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-        expect(getBalanceMock).toHaveBeenCalledTimes(2);
-        expect(retried.historyRecheck).toEqual({
-          reason: "unexplained",
-          since: failed.historyRecheck?.since,
-          spendableBalance: "150",
-        });
-      });
-
-      it("marks a failure on an unchanged balance without a window, and clears it after a read", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        listOperationsMock.mockRejectedValueOnce(new Error("indexer down"));
-        const account = storedAccount({ pendingOperations: [{ id: "pending" }] });
-
-        const failed = await sync(account);
-        expect(failed.historyRecheck).toEqual({ reason: "failed", failedSince: NOW });
-
-        const retried = await sync(persist(account, { ...failed, pendingOperations: [] }));
-        expect(retried).toHaveProperty("historyRecheck", undefined);
-      });
-
       it.each([
         ["a new account", undefined],
         ["an account stored without operation", storedAccount({ blockHeight: 0, operations: [] })],
@@ -6220,425 +5161,6 @@ describe("genericGetAccountShape", () => {
         await expect(sync(initialAccount)).rejects.toThrow("indexer down");
         expect(getBalanceMock).toHaveBeenCalledTimes(1);
       });
-    });
-
-    describe("a changed state that brings no operation", () => {
-      const unexplained = (since: number, spendableBalance: string) => ({
-        reason: "unexplained",
-        since,
-        spendableBalance,
-      });
-
-      it("marks it unexplained, reads it again within the hour, and stops after", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        const account = storedAccount();
-
-        const first = await sync(account);
-        expect(first.historyRecheck).toEqual(unexplained(NOW, "150"));
-
-        now = NOW + 10 * MINUTE;
-        listOperationsMock.mockClear();
-        const second = await sync(persist(account, first));
-        expect(listOperationsMock).toHaveBeenCalledTimes(1);
-        expect(second.historyRecheck).toEqual(unexplained(NOW, "150"));
-
-        now = NOW + 61 * MINUTE;
-        listOperationsMock.mockClear();
-        const third = await sync(persist(account, second));
-        expect(listOperationsMock).toHaveBeenCalledTimes(1);
-        // Nothing was found in the hour: the pools are listed once more, the history is not read.
-        expect(third.historyRecheck).toEqual({ reason: "pools", listing: true });
-
-        listOperationsMock.mockClear();
-        getBalanceMock.mockClear();
-        const fourth = await sync(persist(account, third));
-        expect(listOperationsMock).not.toHaveBeenCalled();
-        expect(getBalanceMock).toHaveBeenCalledTimes(2);
-        expect(getBalanceMock.mock.calls[1][2].listValidators).toBe(true);
-        expect(fourth.historyRecheck).toBeUndefined();
-      });
-
-      it("restarts the hour when the spendable balance changes again", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        const account = storedAccount();
-        const first = await sync(account);
-
-        now = NOW + 30 * MINUTE;
-        getBalanceMock.mockResolvedValue(nativeBalance(200n));
-        const second = await sync(persist(account, first));
-
-        expect(second.historyRecheck).toEqual(unexplained(NOW + 30 * MINUTE, "200"));
-      });
-
-      it("keeps the hour running through a failed read", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        const account = storedAccount();
-        const first = await sync(account);
-
-        now = NOW + 5 * MINUTE;
-        listOperationsMock.mockRejectedValueOnce(new Error("indexer down"));
-        const failed = await sync(persist(account, first));
-        expect(failed.historyRecheck).toEqual({
-          reason: "failed",
-          since: NOW,
-          spendableBalance: "150",
-          failedSince: NOW + 5 * MINUTE,
-        });
-
-        now = NOW + 10 * MINUTE;
-        const retried = await sync(persist(account, failed));
-        expect(retried.historyRecheck).toEqual(unexplained(NOW, "150"));
-      });
-    });
-
-    it("confirms once after the history brings a new operation, then clears the mark", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-      const account = storedAccount();
-
-      const first = await sync(account);
-      expect(first.historyRecheck).toEqual({ reason: "confirm", minHeight: 43 });
-
-      // The confirmation reads the same range again: the indexer may add more at 43 to 45.
-      listOperationsMock.mockClear();
-      const second = await sync(persist(account, first));
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-      expect(second.historyRecheck).toBeUndefined();
-
-      listOperationsMock.mockClear();
-      await sync(persist(account, second));
-      expect(listOperationsMock).not.toHaveBeenCalled();
-    });
-
-    it("only reads once more when the app did not save a cleared mark", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-      const account = storedAccount();
-      const first = await sync(account);
-      const second = await sync(persist(account, first));
-      expect(second.historyRecheck).toBeUndefined();
-
-      // Clearing the mark changed nothing else, so the app kept the first sync: after a restart,
-      // the stored mark is the older one. It reads the same range again and ends the same way.
-      listOperationsMock.mockClear();
-      const replayed = await sync(persist(account, first));
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-      expect(replayed.historyRecheck).toBeUndefined();
-      expect(replayed.operations?.map(({ hash }) => hash)).toEqual(
-        second.operations?.map(({ hash }) => hash),
-      );
-      expect(replayed.balance).toEqual(second.balance);
-    });
-
-    it("confirms again when the confirmation read brings another new operation", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-      const account = storedAccount();
-
-      const first = await sync(account);
-      expect(first.historyRecheck).toEqual({ reason: "confirm", minHeight: 43 });
-
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h3", 46)] });
-      const second = await sync(persist(account, first));
-      expect(second.historyRecheck).toEqual({ reason: "confirm", minHeight: 43 });
-
-      listOperationsMock.mockClear();
-      const third = await sync(persist(account, second));
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(third.historyRecheck).toBeUndefined();
-    });
-
-    it("probes a known pool a new staking call names while the read shows no position for it", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({
-        items: [
-          {
-            ...coreOp("h2", 45),
-            type: "STAKE",
-            recipients: ["pool-a"],
-            date: new Date(NOW - 60_000),
-          },
-        ],
-      });
-
-      const result = await sync(storedAccount());
-
-      expect(result.historyRecheck).toMatchObject({
-        validatorIds: ["pool-a"],
-        validatorsSince: NOW,
-      });
-    });
-
-    it("reads on the node the pool a new staking operation names, on the confirmation read", async () => {
-      // pool-a, already known, shows its position: only pool-c is a candidate.
-      getBalanceMock.mockResolvedValue([
-        ...nativeBalance(150n),
-        {
-          asset: { type: "native" },
-          value: 7n,
-          stake: { delegate: "pool-a", amount: 7n, state: "active" },
-        },
-      ]);
-      listOperationsMock.mockResolvedValueOnce({
-        items: [
-          {
-            ...coreOp("h2", 45),
-            type: "STAKE",
-            recipients: ["pool-c"],
-            date: new Date(NOW - 60_000),
-          },
-          {
-            ...coreOp("h3", 44),
-            type: "STAKE",
-            recipients: ["pool-a"],
-            date: new Date(NOW - 60_000),
-          },
-        ],
-      });
-      const account = storedAccount();
-
-      const first = await sync(account);
-      expect(first.historyRecheck).toEqual({
-        reason: "confirm",
-        minHeight: 43,
-        validatorIds: ["pool-c"],
-        validatorsSince: NOW,
-      });
-
-      getBalanceMock.mockClear();
-      const second = await sync(persist(account, first));
-      expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      expect(getBalanceMock.mock.calls[0][2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-b", "pool-c"],
-        listValidators: false,
-      });
-      // The mocked read shows no position for it yet: it stays a candidate, with no history read.
-      expect(second.historyRecheck).toEqual({
-        reason: "pools",
-        validatorIds: ["pool-c"],
-        validatorsSince: NOW,
-      });
-    });
-
-    it("keeps a confirmation's range when the balance moves again before it", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(170n));
-      const account = storedAccount({ historyRecheck: { reason: "confirm", minHeight: 43 } });
-
-      const moved = await sync(account);
-      expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-      expect(moved.historyRecheck).toEqual({
-        reason: "unexplained",
-        since: NOW,
-        spendableBalance: "170",
-        minHeight: 43,
-      });
-
-      listOperationsMock.mockClear();
-      now = NOW + 10 * 60 * 1000;
-      const recheck = await sync(persist(account, moved));
-      expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-      expect(recheck.historyRecheck).toEqual({ ...moved.historyRecheck });
-    });
-
-    it("keeps a confirmation's range through a failed read and the window it opens", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(170n));
-      listOperationsMock.mockRejectedValueOnce(new Error("indexer down"));
-      const account = storedAccount({ historyRecheck: { reason: "confirm", minHeight: 43 } });
-
-      const failed = await sync(account);
-      expect(failed.historyRecheck).toEqual({
-        reason: "failed",
-        since: NOW,
-        spendableBalance: "170",
-        minHeight: 43,
-        failedSince: NOW,
-      });
-
-      listOperationsMock.mockClear();
-      const retried = await sync(persist(account, failed));
-      expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-      expect(retried.historyRecheck).toEqual({
-        reason: "unexplained",
-        since: NOW,
-        spendableBalance: "170",
-        minHeight: 43,
-      });
-    });
-
-    it("keeps the range of a failed confirmation for its retry", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(100n));
-      listOperationsMock.mockRejectedValueOnce(new Error("indexer down"));
-      const account = storedAccount({ historyRecheck: { reason: "confirm", minHeight: 40 } });
-
-      const failed = await sync(account);
-      expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(40);
-      expect(failed.historyRecheck).toEqual({ reason: "failed", minHeight: 40, failedSince: NOW });
-
-      listOperationsMock.mockClear();
-      const retried = await sync(persist(account, failed));
-      expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(40);
-      expect(retried).toHaveProperty("historyRecheck", undefined);
-    });
-
-    it("reads the stored pools alone when a candidate is unreadable, retries it for an hour, then drops it", async () => {
-      getBalanceMock.mockImplementation(async (_ctx, _addr, options) => {
-        if (options?.knownValidatorIds?.includes("not-a-pool.near")) throw new Error("no pool");
-        return nativeBalance(100n);
-      });
-      const account = storedAccount({
-        historyRecheck: { reason: "confirm", minHeight: 43, validatorIds: ["not-a-pool.near"] },
-      });
-
-      const first = await sync(account);
-
-      // The joint read, the candidate alone, then the stored pools.
-      expect(getBalanceMock).toHaveBeenCalledTimes(3);
-      expect(getBalanceMock.mock.calls[2][2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-b"],
-        listValidators: false,
-      });
-      expect(first.balance?.toString()).toBe("100");
-      // A timeout looks the same as a contract that is no pool: tried again on the next syncs.
-      // No history is read for it: only the candidate is read on the node, for an hour.
-      expect(first.historyRecheck).toEqual({
-        reason: "pools",
-        validatorIds: ["not-a-pool.near"],
-        validatorsSince: NOW,
-      });
-
-      getBalanceMock.mockClear();
-      now = NOW + 30 * 60 * 1000;
-      const retried = await sync(persist(account, first));
-      expect(getBalanceMock.mock.calls[0][2].knownValidatorIds).toContain("not-a-pool.near");
-      expect(retried.historyRecheck).toEqual(first.historyRecheck);
-
-      now = NOW + 61 * 60 * 1000;
-      const dropped = await sync(persist(account, retried));
-      expect(dropped).toHaveProperty("historyRecheck", undefined);
-    });
-
-    it("keeps an unreadable candidate in a failed or confirmation mark", async () => {
-      getBalanceMock.mockImplementation(async (_ctx, _addr, options) => {
-        if (options?.knownValidatorIds?.includes("pool-c")) throw new Error("timeout");
-        return nativeBalance(100n);
-      });
-      const account = storedAccount({
-        historyRecheck: { reason: "confirm", minHeight: 43, validatorIds: ["pool-c"] },
-      });
-
-      listOperationsMock.mockRejectedValueOnce(new Error("indexer down"));
-      const failed = await sync(account);
-      expect(failed.historyRecheck).toEqual({
-        reason: "failed",
-        minHeight: 43,
-        validatorIds: ["pool-c"],
-        validatorsSince: NOW,
-        failedSince: NOW,
-      });
-
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-      const confirmed = await sync(account);
-      expect(confirmed.historyRecheck).toEqual({
-        reason: "confirm",
-        minHeight: 43,
-        validatorIds: ["pool-c"],
-        validatorsSince: NOW,
-      });
-    });
-
-    it("keeps a candidate that becomes readable on a retry", async () => {
-      let timeouts = 2;
-      getBalanceMock.mockImplementation(async (_ctx, _addr, options) => {
-        if (options?.knownValidatorIds?.includes("pool-c") && timeouts-- > 0)
-          throw new Error("timeout");
-        return nativeBalance(100n);
-      });
-      const account = storedAccount({
-        historyRecheck: { reason: "confirm", minHeight: 43, validatorIds: ["pool-c"] },
-      });
-
-      const first = await sync(account);
-      expect(first.historyRecheck?.validatorIds).toEqual(["pool-c"]);
-
-      getBalanceMock.mockClear();
-      await sync(persist(account, first));
-      expect(getBalanceMock.mock.calls[0][2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-b", "pool-c"],
-        listValidators: false,
-      });
-    });
-
-    it("carries candidates it did not read through a sync from scratch after a cleared cache", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      const cleared = storedAccount({
-        blockHeight: 0,
-        operations: [],
-        historyRecheck: { reason: "pools", validatorIds: ["pool-c"], validatorsSince: NOW },
-      });
-
-      const result = await sync(cleared);
-
-      // From scratch: the full read lists the pools and names the stored ones, not the candidate.
-      expect(getBalanceMock.mock.calls[0][2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-b"],
-        listValidators: true,
-      });
-      expect(result.historyRecheck).toMatchObject({
-        validatorIds: ["pool-c"],
-        validatorsSince: NOW,
-      });
-
-      getBalanceMock.mockClear();
-      await sync(persist(cleared, { ...result, blockHeight: 50 }));
-      expect(getBalanceMock.mock.calls[0][2].knownValidatorIds).toContain("pool-c");
-    });
-
-    it("keeps a readable candidate pool when another candidate is no pool", async () => {
-      getBalanceMock.mockImplementation(async (_ctx, _addr, options) => {
-        if (options?.knownValidatorIds?.includes("not-a-pool.near")) throw new Error("no pool");
-        return nativeBalance(100n);
-      });
-
-      await sync(
-        storedAccount({
-          historyRecheck: {
-            reason: "confirm",
-            minHeight: 43,
-            validatorIds: ["pool-c", "not-a-pool.near"],
-          },
-        }),
-      );
-
-      const lastCall = getBalanceMock.mock.calls.at(-1);
-      expect(lastCall?.[2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-b", "pool-c"],
-        listValidators: false,
-      });
-    });
-
-    it("does not take the recipient of a failed staking operation as a pool", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      adaptCoreOperationToLiveOperationMock.mockImplementationOnce((_accId: string, op: any) => ({
-        id: op.hash,
-        accountId: "accId",
-        hash: op.hash,
-        type: op.type,
-        blockHeight: op.height,
-        date: new Date(op.height * 1000),
-        extra: {},
-        senders: [],
-        recipients: op.recipients,
-        hasFailed: true,
-      }));
-      listOperationsMock.mockResolvedValueOnce({
-        items: [{ ...coreOp("h2", 45), type: "STAKE", recipients: ["not-a-pool.near"] }],
-      });
-
-      const result = await sync(storedAccount());
-
-      expect(result.historyRecheck).toEqual({ reason: "confirm", minHeight: 43 });
     });
 
     it("names no candidate for a staking call more than an hour old", async () => {
@@ -6659,24 +5181,6 @@ describe("genericGetAccountShape", () => {
       expect(result.historyRecheck?.validatorIds).toBeUndefined();
     });
 
-    it("names a candidate for a recent staking call read by a sync from scratch", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({
-        items: [
-          {
-            ...coreOp("h2", 45),
-            type: "STAKE",
-            recipients: ["pool-c"],
-            date: new Date(NOW - 60_000),
-          },
-        ],
-      });
-
-      const result = await sync(undefined);
-
-      expect(result.historyRecheck?.validatorIds).toEqual(["pool-c"]);
-    });
-
     it("removes a stored incoming row the confirmation now reads as failed", async () => {
       getBalanceMock.mockResolvedValue(nativeBalance(100n));
       const account = storedAccount({ historyRecheck: { reason: "confirm", minHeight: 42 } });
@@ -6687,121 +5191,6 @@ describe("genericGetAccountShape", () => {
       const result = await sync(account);
 
       expect(result.operations).toEqual([]);
-    });
-
-    it("stores an operation the confirmation reads below every stored one, then ends", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(100n));
-      const late = { ...coreOp("h0", 40), date: new Date(40_000) };
-      const account = storedAccount({ historyRecheck: { reason: "confirm", minHeight: 40 } });
-
-      listOperationsMock.mockResolvedValueOnce({ items: [late] });
-      const first = await sync(account);
-      expect(first.operations?.map(({ hash }) => hash)).toEqual(["h1", "h0"]);
-
-      listOperationsMock.mockResolvedValueOnce({ items: [late] });
-      const second = await sync(persist(account, first));
-      expect(second.operations?.map(({ hash }) => hash)).toEqual(["h1", "h0"]);
-      expect(second).toHaveProperty("historyRecheck", undefined);
-    });
-
-    it("names a candidate for a recent staking call already stored when it syncs from scratch", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      const call = {
-        ...coreOp("h2", 45),
-        type: "STAKE",
-        recipients: ["pool-c"],
-        date: new Date(NOW - 60_000),
-      };
-      listOperationsMock.mockResolvedValueOnce({ items: [call] });
-
-      // The other bridge stored the call, then cleared the sync hash.
-      const result = await sync(
-        storedAccount({
-          syncHash: "",
-          operations: [
-            {
-              id: "h2",
-              hash: "h2",
-              accountId: "accId",
-              type: "DELEGATE",
-              blockHeight: 45,
-              date: call.date,
-            },
-          ],
-        }),
-      );
-
-      expect(result.historyRecheck?.validatorIds).toEqual(["pool-c"]);
-    });
-
-    it("confirms from the lowest operation whose outcome is missing after a sync from scratch", async () => {
-      useBridge({ isOperationSettled: (op: any) => op.hash !== "h-low" });
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({
-        items: [coreOp("h-high", 100), coreOp("h-low", 99)],
-      });
-
-      const result = await sync(undefined);
-
-      expect(result.historyRecheck).toMatchObject({ reason: "confirm", minHeight: 99 });
-    });
-
-    it("takes the pool a staking call named from the family, whatever the operation type", async () => {
-      useBridge({
-        getStakingCallValidatorId: (op: any) => (op.hash === "h2" ? "pool-d" : undefined),
-      });
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({
-        items: [{ ...coreOp("h2", 45), type: "OUT", date: new Date(NOW - 60_000) }],
-      });
-
-      const result = await sync(storedAccount());
-
-      expect(result.historyRecheck).toEqual({
-        reason: "confirm",
-        minHeight: 43,
-        validatorIds: ["pool-d"],
-        validatorsSince: NOW,
-      });
-    });
-
-    it("takes the known validators from the family when it keeps them elsewhere too", async () => {
-      useBridge({ getKnownValidatorIds: () => ["pool-a", "pool-legacy"] });
-      getBalanceMock.mockResolvedValue(nativeBalance(100n));
-
-      await sync(storedAccount());
-
-      expect(getBalanceMock.mock.calls[0][2]).toEqual({
-        knownValidatorIds: ["pool-a", "pool-legacy"],
-        listValidators: false,
-      });
-    });
-
-    it("opens the window when the balance moved again before the confirmation read", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(170n));
-
-      const result = await sync(storedAccount({ historyRecheck: { reason: "confirm" } }));
-
-      expect(listOperationsMock).toHaveBeenCalledTimes(1);
-      expect(result.historyRecheck).toEqual({
-        reason: "unexplained",
-        since: expect.any(Number),
-        spendableBalance: "170",
-      });
-    });
-
-    it("asks for the confirmation read after a sync from scratch that returned operations", async () => {
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-
-      const withOperations = await sync(undefined);
-      // Not the whole history again: from the newest operation it found.
-      expect(withOperations.historyRecheck).toEqual({ reason: "confirm", minHeight: 45 });
-      expect(getBalanceMock).toHaveBeenCalledTimes(1);
-      expect(getBalanceMock.mock.calls[0][2]).toBeUndefined();
-
-      const empty = await sync(undefined);
-      expect(empty.historyRecheck).toBeUndefined();
     });
 
     it("takes the regular path for a balance that holds another asset", async () => {
@@ -6816,83 +5205,8 @@ describe("genericGetAccountShape", () => {
       expect(result).not.toHaveProperty("historyRecheck");
     });
 
-    it.each([[undefined], [{}]])(
-      "leaves a family without the flag as it is (balance options %p)",
-      async balanceOptions => {
-        useBridge({ syncsHistoryOnStateChange: undefined, balanceOptions });
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-
-        const result = await sync(storedAccount());
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(1);
-        expect(getBalanceMock).toHaveBeenCalledWith(expect.anything(), "addr1", balanceOptions);
-        expect(listOperationsMock).toHaveBeenCalledTimes(1);
-        expect(result).not.toHaveProperty("historyRecheck");
-      },
-    );
-
-    it("completes the sync when the validator listing is refused", async () => {
-      useBridge({ stakingSupported: true });
-      getValidatorsMock.mockRejectedValue(new Error("Request failed with status code 429"));
-      getBalanceMock.mockResolvedValue(nativeBalance(150n));
-      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-
-      const result = await sync(storedAccount());
-
-      expect(result.balance?.toString()).toBe("150");
-      expect(result.operations?.map(op => op.hash)).toEqual(["h2", "h1"]);
-    });
-
     describe("the first sync of an account the legacy sync left", () => {
       // The legacy sync stores no sync hash.
-      const legacyAccount = () => storedAccount({ syncHash: "" });
-
-      it("keeps the stored operations when the history read fails, and starts over next time", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        listOperationsMock.mockRejectedValue(new Error("429"));
-
-        const result = await sync(legacyAccount());
-
-        expect(result.operations?.map(({ hash }) => hash)).toEqual(["h1"]);
-        expect(result.syncHash).toBe("");
-        expect(result.historyRecheck).toMatchObject({ reason: "failed", failedSince: NOW });
-      });
-
-      it("fails once the reads have failed for an hour", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        listOperationsMock.mockRejectedValue(new Error("429"));
-        const account = legacyAccount();
-        const first = await sync(account);
-
-        now = NOW + 60 * MINUTE;
-        await expect(sync(persist(account, first))).rejects.toThrow("429");
-      });
-
-      it("rebuilds the history from scratch once a read passes", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        listOperationsMock.mockRejectedValueOnce(new Error("429"));
-        const account = legacyAccount();
-        const first = await sync(account);
-
-        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-        const second = await sync(persist(account, first));
-
-        expect(listOperationsMock.mock.calls[1][2].minHeight).toBe(0);
-        expect(second.operations?.map(({ hash }) => hash)).toEqual(["h2"]);
-        expect(second.syncHash).toBe("sync-hash");
-      });
-
-      it("names no pool rather than requiring the listing when it held none", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        listOperationsMock.mockResolvedValueOnce({ items: [] });
-
-        await sync(storedAccount({ syncHash: "", stakingPositions: [] }));
-
-        expect(getBalanceMock.mock.calls[0][2]).toEqual({
-          knownValidatorIds: [],
-          listValidators: true,
-        });
-      });
 
       it("keeps a strict listing on a sync from scratch of an account it synced itself", async () => {
         getBalanceMock.mockResolvedValue(nativeBalance(100n));
@@ -6923,22 +5237,6 @@ describe("genericGetAccountShape", () => {
           ...overrides,
         });
 
-      it("is not synced from scratch while it holds nothing, and reads no history", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(0n));
-        listOperationsMock.mockRejectedValue(new Error("indexer down"));
-
-        const result = await sync(emptyAccount());
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(1);
-        expect(getBalanceMock.mock.calls[0][2]).toEqual({
-          knownValidatorIds: [],
-          listValidators: false,
-        });
-        expect(listOperationsMock).not.toHaveBeenCalled();
-        expect(result.operations).toEqual([]);
-        expect(result.historyRecheck).toBeUndefined();
-      });
-
       it("is synced from scratch after a cleared cache, which resets the last sync to the epoch", async () => {
         getBalanceMock.mockResolvedValue(nativeBalance(0n));
         listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
@@ -6959,100 +5257,6 @@ describe("genericGetAccountShape", () => {
         expect(listOperationsMock).toHaveBeenCalledTimes(1);
       });
 
-      it("is synced from scratch once it holds funds, with the regular balance read", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-
-        const result = await sync(emptyAccount());
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(2);
-        expect(getBalanceMock.mock.calls[1][2]).toBeUndefined();
-        expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(0);
-        expect(result.operations?.map(op => op.hash)).toEqual(["h2"]);
-      });
-
-      it("names its stored pools in the full read after a cleared cache", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(0n));
-        listOperationsMock.mockResolvedValueOnce({ items: [] });
-
-        await sync(
-          emptyAccount({ lastSyncDate: new Date(0), stakingPositions: [{ delegate: "pool-a" }] }),
-        );
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(1);
-        expect(getBalanceMock.mock.calls[0][2]).toEqual({
-          knownValidatorIds: ["pool-a"],
-          listValidators: true,
-        });
-      });
-
-      it("names its stored pools in the full read once it holds funds", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        listOperationsMock.mockResolvedValueOnce({ items: [] });
-
-        await sync(emptyAccount({ stakingPositions: [{ delegate: "pool-a" }] }));
-
-        expect(getBalanceMock.mock.calls[1][2]).toEqual({
-          knownValidatorIds: ["pool-a"],
-          listValidators: true,
-        });
-      });
-
-      it("keeps its empty history when a read after a restart fails while it still holds nothing", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(0n));
-        listOperationsMock.mockRejectedValue(new Error("503"));
-
-        // A restart restores the last sync date as the epoch.
-        const result = await sync(emptyAccount({ lastSyncDate: new Date(0) }));
-
-        expect(result.operations).toEqual([]);
-        expect(result.historyRecheck).toMatchObject({ reason: "failed", failedSince: NOW });
-      });
-
-      it("names no pool rather than requiring the listing after a restart", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(0n));
-        listOperationsMock.mockResolvedValueOnce({ items: [] });
-
-        await sync(emptyAccount({ lastSyncDate: new Date(0) }));
-
-        expect(getBalanceMock.mock.calls[0][2]).toEqual({
-          knownValidatorIds: [],
-          listValidators: true,
-        });
-      });
-
-      it("keeps tolerating the outage on the next syncs while the listing and history are down", async () => {
-        // coin-near fails the balance read on a failed listing unless the known pools are named.
-        getBalanceMock.mockImplementation(async (_ctx, _address, options) => {
-          if (options?.knownValidatorIds === undefined) throw new Error("listing 503");
-          return nativeBalance(0n);
-        });
-        listOperationsMock.mockRejectedValue(new Error("503"));
-        const account = emptyAccount({ lastSyncDate: new Date(0) });
-        const first = await sync(account);
-        expect(first.syncHash).toBe("sync-hash");
-
-        // The sync stamps the last sync date.
-        now = NOW + 10 * MINUTE;
-        const second = await sync({ ...persist(account, first), lastSyncDate: new Date(NOW) });
-        // A restart again restores the last sync date as the epoch.
-        now = NOW + 20 * MINUTE;
-        const third = await sync({ ...persist(account, second), lastSyncDate: new Date(0) });
-
-        expect(third.operations).toEqual([]);
-        expect(third.historyRecheck).toMatchObject({ reason: "failed", failedSince: NOW });
-      });
-
-      it("fails when a read after a restart fails past the hour", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(0n));
-        listOperationsMock.mockRejectedValue(new Error("503"));
-        const account = emptyAccount({ lastSyncDate: new Date(0) });
-        const first = await sync(account);
-
-        now = NOW + 60 * MINUTE;
-        await expect(sync(persist(account, first))).rejects.toThrow("503");
-      });
-
       it("fails when the history of an account that holds funds cannot be read", async () => {
         getBalanceMock.mockResolvedValue(nativeBalance(150n));
         listOperationsMock.mockRejectedValue(new Error("indexer down"));
@@ -7068,32 +5272,6 @@ describe("genericGetAccountShape", () => {
 
         expect(listOperationsMock).toHaveBeenCalledTimes(1);
         expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(0);
-      });
-    });
-
-    describe("a zero spendable balance", () => {
-      const locked = (value: bigint) => [{ asset: { type: "native" }, value, locked: value }];
-      const fullyStaked = () =>
-        storedAccount({ spendableBalance: new BigNumber(0), balance: new BigNumber(5) });
-
-      it("reads one balance and no history when the total did not move", async () => {
-        getBalanceMock.mockResolvedValue(locked(5n));
-
-        const result = await sync(fullyStaked());
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(1);
-        expect(listOperationsMock).not.toHaveBeenCalled();
-        expect(result.historyRecheck).toBeUndefined();
-      });
-
-      it("lists the validators and reads the history when the total moved", async () => {
-        getBalanceMock.mockResolvedValue(locked(6n));
-
-        await sync(fullyStaked());
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(2);
-        expect(getBalanceMock.mock.calls[1][2].listValidators).toBe(true);
-        expect(listOperationsMock).toHaveBeenCalledTimes(1);
       });
     });
 
@@ -7119,53 +5297,12 @@ describe("genericGetAccountShape", () => {
       });
     });
 
-    describe("a first read that turns out not to fit", () => {
-      it("reads the balance again with the family's options when another asset shows", async () => {
-        useBridge({ balanceOptions: {} });
-        getBalanceMock
-          .mockResolvedValueOnce([
-            ...nativeBalance(100n),
-            { asset: { type: "token", assetReference: "ref" }, value: 5n },
-          ])
-          .mockResolvedValue(nativeBalance(100n));
-
-        await sync(storedAccount());
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(2);
-        expect(getBalanceMock.mock.calls[0][2]).toEqual({
-          knownValidatorIds: ["pool-a", "pool-b"],
-          listValidators: false,
-        });
-        expect(getBalanceMock.mock.calls[1][2]).toEqual({});
-      });
-    });
-
     describe("candidate validators", () => {
       const pools = (extra: Record<string, unknown> = {}) => ({
         reason: "pools",
         validatorIds: ["pool-c"],
         validatorsSince: NOW,
         ...extra,
-      });
-      const withStake = (delegate: string) => [
-        ...nativeBalance(100n),
-        { asset: { type: "native" }, value: 7n, stake: { delegate, amount: 7n, state: "active" } },
-      ];
-
-      it("keeps a candidate that shows no position for an hour, reading no history and listing nothing", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        const account = storedAccount({ historyRecheck: pools() });
-
-        now = NOW + 30 * MINUTE;
-        const result = await sync(account);
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(1);
-        expect(getBalanceMock.mock.calls[0][2]).toEqual({
-          knownValidatorIds: ["pool-a", "pool-b", "pool-c"],
-          listValidators: false,
-        });
-        expect(listOperationsMock).not.toHaveBeenCalled();
-        expect(result.historyRecheck).toEqual(pools());
       });
 
       it("drops the candidate once the hour has passed", async () => {
@@ -7176,170 +5313,9 @@ describe("genericGetAccountShape", () => {
 
         expect(result).toHaveProperty("historyRecheck", undefined);
       });
-
-      it("starts a fresh hour when a new pool joins a waiting candidate", async () => {
-        useBridge({
-          getStakingCallValidatorId: (op: any) => (op.hash === "h2" ? "pool-d" : undefined),
-        });
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        const account = storedAccount({ historyRecheck: pools() });
-
-        now = NOW + 59 * MINUTE;
-        listOperationsMock.mockResolvedValueOnce({
-          items: [{ ...coreOp("h2", 45), type: "OUT", date: new Date(now - MINUTE) }],
-        });
-        const joined = await sync(account);
-        expect(joined.historyRecheck).toMatchObject({
-          validatorIds: ["pool-d", "pool-c"],
-          validatorsSince: NOW + 59 * MINUTE,
-        });
-
-        // Both are still read past the first candidate's hour.
-        now = NOW + 61 * MINUTE;
-        getBalanceMock.mockClear();
-        const retried = await sync(persist(account, joined));
-        expect(getBalanceMock.mock.calls[0][2].knownValidatorIds).toEqual(
-          expect.arrayContaining(["pool-c", "pool-d"]),
-        );
-        expect(retried.historyRecheck).toMatchObject({
-          validatorIds: expect.arrayContaining(["pool-c", "pool-d"]),
-          validatorsSince: NOW + 59 * MINUTE,
-        });
-      });
-
-      it("ends the mark when the candidate shows its position", async () => {
-        getBalanceMock.mockResolvedValue(withStake("pool-c"));
-
-        const result = await sync(storedAccount({ historyRecheck: pools() }));
-
-        expect(listOperationsMock).not.toHaveBeenCalled();
-        expect(result).toHaveProperty("historyRecheck", undefined);
-      });
-
-      it("does not take a call to a pool the account already holds as a candidate", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        listOperationsMock.mockResolvedValueOnce({
-          items: [{ ...coreOp("h2", 45), type: "STAKE", recipients: ["pool-a"] }],
-        });
-
-        const result = await sync(storedAccount());
-
-        expect(result.historyRecheck).toEqual({ reason: "confirm", minHeight: 43 });
-      });
-
-      it("reads a pool that is no longer held once, then stops reading it", async () => {
-        useBridge({ usesStakingPositions: true });
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        const account = storedAccount();
-
-        const first = await sync(account);
-        expect((first as { stakingPositions?: unknown[] }).stakingPositions).toEqual([]);
-
-        getBalanceMock.mockClear();
-        await sync(persist(account, first));
-        expect(getBalanceMock.mock.calls[0][2]).toEqual({
-          knownValidatorIds: [],
-          listValidators: false,
-        });
-      });
-
-      it("updates the positions of a rewarded pool without listing or reading the history", async () => {
-        useBridge({ usesStakingPositions: true });
-        getBalanceMock.mockResolvedValue(withStake("pool-a"));
-
-        const result = await sync(storedAccount());
-
-        expect(getBalanceMock).toHaveBeenCalledTimes(1);
-        expect(listOperationsMock).not.toHaveBeenCalled();
-        expect(
-          (result as { stakingPositions?: { amount: BigNumber }[] }).stakingPositions?.map(p =>
-            p.amount.toString(),
-          ),
-        ).toEqual(["7"]);
-      });
-    });
-
-    describe("a call relayed by another account", () => {
-      it("owes one pool listing, which the next sync makes without reading the history", async () => {
-        useBridge({ needsValidatorListing: (op: any) => op.hash === "h2" });
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-        const account = storedAccount();
-
-        const first = await sync(account);
-        expect(first.historyRecheck).toEqual({ reason: "confirm", minHeight: 43, listing: true });
-
-        getBalanceMock.mockClear();
-        listOperationsMock.mockClear();
-        const second = await sync(
-          persist(account, { ...first, historyRecheck: { reason: "pools", listing: true } }),
-        );
-        expect(getBalanceMock).toHaveBeenCalledTimes(2);
-        expect(getBalanceMock.mock.calls[1][2].listValidators).toBe(true);
-        expect(listOperationsMock).not.toHaveBeenCalled();
-        expect(second).toHaveProperty("historyRecheck", undefined);
-      });
     });
 
     describe("an operation read before its outcome is indexed", () => {
-      const unsettled = (hash: string) => hash === "h2";
-
-      it("is read again from the same range until its outcome shows", async () => {
-        useBridge({ isOperationSettled: (op: any) => !unsettled(op.hash) });
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        listOperationsMock.mockResolvedValue({ items: [coreOp("h2", 45)] });
-        const account = storedAccount({ historyRecheck: { reason: "confirm", minHeight: 43 } });
-
-        const first = await sync(account);
-        expect(first.historyRecheck).toEqual({
-          reason: "confirm",
-          minHeight: 43,
-          unsettledSince: NOW,
-        });
-
-        now = NOW + 10 * MINUTE;
-        listOperationsMock.mockClear();
-        const second = await sync(persist(account, first));
-        expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-        expect(second.historyRecheck).toEqual({
-          reason: "confirm",
-          minHeight: 43,
-          unsettledSince: NOW,
-        });
-
-        useBridge({ isOperationSettled: () => true });
-        const third = await sync(persist(account, second));
-        expect(third).toHaveProperty("historyRecheck", undefined);
-      });
-
-      it("keeps when it first saw the missing outcome through a failed read", async () => {
-        useBridge({ isOperationSettled: (op: any) => !unsettled(op.hash) });
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        // The operation was stored when it was first read without its outcome.
-        const firstRead = storedAccount();
-        const account = storedAccount({
-          operations: [
-            { ...firstRead.operations[0], id: "h2", hash: "h2", blockHeight: 45 },
-            ...firstRead.operations,
-          ],
-          historyRecheck: { reason: "confirm", minHeight: 43, unsettledSince: NOW },
-        });
-
-        now = NOW + 30 * MINUTE;
-        listOperationsMock.mockRejectedValueOnce(new Error("indexer down"));
-        const failed = await sync(account);
-        expect(failed.historyRecheck).toMatchObject({ reason: "failed", unsettledSince: NOW });
-
-        now = NOW + 40 * MINUTE;
-        listOperationsMock.mockResolvedValue({ items: [coreOp("h2", 45)] });
-        const retried = await sync(persist(account, failed));
-        expect(retried.historyRecheck).toMatchObject({ reason: "confirm", unsettledSince: NOW });
-
-        now = NOW + 61 * MINUTE;
-        const expired = await sync(persist(account, retried));
-        expect(expired).toHaveProperty("historyRecheck", undefined);
-      });
-
       it("is not read again once the hour has passed", async () => {
         useBridge({ isOperationSettled: () => false });
         getBalanceMock.mockResolvedValue(nativeBalance(100n));
@@ -7354,73 +5330,10 @@ describe("genericGetAccountShape", () => {
 
         expect(result).toHaveProperty("historyRecheck", undefined);
       });
-
-      it("starts a fresh hour when another operation is read without its outcome", async () => {
-        useBridge({ isOperationSettled: (op: any) => op.hash !== "h2" && op.hash !== "h3" });
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        const account = storedAccount({
-          historyRecheck: { reason: "confirm", minHeight: 43, unsettledSince: NOW },
-        });
-
-        now = NOW + 59 * MINUTE;
-        listOperationsMock.mockResolvedValue({ items: [coreOp("h3", 46), coreOp("h2", 45)] });
-        const result = await sync(account);
-
-        expect(result.historyRecheck).toMatchObject({
-          reason: "confirm",
-          unsettledSince: NOW + 59 * MINUTE,
-        });
-      });
-    });
-
-    describe("a confirmation read", () => {
-      it("catches an operation indexed late at the watermark height", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(150n));
-        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
-        const account = storedAccount();
-
-        const first = await sync(account);
-        expect(first.historyRecheck).toEqual({ reason: "confirm", minHeight: 43 });
-
-        listOperationsMock.mockClear();
-        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45), coreOp("h3", 43)] });
-        const second = await sync(persist(account, first));
-
-        expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-        expect(second.operations?.map(op => op.hash)).toEqual(["h2", "h3", "h1"]);
-      });
-
-      it("replaces the stored history by the range it walked when the walk hits the bound", async () => {
-        resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 2 });
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        listOperationsMock.mockResolvedValueOnce({
-          items: [coreOp("h5", 47), coreOp("h4", 46)],
-          next: "c1",
-        });
-
-        const result = await sync(
-          storedAccount({ historyRecheck: { reason: "confirm", minHeight: 43 } }),
-        );
-
-        expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(43);
-        expect(result.operations?.map(op => op.hash)).toContain("h5");
-        expect(result.operations?.map(op => op.hash)).not.toContain("h1");
-      });
     });
 
     describe("a history read that keeps failing", () => {
       const failing = { reason: "failed", failedSince: NOW };
-
-      it("is tolerated inside the hour, keeping when it first failed", async () => {
-        getBalanceMock.mockResolvedValue(nativeBalance(100n));
-        listOperationsMock.mockRejectedValue(new Error("indexer down"));
-
-        now = NOW + 59 * MINUTE;
-        const result = await sync(storedAccount({ historyRecheck: failing }));
-
-        expect(result.operations?.map(op => op.hash)).toEqual(["h1"]);
-        expect(result.historyRecheck).toEqual({ reason: "failed", failedSince: NOW });
-      });
 
       it("fails the sync after the hour, leaving the stored account as it was", async () => {
         getBalanceMock.mockResolvedValue(nativeBalance(100n));

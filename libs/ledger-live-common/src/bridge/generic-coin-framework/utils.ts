@@ -954,26 +954,13 @@ export function isSameAddress(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
-/** Set for a family that opts in to `excludesFeesPaidByOthers`, for the account being synced. */
-export type FeesPayerRule = { accountAddress: string };
-
-export function isFeePaidByAccount(
-  feesPayer: string | undefined,
-  rule: FeesPayerRule | undefined,
-): boolean {
-  if (rule === undefined) return true;
-  return feesPayer !== undefined && isSameAddress(feesPayer, rule.accountAddress);
-}
-
 function computeOperationValue(
   op: CoreOperation,
   opType: OperationType,
   bnFees: BigNumber,
   hasFailed: boolean,
-  feesPayerRule: FeesPayerRule | undefined,
 ): BigNumber {
-  const paidFees = isFeePaidByAccount(op.tx.feesPayer, feesPayerRule) ? bnFees : new BigNumber(0);
-  if (hasFailed) return paidFees;
+  if (hasFailed) return bnFees;
   if (
     op.asset.type === "native" &&
     [
@@ -986,7 +973,7 @@ function computeOperationValue(
       "UPDATE_ACCOUNT",
     ].includes(opType)
   ) {
-    return new BigNumber(op.value.toString()).plus(paidFees);
+    return new BigNumber(op.value.toString()).plus(bnFees);
   }
   return new BigNumber(op.value.toString());
 }
@@ -1011,7 +998,6 @@ export function adaptCoreOperationToLiveOperation(
   accountId: string,
   op: CoreOperation,
   reviveFamilyExtra?: (extraRaw: OperationExtraRaw) => OperationExtra,
-  feesPayerRule?: FeesPayerRule,
 ): Operation {
   const opType = op.type as OperationType;
   const extra = buildOperationExtra(op);
@@ -1028,7 +1014,7 @@ export function adaptCoreOperationToLiveOperation(
   }
   // A fee paid in the token is charged by its own FEES operation, and the failed one keeps its 0 value.
   if (extra.feeAsset && hasFailed) delete extra.assetAmount;
-  const value = computeOperationValue(op, opType, bnFees, hasFailed, feesPayerRule);
+  const value = computeOperationValue(op, opType, bnFees, hasFailed);
 
   // Landed flat beside the framework's own keys and revived through the family's
   // `fromOperationExtraRaw` — the same pair `accountRawAssign.ts` composes — so a family reads one

@@ -10,6 +10,7 @@ import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAs
 import { TokenCurrency } from "@domain/entity-currency-token";
 import { decodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { asCoinModule } from "./coinModuleStub";
 
 jest.mock("../api", () => ({
   getCoinModuleApi: jest.fn(),
@@ -61,9 +62,11 @@ describe("genericPrepareTransaction", () => {
   it("updates fees if they differ", async () => {
     const newFee = new BigNumber(700);
 
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({ value: newFee }),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({ value: newFee }),
+      }),
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, { ...baseTransaction });
@@ -80,9 +83,11 @@ describe("genericPrepareTransaction", () => {
 
   it("estimates fees and forwards memoType and memoValue fields to transactionToIntent", async () => {
     const fee = new BigNumber(100_000_000);
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({ value: fee }),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({ value: fee }),
+      }),
+    );
 
     const txWithMemo = {
       amount: new BigNumber(2_500_000_000),
@@ -110,9 +115,11 @@ describe("genericPrepareTransaction", () => {
   it("returns original transaction if fees are the same", async () => {
     const sameFee = baseTransaction.fees;
 
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({ value: sameFee }),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({ value: sameFee }),
+      }),
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, baseTransaction);
@@ -121,12 +128,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("fills the memo the estimation returns on a transaction without one", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: baseTransaction.fees,
-        parameters: { memoType: "text", memoValue: "Ledger Live" },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: baseTransaction.fees,
+          parameters: { memoType: "text", memoValue: "Ledger Live" },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, baseTransaction);
@@ -137,12 +146,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("fills the memo value and keeps the memo type when the estimation returns no memo type", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: baseTransaction.fees,
-        parameters: { memoValue: "Ledger Live" },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: baseTransaction.fees,
+          parameters: { memoValue: "Ledger Live" },
+        }),
       }),
-    });
+    );
     const transaction = { ...baseTransaction, memoType: "custom" };
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -154,12 +165,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("keeps an existing memo and the reference over repeated preparations", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(700),
-        parameters: { memoType: "text", memoValue: "Ledger Live" },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(700),
+          parameters: { memoType: "text", memoValue: "Ledger Live" },
+        }),
       }),
-    });
+    );
     const transaction = { ...baseTransaction, memoType: "text", memoValue: "my memo" };
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -172,9 +185,11 @@ describe("genericPrepareTransaction", () => {
 
   it("sets fee if original fees are undefined", async () => {
     const newFee = new BigNumber(1234);
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({ value: newFee }),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({ value: newFee }),
+      }),
+    );
 
     const txWithoutFees = { ...baseTransaction, fees: undefined as any };
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -186,9 +201,11 @@ describe("genericPrepareTransaction", () => {
 
   it("returns original if fees are BigNumber-equal but different instance", async () => {
     const sameValue = new BigNumber(baseTransaction.fees.toString()); // different instance
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({ value: sameValue }),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({ value: sameValue }),
+      }),
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, baseTransaction);
@@ -197,18 +214,20 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("propagates gasOptions from estimation parameters", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: {
-          gasOptions: {
-            slow: { maxFeePerGas: 20n, maxPriorityFeePerGas: 2n, nextBaseFee: 15n },
-            medium: { maxFeePerGas: 24n, maxPriorityFeePerGas: 3n, nextBaseFee: 18n },
-            fast: { maxFeePerGas: 30n, maxPriorityFeePerGas: 5n, nextBaseFee: 22n },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: {
+            gasOptions: {
+              slow: { maxFeePerGas: 20n, maxPriorityFeePerGas: 2n, nextBaseFee: 15n },
+              medium: { maxFeePerGas: 24n, maxPriorityFeePerGas: 3n, nextBaseFee: 18n },
+              fast: { maxFeePerGas: 30n, maxPriorityFeePerGas: 5n, nextBaseFee: 22n },
+            },
           },
-        },
+        }),
       }),
-    });
+    );
 
     const txWithoutCustomFees = { ...baseTransaction, customFees: undefined };
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -242,12 +261,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("does not set gasOptions when estimation parameters omit them", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: { gasLimit: 21000n },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: { gasLimit: 21000n },
+        }),
       }),
-    });
+    );
 
     const txWithoutCustomFees = { ...baseTransaction, customFees: undefined };
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -273,12 +294,14 @@ describe("genericPrepareTransaction", () => {
   ])(
     "propagates %s from estimation parameters",
     async (parameterName, parameterValue, expectedValue) => {
-      (getCoinModuleApi as jest.Mock).mockReturnValue({
-        estimateFees: jest.fn().mockResolvedValue({
-          value: new BigNumber(491),
-          parameters: { [parameterName]: parameterValue },
+      (getCoinModuleApi as jest.Mock).mockReturnValue(
+        asCoinModule({
+          estimateFees: jest.fn().mockResolvedValue({
+            value: new BigNumber(491),
+            parameters: { [parameterName]: parameterValue },
+          }),
         }),
-      });
+      );
 
       const txWithoutCustomFees = { ...baseTransaction, customFees: undefined };
       const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -299,17 +322,19 @@ describe("genericPrepareTransaction", () => {
   );
 
   it("clears orphaned EIP-1559 fee fields when estimation returns null", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: {
-          type: 0,
-          gasPrice: 20_000_000_000n,
-          maxFeePerGas: null,
-          maxPriorityFeePerGas: null,
-        },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: {
+            type: 0,
+            gasPrice: 20_000_000_000n,
+            maxFeePerGas: null,
+            maxPriorityFeePerGas: null,
+          },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -331,12 +356,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("does not clear fee fields when estimation omits them", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: { gasLimit: 21000n },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: { gasLimit: 21000n },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -365,12 +392,14 @@ describe("genericPrepareTransaction", () => {
   };
 
   it("propagates a transfer fee from estimation parameters", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: { transferFee },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: { transferFee },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -382,12 +411,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("clears a transfer fee kept from a previously selected asset", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: { gasLimit: 21000n },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: { gasLimit: 21000n },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -400,12 +431,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("clears a transfer fee the estimation reports in an unusable shape", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: { transferFee: { ...transferFee, transferFee: "10" } },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: { transferFee: { ...transferFee, transferFee: "10" } },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -418,17 +451,19 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("propagates an owner token account and a stake account rent", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: {
-          ownerTokenAccount: "ata1",
-          stakeAccountRent: 2282880n,
-          recipientTokenAccount: "ata2",
-          userInputType: "sol",
-        },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: {
+            ownerTokenAccount: "ata1",
+            stakeAccountRent: 2282880n,
+            recipientTokenAccount: "ata2",
+            userInputType: "sol",
+          },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -447,12 +482,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("clears an owner token account and a stake account rent the estimation no longer reports", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: new BigNumber(491),
-        parameters: { gasLimit: 21000n },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: new BigNumber(491),
+          parameters: { gasLimit: 21000n },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -471,12 +508,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("does not propagate the custom gas limit", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: 100000n,
-        parameters: { gasLimit: 22000n }, // custom gasLimit in parameter
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: 100000n,
+          parameters: { gasLimit: 22000n }, // custom gasLimit in parameter
+        }),
       }),
-    });
+    );
 
     const txWithoutCustomFees = {
       ...baseTransaction,
@@ -496,12 +535,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("carries fee parameters the framework does not model onto feeParameters", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: 700n,
-        parameters: { gasLimit: 21000n, energyRequired: "1200", bandwidthRequired: "268" },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: 700n,
+          parameters: { gasLimit: 21000n, energyRequired: "1200", bandwidthRequired: "268" },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, { ...baseTransaction });
@@ -520,16 +561,18 @@ describe("genericPrepareTransaction", () => {
     // The regression that crashed EVM swaps (LIVE-35482): `estimation.parameters` holds native
     // `bigint`, and storing it raw on `feeParameters` made `JSON.stringify(transaction)` throw
     // "Do not know how to serialize a BigInt" the moment the swap flow serialised the transaction.
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: 700n,
-        parameters: {
-          gasLimit: 21000n,
-          maxFeePerGas: 30_000_000_000n,
-          gasOptions: { fast: { maxFeePerGas: 30n, maxPriorityFeePerGas: 5n } },
-        },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: 700n,
+          parameters: {
+            gasLimit: 21000n,
+            maxFeePerGas: 30_000_000_000n,
+            gasOptions: { fast: { maxFeePerGas: 30n, maxPriorityFeePerGas: 5n } },
+          },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, { ...baseTransaction });
@@ -546,12 +589,14 @@ describe("genericPrepareTransaction", () => {
     // The identity check compares a previously-stored (already string) `feeParameters` against a
     // fresh estimation whose values are `bigint`. Normalising the fresh bag to strings first keeps
     // the two comparable, so an unchanged breakdown does not churn referential equality.
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: BigInt(baseTransaction.fees.toFixed()),
-        parameters: { gasLimit: 21000n },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: BigInt(baseTransaction.fees.toFixed()),
+          parameters: { gasLimit: 21000n },
+        }),
       }),
-    });
+    );
 
     const original = { ...baseTransaction, feeParameters: { gasLimit: "21000" } } as any;
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -562,12 +607,14 @@ describe("genericPrepareTransaction", () => {
   it("refreshes feeParameters when the fee value is unchanged but the breakdown is not", async () => {
     // `fees`/`amount`/asset all match here, so this isolates the `feeParameters` term of the
     // early-return identity check: the total can hold while the breakdown behind it moves.
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: BigInt(baseTransaction.fees.toFixed()),
-        parameters: { energyRequired: "2400" },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: BigInt(baseTransaction.fees.toFixed()),
+          parameters: { energyRequired: "2400" },
+        }),
       }),
-    });
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -579,12 +626,14 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("returns the original transaction when the breakdown is unchanged too", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({
-        value: BigInt(baseTransaction.fees.toFixed()),
-        parameters: { energyRequired: "1200" },
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({
+          value: BigInt(baseTransaction.fees.toFixed()),
+          parameters: { energyRequired: "1200" },
+        }),
       }),
-    });
+    );
 
     const original = { ...baseTransaction, feeParameters: { energyRequired: "1200" } } as any;
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -595,9 +644,11 @@ describe("genericPrepareTransaction", () => {
   });
 
   it("clears stale feeParameters when a re-estimation returns none", async () => {
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: jest.fn().mockResolvedValue({ value: 900n }),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: jest.fn().mockResolvedValue({ value: 900n }),
+      }),
+    );
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -610,7 +661,7 @@ describe("genericPrepareTransaction", () => {
 
   it("uses customFees.parameters.fees without calling estimateFees", async () => {
     const estimateFees = jest.fn();
-    (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(account, {
@@ -624,7 +675,7 @@ describe("genericPrepareTransaction", () => {
 
   it("hands the sponsoring context to estimateFees so a sponsored send is estimated as sponsored", async () => {
     const estimateFees = jest.fn().mockResolvedValue({ value: new BigNumber(700) });
-    (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     await prepareTransaction(account, { ...baseTransaction, sponsored: true });
@@ -636,7 +687,7 @@ describe("genericPrepareTransaction", () => {
 
   it("leaves the sponsored key out of the fee parameters when the transaction carries no sponsoring context", async () => {
     const estimateFees = jest.fn().mockResolvedValue({ value: new BigNumber(700) });
-    (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     await prepareTransaction(account, { ...baseTransaction });
@@ -651,7 +702,7 @@ describe("genericPrepareTransaction", () => {
     const estimateFees = jest
       .fn()
       .mockResolvedValue({ value: 50n, parameters: { additionalFees: 100n } });
-    (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
 
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
     const result = await prepareTransaction(
@@ -680,7 +731,9 @@ describe("genericPrepareTransaction", () => {
         parameters: { reserve: 5500n, amountScale: 1000n },
       });
       const validateIntent = jest.fn();
-      (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees, validateIntent });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(
+        asCoinModule({ estimateFees, validateIntent }),
+      );
 
       const prepareTransaction = genericPrepareTransaction("testnet", "local");
       const result = await prepareTransaction(fundedAccount, {
@@ -695,7 +748,7 @@ describe("genericPrepareTransaction", () => {
 
     it("computes the send-max amount for non-delegation modes with useAllAmount", async () => {
       const estimateFees = jest.fn().mockResolvedValue({ value: new BigNumber(1_200_000) });
-      (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
 
       const prepareTransaction = genericPrepareTransaction("testnet", "local");
       const result = await prepareTransaction(fundedAccount, {
@@ -712,7 +765,7 @@ describe("genericPrepareTransaction", () => {
         value: new BigNumber(100),
         parameters: { amount: 12345n },
       });
-      (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
 
       const prepareTransaction = genericPrepareTransaction("testnet", "local");
       const result = await prepareTransaction(fundedAccount, {
@@ -726,7 +779,7 @@ describe("genericPrepareTransaction", () => {
 
     it("subtracts funds committed by pending native operations from the send-max", async () => {
       const estimateFees = jest.fn().mockResolvedValue({ value: new BigNumber(1_200_000) });
-      (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
 
       const prepareTransaction = genericPrepareTransaction("testnet", "local");
       const result = await prepareTransaction(
@@ -751,7 +804,7 @@ describe("genericPrepareTransaction", () => {
     it("refreshes the send-max amount even when fees are unchanged", async () => {
       // fees already equal the estimation, so the early return path must still set the amount
       const estimateFees = jest.fn().mockResolvedValue({ value: new BigNumber(500) });
-      (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
 
       const prepareTransaction = genericPrepareTransaction("testnet", "local");
       const result = await prepareTransaction(fundedAccount, {
@@ -777,7 +830,7 @@ describe("genericPrepareTransaction", () => {
     (transactionToIntent as jest.Mock).mockImplementation((_, transaction) => ({
       amount: BigInt(transaction.amount.toFixed()),
     }));
-    (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
 
     const result = await prepareTransaction(
@@ -817,7 +870,7 @@ describe("genericPrepareTransaction", () => {
     (transactionToIntent as jest.Mock).mockImplementation((_, transaction) => ({
       amount: BigInt(transaction.amount.toFixed()),
     }));
-    (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(asCoinModule({ estimateFees }));
     const prepareTransaction = genericPrepareTransaction("testnet", "local");
 
     const result = await prepareTransaction(
@@ -850,9 +903,11 @@ describe("genericPrepareTransaction", () => {
       findTokenByAddressInCurrency: async () => undefined,
       getTokensSyncHash: async () => "",
     });
-    (getCoinModuleApi as jest.Mock).mockReturnValue({
-      estimateFees: () => Promise.resolve({ value: 0n }),
-    });
+    (getCoinModuleApi as jest.Mock).mockReturnValue(
+      asCoinModule({
+        estimateFees: () => Promise.resolve({ value: 0n }),
+      }),
+    );
     (getBridgeApi as jest.Mock).mockResolvedValue({
       getAssetFromToken: jest.fn().mockImplementation((token: TokenCurrency, owner: string) => ({
         assetOwner: owner,
@@ -898,9 +953,11 @@ describe("genericPrepareTransaction", () => {
 
     function mockRefusedEstimation(validatesRefusedEstimation: boolean) {
       (getBridgeApi as jest.Mock).mockResolvedValue({ validatesRefusedEstimation });
-      (getCoinModuleApi as jest.Mock).mockReturnValue({
-        estimateFees: jest.fn().mockRejectedValue(refusal),
-      });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(
+        asCoinModule({
+          estimateFees: jest.fn().mockRejectedValue(refusal),
+        }),
+      );
     }
 
     it("rejects when the family does not opt in", async () => {
@@ -940,9 +997,11 @@ describe("genericPrepareTransaction", () => {
 
     it("clears the marker on the next successful estimation", async () => {
       const fee = new BigNumber(500);
-      (getCoinModuleApi as jest.Mock).mockReturnValue({
-        estimateFees: jest.fn().mockResolvedValue({ value: fee }),
-      });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(
+        asCoinModule({
+          estimateFees: jest.fn().mockResolvedValue({ value: fee }),
+        }),
+      );
       const failed = {
         ...baseTransaction,
         fees: undefined,
@@ -960,9 +1019,11 @@ describe("genericPrepareTransaction", () => {
     });
 
     it("clears the marker even when the estimated fee equals the one on the transaction", async () => {
-      (getCoinModuleApi as jest.Mock).mockReturnValue({
-        estimateFees: jest.fn().mockResolvedValue({ value: baseTransaction.fees }),
-      });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(
+        asCoinModule({
+          estimateFees: jest.fn().mockResolvedValue({ value: baseTransaction.fees }),
+        }),
+      );
       const failed = { ...baseTransaction, feesEstimationFailed: true };
 
       const prepareTransaction = genericPrepareTransaction("testnet", "local");
@@ -1001,18 +1062,20 @@ describe("genericPrepareTransaction", () => {
     it("recovers once a transient failure clears: the status rejects, the retry estimates", async () => {
       const fee = new BigNumber(500);
       (getBridgeApi as jest.Mock).mockResolvedValue({ validatesRefusedEstimation: true });
-      (getCoinModuleApi as jest.Mock).mockReturnValue({
-        estimateFees: jest.fn().mockRejectedValueOnce(new Error("timeout")).mockResolvedValue({
-          value: fee,
+      (getCoinModuleApi as jest.Mock).mockReturnValue(
+        asCoinModule({
+          estimateFees: jest.fn().mockRejectedValueOnce(new Error("timeout")).mockResolvedValue({
+            value: fee,
+          }),
+          validateIntent: jest.fn().mockResolvedValue({
+            errors: {},
+            warnings: {},
+            estimatedFees: 500n,
+            amount: 100_000n,
+            totalSpent: 100_500n,
+          }),
         }),
-        validateIntent: jest.fn().mockResolvedValue({
-          errors: {},
-          warnings: {},
-          estimatedFees: 500n,
-          amount: 100_000n,
-          totalSpent: 100_500n,
-        }),
-      });
+      );
       const prepareTransaction = genericPrepareTransaction("testnet", "local");
       const getTransactionStatus = genericGetTransactionStatus("testnet", "local");
 
@@ -1032,9 +1095,11 @@ describe("genericPrepareTransaction", () => {
     it("forwards NEAR's computeIntentType to transactionToIntent", async () => {
       const { computeIntentType } = await import("../../../families/near/bridge/api");
       (getBridgeApi as jest.Mock).mockResolvedValue({ computeIntentType });
-      (getCoinModuleApi as jest.Mock).mockReturnValue({
-        estimateFees: jest.fn().mockResolvedValue({ value: 500n }),
-      });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(
+        asCoinModule({
+          estimateFees: jest.fn().mockResolvedValue({ value: 500n }),
+        }),
+      );
 
       const nearAccount = { ...account, currency: { id: "near" } } as any;
       const nearTx = { ...baseTransaction, family: "near", mode: "withdraw" } as any;
@@ -1070,7 +1135,9 @@ describe("genericPrepareTransaction", () => {
       const { default: cosmosBridge } = await import("../../../families/cosmos/bridge/api");
       const estimateFees = jest.fn().mockResolvedValue({ value: fee });
       (getBridgeApi as jest.Mock).mockResolvedValue(cosmosBridge(cosmos));
-      (getCoinModuleApi as jest.Mock).mockReturnValue({ estimateFees, craftTransactionData });
+      (getCoinModuleApi as jest.Mock).mockReturnValue(
+        asCoinModule({ estimateFees, craftTransactionData }),
+      );
       // run the real intent builder so the intent handed to estimateFees is the one a coin module sees
       (transactionToIntent as jest.Mock).mockImplementation(
         jest.requireActual("../utils").transactionToIntent,
