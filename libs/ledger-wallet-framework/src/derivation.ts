@@ -38,7 +38,6 @@ export type GetAddressOptions = {
   verify?: boolean;
   forceFormat?: string;
   devicePath?: string;
-  segwit?: boolean;
 };
 
 /** The `forceFormat` asking the device for the account's shielded address instead of its transparent one. */
