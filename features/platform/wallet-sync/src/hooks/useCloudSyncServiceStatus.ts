@@ -1,6 +1,6 @@
 import { useSelector } from "react-redux";
 import { cloudSyncStatusApi } from "@domain/api-cloud-sync-status";
-import { selectIsCloudSyncOnline } from "@shared/api-services";
+import { classifyQueryError, selectIsCloudSyncOnline } from "@shared/api-services";
 import { CloudSyncServiceStatusError } from "../errors";
 
 /** The name and version of the Cloud Sync backend, as it reports them. */
@@ -108,17 +108,19 @@ function toError(error: QueryError): CloudSyncServiceStatusError | null {
 }
 
 function convertError(error: NonNullable<QueryError>): CloudSyncServiceStatusError {
-  if (!("status" in error)) return new CloudSyncServiceStatusError("unknown");
-  if (typeof error.status === "number")
-    return new CloudSyncServiceStatusError("http", error.status);
-  switch (error.status) {
-    case "FETCH_ERROR":
-    case "TIMEOUT_ERROR":
+  // The error of a body that is not a status, from `catchSchemaFailure`: the shared
+  // classification only knows it as unknown.
+  if ("status" in error && error.status === "CUSTOM_ERROR") {
+    return new CloudSyncServiceStatusError("invalid-response", undefined, error.error);
+  }
+  const classified = classifyQueryError(error);
+  switch (classified?.kind) {
+    case "network":
       return new CloudSyncServiceStatusError("network");
-    case "PARSING_ERROR":
-      return new CloudSyncServiceStatusError("invalid-response", error.originalStatus);
-    case "CUSTOM_ERROR":
-      return new CloudSyncServiceStatusError("invalid-response", undefined, error.error);
+    case "http":
+      return new CloudSyncServiceStatusError("http", classified.status);
+    case "parsing":
+      return new CloudSyncServiceStatusError("invalid-response", classified.originalStatus);
     default:
       return new CloudSyncServiceStatusError("unknown");
   }
