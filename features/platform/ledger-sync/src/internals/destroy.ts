@@ -12,6 +12,7 @@ import type {
   LedgerSyncDestroyOptions,
   LedgerSyncDestroyOutcome,
 } from "../types";
+import { LedgerSyncDestroyPartialError } from "../errors";
 import { trackLedgerSyncDeactivated } from "./analytics";
 import type {
   LedgerSyncBackupDeletion,
@@ -41,6 +42,8 @@ export type DestroyRequest = Readonly<{
     arg: LedgerSyncDestroyArg,
   ) => Readonly<{ unwrap: () => Promise<LedgerSyncBackupDeletion> }>;
   callbacks: Pick<LedgerSyncDestroyOptions, "onBeforeReset" | "onAfterReset" | "onError">;
+  /** Forgets the request state of the mutation, which would show the failure of a superseded one. */
+  resetRequest: () => void;
 }>;
 
 /** Binds the deletion below to the store of the app. */
@@ -54,7 +57,8 @@ export function createDestroyContext(
 /**
  * Deletes the Ledger Sync backup, or joins the deletion of this store in flight for the same
  * client, member and key tree, and resolves how it ended. See `LedgerSyncDestroyOutcome`; a
- * failure rejects, after `onError`.
+ * failure rejects, after `onError`, unless the key ring was reset or joined again meanwhile: the
+ * outcome is then `superseded`, with whether the Cloud Sync data was deleted.
  *
  * In order: the Cloud Sync data, the membership of the key tree, then, if the key ring still has
  * the member the deletion started with, `onBeforeReset`, the reset, `ledgersync_deactivated`, the
@@ -90,13 +94,25 @@ const pendingDeletions = new WeakMap<
   }>
 >();
 
-// What each store deleted of a deletion that failed half way, until one ends or the member changes.
-const memories = new WeakMap<object, { session: KeyRingSession; streamRef: KeyRingStreamRef }>();
+// What each store deleted through each client of a deletion that failed half way, until one ends or
+// the member changes: another client reaches another backend, whose data is not deleted yet.
+const memories = new WeakMap<
+  object,
+  WeakMap<object, { session: KeyRingSession; streamRef: KeyRingStreamRef }>
+>();
 
-function deletionMemoryOf(store: object): LedgerSyncDeletionMemory {
+function deletionMemoryOf(store: object, client: object): LedgerSyncDeletionMemory {
+  const ofClient = () => {
+    let clients = memories.get(store);
+    if (!clients) {
+      clients = new WeakMap();
+      memories.set(store, clients);
+    }
+    return clients;
+  };
   return {
     isCloudSyncDeleted(session, streamRef) {
-      const remembered = memories.get(store);
+      const remembered = memories.get(store)?.get(client);
       return (
         remembered !== undefined &&
         isSameKeyRingMember(remembered.session, session) &&
@@ -105,17 +121,17 @@ function deletionMemoryOf(store: object): LedgerSyncDeletionMemory {
       );
     },
     rememberCloudSyncDeleted(session, streamRef) {
-      memories.set(store, { session, streamRef });
+      ofClient().set(client, { session, streamRef });
     },
     forget() {
-      memories.delete(store);
+      memories.get(store)?.delete(client);
     },
   };
 }
 
 async function runDeletion(
   { store, dispatch }: DestroyContext,
-  { client, cloudSync, deleteBackup, callbacks }: DestroyRequest,
+  { client, cloudSync, deleteBackup, callbacks, resetRequest }: DestroyRequest,
   operation: LedgerSyncOperation,
 ): Promise<LedgerSyncDestroyOutcome> {
   let deletion: LedgerSyncBackupDeletion;
@@ -123,9 +139,14 @@ async function runDeletion(
     deletion = await deleteBackup({
       client,
       cloudSync,
-      memory: deletionMemoryOf(store),
+      memory: deletionMemoryOf(store, client),
     }).unwrap();
   } catch (error) {
+    // The key ring was reset or joined again meanwhile: the failure is not the current one's.
+    if (!isSameKeyRingMember(selectKeyRingSession(store.getState()), operation.session)) {
+      resetRequest();
+      return { type: "superseded", backupDeleted: error instanceof LedgerSyncDestroyPartialError };
+    }
     callbacks.onError?.();
     throw error;
   }

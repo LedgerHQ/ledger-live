@@ -37,13 +37,24 @@ function setup() {
   // The real endpoint, as the hook hands it over.
   const deleteBackup = (arg: LedgerSyncDestroyArg) =>
     store.dispatch(ledgerSyncApi.endpoints.destroyLedgerSync.initiate(arg));
+  const resetRequest = jest.fn();
   const request = (callbacks: DestroyRequest["callbacks"] = {}): DestroyRequest => ({
     client,
     cloudSync,
     deleteBackup,
     callbacks,
+    resetRequest,
   });
-  return { store, context, client, leaveTree, cloudSync, request, sequence };
+  return { store, context, client, leaveTree, cloudSync, request, resetRequest, sequence };
+}
+
+async function replaceKeyRing(store: ReturnType<typeof setup>["store"]) {
+  const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+  act(() => {
+    store.dispatch(resetKeyRingState());
+    store.dispatch(commitKeyRingMemberKey(newMemberKey));
+    store.dispatch(commitKeyRingTree(newTreeUpdate("joined-again-root")));
+  });
 }
 
 describe("destroyLedgerSyncBackup", () => {
@@ -188,5 +199,62 @@ describe("destroyLedgerSyncBackup", () => {
       });
       expect(outcome).toEqual(expected);
     }
+  });
+
+  describe("when the key ring is replaced while the deletion runs", () => {
+    it("should resolve superseded, with no onError, for a Cloud Sync failure that arrives late", async () => {
+      const { store, context, request, cloudSync, resetRequest } = setup();
+      const held = deferred<void>();
+      cloudSync.destroy.mockReturnValueOnce(held.promise);
+      const onError = jest.fn();
+
+      const outcome = destroyLedgerSyncBackup(context, request({ onError }));
+      await waitFor(() => expect(cloudSync.destroy).toHaveBeenCalledTimes(1));
+      await replaceKeyRing(store);
+      held.reject(new Error("Cloud Sync down"));
+
+      await expect(outcome).resolves.toEqual({ type: "superseded", backupDeleted: false });
+      expect(onError).not.toHaveBeenCalled();
+      expect(resetRequest).toHaveBeenCalledTimes(1);
+      expect(selectKeyRingTreeId(store.getState())).toBe("joined-again-root");
+    });
+
+    it("should tell that the Cloud Sync data was deleted when leaving the tree failed late", async () => {
+      const { store, context, request, leaveTree, cloudSync } = setup();
+      const held = deferred<{ treeDestroyed: boolean }>();
+      leaveTree.mockReturnValueOnce(held.promise);
+      const onError = jest.fn();
+
+      const outcome = destroyLedgerSyncBackup(context, request({ onError }));
+      await waitFor(() => expect(leaveTree).toHaveBeenCalledTimes(1));
+      await replaceKeyRing(store);
+      held.reject(new Error("leaving failed"));
+
+      await expect(outcome).resolves.toEqual({ type: "superseded", backupDeleted: true });
+      expect(cloudSync.destroy).toHaveBeenCalledTimes(1);
+      expect(onError).not.toHaveBeenCalled();
+    });
+  });
+
+  it("should delete the Cloud Sync data again through another client after a half deletion", async () => {
+    const { context, request, cloudSync, leaveTree } = setup();
+    leaveTree.mockRejectedValueOnce(new Error("leaving failed"));
+    await expect(destroyLedgerSyncBackup(context, request())).rejects.toBeInstanceOf(
+      LedgerSyncDestroyPartialError,
+    );
+    const otherCloudSync = { destroy: jest.fn().mockResolvedValue(undefined) };
+    const otherClient = fakeKeyRingClient({
+      getStream: () => fakeStream(),
+      destroy: jest.fn().mockResolvedValue({ treeDestroyed: true }),
+    });
+
+    await destroyLedgerSyncBackup(context, {
+      ...request(),
+      client: otherClient,
+      cloudSync: otherCloudSync,
+    });
+
+    expect(cloudSync.destroy).toHaveBeenCalledTimes(1);
+    expect(otherCloudSync.destroy).toHaveBeenCalledTimes(1);
   });
 });

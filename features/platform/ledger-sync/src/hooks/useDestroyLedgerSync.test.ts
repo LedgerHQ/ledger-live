@@ -328,6 +328,34 @@ describe("useDestroyLedgerSync", () => {
     },
   );
 
+  it("should show no error for a failure that arrives after the key ring was joined again", async () => {
+    const deletion = deferred<void>();
+    const onError = jest.fn();
+    const { result, cloudSync, store } = renderDestroy({ onError });
+    cloudSync.destroy.mockReturnValueOnce(deletion.promise);
+    const newMemberKey = await mockEnvironmentKeyRingClient().createMemberKey();
+    let destroyed: Promise<LedgerSyncDestroyOutcome> = Promise.resolve({ type: "local-reset" });
+    act(() => {
+      destroyed = result.current.destroy();
+    });
+    await waitFor(() => expect(cloudSync.destroy).toHaveBeenCalledTimes(1));
+    act(() => {
+      store.dispatch(resetKeyRingState());
+      store.dispatch(commitKeyRingMemberKey(newMemberKey));
+      store.dispatch(commitKeyRingTree(newTreeUpdate("joined-again-root")));
+    });
+
+    let outcome: LedgerSyncDestroyOutcome | undefined;
+    await act(async () => {
+      deletion.reject(new Error("Cloud Sync down"));
+      outcome = await destroyed;
+    });
+
+    expect(outcome).toEqual({ type: "superseded", backupDeleted: false });
+    expect(onError).not.toHaveBeenCalled();
+    expect(result.current.error).toBeNull();
+  });
+
   it("should report the deletion as pending while it runs", async () => {
     const deletion = deferred<void>();
     const { result, cloudSync } = renderDestroy();
