@@ -117,6 +117,28 @@ describe("useLedgerSyncServiceStatus", () => {
     expect(result.current.error?.message).not.toContain("internal-detail-4242");
   });
 
+  it.each([
+    ["the key ring", "keyRingStatus", { message: "unknown route" }, 404],
+    ["Cloud Sync", "cloudSyncStatus", {}, 503],
+  ] as const)(
+    "should keep the identity of the error of %s across renders that change nothing",
+    async (_backend, endpoint, body, status) => {
+      endpoints[endpoint].mockImplementation(() => HttpResponse.json(body, { status }));
+      startRetryClock();
+      const { result, rerender } = renderLedgerSyncHook(() =>
+        useLedgerSyncServiceStatus({ client, cloudSyncApiBaseUrl: CLOUD_SYNC_URL, enabled: true }),
+      );
+      await waitFor(() => expect(result.current.state).toBe("failed"), RETRIES_DONE);
+      const { error } = result.current;
+
+      rerender();
+      rerender();
+
+      expect(error).toBeInstanceOf(Error);
+      expect(result.current.error).toBe(error);
+    },
+  );
+
   it("should not report a malformed Cloud Sync status as available", async () => {
     endpoints.cloudSyncStatus.mockImplementation(() => HttpResponse.json({ name: "cloud-sync" }));
     startRetryClock();

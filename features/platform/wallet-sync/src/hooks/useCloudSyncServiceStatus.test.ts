@@ -104,6 +104,35 @@ describe("useCloudSyncServiceStatus", () => {
     stopListeners();
   });
 
+  it("keeps the identity of its data across renders that change nothing", async () => {
+    const { result, rerender, stopListeners } = renderStatus();
+    await waitFor(() => expect(result.current.state).toBe("available"));
+    const { data } = result.current;
+
+    rerender();
+    rerender();
+
+    expect(result.current.data).toBe(data);
+    stopListeners();
+  });
+
+  it(
+    "keeps the identity of its error across renders that change nothing",
+    async () => {
+      respondWith = () => HttpResponse.json({ name: "cloud-sync" });
+      const { result, rerender, stopListeners } = await renderFailedStatus();
+      const { error } = result.current;
+
+      rerender();
+      rerender();
+
+      expect(error).toBeInstanceOf(CloudSyncServiceStatusError);
+      expect(result.current.error).toBe(error);
+      stopListeners();
+    },
+    FAILURE_TEST_TIMEOUT_MS,
+  );
+
   it("never renders a ready state before the first status", async () => {
     const store = makeStore();
     const stopListeners = setupListeners(store.dispatch);

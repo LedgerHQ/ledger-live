@@ -56,10 +56,7 @@ export function useCloudSyncServiceStatus(
   const query = statusEndpoint.useQueryState(cloudSyncApiBaseUrl);
 
   const error = toError(query.error);
-  const data = query.currentData && {
-    name: query.currentData.name,
-    version: query.currentData.version,
-  };
+  const data = viewOf(query.currentData);
   const state = stateOf({ enabled, hasData: data !== undefined, hasError: error !== null });
   return {
     state,
@@ -83,8 +80,34 @@ const statusEndpoint = cloudSyncStatusApi.endpoints.getCloudSyncServiceStatus;
 
 type QueryError = ReturnType<typeof statusEndpoint.useQueryState>["error"];
 
+// One view and one error per cached status and failure: a render that reads the same ones again
+// gets the same objects, as a consumer that depends on their identity needs.
+const views = new WeakMap<object, CloudSyncServiceStatusView>();
+const errors = new WeakMap<object, CloudSyncServiceStatusError>();
+
+type QueryStatus = ReturnType<typeof statusEndpoint.useQueryState>["currentData"];
+
+function viewOf(status: QueryStatus): CloudSyncServiceStatusView | undefined {
+  if (status === undefined) return undefined;
+  let view = views.get(status);
+  if (!view) {
+    view = { name: status.name, version: status.version };
+    views.set(status, view);
+  }
+  return view;
+}
+
 function toError(error: QueryError): CloudSyncServiceStatusError | null {
   if (error === undefined) return null;
+  let converted = errors.get(error);
+  if (!converted) {
+    converted = convertError(error);
+    errors.set(error, converted);
+  }
+  return converted;
+}
+
+function convertError(error: NonNullable<QueryError>): CloudSyncServiceStatusError {
   if (!("status" in error)) return new CloudSyncServiceStatusError("unknown");
   if (typeof error.status === "number")
     return new CloudSyncServiceStatusError("http", error.status);
