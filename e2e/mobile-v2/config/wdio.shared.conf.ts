@@ -1,9 +1,6 @@
 import { setEnv } from "@shared/env";
 import { rmSync } from "node:fs";
-import { formatEnvData, formatFlagsData } from "@ledgerhq/live-e2e-shared";
-import { appendFile } from "node:fs/promises";
-import path from "node:path";
-import { initBridge, closeBridge, getEnvs, getFlags } from "@e2e-mobile/bridge/server";
+import { initBridge, closeBridge } from "@e2e-mobile/bridge/server";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { releaseOrphanedSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
 import { TimingService } from "@e2e-mobile/services/TimingService";
@@ -16,16 +13,16 @@ import {
   ensurePrebuiltWda,
 } from "@e2e-mobile/utils/AppiumDrivers";
 
-import logger from "@wdio/logger";
+import { AllureReportingService } from "@e2e-mobile/services/AllureReportingService";
 
 import type { ActiveAppInfo } from "webdriverio";
 
 const ARTIFACTS_PATH = "artifacts";
+const ALLURE_DIR = `${ARTIFACTS_PATH}/allure`;
+const ALLURE_RESULTS_DIR = `${ALLURE_DIR}/results`;
 const NANO_APP_CATALOG_PATH = `${ARTIFACTS_PATH}/appVersion/nano-app-catalog.json`;
 const INSTANCES_COUNT = Number(process.env.E2E_WDIO_INSTANCES) || 1;
 const IS_INSPECT_ENABLED = process.argv.includes("--inspect-wdio");
-
-const configLogger = logger("WDIO Config");
 
 export const baseConfig: WebdriverIO.Config = {
   //
@@ -143,6 +140,7 @@ export const baseConfig: WebdriverIO.Config = {
       },
     ]),
     [TimingService, { outputPath: process.env.E2E_TIMING_OUTPUT_FILE }],
+    [AllureReportingService, { allureDir: ALLURE_DIR, allureResultsDir: ALLURE_RESULTS_DIR }],
   ],
   // Framework you want to run your specs with.
   // The following are supported: Mocha, Jasmine, and Cucumber
@@ -169,9 +167,9 @@ export const baseConfig: WebdriverIO.Config = {
     [
       "allure",
       {
-        outputDir: `${ARTIFACTS_PATH}/allure/results`,
-        tmsLinkTemplate: "https://ledgerhq.atlassian.net/browse/{}",
-        issueLinkTemplate: "https://ledgerhq.atlassian.net/browse/{}",
+        outputDir: ALLURE_RESULTS_DIR,
+        disableWebdriverStepsReporting: true,
+        disableWebdriverScreenshotsReporting: true,
       },
     ],
   ],
@@ -196,7 +194,6 @@ export const baseConfig: WebdriverIO.Config = {
    */
   onPrepare: async function (config, capabilities: WebdriverIO.Capabilities[]) {
     rmSync(NANO_APP_CATALOG_PATH, { force: true });
-    rmSync(`${ARTIFACTS_PATH}/allure`, { recursive: true, force: true });
     process.env.APPIUM_HOME = APPIUM_HOME;
     await ensureAppiumServer();
 
@@ -283,7 +280,7 @@ export const baseConfig: WebdriverIO.Config = {
   /**
    * Function to be executed before a test (in Mocha/Jasmine) starts.
    */
-  // beforeTest: async function (test) {
+  // beforeTest: function (test, context) {
   // },
   /**
    * Hook that gets executed _before_ a hook within the suite starts (e.g. runs before calling
@@ -295,7 +292,7 @@ export const baseConfig: WebdriverIO.Config = {
    * Hook that gets executed _after_ a hook within the suite starts (e.g. runs after calling
    * afterEach in Mocha)
    */
-  // afterHook: function (test, context, { error, result, duration, passed, retries }, hookName) {
+  // afterHook: function (test, context, { error, result, duration, passed, retries }) {
   // },
   /**
    * Function to be executed after a test (in Mocha/Jasmine only)
@@ -307,17 +304,8 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {boolean} result.passed    true if test has passed, otherwise false
    * @param {object}  result.retries   information about spec related retries, e.g. `{ attempts: 0, limit: 0 }`
    */
-  afterTest: async function (test, context, { error, result, duration, passed, retries }) {
-    if (!passed) {
-      try {
-        await driver.takeScreenshot();
-      } catch (screenshotErr) {
-        const message =
-          screenshotErr instanceof Error ? screenshotErr.message : String(screenshotErr);
-        configLogger.warn(`Screenshot skipped (session may be dead): ${message}`);
-      }
-    }
-  },
+  // afterTest: function (test, context, { error, result, duration, passed, retries }) {
+  // },
   /**
    * Hook that gets executed after the suite has ended
    * @param {object} suite suite details
@@ -341,16 +329,7 @@ export const baseConfig: WebdriverIO.Config = {
    * @param {Array.<String>} specs List of spec file paths that ran
    */
   after: async function (result, capabilities, specs) {
-    try {
-      const flagsData = formatFlagsData(JSON.parse(await getFlags()));
-      const envsData = formatEnvData(JSON.parse(await getEnvs()));
-      await appendFile(
-        path.resolve(`${ARTIFACTS_PATH}/allure/results/environment.properties`),
-        flagsData + envsData,
-      );
-    } finally {
-      await SpeculosUtils.removeSpeculosAndDeregisterKnownSpeculos();
-    }
+    await SpeculosUtils.removeSpeculosAndDeregisterKnownSpeculos();
   },
   /**
    * Gets executed right after terminating the webdriver session.

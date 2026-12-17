@@ -11,6 +11,10 @@ declare global {
         websocketPort: number;
         wsToken: string;
       };
+      "custom:data"?: {
+        isLastRetry: boolean;
+        captureBridgeEnv: boolean;
+      };
       "custom:state": {
         switchedWebview: Webview | undefined;
       };

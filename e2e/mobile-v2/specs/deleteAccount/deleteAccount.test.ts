@@ -1,9 +1,9 @@
 import pages from "@e2e-mobile/pages/pages";
+import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
 import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import type { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
-import { addOwner, addTag, addTestId } from "@wdio/allure-reporter";
 
 type DeleteAccountTestOptions = {
   account: AccountType;
@@ -23,13 +23,9 @@ export function runDeleteAccountTest(options: DeleteAccountTestOptions) {
     });
 
     it(`[${account.currency.testLabel}] - Delete account`, async () => {
-      await addOwner(Team.WALLET_XP);
-      for (const tmsLink of tmsLinks) {
-        await addTestId(tmsLink);
-      }
-      for (const tag of tags) {
-        await addTag(tag);
-      }
+      await setTeamOwner(Team.WALLET_XP);
+      await addTmsLinks(tmsLinks);
+      await addTestTags(tags);
 
       await pages.account.openViaDeeplink();
       await pages.account.expectAccountName(account.accountName);
