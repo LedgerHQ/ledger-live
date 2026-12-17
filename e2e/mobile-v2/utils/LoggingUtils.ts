@@ -71,6 +71,7 @@ function stripConsoleFormatting(text: string): string {
     .replace(/%c[^%{]*/g, "")
     .replace(/background:\s*#[0-9a-fA-F]+\s*;\s*color:\s*#[0-9a-fA-F]+\s*;?/g, "")
     .replace(/color:\s*#[0-9a-fA-F]+\s*;?/g, "")
+    .replace(/\s{2,}/g, " ")
     .trim();
 }
 
