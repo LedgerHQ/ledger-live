@@ -1,0 +1,41 @@
+import type { Operation } from "@ledgerhq/types-live";
+import { mergeRefetchedOperations } from "./mergeRefetchedOperations";
+
+const op = (id: string, hash: string, day: number) =>
+  ({ id, hash, date: new Date(2026, 0, day) }) as Operation;
+
+describe("mergeRefetchedOperations", () => {
+  it("drops a stored operation whose hash is refetched under another id", () => {
+    const stored = [op("tx1-OUT", "tx1", 2), op("tx0-IN", "tx0", 1)];
+    const fetched = [op("tx1-FEES", "tx1", 2)];
+
+    const merged = mergeRefetchedOperations(stored, fetched, ["tx1"]);
+
+    expect(merged.map(({ id }) => id)).toEqual(["tx1-FEES", "tx0-IN"]);
+  });
+
+  it("drops a stored operation whose hash is refetched without producing any operation", () => {
+    const stored = [op("tx1-OUT", "tx1", 2), op("tx0-IN", "tx0", 1)];
+
+    const merged = mergeRefetchedOperations(stored, [], ["tx1"]);
+
+    expect(merged.map(({ id }) => id)).toEqual(["tx0-IN"]);
+  });
+
+  it("keeps the stored operations whose hash is not refetched", () => {
+    const stored = [op("tx1-OUT", "tx1", 2), op("tx0-IN", "tx0", 1)];
+
+    const merged = mergeRefetchedOperations(stored, [], ["other"]);
+
+    expect(merged).toEqual(stored);
+  });
+
+  it("keeps a refetched operation with the same id and keeps the older fetched ones", () => {
+    const stored = [op("tx1-IN", "tx1", 3)];
+    const fetched = [op("tx1-IN", "tx1", 3), op("tx0-IN", "tx0", 1)];
+
+    const merged = mergeRefetchedOperations(stored, fetched, ["tx1", "tx0"]);
+
+    expect(merged.map(({ id }) => id)).toEqual(["tx1-IN", "tx0-IN"]);
+  });
+});

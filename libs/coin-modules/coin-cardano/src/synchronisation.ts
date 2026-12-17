@@ -3,7 +3,6 @@ import { encodeAccountId, getSyncHash } from "@ledgerhq/ledger-wallet-framework/
 import {
   AccountShapeInfo,
   GetAccountShape,
-  mergeOpsKeepingOlder,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
@@ -17,6 +16,7 @@ import { getDelegationInfo } from "./api/getDelegationInfo";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
+import { mergeRefetchedOperations } from "./mergeRefetchedOperations";
 import {
   calculateMinAdaForTokens,
   computeAdaBalance,
@@ -190,7 +190,11 @@ export const makeGetAccountShape =
       ),
     );
 
-    const operations = mergeOpsKeepingOlder(oldOperations, newOperations);
+    const operations = mergeRefetchedOperations(
+      oldOperations,
+      newOperations,
+      newTransactions.map(t => t.hash),
+    );
 
     return {
       id: accountId,

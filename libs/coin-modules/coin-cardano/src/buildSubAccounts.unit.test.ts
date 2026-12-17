@@ -360,4 +360,34 @@ describe("buildSubAccounts", () => {
       keptReference: true,
     });
   });
+
+  it("drops the stored token operation of a transaction that now nets to zero", async () => {
+    const stored = makeTxWithToken({ hash: "moved", amount: "5", direction: "OUT" });
+    const existing = await buildSubAccounts({
+      initialAccount: undefined,
+      parentAccountId: "parent-account-id",
+      parentCurrency,
+      newTransactions: [stored],
+      tokens: [],
+      accountCredentialsMap,
+    });
+    const movedToOwnedAddress: APITransaction = {
+      ...stored,
+      outputs: [{ ...stored.inputs[0], index: 0 } as APITransaction["outputs"][number]],
+    };
+
+    const subAccounts = await buildSubAccounts({
+      initialAccount: { subAccounts: existing } as Account,
+      parentAccountId: "parent-account-id",
+      parentCurrency,
+      newTransactions: [movedToOwnedAddress],
+      tokens: [],
+      accountCredentialsMap,
+    });
+
+    expect({
+      before: existing[0].operations.map(op => op.type),
+      after: subAccounts[0].operations.map(op => op.type),
+    }).toEqual({ before: ["OUT"], after: [] });
+  });
 });

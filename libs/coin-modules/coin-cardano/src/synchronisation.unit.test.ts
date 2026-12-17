@@ -417,6 +417,28 @@ describe("makeGetAccountShape", () => {
         }).toEqual({ first: 0, unchanged: 911, changed: 0 });
       });
 
+      it("replaces a stored operation whose type changes once the payment is owned", async () => {
+        const account = {
+          operations: [
+            { id: "paid-OUT", hash: "paid", blockHeight: 5, date: new Date(2026, 0, 1) },
+          ] as Operation[],
+          cardanoResources: { utxos: [], utxoModelVersion: CARDANO_UTXO_MODEL_VERSION },
+        } as unknown as CardanoAccount;
+        getTransactionsMock.mockResolvedValue({
+          externalCredentials: [{ path: { index: 0 } as BipPath, isUsed: false, key: "key" }],
+          internalCredentials: [],
+          blockHeight: 1000,
+          transactions: [makeTx({ hash: "paid", blockHeight: 5, outputs: [ownOutput("10")] })],
+        });
+        accountShapeInfo.initialAccount = account;
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(result.operations?.map(({ hash, type }) => ({ hash, type }))).toEqual([
+          { hash: "paid", type: "IN" },
+        ]);
+      });
+
       it("resynchronises from the first block when the gap limit returns to the default", async () => {
         const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
         const syncedWithThirty = {

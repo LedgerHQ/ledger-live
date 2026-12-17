@@ -84,7 +84,7 @@ describe("makeGetAccountShape gap limit (integration)", () => {
     ["a larger gap limit", 20, (hash: string) => hash],
     ["another custom gap limit", 40, (hash: string) => `${hash}:40`],
   ])(
-    "resynchronises from the first block with %s",
+    "resynchronises from the first block with %s and restores the dropped oldest operation (the fixture has no payment beyond gap 3)",
     async (_label, keychainObservableRange, expectedSyncHash) => {
       const withoutOldest = dropOldestOperation(syncedWithThree);
 
@@ -162,7 +162,7 @@ describe("accountBridge.sync gap limit (integration)", () => {
         .pipe(reduce((current, updater) => updater(current), stored)),
     );
 
-  it("restores the operations older than the stored history", async () => {
+  it("restores the operations older than the stored history (the fixture has no payment beyond gap 3)", async () => {
     const scanned = await scanFundedAccount();
     const withoutOldest = { ...scanned, operations: scanned.operations.slice(0, -1) };
 
