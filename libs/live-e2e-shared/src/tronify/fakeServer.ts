@@ -38,24 +38,43 @@ export const TRONIFY_E2E_PAYEES = [
 
 /** The id of Tronify's option in the app's fee payment list. */
 export const TRONIFY_OPTION_ID = "tronify";
+/** The id of Tronify's TRX-paid option in the app's fee payment list. */
+export const TRONIFY_TRX_OPTION_ID = "tronify-trx";
 
 /** USDT's unit, to format a rent the way the app formats it. */
 export const USDT_UNIT = { name: "USDT", code: "USDT", magnitude: 6 };
 
+/** Whether the app also offers to pay the rent in TRX. */
+export type TronifyCoinConfigOptions = { trxPayment?: boolean };
+
+export type FakeTronifyCoinConfigOptions = TronifyCoinConfigOptions & {
+  host?: string;
+  port?: number;
+};
+
 /** The `config_currency_tron` override that points the app's Tron explorer and Tronify at the fake,
  * never at the real services. */
-export function fakeTronifyCoinConfig(host?: string, port?: number) {
-  return tronifyCoinConfig(fakeTronifyUrls(host, port));
+export function fakeTronifyCoinConfig(options: FakeTronifyCoinConfigOptions = {}) {
+  const { host, port, ...configOptions } = options;
+  return tronifyCoinConfig(fakeTronifyUrls(host, port), configOptions);
 }
 
 /** {@link fakeTronifyCoinConfig} for a fake already listening, on whatever port it got. */
-export function tronifyCoinConfig({ url, tronGridUrl }: Pick<FakeTronify, "url" | "tronGridUrl">) {
+export function tronifyCoinConfig(
+  { url, tronGridUrl }: Pick<FakeTronify, "url" | "tronGridUrl">,
+  { trxPayment = false }: TronifyCoinConfigOptions = {},
+) {
   return {
     config_currency_tron: {
       explorer: { url: tronGridUrl },
       energyRent: {
         provider: "tronify",
-        tronify: { url, sourceFlag: "ledger-live", paymentAddresses: TRONIFY_E2E_PAYEES },
+        tronify: {
+          url,
+          sourceFlag: "ledger-live",
+          paymentAddresses: TRONIFY_E2E_PAYEES,
+          trxPaymentEnabled: trxPayment,
+        },
       },
     },
   };
