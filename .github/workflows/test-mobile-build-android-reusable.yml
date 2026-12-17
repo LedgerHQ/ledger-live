@@ -257,7 +257,7 @@ jobs:
       id-token: write
       contents: read
     runs-on: ledger-wallet-4cpu-aws-public-cached
-    timeout-minutes: 20
+    timeout-minutes: 45
     if: ${{ inputs.build-android-js == true && (inputs.test-framework != 'wdio' || inputs.build-mode != 'full') }}
     steps:
       - name: Configure AWS credentials
@@ -306,14 +306,16 @@ jobs:
       - name: Remove the dev .env
         run: rm -f apps/ledger-live-mobile/.env
 
-      - name: Build JS bundle
-        uses: LedgerHQ/ledger-live/tools/actions/composites/nx-step@develop
+      # Measurement branch only (beads lp-00h): build the e2e bundle with and without RSDOCTOR=1.
+      - name: Build mobile dependencies
+        run: pnpm build:llm:deps
+
+      - name: Measure e2e bundle variants
+        working-directory: apps/ledger-live-mobile
         env:
-          DETOX: ${{ inputs.test-framework == 'detox' && '1' || '0' }}
-          ENVFILE: ${{ inputs.test-framework == 'wdio' && (inputs.production_firebase == true && '.env.e2e.prerelease' || '.env.e2e') || '' }}
-        with:
-          command: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run live-mobile:e2e:bundle:android
-          disable_cache: ${{ inputs.disable-nx-cache || false }}
+          DETOX: "1"
+          PLATFORM: android
+        run: bash ../../tools/scripts/measure-rsdoctor-e2e-bundle.sh
 
       - name: Upload Detox JS Build
         uses: LedgerHQ/ledger-live/tools/actions/composites/cache/upload@develop
