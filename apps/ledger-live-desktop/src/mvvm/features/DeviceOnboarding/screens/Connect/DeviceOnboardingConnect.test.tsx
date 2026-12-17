@@ -1,5 +1,5 @@
 import React from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
 import type { TransportIdentifier } from "@ledgerhq/device-management-kit";
 import {
   connectNewDevice,
@@ -12,6 +12,7 @@ import { DeviceModelId } from "@ledgerhq/types-devices";
 import { act } from "@testing-library/react";
 import { Subject } from "rxjs";
 import { render, renderHook, screen, waitFor, withFlagOverrides } from "tests/testSetup";
+import DeviceOnboardingSelectDevice from "../SelectDevice";
 import DeviceOnboardingConnect from "./index";
 import { useDeviceOnboardingConnectViewModel } from "./useDeviceOnboardingConnectViewModel";
 
@@ -45,6 +46,11 @@ const DEVICE_ONBOARDING_ON = withFlagOverrides({
   deviceOnboarding: { enabled: true, params: { connectSeededDevice: true } },
 });
 
+function LocationStateProbe({ testId }: Readonly<{ testId: string }>) {
+  const { state } = useLocation();
+  return <p data-testid={testId}>{JSON.stringify(state)}</p>;
+}
+
 function SelectDeviceProbe() {
   const { state } = useLocation();
   return <p data-testid="select-device">{JSON.stringify(state)}</p>;
@@ -63,6 +69,10 @@ function renderConnect(initialState = DEVICE_ONBOARDING_ON, entryState: unknown 
       <Route path="/onboarding/select-device" element={<SelectDeviceProbe />} />
       <Route path="/onboarding/welcome" element={<p data-testid="welcome" />} />
       <Route path="/" element={<p data-testid="home" />} />
+      <Route
+        path="/onboarding/device-onboarding/select-device"
+        element={<LocationStateProbe testId="device-group-selection" />}
+      />
     </Routes>,
     { initialRoute: "/start", initialState },
   );
@@ -79,6 +89,15 @@ const connection = (sessionId: string) =>
     compatDeviceName: "Stax 1A2B",
     compatDeviceWired: true,
   }) as unknown as DeviceConnectionResult;
+
+function WelcomeProbe() {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate("/onboarding/device-onboarding")}>
+      Get started
+    </button>
+  );
+}
 
 const input = (): ConnectNewDeviceInput => jest.mocked(connectNewDevice).mock.calls[0][0];
 
@@ -105,7 +124,7 @@ describe("DeviceOnboardingConnect", () => {
     expect(connectNewDevice).toHaveBeenCalledWith(expect.objectContaining({ autoConnect: true }));
   });
 
-  it("should open the device list from I don't see my device", async () => {
+  it("should open the device group selection from I don't see my device", async () => {
     const { user, emit } = renderConnect();
     emit({
       type: ConnectNewDeviceUIStateTypes.Discovering,
@@ -116,7 +135,7 @@ describe("DeviceOnboardingConnect", () => {
 
     await user.click(screen.getByRole("button", { name: "I don’t see my device" }));
 
-    expect(screen.getByTestId("select-device")).toBeInTheDocument();
+    expect(screen.getByTestId("device-group-selection")).toBeInTheDocument();
   });
 
   it("should keep the quick action origin on the device list", async () => {
@@ -130,7 +149,9 @@ describe("DeviceOnboardingConnect", () => {
 
     await user.click(screen.getByRole("button", { name: "I don’t see my device" }));
 
-    expect(screen.getByTestId("select-device")).toHaveTextContent('{"fromQuickAction":true}');
+    expect(screen.getByTestId("device-group-selection")).toHaveTextContent(
+      '{"fromQuickAction":true}',
+    );
   });
 
   it("should leave the connect step when the user closes an unknown error", async () => {
@@ -198,5 +219,37 @@ describe("DeviceOnboardingConnect", () => {
     await waitFor(() =>
       expect(mockDmk.disconnect).toHaveBeenCalledWith({ sessionId: "session-1" }),
     );
+  });
+
+  it("should go back to the welcome screen in two steps from the device groups", async () => {
+    const states = new Subject<ConnectNewDeviceUIState>();
+    jest.mocked(connectNewDevice).mockReturnValue(states);
+    const { user } = render(
+      <Routes>
+        <Route path="/onboarding/welcome" element={<WelcomeProbe />} />
+        <Route path="/onboarding/device-onboarding" element={<DeviceOnboardingConnect />} />
+        <Route
+          path="/onboarding/device-onboarding/select-device"
+          element={<DeviceOnboardingSelectDevice />}
+        />
+      </Routes>,
+      { initialRoute: "/onboarding/welcome", initialState: DEVICE_ONBOARDING_ON },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Get started" }));
+    act(() =>
+      states.next({
+        type: ConnectNewDeviceUIStateTypes.Discovering,
+        devices: [],
+        scanningTransports: [],
+        showDeviceNotFound: true,
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: "I don’t see my device" }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByTestId("device-onboarding-connect")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("button", { name: "Get started" })).toBeInTheDocument();
   });
 });
