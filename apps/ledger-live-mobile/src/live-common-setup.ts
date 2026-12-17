@@ -10,6 +10,7 @@ import { appVersion } from "LLM/utils/appVersion";
 import { Platform } from "react-native";
 import { setSecp256k1Instance } from "@ledgerhq/live-common/families/bitcoin/logic";
 import { setGlobalOnBridgeError } from "@ledgerhq/live-common/bridge/useBridgeTransaction";
+import { setZcashNativeEngineLoader } from "@ledgerhq/live-common/families/zcash/nativeEngine";
 import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
 import {
   getCryptoCurrencyById,
@@ -34,6 +35,7 @@ setCurrenciesResolver({
 });
 
 registerAllCoins();
+setZcashNativeEngineLoader(() => import("@ledgerhq/zcash-utils-react-native"));
 
 const consoleLogger = ConsoleLogger.getLogger();
 listen(log => {

@@ -1,15 +1,7 @@
 import { log } from "@ledgerhq/logs";
-import {
-  chainTip,
-  deriveOrchardAddress,
-  findBlockHeight,
-  syncCancel,
-  syncFinish,
-  syncFree,
-  syncStart,
-  transactionDetails,
-  type ZcashShieldedNote,
-  type ZcashShieldedTransaction,
+import type {
+  ZcashShieldedNote,
+  ZcashShieldedTransaction,
 } from "@ledgerhq/zcash-utils-react-native";
 import { ZCASH_LOG_TYPE, sanitizeEndpointForLog } from "../../constants";
 import { ZcashEngineUnavailable } from "../../types/errors";
@@ -21,6 +13,7 @@ import type {
   TransactionDetailsResult,
 } from "../types";
 import type { StartSyncJobArgs } from "../engine";
+import { loadZcashNativeEngine, type ZcashNativeEngine } from "./engineLoader";
 
 type ActiveScan = { cancel: () => void };
 
@@ -38,9 +31,11 @@ const EMPTY_CHUNK: ScannedChunk = { blocksScanned: 0, transactions: [], spentKno
 const hasCode = (error: unknown, code: string): boolean =>
   typeof error === "object" && error !== null && (error as { code?: unknown }).code === code;
 
-async function withEngine<T>(call: () => Promise<T>): Promise<T> {
+async function withEngine<T>(call: (engine: ZcashNativeEngine) => Promise<T>): Promise<T> {
+  const loading = loadZcashNativeEngine();
+  if (!loading) throw new ZcashEngineUnavailable();
   try {
-    return await call();
+    return await call(await loading);
   } catch (error) {
     if (hasCode(error, ENGINE_UNAVAILABLE_CODE)) throw new ZcashEngineUnavailable();
     throw error;
@@ -62,13 +57,13 @@ export function validateStartSyncArgs(args: {
 }
 
 export const getChainTipJob = (grpcUrl: string): Promise<number> =>
-  withEngine(() => chainTip(grpcUrl));
+  withEngine(engine => engine.chainTip(grpcUrl));
 
 export const findBlockHeightJob = (grpcUrl: string, timestamp: number): Promise<number> =>
-  withEngine(() => findBlockHeight(grpcUrl, timestamp));
+  withEngine(engine => engine.findBlockHeight(grpcUrl, timestamp));
 
 export const deriveShieldedAddress = (ufvk: string): Promise<string> =>
-  withEngine(() => deriveOrchardAddress(ufvk));
+  withEngine(engine => engine.deriveOrchardAddress(ufvk));
 
 export const transactionDetailsJob = (
   grpcUrl: string,
@@ -76,8 +71,13 @@ export const transactionDetailsJob = (
   network: string,
   ufvk?: string,
 ): Promise<TransactionDetailsResult[]> =>
-  withEngine(async () => {
-    const results = await transactionDetails(grpcUrl, requests, toEngineNetwork(network), ufvk);
+  withEngine(async engine => {
+    const results = await engine.transactionDetails(
+      grpcUrl,
+      requests,
+      toEngineNetwork(network),
+      ufvk,
+    );
     return results.map(({ txid, fee, payees }) => ({ txid, fee: fee ?? null, payees }));
   });
 
@@ -139,19 +139,20 @@ async function scanChunk(
   onActiveScan?: (scan: ActiveScan | null) => void,
 ): Promise<ScannedChunk> {
   const { knownNullifiers, ...scanParams } = args;
+  const engine = await withEngine(async loaded => loaded);
   const handle = await withEngine(() =>
-    syncStart({
+    engine.syncStart({
       ...scanParams,
       orchardOnly: false,
       maxRetries: MAX_SCAN_RETRIES,
       ...(knownNullifiers.length > 0 && { knownNullifiers }),
     }),
   );
-  onActiveScan?.({ cancel: () => syncCancel(handle) });
+  onActiveScan?.({ cancel: () => engine.syncCancel(handle) });
 
   try {
     if (isCancelled()) return EMPTY_CHUNK;
-    const { transactions, stats } = await withEngine(() => syncFinish(handle));
+    const { transactions, stats } = await withEngine(() => engine.syncFinish(handle));
     return {
       blocksScanned: stats.blocksScanned,
       transactions,
@@ -162,7 +163,7 @@ async function scanChunk(
     throw error;
   } finally {
     onActiveScan?.(null);
-    syncFree(handle);
+    engine.syncFree(handle);
   }
 }
 

@@ -56,6 +56,12 @@
   "exports": {
     "./lib/*": "./lib/*.js",
     "./lib-es/*": "./lib-es/*.js",
+    "./nativeEngine": {
+      "react-native": "./src/network/native/engineLoader.ts",
+      "@ledgerhq/source": "./src/network/native/engineLoader.ts",
+      "require": "./lib/network/native/engineLoader.js",
+      "default": "./lib-es/network/native/engineLoader.js"
+    },
     "./bridge": {
       "@ledgerhq/source": "./src/bridge/index.ts",
       "require": "./lib/bridge/index.js",
@@ -165,13 +171,5 @@
     "typecheck": "tsc --noEmit --customConditions node",
     "format": "oxfmt src",
     "format:check": "oxfmt src --check"
-  },
-  "peerDependencies": {
-    "@ledgerhq/zcash-utils-react-native": "catalog:"
-  },
-  "peerDependenciesMeta": {
-    "@ledgerhq/zcash-utils-react-native": {
-      "optional": true
-    }
   }
 }
