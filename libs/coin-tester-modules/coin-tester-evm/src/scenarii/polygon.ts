@@ -143,7 +143,6 @@ export const scenarioPolygon: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: "44'/60'/0'/0/0",
       currency: polygon,
-      derivationMode: "",
     });
 
     const scenarioAccount = makeAccount(address, polygon);

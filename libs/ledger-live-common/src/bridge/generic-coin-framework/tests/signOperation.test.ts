@@ -189,6 +189,19 @@ describe("genericSignOperation", () => {
     );
   });
 
+  it("asks the device for the public key by path only, without the account's derivationMode", async () => {
+    const signOperation = genericSignOperation("mainnet", "tezos")(mockSignerContext);
+    const observable = signOperation({
+      account: { ...account, derivationMode: "tezosbip32-ed25519" },
+      transaction,
+      deviceId: "",
+    });
+
+    await lastValueFrom(observable.pipe(toArray()));
+
+    expect(mockSigner.getAddress).toHaveBeenCalledWith(account.freshAddressPath, {});
+  });
+
   it("keeps the account's derivationMode when the family declares one of its own", async () => {
     const getDeviceSignOptions = jest.fn().mockReturnValue({ derivationMode: "tezosSecp256k1" });
     (getBridgeApi as jest.Mock).mockResolvedValue({ getDeviceSignOptions });

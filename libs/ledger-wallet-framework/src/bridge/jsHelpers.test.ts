@@ -728,6 +728,31 @@ describe("makeScanAccounts", () => {
     });
   });
 
+  it("passes the derivation mode to the seed identifier probe only", async () => {
+    const currency = getCryptoCurrencyById("tezos") as unknown as CryptoCurrency;
+    const getAddressFn = jest.fn((_deviceId: string, { path }: { path: string }) =>
+      Promise.resolve({ address: `tz-${path}`, path, publicKey: `pk-${path}` }),
+    );
+    const scanAccounts = makeScanAccounts({
+      getAccountShape: () => Promise.resolve({ id: "tezbox-account" }),
+      getAddressFn,
+    });
+
+    await firstValueFrom(
+      scanAccounts({
+        currency,
+        deviceId: "deviceId",
+        scheme: "tezbox",
+        syncConfig: { paginationConfig: {} },
+      }),
+    );
+
+    expect(getAddressFn.mock.calls.map(([, options]) => options)).toEqual([
+      { currency, path: "44'/1729'/0'", derivationMode: "tezbox" },
+      { currency, path: "44'/1729'/0'/0'" },
+    ]);
+  });
+
   it("throws an error when the GetAccountShape does not return an id", async () => {
     // Given
     const addressResolver = {
