@@ -41,7 +41,7 @@ const isStrictSelectorError = (err: unknown): err is StrictSelectorError =>
 const SCROLL_TO_MAX_SWIPES = 10;
 // WDIO's 95% default starts at the screen edge on full-screen lists, which gesture navigation reads as Home
 const SCROLL_TO_SWIPE_PERCENT = 0.5;
-// Pushes the element past a sticky header or footer, like Detox's EDGE_CLEARANCE_PIXELS
+// Pushes the element past a sticky header or footer
 const REVEAL_FOR_TAP_CLEARANCE_PIXELS = 200;
 
 /**
