@@ -1,9 +1,12 @@
 import { byId, byIdMatching, byText } from "@e2e-mobile/components/ElementHandle";
+import { AccountDetailPage } from "@e2e-mobile/pages/accounts/account-detail.page";
 import { openDeeplink } from "@e2e-mobile/utils/DeeplinkUtils";
+import { isFeatureEnabled } from "@e2e-mobile/utils/InitialisationManager";
 import { step } from "@wdio/allure-reporter";
 
 export class AccountPage {
   // components
+  private readonly accountDetail = new AccountDetailPage();
   private readonly accountsList = byId("CryptoAddressesList");
   private readonly accountTitle = (name: string) => byText(name);
   private readonly accountSettingsButton = byId("account-settings-button");
@@ -42,30 +45,50 @@ export class AccountPage {
 
   async openAccountSettings() {
     await step("Open account settings", async () => {
+      if (isFeatureEnabled("accountDetail")) {
+        await this.accountDetail.openSettings();
+        return;
+      }
       await this.accountSettingsButton.tap();
     });
   }
 
   async openAccountAdvancedLogs() {
     await step("Open account advanced logs", async () => {
+      if (isFeatureEnabled("accountDetail")) {
+        await this.accountDetail.openAdvancedLogs();
+        return;
+      }
       await this.accountAdvancedLogRow.tap();
     });
   }
 
   async selectAccountDelete() {
     await step("Select account deletion", async () => {
+      if (isFeatureEnabled("accountDetail")) {
+        await this.accountDetail.selectDelete();
+        return;
+      }
       await this.accountDeleteRow.tap();
     });
   }
 
   async confirmAccountDelete() {
     await step("Confirm account deletion", async () => {
+      if (isFeatureEnabled("accountDetail")) {
+        await this.accountDetail.confirmDelete();
+        return;
+      }
       await this.accountDeleteConfirm.tap();
     });
   }
 
   async expectOperationHistoryVisible(accountId: string) {
     await step(`Expect operation history to be visible ${accountId}`, async () => {
+      if (isFeatureEnabled("accountDetail")) {
+        await this.accountDetail.expectOperationHistoryVisible();
+        return;
+      }
       await this.anyOperationRow.first.scrollTo(this.accountScreenScrollView);
       await this.operationHistorySection(accountId).expectExist();
       await this.anyOperationRow.first.expectVisible();
@@ -74,6 +97,10 @@ export class AccountPage {
 
   async expectAccountBalanceVisible(accountId: string) {
     await step(`Expect account balance to be visible ${accountId}`, async () => {
+      if (isFeatureEnabled("accountDetail")) {
+        await this.accountDetail.expectBalanceVisible();
+        return;
+      }
       await this.accountGraph(accountId).expectVisible();
       await this.accountBalance(accountId).expectVisible();
     });
@@ -83,6 +110,10 @@ export class AccountPage {
     await step(`Expect address index ${indexNumber}`, async () => {
       await this.openAccountSettings();
       await this.openAccountAdvancedLogs();
+      if (isFeatureEnabled("accountDetail")) {
+        await this.accountDetail.expectAdvancedLogsIndex(indexNumber);
+        return;
+      }
       await this.accountAdvancedLogs.expectJsonProperty("index", indexNumber);
     });
   }
