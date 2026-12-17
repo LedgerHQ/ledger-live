@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const FOOTER_BOTTOM_SPACING = 16;
 const FOOTER_POSITION_SAMPLE_FRAMES = 20;
+const ANDROID_EDGE_TO_EDGE_ENFORCED_API_LEVEL = 35;
 
 type QueuedBottomSheetFooterProps = Readonly<{
   children: React.ReactNode;
@@ -63,12 +64,20 @@ export function QueuedBottomSheetFooter({
  * The height Android reports is `imeInsets.bottom - systemBarInsets.bottom` (see RN's
  * `ReactRootView`), so it only reaches the top of the system bars. The footer's own bottom safe
  * area covers the remainder.
+ *
+ * Below Android 15 the app is not edge-to-edge, so `adjustResize` shrinks the window and the
+ * sheet already sits above the keyboard: lifting the footer there would move it twice.
  */
 function useAndroidKeyboardOffset(): number {
   const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
     if (Platform.OS !== "android") {
+      return;
+    }
+    const windowResizesForKeyboard =
+      Number(Platform.Version) < ANDROID_EDGE_TO_EDGE_ENFORCED_API_LEVEL;
+    if (windowResizesForKeyboard) {
       return;
     }
 
