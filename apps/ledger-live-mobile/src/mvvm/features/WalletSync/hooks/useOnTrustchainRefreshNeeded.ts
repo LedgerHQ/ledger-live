@@ -28,6 +28,11 @@ export function useOnTrustchainRefreshNeeded(
   }, [client]);
   const onTrustchainRefreshNeeded = useCallback(
     async (session: KeyRingSession) => {
+      // Only this call is guarded: the watcher starts the refresh by itself, with no screen open, and
+      // keeps running when a switch of the flag environment replaces the client, so a restore() still
+      // in flight returns a tree of the old backend. The user flows (QR pairing, activation, restore,
+      // add or remove a member) are not guarded: a pending one finishes on the client it started
+      // with, as with the v1 SDK, and only a retry uses the new client.
       function isClientRetired() {
         return latestClient.current !== client;
       }
