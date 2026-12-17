@@ -56,6 +56,7 @@ export default {
         }
 
         const derivationMode = asDerivationMode(arg.derivationMode || "");
+        const curve = getCurveForLegacyDerivationMode(currency, derivationMode);
 
         return withDevice(arg.device || "")(t =>
           from(
@@ -63,7 +64,7 @@ export default {
               currency,
               path: arg.path as string,
               derivationMode,
-              curve: getCurveForLegacyDerivationMode(currency, derivationMode),
+              ...(curve && { curve }),
               verify: arg.verify,
             }),
           ).pipe(map(result => JSON.stringify(result))),

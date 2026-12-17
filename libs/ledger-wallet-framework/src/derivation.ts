@@ -37,7 +37,7 @@ export type GetAddressOptions = {
   currency: CryptoCurrency;
   path: string;
   derivationMode?: DerivationMode;
-  curve?: AddressCurve | undefined;
+  curve?: AddressCurve;
   verify?: boolean;
   askChainCode?: boolean;
   forceFormat?: string;
