@@ -117,23 +117,6 @@ describe("prepareTransaction", () => {
     });
   });
 
-  describe("claimReward mode", () => {
-    it("should set recipient to freshAddress and amount to 0", async () => {
-      const transaction: Transaction = {
-        family: "algorand",
-        mode: "claimReward",
-        amount: new BigNumber("100"),
-        recipient: "SOME_ADDRESS",
-        fees: null,
-      };
-
-      const result = await prepareTransaction(mockAccount, transaction);
-
-      expect(result.recipient).toBe("ALGO_FRESH_ADDRESS");
-      expect(result.amount.toString()).toBe("0");
-    });
-  });
-
   describe("unsupported mode", () => {
     it("should throw error for unsupported mode", async () => {
       const transaction = {

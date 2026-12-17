@@ -92,7 +92,7 @@ describe("Algorand bridge api", () => {
     expect(computeIntentType({ mode })).toBe(intentType);
   });
 
-  it("rejects the claimReward mode, which only the legacy bridge supports", () => {
+  it("rejects the removed claimReward mode", () => {
     expect(() => computeIntentType({ mode: "claimReward" })).toThrow(
       "Unsupported Algorand transaction mode: claimReward",
     );
