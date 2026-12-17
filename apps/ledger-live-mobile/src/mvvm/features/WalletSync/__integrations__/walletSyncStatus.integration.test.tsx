@@ -4,6 +4,7 @@ import { render, withFlagOverrides } from "@tests/test-renderer";
 import { WalletSyncSettingsNavigator } from "./shared";
 import { http, HttpResponse } from "msw";
 import { server } from "@tests/server";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 jest.mock("../hooks/useLedgerSyncStatus", () => ({
   useLedgerSyncStatus: () => ({
@@ -38,7 +39,7 @@ describe("WalletSyncStatus", () => {
           trustchain: {
             ...state.trustchain,
             trustchain: {
-              rootId: "rootId",
+              rootId: KeyRingTreeIdSchema.parse("rootId"),
               applicationPath: "applicationPath",
               walletSyncEncryptionKey: "walletSyncEncryptionKey",
             },

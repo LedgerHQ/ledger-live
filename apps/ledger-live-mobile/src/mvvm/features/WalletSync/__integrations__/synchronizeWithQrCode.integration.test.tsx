@@ -8,10 +8,10 @@ import {
   LEGACY_DRAWER,
   WalletSyncSettingsNavigator,
 } from "./shared";
-import {
-  createQRCodeCandidateInstance,
-  createQRCodeHostInstance,
-} from "@ledgerhq/ledger-key-ring-protocol/qrcode/index";
+import type { KeyRingClientConfig } from "@features/platform-key-ring";
+import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { Code } from "react-native-vision-camera";
 
 import { mockSimulateBarcodeScanned } from "@tests/jest-setup";
@@ -27,16 +27,32 @@ const MOCK_CODE: Code = {
   },
 };
 
-jest.mock("@ledgerhq/ledger-key-ring-protocol/qrcode/index", () => ({
-  createQRCodeCandidateInstance: jest.fn(),
-  createQRCodeHostInstance: jest.fn(),
-}));
+const joinedTrustchain = mockKeyRingTreeRecord({
+  rootId: KeyRingTreeIdSchema.parse("joined-root-id"),
+});
+const joinedTree = keyRingTreeUpdateFixture(joinedTrustchain);
+
+const mockHostPairing = jest.fn();
+const mockJoinPairing = jest.fn();
+
+jest.mock("@features/platform-key-ring", () => {
+  const actual = jest.requireActual("@features/platform-key-ring");
+  return {
+    ...actual,
+    // The client is a class instance: override its pairing methods on the instance itself.
+    createKeyRingClient: (config: KeyRingClientConfig) =>
+      Object.assign(actual.createKeyRingClient(config), {
+        acceptMembershipRequest: mockHostPairing,
+        requestMembership: mockJoinPairing,
+      }),
+  };
+});
 
 jest.useFakeTimers();
 
 describe("SynchronizeWithQrCode", () => {
   it("Should render the host QR code once the Ledger Sync url is received", async () => {
-    (createQRCodeHostInstance as jest.Mock).mockImplementation(({ onDisplayQRCode }) => {
+    mockHostPairing.mockImplementation((_session, { onDisplayQRCode }) => {
       onDisplayQRCode("wss://trustchain.api.live.ledger.com/v1/qr?host=02abc");
       return new Promise(() => {});
     });
@@ -59,12 +75,12 @@ describe("SynchronizeWithQrCode", () => {
     const mockPromiseQRCodeCandidate = new Promise(resolve => {
       resolveQRCodeFlowPromise = resolve;
     });
-    (createQRCodeCandidateInstance as jest.Mock).mockImplementation(({ onRequestQRCodeInput }) => {
-      requestQRCodeInput = onRequestQRCodeInput;
+    mockJoinPairing.mockImplementation((_session, { onRequestPairingCode }) => {
+      requestQRCodeInput = onRequestPairingCode;
       return mockPromiseQRCodeCandidate;
     });
 
-    const { user } = render(<WalletSyncSettingsNavigator />, {
+    const { user, store } = render(<WalletSyncSettingsNavigator />, {
       overrideInitialState: INITIAL_TEST,
     });
     await user.press(await screen.findByText(/ledger sync/i));
@@ -102,7 +118,7 @@ describe("SynchronizeWithQrCode", () => {
     // Resolve the QR code flow promise only if pin code is set
     if (pinCodeSet) {
       if (typeof resolveQRCodeFlowPromise === "function") {
-        resolveQRCodeFlowPromise({ member: { name: "test" } });
+        resolveQRCodeFlowPromise(joinedTree);
       }
     }
 
@@ -112,6 +128,7 @@ describe("SynchronizeWithQrCode", () => {
       jest.advanceTimersByTime(3 * 1000);
     });
     expect(await screen.findByText("Sync successful")).toBeDefined();
+    expect(store.getState().trustchain.trustchain).toEqual(joinedTrustchain);
   });
 });
 
@@ -148,7 +165,7 @@ function pressShowQrTab(user: User) {
 }
 
 async function showCodeToOtherApp(user: User) {
-  jest.mocked(createQRCodeHostInstance).mockImplementation(({ onDisplayDigits }) => {
+  mockHostPairing.mockImplementation((_session, { onDisplayDigits }) => {
     onDisplayDigits("123");
     return new Promise<never>(() => {});
   });
@@ -157,8 +174,8 @@ async function showCodeToOtherApp(user: User) {
 }
 
 function requestCodeOnScan(sendCodeToOtherApp: (code: string) => void = jest.fn()) {
-  jest.mocked(createQRCodeCandidateInstance).mockImplementation(({ onRequestQRCodeInput }) => {
-    onRequestQRCodeInput({ digits: 3, connected: false }, sendCodeToOtherApp);
+  mockJoinPairing.mockImplementation((_session, { onRequestPairingCode }) => {
+    onRequestPairingCode({ digits: 3, connected: false }, sendCodeToOtherApp);
     return new Promise<never>(() => {});
   });
 }
@@ -173,8 +190,8 @@ async function scanQrCodeOfOtherApp() {
 
 describe("Ledger Sync code steps", () => {
   beforeEach(() => {
-    jest.mocked(createQRCodeHostInstance).mockReset();
-    jest.mocked(createQRCodeCandidateInstance).mockReset();
+    mockHostPairing.mockReset();
+    mockJoinPairing.mockReset();
   });
 
   const codeSteps: [string, string, (user: User) => Promise<void>][] = [
