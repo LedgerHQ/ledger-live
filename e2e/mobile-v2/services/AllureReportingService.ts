@@ -2,13 +2,12 @@ import { rmSync } from "node:fs";
 import { applyDefaultTestMetadata } from "@e2e-mobile/utils/AllureUtils";
 import { clearDeviceLogs, DeviceVideoRecorder } from "@e2e-mobile/utils/DeviceArtifacts";
 import {
-  captureBridgeEnvironment,
   finalizeEnvironmentFile,
+  hasBridgeEnvironmentSnapshot,
   prepareEnvironmentFile,
   shouldWriteEnvironmentFile,
 } from "@e2e-mobile/utils/EnvironmentFile";
 import { captureFailureDiagnostics } from "@e2e-mobile/utils/FailureDiagnostics";
-import { resetLastMergedFeatureFlags } from "@e2e-mobile/utils/InitialisationManager";
 import {
   installStderrCapture,
   resetStderrCapture,
@@ -20,20 +19,20 @@ const ALLURE_DIR = "artifacts/allure";
 /**
  * Custom WDIO service (launcher + worker) that owns Allure reporting lifecycle hooks and state:
  * - Launcher: cleans Allure results, tracks spec retries, designates a single worker to capture
- *   run-level bridge environment metadata, and finalizes `environment.properties`.
- * - Worker: installs stderr capture, captures pre-spec bridge env/flags, manages last-retry video
- *   recording and device logs, and attaches failure diagnostics once per failing test.
+ *   run-level bridge environment metadata (retrying on another worker if it exits without saving
+ *   a snapshot), and finalizes `environment.properties`.
+ * - Worker: installs stderr capture, manages last-retry video recording and device logs, and
+ *   attaches failure diagnostics once per failing test.
  */
 export class AllureReportingService {
   // Launcher-side state (main process)
   private readonly specAttempts = new Map<string, number>();
   private specFileRetries = 0;
-  private bridgeEnvOwnerAssigned = false;
+  private bridgeEnvOwnerCid: string | undefined;
 
   // Worker-side state (per worker process)
   private readonly recorder = new DeviceVideoRecorder();
   private isLastRetry = false;
-  private captureBridgeEnv = false;
   private diagnosticsCapturedForTest = false;
 
   // --- Launcher hooks ---
@@ -47,7 +46,7 @@ export class AllureReportingService {
     await prepareEnvironmentFile(capabilities);
   }
 
-  onWorkerStart(_cid: string, caps: WebdriverIO.Capabilities, specs: string[]): void {
+  onWorkerStart(cid: string, caps: WebdriverIO.Capabilities, specs: string[]): void {
     let isLastRetry = false;
     if (this.specFileRetries > 0 && specs.length > 0) {
       const key = specs.join(",");
@@ -56,12 +55,19 @@ export class AllureReportingService {
       isLastRetry = attempt >= this.specFileRetries;
     }
 
-    const captureBridgeEnv = shouldWriteEnvironmentFile() && !this.bridgeEnvOwnerAssigned;
+    const captureBridgeEnv =
+      shouldWriteEnvironmentFile() && !this.bridgeEnvOwnerCid && !hasBridgeEnvironmentSnapshot();
     if (captureBridgeEnv) {
-      this.bridgeEnvOwnerAssigned = true;
+      this.bridgeEnvOwnerCid = cid;
     }
 
     caps["custom:data"] = { isLastRetry, captureBridgeEnv };
+  }
+
+  onWorkerEnd(cid: string): void {
+    if (this.bridgeEnvOwnerCid === cid && !hasBridgeEnvironmentSnapshot()) {
+      this.bridgeEnvOwnerCid = undefined;
+    }
   }
 
   async onComplete(): Promise<void> {
@@ -71,23 +77,13 @@ export class AllureReportingService {
   // --- Worker hooks ---
 
   beforeSession(_config: WebdriverIO.Config, capabilities: WebdriverIO.Capabilities): void {
-    const customData = capabilities["custom:data"];
-    this.isLastRetry = Boolean(customData?.isLastRetry);
-    this.captureBridgeEnv = Boolean(customData?.captureBridgeEnv);
+    this.isLastRetry = Boolean(capabilities["custom:data"]?.isLastRetry);
     installStderrCapture();
-  }
-
-  async before(): Promise<void> {
-    if (this.captureBridgeEnv) {
-      this.captureBridgeEnv = false;
-      await captureBridgeEnvironment();
-    }
   }
 
   async beforeTest(test: { file?: string }): Promise<void> {
     this.diagnosticsCapturedForTest = false;
     resetStderrCapture();
-    resetLastMergedFeatureFlags();
     await applyDefaultTestMetadata(test.file);
     await clearDeviceLogs();
     await this.recorder.startIfEnabled(this.isLastRetry);

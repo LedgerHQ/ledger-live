@@ -1,26 +1,18 @@
 import type { SpeculosAppType } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import type { PartialFeatures } from "@shared/feature-flags";
+import { addAttachment } from "@wdio/allure-reporter";
 import logger from "@wdio/logger";
 import { randomUUID } from "node:crypto";
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { loadConfig, setFeatureFlags } from "@e2e-mobile/bridge/server";
 import { CLIUtils, type CliCommand } from "@e2e-mobile/utils/CLIUtils";
+import { captureBridgeEnvironment } from "@e2e-mobile/utils/EnvironmentFile";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { setupDeadline } from "@e2e-mobile/utils/SpeculosSetupBudget";
 import { getMergedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
 
 const initManagerLogger = logger("Initialisation Manager");
-
-let lastMergedFeatureFlags: PartialFeatures | undefined;
-
-export function getLastMergedFeatureFlags(): PartialFeatures | undefined {
-  return lastMergedFeatureFlags;
-}
-
-export function resetLastMergedFeatureFlags(): void {
-  lastMergedFeatureFlags = undefined;
-}
 
 export type InitOptions = {
   speculosApp?: SpeculosAppType;
@@ -100,9 +92,28 @@ export class InitializationManager {
 
       // Finalize setup only after successful global CLI run
       await loadConfig(userDataPathSpeculos, true);
+      const runLevelFlags = getMergedFeatureFlags();
       const mergedFeatureFlags = getMergedFeatureFlags(featureFlags);
-      lastMergedFeatureFlags = mergedFeatureFlags;
-      await setFeatureFlags(mergedFeatureFlags);
+
+      const customData = driver.capabilities["custom:data"];
+      if (customData?.captureBridgeEnv) {
+        // Capture run-level FF.* / ENV.* before applying spec-level overrides so
+        // environment.properties reflects app + Firebase + run-level flags only.
+        await setFeatureFlags(runLevelFlags);
+        customData.captureBridgeEnv = false;
+        await captureBridgeEnvironment();
+        if (featureFlags && Object.keys(featureFlags).length > 0) {
+          await setFeatureFlags(mergedFeatureFlags);
+        }
+      } else {
+        await setFeatureFlags(mergedFeatureFlags);
+      }
+
+      await addAttachment(
+        "Feature Flags",
+        JSON.stringify(mergedFeatureFlags, null, 2),
+        "application/json",
+      );
     } finally {
       rmSync(userDataPathSpeculos, { force: true });
     }

@@ -113,26 +113,50 @@ export class SpeculosUtils {
     return attachments;
   };
 
-  static readonly captureSpeculosScreenshots = async (): Promise<
-    Array<{ name: string; content: Buffer }>
-  > => {
-    const screenshots: Array<{ name: string; content: Buffer }> = [];
-    for (const [deviceId, apiPort] of SpeculosUtils.speculosDevices.entries()) {
-      if (SpeculosUtils.isSpeculosRemote()) {
-        try {
-          await waitForSpeculosReady(deviceId, { interval: 2_000, timeout: 5_000 });
-        } catch {
-          speculosUtilsLogger.warn(`Skipping screenshot: Speculos ${deviceId} unreachable.`);
-          continue;
+  static readonly captureSpeculosScreenshots = async (
+    perInstanceTimeoutMs = 5_000,
+  ): Promise<Array<{ name: string; content: Buffer }>> => {
+    const captureOne = async (
+      deviceId: string,
+      apiPort: number,
+    ): Promise<{ name: string; content: Buffer } | undefined> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const attempt = (async () => {
+        if (SpeculosUtils.isSpeculosRemote()) {
+          await waitForSpeculosReady(deviceId, { interval: 2_000, timeout: perInstanceTimeoutMs });
         }
-      }
+        const screenshot = await takeScreenshot(apiPort);
+        return screenshot
+          ? { name: `Speculos Screenshot – port ${apiPort}`, content: screenshot }
+          : undefined;
+      })().catch(error => {
+        speculosUtilsLogger.warn(
+          `Skipping screenshot for Speculos ${deviceId} (port ${apiPort}): ${sanitizeError(error)}`,
+        );
+        return undefined;
+      });
 
-      const screenshot = await takeScreenshot(apiPort);
-      if (screenshot) {
-        screenshots.push({ name: `Speculos Screenshot – port ${apiPort}`, content: screenshot });
+      const timeout = new Promise<undefined>(resolve => {
+        timer = setTimeout(() => {
+          speculosUtilsLogger.warn(
+            `Speculos screenshot timed out after ${perInstanceTimeoutMs}ms for ${deviceId} (port ${apiPort})`,
+          );
+          resolve(undefined);
+        }, perInstanceTimeoutMs);
+      });
+
+      try {
+        return await Promise.race([attempt, timeout]);
+      } finally {
+        if (timer) clearTimeout(timer);
       }
-    }
-    return screenshots;
+    };
+
+    const entries = Array.from(SpeculosUtils.speculosDevices.entries());
+    const results = await Promise.all(
+      entries.map(([deviceId, apiPort]) => captureOne(deviceId, apiPort)),
+    );
+    return results.filter((item): item is { name: string; content: Buffer } => item !== undefined);
   };
 
   static readonly setExchangeDependencies = (dependencies: Dependency[]) =>

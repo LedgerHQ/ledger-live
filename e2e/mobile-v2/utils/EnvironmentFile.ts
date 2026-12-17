@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import logger from "@wdio/logger";
@@ -90,9 +91,15 @@ export function shouldWriteEnvironmentFile(): boolean {
   return !isSecondaryCiShard;
 }
 
+/** Returns true once a complete bridge environment snapshot has been saved for this run. */
+export function hasBridgeEnvironmentSnapshot(): boolean {
+  return existsSync(BRIDGE_ENV_PATH);
+}
+
 /**
  * Captures run-level app feature flags (`FF.*`) and app env vars (`ENV.*`) from the bridge
- * before any spec-level overrides run. Only writes when both payloads arrive cleanly.
+ * before any spec-level overrides run. Only writes when both payloads arrive cleanly, and
+ * preserves the first saved snapshot via exclusive creation (`wx`).
  */
 export async function captureBridgeEnvironment(): Promise<void> {
   try {
@@ -106,8 +113,9 @@ export async function captureBridgeEnvironment(): Promise<void> {
     if (!content) return;
 
     await mkdir(ALLURE_DIR, { recursive: true });
-    await writeFile(BRIDGE_ENV_PATH, content, "utf8");
+    await writeFile(BRIDGE_ENV_PATH, content, { encoding: "utf8", flag: "wx" });
   } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "EEXIST") return;
     envLogger.warn(`Could not capture bridge environment data: ${sanitizeError(error)}`);
   }
 }

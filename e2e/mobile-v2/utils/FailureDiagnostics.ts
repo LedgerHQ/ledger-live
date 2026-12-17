@@ -4,8 +4,7 @@ import { sanitizeError } from "@ledgerhq/live-e2e-shared";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { getLogs } from "@e2e-mobile/bridge/server";
 import { captureDeviceLogs } from "@e2e-mobile/utils/DeviceArtifacts";
-import { switchToNativeApp } from "@e2e-mobile/utils/DriverUtils";
-import { getLastMergedFeatureFlags } from "@e2e-mobile/utils/InitialisationManager";
+import { switchToNativeApp } from "@e2e-mobile/context/SwitchToNativeApp";
 import { attachFailureLogsToAllure, attachStderrToAllure } from "@e2e-mobile/utils/LoggingUtils";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 
@@ -43,10 +42,12 @@ async function runBounded<T>(
 }
 
 async function captureNativeViewHierarchy(isExpired: () => boolean): Promise<string | undefined> {
-  try {
-    await switchToNativeApp();
-  } catch (error) {
-    diagLogger.warn(`switchToNativeApp failed before getPageSource: ${sanitizeError(error)}`);
+  if (driver.capabilities["custom:state"]?.switchedWebview) {
+    try {
+      await switchToNativeApp();
+    } catch (error) {
+      diagLogger.warn(`switchToNativeApp failed before getPageSource: ${sanitizeError(error)}`);
+    }
   }
   if (isExpired()) return undefined;
   return driver.getPageSource();
@@ -67,12 +68,8 @@ export async function captureFailureDiagnostics(): Promise<void> {
     );
   }
 
-  const speculosScreenshots = await runBounded(
-    () => SpeculosUtils.captureSpeculosScreenshots(),
-    FAST_TIMEOUT_MS,
-    "captureSpeculosScreenshots",
-  );
-  for (const screenshot of speculosScreenshots ?? []) {
+  const speculosScreenshots = await SpeculosUtils.captureSpeculosScreenshots(FAST_TIMEOUT_MS);
+  for (const screenshot of speculosScreenshots) {
     await addAttachment(screenshot.name, screenshot.content, "image/png");
   }
 
@@ -91,15 +88,6 @@ export async function captureFailureDiagnostics(): Promise<void> {
   }
 
   await attachStderrToAllure(SpeculosUtils.consumeFailureStderr());
-
-  const mergedFlags = getLastMergedFeatureFlags();
-  if (mergedFlags) {
-    await addAttachment(
-      "Merged Feature Flags",
-      JSON.stringify(mergedFlags, null, 2),
-      "application/json",
-    );
-  }
 
   const logs = await runBounded(() => getLogs(), GET_LOGS_TIMEOUT_MS, "getLogs");
   if (logs) {
