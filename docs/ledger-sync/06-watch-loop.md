@@ -43,15 +43,16 @@ flowchart TB
     push -. error .-> err
 ```
 
-**Error handling**: in the legacy loop `createWalletSyncWatchLoop` (mobile),
+**Error handling**: in the legacy loop `createWalletSyncWatchLoop` (web-tools),
 `TrustchainEjected` / `TrustchainOutdated` trigger `onTrustchainRefreshNeeded` (which
 [restores or empties the trustchain](./02-trustchain-sdk.md#errors--automatic-recovery)); any
 other error goes to `onError`.
 
 ### The shared watcher
 
-`useWalletSyncWatcher` (desktop) runs `createKeyRingWatchLoop`. An error of a polling cycle and
-an error of the notification stream take the same path, by category of `classifyKeyRingError`:
+`useWalletSyncWatcher` (desktop and mobile) runs `createKeyRingWatchLoop`. An error of a polling
+cycle and an error of the notification stream take the same path, by category of
+`classifyKeyRingError`:
 
 | Category                                   | Outcome, for both origins                                        |
 | ------------------------------------------ | ---------------------------------------------------------------- |
@@ -78,7 +79,7 @@ Guarantees:
 - A loop that a new stream replaced saves nothing, reports nothing and no longer moves the
   pending indicator. Its visual timer is cleared when it stops.
 - A stopped loop starts no refresh. A refresh still running at the stop reports nothing; what it
-  does on success is up to the app port (desktop's `useOnTrustchainRefreshNeeded` drops only the
+  does on success is up to the app port (each app's `useOnTrustchainRefreshNeeded` drops only the
   result of a replaced client).
 - A `push` aborted in flight still uploads the document; only its save is dropped.
 
