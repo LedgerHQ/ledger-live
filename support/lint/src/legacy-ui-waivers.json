@@ -905,7 +905,6 @@
     "apps/ledger-live-desktop/src/renderer/modals/SignTransaction/steps/StepConfirmation.tsx",
     "apps/ledger-live-desktop/src/renderer/modals/SignTransaction/steps/StepSummary.tsx",
     "apps/ledger-live-desktop/src/renderer/modals/SystemLanguageAvailable/SystemLanguageAvailableBody.tsx",
-    "apps/ledger-live-desktop/src/renderer/modals/TermOfUseUpdate/TermOfUseUpdateBody.tsx",
     "apps/ledger-live-desktop/src/renderer/modals/TroubleshootNetwork/Body.tsx",
     "apps/ledger-live-desktop/src/renderer/modals/UpdateFirmwareModal/Disclaimer.tsx",
     "apps/ledger-live-desktop/src/renderer/modals/UpdateFirmwareModal/Installing.tsx",
