@@ -3,6 +3,8 @@ import { PortfolioPage } from "@e2e-mobile/pages/portfolio.page";
 import { SwapPage } from "@e2e-mobile/pages/swap.page";
 import { SwapLiveAppPage } from "@e2e-mobile/pages/swap-live-app.page";
 import { ModularDrawerPage } from "@e2e-mobile/pages/modular-drawer.page";
+import { HomeScreenPage } from "@e2e-mobile/pages/home-screen.page";
+import { AssetDetailPage } from "@e2e-mobile/pages/asset-detail.page";
 
 class Pages {
   private static readonly LAZY_INIT = <T>(PageClass: new () => T) => {
@@ -18,6 +20,8 @@ class Pages {
   private readonly swapPageInstance = Pages.LAZY_INIT(SwapPage);
   private readonly swapLiveAppPageInstance = Pages.LAZY_INIT(SwapLiveAppPage);
   private readonly modularDrawerInstance = Pages.LAZY_INIT(ModularDrawerPage);
+  private readonly homeScreenInstance = Pages.LAZY_INIT(HomeScreenPage);
+  private readonly assetDetailInstance = Pages.LAZY_INIT(AssetDetailPage);
 
   public get speculos() {
     return this.speculosPageInstance();
@@ -37,6 +41,14 @@ class Pages {
 
   public get modularDrawer() {
     return this.modularDrawerInstance();
+  }
+
+  public get homeScreen() {
+    return this.homeScreenInstance();
+  }
+
+  public get assetDetail() {
+    return this.assetDetailInstance();
   }
 }
 

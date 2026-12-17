@@ -207,6 +207,20 @@ export class ElementHandle {
     await element.tap();
   }
 
+  /** For system UI such as Springboard menus, which ignore an element tap but react to a touch at a point. */
+  async tapAtCenter() {
+    const { element } = await this.getElement();
+    const { x, y, width, height } = await driver.getElementRect(element.elementId);
+    const point = { x: Math.round(x + width / 2), y: Math.round(y + height / 2) };
+    await driver.execute(driver.isAndroid ? "mobile: clickGesture" : "mobile: tap", point);
+  }
+
+  async swipe(direction: "up" | "down" | "left" | "right") {
+    const { element } = await this.getElement();
+    const command = driver.isAndroid ? "mobile: swipeGesture" : "mobile: swipe";
+    await driver.execute(command, { elementId: element.elementId, direction, percent: 0.75 });
+  }
+
   async getText() {
     const { element } = await this.getElement();
     return await element.getText();

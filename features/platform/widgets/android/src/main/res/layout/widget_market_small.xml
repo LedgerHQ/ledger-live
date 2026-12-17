@@ -1,0 +1,25 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_background"
+  android:orientation="vertical"
+  android:padding="12dp">
+<ImageView android:id="@+id/asset_icon" android:layout_width="40dp" android:layout_height="40dp" android:src="@drawable/widget_preview_ethereum" android:importantForAccessibility="no" />
+<FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+<TextView android:id="@+id/asset_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="12sp" android:textColor="@color/widget_muted" android:maxLines="1" android:ellipsize="end" android:text="Ethereum" />
+<TextView android:id="@+id/asset_price" android:layout_width="match_parent" android:layout_height="36dp" android:fontFamily="sans-serif-medium" android:textSize="28sp" android:textColor="@color/widget_base" android:letterSpacing="-0.04" android:maxLines="1" android:gravity="center_vertical" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="28sp" tools:targetApi="o" android:text="$2,943.43" />
+<LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+<LinearLayout android:id="@+id/trend_up" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/widget_ic_trend_up" android:importantForAccessibility="no" />
+  <TextView android:id="@+id/trend_up_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="14sp" android:textColor="@color/widget_up" android:maxLines="1" android:ellipsize="end" android:text="1.32%" android:layout_marginStart="2dp"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/trend_down" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:visibility="gone">
+  <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/widget_ic_trend_down" android:importantForAccessibility="no" />
+  <TextView android:id="@+id/trend_down_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="14sp" android:textColor="@color/widget_down" android:maxLines="1" android:ellipsize="end" android:text="" android:layout_marginStart="2dp"/>
+</LinearLayout>
+<TextView android:id="@+id/trend_flat" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="14sp" android:textColor="@color/widget_muted" android:maxLines="1" android:ellipsize="end" android:text="" android:visibility="gone"/>
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="14sp" android:textColor="@color/widget_muted" android:maxLines="1" android:ellipsize="end" android:text="@string/widget_one_day" android:layout_marginStart="4dp"/>
+</LinearLayout>
+<TextView android:id="@+id/stale_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="9sp" android:textColor="@color/widget_muted" android:maxLines="1" android:ellipsize="end" android:text="@string/widget_market_stale" android:visibility="gone"/>
+</LinearLayout>

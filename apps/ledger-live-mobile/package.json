@@ -208,6 +208,7 @@
     "@features/platform-device-os-update": "workspace:^",
     "@features/platform-env": "workspace:*",
     "@features/platform-feature-flags": "workspace:^",
+    "@features/platform-widgets": "workspace:*",
     "@features/platform-feature-flags-firebase": "workspace:^",
     "@features/platform-intent-hyperliquid-sign": "workspace:^",
     "@features/platform-market-countervalues": "workspace:^",

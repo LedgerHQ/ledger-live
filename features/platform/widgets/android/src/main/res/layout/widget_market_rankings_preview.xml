@@ -1,0 +1,59 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+  android:id="@+id/widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/widget_background"
+  android:orientation="vertical"
+  android:padding="12dp">
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/widget_preview_bitcoin" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="104dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textSize="12sp" android:textColor="@color/widget_base" android:maxLines="1" android:ellipsize="end" android:text="Bitcoin" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="12sp" android:textColor="@color/widget_muted" android:maxLines="1" android:ellipsize="end" android:text="BTC" android:layout_marginTop="4dp"/>
+  </LinearLayout>
+  <ImageView android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginHorizontal="12dp" android:scaleType="fitCenter" android:src="@drawable/widget_preview_sparkline" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="68dp" android:orientation="vertical" android:gravity="end">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textSize="12sp" android:textColor="@color/widget_base" android:maxLines="1" android:ellipsize="end" android:text="$59,392.32" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+      <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/widget_ic_trend_up" android:importantForAccessibility="no" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="12sp" android:textColor="@color/widget_up" android:maxLines="1" android:ellipsize="end" android:text="2.32%" android:layout_marginStart="2dp"/>
+</LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/widget_preview_ethereum" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="104dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textSize="12sp" android:textColor="@color/widget_base" android:maxLines="1" android:ellipsize="end" android:text="Ethereum" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="12sp" android:textColor="@color/widget_muted" android:maxLines="1" android:ellipsize="end" android:text="ETH" android:layout_marginTop="4dp"/>
+  </LinearLayout>
+  <ImageView android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginHorizontal="12dp" android:scaleType="fitCenter" android:src="@drawable/widget_preview_sparkline" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="68dp" android:orientation="vertical" android:gravity="end">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textSize="12sp" android:textColor="@color/widget_base" android:maxLines="1" android:ellipsize="end" android:text="$2,943.43" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+      <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/widget_ic_trend_up" android:importantForAccessibility="no" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="12sp" android:textColor="@color/widget_up" android:maxLines="1" android:ellipsize="end" android:text="1.32%" android:layout_marginStart="2dp"/>
+</LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:layout_width="32dp" android:layout_height="32dp" android:src="@drawable/widget_preview_solana" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="104dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:orientation="vertical">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textSize="12sp" android:textColor="@color/widget_base" android:maxLines="1" android:ellipsize="end" android:text="Solana" />
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="12sp" android:textColor="@color/widget_muted" android:maxLines="1" android:ellipsize="end" android:text="SOL" android:layout_marginTop="4dp"/>
+  </LinearLayout>
+  <ImageView android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:layout_marginHorizontal="12dp" android:scaleType="fitCenter" android:src="@drawable/widget_preview_sparkline" android:importantForAccessibility="no" />
+  <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="68dp" android:orientation="vertical" android:gravity="end">
+    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textSize="12sp" android:textColor="@color/widget_base" android:maxLines="1" android:ellipsize="end" android:text="$72.32" />
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
+      <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+  <ImageView android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/widget_ic_trend_up" android:importantForAccessibility="no" />
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif" android:textSize="12sp" android:textColor="@color/widget_up" android:maxLines="1" android:ellipsize="end" android:text="0.32%" android:layout_marginStart="2dp"/>
+</LinearLayout>
+    </LinearLayout>
+  </LinearLayout>
+</LinearLayout>
+</LinearLayout>

@@ -1,0 +1,40 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+      <receiver android:name="com.ledger.widgets.market.MarketAssetWidgetProvider" android:label="@string/widget_market_asset_name" android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_market_asset_info" />
+      </receiver>
+
+      <receiver android:name="com.ledger.widgets.market.MarketRankingsWidgetProvider" android:label="@string/widget_market_rankings_name" android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_market_rankings_info" />
+      </receiver>
+
+      <receiver android:name="com.ledger.widgets.balance.BalanceWidgetProvider" android:label="@string/widget_balance_title" android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_balance_info" />
+      </receiver>
+
+      <receiver android:name="com.ledger.widgets.quickactions.QuickActionsWidgetProvider" android:label="@string/widget_quick_actions_name" android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_quick_actions_info" />
+      </receiver>
+
+      <activity
+        android:name="com.ledger.widgets.market.MarketAssetConfigureActivity"
+        android:exported="true"
+        android:theme="@style/Theme.AppCompat.DayNight.DarkActionBar">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+        </intent-filter>
+      </activity>
+  </application>
+</manifest>

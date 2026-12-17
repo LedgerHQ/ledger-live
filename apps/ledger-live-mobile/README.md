@@ -67,6 +67,19 @@ pnpm mobile pod              # iOS: run before first build and after changing na
 pnpm mobile android:clean    # Android: clean storage like a fresh app install
 ```
 
+## Home screen widgets
+
+The widgets live in [`@features/platform-widgets`](../../features/platform/widgets/README.md). Enable `widgets` in Settings → Debug → Feature flags, then add them from the home screen widget gallery (iOS 17 or later) or the launcher's widget picker (Android).
+
+What stays in the app:
+
+- The iOS widget extension target `MarketWidgets`: its `Info.plist`, entitlements, privacy manifest and the `@main` list of widgets in `ios/MarketWidgets/WidgetsBundle.swift`. It compiles the package's `ios/` sources directly.
+- The glue that passes app state to the package hooks: `MarketWidgetSettingsSync`, `WidgetInstallTracking` and `PortfolioBalanceSync`.
+
+For local Simulator testing, build and run with the `ledgerlivemobile` Xcode scheme and leave code signing enabled. Building with `CODE_SIGNING_ALLOWED=NO` can still install the widget, but the app and widget cannot share settings. If **Open Ledger Wallet to set up Market** persists after the app launches, rebuild and reinstall with signing enabled and make sure Metro is running for Debug builds.
+
+Physical-device builds require an App Group named `group.<app bundle identifier>.widgets` and a `<app bundle identifier>.MarketWidgets` App ID. Both the app and extension profiles must include the group. Configure them in Apple Developer before refreshing the Fastlane Match profiles.
+
 ## Testing
 
 Within LWD, use the following commands for TDD and validatiion checks:
