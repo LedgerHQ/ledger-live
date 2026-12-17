@@ -28,6 +28,11 @@ const ENABLED: WalletSyncFeature = {
   params: { watchConfig: { initialTimeout: 1 } },
 };
 
+const REFRESHABLE: WalletSyncFeature = {
+  enabled: true,
+  params: { watchConfig: { initialTimeout: 1, userIntentDebounce: 1 } },
+};
+
 const walletsync: CloudSyncDataManager<State["local"], string, typeof schema> = {
   schema,
   diffLocalToDistant: (local, latest) => ({
@@ -73,7 +78,7 @@ function fakeStream(): KeyRingStream {
   };
 }
 
-function setup(pull: () => Promise<void>) {
+function setup(pull: () => Promise<void>, initialFeature: WalletSyncFeature = ENABLED) {
   const dispatched: unknown[] = [];
   const extra = keyRingRuntimeExtra({
     getState: () => ({ trustchain: { trustchain: null, memberCredentials: null } }),
@@ -116,7 +121,7 @@ function setup(pull: () => Promise<void>) {
         saveUpdate,
         onRefreshNeeded,
       }),
-    { initialProps: { session: firstSession, walletSyncFeature: ENABLED } },
+    { initialProps: { session: firstSession, walletSyncFeature: initialFeature } },
   );
   return { hook, dispatched, getStream, cloudSync, onRefreshNeeded, firstSession };
 }
@@ -170,6 +175,51 @@ describe("useWalletSyncWatcher", () => {
 
     await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(2));
     expect(getStream).toHaveBeenLastCalledWith(nextSession);
+    hook.unmount();
+  });
+
+  it("keeps the same refresh callback across restarts", async () => {
+    const { hook, cloudSync } = setup(async () => undefined);
+    const firstRefresh = hook.result.current.onUserRefresh;
+    await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
+
+    hook.rerender({
+      session: selectKeyRingSession({ trustchain: memberState() }),
+      walletSyncFeature: ENABLED,
+    });
+    await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(hook.result.current.visualPending).toBe(false));
+
+    expect(hook.result.current.onUserRefresh).toBe(firstRefresh);
+    hook.unmount();
+  });
+
+  it("runs a manual refresh on the loop of the new session only", async () => {
+    const { hook, cloudSync } = setup(async () => undefined, REFRESHABLE);
+    await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(1));
+    const refreshBeforeRestart = hook.result.current.onUserRefresh;
+
+    hook.rerender({
+      session: selectKeyRingSession({ trustchain: memberState() }),
+      walletSyncFeature: REFRESHABLE,
+    });
+    await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(2));
+
+    refreshBeforeRestart();
+    await waitFor(() => expect(cloudSync.pull).toHaveBeenCalledTimes(3));
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(cloudSync.pull).toHaveBeenCalledTimes(3);
+    hook.unmount();
+  });
+
+  it("does nothing on a manual refresh while the flag is off", async () => {
+    const { hook, cloudSync } = setup(async () => undefined, { enabled: false });
+    await waitFor(() => expect(hook.result.current.visualPending).toBe(false));
+
+    hook.result.current.onUserRefresh();
+
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(cloudSync.pull).not.toHaveBeenCalled();
     hook.unmount();
   });
 });
