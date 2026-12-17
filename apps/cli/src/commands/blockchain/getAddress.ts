@@ -1,9 +1,6 @@
 import { defer, from } from "rxjs";
 import { map } from "rxjs/operators";
-import {
-  asDerivationMode,
-  getCurveForLegacyDerivationMode,
-} from "@ledgerhq/ledger-wallet-framework/derivation";
+import { asDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import { CurrencyCommonOpts, currencyOpt, findCurrency } from "../../scan";
@@ -41,16 +38,12 @@ export default {
         throw new Error("--path is required");
       }
 
-      const derivationMode = asDerivationMode(arg.derivationMode || "");
-      const curve = getCurveForLegacyDerivationMode(currency, derivationMode);
-
       return withDevice("")(t =>
         from(
           getAddress(t, {
             currency,
             path,
-            derivationMode,
-            ...(curve && { curve }),
+            derivationMode: asDerivationMode(arg.derivationMode || ""),
           }),
         ).pipe(map(result => JSON.stringify(result))),
       );

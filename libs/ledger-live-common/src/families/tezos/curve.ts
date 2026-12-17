@@ -1,4 +1,4 @@
-import type { AddressCurve } from "@ledgerhq/ledger-wallet-framework/derivation";
+import type { AddressCurve, GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { Curve } from "./types";
 
 const SECP256K1: Curve = 0x01;
@@ -17,4 +17,14 @@ export function curveForPath(
   curve: AddressCurve = curveFromAccountPath(path),
 ): Curve {
   return curve === "secp256k1" ? SECP256K1 : ED25519;
+}
+
+// Legacy callers that still pass a derivation mode keep the curve it always meant.
+export function requestedCurve({
+  curve,
+  derivationMode,
+}: Pick<GetAddressOptions, "curve" | "derivationMode">): AddressCurve | undefined {
+  if (curve) return curve;
+  if (derivationMode === undefined) return undefined;
+  return derivationMode === "tezosSecp256k1" ? "secp256k1" : "ed25519";
 }

@@ -18,7 +18,6 @@ import { log } from "@ledgerhq/logs";
 import { WrongDeviceForAccount } from "../errors";
 import {
   getSeedIdentifierDerivation,
-  getCurveForLegacyDerivationMode,
   getDerivationModesForCurrency,
   getDerivationScheme,
   runDerivationScheme,
@@ -589,13 +588,11 @@ export const makeScanAccounts =
             let result: GetAddressResult = derivationsCache[seedCacheKey];
 
             if (!result) {
-              const curve = getCurveForLegacyDerivationMode(currency, derivationMode);
               try {
                 result = await getAddressFn(deviceId, {
                   currency,
                   path,
                   derivationMode,
-                  ...(curve && { curve }),
                 });
 
                 derivationsCache[seedCacheKey] = result;

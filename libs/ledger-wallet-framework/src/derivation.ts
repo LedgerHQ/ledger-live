@@ -42,15 +42,6 @@ export type GetAddressOptions = {
   devicePath?: string;
 };
 
-/** The curve a legacy derivation mode implies, for the families whose path alone does not tell it. */
-export const getCurveForLegacyDerivationMode = (
-  currency: CryptoCurrency,
-  derivationMode: DerivationMode,
-): AddressCurve | undefined => {
-  if (currency.family !== "tezos") return undefined;
-  return derivationMode === "tezosSecp256k1" ? "secp256k1" : "ed25519";
-};
-
 const modes: Readonly<Record<DerivationMode, ModeSpec>> = Object.freeze({
   // this is "default" by convention
   "": {},

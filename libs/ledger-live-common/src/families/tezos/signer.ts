@@ -9,7 +9,7 @@ import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { CoinFrameworkSigner } from "../../bridge/generic-coin-framework/types";
 import { CreateSigner, executeWithSigner } from "../../bridge/setup";
 import type { AddressCurve } from "@ledgerhq/ledger-wallet-framework/derivation";
-import { curveForPath } from "./curve";
+import { curveForPath, requestedCurve } from "./curve";
 
 // Re-exported from coin-tezos (single source of truth) so existing importers keep working.
 export { convertSecp256k1DERToRaw, normalizeTo32Bytes } from "@ledgerhq/coin-tezos/logic-public";
@@ -42,8 +42,13 @@ const createSignerTezos: CreateSigner<TezosSigner> = (transport: Transport) => {
 };
 
 export const tezosGetAddress = (signerContext: SignerContext<TezosSigner>): GetAddressFn => {
-  return (deviceId, { path, verify, curve }) =>
-    signerContext(deviceId, signer => signer.getAddress(path, { verify, curve }));
+  return (deviceId, options) => {
+    const { path, verify } = options;
+    const curve = requestedCurve(options);
+    return signerContext(deviceId, signer =>
+      signer.getAddress(path, { verify, ...(curve && { curve }) }),
+    );
+  };
 };
 
 const context = executeWithSigner(createSignerTezos);

@@ -3,11 +3,10 @@ import {
   getDerivationModesForCurrency,
   getDerivationScheme,
   getSeedIdentifierDerivation,
-  getCurveForLegacyDerivationMode,
   runAccountDerivationScheme,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
-import { curveForPath, curveFromAccountPath } from "./curve";
+import { curveForPath, curveFromAccountPath, requestedCurve } from "./curve";
 
 const tezos = getCryptoCurrencyById("tezos");
 const modes = getDerivationModesForCurrency(tezos);
@@ -38,7 +37,7 @@ describe("curveForPath", () => {
       const seedPath = getSeedIdentifierDerivation(tezos, mode);
       const accountPath = runAccountDerivationScheme(scheme, tezos, { account: 0 });
       expect(curveForPath(seedPath, curveFromAccountPath(accountPath))).toBe(expected);
-      expect(getCurveForLegacyDerivationMode(tezos, mode)).toBe(curveFromAccountPath(accountPath));
+      expect(curveForPath(seedPath, requestedCurve({ derivationMode: mode }))).toBe(expected);
     });
   });
 
@@ -60,9 +59,11 @@ describe("curveForPath", () => {
     expect(curveForPath("44'/1729'/0'/0'", "secp256k1")).toBe(TezosCurves.SECP256K1);
   });
 
-  it("has no legacy curve for other families", () => {
-    expect(
-      getCurveForLegacyDerivationMode(getCryptoCurrencyById("bitcoin"), "segwit"),
-    ).toBeUndefined();
+  it("an explicit curve wins over the legacy mode", () => {
+    expect(requestedCurve({ curve: "ed25519", derivationMode: "tezosSecp256k1" })).toBe("ed25519");
+  });
+
+  it("leaves the curve to the path when no mode is passed", () => {
+    expect(requestedCurve({})).toBeUndefined();
   });
 });
