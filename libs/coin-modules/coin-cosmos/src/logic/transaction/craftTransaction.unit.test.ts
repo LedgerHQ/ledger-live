@@ -48,7 +48,7 @@ describe("logic/transaction/craftTransaction", () => {
   });
 
   it("signs an account number above 2^53 exactly", async () => {
-    // XION (Cosmos SDK 0.55) numbers new accounts from 2^63; makeSignDoc in @cosmjs/amino < 0.39
+    // VERONA (Cosmos SDK 0.55) numbers new accounts from 2^63; makeSignDoc in @cosmjs/amino < 0.39
     // threw "Input not in int53 range" for them.
     const api = makeApi("9223372036978232597");
 

@@ -204,8 +204,8 @@ export class CosmosAPI {
     address: string,
   ): Promise<{ accountNumber: string; sequence: number; pubKeyType: string; pubKey: string }> => {
     const accountData = {
-      // A uint64 kept as its decimal string: some chains (XION since v32) assign account numbers
-      // of 2^63 and above, which a JS number cannot hold exactly.
+      // A uint64 kept as its decimal string: some chains (VERONA, currency id `xion`, since v32)
+      // assign account numbers of 2^63 and above, which a JS number cannot hold exactly.
       accountNumber: "0",
       sequence: 0,
       pubKeyType: this.chainInstance.defaultPubKeyType,
