@@ -102,11 +102,11 @@ function sponsoredSendSuite(options: SponsoredSuiteOptions) {
         fake.setScenario(scenario, params);
         // Before the accounts import, so nothing syncs against the real TronGrid.
         await overrideLiveConfig(
-          fakeTronifyCoinConfig(
-            isAndroid() ? ANDROID_EMULATOR_HOST : "127.0.0.1",
-            fakeTronifyPort(),
-            { trxPayment },
-          ),
+          fakeTronifyCoinConfig({
+            host: isAndroid() ? ANDROID_EMULATOR_HOST : "127.0.0.1",
+            port: fakeTronifyPort(),
+            trxPayment,
+          }),
         );
         await beforeAllTokenFunction(transaction, { featureFlags: FEATURE_FLAGS });
       });
