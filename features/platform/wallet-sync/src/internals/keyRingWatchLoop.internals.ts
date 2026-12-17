@@ -1,7 +1,7 @@
 import type { ZodType } from "zod";
 import type { CloudSyncDataManager } from "@shared/cloud-sync-module";
 import { classifyKeyRingError, type KeyRingStream } from "@features/platform-key-ring";
-import type { KeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
+import type { KeyRingCallOptions, KeyRingCloudSync } from "../cloudSync/keyRingCloudSync";
 import type { KeyRingVisualConfig, KeyRingWatchConfig } from "../cloudSync/keyRingWatchConfig";
 
 /** Options of `createKeyRingWatchLoop`. */
@@ -31,7 +31,7 @@ export type KeyRingWatchLoopParams<
   localStateSelector: (state: UserState) => LocalState;
   latestDistantStateSelector: (state: UserState) => DistantState | null;
   /** Applies the last pulled document to the local state, usually `makeLocalIncrementalUpdate`. */
-  localIncrementUpdate: () => Promise<void>;
+  localIncrementUpdate: (options: KeyRingCallOptions) => Promise<void>;
 };
 
 /** The options of one loop with their defaults applied, and the state its steps share. */
@@ -50,9 +50,15 @@ export type WatchLoopContext<
   readonly notificationsEnabled: boolean;
   /** Set once by `stopLoop`: a cycle in flight ends at its next step and reports no error. */
   unsubscribed: boolean;
+  readonly stopController: AbortController;
   /** True while a cycle runs: a second cycle never starts beside it. */
   pending: boolean;
+  /** True while `onRefreshNeeded` runs: no cycle and no second refresh starts beside it. */
+  refreshing: boolean;
+  /** Set by a notification that asks for a refresh during a cycle: it starts when the cycle ends. */
+  refreshQueued: boolean;
   timeout: ReturnType<typeof setTimeout> | null;
+  visualTimeout: ReturnType<typeof setTimeout> | null;
 };
 
 /** Applies the defaults of the timings to `params`. Starts nothing. */
@@ -74,32 +80,39 @@ export function createWatchLoopContext<
     userIntentDebounce: watchConfig?.userIntentDebounce || 1000,
     notificationsEnabled: watchConfig?.notificationsEnabled || false,
     unsubscribed: false,
+    stopController: new AbortController(),
     pending: false,
+    refreshing: false,
+    refreshQueued: false,
     timeout: null,
+    visualTimeout: null,
   };
 }
 
 /**
- * Runs one cycle: pulls, applies the local incremental update, then pushes the local diff.
- * Does nothing when a cycle is already running or the loop is stopped.
+ * Runs one cycle: pulls, applies the local incremental update, then pushes the local diff, then
+ * starts the refresh a notification queued meanwhile. Does nothing when a cycle or a refresh is
+ * already running, or the loop is stopped.
  */
 export async function runCycle<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
   context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
 ): Promise<void> {
-  if (context.pending || context.unsubscribed) return;
+  if (context.pending || context.refreshing || context.unsubscribed) return;
   context.pending = true;
   const { setVisualPending } = context.params;
-  const visualTimeout =
-    setVisualPending && setTimeout(() => setVisualPending(true), context.visualPendingTimeout);
+  if (setVisualPending) {
+    context.visualTimeout = setTimeout(() => setVisualPending(true), context.visualPendingTimeout);
+  }
   try {
     await syncOnce(context);
   } catch (error) {
-    await routeCycleError(context, error);
+    await routeLoopError(context, error);
   } finally {
     context.pending = false;
-    if (visualTimeout) clearTimeout(visualTimeout);
-    if (setVisualPending) setVisualPending(false);
+    clearVisualTimeout(context);
+    if (setVisualPending && !context.unsubscribed) setVisualPending(false);
   }
+  if (context.refreshQueued && !context.unsubscribed) await refreshKeyTree(context);
 }
 
 async function syncOnce<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
@@ -117,25 +130,26 @@ async function syncOnce<UserState, LocalState, Update, Schema extends ZodType, D
       localIncrementUpdate,
     },
   } = context;
+  const options = { signal: context.stopController.signal };
   if (onStartPolling) onStartPolling();
-  await cloudSync.pull(stream);
+  await cloudSync.pull(stream, options);
   if (context.unsubscribed) return;
-  await localIncrementUpdate();
+  await localIncrementUpdate(options);
   if (context.unsubscribed) return;
   const state = getState();
   const diff = walletsync.diffLocalToDistant(
     localStateSelector(state),
     latestDistantStateSelector(state),
   );
-  if (diff.hasChanges) await cloudSync.push(stream, diff.nextState);
+  if (diff.hasChanges) await cloudSync.push(stream, diff.nextState, options);
 }
 
 /**
- * Sends a cycle error where it belongs: a rotation or a removal asks for a refresh, even after
- * the loop stopped; any other error goes to `onError` (or `console.error`), unless the loop
- * stopped.
+ * Sends an error of a cycle or of the notification stream where it belongs: a rotation or a
+ * removal asks for a refresh, any other error goes to `onError` (or `console.error`). Does
+ * nothing once the loop stopped.
  */
-export async function routeCycleError<
+export async function routeLoopError<
   UserState,
   LocalState,
   Update,
@@ -145,11 +159,75 @@ export async function routeCycleError<
   context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
   error: unknown,
 ): Promise<void> {
-  const category = classifyKeyRingError(error);
-  if (category === "member-removed" || category === "outdated") {
-    await context.params.onRefreshNeeded();
+  if (context.unsubscribed) return;
+  if (asksForRefresh(error)) {
+    await refreshKeyTree(context);
     return;
   }
+  reportLoopError(context, error);
+}
+
+/**
+ * Routes an error of the notification stream as `routeLoopError` does, except that a refresh it
+ * asks for while a cycle runs is queued until that cycle ends, so the cycle never merges or
+ * pushes beside the refresh.
+ */
+export async function routeNotificationError<
+  UserState,
+  LocalState,
+  Update,
+  Schema extends ZodType,
+  DistantState,
+>(
+  context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
+  error: unknown,
+): Promise<void> {
+  if (context.pending && !context.refreshing && !context.unsubscribed && asksForRefresh(error)) {
+    context.refreshQueued = true;
+    return;
+  }
+  await routeLoopError(context, error);
+}
+
+function asksForRefresh(error: unknown): boolean {
+  const category = classifyKeyRingError(error);
+  return category === "member-removed" || category === "outdated";
+}
+
+/**
+ * Calls `onRefreshNeeded` unless a refresh already runs, and clears the queued refresh it
+ * covers; a refresh that throws goes to `onError`, unless the loop stopped meanwhile.
+ */
+export async function refreshKeyTree<
+  UserState,
+  LocalState,
+  Update,
+  Schema extends ZodType,
+  DistantState,
+>(context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>): Promise<void> {
+  context.refreshQueued = false;
+  if (context.refreshing) return;
+  context.refreshing = true;
+  try {
+    await context.params.onRefreshNeeded();
+  } catch (refreshError) {
+    reportLoopError(context, refreshError);
+  } finally {
+    context.refreshing = false;
+  }
+}
+
+/** Hands an error to `onError` (or `console.error`), unless the loop stopped. */
+export function reportLoopError<
+  UserState,
+  LocalState,
+  Update,
+  Schema extends ZodType,
+  DistantState,
+>(
+  context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
+  error: unknown,
+): void {
   if (context.unsubscribed) return;
   const { onError } = context.params;
   if (onError) onError(error);
@@ -180,10 +258,19 @@ export function debounceUserIntent<
   schedulePoll(context, context.userIntentDebounce);
 }
 
-/** Stops the polling. A cycle in flight ends at its next step. */
+/** Stops the polling and aborts the signal of the cycle in flight. */
 export function stopLoop<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
   context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
 ): void {
   context.unsubscribed = true;
+  context.stopController.abort();
   if (context.timeout) clearTimeout(context.timeout);
+  clearVisualTimeout(context);
+}
+
+function clearVisualTimeout<UserState, LocalState, Update, Schema extends ZodType, DistantState>(
+  context: WatchLoopContext<UserState, LocalState, Update, Schema, DistantState>,
+): void {
+  if (context.visualTimeout) clearTimeout(context.visualTimeout);
+  context.visualTimeout = null;
 }
