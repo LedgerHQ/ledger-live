@@ -529,7 +529,7 @@ jobs:
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:android -- --spec "${SPEC_FILES[@]}"
 
       - name: Add workflow inputs to Allure environment
-        if: (!cancelled() || steps.run-android.outcome == 'cancelled') && matrix.shard == 1
+        if: (!cancelled() || steps.run-android.outcome == 'cancelled')
         continue-on-error: true
         uses: LedgerHQ/ledger-live/tools/actions/composites/add-allure-run-context@develop
         with:
@@ -683,7 +683,7 @@ jobs:
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:ios -- --spec "${SPEC_FILES[@]}"
 
       - name: Add workflow inputs to Allure environment
-        if: (!cancelled() || steps.run-ios.outcome == 'cancelled') && matrix.shard == 1
+        if: (!cancelled() || steps.run-ios.outcome == 'cancelled')
         continue-on-error: true
         uses: LedgerHQ/ledger-live/tools/actions/composites/add-allure-run-context@develop
         with:
@@ -719,7 +719,7 @@ jobs:
     needs: [determine-builds, test-ios]
     outputs:
       summary_message: ${{ steps.summary.outputs.summary_message }}
-      finalStatus: ${{ steps.aggregate.outputs.finalStatus }}
+      finalStatus: ${{ steps.aggregate.outputs.missingShards != '' && 'failure' || steps.aggregate.outputs.finalStatus }}
       missingShards: ${{ steps.aggregate.outputs.missingShards }}
       qaa-report-url: ${{ steps.qaa-allure-upload.outputs.report_url }}
     steps:
@@ -796,7 +796,7 @@ jobs:
     needs: [determine-builds, test-android]
     outputs:
       summary_message: ${{ steps.summary.outputs.summary_message }}
-      finalStatus: ${{ steps.aggregate.outputs.finalStatus }}
+      finalStatus: ${{ steps.aggregate.outputs.missingShards != '' && 'failure' || steps.aggregate.outputs.finalStatus }}
       missingShards: ${{ steps.aggregate.outputs.missingShards }}
       qaa-report-url: ${{ steps.qaa-allure-upload.outputs.report_url }}
     steps:

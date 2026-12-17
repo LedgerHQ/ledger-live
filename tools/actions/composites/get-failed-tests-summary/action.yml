@@ -81,10 +81,11 @@ runs:
           # Each Allure result is one attempt; retries of a test share a historyId. A test
           # "finally failed" when it has a failed/broken attempt and never passed. A spec
           # file is included when it holds at least one such test. The spec basename is read
-          # from the `sourceFile` label (set by e2e/mobile/jest.config.js).
+          # from the `sourceFile` label (Detox) or the part of `fullName` before `#` (WDIO).
           ITEMS_JQ='
             def specFile:
-              ([ (.labels // [])[] | select(.name == "sourceFile") | .value ][0] // "")
+              ([ (.labels // [])[] | select(.name == "sourceFile") | .value ][0]
+               // ((.fullName // "") | split("#")[0]))
               | sub(".*/"; "");
             [ .[] | { id: (.historyId // .fullName // .name), spec: specFile, status: .status } ]
             | group_by(.id)
