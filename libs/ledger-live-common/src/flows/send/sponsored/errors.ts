@@ -76,3 +76,51 @@ export class SponsoredRentNotReservedError extends Error {
     super("The rent couldn't be reserved on the account");
   }
 }
+
+/** The rent payment was sent, but the chain doesn't show it yet. */
+export class SponsoredPaymentUnconfirmedError extends Error {
+  override name = "SponsoredPaymentUnconfirmedError";
+  constructor() {
+    super("The rent payment couldn't be confirmed");
+  }
+}
+
+/** The rent payment failed on-chain: it burned a fee, but paid no rent. */
+export class SponsoredPaymentFailedError extends Error {
+  override name = "SponsoredPaymentFailedError";
+  constructor() {
+    super("The rent payment failed on-chain");
+  }
+}
+
+/** The rent is paid, but its energy wasn't seen arriving in time. */
+export class SponsoredDeliveryTimeoutError extends Error {
+  override name = "SponsoredDeliveryTimeoutError";
+  constructor() {
+    super("The rented energy didn't arrive in time");
+  }
+}
+
+/** The signed transfer wasn't sent in time, so no block can include it. */
+export class SponsoredTransferExpiredError extends Error {
+  override name = "SponsoredTransferExpiredError";
+  constructor() {
+    super("The signed transfer expired before it could be sent");
+  }
+}
+
+/** The Send flow was closed or reset before its signed transfer was sent. */
+export class SponsoredSendClosedError extends Error {
+  override name = "SponsoredSendClosedError";
+  constructor() {
+    super("The send was closed before its transfer was sent");
+  }
+}
+
+/** The sponsored transfer failed for good, so another one can be signed. */
+export class SponsoredTransferFailedError extends Error {
+  override name = "SponsoredTransferFailedError";
+  constructor() {
+    super("The sponsored transfer failed on the network");
+  }
+}

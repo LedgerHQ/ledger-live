@@ -33,8 +33,8 @@ export function createLocalTronSponsoredApi(currencyId: string): SponsoredCoinAp
     listFeeOptions: intent => tron.listFeeOptions(intent as TronIntent),
     estimateSponsoredFeeQuote: (intent, feeOptionId) =>
       tron.estimateSponsoredFeeQuote(intent as TronIntent, feeOptionId),
-    buildEnergyRentRequest: (intent, approvedFee, feeOptionId) =>
-      tron.buildEnergyRentRequest(intent as TronIntent, approvedFee, feeOptionId),
+    buildEnergyRentRequest: (intent, approvedFee, feeOptionId, approvedTopUp) =>
+      tron.buildEnergyRentRequest(intent as TronIntent, approvedFee, feeOptionId, approvedTopUp),
     craftEnergyRentTransaction: (request, feeOptionId) =>
       tron.craftEnergyRentTransaction(request as TronRentRequest, feeOptionId),
     submitEnergyRentPayment: ({ orderId, signedTransaction }) =>

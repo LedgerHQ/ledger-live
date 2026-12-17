@@ -10,6 +10,7 @@ import {
   SEND_FLOW_STEP,
   type SendFlowStep,
 } from "@ledgerhq/live-common/flows/send/types";
+import { isSponsoredTransferWithheld } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredTransfer";
 import { reportSponsoredTransferOutcome } from "@ledgerhq/live-common/flows/send/sponsored/transferOutcome";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { buildSignCommonEvent, TransactionPathway } from "@ledgerhq/transaction-observability";
@@ -34,6 +35,7 @@ export function useSignatureExecutorViewModel() {
     transaction,
     request: liveRequest,
     isSponsoredTransfer,
+    isSettlingTransfer,
     sponsoredActions,
     signedPaymentTxId,
     onDeviceActionResult,
@@ -45,8 +47,8 @@ export function useSignatureExecutorViewModel() {
   const [deviceInitializationInput, setDeviceInitializationInput] =
     useState<InitializationInput | null>(null);
   const signedOperationRef = useRef<SignedOperation | null>(null);
-  const isSignedRef = useRef(false);
-  const [isSigned, setIsSigned] = useState(false);
+  const isSignedRef = useRef(isSettlingTransfer);
+  const [isSigned, setIsSigned] = useState(isSettlingTransfer);
 
   // An account sync still rebuilds the request; pinning it keeps the executor from restarting.
   const [request, setRequest] = useState(liveRequest);
@@ -144,6 +146,9 @@ export function useSignatureExecutorViewModel() {
         case "error":
           noteSettled();
           trackSignatureMessage(jobState.error.name);
+          if (isSponsoredTransferWithheld(jobState.error)) {
+            finishWithErrorRef.current(jobState.error);
+          }
           return;
         default:
           return;

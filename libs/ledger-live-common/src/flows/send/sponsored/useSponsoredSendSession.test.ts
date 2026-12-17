@@ -11,16 +11,16 @@ import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-fram
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
 import type { RentPayment } from "../../../bridge/generic-coin-framework/sponsored";
 import type { Transaction } from "../../../generated/types";
+import {
+  getRentHold,
+  holdRent,
+  markRentSubmitted,
+  resetRentsForTests,
+} from "../../../bridge/generic-coin-framework/sponsoredRents";
 import { TRX_FEE_ASSET } from "./fixtures/approvedOffer";
+import { RENT, RENT_DELIVERED, RENT_PAID_ONLY, RENT_PAYMENT_FAILED } from "./fixtures/rent";
 import { USDT_CONTRACT, USDT_RENT_PAYMENT as RENT_PAYMENT } from "./fixtures/usdt";
 import type { SponsoredShortfall } from "./offerAffordability";
-import {
-  PENDING_RENT_EXPIRY_MARGIN_MS,
-  markPendingRentDelivered,
-  getPendingRent,
-  recordPendingRent,
-  resetPendingRentsForTests,
-} from "./pendingRents";
 import { SPONSORED_PHASE } from "./types";
 import {
   useSponsoredSendOrchestration,
@@ -69,22 +69,12 @@ const makeTransaction = (overrides: Record<string, unknown> = {}) =>
 const seam = {
   providerName: "Provider",
   reservationDedupKey: jest.fn().mockReturnValue("7.5"),
-  isEnergyDelivered: jest.fn(),
-  awaitEnergyDelivery: jest.fn(),
+  readRentDelivery: jest.fn(),
+  readRentSettlement: jest.fn(),
   checkEligibility: jest.fn(),
   paysFeeIn: jest.fn(),
 };
 const reset = jest.fn();
-
-const BROADCAST = {
-  paymentTxId: "txA",
-  payerAddress: "TPayer",
-  rentPayment: RENT_PAYMENT,
-  orderId: "order-1",
-  receiverAddress: "TReceiver",
-  energyNeeded: 64_285n,
-  paymentExpiresAt: Date.now() + 360_000,
-};
 
 const FOREIGN_FEE_ASSET = {
   rentPayment: { ...RENT_PAYMENT, asset: { ...RENT_PAYMENT.asset, assetReference: "TOther" } },
@@ -103,9 +93,9 @@ const setOrchestrationState = (state: Record<string, unknown>) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  resetPendingRentsForTests();
-  seam.isEnergyDelivered.mockResolvedValue(false);
-  seam.awaitEnergyDelivery.mockReturnValue(new Promise<void>(() => {}));
+  resetRentsForTests();
+  seam.readRentDelivery.mockResolvedValue(RENT_PAID_ONLY);
+  seam.readRentSettlement.mockResolvedValue("open");
   seam.checkEligibility.mockResolvedValue("allowed");
   seam.paysFeeIn.mockImplementation(
     (asset: { type: string; assetReference?: string }) => asset.assetReference === USDT_CONTRACT,
@@ -143,12 +133,6 @@ const lastOrchestrationParams = () => {
   if (!params) throw new Error("no orchestration");
   return params;
 };
-const lastBroadcastCallback = () => {
-  const { onRentPaymentBroadcast } = lastOrchestrationParams();
-  if (!onRentPaymentBroadcast) throw new Error("no broadcast callback");
-  return onRentPaymentBroadcast;
-};
-
 const RESERVATION: RentReservation = {
   paymentTxId: "txA",
   payerAddress: "TPayer",
@@ -386,228 +370,87 @@ describe("useSponsoredSendSession", () => {
       expect(reservePendingOperation).not.toHaveBeenCalled();
     });
 
-    it("is released when the provider reports the payment failed, even once Send is closed", () => {
+    it("files and releases the transfer's own operation on the main account", () => {
       const reservePendingOperation = jest.fn();
       const releasePendingOperation = jest.fn();
-      const { unmount } = renderSession({}, reservePendingOperation, releasePendingOperation);
-      const { reserveRentPayment } = lastOrchestrationParams();
-      const onRentPaymentBroadcast = lastBroadcastCallback();
-      act(() => reserveRentPayment(RESERVATION));
+      renderSession({}, reservePendingOperation, releasePendingOperation);
+      const { filePendingOperation, releasePendingOperation: release } = lastOrchestrationParams();
+      const operation = { id: "op-c", hash: "txC" } as Operation;
 
-      unmount();
-      onRentPaymentBroadcast({ ...BROADCAST, reportedFailed: true });
+      act(() => filePendingOperation(operation));
+      act(() => release("txC"));
 
-      const [, op] = reservePendingOperation.mock.calls[0];
-      expect(releasePendingOperation).toHaveBeenCalledTimes(1);
-      expect(releasePendingOperation).toHaveBeenCalledWith(tronAccount.id, op.id);
-    });
-
-    it("stays for a payment that may have landed", () => {
-      const releasePendingOperation = jest.fn();
-      renderSession({}, jest.fn(), releasePendingOperation);
-      act(() => lastOrchestrationParams().reserveRentPayment(RESERVATION));
-
-      act(() => lastBroadcastCallback()(BROADCAST));
-
-      expect(releasePendingOperation).not.toHaveBeenCalled();
+      expect(reservePendingOperation).toHaveBeenCalledWith(tronAccount.id, operation);
+      expect(releasePendingOperation).toHaveBeenCalledWith(tronAccount.id, "txC");
     });
   });
 
-  describe("the pending rent", () => {
-    it("remembers the paid rent for a reopened Send", async () => {
-      const { result } = renderSession();
-      await waitFor(() => expect(result.current.seam).toBe(seam));
+  it("reads the account as it is when the transfer is checked, not as Send opened", () => {
+    const { rerender } = renderSession();
+    const { getMainAccount } = lastOrchestrationParams();
 
-      act(() => lastBroadcastCallback()(BROADCAST));
+    rerender({ enabled: true, transaction: makeTransaction() });
 
-      expect(getPendingRent(tronAccount.id)).toMatchObject({
+    expect(getMainAccount()).toBe(tronAccount);
+    expect(lastOrchestrationParams().getMainAccount).toBe(getMainAccount);
+  });
+
+  describe("a rent a closed Send left behind", () => {
+    const payRent = () => {
+      holdRent({
         mainAccountId: tronAccount.id,
-        orderId: "order-1",
-        payerAddress: "TPayer",
-        paymentTxId: "txA",
-        receiverAddress: "TReceiver",
+        rent: RENT,
         energyNeeded: 64_285n,
+        transfer: null,
       });
-    });
+      markRentSubmitted(RENT.paymentTxId);
+    };
 
-    it("should remember a payment the provider reported failed", async () => {
+    it("holds the offer when Send reopens, and tells when its energy lands", async () => {
+      payRent();
+      setOrchestrationState({ phase: SPONSORED_PHASE.IDLE, paymentTxId: null });
+      const read = deferred<typeof RENT_DELIVERED>();
+      seam.readRentDelivery.mockReturnValue(read.promise);
       const { result } = renderSession();
-      await waitFor(() => expect(result.current.seam).toBe(seam));
 
-      act(() => lastBroadcastCallback()({ ...BROADCAST, reportedFailed: true }));
+      await waitFor(() => expect(seam.readRentDelivery).toHaveBeenCalled());
+      expect(result.current.rentArriving).toBe(true);
+      expect(result.current.rentDeliveredAt).toBeNull();
 
-      expect(getPendingRent(tronAccount.id)?.paymentTxId).toBe("txA");
+      act(() => read.resolve(RENT_DELIVERED));
+
+      await waitFor(() => expect(result.current.rentDeliveredAt).toEqual(expect.any(Number)));
+      expect(result.current.rentArriving).toBe(true);
     });
 
-    it("remembers a payment once, so a repeat can't revive a cleared rent", async () => {
-      const { result } = renderSession();
-      await waitFor(() => expect(result.current.seam).toBe(seam));
-
-      act(() => lastBroadcastCallback()(BROADCAST));
-      markPendingRentDelivered(tronAccount.id);
-      act(() => lastBroadcastCallback()(BROADCAST));
-
-      expect(getPendingRent(tronAccount.id)).toBeNull();
-    });
-
-    it.each([
-      ["no payment id", { paymentTxId: undefined }],
-      ["no receiver", { receiverAddress: null }],
-      ["no energy amount", { energyNeeded: null }],
-    ])("remembers nothing for %s", async (_label, overrides) => {
-      const { result } = renderSession();
-      await waitFor(() => expect(result.current.seam).toBe(seam));
-
-      act(() => lastBroadcastCallback()({ ...BROADCAST, ...overrides }));
-
-      expect(getPendingRent(tronAccount.id)).toBeNull();
-    });
-
-    it("remembers the rent before releasing its lock, so a release that throws can't skip it", () => {
-      const releasePendingOperation = jest.fn(() => {
-        throw new Error("store down");
-      });
-      renderSession({}, jest.fn(), releasePendingOperation);
-      act(() => lastOrchestrationParams().reserveRentPayment(RESERVATION));
-
-      expect(() => lastBroadcastCallback()({ ...BROADCAST, reportedFailed: true })).toThrow(
-        "store down",
-      );
-
-      expect(getPendingRent(tronAccount.id)?.paymentTxId).toBe("txA");
-    });
-
-    it("forgets the rent once its transfer is released", async () => {
-      const { result, rerender } = renderSession();
-      await waitFor(() => expect(result.current.seam).toBe(seam));
-      act(() => lastBroadcastCallback()(BROADCAST));
-
-      setOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER, paymentTxId: "txOther" });
-      rerender({ enabled: true, transaction: makeTransaction() });
-      expect(getPendingRent(tronAccount.id)).not.toBeNull();
-
-      setOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER, paymentTxId: "txA" });
-      rerender({ enabled: true, transaction: makeTransaction() });
-      expect(getPendingRent(tronAccount.id)).toBeNull();
-    });
-
-    it("holds the offer when an edit sends a paid flow back to IDLE", async () => {
+    it("holds the offer once an edit sends a paid flow back to IDLE", async () => {
       const transaction = makeTransaction();
-      setOrchestrationState({ phase: SPONSORED_PHASE.POLLING, paymentTxId: "txA" });
+      setOrchestrationState({ phase: SPONSORED_PHASE.POLLING, paymentTxId: RENT.paymentTxId });
       const { result, rerender } = renderSession({ transaction });
       await waitFor(() => expect(result.current.seam).toBe(seam));
 
-      act(() => lastBroadcastCallback()(BROADCAST));
+      act(payRent);
       expect(result.current.rentArriving).toBe(false);
 
       setOrchestrationState({ phase: SPONSORED_PHASE.IDLE, paymentTxId: null });
       rerender({ enabled: true, transaction });
 
-      await waitFor(() => expect(result.current.rentArriving).toBe(true));
-      expect(result.current.rentDeliveredAt).toBeNull();
-    });
-
-    it("holds the offer when the broadcast lands after a reset already returned to IDLE", async () => {
-      setOrchestrationState({ phase: SPONSORED_PHASE.IDLE, paymentTxId: null });
-      const { result } = renderSession();
-      await waitFor(() => expect(result.current.seam).toBe(seam));
-      expect(result.current.rentArriving).toBe(false);
-
-      act(() => lastBroadcastCallback()(BROADCAST));
-
-      await waitFor(() => expect(result.current.rentArriving).toBe(true));
-    });
-
-    describe("a payment the provider reported failed", () => {
-      const FAILED = {
-        phase: SPONSORED_PHASE.FAILED,
-        order: { orderId: "order-1", paymentExpiresAt: BROADCAST.paymentExpiresAt },
-        paymentTxId: "txA",
-        payerAddress: "TPayer",
-        receiverAddress: "TReceiver",
-        energyNeeded: 64_285n,
-        retryLockedUntil: BROADCAST.paymentExpiresAt + 30_000,
-      };
-
-      it("is remembered, and holds the offer once the flow returns to IDLE", async () => {
-        const reservePendingOperation = jest.fn();
-        setOrchestrationState(FAILED);
-        const { result, rerender } = renderSession({}, reservePendingOperation);
-        await waitFor(() => expect(result.current.seam).toBe(seam));
-
-        expect(getPendingRent(tronAccount.id)).toEqual({
-          mainAccountId: tronAccount.id,
-          orderId: "order-1",
-          payerAddress: "TPayer",
-          paymentTxId: "txA",
-          receiverAddress: "TReceiver",
-          energyNeeded: 64_285n,
-          expiresAt: BROADCAST.paymentExpiresAt + PENDING_RENT_EXPIRY_MARGIN_MS,
-        });
-        expect(reservePendingOperation).not.toHaveBeenCalled();
-        expect(result.current.rentArriving).toBe(false);
-
-        setOrchestrationState({ phase: SPONSORED_PHASE.IDLE, paymentTxId: null });
-        rerender({ enabled: true, transaction: makeTransaction() });
-
-        await waitFor(() => expect(result.current.rentArriving).toBe(true));
-      });
-
-      it.each([
-        ["no retry lock", { retryLockedUntil: null }],
-        ["a phase other than FAILED", { phase: SPONSORED_PHASE.POLLING }],
-        ["no order", { order: null }],
-        ["no payment id", { paymentTxId: null }],
-        ["no payer", { payerAddress: null }],
-        ["no receiver", { receiverAddress: null }],
-        ["no energy amount", { energyNeeded: null }],
-      ])("is not remembered with %s", async (_label, overrides) => {
-        setOrchestrationState({ ...FAILED, ...overrides });
-        const { result } = renderSession();
-        await waitFor(() => expect(result.current.seam).toBe(seam));
-
-        expect(getPendingRent(tronAccount.id)).toBeNull();
-      });
-
-      it("shares its dedupe with the broadcast, so it can't revive a cleared rent", async () => {
-        const { result, rerender } = renderSession();
-        await waitFor(() => expect(result.current.seam).toBe(seam));
-        act(() => lastBroadcastCallback()(BROADCAST));
-        markPendingRentDelivered(tronAccount.id);
-
-        setOrchestrationState(FAILED);
-        rerender({ enabled: true, transaction: makeTransaction() });
-
-        expect(getPendingRent(tronAccount.id)).toBeNull();
-      });
-    });
-
-    it("surfaces a rent still pending when Send reopens, and when its energy lands", async () => {
-      const { orderId, payerAddress, paymentTxId, receiverAddress, energyNeeded } = BROADCAST;
-      recordPendingRent(
-        {
-          mainAccountId: tronAccount.id,
-          orderId,
-          payerAddress,
-          paymentTxId,
-          receiverAddress,
-          energyNeeded,
-        },
-        BROADCAST.paymentExpiresAt,
-      );
-      setOrchestrationState({ phase: SPONSORED_PHASE.IDLE, paymentTxId: null });
-      const delivery = deferred<void>();
-      seam.awaitEnergyDelivery.mockReturnValue(delivery.promise);
-      const { result } = renderSession();
-
-      await waitFor(() => expect(seam.awaitEnergyDelivery).toHaveBeenCalled());
       expect(result.current.rentArriving).toBe(true);
-      expect(result.current.rentDeliveredAt).toBeNull();
+    });
 
-      act(() => delivery.resolve());
+    it("releases the amount reserved for a payment that failed", async () => {
+      payRent();
+      setOrchestrationState({ phase: SPONSORED_PHASE.IDLE, paymentTxId: null });
+      seam.readRentDelivery.mockResolvedValue(RENT_PAYMENT_FAILED);
+      seam.readRentSettlement.mockResolvedValue("paymentFailed");
+      const releasePendingOperation = jest.fn();
+      const { result } = renderSession({}, jest.fn(), releasePendingOperation);
 
-      await waitFor(() => expect(result.current.rentArriving).toBe(false));
-      expect(result.current.rentDeliveredAt).toEqual(expect.any(Number));
+      await waitFor(() =>
+        expect(releasePendingOperation).toHaveBeenCalledWith(tronAccount.id, RENT.paymentTxId),
+      );
+      expect(result.current.rentArriving).toBe(false);
+      expect(getRentHold(tronAccount.id)).toBeNull();
     });
   });
 

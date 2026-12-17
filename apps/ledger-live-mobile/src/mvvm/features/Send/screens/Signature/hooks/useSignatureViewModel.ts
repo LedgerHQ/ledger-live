@@ -14,9 +14,9 @@ import {
   type InitializationInput,
 } from "LLM/components/DeviceIntentExecutor";
 import { broadcastLogger } from "~/datadog";
-import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
+import { isSponsoredTransferWithheld } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredTransfer";
 import { reportSponsoredTransferOutcome } from "@ledgerhq/live-common/flows/send/sponsored/transferOutcome";
-import { useSponsoredTransferBroadcast } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredTransferBroadcast";
+import { useSponsoredTransfer } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredTransfer";
 import {
   SEND_FLOW_COMPLETION,
   type SendFlowCompletion,
@@ -49,6 +49,7 @@ export function useSignatureViewModel() {
     useState<InitializationInput | null>(null);
   const [isSigningCompleted, setIsSigningCompleted] = useState(false);
   const isSigningCompletedRef = useRef(false);
+  const [isDeviceDone, setIsDeviceDone] = useState(false);
 
   const broadcast = useBroadcast({
     account,
@@ -64,7 +65,11 @@ export function useSignatureViewModel() {
     },
     logger: broadcastLogger,
   });
-  const broadcastTransfer = useSponsoredTransferBroadcast(broadcast, sponsoredState);
+  const { rentedTransfer, broadcast: broadcastTransfer } = useSponsoredTransfer(
+    broadcast,
+    sponsoredState,
+    sponsoredActions,
+  );
 
   const registerPendingOperation = useCallback(
     (mainAccount: Account, op: Operation) => {
@@ -78,9 +83,8 @@ export function useSignatureViewModel() {
     [reduxDispatch],
   );
 
-  const isSponsoredTransfer = sponsoredState.phase === SPONSORED_PHASE.TRANSFER;
-  // Pinned at mount, so an outcome reported after a re-craft is dropped as stale.
-  const [signedPaymentTxId] = useState(sponsoredState.paymentTxId);
+  const isSponsoredTransfer = rentedTransfer !== null;
+  const signedPaymentTxId = rentedTransfer?.paymentTxId ?? null;
   const handedToSponsoredFlowRef = useRef(false);
 
   const goToConfirmation = useCallback(
@@ -122,6 +126,7 @@ export function useSignatureViewModel() {
     onFinish: goToConfirmation,
     registerPendingOperation,
     recipientEnsName: state.recipient?.ensName,
+    rentedTransfer,
   });
 
   // Syncs rebuild the request and finishWithError; restarting setup unmounts the executor.
@@ -177,11 +182,21 @@ export function useSignatureViewModel() {
     [request],
   );
   const [deviceName, setDeviceName] = useState("");
-  const onExecutorStateChanged = useCallback((executorState: ExecutorState) => {
-    if (executorState.type === "executingIntent") {
-      setDeviceName(executorState.connectionResult.compatDeviceName);
-    }
-  }, []);
+  // A sponsored transfer is checked once more before its broadcast, with no need for the device.
+  // Leaving the executor waits for the job to end, as the executor requires.
+  const leaveExecutorOnceSigned = useCallback(() => {
+    if (isSponsoredTransfer && isSigningCompletedRef.current) setIsDeviceDone(true);
+  }, [isSponsoredTransfer]);
+
+  const onExecutorStateChanged = useCallback(
+    (executorState: ExecutorState) => {
+      if (executorState.type === "executingIntent") {
+        setDeviceName(executorState.connectionResult.compatDeviceName);
+      }
+      if (executorState.type === "deviceDisconnected") leaveExecutorOnceSigned();
+    },
+    [leaveExecutorOnceSigned],
+  );
 
   const intentExtraProps = useMemo<SignatureExtraProps>(
     () => ({ sponsoredTransfer: isSponsoredTransfer, deviceName }),
@@ -210,6 +225,17 @@ export function useSignatureViewModel() {
     [onDeviceActionResult, trackDeviceConfirmation],
   );
 
+  // On a signing failure the executor keeps the sheet open and renders its native IntentError screen
+  // (Retry / Close), unlike the success path which broadcasts and moves to the confirmation screen.
+  // Retry can't help a transfer withheld from the device: the sponsored flow explains it instead.
+  const onIntentJobError = useCallback(
+    (error: unknown) => {
+      trackSignatureError(error);
+      if (isSponsoredTransferWithheld(error)) finishWithErrorRef.current(normalizeError(error));
+    },
+    [trackSignatureError],
+  );
+
   // Explicit dismiss of the sheet (close button / backdrop) closes the overlay and leaves the user
   // on the underlying review screen. The sheet also calls this when it unmounts, so it must not
   // stop signing once the failure screen took over: its Retry reopens TX-C.
@@ -229,13 +255,13 @@ export function useSignatureViewModel() {
     signatureIntent,
     intentExtraProps,
     isSigningCompleted,
+    /** The transfer is signed, now or before: no device is needed to send it or look it up. */
+    isSettlingTransfer:
+      isDeviceDone || (rentedTransfer !== null && rentedTransfer.sentOperation !== null),
     onExecutorStateChanged,
     onIntentJobStateChanged,
-    // On a signing failure the executor keeps the sheet open and renders its native
-    // IntentError screen (Retry / Close). We deliberately do not navigate away here so
-    // the user stays on the sheet, as opposed to the success path which broadcasts and
-    // moves to the confirmation screen.
-    onIntentJobError: trackSignatureError,
+    onIntentJobComplete: leaveExecutorOnceSigned,
+    onIntentJobError,
     onUserCancel,
   };
 }

@@ -32,17 +32,8 @@ export const TRX_UNIT = { name: "TRX", code: "TRX", magnitude: 6 };
 export const TRX_TICKER = "TRX";
 export const TRX_CURRENCY_NAME = "Tron";
 
-/** Energy-rent delivery poll cadence and hard timeout (ms). Tunable to Tronify's typical delivery time. */
-export const ENERGY_RENT_POLL_INTERVAL_MS = 3_000;
-export const ENERGY_RENT_POLL_TIMEOUT_MS = 120_000;
-
-// The rental is already paid for by the time we poll, so a transient Tronify error must not abandon
-// it. `network()` retries GETs only and Tronify's status call is a POST, so the tolerance lives here.
-export const ENERGY_RENT_POLL_MAX_CONSECUTIVE_ERRORS = 5;
-
-// Tronify builds payments that expire about six minutes out. Retry stays off until a sent payment
-// expires, so this also bounds that wait; the slack absorbs a slow local clock.
-export const ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS = ENERGY_RENT_POLL_TIMEOUT_MS + 5 * 60_000;
+// Tronify builds payments that expire about six minutes out; the slack absorbs a slow local clock.
+export const ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS = 7 * 60_000;
 
 const APP_UPLOAD_MARGIN_MS = 30_000;
 const DEVICE_SIGNING_TIME_MS = 30_000;

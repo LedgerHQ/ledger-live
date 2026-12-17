@@ -78,4 +78,18 @@ describe("useSponsoredPhaseNavigator", () => {
     expect(mockGoToStep).toHaveBeenNthCalledWith(4, SEND_FLOW_STEP.SPONSORED_FAILURE);
     expect(mockGoToStep).toHaveBeenNthCalledWith(5, SEND_FLOW_STEP.SPONSORED_RENT_SIGNATURE);
   });
+
+  it("opens the failure screen again when a send started over fails right away", () => {
+    const { rerender } = renderHook(() => useSponsoredPhaseNavigator());
+
+    for (const phase of [SPONSORED_PHASE.FAILED, SPONSORED_PHASE.IDLE, SPONSORED_PHASE.FAILED]) {
+      mockPhase = phase;
+      rerender();
+    }
+
+    expect(mockGoToStep.mock.calls).toEqual([
+      [SEND_FLOW_STEP.SPONSORED_FAILURE],
+      [SEND_FLOW_STEP.SPONSORED_FAILURE],
+    ]);
+  });
 });

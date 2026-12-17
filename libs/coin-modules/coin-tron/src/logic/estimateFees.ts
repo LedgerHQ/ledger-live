@@ -7,11 +7,9 @@ import {
   fetchTronAccount,
   getChainParameters,
   getTronAccountNetwork,
-  triggerConstantContract,
 } from "../network";
 import { decode58Check } from "../network/format";
 import type { AccountTronAPI, ChainParameters } from "../network/types";
-import { abiEncodeTrc20Transfer } from "../network/utils";
 import type { NetworkInfo, TronMemo, TronTxData } from "../types";
 import {
   EnergyRentInsufficientBalance,
@@ -33,6 +31,7 @@ import {
   type SponsoredFeeAsset,
 } from "./constants";
 import { getBalance } from "./getBalance";
+import { simulateTransferEnergy } from "./transferEnergy";
 import { findBalance } from "./utils";
 import { getEnergyRentQuote } from "./energyRent";
 import type { EnergyRentQuote, EnergyRentRequest } from "./energyRent";
@@ -146,28 +145,12 @@ export const estimateEnergy = async (
     );
   }
 
-  const response = await triggerConstantContract(logger, config, {
-    ownerAddress: decode58Check(intent.sender),
-    contractAddress: decode58Check(intent.asset.assetReference),
-    functionSelector: "transfer(address,uint256)",
-    parameter: abiEncodeTrc20Transfer(decode58Check(intent.recipient), simulatedAmount),
+  return simulateTransferEnergy(logger, config, {
+    owner: decode58Check(intent.sender),
+    contract: decode58Check(intent.asset.assetReference),
+    recipient: decode58Check(intent.recipient),
+    amount: simulatedAmount,
   });
-  // A reverted simulation reports an unreliable energy_used — surface it. java-tron keeps
-  // `result.result` true on a REVERT and flags it only on the returned transaction.
-  const reverted = response.transaction?.ret?.[0]?.ret === "FAILED";
-  if (response.result?.result === false || reverted) {
-    throw new Error(
-      `triggerConstantContract failed: ${response.result?.code ?? "unknown"} ${response.result?.message ?? ""}`.trim(),
-    );
-  }
-  // A successful simulation that omits energy_used (or returns a non-numeric value) is uncertainty,
-  // not "0 energy". Defaulting to 0 would let a TRC20 transfer report a zero/under-stated fee; throw
-  // so callers fall back to the pessimistic flat fee instead.
-  const energyUsed = response.energy_used;
-  if (energyUsed === undefined || !Number.isFinite(energyUsed)) {
-    throw new Error("triggerConstantContract returned no energy_used for a TRC20 transfer");
-  }
-  return energyUsed;
 };
 
 async function tokenBalance(
@@ -195,7 +178,7 @@ export const computeBandwidthFee = (
 
 /** Whether the account's bandwidth covers each transaction, given in broadcast order: each one leaves
  * less for the next. */
-const coveredByBandwidth = (sizes: number[], networkInfo: NetworkInfo): boolean[] => {
+export const coveredByBandwidth = (sizes: number[], networkInfo: NetworkInfo): boolean[] => {
   const pools = [stakedBandwidth(networkInfo), freeBandwidth(networkInfo)];
   return sizes.map(size => {
     const pool = pools.findIndex(available => available.gte(size));
@@ -208,6 +191,9 @@ const coveredByBandwidth = (sizes: number[], networkInfo: NetworkInfo): boolean[
 /** TRX burned on top of the rent, in sun, by each transaction of a sponsored send. */
 export type RentNetworkFees = { rentPayment: bigint; transfer: bigint };
 
+/** TRX the order asks Tronify to add, in sun, and the part of it that pays for the rent payment. */
+export type RentTopUp = { total: bigint; forPayment: bigint };
+
 /** Prices the rent payment, then the transfer, against the same bandwidth. Neither burns energy: the
  * rent covers the transfer's, and Tronify delegates what a USDT payment needs before sending it. */
 const computeRentNetworkFees = (
@@ -215,7 +201,7 @@ const computeRentNetworkFees = (
   topUpSun: BigNumber,
   networkInfo: NetworkInfo,
   params: ChainParameters,
-): { networkFees: RentNetworkFees; transferCovered: boolean } => {
+): { networkFees: RentNetworkFees; topUp: RentTopUp; transferCovered: boolean } => {
   const [paymentCovered, transferCovered] = coveredByBandwidth(
     [sizes.rentPayment, sizes.transfer],
     networkInfo,
@@ -228,8 +214,12 @@ const computeRentNetworkFees = (
     return BigInt(burn.minus(paidByTopUp).toFixed());
   };
   const rentPayment = burnAfterTopUp(paymentCovered, sizes.rentPayment);
+  const topUp = {
+    total: BigInt(topUpSun.toFixed()),
+    forPayment: BigInt(topUpSun.minus(topUpLeft).toFixed()),
+  };
   const transfer = burnAfterTopUp(transferCovered, sizes.transfer);
-  return { networkFees: { rentPayment, transfer }, transferCovered };
+  return { networkFees: { rentPayment, transfer }, topUp, transferCovered };
 };
 
 export const computeEnergyFee = (
@@ -268,7 +258,7 @@ const stakedBandwidth = (networkInfo: NetworkInfo): BigNumber =>
 const bandwidthAvailable = (networkInfo: NetworkInfo): BigNumber =>
   freeBandwidth(networkInfo).plus(stakedBandwidth(networkInfo));
 
-const energyAvailable = (networkInfo: NetworkInfo): BigNumber =>
+export const energyAvailable = (networkInfo: NetworkInfo): BigNumber =>
   BigNumber.maximum(0, networkInfo.energyLimit.minus(networkInfo.energyUsed));
 
 const computeActivationFee = (
@@ -509,6 +499,7 @@ const rentalTerms = (
 type RentQuote = {
   rent: bigint;
   networkFees: RentNetworkFees;
+  topUp: RentTopUp;
   originalValue: bigint;
   breakdown: TronResourceBreakdown;
 };
@@ -569,7 +560,7 @@ async function quoteTronifyRent(
   }
 
   const transferSize = estimatedTxSize(intent);
-  const { networkFees, transferCovered } = computeRentNetworkFees(
+  const { networkFees, topUp, transferCovered } = computeRentNetworkFees(
     { rentPayment: RENT_PAYMENT_SIZE[payCoin], transfer: transferSize },
     trxToSun(terms.extraTrx ?? 0),
     networkInfo,
@@ -593,7 +584,7 @@ async function quoteTronifyRent(
     feeLimit: trc20FeeLimit(new BigNumber(energyNeeded).multipliedBy(chainParams.energyFee)),
   };
 
-  return { rent: BigInt(rent.toFixed()), networkFees, originalValue, breakdown };
+  return { rent: BigInt(rent.toFixed()), networkFees, topUp, originalValue, breakdown };
 }
 
 const trxToSun = (trx: number): BigNumber =>
@@ -641,10 +632,11 @@ export async function estimateSponsoredFeeQuote(
   feeAsset: SponsoredFeeAsset;
   value: bigint;
   networkFees: RentNetworkFees;
+  topUp: RentTopUp;
   originalValue: bigint;
   resources: TronResourceBreakdown;
 }> {
-  const { rent, networkFees, originalValue, breakdown } = await quoteTronifyRent(
+  const { rent, networkFees, topUp, originalValue, breakdown } = await quoteTronifyRent(
     logger,
     config,
     intent,
@@ -654,6 +646,7 @@ export async function estimateSponsoredFeeQuote(
     feeAsset: tronifyPayAsset(payCoin),
     value: rent,
     networkFees,
+    topUp,
     originalValue,
     resources: breakdown,
   };
@@ -699,13 +692,15 @@ async function trxLeftForRent(
 
 /** Builds the energy-rent request so the app can hand it straight to `craftEnergyRentTransaction`
  * without computing energy or reading coin-config itself. `approvedFee` is the rent approved on
- * Review, in base units of `payCoin`. */
+ * Review, in base units of `payCoin`. `approvedTopUp`, in sun, is the top-up its network fees count
+ * on; without it, the one in coin-config is asked for. */
 export async function buildEnergyRentRequest(
   logger: Logger,
   config: TronCoinConfig,
   intent: TronIntent,
   approvedFee: bigint,
   payCoin: RentPayCoin = "USDT",
+  approvedTopUp?: bigint,
 ): Promise<EnergyRentRequest> {
   if (intent.type !== "send" || intent.asset.type !== "trc20" || !intent.asset.assetReference) {
     throw new EnergyRentUnsupportedIntent("Energy rent is only available for TRC-20 send intents");
@@ -755,6 +750,9 @@ export async function buildEnergyRentRequest(
     energy: energyNeeded,
     rentedEnergy: energyNeeded,
     ...rentalTerms(logger, config, payCoin),
+    ...(payCoin === "USDT" && approvedTopUp !== undefined
+      ? { extraTrx: Number(approvedTopUp) / SUN_PER_TRX }
+      : {}),
     maxPayCoinAmt: ceiling.shiftedBy(-unit.magnitude).toFixed(),
     maxPayCoinCode: unit.code,
   };

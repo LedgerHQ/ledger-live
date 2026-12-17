@@ -24,6 +24,7 @@ const quoteOf = (feeAsset: SponsoredFeeAsset, value = 3_200_000n): SponsoredFeeQ
   value,
   originalValue: 13_000_000n,
   networkFees: { rentPayment: 0n, transfer: 0n },
+  topUp: { total: 0n, forPayment: 0n },
 });
 // 10 USDT spendable, less the 3.2 USDT rent and its 1% margin.
 const SNAPPED_MAX = new BigNumber(6_768_000);

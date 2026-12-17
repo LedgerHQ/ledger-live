@@ -120,6 +120,9 @@ export type GenericTransaction = TransactionCommon & {
   recipientWalletAddress?: string;
   userInputType?: string;
   sponsored?: boolean;
+  /** The rent payment made for this transfer, which is checked against it before it's signed. Only
+   * set on a signature request, so absent from `GenericTransactionRaw`. */
+  sponsoredPaymentTxId?: string;
   valAddress?: string;
   valId?: string;
   withdrawId?: string;

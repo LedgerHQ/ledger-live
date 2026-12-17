@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { Account, AccountLike, Operation, SignedOperation } from "@ledgerhq/types-live";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
@@ -19,6 +19,13 @@ export type SignatureRequest = Readonly<{
   account: AccountLike;
   transaction: Transaction;
   status?: TransactionStatus;
+}>;
+
+/** The transfer a rent was paid for: it's checked against that payment before it's signed. */
+export type RentedTransferSignature = Readonly<{
+  paymentTxId: string | null;
+  /** Already signed and sent: it's settled through `broadcast` instead of being signed again. */
+  sentOperation: SignedOperation | null;
 }>;
 
 export type UseSendFlowSignatureCoreParams = Readonly<{
@@ -48,6 +55,7 @@ export type UseSendFlowSignatureCoreParams = Readonly<{
   registerPendingOperation: (mainAccount: Account, operation: Operation) => void;
   /** Optional ENS name from the flow recipient state (fallback: transaction.recipientDomain). */
   recipientEnsName?: string | null;
+  rentedTransfer?: RentedTransferSignature | null;
 }>;
 
 export type UseSendFlowSignatureCoreResult = Readonly<{
@@ -77,6 +85,7 @@ export function useSendFlowSignatureCore({
   onFinish,
   registerPendingOperation,
   recipientEnsName,
+  rentedTransfer = null,
 }: UseSendFlowSignatureCoreParams): UseSendFlowSignatureCoreResult {
   const hasFinishedRef = useRef(false);
   // Monotonically-increasing id identifying the current set of signature inputs.
@@ -88,20 +97,23 @@ export function useSendFlowSignatureCore({
   // never leaves its broadcasting state.
   const accountId = account?.id;
   const parentAccountId = parentAccount?.id;
-  const depsRef = useRef({ accountId, parentAccountId, transaction, status });
+  // A rent's transfer is fixed by its payment, and settling one sent before can outlast a sync.
+  const runTransaction = rentedTransfer ? null : transaction;
+  const runStatus = rentedTransfer ? null : status;
+  const depsRef = useRef({ accountId, parentAccountId, runTransaction, runStatus });
   if (
     depsRef.current.accountId !== accountId ||
     depsRef.current.parentAccountId !== parentAccountId ||
-    depsRef.current.transaction !== transaction ||
-    depsRef.current.status !== status
+    depsRef.current.runTransaction !== runTransaction ||
+    depsRef.current.runStatus !== runStatus
   ) {
     hasFinishedRef.current = false;
     runIdRef.current += 1;
-    depsRef.current = { accountId, parentAccountId, transaction, status };
+    depsRef.current = { accountId, parentAccountId, runTransaction, runStatus };
   }
 
   const request = useMemo<SignatureRequest | null>(() => {
-    if (!account || !transaction) {
+    if (!account || !transaction || rentedTransfer?.sentOperation) {
       return null;
     }
 
@@ -112,10 +124,13 @@ export function useSendFlowSignatureCore({
       tokenCurrency,
       parentAccount,
       account,
-      transaction,
+      // An unknown payment has no rent to check the transfer against, so the bridge refuses it.
+      transaction: rentedTransfer
+        ? { ...transaction, sponsoredPaymentTxId: rentedTransfer.paymentTxId ?? "" }
+        : transaction,
       status,
     };
-  }, [account, parentAccount, transaction, status]);
+  }, [account, parentAccount, transaction, status, rentedTransfer]);
 
   const finishWithError = useCallback(
     (error: Error) => {
@@ -199,6 +214,14 @@ export function useSendFlowSignatureCore({
     },
     [account, broadcast, finishWithError, finishWithSuccess, operation, parentAccount],
   );
+
+  const sentOperation = rentedTransfer?.sentOperation ?? null;
+  const settledOperationRef = useRef<SignedOperation | null>(null);
+  useEffect(() => {
+    if (!sentOperation || settledOperationRef.current === sentOperation) return;
+    settledOperationRef.current = sentOperation;
+    onDeviceActionResult({ signedOperation: sentOperation, device: {} });
+  }, [sentOperation, onDeviceActionResult]);
 
   return { request, finishWithError, finishWithSuccess, onDeviceActionResult };
 }

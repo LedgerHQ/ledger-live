@@ -23,6 +23,19 @@ describe("SignTransactionIntentComponentLWM", () => {
     expect(screen.getByText("Lily's Flex")).toBeOnTheScreen();
   });
 
+  it("shows a loader until the device is asked to sign a sponsored send's transfer", () => {
+    render(
+      <SignTransactionIntentComponentLWM
+        jobState={{ type: "pending", deviceModelId: DeviceModelId.stax }}
+        extraProps={{ sponsoredTransfer: true, deviceName: "Lily's Flex" }}
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("send-signature-loading")).toBeOnTheScreen();
+    expect(screen.queryByTestId("send-signature-prompt")).toBeNull();
+  });
+
   it("titles a sponsored send's sheet as the second of the two signatures", () => {
     renderInDeviceIntentSheet(
       <SignTransactionIntentComponentLWM
@@ -51,7 +64,11 @@ describe("SignTransactionIntentComponentLWM", () => {
     ["pending", { type: "pending", deviceModelId: DeviceModelId.stax } as const],
     ["device-signature-requested", jobState],
     ["device-streaming", { type: "device-streaming", progress: 0.5 } as const],
-  ])("locks the sheet while the device is %s", (_, lockedJobState) => {
+    [
+      "signed",
+      { type: "signed", signedOperation: { signature: "transfer" } as SignedOperation } as const,
+    ],
+  ])("locks the sheet while the job is %s", (_, lockedJobState) => {
     const { store } = renderInDeviceIntentSheet(
       <SignTransactionIntentComponentLWM
         jobState={lockedJobState}
@@ -62,18 +79,6 @@ describe("SignTransactionIntentComponentLWM", () => {
 
     expect(isModalLockedSelector(store.getState())).toBe(true);
     expect(screen.queryByTestId("bottom-sheet-header-close-button")).toBeNull();
-  });
-
-  it("unlocks the sheet once the device has signed", () => {
-    const { store } = renderInDeviceIntentSheet(
-      <SignTransactionIntentComponentLWM
-        jobState={{ type: "signed", signedOperation: { signature: "transfer" } as SignedOperation }}
-        extraProps={{ sponsoredTransfer: true, deviceName: "Lily's Flex" }}
-        onClose={jest.fn()}
-      />,
-    );
-
-    expect(isModalLockedSelector(store.getState())).toBe(false);
   });
 
   it("lets the user close the sheet after a refusal", () => {
@@ -101,17 +106,20 @@ describe("SignTransactionIntentComponentLWM", () => {
     expect(isModalLockedSelector(store.getState())).toBe(false);
   });
 
-  it("keeps the device prompt for a standard send", () => {
-    render(
-      <SignTransactionIntentComponentLWM
-        jobState={jobState}
-        extraProps={{ sponsoredTransfer: false, deviceName: "Lily's Flex" }}
-        onClose={jest.fn()}
-      />,
-    );
+  it.each(["pending", "device-signature-requested"] as const)(
+    "keeps the device prompt while a standard send is %s",
+    type => {
+      render(
+        <SignTransactionIntentComponentLWM
+          jobState={{ type, deviceModelId: DeviceModelId.stax }}
+          extraProps={{ sponsoredTransfer: false, deviceName: "Lily's Flex" }}
+          onClose={jest.fn()}
+        />,
+      );
 
-    expect(screen.getByText(/^Continue\s+on\s+your\s+Ledger\s+Stax$/)).toBeOnTheScreen();
-    expect(screen.queryByText("Confirm transfer")).toBeNull();
-    expect(screen.queryByText("Lily's Flex")).toBeNull();
-  });
+      expect(screen.getByText(/^Continue\s+on\s+your\s+Ledger\s+Stax$/)).toBeOnTheScreen();
+      expect(screen.queryByText("Confirm transfer")).toBeNull();
+      expect(screen.queryByText("Lily's Flex")).toBeNull();
+    },
+  );
 });

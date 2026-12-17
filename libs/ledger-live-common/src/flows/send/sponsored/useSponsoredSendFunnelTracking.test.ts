@@ -4,6 +4,7 @@
 import { renderHook } from "@testing-library/react";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
+import { RENT_TERMS } from "./fixtures/rent";
 import { IDLE_SPONSORED_STATE } from "./fixtures/state";
 import { USDT_FEE_ASSET } from "./fixtures/usdt";
 import {
@@ -21,6 +22,7 @@ const ORDER = {
   payCoinCode: "USDT",
   payCoinAmt: "3.2",
   paymentExpiresAt: Date.now() + 6 * 60_000,
+  delivery: RENT_TERMS,
 };
 
 const idle = IDLE_SPONSORED_STATE;
@@ -34,11 +36,12 @@ const funnelFor = (offer: ApprovedSponsoredOffer) => {
     energyNeeded: 64_285n,
     boundOffer: offer,
   };
+  const transfer = { ...signing, phase: SPONSORED_PHASE.TRANSFER, energyDelivered: true };
   return {
     signing,
     polling: { ...signing, phase: SPONSORED_PHASE.POLLING },
-    transfer: { ...signing, phase: SPONSORED_PHASE.TRANSFER },
-    done: { ...signing, phase: SPONSORED_PHASE.DONE },
+    transfer,
+    done: { ...transfer, phase: SPONSORED_PHASE.DONE },
   };
 };
 
@@ -124,6 +127,29 @@ describe("useSponsoredSendFunnelTracking", () => {
         error_name: "Error",
       }),
     );
+  });
+
+  it("tracks both steps when the energy arrived but its transfer is blocked", () => {
+    const track = jest.fn();
+    const { polling } = funnelFor(USDT_APPROVED_OFFER);
+    const { rerender } = renderTracking(track);
+    rerender({ state: polling });
+    track.mockClear();
+
+    rerender({
+      state: {
+        ...polling,
+        phase: SPONSORED_PHASE.FAILED,
+        energyDelivered: true,
+        failureKind: SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+        transferBlock: "trx",
+      },
+    });
+
+    expect(eventsOf(track)).toEqual([
+      SPONSORED_SEND_EVENT.ENERGY_DELIVERED,
+      SPONSORED_SEND_EVENT.SEND_FAILED,
+    ]);
   });
 
   it("reports the saving left after an accepted price rise on the retried order", () => {

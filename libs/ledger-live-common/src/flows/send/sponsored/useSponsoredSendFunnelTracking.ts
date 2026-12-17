@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { getSponsoredSendEvent, getSponsoredSendTrackingProperties } from "./tracking";
+import { getSponsoredSendEvents, getSponsoredSendTrackingProperties } from "./tracking";
 import type { SponsoredSendEvent, SponsoredSendTrackingInput } from "./types";
 
 type UseSponsoredSendFunnelTrackingParams = SponsoredSendTrackingInput &
@@ -26,18 +26,18 @@ export function useSponsoredSendFunnelTracking({
   useEffect(() => {
     const prev = prevStateRef.current;
     prevStateRef.current = state;
-    const event = getSponsoredSendEvent(prev, state);
-    if (!event) return;
-    track(event, {
-      ...properties,
-      flow_session_id: flowSessionId,
-      ...getSponsoredSendTrackingProperties(event, {
-        state,
-        provider,
-        feeOption,
-        feeOptionOrigin,
-        fiatCurrency,
-      }),
-    });
+    for (const event of getSponsoredSendEvents(prev, state)) {
+      track(event, {
+        ...properties,
+        flow_session_id: flowSessionId,
+        ...getSponsoredSendTrackingProperties(event, {
+          state,
+          provider,
+          feeOption,
+          feeOptionOrigin,
+          fiatCurrency,
+        }),
+      });
+    }
   }, [state, provider, feeOption, feeOptionOrigin, fiatCurrency, flowSessionId, properties, track]);
 }

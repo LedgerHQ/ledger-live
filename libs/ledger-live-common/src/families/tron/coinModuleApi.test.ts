@@ -61,12 +61,12 @@ describe("createLocalTronSponsoredApi", () => {
     };
 
     api.estimateSponsoredFeeQuote(intent, "tronify-trx");
-    api.buildEnergyRentRequest(intent, 5n, "tronify-trx");
+    api.buildEnergyRentRequest(intent, 5n, "tronify-trx", 7n);
     api.craftEnergyRentTransaction(request as never, "tronify-trx");
     api.rentPayment(order as never, "tronify-trx");
 
     expect(seam.estimateSponsoredFeeQuote).toHaveBeenCalledWith(intent, "tronify-trx");
-    expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(intent, 5n, "tronify-trx");
+    expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(intent, 5n, "tronify-trx", 7n);
     expect(seam.craftEnergyRentTransaction).toHaveBeenCalledWith(request, "tronify-trx");
     expect(seam.rentPayment).toHaveBeenCalledWith(
       { orderId: "o-1", transaction: { txID: "t" }, payCoinCode: "TRX", payCoinAmt: "1.5" },

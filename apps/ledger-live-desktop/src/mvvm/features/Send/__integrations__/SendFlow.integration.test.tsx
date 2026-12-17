@@ -9,10 +9,20 @@ import { bitcoinPickingStrategy } from "@ledgerhq/live-common/families/bitcoin/t
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import { SEND_FLOW_SOURCE } from "@ledgerhq/live-common/flows/send/types";
 import {
-  recordPendingRent,
-  resetPendingRentsForTests,
-} from "@ledgerhq/live-common/flows/send/sponsored/pendingRents";
+  holdRent,
+  markRentSubmitted,
+  resetRentsForTests,
+} from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
+import { SponsoredTransferBlockedError } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredTransfer";
 import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
+import {
+  RENT,
+  RENT_DELIVERED,
+  RENT_PAID_ONLY,
+  RENT_TERMS,
+} from "@ledgerhq/live-common/flows/send/sponsored/fixtures/rent";
+import { SponsoredDeliveryTimeoutError } from "@ledgerhq/live-common/flows/send/sponsored/errors";
+import { RENT_HOLD_REFRESH_INTERVAL_MS } from "@ledgerhq/live-common/flows/send/sponsored/usePendingRentDelivery";
 import type { SponsoredCoinApi } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
 import { getPendingNativeSpent } from "@ledgerhq/live-common/bridge/generic-coin-framework/utils";
 import type { Operation, SignedOperation } from "@ledgerhq/types-live";
@@ -113,6 +123,8 @@ const sponsoredEvents = () =>
 const setupFakeTimersUser = () =>
   userEvent.setup({ advanceTimers: jest.advanceTimersByTime, pointerEventsCheck: 0 });
 
+const NO_TOP_UP = { total: 0n, forPayment: 0n };
+
 function mockTronifySeam(overrides: Partial<SponsoredCoinApi> = {}) {
   setMockSponsoredSeam({
     listFeeOptions: jest.fn().mockResolvedValue([
@@ -124,6 +136,7 @@ function mockTronifySeam(overrides: Partial<SponsoredCoinApi> = {}) {
       value: 3_200_000n,
       originalValue: 6_430_000n,
       networkFees: { rentPayment: 0n, transfer: 0n },
+      topUp: NO_TOP_UP,
     }),
     ...overrides,
   });
@@ -147,12 +160,14 @@ function mockTronifySeamWithTrx(overrides: Partial<SponsoredCoinApi> = {}) {
               value: 2_000_000n,
               originalValue: 6_430_000n,
               networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+              topUp: NO_TOP_UP,
             }
           : {
               feeAsset: TRON_USDT_FEE_ASSET,
               value: 3_200_000n,
               originalValue: 6_430_000n,
               networkFees: { rentPayment: 0n, transfer: 0n },
+              topUp: NO_TOP_UP,
             },
       ),
     ),
@@ -1128,6 +1143,7 @@ describe("Send Flow Integration", () => {
       payCoinCode: "USDT",
       payCoinAmt: "3.2",
       paymentExpiresAt: Date.now() + 6 * 60_000,
+      delivery: RENT_TERMS,
     };
     const RENT_PAYMENT = { asset: TRON_USDT_FEE_ASSET, amount: 3_200_000n };
 
@@ -1148,7 +1164,7 @@ describe("Send Flow Integration", () => {
     });
 
     afterEach(() => {
-      resetPendingRentsForTests();
+      resetRentsForTests();
       jest.useRealTimers();
     });
 
@@ -1268,33 +1284,24 @@ describe("Send Flow Integration", () => {
     });
 
     it("holds back the Tronify offer and says why while a paid rent is still arriving", async () => {
-      let deliverEnergy!: () => void;
+      const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
+      const readRentSettlement = jest.fn().mockResolvedValue("open");
       const estimateSponsoredFeeQuote = jest.fn().mockResolvedValue({
         feeAsset: TRON_USDT_FEE_ASSET,
         value: 3_200_000n,
         originalValue: 6_430_000n,
         networkFees: { rentPayment: 0n, transfer: 0n },
+        topUp: NO_TOP_UP,
       });
-      mockTronifySeam({
-        estimateSponsoredFeeQuote,
-        awaitEnergyDelivery: jest.fn().mockReturnValue(
-          new Promise<void>(resolve => {
-            deliverEnergy = resolve;
-          }),
-        ),
-      });
+      mockTronifySeam({ estimateSponsoredFeeQuote, readRentDelivery, readRentSettlement });
       // Left behind by an earlier Send of this account that paid its rent and was closed.
-      recordPendingRent(
-        {
-          mainAccountId: tronAccount.id,
-          orderId: "order-1",
-          payerAddress: "TPayerAddress",
-          paymentTxId: "tx-a-id",
-          receiverAddress: "TReceiverAddress",
-          energyNeeded: 1000n,
-        },
-        Date.now() + 6 * 60_000,
-      );
+      holdRent({
+        mainAccountId: tronAccount.id,
+        rent: RENT,
+        energyNeeded: 1_000n,
+        transfer: null,
+      });
+      markRentSubmitted(RENT.paymentTxId);
       // A USDT send: the landed rent lowers its fee, unlike a TRX send's.
       setMockTransaction(
         createMinimalTronTransaction({
@@ -1321,8 +1328,10 @@ describe("Send Flow Integration", () => {
       expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
       expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
 
+      readRentDelivery.mockResolvedValue(RENT_DELIVERED);
+      readRentSettlement.mockResolvedValue("settled");
       await act(async () => {
-        deliverEnergy();
+        await jest.advanceTimersByTimeAsync(RENT_HOLD_REFRESH_INTERVAL_MS);
       });
 
       await waitFor(() => expect(screen.queryByTestId("send-sponsored-rent-arriving")).toBeNull());
@@ -1374,7 +1383,7 @@ describe("Send Flow Integration", () => {
       // TX-C: replace TX-A's result before SIGNATURE mounts its own DeviceAction.
       setMockDeviceActionResult({ signedOperation: { signature: "tx-c-signature" }, device: {} });
       await act(async () => {
-        setMockOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER });
+        setMockOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER, energyDelivered: true });
       });
 
       expect(await screen.findByTestId("send-confirmation-step")).toBeVisible();
@@ -1473,7 +1482,7 @@ describe("Send Flow Integration", () => {
         });
         setMockDeviceActionResult({ signedOperation: { signature: "tx-c-signature" }, device: {} });
         await act(async () => {
-          setMockOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER });
+          setMockOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER, energyDelivered: true });
         });
         await waitFor(() => expect(broadcast).toHaveBeenCalled());
         await act(async () =>
@@ -1490,7 +1499,7 @@ describe("Send Flow Integration", () => {
             blockHeight: null,
             blockHash: null,
             extra: {},
-            transactionRaw: { family: "tron", sponsored: true },
+            transactionRaw: { family: "tron", sponsored: true, sponsoredBurn: "132000" },
           } as unknown as Operation),
         );
         expect(await screen.findByTestId("send-confirmation-step")).toBeVisible();
@@ -1589,23 +1598,21 @@ describe("Send Flow Integration", () => {
         setMockOrchestrationState({
           phase: SPONSORED_PHASE.FAILED,
           failureKind: SPONSORED_FAILURE_KIND.DELIVERY_FAILED,
-          failureError: Object.assign(new Error("energy delivery timed out"), {
-            name: "EnergyDelegationTimeoutError",
-          }),
+          failureError: new SponsoredDeliveryTimeoutError(),
         });
       });
 
       expect(await screen.findByTestId("send-sponsored-failure")).toBeVisible();
       expect(screen.getByTestId("send-sponsored-failure-retry")).toBeVisible();
       expect(screen.getByTestId("send-sponsored-failure-cancel")).toBeVisible();
-      expect(screen.getByText(/Energy was not delivered/i)).toBeVisible();
+      expect(screen.getByText(/We couldn't confirm that the energy arrived/i)).toBeVisible();
 
       expect(sponsoredEvents().at(-1)).toEqual({
         event: "gas_sponsorship_send_failed",
         properties: expect.objectContaining({
           order_status: "submitted",
           failure_kind: SPONSORED_FAILURE_KIND.DELIVERY_FAILED,
-          error_name: "EnergyDelegationTimeoutError",
+          error_name: "SponsoredDeliveryTimeoutError",
         }),
       });
     });
@@ -1665,7 +1672,7 @@ describe("Send Flow Integration", () => {
       expect(mockSponsoredOrchestrationActions.retry).toHaveBeenCalledTimes(1);
     });
 
-    it("keeps Retry off while a sent payment may still land, then turns it on", async () => {
+    it("goes back to Amount to start again once the payment failed on-chain", async () => {
       mockTronifySeam();
 
       renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
@@ -1676,29 +1683,56 @@ describe("Send Flow Integration", () => {
       await act(async () => {
         setMockOrchestrationState({
           phase: SPONSORED_PHASE.FAILED,
-          failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
-          failureError: new Error("reported failed"),
-          retryLockedUntil: Date.now() + 60_000,
+          failureKind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
+          paymentTxId: "tx-a-id",
         });
       });
 
-      expect(await screen.findByTestId("send-sponsored-failure")).toBeVisible();
       expect(
-        screen.getByText(
-          "Tronify reported the fee payment as failed, but it may still go through.",
-        ),
+        await screen.findByText(/Your payment to Tronify failed on the network \(tx-a-id\)/),
       ).toBeVisible();
-      expect(screen.getByTestId("send-sponsored-failure-retry-blocked")).toHaveTextContent(
-        /you can retry after/,
+      const startAgain = screen.getByTestId("send-sponsored-failure-retry");
+      expect(startAgain).toHaveTextContent("Start again");
+      mockSponsoredOrchestrationActions.retry.mockImplementationOnce(() =>
+        setMockOrchestrationState({ phase: SPONSORED_PHASE.IDLE, failureKind: null }),
       );
-      expect(screen.getByTestId("send-sponsored-failure-retry")).toBeDisabled();
 
+      await user.click(startAgain);
+
+      expect(await screen.findByTestId("send-amount-step")).toBeVisible();
+      expect(mockSponsoredOrchestrationActions.craftRent).toHaveBeenCalledTimes(1);
+    });
+
+    it("explains a transfer that was withheld from the device", async () => {
+      mockTronifySeam();
+      const withheld = new SponsoredTransferBlockedError("fee");
+      mockSponsoredOrchestrationActions.onTransferError.mockImplementationOnce(() =>
+        setMockOrchestrationState({
+          phase: SPONSORED_PHASE.FAILED,
+          failureKind: SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+          transferBlock: "fee",
+        }),
+      );
+
+      renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+      const user = setupFakeTimersUser();
+
+      await navigateToRentSignature(user);
+      setMockDeviceActionResult({ transactionSignError: withheld });
       await act(async () => {
-        jest.advanceTimersByTime(60_000);
+        setMockOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER, paymentTxId: "tx-a-id" });
       });
 
-      expect(screen.getByTestId("send-sponsored-failure-retry")).toBeEnabled();
-      expect(screen.queryByTestId("send-sponsored-failure-retry-blocked")).toBeNull();
+      expect(
+        await screen.findByText(
+          /Your transfer wasn't sent because its network fee is now higher than the one you approved/,
+        ),
+      ).toBeVisible();
+      expect(mockSponsoredOrchestrationActions.onTransferError).toHaveBeenCalledWith(
+        withheld,
+        "tx-a-id",
+      );
+      expect(screen.getByTestId("send-sponsored-failure-retry")).toHaveTextContent("Check again");
     });
 
     it("disables the sponsored option and says why when the USDT balance can't cover the rent", async () => {

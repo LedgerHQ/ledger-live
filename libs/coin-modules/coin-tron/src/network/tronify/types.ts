@@ -103,45 +103,20 @@ export type UploadHashRequest = {
 /** `uploadHash` returns an empty object on success. */
 export type UploadHashData = Record<string, never>;
 
-export type TronifyPagination = {
-  page: number;
-  pageSize: number;
-  total: number;
-};
-
-/** Lifecycle of a purchase order as reported by `mypayorder`. */
-export type TronifyOrderStatus = "wait_deposit_send" | "wait_sale" | "complete" | "timeout";
-
-export type MyPayOrderRequest = {
-  /** Buyer wallet address whose orders are returned. */
-  fromAddress: string;
-  /**
-   * Order filter — NOT the "ENERGY" order type used elsewhere:
-   * "1" active (wait_deposit_send, wait_sale), "0" completed, any other value returns all.
-   */
-  orderType: string;
-  page: number;
-  pageSize: number;
-};
-
-export type TronifyPurchaseOrder = {
+export type TradeInfoRequest = {
   orderId: string;
-  fromAddress: string;
-  pledgeAddress: string;
-  pledgeNum: number;
-  salePledgeNum: number;
-  freezePledgeNum: number;
-  leftPledgeNum: number;
-  orderPrice: string;
-  orderType: string;
-  pledgeDay: string;
-  orderStatus: TronifyOrderStatus;
-  createTime: string;
 };
 
-export type MyPayOrderData = {
-  data: TronifyPurchaseOrder[];
-  pagination: TronifyPagination;
+/** One order, with the delegations Tronify made for it. Its payment isn't in the answer. */
+export type TradeInfoData = {
+  orderId: string;
+  pledgeNum?: number;
+  salePledgeNum?: number;
+  freezePledgeNum?: number;
+  /** `complete`: fully delivered. `refund_complete`: refunded after none or part of it was. */
+  orderStatus?: string;
+  /** Can be filled before `complete`, so an id alone doesn't prove the delivery. */
+  pledgeTxIds?: { pledgeHash?: string }[];
 };
 
 export type TronifyEligibilityData = {

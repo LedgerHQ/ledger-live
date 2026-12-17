@@ -54,6 +54,7 @@ const quoteOf = (feeAsset: SponsoredFeeAsset, value: bigint): SponsoredFeeQuote 
   value,
   originalValue: 13_000_000n,
   networkFees: { rentPayment: 0n, transfer: 0n },
+  topUp: { total: 0n, forPayment: 0n },
 });
 const usdtQuote = (value = 3_200_000n) => quoteOf(USDT_ASSET, value);
 const trxQuote = (value = 2_000_000n) => quoteOf(TRX_ASSET, value);
