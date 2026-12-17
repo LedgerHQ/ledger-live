@@ -1,8 +1,12 @@
 import React from "react";
 import { render, screen, waitFor } from "tests/testSetup";
+import { http, HttpResponse, server } from "tests/server";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { ASA_ID, asaToken } from "@ledgerhq/live-common/families/algorand/__mocks__/asa.mock";
-import { useTokensData } from "@features/platform-currencies";
+import {
+  ASA_ID,
+  asaToken,
+  calAsa,
+} from "@ledgerhq/live-common/families/algorand/__mocks__/asa.mock";
 import { createFixtureAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import type { AlgorandAccount } from "@ledgerhq/live-common/families/algorand/types";
 import { mockDomMeasurements } from "LLD/features/__tests__/shared";
@@ -12,12 +16,6 @@ import Body from "../Body";
 
 let mockTransaction: unknown;
 
-jest.mock("@features/platform-currencies", () => {
-  return {
-    ...jest.requireActual("@features/platform-currencies"),
-    useTokensData: jest.fn(),
-  };
-});
 jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => {
   return {
     useAccountBridge: () => {
@@ -61,12 +59,11 @@ describe("Algorand OptInFlowModal", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDomMeasurements();
-    jest.mocked(useTokensData).mockReturnValue({
-      data: { tokens: [asaToken], pagination: { nextCursor: "" } },
-    } as unknown as ReturnType<typeof useTokensData>);
+    mockTransaction = undefined;
+    server.use(http.get("*/v1/tokens", () => HttpResponse.json([calAsa])));
   });
 
-  it("prepares an opt-in for the chosen ASA, owned by and sent to the account itself", async () => {
+  it("should prepare an opt-in owned by and sent to the account when an ASA is chosen", async () => {
     const { user } = render(
       <Body stepId="assets" onClose={jest.fn()} onChangeStepId={jest.fn()} params={{ account }} />,
       { initialState: { settings: AFTER_ONBOARDING_STATE } },
