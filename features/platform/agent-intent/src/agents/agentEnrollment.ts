@@ -39,6 +39,7 @@ export type AgentDeviceStepsInput = {
   readonly ledgerSync?: LedgerSyncContext;
   /** Whether the agent already holds account access, as the agents list knows it; a recovery ignores it. */
   readonly app16: AgentAccessStatus;
+  readonly onAgentRegistered?: () => void;
 };
 
 export type AgentDeviceStepsResult = {
@@ -145,7 +146,7 @@ export function createAgentEnrollment(
 
   const run = async (
     session: AgentDeviceSession,
-    { identity, environment, ledgerSync, app16 }: AgentDeviceStepsInput,
+    { identity, environment, ledgerSync, app16, onAgentRegistered }: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult> => {
     const mayHideAccountAccess =
       !recovery && ledgerSync === undefined && accountAccess === undefined && app16 !== "missing";
@@ -154,6 +155,7 @@ export function createAgentEnrollment(
       assertNotExpired();
       app18 = await runApp18Step(session, identity);
     }
+    onAgentRegistered?.();
     if (!recovery && ledgerSync !== undefined && accountAccess === undefined) {
       assertNotExpired();
       accountAccessPending = true;

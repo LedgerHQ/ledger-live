@@ -148,6 +148,18 @@ describe("createAgentEnrollment", () => {
     expect(marks.size).toBe(0);
   });
 
+  it("should report the agent registered before sharing account access", async () => {
+    const { enrollment, session, steps, sdk } = setup();
+    const onAgentRegistered = jest.fn(() => {
+      expect(sdk.addMemberToApplicationWithDevice).not.toHaveBeenCalled();
+    });
+
+    await enrollment.runDeviceSteps(session, { ...steps, ledgerSync, onAgentRegistered });
+
+    expect(onAgentRegistered).toHaveBeenCalledTimes(1);
+    expect(sdk.addMemberToApplicationWithDevice).toHaveBeenCalledTimes(1);
+  });
+
   it("should deliver a version 1 completion when the user keeps account access private", async () => {
     const { enrollment, session, steps, channel, sdk } = setup();
 

@@ -82,6 +82,18 @@ function SwapBlockBanner({ block, ticker }: Readonly<{ block: SwapBlock; ticker:
   );
 }
 
+function SenderAccountMissingBanner() {
+  const { t } = useTranslation();
+  return (
+    <Banner
+      appearance="error"
+      title={t("agentIntent.request.senderAccountMissing.title")}
+      description={t("agentIntent.request.senderAccountMissing.description")}
+      testID="agent-intent-request-sender-missing"
+    />
+  );
+}
+
 function QuoteUpdateNotice({ update }: Readonly<{ update: SwapQuoteUpdate }>) {
   const { t } = useTranslation();
   const amounts = { refreshed: update.refreshed, proposed: update.proposed };
@@ -392,7 +404,7 @@ function SwapDisclaimer() {
   );
 }
 
-function ReadyRequest({ request, actions }: ReadyProps) {
+function ReadyRequest({ request, actions, isSenderAccountMissing }: ReadyProps) {
   const { t } = useTranslation();
   if (request.kind === "unknown") {
     return (
@@ -407,6 +419,7 @@ function ReadyRequest({ request, actions }: ReadyProps) {
     <Box lx={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }}>
         {actions.kind === "resolved" ? <ResolvedStatus status={actions.status} /> : null}
+        {isSenderAccountMissing ? <SenderAccountMissingBanner /> : null}
         {request.kind === "swap" && request.block ? (
           <SwapBlockBanner block={request.block} ticker={request.send.ticker} />
         ) : null}

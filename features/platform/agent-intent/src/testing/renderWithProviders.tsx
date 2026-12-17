@@ -306,6 +306,11 @@ const RESOURCES = {
           viewInExplorer: "View in explorer",
           estimatedFees: "Estimated fees: {{fee}}",
           unsupported: "This request type is not supported yet.",
+          senderAccountMissing: {
+            title: "This account isn't in Ledger Wallet",
+            description:
+              "To review this request, add its sending account to Ledger Wallet or turn on Ledger Sync.",
+          },
         },
         swap: {
           block: {

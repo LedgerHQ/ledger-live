@@ -66,14 +66,14 @@ type PendingValues = Readonly<{
   balanceOf: (ledgerId: string) => DisplayedValue | undefined;
   estimatedFee: DisplayedValue | undefined;
 }>;
-type SwapReview = Readonly<{
-  refreshedToAmount?: string;
-  quoteUpdate?: SwapQuoteUpdate;
-  block?: SwapBlock;
-  allowanceReset?: AllowanceResetStep;
-  isReviewDisabled: boolean;
-  isReviewLoading: boolean;
-}>;
+type ReviewButton = Readonly<{ isReviewDisabled: boolean; isReviewLoading: boolean }>;
+type SwapReview = ReviewButton &
+  Readonly<{
+    refreshedToAmount?: string;
+    quoteUpdate?: SwapQuoteUpdate;
+    block?: SwapBlock;
+    allowanceReset?: AllowanceResetStep;
+  }>;
 
 const BALANCE_FRACTION_DIGITS = 8;
 const NO_ASSETS: readonly AssetAmount[] = [];
@@ -92,6 +92,10 @@ function useRefreshWhileInProgress(intentId: AgentIntentId) {
 }
 
 const NO_SWAP_REVIEW: SwapReview = { isReviewDisabled: false, isReviewLoading: false };
+const SENDER_NOT_IN_WALLET_REVIEW: ReviewButton = {
+  isReviewDisabled: true,
+  isReviewLoading: false,
+};
 
 function swapQuoteUpdate(proposed: string, refreshed: string | undefined) {
   if (refreshed === undefined || compareSwapAmounts(proposed, refreshed) === 0) return undefined;
@@ -189,7 +193,7 @@ function pendingValuesOf(
 function requestActionsOf(
   record: AgentIntentRecord,
   isPending: boolean,
-  swapReview: SwapReview,
+  reviewButton: ReviewButton,
   { onReview, onReject, onOpenUrl }: RequestCallbacks,
 ): RequestActions {
   if (isPending) {
@@ -197,8 +201,8 @@ function requestActionsOf(
       kind: "pending",
       onReview,
       onReject,
-      isReviewDisabled: swapReview.isReviewDisabled,
-      isReviewLoading: swapReview.isReviewLoading,
+      isReviewDisabled: reviewButton.isReviewDisabled,
+      isReviewLoading: reviewButton.isReviewLoading,
     };
   }
   const explorerUrl = transactionExplorerUrl(record);
@@ -339,6 +343,8 @@ export function useIntentRequestViewModel({
   );
   const isPending = data !== undefined && isPendingAgentIntentStatus(data.status);
   const senderAccountUUID = useWalletAccountUUID(transfer?.network, transfer?.sender);
+  const isSenderAccountMissing =
+    isPending && transfer !== undefined && senderAccountUUID === undefined;
   const senderBalances = useAccountBalances(isPending ? senderAccountUUID : undefined);
   const swap = transfer?.type === "swap" ? transfer : undefined;
   const exactAmountOf = useBaseUnitsAmountOf(swapSourceIds(swap));
@@ -366,7 +372,13 @@ export function useIntentRequestViewModel({
       pendingValues,
       swapReview,
     ),
-    actions: requestActionsOf(data, isPending, swapReview, { onReview, onReject, onOpenUrl }),
+    actions: requestActionsOf(
+      data,
+      isPending,
+      isSenderAccountMissing ? SENDER_NOT_IN_WALLET_REVIEW : swapReview,
+      { onReview, onReject, onOpenUrl },
+    ),
+    isSenderAccountMissing,
   };
 }
 

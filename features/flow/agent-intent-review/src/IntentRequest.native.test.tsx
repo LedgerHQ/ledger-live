@@ -404,7 +404,7 @@ describe("IntentRequest (Native)", () => {
 
     it("should block a swap that has no route and offer to try again", async () => {
       const user = userEvent.setup();
-      renderRequest(emptyWallet, liveQuote({ status: "failed", blockReason: "no_route" }));
+      renderRequest(walletWithSender, liveQuote({ status: "failed", blockReason: "no_route" }));
 
       expect(await screen.findByText("No route available")).toBeVisible();
       expect(
@@ -418,7 +418,7 @@ describe("IntentRequest (Native)", () => {
 
     it("should let the user review a swap whose token approval this app can send", async () => {
       renderRequest(
-        emptyWallet,
+        walletWithSender,
         liveQuote({ toAmount: "1643.31", blockReason: "approval_required", approvalOffered: true }),
       );
 
@@ -428,7 +428,7 @@ describe("IntentRequest (Native)", () => {
 
     it("should say why a token approval cannot be sent from here", async () => {
       renderRequest(
-        emptyWallet,
+        walletWithSender,
         liveQuote({
           toAmount: "1643.31",
           blockReason: "approval_required",
@@ -495,7 +495,7 @@ describe("IntentRequest (Native)", () => {
 
     it("should block a swap that needs a token approval, without a retry", async () => {
       renderRequest(
-        emptyWallet,
+        walletWithSender,
         liveQuote({ toAmount: "1643.31", blockReason: "approval_required" }),
       );
 
@@ -505,14 +505,21 @@ describe("IntentRequest (Native)", () => {
     });
 
     it("should wait for the live quote before the review", async () => {
-      renderRequest(emptyWallet, liveQuote({ status: "pending" }));
+      renderRequest(walletWithSender, liveQuote({ status: "pending" }));
 
       expect(await screen.findByTestId("agent-intent-request-review")).toBeDisabled();
       expect(screen.queryByTestId("agent-intent-request-swap-block")).toBeNull();
     });
 
+    it("should block a swap whose sending account is not in the wallet while its quote is pending", async () => {
+      renderRequest(emptyWallet, liveQuote({ status: "pending" }));
+
+      expect(await screen.findByText("This account isn't in Ledger Wallet")).toBeVisible();
+      expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
+    });
+
     it("should let the user review a swap whose live quote answered", async () => {
-      renderRequest(emptyWallet, liveQuote({ toAmount: "1643.31" }));
+      renderRequest(walletWithSender, liveQuote({ toAmount: "1643.31" }));
 
       expect(await screen.findByTestId("agent-intent-request-review")).toBeEnabled();
       expect(screen.queryByTestId("agent-intent-request-quote-update")).toBeNull();
@@ -561,7 +568,7 @@ describe("IntentRequest (Native)", () => {
 
     it("should say why the last review was blocked and let the user review again", async () => {
       renderRequest(
-        emptyWallet,
+        walletWithSender,
         liveQuote({ toAmount: "1643.31", attemptBlockReason: "value_mismatch" }),
       );
 
@@ -575,7 +582,7 @@ describe("IntentRequest (Native)", () => {
 
     it("should leave an approval block of the last review to the live quote", async () => {
       renderRequest(
-        emptyWallet,
+        walletWithSender,
         liveQuote({ toAmount: "1643.31", attemptBlockReason: "approval_required" }),
       );
 
@@ -629,7 +636,7 @@ describe("IntentRequest (Native)", () => {
 
   it("should call back on review", async () => {
     const user = userEvent.setup();
-    const { onReview, onReject } = renderRequest();
+    const { onReview, onReject } = renderRequest(walletWithSender);
 
     await user.press(await screen.findByTestId("agent-intent-request-review"));
 
@@ -645,6 +652,36 @@ describe("IntentRequest (Native)", () => {
 
     expect(onReject).toHaveBeenCalledTimes(1);
     expect(onReview).not.toHaveBeenCalled();
+  });
+
+  it("should say the sending account is not in the wallet and keep the review closed", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json(ethSend));
+    renderRequest(emptyWallet);
+
+    const banner = await screen.findByTestId("agent-intent-request-sender-missing");
+    expect(within(banner).getByText("This account isn't in Ledger Wallet")).toBeVisible();
+    expect(
+      within(banner).getByText(
+        "To review this request, add its sending account to Ledger Wallet or turn on Ledger Sync.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByTestId("agent-intent-request-review")).toBeDisabled();
+  });
+
+  it("should not warn about the sending account when it is in the wallet", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json(ethSend));
+    renderRequest(walletWithSender);
+
+    expect(await screen.findByTestId("agent-intent-request-review")).toBeEnabled();
+    expect(screen.queryByTestId("agent-intent-request-sender-missing")).toBeNull();
+  });
+
+  it("should not warn about the sending account of a resolved request", async () => {
+    getIntent.mockImplementation(() => HttpResponse.json({ ...ethSend, status: "success" }));
+    renderRequest(emptyWallet);
+
+    expect(await screen.findByText("Accepted")).toBeVisible();
+    expect(screen.queryByTestId("agent-intent-request-sender-missing")).toBeNull();
   });
 
   it("should show the state of a resolved request instead of the review", async () => {

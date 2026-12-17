@@ -30,7 +30,7 @@ const AGENT_PROMPT_EXAMPLES: readonly AgentPromptExample[] = [
 const EXAMPLE_CARD_WIDTH = 280;
 const SCREEN_PADDING = 16;
 
-type AgentPromptExamplesProps = Readonly<{ onCopyExample: (prompt: string) => void }>;
+type AgentPromptExamplesProps = Readonly<{ onCopyExample?: (prompt: string) => void }>;
 
 function ExampleCard({
   example: { id, icon, needsApproval },
@@ -47,13 +47,15 @@ function ExampleCard({
     >
       <Box lx={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Spot icon={icon} size={48} />
-        <IconButton
-          icon={Copy}
-          appearance="gray"
-          size="md"
-          accessibilityLabel={t("agentIntent.hub.empty.examples.copy", { title })}
-          onPress={() => onCopyExample(prompt)}
-        />
+        {onCopyExample ? (
+          <IconButton
+            icon={Copy}
+            appearance="gray"
+            size="md"
+            accessibilityLabel={t("agentIntent.hub.empty.examples.copy", { title })}
+            onPress={() => onCopyExample(prompt)}
+          />
+        ) : null}
       </Box>
       <Text typography="body1SemiBold" lx={{ color: "base" }}>
         {title}

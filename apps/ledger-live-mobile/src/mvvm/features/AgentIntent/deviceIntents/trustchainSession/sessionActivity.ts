@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from "react";
 
-export type TrustchainSessionActivity = "removing-account-access";
+export type TrustchainSessionActivity =
+  | "removing-account-access"
+  | "connecting-ledger-sync"
+  | "connecting-agent-intent"
+  | "registering-agent";
 
 export type TrustchainSessionActivityStore = Readonly<{
   current: () => TrustchainSessionActivity | undefined;

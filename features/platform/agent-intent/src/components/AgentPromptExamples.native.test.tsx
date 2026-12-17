@@ -28,4 +28,11 @@ describe("AgentPromptExamples (Native)", () => {
     );
     expect(onCopyExample).toHaveBeenCalledTimes(1);
   });
+
+  it("should show no copy buttons when the examples cannot be copied", () => {
+    renderWithProviders(<AgentPromptExamples />);
+
+    expect(screen.getByTestId("agent-intent-example-payInvoices")).toBeVisible();
+    expect(screen.queryByLabelText("Copy the Pay my invoices prompt")).toBeNull();
+  });
 });

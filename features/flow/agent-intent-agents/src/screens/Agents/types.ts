@@ -29,7 +29,6 @@ export type AgentsEmptyViewProps = PullToRefresh &
     isPromptExpanded: boolean;
     onTogglePrompt: () => void;
     onCopyPrompt: () => void;
-    onCopyExample: (prompt: string) => void;
     onHowItWorks: () => void;
     expandedGuideCard: AgentsGuideCard | undefined;
     onToggleGuideCard: (card: AgentsGuideCard) => void;

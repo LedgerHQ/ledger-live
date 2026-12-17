@@ -53,11 +53,11 @@ export function useAgentsViewModel({
     void refetch().finally(() => setIsRefreshing(false));
   }, [canListAgents, refetch]);
   const isEmpty = agents.length === 0 && data?.unreadable.length === 0;
-  const hasLoaded = !canListAgents || data !== undefined;
+  const hasRegisteredAgents = data !== undefined && !isEmpty;
 
   useEffect(() => {
-    onAddAgentAvailabilityChange(hasLoaded);
-  }, [hasLoaded, onAddAgentAvailabilityChange]);
+    onAddAgentAvailabilityChange(hasRegisteredAgents);
+  }, [hasRegisteredAgents, onAddAgentAvailabilityChange]);
 
   if (canListAgents) {
     if (isLoading || (isFetching && !data)) return { status: "loading" };
@@ -71,7 +71,6 @@ export function useAgentsViewModel({
       isPromptExpanded,
       onTogglePrompt,
       onCopyPrompt: () => onCopyPrompt(prompt),
-      onCopyExample: onCopyPrompt,
       onHowItWorks,
       expandedGuideCard,
       onToggleGuideCard,
