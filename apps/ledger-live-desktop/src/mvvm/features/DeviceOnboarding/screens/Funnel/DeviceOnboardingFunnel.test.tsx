@@ -1661,7 +1661,7 @@ describe("DeviceOnboardingFunnel", () => {
       fakeRun({
         state: "deviceSetup.restoreRecover",
         context: restoreContext,
-        device: { deviceId: nanoX.deviceId, modelId: "nanoX", wired: true } as FakeRun["device"],
+        device: nanoSession,
         ...overrides,
       });
 
@@ -1684,6 +1684,16 @@ describe("DeviceOnboardingFunnel", () => {
         expect.objectContaining({ pathname: "/recover/protect-prod" }),
         { state: { deviceId: nanoX.deviceId } },
       );
+    });
+
+    it("should not open Recover with the last known device after losing the session", () => {
+      const { rerenderWith } = renderFunnel(restoreRun(), {}, recoverEnabled);
+      rerenderWith(restoreRun({ device: null }));
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+
+      expect(mockConfirmRecoverOnboardingStatus).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it("should show the restore choice on Close, without quitting", () => {
