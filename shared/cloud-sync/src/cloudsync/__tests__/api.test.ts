@@ -76,13 +76,6 @@ describe("getCloudSyncApi", () => {
     await expect(api.deleteData(jwt, "live", key)).resolves.toBeUndefined();
   });
 
-  it("deleteData counts a document that is already gone as deleted", async () => {
-    server.use(
-      http.delete(`${base}/atomic/v1/:slug`, () => HttpResponse.json({}, { status: 404 })),
-    );
-    await expect(api.deleteData(jwt, "live", key)).resolves.toBeUndefined();
-  });
-
   it("deleteData throws on HTTP error", async () => {
     server.use(
       http.delete(`${base}/atomic/v1/:slug`, () => HttpResponse.json({}, { status: 500 })),

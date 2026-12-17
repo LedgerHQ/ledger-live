@@ -124,7 +124,7 @@ export type LedgerSyncDestroyOutcome =
   /**
    * Nothing was reset: Ledger Sync was reset or joined again while `destroy` ran, so the key ring
    * it deleted the backup of is not the current one. `backupDeleted` tells whether the Cloud Sync
-   * data was deleted and the key tree left before that was noticed.
+   * data was deleted before that was noticed; the key tree may still list this instance.
    */
   | Readonly<{ type: "superseded"; backupDeleted: boolean }>;
 

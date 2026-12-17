@@ -172,6 +172,15 @@ export function dropLedgerSyncMembers() {
  * Cloud Sync data was deleted is a `LedgerSyncDestroyPartialError`; the next attempt deletes the
  * Cloud Sync data again, since a watcher may have uploaded it back in between.
  */
+// A retry deletes again: a document an earlier attempt already deleted is gone, not a failure.
+function isCloudSyncDocumentGone(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.name === "CloudSyncHttpError" &&
+    (error as Error & { status?: unknown }).status === 404
+  );
+}
+
 async function deleteBackup(
   { client, cloudSync }: LedgerSyncDestroyArg,
   operation: LedgerSyncOperation,
@@ -182,10 +191,14 @@ async function deleteBackup(
   if (!isLedgerSyncOperationCurrent(readState(), operation)) return { type: "superseded" };
   const stream = client.getStream(session);
   if (!stream) return { type: "no-key-tree" };
-  await cloudSync.destroy(stream, {
-    // Superseded, the deletion must not empty the wallet state of the key ring that is current.
-    shouldSaveDeletion: () => isLedgerSyncOperationCurrent(readState(), operation),
-  });
+  try {
+    await cloudSync.destroy(stream, {
+      // Superseded, the deletion must not empty the wallet state of the key ring that is current.
+      shouldSaveDeletion: () => isLedgerSyncOperationCurrent(readState(), operation),
+    });
+  } catch (error) {
+    if (!isCloudSyncDocumentGone(error)) throw error;
+  }
   try {
     const { treeDestroyed } = await client.destroy(session);
     return { type: "deleted", treeDestroyed };

@@ -188,6 +188,22 @@ describe("useDestroyLedgerSync with the Cloud Sync adapter of the apps", () => {
     expect(walletDocument(store)).toEqual({ data: null, version: 0 });
   });
 
+  it("should count a Cloud Sync document that is already gone as deleted, then leave the key tree", async () => {
+    server.use(
+      http.delete(`${BASE}/atomic/v1/:slug`, () => HttpResponse.json({}, { status: 404 })),
+    );
+    const { result, store } = render();
+
+    let outcome: LedgerSyncDestroyOutcome | undefined;
+    await act(async () => {
+      outcome = await result.current.destroy();
+    });
+
+    expect(outcome).toEqual({ type: "destroyed", treeDestroyed: true });
+    expect(result.current.leaveTree).toHaveBeenCalledTimes(1);
+    expect(selectIsKeyRingMember(store.getState())).toBe(false);
+  });
+
   it("should leave nothing local changed when the server refuses the deletion", async () => {
     server.use(
       http.delete(`${BASE}/atomic/v1/:slug`, () => new HttpResponse(null, { status: 500 })),
