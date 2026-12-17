@@ -114,6 +114,37 @@ describe("getCloudSyncServiceStatus", () => {
     expect(failingPathsOf(result.error)).toEqual(failingPaths);
   });
 
+  it("sends a body that is not JSON again 3 times, after 1, 2 and 4 seconds, then fails", async () => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    let calls = 0;
+    server.use(
+      http.get(INFO_URL, () => {
+        calls += 1;
+        return new HttpResponse("<html>maintenance</html>", {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
+    const store = makeStore();
+
+    const request = store.dispatch(
+      cloudSyncStatusApi.endpoints.getCloudSyncServiceStatus.initiate(BASE_URL),
+    );
+    await jest.advanceTimersByTimeAsync(999);
+    expect(calls).toBe(1);
+    await jest.advanceTimersByTimeAsync(1);
+    expect(calls).toBe(2);
+    await jest.advanceTimersByTimeAsync(2000);
+    expect(calls).toBe(3);
+    await jest.advanceTimersByTimeAsync(4000);
+    expect(calls).toBe(4);
+
+    expect((await request).error).toMatchObject({ status: "PARSING_ERROR", originalStatus: 200 });
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(calls).toBe(4);
+  });
+
   it("sends a failed request again 3 times, after 1, 2 and 4 seconds", async () => {
     jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
     let calls = 0;
