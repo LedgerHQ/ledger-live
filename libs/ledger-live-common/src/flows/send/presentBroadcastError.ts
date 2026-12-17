@@ -5,6 +5,9 @@ const ERRORS_KEPT_AS_IS = new Set([
   "InvalidTransactionError",
   "TransactionBroadcastError",
   "SolanaTxBlockhashExpired",
+  "SponsoredTransferBlockedError",
+  "SponsoredTransferFailedError",
+  "SponsoredTransferUnresolvedError",
 ]);
 
 const RETRYABLE_SEND_CONFIRMATION_ERRORS = new Set([

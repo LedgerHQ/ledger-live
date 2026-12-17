@@ -1,13 +1,19 @@
 import { act, renderHook } from "@testing-library/react-native";
 import BigNumber from "bignumber.js";
 import { track } from "@shared/analytics";
-import { SPONSORED_FAILURE_KIND } from "@ledgerhq/live-common/flows/send/sponsored/types";
+import { SponsoredTransferFailedError } from "@ledgerhq/live-common/flows/send/sponsored/errors";
+import { IDLE_SPONSORED_STATE } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/state";
+import {
+  SPONSORED_FAILURE_KIND,
+  SPONSORED_PHASE,
+} from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { useSponsoredFailureViewModel } from "../useSponsoredFailureViewModel";
 
 const mockClose = jest.fn();
 const mockOperationRetry = jest.fn();
 const mockResetStatus = jest.fn();
 const mockRetry = jest.fn();
+const mockStopSigning = jest.fn();
 let mockSponsoredState: Record<string, unknown>;
 let mockMainAccount: Record<string, unknown> | null;
 let mockFeeCurrencyTicker: string;
@@ -27,7 +33,7 @@ jest.mock("~/reducers/settings", () => ({
 jest.mock("../../../../context/SendFlowContext", () => ({
   useSendFlowData: () => ({
     state: {
-      account: { account: { id: "usdt" } },
+      account: { account: { id: "usdt" }, currency: { ticker: "USDT" } },
       transaction: { transaction: { amount: new BigNumber(1_000_000), useAllAmount: false } },
     },
   }),
@@ -42,6 +48,9 @@ jest.mock("../../../../hooks/useSendFlowTrackingProperties", () => ({
 }));
 jest.mock("../../../../context/SendFlowTrackingContext", () => ({
   useSendFlowTracking: () => ({ flowSessionId: "session-1" }),
+}));
+jest.mock("../../../../context/SendSignatureContext", () => ({
+  useSendSignature: () => ({ stopSigning: mockStopSigning }),
 }));
 jest.mock("../../../../context/SponsoredSendContext", () => ({
   useSponsoredSend: () => ({
@@ -79,13 +88,11 @@ const holdingUsdt = (spendable: number, spendableSun = 0) => ({
 });
 
 const failed = (failureKind: string, overrides: Record<string, unknown> = {}) => ({
+  ...IDLE_SPONSORED_STATE,
+  phase: SPONSORED_PHASE.FAILED,
   failureKind,
   failureError: new Error("boom"),
-  paymentTxId: null,
   rentPayment: RENT_PAYMENT,
-  rentOrderRejection: null,
-  retryLockedUntil: null,
-  boundOffer: null,
   ...overrides,
 });
 
@@ -109,15 +116,66 @@ describe("useSponsoredFailureViewModel", () => {
     expect(result.current.retryDisabled).toBe(false);
   });
 
-  it("names the provider and the paid TX-A on a delivery failure, and warns the retry pays again", () => {
-    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.DELIVERY_FAILED, { paymentTxId: "txA" });
+  it.each([
+    [SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED, {}, "paymentUnconfirmed", "txA"],
+    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, {}, "deliveryFailed", "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, { transferBlock: "energy" }, "blockedEnergy", "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, { transferBlock: "fee" }, "blockedFee", "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, { transferBlock: "trx" }, "blockedTrx", "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, { transferBlock: "token" }, "blockedToken", "txA"],
+    [
+      SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+      { transferBlock: "unreadable" },
+      "blockedUnreadable",
+      "txA",
+    ],
+    [
+      SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED,
+      { unresolvedTransfer: { txId: "txC", signedOperation: {}, refused: false } },
+      "transferUnconfirmed",
+      "txC",
+    ],
+  ])(
+    "offers to check a %s failure again, %j, naming the transaction it is about",
+    (failureKind, overrides, message, txId) => {
+      mockSponsoredState = failed(failureKind, { paymentTxId: "txA", ...overrides });
+      const { result } = renderHook(() => useSponsoredFailureViewModel());
 
+      expect(result.current.message).toContain(`send.newSendFlow.sponsoredFailure.${message} `);
+      expect(result.current.message).toContain(`"txidSuffix":" (${txId})"`);
+      expect(result.current.message).toContain('"provider":"Provider"');
+      expect(result.current.message).toContain('"currency":"USDT","nativeCurrency":"TRX"');
+      expect(result.current.retryLabel).toBe("send.newSendFlow.sponsoredFailure.checkAgain");
+      expect(result.current.retryDisabled).toBe(false);
+
+      act(() => result.current.onRetry());
+
+      expect(mockRetry).toHaveBeenCalledTimes(1);
+      expect(mockStopSigning).not.toHaveBeenCalled();
+    },
+  );
+
+  it("closes the signing overlay to start again after a payment that failed on-chain", () => {
+    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.PAYMENT_FAILED, { paymentTxId: "txA" });
     const { result } = renderHook(() => useSponsoredFailureViewModel());
 
-    expect(result.current.message).toContain("send.newSendFlow.sponsoredFailure.deliveryFailed");
-    expect(result.current.message).toContain('"provider":"Provider"');
-    expect(result.current.message).toContain('"txidSuffix":" (txA)"');
-    expect(result.current.retryLabel).toBe("send.newSendFlow.sponsoredFailure.retryPaying");
+    expect(result.current.message).toContain("send.newSendFlow.sponsoredFailure.paymentFailed");
+    expect(result.current.retryLabel).toBe("send.newSendFlow.sponsoredFailure.startAgain");
+
+    act(() => result.current.onRetry());
+
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+    expect(mockStopSigning).toHaveBeenCalledTimes(1);
+  });
+
+  it("says a transfer failed on-chain, and lets the user sign another", () => {
+    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.TRANSFER, {
+      failureError: new SponsoredTransferFailedError(),
+    });
+    const { result } = renderHook(() => useSponsoredFailureViewModel());
+
+    expect(result.current.message).toContain("send.newSendFlow.sponsoredFailure.transferFailed");
+    expect(result.current.retryLabel).toBe("send.newSendFlow.sponsoredFailure.retry");
   });
 
   it("reports a short fee-token balance from the craft as insufficient funds", () => {
@@ -142,29 +200,6 @@ describe("useSponsoredFailureViewModel", () => {
     expect(result.current.message).toBe(
       'send.newSendFlow.feePayment.insufficientNativeFunds {"nativeCurrency":"TRX","provider":"Provider"}',
     );
-  });
-
-  it.each([
-    ["covers a second TRX rent and both network fees exactly", 2_400_000, null],
-    [
-      "is one sun short of them",
-      2_399_999,
-      'send.newSendFlow.feePayment.insufficientNativeFunds {"nativeCurrency":"TRX","provider":"Provider"}',
-    ],
-  ])("checks the TRX balance for a rent paid in TRX, when it %s", (_, spendableSun, blocked) => {
-    mockMainAccount = holdingUsdt(10_000_000, spendableSun);
-    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.DELIVERY_FAILED, {
-      rentPayment: { asset: TRX_ASSET, amount: 2_000_000n },
-      boundOffer: {
-        asset: TRX_ASSET,
-        networkFees: { rentPayment: 268_000n, transfer: 132_000n },
-      },
-    });
-
-    const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-    expect(result.current.retryDisabled).toBe(blocked !== null);
-    expect(result.current.retryBlockedMessage).toBe(blocked);
   });
 
   describe("an order priced above the approved fee", () => {
@@ -203,97 +238,15 @@ describe("useSponsoredFailureViewModel", () => {
     });
   });
 
-  describe("while the first payment may still land", () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
-    it.each([SPONSORED_FAILURE_KIND.DELIVERY_FAILED, SPONSORED_FAILURE_KIND.RENT_PAYMENT])(
-      "keeps Retry off after %s until the payment expires, and says until when",
-      failureKind => {
-        const lockedUntil = new Date("2026-10-08T14:32:10").getTime();
-        jest.setSystemTime(lockedUntil - 60_000);
-        mockSponsoredState = failed(failureKind, { retryLockedUntil: lockedUntil });
-        const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-        act(() => result.current.onRetry());
-        expect(result.current.retryDisabled).toBe(true);
-        expect(result.current.retryBlockedMessage).toBe(
-          'send.newSendFlow.sponsoredFailure.retryLocked {"time":"14:33"}',
-        );
-        expect(mockRetry).not.toHaveBeenCalled();
-        expect(track).not.toHaveBeenCalled();
-
-        act(() => jest.advanceTimersByTime(60_000));
-        act(() => result.current.onRetry());
-
-        expect(result.current.retryDisabled).toBe(false);
-        expect(result.current.retryBlockedMessage).toBeNull();
-        expect(mockRetry).toHaveBeenCalled();
-      },
-    );
-
-    it("says a payment the provider reported failed may still go through", () => {
-      mockSponsoredState = failed(SPONSORED_FAILURE_KIND.RENT_PAYMENT, {
-        retryLockedUntil: Date.now() + 60_000,
-      });
-
-      const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-      expect(result.current.message).toContain(
-        "send.newSendFlow.sponsoredFailure.rentPaymentReportedFailed",
-      );
-      expect(result.current.message).toContain('"provider":"Provider"');
+  it("names the paid rent's currency once the live quote is gone", () => {
+    mockFeeCurrencyTicker = "";
+    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.RENT_PAYMENT, {
+      rentOrderRejection: { reason: "insufficientBalance" },
     });
 
-    it("names the short balance rather than the lock when both block the retry", () => {
-      mockMainAccount = holdingUsdt(4_000_000);
-      mockSponsoredState = failed(SPONSORED_FAILURE_KIND.DELIVERY_FAILED, {
-        retryLockedUntil: Date.now() + 60_000,
-      });
-
-      const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-      expect(result.current.retryBlockedMessage).toContain(
-        "send.newSendFlow.feePayment.insufficientFunds",
-      );
-    });
-  });
-
-  // The live quote drops its fee asset once the option is withdrawn; the paid rent keeps it.
-  it("allows a delivery-failure retry the fee token covers, after the option is withdrawn", () => {
-    mockFeeCurrencyTicker = "";
-    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
     const { result } = renderHook(() => useSponsoredFailureViewModel());
 
-    act(() => result.current.onRetry());
-
-    expect(result.current.retryDisabled).toBe(false);
-    expect(mockRetry).toHaveBeenCalled();
-  });
-
-  it("names the paid rent's currency once the quote's is gone", () => {
-    mockFeeCurrencyTicker = "";
-    mockMainAccount = holdingUsdt(4_000_000);
-    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-
-    const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-    expect(result.current.retryBlockedMessage).toContain('"feeCurrency":"USDT"');
-  });
-
-  it("blocks a delivery-failure retry the fee token can't pay again", () => {
-    mockMainAccount = holdingUsdt(4_000_000);
-    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-    const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-    act(() => result.current.onRetry());
-
-    expect(result.current.retryDisabled).toBe(true);
-    expect(result.current.retryBlockedMessage).toContain(
-      "send.newSendFlow.feePayment.insufficientFunds",
-    );
-    expect(mockRetry).not.toHaveBeenCalled();
-    expect(track).not.toHaveBeenCalled();
+    expect(result.current.message).toContain('"feeCurrency":"USDT"');
   });
 
   it("clears the failed transfer's status before retrying", () => {

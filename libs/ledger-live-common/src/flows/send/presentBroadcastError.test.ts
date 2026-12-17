@@ -139,6 +139,16 @@ describe("presentBroadcastError", () => {
     expect(presented).toMatchObject({ name: "SolanaTxBlockhashExpired" });
   });
 
+  it.each([
+    "SponsoredTransferBlockedError",
+    "SponsoredTransferFailedError",
+    "SponsoredTransferUnresolvedError",
+  ])("should keep %s as is, so the sponsored flow can tell it apart", name => {
+    const error = Object.assign(new Error(name), { name });
+
+    expect(presentBroadcastError(error, ethereumAccount, null)).toBe(error);
+  });
+
   it("should describe a rejection without a message", () => {
     expect(toBroadcastError({ code: 42 }).message).toBe('{"code":42}');
     expect(toBroadcastError("offline").message).toBe("offline");

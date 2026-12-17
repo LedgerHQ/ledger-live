@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import { act, renderHook } from "@testing-library/react";
+import type { Operation, SignedOperation } from "@ledgerhq/types-live";
 import { log } from "@ledgerhq/logs";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
 import type {
@@ -10,11 +11,30 @@ import type {
   RentPayment,
 } from "../../../bridge/generic-coin-framework/sponsored";
 import {
-  PENDING_RENT_EXPIRY_MARGIN_MS as PAYMENT_EXPIRY_MARGIN_MS,
-  getPendingRent,
-  recordPendingRent,
-  resetPendingRentsForTests,
-} from "./pendingRents";
+  PAYMENT_EXPIRY_MARGIN_MS,
+  getRent,
+  getRentHold,
+  holdRent,
+  resetRentsForTests,
+  setUnresolvedTransfer,
+  settleRent,
+} from "../../../bridge/generic-coin-framework/sponsoredRents";
+import { SponsoredTransferBlockedError } from "../../../bridge/generic-coin-framework/sponsoredTransfer";
+import { genAccount } from "../../../mock/account";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import {
+  FAILED_UPLOAD_TIMEOUT_MS,
+  RENT_DELIVERY_TIMEOUT_MS,
+  RENT_POLL_INTERVAL_MS,
+} from "./awaitRentedTransfer";
+import {
+  RENT,
+  RENT_DELIVERED,
+  RENT_PAID_ONLY,
+  RENT_PAYMENT_FAILED,
+  RENT_PAYMENT_UNKNOWN,
+  RENT_TERMS,
+} from "./fixtures/rent";
 import { SPONSORED_FAILURE_KIND, SPONSORED_PHASE, type ApprovedSponsoredOffer } from "./types";
 import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
@@ -40,9 +60,10 @@ const USDT_ASSET = {
 };
 const RENT_PAYMENT: RentPayment = { asset: USDT_ASSET, amount: 3_200_000n };
 const REVIEW_FEE = 3_200_000n;
+const TOP_UP = USDT_APPROVED_OFFER.topUp.total;
 
 const PAYMENT_EXPIRES_AT = Date.now() + 6 * 60_000;
-const RETRY_UNLOCKS_AT = PAYMENT_EXPIRES_AT + PAYMENT_EXPIRY_MARGIN_MS;
+const MAIN_ACCOUNT_ID = "tron-1";
 
 const rentOrder = (overrides: Record<string, unknown> = {}) => ({
   orderId: "o1",
@@ -50,6 +71,7 @@ const rentOrder = (overrides: Record<string, unknown> = {}) => ({
   payCoinCode: "USDT",
   payCoinAmt: "3.2",
   paymentExpiresAt: PAYMENT_EXPIRES_AT,
+  delivery: RENT_TERMS,
   ...overrides,
 });
 
@@ -68,9 +90,13 @@ const makeSeam = (overrides: Record<string, unknown> = {}) => ({
   craftEnergyRentTransaction: jest.fn().mockResolvedValue(rentOrder()),
   classifyRentOrderError: jest.fn().mockReturnValue(null),
   submitEnergyRentPayment: jest.fn().mockResolvedValue(undefined),
-  awaitEnergyDelivery: jest.fn().mockResolvedValue(undefined),
-  getEnergyRentStatus: jest.fn(),
-  isEnergyDelivered: jest.fn().mockResolvedValue(false),
+  readRentDelivery: jest.fn().mockResolvedValue(RENT_DELIVERED),
+  isRentSettled: jest.fn().mockResolvedValue(false),
+  checkSponsoredTransfer: jest.fn().mockResolvedValue({ status: "ready", burn: 0n }),
+  describeSentTransfer: jest.fn(),
+  readSentTransfer: jest.fn(),
+  isTransferRefused: jest.fn(),
+  isEnergyDelivered: jest.fn(),
   getEnergyRentSignaturePayload: jest
     .fn()
     .mockReturnValue({ toSign: "0adeadbeef", paymentTxId: "txA" }),
@@ -101,29 +127,40 @@ const REVIEW_OFFER: ApprovedSponsoredOffer = {
 
 const reserveRentPayment = jest.fn();
 const getRentShortfall = jest.fn();
+const filePendingOperation = jest.fn();
+const releasePendingOperation = jest.fn();
+const mainAccount = genAccount("orchestration", {
+  currency: getCryptoCurrencyById("tron"),
+  operationsSize: 0,
+});
 
 const defaultParams = {
   network: "tron",
   kind: "local",
   intent: sendIntent,
+  mainAccountId: MAIN_ACCOUNT_ID,
+  getMainAccount: () => mainAccount,
   getRentShortfall,
   reserveRentPayment,
+  filePendingOperation,
+  releasePendingOperation,
 };
 
 beforeEach(() => {
   jest.clearAllMocks();
   reserveRentPayment.mockReset();
   getRentShortfall.mockReset().mockReturnValue(null);
-  resetPendingRentsForTests();
+  resetRentsForTests();
 });
 
-function withClockAt<T>(now: number, fn: () => T): T {
-  const clock = jest.spyOn(Date, "now").mockReturnValue(now);
-  try {
-    return fn();
-  } finally {
-    clock.mockRestore();
-  }
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
 }
 
 test("craft failure sets phase FAILED / failureKind RENT_PAYMENT and logs the error", async () => {
@@ -142,7 +179,6 @@ test("craft failure sets phase FAILED / failureKind RENT_PAYMENT and logs the er
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
   expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
   expect(result.current.state.rentOrderRejection).toBeNull();
-  expect(result.current.state.retryLockedUntil).toBeNull();
   expect(log).toHaveBeenCalledWith("sponsored-send", "rent order failed", { error });
 });
 
@@ -258,7 +294,12 @@ describe("an order priced above the approved fee", () => {
       await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
-    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, OFFERED, "tronify");
+    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(
+      sendIntent,
+      OFFERED,
+      "tronify",
+      TOP_UP,
+    );
     expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
     expect(result.current.state.boundOffer?.rent).toBe(OFFERED);
   });
@@ -331,7 +372,12 @@ describe("an order priced above the approved fee", () => {
       await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
-    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE, "tronify");
+    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(
+      sendIntent,
+      REVIEW_FEE,
+      "tronify",
+      TOP_UP,
+    );
   });
 
   test("a price that can't be shown fails as a plain rent failure, and Retry keeps the fee", async () => {
@@ -357,7 +403,12 @@ describe("an order priced above the approved fee", () => {
       await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
-    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE, "tronify");
+    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(
+      sendIntent,
+      REVIEW_FEE,
+      "tronify",
+      TOP_UP,
+    );
   });
 });
 
@@ -415,7 +466,12 @@ test("craftRent binds the rent request to the fee approved on Review", async () 
     await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
-  expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(sendIntent, REVIEW_FEE, "tronify");
+  expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(
+    sendIntent,
+    REVIEW_FEE,
+    "tronify",
+    TOP_UP,
+  );
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
 });
 
@@ -459,7 +515,12 @@ test.each<[string, ApprovedSponsoredOffer | null]>([
     await result.current.actions.craftRent(live);
   });
 
-  expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE, "tronify");
+  expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(
+    sendIntent,
+    REVIEW_FEE,
+    "tronify",
+    TOP_UP,
+  );
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
   expect(result.current.state.boundOffer).toBe(REVIEW_OFFER);
 });
@@ -480,7 +541,12 @@ test("a reset lets the next cycle bind the offer approved for it", async () => {
     await result.current.actions.craftRent({ ...REVIEW_OFFER, rent: 4_000_000n });
   });
 
-  expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, 4_000_000n, "tronify");
+  expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(
+    sendIntent,
+    4_000_000n,
+    "tronify",
+    TOP_UP,
+  );
 });
 
 test("keeps the offer approved on Review until a newer press or a reset", () => {
@@ -544,7 +610,12 @@ describe("the approved offer", () => {
 
     const { result } = await craftOnce(seam, TRX_OFFER);
 
-    expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(sendIntent, 2_000_000n, "tronify-trx");
+    expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(
+      sendIntent,
+      2_000_000n,
+      "tronify-trx",
+      TRX_OFFER.topUp.total,
+    );
     expect(seam.craftEnergyRentTransaction).toHaveBeenCalledWith(rentRequest, "tronify-trx");
     expect(seam.rentPayment).toHaveBeenCalledWith(result.current.state.order, "tronify-trx");
     expect(result.current.state.rentPayment).toEqual(TRX_PAYMENT);
@@ -704,49 +775,11 @@ test("buildEnergyRentRequest failure sets phase FAILED / failureKind RENT_PAYMEN
   expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
 });
 
-test("submit failure the provider reports failed -> RENT_PAYMENT, Retry locked until the payment expires", async () => {
-  const submitError = new Error("submit boom");
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockRejectedValue(submitError),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("failed"),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
-
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(seam.getEnergyRentStatus).toHaveBeenCalledWith({ orderId: "o1", payerAddress: "TPayer" });
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
-  expect(result.current.state.retryLockedUntil).toBe(RETRY_UNLOCKS_AT);
-  expect(log).toHaveBeenCalledWith("sponsored-send", "rent payment submit failed", {
-    error: submitError,
-  });
-
-  act(() => withClockAt(RETRY_UNLOCKS_AT - 1, () => result.current.actions.retry()));
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-
-  act(() => withClockAt(RETRY_UNLOCKS_AT, () => result.current.actions.retry()));
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
-  expect(result.current.state.retryLockedUntil).toBeNull();
-});
-
 test("a payment signed too close to its expiry is never sent, and Retry stays open", async () => {
   const seam = makeSeam();
   mockGetSponsoredCoinApi.mockResolvedValue(seam);
-  const onRentPaymentBroadcast = jest.fn();
 
-  const { result } = renderHook(() =>
-    useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
-  );
+  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
   await act(async () => {
     await result.current.actions.craftRent(REVIEW_OFFER);
   });
@@ -764,11 +797,10 @@ test("a payment signed too close to its expiry is never sent, and Retry stays op
 
   expect(seam.buildSignedEnergyRentTransaction).not.toHaveBeenCalled();
   expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
-  expect(seam.getEnergyRentStatus).not.toHaveBeenCalled();
-  expect(onRentPaymentBroadcast).not.toHaveBeenCalled();
+  expect(reserveRentPayment).not.toHaveBeenCalled();
+  expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
   expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
   expect(result.current.state.failureError?.name).toBe("SponsoredPaymentExpiredError");
-  expect(result.current.state.retryLockedUntil).toBeNull();
 });
 
 test("a payment signed just inside its window is sent", async () => {
@@ -835,227 +867,6 @@ test("closing the dialog (unmount) while seam resolution is pending skips the pa
   expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
 });
 
-test("closing the dialog (unmount) during polling aborts the delivery poll", async () => {
-  let capturedSignal: AbortSignal | undefined;
-  let pollStarted!: () => void;
-  const started = new Promise<void>(resolve => {
-    pollStarted = resolve;
-  });
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn((_ref, _target, opts) => {
-      capturedSignal = opts?.signal;
-      pollStarted();
-      return new Promise<void>(() => {});
-    }),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result, unmount } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-
-  await act(async () => {
-    void result.current.actions.startRentPayment("sig", "txA");
-    await started;
-  });
-
-  expect(seam.awaitEnergyDelivery).toHaveBeenCalled();
-  expect(capturedSignal?.aborted).toBe(false);
-
-  unmount();
-
-  expect(capturedSignal?.aborted).toBe(true);
-});
-
-test.each([["paid"], ["pending"], ["unknown"]])(
-  "submit failure the provider reports as %s -> DELIVERY_FAILED (never re-craft as unpaid)",
-  async status => {
-    const seam = makeSeam({
-      submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-      getEnergyRentStatus: jest.fn().mockResolvedValue(status),
-    });
-    mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-    const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-    await act(async () => {
-      await result.current.actions.craftRent(REVIEW_OFFER);
-    });
-    await act(async () => {
-      await result.current.actions.startRentPayment("sig", "txA");
-    });
-
-    expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-  },
-);
-
-test("submit failure the provider reports delivered AND the chain confirms -> proceeds to TRANSFER", async () => {
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("delivered"),
-    isEnergyDelivered: jest.fn().mockResolvedValue(true),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(seam.isEnergyDelivered).toHaveBeenCalledWith({
-    receiverAddress: "TReceiver",
-    energyNeeded: 1_000n,
-  });
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
-  expect(result.current.state.paymentTxId).toBe("txA");
-});
-
-test("submit failure the provider reports delivered but the chain does NOT confirm -> DELIVERY_FAILED, not TRANSFER", async () => {
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("delivered"),
-    isEnergyDelivered: jest.fn().mockResolvedValue(false),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-  expect(result.current.state.paymentTxId).toBe("txA");
-});
-
-test("submit failure, provider still reports paid but the chain confirms -> proceeds to TRANSFER", async () => {
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("paid"),
-    isEnergyDelivered: jest.fn().mockResolvedValue(true),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(seam.isEnergyDelivered).toHaveBeenCalledWith({
-    receiverAddress: "TReceiver",
-    energyNeeded: 1_000n,
-  });
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
-  expect(result.current.state.paymentTxId).toBe("txA");
-});
-
-test("submit-path DELIVERY_FAILED carries the caller's paymentTxId for the support screen", async () => {
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("paid"),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-  expect(result.current.state.paymentTxId).toBe("txA");
-});
-
-test("submit failure whose reconciliation also fails -> DELIVERY_FAILED (avoid double charge)", async () => {
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-    getEnergyRentStatus: jest.fn().mockRejectedValue(new Error("status boom")),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-});
-
-test("delivery timeout the chain then confirms delivered -> proceeds to TRANSFER (salvaged on-chain)", async () => {
-  const timeoutError = Object.assign(new Error("timed out"), {
-    paymentTxId: "tx-late",
-  });
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockRejectedValue(timeoutError),
-    isEnergyDelivered: jest.fn().mockResolvedValue(true),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(seam.isEnergyDelivered).toHaveBeenCalledWith({
-    receiverAddress: "TReceiver",
-    energyNeeded: 1_000n,
-  });
-  expect(seam.getEnergyRentStatus).not.toHaveBeenCalled();
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
-});
-
-test("delivery timeout the chain does NOT confirm -> DELIVERY_FAILED (provider status can't salvage)", async () => {
-  const timeoutError = Object.assign(new Error("timed out"), {
-    paymentTxId: "tx-late",
-  });
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockRejectedValue(timeoutError),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("delivered"),
-    isEnergyDelivered: jest.fn().mockResolvedValue(false),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-  expect(result.current.state.paymentTxId).toBe("tx-late");
-});
-
 test("happy path: craft -> RENT_SIGNING, startRentPayment -> TRANSFER", async () => {
   const seam = makeSeam();
   mockGetSponsoredCoinApi.mockResolvedValue(seam);
@@ -1078,11 +889,32 @@ test("happy path: craft -> RENT_SIGNING, startRentPayment -> TRANSFER", async ()
     orderId: "o1",
     signedTransaction: { signed: true },
   });
-  expect(seam.awaitEnergyDelivery).toHaveBeenCalledWith(
-    { orderId: "o1", payerAddress: "TPayer" },
-    { receiverAddress: "TReceiver", energyNeeded: 1_000n },
-    expect.objectContaining({ paymentTxId: "txA" }),
+  expect(seam.readRentDelivery).toHaveBeenCalledWith(
+    {
+      orderId: "o1",
+      payerAddress: "TPayer",
+      receiverAddress: "TReceiver",
+      paymentTxId: "txA",
+      terms: RENT_TERMS,
+    },
+    { claimedElsewhere: [], proven: [] },
   );
+  expect(seam.checkSponsoredTransfer).toHaveBeenCalledWith({
+    sender: "TPayer",
+    recipient: "TReceiver",
+    tokenAddress: USDT_ASSET.assetReference,
+    amount: 1_000_000n,
+    approval: {
+      payCoin: "USDT",
+      rentApproved: REVIEW_FEE,
+      rentPaid: RENT_PAYMENT.amount,
+      networkFees: REVIEW_OFFER.networkFees,
+      topUp: REVIEW_OFFER.topUp,
+      payment: { blockHeight: 101, blockTime: 1_003_000, fee: 345_000n },
+    },
+    otherPending: [],
+  });
+  expect(result.current.state.energyDelivered).toBe(true);
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
 });
 
@@ -1172,108 +1004,6 @@ test("a signature for a reset-and-recrafted cycle's prior order is dropped, not 
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
 });
 
-test("awaitEnergyDelivery timeout -> FAILED / DELIVERY_FAILED, carries paymentTxId", async () => {
-  const timeoutError = Object.assign(new Error("timed out"), {
-    paymentTxId: "tx-123",
-  });
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockRejectedValue(timeoutError),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-  expect(result.current.state.paymentTxId).toBe("tx-123");
-  expect(log).toHaveBeenCalledWith("sponsored-send", "energy delivery failed", {
-    error: timeoutError,
-  });
-});
-
-test("awaitEnergyDelivery order failure -> FAILED / DELIVERY_FAILED (payment already sent)", async () => {
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockRejectedValue(new Error("order failed")),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-  expect(result.current.state.retryLockedUntil).toBe(RETRY_UNLOCKS_AT);
-});
-
-test("an order failure the chain then confirms delivered -> proceeds to TRANSFER", async () => {
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockRejectedValue(new Error("order failed")),
-    isEnergyDelivered: jest.fn().mockResolvedValue(true),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
-});
-
-test("a poll aborted by reset reports nothing and reads nothing more", async () => {
-  const pollStarted = deferred<void>();
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn(
-      (_ref, _target, opts: { signal: AbortSignal }) =>
-        new Promise<void>((_resolve, reject) => {
-          opts.signal.addEventListener("abort", () => reject(new Error("aborted")));
-          pollStarted.resolve();
-        }),
-    ),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  let payPromise!: Promise<void>;
-  await act(async () => {
-    payPromise = result.current.actions.startRentPayment("sig", "txA");
-    await pollStarted.promise;
-  });
-
-  await act(async () => {
-    result.current.actions.reset();
-    await payPromise;
-  });
-
-  expect(seam.isEnergyDelivered).not.toHaveBeenCalled();
-  expect(log).not.toHaveBeenCalledWith(
-    "sponsored-send",
-    "energy delivery failed",
-    expect.anything(),
-  );
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.IDLE);
-});
-
 test("onTransferError sets phase FAILED / failureKind TRANSFER", async () => {
   const seam = makeSeam();
   mockGetSponsoredCoinApi.mockResolvedValue(seam);
@@ -1294,57 +1024,6 @@ test("onTransferError sets phase FAILED / failureKind TRANSFER", async () => {
 
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
   expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.TRANSFER);
-});
-
-test("retry from DELIVERY_FAILED -> RENT_SIGNING once the payment expired; retry from TRANSFER -> TRANSFER (order retained)", async () => {
-  const seamTimeout = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockRejectedValue(new Error("timed out")),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seamTimeout);
-
-  const timeoutHook = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-  await act(async () => {
-    await timeoutHook.result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await timeoutHook.result.current.actions.startRentPayment("sig", "txA");
-  });
-  expect(timeoutHook.result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-  expect(timeoutHook.result.current.state.retryLockedUntil).toBe(RETRY_UNLOCKS_AT);
-
-  act(() => withClockAt(RETRY_UNLOCKS_AT - 1, () => timeoutHook.result.current.actions.retry()));
-  expect(timeoutHook.result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
-
-  act(() => withClockAt(RETRY_UNLOCKS_AT, () => timeoutHook.result.current.actions.retry()));
-  expect(timeoutHook.result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
-  expect(timeoutHook.result.current.state.retryLockedUntil).toBeNull();
-  expect(timeoutHook.result.current.state.order).toBeNull();
-  expect(timeoutHook.result.current.state.rentPayment).toBeNull();
-
-  // --- separate hook instance for the TRANSFER-failure retry ---
-  const seamTransfer = makeSeam();
-  mockGetSponsoredCoinApi.mockResolvedValue(seamTransfer);
-
-  const transferHook = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-  await act(async () => {
-    await transferHook.result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await transferHook.result.current.actions.startRentPayment("sig", "txA");
-  });
-  expect(transferHook.result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
-
-  act(() => {
-    transferHook.result.current.actions.onTransferError(new Error("transfer boom"), "txA");
-  });
-  expect(transferHook.result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.TRANSFER);
-
-  act(() => {
-    transferHook.result.current.actions.retry();
-  });
-  expect(transferHook.result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
-  expect(transferHook.result.current.state.order).not.toBeNull();
-  expect(transferHook.result.current.state.rentPayment).toEqual(RENT_PAYMENT);
 });
 
 test("onTransferSuccess sets phase DONE", async () => {
@@ -1450,62 +1129,6 @@ test("a callback bound to no payment id (null) never matches the current cycle",
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
 });
 
-test("awaitEnergyDelivery gets the craft-derived paymentTxId; a timeout's own id lands on state", async () => {
-  const timeoutError = Object.assign(new Error("timed out"), {
-    paymentTxId: "real-tx-A",
-  });
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockRejectedValue(timeoutError),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.paymentTxId).toBe("real-tx-A");
-  expect(seam.awaitEnergyDelivery).toHaveBeenCalledWith(
-    { orderId: "o1", payerAddress: "TPayer" },
-    { receiverAddress: "TReceiver", energyNeeded: 1_000n },
-    expect.objectContaining({ paymentTxId: "txA" }),
-  );
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-});
-
-test("a retried craft clears the prior cycle's paymentTxId", async () => {
-  const timeoutError = Object.assign(new Error("timed out"), {
-    paymentTxId: "stale-tx",
-  });
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockRejectedValue(timeoutError),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-  expect(result.current.state.paymentTxId).toBe("stale-tx");
-
-  act(() => withClockAt(RETRY_UNLOCKS_AT, () => result.current.actions.retry()));
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
-  expect(result.current.state.paymentTxId).toBeNull();
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  expect(result.current.state.paymentTxId).toBe("txA");
-});
-
 test("a getSeam rejection in craftRent lands in FAILED / RENT_PAYMENT, not an unhandled rejection", async () => {
   mockGetSponsoredCoinApi.mockRejectedValue(new Error("resolver down"));
 
@@ -1533,16 +1156,6 @@ test("seam null -> craftRent fails the flow instead of silently no-op'ing", asyn
   expect(result.current.state.failureError?.name).toBe("SponsoredSendUnavailableError");
   expect(result.current.state.order).toBeNull();
 });
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason?: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
 
 test("a craft that resolves after reset() is dropped, not committed as a stale order", async () => {
   const craftGate = deferred<void>();
@@ -1615,154 +1228,13 @@ test("overlapping craftRent calls: an older order resolving last doesn't replace
   expect(result.current.state.paymentTxId).toBe("txB");
 });
 
-test("a delivery that resolves after reset() is dropped, not committed as DELIVERY_SUCCESS", async () => {
-  const deliverGate = deferred<void>();
-  const deliverCalled = deferred<void>();
-  const seam = makeSeam({
-    awaitEnergyDelivery: jest.fn().mockImplementation(() => {
-      deliverCalled.resolve();
-      return deliverGate.promise;
-    }),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-
-  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
-
-  let payPromise!: Promise<void>;
-  await act(async () => {
-    payPromise = result.current.actions.startRentPayment("sig", "txA");
-    await deliverCalled.promise;
-  });
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.POLLING);
-
-  act(() => {
-    result.current.actions.reset();
-  });
-
-  await act(async () => {
-    deliverGate.resolve();
-    await payPromise;
-  });
-
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.IDLE);
-});
-
-const broadcastInfo = {
-  paymentTxId: "txA",
-  payerAddress: "TPayer",
-  rentPayment: RENT_PAYMENT,
-  orderId: "o1",
-  receiverAddress: rentRequest.receiverAddress,
-  energyNeeded: rentRequest.energy,
-  paymentExpiresAt: PAYMENT_EXPIRES_AT,
-  reportedFailed: false,
-};
-
-test("onRentPaymentBroadcast fires on the happy submit path with the payer, amount and order", async () => {
-  const seam = makeSeam();
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-  const onRentPaymentBroadcast = jest.fn();
-
-  const { result } = renderHook(() =>
-    useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
-  );
-
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(onRentPaymentBroadcast).toHaveBeenCalledTimes(1);
-  expect(onRentPaymentBroadcast).toHaveBeenCalledWith(broadcastInfo);
-});
-
-test.each([["paid"], ["pending"], ["unknown"]])(
-  "onRentPaymentBroadcast fires when a submit reject reconciles to DELIVERY_FAILED (%s)",
-  async status => {
-    const seam = makeSeam({
-      submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-      getEnergyRentStatus: jest.fn().mockResolvedValue(status),
-    });
-    mockGetSponsoredCoinApi.mockResolvedValue(seam);
-    const onRentPaymentBroadcast = jest.fn();
-
-    const { result } = renderHook(() =>
-      useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
-    );
-    await act(async () => {
-      await result.current.actions.craftRent(REVIEW_OFFER);
-    });
-    await act(async () => {
-      await result.current.actions.startRentPayment("sig", "txA");
-    });
-
-    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-    expect(onRentPaymentBroadcast).toHaveBeenCalledWith(broadcastInfo);
-  },
-);
-
-test("onRentPaymentBroadcast fires when a submit reject reconciles to delivered", async () => {
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("delivered"),
-    isEnergyDelivered: jest.fn().mockResolvedValue(true),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-  const onRentPaymentBroadcast = jest.fn();
-
-  const { result } = renderHook(() =>
-    useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
-  );
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
-  expect(onRentPaymentBroadcast).toHaveBeenCalledWith(broadcastInfo);
-});
-
-test("onRentPaymentBroadcast marks a payment the provider reports failed, so its rent is released", async () => {
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("failed"),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-  const onRentPaymentBroadcast = jest.fn();
-
-  const { result } = renderHook(() =>
-    useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
-  );
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  await act(async () => {
-    await result.current.actions.startRentPayment("sig", "txA");
-  });
-
-  expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
-  expect(onRentPaymentBroadcast).toHaveBeenCalledTimes(1);
-  expect(onRentPaymentBroadcast).toHaveBeenCalledWith({ ...broadcastInfo, reportedFailed: true });
-});
-
 describe("the rent reservation", () => {
   const payWith = async (
     seam: ReturnType<typeof makeSeam>,
     offer: ApprovedSponsoredOffer = REVIEW_OFFER,
   ) => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
-    const hook = renderHook(() =>
-      useSponsoredSendOrchestration({ ...defaultParams, mainAccountId: "tron-1" }),
-    );
+    const hook = renderHook(() => useSponsoredSendOrchestration(defaultParams));
     await act(async () => {
       await hook.result.current.actions.craftRent(offer);
     });
@@ -1810,74 +1282,28 @@ describe("the rent reservation", () => {
     const { result } = await payWith(seam);
 
     expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
-    expect(getPendingRent("tron-1")).toBeNull();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
     expect(result.current.state).toMatchObject({
       phase: SPONSORED_PHASE.FAILED,
       failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
-      retryLockedUntil: null,
     });
   });
 });
 
-test("should report a payment the provider reports failed when Send closed during the submit", async () => {
-  const submitGate = deferred<void>();
-  const submitCalled = deferred<void>();
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockImplementation(() => {
-      submitCalled.resolve();
-      return submitGate.promise;
-    }),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("failed"),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-  const onRentPaymentBroadcast = jest.fn();
-
-  const { result, unmount } = renderHook(() =>
-    useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
-  );
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
-  });
-  let payPromise!: Promise<void>;
-  await act(async () => {
-    payPromise = result.current.actions.startRentPayment("sig", "txA");
-    await submitCalled.promise;
-  });
-
-  unmount();
-  submitGate.reject(new Error("submit boom"));
-  await payPromise;
-
-  expect(onRentPaymentBroadcast).toHaveBeenCalledWith({ ...broadcastInfo, reportedFailed: true });
-});
-
 describe("a rent this account paid elsewhere that is still pending", () => {
-  const MAIN_ACCOUNT_ID = "tron-1";
-  const holdRent = (paymentTxId: string) =>
-    recordPendingRent(
-      {
-        mainAccountId: MAIN_ACCOUNT_ID,
-        orderId: "o-old",
-        payerAddress: "TPayer",
-        paymentTxId,
-        receiverAddress: "TReceiver",
-        energyNeeded: 1_000n,
-      },
-      PAYMENT_EXPIRES_AT,
-    );
-  const renderHeld = (onRentPaymentBroadcast = jest.fn()) =>
-    renderHook(() =>
-      useSponsoredSendOrchestration({
-        ...defaultParams,
-        mainAccountId: MAIN_ACCOUNT_ID,
-        onRentPaymentBroadcast,
-      }),
-    );
+  const holdOtherRent = () =>
+    holdRent({
+      mainAccountId: MAIN_ACCOUNT_ID,
+      rent: { ...RENT, orderId: "o-old", paymentTxId: "txOld" },
+      energyNeeded: 1_000n,
+      transfer: null,
+    });
+  const renderHeld = () => renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   it("should refuse a new order when the pending rent is another Send's", async () => {
     const seam = makeSeam();
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
-    holdRent("txOld");
+    holdOtherRent();
     const { result } = renderHeld();
 
     await act(async () => {
@@ -1890,16 +1316,16 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     expect(result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
   });
 
-  it("should keep the reviewed offer, so Retry orders once the other Send's rent has landed", async () => {
+  it("should keep the reviewed offer, so Retry orders once the other Send's rent is settled", async () => {
     const seam = makeSeam();
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
-    holdRent("txOld");
+    holdOtherRent();
     const { result } = renderHeld();
     act(() => result.current.actions.approveOffer(REVIEW_OFFER));
     await act(async () => {
       await result.current.actions.craftRent(result.current.state.reviewedOffer);
     });
-    resetPendingRentsForTests();
+    settleRent("txOld");
 
     act(() => result.current.actions.retry());
     await act(async () => {
@@ -1914,12 +1340,11 @@ describe("a rent this account paid elsewhere that is still pending", () => {
   it("should refuse the payment when the pending rent is recorded after the order", async () => {
     const seam = makeSeam();
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
-    const onRentPaymentBroadcast = jest.fn();
-    const { result } = renderHeld(onRentPaymentBroadcast);
+    const { result } = renderHeld();
     await act(async () => {
       await result.current.actions.craftRent(REVIEW_OFFER);
     });
-    holdRent("txOld");
+    holdOtherRent();
 
     await act(async () => {
       await result.current.actions.startRentPayment("sig", "txA");
@@ -1927,35 +1352,8 @@ describe("a rent this account paid elsewhere that is still pending", () => {
 
     expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
     expect(reserveRentPayment).not.toHaveBeenCalled();
-    expect(onRentPaymentBroadcast).not.toHaveBeenCalled();
     expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
     expect(result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
-    expect(result.current.state.retryLockedUntil).toBeNull();
-  });
-
-  it("should let Retry order again when the pending rent is this flow's own payment", async () => {
-    const seam = makeSeam({
-      submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-      getEnergyRentStatus: jest.fn().mockResolvedValue("paid"),
-    });
-    mockGetSponsoredCoinApi.mockResolvedValue(seam);
-    const { result } = renderHeld();
-    await act(async () => {
-      await result.current.actions.craftRent(REVIEW_OFFER);
-    });
-    await act(async () => {
-      await result.current.actions.startRentPayment("sig", "txA");
-    });
-    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
-    holdRent("txA");
-
-    act(() => withClockAt(RETRY_UNLOCKS_AT, () => result.current.actions.retry()));
-    await act(async () => {
-      await result.current.actions.craftRent(REVIEW_OFFER);
-    });
-
-    expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(2);
-    expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
   });
 
   it("should refuse a new order after a reset when this flow's earlier payment is pending", async () => {
@@ -1968,7 +1366,6 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     await act(async () => {
       await result.current.actions.startRentPayment("sig", "txA");
     });
-    holdRent("txA");
 
     act(() => result.current.actions.reset());
     await act(async () => {
@@ -2009,15 +1406,12 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
     expect(reopened.result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
     expect(reopened.result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
-    expect(getPendingRent(MAIN_ACCOUNT_ID)).toMatchObject({ paymentTxId: "txA", submitting: true });
+    expect(getRent("txA")).toMatchObject({ submitting: true, settled: false });
 
     submitGate.resolve();
     await payPromise;
 
-    expect(getPendingRent(MAIN_ACCOUNT_ID)).toMatchObject({
-      paymentTxId: "txA",
-      submitting: false,
-    });
+    expect(getRent("txA")).toMatchObject({ submitting: false, settled: false });
   });
 
   it("should let only one of two Sends pay when both submit at once", async () => {
@@ -2048,30 +1442,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     expect(first.result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
     expect(second.result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
     expect(second.result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
-    expect(second.result.current.state.retryLockedUntil).toBeNull();
-    expect(getPendingRent(MAIN_ACCOUNT_ID)?.paymentTxId).toBe("txA");
-  });
-
-  it("should keep the hold when the provider reports the sent payment failed", async () => {
-    const seam = makeSeam({
-      submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("submit boom")),
-      getEnergyRentStatus: jest.fn().mockResolvedValue("failed"),
-    });
-    mockGetSponsoredCoinApi.mockResolvedValue(seam);
-    const { result } = renderHeld();
-    await act(async () => {
-      await result.current.actions.craftRent(REVIEW_OFFER);
-    });
-
-    await act(async () => {
-      await result.current.actions.startRentPayment("sig", "txA");
-    });
-
-    expect(result.current.state.retryLockedUntil).toBe(RETRY_UNLOCKS_AT);
-    expect(getPendingRent(MAIN_ACCOUNT_ID)).toMatchObject({
-      paymentTxId: "txA",
-      submitting: false,
-    });
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
   });
 
   it("should take no hold when the payment is too close to its expiry to send", async () => {
@@ -2093,7 +1464,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     }
 
     expect(result.current.state.failureError?.name).toBe("SponsoredPaymentExpiredError");
-    expect(getPendingRent(MAIN_ACCOUNT_ID)).toBeNull();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
   });
 
   it("should take no hold when a reset drops the payment before its submit", async () => {
@@ -2111,7 +1482,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     });
 
     expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
-    expect(getPendingRent(MAIN_ACCOUNT_ID)).toBeNull();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
   });
 
   it("should take no hold when the signed payment can't be built", async () => {
@@ -2131,45 +1502,317 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     });
 
     expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
-    expect(result.current.state.retryLockedUntil).toBeNull();
-    expect(getPendingRent(MAIN_ACCOUNT_ID)).toBeNull();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
   });
 });
 
-test("onRentPaymentBroadcast still fires when reset() abandons the flow mid-submit", async () => {
-  const submitGate = deferred<void>();
-  const submitCalled = deferred<void>();
-  const seam = makeSeam({
-    submitEnergyRentPayment: jest.fn().mockImplementation(() => {
-      submitCalled.resolve();
-      return submitGate.promise;
-    }),
-  });
-  mockGetSponsoredCoinApi.mockResolvedValue(seam);
-  const onRentPaymentBroadcast = jest.fn();
+describe("after the payment was sent", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
 
-  const { result } = renderHook(() =>
-    useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
+  const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+
+  /** Signs the payment and leaves the flow waiting for its delivery. */
+  const pay = async (overrides: Record<string, unknown> = {}) => {
+    const seam = makeSeam({
+      craftEnergyRentTransaction: jest
+        .fn()
+        .mockResolvedValue(rentOrder({ paymentExpiresAt: Date.now() + 360_000 })),
+      ...overrides,
+    });
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const hook = renderHook(() => useSponsoredSendOrchestration(defaultParams));
+    await act(async () => {
+      await hook.result.current.actions.craftRent(REVIEW_OFFER);
+    });
+    act(() => {
+      void hook.result.current.actions.startRentPayment("sig", "txA");
+    });
+    await advance(0);
+    return { ...hook, seam };
+  };
+  const retry = async ({ result }: Pick<Awaited<ReturnType<typeof pay>>, "result">) => {
+    act(() => result.current.actions.retry());
+    await advance(0);
+  };
+
+  it("waits for its own delivery, whatever energy the account has", async () => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
+    const { result, seam } = await pay({
+      readRentDelivery,
+      isEnergyDelivered: jest.fn().mockResolvedValue(true),
+    });
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.POLLING);
+    expect(seam.checkSponsoredTransfer).not.toHaveBeenCalled();
+
+    readRentDelivery.mockResolvedValue(RENT_DELIVERED);
+    await advance(RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
+  });
+
+  it("keeps waiting when a read fails", async () => {
+    const { result } = await pay({
+      readRentDelivery: jest
+        .fn()
+        .mockRejectedValueOnce(new Error("node down"))
+        .mockResolvedValue(RENT_DELIVERED),
+    });
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.POLLING);
+
+    await advance(RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
+  });
+
+  it.each([
+    ["PAYMENT_UNCONFIRMED", "isn't seen", RENT_PAYMENT_UNKNOWN, "SponsoredPaymentUnconfirmedError"],
+    ["DELIVERY_FAILED", "brings no energy", RENT_PAID_ONLY, "SponsoredDeliveryTimeoutError"],
+  ])("fails as %s when the payment %s in time", async (kind, _case, delivery, errorName) => {
+    const { result } = await pay({ readRentDelivery: jest.fn().mockResolvedValue(delivery) });
+
+    await advance(RENT_DELIVERY_TIMEOUT_MS - 1);
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.POLLING);
+    await advance(RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state).toMatchObject({
+      phase: SPONSORED_PHASE.FAILED,
+      failureKind: kind,
+      paymentTxId: "txA",
+      energyDelivered: false,
+    });
+    expect(result.current.state.failureError?.name).toBe(errorName);
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
+    expect(releasePendingOperation).not.toHaveBeenCalled();
+  });
+
+  it("gives up sooner on a payment whose upload failed, and says why", async () => {
+    const uploadError = new Error("upload boom");
+    const { result } = await pay({
+      submitEnergyRentPayment: jest.fn().mockRejectedValue(uploadError),
+      readRentDelivery: jest.fn().mockResolvedValue(RENT_PAYMENT_UNKNOWN),
+    });
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.POLLING);
+
+    await advance(FAILED_UPLOAD_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED);
+    expect(result.current.state.failureError).toBe(uploadError);
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
+  });
+
+  it("goes on to the transfer when a payment whose upload failed landed all the same", async () => {
+    const { result } = await pay({
+      submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("upload boom")),
+    });
+
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
+  });
+
+  it("waits for the energy as long as usual once a payment whose upload failed is seen", async () => {
+    const { result } = await pay({
+      submitEnergyRentPayment: jest.fn().mockRejectedValue(new Error("upload boom")),
+      readRentDelivery: jest.fn().mockResolvedValue(RENT_PAID_ONLY),
+    });
+
+    await advance(FAILED_UPLOAD_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.POLLING);
+    await advance(RENT_DELIVERY_TIMEOUT_MS - FAILED_UPLOAD_TIMEOUT_MS);
+
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
+  });
+
+  it("frees the rent and the account when the payment failed on-chain, and Retry starts over", async () => {
+    const { result, seam, ...hook } = await pay({
+      readRentDelivery: jest.fn().mockResolvedValue(RENT_PAYMENT_FAILED),
+    });
+
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.PAYMENT_FAILED);
+    expect(releasePendingOperation).toHaveBeenCalledWith("txA");
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
+
+    await retry({ result, ...hook });
+
+    expect(result.current.state).toMatchObject({ phase: SPONSORED_PHASE.IDLE, order: null });
+    expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks a transfer that still can't go through as approved, then signs it once it can", async () => {
+    const checkSponsoredTransfer = jest
+      .fn()
+      .mockResolvedValue({ status: "blocked", reason: "trx" });
+    const { result, seam, ...hook } = await pay({ checkSponsoredTransfer });
+
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    expect(result.current.state).toMatchObject({
+      failureKind: SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+      transferBlock: "trx",
+      energyDelivered: true,
+    });
+
+    checkSponsoredTransfer.mockResolvedValue({ status: "ready", burn: 0n });
+    await retry({ result, ...hook });
+
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
+    expect(result.current.state.transferBlock).toBeNull();
+    expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["an unconfirmed payment", RENT_PAYMENT_UNKNOWN],
+    ["a missing delivery", RENT_PAID_ONLY],
+  ])(
+    "Retry after %s checks the same order again, and never pays twice",
+    async (_case, delivery) => {
+      const readRentDelivery = jest.fn().mockResolvedValue(delivery);
+      const { result, seam, ...hook } = await pay({ readRentDelivery });
+      await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+      await retry({ result, ...hook });
+      expect(result.current.state.phase).toBe(SPONSORED_PHASE.POLLING);
+      expect(result.current.state.order?.orderId).toBe("o1");
+      readRentDelivery.mockResolvedValue(RENT_DELIVERED);
+      await advance(RENT_POLL_INTERVAL_MS);
+
+      expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
+      expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
+      expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
+    },
   );
-  await act(async () => {
-    await result.current.actions.craftRent(REVIEW_OFFER);
+
+  it("checks once at a time when Retry is pressed twice", async () => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
+    const { result } = await pay({ readRentDelivery });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    readRentDelivery.mockClear();
+
+    act(() => {
+      result.current.actions.retry();
+      result.current.actions.retry();
+    });
+    await advance(0);
+
+    expect(readRentDelivery).toHaveBeenCalledTimes(1);
   });
 
-  let payPromise!: Promise<void>;
-  await act(async () => {
-    payPromise = result.current.actions.startRentPayment("sig", "txA");
-    await submitCalled.promise;
+  it.each(["reset", "unmount"])("stops reading after a %s, and keeps the hold", async how => {
+    const { result, seam, unmount } = await pay({
+      readRentDelivery: jest.fn().mockResolvedValue(RENT_PAID_ONLY),
+    });
+    seam.readRentDelivery.mockClear();
+
+    act(() => (how === "reset" ? result.current.actions.reset() : unmount()));
+    await advance(RENT_DELIVERY_TIMEOUT_MS * 2);
+
+    expect(seam.readRentDelivery).not.toHaveBeenCalled();
+    if (how === "reset") expect(result.current.state.phase).toBe(SPONSORED_PHASE.IDLE);
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
   });
 
-  act(() => {
-    result.current.actions.reset();
+  it("can pay again after a reset while the dropped flow's last read is still out", async () => {
+    const lateRead = deferred<typeof RENT_DELIVERED>();
+    const { result, seam } = await pay({
+      readRentDelivery: jest
+        .fn()
+        .mockReturnValueOnce(lateRead.promise)
+        .mockResolvedValue(RENT_DELIVERED),
+      getEnergyRentSignaturePayload: jest
+        .fn()
+        .mockReturnValueOnce({ toSign: "0aA", paymentTxId: "txA" })
+        .mockReturnValue({ toSign: "0aB", paymentTxId: "txB" }),
+    });
+    act(() => result.current.actions.reset());
+    act(() => settleRent("txA"));
+    await act(async () => {
+      await result.current.actions.craftRent(REVIEW_OFFER);
+    });
+    act(() => {
+      void result.current.actions.startRentPayment("sigB", "txB");
+    });
+    seam.readRentDelivery.mockResolvedValue({ ...RENT_DELIVERED, delegationIds: ["delegation-2"] });
+    await advance(RENT_POLL_INTERVAL_MS);
+
+    expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(2);
+    expect(result.current.state).toMatchObject({
+      phase: SPONSORED_PHASE.TRANSFER,
+      paymentTxId: "txB",
+    });
   });
 
-  await act(async () => {
-    submitGate.resolve();
-    await payPromise;
-  });
+  describe("the transfer", () => {
+    const signedOperation = {
+      operation: { id: "op-c", hash: "" },
+      signature: "signed-c",
+    } as unknown as SignedOperation;
+    const unresolved = { txId: "txC", signedOperation, refused: false };
 
-  expect(result.current.state.phase).toBe(SPONSORED_PHASE.IDLE);
-  expect(onRentPaymentBroadcast).toHaveBeenCalledWith(broadcastInfo);
+    it("may be signed again after a failure that sent nothing", async () => {
+      const { result, seam, ...hook } = await pay();
+      act(() => result.current.actions.onTransferError(new Error("refused on device"), "txA"));
+      expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.TRANSFER);
+
+      await retry({ result, ...hook });
+
+      expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
+      expect(result.current.state.unresolvedTransfer).toBeNull();
+      expect(result.current.state.rentPayment).toEqual(RENT_PAYMENT);
+      expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
+    });
+
+    it("is blocked when the last check before signing refuses it, and Retry checks again", async () => {
+      const { result, seam, ...hook } = await pay();
+      act(() =>
+        result.current.actions.onTransferError(new SponsoredTransferBlockedError("fee"), "txA"),
+      );
+      expect(result.current.state).toMatchObject({
+        failureKind: SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+        transferBlock: "fee",
+      });
+      seam.checkSponsoredTransfer.mockClear();
+
+      await retry({ result, ...hook });
+
+      expect(seam.checkSponsoredTransfer).toHaveBeenCalledTimes(1);
+      expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
+    });
+
+    it("hands the sent transfer back on Retry while its outcome is unknown", async () => {
+      const { result, ...hook } = await pay();
+      setUnresolvedTransfer("txA", unresolved);
+      act(() => result.current.actions.onTransferError(new Error("no answer"), "txA"));
+      expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED);
+
+      await retry({ result, ...hook });
+
+      expect(result.current.state).toMatchObject({
+        phase: SPONSORED_PHASE.TRANSFER,
+        unresolvedTransfer: unresolved,
+      });
+
+      act(() => result.current.actions.onTransferSuccess("txA"));
+      expect(result.current.state).toMatchObject({
+        phase: SPONSORED_PHASE.DONE,
+        unresolvedTransfer: null,
+      });
+    });
+
+    it("is broadcast through the flow's rent, never without one", async () => {
+      const { result, seam } = await pay();
+      seam.describeSentTransfer.mockReturnValue({
+        txId: "txC",
+        rawDataHex: "0c",
+        expiresAt: Date.now() + 600_000,
+      });
+      const sent = { id: "op-sent" } as Operation;
+      const broadcast = jest.fn().mockResolvedValue(sent);
+
+      await expect(
+        result.current.actions.sendTransfer(signedOperation, null, broadcast),
+      ).rejects.toThrow("unavailable");
+      expect(broadcast).not.toHaveBeenCalled();
+      await expect(
+        result.current.actions.sendTransfer(signedOperation, "txA", broadcast),
+      ).resolves.toBe(sent);
+    });
+  });
 });

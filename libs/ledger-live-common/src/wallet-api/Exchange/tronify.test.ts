@@ -8,11 +8,19 @@ import { buildGenericTransactionIntent } from "../../bridge/generic-coin-framewo
 import { getSponsoredCoinApi } from "../../bridge/generic-coin-framework/sponsored";
 import { genericValidateAddress } from "../../bridge/generic-coin-framework/validateAddress";
 import {
-  getPendingRent,
-  getRentDelivery,
-  recordPendingRent,
-  resetPendingRentsForTests,
-} from "../../flows/send/sponsored/pendingRents";
+  getRent,
+  getRentHold,
+  holdRent,
+  markRentSubmitted,
+  resetRentsForTests,
+} from "../../bridge/generic-coin-framework/sponsoredRents";
+import {
+  RENT,
+  RENT_DELIVERED,
+  RENT_PAID_ONLY,
+  RENT_PAYMENT_FAILED,
+  RENT_TERMS,
+} from "../../flows/send/sponsored/fixtures/rent";
 import { getWalletApiIdFromAccountId, setWalletApiIdForAccountId } from "../converters";
 import type { GetFeatureFn } from "../FeatureFlags/resolver";
 import {
@@ -45,6 +53,8 @@ const isEnergyDelivered = jest.fn();
 const estimateSponsoredFeeQuote = jest.fn();
 const validateAddress = jest.fn();
 const checkEligibility = jest.fn();
+const readRentDelivery = jest.fn();
+const isRentSettled = jest.fn();
 
 const TRON_ADDRESS = "TF17BgPaZYbz8oxbjhriubPDsA7ArKoLX3";
 
@@ -86,6 +96,17 @@ const walletId = (account: AccountLike) => getWalletApiIdFromAccountId(account.i
 const flagOn: GetFeatureFn = () => ({ enabled: true });
 const flagOff: GetFeatureFn = () => ({ enabled: false });
 
+/** A rent the account paid, in Send or an earlier swap. */
+function payRent(paymentTxId = "cd34") {
+  holdRent({
+    mainAccountId: tronAccount.id,
+    rent: { ...RENT, paymentTxId },
+    energyNeeded: 64_285n,
+    transfer: null,
+  });
+  markRentSubmitted(paymentTxId);
+}
+
 function check(params: unknown, getFeature: GetFeatureFn | undefined = flagOn) {
   return isTronifyEnergyDelivered(params as never, { accounts, getFeature });
 }
@@ -93,75 +114,49 @@ function check(params: unknown, getFeature: GetFeatureFn | undefined = flagOn) {
 describe("isTronifyEnergyDelivered", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    resetPendingRentsForTests();
-    mockGetSponsoredCoinApi.mockResolvedValue({ isEnergyDelivered } as never);
+    resetRentsForTests();
+    mockGetSponsoredCoinApi.mockResolvedValue({ isEnergyDelivered, readRentDelivery } as never);
     isEnergyDelivered.mockResolvedValue(true);
+    readRentDelivery.mockResolvedValue(RENT_DELIVERED);
   });
 
-  const holdRent = (
-    rent: { paymentTxId?: string; energyNeeded?: bigint; submitting?: boolean } = {},
-  ) =>
-    recordPendingRent(
-      {
-        mainAccountId: tronAccount.id,
-        orderId: "order",
-        payerAddress: TRON_ADDRESS,
-        paymentTxId: "ab12",
-        receiverAddress: TRON_ADDRESS,
-        energyNeeded: 31_895n,
-        ...rent,
-      },
-      Date.now() + 60_000,
-    );
   const deliveredParams = { fromAccountId: walletId(usdtAccount), energyNeeded: "31895" };
 
-  it("releases the account's rent hold once its energy is on-chain", async () => {
-    holdRent();
+  it("reports the held rent's own delivery, and keeps its hold until the chain settles it", async () => {
+    payRent();
 
-    await check(deliveredParams);
+    await expect(check(deliveredParams)).resolves.toEqual({ delivered: true });
 
-    expect(getPendingRent(tronAccount.id)).toBeNull();
-    expect(getRentDelivery(tronAccount.id)).toMatchObject({ paymentTxId: "ab12" });
+    expect(getRent("cd34")).toMatchObject({ deliveredAt: expect.any(Number), settled: false });
   });
 
-  it("keeps a rent held after the read started, even when the read reports delivery", async () => {
+  it("doesn't take energy from another order for the held rent's", async () => {
+    payRent();
+    readRentDelivery.mockResolvedValue(RENT_PAID_ONLY);
+
+    await expect(check(deliveredParams)).resolves.toEqual({ delivered: false });
+  });
+
+  it("looks for the held rent's delivery once, then for the energy it left", async () => {
+    payRent();
+    await check(deliveredParams);
+    isEnergyDelivered.mockResolvedValue(false);
+
+    await expect(check(deliveredParams)).resolves.toEqual({ delivered: false });
+
+    expect(readRentDelivery).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports no delivery when another rent is paid while it reads", async () => {
     let resolveRead: (delivered: boolean) => void = () => {};
     isEnergyDelivered.mockImplementationOnce(() => new Promise(resolve => (resolveRead = resolve)));
-    holdRent({ paymentTxId: "old" });
     const read = check(deliveredParams);
     await new Promise(setImmediate);
-    holdRent({ paymentTxId: "new" });
+    payRent();
 
     resolveRead(true);
-    await read;
 
-    expect(getPendingRent(tronAccount.id)).toMatchObject({ paymentTxId: "new" });
-  });
-
-  it("releases nothing when no rent was held as the read started", async () => {
-    let resolveRead: (delivered: boolean) => void = () => {};
-    isEnergyDelivered.mockImplementationOnce(() => new Promise(resolve => (resolveRead = resolve)));
-    const read = check(deliveredParams);
-    await new Promise(setImmediate);
-    holdRent();
-
-    resolveRead(true);
-    await read;
-
-    expect(getPendingRent(tronAccount.id)).toMatchObject({ paymentTxId: "ab12" });
-  });
-
-  it.each([
-    ["the energy has not arrived", {}, false],
-    ["the rent is still submitting", { submitting: true }, true],
-    ["the rent needs more energy than was checked", { energyNeeded: 31_896n }, true],
-  ])("keeps the rent hold when %s", async (_label, rent, delivered) => {
-    holdRent(rent);
-    isEnergyDelivered.mockResolvedValue(delivered);
-
-    await check(deliveredParams);
-
-    expect(getPendingRent(tronAccount.id)).toMatchObject({ paymentTxId: "ab12" });
+    await expect(read).resolves.toEqual({ delivered: false });
   });
 
   it("reads the energy on the TRON account behind a TRC-20 token account", async () => {
@@ -581,7 +576,7 @@ describe("createTronifyRentRecord", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    resetPendingRentsForTests();
+    resetRentsForTests();
     orderId = `order-${++orderSeq}`;
     mockGetSponsoredCoinApi.mockResolvedValue({
       feeOptionId: TRONIFY_OPTION.id,
@@ -591,7 +586,11 @@ describe("createTronifyRentRecord", () => {
       craftEnergyRentTransaction,
       classifyRentOrderError,
       getEnergyRentSignaturePayload,
+      readRentDelivery,
+      isRentSettled,
     } as never);
+    readRentDelivery.mockResolvedValue(RENT_PAID_ONLY);
+    isRentSettled.mockResolvedValue(false);
     checkEligibility.mockResolvedValue("allowed");
     mockGenericValidateAddress.mockReturnValue(validateAddress);
     validateAddress.mockResolvedValue(true);
@@ -604,6 +603,7 @@ describe("createTronifyRentRecord", () => {
       payCoinCode: "USDT",
       payCoinAmt: "2.31",
       paymentExpiresAt: Date.now() + 60_000,
+      delivery: RENT_TERMS,
     }));
     classifyRentOrderError.mockReturnValue(null);
   });
@@ -723,6 +723,7 @@ describe("createTronifyRentRecord", () => {
       payCoinCode: "USDT",
       payCoinAmt: "2.31",
       paymentExpiresAt,
+      delivery: RENT_TERMS,
     });
 
     const result = await createRecord(rentParams());
@@ -735,7 +736,7 @@ describe("createTronifyRentRecord", () => {
       transaction: TRANSACTION,
       paymentTxId: result.paymentTxId,
       energyNeeded: 64_285n,
-      paymentExpiresAt,
+      delivery: RENT_TERMS,
       signableUntilMs: paymentExpiresAt - 30_000,
     });
   });
@@ -749,6 +750,7 @@ describe("createTronifyRentRecord", () => {
         payCoinCode: "USDT",
         payCoinAmt: "2.31",
         paymentExpiresAt: 1_000_000 + 60_000,
+        delivery: RENT_TERMS,
       });
       await createRecord(rentParams());
 
@@ -789,18 +791,29 @@ describe("createTronifyRentRecord", () => {
     expectNoOrder();
   });
 
-  it("rejects while a rent the Send flow paid has not landed", async () => {
-    recordPendingRent(
-      {
-        mainAccountId: tronAccount.id,
-        orderId: "send-order",
-        payerAddress: TRON_ADDRESS,
-        paymentTxId: "cd34",
-        receiverAddress: TRON_ADDRESS,
-        energyNeeded: 64_285n,
-      },
-      Date.now() + 60_000,
-    );
+  it.each([
+    ["its payment failed", RENT_PAYMENT_FAILED, false],
+    ["the chain settled it", RENT_DELIVERED, true],
+  ])("orders again after an earlier rent once %s", async (_label, delivery, settled) => {
+    payRent();
+    readRentDelivery.mockResolvedValue(delivery);
+    isRentSettled.mockResolvedValue(settled);
+
+    await expect(createRecord(rentParams())).resolves.toMatchObject({ orderId });
+  });
+
+  it("refuses a second rent when the earlier one can't be read", async () => {
+    payRent();
+    readRentDelivery.mockRejectedValue(new Error("node down"));
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      cause: "TRONIFY_RENT_PENDING",
+    });
+    expectNoOrder();
+  });
+
+  it("rejects while a rent the Send flow paid isn't settled", async () => {
+    payRent();
 
     await expect(createRecord(rentParams())).rejects.toMatchObject({
       cause: "TRONIFY_RENT_PENDING",
@@ -810,17 +823,7 @@ describe("createTronifyRentRecord", () => {
   });
 
   it("answers TRONIFY_BLOCKED, not RENT_PENDING, to a blocked user with a pending rent", async () => {
-    recordPendingRent(
-      {
-        mainAccountId: tronAccount.id,
-        orderId: "send-order",
-        payerAddress: TRON_ADDRESS,
-        paymentTxId: "cd34",
-        receiverAddress: TRON_ADDRESS,
-        energyNeeded: 64_285n,
-      },
-      Date.now() + 60_000,
-    );
+    payRent();
     checkEligibility.mockResolvedValue("blocked");
 
     await expect(createRecord(rentParams())).rejects.toMatchObject({ cause: "TRONIFY_BLOCKED" });
@@ -912,6 +915,7 @@ describe("createTronifyRentRecord", () => {
       payCoinCode: "USDT",
       payCoinAmt: "2.31",
       paymentExpiresAt: Date.now() + 60_000,
+      delivery: RENT_TERMS,
     });
 
     await expect(older).rejects.toMatchObject({ cause: "TRONIFY_ORDER_FAILED" });
@@ -930,6 +934,7 @@ describe("createTronifyRentRecord", () => {
       payCoinCode: "USDT",
       payCoinAmt: "2.31",
       paymentExpiresAt: Date.now() + expiresIn,
+      delivery: RENT_TERMS,
     });
 
     await expect(createRecord(rentParams())).rejects.toMatchObject({
@@ -1106,12 +1111,12 @@ describe("uploadTronifyHash", () => {
 
   function expectNoSubmit() {
     expect(submitEnergyRentPayment).not.toHaveBeenCalled();
-    expect(getPendingRent(tronAccount.id)).toBeNull();
+    expect(getRentHold(tronAccount.id)).toBeNull();
   }
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    resetPendingRentsForTests();
+    resetRentsForTests();
     orderId = `upload-order-${++orderSeq}`;
     paymentExpiresAt = Date.now() + 60_000;
     mockGetSponsoredCoinApi.mockResolvedValue({
@@ -1130,6 +1135,7 @@ describe("uploadTronifyHash", () => {
         payCoinCode: "USDT",
         payCoinAmt: "2.31",
         paymentExpiresAt,
+        delivery: RENT_TERMS,
       }),
       classifyRentOrderError: () => null,
       getEnergyRentSignaturePayload: (tx: typeof TRANSACTION) => ({
@@ -1138,7 +1144,11 @@ describe("uploadTronifyHash", () => {
       }),
       buildSignedEnergyRentTransaction,
       submitEnergyRentPayment,
+      readRentDelivery,
+      isRentSettled,
     } as never);
+    readRentDelivery.mockResolvedValue(RENT_PAID_ONLY);
+    isRentSettled.mockResolvedValue(false);
     mockGenericValidateAddress.mockReturnValue(validateAddress);
     validateAddress.mockResolvedValue(true);
     mockBuildIntent.mockResolvedValue({ type: "send" } as never);
@@ -1158,18 +1168,20 @@ describe("uploadTronifyHash", () => {
     });
   });
 
-  it("holds the account until the rented energy lands, as the Send flow does", async () => {
+  it("holds the account until the rent is settled, as the Send flow does", async () => {
     await upload(uploadParams());
 
-    expect(getPendingRent(tronAccount.id)).toEqual({
-      mainAccountId: tronAccount.id,
-      orderId,
-      payerAddress: TRON_ADDRESS,
-      paymentTxId: "ab12",
-      receiverAddress: TRON_ADDRESS,
+    expect(getRentHold(tronAccount.id)).toMatchObject({
+      rent: {
+        orderId,
+        payerAddress: TRON_ADDRESS,
+        receiverAddress: TRON_ADDRESS,
+        paymentTxId: "ab12",
+        terms: RENT_TERMS,
+      },
       energyNeeded: ENERGY_NEEDED,
+      transfer: null,
       submitting: false,
-      expiresAt: expect.any(Number),
     });
     await expect(createOrder()).rejects.toMatchObject({ cause: "TRONIFY_RENT_PENDING" });
   });
@@ -1177,12 +1189,12 @@ describe("uploadTronifyHash", () => {
   it("holds the account while the submit is in flight", async () => {
     let held: unknown;
     submitEnergyRentPayment.mockImplementation(async () => {
-      held = getPendingRent(tronAccount.id);
+      held = getRentHold(tronAccount.id);
     });
 
     await upload(uploadParams());
 
-    expect(held).toMatchObject({ paymentTxId: "ab12", submitting: true });
+    expect(held).toMatchObject({ rent: { paymentTxId: "ab12" }, submitting: true });
   });
 
   it("rejects a replayed order without a second submit", async () => {
@@ -1253,18 +1265,8 @@ describe("uploadTronifyHash", () => {
     await expect(upload(uploadParams())).resolves.toEqual({ paymentTxId: "ab12" });
   });
 
-  it("rejects while another rent of the account has not landed", async () => {
-    recordPendingRent(
-      {
-        mainAccountId: tronAccount.id,
-        orderId: "send-order",
-        payerAddress: TRON_ADDRESS,
-        paymentTxId: "cd34",
-        receiverAddress: TRON_ADDRESS,
-        energyNeeded: ENERGY_NEEDED,
-      },
-      Date.now() + 60_000,
-    );
+  it("rejects while another rent of the account isn't settled", async () => {
+    payRent();
 
     await expect(upload(uploadParams())).rejects.toMatchObject({
       cause: "TRONIFY_RENT_PENDING",
@@ -1310,9 +1312,9 @@ describe("uploadTronifyHash", () => {
       message: "tronify rent payment upload failed: timeout",
       cause: "TRONIFY_UPLOAD_FAILED",
     });
-    // Not submitting any more, so a delivery check can still release it if the payment landed.
-    expect(getPendingRent(tronAccount.id)).toMatchObject({
-      paymentTxId: "ab12",
+    // Not submitting any more, so the chain can still settle it.
+    expect(getRentHold(tronAccount.id)).toMatchObject({
+      rent: { paymentTxId: "ab12" },
       submitting: false,
     });
     expect(getTronifyRentOrder(orderId)).toBeUndefined();

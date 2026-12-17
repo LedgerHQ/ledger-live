@@ -1,8 +1,8 @@
-import { EnergyDelegationTimeoutError } from "./errors";
+import { TronBroadcastError } from "./errors";
 
-test("EnergyDelegationTimeoutError carries name and payment txid", () => {
-  const err = new EnergyDelegationTimeoutError("timed out", { paymentTxId: "abc123" });
-  expect(err.name).toBe("EnergyDelegationTimeoutError");
-  expect((err as { paymentTxId?: string }).paymentTxId).toBe("abc123");
+test("TronBroadcastError carries its name and the node's code", () => {
+  const err = new TronBroadcastError("refused", { code: "SIGERROR" });
+  expect(err.name).toBe("TronBroadcastError");
+  expect(err.code).toBe("SIGERROR");
   expect(err).toBeInstanceOf(Error);
 });

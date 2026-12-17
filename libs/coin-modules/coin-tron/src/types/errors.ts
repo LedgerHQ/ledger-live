@@ -102,6 +102,16 @@ export class TronTransactionExpired extends Error {
   }
 }
 
+/** The node answered a broadcast with an error; `code` is java-tron's response code. */
+export class TronBroadcastError extends Error {
+  override name = "TronBroadcastError";
+  code?: string;
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "TronBroadcastError");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 export class TronNotEnoughEnergy extends Error {
   override name = "TronNotEnoughEnergy";
   constructor(message?: string, fields?: Record<string, unknown>) {
@@ -199,24 +209,6 @@ export class EnergyRentProviderNotConfigured extends Error {
   override name = "EnergyRentProviderNotConfigured";
   constructor(message?: string, fields?: Record<string, unknown>) {
     super(message || "EnergyRentProviderNotConfigured");
-    if (fields) Object.assign(this, fields);
-  }
-}
-
-/** Carries `paymentTxId` for the support/refund message. */
-export class EnergyDelegationTimeoutError extends Error {
-  override name = "EnergyDelegationTimeoutError";
-  paymentTxId?: string;
-  constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "EnergyDelegationTimeoutError");
-    if (fields) Object.assign(this, fields);
-  }
-}
-
-export class EnergyDeliveryAbortedError extends Error {
-  override name = "EnergyDeliveryAbortedError";
-  constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "EnergyDeliveryAbortedError");
     if (fields) Object.assign(this, fields);
   }
 }

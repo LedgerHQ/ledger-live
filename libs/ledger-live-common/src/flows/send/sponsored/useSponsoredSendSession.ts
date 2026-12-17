@@ -7,9 +7,9 @@ import { getMainAccount } from "../../../account/index";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
 import type {
+  RentNetworkFees,
   RentPayment,
   SponsoredCoinApi,
-  SponsoredFeeQuote,
 } from "../../../bridge/generic-coin-framework/sponsored";
 import type { GenericTransaction } from "../../../bridge/generic-coin-framework/types";
 import type { Transaction } from "../../../generated/types";
@@ -17,8 +17,6 @@ import { SponsoredRentNotReservedError, SponsoredSendUnavailableError } from "./
 import { failureCategory } from "./failureCategory";
 import { findFeeTokenAccount } from "./feeAsset";
 import { getRentShortfall } from "./offerAffordability";
-import { markPendingRentDelivered, recordPendingRent } from "./pendingRents";
-import type { PendingRent } from "./pendingRents";
 import { buildRentReservationOperation } from "./rentReservation";
 import { SPONSORED_PHASE } from "./types";
 import type { SponsoredEligibility, SponsoredState } from "./types";
@@ -70,8 +68,8 @@ export type UseSponsoredSendSessionParams = Readonly<{
   transaction: Transaction | null | undefined;
   /** Files an optimistic op on the main account: the app owns the account store. */
   reservePendingOperation: (mainAccountId: string, operation: Operation) => void;
-  /** Drops an op filed by `reservePendingOperation`. */
-  releasePendingOperation: (mainAccountId: string, operationId: string) => void;
+  /** Drops the ops filed for a transaction. */
+  releasePendingOperation: (mainAccountId: string, txId: string) => void;
 }>;
 
 export type SponsoredSendSession = Readonly<{
@@ -87,7 +85,7 @@ export type SponsoredSendSession = Readonly<{
   intentPending: boolean;
   state: SponsoredState;
   actions: SponsoredSendActions;
-  /** A rent paid outside the active flow hasn't landed: the sponsored option stays off, or it would pay twice. */
+  /** A rent paid outside the active flow isn't settled: the sponsored option stays off, or it could pay twice. */
   rentArriving: boolean;
   /** When that rent's energy landed, in ms since epoch. */
   rentDeliveredAt: number | null;
@@ -220,17 +218,29 @@ export function useSponsoredSendSession({
   useEffect(() => {
     sendRef.current = { mainAccount, account, transaction };
   }, [mainAccount, account, transaction]);
-  const getCurrentRentShortfall = useCallback(
-    (rent: RentPayment, networkFees: SponsoredFeeQuote["networkFees"]) => {
-      const { mainAccount, account, transaction } = sendRef.current;
-      if (!mainAccount || !account || !transaction) throw new SponsoredSendUnavailableError();
-      return getRentShortfall({ mainAccount, account, transaction, rent, networkFees });
+  const getCurrentRentShortfall = useCallback((rent: RentPayment, networkFees: RentNetworkFees) => {
+    const { mainAccount, account, transaction } = sendRef.current;
+    if (!mainAccount || !account || !transaction) throw new SponsoredSendUnavailableError();
+    return getRentShortfall({ mainAccount, account, transaction, rent, networkFees });
+  }, []);
+
+  const getSendAccount = useCallback(() => sendRef.current.mainAccount, []);
+  const mainAccountId = mainAccount?.id ?? null;
+  const filePendingOperation = useCallback(
+    (operation: Operation) => {
+      if (mainAccountId) {
+        accountStoreRef.current.reservePendingOperation(mainAccountId, operation);
+      }
     },
-    [],
+    [mainAccountId],
+  );
+  const releaseOperation = useCallback(
+    (txId: string) => {
+      if (mainAccountId) accountStoreRef.current.releasePendingOperation(mainAccountId, txId);
+    },
+    [mainAccountId],
   );
 
-  // By paymentTxId: a payment can be reported failed after a reset or unmount.
-  const reservationsRef = useRef(new Map<string, { mainAccountId: string; operationId: string }>());
   const reserveRentPayment = useCallback(
     ({
       paymentTxId,
@@ -256,141 +266,27 @@ export function useSponsoredSendSession({
       if (!mainAccount || !op) throw new SponsoredRentNotReservedError();
       // Filed on the parent: addPendingOperation routes the op to the sub-account it names.
       accountStoreRef.current.reservePendingOperation(mainAccount.id, op);
-      reservationsRef.current.set(paymentTxId, {
-        mainAccountId: mainAccount.id,
-        operationId: op.id,
-      });
     },
     [mainAccount],
   );
-  const releaseRentPayment = useCallback((paymentTxId: string) => {
-    const reservation = reservationsRef.current.get(paymentTxId);
-    if (!reservation) return;
-    reservationsRef.current.delete(paymentTxId);
-    accountStoreRef.current.releasePendingOperation(
-      reservation.mainAccountId,
-      reservation.operationId,
-    );
-  }, []);
 
-  // Fired from the in-flight submit, even after a reset/unmount; dedupe by paymentTxId so a payment
-  // is remembered once.
-  const recordedTxIdsRef = useRef<Set<string>>(new Set());
-  // Kept past the flow, so a reopened Send can't rent again before this one lands.
-  const rememberRent = useCallback(
-    (rent: Omit<PendingRent, "expiresAt">, paymentExpiresAt: number) => {
-      if (recordedTxIdsRef.current.has(rent.paymentTxId)) return;
-      recordedTxIdsRef.current.add(rent.paymentTxId);
-      recordPendingRent(rent, paymentExpiresAt);
-    },
-    [],
-  );
-
-  const onRentPaymentBroadcast = useCallback(
-    ({
-      paymentTxId,
-      payerAddress,
-      orderId,
-      receiverAddress,
-      energyNeeded,
-      paymentExpiresAt,
-      reportedFailed,
-    }: {
-      paymentTxId?: string;
-      payerAddress: string;
-      orderId: string;
-      receiverAddress: string | null;
-      energyNeeded: bigint | null;
-      paymentExpiresAt: number;
-      reportedFailed?: boolean;
-    }) => {
-      if (!mainAccount || !paymentTxId) return;
-
-      // First, so a release that throws can't skip it.
-      if (receiverAddress && energyNeeded != null) {
-        rememberRent(
-          {
-            mainAccountId: mainAccount.id,
-            orderId,
-            payerAddress,
-            paymentTxId,
-            receiverAddress,
-            energyNeeded,
-          },
-          paymentExpiresAt,
-        );
-      }
-
-      // Reported failed, so the rent most likely never left the balance: held above, not locked.
-      if (reportedFailed) releaseRentPayment(paymentTxId);
-    },
-    [mainAccount, rememberRent, releaseRentPayment],
-  );
-
-  const mainAccountId = mainAccount?.id ?? null;
   const { state, actions } = useSponsoredSendOrchestration({
     network,
     kind: SEAM_KIND,
     intent,
     mainAccountId,
+    getMainAccount: getSendAccount,
     getRentShortfall: getCurrentRentShortfall,
     reserveRentPayment,
-    onRentPaymentBroadcast,
+    filePendingOperation,
+    releasePendingOperation: releaseOperation,
   });
-
-  // The flow saw its own energy land, so the record is spent.
-  useEffect(() => {
-    if (mainAccountId && state.phase === SPONSORED_PHASE.TRANSFER && state.paymentTxId) {
-      markPendingRentDelivered(mainAccountId, state.paymentTxId);
-    }
-  }, [mainAccountId, state.phase, state.paymentTxId]);
-
-  // A failed payment that may still land (hence the retry lock). The broadcast callback normally
-  // remembered it already, for DELIVERY_FAILURE too: this is a deduped backstop.
-  useEffect(() => {
-    if (
-      !mainAccountId ||
-      state.phase !== SPONSORED_PHASE.FAILED ||
-      state.retryLockedUntil == null
-    ) {
-      return;
-    }
-    if (
-      !state.order ||
-      !state.paymentTxId ||
-      !state.payerAddress ||
-      !state.receiverAddress ||
-      state.energyNeeded == null
-    ) {
-      return;
-    }
-    rememberRent(
-      {
-        mainAccountId,
-        orderId: state.order.orderId,
-        payerAddress: state.payerAddress,
-        paymentTxId: state.paymentTxId,
-        receiverAddress: state.receiverAddress,
-        energyNeeded: state.energyNeeded,
-      },
-      state.order.paymentExpiresAt,
-    );
-  }, [
-    mainAccountId,
-    state.phase,
-    state.retryLockedUntil,
-    state.order,
-    state.paymentTxId,
-    state.payerAddress,
-    state.receiverAddress,
-    state.energyNeeded,
-    rememberRent,
-  ]);
 
   const { rentArriving, deliveredAt: rentDeliveredAt } = usePendingRentDelivery({
     mainAccountId,
     seam,
     idle: state.phase === SPONSORED_PHASE.IDLE,
+    releasePendingOperation: releaseOperation,
   });
 
   // Excludes `sponsored`: toggling the fee option must not discard a crafted order. A max send keys

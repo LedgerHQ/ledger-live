@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "tests/testSetup";
 import { SEND_FLOW_COMPLETION, SEND_FLOW_STEP } from "@ledgerhq/live-common/flows/send/types";
+import { SponsoredTransferBlockedError } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredTransfer";
 import { reportSponsoredTransferOutcome } from "@ledgerhq/live-common/flows/send/sponsored/transferOutcome";
 import { emitTransactionEvent } from "@ledgerhq/transaction-observability";
 import { buildDeviceInitializationInput } from "LLD/components/DeviceIntentExecutor";
@@ -35,6 +36,7 @@ const session = {
   transaction: REQUEST.transaction,
   request: REQUEST,
   isSponsoredTransfer: false,
+  isSettlingTransfer: false,
   sponsoredActions: { onTransferSuccess: jest.fn(), onTransferError: jest.fn() },
   signedPaymentTxId: "payment-tx",
   onDeviceActionResult: jest.fn(),
@@ -188,6 +190,37 @@ describe("useSignatureExecutorViewModel", () => {
 
     expect(session.trackSignatureMessage).toHaveBeenCalledTimes(1);
     expect(session.trackSignatureMessage).toHaveBeenCalledWith("TransportStatusError");
+  });
+
+  it("leaves the device step when the transfer was withheld from the device", () => {
+    const { result } = renderHook(() => useSignatureExecutorViewModel());
+    const deviceError = new Error("locked");
+    const withheld = new SponsoredTransferBlockedError("fee");
+
+    act(() =>
+      result.current.onIntentJobStateChanged({
+        type: "error",
+        error: deviceError,
+        retry: jest.fn(),
+      }),
+    );
+    expect(session.finishWithError).not.toHaveBeenCalled();
+
+    act(() =>
+      result.current.onIntentJobStateChanged({ type: "error", error: withheld, retry: jest.fn() }),
+    );
+    expect(session.finishWithError).toHaveBeenCalledWith(withheld);
+  });
+
+  it("shows a transfer sent before as signed, and ignores a close", () => {
+    mockSession({ isSponsoredTransfer: true, isSettlingTransfer: true });
+    const { result } = renderHook(() => useSignatureExecutorViewModel());
+
+    expect(result.current.isSigned).toBe(true);
+    act(() => result.current.onUserCancel());
+
+    expect(reportSponsoredTransferOutcome).not.toHaveBeenCalled();
+    expect(mockNavigation.resetToStep).not.toHaveBeenCalled();
   });
 
   it("reports a device interruption, not an abandonment, when the device disconnects", () => {

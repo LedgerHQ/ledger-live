@@ -2,19 +2,24 @@ import BigNumber from "bignumber.js";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
 import type {
   RentOrderRejection,
-  RentPayment,
+  SponsoredTransferBlock,
 } from "../../../bridge/generic-coin-framework/sponsored";
+import type { UnresolvedTransfer } from "../../../bridge/generic-coin-framework/sponsoredRents";
 import type { Transaction } from "../../../generated/types";
 import {
   SPONSORED_FAILURE_MESSAGE,
+  SPONSORED_RETRY,
   formatSponsoredOfferedFee,
-  formatSponsoredRetryTime,
-  getSponsoredFailureFeeTicker,
   getRefusedOrderShortfall,
+  getSponsoredFailureFeeTicker,
   getSponsoredFailureMessage,
+  getSponsoredFailureTxId,
+  getSponsoredRetry,
   getSponsoredRetryShortfall,
+  type SponsoredFailureMessage,
+  type SponsoredRetry,
 } from "./failure";
-import { SponsoredRentShortfallError } from "./errors";
+import { SponsoredRentShortfallError, SponsoredTransferFailedError } from "./errors";
 import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { USDT_CONTRACT, USDT_RENT_PAYMENT as RENT } from "./fixtures/usdt";
 import { SPONSORED_FAILURE_KIND, type SponsoredFailureKind } from "./types";
@@ -23,6 +28,15 @@ const PRICE_ROSE: RentOrderRejection = {
   reason: "priceAboveApproved",
   offered: { ...RENT, amount: 3_500_000n },
 };
+
+const failed = (failureKind: SponsoredFailureKind | null) => ({
+  failureKind,
+  failureError: null,
+  rentOrderRejection: null,
+  transferBlock: null,
+  paymentTxId: "txA",
+  unresolvedTransfer: null,
+});
 
 describe("getSponsoredFailureMessage", () => {
   it.each<[SponsoredFailureKind | null, RentOrderRejection | null, string | null]>([
@@ -33,26 +47,77 @@ describe("getSponsoredFailureMessage", () => {
       SPONSORED_FAILURE_MESSAGE.INSUFFICIENT_FUNDS,
     ],
     [SPONSORED_FAILURE_KIND.RENT_PAYMENT, PRICE_ROSE, SPONSORED_FAILURE_MESSAGE.PRICE_INCREASED],
+    [
+      SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED,
+      null,
+      SPONSORED_FAILURE_MESSAGE.PAYMENT_UNCONFIRMED,
+    ],
+    [SPONSORED_FAILURE_KIND.PAYMENT_FAILED, null, SPONSORED_FAILURE_MESSAGE.PAYMENT_FAILED],
     [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, null, SPONSORED_FAILURE_MESSAGE.DELIVERY_FAILED],
     [SPONSORED_FAILURE_KIND.TRANSFER, null, SPONSORED_FAILURE_MESSAGE.TRANSFER],
+    [
+      SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED,
+      null,
+      SPONSORED_FAILURE_MESSAGE.TRANSFER_UNCONFIRMED,
+    ],
     [null, null, null],
   ])("maps %s (%o) to %s", (failureKind, rentOrderRejection, expected) => {
-    expect(
-      getSponsoredFailureMessage({ failureKind, rentOrderRejection, retryLockedUntil: null }),
-    ).toBe(expected);
+    expect(getSponsoredFailureMessage({ ...failed(failureKind), rentOrderRejection })).toBe(
+      expected,
+    );
   });
 
-  it.each<[SponsoredFailureKind, string]>([
-    [SPONSORED_FAILURE_KIND.RENT_PAYMENT, SPONSORED_FAILURE_MESSAGE.RENT_PAYMENT_REPORTED_FAILED],
-    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, SPONSORED_FAILURE_MESSAGE.DELIVERY_FAILED],
-  ])("maps %s to %s while a sent payment may still land", (failureKind, expected) => {
+  it.each<[SponsoredTransferBlock | null, SponsoredFailureMessage]>([
+    ["energy", SPONSORED_FAILURE_MESSAGE.BLOCKED_ENERGY],
+    ["fee", SPONSORED_FAILURE_MESSAGE.BLOCKED_FEE],
+    ["trx", SPONSORED_FAILURE_MESSAGE.BLOCKED_TRX],
+    ["token", SPONSORED_FAILURE_MESSAGE.BLOCKED_TOKEN],
+    ["unreadable", SPONSORED_FAILURE_MESSAGE.BLOCKED_UNREADABLE],
+    [null, SPONSORED_FAILURE_MESSAGE.BLOCKED_UNREADABLE],
+  ])("says what blocks the transfer: %s", (transferBlock, expected) => {
+    const state = { ...failed(SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED), transferBlock };
+
+    expect(getSponsoredFailureMessage(state)).toBe(expected);
+  });
+
+  it("tells a transfer that failed on-chain from one that was never sent", () => {
+    const failureError = new SponsoredTransferFailedError();
+
     expect(
-      getSponsoredFailureMessage({
-        failureKind,
-        rentOrderRejection: null,
-        retryLockedUntil: Date.now() + 60_000,
-      }),
-    ).toBe(expected);
+      getSponsoredFailureMessage({ ...failed(SPONSORED_FAILURE_KIND.TRANSFER), failureError }),
+    ).toBe(SPONSORED_FAILURE_MESSAGE.TRANSFER_FAILED);
+  });
+});
+
+describe("getSponsoredRetry", () => {
+  it.each<[SponsoredFailureKind, RentOrderRejection | null, SponsoredRetry]>([
+    [SPONSORED_FAILURE_KIND.RENT_PAYMENT, null, SPONSORED_RETRY.RETRY],
+    [SPONSORED_FAILURE_KIND.RENT_PAYMENT, PRICE_ROSE, SPONSORED_RETRY.ACCEPT_PRICE],
+    [SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED, null, SPONSORED_RETRY.CHECK_AGAIN],
+    [SPONSORED_FAILURE_KIND.PAYMENT_FAILED, null, SPONSORED_RETRY.START_AGAIN],
+    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, null, SPONSORED_RETRY.CHECK_AGAIN],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, null, SPONSORED_RETRY.CHECK_AGAIN],
+    [SPONSORED_FAILURE_KIND.TRANSFER, null, SPONSORED_RETRY.RETRY],
+    [SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED, null, SPONSORED_RETRY.CHECK_AGAIN],
+  ])("offers after %s (%o): %s", (failureKind, rentOrderRejection, expected) => {
+    expect(getSponsoredRetry({ failureKind, rentOrderRejection })).toBe(expected);
+  });
+});
+
+describe("getSponsoredFailureTxId", () => {
+  const unresolvedTransfer = { txId: "txC" } as UnresolvedTransfer;
+
+  it.each<[SponsoredFailureKind | null, string | null]>([
+    [null, null],
+    [SPONSORED_FAILURE_KIND.RENT_PAYMENT, null],
+    [SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED, "txA"],
+    [SPONSORED_FAILURE_KIND.PAYMENT_FAILED, "txA"],
+    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER, "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED, "txC"],
+  ])("names for %s: %s", (failureKind, expected) => {
+    expect(getSponsoredFailureTxId({ ...failed(failureKind), unresolvedTransfer })).toBe(expected);
   });
 });
 
@@ -68,15 +133,6 @@ describe("formatSponsoredOfferedFee", () => {
     ["a short balance", { reason: "insufficientBalance" }],
   ])("is null after %s", (_label, rentOrderRejection) => {
     expect(formatSponsoredOfferedFee({ rentOrderRejection }, "en")).toBeNull();
-  });
-});
-
-const localTime = (time: string) => new Date(`2026-10-08T${time}`).getTime();
-
-describe("formatSponsoredRetryTime", () => {
-  it("rounds up to the next minute", () => {
-    expect(formatSponsoredRetryTime(localTime("14:32:10"), "en-GB")).toBe("14:33");
-    expect(formatSponsoredRetryTime(localTime("14:33:00"), "en-GB")).toBe("14:33");
   });
 });
 
@@ -96,44 +152,7 @@ describe("getSponsoredRetryShortfall", () => {
       subAccounts: [tokenAccount],
     }) as unknown as Account;
   const transaction = { amount: new BigNumber(1_000_000) } as Transaction;
-  const deliveryFailed = {
-    failureKind: SPONSORED_FAILURE_KIND.DELIVERY_FAILED,
-    rentPayment: RENT,
-    rentOrderRejection: null,
-    boundOffer: USDT_APPROVED_OFFER,
-  };
-  const priceRose = {
-    failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
-    rentPayment: null,
-    rentOrderRejection: PRICE_ROSE,
-    boundOffer: USDT_APPROVED_OFFER,
-  };
-
-  it("blocks a delivery-failure retry the fee token can't pay a second time", () => {
-    const tokenAccount = usdt(4_000_000);
-
-    expect(
-      getSponsoredRetryShortfall({
-        state: deliveryFailed,
-        mainAccount: tronHolding(tokenAccount),
-        account: tokenAccount,
-        transaction,
-      }),
-    ).toBe("feeToken");
-  });
-
-  it("allows a delivery-failure retry the fee token still covers", () => {
-    const tokenAccount = usdt(10_000_000);
-
-    expect(
-      getSponsoredRetryShortfall({
-        state: deliveryFailed,
-        mainAccount: tronHolding(tokenAccount),
-        account: tokenAccount,
-        transaction,
-      }),
-    ).toBeNull();
-  });
+  const priceRose = { rentOrderRejection: PRICE_ROSE, boundOffer: USDT_APPROVED_OFFER };
 
   it("blocks accepting a price rise the balance can't pay, though the Review fee would fit", () => {
     const tokenAccount = usdt(4_400_000);
@@ -162,16 +181,18 @@ describe("getSponsoredRetryShortfall", () => {
   });
 
   it.each<[string, number, "native" | null]>([
-    ["covers a second TRX rent and both network fees exactly", 2_400_000, null],
-    ["is one sun short of them", 2_399_999, "native"],
+    ["covers the risen TRX rent and both network fees exactly", 2_900_000, null],
+    ["is one sun short of them", 2_899_999, "native"],
   ])("checks the TRX balance, not the token's, when it %s", (_label, trx, expected) => {
     const tokenAccount = usdt(0);
 
     expect(
       getSponsoredRetryShortfall({
         state: {
-          ...deliveryFailed,
-          rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+          rentOrderRejection: {
+            reason: "priceAboveApproved",
+            offered: { asset: TRX_FEE_ASSET, amount: 2_500_000n },
+          },
           boundOffer: TRX_APPROVED_OFFER,
         },
         mainAccount: tronHolding(tokenAccount, trx),
@@ -187,7 +208,7 @@ describe("getSponsoredRetryShortfall", () => {
 
     expect(
       getSponsoredRetryShortfall({
-        state: { ...deliveryFailed, boundOffer: { ...USDT_APPROVED_OFFER, networkFees } },
+        state: { ...priceRose, boundOffer: { ...USDT_APPROVED_OFFER, networkFees } },
         mainAccount: tronHolding(tokenAccount, 399_999),
         account: tokenAccount,
         transaction,
@@ -195,7 +216,7 @@ describe("getSponsoredRetryShortfall", () => {
     ).toBe("native");
   });
 
-  it("finds the fee token from the paid rent's asset", () => {
+  it("finds the fee token from the offered rent's asset", () => {
     const tokenAccount = usdt(10_000_000);
     const otherToken = {
       ...usdt(0),
@@ -206,7 +227,7 @@ describe("getSponsoredRetryShortfall", () => {
 
     expect(
       getSponsoredRetryShortfall({
-        state: deliveryFailed,
+        state: priceRose,
         mainAccount,
         account: tokenAccount,
         transaction,
@@ -214,38 +235,16 @@ describe("getSponsoredRetryShortfall", () => {
     ).toBeNull();
   });
 
-  it.each<
-    [
-      string,
-      SponsoredFailureKind,
-      RentPayment | null,
-      RentOrderRejection | null,
-      Transaction | null,
-    ]
-  >([
-    ["a failure that pays no new rent", SPONSORED_FAILURE_KIND.TRANSFER, RENT, null, transaction],
-    [
-      "a rent failure at the Review fee",
-      SPONSORED_FAILURE_KIND.RENT_PAYMENT,
-      null,
-      null,
-      transaction,
-    ],
-    ["no recorded rent", SPONSORED_FAILURE_KIND.DELIVERY_FAILED, null, null, transaction],
-    ["no transaction", SPONSORED_FAILURE_KIND.DELIVERY_FAILED, RENT, null, null],
-    [
-      "a price rise without a transaction",
-      SPONSORED_FAILURE_KIND.RENT_PAYMENT,
-      null,
-      PRICE_ROSE,
-      null,
-    ],
-  ])("never blocks %s", (_label, failureKind, rentPayment, rentOrderRejection, tx) => {
+  it.each<[string, RentOrderRejection | null, Transaction | null]>([
+    ["a Retry that accepts no new price", null, transaction],
+    ["a refusal for the balance", { reason: "insufficientBalance" }, transaction],
+    ["a price rise without a transaction", PRICE_ROSE, null],
+  ])("never blocks %s", (_label, rentOrderRejection, tx) => {
     const tokenAccount = usdt(0);
 
     expect(
       getSponsoredRetryShortfall({
-        state: { failureKind, rentPayment, rentOrderRejection, boundOffer: USDT_APPROVED_OFFER },
+        state: { rentOrderRejection, boundOffer: USDT_APPROVED_OFFER },
         mainAccount: tronHolding(tokenAccount),
         account: tokenAccount,
         transaction: tx,

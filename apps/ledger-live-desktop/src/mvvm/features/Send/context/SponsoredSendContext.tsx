@@ -92,7 +92,7 @@ type SponsoredSendContextValue = Readonly<{
   sponsoredQuoteUnavailable: boolean;
   /** The transfer is being rebuilt, so the rent can't be crafted yet. */
   intentPending: boolean;
-  /** A rent paid outside this flow hasn't landed: the sponsored option stays off until it does. */
+  /** A rent paid outside this flow isn't settled: the sponsored option stays off until it is. */
   rentArriving: boolean;
   /** The check is still out: the network fees row shows a spinner and stays closed. */
   eligibilityPending: boolean;
@@ -122,10 +122,10 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     [reduxDispatch],
   );
   const releasePendingOperation = useCallback(
-    (mainAccountId: string, operationId: string) => {
+    (mainAccountId: string, txId: string) => {
       reduxDispatch(
         updateAccountWithUpdater(mainAccountId, (acc: Account) =>
-          removePendingOperation(acc, operationId),
+          removePendingOperation(acc, txId),
         ),
       );
     },

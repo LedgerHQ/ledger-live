@@ -4,37 +4,28 @@ import { type TronCoinConfig } from "../../config";
 import {
   addTronRentRecord,
   checkEligibility,
-  myPayOrder,
   queryPreorderInfo,
   uploadHash,
 } from "../../network/tronify";
 import { decode58Check } from "../../network/format";
-import {
-  ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS,
-  ENERGY_RENT_POLL_INTERVAL_MS,
-  ENERGY_RENT_POLL_TIMEOUT_MS,
-} from "../constants";
+import { ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS } from "../constants";
 import { decodeTransaction, isCanonicalTriggerSmartContractTx } from "../utils";
+import { EnergyRentProviderNotConfigured, TronifyApiError } from "../../types/errors";
 import {
-  EnergyDelegationTimeoutError,
-  EnergyDeliveryAbortedError,
-  EnergyRentProviderNotConfigured,
-  TronifyApiError,
-} from "../../types/errors";
-import {
-  awaitEnergyDelivery,
-  awaitEnergyDeliveryWith,
   broadcastEnergyRentTransaction,
   checkEnergyRentEligibility,
   classifyRentOrderError,
   craftEnergyRentTransaction,
   getEnergyProvider,
   getEnergyRentQuote,
-  getEnergyRentStatus,
   isEnergyDeliveredOnChain,
-  type EnergyRentStatus,
 } from "./index";
-import { fetchTronAccount, getTronAccountNetwork } from "../../network";
+import {
+  fetchTronAccount,
+  getLastBlock,
+  getTronAccountNetwork,
+  triggerConstantContract,
+} from "../../network";
 
 jest.mock("../../network/tronify", () => ({
   // Keep the real getTronifyConfig so the configuration gate is exercised for real.
@@ -42,7 +33,6 @@ jest.mock("../../network/tronify", () => ({
   queryPreorderInfo: jest.fn(),
   addTronRentRecord: jest.fn(),
   uploadHash: jest.fn(),
-  myPayOrder: jest.fn(),
   checkEligibility: jest.fn(),
 }));
 
@@ -56,39 +46,26 @@ jest.mock("../utils", () => ({
 jest.mock("../../network", () => ({
   ...jest.requireActual("../../network"),
   fetchTronAccount: jest.fn(),
+  getLastBlock: jest.fn(),
   getTronAccountNetwork: jest.fn(),
+  triggerConstantContract: jest.fn(),
 }));
 
 const mockedGetTronAccountNetwork = getTronAccountNetwork as jest.MockedFunction<
   typeof getTronAccountNetwork
 >;
 const mockedFetchTronAccount = jest.mocked(fetchTronAccount);
+const mockedGetLastBlock = jest.mocked(getLastBlock);
+const mockedTriggerConstantContract = jest.mocked(triggerConstantContract);
 
 const mockedQueryPreorderInfo = queryPreorderInfo as jest.MockedFunction<typeof queryPreorderInfo>;
 const mockedAddTronRentRecord = addTronRentRecord as jest.MockedFunction<typeof addTronRentRecord>;
 const mockedCheckEligibility = checkEligibility as jest.MockedFunction<typeof checkEligibility>;
 const mockedUploadHash = uploadHash as jest.MockedFunction<typeof uploadHash>;
-const mockedMyPayOrder = myPayOrder as jest.MockedFunction<typeof myPayOrder>;
 const mockedDecodeTransaction = decodeTransaction as jest.MockedFunction<typeof decodeTransaction>;
 const mockedIsCanonical = jest.mocked(isCanonicalTriggerSmartContractTx);
 
 const mockLogger: Logger = jest.fn();
-
-const purchaseOrder = (overrides: Record<string, unknown>) => ({
-  orderId: "order-1",
-  fromAddress: request.payerAddress,
-  pledgeAddress: request.receiverAddress,
-  pledgeNum: 32000,
-  salePledgeNum: 0,
-  freezePledgeNum: 0,
-  leftPledgeNum: 32000,
-  orderPrice: "110",
-  orderType: "ENERGY",
-  pledgeDay: "0",
-  orderStatus: "wait_sale",
-  createTime: "2026-07-30 10:00:00",
-  ...overrides,
-});
 
 // The first addresses Tronify's docs list; its payments go to each in turn.
 const TRONIFY_PAYEES = [
@@ -168,6 +145,16 @@ const TRX_ORDER_PARAMS = {
   pledgeHour: "0",
   pledgeMinute: "10",
 };
+
+const CHAIN_HEAD = { height: 88_725_570, hash: "head", time: new Date(1_796_851_308_000) };
+const PAYMENT_ENERGY = 64_285;
+const ENERGY_OFFERED = 96_400;
+const usdtQuoteOffering = (pledgeNum: number) => ({
+  ...TRX_QUOTE,
+  pledgeNum,
+  payCoinCode: "USDT",
+  payCoinAmt: "3.2",
+});
 
 // A Tron txID is sha256(raw_data): hardcoded as a matching pair (not derived) so a wrong production
 // hash breaks these fixtures instead of silently tracking it.
@@ -299,8 +286,12 @@ describe("energyRent provider switch", () => {
     mockedDecodeTransaction.mockReset();
     mockedIsCanonical.mockReset();
     config = tronifyConfig();
+    mockedQueryPreorderInfo.mockReset();
     mockedDecodeTransaction.mockResolvedValue(decodedTrc20Payment());
     mockedIsCanonical.mockReturnValue(true);
+    mockedGetLastBlock.mockResolvedValue(CHAIN_HEAD);
+    mockedTriggerConstantContract.mockResolvedValue({ energy_used: PAYMENT_ENERGY });
+    mockedQueryPreorderInfo.mockResolvedValue(usdtQuoteOffering(ENERGY_OFFERED));
   });
 
   describe("getEnergyProvider", () => {
@@ -538,7 +529,50 @@ describe("energyRent provider switch", () => {
         payCoinCode: "USDT",
         payCoinAmt: "3.12",
         paymentExpiresAt: expiration,
+        delivery: {
+          orderedAt: { height: CHAIN_HEAD.height, time: CHAIN_HEAD.time.getTime() },
+          expectedEnergy: BigInt(ENERGY_OFFERED),
+          rentalSeconds: 600,
+          payment: { payCoin: "USDT", payee: RECIPIENT_HEX, amount: 3_120_000n },
+        },
       });
+    });
+
+    it("accepts a USDT order that just covers the payment and the transfer", async () => {
+      mockedQueryPreorderInfo.mockResolvedValue(usdtQuoteOffering(32_000 + PAYMENT_ENERGY));
+      mockedAddTronRentRecord.mockResolvedValueOnce(orderCosting("1.0"));
+
+      await expect(craftEnergyRentTransaction(mockLogger, config, request)).resolves.toMatchObject({
+        delivery: { expectedEnergy: BigInt(32_000 + PAYMENT_ENERGY) },
+      });
+    });
+
+    it("refuses a USDT order one energy short of the payment and the transfer", async () => {
+      mockedQueryPreorderInfo.mockResolvedValue(usdtQuoteOffering(32_000 + PAYMENT_ENERGY - 1));
+      mockedAddTronRentRecord.mockResolvedValueOnce(orderCosting("1.0"));
+
+      await expect(craftEnergyRentTransaction(mockLogger, config, request)).rejects.toMatchObject(
+        refusal("energyOffered"),
+      );
+    });
+
+    it("creates no order when Tronify doesn't say how much energy it offers", async () => {
+      mockedQueryPreorderInfo.mockResolvedValue({
+        ...usdtQuoteOffering(0),
+        pledgeNum: undefined as never,
+      });
+
+      await expect(craftEnergyRentTransaction(mockLogger, config, request)).rejects.toThrow();
+      expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
+    });
+
+    it("creates no order when the chain's head can't be read", async () => {
+      mockedGetLastBlock.mockRejectedValue(new Error("node down"));
+
+      await expect(craftEnergyRentTransaction(mockLogger, config, request)).rejects.toThrow(
+        "node down",
+      );
+      expect(mockedAddTronRentRecord).not.toHaveBeenCalled();
     });
 
     const orderCosting = (payCoinAmt: string, payCoinCode = "USDT") => ({
@@ -681,6 +715,12 @@ describe("energyRent provider switch", () => {
           payCoinCode: "TRX",
           payCoinAmt: "1.535",
           paymentExpiresAt: TRX_EXPIRATION,
+          delivery: {
+            orderedAt: { height: CHAIN_HEAD.height, time: CHAIN_HEAD.time.getTime() },
+            expectedEnergy: 15_000n,
+            rentalSeconds: 600,
+            payment: { payCoin: "TRX", payee: RECIPIENT_HEX, amount: 1_535_000n },
+          },
         });
         expect(mockedFetchTronAccount).toHaveBeenCalledWith(
           mockLogger,
@@ -1600,299 +1640,9 @@ describe("energyRent provider switch", () => {
       expect(mockedCheckEligibility).not.toHaveBeenCalled();
     });
   });
-
-  describe("getEnergyRentStatus", () => {
-    const respondWith = (orders: unknown[]) =>
-      mockedMyPayOrder.mockResolvedValueOnce({
-        data: orders,
-        pagination: { page: 1, pageSize: 50, total: orders.length },
-      } as never);
-
-    const statusOf = (orderStatus: string) => {
-      respondWith([purchaseOrder({ orderStatus })]);
-      return getEnergyRentStatus(mockLogger, config, {
-        orderId: "order-1",
-        payerAddress: request.payerAddress,
-      });
-    };
-
-    it("looks the order up by the payer address, requesting every order", async () => {
-      respondWith([]);
-
-      await getEnergyRentStatus(mockLogger, config, {
-        orderId: "order-1",
-        payerAddress: request.payerAddress,
-      });
-
-      expect(mockedMyPayOrder).toHaveBeenCalledWith(mockLogger, config, {
-        fromAddress: request.payerAddress,
-        orderType: "2",
-        page: 1,
-        pageSize: 50,
-      });
-    });
-
-    it.each([
-      ["wait_deposit_send", "pending"],
-      ["wait_sale", "paid"],
-      ["complete", "delivered"],
-      ["timeout", "failed"],
-    ])("maps Tronify orderStatus %s to %s", async (orderStatus, expected) => {
-      expect(await statusOf(orderStatus)).toBe(expected);
-    });
-
-    it("returns 'unknown' when the order is not in the payer's records", async () => {
-      respondWith([purchaseOrder({ orderId: "another-order" })]);
-
-      const status = await getEnergyRentStatus(mockLogger, config, {
-        orderId: "order-1",
-        payerAddress: request.payerAddress,
-      });
-
-      expect(status).toBe("unknown");
-    });
-
-    it("returns 'unknown' for an unrecognised orderStatus", async () => {
-      expect(await statusOf("some_new_status")).toBe("unknown");
-    });
-  });
 });
 
-describe("awaitEnergyDeliveryWith", () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
-
-  test("resolves once status becomes delivered", async () => {
-    const statuses = ["pending", "paid", "delivered"] as const;
-    let i = 0;
-    const p = awaitEnergyDeliveryWith(() => Promise.resolve(statuses[i++]), {
-      intervalMs: 10,
-      timeoutMs: 1000,
-    });
-    await jest.advanceTimersByTimeAsync(30);
-    await expect(p).resolves.toBeUndefined();
-  });
-
-  test("throws EnergyDelegationTimeoutError past the deadline", async () => {
-    const p = awaitEnergyDeliveryWith(() => Promise.resolve("pending"), {
-      intervalMs: 10,
-      timeoutMs: 50,
-      paymentTxId: "tx",
-    });
-    const assertion = expect(p).rejects.toBeInstanceOf(EnergyDelegationTimeoutError);
-    await jest.advanceTimersByTimeAsync(80);
-    await assertion;
-  });
-
-  test("throws TronifyApiError when the order fails", async () => {
-    const p = awaitEnergyDeliveryWith(() => Promise.resolve("failed"), {
-      intervalMs: 10,
-      timeoutMs: 1000,
-    });
-    await expect(p).rejects.toBeInstanceOf(TronifyApiError);
-  });
-
-  test("rides out transient status failures and still resolves on delivery", async () => {
-    const outcomes: Array<() => Promise<EnergyRentStatus>> = [
-      () => Promise.reject(new Error("503 Service Unavailable")),
-      () => Promise.reject(new Error("503 Service Unavailable")),
-      () => Promise.resolve("delivered"),
-    ];
-    let i = 0;
-    const p = awaitEnergyDeliveryWith(() => outcomes[i++](), {
-      intervalMs: 10,
-      timeoutMs: 1000,
-    });
-    await jest.advanceTimersByTimeAsync(30);
-    await expect(p).resolves.toBeUndefined();
-  });
-
-  test("tolerates exactly maxConsecutiveErrors failures in a row", async () => {
-    const outcomes: Array<() => Promise<EnergyRentStatus>> = [
-      () => Promise.reject(new Error("503 Service Unavailable")),
-      () => Promise.reject(new Error("503 Service Unavailable")),
-      () => Promise.resolve("delivered"),
-    ];
-    let i = 0;
-    const p = awaitEnergyDeliveryWith(() => outcomes[i++](), {
-      intervalMs: 10,
-      timeoutMs: 1000,
-      maxConsecutiveErrors: 2,
-    });
-    await jest.advanceTimersByTimeAsync(30);
-    await expect(p).resolves.toBeUndefined();
-  });
-
-  test("read exhaustion surfaces a timeout (not DELIVERY_FAILED, which would double-charge a retry), cause preserved", async () => {
-    const cause = new Error("503 Service Unavailable");
-    const p = awaitEnergyDeliveryWith(() => Promise.reject(cause), {
-      intervalMs: 10,
-      timeoutMs: 1000,
-      paymentTxId: "tx-A-exhausted",
-      maxConsecutiveErrors: 3,
-    });
-    const assertion = expect(p).rejects.toMatchObject({
-      name: "EnergyDelegationTimeoutError",
-      paymentTxId: "tx-A-exhausted",
-      cause,
-    });
-    await jest.advanceTimersByTimeAsync(60);
-    await assertion;
-  });
-
-  test("a pre-aborted signal stops the poll before any status read", async () => {
-    const controller = new AbortController();
-    controller.abort();
-    const getStatus = jest.fn<Promise<EnergyRentStatus>, []>().mockResolvedValue("pending");
-    const p = awaitEnergyDeliveryWith(getStatus, {
-      intervalMs: 10,
-      timeoutMs: 1000,
-      signal: controller.signal,
-    });
-    await expect(p).rejects.toBeInstanceOf(EnergyDeliveryAbortedError);
-    expect(getStatus).not.toHaveBeenCalled();
-  });
-
-  test("aborting mid-poll stops further status reads", async () => {
-    const controller = new AbortController();
-    const getStatus = jest.fn<Promise<EnergyRentStatus>, []>().mockResolvedValue("pending");
-    const p = awaitEnergyDeliveryWith(getStatus, {
-      intervalMs: 10,
-      timeoutMs: 10_000,
-      signal: controller.signal,
-    });
-    const assertion = expect(p).rejects.toBeInstanceOf(EnergyDeliveryAbortedError);
-    await jest.advanceTimersByTimeAsync(25);
-    const callsBeforeAbort = getStatus.mock.calls.length;
-    controller.abort();
-    await jest.advanceTimersByTimeAsync(50);
-    await assertion;
-    expect(getStatus.mock.calls.length).toBeLessThanOrEqual(callsBeforeAbort + 1);
-  });
-
-  test("should poll at the default interval and time out at the default deadline when given no options", async () => {
-    const getStatus = jest.fn<Promise<EnergyRentStatus>, []>().mockResolvedValue("pending");
-    const p = awaitEnergyDeliveryWith(getStatus);
-    const assertion = expect(p).rejects.toBeInstanceOf(EnergyDelegationTimeoutError);
-
-    await jest.advanceTimersByTimeAsync(ENERGY_RENT_POLL_INTERVAL_MS - 1);
-    expect(getStatus).toHaveBeenCalledTimes(1);
-    await jest.advanceTimersByTimeAsync(1);
-    expect(getStatus).toHaveBeenCalledTimes(2);
-
-    await jest.advanceTimersByTimeAsync(ENERGY_RENT_POLL_TIMEOUT_MS);
-    await assertion;
-  });
-
-  test("times out while a status request is still in flight", async () => {
-    const p = awaitEnergyDeliveryWith(() => new Promise<EnergyRentStatus>(() => {}), {
-      intervalMs: 10,
-      timeoutMs: 50,
-      paymentTxId: "tx",
-    });
-    const assertion = expect(p).rejects.toBeInstanceOf(EnergyDelegationTimeoutError);
-    await jest.advanceTimersByTimeAsync(80);
-    await assertion;
-  });
-});
-
-describe("awaitEnergyDelivery (on-chain gate)", () => {
-  type NetInfo = Awaited<ReturnType<typeof getTronAccountNetwork>>;
-  const netInfo = (energyLimit: number, energyUsed = 0): NetInfo =>
-    ({
-      family: "tron",
-      freeNetUsed: new BigNumber(0),
-      freeNetLimit: new BigNumber(0),
-      netUsed: new BigNumber(0),
-      netLimit: new BigNumber(0),
-      energyUsed: new BigNumber(energyUsed),
-      energyLimit: new BigNumber(energyLimit),
-    }) as NetInfo;
-
-  const providerStatus = (orderStatus: string) =>
-    mockedMyPayOrder.mockResolvedValue({
-      data: [purchaseOrder({ orderStatus })],
-      pagination: { page: 1, pageSize: 50, total: 1 },
-    } as never);
-
-  const ref = { orderId: "order-1", payerAddress: request.payerAddress };
-  const target = { receiverAddress: request.receiverAddress, energyNeeded: 1000n };
-  const config = tronifyConfig();
-
-  beforeEach(() => {
-    jest.useFakeTimers();
-    mockedGetTronAccountNetwork.mockReset();
-    mockedMyPayOrder.mockReset();
-  });
-  afterEach(() => jest.useRealTimers());
-
-  test("resolves once the receiver's on-chain available energy covers energyNeeded", async () => {
-    mockedGetTronAccountNetwork
-      .mockResolvedValueOnce(netInfo(0))
-      .mockResolvedValueOnce(netInfo(200, 100))
-      .mockResolvedValueOnce(netInfo(1200, 100));
-    providerStatus("wait_sale");
-    const p = awaitEnergyDelivery(mockLogger, config, ref, target, {
-      intervalMs: 10,
-      timeoutMs: 1000,
-    });
-    await jest.advanceTimersByTimeAsync(30);
-    await expect(p).resolves.toBeUndefined();
-  });
-
-  test("does NOT resolve on the provider reporting delivered — only the on-chain threshold releases TX-C", async () => {
-    mockedGetTronAccountNetwork.mockResolvedValue(netInfo(100));
-    providerStatus("complete");
-    const p = awaitEnergyDelivery(mockLogger, config, ref, target, {
-      intervalMs: 10,
-      timeoutMs: 50,
-      paymentTxId: "txA",
-    });
-    const assertion = expect(p).rejects.toBeInstanceOf(EnergyDelegationTimeoutError);
-    await jest.advanceTimersByTimeAsync(80);
-    await assertion;
-  });
-
-  test("fails fast when the provider reports the order failed before energy lands", async () => {
-    mockedGetTronAccountNetwork.mockResolvedValue(netInfo(0));
-    providerStatus("timeout");
-    const p = awaitEnergyDelivery(mockLogger, config, ref, target, {
-      intervalMs: 10,
-      timeoutMs: 1000,
-    });
-    await expect(p).rejects.toBeInstanceOf(TronifyApiError);
-  });
-
-  test("skips the advisory provider call once energy is already on-chain", async () => {
-    mockedGetTronAccountNetwork.mockResolvedValue(netInfo(5000));
-    const p = awaitEnergyDelivery(mockLogger, config, ref, target, {
-      intervalMs: 10,
-      timeoutMs: 1000,
-    });
-    await expect(p).resolves.toBeUndefined();
-    expect(mockedMyPayOrder).not.toHaveBeenCalled();
-  });
-
-  test("a provider-status outage does not abort a delivery the on-chain read then confirms", async () => {
-    mockedGetTronAccountNetwork
-      .mockResolvedValueOnce(netInfo(0))
-      .mockResolvedValueOnce(netInfo(0))
-      .mockResolvedValueOnce(netInfo(0))
-      .mockResolvedValueOnce(netInfo(0))
-      .mockResolvedValueOnce(netInfo(0))
-      .mockResolvedValueOnce(netInfo(0))
-      .mockResolvedValue(netInfo(2000));
-    mockedMyPayOrder.mockRejectedValue(new Error("provider status 503"));
-    const p = awaitEnergyDelivery(mockLogger, config, ref, target, {
-      intervalMs: 10,
-      timeoutMs: 1000,
-    });
-    await jest.advanceTimersByTimeAsync(100);
-    await expect(p).resolves.toBeUndefined();
-  });
-});
-
-describe("isEnergyDeliveredOnChain (one-shot gate for reconcile paths)", () => {
+describe("isEnergyDeliveredOnChain", () => {
   type NetInfo = Awaited<ReturnType<typeof getTronAccountNetwork>>;
   const netInfo = (energyLimit: number, energyUsed = 0): NetInfo =>
     ({

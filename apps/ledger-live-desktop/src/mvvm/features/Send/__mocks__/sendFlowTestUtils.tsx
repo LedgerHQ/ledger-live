@@ -4,11 +4,13 @@ import BigNumber from "bignumber.js";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Contact } from "@domain/entity-contact";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { BalanceTypeConfig } from "@ledgerhq/live-common/bridge/descriptor/types";
 import type { SponsoredCoinApi } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
-import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
+import { RENT_PAID_ONLY } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/rent";
+import { IDLE_SPONSORED_STATE } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/state";
+import type { Broadcast } from "@ledgerhq/live-common/flows/send/sponsored/sendSponsoredTransfer";
 import type {
   ApprovedSponsoredOffer,
   SponsoredState,
@@ -210,6 +212,7 @@ function fakeSponsoredSeam(overrides: Partial<SponsoredCoinApi> = {}): Sponsored
       value: 0n,
       originalValue: 0n,
       networkFees: { rentPayment: 0n, transfer: 0n },
+      topUp: { total: 0n, forPayment: 0n },
     }),
     checkEligibility: jest.fn().mockResolvedValue("allowed"),
     paysFeeIn: jest.fn().mockReturnValue(true),
@@ -222,8 +225,14 @@ function fakeSponsoredSeam(overrides: Partial<SponsoredCoinApi> = {}): Sponsored
     craftEnergyRentTransaction: jest.fn(),
     classifyRentOrderError: jest.fn().mockReturnValue(null),
     submitEnergyRentPayment: jest.fn().mockResolvedValue(undefined),
-    getEnergyRentStatus: jest.fn().mockResolvedValue("pending"),
-    awaitEnergyDelivery: jest.fn().mockResolvedValue(undefined),
+    readRentDelivery: jest.fn().mockResolvedValue(RENT_PAID_ONLY),
+    isRentSettled: jest.fn().mockResolvedValue(false),
+    checkSponsoredTransfer: jest.fn().mockResolvedValue({ status: "ready", burn: 0n }),
+    describeSentTransfer: jest
+      .fn()
+      .mockReturnValue({ txId: "txC", rawDataHex: "0a02", expiresAt: Number.MAX_SAFE_INTEGER }),
+    readSentTransfer: jest.fn().mockResolvedValue("unknown"),
+    isTransferRefused: jest.fn().mockReturnValue(false),
     isEnergyDelivered: jest.fn().mockResolvedValue(false),
     getEnergyRentSignaturePayload: jest
       .fn()
@@ -265,23 +274,7 @@ jest.mock("@ledgerhq/live-common/bridge/generic-coin-framework/buildIntent", () 
 
 // Fake orchestration: the real one's POLLING setInterval stops act() settling. Must start IDLE:
 // useSponsoredPhaseNavigator routes any other phase on mount, sponsored or not.
-const initialMockOrchestrationState: SponsoredState = {
-  phase: SPONSORED_PHASE.IDLE,
-  order: null,
-  toSign: null,
-  rentPayment: null,
-  payerAddress: null,
-  receiverAddress: null,
-  energyNeeded: null,
-  paymentTxId: null,
-  failureKind: null,
-  failureError: null,
-  rentOrderRejection: null,
-  retryLockedUntil: null,
-  reviewedOffer: null,
-  boundOffer: null,
-};
-let mockOrchestrationState: SponsoredState = initialMockOrchestrationState;
+let mockOrchestrationState = IDLE_SPONSORED_STATE;
 let mockOrchestrationSetState: ((state: SponsoredState) => void) | null = null;
 
 export const mockSponsoredOrchestrationActions = {
@@ -290,6 +283,10 @@ export const mockSponsoredOrchestrationActions = {
   ),
   craftRent: jest.fn(() => Promise.resolve()),
   startRentPayment: jest.fn(() => Promise.resolve()),
+  sendTransfer: jest.fn(
+    (signedOperation: SignedOperation, _paymentTxId: unknown, broadcast: Broadcast) =>
+      broadcast(signedOperation),
+  ),
   onTransferSuccess: jest.fn(),
   onTransferError: jest.fn(),
   retry: jest.fn(),
@@ -303,7 +300,7 @@ export const setMockOrchestrationState = (patch: Partial<SponsoredState>) => {
 };
 
 const resetMockOrchestration = () => {
-  mockOrchestrationState = initialMockOrchestrationState;
+  mockOrchestrationState = IDLE_SPONSORED_STATE;
   mockOrchestrationSetState = null;
 };
 

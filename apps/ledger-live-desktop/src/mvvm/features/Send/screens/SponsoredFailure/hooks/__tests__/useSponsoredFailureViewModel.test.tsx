@@ -1,31 +1,40 @@
 import BigNumber from "bignumber.js";
-import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, SignedOperation, TokenAccount } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type {
-  RentOrderRejection,
-  RentPayment,
   SponsoredFeeAsset,
-  SponsoredFeeQuote,
+  SponsoredTransferBlock,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
-import { act, renderHook } from "tests/testSetup";
+import { SponsoredTransferFailedError } from "@ledgerhq/live-common/flows/send/sponsored/errors";
+import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
+import { IDLE_SPONSORED_STATE } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/state";
+import type {
+  SponsoredFailureKind,
+  SponsoredState,
+} from "@ledgerhq/live-common/flows/send/sponsored/types";
+import { SEND_FLOW_STEP } from "@ledgerhq/live-common/flows/send/types";
+import { renderHook } from "tests/testSetup";
 import { track } from "@shared/analytics";
 import {
   TRON_USDT_FEE_ASSET,
   createMockAccount,
   createMockTronUsdtAccount,
 } from "../../../Recipient/__integrations__/__fixtures__/accounts";
-import { buildRentReservationOperation } from "@ledgerhq/live-common/flows/send/sponsored/rentReservation";
 import { useSponsoredFailureViewModel } from "../useSponsoredFailureViewModel";
 
 const mockClose = jest.fn();
 const mockOperationRetry = jest.fn();
 const mockResetStatus = jest.fn();
+const mockResetToStep = jest.fn();
+jest.mock("LLD/features/FlowWizard/FlowWizardContext", () => ({
+  useFlowWizard: () => ({ navigation: { resetToStep: mockResetToStep } }),
+}));
 let mockSendingAccount: TokenAccount | null = null;
 let mockTransaction: { amount: BigNumber; useAllAmount: boolean } | null = null;
 jest.mock("../../../../context/SendFlowContext", () => ({
   useSendFlowData: () => ({
     state: {
-      account: { account: mockSendingAccount },
+      account: { account: mockSendingAccount, currency: { ticker: "USDT" } },
       transaction: { transaction: mockTransaction },
     },
   }),
@@ -45,21 +54,9 @@ jest.mock("../../../../context/SendFlowTrackingContext", () => ({
 }));
 
 const mockRetry = jest.fn();
-let mockSponsoredState: {
-  phase: string;
-  failureKind: string | null;
-  paymentTxId: string | null;
-  rentPayment?: RentPayment | null;
-  rentOrderRejection?: RentOrderRejection | null;
-  retryLockedUntil?: number | null;
-  boundOffer?: { asset: SponsoredFeeAsset; networkFees: SponsoredFeeQuote["networkFees"] } | null;
-};
+let mockSponsoredState: Partial<SponsoredState>;
 let mockMainAccount: Account | null = null;
 
-const TRX_FEE_ASSET: SponsoredFeeAsset = {
-  type: "native",
-  unit: getCryptoCurrencyById("tron").units[0],
-};
 const tronHolding = (feeToken: TokenAccount, spendable = 0) =>
   createMockAccount({
     id: "mock_account_id",
@@ -70,12 +67,7 @@ const tronHolding = (feeToken: TokenAccount, spendable = 0) =>
 
 jest.mock("../../../../context/SponsoredSendContext", () => ({
   useSponsoredSend: () => ({
-    state: {
-      rentOrderRejection: null,
-      retryLockedUntil: null,
-      boundOffer: null,
-      ...mockSponsoredState,
-    },
+    state: { ...IDLE_SPONSORED_STATE, ...mockSponsoredState },
     actions: { retry: mockRetry },
     providerName: "Provider",
     feeCurrencyTicker: "USDT",
@@ -120,7 +112,7 @@ describe("useSponsoredFailureViewModel", () => {
       failureKind: "RENT_PAYMENT",
       paymentTxId: null,
       rentOrderRejection: { reason: "insufficientBalance" },
-      boundOffer: { asset: TRX_FEE_ASSET, networkFees: { rentPayment: 0n, transfer: 0n } },
+      boundOffer: TRX_APPROVED_OFFER,
     };
     const { result } = renderHook(() => useSponsoredFailureViewModel());
 
@@ -181,19 +173,6 @@ describe("useSponsoredFailureViewModel", () => {
     expect(mockRetry).not.toHaveBeenCalled();
   });
 
-  it("renders the DELIVERY_FAILED message with the paymentTxId interpolated", () => {
-    mockSponsoredState = {
-      phase: "FAILED",
-      failureKind: "DELIVERY_FAILED",
-      paymentTxId: "0xabc123",
-    };
-    const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-    expect(result.current.message).toBe(
-      "Energy was not delivered. Your rental fee payment was sent — contact Provider support for a refund (0xabc123).",
-    );
-  });
-
   it("omits the txid parenthetical entirely when paymentTxId is null", () => {
     mockSponsoredState = { phase: "FAILED", failureKind: "DELIVERY_FAILED", paymentTxId: null };
     const { result } = renderHook(() => useSponsoredFailureViewModel());
@@ -205,158 +184,94 @@ describe("useSponsoredFailureViewModel", () => {
     );
   });
 
-  it("warns that retrying DELIVERY_FAILED costs a second rental fee", () => {
-    mockSponsoredState = { phase: "FAILED", failureKind: "DELIVERY_FAILED", paymentTxId: null };
-    const { result } = renderHook(() => useSponsoredFailureViewModel());
+  describe("once the rent payment was sent", () => {
+    const fail = (failureKind: SponsoredFailureKind, state: Partial<SponsoredState> = {}) => {
+      mockMainAccount = tronHolding(createMockTronUsdtAccount());
+      mockSponsoredState = { phase: "FAILED", failureKind, paymentTxId: "tx-a", ...state };
+      return renderHook(() => useSponsoredFailureViewModel()).result.current;
+    };
 
-    expect(result.current.retryLabel).toBe("Pay again and retry");
-  });
+    it("checks an unconfirmed payment again without paying", () => {
+      const { message, retryLabel, retryDisabled, onRetry } = fail("PAYMENT_UNCONFIRMED");
 
-  describe("retrying a delivery failure", () => {
-    const RENT = 3_000n;
-
-    // Sending 5 000 of a 10 000 USDT balance: a second 3 000 rent fits, unless the first is still
-    // pending as a reservation.
-    function setUpDeliveryFailure(firstRentPending: boolean) {
-      const reservation = buildRentReservationOperation({
-        accountId: "mock_tron_usdt_account_id",
-        payerAddress: "TPayer",
-        paymentTxId: "txA",
-        rentAmount: RENT,
-        networkFee: 0n,
-        reservationSequence: "1.5",
-      });
-      const feeToken = createMockTronUsdtAccount({
-        balance: new BigNumber(10_000),
-        spendableBalance: new BigNumber(10_000),
-        pendingOperations: firstRentPending && reservation ? [reservation] : [],
-      });
-      mockSendingAccount = feeToken;
-      mockMainAccount = tronHolding(feeToken);
-      mockTransaction = { amount: new BigNumber(5_000), useAllAmount: false };
-      mockSponsoredState = {
-        phase: "FAILED",
-        failureKind: "DELIVERY_FAILED",
-        paymentTxId: "txA",
-        rentPayment: { asset: TRON_USDT_FEE_ASSET, amount: RENT },
-      };
-    }
-
-    it("blocks the retry when the pending first rent leaves too little for a second", () => {
-      setUpDeliveryFailure(true);
-      const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-      expect(result.current.retryDisabled).toBe(true);
-      expect(result.current.retryBlockedMessage).toBe(
-        "You don't have enough USDT to cover the amount and the Provider energy rental fee.",
+      expect(message).toBe(
+        "We couldn't confirm your payment to Provider yet (tx-a). It may still go through — checking again won't charge you.",
       );
+      expect(retryLabel).toBe("Check again");
+      expect(retryDisabled).toBe(false);
 
-      result.current.onRetry();
-
-      expect(mockRetry).not.toHaveBeenCalled();
-      expect(track).not.toHaveBeenCalled();
-    });
-
-    it("allows the retry when the balance covers the amount and a second rent", () => {
-      setUpDeliveryFailure(false);
-      const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-      expect(result.current.retryDisabled).toBe(false);
-      expect(result.current.retryBlockedMessage).toBeNull();
-
-      result.current.onRetry();
+      onRetry();
 
       expect(mockRetry).toHaveBeenCalledTimes(1);
+      expect(mockResetToStep).not.toHaveBeenCalled();
     });
 
-    it.each([
-      ["covers a second TRX rent and both network fees exactly", 2_400_000, null],
-      [
-        "is one sun short of them",
-        2_399_999,
-        "You don't have enough TRX to pay the network fees with Provider.",
-      ],
-    ])("checks the TRX balance for a rent paid in TRX, when it %s", (_, spendable, blocked) => {
-      setUpDeliveryFailure(false);
-      const feeToken = createMockTronUsdtAccount();
-      mockMainAccount = tronHolding(feeToken, spendable);
-      mockSponsoredState = {
-        ...mockSponsoredState,
-        rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
-        boundOffer: {
-          asset: TRX_FEE_ASSET,
-          networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+    it("goes back to Amount to start again after a payment that failed on-chain", () => {
+      const { message, retryLabel, onRetry } = fail("PAYMENT_FAILED");
+
+      expect(message).toBe(
+        "Your payment to Provider failed on the network (tx-a). You didn't pay for the rental, but the network may have charged a fee for the failed payment.",
+      );
+      expect(retryLabel).toBe("Start again");
+
+      onRetry();
+
+      expect(mockRetry).toHaveBeenCalledTimes(1);
+      expect(mockResetToStep).toHaveBeenCalledWith(SEND_FLOW_STEP.AMOUNT);
+    });
+
+    it("looks for the same order's energy again instead of offering to pay twice", () => {
+      const { message, retryLabel } = fail("DELIVERY_FAILED");
+
+      expect(message).toBe(
+        "Energy was not delivered. Your rental fee payment was sent — contact Provider support for a refund (tx-a).",
+      );
+      expect(retryLabel).toBe("Check again");
+    });
+
+    it.each<[SponsoredTransferBlock, string]>([
+      ["energy", "the rented energy is no longer available"],
+      ["fee", "its network fee is now higher than the one you approved"],
+      ["trx", "you don't have enough TRX for its network fee"],
+      ["token", "you don't have enough USDT"],
+      ["unreadable", "we couldn't check its network fee"],
+    ])("says why a transfer blocked for %s wasn't sent", (transferBlock, reason) => {
+      const { message, retryLabel } = fail("TRANSFER_BLOCKED", { transferBlock });
+
+      expect(message).toContain(`Your transfer wasn't sent because ${reason}.`);
+      expect(message).toContain("Your rental fee payment was sent (tx-a).");
+      expect(retryLabel).toBe("Check again");
+    });
+
+    it("gives the transfer's own id while its outcome is unknown", () => {
+      const { message, retryLabel } = fail("TRANSFER_UNCONFIRMED", {
+        unresolvedTransfer: {
+          txId: "tx-c",
+          signedOperation: {} as SignedOperation,
+          refused: false,
         },
-      };
+      });
 
-      const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-      expect(result.current.retryDisabled).toBe(blocked !== null);
-      expect(result.current.retryBlockedMessage).toBe(blocked);
+      expect(message).toBe(
+        "We couldn't confirm your transfer yet (tx-c). It may still go through, so check your account's history before sending it again.",
+      );
+      expect(retryLabel).toBe("Check again");
     });
 
-    it("names the short balance rather than the lock when both block the retry", () => {
-      setUpDeliveryFailure(true);
-      mockSponsoredState.retryLockedUntil = Date.now() + 60_000;
-      const { result } = renderHook(() => useSponsoredFailureViewModel());
+    it("says a transfer failed on-chain, and lets the user sign another", () => {
+      const { message, retryLabel } = fail("TRANSFER", {
+        failureError: new SponsoredTransferFailedError(),
+      });
 
-      expect(result.current.retryBlockedMessage).toBe(
-        "You don't have enough USDT to cover the amount and the Provider energy rental fee.",
+      expect(message).toBe(
+        "Your transfer failed on the network, so your funds weren't sent. Before you sign again, we'll check that the rented energy still covers it.",
       );
+      expect(retryLabel).toBe("Retry");
     });
   });
 
-  describe("while the first payment may still land", () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
-
-    it.each(["DELIVERY_FAILED", "RENT_PAYMENT"])(
-      "keeps Retry off after %s until the payment expires, and says until when",
-      failureKind => {
-        const lockedUntil = new Date("2026-10-08T14:32:10").getTime();
-        jest.setSystemTime(lockedUntil - 60_000);
-        mockSponsoredState = {
-          phase: "FAILED",
-          failureKind,
-          paymentTxId: null,
-          retryLockedUntil: lockedUntil,
-        };
-        const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-        expect(result.current.retryDisabled).toBe(true);
-        expect(result.current.retryBlockedMessage).toMatch(
-          /^So you don't pay the rental twice, you can retry after .*:33\b.*\.$/,
-        );
-        result.current.onRetry();
-        expect(mockRetry).not.toHaveBeenCalled();
-        expect(track).not.toHaveBeenCalled();
-
-        act(() => jest.advanceTimersByTime(60_000));
-
-        expect(result.current.retryDisabled).toBe(false);
-        expect(result.current.retryBlockedMessage).toBeNull();
-        result.current.onRetry();
-        expect(mockRetry).toHaveBeenCalledTimes(1);
-      },
-    );
-
-    it("says a payment the provider reported failed may still go through", () => {
-      mockSponsoredState = {
-        phase: "FAILED",
-        failureKind: "RENT_PAYMENT",
-        paymentTxId: null,
-        retryLockedUntil: Date.now() + 60_000,
-      };
-      const { result } = renderHook(() => useSponsoredFailureViewModel());
-
-      expect(result.current.message).toBe(
-        "Provider reported the fee payment as failed, but it may still go through.",
-      );
-    });
-  });
-
-  it.each(["RENT_PAYMENT", "TRANSFER"])(
-    "keeps the plain retry label for %s, where retrying costs nothing extra",
+  it.each<SponsoredFailureKind>(["RENT_PAYMENT", "TRANSFER"])(
+    "keeps the plain retry label for %s",
     failureKind => {
       mockSponsoredState = { phase: "FAILED", failureKind, paymentTxId: null };
       const { result } = renderHook(() => useSponsoredFailureViewModel());

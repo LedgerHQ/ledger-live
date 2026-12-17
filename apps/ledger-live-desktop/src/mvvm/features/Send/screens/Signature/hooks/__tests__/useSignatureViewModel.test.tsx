@@ -41,7 +41,13 @@ const mockStatus = {
   setSuccess: jest.fn(),
 };
 const mockClose = jest.fn();
-const mockSponsoredActions = { onTransferSuccess: jest.fn(), onTransferError: jest.fn() };
+const mockSponsoredActions = {
+  sendTransfer: jest.fn((signedOperation: unknown, _paymentTxId: unknown) =>
+    broadcastFn(signedOperation),
+  ),
+  onTransferSuccess: jest.fn(),
+  onTransferError: jest.fn(),
+};
 let mockSponsoredPhase: SponsoredPhase = SPONSORED_PHASE.IDLE;
 
 type TokenCurrency = { id: string };

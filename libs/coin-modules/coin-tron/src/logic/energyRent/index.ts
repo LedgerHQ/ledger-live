@@ -1,20 +1,11 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
-import { delay } from "@ledgerhq/coin-module-framework/promises";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../../config";
-import {
-  EnergyDelegationTimeoutError,
-  EnergyDeliveryAbortedError,
-  EnergyRentProviderNotConfigured,
-  TronifyApiError,
-} from "../../types/errors";
+import { EnergyRentProviderNotConfigured, TronifyApiError } from "../../types/errors";
 import {
   ENERGY_RENT_PAYMENT_MAX_EXPIRY_MS,
   ENERGY_RENT_PAYMENT_MAX_FEE_LIMIT,
   ENERGY_RENT_PAYMENT_MIN_TIME_LEFT_MS,
-  ENERGY_RENT_POLL_INTERVAL_MS,
-  ENERGY_RENT_POLL_MAX_CONSECUTIVE_ERRORS,
-  ENERGY_RENT_POLL_TIMEOUT_MS,
   RENT_PAYMENT_SIZE,
   TRONIFY_PAY_ASSET,
   TRX_UNIT,
@@ -24,7 +15,7 @@ import {
 } from "../constants";
 import { getTronifyConfig } from "../../network/tronify";
 import { decode58Check, encode58Check } from "../../network/format";
-import { fetchTronAccount, getTronAccountNetwork } from "../../network";
+import { fetchTronAccount, getLastBlock, getTronAccountNetwork } from "../../network";
 import { abiDecodeTrc20Transfer, type Trc20TransferData } from "../../network/utils";
 import {
   decodeTransaction,
@@ -32,17 +23,17 @@ import {
   isCanonicalTriggerSmartContractTx,
   signedTxBandwidth,
 } from "../utils";
-import { maxRentBaseUnits, tronifyPaymentAddresses } from "./paymentPolicy";
+import type { RentDeliveryTerms } from "../rentDelivery";
+import { simulateTransferEnergy } from "../transferEnergy";
+import { assertPayCoinEnabled, maxRentBaseUnits, tronifyPaymentAddresses } from "./paymentPolicy";
 import { tronifyProvider } from "./tronify";
 import type {
   EnergyProvider,
   EnergyRentOrder,
   EnergyRentEligibility,
-  EnergyRentOrderRef,
   EnergyRentQuote,
   EnergyRentRequest,
   EnergyRentSignedTransaction,
-  EnergyRentStatus,
   VerifiedEnergyRentOrder,
 } from "./types";
 
@@ -294,13 +285,15 @@ function assertSignedByPayer(ownerAddress: string | undefined, request: EnergyRe
 
 type PaymentLimits = { payees: ReadonlySet<string>; cap: BigNumber };
 
+type VerifiedPayment = { expiresAt: number; payee: string; amount: BigNumber };
+
 // Verifies the signed bytes themselves (not just provider-declared payCoinAmt/payCoinCode) match the
 // approved USDT transfer — otherwise the device could sign a payment other than what was approved.
 async function assertSignableUsdtPayment(
   request: EnergyRentRequest,
   order: EnergyRentOrder,
   limits: PaymentLimits,
-): Promise<number> {
+): Promise<VerifiedPayment> {
   // The caller may approve any coin code; only a USDT payment can be decoded and bounded here.
   if (String(order.payCoinCode).toUpperCase() !== TRONIFY_PAY_ASSET.unit.code) {
     throw rejected(
@@ -343,12 +336,13 @@ async function assertSignableUsdtPayment(
       "Energy-rent payment data is not a USDT transfer(address,uint256) call",
     );
   }
-  if (!limits.payees.has(transfer.to.toLowerCase())) {
+  const payee = transfer.to.toLowerCase();
+  if (!limits.payees.has(payee)) {
     throw rejected("payee", "Energy-rent payment goes to an address Tronify does not list");
   }
 
   assertTransferAmount(transfer, order, limits.cap);
-  return assertPaymentWindow(rawData);
+  return { expiresAt: assertPaymentWindow(rawData), payee, amount: transfer.amount };
 }
 
 const TRX_TRANSFER_TYPE_URL = "type.googleapis.com/protocol.TransferContract";
@@ -380,7 +374,7 @@ function assertPlainTrxTransferFields(
   }
 }
 
-function assertTrxAmount(amount: unknown, order: EnergyRentOrder, cap: BigNumber): void {
+function assertTrxAmount(amount: unknown, order: EnergyRentOrder, cap: BigNumber): BigNumber {
   if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) {
     throw rejected("amount", `Energy-rent payment moves ${String(amount)} sun`);
   }
@@ -397,6 +391,7 @@ function assertTrxAmount(amount: unknown, order: EnergyRentOrder, cap: BigNumber
       `Energy-rent payment moves ${amount} sun, above the ${cap.toFixed()} cap`,
     );
   }
+  return price;
 }
 
 // Paying an address that does not exist yet also charges the account-creation fee.
@@ -417,7 +412,7 @@ async function assertSignableTrxPayment(
   request: EnergyRentRequest,
   order: EnergyRentOrder,
   limits: PaymentLimits,
-): Promise<number> {
+): Promise<VerifiedPayment> {
   const { contracts, rawData } = await decodePayment(order);
   const contract = contracts[0];
   if (contracts.length !== 1 || contract?.type !== "TransferContract") {
@@ -446,7 +441,7 @@ async function assertSignableTrxPayment(
   if (!limits.payees.has(payee)) {
     throw rejected("payee", "Energy-rent payment goes to an address Tronify does not list");
   }
-  assertTrxAmount(value.amount, order, limits.cap);
+  const amount = assertTrxAmount(value.amount, order, limits.cap);
 
   const bandwidth = signedTxBandwidth(order.transaction.raw_data_hex);
   if (bandwidth > RENT_PAYMENT_SIZE.TRX) {
@@ -458,15 +453,58 @@ async function assertSignableTrxPayment(
 
   await assertPayeeActive(logger, config, payee);
 
-  const expiration = assertPaymentWindow(rawData);
-  const timeLeft = expiration - Date.now();
+  const expiresAt = assertPaymentWindow(rawData);
+  const timeLeft = expiresAt - Date.now();
   if (timeLeft < ENERGY_RENT_PAYMENT_MIN_TIME_LEFT_MS) {
     throw rejected(
       "expiration",
       `Energy-rent payment expires in ${timeLeft} ms, less than the ${ENERGY_RENT_PAYMENT_MIN_TIME_LEFT_MS} ms needed to sign and upload it`,
     );
   }
-  return expiration;
+  return { expiresAt, payee, amount };
+}
+
+async function readChainHead(
+  logger: Logger,
+  config: TronCoinConfig,
+): Promise<RentDeliveryTerms["orderedAt"]> {
+  const { height, time } = await getLastBlock(logger, config);
+  if (!time) throw new Error(`Block ${height} has no timestamp`);
+  return { height, time: time.getTime() };
+}
+
+async function readEnergyOffered(
+  logger: Logger,
+  config: TronCoinConfig,
+  request: EnergyRentRequest,
+): Promise<bigint> {
+  if (request.payCoin === "TRX") return request.rentedEnergy;
+  const { energy } = await getEnergyProvider(config).getQuote(logger, config, request);
+  return energy;
+}
+
+/** Paid in USDT, an order also delivers what its own payment uses. If Tronify's figure left that out,
+ * the energy for the payment alone would later pass for the delivery. */
+async function assertEnergyCoversPayment(
+  logger: Logger,
+  config: TronCoinConfig,
+  request: EnergyRentRequest,
+  energyOffered: bigint,
+  payment: VerifiedPayment,
+): Promise<void> {
+  const paymentEnergy = await simulateTransferEnergy(logger, config, {
+    owner: decode58Check(request.payerAddress),
+    contract: decode58Check(TRONIFY_PAY_ASSET.assetReference),
+    recipient: payment.payee,
+    amount: payment.amount,
+  });
+  const needed = request.rentedEnergy + BigInt(Math.ceil(paymentEnergy));
+  if (energyOffered < needed) {
+    throw rejected(
+      "energyOffered",
+      `Tronify offers ${energyOffered} energy, below the ${needed} the payment and the transfer use`,
+    );
+  }
 }
 
 export async function craftEnergyRentTransaction(
@@ -474,6 +512,7 @@ export async function craftEnergyRentTransaction(
   config: TronCoinConfig,
   request: EnergyRentRequest,
 ): Promise<VerifiedEnergyRentOrder> {
+  assertPayCoinEnabled(config, request.payCoin);
   // Read before ordering, so a missing payee list never leaves an order behind.
   const limits = {
     payees: tronifyPaymentAddresses(config),
@@ -482,14 +521,35 @@ export async function craftEnergyRentTransaction(
   let orderId: string | undefined;
   try {
     const approved = approvedCost(request);
-    const order = await getEnergyProvider(config).createOrder(logger, config, request);
+    const provider = getEnergyProvider(config);
+    const [orderedAt, energyOffered] = await Promise.all([
+      readChainHead(logger, config),
+      readEnergyOffered(logger, config, request),
+    ]);
+    const order = await provider.createOrder(logger, config, request);
     orderId = order.orderId;
     assertOrderWithinApprovedCost(approved, order, limits.cap);
-    const paymentExpiresAt =
+    const payment =
       approved.payCoin === "TRX"
         ? await assertSignableTrxPayment(logger, config, request, order, limits)
         : await assertSignableUsdtPayment(request, order, limits);
-    return { ...order, paymentExpiresAt };
+    if (approved.payCoin === "USDT") {
+      await assertEnergyCoversPayment(logger, config, request, energyOffered, payment);
+    }
+    return {
+      ...order,
+      paymentExpiresAt: payment.expiresAt,
+      delivery: {
+        orderedAt,
+        expectedEnergy: energyOffered,
+        rentalSeconds: provider.rentalSeconds(request),
+        payment: {
+          payCoin: approved.payCoin,
+          payee: payment.payee,
+          amount: BigInt(payment.amount.toFixed()),
+        },
+      },
+    };
   } catch (error) {
     // Flags payments refused before signing; a failed Tronify call carries no rule.
     if (error instanceof TronifyApiError && error.rule) {
@@ -510,95 +570,7 @@ export function broadcastEnergyRentTransaction(
   return getEnergyProvider(config).submitPayment(logger, config, payment);
 }
 
-export function getEnergyRentStatus(
-  logger: Logger,
-  config: TronCoinConfig,
-  order: EnergyRentOrderRef,
-): Promise<EnergyRentStatus> {
-  return getEnergyProvider(config).getOrderStatus(logger, config, order);
-}
-
-// Identity-checked deadline marker for countPollError; never escapes this module.
-const POLL_DEADLINE_REACHED = new Error("energy-rent-poll-deadline");
-
-// Enforced even mid-request: otherwise a hung status call would keep the poll pending forever.
-function withDeadline<T>(promise: Promise<T>, ms: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const expiry = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(POLL_DEADLINE_REACHED), ms);
-  });
-  return Promise.race([promise, expiry]).finally(() => clearTimeout(timer)) as Promise<T>;
-}
-
-const energyDeliveryTimeout = (paymentTxId?: string, cause?: unknown) =>
-  new EnergyDelegationTimeoutError("Energy delivery timed out", {
-    paymentTxId,
-    ...(cause !== undefined ? { cause } : {}),
-  });
-
-/** Budget exhaustion surfaces as the timeout, not a failure, so a retry never charges a second
- * rental (LIVE-32780 AC2). */
-function countPollError(
-  error: unknown,
-  consecutiveErrors: number,
-  maxConsecutiveErrors: number,
-  paymentTxId?: string,
-): number {
-  if (error === POLL_DEADLINE_REACHED) throw energyDeliveryTimeout(paymentTxId);
-  const next = consecutiveErrors + 1;
-  if (next > maxConsecutiveErrors) throw energyDeliveryTimeout(paymentTxId, error);
-  return next;
-}
-
-/** Polls `getStatus` until delivered/failed/timeout. Tolerates up to `maxConsecutiveErrors`
- * transient failures in a row so a status blip doesn't abandon an already-paid rental. */
-export async function awaitEnergyDeliveryWith(
-  getStatus: () => Promise<EnergyRentStatus>,
-  opts?: {
-    intervalMs?: number;
-    timeoutMs?: number;
-    paymentTxId?: string;
-    maxConsecutiveErrors?: number;
-    signal?: AbortSignal;
-  },
-): Promise<void> {
-  const intervalMs = opts?.intervalMs ?? ENERGY_RENT_POLL_INTERVAL_MS;
-  const timeoutMs = opts?.timeoutMs ?? ENERGY_RENT_POLL_TIMEOUT_MS;
-  const maxConsecutiveErrors =
-    opts?.maxConsecutiveErrors ?? ENERGY_RENT_POLL_MAX_CONSECUTIVE_ERRORS;
-  const deadline = Date.now() + timeoutMs;
-  const remaining = () => deadline - Date.now();
-  const nextDelay = () => delay(Math.min(intervalMs, Math.max(remaining(), 0)));
-
-  let consecutiveErrors = 0;
-  for (;;) {
-    // Abort (reset/unmount) stops before the next read and skips the on-chain reconciliation a timeout triggers.
-    if (opts?.signal?.aborted) throw new EnergyDeliveryAbortedError();
-    if (remaining() <= 0) throw energyDeliveryTimeout(opts?.paymentTxId);
-
-    let status: EnergyRentStatus;
-    try {
-      status = await withDeadline(getStatus(), remaining());
-    } catch (error) {
-      consecutiveErrors = countPollError(
-        error,
-        consecutiveErrors,
-        maxConsecutiveErrors,
-        opts?.paymentTxId,
-      );
-      await nextDelay();
-      continue;
-    }
-
-    consecutiveErrors = 0;
-    if (status === "delivered") return;
-    if (status === "failed") throw new TronifyApiError("Energy rent order failed");
-    await nextDelay();
-  }
-}
-
-/** `EnergyLimit − EnergyUsed`, clamped at 0. Delegated-in energy raises `EnergyLimit` (Stake 2.0), so this
- * is the delivery authority (ADR-058 C4). */
+/** `EnergyLimit − EnergyUsed`, clamped at 0. Delegated-in energy raises `EnergyLimit` (Stake 2.0). */
 async function getOnChainEnergyAvailable(
   logger: Logger,
   config: TronCoinConfig,
@@ -608,31 +580,7 @@ async function getOnChainEnergyAvailable(
   return BigNumber.maximum(0, info.energyLimit.minus(info.energyUsed));
 }
 
-/** Resolve once the receiver's on-chain energy covers `energyNeeded` (ADR-058 C4); the threshold starts
- * unmet since only an energy-deficient sender is offered this. The provider only fails fast on `failed`. */
-export function awaitEnergyDelivery(
-  logger: Logger,
-  config: TronCoinConfig,
-  ref: EnergyRentOrderRef,
-  target: { receiverAddress: string; energyNeeded: bigint },
-  opts?: { intervalMs?: number; timeoutMs?: number; paymentTxId?: string; signal?: AbortSignal },
-): Promise<void> {
-  const needed = new BigNumber(target.energyNeeded.toString());
-  return awaitEnergyDeliveryWith(async () => {
-    // On-chain is the sole authority for "delivered"; short-circuits the advisory provider call.
-    const available = await getOnChainEnergyAvailable(logger, config, target.receiverAddress);
-    if (available.gte(needed)) return "delivered";
-    // Provider is advisory: only explicit "failed" counts, so its downtime can't abort a real delivery.
-    try {
-      const status = await getEnergyRentStatus(logger, config, ref);
-      return status === "failed" ? "failed" : "pending";
-    } catch {
-      return "pending";
-    }
-  }, opts);
-}
-
-/** One-shot {@link awaitEnergyDelivery} gate for the reconcile paths. */
+/** Whether the receiver has the energy now, whatever order it came from. */
 export async function isEnergyDeliveredOnChain(
   logger: Logger,
   config: TronCoinConfig,

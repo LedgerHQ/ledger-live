@@ -354,8 +354,8 @@ test("createApi does not carry the energy-rent seam methods (they live in create
   const api = createApi() as unknown as Record<string, unknown>;
   expect(api.craftEnergyRentTransaction).toBeUndefined();
   expect(api.submitEnergyRentPayment).toBeUndefined();
-  expect(api.getEnergyRentStatus).toBeUndefined();
-  expect(api.awaitEnergyDelivery).toBeUndefined();
+  expect(api.readRentDelivery).toBeUndefined();
+  expect(api.checkSponsoredTransfer).toBeUndefined();
   expect(api.isEnergyDelivered).toBeUndefined();
   expect(api.estimateSponsoredFeeQuote).toBeUndefined();
   expect(api.buildEnergyRentRequest).toBeUndefined();
@@ -370,8 +370,12 @@ test("createSponsoredSendApi exposes the energy-rent seam methods", () => {
   expect(typeof seam.listFeeOptions).toBe("function");
   expect(typeof seam.craftEnergyRentTransaction).toBe("function");
   expect(typeof seam.submitEnergyRentPayment).toBe("function");
-  expect(typeof seam.getEnergyRentStatus).toBe("function");
-  expect(typeof seam.awaitEnergyDelivery).toBe("function");
+  expect(typeof seam.readRentDelivery).toBe("function");
+  expect(typeof seam.isRentSettled).toBe("function");
+  expect(typeof seam.checkSponsoredTransfer).toBe("function");
+  expect(typeof seam.describeSentTransfer).toBe("function");
+  expect(typeof seam.readSentTransfer).toBe("function");
+  expect(typeof seam.isTransferRefused).toBe("function");
   expect(typeof seam.isEnergyDelivered).toBe("function");
   expect(typeof seam.estimateSponsoredFeeQuote).toBe("function");
   expect(typeof seam.buildEnergyRentRequest).toBe("function");
@@ -391,7 +395,7 @@ test("createSponsoredSendApi exposes the energy-rent seam methods", () => {
   });
 });
 
-test("createSponsoredSendApi hands the fee approved on Review to the energy-rent request", async () => {
+test("createSponsoredSendApi hands the fee and top-up approved on Review to the energy-rent request", async () => {
   const config = {} as TronCoinConfig;
   const seamContext: TronContext = {
     logger: jest.fn(),
@@ -399,7 +403,12 @@ test("createSponsoredSendApi hands the fee approved on Review to the energy-rent
   };
   const intent = { type: "send" } as unknown as TransactionIntent<TronMemo, TronTxData>;
 
-  await createSponsoredSendApi(seamContext).buildEnergyRentRequest(intent, 3_210_580n);
+  await createSponsoredSendApi(seamContext).buildEnergyRentRequest(
+    intent,
+    3_210_580n,
+    "tronify",
+    800_000n,
+  );
 
   expect(jest.mocked(buildEnergyRentRequest)).toHaveBeenCalledWith(
     seamContext.logger,
@@ -407,6 +416,7 @@ test("createSponsoredSendApi hands the fee approved on Review to the energy-rent
     intent,
     3_210_580n,
     "USDT",
+    800_000n,
   );
 });
 

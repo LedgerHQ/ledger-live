@@ -19,6 +19,7 @@ export function useSignatureViewModel() {
     onLockedDeviceShown,
     onDeviceConfirmationShown,
     isSponsoredTransfer,
+    isSettlingTransfer,
   } = useSendSignatureSession();
   const deviceName = useConnectedDeviceName();
 
@@ -50,6 +51,7 @@ export function useSignatureViewModel() {
     onLockedDeviceShown,
     onDeviceConfirmationShown,
     isSponsoredTransfer,
+    isSettlingTransfer,
     deviceName,
   };
 }

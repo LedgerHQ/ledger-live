@@ -102,6 +102,7 @@ function buildViewModel(overrides: Partial<SignatureViewModel> = {}): SignatureV
     signatureIntent: mockSignatureIntent,
     intentExtraProps: { sponsoredTransfer: false },
     isSigningCompleted: false,
+    isSettlingTransfer: false,
     onExecutorStateChanged: jest.fn(),
     onIntentJobStateChanged: jest.fn(),
     onIntentJobError: jest.fn(),
@@ -242,5 +243,17 @@ describe("SignatureScreen", () => {
 
     expect(screen.getByTestId("send-signature-step")).toBeOnTheScreen();
     expect(mockSignatureDeviceActionView).not.toHaveBeenCalled();
+  });
+
+  it("should show a loader, without the device, while a sent transfer is looked up", () => {
+    mockSponsoredPhase = "TRANSFER";
+    jest
+      .mocked(UseSignatureViewModelModule.useSignatureViewModel)
+      .mockReturnValue(buildViewModel({ isSettlingTransfer: true, request: null }));
+
+    render(<SignatureScreen />);
+
+    expect(screen.getByTestId("send-signature-loading")).toBeOnTheScreen();
+    expect(mockDeviceIntentExecutor).not.toHaveBeenCalled();
   });
 });
