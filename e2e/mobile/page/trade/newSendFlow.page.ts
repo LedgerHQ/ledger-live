@@ -55,6 +55,7 @@ export default class NewSendFlowPage {
   private readonly successViewTransaction = byId("send-confirmation-success-view-transaction");
 
   private readonly amountInput = byId("amount-input");
+  private readonly quickActionMax = byId("send-quick-actions-max");
   private readonly successConfirmation = byId("send-confirmation-success");
   private readonly sponsoredFeeValue = byId("send-sponsored-fee-value");
   private readonly feePaymentEntry = byId("send-fee-payment-entry");
@@ -178,6 +179,16 @@ export default class NewSendFlowPage {
     for (const char of amount) {
       await this.keyboardKey(char).tap();
     }
+  }
+
+  @Step("Select maximum amount")
+  async selectMaxAmount() {
+    await this.quickActionMax.tap();
+  }
+
+  @Step("Verify the crypto amount is {{{0}}}")
+  async expectCryptoAmount(amount: string) {
+    await this.amountInput.expectText(amount);
   }
 
   @Step("Click review to proceed to signature {{{0}}}")
