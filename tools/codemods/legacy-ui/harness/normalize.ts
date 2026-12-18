@@ -64,28 +64,41 @@ export function normalizeStyle(style: FlatStyle | null | undefined): FlatStyle {
 
 const REACT_NATIVE_PROP_DEFAULTS: Readonly<Record<string, unknown>> = { horizontal: false };
 
-const MOVED_TO_STYLE_ROWS = [
-  "layout-passthrough",
-  "spacing-scale",
-  "offset-scale",
-  "radius-scale",
-] as const;
+const NATIVE_UI_SPACE_ROWS = ["spacing-scale"] as const;
 
-const NATIVE_BOX_EDGE = /^(margin|padding)(Top|Right|Bottom|Left)?$/;
+const EDGE_ATTRIBUTES = [
+  "",
+  "Top",
+  "Right",
+  "Bottom",
+  "Left",
+  "Horizontal",
+  "Vertical",
+  "Start",
+  "End",
+];
+
+// Layout keys of React Native 0.86 `Libraries/NativeComponent/BaseViewConfig.{ios,android}.js`.
+const LAYOUT_ATTRIBUTES: ReadonlySet<string> = new Set([
+  ...EDGE_GROUPS.flatMap(group => EDGE_ATTRIBUTES.map(edge => `${group}${edge}`)),
+  ...["top", "right", "bottom", "left", "start", "end", "inset"],
+  ...["flex", "flexGrow", "flexShrink", "flexBasis", "flexDirection", "flexWrap"],
+  ...["justifyContent", "alignItems", "alignSelf", "alignContent"],
+  ...["position", "overflow", "zIndex", "opacity", "display", "aspectRatio", "borderRadius"],
+  ...["width", "height", "minWidth", "maxWidth", "minHeight", "maxHeight"],
+  ...["rowGap", "columnGap", "gap"],
+]);
 
 /** Whether React Native reads this top-level host prop as a layout attribute next to `style`. */
 export function isLayoutAttribute(key: string): boolean {
-  return (
-    rowOf(key, ["layout-passthrough", "offset-scale", "radius-scale"]) !== undefined ||
-    NATIVE_BOX_EDGE.test(key)
-  );
+  return LAYOUT_ATTRIBUTES.has(key);
 }
 
 function isTestEnvironmentProp(key: string): boolean {
   return key === "style" || key === "jestInlineStyle";
 }
 
-/** Drops `style` and what React Native ignores on a host: undefined, defaults, and the props the codemod moves into style, which styled-components forwards to the host. */
+/** Drops `style`, the layout attributes the style compare reads, and what React Native ignores on a host: undefined, defaults, and the native-ui space props styled-components forwards. */
 export function normalizeHostProps(
   props: Readonly<Record<string, unknown>>,
 ): Readonly<Record<string, unknown>> {
@@ -95,7 +108,8 @@ export function normalizeHostProps(
         value !== undefined &&
         !isTestEnvironmentProp(key) &&
         REACT_NATIVE_PROP_DEFAULTS[key] !== value &&
-        rowOf(key, MOVED_TO_STYLE_ROWS) === undefined,
+        !isLayoutAttribute(key) &&
+        rowOf(key, NATIVE_UI_SPACE_ROWS) === undefined,
     ),
   );
 }

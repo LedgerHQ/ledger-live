@@ -96,9 +96,10 @@ Both sides go through `harness/normalize.ts` before they are compared:
 - React Native defaults are dropped: `display: "flex"`, `flexDirection: "column"`, `flexShrink: 0` (kept next to a negative `flex`, where it changes the layout), and `undefined` values.
 - A positive `flex` is the same on both sides. native-ui sends layout through CSS text, so `flex={n}` becomes `flexGrow: n, flexShrink: 1, flexBasis: 0`, while React Native's `flex: n` is one value. Both are normalized to `flexGrow: n, flexBasis: 0`: with a zero basis the `flexShrink` has no effect, so the layout is the same. An explicit `flexGrow` or `flexBasis` in the same style wins over `flex`, as in Yoga, so it is kept and a difference in it is reported. A `flex` of 0 or below is not normalized and stays a real difference; the engine leaves it in place.
 
-Host props other than `style` are compared as well, through `normalizeHostProps`: the same keys, primitive and object values deeply equal, function values matched by type only. Text children are compared by child index. Three things are left out, all inert on a host `View`:
+Host props other than `style` are compared as well, through `normalizeHostProps`: the same keys, primitive and object values deeply equal, function values matched by type only. Text children are compared by child index. Four things are left out of the prop compare:
 
-- the props the codemod moves into style (`layout-passthrough`, `spacing-scale`, `offset-scale` and `radius-scale` rows), which styled-components forwards to the host. They are left out of the prop compare because the style compare reads them: it folds `style` and these top-level layout props in key order, and the last one to set a key wins, as in React Native's attribute payload. A raw prop that comes after `style` therefore overrides the resolved value in `style`;
+- the layout attributes, which the style compare reads instead. React Native 0.86 lists them in `Libraries/NativeComponent/BaseViewConfig.ios.js` and `BaseViewConfig.android.js` as top-level valid attributes of a view: the margin and padding edges and shorthands, the offsets, `flex*`, alignment, `position`, `overflow`, `zIndex`, `opacity`, `display`, `aspectRatio`, `borderRadius`, the sizes and the gaps. The harness keeps its own copy of that list in `harness/normalize.ts`, independent of the engine rows. The style compare folds `style` and these top-level props in key order, and the last one to set a key wins, as in React Native's attribute payload. A raw prop that comes after `style` therefore overrides the resolved value in `style`;
+- the native-ui space props (`m`, `p`, `mt` and the other `spacing-scale` keys), which styled-components forwards to the host and React Native ignores;
 - `undefined` values and `horizontal: false`, the React Native default that native-ui `ScrollContainer` sets explicitly;
 - `jestInlineStyle`, which reanimated adds under Jest.
 
@@ -111,7 +112,7 @@ native-ui does not put `rowGap` and `columnGap` in the style. They reach the hos
 - `Libraries/NativeComponent/BaseViewConfig.ios.js` and `BaseViewConfig.android.js` of React Native 0.86 list `rowGap`, `columnGap` and `gap` among the top-level valid attributes of a view, next to `flex` and `paddingTop`.
 - `ReactCommon/react/renderer/components/view/YogaStylableProps.cpp` reads the raw props `rowGap`, `columnGap` and `gap` into the Yoga style (`REBUILD_FIELD_YG_GUTTER`).
 
-The value is in pixels, with no scale: `rowGap={4}` is 4px, where `mt={4}` is 12px. A conversion maps `rowGap={4}` to `s4`, not to the token of index 4. The test compares the flattened style merged with the host's top-level gap props against `lx={{ rowGap: "s4", columnGap: "s8" }}`, and checks the token of the same index differs. The engine keeps `gap-unverified`: the harness settles how native-ui applies the gaps, a recipe row for them is a separate change.
+The value is in pixels, with no scale: `rowGap={4}` is 4px, where `mt={4}` is 12px. A conversion maps `rowGap={4}` to `s4`, not to the token of index 4. The test compares the host, whose top-level gap props the style compare folds in, against `lx={{ rowGap: "s4", columnGap: "s8" }}`, and checks the token of the same index differs. The engine keeps `gap-unverified`: the harness settles how native-ui applies the gaps, a recipe row for them is a separate change.
 
 ### Setup
 
