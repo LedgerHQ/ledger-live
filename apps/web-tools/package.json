@@ -21,7 +21,8 @@
     "typecheck": "tsc --noEmit --customConditions node",
     "coverage": "jest --coverage",
     "remote": "pnpm --filter @devtools/relay start",
-    "dev:remote": "concurrently \"pnpm run dev\" \"pnpm --filter @devtools/relay start\""
+    "dev:remote": "concurrently \"pnpm run dev\" \"pnpm --filter @devtools/relay start\"",
+    "dev:open": "rsbuild dev --open /dev-tools"
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
