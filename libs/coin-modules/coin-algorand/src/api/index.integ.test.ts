@@ -1,6 +1,7 @@
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
 import { generateAccount } from "algosdk";
 import { algorandDefaults } from "../config";
+import { computeMinimumBalance } from "../logic/common";
 import { createApi } from ".";
 
 describe("Algorand Api (mainnet)", () => {
@@ -323,7 +324,7 @@ describe("Algorand Api (mainnet)", () => {
       const customFees = 2000n;
 
       // When
-      const { transaction } = await api.craftTransaction(
+      const { transaction, details } = await api.craftTransaction(
         context,
         {
           intentType: "transaction",
@@ -333,11 +334,85 @@ describe("Algorand Api (mainnet)", () => {
           recipient: RECIPIENT,
           amount: 1000000n,
         },
-        { value: customFees },
+        { customFees: { value: customFees } },
       );
 
       // Then
       expect(transaction.length).toBeGreaterThan(0);
+      expect(details.txPayload).toMatchObject({ fee: customFees });
+    });
+  });
+
+  describe("validateIntent", () => {
+    const fees = 1000n;
+    const USDC_ASSET_ID = "31566704";
+    const freshAddress = generateAccount().addr.toString();
+    const send = {
+      intentType: "transaction",
+      type: "send",
+      sender: SENDER,
+      recipient: freshAddress,
+      amount: 50000n,
+      asset: { type: "native" },
+    } as const;
+
+    it("reports insufficient funds before an inactive recipient", async () => {
+      const result = await api.validateIntent(
+        context,
+        send,
+        [{ value: 100000n, locked: 100000n, asset: { type: "native" } }],
+        { customFees: { value: fees } },
+      );
+
+      expect(result.errors.amount?.name).toBe("NotEnoughBalance");
+    });
+
+    it("reports an inactive recipient for a send below the minimum balance", async () => {
+      const result = await api.validateIntent(
+        context,
+        send,
+        [{ value: 10000000n, locked: 100000n, asset: { type: "native" } }],
+        { customFees: { value: fees } },
+      );
+
+      expect(result.errors.amount?.name).toBe("NotEnoughBalanceBecauseDestinationNotCreated");
+    });
+
+    it("reports a recipient that has not opted in to the ASA", async () => {
+      const result = await api.validateIntent(
+        context,
+        { ...send, asset: { type: "asa", assetReference: USDC_ASSET_ID } },
+        [
+          { value: 10000000n, locked: 100000n, asset: { type: "native" } },
+          { value: 100000n, asset: { type: "asa", assetReference: USDC_ASSET_ID } },
+        ],
+        { customFees: { value: fees } },
+      );
+
+      expect(result.errors.recipient?.name).toBe("AlgorandASANotOptInInRecipient");
+    });
+
+    it("reserves the minimum balance of the assets held on chain plus the new one for an opt-in", async () => {
+      const heldAssetCount = (await api.getBalance(context, SENDER)).length - 1;
+      const optIn = {
+        intentType: "transaction",
+        type: "optIn",
+        sender: SENDER,
+        recipient: SENDER,
+        amount: 0n,
+        asset: { type: "token", assetReference: "1", assetOwner: SENDER },
+      } as const;
+      const validateWith = (value: bigint) =>
+        api.validateIntent(context, optIn, [{ value, asset: { type: "native" } }], {
+          customFees: { value: fees },
+        });
+      const reserve = computeMinimumBalance(heldAssetCount, true);
+
+      const covered = await validateWith(reserve + fees);
+      const short = await validateWith(reserve + fees - 1n);
+
+      expect(covered.errors.amount).toBeUndefined();
+      expect(short.errors.amount?.name).toBe("NotEnoughBalance");
     });
   });
 
@@ -384,12 +459,12 @@ describe("Algorand Api (mainnet)", () => {
           recipient: RECIPIENT,
           amount: 500000n,
         },
-        { value: customFees },
+        { customFees: { value: customFees } },
       );
 
       // Then
       expect(transaction.length).toBeGreaterThan(0);
-      expect(details.txPayload).not.toBeUndefined();
+      expect(details.txPayload).toMatchObject({ fee: customFees });
     });
 
     it("estimates fees then crafts ASA transaction with estimated fees", async () => {
@@ -410,17 +485,15 @@ describe("Algorand Api (mainnet)", () => {
       expect(feeEstimate.value).toBeGreaterThanOrEqual(1000n);
 
       // When - Use estimated fees to craft transaction
-      const { transaction, details } = await api.craftTransaction(
-        context,
-        transactionIntent,
-        feeEstimate,
-      );
+      const { transaction, details } = await api.craftTransaction(context, transactionIntent, {
+        customFees: feeEstimate,
+      });
 
       // Then - Verify transaction was crafted
       expect(transaction.length).toBeGreaterThan(0);
       expect(transaction).toMatch(/^[0-9a-f]+$/i);
       expect(details).not.toBeUndefined();
-      expect(details.txPayload).not.toBeUndefined();
+      expect(details.txPayload).toMatchObject({ fee: feeEstimate.value });
     });
 
     it("crafts ASA transfer with zero amount (opt-in style)", async () => {

@@ -1,6 +1,11 @@
 import BigNumber from "bignumber.js";
 import { computeAlgoMaxSpendable } from "../bridgeLogic";
-import { ALGORAND_MIN_ACCOUNT_BALANCE, computeMinimumBalance, computeMaxSpendable } from "./common";
+import {
+  ALGORAND_MIN_ACCOUNT_BALANCE,
+  computeMinimumBalance,
+  computeMaxSpendable,
+  isAsaAsset,
+} from "./common";
 
 describe("ALGORAND_MIN_ACCOUNT_BALANCE", () => {
   it("should be 100000 microAlgos (0.1 ALGO)", () => {
@@ -85,5 +90,14 @@ describe("computeMaxSpendable", () => {
     });
 
     expect(computeMaxSpendable(balance, nbAssets)).toBe(BigInt(legacy.toFixed()));
+  });
+});
+
+describe("isAsaAsset", () => {
+  it("classifies by the asset reference, whatever the asset type", () => {
+    expect(isAsaAsset({ type: "token", assetReference: "1" })).toBe(true);
+    expect(isAsaAsset({ type: "asa", assetReference: "1" })).toBe(true);
+    expect(isAsaAsset({ type: "native" })).toBe(false);
+    expect(isAsaAsset({ type: "token", assetReference: "" })).toBe(false);
   });
 });
