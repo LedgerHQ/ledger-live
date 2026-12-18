@@ -137,7 +137,7 @@ async function scanChunk(
   onActiveScan?: (scan: ActiveScan | null) => void,
 ): Promise<ScannedChunk> {
   const { knownNullifiers, ...scanParams } = args;
-  const engine = await withEngine(async loaded => loaded);
+  const engine = await withEngine(loaded => Promise.resolve(loaded));
   const handle = await withEngine(() =>
     engine.syncStart({
       ...scanParams,
