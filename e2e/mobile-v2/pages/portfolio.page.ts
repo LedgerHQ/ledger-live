@@ -21,24 +21,21 @@ export class PortfolioPage {
 
   async addAccount() {
     await step("Click on Add account button in portfolio", async () => {
-      await this.cryptoAddressesAddAccountCta.revealForTap(this.emptyPortfolioList);
-      await this.cryptoAddressesAddAccountCta.tap();
+      await this.cryptoAddressesAddAccountCta.tap({ scrollIn: this.emptyPortfolioList });
     });
   }
 
   async goToAccounts(currencyId: string) {
     await step(`Go to ${currencyId} accounts from portfolio`, async () => {
       await this.openCryptoAddresses();
-      await this.cryptoAddressItem(currencyId).scrollTo(this.cryptoAddressesList);
-      await this.cryptoAddressItem(currencyId).tap();
+      await this.cryptoAddressItem(currencyId).tap({ scrollIn: this.cryptoAddressesList });
     });
   }
 
   async openCryptoAddresses() {
     await step("Open Crypto Addresses from portfolio", async () => {
       await this.accountsList.waitVisible(TIMEOUT.medium);
-      await this.cryptoAddressesButton.revealForTap(this.accountsList);
-      await this.cryptoAddressesButton.tap();
+      await this.cryptoAddressesButton.tap({ scrollIn: this.accountsList });
       // iOS reports this list container as not displayed even when it is on screen
       await this.cryptoAddressesList.waitExist();
     });

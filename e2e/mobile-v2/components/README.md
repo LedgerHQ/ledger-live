@@ -55,10 +55,11 @@
 - On Android with gesture navigation, that scroll swipes from `0.95` of the ScrollView height to `0.05`, and `tap()` offers no option to change the percentage. On a full-screen ScrollView both ends fall inside the system gesture insets, so the swipe opens Recents, backgrounds the app, and the tap fails with "couldn't find the default scrollable element".
 - **Workaround:** `tap()` waits for the element to exist, up to the default `waitforTimeout`, before calling the native `tap()`, so the auto-scroll never runs.
 
-## Scrolling a list (`scrollTo` / `revealForTap`)
+## Scrolling a list (`scrollTo` / `tap({ scrollIn })`)
 
 - `scrollIntoView({ scrollableElement })` swipes 95% of the container. On a full-screen list the swipe starts at the screen edge, which Android gesture navigation reads as Home.
 - It reuses the container's element id from the first lookup, which goes stale when a React Native list re-renders.
 - On iOS, `isDisplayed()` returns `false` for list rows and containers that are on screen.
-- **Workaround:** `scrollTo` swipes the middle half of the container, looks the container up again before each swipe, and stops when the element's rect is inside the container's. `revealForTap` then drags 200 px further so a floating tab bar or footer cannot take the tap.
+- **Workaround:** `scrollTo` waits for the container, swipes the middle half of it, looks it up again before each swipe, and stops when the element's rect is inside the container's. `tap({ scrollIn: container })` scrolls the same way, then drags 200 px further if the element is within 200 px of the container's bottom, so a floating tab bar or footer cannot take the tap.
 - **Decision:** The container is required. Without one, `swipe()` falls back to WDIO's default scrollable element, which many screens lack, and there is no rect to check against. If a spec needs a container-less scroll, default to the window rect (`driver.getWindowRect()`), not WDIO's default.
+- **Decision:** A tap names its container in `scrollIn` instead of `tap()` looking for one. A virtualized list has not rendered an off-screen row yet, so there is nothing to start the search from.
