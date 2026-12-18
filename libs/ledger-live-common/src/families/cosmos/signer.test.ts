@@ -77,7 +77,7 @@ describe("cosmos signer adapter", () => {
 
     it("encodes the public key as base64 for combine when the framework passes an options object", async () => {
       const signer = createSigner({} as Transport);
-      const result = await signer.getAddress(PATH, { hrp: "cosmos", derivationMode: "" });
+      const result = await signer.getAddress(PATH, { hrp: "cosmos" });
 
       expect(mockGetAddress).toHaveBeenCalledWith(PATH, "cosmos", false);
       expect(result.address).toBe(address);
@@ -86,7 +86,7 @@ describe("cosmos signer adapter", () => {
 
     it("does not ask the device to confirm the address during signing", async () => {
       const signer = createSigner({} as Transport);
-      await signer.getAddress(PATH, { hrp: "cosmos", derivationMode: "" });
+      await signer.getAddress(PATH, { hrp: "cosmos" });
 
       expect(mockGetAddress).toHaveBeenCalledWith(PATH, "cosmos", false);
     });

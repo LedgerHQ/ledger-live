@@ -18,18 +18,14 @@ type TezosSigner = {
     path: string,
     options?: { verify?: boolean; derivationMode?: string },
   ): Promise<{ path: string; address: string; publicKey: string }>;
-  signTransaction(
-    path: string,
-    rawTxHex: string,
-    options?: { derivationMode?: string },
-  ): Promise<string>;
+  signTransaction(path: string, rawTxHex: string): Promise<string>;
 };
 
 export const createSignerTezos: CreateSigner<TezosSigner> = (transport: Transport) => {
   const tezos = new Tezos(transport);
   return {
-    async signTransaction(path: string, rawTxHex: string, options?: { derivationMode?: string }) {
-      const curve = getTezosCurve(path, options?.derivationMode);
+    async signTransaction(path: string, rawTxHex: string) {
+      const curve = getTezosCurve(path);
       const { signature } = await tezos.signOperation(path, rawTxHex, { curve });
       return convertSecp256k1DERToRaw(signature);
     },

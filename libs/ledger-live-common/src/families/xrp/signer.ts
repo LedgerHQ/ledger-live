@@ -25,7 +25,7 @@ export const createSigner = (transport: Transport) => {
     signTransaction: async (
       path: string,
       rawTxHex: string,
-      options?: boolean | { derivationMode?: string },
+      options?: boolean | Record<string, unknown>,
     ) => {
       const ed25519 = typeof options === "boolean" ? options : undefined;
       return xrp.signTransaction(path, rawTxHex, ed25519);

@@ -17,11 +17,7 @@ export type TezosTestSigner = {
     path: string,
     options?: { verify?: boolean },
   ): Promise<{ path: string; address: string; publicKey: string }>;
-  signTransaction(
-    path: string,
-    rawTxHex: string,
-    options?: { derivationMode?: string },
-  ): Promise<string>;
+  signTransaction(path: string, rawTxHex: string): Promise<string>;
 };
 
 /**

@@ -1,5 +1,6 @@
 import { TezosCurves } from "@ledgerhq/hw-app-tezos";
 import Transport from "@ledgerhq/hw-transport";
+import { curveForDerivationMode } from "./curve";
 import { convertSecp256k1DERToRaw, createSignerTezos, normalizeTo32Bytes } from "./signer";
 
 const mockTezosGetAddress = jest.fn();
@@ -155,15 +156,15 @@ describe("createSignerTezos signTransaction", () => {
   });
 
   it.each(receivePaths)(
-    "signs on $path with the same curve with or without the $derivationMode mode",
+    "signs on $path with the $derivationMode curve from the path alone",
     async ({ derivationMode, path }) => {
       const signer = createSignerTezos(new Transport());
 
-      await signer.signTransaction(path, "00", { derivationMode });
       await signer.signTransaction(path, "00");
 
-      const [withMode, withoutMode] = mockTezosSignOperation.mock.calls;
-      expect(withoutMode).toEqual(withMode);
+      expect(mockTezosSignOperation).toHaveBeenCalledWith(path, "00", {
+        curve: curveForDerivationMode(derivationMode),
+      });
     },
   );
 

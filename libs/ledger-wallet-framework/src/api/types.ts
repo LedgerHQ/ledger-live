@@ -94,9 +94,7 @@ export type BridgeApi = {
    * through as the third argument to `signer.signTransaction`, never interpreted by the framework.
    *
    * Spread over the framework's own device options, so a family can override `recipientDomain` — its
-   * device app is the authority on what that app needs. `derivationMode` is pinned after it though:
-   * tezos selects its signing curve from that option (`families/tezos/signer.ts`), and a device signs
-   * the wrong curve without complaining.
+   * device app is the authority on what that app needs.
    */
   getDeviceSignOptions?: (
     transaction: Record<string, unknown>,

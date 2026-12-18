@@ -82,10 +82,10 @@ describe("createSigner (XRP)", () => {
   });
 
   describe("signTransaction — ed25519 flag forwarded to hw-app-xrp", () => {
-    it("should use secp256k1 (ed25519=undefined) when called with a derivationMode options object (send flow)", async () => {
+    it("should use secp256k1 (ed25519=undefined) when called with a device options object (send flow)", async () => {
       const signer = createSigner(mockTransport);
 
-      await signer.signTransaction("44'/144'/0'/0/0", "deadbeef", { derivationMode: "xrp" });
+      await signer.signTransaction("44'/144'/0'/0/0", "deadbeef", {});
 
       expect(mockSignTransaction).toHaveBeenCalledWith("44'/144'/0'/0/0", "deadbeef", undefined);
     });

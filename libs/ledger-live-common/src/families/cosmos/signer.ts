@@ -12,7 +12,6 @@ import { createSigner as createDeviceSigner } from "./setup";
 
 export type CosmosDeviceSignOptions = {
   verify?: boolean;
-  derivationMode?: string;
   hrp?: string;
   signWithPrefix?: boolean;
 };

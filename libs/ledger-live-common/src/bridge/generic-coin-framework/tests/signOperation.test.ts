@@ -102,7 +102,6 @@ describe("genericSignOperation", () => {
     expect(mockSigner.signTransaction).toHaveBeenCalledWith("44'/144'/0'/0/0", "unsignedTx", {
       domain: "recipient.gen",
       address: "recipient-address",
-      derivationMode: undefined,
     });
     expect(craftTransaction).toHaveBeenCalledTimes(1);
     expect(craftTransaction).toHaveBeenCalledWith(
@@ -202,13 +201,10 @@ describe("genericSignOperation", () => {
     expect(mockSigner.getAddress).toHaveBeenCalledWith(account.freshAddressPath, {});
   });
 
-  it("keeps the account's derivationMode when the family declares one of its own", async () => {
-    const getDeviceSignOptions = jest.fn().mockReturnValue({ derivationMode: "tezosSecp256k1" });
-    (getBridgeApi as jest.Mock).mockResolvedValue({ getDeviceSignOptions });
-
+  it("signs by path only, without the account's derivationMode", async () => {
     const signOperation = genericSignOperation("mainnet", "tezos")(mockSignerContext);
     const observable = signOperation({
-      account: { ...account, derivationMode: "tezosbip32-ed25519" },
+      account: { ...account, derivationMode: "tezosSecp256k1" },
       transaction,
       deviceId: "",
     });
@@ -217,9 +213,9 @@ describe("genericSignOperation", () => {
 
     expect(mockSigner.signTransaction).toHaveBeenCalledTimes(1);
     expect(mockSigner.signTransaction).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.anything(),
-      expect.objectContaining({ derivationMode: "tezosbip32-ed25519" }),
+      account.freshAddressPath,
+      "unsignedTx",
+      expect.not.objectContaining({ derivationMode: expect.anything() }),
     );
   });
 

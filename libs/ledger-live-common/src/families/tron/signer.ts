@@ -7,8 +7,8 @@ import { type CreateSigner, executeWithSigner } from "../../bridge/setup";
 
 /**
  * The part of the framework's third `signTransaction` argument this signer reads: the token, supplied
- * by `families/tron/bridge/api.ts:getDeviceSignOptions`. The framework spreads its own facts
- * (`derivationMode`, recipient domain) into the same object; none of them concern app-tron.
+ * by `families/tron/bridge/api.ts:getDeviceSignOptions`. The framework spreads the recipient domain
+ * into the same object; it does not concern app-tron.
  */
 type TronDeviceSignOptions = {
   token?: { tokenType: string; ledgerSignature?: string };

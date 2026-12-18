@@ -104,7 +104,6 @@ export const genericSignOperation =
           const txnSig = await signer.signTransaction(derivationPath, unsigned, {
             ...transaction.recipientDomain,
             ...deviceSignOptions,
-            derivationMode: account.derivationMode,
           });
           return {
             // What the device signed can differ from what was crafted (see `applyDeviceSignResult`).

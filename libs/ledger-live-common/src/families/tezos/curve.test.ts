@@ -1,27 +1,42 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { TezosCurves } from "@ledgerhq/hw-app-tezos";
+import type { DerivationMode } from "@ledgerhq/types-live";
 import {
+  getDerivationModeStartsAt,
   getDerivationModesForCurrency,
   getDerivationScheme,
   getSeedIdentifierDerivation,
   runAccountDerivationScheme,
+  runDerivationScheme,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { curveForDerivationMode, getTezosCurve } from "./curve";
 
 const tezos = getCryptoCurrencyById("tezos");
 const modes = getDerivationModesForCurrency(tezos);
-const accountIndexes = Array.from({ length: 12 }, (_, i) => i);
+const modesWithDefault: DerivationMode[] = [...modes, ""];
+
+const accountIndexesOf = (derivationMode: DerivationMode) => {
+  const startsAt = getDerivationModeStartsAt(derivationMode);
+  return Array.from({ length: 12 }, (_, i) => startsAt + i);
+};
 
 const accountPaths = modes.flatMap(derivationMode =>
-  accountIndexes.map(account => ({
+  accountIndexesOf(derivationMode).map(account => ({
     derivationMode,
     path: runAccountDerivationScheme(
       getDerivationScheme({ derivationMode, currency: tezos }),
       tezos,
-      {
-        account,
-      },
+      { account },
     ),
+  })),
+);
+
+const freshAddressPaths = modesWithDefault.flatMap(derivationMode =>
+  accountIndexesOf(derivationMode).map(account => ({
+    derivationMode,
+    path: runDerivationScheme(getDerivationScheme({ derivationMode, currency: tezos }), tezos, {
+      account,
+    }),
   })),
 );
 
@@ -33,7 +48,15 @@ describe("getTezosCurve", () => {
   });
 
   it.each(accountPaths)(
-    "infers the $derivationMode curve from $path without the mode",
+    "infers the $derivationMode curve from the account path $path without the mode",
+    ({ derivationMode, path }) => {
+      expect(getTezosCurve(path)).toBe(getTezosCurve(path, derivationMode));
+      expect(getTezosCurve(path)).toBe(curveForDerivationMode(derivationMode));
+    },
+  );
+
+  it.each(freshAddressPaths)(
+    "infers the $derivationMode curve from the signing path $path without the mode",
     ({ derivationMode, path }) => {
       expect(getTezosCurve(path)).toBe(getTezosCurve(path, derivationMode));
       expect(getTezosCurve(path)).toBe(curveForDerivationMode(derivationMode));
