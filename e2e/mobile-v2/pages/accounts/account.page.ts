@@ -1,7 +1,7 @@
 import { byId, byIdMatching, byText } from "@e2e-mobile/components/ElementHandle";
 import { AccountDetailPage } from "@e2e-mobile/pages/accounts/account-detail.page";
 import { openDeeplink } from "@e2e-mobile/utils/DeeplinkUtils";
-import { isFeatureEnabled } from "@e2e-mobile/utils/InitialisationManager";
+import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
 import { step } from "@wdio/allure-reporter";
 
 export class AccountPage {

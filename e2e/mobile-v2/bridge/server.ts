@@ -19,6 +19,7 @@ import { getSpeculosModel } from "@ledgerhq/live-e2e-shared/speculosAppVersion";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 import logger from "@wdio/logger";
+import { setAppliedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
 
 /** The base navigator name used in the app's navigation structure. Declared here to avoid dependency on app src. */
 const NAVIGATOR_NAME_BASE = "Base";
@@ -209,6 +210,7 @@ export async function loadConfig(filePath: string, agreed: true = true): Promise
   }
 }
 
+/** Sends each override, then stores the flags the app resolved with them. */
 export async function setFeatureFlags(flags: PartialFeatures) {
   for (const id in flags) {
     const featureId = FeatureIdSchema.safeParse(id);
@@ -216,7 +218,7 @@ export async function setFeatureFlags(flags: PartialFeatures) {
       setFeatureFlag({ id: featureId.data, value: flags[featureId.data] });
     }
   }
-  await getFlags();
+  setAppliedFeatureFlags(await getFlags());
 }
 
 export function setFeatureFlag(flag: OverrideFeatureFlagPayload) {
