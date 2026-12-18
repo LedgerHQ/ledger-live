@@ -44,7 +44,7 @@ inputs:
     required: false
     default: ""
   row1_device:
-    description: 'Rendered as " · <device>" after the flags (mobile). Leave empty on desktop.'
+    description: 'Rendered as " · <device>" after the label.'
     required: false
     default: ""
   row1_summary:
@@ -106,6 +106,9 @@ inputs:
   row3_flags:
     required: false
     default: ""
+  row3_device:
+    required: false
+    default: ""
   row3_summary:
     required: false
     default: ""
@@ -127,6 +130,9 @@ inputs:
     required: false
     default: ""
   row4_flags:
+    required: false
+    default: ""
+  row4_device:
     required: false
     default: ""
   row4_summary:
@@ -179,6 +185,7 @@ runs:
         ROW3_EMOJI: ${{ inputs.row3_emoji }}
         ROW3_LABEL: ${{ inputs.row3_label }}
         ROW3_FLAGS: ${{ inputs.row3_flags }}
+        ROW3_DEVICE: ${{ inputs.row3_device }}
         ROW3_SUMMARY: ${{ inputs.row3_summary }}
         ROW3_REPORT_URL: ${{ inputs.row3_report_url }}
         ROW3_STATUS: ${{ inputs.row3_status }}
@@ -186,6 +193,7 @@ runs:
         ROW4_EMOJI: ${{ inputs.row4_emoji }}
         ROW4_LABEL: ${{ inputs.row4_label }}
         ROW4_FLAGS: ${{ inputs.row4_flags }}
+        ROW4_DEVICE: ${{ inputs.row4_device }}
         ROW4_SUMMARY: ${{ inputs.row4_summary }}
         ROW4_REPORT_URL: ${{ inputs.row4_report_url }}
         ROW4_STATUS: ${{ inputs.row4_status }}

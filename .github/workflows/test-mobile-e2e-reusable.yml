@@ -1498,12 +1498,6 @@ jobs:
       SLACK_TOKEN: ${{ secrets.SLACK_BOT_USER_OAUTH_ACCESS_TOKEN }}
       REF: ${{ inputs.ref || github.ref_name }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      HEADER_DEVICES: >-
-        ${{ inputs.tests_type == 'Android Only'
-          && format('Android:{0}', fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device)
-          || (inputs.tests_type == 'iOS Only'
-            && format('iOS:{0}', fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device)
-            || format('iOS:{0} / Android:{1}', fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device, fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device)) }}
       # A platform's label is blanked out when tests_type excludes it; the e2e-slack-report
       # composite then drops that row entirely (and its status stops driving the color).
       IOS_LABEL: ${{ inputs.tests_type != 'Android Only' && 'iOS' || '' }}
@@ -1520,7 +1514,6 @@ jobs:
           product: "Ledger Live Mobile E2E"
           ref: ${{ env.REF }}
           smoke_tests: ${{ inputs.smoke_tests }}
-          header_devices: ${{ env.HEADER_DEVICES }}
           run_url: ${{ env.RUN_URL }}
           row1_emoji: "🍏"
           row1_label: ${{ env.IOS_LABEL }}

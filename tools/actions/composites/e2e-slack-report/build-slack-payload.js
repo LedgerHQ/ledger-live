@@ -31,8 +31,6 @@ function rowsFromEnv(env) {
       emoji: env[`ROW${i}_EMOJI`] || "",
       label,
       flags: env[`ROW${i}_FLAGS`] || "",
-      // Shown after the label (mobile). Desktop leaves this empty and bakes the device into
-      // the label instead (e.g. "linux (nanoSP)").
       device: env[`ROW${i}_DEVICE`] || "",
       summary: env[`ROW${i}_SUMMARY`] || "No test results",
       reportUrl: env[`ROW${i}_REPORT_URL`] || "",
