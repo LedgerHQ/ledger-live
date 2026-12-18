@@ -91,6 +91,7 @@ catalog:
   "@ledgerhq/zcash-utils-darwin-arm64": 2.14.0
   "@ledgerhq/zcash-utils-darwin-x64": 2.14.0
   "@ledgerhq/zcash-utils-linux-x64-gnu": 2.14.0
+  "@ledgerhq/zcash-utils-react-native": 2.14.0
   "@ledgerhq/zcash-utils-win32-x64-msvc": 2.14.0
   # React Native
   react-native: 0.86.3

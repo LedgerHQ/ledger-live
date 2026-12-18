@@ -117,6 +117,15 @@ export default defineConfig({
       },
     },
     {
+      files: [
+        "coin-zcash/src/network/native/engine.native.ts",
+        "coin-zcash/src/network/native/engineLoader.ts",
+      ],
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+      },
+    },
+    {
       // coin-bitcoin and wallet-btc have import cycles they have not broken yet. The globs anchor
       // to the layer config: `coin-bitcoin/` under libs/coin-modules, `src/` under libs/wallet-btc.
       files: ["coin-bitcoin/**", "src/**"],

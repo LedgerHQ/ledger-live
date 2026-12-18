@@ -452,6 +452,9 @@
     "ZcashV7FundsNotSpendable": {
       "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
     },
+    "ZcashEngineUnavailable": {
+      "title": "Private Zcash is not available in this version of the app"
+    },
     "ReplacementTransactionUnderpriced": {
       "title": "Replacement transaction underpriced",
       "description": "The network fee might be too low. Please increase"
