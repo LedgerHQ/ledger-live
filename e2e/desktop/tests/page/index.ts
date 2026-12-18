@@ -33,6 +33,7 @@ import { PasswordlockModal } from "tests/page/modal/passwordlock.modal";
 import { PortfolioPage } from "tests/page/portfolio.page";
 import { PredictionsTermsDialog } from "tests/page/dialog/predictionsTerms.dialog";
 import { PredictionsConsentDialog } from "tests/page/dialog/predictionsConsent.dialog";
+import { DeviceOnboardingFunnelPage } from "tests/page/deviceOnboardingFunnel.page";
 import { OnboardingPage } from "tests/page/onboarding.page";
 import { PostOnboardingPage } from "tests/page/postOnboarding.page";
 import { SyncOnboardingPage } from "tests/page/syncOnboarding.page";
@@ -115,6 +116,7 @@ export class Application extends PageHolder {
   public portfolio = new PortfolioPage(this.page);
   public predictionsTermsDialog = new PredictionsTermsDialog(this.page);
   public predictionsConsentDialog = new PredictionsConsentDialog(this.page);
+  public deviceOnboardingFunnel = new DeviceOnboardingFunnelPage(this.page);
   public onboarding = new OnboardingPage(this.page);
   public postOnboarding = new PostOnboardingPage(this.page);
   public syncOnboarding = new SyncOnboardingPage(this.page);

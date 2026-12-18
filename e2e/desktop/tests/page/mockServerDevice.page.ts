@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { step } from "tests/misc/reporters/step";
 import { MockServerSessionHandle } from "@ledgerhq/live-e2e-shared/mockServer/session";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
+import { ONBOARDING_STEP } from "@ledgerhq/live-e2e-shared/mockServer/onboardingFlags";
 
 const sorted = (appNames: string[]) => [...appNames].sort();
 
@@ -28,6 +29,11 @@ export class MockServerDevicePage extends MockServerSessionHandle {
   @step("Expect the device to report the name $0")
   async expectDeviceName(name: string, timeout = TIMEOUT.medium) {
     await expect.poll(() => this.deviceName(), { timeout }).toBe(name);
+  }
+
+  @step("Move the device to the onboarding step $0")
+  async moveToOnboardingStep(step: keyof typeof ONBOARDING_STEP, onboarded = false) {
+    await this.pinOnboardingStep({ step: ONBOARDING_STEP[step], onboarded });
   }
 
   @step("Mock the dashboard contact rename")
