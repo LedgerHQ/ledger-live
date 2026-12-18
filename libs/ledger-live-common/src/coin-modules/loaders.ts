@@ -22,8 +22,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     accountDescriptorType: "address",
     loadSetup: () => import("../families/algorand/setup"),
     loadAssetGate: () => import("../families/algorand/assetGate").then(m => m.default),
-    loadLocalApi: () =>
-      import("../families/algorand/coinModuleApi").then(m => m.createLocalAlgorandApi),
     loadTransaction: () => import("@ledgerhq/coin-algorand/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-algorand/deviceTransactionConfig").then(m => m.default),

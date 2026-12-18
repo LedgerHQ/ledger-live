@@ -224,26 +224,5 @@ describe("transaction", () => {
       expect(restored.memo).toBe(original.memo);
       expect(restored.assetId).toBe(original.assetId);
     });
-
-    it("should preserve the shared memo fields", () => {
-      const original: AlgorandTransaction = {
-        family: "algorand",
-        mode: "send",
-        amount: new BigNumber("500000"),
-        recipient: "SOME_ADDRESS",
-        fees: null,
-        memo: "hello",
-        memoType: "note",
-        memoValue: "hello",
-        assetId: undefined,
-      };
-
-      const restored = transactionModule.fromTransactionRaw(
-        transactionModule.toTransactionRaw(original),
-      );
-
-      expect(restored.memoType).toBe("note");
-      expect(restored.memoValue).toBe("hello");
-    });
   });
 });

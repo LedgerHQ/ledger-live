@@ -6,7 +6,6 @@ import { intentToMessageParams } from "@ledgerhq/coin-cosmos/logic/transaction/i
 import { transactionToIntent } from "../../generic-coin-framework/utils";
 import type { GenericTransaction } from "../../generic-coin-framework/types";
 import {
-  algorandMemoPatch,
   applyMemoToTransaction,
   buildRecipientTransactionPatch,
   cosmosMemoPatch,
@@ -57,16 +56,8 @@ describe("applyMemoToTransaction", () => {
       });
     });
 
-    it("algorand: empty string clears memo/memoType/memoValue", () => {
-      expect(applyMemoToTransaction("algorand", "")).toEqual({
-        memo: undefined,
-        memoType: null,
-        memoValue: undefined,
-      });
-    });
-
     it("unknown family: empty string clears the generic memo", () => {
-      expect(applyMemoToTransaction("mina", "")).toEqual({ memo: undefined });
+      expect(applyMemoToTransaction("algorand", "")).toEqual({ memo: undefined });
     });
 
     it("ton: empty string keeps the comment text an empty string, not undefined", () => {
@@ -111,16 +102,8 @@ describe("applyMemoToTransaction", () => {
       });
     });
 
-    it("algorand: sets memo for the legacy bridge and the note memoType/memoValue for the generic one", () => {
-      expect(applyMemoToTransaction("algorand", "hello")).toEqual({
-        memo: "hello",
-        memoType: "note",
-        memoValue: "hello",
-      });
-    });
-
     it("unknown family: generic memo", () => {
-      expect(applyMemoToTransaction("mina", "note")).toEqual({ memo: "note" });
+      expect(applyMemoToTransaction("algorand", "note")).toEqual({ memo: "note" });
     });
   });
 });
@@ -278,57 +261,6 @@ describe("Stacks memo survives shared intent construction end to end", () => {
       type: "string",
       kind: "memo",
       value: "1234",
-    });
-  });
-});
-
-describe("Algorand memo survives shared intent construction end to end", () => {
-  const account = { currency: { name: "algorand", units: [{}] } } as Account;
-
-  it("turns a UI write-site patch into the note-kind StringMemo coin-algorand reads", () => {
-    const transaction = {
-      family: "algorand",
-      ...algorandMemoPatch("hello"),
-    } as unknown as GenericTransaction;
-
-    expect(transactionToIntent(account, transaction).memo).toEqual({
-      type: "string",
-      kind: "note",
-      value: "hello",
-    });
-  });
-
-  it("resolves to no memo when the field is cleared", () => {
-    const transaction = {
-      family: "algorand",
-      ...algorandMemoPatch(undefined),
-    } as unknown as GenericTransaction;
-
-    expect(transactionToIntent(account, transaction).memo).toEqual({ type: "none" });
-  });
-
-  it("still yields the StringMemo and the legacy memo after a raw serialization round trip", async () => {
-    const transaction = {
-      family: "algorand",
-      mode: "send",
-      amount: new BigNumber(1000),
-      recipient: "ALGORAND_RECIPIENT",
-      fees: null,
-      assetId: undefined,
-      useAllAmount: false,
-      ...algorandMemoPatch("hello"),
-    } as unknown as Transaction;
-
-    const raw = JSON.parse(JSON.stringify(await toTransactionRaw(transaction)));
-    const restored = (await fromTransactionRaw(raw)) as unknown as GenericTransaction & {
-      memo?: string;
-    };
-
-    expect(restored.memo).toBe("hello");
-    expect(transactionToIntent(account, restored).memo).toEqual({
-      type: "string",
-      kind: "note",
-      value: "hello",
     });
   });
 });

@@ -3,7 +3,6 @@ import { View, StyleSheet, ScrollView } from "react-native";
 import SafeAreaView from "~/components/SafeAreaView";
 import { useTranslation } from "~/context/Locale";
 import i18next from "~/i18n/instance";
-import { algorandMemoPatch } from "@ledgerhq/live-common/bridge/descriptor/send/memo";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import type { Transaction as AlgorandTransaction } from "@ledgerhq/live-common/families/algorand/types";
 import { useTheme } from "@react-navigation/native";
@@ -29,7 +28,9 @@ function AlgorandEditMemo({ navigation, route }: Props) {
     const { transaction } = route.params;
     popToScreen(navigation, ScreenName.SendSummary, {
       accountId: account.id,
-      transaction: bridge.updateTransaction(transaction, algorandMemoPatch(memo)),
+      transaction: bridge.updateTransaction(transaction, {
+        memo,
+      }),
       currentNavigation: ScreenName.SendSummary,
       nextNavigation: ScreenName.SendSelectDevice,
     });
