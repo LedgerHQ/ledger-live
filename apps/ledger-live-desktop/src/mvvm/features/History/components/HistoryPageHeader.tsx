@@ -14,7 +14,7 @@ type Props = Readonly<{
   dustFilterThreshold: string;
   onToggleHideSmallValueTokenOperations: () => void;
   contact?: Contact;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   cardAssetName?: string;
 }>;
 

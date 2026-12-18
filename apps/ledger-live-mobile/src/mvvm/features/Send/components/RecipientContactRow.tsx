@@ -7,7 +7,7 @@ import type { ContactId } from "@domain/entity-contact";
 
 type RecipientContactRowProps = Readonly<{
   contact: RecipientHeaderContact;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   label: string;
   value: string;
 }>;

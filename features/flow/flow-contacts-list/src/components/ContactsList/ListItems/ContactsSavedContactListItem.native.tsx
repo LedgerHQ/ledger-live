@@ -11,7 +11,7 @@ import type { ContactsListItem } from "../../../types";
 
 type ContactsSavedContactListItemProps = Readonly<{
   contact: ContactsListItem;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   addressCountLabel: string;
   onOpen: (contactId: ContactsListItem["contactId"]) => void;
 }>;

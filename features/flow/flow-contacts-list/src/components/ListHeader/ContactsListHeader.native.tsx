@@ -6,7 +6,7 @@ import { ContactsMeListItem } from "../ContactsList/ListItems/ContactsMeListItem
 
 type ContactsListHeaderProps = Readonly<{
   me?: ContactsListItem;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   labels: ContactsListViewLabels;
   showAddContact: boolean;
   onOpenContact: (contactId: ContactsListItem["contactId"]) => void;

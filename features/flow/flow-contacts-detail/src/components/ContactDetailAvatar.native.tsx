@@ -4,7 +4,7 @@ import { ContactAvatar } from "@features/platform-contacts";
 
 type ContactDetailAvatarProps = Readonly<{
   contact: Contact;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
 }>;
 
 export function ContactDetailAvatar({

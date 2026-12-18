@@ -7,7 +7,7 @@ import type {
 
 export type ContactDetailViewProps = Readonly<{
   contact: Contact;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   onAddAddress: () => void;
   ledgerWalletAccountsIntent?: ContactDetailLedgerWalletAccountsIntent;
   onOpenLedgerWalletAccounts?: (intent: ContactDetailLedgerWalletAccountsIntent) => void;

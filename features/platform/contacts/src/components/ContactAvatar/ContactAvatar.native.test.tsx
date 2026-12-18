@@ -101,15 +101,4 @@ describe("ContactAvatar", () => {
     expect(avatar).toHaveProp("alt", "My Wallet (Me)");
     expect(avatar.props).not.toHaveProperty("fallbackText");
   });
-
-  it("should fall back to the default avatar for the Me contact without an avatar url", () => {
-    const contactId = ContactIdSchema.parse(DEFAULT_ME_CONTACT_ID);
-
-    render(<ContactAvatar isMe contactId={contactId} name="My Wallet" testID="me-avatar" />);
-
-    expect(screen.getByTestId("me-avatar")).toHaveProp(
-      "src",
-      "https://lw-icons.ledger.com/cdn/Avatars/v1/192x192/black/user.png",
-    );
-  });
 });

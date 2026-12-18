@@ -27,5 +27,5 @@ export type PaySuccessViewProps = Omit<
 > &
   Readonly<{
     rows: ReadonlyArray<PaySuccessSummaryRow>;
-    meAvatarUrl?: string;
+    meAvatarUrl: string;
   }>;

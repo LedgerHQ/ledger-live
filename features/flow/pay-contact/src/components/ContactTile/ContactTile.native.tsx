@@ -6,7 +6,7 @@ import type { Contact } from "@domain/entity-contact";
 
 type ContactTileProps = Readonly<{
   contact: Contact;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   onPress?: (contact: Contact) => void;
 }>;
 
