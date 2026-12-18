@@ -8,6 +8,7 @@ import { SettingsPage } from "@e2e-mobile/pages/settings.page";
 import { SettingsHelpPage } from "@e2e-mobile/pages/settings-help.page";
 import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
 import { AccountsPage } from "@e2e-mobile/pages/accounts/accounts.page";
+import { AssetAccountsPage } from "@e2e-mobile/pages/accounts/asset-accounts.page";
 
 class Pages {
   private static readonly LAZY_INIT = <T>(PageClass: new () => T) => {
@@ -28,6 +29,7 @@ class Pages {
   private readonly settingsHelpInstance = Pages.LAZY_INIT(SettingsHelpPage);
   private readonly accountInstance = Pages.LAZY_INIT(AccountPage);
   private readonly accountsInstance = Pages.LAZY_INIT(AccountsPage);
+  private readonly assetAccountsPageInstance = Pages.LAZY_INIT(AssetAccountsPage);
 
   public get speculos() {
     return this.speculosPageInstance();
@@ -67,6 +69,9 @@ class Pages {
 
   public get accounts() {
     return this.accountsInstance();
+  }
+  public get assetAccountsPage() {
+    return this.assetAccountsPageInstance();
   }
 }
 
