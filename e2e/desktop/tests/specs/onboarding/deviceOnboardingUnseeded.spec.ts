@@ -21,16 +21,13 @@ test.describe("Device onboarding funnel - unseeded device, new seed", () => {
   test(
     "New seed - no Ledger Sync offer and no Recover",
     { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
-    async ({ app, mockDevice, mockServer }) => {
-      await app.deviceOnboardingFunnel.startFromFreshInstall(mockDevice.modelId);
+    async ({ app, mockServer }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
       await app.deviceOnboardingFunnel.expectSetup();
       await app.deviceOnboardingFunnel.startSetup();
 
-      await mockServer.moveToOnboardingStep("pin");
-      await mockServer.moveToOnboardingStep("setupChoice");
-      await mockServer.moveToOnboardingStep("newDevice");
-      await mockServer.moveToOnboardingStep("ready", true);
+      await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
       await app.deviceOnboardingFunnel.exploreNow();
       await app.portfolio.expectPortfolioEmptyState();
@@ -47,16 +44,15 @@ test.describe("Device onboarding funnel - unseeded device, counterfeit warning",
   test(
     "Counterfeit warning - acknowledged",
     { tag: COUNTERFEIT_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
-    async ({ app, mockDevice, mockServer }) => {
-      await app.deviceOnboardingFunnel.startFromFreshInstall(mockDevice.modelId);
+    async ({ app, mockServer }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
       await app.deviceOnboardingFunnel.expectCounterfeitWarning();
       await app.deviceOnboardingFunnel.acknowledgeCounterfeitWarning();
       await app.deviceOnboardingFunnel.expectSetup();
       await app.deviceOnboardingFunnel.startSetup();
 
-      await mockServer.moveToOnboardingStep("newDevice");
-      await mockServer.moveToOnboardingStep("ready", true);
+      await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
       await app.deviceOnboardingFunnel.exploreNow();
       await app.portfolio.expectPortfolioEmptyState();
@@ -73,13 +69,12 @@ test.describe("Device onboarding funnel - unseeded device, Recover pitch", () =>
   test(
     "New seed - skip the Recover pitch",
     { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
-    async ({ app, mockDevice, mockServer }) => {
-      await app.deviceOnboardingFunnel.startFromFreshInstall(mockDevice.modelId);
+    async ({ app, mockServer }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
       await app.deviceOnboardingFunnel.startSetup();
 
-      await mockServer.moveToOnboardingStep("newDevice");
-      await mockServer.moveToOnboardingStep("ready", true);
+      await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
       await app.deviceOnboardingFunnel.expectRecoverPitch();
       await app.deviceOnboardingFunnel.skipRecoverPitch();
@@ -91,13 +86,12 @@ test.describe("Device onboarding funnel - unseeded device, Recover pitch", () =>
   test(
     "New seed - remind me later from the Recover detail dialog",
     { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
-    async ({ app, mockDevice, mockServer }) => {
-      await app.deviceOnboardingFunnel.startFromFreshInstall(mockDevice.modelId);
+    async ({ app, mockServer }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
       await app.deviceOnboardingFunnel.startSetup();
 
-      await mockServer.moveToOnboardingStep("newDevice");
-      await mockServer.moveToOnboardingStep("ready", true);
+      await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
       await app.deviceOnboardingFunnel.expectRecoverPitch();
       await app.deviceOnboardingFunnel.openRecoverDetails();
@@ -106,7 +100,7 @@ test.describe("Device onboarding funnel - unseeded device, Recover pitch", () =>
       await app.portfolio.expectPortfolioEmptyState();
 
       await app.postOnboarding.openDialogFromWidget();
-      await app.postOnboarding.expectActions();
+      await app.postOnboarding.expectActionPending("recover");
     },
   );
 });
@@ -120,13 +114,12 @@ test.describe("Device onboarding funnel - unseeded device, Ledger Sync offer", (
   test(
     "New seed - skip the Ledger Sync offer",
     { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
-    async ({ app, mockDevice, mockServer }) => {
-      await app.deviceOnboardingFunnel.startFromFreshInstall(mockDevice.modelId);
+    async ({ app, mockServer }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
       await app.deviceOnboardingFunnel.startSetup();
 
-      await mockServer.moveToOnboardingStep("newDevice");
-      await mockServer.moveToOnboardingStep("ready", true);
+      await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
       await app.deviceOnboardingFunnel.expectLedgerSyncOffer();
       await app.deviceOnboardingFunnel.skipLedgerSyncOffer();
@@ -143,14 +136,12 @@ test.describe("Device onboarding funnel - unseeded device, restore", () => {
   test(
     "Restore - with a Secret Recovery Phrase",
     { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
-    async ({ app, mockDevice, mockServer }) => {
-      await app.deviceOnboardingFunnel.startFromFreshInstall(mockDevice.modelId);
+    async ({ app, mockServer }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
       await app.deviceOnboardingFunnel.startSetup();
 
-      await mockServer.moveToOnboardingStep("setupChoiceRestore");
-      await mockServer.moveToOnboardingStep("restoreSeed");
-      await mockServer.moveToOnboardingStep("ready", true);
+      await app.deviceOnboardingFunnel.restoreFromSeed(mockServer);
 
       await app.deviceOnboardingFunnel.exploreNow();
       await app.portfolio.expectPortfolioEmptyState();
@@ -164,8 +155,8 @@ test.describe("Device onboarding funnel - unseeded device, quit", () => {
   test(
     "Quit on the intro - Continue setup stays, Leave without saving goes home",
     { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
-    async ({ app, mockDevice }) => {
-      await app.deviceOnboardingFunnel.startFromFreshInstall(mockDevice.modelId);
+    async ({ app }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
 
       await app.deviceOnboardingFunnel.closeIntro();
       await app.deviceOnboardingFunnel.expectQuitConfirmation("Introduction");

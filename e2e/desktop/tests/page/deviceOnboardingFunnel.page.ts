@@ -4,6 +4,7 @@ import {
   recoverNewSeedTestIds,
   recoverRestoreTestIds,
   setupTestIds,
+  stageTitleTestId,
   syncOfferTestIds,
   unseededIntroKaraokeTestIds,
   unseededSuccessKaraokeTestIds,
@@ -11,18 +12,17 @@ import {
 import { step } from "tests/misc/reporters/step";
 import { AppPage } from "tests/page/abstractClasses";
 import { OnboardingPage } from "tests/page/onboarding.page";
-import { PortfolioPage } from "tests/page/portfolio.page";
-import type { DeviceModelId } from "@ledgerhq/types-devices";
+import type { MockServerDevicePage } from "tests/page/mockServerDevice.page";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 
 /** The screens of the unseeded device funnel. */
 export class DeviceOnboardingFunnelPage extends AppPage {
   private readonly onboarding = new OnboardingPage(this.page);
-  private readonly portfolio = new PortfolioPage(this.page);
   private readonly introScreen = this.page.getByTestId(unseededIntroKaraokeTestIds.screen);
   private readonly introAction = this.page.getByTestId(unseededIntroKaraokeTestIds.action);
   private readonly introClose = this.page.getByTestId(unseededIntroKaraokeTestIds.close);
   private readonly setupScreen = this.page.getByTestId(setupTestIds.screen);
+  private readonly setupChecksPassed = this.page.getByTestId(setupTestIds.stageSuccess);
   private readonly setupStart = this.page.getByTestId(setupTestIds.start);
   private readonly recoverScreen = this.page.getByTestId(recoverNewSeedTestIds.screen);
   private readonly recoverSkip = this.page.getByTestId(recoverNewSeedTestIds.skip);
@@ -54,13 +54,11 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     "counterfeit-warning-continue-button",
   );
 
-  @step("Open the funnel with $0 from a fresh install")
-  async startFromFreshInstall(device: DeviceModelId) {
+  @step("Open the funnel from a fresh install")
+  async startFromFreshInstall() {
     await this.onboarding.waitForLaunch();
     await this.onboarding.getStarted();
     await this.onboarding.acceptAnalytics();
-    await this.portfolio.startConnectDeviceFlow();
-    await this.onboarding.selectDevice(device);
     await this.expectIntro();
   }
 
@@ -98,6 +96,41 @@ export class DeviceOnboardingFunnelPage extends AppPage {
   @step("Start the Setup")
   async startSetup() {
     await this.setupStart.click();
+  }
+
+  @step("Expect the Setup checks to pass")
+  async expectSetupChecksPassed() {
+    await expect(this.setupChecksPassed).toBeVisible({ timeout: TIMEOUT.xlarge });
+  }
+
+  @step("Expect the Setup stage $0")
+  async expectSetupStage(kind: Parameters<typeof stageTitleTestId>[0]) {
+    await expect(this.page.getByTestId(stageTitleTestId(kind))).toBeVisible({
+      timeout: TIMEOUT.xlarge,
+    });
+  }
+
+  /** The app polls the device once a second, so each step is pinned once the app shows the previous one. */
+  @step("Set the device up as new")
+  async setUpAsNewSeed(mockServer: MockServerDevicePage) {
+    await this.expectSetupChecksPassed();
+    await mockServer.moveToOnboardingStep("pin");
+    await this.expectSetupStage("pin");
+    await mockServer.moveToOnboardingStep("setupChoice");
+    await this.expectSetupStage("setupChoice");
+    await mockServer.moveToOnboardingStep("newDevice");
+    await this.expectSetupStage("security");
+    await mockServer.moveToOnboardingStep("ready", true);
+  }
+
+  @step("Restore the device from a Secret Recovery Phrase")
+  async restoreFromSeed(mockServer: MockServerDevicePage) {
+    await this.expectSetupChecksPassed();
+    await mockServer.moveToOnboardingStep("setupChoiceRestore");
+    await this.expectSetupStage("setupChoice");
+    await mockServer.moveToOnboardingStep("restoreSeed");
+    await this.expectSetupStage("restore");
+    await mockServer.moveToOnboardingStep("ready", true);
   }
 
   @step("Expect the Recover pitch")
