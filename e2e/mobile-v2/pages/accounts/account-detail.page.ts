@@ -22,8 +22,6 @@ export class AccountDetailPage {
 
   async scrollToTransactions() {
     await step("Scroll to operation history", async () => {
-      // iOS reports this scroll view as not displayed even when it is on screen
-      await this.scrollView.waitExist();
       await this.anyOperationRow.first.scrollTo(this.scrollView);
     });
   }
