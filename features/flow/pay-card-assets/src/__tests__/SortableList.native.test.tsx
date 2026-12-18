@@ -192,6 +192,22 @@ function dropBitcoinLast() {
   );
 }
 
+function dropEthereumFirst() {
+  act(() =>
+    screen
+      .UNSAFE_getByType(Sortable.Grid)
+      .props.onDragEnd({ key: "eth", fromIndex: 1, toIndex: 0 }),
+  );
+}
+
+function deferredAnswer() {
+  let settlePromise: ((accepted: boolean) => void) | undefined;
+  const promise = new Promise<boolean>(settle => {
+    settlePromise = settle;
+  });
+  return { promise, resolve: (accepted: boolean) => settlePromise?.(accepted) };
+}
+
 function renderedOrder() {
   return screen.getAllByTestId(/^row-/).map(node => node.props.testID);
 }
@@ -329,6 +345,33 @@ describe("SortableList when the consumer handles the move", () => {
     act(() => jest.advanceTimersByTime(LATE_APPLY_DELAY_MS));
 
     expect(screen.queryByText(/\(pending\)/)).not.toBeOnTheScreen();
+  });
+
+  it("clears every pending mark when a refused move rebuilds the list before any move reaches data", async () => {
+    const bitcoinSave = deferredAnswer();
+    const ethereumSave = deferredAnswer();
+    const onReorder = jest
+      .fn()
+      .mockReturnValueOnce(bitcoinSave.promise)
+      .mockReturnValueOnce(ethereumSave.promise);
+    render(
+      <SortableList
+        data={rows}
+        keyExtractor={keyExtractor}
+        renderItem={({ item, isMovePending }) => (
+          <PendingTracker id={item.id} isMovePending={isMovePending} />
+        )}
+        onReorder={onReorder}
+      />,
+    );
+
+    dropBitcoinLast();
+    dropEthereumFirst();
+    await act(async () => ethereumSave.resolve(false));
+    await act(async () => bitcoinSave.resolve(true));
+
+    expect(screen.queryByText(/\(pending\)/)).not.toBeOnTheScreen();
+    expect(renderedOrder()).toEqual(["row-btc", "row-eth", "row-usdc"]);
   });
 
   it("never undoes a move while it waits for the consumer", () => {
