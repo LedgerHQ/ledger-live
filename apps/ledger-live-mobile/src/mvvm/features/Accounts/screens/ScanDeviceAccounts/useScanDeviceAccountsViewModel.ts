@@ -156,12 +156,12 @@ export default function useScanDeviceAccountsViewModel({
       error: error => {
         logger.critical(error);
         setError(error);
-        onErrorRef.current?.(error);
         const errorAttributes = toErrorAttributes(error);
         if (errorAttributes.error_name === "CurrencyRegionRestrictedError") {
           addAccountOperation.succeed({ outcome: "region_restricted" });
         } else {
           addAccountOperation.fail("ERROR", errorAttributes);
+          onErrorRef.current?.(error);
         }
       },
     });

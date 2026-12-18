@@ -200,11 +200,11 @@ export function useScanAccounts({
           error: e => {
             const scanError = normalizeScanError(e);
             setError(scanError);
-            onErrorRef.current?.(scanError);
             if (scanError.name === "CurrencyRegionRestrictedError") {
               addAccountOperation.succeed({ outcome: "region_restricted" });
             } else {
               addAccountOperation.fail("ERROR", toErrorAttributes(e));
+              onErrorRef.current?.(scanError);
             }
           },
           complete: () => {

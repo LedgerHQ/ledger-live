@@ -447,6 +447,10 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         if (!error) trackScanning();
         finishScan(items, error);
       },
+      onDisconnect: failure => {
+        if (activeRun.current !== id) return;
+        propsRef.current.onError?.(asError(failure));
+      },
     });
     setRun({ kind: "scan", id, intent, sourceFlow, buildSetupInput });
   }, [dispatch, finishScan, isHeldUUID, joinFound, operation, rememberDevice, tracking]);

@@ -367,6 +367,16 @@ describe("usePerpsHandlers", () => {
       await expect(request).rejects.toBe(lockedDevice);
     });
 
+    it("should fail with the add account error when the live app unmounts", async () => {
+      const { request, flowParams, unmount } = startMigration();
+      const lockedDevice = new Error("LockedDeviceError");
+
+      flowParams.onError(lockedDevice);
+      unmount();
+
+      await expect(request).rejects.toBe(lockedDevice);
+    });
+
     it("should resolve when the user retries after an add account error", async () => {
       const { request, flowParams } = startMigration();
 

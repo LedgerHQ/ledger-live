@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { AccountLike } from "@ledgerhq/types-live";
 import type { WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
@@ -150,6 +150,9 @@ export function usePerpsHandlers(accounts: AccountLike[]): PerpsHandlers {
 
   // Only called when the wallet has no Hyperliquid account at the legacy address: runs the standard
   // add account flow inline and hands back every added account, the server picks the matching one.
+  // Unmounting ends the pending migration the same way leaving the add account flow does.
+  const endCurrentMigration = useRef(() => cancelMigrationRequest());
+
   const uiMigrationExecute = useCallback(() => {
     const request = beginMigrationRequest();
     const id = getMigrationRequestId();
@@ -164,6 +167,7 @@ export function usePerpsHandlers(accounts: AccountLike[]): PerpsHandlers {
         cancelMigrationRequest(id);
       }
     };
+    endCurrentMigration.current = end;
 
     // Coming back to Perps without added accounts (X, back, device error) ends the migration.
     const unsubscribe = navigation.addListener("focus", end);
@@ -185,7 +189,7 @@ export function usePerpsHandlers(accounts: AccountLike[]): PerpsHandlers {
     return request;
   }, [navigation, openSelectDevice]);
 
-  useEffect(() => () => cancelMigrationRequest(), []);
+  useEffect(() => () => endCurrentMigration.current(), []);
 
   const handlers = useMemo<WalletAPICustomHandlers>(
     () =>

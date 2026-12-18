@@ -148,4 +148,16 @@ describe("the scan intent", () => {
 
     expect(onFinished).not.toHaveBeenCalled();
   });
+
+  it("reports a disconnect without ending the scan", () => {
+    const onFinished = jest.fn();
+    const onDisconnect = jest.fn();
+    const intent = scanIntent(onFinished, { onDisconnect });
+    const disconnect = { _tag: "DisconnectError" };
+
+    intent.onJobError?.(disconnect);
+
+    expect(onDisconnect).toHaveBeenCalledWith(disconnect);
+    expect(onFinished).not.toHaveBeenCalled();
+  });
 });
