@@ -4,11 +4,13 @@ import { ContactAvatar, type ContactAvatarProps } from "@features/platform-conta
 
 type ContactDetailAvatarProps = Readonly<{
   contact: Contact;
+  meAvatarUrl?: string;
   size?: ContactAvatarProps["size"];
 }>;
 
 export function ContactDetailAvatar({
   contact,
+  meAvatarUrl,
   size = "xl",
 }: ContactDetailAvatarProps): React.ReactNode {
   const isCompact = size === "md";
@@ -28,6 +30,7 @@ export function ContactDetailAvatar({
           contactId={contact.id}
           name={contact.name}
           isMe={contact.isMe}
+          meAvatarUrl={meAvatarUrl}
           ariaHidden
           size="xl"
           testID={contact.isMe ? "contacts-detail-me-avatar" : "contacts-detail-avatar"}
