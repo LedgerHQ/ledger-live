@@ -97,6 +97,8 @@ function renderFlow({
   readBalance,
   device,
   toDevice,
+  continueVariant,
+  ConnectedIntro,
 }: {
   readonly strict?: boolean;
   readonly readBalance?: AddAccountFlowProps<undefined, "swap">["readBalance"];
@@ -108,6 +110,8 @@ function renderFlow({
   readonly add?: AddAccountFlowProps<undefined, "swap">["add"];
   readonly needsCompletion?: AddAccountFlowProps<undefined, "swap">["needsCompletion"];
   readonly complete?: AddAccountFlowProps<undefined, "swap">["complete"];
+  readonly continueVariant?: AddAccountFlowProps<undefined, "swap">["continueVariant"];
+  readonly ConnectedIntro?: AddAccountFlowProps<undefined, "swap">["ConnectedIntro"];
 } = {}) {
   const store = configureStore({
     reducer: {
@@ -136,6 +140,8 @@ function renderFlow({
     add,
     Executor: () => null,
     buildSetupInput: async () => undefined,
+    continueVariant,
+    ConnectedIntro,
   };
   const rendered = renderHook(() => useAddAccountFlowViewModel(props), {
     wrapper: ({ children }) => {
@@ -895,6 +901,22 @@ describe("the add account operation with the real tracker", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
+  it("should report the number of accounts the add says it added", async () => {
+    const onComplete = jest.fn();
+    startAdding(async () => ({ added: 0 }), onComplete);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(sink.succeed).toHaveBeenCalledWith(
+      ADD_ACCOUNT_OPERATION,
+      undefined,
+      expect.objectContaining({ accounts_added: 0 }),
+    );
+    expect(onComplete).toHaveBeenCalledTimes(1);
+  });
+
   it("should abandon the operation when the flow unmounts and the add then fails", async () => {
     const fail: { current?: (error: Error) => void } = {};
     const adding = new Promise<void>((_resolve, reject) => {
@@ -1046,6 +1068,7 @@ describe("the add account screens", () => {
           foundLabel: count => `${count} accounts`,
           stopLabel: "Stop",
           onStop,
+          onGateCancel: jest.fn(),
         }}
       />,
     );
@@ -1099,18 +1122,43 @@ describe("the add account tracking", () => {
     const { result } = renderFlow();
 
     act(() => {
-      result.current.scan?.intent.onJobStateChanged?.({
-        type: "scanning",
-        items: [],
-        stop: () => undefined,
-      });
+      result.current.scan?.intent.input.startScan(device()).subscribe();
     });
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(trackPage).toHaveBeenCalledTimes(1);
+    expect(trackPage).toHaveBeenCalledWith(
+      { category: TRACKING_NAMES.scanningPage, props: { ...newFlow, source: "swap" } },
+      keepRoutes,
+    );
+  });
+
+  it("does not track the scanning page while the family's intro holds the scan back", () => {
+    const { result } = renderFlow({ ConnectedIntro: () => null });
+
     act(() => {
       result.current.scan?.intent.onJobStateChanged?.({
         type: "scanning",
         items: [],
         stop: () => undefined,
       });
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(trackPage).not.toHaveBeenCalled();
+  });
+
+  it("tracks the scanning page once the family's intro is allowed", async () => {
+    const { result } = renderFlow({ ConnectedIntro: () => null });
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    await act(async () => {
+      result.current.scan?.gate?.allow();
+      await Promise.resolve();
     });
 
     expect(trackPage).toHaveBeenCalledTimes(1);
@@ -1135,6 +1183,9 @@ describe("the add account tracking", () => {
 
   it("tracks the cannot add page when the scan found nothing", () => {
     const { result } = renderFlow();
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
     finishEmptyScan(result);
 
     expect(trackPage).toHaveBeenLastCalledWith(
@@ -1151,11 +1202,15 @@ describe("the add account tracking", () => {
     );
   });
 
-  it("does not track a page for a scan that fails before it starts", async () => {
+  it("tracks no page but the scanning page for a scan that fails", async () => {
     const { result } = renderFlow();
     await failScan(result, new Error("boom"));
 
-    expect(trackPage).not.toHaveBeenCalled();
+    expect(trackPage).toHaveBeenCalledTimes(1);
+    expect(trackPage).toHaveBeenCalledWith(
+      expect.objectContaining({ category: TRACKING_NAMES.scanningPage }),
+      keepRoutes,
+    );
   });
 
   it("tracks a button click with the flow and the page it is on", () => {
@@ -1210,6 +1265,36 @@ describe("the add account tracking", () => {
       "button_clicked",
       expect.objectContaining({ button: TRACKING_NAMES.buttons.continue }),
     );
+  });
+
+  it("gates the scan behind the family's intro once the device is connected", () => {
+    const ConnectedIntro = () => null;
+    const { result } = renderFlow({ ConnectedIntro });
+
+    expect(result.current.scan?.gate?.Component).toBe(ConnectedIntro);
+    expect(result.current.scan?.gate?.isAllowed()).toBe(false);
+  });
+
+  it("does not gate the scan without an intro", () => {
+    const { result } = renderFlow();
+
+    expect(result.current.scan?.gate).toBeUndefined();
+  });
+
+  it("words the continue button after the variant and the selected count", () => {
+    const { result } = renderFlow({ continueVariant: "share-view-key" });
+    const { item } = scannedAccount();
+    publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    expect(result.current.view.continueLabel).toBe("Share view key");
+
+    act(() => {
+      result.current.view.onToggle(item.accountUUID);
+    });
+
+    expect(result.current.view.continueLabel).toBe("Share view keys");
   });
 
   describe("when the user refuses on the device during completion", () => {
