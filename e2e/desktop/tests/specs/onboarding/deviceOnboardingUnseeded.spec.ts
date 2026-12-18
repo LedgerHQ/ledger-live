@@ -24,8 +24,7 @@ test.describe("Device onboarding funnel - unseeded device, new seed", () => {
     async ({ app, mockServer }) => {
       await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
-      await app.deviceOnboardingFunnel.expectSetup();
-      await app.deviceOnboardingFunnel.startSetup();
+      await app.deviceOnboardingFunnel.expectChecks();
 
       await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
@@ -49,8 +48,7 @@ test.describe("Device onboarding funnel - unseeded device, counterfeit warning",
       await app.deviceOnboardingFunnel.continueFromIntro();
       await app.deviceOnboardingFunnel.expectCounterfeitWarning();
       await app.deviceOnboardingFunnel.acknowledgeCounterfeitWarning();
-      await app.deviceOnboardingFunnel.expectSetup();
-      await app.deviceOnboardingFunnel.startSetup();
+      await app.deviceOnboardingFunnel.expectChecks();
 
       await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
@@ -72,7 +70,6 @@ test.describe("Device onboarding funnel - unseeded device, Recover pitch", () =>
     async ({ app, mockServer }) => {
       await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
-      await app.deviceOnboardingFunnel.startSetup();
 
       await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
@@ -89,7 +86,6 @@ test.describe("Device onboarding funnel - unseeded device, Recover pitch", () =>
     async ({ app, mockServer }) => {
       await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
-      await app.deviceOnboardingFunnel.startSetup();
 
       await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
@@ -117,7 +113,6 @@ test.describe("Device onboarding funnel - unseeded device, Ledger Sync offer", (
     async ({ app, mockServer }) => {
       await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
-      await app.deviceOnboardingFunnel.startSetup();
 
       await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
 
@@ -139,7 +134,6 @@ test.describe("Device onboarding funnel - unseeded device, restore", () => {
     async ({ app, mockServer }) => {
       await app.deviceOnboardingFunnel.startFromFreshInstall();
       await app.deviceOnboardingFunnel.continueFromIntro();
-      await app.deviceOnboardingFunnel.startSetup();
 
       await app.deviceOnboardingFunnel.restoreFromSeed(mockServer);
 
