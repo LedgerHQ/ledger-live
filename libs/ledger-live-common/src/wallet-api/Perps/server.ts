@@ -20,9 +20,10 @@ import {
 import {
   getMigrationErrorProperties,
   MIGRATION_TRACKING_PROPERTIES,
+  type MigrationValidationErrorCode,
   NO_ACCOUNT_AT_LEGACY_ADDRESS,
-  type PerpsTrack,
 } from "./migrationTracking";
+import type { PerpsTrack } from "./track";
 import { isUserRefusal } from "./isUserRefusal";
 import {
   createAccountNotFound,
@@ -301,20 +302,45 @@ export const handlers = ({
     }),
     "custom.perps.migrateAccount": customWrapper<PerpsMigrationParams, PerpsMigrationResult>(
       async params => {
-        if (!params) {
-          throw new ServerError(createUnknownError({ message: "params is undefined" }));
-        }
+        const rejectInvalidRequest = (errorCode: MigrationValidationErrorCode, error: Error) => {
+          trackMigration("perps_migration_requested", { alreadyMigrated: false });
+          trackMigration("perps_migration_failed", { errorCode, errorCategory: "validation" });
+          return error;
+        };
 
-        if (!uiMigrationExecute) {
-          throw new ServerError(
-            createUnknownError({ message: "migration is not supported by this client" }),
+        if (!params) {
+          throw rejectInvalidRequest(
+            "MissingParams",
+            new ServerError(createUnknownError({ message: "params is undefined" })),
           );
         }
 
-        const legacyAccount = findAccountOrThrow(params.legacyAccountId);
+        if (!uiMigrationExecute) {
+          throw rejectInvalidRequest(
+            "MigrationNotSupported",
+            new ServerError(
+              createUnknownError({ message: "migration is not supported by this client" }),
+            ),
+          );
+        }
+
+        let legacyAccount: AccountLike;
+        try {
+          legacyAccount = findAccountOrThrow(params.legacyAccountId);
+        } catch (error) {
+          throw rejectInvalidRequest(
+            "LegacyAccountNotFound",
+            error instanceof Error ? error : new Error(String(error)),
+          );
+        }
         if (legacyAccount.type !== "Account" || legacyAccount.currency.id !== LEGACY_CURRENCY_ID) {
-          throw new ServerError(
-            createUnknownError({ message: "legacy Perps account must be a main Arbitrum account" }),
+          throw rejectInvalidRequest(
+            "InvalidLegacyAccount",
+            new ServerError(
+              createUnknownError({
+                message: "legacy Perps account must be a main Arbitrum account",
+              }),
+            ),
           );
         }
 
