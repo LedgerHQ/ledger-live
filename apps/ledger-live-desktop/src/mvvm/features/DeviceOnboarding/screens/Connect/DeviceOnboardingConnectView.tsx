@@ -4,6 +4,8 @@ import { ConnectNewDevice } from "LLD/components/ConnectNewDevice";
 import { DeviceOnboardingFunnel } from "../Funnel/DeviceOnboardingFunnel";
 import type { DeviceOnboardingConnectViewModel } from "./useDeviceOnboardingConnectViewModel";
 
+const CONNECT_DELAYS = { success: 0 };
+
 export function DeviceOnboardingConnectView({
   connectAttempt,
   funnel,
@@ -29,6 +31,7 @@ export function DeviceOnboardingConnectView({
         <ConnectNewDevice
           key={connectAttempt}
           sourceFlow="onboarding"
+          delays={CONNECT_DELAYS}
           onConnected={onConnected}
           onClose={onLeave}
           onDeviceNotFound={onDeviceNotFound}
