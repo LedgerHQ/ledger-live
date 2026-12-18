@@ -2,7 +2,11 @@ import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { Source, useCustomPath } from "@ledgerhq/live-common/hooks/recoverFeatureFlag";
-import { restoreRecoverState, useRestoreDismissal } from "@features/flow-device-onboarding";
+import {
+  doneState,
+  restoreRecoverState,
+  useRestoreDismissal,
+} from "@features/flow-device-onboarding";
 import { OnboardingStep } from "@features/platform-device-onboarding";
 import { useFeature } from "@features/platform-feature-flags";
 import type { RecoverState } from "~/renderer/screens/recover/Player";
@@ -28,7 +32,7 @@ export function useRecoverRestoreHandoff({ run, device, enabled }: Input) {
       : run.state;
   const { dismiss, visibleState: restoreState } = useRestoreDismissal(lastSetupState, available);
   const visibleState = run.state === restoreRecoverState ? restoreState : run.state;
-  const shouldPause = isOpen || visibleState === restoreRecoverState;
+  const shouldPause = (isOpen && run.state !== doneState) || visibleState === restoreRecoverState;
   const { send } = run;
   const paused = run.context?.pollingPaused;
 

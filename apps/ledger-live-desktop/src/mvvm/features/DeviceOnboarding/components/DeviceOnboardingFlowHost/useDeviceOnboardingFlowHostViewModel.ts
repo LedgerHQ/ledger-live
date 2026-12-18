@@ -45,6 +45,7 @@ import {
   type FunnelSheets,
 } from "../../screens/Funnel/useDeviceOnboardingFunnelSheets";
 import { useFunnelQuit } from "../../screens/Funnel/useFunnelQuit";
+import { useRecoverRestoreOpen } from "../RecoverRestoreRoutes";
 import type {
   DeviceOnboardingFlowHostLiveDevice,
   DeviceOnboardingFlowHostProps,
@@ -128,7 +129,6 @@ type SheetsInput = Pick<
     deviceName: string;
     productName: string;
     quitConfirmationOpen: boolean;
-    updateFlowActive: boolean;
     onQuit: () => void;
   }>;
 
@@ -141,13 +141,9 @@ function toSheets({
   reconnect,
   suspendSheets,
   quitConfirmationOpen,
-  updateFlowActive,
   onQuit,
 }: SheetsInput) {
-  const unlockSheet =
-    unlockOpen && !updateFlowActive && dmkModelId
-      ? { deviceModelId: dmkModelId, deviceName }
-      : null;
+  const unlockSheet = unlockOpen && dmkModelId ? { deviceModelId: dmkModelId, deviceName } : null;
   const powerOnSheet =
     powerOnOpen && !suspendSheets && !quitConfirmationOpen && dmkModelId
       ? { deviceModelId: dmkModelId, deviceName, onQuit }
@@ -343,15 +339,18 @@ export function useDeviceOnboardingFlowHostViewModel({
     onFallbackClose: onClose,
   });
 
+  // Setup dialogs render outside the inert setup screen.
+  const recoverOpen = useRecoverRestoreOpen();
   const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
+  const suspendSetupDialogs = recoverOpen || updateFlowActive;
   const visibleQuitConfirmation = withPauseSetupTracking(quitConfirmation, {
     funnelProps,
     trackClick: checksTracking.trackClick,
-    hidden: updateFlowActive,
+    hidden: suspendSetupDialogs,
   });
   const activeOnQuit = updateFlowActive ? undefined : onQuit;
   const funnelSuspendSheets =
-    holdingLockedScreen || quitConfirmation?.isOpen === true || updateFlowActive;
+    holdingLockedScreen || quitConfirmation?.isOpen === true || suspendSetupDialogs;
   const screenSuspendSheets = funnelSuspendSheets || powerOnOpen || reconnect !== null;
   const closeLabel = t("common.close");
   const retryLabel = t("common.retry");
@@ -384,12 +383,11 @@ export function useDeviceOnboardingFlowHostViewModel({
     dmkModelId,
     deviceName,
     productName: sheetDevice?.productName ?? "",
-    unlockOpen,
+    unlockOpen: unlockOpen && !suspendSetupDialogs,
     powerOnOpen,
     reconnect,
     suspendSheets: funnelSuspendSheets,
     quitConfirmationOpen: quitRequested,
-    updateFlowActive,
     onQuit,
   });
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
@@ -511,5 +509,5 @@ export function useDeviceOnboardingFlowHostViewModel({
     };
   }
 
-  return { model, syncOffer, updateDialogs: updateHost ?? null };
+  return { model, syncOffer, updateDialogs: recoverOpen ? null : (updateHost ?? null) };
 }

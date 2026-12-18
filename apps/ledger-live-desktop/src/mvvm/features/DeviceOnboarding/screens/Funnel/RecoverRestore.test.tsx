@@ -4,9 +4,11 @@ import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { DeviceModelId as LedgerModelId } from "@ledgerhq/types-devices";
 import { OnboardingStep } from "@ledgerhq/live-common/hw/extractOnboardingState";
 import { OnboardingStep as SetupStep, SeedPath } from "@features/platform-device-onboarding";
+import { recoverNewSeedTestIds, syncOfferTestIds } from "@features/flow-device-onboarding/testing";
 import { FEATURE_FLAGS_DEFAULTS } from "@shared/feature-flags";
 import { RecoverRouteGuard } from "LLD/features/LargeScreenUpsell/RecoverTriggerModal/RecoverRouteGuard";
-import { render, screen, withFlagOverrides } from "tests/testSetup";
+import { act, fireEvent, render, screen, withFlagOverrides } from "tests/testSetup";
+import { t } from "~/renderer/i18n/init";
 import { useDeepLinkHandler } from "~/renderer/hooks/useDeeplinking/useDeepLinkHandler";
 import RecoverPlayer from "~/renderer/screens/recover/Player";
 import { RecoverRestoreRoutes } from "../../components/RecoverRestoreRoutes";
@@ -37,6 +39,11 @@ function CurrentRoute() {
       <button onClick={() => handler("ledgerlive://recover/protect-test?step=2", false)}>
         Open email link
       </button>
+      <button onClick={() => handler("ledgerlive://post-onboarding?device=nanoX", false)}>
+        Post-onboarding link
+      </button>
+      <button onClick={() => handler("ledgerlive://portfolio", false)}>Portfolio link</button>
+      <button onClick={() => handler("ledgerlive://", false)}>Home link</button>
     </>
   );
 }
@@ -46,22 +53,35 @@ function renderSetup({
   services = true,
   applyExits = true,
   nanoSOnly = false,
+  newSeed = false,
+  offerLedgerSync = false,
 } = {}) {
   const send = jest.fn(() => true);
   const actorRef = { current: null };
   const device = { deviceId: "setup-id", modelId: "nanoX", wired: true };
-  const tree = (pollingPaused: boolean, state = "deviceSetup.restoreRecover") => {
+  const tree = (
+    pollingPaused: boolean,
+    state = newSeed ? "done" : "deviceSetup.restoreRecover",
+  ) => {
     const context = {
       deviceModelId: DeviceModelId.NANO_X,
       onboardedOnEntry: false,
-      currentSetupStep: state === "deviceSetup.pin" ? SetupStep.Pin : SetupStep.RecoverRestore,
+      currentSetupStep: newSeed
+        ? null
+        : state === "deviceSetup.pin"
+          ? SetupStep.Pin
+          : SetupStep.RecoverRestore,
       pollingPaused,
     };
     const run: DeviceOnboardingFunnelProps["run"] = {
       state,
       context: context as DeviceOnboardingFunnelProps["run"]["context"],
       snapshot: {
-        context: { ...context, seedPath: SeedPath.Recover, lastDeviceState: null },
+        context: {
+          ...context,
+          seedPath: newSeed ? SeedPath.NewSeed : SeedPath.Recover,
+          lastDeviceState: null,
+        },
       } as DeviceOnboardingFunnelProps["run"]["snapshot"],
       liveDevice: device,
       device:
@@ -118,8 +138,15 @@ function renderSetup({
     initialRoute: DEVICE_ONBOARDING_CONNECT_ROUTE,
     initialState: {
       ...withFlagOverrides({
-        deviceOnboarding: { enabled: true, params: { recover } },
-        protectServicesDesktop: { enabled: services, params: { protectId: "protect-test" } },
+        deviceOnboarding: { enabled: true, params: { recover, offerLedgerSync } },
+        recoverDetailedDrawerOnboarding: { enabled: false },
+        protectServicesDesktop: {
+          enabled: services,
+          params: {
+            ...FEATURE_FLAGS_DEFAULTS.protectServicesDesktop.params,
+            protectId: "protect-test",
+          },
+        },
         largeScreenUpsell: {
           enabled: true,
           params: {
@@ -128,19 +155,68 @@ function renderSetup({
           },
         },
       }),
-      settings: { devicesModelList: nanoSOnly ? [LedgerModelId.nanoS] : [] },
+      settings: {
+        hasCompletedOnboarding: false,
+        devicesModelList: nanoSOnly ? [LedgerModelId.nanoS] : [],
+      },
     },
   });
   return {
     send,
+    store: view.store,
     user: view.user,
     update: (paused: boolean, state?: string) => view.rerender(tree(paused, state)),
   };
 }
 
-describe("Recover restore during setup", () => {
+describe("Recover during setup", () => {
   beforeEach(() => {
     mockPoll.mockReset().mockReturnValue({ onboardingState: null });
+  });
+
+  describe("after a new wallet", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      { close: "Close Recover", offerLedgerSync: true },
+      { close: "Post-onboarding link", offerLedgerSync: true },
+      { close: "Portfolio link", offerLedgerSync: true },
+      { close: "Home link", offerLedgerSync: false },
+    ])("resumes the same setup with $close", ({ close, offerLedgerSync }) => {
+      const { send, store } = renderSetup({ newSeed: true, offerLedgerSync });
+      const host = screen.getByTestId("device-onboarding-flow-host");
+      for (let i = 0; i < 3; i++) act(() => void jest.advanceTimersByTime(2200));
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.protect));
+
+      expect(screen.getByTestId("route")).toHaveTextContent(
+        "/recover/protect-test?redirectTo=upsell",
+      );
+      expect(store.getState().settings).toMatchObject({
+        hasCompletedOnboarding: true,
+        lastOnboardedDevice: { deviceId: "setup-id" },
+        hasBeenUpsoldRecover: true,
+      });
+      expect(mockPoll).toHaveBeenCalledWith(expect.objectContaining({ stopPolling: true }));
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      if (close !== "Portfolio link") {
+        fireEvent.click(screen.getByRole("button", { name: "Open email link" }));
+      }
+      fireEvent.click(screen.getByRole("button", { name: close }));
+
+      expect(screen.getByTestId("route")).toHaveTextContent(DEVICE_ONBOARDING_CONNECT_ROUTE);
+      expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
+      expect(send).not.toHaveBeenCalledWith({ type: "PAUSE_POLLING" });
+      const nextScreen = offerLedgerSync
+        ? screen.getByTestId(syncOfferTestIds.screen)
+        : screen.getByText(t("deviceOnboarding.karaoke.success.ready"));
+      expect(nextScreen).toBeVisible();
+    });
   });
 
   it("waits for polling to stop and returns to the same setup without opening twice", async () => {
@@ -166,6 +242,36 @@ describe("Recover restore during setup", () => {
     expect(screen.getByTestId("route")).toHaveTextContent(DEVICE_ONBOARDING_CONNECT_ROUTE);
     expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
     expect(send.mock.calls).toEqual([[{ type: "PAUSE_POLLING" }], [{ type: "RESUME_POLLING" }]]);
+  });
+
+  it("moves focus to Recover and back without replacing the setup controls", async () => {
+    const { update, user } = renderSetup();
+    const closeSetup = screen.getByTestId("device-onboarding-setup-close");
+    closeSetup.focus();
+    expect(closeSetup).toHaveFocus();
+
+    update(true);
+    expect(closeSetup.closest("[inert]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    const recover = screen.getByRole("region", { name: "Ledger Recover" });
+    expect(recover).toHaveFocus();
+    await user.tab();
+    const closeRecover = screen.getByRole("button", { name: "Close Recover" });
+    expect(closeRecover).toHaveFocus();
+
+    await user.click(closeRecover);
+    expect(closeSetup.closest("[inert]")).toBeNull();
+    expect(closeSetup).toHaveFocus();
+  });
+
+  it("waits until Recover closes to show the unlock dialog", async () => {
+    const { update, user } = renderSetup();
+    update(true);
+    update(true, "deviceLocked");
+    expect(screen.queryByTestId("device-onboarding-unlock-sheet")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Close Recover" }));
+    expect(await screen.findByTestId("device-onboarding-unlock-sheet")).toBeVisible();
   });
 
   it.each(["deviceLocked", "awaitingSession"])(

@@ -420,35 +420,27 @@ describe("DeviceOnboardingFunnel", () => {
       ]);
     });
 
-    it("reports no Sync offer when the user leaves for Recover", () => {
-      finishSetup(SeedPath.NewSeed, { recover: true, offerLedgerSync: true });
-      advanceRecoverPitch();
-      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.protect));
-
-      expect(doneEvents()).toEqual([
-        [
-          "onboarding_done",
-          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
-        ],
-      ]);
-    });
-
-    it("finishes once when the user closes Recover before the Sync offer", () => {
+    it("saves the device and offers Sync when the user closes the Recover offer", () => {
       const { store } = finishSetup(SeedPath.NewSeed, { recover: true, offerLedgerSync: true });
       advanceRecoverPitch();
-      const close = screen.getByTestId(recoverNewSeedTestIds.close);
-      fireEvent.click(close);
-      fireEvent.click(close);
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.close));
 
       expect(store.getState().settings).toMatchObject({
         hasCompletedOnboarding: true,
         lastOnboardedDevice: nanoX,
         hasBeenUpsoldRecover: true,
       });
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(doneEvents()).toHaveLength(0);
+
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      advancePhrase();
+      fireEvent.click(explore());
       expect(doneEvents()).toEqual([
         [
           "onboarding_done",
-          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+          expect.objectContaining({ ledger_sync_eligibility: "yes", ledger_sync_done: "no" }),
         ],
       ]);
       expect(mockNavigate).toHaveBeenCalledTimes(1);
@@ -462,6 +454,12 @@ describe("DeviceOnboardingFunnel", () => {
       });
       advanceRecoverPitch();
       fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.close));
+
+      expect(screen.getByText(t("deviceOnboarding.karaoke.success.ready"))).toBeVisible();
+      expect(mockNavigate).not.toHaveBeenCalled();
+      advancePhrase();
+      fireEvent.click(explore());
+      act(() => void jest.advanceTimersByTime(0));
 
       expect(mockNavigate).toHaveBeenCalledWith("/");
       expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);

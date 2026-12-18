@@ -1,4 +1,5 @@
-import React, { createContext, useContext, type ReactNode } from "react";
+import React, { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { Route, Routes, useLocation, useMatch, type Location } from "react-router";
 import type { RecoverState } from "~/renderer/screens/recover/Player";
 import { DEVICE_ONBOARDING_CONNECT_ROUTE } from "../utils/routes";
@@ -23,14 +24,38 @@ export function RecoverRestoreRoutes({
   const setup = location.state?.deviceOnboardingLocation;
   const background = recover && setup && setupRoutes.has(setup.pathname) ? setup : undefined;
   const setupLocation = background ?? (setupRoutes.has(location.pathname) ? location : undefined);
+  const isOpen = !!background;
+  const { t } = useTranslation();
+  const recoverRef = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    if (isOpen) {
+      const active = document.activeElement;
+      returnFocus.current = active instanceof HTMLElement ? active : null;
+      recoverRef.current?.focus();
+    } else {
+      returnFocus.current?.focus();
+      returnFocus.current = null;
+    }
+  }, [isOpen]);
 
   return (
-    <RestoreOpen.Provider value={!!background}>
-      <Routes location={setupLocation}>{children}</Routes>
-      {background && (
-        <Routes>
-          <Route path="/recover/:appId" element={player} />
-        </Routes>
+    <RestoreOpen.Provider value={isOpen}>
+      <div className="contents" inert={isOpen} aria-hidden={isOpen || undefined}>
+        <Routes location={setupLocation}>{children}</Routes>
+      </div>
+      {isOpen && (
+        <div
+          ref={recoverRef}
+          role="region"
+          aria-label={t("myWallet.backupHub.recover.title")}
+          tabIndex={-1}
+        >
+          <Routes>
+            <Route path="/recover/:appId" element={player} />
+          </Routes>
+        </div>
       )}
     </RestoreOpen.Provider>
   );

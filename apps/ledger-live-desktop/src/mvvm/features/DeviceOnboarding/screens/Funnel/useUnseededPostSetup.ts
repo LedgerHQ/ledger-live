@@ -59,15 +59,16 @@ export function useUnseededPostSetup({
     syncOffered: sync.offered,
   });
   const onContinue = useCallback(() => setPastRecover(true), []);
-  const { showsDetail, remindLater, openRecover, closePitch } = useRecoverNewSeedActions({
-    funnel,
-    device,
-    wasReadOnlyAtEntry,
-    trackUnseededDone,
-    onContinue,
-  });
+  const { showsDetail, remindLater, openRecover, closePitch, deviceSaved } =
+    useRecoverNewSeedActions({
+      funnel,
+      device,
+      wasReadOnlyAtEntry,
+      onContinue,
+    });
   const finish = useUnseededSuccessFinish({
     device,
+    deviceSaved,
     wasReadOnlyAtEntry,
     sawRecoverPitch: pastRecover,
     trackUnseededDone,

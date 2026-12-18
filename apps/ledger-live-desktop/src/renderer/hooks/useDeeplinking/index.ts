@@ -6,6 +6,7 @@ import { useFeature } from "@features/platform-feature-flags";
 import { areSettingsLoaded, deepLinkUrlSelector } from "~/renderer/reducers/settings";
 import { isLocked as isLockedSelector } from "~/renderer/reducers/application";
 import { useDeepLinkHandler } from "./useDeepLinkHandler";
+import { stopStartupDeeplinkListener } from "./startupDeeplink";
 import { setDeepLinkUrl } from "~/renderer/actions/settings";
 
 function useDeeplink() {
@@ -34,6 +35,7 @@ function useDeeplink() {
   );
 
   useEffect(() => {
+    stopStartupDeeplinkListener();
     return deeplink.onOpen(handleBackgroundDeeplink);
   }, [handleBackgroundDeeplink]);
 
