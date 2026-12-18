@@ -801,6 +801,52 @@ describe("DeviceOnboardingFunnel", () => {
     });
   });
 
+  describe("unseeded reconnect during the setup (LIVE-44144)", () => {
+    const setupContext = {
+      onboardedOnEntry: false,
+      deviceModelId: DeviceModelId.NANO_X,
+      firmwareVersion: "2.8.2",
+      currentSetupStep: OnboardingStep.NewDevice,
+      lastDeviceState: null,
+      recoveryKeyBackupOpen: false,
+    } as unknown as FakeRun["context"];
+    const setupSnapshot = (isOnboarded: boolean) =>
+      ({
+        context: {
+          onboardedOnEntry: false,
+          deviceModelId: DeviceModelId.NANO_X,
+          firmwareVersion: "2.8.2",
+          isOnboarded,
+          genuineVerdict: null,
+          firmware: null,
+        },
+      }) as unknown as FakeRun["snapshot"];
+
+    it("should keep the security step while a reconnect after setup re-runs the checks", () => {
+      const { rerenderWith } = renderFunnel(
+        fakeRun({
+          state: "deviceSetup.newSeed",
+          context: setupContext,
+          snapshot: setupSnapshot(false),
+        }),
+      );
+      expect(screen.getByText("Security setup")).toBeInTheDocument();
+
+      for (const state of [
+        "awaitingSession",
+        "readingState",
+        "routing",
+        "checks.checksIdle",
+        "checks.checksSucceeded",
+        "deviceSetup.waiting",
+      ]) {
+        rerenderWith(fakeRun({ state, context: setupContext, snapshot: setupSnapshot(true) }));
+        expect(screen.getByText("Security setup")).toBeInTheDocument();
+        expect(screen.queryByText("Ledger Genuine Check")).toBeNull();
+      }
+    });
+  });
+
   describe("unseeded device", () => {
     const unseededContext = { onboardedOnEntry: false } as FakeRun["context"];
 

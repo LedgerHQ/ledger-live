@@ -81,6 +81,41 @@ export function holdsPreviousStage(
   );
 }
 
+/**
+ * A reconnect after the setup started re-runs the session checks before the setup resumes. The
+ * setup stage stays on screen during them, instead of the first check stage (step 1/5).
+ */
+export function holdsStageAfterSetup(
+  machineState: string | null,
+  hasSetupProgress: boolean,
+  osCheck: boolean,
+): boolean {
+  if (!hasSetupProgress || osCheck || machineState === null) return false;
+  return (
+    asChecksState(machineState)?.startsWith("checks.") === true ||
+    machineState === "routing" ||
+    machineState === setupExitState
+  );
+}
+
+/** Whether the setup screen keeps its previous stage on screen for this machine state. */
+export function holdsUnseededStage(
+  machineState: string | null,
+  options: Readonly<{
+    currentStep: string | null;
+    seeded: boolean;
+    hasSetupProgress: boolean;
+    updateAfterSetup: boolean;
+    osCheck: boolean;
+  }>,
+): boolean {
+  return (
+    waitsForUpdatedDevice(machineState, options.seeded, options.updateAfterSetup) ||
+    holdsStageAfterSetup(machineState, options.hasSetupProgress, options.osCheck) ||
+    holdsPreviousStage(machineState, options.currentStep)
+  );
+}
+
 /** Setup reconnects a dropped session itself, unless the funnel already recovers the device. */
 export function setupRecoversDrop(
   liveMachineState: string | null,
@@ -97,9 +132,12 @@ export function toUnseededStage(
     reportsRecoveryKey: boolean;
     updateAfterSetup: boolean;
     osCheck: boolean;
+    /** The setup started on this session or an earlier one: a reconnect keeps its stage. */
+    hasSetupProgress: boolean;
   }>,
 ): SetupScreenStage | null {
   if (!device || !machineState) return null;
+  if (holdsStageAfterSetup(machineState, options.hasSetupProgress, options.osCheck)) return null;
   const stage = toSetupStage({
     machineState,
     modelId: device.modelId,
