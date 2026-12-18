@@ -3,6 +3,7 @@ import type { UnknownAction } from "redux";
 import { PasswordIncorrectError } from "@ledgerhq/live-common/errors";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getDefaultAccountName } from "@domain/entity-account-name";
+import { initialAvatarState } from "@domain/entity-avatar";
 import { contactsInitialState } from "@domain/entity-contact";
 import { getKey } from "~/renderer/storage";
 import accountsReducer, { type AccountsState } from "~/renderer/reducers/accounts";
@@ -123,7 +124,11 @@ describe("initAccounts with the persisted wallet state (LIVE-41517)", () => {
       name: getDefaultAccountName(account),
     } as unknown as AccountUserData;
     const walletState: ExportedWalletState = {
-      ...exportWalletState({ wallet: walletInitialState, contacts: contactsInitialState }),
+      ...exportWalletState({
+        wallet: walletInitialState,
+        contacts: contactsInitialState,
+        avatar: initialAvatarState,
+      }),
       accountsData: { accountNames: [[account.id, renamedName]] },
     };
     return {
@@ -166,7 +171,8 @@ describe("initAccounts with the persisted wallet state (LIVE-41517)", () => {
 
     expect(accountNameSelector(wallet, { accountId: account.id })).toBe(renamedName);
     expect(
-      exportWalletState({ wallet, contacts: contactsInitialState }).accountsData.accountNames,
+      exportWalletState({ wallet, contacts: contactsInitialState, avatar: initialAvatarState })
+        .accountsData.accountNames,
     ).toEqual([[account.id, renamedName]]);
   });
 
@@ -201,7 +207,11 @@ describe("fetchAccounts", () => {
   it("reads the wallet state together with the accounts", async () => {
     const renamed = fakeTuple("btc-1", "bitcoin");
     const walletState: ExportedWalletState = {
-      ...exportWalletState({ wallet: walletInitialState, contacts: contactsInitialState }),
+      ...exportWalletState({
+        wallet: walletInitialState,
+        contacts: contactsInitialState,
+        avatar: initialAvatarState,
+      }),
       accountsData: { accountNames: [["btc-1", "From wallet"]] },
     };
     mockedGetKey.mockImplementation(async (_ns, keyPath) =>

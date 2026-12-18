@@ -96,6 +96,7 @@
     "@domain/entity-agent-intent-identity": "workspace:*",
     "@domain/entity-aggregated-asset": "workspace:*",
     "@domain/entity-analytics-consent": "workspace:*",
+    "@domain/entity-avatar": "workspace:*",
     "@domain/entity-card-asset-mapping": "workspace:^",
     "@domain/entity-client-identity": "workspace:*",
     "@domain/entity-contact": "workspace:*",

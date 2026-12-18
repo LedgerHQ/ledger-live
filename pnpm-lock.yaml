@@ -1196,6 +1196,9 @@ importers:
       '@domain/entity-analytics-consent':
         specifier: workspace:*
         version: link:../../domain/entity/analytics-consent
+      '@domain/entity-avatar':
+        specifier: workspace:*
+        version: link:../../domain/entity/avatar
       '@domain/entity-card-asset-mapping':
         specifier: workspace:^
         version: link:../../domain/entity/card-asset-mapping
@@ -2245,6 +2248,9 @@ importers:
       '@domain/entity-analytics-consent':
         specifier: workspace:*
         version: link:../../domain/entity/analytics-consent
+      '@domain/entity-avatar':
+        specifier: workspace:*
+        version: link:../../domain/entity/avatar
       '@domain/entity-card-asset-mapping':
         specifier: workspace:*
         version: link:../../domain/entity/card-asset-mapping
@@ -3662,6 +3668,9 @@ importers:
       '@domain/entity-account-name':
         specifier: workspace:^
         version: link:../../domain/entity/account-name
+      '@domain/entity-avatar':
+        specifier: workspace:^
+        version: link:../../domain/entity/avatar
       '@domain/entity-contact':
         specifier: workspace:^
         version: link:../../domain/entity/contact
@@ -9620,6 +9629,9 @@ importers:
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
+      '@shared/cloud-sync-module':
+        specifier: workspace:^
+        version: link:../../../shared/cloud-sync-module
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -28433,6 +28445,9 @@ importers:
       '@domain/entity-account-name':
         specifier: workspace:*
         version: link:../../domain/entity/account-name
+      '@domain/entity-avatar':
+        specifier: workspace:*
+        version: link:../../domain/entity/avatar
       '@domain/entity-contact':
         specifier: workspace:*
         version: link:../../domain/entity/contact

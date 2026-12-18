@@ -16,11 +16,6 @@ export const AvatarStateSchema = z.object({
   color: AvatarColorIdSchema,
 });
 
-export const AvatarDistantSchema = z.object({
-  icon: z.string().optional(),
-  color: z.string().optional(),
-});
-
 export const AvatarCatalogueSchema = z.object({
   icons: z.array(z.string()),
   colors: z.array(z.string()),

@@ -34,6 +34,7 @@
     "@domain/api-market-countervalues": "workspace:*",
     "@domain/entity-account": "workspace:^",
     "@domain/entity-account-name": "workspace:^",
+    "@domain/entity-avatar": "workspace:^",
     "@domain/entity-contact": "workspace:^",
     "@domain/entity-currency": "workspace:^",
     "@domain/entity-currency-crypto": "workspace:*",

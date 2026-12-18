@@ -40,6 +40,7 @@ import { AppSetCloudSyncAPIEnv } from "./AppSetCloudSyncAPIEnv";
 import { DeviceInteractionLayer } from "./DeviceInteractionLayer";
 import { trustchainLifecycle } from "@features/platform-wallet-sync/legacy";
 import type { DistantDocument } from "@shared/cloud-sync-module";
+import { initialAvatarState } from "@domain/entity-avatar";
 import { contactsInitialState } from "@domain/entity-contact";
 import { Loading } from "./Loading";
 import { State } from "./types";
@@ -49,6 +50,7 @@ const initialState: State = {
   nonImportedAccounts: [],
   walletState: {
     accountNames: new Map(),
+    avatar: initialAvatarState,
     contacts: contactsInitialState.contacts,
     walletSyncState: { data: null, version: 0 },
     recentAddresses: {},
