@@ -46,8 +46,7 @@ export const wire = buildTransport(
 
 function onConnectedDevicesChange(devices: Device[]) {
   setDevices(devices);
-  const target = pickPairingTarget(devices, wire.getState().target);
-  if (target) wire.setTarget(target);
+  wire.setTarget(pickPairingTarget(devices, wire.getState().target));
 }
 
 export default function DevToolsPage() {

@@ -17,14 +17,22 @@ describe("pickPairingTarget", () => {
   });
 
   it("should keep a target that is still connected", () => {
-    expect(pickPairingTarget([lld, lwm], "1")).toBeUndefined();
+    expect(pickPairingTarget([lld, lwm], "1")).toBe("1");
   });
 
   it("should move to the newest app once the target is gone", () => {
     expect(pickPairingTarget([lwm, restartedLld], "1")).toBe("10");
   });
 
-  it("should keep the target while no app is connected", () => {
+  it("should drop the target while no app is connected", () => {
     expect(pickPairingTarget([], "1")).toBeUndefined();
+  });
+
+  it("should pair again when the page reconnects to a restarted relay before the app", () => {
+    const whileTheRelayIsEmpty = pickPairingTarget([], "1");
+    const onceTheAppIsBack = pickPairingTarget([lld], whileTheRelayIsEmpty);
+
+    expect(whileTheRelayIsEmpty).toBeUndefined();
+    expect(onceTheAppIsBack).toBe("1");
   });
 });
