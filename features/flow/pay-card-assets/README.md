@@ -81,7 +81,8 @@ so the library can change without touching the drawer. `react-native-reanimated`
   order the caller does not hold. The list does not report a rejected promise: handle and log
   errors in `onReorder`. Until the moved order arrives, `isMovePending` is true for the dropped
   item, so the caller can show progress. Drops that follow each other quickly share the wait: the
-  first new order that arrives clears all their marks.
+  first new order that arrives clears all their marks. A refused move clears them too: the rebuilt
+  list shows `data` as it is, so no row waits for an order any more.
 - `SortableListHandle`: wrap the drag handle. Only the handle starts a drag, after a long press
   (`dragActivationDelay`, 200 ms by default).
 - `SortableListItemShadow`: a shadow that fades in while the item is dragged (`opacity` and

@@ -66,8 +66,8 @@ export function SortableList<T>({
     setPendingMoves(moves => moves.filter(move => move.keysAtMove === dataKeys));
   }
 
-  const rejectMove = useCallback((key: string) => {
-    setPendingMoves(moves => moves.filter(move => move.key !== key));
+  const rebuildFromData = useCallback(() => {
+    setPendingMoves([]);
     setActiveKey(null);
     setGridGeneration(generation => generation + 1);
   }, []);
@@ -85,19 +85,19 @@ export function SortableList<T>({
       ]);
       const answer = onReorder({ key, fromIndex, toIndex });
       if (answer === false) {
-        rejectMove(key);
+        rebuildFromData();
         return;
       }
       if (answer instanceof Promise) {
         void answer.then(
           resolved => {
-            if (resolved === false) rejectMove(key);
+            if (resolved === false) rebuildFromData();
           },
-          () => rejectMove(key),
+          () => rebuildFromData(),
         );
       }
     },
-    [onReorder, rejectMove],
+    [onReorder, rebuildFromData],
   );
 
   const pendingMoveKeys = useMemo(
