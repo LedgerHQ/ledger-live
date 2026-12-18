@@ -4,7 +4,7 @@ import type { KeyRingSession, KeyRingTreeUpdate } from "@features/platform-key-r
 import type {
   LedgerSyncPairingDropped,
   LedgerSyncPairingJoinOptions,
-  LedgerSyncPairingSuperseded,
+  LedgerSyncPairingJoinOutcome,
 } from "../types";
 import {
   isLedgerSyncOperationCurrent,
@@ -66,7 +66,7 @@ export async function startJoinPairing(
   context: PairingJoinContext,
   scannedUrl: string,
   session: KeyRingSession,
-): Promise<true | LedgerSyncPairingDropped | LedgerSyncPairingSuperseded | undefined> {
+): Promise<LedgerSyncPairingJoinOutcome> {
   const { client, memberName } = context.readLatest().options;
   // The key ring the pairing belongs to: its result is dropped once it changed.
   const operation = startLedgerSyncOperation(context.store.getState(), session);
@@ -139,16 +139,17 @@ export function sendPairingDigits(context: PairingJoinContext, digits: string) {
 
 /**
  * The pairing ended: stores the key tree, tracks the activation of a first key tree, clears the
- * digits state, then tells the app. `tree` is null when it ended without a key tree to store.
- * Returns `{ type: "dropped" }`, with nothing stored and `onDropped` called if it is the latest
- * pairing of the hook, when the key ring changed since `operation` started or the key tree was
- * not stored.
+ * digits state, then tells the app and returns `{ type: "joined" }`. `tree` is null when it ended
+ * without a key tree to store. Returns `{ type: "superseded" }` when the hook started a newer
+ * pairing since, and `{ type: "dropped" }`, with nothing stored and `onDropped` called if it is
+ * the latest pairing of the hook, when the key ring changed since `operation` started or the key
+ * tree was not stored.
  */
 export function onJoinSucceeded(
   context: PairingJoinContext,
   operation: LedgerSyncOperation,
   tree: KeyRingTreeUpdate | null,
-): true | LedgerSyncPairingDropped | LedgerSyncPairingSuperseded {
+): LedgerSyncPairingJoinOutcome {
   if (isSupersededPairing(context, operation)) return { type: "superseded" };
   if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
     return dropJoinPairing(context, operation);
@@ -166,23 +167,24 @@ export function onJoinSucceeded(
   }
   clearDigitsState(context);
   options.onJoined();
-  return true;
+  return { type: "joined" };
 }
 
 /**
- * The pairing failed: the app handles it, or `error` is thrown again. A pairing that the key ring
- * changed since `operation` started is dropped, its failure with it: `{ type: "dropped" }` is
- * returned, and the app is told with `onDropped` if it is the latest pairing of the hook.
+ * The pairing failed: the app handles it and `{ type: "failed" }` is returned, or `error` is thrown
+ * again. A pairing the hook replaced since resolves `{ type: "superseded" }`. A pairing that the
+ * key ring changed since `operation` started is dropped, its failure with it: `{ type: "dropped" }`
+ * is returned, and the app is told with `onDropped` if it is the latest pairing of the hook.
  */
 export function onJoinFailed(
   context: PairingJoinContext,
   operation: LedgerSyncOperation,
   error: unknown,
-): LedgerSyncPairingDropped | LedgerSyncPairingSuperseded | undefined {
+): LedgerSyncPairingJoinOutcome {
   if (isSupersededPairing(context, operation)) return { type: "superseded" };
   if (!isLedgerSyncOperationCurrent(context.store.getState(), operation)) {
     return dropJoinPairing(context, operation);
   }
-  if (context.readLatest().options.onFailure(error)) return;
+  if (context.readLatest().options.onFailure(error)) return { type: "failed" };
   throw error;
 }
