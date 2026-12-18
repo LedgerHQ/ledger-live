@@ -68,10 +68,16 @@ import {
   type AccountExistenceState,
 } from "@domain/entity-account-existence";
 import { accountGateSlice, type AccountGateState } from "@domain/entity-account-gate";
+import {
+  accountModuleDataSlice,
+  type AccountModuleDataState,
+} from "@features/platform-coin-modules";
 import { accountBalancesSlice, type AccountBalancesState } from "@domain/entity-account-balance";
 import {
   accountOperationsSlice,
+  accountPendingOperationsSlice,
   type AccountOperationsState,
+  type AccountPendingOperationsState,
 } from "@domain/entity-account-operation";
 import {
   accountBalanceHistoriesSlice,
@@ -190,6 +196,8 @@ export type State = LLDRTKApiState & {
   accountGate: AccountGateState;
   accountBalances: AccountBalancesState;
   accountOperations: AccountOperationsState;
+  accountPendingOperations: AccountPendingOperationsState;
+  accountModuleData: AccountModuleDataState;
   accountBalanceHistories: AccountBalanceHistoriesState;
   accountEntries: AccountEntriesState;
   discoveredAccounts: DiscoveredAccountsState;
@@ -280,6 +288,8 @@ const appReducer = combineReducers({
   accountGate: accountGateSlice.reducer,
   accountBalances: accountBalancesSlice.reducer,
   accountOperations: accountOperationsSlice.reducer,
+  accountPendingOperations: accountPendingOperationsSlice.reducer,
+  accountModuleData: accountModuleDataSlice.reducer,
   accountBalanceHistories: accountBalanceHistoriesSlice.reducer,
   accountEntries: accountsSlice.reducer,
   discoveredAccounts: discoveredAccountsSlice.reducer,

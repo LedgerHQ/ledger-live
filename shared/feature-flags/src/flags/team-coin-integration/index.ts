@@ -1,3 +1,4 @@
+export * from "./accountModuleAccountSource";
 export * from "./addressPoisoningOperationsFilter";
 export * from "./coinObservability";
 export * from "./concordiumIdAppLinks";

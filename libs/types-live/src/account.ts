@@ -162,6 +162,11 @@ and all parts where we would need it, we would need to cast,
 
 and that BitcoinAccount type would be part of a coin integration family specific indeed.
  */
+export type AccountModuleRecord = {
+  state?: { version: number; data: unknown };
+  history: unknown[];
+};
+
 export type Account = {
   type: "Account";
   // unique account identifier
@@ -247,6 +252,7 @@ export type Account = {
   sellOperationIds?: string[];
   // Hash used to discard tx history on sync
   syncHash?: string | undefined;
+  accountModule?: AccountModuleRecord;
   // Array of NFTs computed by diffing NFTOperations ordered from newest to oldest
   nfts?: ProtoNFT[];
 };
@@ -312,6 +318,7 @@ export type AccountRaw = {
   sellOperationIds?: string[];
   syncHash?: string | undefined;
   nfts?: ProtoNFTRaw[];
+  accountModule?: AccountModuleRecord;
 };
 
 /** */

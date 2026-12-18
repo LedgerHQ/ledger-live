@@ -252,6 +252,11 @@ export type CoinModuleLoader<
    * family's accounts to FullSync, while `loadLocalApi` stays reachable. Served when absent.
    */
   localApiServesAccountData?: boolean;
+  /**
+   * The family's UTXO coin module, for the account module to serve the accounts keyed on an extended
+   * public key. Its contract is the UTXO account module's, not `CoinModuleImpl`.
+   */
+  loadUtxoCoinModule?: () => Promise<() => unknown>;
   /** Kept off `loadLocalApi` so the main coin-module api stays the generic `CoinModuleImpl` contract. */
   loadSponsoredApi?: () => Promise<(currencyId: string) => SponsoredCoinApi>;
   loadStakeDepositEstimate?: () => Promise<(account: A) => Promise<StakeDepositEstimate>>;

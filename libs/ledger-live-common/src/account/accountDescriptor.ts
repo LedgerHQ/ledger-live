@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { AccountContext } from "@domain/entity-account-context";
 import type { CompositeAccountKey } from "../coin-modules/types";
-import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
+import { CryptoCurrencyIdSchema, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { Account, DerivationMode } from "@ledgerhq/types-live";
 import {
   asDerivationMode,
@@ -264,6 +264,25 @@ function legacyKeyFields(
   return { freshAddress: descriptor.key };
 }
 
+/**
+ * The derivation mode and account index a path (`84'/0'/0'`) follows, the first mode of the currency
+ * that matches. An account-level path matches when `accountLevel` is set (an extended key's).
+ */
+export function derivationOfPath(
+  currency: CryptoCurrency,
+  path: string,
+  accountLevel: boolean,
+): { derivationMode: DerivationMode; index: number } | undefined {
+  for (const derivationMode of getDerivationModesForCurrency(currency)) {
+    const scheme = getDerivationScheme({ derivationMode, currency });
+    const index = matchSchemeToPath(scheme, currency.coinType, path, accountLevel);
+    if (index === null || !derivationModeSupportsIndex(derivationMode, index)) continue;
+    if (index < getDerivationModeStartsAt(derivationMode)) continue;
+    return { derivationMode, index };
+  }
+  return undefined;
+}
+
 /** Lossy for address descriptors: the path is account-level, so `freshAddressPath` is not restored until the next sync. A public-key family gets its key, not its address. */
 export function toLegacyAccount(
   input: AccountDescriptor,
@@ -281,17 +300,15 @@ export function toLegacyAccount(
   }
   const customData = context && getLegacyAccountContext(family)?.toCustomData(context);
   if (PUBLIC_KEY_FAMILIES.has(family)) assertPublicKey(descriptor.key, currencyId);
-  const path = fromDescriptorPath(descriptor.path);
-
-  for (const derivationMode of getDerivationModesForCurrency(currency)) {
-    const scheme = getDerivationScheme({ derivationMode, currency });
-    const index = matchSchemeToPath(scheme, currency.coinType, path, descriptor.type === "utxo");
-    if (index === null || !derivationModeSupportsIndex(derivationMode, index)) continue;
-    if (index < getDerivationModeStartsAt(derivationMode)) continue;
+  const derivation = derivationOfPath(
+    currency,
+    fromDescriptorPath(descriptor.path),
+    descriptor.type === "utxo",
+  );
+  if (derivation) {
     const fields: LegacyAccountFields = {
       currencyId,
-      derivationMode,
-      index,
+      ...derivation,
       ...legacyKeyFields(descriptor, family, currencyId),
     };
     return customData ? { ...fields, customData } : fields;

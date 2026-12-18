@@ -165,6 +165,25 @@ describe("createTransaction", () => {
     });
   });
 
+  it("returns the Bitcoin default transaction with the legacy coin control defaults", () => {
+    const account = {
+      type: "Account",
+      currency: getCryptoCurrencyById("bitcoin"),
+    } as unknown as Account;
+
+    expect(createTransaction(account)).toEqual({
+      family: "bitcoin",
+      amount: new BigNumber(0),
+      recipient: "",
+      fees: null,
+      useAllAmount: false,
+      mode: "send",
+      feesStrategy: "medium",
+      nonce: new BigNumber(0),
+      utxoStrategy: { strategy: 0, excludeUTXOs: [] },
+    });
+  });
+
   it("returns the Casper default native send transaction", () => {
     const account = {
       type: "Account",

@@ -1,965 +1,767 @@
+import { AccountDataNotServedError } from "@domain/api-account-data";
 import {
-  AccountDataNotServedError,
-  createAccountDataRouter,
-  type AccountDataSource,
-} from "@domain/api-account-data";
-import { AccountReceiveSchema } from "@domain/entity-account-receive";
+  SignatureMismatchError,
+  TransactionNotSignableError,
+  type SigningDevice,
+  type TransactionSignEvent,
+} from "@domain/api-account-transaction";
+import { AccountUUIDSchema } from "@domain/entity-account";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
-import { AccountDataSourceIdSchema } from "@domain/entity-account-data";
-import { AccountKeySchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
-import { DerivationPathSchema } from "@domain/entity-derivation-path";
-import { NetworkIdSchema } from "@domain/entity-network";
-import { computeAccountUUID } from "@domain/entity-account/schema.mock";
-import type {
-  CoinModuleBalanceApi,
-  CoinModuleHost,
-  CoinModuleOperation,
-  CoinModuleOperationsPage,
-} from "./host";
+import type { AccountDataKind } from "@domain/entity-account-data";
+import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-account-descriptor";
+import { AccountReceiveSchema } from "@domain/entity-account-receive";
+import { SendRequestSchema, type PreparedTransaction } from "@domain/entity-account-transaction";
+import type { AccountModuleApi, AccountOperation } from "@ledgerhq/account-module-framework";
+import type { Stake } from "@ledgerhq/coin-module-framework/api/types";
+import { lastValueFrom, toArray } from "rxjs";
+import type { AccountModuleBinding, AccountModuleHost } from "./accountModuleHost";
 import { createCoinModuleSource } from "./createCoinModuleSource";
-import { MAX_PAGES_PER_READ } from "./internals/readOperationsPage";
 
-const XPUB =
-  "xpub6BosfCnifzxcFwrSzQiqu2DBVTshkCXacvNsWGYJVVhhawA7d4R5WSE1S2G4UrqdKFNvJx3bR7MNfYTc4FXnAFzBVNMcJYHx5ENKnG9WNzh";
+const BTC_XPUB =
+  "xpub6CUGRUonZSQ4TWtTMmzXdrXDtypWKiKrhko4egpiMZbpiaQL2jkwSB1icqYh2cfDfVxdx4df189oLKnC5fSwqPfgyP3hooxujYzAu3fDVmz";
+const ETH_ADDRESS = "0x1111111111111111111111111111111111111111";
+const RECIPIENT = "0x2222222222222222222222222222222222222222";
 
-const utxo: AccountDescriptor = {
-  purpose: "account",
-  version: "2",
-  type: "utxo",
-  network: NetworkIdSchema.parse("bitcoin"),
-  key: AccountKeySchema.parse(XPUB),
-  path: DerivationPathSchema.parse("m/84h/0h/0h"),
-};
-
-const address = (network: string, value: string): AccountDescriptor => ({
+const ethDescriptor = AccountDescriptorSchema.parse({
   purpose: "account",
   version: "2",
   type: "address",
-  network: NetworkIdSchema.parse(network),
-  key: AccountKeySchema.parse(value),
-  path: DerivationPathSchema.parse("m/44h/60h/0h/0/0"),
+  network: "ethereum",
+  key: ETH_ADDRESS,
+  path: "m/44h/60h/0h/0/0",
 });
 
-const ethereum = address("ethereum", "0xabc");
-
-const USDT = "ethereum/erc20/usd_tether__erc20_";
-const USDT_ASSET = { type: "erc20", assetReference: "0xdac17f958d2ee523a2206206994597c13d831ec7" };
-const SPAM_ASSET = { type: "erc20", assetReference: "0xspam" };
-
-const tokenIds: Record<string, string> = {
-  [USDT_ASSET.assetReference]: USDT,
-  [SPAM_ASSET.assetReference]: "ethereum/erc20/spam",
-};
-
-const hostOf = (
-  balances: Record<string, Balance[]>,
-  options: Partial<CoinModuleBalanceApi> & { blacklist?: string[]; readsXpub?: boolean } = {},
-) => {
-  const getBalance = jest.fn(async (subject: string) => balances[subject] ?? []);
-  const getApi = jest.fn(async (_currencyId: string): Promise<CoinModuleBalanceApi> => ({
-    getBalance,
-    getTokenId: async asset =>
-      "assetReference" in asset && asset.assetReference
-        ? tokenIds[asset.assetReference]
-        : undefined,
-    ...options,
-  }));
-  const host: CoinModuleHost = {
-    isCurrencySupported: id => ["bitcoin", "ethereum"].includes(id),
-    readsXpub: id => (options.readsXpub ?? true) && id === "bitcoin",
-    getApi,
-    blacklistedTokenIds: () => options.blacklist ?? [],
-  };
-  return { host, getBalance, getApi };
-};
-
-const fallback: AccountDataSource = {
-  id: AccountDataSourceIdSchema.parse("full-sync"),
-  supports: () => true,
-  read: { balance: async () => [], operations: async () => ({ operations: [] }) },
-};
-
-const nativeOperation = (hash: string, date: string): CoinModuleOperation => ({
-  id: `${hash}-IN`,
-  type: "IN",
-  senders: ["0xdef"],
-  recipients: ["0xabc"],
-  value: 1n,
-  asset: { type: "native" },
-  tx: { hash, block: { height: 1 }, fees: 0n, date: new Date(date), failed: false },
+const btcDescriptor = AccountDescriptorSchema.parse({
+  purpose: "account",
+  version: "2",
+  type: "utxo",
+  network: "bitcoin",
+  key: BTC_XPUB,
+  path: "m/84h/0h/0h",
 });
 
-/** The coin module's pages of `0xabc`, keyed by the cursor that reads each; the first one by `""`. */
-const operationsHostOf = (
-  pages: Record<string, CoinModuleOperationsPage>,
-  { paginates = true }: { paginates?: boolean } = {},
-) => {
-  const listOperations = jest.fn(
-    async (_subject: string, { cursor }: { cursor?: string; limit?: number }) =>
-      pages[cursor ?? ""] ?? { items: [] },
-  );
-  const getOperationsApi = jest.fn(async (_currencyId: string) => ({ listOperations }));
-  const host: CoinModuleHost = {
-    ...hostOf({}).host,
-    paginatesOperations: id => paginates && id === "ethereum",
-    getOperationsApi,
-  };
-  return { host, listOperations, getOperationsApi };
-};
+const ACCOUNT_UUID = AccountUUIDSchema.parse("00000000-0000-5000-8000-000000000001");
 
-const idsOf = ({ operations }: { operations: { id: string }[] }) => operations.map(({ id }) => id);
-
-const readBalance = (host: CoinModuleHost, descriptor: AccountDescriptor) =>
-  createAccountDataRouter([createCoinModuleSource(host)]).read("balance", descriptor);
-
-const targetOf = (descriptor: AccountDescriptor) => ({
-  accountUUID: computeAccountUUID(descriptor),
+const targetOf = (descriptor: AccountDescriptor, cursor?: string, signal?: AbortSignal) => ({
+  accountUUID: ACCOUNT_UUID,
   descriptor,
+  cursor,
+  signal,
 });
+
+const at = (iso: string) => new Date(iso);
+
+function operation(overrides: Partial<AccountOperation> & { id: string }): AccountOperation {
+  return {
+    hash: `0x${overrides.id}`,
+    type: "OUT",
+    value: 1_000n,
+    fee: 0n,
+    asset: { type: "native" },
+    senders: [ETH_ADDRESS],
+    recipients: [RECIPIENT],
+    block: { height: 20_000_000, hash: "0xblock", time: at("2026-12-08T10:00:00.000Z") },
+    date: at("2026-12-08T10:00:00.000Z"),
+    failed: false,
+    ...overrides,
+  };
+}
+
+function createFakeModule(overrides: Partial<AccountModuleApi> = {}): AccountModuleApi {
+  const module: AccountModuleApi = {
+    getBalances: jest.fn(async () => ({ value: [] })),
+    listOperations: jest.fn(async () => ({ value: { items: [] } })),
+    getPendingOperations: jest.fn(async () => ({ value: [] })),
+    getStakes: jest.fn(async () => ({ value: [] })),
+    getAddresses: jest.fn(async () => ({ value: [] })),
+    getFreshAddress: jest.fn(async () => ({
+      value: { address: ETH_ADDRESS, derivationPath: "44'/60'/0'/0/0", index: 0 },
+    })),
+    getFreshAddresses: jest.fn(async () => ({ value: [] })),
+    readBatch: jest.fn(async (context, account, request, options) => ({
+      value: {
+        ...(request.balances
+          ? { balances: (await module.getBalances(context, account, options)).value }
+          : {}),
+        ...(request.operations
+          ? {
+              operations: (
+                await module.listOperations(context, account, { ...request.operations, ...options })
+              ).value,
+            }
+          : {}),
+        ...(request.pendingOperations
+          ? {
+              pendingOperations: (await module.getPendingOperations(context, account, options))
+                .value,
+            }
+          : {}),
+      },
+    })),
+    estimateFees: jest.fn(async () => ({ value: 21_000n })),
+    validateIntent: jest.fn(async () => ({
+      errors: {},
+      warnings: {},
+      estimatedFees: 21_000n,
+      amount: 100n,
+      totalSpent: 21_100n,
+    })),
+    estimateMaxSpendable: jest.fn(async () => 0n),
+    craftTransaction: jest.fn(async () => ({
+      transaction: "0xraw",
+      operation: operation({ id: "", hash: "", block: null, optimistic: true }),
+    })),
+    combine: jest.fn(async () => "0xsigned"),
+    broadcast: jest.fn(async (_ctx, _acc, _tx, crafted) => ({
+      ...crafted.operation,
+      hash: "0xhash",
+    })),
+    ...overrides,
+  };
+  return module;
+}
+
+function createBinding(
+  module: AccountModuleApi,
+  overrides: Partial<AccountModuleBinding> = {},
+): AccountModuleBinding {
+  return {
+    module,
+    context: {
+      config: async () => ({
+        status: { type: "active" },
+        name: "Ethereum",
+        unit: { code: "ETH", name: "ETH", magnitude: 18 },
+      }),
+      logger: () => undefined,
+    },
+    accountDataOf: async (_uuid, descriptor) => ({
+      descriptor: {
+        network: "ethereum",
+        index: 0,
+        key: descriptor.key,
+        derivationPath: "44'/60'/0'/0/0",
+      },
+      state: { get: async () => undefined, put: async () => undefined },
+      history: {
+        upsert: async () => undefined,
+        remove: async () => undefined,
+        list: async () => ({ items: [] }),
+      },
+    }),
+    resolveTokenId: async asset => {
+      if (!("assetReference" in asset)) return undefined;
+      if (asset.assetReference === "0xusdc") return "ethereum/erc20/usd__coin";
+      if (asset.assetReference === "0xscam") return "ethereum/erc20/scam";
+      return undefined;
+    },
+    servesStaking: true,
+    ...overrides,
+  };
+}
+
+function createHost(
+  module: AccountModuleApi,
+  overrides: Partial<AccountModuleHost> = {},
+  bindingOverrides: Partial<AccountModuleBinding> = {},
+): AccountModuleHost {
+  const binding = createBinding(module, bindingOverrides);
+  return {
+    isCurrencySupported: currencyId => currencyId === "ethereum" || currencyId === "bitcoin",
+    supportsUtxo: currencyId => currencyId === "bitcoin",
+    servesOperations: () => true,
+    servesReceive: () => true,
+    getAccountModule: async () => binding,
+    ...overrides,
+  };
+}
+
+const stake = (overrides: Partial<Stake>): Stake => ({
+  uid: "stake-1",
+  address: ETH_ADDRESS,
+  delegate: "0xvalidator",
+  state: "active",
+  asset: { type: "native" },
+  amount: 32_000_000_000_000_000_000n,
+  actions: ["undelegate", "claim_reward"],
+  ...overrides,
+});
+
+const deferred = () => {
+  let resolve!: () => void;
+  const promise = new Promise<void>(r => {
+    resolve = r;
+  });
+  return { promise, resolve };
+};
+
+const signer = () => jest.fn(async () => ({ signatures: ["0xdevicesig"], pubkey: "0xpubkey" }));
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+const signedEventOf = (events: TransactionSignEvent[]) => {
+  const last = events.at(-1);
+  if (last?.type !== "signed") throw new Error("Not signed");
+  return last.signed;
+};
 
 describe("createCoinModuleSource", () => {
-  it("is named after the coin module", () => {
-    expect(createCoinModuleSource(hostOf({}).host).id).toBe("coin-module");
+  describe("supports", () => {
+    it("serves the account kinds of a supported currency", () => {
+      const source = createCoinModuleSource(createHost(createFakeModule()));
+      expect(source.id).toBe("coin-module");
+      for (const kind of [
+        "balance",
+        "operations",
+        "receive",
+        "staking",
+        "accountExistence",
+        "accountGate",
+      ]) {
+        expect(source.supports(ethDescriptor, kind as AccountDataKind)).toBe(true);
+      }
+      expect(source.supports(ethDescriptor, "balanceHistory" as AccountDataKind)).toBe(false);
+    });
+
+    it("serves a utxo descriptor only for a currency the host reads from its xpub", () => {
+      const source = createCoinModuleSource(
+        createHost(createFakeModule(), { supportsUtxo: () => false }),
+      );
+      expect(source.supports(btcDescriptor, "balance")).toBe(false);
+    });
+
+    it("leaves operations and receive to the next source when the host does not serve them", () => {
+      const source = createCoinModuleSource(
+        createHost(createFakeModule(), {
+          servesOperations: undefined,
+          servesReceive: () => false,
+        }),
+      );
+      expect(source.supports(ethDescriptor, "operations")).toBe(false);
+      expect(source.supports(ethDescriptor, "receive")).toBe(false);
+      expect(source.supports(ethDescriptor, "balance")).toBe(true);
+    });
   });
 
-  describe("supports", () => {
-    const { supports } = createCoinModuleSource(hostOf({}).host);
-
-    it("serves a utxo and an account-based account whose currency has a registered coin module", () => {
-      expect(supports(utxo, "balance")).toBe(true);
-      expect(supports(ethereum, "balance")).toBe(true);
+  describe("refreshing reads", () => {
+    it("runs the refreshing reads of one account one after the other", async () => {
+      const events: string[] = [];
+      const module = createFakeModule({
+        getBalances: jest.fn(async () => {
+          events.push("balance:start");
+          await new Promise(resolve => setTimeout(resolve, 15));
+          events.push("balance:end");
+          return { value: [{ value: 1000n, asset: { type: "native" as const } }] };
+        }),
+        listOperations: jest.fn(async () => {
+          events.push("operations");
+          return { value: { items: [] } };
+        }),
+      });
+      const source = createCoinModuleSource(createHost(module));
+      const target = targetOf(ethDescriptor);
+      await Promise.all([
+        source.read!.balance!(target, undefined),
+        source.read!.operations!(target, undefined),
+      ]);
+      expect(events).toEqual(["balance:start", "balance:end", "operations"]);
     });
 
-    it("leaves out a currency without coin module, and a network no currency has", () => {
-      expect(supports(address("ethereum_sepolia", "0x1"), "balance")).toBe(false);
-      expect(supports(address("not_a_network", "0x1"), "balance")).toBe(false);
+    it("passes a signal to the refresh and aborts it once the timeout has passed", async () => {
+      const module = createFakeModule({
+        getBalances: jest.fn(
+          (_ctx, _account, options) =>
+            new Promise((_resolve, reject) => {
+              options?.signal?.addEventListener("abort", () => reject(options.signal?.reason));
+            }),
+        ),
+      });
+      const source = createCoinModuleSource(createHost(module), { refreshTimeoutMs: 10 });
+      await expect(source.read!.balance!(targetOf(ethDescriptor), undefined)).rejects.toMatchObject(
+        { name: "AccountRefreshTimeoutError" },
+      );
     });
 
-    it("serves the operations of a currency only where its coin module pages them", () => {
-      const paging = createCoinModuleSource(operationsHostOf({}).host);
-      const notPaging = createCoinModuleSource(operationsHostOf({}, { paginates: false }).host);
+    it("frees the account once a refresh fails, for the next read", async () => {
+      const getBalances = jest
+        .fn()
+        .mockRejectedValueOnce(new Error("network down"))
+        .mockResolvedValueOnce({ value: [{ value: 5n, asset: { type: "native" } }] });
+      const source = createCoinModuleSource(createHost(createFakeModule({ getBalances })));
+      await expect(source.read!.balance!(targetOf(ethDescriptor), undefined)).rejects.toThrow(
+        "network down",
+      );
+      await expect(source.read!.balance!(targetOf(ethDescriptor), undefined)).resolves.toEqual([
+        { assetId: "ethereum", balance: "5", spendableBalance: "5" },
+      ]);
+    });
 
-      expect(paging.supports(ethereum, "operations")).toBe(true);
-      expect(notPaging.supports(ethereum, "operations")).toBe(false);
-      expect(notPaging.supports(ethereum, "balance")).toBe(true);
-      expect(supports(ethereum, "operations")).toBe(false);
+    it("rejects with the caller's reason without calling the module once aborted", async () => {
+      const module = createFakeModule();
+      const controller = new AbortController();
+      controller.abort(new Error("left the screen"));
+      const source = createCoinModuleSource(createHost(module));
+      await expect(
+        source.read!.balance!(targetOf(ethDescriptor, undefined, controller.signal), undefined),
+      ).rejects.toThrow("left the screen");
+      expect(module.getBalances).not.toHaveBeenCalled();
     });
   });
 
   describe("balance", () => {
-    it("reads an account-based account by its address, native coin first, then its listed tokens", async () => {
-      const { host, getBalance } = hostOf({
-        "0xabc": [
-          { value: 7n, asset: USDT_ASSET, locked: 2n },
-          { value: 1_000n, asset: { type: "native" }, locked: 400n },
-        ],
-      });
-
-      const { data } = await readBalance(host, ethereum);
-
-      expect(getBalance).toHaveBeenCalledWith("0xabc");
-      expect(data).toEqual([
-        { assetId: "ethereum", balance: "1000", spendableBalance: "600" },
-        { assetId: USDT, balance: "7", spendableBalance: "5" },
-      ]);
+    it("answers the coin module's own error when the account module wraps it", async () => {
+      const cause = new Error("Method Not Allowed");
+      const wrapped = Object.assign(new Error(""), { name: "UnexpectedGetBalanceError", cause });
+      const source = createCoinModuleSource(
+        createHost(createFakeModule({ getBalances: jest.fn(async () => Promise.reject(wrapped)) })),
+      );
+      await expect(source.read!.balance!(targetOf(ethDescriptor), undefined)).rejects.toBe(cause);
     });
 
-    it("reads a utxo account by its xpub", async () => {
-      const { host, getBalance, getApi } = hostOf({
-        [XPUB]: [{ value: 5_000n, asset: { type: "native" } }],
-      });
-
-      const { data } = await readBalance(host, utxo);
-
-      expect(getApi).toHaveBeenCalledWith("bitcoin");
-      expect(getBalance).toHaveBeenCalledWith(XPUB);
-      expect(data).toEqual([{ assetId: "bitcoin", balance: "5000", spendableBalance: "5000" }]);
-    });
-
-    it("answers a zero native balance when the coin module reports none", async () => {
-      const { host } = hostOf({ "0xabc": [] });
-
-      await expect(readBalance(host, ethereum)).resolves.toMatchObject({
-        data: [{ assetId: "ethereum", balance: "0", spendableBalance: "0" }],
-      });
-    });
-
-    it("never reports a spendable amount above the balance or below zero", async () => {
-      const { host } = hostOf({
-        "0xabc": [{ value: 10n, asset: { type: "native" }, locked: 30n }],
-      });
-
-      await expect(readBalance(host, ethereum)).resolves.toMatchObject({
-        data: [{ balance: "10", spendableBalance: "0" }],
-      });
-    });
-
-    it("leaves out a token the host does not list or blacklists", async () => {
-      const unlisted = { type: "erc20", assetReference: "0xunknown" };
-      const { host } = hostOf(
+    it("leaves the balance to the next source when the binding reads none", async () => {
+      const module = createFakeModule();
+      const source = createCoinModuleSource(createHost(module, {}, { servesBalance: false }));
+      await expect(source.read!.balance!(targetOf(ethDescriptor), undefined)).rejects.toMatchObject(
         {
-          "0xabc": [
-            { value: 1n, asset: { type: "native" } },
-            { value: 2n, asset: USDT_ASSET },
-            { value: 3n, asset: SPAM_ASSET },
-            { value: 4n, asset: unlisted },
-          ],
+          name: "AccountDataNotServedError",
         },
-        { blacklist: ["ethereum/erc20/spam"] },
       );
-
-      const { data } = await readBalance(host, ethereum);
-
-      expect(data.map(({ assetId }) => assetId)).toEqual(["ethereum", USDT]);
+      expect(module.getBalances).not.toHaveBeenCalled();
     });
 
-    it("takes the first native entry, or sums them when the family partitions its native balance", async () => {
-      const entries: Balance[] = [
-        { value: 100n, asset: { type: "native" }, locked: 10n },
-        { value: 50n, asset: { type: "native" }, locked: 50n },
-      ];
-
-      const single = await readBalance(hostOf({ "0xabc": entries }).host, ethereum);
-      const summed = await readBalance(
-        hostOf({ "0xabc": entries }, { partitionsNativeBalance: true }).host,
-        ethereum,
-      );
-
-      expect(single.data).toEqual([
-        { assetId: "ethereum", balance: "100", spendableBalance: "90" },
-      ]);
-      expect(summed.data).toEqual([
-        { assetId: "ethereum", balance: "150", spendableBalance: "90" },
-      ]);
-    });
-
-    it("fails the read when the coin module does", async () => {
-      const { host, getBalance } = hostOf({});
-      getBalance.mockRejectedValueOnce(new Error("explorer down"));
-
-      await expect(readBalance(host, ethereum)).rejects.toThrow("explorer down");
-    });
-
-    it("loads the coin module of each currency when it reads", async () => {
-      const { host, getApi } = hostOf({});
-
-      await readBalance(host, ethereum);
-
-      expect(getApi).toHaveBeenCalledWith("ethereum");
-    });
-
-    it("reads the accounts of one tick one by one, each by its own address or xpub", async () => {
-      const { host, getBalance } = hostOf({
-        "0x1": [{ value: 1n, asset: { type: "native" } }],
-        "0x2": [{ value: 2n, asset: { type: "native" } }],
-        [XPUB]: [{ value: 3n, asset: { type: "native" } }],
+    it("lists the native coin first, then the listed tokens not blacklisted", async () => {
+      const module = createFakeModule({
+        getBalances: jest.fn(async () => ({
+          value: [
+            { value: 1000n, locked: 300n, asset: { type: "native" as const } },
+            { value: 5_000_000n, asset: { type: "erc20", assetReference: "0xusdc" } },
+            { value: 999n, asset: { type: "erc20", assetReference: "0xscam" } },
+          ],
+        })),
       });
-      const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-      const answers = await Promise.all([
-        router.read("balance", address("ethereum", "0x1")),
-        router.read("balance", utxo),
-        router.read("balance", address("ethereum", "0x2")),
-      ]);
-
-      expect(answers.map(({ data }) => data[0])).toEqual([
-        { assetId: "ethereum", balance: "1", spendableBalance: "1" },
-        { assetId: "bitcoin", balance: "3", spendableBalance: "3" },
-        { assetId: "ethereum", balance: "2", spendableBalance: "2" },
-      ]);
-      expect(getBalance.mock.calls.map(([subject]) => subject).sort()).toEqual([
-        "0x1",
-        "0x2",
-        XPUB,
+      const source = createCoinModuleSource(
+        createHost(module, { blacklistedTokenIds: () => ["ethereum/erc20/scam"] }),
+      );
+      expect(await source.read!.balance!(targetOf(ethDescriptor), undefined)).toEqual([
+        { assetId: "ethereum", balance: "1000", spendableBalance: "700" },
+        { assetId: "ethereum/erc20/usd__coin", balance: "5000000", spendableBalance: "5000000" },
       ]);
     });
-  });
 
-  describe("balance single", () => {
-    it("reads one account, and throws what the coin module throws", async () => {
-      const { host, getBalance } = hostOf({ [XPUB]: [{ value: 3n, asset: { type: "native" } }] });
-      const read = createCoinModuleSource(host).read?.balance;
-
-      await expect(read?.(targetOf(utxo), undefined)).resolves.toEqual([
-        { assetId: "bitcoin", balance: "3", spendableBalance: "3" },
-      ]);
-      getBalance.mockRejectedValueOnce(new Error("explorer down"));
-      await expect(read?.(targetOf(ethereum), undefined)).rejects.toThrow("explorer down");
-    });
-  });
-
-  it("reads no batch, the router limiting and settling the accounts itself", () => {
-    expect(createCoinModuleSource(hostOf({}).host).readBatch).toBeUndefined();
-  });
-
-  it("reads the address the host computes from the account key", async () => {
-    const { host, getBalance } = hostOf({});
-    await readBalance({ ...host, addressOf: async (_, key) => `address of ${key}` }, ethereum);
-
-    expect(getBalance).toHaveBeenCalledWith("address of 0xabc");
-  });
-
-  it("fails only the account of a currency whose coin module does not load", async () => {
-    const { host, getApi } = hostOf({ [XPUB]: [{ value: 3n, asset: { type: "native" } }] });
-    const loadApi = getApi.getMockImplementation()!;
-    getApi.mockImplementation(async currencyId => {
-      if (currencyId === "ethereum") throw new Error("chunk failed");
-      return loadApi(currencyId);
-    });
-    const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-    const answers = await Promise.allSettled([
-      router.read("balance", ethereum),
-      router.read("balance", utxo),
-    ]);
-
-    expect(answers.map(({ status }) => status)).toEqual(["rejected", "fulfilled"]);
-  });
-
-  it("falls through to the next ranked source for a utxo account when the coin module reads no xpub", async () => {
-    const { host, getApi } = hostOf({}, { readsXpub: false });
-    const router = createAccountDataRouter([createCoinModuleSource(host), fallback]);
-
-    const answer = await router.read("balance", utxo);
-
-    expect(answer.sourceId).toBe("full-sync");
-    expect(getApi).not.toHaveBeenCalled();
-  });
-
-  it("falls through to the next ranked source when the coin module implements no balance read", async () => {
-    const { host } = hostOf({});
-    host.getApi = async () => undefined;
-    const router = createAccountDataRouter([createCoinModuleSource(host), fallback]);
-
-    const answer = await router.read("balance", ethereum);
-
-    expect(answer.sourceId).toBe("full-sync");
-  });
-
-  it("falls through to the next ranked source when the coin module returns tokens it cannot resolve", async () => {
-    const { host } = hostOf(
-      {
-        "0xabc": [
-          { value: 1n, asset: { type: "native" } },
-          { value: 2n, asset: USDT_ASSET },
-        ],
+    it.each([
+      [false, "1000"],
+      [true, "1600"],
+    ])(
+      "sums several native entries only when they partition the balance (partitioned: %s)",
+      async (partitionsNativeBalance, expected) => {
+        const module = createFakeModule({
+          getBalances: jest.fn(async () => ({
+            value: [
+              { value: 1000n, asset: { type: "native" as const } },
+              { value: 600n, asset: { type: "native" as const } },
+            ],
+          })),
+        });
+        const source = createCoinModuleSource(createHost(module, {}, { partitionsNativeBalance }));
+        const [native] = await source.read!.balance!(targetOf(ethDescriptor), undefined);
+        expect(native?.balance).toBe(expected);
       },
-      { getTokenId: undefined },
     );
-    const router = createAccountDataRouter([createCoinModuleSource(host), fallback]);
-
-    const answer = await router.read("balance", ethereum);
-
-    expect(answer.sourceId).toBe("full-sync");
-  });
-
-  it("serves an account with no tokens when the coin module has no token resolver", async () => {
-    const { host } = hostOf(
-      { "0xabc": [{ value: 1n, asset: { type: "native" } }] },
-      { getTokenId: undefined },
-    );
-
-    await expect(readBalance(host, ethereum)).resolves.toMatchObject({
-      sourceId: "coin-module",
-      data: [{ assetId: "ethereum", balance: "1" }],
-    });
-  });
-
-  it("falls through to the next ranked source for a currency without coin module", async () => {
-    const { host, getApi } = hostOf({});
-    const router = createAccountDataRouter([createCoinModuleSource(host), fallback]);
-
-    const answer = await router.read("balance", address("ethereum_sepolia", "0x1"));
-
-    expect(answer.sourceId).toBe("full-sync");
-    expect(getApi).not.toHaveBeenCalled();
   });
 
   describe("operations", () => {
-    const pages = {
-      "": {
-        items: [
-          nativeOperation("0x1", "2026-01-01T00:00:00.000Z"),
-          nativeOperation("0x2", "2026-03-01T00:00:00.000Z"),
-        ],
-        next: "page-2",
-      },
-      "page-2": { items: [nativeOperation("0x3", "2025-12-01T00:00:00.000Z")], next: "page-3" },
-      "page-3": { items: [nativeOperation("0x4", "2025-11-01T00:00:00.000Z")] },
-    };
-
-    it("reads the first page newest first, by the account's address and the query's limit", async () => {
-      const { host, listOperations } = operationsHostOf(pages);
-      const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-      const { data, sourceId } = await router.read("operations", ethereum, {
-        query: { limit: 2 },
-      });
-
-      expect(sourceId).toBe("coin-module");
-      expect(listOperations).toHaveBeenCalledWith("0xabc", { cursor: undefined, limit: 2 });
-      expect(idsOf(data)).toEqual(["ethereum-0x2-IN", "ethereum-0x1-IN"]);
-      expect(data.nextCursor).toBe("page-2");
+    const confirmedNative = operation({ id: "tx-1-native", hash: "0xconfirmed", fee: 21_000n });
+    const confirmedToken = operation({
+      id: "tx-1-erc20",
+      hash: "0xconfirmed",
+      asset: { type: "erc20", assetReference: "0xusdc" },
+    });
+    const optimistic = operation({
+      id: "0xoptimistic-OUT",
+      hash: "0xoptimistic",
+      block: null,
+      date: at("2026-12-08T09:00:00.000Z"),
+      optimistic: true,
+    });
+    const fromMempool = operation({
+      id: "0xmempool-IN",
+      hash: "0xmempool",
+      type: "IN",
+      block: null,
+      date: at("2026-12-08T11:00:00.000Z"),
     });
 
-    it("reads the next pages from the cursor each page handed out, until the list ends", async () => {
-      const { host, listOperations } = operationsHostOf(pages);
-      const router = createAccountDataRouter([createCoinModuleSource(host), fallback]);
-      const sourceId = AccountDataSourceIdSchema.parse("coin-module");
-
-      const second = await router.read("operations", ethereum, { cursor: "page-2", sourceId });
-      const last = await router.read("operations", ethereum, {
-        cursor: second.data.nextCursor,
-        sourceId,
+    it("lists the mempool operations on the first page, each once, with the refreshed history", async () => {
+      const module = createFakeModule({
+        listOperations: jest.fn(async () => ({
+          value: { items: [optimistic, confirmedNative, confirmedToken], next: "2" },
+        })),
+        getPendingOperations: jest.fn(async () => ({ value: [fromMempool, optimistic] })),
       });
+      const source = createCoinModuleSource(createHost(module));
+      const page = await source.read!.operations!(targetOf(ethDescriptor), { limit: 10 });
 
-      expect(listOperations.mock.calls.map(([, { cursor }]) => cursor)).toEqual([
-        "page-2",
-        "page-3",
+      expect(module.readBatch).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        { operations: { limit: 10 }, pendingOperations: true },
+        expect.objectContaining({ refresh: true, signal: expect.any(AbortSignal) }),
+      );
+      expect(page.nextCursor).toBe("2");
+      expect(page.operations.map(op => [op.hash, op.assetId, op.confirmed, op.parentId])).toEqual([
+        ["0xmempool", "ethereum", false, undefined],
+        ["0xoptimistic", "ethereum", false, undefined],
+        ["0xconfirmed", "ethereum", true, undefined],
+        ["0xconfirmed", "ethereum/erc20/usd__coin", true, "ethereum-tx-1-native"],
       ]);
-      expect(idsOf(second.data)).toEqual(["ethereum-0x3-IN"]);
-      expect(idsOf(last.data)).toEqual(["ethereum-0x4-IN"]);
-      expect(last.data.nextCursor).toBeUndefined();
     });
 
-    it("fills a page its filters emptied from the next coin module pages", async () => {
-      const nft = { ...nativeOperation("0xnft", "2026-02-01T00:00:00.000Z"), type: "NFT_IN" };
-      const { host, listOperations } = operationsHostOf({
-        "": { items: [nft], next: "page-2" },
-        "page-2": { items: [nativeOperation("0x5", "2026-01-01T00:00:00.000Z")], next: "page-3" },
+    it("reads a later page from the stored history, without the pending operations already listed", async () => {
+      const module = createFakeModule({
+        listOperations: jest.fn(async () => ({ value: { items: [optimistic, confirmedNative] } })),
       });
-      const router = createAccountDataRouter([createCoinModuleSource(host)]);
+      const source = createCoinModuleSource(createHost(module));
+      const page = await source.read!.operations!(targetOf(ethDescriptor, "2"), {
+        limit: 10,
+      });
 
-      const { data } = await router.read("operations", ethereum, { query: { limit: 1 } });
+      expect(module.readBatch).not.toHaveBeenCalled();
+      expect(module.listOperations).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
+        cursor: "2",
+        limit: 10,
+      });
+      expect(page.operations.map(op => op.hash)).toEqual(["0xconfirmed"]);
+    });
 
-      expect(listOperations.mock.calls.map(([, { cursor }]) => cursor)).toEqual([
-        undefined,
-        "page-2",
+    it("walks the next pages while the asset filter leaves the page empty", async () => {
+      const pages: Record<string, { items: AccountOperation[]; next?: string }> = {
+        first: { items: [confirmedNative], next: "1" },
+        "1": { items: [operation({ id: "other" })], next: "2" },
+        "2": { items: [confirmedToken] },
+      };
+      const module = createFakeModule({
+        listOperations: jest.fn(async (_ctx, _account, options) => ({
+          value: pages[options?.cursor ?? "first"],
+        })),
+      });
+      const source = createCoinModuleSource(createHost(module));
+      const page = await source.read!.operations!(targetOf(ethDescriptor), {
+        limit: 1,
+        filterAsset: CryptoOrTokenCurrencyIdSchema.parse("ethereum/erc20/usd__coin"),
+      });
+
+      expect(module.listOperations).toHaveBeenCalledTimes(3);
+      expect(page.operations.map(op => [op.assetId, op.parentId])).toEqual([
+        ["ethereum/erc20/usd__coin", "ethereum-tx-1-native"],
       ]);
-      expect(idsOf(data)).toEqual(["ethereum-0x5-IN"]);
-      expect(data.nextCursor).toBe("page-3");
+      expect(page.nextCursor).toBeUndefined();
     });
+  });
 
-    it("stops filling after a few coin module pages, handing the cursor on", async () => {
-      const nft = { ...nativeOperation("0xnft", "2026-02-01T00:00:00.000Z"), type: "NFT_IN" };
-      const { host, listOperations } = operationsHostOf({});
-      listOperations.mockImplementation(async (_subject, { cursor }) => ({
-        items: [nft],
-        next: `${cursor ?? ""}+`,
-      }));
-      const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-      const { data } = await router.read("operations", ethereum);
-
-      expect(listOperations).toHaveBeenCalledTimes(MAX_PAGES_PER_READ);
-      expect(data).toEqual({ operations: [], nextCursor: "+".repeat(MAX_PAGES_PER_READ) });
-    });
-
-    describe("filterAsset", () => {
-      const usdtOperation = (hash: string, date: string): CoinModuleOperation => ({
-        ...nativeOperation(hash, date),
-        id: `${hash}-usdt-IN`,
-        asset: USDT_ASSET,
+  describe("receive", () => {
+    it("reads the fresh address with its device path and the memo the host adds", async () => {
+      const module = createFakeModule();
+      const source = createCoinModuleSource(
+        createHost(module, {
+          withReceiveMemo: (_currencyId, receive) => ({ ...receive, memo: { type: "text" } }),
+        }),
+      );
+      expect(await source.read!.receive!(targetOf(ethDescriptor), undefined)).toEqual({
+        address: ETH_ADDRESS,
+        verification: { type: "address", path: "m/44h/60h/0h/0/0", address: ETH_ADDRESS },
+        memo: { type: "text" },
       });
-      const tokenHostOf = (tokenPages: Record<string, CoinModuleOperationsPage>) => {
-        const { host, listOperations } = operationsHostOf(tokenPages);
-        host.getOperationsApi = async () => ({
-          listOperations,
-          getTokenId: async asset =>
-            "assetReference" in asset && asset.assetReference
-              ? tokenIds[asset.assetReference]
-              : undefined,
-        });
-        return { host, listOperations };
-      };
-      const filterUsdt = {
-        query: { limit: 2, filterAsset: CryptoOrTokenCurrencyIdSchema.parse(USDT) },
-      };
+    });
 
-      it("keeps the token's rows, pointing at their transaction's native operation", async () => {
-        const { host } = tokenHostOf({
-          "": {
-            items: [
-              nativeOperation("0x1", "2026-02-01T00:00:00.000Z"),
-              usdtOperation("0x1", "2026-02-01T00:00:00.000Z"),
-              nativeOperation("0x2", "2026-01-01T00:00:00.000Z"),
-              usdtOperation("0x3", "2025-12-01T00:00:00.000Z"),
-            ],
+    it("answers the receive the host reads from the descriptor, without the account module", async () => {
+      const module = createFakeModule();
+      const fromDescriptor = AccountReceiveSchema.parse({
+        address: ETH_ADDRESS,
+        verification: { type: "address", path: "m/44h/60h/0h/0/0", address: ETH_ADDRESS },
+      });
+      const source = createCoinModuleSource(
+        createHost(module, { receiveFromDescriptor: () => fromDescriptor }),
+      );
+      expect(await source.read!.receive!(targetOf(ethDescriptor), undefined)).toBe(fromDescriptor);
+      expect(module.getFreshAddress).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("staking", () => {
+    it("maps the positions as the coin-module source does", async () => {
+      const module = createFakeModule({
+        getStakes: jest.fn(async () => ({
+          value: [
+            stake({
+              amountRewarded: 500_000n,
+              details: { validatorName: "Ledger", canStake: false },
+            }),
+            stake({ uid: "finalizable-2", state: "inactive", actions: ["withdraw"] }),
+          ],
+        })),
+      });
+      const source = createCoinModuleSource(createHost(module));
+      const staking = await source.read!.staking!(targetOf(ethDescriptor), undefined);
+      expect(staking.positions.map(p => [p.id, p.state, p.actions, p.validatorName])).toEqual([
+        ["stake-1", "active", ["claim_reward"], "Ledger"],
+        ["finalizable-2", "withdrawable", ["withdraw"], undefined],
+      ]);
+    });
+
+    it("leaves staking to the next source when the binding does not serve it", async () => {
+      const source = createCoinModuleSource(
+        createHost(createFakeModule(), {}, { servesStaking: false }),
+      );
+      await expect(source.read!.staking!(targetOf(ethDescriptor), undefined)).rejects.toMatchObject(
+        { name: "AccountDataNotServedError" },
+      );
+    });
+  });
+
+  describe("account existence and gate", () => {
+    it("gates an account that is not activated behind onboarding", async () => {
+      const source = createCoinModuleSource(
+        createHost(
+          createFakeModule(),
+          {},
+          {
+            getAccountStatus: async () => ({ used: true, activated: false }),
           },
-        });
-        const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-        const { data } = await router.read("operations", ethereum, filterUsdt);
-
-        expect(data.operations).toEqual([
-          expect.objectContaining({ id: `${USDT}-0x1-usdt-IN`, parentId: "ethereum-0x1-IN" }),
-          expect.objectContaining({ id: `${USDT}-0x3-usdt-IN`, assetId: USDT }),
-        ]);
-        expect(data.nextCursor).toBeUndefined();
-      });
-
-      it("reads the next coin module pages until the token's rows fill the limit", async () => {
-        const { host, listOperations } = tokenHostOf({
-          "": {
-            items: [
-              nativeOperation("0x1", "2026-03-01T00:00:00.000Z"),
-              usdtOperation("0x2", "2026-02-01T00:00:00.000Z"),
-            ],
-            next: "page-2",
-          },
-          "page-2": { items: [nativeOperation("0x3", "2026-01-15T00:00:00.000Z")], next: "page-3" },
-          "page-3": { items: [usdtOperation("0x4", "2026-01-01T00:00:00.000Z")], next: "page-4" },
-        });
-        const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-        const { data } = await router.read("operations", ethereum, filterUsdt);
-
-        expect(listOperations).toHaveBeenCalledTimes(3);
-        expect(idsOf(data)).toEqual([`${USDT}-0x2-usdt-IN`, `${USDT}-0x4-usdt-IN`]);
-        expect(data.nextCursor).toBe("page-4");
-      });
-
-      it("keeps the native coin's rows when filtered on it", async () => {
-        const { host } = tokenHostOf({
-          "": {
-            items: [
-              nativeOperation("0x1", "2026-02-01T00:00:00.000Z"),
-              usdtOperation("0x1", "2026-02-01T00:00:00.000Z"),
-            ],
-          },
-        });
-        const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-        const { data } = await router.read("operations", ethereum, {
-          query: { filterAsset: CryptoOrTokenCurrencyIdSchema.parse("ethereum") },
-        });
-
-        expect(idsOf(data)).toEqual(["ethereum-0x1-IN"]);
-      });
-
-      it("counts the fees row of a token-only transaction towards the native coin's limit", async () => {
-        const tokenOnly = usdtOperation("0x5", "2026-02-01T00:00:00.000Z");
-        const { host, listOperations } = tokenHostOf({
-          "": {
-            items: [{ ...tokenOnly, tx: { ...tokenOnly.tx, fees: 3n, feesPayer: "0xabc" } }],
-            next: "page-2",
-          },
-        });
-        const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-        const { data } = await router.read("operations", ethereum, {
-          query: { limit: 1, filterAsset: CryptoOrTokenCurrencyIdSchema.parse("ethereum") },
-        });
-
-        expect(listOperations).toHaveBeenCalledTimes(1);
-        expect(idsOf(data)).toEqual(["ethereum-0x5-FEES"]);
-        expect(data.nextCursor).toBe("page-2");
-      });
-    });
-
-    it("ends the list on a cursor that does not advance", async () => {
-      const { host, listOperations } = operationsHostOf({
-        "page-2": { items: [], next: "page-2" },
-      });
-      const router = createAccountDataRouter([createCoinModuleSource(host)]);
-
-      const { data } = await router.read("operations", ethereum, {
-        cursor: "page-2",
-        sourceId: AccountDataSourceIdSchema.parse("coin-module"),
-      });
-
-      expect(listOperations).toHaveBeenCalledTimes(1);
-      expect(data).toEqual({ operations: [] });
-    });
-
-    it("answers an empty list for an account the coin module knows no operation of", async () => {
-      const { host } = operationsHostOf({});
-
-      await expect(
-        createAccountDataRouter([createCoinModuleSource(host)]).read("operations", ethereum),
-      ).resolves.toEqual({ data: { operations: [] }, sourceId: "coin-module" });
-    });
-
-    it("fails the page when the coin module does", async () => {
-      const { host, listOperations } = operationsHostOf(pages);
-      listOperations.mockRejectedValueOnce(new Error("explorer down"));
-
-      await expect(
-        createAccountDataRouter([createCoinModuleSource(host), fallback]).read(
-          "operations",
-          ethereum,
         ),
-      ).rejects.toThrow("explorer down");
-    });
-
-    it("falls through to the next ranked source for a currency whose coin module does not page its operations", async () => {
-      const { host, getOperationsApi } = operationsHostOf(pages, { paginates: false });
-      const router = createAccountDataRouter([createCoinModuleSource(host), fallback]);
-
-      const answer = await router.read("operations", ethereum);
-
-      expect(answer.sourceId).toBe("full-sync");
-      expect(getOperationsApi).not.toHaveBeenCalled();
-    });
-
-    it("falls through to the next ranked source when the coin module implements no operations read", async () => {
-      const { host } = operationsHostOf(pages);
-      host.getOperationsApi = async () => undefined;
-      const router = createAccountDataRouter([createCoinModuleSource(host), fallback]);
-
-      await expect(router.read("operations", ethereum)).resolves.toMatchObject({
-        sourceId: "full-sync",
+      );
+      expect(await source.read!.accountExistence!(targetOf(ethDescriptor), undefined)).toEqual({
+        used: true,
+      });
+      expect(await source.read!.accountGate!(targetOf(ethDescriptor), undefined)).toEqual({
+        gate: { type: "onboarding" },
       });
     });
   });
-});
 
-const receiveOf = ({ key, path }: AccountDescriptor) =>
-  AccountReceiveSchema.parse({
-    address: key,
-    verification: { type: "address", path, address: key },
-  });
-
-describe("receive", () => {
-  const isReceiveFromDescriptor = jest.fn(
-    ({ type, network }: AccountDescriptor) => type === "address" && network !== "hedera",
-  );
-  const receiveFromDescriptor = jest.fn(receiveOf);
-  const host: CoinModuleHost = {
-    isCurrencySupported: id => ["bitcoin", "ethereum", "hedera"].includes(id),
-    readsXpub: () => true,
-    getApi: async () => undefined,
-    isReceiveFromDescriptor,
-    receiveFromDescriptor,
-  };
-  const hedera = address("hedera", "0.0.1234");
-  const fullSyncReceive = jest.fn(async () => receiveOf(address("ethereum", "0xfallback")));
-  const routerOf = (coinModuleHost: CoinModuleHost) =>
-    createAccountDataRouter([
-      createCoinModuleSource(coinModuleHost),
-      { ...fallback, read: { receive: fullSyncReceive } },
-    ]);
-
-  beforeEach(() => jest.clearAllMocks());
-
-  it("serves an account the host reads the receive of from its descriptor", () => {
-    const { supports } = createCoinModuleSource(host);
-    expect(supports(ethereum, "receive")).toBe(true);
-    expect(supports(ethereum, "balance")).toBe(true);
-  });
-
-  it("leaves to the next source a utxo account, a key that is not the receive address, and a currency without coin module", () => {
-    const { supports } = createCoinModuleSource(host);
-    expect(supports(utxo, "receive")).toBe(false);
-    expect(supports(hedera, "receive")).toBe(false);
-    expect(supports(address("ethereum_sepolia", "0x1"), "receive")).toBe(false);
-    expect(supports(hedera, "balance")).toBe(true);
-  });
-
-  it("serves no receive when the host does not read it from the descriptor", () => {
-    expect(createCoinModuleSource(hostOf({}).host).supports(ethereum, "receive")).toBe(false);
-  });
-
-  it("reads the receive from the descriptor, with no FullSync", async () => {
-    await expect(routerOf(host).read("receive", ethereum)).resolves.toMatchObject({
-      sourceId: "coin-module",
-      data: receiveOf(ethereum),
-    });
-    expect(receiveFromDescriptor).toHaveBeenCalledWith(ethereum);
-    expect(fullSyncReceive).not.toHaveBeenCalled();
-  });
-
-  it("goes straight to FullSync for an account it does not serve", async () => {
-    await expect(routerOf(host).read("receive", hedera)).resolves.toMatchObject({
-      sourceId: "full-sync",
-    });
-    expect(receiveFromDescriptor).not.toHaveBeenCalled();
-  });
-
-  it("refuses to read the receive of an account it does not serve", async () => {
-    const read = createCoinModuleSource(host).read?.receive;
-    await expect(read?.(targetOf(hedera), undefined)).rejects.toThrow(AccountDataNotServedError);
-    await expect(read?.(targetOf(utxo), undefined)).rejects.toThrow(AccountDataNotServedError);
-    expect(receiveFromDescriptor).not.toHaveBeenCalled();
-  });
-});
-
-describe("accountExistence", () => {
-  const target = { accountUUID: computeAccountUUID(ethereum), descriptor: ethereum };
-
-  it("asks the coin module the facts of the descriptor key", async () => {
-    const getAccountStatus = jest.fn(async (key: string) => ({ used: key === "0xabc" }));
-    const source = createCoinModuleSource({
-      isCurrencySupported: () => true,
-      getApi: async () => undefined,
-      getAccountStatusApi: async () => ({ getAccountStatus }),
-    });
-    await expect(source.read?.accountExistence?.(target, undefined)).resolves.toEqual({
-      used: true,
-    });
-    expect(getAccountStatus).toHaveBeenCalledWith("0xabc", undefined);
-  });
-
-  it("does not ask the coin module once the read aborted while it loaded", async () => {
-    const getAccountStatus = jest.fn(async () => ({ used: true }));
-    const controller = new AbortController();
-    const source = createCoinModuleSource({
-      isCurrencySupported: () => true,
-      getApi: async () => undefined,
-      getAccountStatusApi: async () => {
-        controller.abort();
-        return { getAccountStatus };
-      },
-    });
-    await expect(
-      source.read?.accountExistence?.({ ...target, signal: controller.signal }, undefined),
-    ).rejects.toMatchObject({ name: "AbortError" });
-    expect(getAccountStatus).not.toHaveBeenCalled();
-  });
-
-  it("hands the read's signal to the coin module, and rejects once it aborted during the read", async () => {
-    const controller = new AbortController();
-    const getAccountStatus = jest.fn(async (_key: string, _signal?: AbortSignal) => {
-      controller.abort();
-      return { used: true };
-    });
-    const source = createCoinModuleSource({
-      isCurrencySupported: () => true,
-      getApi: async () => undefined,
-      getAccountStatusApi: async () => ({ getAccountStatus }),
-    });
-    await expect(
-      source.read?.accountExistence?.({ ...target, signal: controller.signal }, undefined),
-    ).rejects.toMatchObject({ name: "AbortError" });
-    expect(getAccountStatus).toHaveBeenCalledWith("0xabc", controller.signal);
-  });
-
-  it.each([
-    ["has no getAccountStatus", async () => undefined],
-    ["does not know whether it was used", async () => ({ getAccountStatus: async () => ({}) })],
-  ])(
-    "hands the account to the next source when the coin module %s",
-    async (_, getAccountStatusApi) => {
-      const sourceAfter: AccountDataSource = {
-        id: AccountDataSourceIdSchema.parse("full-sync"),
-        supports: () => true,
-        read: { accountExistence: async () => ({ used: false }) },
-      };
-      const router = createAccountDataRouter([
-        createCoinModuleSource({
-          isCurrencySupported: () => true,
-          getApi: async () => undefined,
-          getAccountStatusApi,
+  describe("account lock", () => {
+    it("runs the refreshing reads of one account one at a time", async () => {
+      const balanceGate = deferred();
+      const balanceStarted = deferred();
+      const events: string[] = [];
+      const module = createFakeModule({
+        getBalances: jest.fn(async () => {
+          events.push("balance:start");
+          balanceStarted.resolve();
+          await balanceGate.promise;
+          events.push("balance:end");
+          return { value: [] };
         }),
-        sourceAfter,
+        listOperations: jest.fn(async () => {
+          events.push("operations");
+          return { value: { items: [] } };
+        }),
+      });
+      const source = createCoinModuleSource(createHost(module));
+
+      const balance = source.read!.balance!(targetOf(ethDescriptor), undefined);
+      await balanceStarted.promise;
+      const operations = source.read!.operations!(targetOf(ethDescriptor), { limit: 10 });
+      await new Promise(resolve => setTimeout(resolve, 5));
+      expect(events).toEqual(["balance:start"]);
+      balanceGate.resolve();
+      await Promise.all([balance, operations]);
+
+      expect(events).toEqual(["balance:start", "balance:end", "operations"]);
+    });
+  });
+
+  describe("send", () => {
+    const request = SendRequestSchema.parse({
+      assetId: "ethereum",
+      recipient: RECIPIENT,
+      amount: "100",
+    });
+    const device = { sessionId: "session", compatDeviceId: "device" } as unknown as SigningDevice;
+    it("refreshes the account, validates, then crafts into a payload that survives JSON", async () => {
+      const calls: string[] = [];
+      const module = createFakeModule();
+      (module.readBatch as jest.Mock).mockImplementation(async (_c, _a, req, options) => {
+        calls.push(`refresh:${Object.keys(req).join(",")}:${options.refresh}`);
+        return { value: {} };
+      });
+      (module.validateIntent as jest.Mock).mockImplementation(async () => {
+        calls.push("validate");
+        return { errors: {}, warnings: {}, estimatedFees: 21n, amount: 100n, totalSpent: 121n };
+      });
+      const signTransaction = signer();
+      const source = createCoinModuleSource(createHost(module, {}, { signTransaction }));
+
+      const prepared = await source.send.prepare(targetOf(ethDescriptor), request);
+      calls.push("crafted");
+      const kept: PreparedTransaction = JSON.parse(JSON.stringify(prepared));
+      const events = await lastValueFrom(
+        source.send.sign(targetOf(ethDescriptor), kept, device).pipe(toArray()),
+      );
+
+      expect(calls).toEqual(["refresh:balances,pendingOperations:true", "validate", "crafted"]);
+      expect(prepared).toMatchObject({
+        amount: "100",
+        fees: "21",
+        feeAssetId: "ethereum",
+        totalSpent: "121",
+        errors: [],
+      });
+      expect(module.craftTransaction).toHaveBeenCalledTimes(1);
+      expect(signTransaction).toHaveBeenCalledWith(
+        device,
+        expect.anything(),
+        expect.objectContaining({ transaction: "0xraw" }),
+      );
+      expect(module.combine).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ transaction: "0xraw" }),
+        ["0xdevicesig"],
+        { pubkey: "0xpubkey" },
+      );
+      expect(events.map(event => event.type)).toEqual([
+        "device-signature-requested",
+        "device-signature-granted",
+        "signed",
       ]);
-      await expect(router.read("accountExistence", ethereum)).resolves.toEqual({
-        data: { used: false },
-        sourceId: sourceAfter.id,
+      expect(signedEventOf(events)).toEqual({
+        payload: { unsigned: "0xraw", signed: "0xsigned" },
       });
-    },
-  );
-});
-
-describe("accountGate", () => {
-  const target = { accountUUID: computeAccountUUID(ethereum), descriptor: ethereum };
-
-  it.each([
-    [false, { type: "onboarding" }],
-    [true, null],
-  ])("hands the key as is and makes an activated %p account's gate %p", async (activated, gate) => {
-    const getAccountStatus = jest.fn(async () => ({ activated }));
-    const addressOf = jest.fn(async () => "derived");
-    const source = createCoinModuleSource({
-      isCurrencySupported: () => true,
-      addressOf,
-      getApi: async () => undefined,
-      getAccountStatusApi: async () => ({ getAccountStatus }),
     });
-    await expect(source.read?.accountGate?.(target, undefined)).resolves.toEqual({ gate });
-    expect(getAccountStatus).toHaveBeenCalledWith("0xabc", undefined);
-    expect(addressOf).not.toHaveBeenCalled();
-  });
 
-  it("needs no used flag to answer", async () => {
-    const source = createCoinModuleSource({
-      isCurrencySupported: () => true,
-      getApi: async () => undefined,
-      getAccountStatusApi: async () => ({ getAccountStatus: async () => ({}) }),
-    });
-    await expect(source.read?.accountGate?.(target, undefined)).resolves.toEqual({ gate: null });
-  });
-
-  it("rejects once the read aborted during the coin module read", async () => {
-    const controller = new AbortController();
-    const source = createCoinModuleSource({
-      isCurrencySupported: () => true,
-      getApi: async () => undefined,
-      getAccountStatusApi: async () => ({
-        getAccountStatus: async () => {
-          controller.abort();
-          return { activated: false };
-        },
-      }),
-    });
-    await expect(
-      source.read?.accountGate?.({ ...target, signal: controller.signal }, undefined),
-    ).rejects.toMatchObject({ name: "AbortError" });
-  });
-
-  it("hands the account to the next source when the coin module has no getAccountStatus", async () => {
-    const sourceAfter: AccountDataSource = {
-      id: AccountDataSourceIdSchema.parse("full-sync"),
-      supports: () => true,
-      read: { accountGate: async () => ({ gate: null }) },
-    };
-    const router = createAccountDataRouter([
-      createCoinModuleSource({
-        isCurrencySupported: () => true,
-        getApi: async () => undefined,
-        getAccountStatusApi: async () => undefined,
-      }),
-      sourceAfter,
-    ]);
-    await expect(router.read("accountGate", ethereum)).resolves.toEqual({
-      data: { gate: null },
-      sourceId: sourceAfter.id,
-    });
-  });
-});
-
-describe("staking", () => {
-  it("reads paginated staking positions from getStakes and normalizes finalizable positions", async () => {
-    const getStakes = jest
-      .fn()
-      .mockResolvedValueOnce({
-        items: [
-          {
-            uid: "stake-1",
-            address: "0xabc",
-            delegate: "0xval1",
-            state: "active",
-            actions: ["undelegate"],
-            asset: { type: "native" },
-            amount: 1000n,
-            amountRewarded: 25n,
-          },
-        ],
-        next: "page-2",
-      })
-      .mockResolvedValueOnce({
-        items: [
-          {
-            uid: "finalizable-1",
-            address: "0xabc",
-            delegate: "0xval2",
-            state: "inactive",
-            actions: ["withdraw"],
-            asset: { type: "native" },
-            amount: 400n,
-            stateUpdatedAt: new Date("2026-12-31T00:00:00.000Z"),
-          },
-        ],
+    it("estimates the fees of each strategy", async () => {
+      const module = createFakeModule({
+        estimateFees: jest.fn(async (_c, _a, intent) => ({
+          value: intent.feesStrategy === "fast" ? 42n : 21n,
+        })),
       });
-    const source = createCoinModuleSource({
-      ...hostOf({}).host,
-      getStakingApi: async () => ({ getStakes }),
+      const source = createCoinModuleSource(createHost(module, {}, { signTransaction: signer() }));
+
+      const fees = await source.send.estimateFees!(targetOf(ethDescriptor), request, [
+        "medium",
+        "fast",
+      ]);
+
+      expect(fees).toEqual([
+        { strategy: "medium", fees: "21", feeAssetId: "ethereum" },
+        { strategy: "fast", fees: "42", feeAssetId: "ethereum" },
+      ]);
     });
 
-    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
-    expect(getStakes).toHaveBeenCalledTimes(2);
-    expect(data).toEqual({
-      positions: [
+    it("crafts nothing for an invalid send, reports its issues, and refuses to sign it", async () => {
+      const insufficient = Object.assign(new Error("Not enough"), {
+        name: "NotEnoughBalance",
+        missing: "21",
+      });
+      const module = createFakeModule({
+        validateIntent: jest.fn(async () => ({
+          errors: { amount: insufficient },
+          warnings: {},
+          estimatedFees: 21n,
+          amount: 100n,
+          totalSpent: 121n,
+        })),
+      });
+      const source = createCoinModuleSource(createHost(module, {}, { signTransaction: signer() }));
+
+      const prepared = await source.send.prepare(targetOf(ethDescriptor), request);
+
+      expect(prepared.errors).toEqual([
         {
-          id: "stake-1",
-          assetId: "ethereum",
-          validatorAddress: "0xval1",
-          state: "active",
-          actions: ["undelegate"],
-          amount: "1000",
-          pendingRewards: "25",
+          name: "NotEnoughBalance",
+          message: "Not enough",
+          field: "amount",
+          params: { missing: "21" },
         },
-        {
-          id: "finalizable-1",
-          assetId: "ethereum",
-          validatorAddress: "0xval2",
-          state: "withdrawable",
-          actions: ["withdraw"],
-          amount: "400",
-          completionDate: "2026-12-31T00:00:00.000Z",
-        },
-      ],
-      redelegations: [],
+      ]);
+      expect(prepared.payload).toBeNull();
+      expect(module.craftTransaction).not.toHaveBeenCalled();
+      await expect(
+        lastValueFrom(source.send.sign(targetOf(ethDescriptor), prepared, device)),
+      ).rejects.toBeInstanceOf(TransactionNotSignableError);
     });
-  });
 
-  it("parses numeric Unix-second availableAt timestamps (Celo withdrawals)", async () => {
-    const unlockSeconds = 1_798_761_600; // 2027-01-01T00:00:00.000Z
-    const source = createCoinModuleSource({
-      ...hostOf({}).host,
-      getStakingApi: async () => ({
-        getStakes: async () => ({
-          items: [
-            {
-              uid: "celo-withdraw-1",
-              address: "0xabc",
-              state: "deactivating",
-              actions: [],
-              asset: { type: "native" },
-              amount: 500n,
-              details: { availableAt: unlockSeconds },
-            },
-          ],
+    it("hands a token, fees in another asset or an account without a signer to the next source", async () => {
+      const signing = createCoinModuleSource(
+        createHost(createFakeModule(), {}, { signTransaction: signer() }),
+      );
+      const unsigned = createCoinModuleSource(createHost(createFakeModule()));
+      const token = SendRequestSchema.parse({ ...request, assetId: "ethereum/erc20/usd__coin" });
+      const sponsored = SendRequestSchema.parse({
+        ...request,
+        feeAssetId: "ethereum/erc20/usd__coin",
+      });
+
+      await expect(signing.send.prepare(targetOf(ethDescriptor), token)).rejects.toBeInstanceOf(
+        AccountDataNotServedError,
+      );
+      await expect(signing.send.prepare(targetOf(ethDescriptor), sponsored)).rejects.toBeInstanceOf(
+        AccountDataNotServedError,
+      );
+      await expect(unsigned.send.prepare(targetOf(ethDescriptor), request)).rejects.toBeInstanceOf(
+        AccountDataNotServedError,
+      );
+    });
+
+    it("broadcasts only the signature of its own preparation, and returns its pending rows", async () => {
+      const source = createCoinModuleSource(
+        createHost(createFakeModule(), {}, { signTransaction: signer() }),
+      );
+      const target = targetOf(ethDescriptor);
+      const prepared = await source.send.prepare(target, request);
+
+      await expect(
+        source.send.broadcast(target, prepared, {
+          payload: { unsigned: "0xother", signed: "0xsigned" },
         }),
-      }),
+      ).rejects.toBeInstanceOf(SignatureMismatchError);
+
+      const signed = signedEventOf(
+        await lastValueFrom(source.send.sign(target, prepared, device).pipe(toArray())),
+      );
+      const broadcasted = await source.send.broadcast(target, prepared, signed);
+
+      expect(broadcasted.hash).toBe("0xhash");
+      expect(broadcasted.operations.map(op => [op.hash, op.confirmed, op.assetId])).toEqual([
+        ["0xhash", false, "ethereum"],
+      ]);
     });
 
-    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
-    expect(data.positions[0]?.completionDate).toBe("2027-01-01T00:00:00.000Z");
-  });
+    it("releases the reservation of a preparation never broadcast", async () => {
+      const releaseReservation = jest.fn(async () => undefined);
+      const source = createCoinModuleSource(
+        createHost(createFakeModule(), {}, { signTransaction: signer(), releaseReservation }),
+      );
+      const prepared = await source.send.prepare(targetOf(ethDescriptor), request);
 
-  it("suppresses actions when details explicitly report no stake or withdraw authority", async () => {
-    const source = createCoinModuleSource({
-      ...hostOf({}).host,
-      getStakingApi: async () => ({
-        getStakes: async () => ({
-          items: [
-            {
-              uid: "sol-locked-1",
-              address: "0xabc",
-              state: "active",
-              actions: ["delegate", "undelegate", "withdraw"],
-              asset: { type: "native" },
-              amount: 1000n,
-              details: { canStake: false, canWithdraw: false },
-            },
-          ],
+      source.send.release!(targetOf(ethDescriptor), prepared);
+      await flush();
+
+      expect(releaseReservation).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ transaction: "0xraw" }),
+      );
+    });
+
+    it("keeps the reservation once a broadcast was attempted, even a failed one", async () => {
+      const releaseReservation = jest.fn(async () => undefined);
+      const module = createFakeModule({
+        broadcast: jest.fn(async () => {
+          throw new Error("timeout");
         }),
-      }),
+      });
+      const source = createCoinModuleSource(
+        createHost(module, {}, { signTransaction: signer(), releaseReservation }),
+      );
+      const target = targetOf(ethDescriptor);
+      const prepared = await source.send.prepare(target, request);
+      const signed = signedEventOf(
+        await lastValueFrom(source.send.sign(target, prepared, device).pipe(toArray())),
+      );
+
+      await expect(source.send.broadcast(target, prepared, signed)).rejects.toThrow("timeout");
+      source.send.release!(target, prepared);
+      await flush();
+
+      expect(releaseReservation).not.toHaveBeenCalled();
     });
-
-    const { data } = await createAccountDataRouter([source]).read("staking", ethereum);
-    expect(data.positions[0]?.actions).toEqual([]);
-  });
-
-  it("falls through to the next source when staking pagination does not advance", async () => {
-    const stakingFallback: AccountDataSource = {
-      id: AccountDataSourceIdSchema.parse("full-sync"),
-      supports: () => true,
-      read: { staking: async () => ({ positions: [], redelegations: [] }) },
-    };
-    const source = createCoinModuleSource({
-      ...hostOf({}).host,
-      getStakingApi: async () => ({
-        getStakes: async () => ({ items: [], next: "stuck" }),
-      }),
-    });
-
-    const answer = await createAccountDataRouter([source, stakingFallback]).read(
-      "staking",
-      ethereum,
-    );
-    expect(answer.sourceId).toBe("full-sync");
   });
 });

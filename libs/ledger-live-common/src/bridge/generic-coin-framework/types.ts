@@ -7,7 +7,10 @@ import type {
 } from "@ledgerhq/types-live";
 import type { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
+import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import BigNumber from "bignumber.js";
+import type { UtxoNetworkInfo } from "./account-module/bridge/utxoFees";
+import type { UtxoStrategy } from "@ledgerhq/coin-bitcoin/types";
 
 /**
  * Values that are JSON-serializable. Used for the parts of a transaction that are persisted
@@ -27,9 +30,7 @@ export type JsonSafe =
 
 export type JsonSafeRecord = { [key: string]: JsonSafe | undefined };
 
-type NetworkInfo = {
-  fees: BigNumber;
-};
+type NetworkInfo = { fees: BigNumber } | UtxoNetworkInfo;
 
 type NetworkInfoRaw = {
   fees: string;
@@ -126,6 +127,12 @@ export type GenericTransaction = TransactionCommon & {
   dstValAddress?: string;
   /** The pool of the account balance that funds the transaction, copied to the intent's `pool`. */
   pool?: string;
+  /** The bitcoin coin control: the picking strategy and the outputs the user excluded. */
+  utxoStrategy?: UtxoStrategy;
+  /** The bitcoin fee rate, in sat/vbyte: the chosen speed's, or the custom one the user typed. */
+  feePerByte?: BigNumber | null;
+  /** The bitcoin OP_RETURN data. */
+  opReturnData?: Buffer;
   /**
    * Chain-specific transaction fields with no generic equivalent; the owning family maps them onto
    * the intent's `TxData` via `BridgeApi.buildIntentData` (ADR-047). `JsonSafe` is load-bearing: the
@@ -215,6 +222,14 @@ export type CoinFrameworkSigner<S = unknown> = {
   getAddress: GetAddressFn;
   signMessage?: (message: string) => Promise<string>;
   context: SignerContext<S>;
+  /**
+   * The extended public key at an account-level path. Given, it keys the accounts the scan
+   * discovers on it, and the account module serves them from it.
+   */
+  getAccountXpub?: (
+    deviceId: string,
+    options: { currency: CryptoCurrency; path: string },
+  ) => Promise<string>;
 };
 
 export type AccountRawAssignHooks = {

@@ -1,0 +1,5354 @@
+import BigNumber from "bignumber.js";
+import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
+import { CurrencyRegionRestrictedError } from "../../../../../errors";
+import type {
+  Account,
+  StakingDelegation,
+  StakingResources,
+  StakingUnbonding,
+} from "@ledgerhq/types-live";
+import { withAccountBalances } from "@ledgerhq/ledger-wallet-framework/account/balances";
+import { genericGetAccountShape } from "../getAccountShape";
+import { extractBalances } from "../../../utils";
+import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
+
+const getSyncHashMock = jest.fn();
+jest.mock("@ledgerhq/ledger-wallet-framework/account/index", () => ({
+  encodeAccountId: jest.fn(() => "accId"),
+  decodeAccountId: jest.requireActual("@ledgerhq/ledger-wallet-framework/account/index")
+    .decodeAccountId,
+  getSyncHash: (...args: any[]) => getSyncHashMock(...args),
+}));
+
+const mergeOpsMock = jest.fn();
+const mergeOpsKeepingOlderMock = jest.fn((...args: any[]) => mergeOpsMock(...args));
+jest.mock("@ledgerhq/ledger-wallet-framework/bridge/jsHelpers", () => ({
+  mergeOps: (...args: any[]) => mergeOpsMock(...args),
+  mergeOpsKeepingOlder: (...args: any[]) => mergeOpsKeepingOlderMock(...args),
+}));
+
+const listOperationsMock = jest.fn();
+const getBalanceMock = jest.fn();
+const lastBlockMock = jest.fn();
+const getTokenFromAssetMock = jest.fn();
+const chainSpecificGetAccountShapeMock = jest.fn();
+const buildAccountShapeMock = jest.fn();
+const refreshOperationsMock = jest.fn();
+const getAccountInfoMock = jest.fn();
+const getValidatorsMock = jest.fn();
+const getNextSequenceMock = jest.fn();
+jest.mock("../../../api", () => ({
+  getCoinModuleApi: () => ({
+    lastBlock: (...a: any[]) => lastBlockMock(...a),
+    getBalance: (...a: any[]) => getBalanceMock(...a),
+    listOperations: async (...a: any[]) => {
+      const page = await listOperationsMock(...a);
+      return page?.items ? { ...page, items: page.items.map(asListedOperation) } : page;
+    },
+    getAccountInfo: (...a: any[]) => getAccountInfoMock(...a),
+    getValidators: (...a: any[]) => getValidatorsMock(...a),
+    getNextSequence: (...a: any[]) => getNextSequenceMock(...a),
+  }),
+}));
+// The account module needs the full Operation contract; the fixtures below only set what they assert.
+function asListedOperation(op: any, index: number) {
+  const hash = op.tx?.hash ?? op.hash ?? op.id ?? "hash";
+  return {
+    id: `${hash}_${op.type ?? "OUT"}_${index}`,
+    type: "OUT",
+    asset: { type: "native" },
+    senders: [],
+    recipients: [],
+    ...op,
+    value: BigInt(op.value ?? 0),
+    tx: {
+      hash,
+      date: new Date(0),
+      failed: false,
+      ...op.tx,
+      fees: BigInt(op.tx?.fees ?? 0),
+      block: {
+        height: op.height ?? op.blockHeight ?? 1,
+        hash: "",
+        time: new Date(0),
+        ...op.tx?.block,
+      },
+    },
+  };
+}
+// The fixtures' adapters read the transaction hash and height at the top level of the operation.
+function withFixtureFields(op: any) {
+  return { ...op, hash: op.tx?.hash, height: op.tx?.block?.height };
+}
+let mockRegionRestricted = false;
+jest.mock("../../../regionRestriction", () => ({
+  isRegionRestrictedFailure: () => mockRegionRestricted,
+}));
+
+const getBridgeApiMock = jest.fn();
+jest.mock("../../../bridge", () => ({
+  getBridgeApi: (...a: any[]) => getBridgeApiMock(...a),
+}));
+
+// Keeps the account module off A4, so the dummy addresses below never reach the real indexer.
+jest.mock("../../../a4/config", () => ({
+  ...jest.requireActual("../../../a4/config"),
+  resolveA4ChainConfig: () => ({
+    read: false,
+    register: false,
+    environment: "prd",
+    maxDcRoamRetries: 0,
+  }),
+}));
+
+// Defaults to unbounded (the shipped default) so every existing test in this file keeps
+// exercising today's behaviour unchanged; the dedicated "operation history bound" suite below
+// overrides this per test.
+const resolveOperationHistoryBoundMock = jest.fn();
+jest.mock("../../../operationHistoryBound", () => ({
+  resolveOperationHistoryBound: (...a: any[]) => resolveOperationHistoryBoundMock(...a),
+}));
+resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined });
+const defaultBridgeApi = () => ({
+  getTokenFromAsset: getTokenFromAssetMock,
+  getChainSpecificRules: {
+    getAccountShape: (...a: any[]) => chainSpecificGetAccountShapeMock(...a),
+  },
+  refreshOperations: (...a: any[]) => refreshOperationsMock(...a),
+});
+getBridgeApiMock.mockImplementation(defaultBridgeApi);
+
+const adaptCoreOperationToLiveOperationMock = jest.fn();
+const extractBalanceMock = jest.fn();
+const cleanedOperationMock = jest.fn();
+jest.mock("../../../utils", () => ({
+  ...jest.requireActual("../../../utils"),
+  adaptCoreOperationToLiveOperation: (accountId: string, op: any, ...rest: any[]) =>
+    adaptCoreOperationToLiveOperationMock(accountId, withFixtureFields(op), ...rest),
+  extractBalance: (...a: any[]) => extractBalanceMock(...a),
+  cleanedOperation: (...a: any[]) => cleanedOperationMock(...a),
+}));
+
+const getAccountRawAssignHooksMock = jest.fn(async () => ({}) as Record<string, unknown>);
+jest.mock("../../../accountRawAssign", () => ({
+  getAccountRawAssignHooks: (...a: any[]) => getAccountRawAssignHooksMock(...(a as [])),
+}));
+
+const inferSubOperationsMock = jest.fn();
+jest.mock("@ledgerhq/ledger-wallet-framework/serialization", () => ({
+  inferSubOperations: (...a: any[]) => inferSubOperationsMock(...a),
+  // The SUT now builds one index per sync instead of scanning per hash; this shim keeps every
+  // existing inferSubOperationsMock setup below valid unchanged by routing lookups through it.
+  buildSubOperationIndex: (subAccounts: any[]) => ({
+    get: (hash: string) => inferSubOperationsMock(hash, subAccounts),
+  }),
+}));
+
+const buildSubAccountsMock = jest.fn();
+// Defaults to passing the freshly built sub-accounts through, which is what the real function does
+// when nothing is stored. Without it the scratch path — which now goes through the bounded merge
+// rather than around it — would see `undefined`.
+const mergeSubAccountsMock = jest.fn((...args: any[]) => args[1] ?? []);
+jest.mock("../../../buildSubAccounts", () => ({
+  adoptStoredSubAccountIds: jest.requireActual("../../../buildSubAccounts")
+    .adoptStoredSubAccountIds,
+  buildSubAccounts: (...a: any[]) => buildSubAccountsMock(...a),
+  mergeSubAccounts: (...a: any[]) => mergeSubAccountsMock(...a),
+}));
+
+// Test matrix for Stellar & XRP
+const chains = [
+  { currency: { id: "stellar", name: "Stellar" }, network: "testnet" },
+  { currency: { id: "ripple", name: "XRP" }, network: "mainnet" },
+  { currency: { id: "tezos", name: "Tezos" }, network: "mainnet" },
+];
+
+setCryptoAssetsStore({
+  findTokenById: async () => undefined,
+  findTokenByAddressInCurrency: async () => undefined,
+  getTokensSyncHash: async () => "",
+});
+
+describe("genericGetAccountShape", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe("readiness", () => {
+    const network = "mainnet";
+    const currency = { id: "tezos", name: "Tezos" };
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    test("sets account.readiness from bridgeApi.getAccountReadiness", async () => {
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        getAccountReadiness: async () => ({ ready: false, reason: "unrevealed" }),
+      }));
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "tz1ready", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect((result as any).readiness).toEqual({ ready: false, reason: "unrevealed" });
+    });
+
+    test("leaves readiness undefined when the bridge has no getAccountReadiness hook", async () => {
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "tz1noready", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect((result as any).readiness).toBeUndefined();
+    });
+
+    test("leaves readiness undefined when getAccountReadiness rejects", async () => {
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        getAccountReadiness: async () => {
+          throw new Error("boom");
+        },
+      }));
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "tz1boom", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect((result as any).readiness).toBeUndefined();
+    });
+  });
+
+  describe("getBalance error wrapping", () => {
+    test("rejects with UnexpectedGetBalanceError when getBalance throws, preserving the original error as cause", async () => {
+      const { currency, network } = chains[1];
+      const cause = new Error("network failure");
+      getBalanceMock.mockRejectedValue(cause);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const err = await getShape(
+        { address: "rTest", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} },
+      ).catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(UnexpectedGetBalanceError);
+      expect(err).toMatchObject({ cause });
+    });
+
+    test("rejects with CurrencyRegionRestrictedError when the backend geo-blocks the region", async () => {
+      const currency = { id: "hypercore", name: "Hyperliquid", family: "hypercore" };
+      const network = "mainnet";
+      const cause = Object.assign(new Error("LedgerAPI4xx"), { name: "LedgerAPI4xx", status: 405 });
+      mockRegionRestricted = true;
+      getBalanceMock.mockRejectedValue(cause);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const err = await getShape(
+        { address: "rTest", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} },
+      ).catch((e: unknown) => e);
+
+      expect(err).toBeInstanceOf(CurrencyRegionRestrictedError);
+      expect(err).toMatchObject({ currencyName: currency.name, cause });
+      mockRegionRestricted = false;
+    });
+  });
+
+  describe("vanished tokens", () => {
+    const network = "mainnet";
+    const currency = { id: "tezos", name: "Tezos" };
+    const heldAsset = {
+      type: "token",
+      assetReference: "0xheld",
+      assetOwner: "addr1",
+      name: "Held",
+    };
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 100n, locked: 0n },
+        { asset: heldAsset, value: 500n },
+      ]);
+    });
+
+    function callWithSubAccountToken(
+      subAccounts: unknown[] = [{ token: { id: "tok1" } }],
+    ): Promise<unknown> {
+      const getShape = genericGetAccountShape(network, currency.id);
+      return getShape(
+        {
+          address: "addr1",
+          initialAccount: { subAccounts, pendingOperations: [] },
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+    }
+
+    it("keeps only the freshly built sub-accounts when the sync rebuilds from scratch", async () => {
+      buildSubAccountsMock.mockReturnValue([
+        { id: "framework-id", token: { id: "tok1" }, operations: [], pendingOperations: [] },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result: any = await getShape(
+        {
+          address: "addr1",
+          initialAccount: {
+            subAccounts: [{ id: "legacy-ata-address", token: { id: "tok1" } }],
+            pendingOperations: [],
+            blockHeight: 10,
+            operations: [],
+          },
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.subAccounts).toHaveLength(1);
+      expect(result.subAccounts[0].id).toBe("framework-id");
+      // A scratch rebuild goes through the same bounded merge with *nothing* stored, rather than
+      // around it, so the retention bound applies to the sub-accounts this sync creates. Passing
+      // an empty old list is what keeps a vanished token from being carried over.
+      expect(mergeSubAccountsMock).toHaveBeenCalledWith([], expect.anything(), undefined);
+    });
+
+    it("contributes nothing when the bridge has no getAssetFromToken hook", async () => {
+      await callWithSubAccountToken();
+
+      expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([
+        { asset: heldAsset, value: 500n },
+      ]);
+    });
+
+    it("includes a zero-value entry for a token that vanished from the fresh balance response", async () => {
+      const vanishedAsset = {
+        type: "token",
+        assetReference: "0xvanished",
+        assetOwner: "addr1",
+        name: "Vanished",
+      };
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        getAssetFromToken: () => vanishedAsset,
+      }));
+
+      await callWithSubAccountToken();
+
+      expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([
+        { asset: heldAsset, value: 500n },
+        { asset: vanishedAsset, value: 0n },
+      ]);
+    });
+
+    it("drops a token that vanished from the fresh balance response with dropsMissingTokens", async () => {
+      const vanishedAsset = { type: "iou", assetReference: "USD", assetOwner: "issuerA" };
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        dropsMissingTokens: true,
+        getAssetFromToken: () => vanishedAsset,
+      }));
+
+      await callWithSubAccountToken();
+
+      expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([
+        { asset: heldAsset, value: 500n },
+      ]);
+    });
+
+    it.each([
+      ["only by case", { type: "iou", assetReference: "usd", assetOwner: "issuerA" }],
+      ["only by issuer", { type: "iou", assetReference: "USD", assetOwner: "issuerB" }],
+    ])(
+      "zeroes a removed token whose asset differs from a held one %s with exactAssetMatch",
+      async (_, removedAsset) => {
+        const usd = { type: "iou", assetReference: "USD", assetOwner: "issuerA" };
+        getBalanceMock.mockResolvedValue([
+          { asset: { type: "native" }, value: 100n, locked: 0n },
+          { asset: usd, value: 500n },
+        ]);
+        getBridgeApiMock.mockImplementationOnce(() => ({
+          ...defaultBridgeApi(),
+          exactAssetMatch: true,
+          getAssetFromToken: (token: { id: string }) => (token.id === "held" ? usd : removedAsset),
+        }));
+
+        await callWithSubAccountToken([{ token: { id: "held" } }, { token: { id: "removed" } }]);
+
+        expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([
+          { asset: usd, value: 500n },
+          { asset: removedAsset, value: 0n },
+        ]);
+      },
+    );
+
+    it("passes exactAssetMatch to buildSubAccounts", async () => {
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        exactAssetMatch: true,
+      }));
+
+      await callWithSubAccountToken();
+
+      expect(buildSubAccountsMock).toHaveBeenCalledTimes(1);
+      expect(buildSubAccountsMock).toHaveBeenCalledWith(
+        expect.objectContaining({ exactAssetMatch: true }),
+      );
+    });
+
+    it("does not duplicate a still-held token, matching assetReference case-insensitively", async () => {
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        getAssetFromToken: () => ({ ...heldAsset, assetReference: "0xHELD" }),
+      }));
+
+      await callWithSubAccountToken();
+
+      expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([
+        { asset: heldAsset, value: 500n },
+      ]);
+    });
+
+    it.each([
+      ["getAssetFromToken returns undefined", undefined],
+      ["the returned asset is native-shaped (no assetReference key)", { type: "native" }],
+      [
+        "the returned asset has an empty assetReference",
+        { type: "token", assetReference: "", assetOwner: "addr1", name: "Empty" },
+      ],
+    ])("skips a subAccount token when %s", async (_label, returnedAsset) => {
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        getAssetFromToken: () => returnedAsset,
+      }));
+
+      await callWithSubAccountToken();
+
+      expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([
+        { asset: heldAsset, value: 500n },
+      ]);
+    });
+
+    it("still injects a vanished-token entry when the fresh response has no tokens at all (the account's only token got fully swept)", async () => {
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 100n, locked: 0n }]);
+      const vanishedAsset = {
+        type: "token",
+        assetReference: "0xvanished",
+        assetOwner: "addr1",
+        name: "Vanished",
+      };
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        getAssetFromToken: () => vanishedAsset,
+      }));
+
+      await callWithSubAccountToken();
+
+      expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([
+        { asset: vanishedAsset, value: 0n },
+      ]);
+    });
+
+    it("does not fail the whole sync when getAssetFromToken throws for a sub-account", async () => {
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        getAssetFromToken: () => {
+          throw new Error("boom");
+        },
+      }));
+
+      await expect(callWithSubAccountToken()).resolves.toBeDefined();
+      expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([
+        { asset: heldAsset, value: 500n },
+      ]);
+    });
+  });
+
+  describe.each(chains)("$currency.id", ({ currency, network }) => {
+    test.each([
+      [
+        "an outdated sync hash",
+        "outdated-sync-hash",
+        {
+          minHeight: 0,
+          order: "desc",
+        },
+        [
+          {
+            hash: "h0",
+            type: "OUT",
+            blockHeight: 12,
+          },
+          {
+            blockHeight: 16,
+            hash: "h4",
+            type: "IN",
+          },
+          {
+            hash: "h2",
+            type: "OUT",
+            blockHeight: 12,
+            subOperations: [{ id: `${currency.id}_subOp1` }],
+            extra: {},
+          },
+        ],
+      ],
+    ])(
+      "builds account shape with existing operations, pagination and sub accounts from %s",
+      async (_s, syncHash, expectedPagination, expectedOperations) => {
+        const oldOp = {
+          hash: "h1",
+          blockHeight: 10,
+          type: "OPT_IN",
+          extra: { assetReference: "ar1", assetOwner: "ow1" },
+        };
+        const pendingOp = {
+          hash: "h0",
+          blockHeight: 10,
+          type: "OUT",
+        };
+        const initialAccount = {
+          operations: [oldOp],
+          pendingOperations: [pendingOp],
+          blockHeight: 10,
+          syncHash,
+        };
+
+        getSyncHashMock.mockReturnValue("sync-hash");
+        extractBalanceMock.mockReturnValue({ value: 1000n, locked: 300n });
+        getBalanceMock.mockResolvedValue([
+          { asset: { type: "native" }, value: 1000n, locked: 300n },
+          { asset: { type: "token", symbol: "TOK1" }, value: 42n },
+          { asset: { type: "token", symbol: "TOK_IGNORE" }, value: 5n },
+        ]);
+
+        getTokenFromAssetMock.mockImplementation(asset =>
+          asset.symbol === "TOK1" ? { id: `${currency.id}_token1` } : null,
+        );
+
+        listOperationsMock.mockResolvedValue({
+          items: [
+            { hash: "h2", type: "OUT", height: 12 },
+            { hash: "h2", type: "OUT", height: 12, details: { token: true } },
+            { hash: "h3", type: "IN", tx: { failed: true }, height: 14 }, // won't appear in final shape
+            { hash: "h4", type: "IN", tx: { failed: false }, height: 16 },
+          ],
+          next: undefined,
+        });
+        refreshOperationsMock.mockImplementation(ops => {
+          const op = ops[0];
+          if (op?.hash === "h0") {
+            return [{ ...op, blockHeight: 12 }];
+          }
+          return [];
+        });
+
+        adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => {
+          const isTokenOp = op.details?.token === true;
+          return {
+            hash: op.hash,
+            type: op.type,
+            blockHeight: op.height,
+            extra: isTokenOp ? { assetReference: "ar2", assetOwner: "ow2" } : {},
+          };
+        });
+
+        mergeOpsMock.mockImplementation((oldOps, newOps) => [...newOps, ...oldOps]);
+        cleanedOperationMock.mockImplementation(operation => operation);
+        mergeSubAccountsMock.mockImplementation((oldSubAccounts, newSubAccounts) => [
+          ...newSubAccounts,
+          ...oldSubAccounts,
+        ]);
+
+        buildSubAccountsMock.mockReturnValue([
+          { id: `${currency.id}_subAcc1`, type: "TokenAccount" },
+        ]);
+
+        inferSubOperationsMock.mockImplementation(hash =>
+          hash === "h2" ? [{ id: `${currency.id}_subOp1` }] : [],
+        );
+
+        lastBlockMock.mockResolvedValue({ height: 123 });
+
+        const getShape = genericGetAccountShape(network, currency.id);
+        const result = await getShape(
+          {
+            address: `${currency.id}_addr1`,
+            initialAccount,
+            currency,
+            derivationMode: "",
+          } as any,
+          { paginationConfig: {} as any },
+        );
+
+        expect(chainSpecificGetAccountShapeMock).toHaveBeenCalledWith(`${currency.id}_addr1`);
+
+        expect(listOperationsMock).toHaveBeenCalledWith(
+          // context threaded by the framework (v6)
+          expect.objectContaining({ config: expect.any(Function), logger: expect.any(Function) }),
+          `${currency.id}_addr1`,
+          {
+            minHeight: expectedPagination.minHeight,
+            order: expectedPagination.order,
+            // The first page is always requested cursor-less: the resume position across syncs is
+            // `minHeight`, never a cursor read back off a stored operation's `extra`.
+            cursor: undefined,
+          },
+        );
+
+        const assetsBalancePassed = buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances;
+        expect(assetsBalancePassed).toEqual([
+          { asset: { symbol: "TOK1", type: "token" }, value: 42n },
+          { asset: { symbol: "TOK_IGNORE", type: "token" }, value: 5n },
+        ]);
+
+        const assetOpsPassed = buildSubAccountsMock.mock.calls[0][0].operations;
+        expect(assetOpsPassed).toEqual([
+          {
+            blockHeight: 12,
+            extra: {
+              assetOwner: "ow2",
+              assetReference: "ar2",
+            },
+            hash: "h2",
+            type: "OUT",
+          },
+        ]);
+
+        expect(result).toMatchObject({
+          balance: new BigNumber(1000),
+          spendableBalance: new BigNumber(700),
+          blockHeight: 123,
+          operationsCount: expectedOperations.length,
+          subAccounts: [{ id: `${currency.id}_subAcc1`, type: "TokenAccount" }],
+          operations: expectedOperations,
+        });
+      },
+    );
+
+    test("walks every page of the module's cursor chain within one sync", async () => {
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      buildSubAccountsMock.mockReturnValue([]);
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => ({
+        hash: op.hash,
+        type: op.type,
+        blockHeight: op.height,
+        extra: {},
+      }));
+      mergeOpsMock.mockImplementation((oldOps, newOps) => [...newOps, ...oldOps]);
+      cleanedOperationMock.mockImplementation(operation => operation);
+      lastBlockMock.mockResolvedValue({ height: 123 });
+
+      listOperationsMock
+        .mockResolvedValueOnce({
+          items: [{ hash: "p1", type: "IN", tx: { failed: false }, height: 3 }],
+          next: "c1",
+        })
+        .mockResolvedValueOnce({
+          items: [{ hash: "p2", type: "IN", tx: { failed: false }, height: 2 }],
+          next: "c2",
+        })
+        .mockResolvedValueOnce({
+          items: [{ hash: "p3", type: "IN", tx: { failed: false }, height: 1 }],
+        });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr3`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(listOperationsMock).toHaveBeenCalledTimes(3);
+      // Only the cursor moves: minHeight and order are identical on every page.
+      expect(listOperationsMock.mock.calls.map(call => call[2])).toEqual([
+        { minHeight: 0, order: "desc", cursor: undefined },
+        { minHeight: 0, order: "desc", cursor: "c1" },
+        { minHeight: 0, order: "desc", cursor: "c2" },
+      ]);
+      expect(result.operations?.map(op => op.hash)).toEqual(["p1", "p2", "p3"]);
+    });
+
+    test("handles empty operations (no old ops, no new ops) and blockHeight=0", async () => {
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr2`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+      expect(result).toMatchObject({
+        operations: [], // Empty array check for `operations`
+        blockHeight: 0,
+        operationsCount: 0,
+        subAccounts: [], // Empty array check for `subAccounts`
+        balance: new BigNumber(0),
+        spendableBalance: new BigNumber(0),
+      });
+    });
+
+    test("does not double count native balance when staking metadata is attached to it", async () => {
+      const nativeBalance = {
+        asset: { type: "native" },
+        value: 1000n,
+        locked: 300n,
+        stake: {
+          state: "active",
+          delegate: "validator-1",
+          amount: 1000n,
+          amountRewarded: 25n,
+        },
+      };
+
+      getBalanceMock.mockResolvedValue([nativeBalance]);
+      extractBalanceMock.mockReturnValue(nativeBalance);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr_native_stake`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} },
+      );
+
+      expect(result.balance).toEqual(new BigNumber("1000"));
+      expect(result.spendableBalance).toEqual(new BigNumber("700"));
+      expect((result as any).stakingResources).toMatchObject({
+        delegatedBalance: new BigNumber("1000"),
+        pendingRewardsBalance: new BigNumber("25"),
+        delegations: [
+          {
+            validatorAddress: "validator-1",
+            amount: new BigNumber("1000"),
+            pendingRewards: new BigNumber("25"),
+            status: "bonded",
+          },
+        ],
+      });
+    });
+
+    test("keeps the stored object of an operation the account module still lists", async () => {
+      const oldOps = [
+        {
+          hash: "h2",
+          blockHeight: 12,
+          type: "OUT",
+          extra: {},
+          subOperations: [],
+          internalOperations: [],
+          accountId: "accId",
+          id: "accId_h2_OUT",
+          date: new Date("2024-01-12"),
+        },
+        {
+          hash: "h1",
+          blockHeight: 10,
+          type: "OPT_IN",
+          extra: {},
+          subOperations: [],
+          internalOperations: [],
+          accountId: "accId",
+          id: "accId_h1_OPT_IN",
+          date: new Date("2024-01-10"),
+        },
+      ];
+      const initialAccount = {
+        operations: oldOps,
+        pendingOperations: [],
+        blockHeight: 10,
+        syncHash: "sync-hash",
+      };
+      listOperationsMock.mockResolvedValue({
+        items: [
+          { hash: "h2", type: "OUT", height: 12 },
+          { hash: "h1", type: "OPT_IN", height: 10 },
+        ],
+      });
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => ({
+        ...oldOps.find(old => old.hash === op.hash),
+      }));
+      mergeOpsMock.mockImplementation(
+        jest.requireActual("@ledgerhq/ledger-wallet-framework/bridge/jsHelpers").mergeOps,
+      );
+      // No sub-accounts, so the index links nothing: carried-over parents have nothing to relink.
+      inferSubOperationsMock.mockReturnValue([]);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr2`,
+          initialAccount,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.operations?.[0]).toBe(oldOps[0]);
+      expect(result.operations?.[1]).toBe(oldOps[1]);
+    });
+
+    test("LedgerOPTypes is handled correctly", async () => {
+      const txWithLedgerOpTypes = {
+        hash: "tx-hash3",
+        type: "OUT",
+        tx: { failed: false },
+        details: {
+          assetReference: "usdc",
+          assetOwner: "owner",
+          ledgerOpType: "IN",
+          assetSenders: ["other"],
+          assetRecipients: ["owner"],
+        },
+      };
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [txWithLedgerOpTypes], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => ({
+        hash: op.hash,
+        type: op.type,
+        blockHeight: 1,
+        extra: {
+          assetReference: op.details?.assetReference,
+          assetOwner: op.details?.assetOwner,
+          feePayer: `${currency.id}_addr2`,
+        },
+      }));
+      cleanedOperationMock.mockImplementation((o: any) => o);
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+      inferSubOperationsMock.mockReturnValue([]);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr2`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const operation = result.operations?.[0];
+      expect(operation?.hash).toBe(txWithLedgerOpTypes.hash);
+      // Token-only op becomes a synthetic FEES parent (one parent per hash)
+      expect(operation?.type).toBe("FEES");
+    });
+
+    test("hands the family's fromOperationExtraRaw to every adapted operation", async () => {
+      // The fresh-sync half of the operation-extra contract: without the reviver here the family bag
+      // survives only as the JSON-safe strings the coin module emitted, and a restored operation and a
+      // freshly-synced one carry different shapes.
+      const fromOperationExtraRaw = jest.fn();
+      getAccountRawAssignHooksMock.mockResolvedValueOnce({ fromOperationExtraRaw });
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({
+        items: [{ hash: "tx-revive", type: "OUT", tx: { failed: false } }],
+      });
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      buildSubAccountsMock.mockReturnValue([]);
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => ({
+        hash: op.hash,
+        type: op.type,
+        blockHeight: 1,
+        extra: {},
+      }));
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      await getShape(
+        {
+          address: `${currency.id}_addr_revive`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(getAccountRawAssignHooksMock).toHaveBeenCalledWith(network);
+      expect(adaptCoreOperationToLiveOperationMock).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ hash: "tx-revive" }),
+        fromOperationExtraRaw,
+      );
+    });
+
+    test("buildOneParentOpPerHash: token-only hash produces one synthetic FEES parent with subOperations", async () => {
+      const txHash = "pure-erc20-hash";
+      const tokenOpFromList = { hash: txHash, type: "OUT", height: 20, tx: { failed: false } };
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [tokenOpFromList] });
+      lastBlockMock.mockResolvedValue({ height: 100 });
+
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op) => ({
+        hash: op.hash,
+        type: op.type,
+        blockHeight: op.height,
+        blockHash: "0xblock",
+        fee: new BigNumber(21000),
+        value: new BigNumber("8000000"),
+        senders: ["0xabc"],
+        recipients: ["0xdef"],
+        date: new Date("2024-01-15"),
+        extra: {
+          assetReference: "0xusdc",
+          assetOwner: "accId",
+          feePayer: `${currency.id}_addr_pure_token`,
+        },
+      }));
+
+      buildSubAccountsMock.mockReturnValue([
+        {
+          id: `${currency.id}_tokenAcc1`,
+          type: "TokenAccount",
+          operations: [
+            {
+              hash: txHash,
+              type: "OUT",
+              accountId: `${currency.id}_tokenAcc1`,
+              id: `accId_${txHash}_OUT`,
+              value: new BigNumber("8000000"),
+              fee: new BigNumber(0),
+            },
+          ],
+        },
+      ]);
+      inferSubOperationsMock.mockImplementation((hash: string) =>
+        hash === txHash
+          ? [
+              {
+                hash: txHash,
+                type: "OUT",
+                accountId: `${currency.id}_tokenAcc1`,
+                id: `accId_${txHash}_OUT`,
+                value: new BigNumber("8000000"),
+                fee: new BigNumber(0),
+              },
+            ]
+          : [],
+      );
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr_pure_token`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.operations).toHaveLength(1);
+      const topOp = result.operations?.[0];
+      expect(topOp?.hash).toBe(txHash);
+      expect(topOp?.type).toBe("FEES");
+      expect(topOp?.value?.toFixed()).toBe("21000");
+      expect(topOp?.fee?.toFixed()).toBe("21000");
+      expect(topOp?.subOperations).toHaveLength(1);
+      expect(topOp?.subOperations?.[0]?.type).toBe("OUT");
+      expect(topOp?.subOperations?.[0]?.value?.toFixed()).toBe("8000000");
+    });
+
+    test("buildOneParentOpPerHash: token-only hash with a zero fee produces a NONE parent, not a 0-fee FEES row", async () => {
+      const txHash = "gasless-erc20-hash";
+      const tokenOpFromList = { hash: txHash, type: "OUT", height: 20, tx: { failed: false } };
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [tokenOpFromList] });
+      lastBlockMock.mockResolvedValue({ height: 100 });
+
+      // Account is the fee payer, but the fee is zero (energy/bandwidth fully covered).
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op) => ({
+        hash: op.hash,
+        type: op.type,
+        blockHeight: op.height,
+        blockHash: "0xblock",
+        fee: new BigNumber(0),
+        value: new BigNumber("8000000"),
+        senders: ["0xabc"],
+        recipients: ["0xdef"],
+        date: new Date("2024-01-15"),
+        extra: {
+          assetReference: "0xusdc",
+          assetOwner: "accId",
+          feePayer: `${currency.id}_addr_gasless_token`,
+        },
+      }));
+
+      buildSubAccountsMock.mockReturnValue([
+        {
+          id: `${currency.id}_tokenAcc1`,
+          type: "TokenAccount",
+          operations: [
+            {
+              hash: txHash,
+              type: "OUT",
+              accountId: `${currency.id}_tokenAcc1`,
+              id: `accId_${txHash}_OUT`,
+              value: new BigNumber("8000000"),
+              fee: new BigNumber(0),
+            },
+          ],
+        },
+      ]);
+      inferSubOperationsMock.mockImplementation((hash: string) =>
+        hash === txHash
+          ? [
+              {
+                hash: txHash,
+                type: "OUT",
+                accountId: `${currency.id}_tokenAcc1`,
+                id: `accId_${txHash}_OUT`,
+                value: new BigNumber("8000000"),
+                fee: new BigNumber(0),
+              },
+            ]
+          : [],
+      );
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr_gasless_token`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.operations).toHaveLength(1);
+      const topOp = result.operations?.[0];
+      expect(topOp?.hash).toBe(txHash);
+      expect(topOp?.type).toBe("NONE");
+      expect(topOp?.value?.toFixed()).toBe("0");
+      // The token leg still hangs off the (now hidden) parent.
+      expect(topOp?.subOperations).toHaveLength(1);
+      expect(topOp?.subOperations?.[0]?.type).toBe("OUT");
+      expect(topOp?.subOperations?.[0]?.value?.toFixed()).toBe("8000000");
+    });
+
+    describe("tokenOptParentRow", () => {
+      const address = `${currency.id}_addr_opt`;
+
+      async function syncTokenOnlyTx(
+        type: string,
+        {
+          tokenOptParentRow,
+          hasFailed = false,
+        }: { tokenOptParentRow?: boolean; hasFailed?: boolean },
+      ) {
+        getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+        extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+        listOperationsMock.mockResolvedValue({
+          items: [{ hash: "opt-hash", type, height: 20, tx: { failed: hasFailed } }],
+        });
+        lastBlockMock.mockResolvedValue({ height: 100 });
+        adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op) => ({
+          hash: op.hash,
+          type: op.type,
+          blockHeight: op.height,
+          blockHash: "0xblock",
+          fee: new BigNumber(12),
+          value: new BigNumber(0),
+          senders: [address],
+          recipients: [],
+          date: new Date("2024-01-15"),
+          hasFailed,
+          extra: { assetReference: "USD", assetOwner: "rIssuer", feePayer: address },
+        }));
+        buildSubAccountsMock.mockReturnValue([]);
+        inferSubOperationsMock.mockReturnValue([]);
+        cleanedOperationMock.mockImplementation((op: any) => op);
+        mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+        getBridgeApiMock.mockImplementationOnce(() => ({
+          ...defaultBridgeApi(),
+          tokenOptParentRow,
+        }));
+
+        const getShape = genericGetAccountShape(network, currency.id);
+        const result = await getShape(
+          { address, initialAccount: undefined, currency, derivationMode: "" } as any,
+          { paginationConfig: {} as any },
+        );
+
+        return result.operations ?? [];
+      }
+
+      it.each(["OPT_IN", "OPT_OUT", "OPT_EDIT"])(
+        "gives a token-only %s its own type on the parent row, worth the fee",
+        async type => {
+          const [parent, ...rest] = await syncTokenOnlyTx(type, { tokenOptParentRow: true });
+
+          expect(rest).toHaveLength(0);
+          expect(parent).toMatchObject({ type, id: `accId-opt-hash-${type}` });
+          expect(parent.value?.toFixed()).toBe("12");
+        },
+      );
+
+      it.each(["OPT_IN", "OPT_OUT", "OPT_EDIT"])(
+        "sends a token-only %s parent row to the token issuer",
+        async type => {
+          const [parent] = await syncTokenOnlyTx(type, { tokenOptParentRow: true });
+
+          expect(parent.recipients).toEqual(["rIssuer"]);
+        },
+      );
+
+      it("sends a FEES parent row to the asset code for a family that does not opt in", async () => {
+        const [parent] = await syncTokenOnlyTx("OPT_IN", {});
+
+        expect(parent.recipients).toEqual(["USD"]);
+      });
+
+      it("keeps a failed opt-in a failed OPT_IN", async () => {
+        const [parent] = await syncTokenOnlyTx("OPT_IN", {
+          tokenOptParentRow: true,
+          hasFailed: true,
+        });
+
+        expect(parent).toMatchObject({ type: "OPT_IN", hasFailed: true });
+        expect(parent.value?.toFixed()).toBe("12");
+      });
+
+      it("keeps a FEES parent row for a family that does not opt in, as a Stellar trust-line change", async () => {
+        const [parent] = await syncTokenOnlyTx("OPT_IN", {});
+
+        expect(parent.type).toBe("FEES");
+        expect(parent.value?.toFixed()).toBe("12");
+      });
+
+      it("keeps a FEES parent row for a token send", async () => {
+        const [parent] = await syncTokenOnlyTx("OUT", { tokenOptParentRow: true });
+
+        expect(parent.type).toBe("FEES");
+      });
+
+      it.each(["OPT_IN", "OPT_OUT", "OPT_EDIT"])("keeps a %s off its token account", async type => {
+        await syncTokenOnlyTx(type, { tokenOptParentRow: true });
+
+        expect(buildSubAccountsMock.mock.lastCall?.[0].operations).toEqual([]);
+      });
+    });
+
+    test("buildOneParentOpPerHash: native op with same hash as token uses native as parent with subOperations", async () => {
+      const txHash = "native-and-token-hash";
+      const nativeOpFromList = { hash: txHash, type: "OUT", height: 18, tx: { failed: false } };
+      const tokenOpFromList = {
+        hash: txHash,
+        type: "OUT",
+        height: 18,
+        tx: { failed: false },
+        details: { token: true },
+      };
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [nativeOpFromList, tokenOpFromList] });
+      lastBlockMock.mockResolvedValue({ height: 100 });
+
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op) => {
+        if (op.details?.token === true) {
+          return {
+            hash: op.hash,
+            type: op.type,
+            blockHeight: op.height,
+            blockHash: "0xblock",
+            fee: new BigNumber(21000),
+            value: new BigNumber("1000000"),
+            senders: ["0xabc"],
+            recipients: ["0xdef"],
+            date: new Date("2024-01-15"),
+            extra: { assetReference: "0xusdc", assetOwner: "accId" },
+          };
+        }
+        return {
+          hash: op.hash,
+          type: op.type,
+          blockHeight: op.height,
+          blockHash: "0xblock",
+          fee: new BigNumber(21000),
+          value: new BigNumber(1e18),
+          senders: ["0xabc"],
+          recipients: ["0xdef"],
+          date: new Date("2024-01-15"),
+          extra: {},
+        };
+      });
+
+      buildSubAccountsMock.mockReturnValue([
+        {
+          id: `${currency.id}_tokenAcc1`,
+          type: "TokenAccount",
+          operations: [
+            {
+              hash: txHash,
+              type: "OUT",
+              accountId: `${currency.id}_tokenAcc1`,
+              id: `accId_${txHash}_OUT`,
+              value: new BigNumber("1000000"),
+              fee: new BigNumber(0),
+            },
+          ],
+        },
+      ]);
+      inferSubOperationsMock.mockImplementation((hash: string) =>
+        hash === txHash
+          ? [
+              {
+                hash: txHash,
+                type: "OUT",
+                accountId: `${currency.id}_tokenAcc1`,
+                id: `accId_${txHash}_OUT`,
+                value: new BigNumber("1000000"),
+                fee: new BigNumber(0),
+              },
+            ]
+          : [],
+      );
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr_native_token`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.operations).toHaveLength(1);
+      const topOp = result.operations?.[0];
+      expect(topOp?.hash).toBe(txHash);
+      expect(topOp?.type).toBe("OUT");
+      expect(topOp?.value?.toFixed()).toBe((1e18).toString());
+      expect(topOp?.subOperations).toHaveLength(1);
+      expect(topOp?.subOperations?.[0]?.value?.toFixed()).toBe("1000000");
+    });
+
+    test("buildOneParentOpPerHash: self-send (same hash IN + OUT) emits 2 parent operations", async () => {
+      const txHash = "self-send-hash";
+      const inOpFromList = { hash: txHash, type: "IN", height: 20, tx: { failed: false } };
+      const outOpFromList = { hash: txHash, type: "OUT", height: 20, tx: { failed: false } };
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [inOpFromList, outOpFromList] });
+      lastBlockMock.mockResolvedValue({ height: 100 });
+
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => {
+        return {
+          hash: op.hash,
+          type: op.type,
+          blockHeight: op.height,
+          blockHash: "0xblock",
+          fee: new BigNumber(21000),
+          value: new BigNumber("1"),
+          senders: ["0xabc"],
+          recipients: ["0xabc"],
+          date: new Date("2024-01-15"),
+          extra: {},
+        };
+      });
+
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr_self_send`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.operations).toHaveLength(2);
+      const types = result.operations?.map(o => o.type) ?? [];
+      expect(types).toContain("IN");
+      expect(types).toContain("OUT");
+      expect(result.operations?.[0]?.hash).toBe(txHash);
+      expect(result.operations?.[1]?.hash).toBe(txHash);
+    });
+
+    test("internal vs non-internal ops are partitioned and internal attached to correct parent", async () => {
+      const parentHash = "parent-h";
+      const nativeOp = {
+        hash: parentHash,
+        type: "OUT",
+        height: 10,
+        tx: { failed: false },
+      };
+      const internalOp = {
+        hash: parentHash,
+        type: "IN",
+        height: 10,
+        tx: { failed: false },
+        details: { ledgerOpType: "IN" },
+      };
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [nativeOp, internalOp] });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 100 });
+
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => {
+        if (op.hash === parentHash && op.type === "IN") {
+          return {
+            hash: op.hash,
+            type: op.type,
+            blockHeight: op.height,
+            extra: { internal: true },
+          };
+        }
+        return {
+          hash: op.hash,
+          type: op.type,
+          blockHeight: op.height,
+          extra: {},
+        };
+      });
+
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+      inferSubOperationsMock.mockReturnValue([]);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr_partition`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.operations).toHaveLength(1);
+      expect(result.operations?.[0]?.internalOperations).toHaveLength(1);
+      expect(result.operations?.[0]?.internalOperations?.[0]?.extra).toHaveProperty(
+        "internal",
+        true,
+      );
+    });
+
+    test("internal operations are correctly attached to parent operations with matching hash", async () => {
+      const parentOpHash = "parent-hash-123";
+      const parentOp = {
+        hash: parentOpHash,
+        type: "OUT",
+        height: 15,
+        tx: { failed: false },
+      };
+      const internalOp = {
+        hash: parentOpHash, // Same hash as parent
+        type: "IN",
+        height: 15,
+        tx: { failed: false },
+        details: {
+          ledgerOpType: "IN",
+        },
+      };
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [parentOp, internalOp], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 123 });
+
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op) => {
+        if (op.hash === parentOpHash && op.type === "IN") {
+          // This is the internal operation
+          return {
+            hash: op.hash,
+            type: op.type,
+            blockHeight: op.height,
+            extra: { internal: true },
+          };
+        }
+        // This is the parent operation
+        return {
+          hash: op.hash,
+          type: op.type,
+          blockHeight: op.height,
+          extra: {},
+        };
+      });
+
+      cleanedOperationMock.mockImplementation(operation => operation);
+      mergeOpsMock.mockImplementation((_oldOps, newOps) => newOps);
+      inferSubOperationsMock.mockReturnValue([]);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr3`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.operations).toHaveLength(1);
+      const operation = result.operations?.[0];
+      expect(operation?.hash).toBe(parentOpHash);
+      expect(operation?.type).toBe("OUT");
+      expect(operation?.internalOperations).toBeDefined();
+      expect(operation?.internalOperations).toHaveLength(1);
+      const attachedInternalOp = operation?.internalOperations?.[0];
+      expect(attachedInternalOp?.hash).toBe(parentOpHash);
+      expect(attachedInternalOp?.type).toBe("IN");
+      expect((attachedInternalOp as any)?.extra?.internal).toBe(true);
+    });
+
+    test("two internal transfers to the account in one transaction get distinct ids", async () => {
+      const hash = "two-internal-ins";
+      const parentOp = { hash, type: "OUT", height: 20, tx: { failed: false } };
+      const internalIn = (value: number) => ({
+        hash,
+        type: "IN",
+        height: 20,
+        value,
+        tx: { failed: false },
+      });
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({
+        items: [parentOp, internalIn(1), internalIn(2)],
+        next: undefined,
+      });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 123 });
+      adaptCoreOperationToLiveOperationMock.mockImplementation((accountId, op: any) => ({
+        id: `${accountId}-${op.hash}-${op.type}`,
+        accountId,
+        hash: op.hash,
+        type: op.type,
+        value: new BigNumber(op.value ?? 0),
+        blockHeight: op.height,
+        extra: op.type === "IN" ? { internal: true } : {},
+      }));
+      cleanedOperationMock.mockImplementation(operation => operation);
+      mergeOpsMock.mockImplementation((_oldOps, newOps) => newOps);
+      inferSubOperationsMock.mockReturnValue([]);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr_two_internal`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const internalOperations = result.operations?.[0]?.internalOperations ?? [];
+      const [firstId, secondId] = internalOperations.map(op => op.id);
+      expect(internalOperations.map(op => op.value.toNumber())).toEqual([1, 2]);
+      expect(secondId).toBe(`${firstId}-i1`);
+    });
+
+    test("buildParentOperations: subOperations match inferSubOperations for a large account, order included", async () => {
+      // Real inferSubOperations used as the oracle for what the (mocked) index-based path should
+      // produce -- a full scan by construction cannot drift from itself, so this proves the
+      // getAccountShape wiring rather than re-testing inferSubOperations.
+      const { inferSubOperations: realInferSubOperations } = jest.requireActual(
+        "@ledgerhq/ledger-wallet-framework/serialization",
+      );
+
+      const TX_COUNT = 60;
+      const SUB_ACCOUNT_COUNT = 6;
+      const hashes = Array.from({ length: TX_COUNT }, (_, i) => `large-tx-${i}`);
+      const pendingOnlyHash = "large-tx-pending-only";
+      const allTxHashes = [...hashes, pendingOnlyHash];
+
+      // Interleaved on purpose: a given hash's sub-operations come from more than one sub-account
+      // -- exactly what a regression to a naive per-item scan or a wrongly-ordered index would get
+      // wrong. One hash only has a pendingOperations entry: a confirmed parent links confirmed token
+      // rows only, so that one must come out with none.
+      const subAccounts = Array.from({ length: SUB_ACCOUNT_COUNT }, (_, subIndex) => {
+        const operations = hashes
+          .filter((_, i) => i % SUB_ACCOUNT_COUNT === subIndex || i % 3 === 0)
+          .map(hash => ({
+            hash,
+            type: "OUT",
+            accountId: `tokenAcc${subIndex}`,
+            id: `tokenAcc${subIndex}_${hash}_OUT`,
+            value: new BigNumber(1),
+            fee: new BigNumber(0),
+          }));
+        const pendingOperations =
+          subIndex === 0
+            ? [
+                {
+                  hash: pendingOnlyHash,
+                  type: "OUT",
+                  accountId: "tokenAcc0",
+                  id: `tokenAcc0_${pendingOnlyHash}_OUT`,
+                  value: new BigNumber(1),
+                  fee: new BigNumber(0),
+                },
+              ]
+            : [];
+        return {
+          id: `tokenAcc${subIndex}`,
+          type: "TokenAccount",
+          operations,
+          pendingOperations,
+        };
+      });
+
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({
+        items: allTxHashes.map(hash => ({ hash, type: "OUT", height: 1, tx: { failed: false } })),
+      });
+      lastBlockMock.mockResolvedValue({ height: 100 });
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId, op: any) => ({
+        hash: op.hash,
+        type: op.type,
+        blockHeight: op.height,
+        blockHash: "0xblock",
+        fee: new BigNumber(21000),
+        value: new BigNumber(1),
+        senders: ["0xabc"],
+        recipients: ["0xdef"],
+        date: new Date("2024-01-15"),
+        extra: {},
+      }));
+      buildSubAccountsMock.mockReturnValue(subAccounts);
+      inferSubOperationsMock.mockImplementation((hash: string, accounts: any[]) =>
+        realInferSubOperations(hash, accounts),
+      );
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: `${currency.id}_addr_large`,
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const confirmedSubAccounts = subAccounts.map(sa => ({ ...sa, pendingOperations: [] }));
+      expect(result.operations).toHaveLength(allTxHashes.length);
+      for (const parentOp of result.operations ?? []) {
+        const expectedSubOps = realInferSubOperations(parentOp.hash, confirmedSubAccounts);
+        expect(parentOp.subOperations?.map((o: any) => o.id)).toEqual(
+          expectedSubOps.map((o: any) => o.id),
+        );
+      }
+
+      // Dedicated check for the pending-only hash: its sole token row lives only in
+      // tokenAcc0.pendingOperations, which a confirmed parent does not link.
+      const pendingOnlyParent = result.operations?.find(op => op.hash === pendingOnlyHash);
+      expect(pendingOnlyParent?.subOperations).toEqual([]);
+    });
+  });
+
+  describe("chain-specific account shape contribution", () => {
+    const network = "mainnet";
+    const currency = { id: "familyx", name: "FamilyX" };
+
+    beforeEach(() => {
+      // Opted in here rather than in `defaultBridgeApi`, matching `getAccountReadiness` above: no
+      // family declares this hook, so the default bridge must keep modelling one that does not —
+      // and declaring it there makes every unrelated suite spend a `getAccountInfo` call.
+      getBridgeApiMock.mockImplementation(() => ({
+        ...defaultBridgeApi(),
+        buildAccountShape: (...a: any[]) => buildAccountShapeMock(...a),
+      }));
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    afterEach(() => {
+      getBridgeApiMock.mockImplementation(defaultBridgeApi);
+    });
+
+    test("spreads a family-contributed account shape into the synced account", async () => {
+      buildAccountShapeMock.mockResolvedValueOnce({ familyResources: { energy: "1200" } });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(buildAccountShapeMock).toHaveBeenCalledWith("addr1", undefined);
+      expect((result as any).familyResources).toEqual({ energy: "1200" });
+    });
+
+    test("hands the coin module's getAccountInfo metadata to the family mapper", async () => {
+      // ADR-045: the framework makes the standard call; the family decides what the metadata feeds.
+      const accountInfo = { type: "familyx", meterLimit: 5000, meterA: 1200, meterB: 600 };
+      getAccountInfoMock.mockResolvedValueOnce(accountInfo);
+      buildAccountShapeMock.mockImplementationOnce((_address: string, info: any) => ({
+        familyResources: { a: String(info.meterA), b: String(info.meterB) },
+      }));
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "addr3", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(getAccountInfoMock).toHaveBeenCalledWith(expect.anything(), "addr3");
+      expect(buildAccountShapeMock).toHaveBeenCalledWith("addr3", accountInfo);
+      expect((result as any).familyResources).toEqual({ a: "1200", b: "600" });
+    });
+
+    test("syncs unchanged when the family contributes no shape", async () => {
+      buildAccountShapeMock.mockResolvedValueOnce(undefined);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "addr2", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(buildAccountShapeMock).toHaveBeenCalledWith("addr2", undefined);
+      expect(result.balance).toBeDefined();
+      expect((result as any).familyResources).toBeUndefined();
+    });
+
+    test("fails the sync on a sync hash lookup error, without leaving the family shape's rejection unhandled", async () => {
+      // The family shape is requested before `getSyncHash` is awaited and only collected by the
+      // later `Promise.all`; when the hash lookup fails first, that `Promise.all` is never reached.
+      const unhandled = jest.fn();
+      process.on("unhandledRejection", unhandled);
+      try {
+        buildAccountShapeMock.mockRejectedValueOnce(new Error("shape failed"));
+        getSyncHashMock.mockReturnValueOnce(
+          new Promise((_, reject) => setTimeout(() => reject(new Error("hash failed")), 20)),
+        );
+
+        const getShape = genericGetAccountShape(network, currency.id);
+        await expect(
+          getShape(
+            { address: "addr5", initialAccount: undefined, currency, derivationMode: "" } as any,
+            { paginationConfig: {} as any },
+          ),
+        ).rejects.toThrow("hash failed");
+        // Node reports an unhandled rejection once the microtask queue has drained.
+        await new Promise(resolve => setImmediate(resolve));
+      } finally {
+        process.off("unhandledRejection", unhandled);
+      }
+
+      expect(unhandled).not.toHaveBeenCalled();
+    });
+
+    test("does not spend a getAccountInfo network call when the family declares no mapper", async () => {
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        getTokenFromAsset: getTokenFromAssetMock,
+        refreshOperations: (...a: any[]) => refreshOperationsMock(...a),
+      }));
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      await getShape(
+        { address: "addr4", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(getAccountInfoMock).not.toHaveBeenCalled();
+    });
+
+    test("propagates a synchronous throw from the chain-specific hook (e.g. stellar's burn-address guard)", async () => {
+      const burnAddressError = new Error("burn address");
+      chainSpecificGetAccountShapeMock.mockImplementationOnce(() => {
+        throw burnAddressError;
+      });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+
+      await expect(
+        getShape(
+          {
+            address: "burn_addr",
+            initialAccount: undefined,
+            currency,
+            derivationMode: "",
+          } as any,
+          { paginationConfig: {} as any },
+        ),
+      ).rejects.toThrow(burnAddressError);
+    });
+
+    test("fails the sync when the family mapper rejects, rather than persisting a partial account", async () => {
+      buildAccountShapeMock.mockRejectedValueOnce(new Error("trongrid down"));
+
+      const getShape = genericGetAccountShape(network, currency.id);
+
+      await expect(
+        getShape(
+          { address: "addr5", initialAccount: undefined, currency, derivationMode: "" } as any,
+          { paginationConfig: {} as any },
+        ),
+      ).rejects.toThrow("trongrid down");
+    });
+
+    test("keeps operations and syncHash when the family hook collides with them", async () => {
+      // Give the framework a real, non-empty `operations` result so a family-contributed
+      // `operations: []` collision is actually observable (both would otherwise be `[]`).
+      listOperationsMock.mockResolvedValueOnce({
+        items: [{ hash: "opA", type: "OUT", tx: { failed: false } }],
+        next: undefined,
+      });
+      adaptCoreOperationToLiveOperationMock.mockImplementationOnce((_accId: string, op: any) => ({
+        hash: op.hash,
+        type: op.type,
+        blockHeight: 5,
+        extra: {},
+      }));
+      buildAccountShapeMock.mockResolvedValueOnce({
+        operations: [],
+        syncHash: "hijacked",
+        familyOwnedField: "kept",
+      });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "addr3", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.operations).not.toEqual([]);
+      expect((result as any).syncHash).toBe("sync-hash");
+      expect((result as any).familyOwnedField).toBe("kept");
+    });
+  });
+
+  describe("xpub (account public key)", () => {
+    const network = "mainnet";
+    const currency = { id: "tezos", name: "Tezos" };
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    test("stores the device public key from info.rest.publicKey", async () => {
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: "tz1address",
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+          rest: { publicKey: "edpkPUBLICKEY" },
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.xpub).toBe("edpkPUBLICKEY");
+    });
+
+    test("preserves the stored xpub on a device-less resync (no rest)", async () => {
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: "tz1address",
+          initialAccount: {
+            xpub: "edpkPUBLICKEY",
+            operations: [],
+            pendingOperations: [],
+            blockHeight: 0,
+          },
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      // Never clobbered back to the address.
+      expect(result.xpub).toBe("edpkPUBLICKEY");
+    });
+
+    test("treats an empty-string device publicKey as absent (does not store a blank xpub)", async () => {
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: "tz1address",
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+          rest: { publicKey: "" },
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      // "" must fall through to the address, never be stored as the xpub.
+      expect(result.xpub).toBe("tz1address");
+    });
+
+    test("falls back to the address pre-heal (no rest, no stored xpub)", async () => {
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        {
+          address: "tz1address",
+          initialAccount: undefined,
+          currency,
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.xpub).toBe("tz1address");
+    });
+
+    describe("with an address lookup", () => {
+      const withLookup = () => ({
+        ...defaultBridgeApi(),
+        addressLookup: { getAddresses: jest.fn(), keyControlsAccount: jest.fn() },
+      });
+
+      test("stores no xpub when every account shares the seed key", async () => {
+        getBridgeApiMock.mockImplementationOnce(withLookup);
+
+        const getShape = genericGetAccountShape(network, currency.id);
+        const result = await getShape(
+          {
+            address: "0.0.1",
+            initialAccount: { xpub: "shared", operations: [], pendingOperations: [] },
+            currency: { id: "hedera", name: "Hedera" },
+            derivationMode: "hederaBip44",
+            rest: { publicKey: "shared" },
+          } as any,
+          { paginationConfig: {} as any },
+        );
+
+        expect(result.xpub).toBeUndefined();
+      });
+
+      test("stores the xpub when the derivation path is per account", async () => {
+        getBridgeApiMock.mockImplementationOnce(withLookup);
+
+        const getShape = genericGetAccountShape(network, currency.id);
+        const result = await getShape(
+          {
+            address: "tz1address",
+            initialAccount: undefined,
+            currency,
+            derivationMode: "",
+            rest: { publicKey: "edpkPUBLICKEY" },
+          } as any,
+          { paginationConfig: {} as any },
+        );
+
+        expect(result.xpub).toBe("edpkPUBLICKEY");
+      });
+    });
+  });
+
+  describe("account id keyed on the public key (accountIdFromPublicKey)", () => {
+    const network = "mainnet";
+    const PUBLIC_KEY = "02aaaa";
+    const ADDRESS = "SP_ADDRESS";
+
+    beforeEach(() => {
+      (encodeAccountId as jest.Mock).mockImplementation(
+        jest.requireActual("@ledgerhq/ledger-wallet-framework/account/index").encodeAccountId,
+      );
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    afterEach(() => {
+      (encodeAccountId as jest.Mock).mockImplementation(() => "accId");
+    });
+
+    const optedIn = () => ({ ...defaultBridgeApi(), accountIdFromPublicKey: true });
+
+    test("keys a scanned account on the device public key", async () => {
+      getBridgeApiMock.mockImplementationOnce(optedIn);
+
+      const getShape = genericGetAccountShape(network, "stacks");
+      const result = await getShape(
+        {
+          address: ADDRESS,
+          initialAccount: undefined,
+          currency: { id: "stacks", name: "Stacks" },
+          derivationMode: "",
+          rest: { publicKey: PUBLIC_KEY },
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.id).toBe(`js:2:stacks:${PUBLIC_KEY}:`);
+    });
+
+    test("keeps the stored account id on sync, whatever public key the device reports", async () => {
+      getBridgeApiMock.mockImplementationOnce(optedIn);
+
+      const getShape = genericGetAccountShape(network, "stacks");
+      const result = await getShape(
+        {
+          address: ADDRESS,
+          initialAccount: {
+            id: `js:2:stacks:${ADDRESS}:`,
+            operations: [],
+            pendingOperations: [],
+            blockHeight: 0,
+          },
+          currency: { id: "stacks", name: "Stacks" },
+          derivationMode: "",
+          rest: { publicKey: PUBLIC_KEY },
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.id).toBe(`js:2:stacks:${ADDRESS}:`);
+    });
+
+    test("keys a family that does not opt in on its address", async () => {
+      const getShape = genericGetAccountShape(network, "tezos");
+      const result = await getShape(
+        {
+          address: "tz1address",
+          initialAccount: undefined,
+          currency: { id: "tezos", name: "Tezos" },
+          derivationMode: "",
+          rest: { publicKey: "edpkPUBLICKEY" },
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result.id).toBe("js:2:tezos:tz1address:");
+    });
+  });
+
+  describe("evm", () => {
+    const network = "mainnet";
+    const currency = { id: "evm", name: "EVM" };
+    const txHash = "0xspec";
+
+    const realAdaptCoreOp = (
+      jest.requireActual("../../../utils") as {
+        adaptCoreOperationToLiveOperation: (a: string, o: unknown) => unknown;
+      }
+    ).adaptCoreOperationToLiveOperation;
+
+    function toCoreOp(op: {
+      type: string;
+      senders: string[];
+      recipients: string[];
+      value: number | string;
+      fee: number | string;
+      asset?: { type: "native" } | { type: string; assetReference?: string; assetOwner?: string };
+      feesPayer?: string;
+      internal?: boolean;
+    }) {
+      const details =
+        op.asset?.type !== "native" && op.asset && "assetReference" in op.asset
+          ? {
+              assetAmount: String(op.value),
+              ledgerOpType: op.type,
+              assetSenders: op.senders,
+              assetRecipients: op.recipients,
+              ...(op.internal ? { internal: true } : {}),
+            }
+          : op.internal
+            ? { internal: true }
+            : undefined;
+      return {
+        type: op.type,
+        senders: op.senders,
+        recipients: op.recipients,
+        value: BigInt(op.value),
+        asset: op.asset ?? { type: "native" },
+        tx: {
+          hash: txHash,
+          fees: BigInt(op.fee),
+          feesPayer: op.feesPayer,
+          failed: false,
+          block: { hash: "0xblock", height: 100 },
+          date: new Date("2025-02-20"),
+        },
+        ...(details ? { details } : {}),
+      };
+    }
+
+    function setupSpecTest() {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      lastBlockMock.mockResolvedValue({ height: 100 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      mergeSubAccountsMock.mockImplementation((_old: any[], newSub: any[]) => newSub);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+      adaptCoreOperationToLiveOperationMock.mockImplementation(
+        realAdaptCoreOp as typeof adaptCoreOperationToLiveOperationMock,
+      );
+    }
+
+    function createGetShape() {
+      return genericGetAccountShape(network, currency.id);
+    }
+
+    async function runGetShape(address: string) {
+      const getShape = createGetShape();
+      return getShape({ address, initialAccount: undefined, currency, derivationMode: "" } as any, {
+        paginationConfig: {} as any,
+      });
+    }
+
+    function mockNoSubAccounts() {
+      buildSubAccountsMock.mockReturnValue([]);
+    }
+
+    function mockNoInferSubOps() {
+      inferSubOperationsMock.mockReturnValue([]);
+    }
+
+    function mockInferSubOpsByHash() {
+      inferSubOperationsMock.mockImplementation((hash: string, subAccounts: any[]) =>
+        (subAccounts?.[0]?.operations ?? []).filter((o: any) => o.hash === hash),
+      );
+    }
+
+    function mockErc20SubAccounts(
+      contractAddress: string,
+      opMap?: (ops: any[], owner: string) => any[],
+    ) {
+      buildSubAccountsMock.mockImplementation((_context: any) => {
+        const ops = _context.operations as any[];
+        if (!ops?.length) return [];
+        const owner = ops[0].extra?.assetOwner ?? "";
+        const tokenAccId = `accId_${owner}_${contractAddress}`;
+        const defaultOps = ops.map((o: any) => ({
+          ...o,
+          accountId: tokenAccId,
+          value: new BigNumber(o.value?.toString() ?? o.extra?.assetAmount ?? 0),
+          type: o.extra?.ledgerOpType ?? o.type,
+        }));
+        return [
+          {
+            id: tokenAccId,
+            type: "TokenAccount",
+            parentId: "accId",
+            token: { contractAddress },
+            operations: opMap ? opMap(ops, owner) : defaultOps,
+          } as any,
+        ];
+      });
+    }
+
+    test("balance reflects only available native; delegated tracked in stakingResources", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      // extractBalance returns the primary native row (available only)
+      extractBalanceMock.mockReturnValue({ value: 100n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 100n },
+        {
+          // value (75n) intentionally differs from stake.amount (50n) to verify
+          // that delegatedAmountForStakingResources uses stake.amount, not b.value
+          asset: { type: "native" },
+          value: 75n,
+          stake: {
+            uid: "s1",
+            address: "0xabc",
+            delegate: "0xvalidator",
+            state: "active",
+            asset: { type: "native" },
+            amount: 50n,
+          },
+        },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      const getShape = genericGetAccountShape("mainnet", "celo");
+      const result = await getShape(
+        {
+          address: "0xtest",
+          initialAccount: undefined,
+          currency: { id: "celo", name: "Celo", family: "evm" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      // balance = available native only (not 100 + 75); staked lives in stakingResources
+      expect(result.balance).toEqual(new BigNumber(100));
+      expect(result.spendableBalance).toEqual(new BigNumber(100));
+      // delegatedBalance and delegation.amount must use stake.amount (50), not b.value (75)
+      expect((result as any).stakingResources?.delegatedBalance).toEqual(new BigNumber(50));
+      expect((result as any).stakingResources?.delegations[0]?.amount).toEqual(new BigNumber(50));
+    });
+
+    test("does not double count when stake metadata is on primary native row", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      // extractBalance returns the single native row (value: 100n)
+      extractBalanceMock.mockReturnValue({ value: 100n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        {
+          // stake.amount (80n) differs from value (100n) — delegatedAmountForStakingResources
+          // must use stake.amount, and the account balance must NOT double-count
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "s1",
+            address: "tz1abc",
+            delegate: "tz1validator",
+            state: "active",
+            asset: { type: "native" },
+            amount: 80n,
+          },
+        },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      const getShape = genericGetAccountShape("mainnet", "tezos");
+      const result = await getShape(
+        {
+          address: "tz1test",
+          initialAccount: undefined,
+          currency: { id: "tezos", name: "Tezos", family: "tezos" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      // balance = available native only; stake.amount does not inflate it
+      expect(result.balance).toEqual(new BigNumber(100));
+      expect(result.spendableBalance).toEqual(new BigNumber(100));
+      // delegatedBalance and delegation.amount use stake.amount (80), not b.value (100)
+      expect((result as any).stakingResources?.delegatedBalance).toEqual(new BigNumber(80));
+      expect((result as any).stakingResources?.delegations[0]?.amount).toEqual(new BigNumber(80));
+    });
+
+    test("maps an activating stake to a delegation with status 'activating'", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 100n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 100n },
+        {
+          asset: { type: "native" },
+          value: 75n,
+          stake: {
+            uid: "s1",
+            address: "0xabc",
+            delegate: "0xvalidator",
+            state: "activating",
+            asset: { type: "native" },
+            amount: 75n,
+          },
+        },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      const getShape = genericGetAccountShape("mainnet", "monad");
+      const result = await getShape(
+        {
+          address: "0xtest",
+          initialAccount: undefined,
+          currency: { id: "monad", name: "Monad", family: "evm" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect((result as any).stakingResources?.delegations).toStrictEqual([
+        expect.objectContaining({
+          validatorAddress: "0xvalidator",
+          amount: new BigNumber(75),
+          status: "activating",
+        }),
+      ]);
+    });
+
+    test("propagates stake.details.shares to delegation.shares as BigNumber, omits when absent", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 200n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 200n },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "s-shares",
+            address: "0xabc",
+            delegate: "0xvalidator",
+            state: "active",
+            asset: { type: "native" },
+            amount: 100n,
+            details: { shares: 999n },
+          },
+        },
+        {
+          asset: { type: "native" },
+          value: 50n,
+          stake: {
+            uid: "s-noshares",
+            address: "0xabc",
+            delegate: "0xvalidator2",
+            state: "active",
+            asset: { type: "native" },
+            amount: 50n,
+          },
+        },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      const getShape = genericGetAccountShape("mainnet", "zero_gravity");
+      const result = await getShape(
+        {
+          address: "0xtest",
+          initialAccount: undefined,
+          currency: { id: "zero_gravity", name: "0G", family: "evm" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(result).toEqual(
+        expect.objectContaining({
+          stakingResources: expect.objectContaining({
+            delegations: [
+              {
+                positionId: "s-shares",
+                validatorAddress: "0xvalidator",
+                amount: new BigNumber(100),
+                pendingRewards: new BigNumber(0),
+                status: "bonded",
+                shares: new BigNumber(999),
+              },
+              {
+                positionId: "s-noshares",
+                validatorAddress: "0xvalidator2",
+                amount: new BigNumber(50),
+                pendingRewards: new BigNumber(0),
+                status: "bonded",
+              },
+            ],
+          }),
+        }),
+      );
+    });
+
+    test("derives delegation.status from stake.details.status, allow-listing only unbonding/unbonded", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 500n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 500n },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "s-bonded",
+            address: "cosmos1a",
+            delegate: "cosmosvaloper1",
+            state: "active",
+            asset: { type: "native" },
+            amount: 100n,
+            details: { status: "bonded" },
+          },
+        },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "s-unbonding",
+            address: "cosmos1a",
+            delegate: "cosmosvaloper2",
+            state: "active",
+            asset: { type: "native" },
+            amount: 100n,
+            details: { status: "unbonding" },
+          },
+        },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "s-unbonded",
+            address: "cosmos1a",
+            delegate: "cosmosvaloper3",
+            state: "active",
+            asset: { type: "native" },
+            amount: 100n,
+            details: { status: "unbonded" },
+          },
+        },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "s-unspecified",
+            address: "cosmos1a",
+            delegate: "cosmosvaloper4",
+            state: "active",
+            asset: { type: "native" },
+            amount: 100n,
+            // runtime-only value from the chain's BOND_STATUS_UNSPECIFIED, must not reach status
+            details: { status: "unspecified" },
+          },
+        },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "s-no-details",
+            address: "cosmos1a",
+            delegate: "cosmosvaloper5",
+            state: "active",
+            asset: { type: "native" },
+            amount: 100n,
+          },
+        },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "s-activating-unbonding",
+            address: "cosmos1a",
+            delegate: "cosmosvaloper6",
+            state: "activating",
+            asset: { type: "native" },
+            amount: 100n,
+            // state precedes details.status: an activating stake stays "activating"
+            details: { status: "unbonding" },
+          },
+        },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      const getShape = genericGetAccountShape("mainnet", "cosmos");
+      const result = await getShape(
+        {
+          address: "cosmos1a",
+          initialAccount: undefined,
+          currency: { id: "cosmos", name: "Cosmos", family: "cosmos" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const statuses = (result as any).stakingResources?.delegations.map((d: any) => ({
+        validatorAddress: d.validatorAddress,
+        status: d.status,
+      }));
+      expect(statuses).toEqual([
+        { validatorAddress: "cosmosvaloper1", status: "bonded" },
+        { validatorAddress: "cosmosvaloper2", status: "unbonding" },
+        { validatorAddress: "cosmosvaloper3", status: "unbonded" },
+        { validatorAddress: "cosmosvaloper4", status: "bonded" },
+        { validatorAddress: "cosmosvaloper5", status: "bonded" },
+        { validatorAddress: "cosmosvaloper6", status: "activating" },
+      ]);
+    });
+
+    test("maps stake.uid and the details bag onto StakingPositionDetails, and keeps undelegated stakes", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 200n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 200n },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "StakeAcc1",
+            address: "sol1",
+            delegate: "validator1",
+            state: "active",
+            asset: { type: "native" },
+            amount: 90n,
+            details: {
+              activeAmount: 90,
+              inactiveAmount: 0,
+              withdrawableAmount: 5,
+              lockedReserve: 2_282_880,
+              canStake: true,
+              canWithdraw: true,
+            },
+          },
+        },
+        {
+          asset: { type: "native" },
+          value: 50n,
+          stake: {
+            uid: "StakeAcc2",
+            address: "sol1",
+            state: "inactive",
+            actions: ["withdraw"],
+            asset: { type: "native" },
+            amount: 0n,
+            details: { withdrawableAmount: 50, canStake: true, canWithdraw: true },
+          },
+        },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      const getShape = genericGetAccountShape("mainnet", "solana");
+      const result = await getShape(
+        {
+          address: "sol1",
+          initialAccount: undefined,
+          currency: { id: "solana", name: "Solana", family: "solana" },
+          derivationMode: "",
+          index: 0,
+          derivationPath: "",
+          challenge: undefined,
+        } as never,
+        {} as never,
+      );
+
+      const resources = (result as { stakingResources: StakingResources }).stakingResources;
+      expect(resources.delegations).toEqual([
+        {
+          positionId: "StakeAcc1",
+          validatorAddress: "validator1",
+          amount: new BigNumber(90),
+          pendingRewards: new BigNumber(0),
+          status: "bonded",
+          activeAmount: new BigNumber(90),
+          inactiveAmount: new BigNumber(0),
+          withdrawableAmount: new BigNumber(5),
+          lockedReserve: new BigNumber(2_282_880),
+          canStake: true,
+          canWithdraw: true,
+        },
+      ]);
+      expect(resources.unbondings).toHaveLength(1);
+      expect(resources.unbondings[0]).toMatchObject({
+        positionId: "StakeAcc2",
+        validatorAddress: "",
+        status: "withdrawable",
+        withdrawableAmount: new BigNumber(50),
+      });
+    });
+
+    test("an inactive stake the chain offers no withdraw on is deactivating, not withdrawable", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 200n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 200n },
+        {
+          asset: { type: "native" },
+          value: 50n,
+          stake: {
+            uid: "tron1:unvoted",
+            address: "tron1",
+            state: "inactive",
+            actions: ["delegate", "undelegate"],
+            asset: { type: "native" },
+            amount: 50n,
+          },
+        },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      const getShape = genericGetAccountShape("mainnet", "tron");
+      const result = await getShape(
+        {
+          address: "tron1",
+          initialAccount: undefined,
+          currency: { id: "tron", name: "Tron", family: "tron" },
+          derivationMode: "",
+          index: 0,
+          derivationPath: "",
+          challenge: undefined,
+        } as never,
+        {} as never,
+      );
+
+      const resources = (result as { stakingResources: StakingResources }).stakingResources;
+      expect(resources.unbondings).toHaveLength(1);
+      expect(resources.unbondings[0]).toMatchObject({
+        positionId: "tron1:unvoted",
+        status: "deactivating",
+      });
+      expect(resources.unbondingBalance).toEqual(new BigNumber(50));
+    });
+
+    test("leaves StakingPositionDetails undefined for a chain that emits no details", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 200n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 200n },
+        {
+          asset: { type: "native" },
+          value: 100n,
+          stake: {
+            uid: "",
+            address: "cosmos1",
+            delegate: "cosmosvaloper1",
+            state: "active",
+            asset: { type: "native" },
+            amount: 100n,
+          },
+        },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      const getShape = genericGetAccountShape("mainnet", "cosmos");
+      const result = await getShape(
+        {
+          address: "cosmos1",
+          initialAccount: undefined,
+          currency: { id: "cosmos", name: "Cosmos", family: "cosmos" },
+          derivationMode: "",
+          index: 0,
+          derivationPath: "",
+          challenge: undefined,
+        } as never,
+        {} as never,
+      );
+
+      const resources = (result as { stakingResources: StakingResources }).stakingResources;
+      expect(resources.delegations).toEqual([
+        {
+          validatorAddress: "cosmosvaloper1",
+          amount: new BigNumber(100),
+          pendingRewards: new BigNumber(0),
+          status: "bonded",
+        },
+      ]);
+    });
+
+    test("hedera: the staked node becomes one aggregate delegation carrying the pending reward", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      // Mirrors coin-hedera's getBalance: the stake rides on the native row itself.
+      getBalanceMock.mockResolvedValue([
+        {
+          asset: { type: "native" },
+          value: 1000n,
+          stake: {
+            uid: "0.0.1234",
+            address: "0.0.1234",
+            asset: { type: "native" },
+            state: "active",
+            amount: 1042n,
+            amountDeposited: 1000n,
+            amountRewarded: 42n,
+            delegate: "0.0.3",
+            actions: [],
+            details: { overstaked: false },
+          },
+        },
+      ]);
+      getValidatorsMock.mockResolvedValue({ items: [] });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        stakingSupported: true,
+      }));
+
+      const getShape = genericGetAccountShape("mainnet", "hedera");
+      const result = await getShape(
+        {
+          address: "0.0.1234",
+          initialAccount: undefined,
+          currency: { id: "hedera", name: "Hedera", family: "hedera" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const resources = (result as { stakingResources: StakingResources }).stakingResources;
+      expect(resources).toMatchObject({
+        delegatedBalance: new BigNumber(1042),
+        pendingRewardsBalance: new BigNumber(42),
+        unbondings: [],
+        delegations: [
+          {
+            validatorAddress: "0.0.3",
+            amount: new BigNumber(1042),
+            pendingRewards: new BigNumber(42),
+            status: "bonded",
+          },
+        ],
+      });
+      expect((result as any).stakingPositions).toBeUndefined();
+    });
+
+    // A family whose `Stake.amount` holds the deposit plus the pending rewards (coin-evm) counts the
+    // deposit alone as delegated through `getDelegatedAmount`: the rewards come in `pendingRewards`.
+    test.each([
+      ["with amountDeposited", { amountDeposited: 1000n }, { amountDeposited: 500n }, 1000, 500],
+      ["without amountDeposited, falling back to amount", {}, {}, 1042, 520],
+    ])(
+      "getDelegatedAmount: counts the deposit as delegated, %s",
+      async (_name, deposited, unbondingDeposited, delegated, unbonding) => {
+        const stake = {
+          address: "0xabc",
+          asset: { type: "native" },
+          delegate: "0xval",
+          actions: [],
+        };
+        getSyncHashMock.mockReturnValue("sync-hash");
+        extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+        getBalanceMock.mockResolvedValue([
+          { asset: { type: "native" }, value: 1000n },
+          {
+            asset: { type: "native" },
+            value: 1042n,
+            stake: {
+              ...stake,
+              uid: "active",
+              state: "active",
+              amount: 1042n,
+              amountRewarded: 42n,
+              ...deposited,
+            },
+          },
+          {
+            asset: { type: "native" },
+            value: 520n,
+            stake: {
+              ...stake,
+              uid: "unbonding",
+              state: "deactivating",
+              amount: 520n,
+              ...unbondingDeposited,
+            },
+          },
+        ]);
+        getValidatorsMock.mockResolvedValue({ items: [] });
+        listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+        buildSubAccountsMock.mockReturnValue([]);
+        inferSubOperationsMock.mockReturnValue([]);
+        lastBlockMock.mockResolvedValue({ height: 1 });
+        mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+        cleanedOperationMock.mockImplementation((op: unknown) => op);
+        chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+        getBridgeApiMock.mockImplementationOnce(() => ({
+          ...defaultBridgeApi(),
+          stakingSupported: true,
+          getDelegatedAmount: (s: { amount: bigint; amountDeposited?: bigint }) =>
+            s.amountDeposited ?? s.amount,
+        }));
+
+        const getShape = genericGetAccountShape("mainnet", "evm");
+        const result = await getShape(
+          {
+            address: "0xabc",
+            initialAccount: undefined,
+            currency: { id: "monad", name: "Monad", family: "evm" },
+            derivationMode: "",
+          } as any,
+          { paginationConfig: {} as any },
+        );
+
+        expect(result).toMatchObject({
+          stakingResources: {
+            delegatedBalance: new BigNumber(delegated),
+            pendingRewardsBalance: new BigNumber(42),
+            unbondingBalance: new BigNumber(unbonding),
+            delegations: [
+              {
+                validatorAddress: "0xval",
+                amount: new BigNumber(delegated),
+                pendingRewards: new BigNumber(42),
+              },
+            ],
+            unbondings: [{ validatorAddress: "0xval", amount: new BigNumber(unbonding) }],
+          },
+        });
+      },
+    );
+
+    test("usesStakingPositions: surfaces raw Stake[] preserving uid prefixes; no stakingResources", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      // Three balance rows mirroring buildStakesForAccount output: delegation-* / stake-* / unstaking-*
+      const stakes = [
+        {
+          uid: "delegation-tz1abc",
+          address: "tz1abc",
+          delegate: "tz1baker",
+          state: "active" as const,
+          asset: { type: "native" as const },
+          amount: 700n,
+        },
+        {
+          uid: "stake-tz1abc",
+          address: "tz1abc",
+          delegate: "tz1baker",
+          state: "active" as const,
+          asset: { type: "native" as const },
+          amount: 300n,
+        },
+        {
+          uid: "unstaking-tz1abc",
+          address: "tz1abc",
+          delegate: "tz1baker",
+          state: "deactivating" as const,
+          asset: { type: "native" as const },
+          amount: 50n,
+        },
+      ];
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 1000n },
+        ...stakes.map(stake => ({ asset: { type: "native" }, value: stake.amount, stake })),
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      // Override the bridge mock to opt into the stakingPositions shape (Tezos config)
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        usesStakingPositions: true,
+      }));
+
+      const getShape = genericGetAccountShape("mainnet", "tezos");
+      const result = await getShape(
+        {
+          address: "tz1abc",
+          initialAccount: undefined,
+          currency: { id: "tezos", name: "Tezos", family: "tezos" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const positions = (result as any).stakingPositions;
+      expect(positions).toHaveLength(3);
+      expect(positions.map((p: any) => p.uid)).toEqual([
+        "delegation-tz1abc",
+        "stake-tz1abc",
+        "unstaking-tz1abc",
+      ]);
+      // bigint framework amounts converted to BigNumber to match Account-side convention
+      expect(positions[0].amount).toEqual(new BigNumber(700));
+      expect(positions[1].amount).toEqual(new BigNumber(300));
+      expect(positions[2].amount).toEqual(new BigNumber(50));
+      // Tezos opts out of the EVM-shaped aggregate
+      expect((result as any).stakingResources).toBeUndefined();
+    });
+
+    test("usesStakingPositions: empty stakes => empty stakingPositions, no stakingResources", async () => {
+      // Account has never delegated/staked: balanceRes carries only the primary native row.
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 1000n }]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        usesStakingPositions: true,
+      }));
+
+      const getShape = genericGetAccountShape("mainnet", "tezos");
+      const result = await getShape(
+        {
+          address: "tz1empty",
+          initialAccount: undefined,
+          currency: { id: "tezos", name: "Tezos", family: "tezos" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      // Field is always emitted (the synced TezosAccount type requires it), even when empty
+      expect((result as any).stakingPositions).toEqual([]);
+      expect((result as any).stakingResources).toBeUndefined();
+    });
+
+    test("usesStakingPositions: preserves the available subset when only some kinds are present", async () => {
+      // Account has delegated but never opted into staking: only `delegation-*` is present.
+      // The `stake-*` and `unstaking-*` prefixes are absent and must NOT be synthesized.
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      const delegation = {
+        uid: "delegation-tz1abc",
+        address: "tz1abc",
+        delegate: "tz1baker",
+        state: "active" as const,
+        asset: { type: "native" as const },
+        amount: 1000n,
+      };
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 1000n },
+        { asset: { type: "native" }, value: delegation.amount, stake: delegation },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        usesStakingPositions: true,
+      }));
+
+      const getShape = genericGetAccountShape("mainnet", "tezos");
+      const result = await getShape(
+        {
+          address: "tz1abc",
+          initialAccount: undefined,
+          currency: { id: "tezos", name: "Tezos", family: "tezos" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const positions = (result as any).stakingPositions;
+      expect(positions).toHaveLength(1);
+      expect(positions[0].uid).toBe("delegation-tz1abc");
+      expect(positions[0].amount).toEqual(new BigNumber(1000));
+      expect((result as any).stakingResources).toBeUndefined();
+    });
+
+    test("usesStakingPositions: passes through stakes without `delegate` (e.g. unstake after redelegate)", async () => {
+      // Per buildStakesForAccount: `stake-*` and `unstaking-*` only carry `delegate` when
+      // `delegateAddress` is currently set; the field is omitted otherwise. Verify the
+      // pass-through preserves that omission rather than synthesizing it.
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 1000n, locked: 0n });
+      const unstaking = {
+        uid: "unstaking-tz1abc",
+        address: "tz1abc",
+        // no delegate
+        state: "deactivating" as const,
+        asset: { type: "native" as const },
+        amount: 50n,
+      };
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 1000n },
+        { asset: { type: "native" }, value: unstaking.amount, stake: unstaking },
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 1 });
+      mergeOpsMock.mockImplementation((_old: unknown[], newOps: unknown[]) => newOps);
+      cleanedOperationMock.mockImplementation((op: unknown) => op);
+      chainSpecificGetAccountShapeMock.mockImplementation(() => {});
+
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        usesStakingPositions: true,
+      }));
+
+      const getShape = genericGetAccountShape("mainnet", "tezos");
+      const result = await getShape(
+        {
+          address: "tz1abc",
+          initialAccount: undefined,
+          currency: { id: "tezos", name: "Tezos", family: "tezos" },
+          derivationMode: "",
+        } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const positions = (result as any).stakingPositions;
+      expect(positions).toHaveLength(1);
+      expect(positions[0]).not.toHaveProperty("delegate");
+      expect(positions[0].uid).toBe("unstaking-tz1abc");
+    });
+
+    it("Case 1: simple native transfer between EOAs shows the fee only on the operation that paid it", async () => {
+      setupSpecTest();
+      const operationsAddress1 = toCoreOp({
+        type: "OUT",
+        senders: ["address1"],
+        recipients: ["address2"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+      });
+      const operationsAddress2 = toCoreOp({
+        type: "IN",
+        senders: ["address1"],
+        recipients: ["address2"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+      });
+      listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
+        const items = addr === "address1" ? [operationsAddress1] : [operationsAddress2];
+        return Promise.resolve({ items, next: undefined });
+      });
+      mockNoSubAccounts();
+      mockNoInferSubOps();
+
+      const result1 = await runGetShape("address1");
+      expect(result1).toMatchObject({
+        operations: [
+          {
+            type: "OUT",
+            senders: ["address1"],
+            recipients: ["address2"],
+            value: new BigNumber(3),
+            fee: new BigNumber(1),
+          },
+        ],
+      });
+
+      const result2 = await runGetShape("address2");
+      expect(result2).toMatchObject({
+        operations: [
+          {
+            type: "IN",
+            senders: ["address1"],
+            recipients: ["address2"],
+            value: new BigNumber(2),
+            fee: new BigNumber(0),
+          },
+        ],
+      });
+    });
+
+    describe("a fee another account paid", () => {
+      const sendPaidBy = (feesPayer: string | undefined, value = 2) =>
+        toCoreOp({
+          type: "OUT",
+          senders: ["address1"],
+          recipients: ["address2"],
+          value,
+          fee: 1,
+          ...(feesPayer === undefined ? {} : { feesPayer }),
+        });
+
+      const sync = async (operation: ReturnType<typeof toCoreOp>) => {
+        setupSpecTest();
+        listOperationsMock.mockResolvedValue({ items: [operation], next: undefined });
+        mockNoSubAccounts();
+        mockNoInferSubOps();
+        return runGetShape("address1");
+      };
+
+      it.each([
+        ["a paymaster", "paymaster"],
+        ["nobody named", undefined],
+      ])("is neither charged nor shown when paid by %s", async (_payer, feesPayer) => {
+        await expect(sync(sendPaidBy(feesPayer))).resolves.toMatchObject({
+          operations: [{ type: "OUT", value: new BigNumber(2), fee: new BigNumber(0) }],
+        });
+      });
+
+      it("keeps as a send a sponsored transfer whose amount equals the fee", async () => {
+        await expect(sync(sendPaidBy("paymaster", 1))).resolves.toMatchObject({
+          operations: [{ type: "OUT", value: new BigNumber(1), fee: new BigNumber(0) }],
+        });
+      });
+    });
+
+    it("Case 2: native self send from EOA shows the fee only on the operation that paid it", async () => {
+      setupSpecTest();
+      // CoinModuleApi returns 2 ops (OUT, IN) for self-sends per spec. getAccountShape uses them as-is.
+      const outOp = toCoreOp({
+        type: "OUT",
+        senders: ["address1"],
+        recipients: ["address1"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+      });
+      const inOp = toCoreOp({
+        type: "IN",
+        senders: ["address1"],
+        recipients: ["address1"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+      });
+      listOperationsMock.mockResolvedValue({ items: [outOp, inOp], next: undefined });
+      mockNoSubAccounts();
+      mockNoInferSubOps();
+
+      const result = await runGetShape("address1");
+      expect(result.operations).toHaveLength(2);
+      const out = result.operations?.find(o => o.type === "OUT");
+      const in_ = result.operations?.find(o => o.type === "IN");
+      expect(out).toMatchObject({
+        type: "OUT",
+        senders: ["address1"],
+        recipients: ["address1"],
+        value: new BigNumber(3),
+        fee: new BigNumber(1),
+      });
+      expect(in_).toMatchObject({
+        type: "IN",
+        senders: ["address1"],
+        recipients: ["address1"],
+        value: new BigNumber(2),
+        fee: new BigNumber(0),
+      });
+    });
+
+    it("Case 3: simple ERC20 transfer between EOAs names the token contract as recipient of the fee row", async () => {
+      setupSpecTest();
+      const usdtContract = "0xUSDTContract";
+      const operationsAddr1 = toCoreOp({
+        type: "OUT",
+        senders: ["address1"],
+        recipients: ["address2"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+        asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address1" },
+      });
+      const operationsAddr2 = toCoreOp({
+        type: "IN",
+        senders: ["address1"],
+        recipients: ["address2"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+        asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address2" },
+      });
+      listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
+        const items = addr === "address1" ? [operationsAddr1] : [operationsAddr2];
+        return Promise.resolve({ items, next: undefined });
+      });
+      mockErc20SubAccounts(usdtContract);
+      mockInferSubOpsByHash();
+
+      const result1 = await runGetShape("address1");
+      expect(result1).toMatchObject({
+        operations: [
+          {
+            type: "FEES",
+            value: new BigNumber(1),
+            senders: ["address1"],
+            recipients: [usdtContract],
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "OUT",
+                senders: ["address1"],
+                recipients: ["address2"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+
+      const result2 = await runGetShape("address2");
+      expect(result2).toMatchObject({
+        operations: [
+          {
+            type: "NONE",
+            senders: ["address1"],
+            recipients: [usdtContract],
+            value: new BigNumber(0),
+            fee: new BigNumber(0),
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "IN",
+                senders: ["address1"],
+                recipients: ["address2"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    test("Case 4: ERC20 self send from EOA", async () => {
+      setupSpecTest();
+      const usdtContract = "0xUSDTContract";
+      // CoinModuleApi returns 2 ops (OUT, IN) for self-sends per spec.
+      const outOp = toCoreOp({
+        type: "OUT",
+        senders: ["address1"],
+        recipients: ["address1"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+        asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address1" },
+      });
+      const inOp = toCoreOp({
+        type: "IN",
+        senders: ["address1"],
+        recipients: ["address1"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+        asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address1" },
+      });
+      listOperationsMock.mockResolvedValue({ items: [outOp, inOp], next: undefined });
+      mockErc20SubAccounts(usdtContract);
+      mockInferSubOpsByHash();
+
+      const result = await runGetShape("address1");
+      expect(result.operations).toHaveLength(1);
+      expect(result.operations?.[0]).toMatchObject({ type: "FEES", value: new BigNumber(1) });
+      expect(result.subAccounts).toHaveLength(1);
+      expect(result.subAccounts?.[0].operations).toHaveLength(2);
+      const outSub = result.subAccounts?.[0].operations?.find(
+        (o: { type: string }) => o.type === "OUT",
+      );
+      const inSub = result.subAccounts?.[0].operations?.find(
+        (o: { type: string }) => o.type === "IN",
+      );
+      expect(outSub?.value?.toFixed()).toBe("2");
+      expect(inSub?.value?.toFixed()).toBe("2");
+    });
+
+    it("Case 5: ETH transfer from smart contract shows the fee only on the operation that paid it", async () => {
+      setupSpecTest();
+      const operationsAddr1 = toCoreOp({
+        type: "OUT",
+        senders: ["address1"],
+        recipients: ["contract1"],
+        value: 0,
+        fee: 1,
+        feesPayer: "address1",
+      });
+      const operationsAddr2Internal = toCoreOp({
+        type: "IN",
+        senders: ["contract1"],
+        recipients: ["address2"],
+        value: 2,
+        fee: 1,
+        feesPayer: "address1",
+        internal: true,
+      });
+      listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
+        const items = addr === "address1" ? [operationsAddr1] : [operationsAddr2Internal];
+        return Promise.resolve({ items, next: undefined });
+      });
+      mockNoSubAccounts();
+      mockNoInferSubOps();
+
+      const result1 = await runGetShape("address1");
+      expect(result1).toMatchObject({
+        operations: [
+          {
+            type: "FEES",
+            senders: ["address1"],
+            recipients: ["contract1"],
+            value: new BigNumber(1),
+            fee: new BigNumber(1),
+          },
+        ],
+      });
+
+      const result2 = await runGetShape("address2");
+      expect(result2.operations).toHaveLength(1);
+      expect(result2).toMatchObject({
+        operations: [
+          expect.objectContaining({
+            type: "NONE",
+            senders: ["address1"],
+            recipients: ["contract1"],
+            value: new BigNumber(0),
+            fee: new BigNumber(0),
+            internalOperations: [
+              expect.objectContaining({
+                type: "IN",
+                senders: ["contract1"],
+                recipients: ["address2"],
+                value: new BigNumber(2),
+                fee: new BigNumber(0),
+              }),
+            ],
+          }),
+        ],
+      });
+    });
+
+    it("Case 6: ERC20 transfer from smart contract shows the fee only on the operation that paid it", async () => {
+      setupSpecTest();
+      const usdtContract = "0xUSDTContract";
+      listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
+        let items: ReturnType<typeof toCoreOp>[];
+        switch (addr) {
+          case "address1":
+            items = [
+              toCoreOp({
+                type: "OUT",
+                senders: ["address1"],
+                recipients: ["contract1"],
+                value: 0,
+                fee: 1,
+                feesPayer: "address1",
+              }),
+            ];
+            break;
+          case "address2":
+            items = [
+              toCoreOp({
+                type: "IN",
+                senders: ["address3"],
+                recipients: ["address2"],
+                value: 2,
+                fee: 1,
+                feesPayer: "address1",
+                asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address2" },
+              }),
+            ];
+            break;
+          default:
+            items = [
+              toCoreOp({
+                type: "OUT",
+                senders: ["address3"],
+                recipients: ["address2"],
+                value: 2,
+                fee: 1,
+                feesPayer: "address1",
+                asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address3" },
+              }),
+            ];
+        }
+        return Promise.resolve({ items, next: undefined });
+      });
+      mockErc20SubAccounts(usdtContract);
+      mockInferSubOpsByHash();
+
+      const result1 = await runGetShape("address1");
+      expect(result1).toMatchObject({
+        operations: [
+          {
+            type: "FEES",
+            value: new BigNumber(1),
+            senders: ["address1"],
+            recipients: ["contract1"],
+          },
+        ],
+      });
+
+      const result2 = await runGetShape("address2");
+      expect(result2).toMatchObject({
+        operations: [
+          {
+            type: "NONE",
+            senders: ["address3"],
+            recipients: [usdtContract],
+            value: new BigNumber(0),
+            fee: new BigNumber(0),
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "IN",
+                senders: ["address3"],
+                recipients: ["address2"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+
+      const result3 = await runGetShape("address3");
+      expect(result3).toMatchObject({
+        operations: [
+          {
+            type: "NONE",
+            senders: ["address3"],
+            recipients: [usdtContract],
+            value: new BigNumber(0),
+            fee: new BigNumber(0),
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "OUT",
+                senders: ["address3"],
+                recipients: ["address2"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    test("Case 7: ETH transfer to smart contract", async () => {
+      setupSpecTest();
+      listOperationsMock.mockResolvedValue({
+        items: [
+          toCoreOp({
+            type: "OUT",
+            senders: ["address1"],
+            recipients: ["contract1"],
+            value: 2,
+            fee: 1,
+            feesPayer: "address1",
+          }),
+        ],
+        next: undefined,
+      });
+      mockNoSubAccounts();
+      mockNoInferSubOps();
+
+      const result = await runGetShape("address1");
+      expect(result).toMatchObject({
+        operations: [
+          {
+            type: "OUT",
+            senders: ["address1"],
+            recipients: ["contract1"],
+            value: new BigNumber(3),
+            fee: new BigNumber(1),
+          },
+        ],
+      });
+    });
+
+    it("Case 8: ERC20 transfer to smart contract names the token contract as recipient of the fee row", async () => {
+      setupSpecTest();
+      const usdtContract = "0xUSDTContract";
+      listOperationsMock.mockResolvedValue({
+        items: [
+          toCoreOp({
+            type: "OUT",
+            senders: ["address1"],
+            recipients: ["contract1"],
+            value: 2,
+            fee: 1,
+            feesPayer: "address1",
+            asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address1" },
+          }),
+        ],
+        next: undefined,
+      });
+      mockErc20SubAccounts(usdtContract, (ops, owner) =>
+        ops.map((o: any) => ({
+          ...o,
+          accountId: `accId_${owner}_${usdtContract}`,
+          value: new BigNumber(o.value?.toString() ?? 0),
+        })),
+      );
+      mockInferSubOpsByHash();
+
+      const result = await runGetShape("address1");
+      expect(result).toMatchObject({
+        operations: [
+          {
+            type: "FEES",
+            value: new BigNumber(1),
+            senders: ["address1"],
+            recipients: [usdtContract],
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "OUT",
+                senders: ["address1"],
+                recipients: ["contract1"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    it("Case 9: ETH transfer through smart contract shows the fee only on the operation that paid it", async () => {
+      setupSpecTest();
+      listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
+        let items: ReturnType<typeof toCoreOp>[];
+        switch (addr) {
+          case "address1":
+            items = [
+              toCoreOp({
+                type: "OUT",
+                senders: ["address1"],
+                recipients: ["contract1"],
+                value: 2,
+                fee: 1,
+                feesPayer: "address1",
+              }),
+            ];
+            break;
+          default:
+            items = [
+              toCoreOp({
+                type: "IN",
+                senders: ["contract1"],
+                recipients: ["address2"],
+                value: 2,
+                fee: 1,
+                feesPayer: "address1",
+              }),
+            ];
+        }
+        return Promise.resolve({ items, next: undefined });
+      });
+      mockNoSubAccounts();
+      mockNoInferSubOps();
+
+      const result1 = await runGetShape("address1");
+      expect(result1).toMatchObject({
+        operations: [
+          {
+            type: "OUT",
+            senders: ["address1"],
+            recipients: ["contract1"],
+            value: new BigNumber(3),
+            fee: new BigNumber(1),
+          },
+        ],
+      });
+
+      const result2 = await runGetShape("address2");
+      expect(result2).toMatchObject({
+        operations: [
+          {
+            type: "IN",
+            senders: ["contract1"],
+            recipients: ["address2"],
+            value: new BigNumber(2),
+            fee: new BigNumber(0),
+          },
+        ],
+      });
+    });
+
+    it("Case 10: mixed assets smart contract interaction shows the fee only on the operation that paid it", async () => {
+      setupSpecTest();
+      const usdtContract = "0xUSDTContract";
+      listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
+        let items: ReturnType<typeof toCoreOp>[];
+        switch (addr) {
+          case "address1":
+            items = [
+              toCoreOp({
+                type: "OUT",
+                senders: ["address1"],
+                recipients: ["contract1"],
+                value: 1,
+                fee: 1,
+                feesPayer: "address1",
+              }),
+              toCoreOp({
+                type: "OUT",
+                senders: ["address1"],
+                recipients: ["address2"],
+                value: 2,
+                fee: 1,
+                feesPayer: "address1",
+                asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address1" },
+              }),
+            ];
+            break;
+          default:
+            items = [
+              toCoreOp({
+                type: "IN",
+                senders: ["address1"],
+                recipients: ["address2"],
+                value: 2,
+                fee: 1,
+                feesPayer: "address1",
+                asset: { type: "erc20", assetReference: usdtContract, assetOwner: "address2" },
+              }),
+            ];
+        }
+        return Promise.resolve({ items, next: undefined });
+      });
+      mockErc20SubAccounts(usdtContract);
+      mockInferSubOpsByHash();
+
+      const result1 = await runGetShape("address1");
+      expect(result1).toMatchObject({
+        operations: [
+          {
+            type: "OUT",
+            value: new BigNumber(2),
+            senders: ["address1"],
+            recipients: ["contract1"],
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "OUT",
+                senders: ["address1"],
+                recipients: ["address2"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+
+      const result2 = await runGetShape("address2");
+      expect(result2).toMatchObject({
+        operations: [
+          {
+            type: "NONE",
+            senders: ["address1"],
+            recipients: [usdtContract],
+            value: new BigNumber(0),
+            fee: new BigNumber(0),
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "IN",
+                senders: ["address1"],
+                recipients: ["address2"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    it("Case 11: Spoofed ERC20 transfer through smart contract shows the fee only on the operation that paid it", async () => {
+      setupSpecTest();
+      const scamContract = "0xSCAMCOINContract";
+      listOperationsMock.mockImplementation((_context: unknown, addr: string) => {
+        let items: ReturnType<typeof toCoreOp>[];
+        switch (addr) {
+          case "address1":
+            items = [
+              toCoreOp({
+                type: "OUT",
+                senders: ["address1"],
+                recipients: ["contract1"],
+                value: 0,
+                fee: 1,
+                feesPayer: "address1",
+              }),
+            ];
+            break;
+          case "address2":
+            items = [
+              toCoreOp({
+                type: "OUT",
+                senders: ["address2"],
+                recipients: ["address3"],
+                value: 2,
+                fee: 1,
+                feesPayer: "address1",
+                asset: { type: "erc20", assetReference: scamContract, assetOwner: "address2" },
+              }),
+            ];
+            break;
+          default:
+            items = [
+              toCoreOp({
+                type: "IN",
+                senders: ["address2"],
+                recipients: ["address3"],
+                value: 2,
+                fee: 1,
+                feesPayer: "address1",
+                asset: { type: "erc20", assetReference: scamContract, assetOwner: "address3" },
+              }),
+            ];
+        }
+        return Promise.resolve({ items, next: undefined });
+      });
+      mockErc20SubAccounts(scamContract);
+      mockInferSubOpsByHash();
+
+      const result1 = await runGetShape("address1");
+      expect(result1).toMatchObject({
+        operations: [
+          {
+            type: "FEES",
+            value: new BigNumber(1),
+            senders: ["address1"],
+            recipients: ["contract1"],
+          },
+        ],
+      });
+
+      const result2 = await runGetShape("address2");
+      expect(result2).toMatchObject({
+        operations: [
+          {
+            type: "NONE",
+            senders: ["address2"],
+            recipients: [scamContract],
+            value: new BigNumber(0),
+            fee: new BigNumber(0),
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "OUT",
+                senders: ["address2"],
+                recipients: ["address3"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+
+      const result3 = await runGetShape("address3");
+      expect(result3).toMatchObject({
+        operations: [
+          {
+            type: "NONE",
+            senders: ["address2"],
+            recipients: [scamContract],
+            value: new BigNumber(0),
+            fee: new BigNumber(0),
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "IN",
+                senders: ["address2"],
+                recipients: ["address3"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    test("Case 12: Smart contract token minting", async () => {
+      setupSpecTest();
+      const stethContract = "0xSTETHContract";
+      const zeroAddress = "0x0000000000000000000000000000000000000000";
+      listOperationsMock.mockResolvedValue({
+        items: [
+          toCoreOp({
+            type: "OUT",
+            senders: ["address1"],
+            recipients: ["contract1"],
+            value: 1,
+            fee: 1,
+            feesPayer: "address1",
+          }),
+          toCoreOp({
+            type: "IN",
+            senders: [zeroAddress],
+            recipients: ["address1"],
+            value: 2,
+            fee: 1,
+            feesPayer: "address1",
+            asset: { type: "erc20", assetReference: stethContract, assetOwner: "address1" },
+          }),
+        ],
+        next: undefined,
+      });
+      mockErc20SubAccounts(stethContract);
+      mockInferSubOpsByHash();
+
+      const result = await runGetShape("address1");
+      expect(result).toMatchObject({
+        operations: [
+          {
+            type: "OUT",
+            senders: ["address1"],
+            recipients: ["contract1"],
+            value: new BigNumber(2),
+            fee: new BigNumber(1),
+          },
+        ],
+        subAccounts: [
+          {
+            operations: [
+              {
+                type: "IN",
+                senders: [zeroAddress],
+                recipients: ["address1"],
+                value: new BigNumber(2),
+              },
+            ],
+          },
+        ],
+      });
+    });
+
+    test("builds the parent operations from the operations the family adapted", async () => {
+      setupSpecTest();
+      const adaptOperationsMock = jest.fn((_address: string, operations: any[]) => [
+        ...operations,
+        { ...operations[0], id: "fees", type: "FEES", value: new BigNumber(1) },
+      ]);
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        adaptOperations: adaptOperationsMock,
+      }));
+      listOperationsMock.mockResolvedValue({
+        items: [
+          toCoreOp({
+            type: "REWARD",
+            senders: ["rewardAccount"],
+            recipients: ["address1"],
+            value: 5,
+            fee: 0,
+            feesPayer: "address1",
+          }),
+        ],
+        next: undefined,
+      });
+      mockNoSubAccounts();
+      mockNoInferSubOps();
+
+      const result = await runGetShape("address1");
+
+      expect(adaptOperationsMock).toHaveBeenCalledTimes(1);
+      expect(adaptOperationsMock).toHaveBeenCalledWith(
+        "address1",
+        [expect.objectContaining({ type: "REWARD" })],
+        { height: 100 },
+      );
+      expect(result.operations?.map(op => op.type)).toEqual(["REWARD", "FEES"]);
+    });
+  });
+
+  describe("partitionsNativeBalance", () => {
+    const network = "mainnet";
+    const currency = { id: "tezos", name: "Tezos" };
+    const position = (uid: string, amount: bigint) => ({
+      uid,
+      address: "tz1partitioned",
+      state: "active" as const,
+      asset: { type: "native" as const },
+      amount,
+    });
+    const delegation = (amount: bigint) => ({
+      value: amount,
+      asset: { type: "native" },
+      stake: position("delegation-tz1partitioned", amount),
+    });
+    const frozen = (uid: string, amount: bigint) => ({
+      value: amount,
+      locked: amount,
+      asset: { type: "native" },
+      stake: position(uid, amount),
+    });
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    test.each([
+      {
+        name: "delegated and staked",
+        balances: [delegation(70n), frozen("stake-tz1partitioned", 30n)],
+        spendable: 70,
+      },
+      {
+        name: "delegated, staked and unstaking",
+        balances: [
+          delegation(60n),
+          frozen("stake-tz1partitioned", 30n),
+          frozen("unstaking-1", 10n),
+        ],
+        spendable: 60,
+      },
+      {
+        name: "delegated, unstaked funds without a position",
+        balances: [{ value: 10n, locked: 10n, asset: { type: "native" } }, delegation(90n)],
+        spendable: 90,
+      },
+      {
+        name: "undelegated and unstaking",
+        balances: [{ value: 90n, asset: { type: "native" } }, frozen("unstaking-1", 10n)],
+        spendable: 90,
+      },
+      {
+        name: "no stakes",
+        balances: [{ value: 100n, asset: { type: "native" } }],
+        spendable: 100,
+      },
+    ])(
+      "sums the native partitions of a 100 XTZ account: $name",
+      async ({ balances, spendable }) => {
+        getBalanceMock.mockResolvedValue(balances);
+        getBridgeApiMock.mockImplementationOnce(() => ({
+          ...defaultBridgeApi(),
+          usesStakingPositions: true,
+          partitionsNativeBalance: true,
+        }));
+
+        const getShape = genericGetAccountShape(network, currency.id);
+        const result = await getShape(
+          {
+            address: "tz1partitioned",
+            initialAccount: undefined,
+            currency,
+            derivationMode: "",
+          } as any,
+          { paginationConfig: {} as any },
+        );
+
+        expect(result.balance).toEqual(new BigNumber(100));
+        expect(result.spendableBalance).toEqual(new BigNumber(spendable));
+        expect(extractBalanceMock).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe("partitionsNativeBalance, rebuilt by extractBalances", () => {
+    const network = "mainnet";
+    const currency = { id: "solana", name: "Solana" };
+    const getHeldNativeAmount = (position: StakingDelegation | StakingUnbonding): BigNumber =>
+      position.activeAmount && position.inactiveAmount
+        ? position.activeAmount.plus(position.inactiveAmount).plus(position.lockedReserve ?? 0)
+        : position.amount.plus(position.lockedReserve ?? 0);
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    test.each([
+      [
+        "active, with rewards above the delegation",
+        "active",
+        ["undelegate"],
+        2_000_000_000,
+        2_000_000_000,
+        5_000_000,
+      ],
+      ["activating", "activating", ["undelegate"], 1_000_000_000, 300_000_000, 700_000_000],
+      ["deactivating", "deactivating", ["delegate"], 500_000_000, 500_000_000, 0],
+      ["inactive", "inactive", ["withdraw", "delegate"], 0, 0, 3_000_000_000],
+    ])(
+      "returns what getBalance reported for a %s Solana stake account",
+      async (_label, state, actions, amount, active, inactive) => {
+        const lamports = BigInt(active + inactive + 2_282_880);
+        const reported = [
+          { value: 1_000_000_000n, locked: 900_880n, asset: { type: "native" } },
+          {
+            value: lamports,
+            locked: lamports,
+            asset: { type: "native" },
+            stake: {
+              uid: "stake-acc-1",
+              address: "stake-acc-1",
+              state,
+              asset: { type: "native" },
+              amount: BigInt(amount),
+              delegate: "vote-acc",
+              actions,
+              details: {
+                activeAmount: active,
+                inactiveAmount: inactive,
+                withdrawableAmount: 0,
+                lockedReserve: 2_282_880,
+                canStake: true,
+                canWithdraw: true,
+              },
+            },
+          },
+        ];
+        getBalanceMock.mockResolvedValue(reported);
+        getBridgeApiMock.mockImplementationOnce(() => ({
+          ...defaultBridgeApi(),
+          partitionsNativeBalance: true,
+          getHeldNativeAmount,
+        }));
+
+        const getShape = genericGetAccountShape(network, currency.id);
+        const shape = await getShape(
+          {
+            address: "solana-owner",
+            initialAccount: undefined,
+            currency,
+            derivationMode: "",
+          } as any,
+          { paginationConfig: {} as any },
+        );
+
+        const rebuilt = extractBalances(
+          { ...shape, freshAddress: "solana-owner", pendingOperations: [] } as any,
+          undefined,
+          true,
+          getHeldNativeAmount,
+        );
+
+        expect(rebuilt).toEqual([
+          reported[0],
+          expect.objectContaining({
+            value: reported[1].value,
+            locked: reported[1].locked,
+            asset: { type: "native" },
+            stake: expect.objectContaining({ uid: "stake-acc-1" }),
+          }),
+        ]);
+      },
+    );
+  });
+
+  describe("family token account shapes", () => {
+    const network = "mainnet";
+    const currency = { id: "tezos", name: "Tezos" };
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    test("awaits buildTokenAccountShapes and hands the result to buildSubAccounts", async () => {
+      const shapes = { "0xmint": { frozen: true } };
+      const buildTokenAccountShapes = jest.fn(async () => shapes);
+      getBridgeApiMock.mockImplementationOnce(() => ({
+        ...defaultBridgeApi(),
+        buildTokenAccountShapes,
+      }));
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      await getShape(
+        { address: "tz1shapes", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(buildTokenAccountShapes).toHaveBeenCalledWith("tz1shapes");
+      expect(buildSubAccountsMock.mock.calls[0][0].familyShapes).toEqual(shapes);
+    });
+
+    test("passes no shapes when the bridge has no buildTokenAccountShapes hook", async () => {
+      const getShape = genericGetAccountShape(network, currency.id);
+      await getShape(
+        { address: "tz1noshapes", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(buildSubAccountsMock.mock.calls[0][0].familyShapes).toBeUndefined();
+    });
+  });
+
+  describe("syncVersion", () => {
+    const network = "mainnet";
+    const currency = { id: "tezos", name: "Tezos" };
+    const storedOperation = {
+      id: "accId-h1-OUT",
+      accountId: "accId",
+      hash: "h1",
+      type: "OUT",
+      blockHeight: 500,
+      extra: {},
+    };
+
+    afterEach(() => {
+      getBridgeApiMock.mockImplementation(defaultBridgeApi);
+    });
+
+    const syncWith = (
+      syncVersion: string | undefined,
+      storedSyncHash: string,
+      subAccounts?: { stored: unknown[]; rebuilt: unknown[] },
+    ) => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBridgeApiMock.mockImplementation(() => ({ ...defaultBridgeApi(), syncVersion }));
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      lastBlockMock.mockResolvedValue({ height: 900 });
+      mergeOpsMock.mockImplementation((oldOps: any[], newOps: any[]) => [...oldOps, ...newOps]);
+      buildSubAccountsMock.mockReturnValue(subAccounts?.rebuilt ?? []);
+
+      return genericGetAccountShape(network, currency.id)(
+        {
+          address: "tz1sync",
+          currency,
+          derivationMode: "",
+          initialAccount: {
+            operations: [storedOperation],
+            pendingOperations: [],
+            blockHeight: 800,
+            syncHash: storedSyncHash,
+            subAccounts: subAccounts?.stored,
+          },
+        } as any,
+        { paginationConfig: {} as any },
+      );
+    };
+
+    test("drops the stored operations of an account synced under another hash", async () => {
+      const shape = await syncWith("1", "sync-hash");
+
+      expect(shape.syncHash).toBe("sync-hash-1");
+      expect(mergeOpsMock).toHaveBeenCalledTimes(1);
+      expect(mergeOpsMock).toHaveBeenCalledWith([], expect.anything());
+      expect(listOperationsMock).toHaveBeenCalledTimes(1);
+      expect(listOperationsMock).toHaveBeenCalledWith(
+        expect.anything(),
+        "tz1sync",
+        expect.objectContaining({ minHeight: 0 }),
+      );
+    });
+  });
+
+  describe("balanceListsEveryToken", () => {
+    const network = "mainnet";
+    const currency = { id: "solana", name: "Solana" };
+    const storedOperation = {
+      id: "accId-h1-OUT",
+      accountId: "accId",
+      hash: "h1",
+      type: "OUT",
+      blockHeight: 500,
+      extra: {},
+    };
+    const heldToken = { id: "solana/spl/held" };
+    const newToken = { id: "solana/spl/new" };
+    const tokenBalance = (mint: string) => ({
+      asset: { type: "spl", assetReference: mint, assetOwner: "solAddress" },
+      value: 1n,
+    });
+
+    beforeEach(() => {
+      buildSubAccountsMock.mockReturnValue([]);
+    });
+
+    afterEach(() => {
+      getBridgeApiMock.mockImplementation(defaultBridgeApi);
+    });
+
+    const syncWith = ({
+      storedSyncHash,
+      tokenBalances = [],
+      blacklistedTokenIds,
+      bridgeApi = { balanceListsEveryToken: true },
+    }: {
+      storedSyncHash: string | undefined;
+      tokenBalances?: ReturnType<typeof tokenBalance>[];
+      blacklistedTokenIds?: string[];
+      bridgeApi?: Record<string, unknown>;
+    }) => {
+      getSyncHashMock.mockReturnValue("0x2e3");
+      getBridgeApiMock.mockImplementation(() => ({ ...defaultBridgeApi(), ...bridgeApi }));
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 0n, locked: 0n },
+        ...tokenBalances,
+      ]);
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      lastBlockMock.mockResolvedValue({ height: 900 });
+      mergeOpsMock.mockImplementation((oldOps: any[], newOps: any[]) => [...oldOps, ...newOps]);
+
+      return genericGetAccountShape(network, currency.id)(
+        {
+          address: "solAddress",
+          currency,
+          derivationMode: "",
+          initialAccount: {
+            operations: [storedOperation],
+            pendingOperations: [],
+            subAccounts: [{ token: heldToken }],
+            blockHeight: 800,
+            syncHash: storedSyncHash,
+          },
+        } as any,
+        { paginationConfig: {} as any, ...(blacklistedTokenIds ? { blacklistedTokenIds } : {}) },
+      );
+    };
+
+    const expectFromScratch = () => {
+      expect(mergeOpsMock).toHaveBeenCalledWith([], expect.anything());
+      expect(listOperationsMock).toHaveBeenCalledWith(
+        expect.anything(),
+        "solAddress",
+        expect.objectContaining({ minHeight: 0 }),
+      );
+    };
+
+    test("resyncs from scratch when a held token became listed", async () => {
+      getTokenFromAssetMock.mockImplementation(async (asset: any) =>
+        asset.assetReference === "newMint" ? newToken : heldToken,
+      );
+
+      const shape = await syncWith({
+        storedSyncHash: "0x01d",
+        tokenBalances: [tokenBalance("heldMint"), tokenBalance("newMint")],
+      });
+
+      expectFromScratch();
+      expect(shape.syncHash).toBe("0x2e3");
+    });
+
+    test("resyncs from scratch when a token lookup fails", async () => {
+      getTokenFromAssetMock.mockRejectedValue(new Error("CAL down"));
+
+      await syncWith({
+        storedSyncHash: "0x01d",
+        tokenBalances: [tokenBalance("heldMint")],
+      });
+
+      expectFromScratch();
+    });
+
+    test("resyncs from scratch when the sync version changed", async () => {
+      getTokenFromAssetMock.mockResolvedValue(heldToken);
+
+      await syncWith({
+        storedSyncHash: "0x01d",
+        tokenBalances: [tokenBalance("heldMint")],
+        bridgeApi: { balanceListsEveryToken: true, syncVersion: "2" },
+      });
+
+      expectFromScratch();
+    });
+
+    test("resyncs from scratch an account stored without a sync hash", async () => {
+      getTokenFromAssetMock.mockResolvedValue(heldToken);
+
+      await syncWith({ storedSyncHash: undefined, tokenBalances: [tokenBalance("heldMint")] });
+
+      expectFromScratch();
+    });
+
+    test("resyncs from scratch on a token list change for a family that does not opt in", async () => {
+      getTokenFromAssetMock.mockResolvedValue(heldToken);
+
+      await syncWith({
+        storedSyncHash: "0x01d",
+        tokenBalances: [tokenBalance("heldMint")],
+        bridgeApi: {},
+      });
+
+      expectFromScratch();
+    });
+  });
+
+  describe("cosmos", () => {
+    const network = "cosmos";
+    const currency = { id: "cosmos", name: "Cosmos" };
+    const address = "cosmos1address";
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+      getNextSequenceMock.mockResolvedValue(17n);
+    });
+
+    const sync = (bridgeApi: Record<string, unknown>, rest?: Record<string, unknown>) => {
+      getBridgeApiMock.mockImplementation(() => ({ ...defaultBridgeApi(), ...bridgeApi }));
+      return genericGetAccountShape(network, currency.id)(
+        { address, initialAccount: undefined, currency, derivationMode: "", rest } as any,
+        { paginationConfig: {} as any },
+      );
+    };
+
+    test("stores the next sequence as a number when the bridge supports it", async () => {
+      const result = await sync({ accountSequenceSupported: true });
+
+      expect(getNextSequenceMock).toHaveBeenCalledTimes(1);
+      expect(getNextSequenceMock).toHaveBeenCalledWith(expect.anything(), address);
+      expect(result.sequence).toBe(17);
+    });
+
+    test("stores no sequence and never asks for it when the bridge does not support it", async () => {
+      const result = await sync({});
+
+      expect(getNextSequenceMock).not.toHaveBeenCalled();
+      expect(result).not.toHaveProperty("sequence");
+    });
+
+    test("uses the signer public key as xpub, and the address without one", async () => {
+      const withKey = await sync({}, { publicKey: "A1b2c3PUBKEY" });
+      const withoutKey = await sync({});
+
+      expect(withKey.xpub).toBe("A1b2c3PUBKEY");
+      expect(withoutKey.xpub).toBe(address);
+    });
+  });
+
+  describe("operation history bound", () => {
+    const network = "mainnet";
+    const currency = { id: "evm-hist", name: "EVMHIST" };
+
+    // Raw core op as a family's `listOperations` would emit it, newest-first (`order: "desc"`).
+    const coreOp = (hash: string, height: number) => ({
+      hash,
+      type: "IN",
+      // `block` is not optional on the framework's `Operation`, and the walk reads its height to
+      // drop the block a bounded stop cut into -- a fixture without it tests a shape no module
+      // can return.
+      tx: { failed: false, block: { height } },
+      height,
+    });
+
+    beforeEach(() => {
+      // `jest.clearAllMocks()` (the outer suite's beforeEach) clears call history but never the
+      // queued `mockResolvedValueOnce` responses -- a bound stopping the walk early leaves pages
+      // un-consumed, which would otherwise bleed into the next test's calls.
+      listOperationsMock.mockReset();
+      const { mergeOps: realMergeOps } = jest.requireActual(
+        "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers",
+      );
+      // The real merge/sort logic is required here: these tests assert on the actual newest-first
+      // ordering the store bound relies on, not on a test double's simplified behaviour.
+      mergeOpsMock.mockImplementation(realMergeOps);
+      mergeSubAccountsMock.mockImplementation((_old: any[], newSub: any[]) => newSub ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      lastBlockMock.mockResolvedValue({ height: 1000 });
+      // accountId "accId" matches the mocked encodeAccountId, so `oldOps` on a later sync is
+      // passed through unchanged rather than re-encoded.
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId: string, op: any) => ({
+        id: op.hash,
+        accountId: "accId",
+        hash: op.hash,
+        type: op.type,
+        blockHeight: op.height,
+        // Tied 1:1 to height so the real mergeOps's date-based sort agrees with block order.
+        date: new Date(op.height * 1000),
+        extra: {},
+        senders: [],
+        recipients: [],
+      }));
+    });
+
+    afterEach(() => {
+      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined });
+    });
+
+    test("with the bound unset, the produced account is identical to today's: nothing is truncated", async () => {
+      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined });
+      listOperationsMock
+        .mockResolvedValueOnce({
+          items: [coreOp("h9", 9), coreOp("h8", 8), coreOp("h7", 7)],
+          next: "c1",
+        })
+        .mockResolvedValueOnce({
+          items: [coreOp("h6", 6), coreOp("h5", 5), coreOp("h4", 4)],
+          next: "c2",
+        })
+        .mockResolvedValueOnce({
+          items: [coreOp("h3", 3), coreOp("h2", 2), coreOp("h1", 1)],
+        });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      expect(listOperationsMock).toHaveBeenCalledTimes(3);
+      expect(result.operations?.map(op => op.blockHeight)).toEqual([9, 8, 7, 6, 5, 4, 3, 2, 1]);
+      expect(result.operationsCount).toBe(9);
+    });
+
+    test("a bounded history does not shrink the fresh token list, and no sub-account is emitted with a zero balance because of the bound", async () => {
+      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 2 });
+      const tokenBalance = {
+        asset: { type: "token", assetReference: "0xusdc", assetOwner: "addr1" },
+        value: 500n,
+      };
+      getBalanceMock.mockResolvedValue([
+        { asset: { type: "native" }, value: 0n, locked: 0n },
+        tokenBalance,
+      ]);
+      const heldSubAccount = {
+        id: "subAcc1",
+        type: "TokenAccount",
+        balance: new BigNumber(500),
+        operations: [],
+      };
+      buildSubAccountsMock.mockReturnValue([heldSubAccount]);
+      // One page of 3 (walk overshoots the bound of 2, keeping the whole page) then the store
+      // bound trims the merged list back down to the newest 2.
+      listOperationsMock.mockResolvedValueOnce({
+        items: [coreOp("h7", 7), coreOp("h6", 6), coreOp("h5", 5)],
+      });
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      // The bound did truncate the history in this scenario (3 walked, 2 retained) ...
+      expect(result.operations?.map(op => op.blockHeight)).toEqual([7, 6]);
+      expect(result.operations).toHaveLength(2);
+      // ... yet the fresh balance list handed to buildSubAccounts is untouched by it.
+      expect(buildSubAccountsMock.mock.calls[0][0].allTokenAssetsBalances).toEqual([tokenBalance]);
+      expect(result.subAccounts).toEqual([heldSubAccount]);
+      expect((result.subAccounts as any)[0].balance.toString()).toBe("500");
+    });
+
+    test("builds parent sub-operations from the bounded token accounts, as a restored account does", async () => {
+      // The token has two rows, a newer token-only one (h10) and the token part of h9. Bounded at 1,
+      // its account keeps only h10, while the parent h9 is kept. A restored account recomputes h9's
+      // sub-operations from that stored, bounded account; the synced one must match it.
+      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: 1 });
+      listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h9", 9)] });
+      const tokenRow = (hash: string, height: number) => ({
+        id: `tok-${hash}`,
+        accountId: "subNew",
+        hash,
+        blockHeight: height,
+        type: "IN",
+        date: new Date(height * 1000),
+        extra: {},
+        senders: [],
+        recipients: [],
+      });
+      buildSubAccountsMock.mockReturnValue([
+        {
+          id: "subNew",
+          token: { id: "tok1" },
+          operations: [tokenRow("h10", 10), tokenRow("h9", 9)],
+          pendingOperations: [],
+        },
+      ]);
+      const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual(
+        "../../../buildSubAccounts",
+      );
+      mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
+      const { inferSubOperations: realInferSubOperations } = jest.requireActual(
+        "@ledgerhq/ledger-wallet-framework/serialization",
+      );
+      inferSubOperationsMock.mockImplementation(realInferSubOperations);
+
+      const getShape = genericGetAccountShape(network, currency.id);
+      const result = await getShape(
+        { address: "addr1", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+
+      const subAccounts = result.subAccounts as any[];
+      expect(subAccounts[0].operations.map((op: any) => op.hash)).toEqual(["h10"]);
+      const parent = result.operations?.find(op => op.hash === "h9");
+      expect(parent?.subOperations).toEqual(realInferSubOperations("h9", subAccounts));
+      expect(parent?.subOperations).toEqual([]);
+    });
+
+    describe("sub-operation links", () => {
+      const tokenRow = (id: string, hash: string, height: number) => ({
+        id,
+        accountId: "subNew",
+        hash,
+        blockHeight: height,
+        type: "IN",
+        date: new Date(height * 1000),
+        extra: {},
+        senders: [],
+        recipients: [],
+      });
+      const { inferSubOperations: realInferSubOperations } = jest.requireActual(
+        "@ledgerhq/ledger-wallet-framework/serialization",
+      );
+
+      beforeEach(() => {
+        const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual(
+          "../../../buildSubAccounts",
+        );
+        mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
+        inferSubOperationsMock.mockImplementation(realInferSubOperations);
+      });
+
+      test("a parent whose token transfer just confirmed links the confirmed row only, not the optimistic one still pending", async () => {
+        // The stored token account still holds the optimistic row for h9 -- `postSync` prunes it
+        // only after this shape is built.
+        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h9", 9)] });
+        buildSubAccountsMock.mockReturnValue([
+          {
+            id: "subNew",
+            token: { id: "tok1" },
+            operations: [tokenRow("tok-h9", "h9", 9)],
+            pendingOperations: [],
+          },
+        ]);
+
+        const getShape = genericGetAccountShape(network, currency.id);
+        const result = await getShape(
+          {
+            address: "addr1",
+            initialAccount: {
+              blockHeight: 8,
+              syncHash: "sync-hash",
+              operations: [],
+              pendingOperations: [],
+              subAccounts: [
+                {
+                  id: "subNew",
+                  token: { id: "tok1" },
+                  operations: [],
+                  pendingOperations: [tokenRow("tok-h9-optimistic", "h9", 9)],
+                },
+              ],
+            },
+            currency,
+            derivationMode: "",
+          } as any,
+          { paginationConfig: {} as any },
+        );
+
+        const parent = result.operations?.find(op => op.hash === "h9");
+        expect(parent?.subOperations?.map((op: any) => op.id)).toEqual(["tok-h9"]);
+      });
+    });
+  });
+
+  describe("resumable token discovery", () => {
+    const network = "mainnet";
+    const currency = { id: "ethereum", name: "Ethereum" };
+    const getAssetFromTokenMock = jest.fn();
+
+    const subAccount = (contract: string) =>
+      ({ type: "TokenAccount", token: { id: `ethereum/erc20/${contract}` } }) as any;
+
+    beforeEach(() => {
+      getSyncHashMock.mockResolvedValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 0n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 0n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 100 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      getAssetFromTokenMock.mockImplementation((token: any) => ({
+        type: "erc20",
+        assetReference: token.id,
+      }));
+      getBridgeApiMock.mockImplementation(() => ({
+        ...defaultBridgeApi(),
+        getAssetFromToken: getAssetFromTokenMock,
+        // Declaring `balanceOptions` is what marks a family as accepting the parameter at all,
+        // and therefore the resume fields; evm declares one, which is why it is the family that
+        // gets them.
+        balanceOptions: {},
+      }));
+    });
+
+    const syncWith = (initialAccount: any) =>
+      genericGetAccountShape(network, "local")(
+        { address: "0xabc", currency, derivationMode: "", initialAccount } as any,
+        { paginationConfig: {}, blacklistedTokenIds: [] } as any,
+      );
+
+    it("resumes from nothing when the token list changed, so a newly listed token is still found", async () => {
+      // The completeness `scanAssetsMinHeight` demands is held by `syncHash`: it covers the currency's CAL
+      // list and the blacklist, so a token becoming listed invalidates the resume rather than
+      // leaving it permanently undiscovered.
+      await syncWith({
+        blockHeight: 50,
+        syncHash: "a-different-hash",
+        operations: [{ blockHeight: 42, hash: "h", accountId: "accId", type: "IN" }],
+        pendingOperations: [],
+        subAccounts: [subAccount("0xaaa")],
+      });
+
+      const options = getBalanceMock.mock.calls[0][2];
+      expect(options.scanAssetsMinHeight).toBeUndefined();
+      expect(options.knownAssets).toBeUndefined();
+    });
+
+    it("passes neither option when the account holds no token yet", async () => {
+      await syncWith({
+        blockHeight: 50,
+        syncHash: "sync-hash",
+        operations: [{ blockHeight: 42, hash: "h", accountId: "accId", type: "IN" }],
+        pendingOperations: [],
+        subAccounts: [],
+      });
+
+      const options = getBalanceMock.mock.calls[0][2];
+      expect(options.scanAssetsMinHeight).toBeUndefined();
+      expect(options.knownAssets).toBeUndefined();
+    });
+
+    it("calls a family that declares no balance options with none at all, tokens or not", async () => {
+      // coin-tron and coin-casper wrap `getBalance` in `rejectBalanceOptions`, which throws on any
+      // truthy options value -- `{}` included. So a family that declares no `balanceOptions` must
+      // keep receiving `undefined`, even for an account whose sub-accounts would otherwise produce
+      // a `knownAssets` list. Both are routed through this framework, and tron holds TRC20 tokens.
+      getBridgeApiMock.mockImplementation(() => ({
+        ...defaultBridgeApi(),
+        getAssetFromToken: getAssetFromTokenMock,
+      }));
+
+      await syncWith({
+        blockHeight: 50,
+        syncHash: "sync-hash",
+        operations: [{ blockHeight: 42, hash: "h", accountId: "accId", type: "IN" }],
+        pendingOperations: [],
+        subAccounts: [subAccount("0xaaa")],
+      });
+
+      expect(getBalanceMock.mock.calls[0][2]).toBeUndefined();
+      // Called exactly once per sub-account -- the pre-existing vanished-token check just below,
+      // which is unconditional by design. Not twice: `getAssetFromToken` is not guaranteed
+      // side-effect-free for a family that declares one without declaring `balanceOptions`
+      // (coin-tron does both), and a second, knownAssets-deriving call would be wasted regardless.
+      expect(getAssetFromTokenMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not fail the sync when a resumed family's getAssetFromToken throws deriving knownAssets", async () => {
+      // The same guard `vanishedTokenBalances` already needs (see above): a throwing family
+      // implementation must not fail the whole sync over one sub-account it is merely trying to
+      // describe to the module, on a call whose entire purpose is a caller-side optimization.
+      //
+      // Falls all the way back to an unscoped scan rather than a partial `knownAssets`: the
+      // module reads that list as *every* asset already held, and one that failed to convert
+      // would be missing from both the list and the scanned window if it hasn't moved since the
+      // watermark -- gone from the balance response, not merely stale.
+      getAssetFromTokenMock.mockImplementationOnce(() => {
+        throw new Error("boom");
+      });
+
+      await expect(
+        syncWith({
+          blockHeight: 50,
+          syncHash: "sync-hash",
+          operations: [{ blockHeight: 42, hash: "h", accountId: "accId", type: "IN" }],
+          pendingOperations: [],
+          subAccounts: [subAccount("0xaaa"), subAccount("0xbbb")],
+        }),
+      ).resolves.toBeDefined();
+
+      expect(getBalanceMock.mock.calls[0][2]).toEqual({});
+    });
+
+    it("falls back the same way when a conversion returns undefined rather than throwing", async () => {
+      getAssetFromTokenMock.mockReturnValueOnce(undefined);
+
+      await syncWith({
+        blockHeight: 50,
+        syncHash: "sync-hash",
+        operations: [{ blockHeight: 42, hash: "h", accountId: "accId", type: "IN" }],
+        pendingOperations: [],
+        subAccounts: [subAccount("0xaaa"), subAccount("0xbbb")],
+      });
+
+      expect(getBalanceMock.mock.calls[0][2]).toEqual({});
+    });
+
+    describe("a token received between the balance read and the walk", () => {
+      const resumed = {
+        blockHeight: 50,
+        syncHash: "sync-hash",
+        operations: [{ blockHeight: 42, hash: "h", accountId: "accId", type: "IN" }],
+        pendingOperations: [],
+        subAccounts: [subAccount("0xaaa")],
+      };
+      const native = { asset: { type: "native" }, value: 0n, locked: 0n };
+      const held = { asset: { type: "erc20", assetReference: "ethereum/erc20/0xaaa" }, value: 1n };
+      // Casing differs from the walked op on purpose: references are matched case-insensitively.
+      // Listed tokens are resolved by reference; anything else is unlisted (spam).
+      const getTokenFromAssetMock = jest.fn();
+
+      beforeEach(() => {
+        // Reset, not just cleared: a `...Once` response a test leaves unconsumed would otherwise
+        // answer the next test's call.
+        getBalanceMock.mockReset();
+        // Listed tokens are resolved by reference; anything else is unlisted (spam).
+        getTokenFromAssetMock
+          .mockReset()
+          .mockImplementation(async (asset: any) =>
+            ["ethereum/erc20/0xbbb", "ethereum/erc20/0xeee"].includes(
+              asset.assetReference.toLowerCase(),
+            )
+              ? { id: asset.assetReference.toLowerCase() }
+              : undefined,
+          );
+        getBridgeApiMock.mockImplementation(() => ({
+          ...defaultBridgeApi(),
+          getAssetFromToken: getAssetFromTokenMock,
+          getTokenFromAsset: getTokenFromAssetMock,
+          balanceOptions: {},
+        }));
+      });
+
+      const walkTransferOf = (...assetReferences: string[]) => {
+        listOperationsMock.mockResolvedValueOnce({
+          items: assetReferences.map((assetReference, i) => ({
+            hash: `h${60 + i}`,
+            type: "IN",
+            tx: { failed: false, block: { height: 60 } },
+            height: 60,
+            asset: { type: "erc20", assetReference, assetOwner: "0xabc" },
+          })),
+          next: undefined,
+        });
+        adaptCoreOperationToLiveOperationMock.mockImplementation((_accId: string, op: any) => ({
+          id: op.hash,
+          accountId: "accId",
+          hash: op.hash,
+          type: op.type,
+          blockHeight: op.height,
+          date: new Date(op.height * 1000),
+          extra: { assetReference: op.asset.assetReference, assetOwner: op.asset.assetOwner },
+          senders: [],
+          recipients: [],
+        }));
+      };
+
+      it("does not read balances again for a walked token the family does not list", async () => {
+        getBalanceMock.mockResolvedValueOnce([native, held]);
+        walkTransferOf("0xspam");
+
+        await syncWith(resumed);
+
+        expect(getBalanceMock).toHaveBeenCalledTimes(1);
+      });
+
+      it("does not read balances again for a walked token the user blacklisted", async () => {
+        getBalanceMock.mockResolvedValueOnce([native, held]);
+        walkTransferOf("ethereum/erc20/0xeee");
+
+        await genericGetAccountShape(network, "local")(
+          { address: "0xabc", currency, derivationMode: "", initialAccount: resumed } as any,
+          { paginationConfig: {}, blacklistedTokenIds: ["ethereum/erc20/0xeee"] } as any,
+        );
+
+        expect(getBalanceMock).toHaveBeenCalledTimes(1);
+      });
+
+      it("does not read balances again when every walked token already has its balance", async () => {
+        getBalanceMock.mockResolvedValueOnce([native, held]);
+        walkTransferOf("ethereum/erc20/0xAAA");
+
+        await syncWith(resumed);
+
+        expect(getBalanceMock).toHaveBeenCalledTimes(1);
+      });
+    });
+  });
+
+  describe("fee paid in a token", () => {
+    const address = "0xAbC";
+    const usdtFeeAsset = { type: "erc20", assetReference: "0xUsdt" };
+    const usdtAsset = { type: "erc20", assetReference: "0xUSDT", assetOwner: address };
+    const usdtToken = { id: "ethereum/erc20/usdt" };
+    const native = { asset: { type: "native" }, value: 100n, locked: 0n };
+    const coreOperation = (overrides: Record<string, unknown> = {}) => ({
+      id: "core-op",
+      asset: { type: "native" },
+      type: "FEES",
+      value: 0n,
+      senders: [address],
+      recipients: ["0xContract"],
+      tx: {
+        hash: "0xhash",
+        fees: 1601n,
+        feesAsset: usdtFeeAsset,
+        feesPayer: address,
+        block: { hash: "0xblock", height: 10, time: new Date("2026-11-18T00:00:00Z") },
+        date: new Date("2026-11-18T00:00:00Z"),
+        failed: false,
+      },
+      ...overrides,
+    });
+
+    afterEach(() => {
+      getBridgeApiMock.mockImplementation(defaultBridgeApi);
+    });
+
+    const syncWith = async ({
+      operations = [coreOperation()],
+      tokenBalances = [],
+      bridgeApi = {},
+    }: {
+      operations?: unknown[];
+      tokenBalances?: unknown[];
+      bridgeApi?: Record<string, unknown>;
+    } = {}) => {
+      getBridgeApiMock.mockImplementation(() => ({
+        ...defaultBridgeApi(),
+        getAssetFromToken: () => usdtAsset,
+        ...bridgeApi,
+      }));
+      getTokenFromAssetMock.mockResolvedValue(usdtToken);
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockReturnValue({ value: 100n, locked: 0n });
+      getBalanceMock.mockResolvedValue([native, ...tokenBalances]);
+      listOperationsMock.mockResolvedValue({ items: operations, next: undefined });
+      lastBlockMock.mockResolvedValue({ height: 20 });
+      adaptCoreOperationToLiveOperationMock.mockImplementation((...args: any[]) =>
+        jest.requireActual("../../../utils").adaptCoreOperationToLiveOperation(...args),
+      );
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+      buildSubAccountsMock.mockReturnValue([]);
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps);
+
+      const shape: any = await genericGetAccountShape("mainnet", "ethereum")(
+        {
+          address,
+          currency: { id: "ethereum", name: "Ethereum" },
+          derivationMode: "",
+          initialAccount: undefined,
+        } as any,
+        { paginationConfig: {} as any },
+      );
+      return { shape, subAccountInput: buildSubAccountsMock.mock.calls[0][0] };
+    };
+
+    it("hands the fee token a FEES operation, the one operation of the transaction that carries its fee", async () => {
+      const { shape, subAccountInput } = await syncWith({
+        tokenBalances: [{ asset: usdtAsset, value: 5000n }],
+      });
+
+      expect(subAccountInput.operations).toEqual([
+        expect.objectContaining({
+          hash: "0xhash",
+          type: "FEES",
+          value: new BigNumber(1601),
+          extra: expect.objectContaining({
+            ledgerOpType: "FEES",
+            assetReference: "0xUSDT",
+            assetOwner: address,
+          }),
+        }),
+      ]);
+      expect(subAccountInput.allTokenAssetsBalances).toEqual([{ asset: usdtAsset, value: 5000n }]);
+      expect(shape.operations).toEqual([
+        expect.objectContaining({
+          id: "accId-0xhash-NONE",
+          type: "NONE",
+          value: new BigNumber(0),
+          fee: new BigNumber(0),
+          extra: expect.objectContaining({ feeAsset: usdtFeeAsset, feeAmount: "0" }),
+        }),
+      ]);
+    });
+
+    it("replaces a value-0 FEES operation of the fee token with the charged one", async () => {
+      const { subAccountInput } = await syncWith({
+        operations: [coreOperation({ asset: usdtAsset })],
+        tokenBalances: [{ asset: usdtAsset, value: 5000n }],
+      });
+
+      expect(subAccountInput.operations).toEqual([
+        expect.objectContaining({ type: "FEES", value: new BigNumber(1601) }),
+      ]);
+    });
+
+    it("keeps a native transfer of a transaction whose fee was paid in a token", async () => {
+      const { shape } = await syncWith({
+        operations: [coreOperation({ type: "OUT", value: 7n })],
+        tokenBalances: [{ asset: usdtAsset, value: 5000n }],
+      });
+
+      expect(shape.operations).toEqual([
+        expect.objectContaining({ type: "OUT", value: new BigNumber(7), fee: new BigNumber(0) }),
+      ]);
+    });
+
+    it("gives the fee token a 0 balance when the family's balance lists every token", async () => {
+      const { subAccountInput } = await syncWith({ bridgeApi: { balanceListsEveryToken: true } });
+
+      expect(subAccountInput.allTokenAssetsBalances).toEqual([{ value: 0n, asset: usdtAsset }]);
+    });
+
+    it("gives the fee token no balance when nothing tells it", async () => {
+      const { subAccountInput } = await syncWith();
+
+      expect(subAccountInput.allTokenAssetsBalances).toEqual([]);
+    });
+
+    it("charges nothing in a token for a fee another account paid", async () => {
+      const { subAccountInput } = await syncWith({
+        operations: [
+          coreOperation({ tx: { ...coreOperation().tx, feesPayer: "0xOther" }, type: "IN" }),
+        ],
+        tokenBalances: [{ asset: usdtAsset, value: 5000n }],
+      });
+
+      expect(subAccountInput.operations).toEqual([]);
+    });
+
+    it("keeps a native fee as today", async () => {
+      const { shape, subAccountInput } = await syncWith({
+        operations: [
+          coreOperation({ tx: { ...coreOperation().tx, feesAsset: { type: "native" } } }),
+        ],
+      });
+
+      expect(subAccountInput.operations).toEqual([]);
+      expect(shape.operations).toEqual([
+        expect.objectContaining({ type: "FEES", value: new BigNumber(1601) }),
+      ]);
+    });
+  });
+
+  describe("balance pool rows", () => {
+    const network = "mainnet";
+    const currency = { id: "tezos", name: "Tezos" };
+    const native = { type: "native" as const };
+    const position = (uid: string, amount: bigint) => ({
+      uid,
+      address: "tz1pools",
+      state: "active" as const,
+      asset: native,
+      amount,
+    });
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 0 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    const shapeFor = async (balances: unknown[], bridgeApi: Record<string, unknown> = {}) => {
+      getBalanceMock.mockResolvedValue(balances);
+      getBridgeApiMock.mockImplementationOnce(() => ({ ...defaultBridgeApi(), ...bridgeApi }));
+      const getShape = genericGetAccountShape(network, currency.id);
+      return getShape(
+        { address: "tz1pools", initialAccount: undefined, currency, derivationMode: "" } as any,
+        { paginationConfig: {} as any },
+      );
+    };
+
+    test("leaves balances undefined for a module without pool rows", async () => {
+      extractBalanceMock.mockReturnValue({ value: 100n, locked: 10n });
+
+      const result = await shapeFor([{ value: 100n, locked: 10n, asset: native }]);
+
+      expect(result).toHaveProperty("balances", undefined);
+      expect(result.balance).toEqual(new BigNumber(100));
+      expect(result.spendableBalance).toEqual(new BigNumber(90));
+    });
+
+    test("sums the pool rows into the totals and puts them on the shape", async () => {
+      const result = await shapeFor([
+        { value: 60n, locked: 5n, asset: native, pool: "public" },
+        { value: 40n, locked: 40n, asset: native, pool: "shielded", private: true },
+      ]);
+
+      expect(result.balance).toEqual(new BigNumber(100));
+      expect(result.spendableBalance).toEqual(new BigNumber(55));
+      expect(result.balances).toEqual([
+        { value: new BigNumber(60), locked: new BigNumber(5), pool: "public" },
+        { value: new BigNumber(40), locked: new BigNumber(40), pool: "shielded", private: true },
+      ]);
+      expect(extractBalanceMock).not.toHaveBeenCalled();
+    });
+
+    test("keeps an untagged public row next to a private row", async () => {
+      const result = await shapeFor([
+        { value: 60n, asset: native },
+        { value: 40n, asset: native, private: true },
+      ]);
+
+      expect(result.balance).toEqual(new BigNumber(100));
+      expect(result.balances).toEqual([
+        { value: new BigNumber(60) },
+        { value: new BigNumber(40), private: true },
+      ]);
+
+      const account = withAccountBalances({ ...result, id: "acc" } as unknown as Account, {
+        account: result.balances,
+      });
+      expect(account.balances).toEqual(result.balances);
+    });
+
+    test("keeps stake rows out of the totals unless the family partitions, then folds them into the public row", async () => {
+      const stake = {
+        value: 30n,
+        locked: 30n,
+        asset: native,
+        stake: position("delegation-tz1pools", 30n),
+      };
+      const rows = [{ value: 70n, asset: native, pool: "public" }, stake];
+
+      const inside = await shapeFor(rows, { usesStakingPositions: true });
+      expect(inside.balance).toEqual(new BigNumber(70));
+      expect(inside.balances).toEqual([{ value: new BigNumber(70), pool: "public" }]);
+
+      const partitioned = await shapeFor(rows, {
+        usesStakingPositions: true,
+        partitionsNativeBalance: true,
+      });
+      expect(partitioned.balance).toEqual(new BigNumber(100));
+      expect(partitioned.spendableBalance).toEqual(new BigNumber(70));
+      const folded = [{ value: new BigNumber(100), locked: new BigNumber(30), pool: "public" }];
+      expect(partitioned.balances).toEqual(folded);
+
+      const account = withAccountBalances({ ...partitioned, id: "acc" } as unknown as Account, {
+        account: partitioned.balances,
+      });
+      expect(account.balances).toEqual(folded);
+    });
+  });
+
+  describe("syncsHistoryOnStateChange", () => {
+    const network = "mainnet";
+    const currency = { id: "near", name: "NEAR" };
+    const NOW = 1_700_000_000_000;
+    const MINUTE = 60 * 1000;
+    const nativeBalance = (value: bigint) => [{ asset: { type: "native" }, value, locked: 0n }];
+    const coreOp = (hash: string, height: number) => ({
+      hash,
+      type: "IN",
+      tx: { failed: false, block: { height } },
+      height,
+    });
+    const storedAccount = (overrides: Record<string, unknown> = {}) => ({
+      blockHeight: 50,
+      syncHash: "sync-hash",
+      spendableBalance: new BigNumber(100),
+      operations: [
+        {
+          id: "h1",
+          hash: "h1",
+          accountId: "accId",
+          type: "IN",
+          blockHeight: 42,
+          date: new Date(42_000),
+        },
+      ],
+      pendingOperations: [],
+      subAccounts: [],
+      stakingPositions: [{ delegate: "pool-a" }, { delegate: "pool-b" }, {}],
+      ...overrides,
+    });
+    const sync = (initialAccount: any) =>
+      genericGetAccountShape(network, "local")(
+        { address: "addr1", currency, derivationMode: "", initialAccount } as any,
+        { paginationConfig: {} as any },
+      );
+    // What the next sync finds stored: the shape merged over the account, as `makeSync` does.
+    const useBridge = (overrides: Record<string, unknown> = {}) =>
+      getBridgeApiMock.mockImplementation(() => ({
+        ...defaultBridgeApi(),
+        syncsHistoryOnStateChange: true,
+        ...overrides,
+      }));
+    let now = NOW;
+
+    beforeEach(() => {
+      listOperationsMock.mockReset();
+      getBalanceMock.mockReset();
+      getValidatorsMock.mockReset();
+      const { mergeOps: realMergeOps, mergeOpsKeepingOlder: realMergeOpsKeepingOlder } =
+        jest.requireActual("@ledgerhq/ledger-wallet-framework/bridge/jsHelpers");
+      mergeOpsMock.mockImplementation(realMergeOps);
+      mergeOpsKeepingOlderMock.mockImplementation(realMergeOpsKeepingOlder);
+      mergeSubAccountsMock.mockImplementation((_old: any[], newSub: any[]) => newSub ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      buildSubAccountsMock.mockReturnValue([]);
+      inferSubOperationsMock.mockReturnValue([]);
+      getSyncHashMock.mockReturnValue("sync-hash");
+      extractBalanceMock.mockImplementation((balances: any[]) =>
+        balances.find(b => b.asset.type === "native"),
+      );
+      lastBlockMock.mockResolvedValue({ height: 1000 });
+      listOperationsMock.mockResolvedValue({ items: [] });
+      adaptCoreOperationToLiveOperationMock.mockImplementation((_accId: string, op: any) => ({
+        id: op.hash,
+        accountId: "accId",
+        hash: op.hash,
+        type: op.type,
+        blockHeight: op.height,
+        date: op.date ?? new Date(op.height * 1000),
+        extra: {},
+        senders: [],
+        recipients: op.recipients ?? [],
+      }));
+      resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined });
+      now = NOW;
+      jest.spyOn(Date, "now").mockImplementation(() => now);
+      useBridge();
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      getBridgeApiMock.mockImplementation(defaultBridgeApi);
+    });
+
+    describe("a history read that fails", () => {
+      it.each([
+        ["a new account", undefined],
+        ["an account stored without operation", storedAccount({ blockHeight: 0, operations: [] })],
+      ])("fails the sync of %s", async (_name, initialAccount) => {
+        getBalanceMock.mockResolvedValue(nativeBalance(150n));
+        listOperationsMock.mockRejectedValue(new Error("indexer down"));
+
+        await expect(sync(initialAccount)).rejects.toThrow("indexer down");
+        expect(getBalanceMock).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("names no candidate for a staking call more than an hour old", async () => {
+      getBalanceMock.mockResolvedValue(nativeBalance(150n));
+      listOperationsMock.mockResolvedValueOnce({
+        items: [
+          {
+            ...coreOp("h2", 45),
+            type: "STAKE",
+            recipients: ["pool-c"],
+            date: new Date(NOW - 2 * 60 * 60 * 1000),
+          },
+        ],
+      });
+
+      const result = await sync(storedAccount());
+
+      expect(result.historyRecheck?.validatorIds).toBeUndefined();
+    });
+
+    it("removes a stored incoming row the confirmation now reads as failed", async () => {
+      getBalanceMock.mockResolvedValue(nativeBalance(100n));
+      const account = storedAccount({ historyRecheck: { reason: "confirm", minHeight: 42 } });
+      listOperationsMock.mockResolvedValueOnce({
+        items: [{ ...coreOp("h1", 42), tx: { hash: "h1", failed: true, block: { height: 42 } } }],
+      });
+
+      const result = await sync(account);
+
+      expect(result.operations).toEqual([]);
+    });
+
+    it("takes the regular path for a balance that holds another asset", async () => {
+      getBalanceMock.mockResolvedValue([
+        ...nativeBalance(100n),
+        { asset: { type: "token", assetReference: "ref" }, value: 5n },
+      ]);
+
+      const result = await sync(storedAccount());
+
+      expect(listOperationsMock).toHaveBeenCalledTimes(1);
+      expect(result).not.toHaveProperty("historyRecheck");
+    });
+
+    describe("the first sync of an account the legacy sync left", () => {
+      // The legacy sync stores no sync hash.
+
+      it("keeps a strict listing on a sync from scratch of an account it synced itself", async () => {
+        getBalanceMock.mockResolvedValue(nativeBalance(100n));
+        listOperationsMock.mockResolvedValueOnce({ items: [] });
+
+        await sync(storedAccount({ syncHash: "old-version", stakingPositions: [] }));
+
+        expect(getBalanceMock.mock.calls[0][2]).toBeUndefined();
+      });
+
+      it("still fails a sync from scratch of an account it synced itself", async () => {
+        getBalanceMock.mockResolvedValue(nativeBalance(100n));
+        listOperationsMock.mockRejectedValue(new Error("429"));
+
+        await expect(sync(storedAccount({ syncHash: "old-version" }))).rejects.toThrow("429");
+      });
+    });
+
+    describe("an account stored without operations", () => {
+      const emptyAccount = (overrides: Record<string, unknown> = {}) =>
+        storedAccount({
+          blockHeight: 0,
+          operations: [],
+          balance: new BigNumber(0),
+          spendableBalance: new BigNumber(0),
+          stakingPositions: [],
+          lastSyncDate: new Date(1_700_000_000_000),
+          ...overrides,
+        });
+
+      it("is synced from scratch after a cleared cache, which resets the last sync to the epoch", async () => {
+        getBalanceMock.mockResolvedValue(nativeBalance(0n));
+        listOperationsMock.mockResolvedValueOnce({ items: [coreOp("h2", 45)] });
+
+        const result = await sync(emptyAccount({ lastSyncDate: new Date(0) }));
+
+        expect(listOperationsMock).toHaveBeenCalledTimes(1);
+        expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(0);
+        expect(result.operations?.map(op => op.hash)).toEqual(["h2"]);
+      });
+
+      it("is synced from scratch when it has no last sync date at all", async () => {
+        getBalanceMock.mockResolvedValue(nativeBalance(0n));
+        listOperationsMock.mockResolvedValueOnce({ items: [] });
+
+        await sync(emptyAccount({ lastSyncDate: undefined }));
+
+        expect(listOperationsMock).toHaveBeenCalledTimes(1);
+      });
+
+      it("fails when the history of an account that holds funds cannot be read", async () => {
+        getBalanceMock.mockResolvedValue(nativeBalance(150n));
+        listOperationsMock.mockRejectedValue(new Error("indexer down"));
+
+        await expect(sync(emptyAccount())).rejects.toThrow("indexer down");
+      });
+
+      it("is still synced from scratch when its stored balance is unknown", async () => {
+        getBalanceMock.mockResolvedValue(nativeBalance(0n));
+        const { balance: _balance, ...withoutBalance } = emptyAccount() as Record<string, unknown>;
+
+        await sync(withoutBalance);
+
+        expect(listOperationsMock).toHaveBeenCalledTimes(1);
+        expect(listOperationsMock.mock.calls[0][2].minHeight).toBe(0);
+      });
+    });
+
+    describe("a stored mark when the flag is off", () => {
+      it("clears the mark, so a later switch back starts clean", async () => {
+        useBridge({ syncsHistoryOnStateChange: false });
+        getBalanceMock.mockResolvedValue(nativeBalance(100n));
+
+        const result = await sync(
+          storedAccount({ historyRecheck: { reason: "confirm", minHeight: 43 } }),
+        );
+
+        expect(result).toHaveProperty("historyRecheck", undefined);
+      });
+
+      it("writes no mark key when none is stored", async () => {
+        useBridge({ syncsHistoryOnStateChange: false });
+        getBalanceMock.mockResolvedValue(nativeBalance(100n));
+
+        const result = await sync(storedAccount());
+
+        expect(result).not.toHaveProperty("historyRecheck");
+      });
+    });
+
+    describe("candidate validators", () => {
+      const pools = (extra: Record<string, unknown> = {}) => ({
+        reason: "pools",
+        validatorIds: ["pool-c"],
+        validatorsSince: NOW,
+        ...extra,
+      });
+
+      it("drops the candidate once the hour has passed", async () => {
+        getBalanceMock.mockResolvedValue(nativeBalance(100n));
+
+        now = NOW + 61 * MINUTE;
+        const result = await sync(storedAccount({ historyRecheck: pools() }));
+
+        expect(result).toHaveProperty("historyRecheck", undefined);
+      });
+    });
+
+    describe("an operation read before its outcome is indexed", () => {
+      it("is not read again once the hour has passed", async () => {
+        useBridge({ isOperationSettled: () => false });
+        getBalanceMock.mockResolvedValue(nativeBalance(100n));
+        listOperationsMock.mockResolvedValue({ items: [coreOp("h1", 42)] });
+
+        now = NOW + 61 * MINUTE;
+        const result = await sync(
+          storedAccount({
+            historyRecheck: { reason: "confirm", minHeight: 43, unsettledSince: NOW },
+          }),
+        );
+
+        expect(result).toHaveProperty("historyRecheck", undefined);
+      });
+    });
+
+    describe("a history read that keeps failing", () => {
+      const failing = { reason: "failed", failedSince: NOW };
+
+      it("fails the sync after the hour, leaving the stored account as it was", async () => {
+        getBalanceMock.mockResolvedValue(nativeBalance(100n));
+        listOperationsMock.mockRejectedValue(new Error("indexer down"));
+
+        now = NOW + 61 * MINUTE;
+
+        await expect(sync(storedAccount({ historyRecheck: failing }))).rejects.toThrow(
+          "indexer down",
+        );
+      });
+    });
+  });
+});

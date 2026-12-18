@@ -12,12 +12,23 @@ import {
   addDiscoveredAccounts as storeDiscoveredAccounts,
   type DiscoveredAccountToAdd,
 } from "@features/platform-account-add";
-import { createCoinModuleSource } from "@features/platform-account-source-coin-module";
+import {
+  createAccountModuleHost,
+  createCoinModuleSource,
+} from "@features/platform-account-source-coin-module";
+import {
+  connectAccountModuleData,
+  createMemoryAccountStores,
+  createReduxAccountStores,
+  type AccountModuleDataReduxStore,
+} from "@features/platform-coin-modules";
 import { countervaluesStateSelector } from "@features/platform-market-countervalues";
+import { selectFeature } from "@shared/feature-flags";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { addAccountsAction, sameAccountIdentity } from "@ledgerhq/live-common/account/addAccounts";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
-import { createCoinModuleHost } from "@ledgerhq/live-common/account-data/coin-module/createCoinModuleHost";
+import { accountModuleHostPorts } from "@ledgerhq/live-common/account-data/account-module/accountModuleHostPorts";
+import { setAccountModuleHost } from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/shared";
 import { syncDetached } from "@ledgerhq/live-common/account-data/full-sync/syncDetached";
 import {
   createFullSyncSource,
@@ -34,7 +45,9 @@ import {
 } from "~/reducers/settings";
 import type { State } from "~/reducers/types";
 
-const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
+const { selectAccountEntry, selectAccountUUIDs } = accountsSlice.getSelectors(
+  (state: State) => state.accountEntries,
+);
 
 /** The app's account data sources, in rank order: for each account, the first that serves it answers. */
 export function accountDataSources(
@@ -62,11 +75,22 @@ export function accountDataSources(
     confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
     trackAnalytics: (event, properties) => void track(event, properties),
   };
+  const isAccountModuleEnabled = () =>
+    selectFeature(getState(), "accountModuleAccountSource")?.enabled === true;
+  const memoryStores = createMemoryAccountStores();
+  const reduxStores = createReduxAccountStores({
+    getState: () => getState().accountModuleData,
+    dispatch,
+  });
+  const accountModuleHost = createAccountModuleHost({
+    ports: accountModuleHostPorts(),
+    storesOf: accountUUID => (isAccountModuleEnabled() ? reduxStores : memoryStores)(accountUUID),
+    blacklistedTokenIds,
+    isEnabled: isAccountModuleEnabled,
+  });
+  setAccountModuleHost(accountModuleHost);
   return [
-    withCountervalues(
-      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds })),
-      countervalues,
-    ),
+    withCountervalues(createCoinModuleSource(accountModuleHost), countervalues),
     withCountervalues(createFullSyncSource(fullSyncHost), countervalues),
   ];
 }
@@ -104,8 +128,11 @@ export function addDiscoveredAccounts(
 }
 
 /** Keeps `accountEntries` in step with the legacy accounts. */
-export function connectAccounts(store: AccountsReduxStore<State>) {
-  return connectAccountsStore(store, {
+export function connectAccounts(
+  store: AccountsReduxStore<State> & AccountModuleDataReduxStore<State>,
+) {
+  const disconnectAccountModuleData = connectAccountModuleData(store, selectAccountUUIDs);
+  const disconnectAccounts = connectAccountsStore(store, {
     selectLegacyAccounts: accountsSelector,
     toDescriptor: fromLegacyAccount,
     onError: error => {
@@ -119,4 +146,8 @@ export function connectAccounts(store: AccountsReduxStore<State>) {
       );
     },
   });
+  return () => {
+    disconnectAccounts();
+    disconnectAccountModuleData();
+  };
 }

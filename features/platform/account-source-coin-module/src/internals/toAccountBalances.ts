@@ -3,8 +3,13 @@ import {
   AccountAssetBalanceSchema,
   type AccountAssetBalance,
 } from "@domain/entity-account-balance";
-import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
-import type { CoinModuleBalanceApi } from "../host";
+import type { AssetInfo, Balance } from "@ledgerhq/coin-module-framework/api/types";
+
+/** How a coin module's balances read: its token resolver, and whether its native entries are disjoint parts to sum. */
+export type BalanceMapping = {
+  getTokenId?(asset: AssetInfo): Promise<string | undefined>;
+  partitionsNativeBalance?: boolean;
+};
 
 const row = (assetId: string, value: bigint, locked = 0n): AccountAssetBalance =>
   AccountAssetBalanceSchema.parse({
@@ -27,7 +32,7 @@ function nativeBalance(natives: Balance[], partitioned: boolean) {
 export async function toAccountBalances(
   currencyId: string,
   balances: Balance[],
-  { getTokenId, partitionsNativeBalance = false }: CoinModuleBalanceApi,
+  { getTokenId, partitionsNativeBalance = false }: BalanceMapping,
   blacklistedTokenIds: ReadonlySet<string>,
 ): Promise<AccountAssetBalance[]> {
   if (!getTokenId && !balances.every(isNative)) {

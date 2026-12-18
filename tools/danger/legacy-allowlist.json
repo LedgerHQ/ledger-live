@@ -6,7 +6,7 @@
     "ticket": "LIVE-40894"
   },
   {
-    "path": "libs/ledger-live-common/src/account-data/coin-module/",
+    "path": "libs/ledger-live-common/src/account-data/account-module/",
     "reason": "Transitional until every dependency on the former Account type is released",
     "target": "domain/entity/account-* and features/platform/account-*",
     "ticket": "LIVE-40903"

@@ -3,6 +3,7 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import BigNumber from "bignumber.js";
 import { GenericTransaction } from "./types";
 import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
+import { bitcoinPickingStrategy } from "@ledgerhq/coin-bitcoin/types";
 import { getCurrencyConfiguration } from "../../config";
 
 /** The plain-send defaults shared by families that add nothing of their own. */
@@ -148,6 +149,7 @@ export function createTransaction(account: Account | TokenAccount): GenericTrans
         mode: "send",
         feesStrategy: "medium",
         nonce: new BigNumber(0),
+        utxoStrategy: { strategy: bitcoinPickingStrategy.DEEP_OUTPUTS_FIRST, excludeUTXOs: [] },
       };
     case "stacks":
       // Unlike near/vechain/cardano above, leaving nonce unset lets craftTransaction/estimateFees

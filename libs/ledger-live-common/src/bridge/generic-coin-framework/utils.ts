@@ -1288,9 +1288,9 @@ function toGenericTransactionRaw(transaction: GenericTransaction): GenericTransa
   }
 
   if ("networkInfo" in transaction) {
-    raw.networkInfo = transaction.networkInfo && {
-      fees: transaction.networkInfo.fees.toFixed(),
-    };
+    const { networkInfo } = transaction;
+    raw.networkInfo =
+      networkInfo && "fees" in networkInfo ? { fees: networkInfo.fees.toFixed() } : undefined;
   }
 
   if ("gasOptions" in transaction) {

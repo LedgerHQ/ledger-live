@@ -13,12 +13,23 @@ import {
   connectAccountsStore,
   type AccountsReduxStore,
 } from "@domain/entity-account";
-import { createCoinModuleSource } from "@features/platform-account-source-coin-module";
+import {
+  createAccountModuleHost,
+  createCoinModuleSource,
+} from "@features/platform-account-source-coin-module";
+import {
+  connectAccountModuleData,
+  createMemoryAccountStores,
+  createReduxAccountStores,
+  type AccountModuleDataReduxStore,
+} from "@features/platform-coin-modules";
 import { countervaluesStateSelector } from "@features/platform-market-countervalues";
+import { selectFeature } from "@shared/feature-flags";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
 import { addAccountsAction, sameAccountIdentity } from "@ledgerhq/live-common/account/addAccounts";
-import { createCoinModuleHost } from "@ledgerhq/live-common/account-data/coin-module/createCoinModuleHost";
+import { accountModuleHostPorts } from "@ledgerhq/live-common/account-data/account-module/accountModuleHostPorts";
+import { setAccountModuleHost } from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/shared";
 import { syncDetached } from "@ledgerhq/live-common/account-data/full-sync/syncDetached";
 import {
   createFullSyncSource,
@@ -29,14 +40,16 @@ import { track } from "@shared/analytics";
 import logger from "~/renderer/logger";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { prepareCurrency } from "~/renderer/bridge/cache";
-import { accountsSelector, type AccountsState } from "~/renderer/reducers/accounts";
+import { accountsSelector } from "~/renderer/reducers/accounts";
 import {
   blacklistedTokenIdsSelector,
   confirmationsNbForCurrencySelector,
 } from "~/renderer/reducers/settings";
 import type { State } from "~/renderer/reducers";
 
-const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
+const { selectAccountEntry, selectAccountUUIDs } = accountsSlice.getSelectors(
+  (state: State) => state.accountEntries,
+);
 
 /** What can observe the account data layer. `AccountDataRecorder` matches it structurally. */
 export type AccountDataObserver = {
@@ -107,22 +120,40 @@ export function accountDataSources(
     confirmationsNb: currency => confirmationsNbForCurrencySelector(getState(), { currency }),
     trackAnalytics: (event, properties) => void track(event, properties),
   };
+  const isAccountModuleEnabled = () =>
+    selectFeature(getState(), "accountModuleAccountSource")?.enabled === true;
+  const memoryStores = createMemoryAccountStores();
+  const reduxStores = createReduxAccountStores({
+    getState: () => getState().accountModuleData,
+    dispatch,
+  });
+  const accountModuleHost = createAccountModuleHost({
+    ports: accountModuleHostPorts(),
+    storesOf: accountUUID => (isAccountModuleEnabled() ? reduxStores : memoryStores)(accountUUID),
+    blacklistedTokenIds,
+    isEnabled: isAccountModuleEnabled,
+  });
+  setAccountModuleHost(accountModuleHost);
   return tapped([
-    withCountervalues(
-      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds })),
-      countervalues,
-    ),
+    withCountervalues(createCoinModuleSource(accountModuleHost), countervalues),
     withCountervalues(createFullSyncSource(fullSyncHost), countervalues),
   ]);
 }
 
 /** Keeps `accountEntries` in step with the legacy accounts. */
-export function connectAccounts(store: AccountsReduxStore<{ accounts: AccountsState }>) {
-  return connectAccountsStore(store, {
+export function connectAccounts(
+  store: AccountsReduxStore<State> & AccountModuleDataReduxStore<State>,
+) {
+  const disconnectAccountModuleData = connectAccountModuleData(store, selectAccountUUIDs);
+  const disconnectAccounts = connectAccountsStore(store, {
     selectLegacyAccounts: accountsSelector,
     toDescriptor: fromLegacyAccount,
     onError: error => logger.critical(error, "Account left out of the accounts slice"),
   });
+  return () => {
+    disconnectAccounts();
+    disconnectAccountModuleData();
+  };
 }
 
 /** Account discovery on the Device Intent session, with the legacy scan rules: UI reaches account data only through this file. */

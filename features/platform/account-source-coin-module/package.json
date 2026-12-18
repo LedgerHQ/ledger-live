@@ -21,6 +21,8 @@
   },
   "dependencies": {
     "@domain/api-account-data": "workspace:*",
+    "@domain/api-account-transaction": "workspace:*",
+    "@domain/entity-account": "workspace:*",
     "@domain/entity-account-balance": "workspace:*",
     "@domain/entity-account-data": "workspace:*",
     "@domain/entity-account-descriptor": "workspace:*",
@@ -29,13 +31,19 @@
     "@domain/entity-account-staking": "workspace:*",
     "@domain/entity-account-existence": "workspace:*",
     "@domain/entity-account-gate": "workspace:*",
+    "@domain/entity-account-transaction": "workspace:*",
     "@domain/entity-network": "workspace:*",
-    "@ledgerhq/coin-module-framework": "catalog:"
+    "@features/platform-coin-modules": "workspace:*",
+    "@ledgerhq/account-module-framework": "0.0.0",
+    "@ledgerhq/account-module-single-address": "0.0.0",
+    "@ledgerhq/account-module-utxo": "0.0.0",
+    "@ledgerhq/coin-module-framework": "catalog:",
+    "rxjs": "catalog:"
   },
   "devDependencies": {
-    "@domain/entity-account": "workspace:*",
     "@domain/entity-currency": "workspace:*",
     "@domain/entity-derivation-path": "workspace:*",
+    "@ledgerhq/device-management-kit": "catalog:",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@support/jest": "workspace:*",
     "@swc/core": "catalog:",
