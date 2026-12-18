@@ -25,7 +25,6 @@ import {
   useContinueChecks,
   useHeldStage,
   useLatched,
-  useRestoreDismissal,
   useSeededFunnelTracking,
   useSessionReconnect,
   waitsForUpdatedDevice,
@@ -42,7 +41,6 @@ import { useSeededLedgerSyncOffer } from "../../hooks/useSeededLedgerSyncOffer";
 import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
-import { useRecoverRestoreAvailable } from "../../hooks/useRecoverRestoreAvailable";
 import { useRecoverRestoreContinue } from "../../hooks/useRecoverRestoreContinue";
 import {
   useDeviceOnboardingFunnelSheets,
@@ -305,6 +303,7 @@ function useRetry(connect: () => void, onRetry?: () => void) {
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   postSetup,
+  restoreDismissal,
   unseededFunnelProps,
   unseededSyncOffered,
   onFinishSyncOffer,
@@ -397,8 +396,6 @@ export function useDeviceOnboardingFlowHostViewModel({
     updateFlowActive,
     onQuit,
   });
-  const recoverRestoreAvailable = useRecoverRestoreAvailable();
-  const restoreDismissal = useRestoreDismissal(run.state, recoverRestoreAvailable);
   const isDeviceConnected = run.device !== null;
   const continueRestore = useRecoverRestoreContinue(isDeviceConnected ? liveDevice : null);
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type {
   FlowModel,
   RecoverNewSeedWebScreenProps,
+  RestoreDismissal,
   SyncOfferWebScreenProps,
 } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
@@ -30,6 +31,7 @@ export type DeviceOnboardingFlowHostUpdateHost = Pick<
 
 export type DeviceOnboardingFlowHostProps = Readonly<{
   run: DeviceOnboardingFlowHostRun;
+  restoreDismissal: RestoreDismissal;
   unseededFunnelProps: FunnelProps | null;
   unseededSyncOffered: boolean;
   postSetup:
