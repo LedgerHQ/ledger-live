@@ -177,6 +177,7 @@
     "@features/platform-aggregated-assets": "workspace:*",
     "@features/platform-app-update": "workspace:*",
     "@features/platform-assets-table": "workspace:*",
+    "@features/platform-avatar": "workspace:*",
     "@features/platform-borrow": "workspace:^",
     "@features/platform-card": "workspace:*",
     "@features/platform-coin-observability": "workspace:^",
