@@ -315,6 +315,9 @@ catalogs:
     '@ledgerhq/device-transport-kit-speculos':
       specifier: 1.3.1
       version: 1.3.1
+    '@ledgerhq/device-transport-kit-web-ble':
+      specifier: 1.3.3
+      version: 1.3.3
     '@ledgerhq/device-transport-kit-web-hid':
       specifier: 1.2.5
       version: 1.2.5
@@ -3716,6 +3719,9 @@ importers:
       '@ledgerhq/device-management-kit':
         specifier: 'catalog:'
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
+      '@ledgerhq/device-transport-kit-web-ble':
+        specifier: 'catalog:'
+        version: 1.3.3(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)
       '@ledgerhq/device-transport-kit-web-hid':
         specifier: 'catalog:'
         version: 1.2.5(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)
@@ -34672,6 +34678,12 @@ packages:
       '@ledgerhq/device-management-kit': ^1.14.0
       rxjs: 7.8.2
 
+  '@ledgerhq/device-transport-kit-web-ble@1.3.3':
+    resolution: {integrity: sha512-ftxEjGVFmyVgUxmk3lHsxXsSAkw9h4cWY28dGHTYO4BFyJt+OYz1QqLigYEbZUWxkEZnyRqy3HAICUb65I36kg==}
+    peerDependencies:
+      '@ledgerhq/device-management-kit': ^1.14.0
+      rxjs: 7.8.2
+
   '@ledgerhq/device-transport-kit-web-hid@1.2.5':
     resolution: {integrity: sha512-X4Zke/hV7jptSttrYcVNmS4f7KYH7zYpLooD+zRh3MnbQEWbyoKKPrtpH0++m6Y3eh54nbeRvQ7de3OL0gmCmQ==}
     peerDependencies:
@@ -54481,6 +54493,13 @@ snapshots:
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       purify-ts: 2.1.0
       rxjs: 7.8.2
+
+  '@ledgerhq/device-transport-kit-web-ble@1.3.3(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)':
+    dependencies:
+      '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
+      purify-ts: 2.1.0
+      rxjs: 7.8.2
+      uuid: 11.0.3
 
   '@ledgerhq/device-transport-kit-web-hid@1.2.5(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(rxjs@7.8.2)':
     dependencies:
