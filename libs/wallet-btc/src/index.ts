@@ -7,7 +7,7 @@ import { CoinSelect } from "./pickingstrategies/CoinSelect";
 import { Custom } from "./pickingstrategies/Custom";
 import { DeepFirst } from "./pickingstrategies/DeepFirst";
 import { Merge } from "./pickingstrategies/Merge";
-import { isValidAddress, isTaprootAddress } from "./utils";
+import { isValidAddress, isTaprootAddress, derivationModeFromPath } from "./utils";
 
 export {
   BitcoinLikeWallet,
@@ -26,6 +26,7 @@ export {
   Merge,
   isValidAddress,
   isTaprootAddress,
+  derivationModeFromPath,
   type Currency,
 };
 

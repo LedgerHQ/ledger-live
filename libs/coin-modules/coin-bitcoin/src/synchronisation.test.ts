@@ -11,7 +11,10 @@ jest.mock("@ledgerhq/wallet-btc/index", () => {
     getAccountTransactions: jest.fn().mockResolvedValue({ txs: [] }),
     getAccountUnspentUtxos: jest.fn().mockResolvedValue([]),
   };
-  return { __esModule: true, default: mock, DerivationModes: {} };
+  const { DerivationModes, derivationModeFromPath } = jest.requireActual(
+    "@ledgerhq/wallet-btc/index",
+  );
+  return { __esModule: true, default: mock, DerivationModes, derivationModeFromPath };
 });
 
 import {
@@ -603,6 +606,43 @@ describe("createTransparentSyncObservable and performTransparentSync", () => {
       blockHeight: 100,
     });
   });
+
+  it.each([
+    ["44'/0'/0'/0/0", "", "Legacy"],
+    ["49'/0'/0'/0/0", "segwit", "SegWit"],
+    ["84'/0'/0'/0/0", "native_segwit", "Native SegWit"],
+    ["86'/0'/0'/0/0", "taproot", "Taproot"],
+    ["84'/0'/0'/0/0", "", "Native SegWit"],
+    ["44'/0'/0'/0/0", "native_segwit", "Legacy"],
+  ])(
+    "generates the wallet-btc account of path %s with the script type of its purpose",
+    async (derivationPath, derivationMode, walletDerivationMode) => {
+      const info: any = {
+        currency: getCryptoCurrencyById("bitcoin"),
+        address: "bc1test",
+        index: 0,
+        derivationPath,
+        derivationMode,
+        deviceId: "device-1",
+        initialAccount: {
+          id: "js:2:bitcoin:xpub-test:",
+          xpub: "xpub-test",
+          operations: [],
+          bitcoinResources: { walletAccount: null },
+        },
+      };
+
+      await performTransparentSync(info, mockSignerContext, testContext);
+
+      expect(wallet.generateAccount).toHaveBeenCalledWith(
+        expect.objectContaining({
+          path: derivationPath.split("/", 2).join("/"),
+          derivationMode: walletDerivationMode,
+        }),
+        expect.anything(),
+      );
+    },
+  );
 
   it("performTransparentSync should return account shape with operations and balance", async () => {
     const info: any = {

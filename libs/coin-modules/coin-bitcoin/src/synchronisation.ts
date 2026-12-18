@@ -11,14 +11,9 @@ import type {
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeAccountId, decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
-import {
-  isSegwitDerivationMode,
-  isNativeSegwitDerivationMode,
-  isTaprootDerivationMode,
-} from "@ledgerhq/ledger-wallet-framework/derivation";
-import { DerivationMode, SYNC_TYPE_TRANSPARENT, SyncConfig } from "@ledgerhq/types-live";
+import { SYNC_TYPE_TRANSPARENT, SyncConfig } from "@ledgerhq/types-live";
 import type { Currency, Output as WalletOutput } from "@ledgerhq/wallet-btc/index";
-import wallet, { DerivationModes as WalletDerivationModes } from "@ledgerhq/wallet-btc/index";
+import wallet, { derivationModeFromPath } from "@ledgerhq/wallet-btc/index";
 import { deduplicateOperations } from "@ledgerhq/wallet-btc/operations";
 import { selectLiveOperations } from "./liveOperations";
 // re-exported for backward compatibility (consumers/tests import it from here)
@@ -28,20 +23,6 @@ import { perCoinLogic, mapTxToOperations, isUnconfirmedReceivedUtxo } from "./lo
 import { BitcoinXPub, SignerContext } from "./signer";
 import { merge, Observable } from "rxjs";
 import { getNetworkParameters } from "./networks";
-
-// Map LL's DerivationMode to wallet-btc's
-const toWalletDerivationMode = (mode: DerivationMode): WalletDerivationModes => {
-  if (isTaprootDerivationMode(mode)) {
-    return WalletDerivationModes.TAPROOT;
-  }
-  if (isNativeSegwitDerivationMode(mode)) {
-    return WalletDerivationModes.NATIVE_SEGWIT;
-  }
-  if (isSegwitDerivationMode(mode)) {
-    return WalletDerivationModes.SEGWIT;
-  }
-  return WalletDerivationModes.LEGACY;
-};
 
 // Map LL's currency ID to wallet-btc's Account.params.network
 const toWalletNetwork = (currencyId: string): "testnet" | "mainnet" => {
@@ -96,7 +77,7 @@ export async function performTransparentSync(
   });
 
   const walletNetwork = toWalletNetwork(currency.id);
-  const walletDerivationMode = toWalletDerivationMode(derivationMode);
+  const walletDerivationMode = derivationModeFromPath(rootPath);
 
   // Bound in both cases: wallet-btc caches one explorer per currency id, first set wins, and
   // deserialization seeds that cache unbound, so a freshly generated account can come back

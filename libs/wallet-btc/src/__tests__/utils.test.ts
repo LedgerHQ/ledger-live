@@ -442,3 +442,21 @@ describe("zcash_testnet addresses", () => {
     expect(utils.isValidAddress(address, "zcash_testnet")).toBe(true);
   });
 });
+
+describe("derivationModeFromPath", () => {
+  it.each([
+    ["44'/0'", DerivationModes.LEGACY],
+    ["49'/2'/0'/0/0", DerivationModes.SEGWIT],
+    ["84'/0'/3'/1/7", DerivationModes.NATIVE_SEGWIT],
+    ["86'/1'", DerivationModes.TAPROOT],
+    ["m/84'/0'/0'/0/0", DerivationModes.NATIVE_SEGWIT],
+    ["86h/0h/0h/0/0", DerivationModes.TAPROOT],
+    ["49H/0H", DerivationModes.SEGWIT],
+  ])("reads the script type of %s from its purpose", (path, derivationMode) => {
+    expect(utils.derivationModeFromPath(path)).toBe(derivationMode);
+  });
+
+  it.each(["1'/0'", "", "m/"])("falls back to legacy on the unknown purpose of %j", path => {
+    expect(utils.derivationModeFromPath(path)).toBe(DerivationModes.LEGACY);
+  });
+});

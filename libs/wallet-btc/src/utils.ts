@@ -420,3 +420,19 @@ export async function getIncrementalFeeFloorSatVb(
     return BigNumber.max(minBumpFromRule, defaultBump);
   }
 }
+
+const DERIVATION_MODE_BY_PURPOSE: Readonly<Record<string, DerivationModes>> = {
+  "44": DerivationModes.LEGACY,
+  "49": DerivationModes.SEGWIT,
+  "84": DerivationModes.NATIVE_SEGWIT,
+  "86": DerivationModes.TAPROOT,
+};
+
+/** Script type of a BIP44/49/84/86 path, from its purpose; LEGACY when the purpose is not one of them. */
+export function derivationModeFromPath(path: string): DerivationModes {
+  const purpose = path
+    .replace(/^m\//, "")
+    .split("/")[0]
+    .replace(/['hH]$/, "");
+  return DERIVATION_MODE_BY_PURPOSE[purpose] ?? DerivationModes.LEGACY;
+}
