@@ -8,25 +8,37 @@ import {
   DialogBody,
   Button,
 } from "@ledgerhq/lumen-ui-react";
-import { useTranslation } from "react-i18next";
 
-export const GlobalMarketCapDialog = ({ children }: { children: ReactNode }) => {
-  const { t } = useTranslation();
+type MarketCardInfoDialogProps = {
+  children: ReactNode;
+  title: string;
+  content: string;
+  disclaimer: string;
+  ctaLabel: string;
+  contentTestId: string;
+  ctaTestId: string;
+};
+
+export const MarketCardInfoDialog = ({
+  children,
+  title,
+  content,
+  disclaimer,
+  ctaLabel,
+  contentTestId,
+  ctaTestId,
+}: MarketCardInfoDialogProps) => {
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
 
-      <DialogContent data-testid="global-market-cap-dialog-content">
-        <DialogHeader
-          density="expanded"
-          title={t("marketCapCard.dialog.title")}
-          onClose={() => setOpen(false)}
-        />
+      <DialogContent data-testid={contentTestId}>
+        <DialogHeader density="expanded" title={title} onClose={() => setOpen(false)} />
         <DialogBody className="flex flex-col gap-24">
-          <p className="body-1 text-base">{t("marketCapCard.dialog.content")}</p>
-          <p className="body-4 text-muted">{t("marketCapCard.dialog.disclaimer")}</p>
+          <p className="body-1 text-base">{content}</p>
+          <p className="body-4 text-muted">{disclaimer}</p>
         </DialogBody>
         <DialogFooter className="justify-center">
           <Button
@@ -34,9 +46,9 @@ export const GlobalMarketCapDialog = ({ children }: { children: ReactNode }) => 
             appearance="base"
             size="lg"
             onClick={() => setOpen(false)}
-            data-testid="global-market-cap-dialog-cta"
+            data-testid={ctaTestId}
           >
-            {t("marketCapCard.dialog.cta")}
+            {ctaLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

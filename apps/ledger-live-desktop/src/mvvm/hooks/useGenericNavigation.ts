@@ -1,25 +1,23 @@
 import { useCallback, useState } from "react";
-import { NavigationDirection } from "../components/AnimatedScreenWrapper";
 
-interface UseGenericNavigationProps<T> {
-  stepOrder: T[];
-  initialStep: T;
-  forwardDirection: NavigationDirection;
-  backwardDirection: NavigationDirection;
+interface UseGenericNavigationProps<TStep, TDirection> {
+  stepOrder: TStep[];
+  initialStep: TStep;
+  forwardDirection: TDirection;
+  backwardDirection: TDirection;
 }
 
-export function useGenericNavigation<T>({
+export function useGenericNavigation<TStep, TDirection>({
   stepOrder,
   initialStep,
   forwardDirection,
   backwardDirection,
-}: UseGenericNavigationProps<T>) {
-  const [currentStep, setCurrentStep] = useState<T>(initialStep);
-  const [navigationDirection, setNavigationDirection] =
-    useState<NavigationDirection>(forwardDirection);
+}: UseGenericNavigationProps<TStep, TDirection>) {
+  const [currentStep, setCurrentStep] = useState<TStep>(initialStep);
+  const [navigationDirection, setNavigationDirection] = useState<TDirection>(forwardDirection);
 
   const goToStep = useCallback(
-    (nextStep: T) => {
+    (nextStep: TStep) => {
       const prevIdx = stepOrder.indexOf(currentStep);
       const nextIdx = stepOrder.indexOf(nextStep);
       if (nextIdx > prevIdx) {
