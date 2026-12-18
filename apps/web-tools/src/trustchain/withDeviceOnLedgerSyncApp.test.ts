@@ -55,4 +55,53 @@ describe("withDeviceOnLedgerSyncApp", () => {
     );
     expect(job).not.toHaveBeenCalled();
   });
+
+  it("keeps waiting through an expected disconnect, such as the device switching app", async () => {
+    const events = new Subject<{ type: string; expected?: boolean }>();
+    mockConnectApp(events);
+
+    const result = firstValueFrom(withDeviceOnLedgerSyncApp("device-id")(job));
+    events.next({ type: "disconnected", expected: true });
+    events.next({ type: "opened" });
+
+    await expect(result).resolves.toBe("job result");
+  });
+
+  it.each([
+    ["the device is locked", [{ type: "lockedDevice" }], "The device is locked"],
+    [
+      "the device disconnects unexpectedly",
+      [{ type: "disconnected", expected: false }],
+      "The device disconnected",
+    ],
+    [
+      "the app is not installed",
+      [{ type: "app-not-installed", appName: TRUSTCHAIN_APP_NAME }],
+      "is not installed on the device",
+    ],
+  ])(
+    "rejects without running the job when %s, even if connectApp never completes",
+    async (_, sent, message) => {
+      const events = new Subject<{ type: string }>();
+      mockConnectApp(events);
+
+      const result = firstValueFrom(withDeviceOnLedgerSyncApp("device-id")(job));
+      sent.forEach(event => events.next(event));
+
+      await expect(result).rejects.toThrow(message);
+      expect(job).not.toHaveBeenCalled();
+    },
+  );
+
+  it("rejects with a clear error when connectApp completes without opening the app", async () => {
+    const events = new Subject<{ type: string }>();
+    mockConnectApp(events);
+
+    const result = firstValueFrom(withDeviceOnLedgerSyncApp("device-id")(job));
+    events.next({ type: "ask-open-app" });
+    events.complete();
+
+    await expect(result).rejects.toThrow(`${TRUSTCHAIN_APP_NAME} was not opened on the device`);
+    expect(job).not.toHaveBeenCalled();
+  });
 });
