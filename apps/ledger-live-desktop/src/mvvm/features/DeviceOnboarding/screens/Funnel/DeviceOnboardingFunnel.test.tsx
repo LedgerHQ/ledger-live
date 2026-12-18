@@ -165,6 +165,11 @@ function finishSetup(
 
 const doneEvents = () =>
   jest.mocked(track).mock.calls.filter(([event]) => event === "onboarding_done");
+const restorePages = () =>
+  jest
+    .mocked(trackPage)
+    .mock.calls.map(([page]) => page.category)
+    .filter(page => page?.startsWith("Restore - "));
 const explore = () =>
   screen.getByRole("button", { name: t("deviceOnboarding.karaoke.success.cta") });
 const advancePhrase = () => act(() => void jest.advanceTimersByTime(2200));
@@ -1653,19 +1658,33 @@ describe("DeviceOnboardingFunnel", () => {
   });
 
   describe("Recover restore", () => {
-    const restoreContext = { onboardedOnEntry: false } as FakeRun["context"];
+    const restoreContext = { onboardedOnEntry: false, deviceModelId: DeviceModelId.NANO_X };
     const recoverEnabled = withFlagOverrides({
       protectServicesDesktop: { enabled: true, params: { protectId: "protect-prod" } },
     });
-    const restoreRun = (overrides: Partial<FakeRun> = {}) =>
-      fakeRun({
+    const restoreRun = (overrides: Partial<FakeRun> = {}) => {
+      const context = {
+        ...restoreContext,
+        currentSetupStep:
+          overrides.state === "deviceSetup.restoreChoice"
+            ? OnboardingStep.SetupChoiceRestore
+            : OnboardingStep.RecoverRestore,
+      };
+      return fakeRun({
         state: "deviceSetup.restoreRecover",
-        context: restoreContext,
+        context: context as FakeRun["context"],
+        snapshot: {
+          context: { ...context, seedPath: SeedPath.Recover, lastDeviceState: null },
+        } as FakeRun["snapshot"],
         device: nanoSession,
         ...overrides,
       });
+    };
 
-    beforeEach(() => mockConfirmRecoverOnboardingStatus.mockClear());
+    beforeEach(() => {
+      mockConfirmRecoverOnboardingStatus.mockClear();
+      jest.mocked(trackPage).mockClear();
+    });
 
     it("should show the Recover restore screen on the restore step of an unseeded device", () => {
       renderFunnel(restoreRun(), {}, recoverEnabled);
@@ -1733,11 +1752,43 @@ describe("DeviceOnboardingFunnel", () => {
       expect(run.send).not.toHaveBeenCalledWith({ type: "QUIT" });
     });
 
+    it.each(["deviceLocked", "awaitingSession"])(
+      "should keep Recover closed after %s until the device selects it again",
+      state => {
+        const run = restoreRun();
+        const { rerenderWith } = renderFunnel(run, {}, recoverEnabled);
+        fireEvent.click(screen.getByTestId(recoverRestoreTestIds.close));
+
+        rerenderWith({ ...run, state, device: state === "awaitingSession" ? null : nanoSession });
+        rerenderWith({ ...run, state: "readingState" });
+        if (state === "awaitingSession") rerenderWith({ ...run, state: "checks.checksIdle" });
+        rerenderWith({ ...run, state: "deviceSetup.waiting" });
+        rerenderWith(run);
+
+        expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
+        expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
+
+        rerenderWith(restoreRun({ state: "deviceSetup.restoreChoice" }));
+        rerenderWith(run);
+        expect(screen.getByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+      },
+    );
+
+    it("should track Recover on entry and the restore choice on Close", () => {
+      renderFunnel(restoreRun(), { applyExits: true }, recoverEnabled);
+      expect(restorePages()).toEqual(["Restore - Ledger Recover"]);
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.close));
+
+      expect(restorePages()).toEqual(["Restore - Ledger Recover", "Restore - choice of setup"]);
+    });
+
     it("should skip the Recover restore screen when the Recover service is off", () => {
-      renderFunnel(restoreRun(), {});
+      renderFunnel(restoreRun(), { applyExits: true });
 
       expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
       expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
+      expect(restorePages()).toEqual(["Restore - choice of setup"]);
     });
 
     it("should not show the Recover restore screen on a seeded device", () => {

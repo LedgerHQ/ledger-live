@@ -10,6 +10,7 @@ import type { DeviceOnboardingFlowHostProps } from "../../components/DeviceOnboa
 import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useRecoverNewSeedActions } from "../../hooks/useRecoverNewSeedActions";
 import { useRecoverNewSeedAvailable } from "../../hooks/useRecoverNewSeedAvailable";
+import { useRecoverRestoreAvailable } from "../../hooks/useRecoverRestoreAvailable";
 import { useUnseededLedgerSyncEligibility } from "../../hooks/useUnseededLedgerSyncEligibility";
 import { useUnseededDoneTracking } from "../../hooks/useUnseededDoneTracking";
 import { useUnseededSuccessFinish } from "../../hooks/useUnseededSuccessFinish";
@@ -24,7 +25,7 @@ export function useUnseededPostSetup({
   onClose,
 }: DeviceOnboardingFunnelProps): Pick<
   DeviceOnboardingFlowHostProps,
-  "postSetup" | "unseededFunnelProps" | "unseededSyncOffered"
+  "postSetup" | "restoreDismissal" | "unseededFunnelProps" | "unseededSyncOffered"
 > {
   const context = run.snapshot?.context;
   const modelId = context ? dmkToLedgerDeviceIdMap[context.deviceModelId] : null;
@@ -40,9 +41,14 @@ export function useUnseededPostSetup({
     isSetupDone: isUnseededDone && done?.status !== "recoverNewSeed",
     isDeviceConnected: run.device !== null,
   });
-  const { visibleState } = useRestoreDismissal(run.state, false);
+  const recoverRestoreAvailable = useRecoverRestoreAvailable();
+  const restoreDismissal = useRestoreDismissal(
+    run.state,
+    recoverRestoreAvailable,
+    context?.currentSetupStep,
+  );
   const funnel = useUnseededFunnelTracking({
-    machineState: visibleState,
+    machineState: restoreDismissal.visibleState,
     machineContext: applyExits ? (context ?? null) : null,
     focused: true,
     actorRef: run.actorRef,
@@ -95,6 +101,7 @@ export function useUnseededPostSetup({
 
   return {
     postSetup,
+    restoreDismissal,
     unseededFunnelProps: funnel?.props ?? null,
     unseededSyncOffered: sync.offered,
   };
