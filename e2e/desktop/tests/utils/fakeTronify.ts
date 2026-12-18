@@ -3,6 +3,9 @@ import {
   RENT_ORDER_PATH,
   RENT_PAYMENT_UPLOAD_PATH,
   RENT_QUOTE_PATH,
+  expectEligibilityCheckedByFake,
+  expectOneEligibilityCheckAndNoRentFromFake,
+  expectTronGridReachedByFake,
   hasUsdtTransferBroadcast,
   type FakeTronify,
 } from "@ledgerhq/live-e2e-shared/tronify/index";
@@ -57,6 +60,26 @@ export class FakeTronifyChecks {
         { timeout: FAKE_TIMEOUT_MS },
       )
       .toEqual({ orders: 1, uploads: 1 });
+  }
+
+  /**
+   * SAFETY: call before signing a transfer the app broadcasts. Only the coin-config override keeps
+   * the broadcast off the real TronGrid.
+   */
+  @step("Expect the app to call the fake TronGrid")
+  async expectTronGridReached() {
+    await expectTronGridReachedByFake(this.fake, FAKE_TIMEOUT_MS);
+  }
+
+  @step("Expect the app to have asked Tronify whether it serves the user")
+  async expectEligibilityChecked() {
+    await expectEligibilityCheckedByFake(this.fake, FAKE_TIMEOUT_MS);
+  }
+
+  @step("Expect one eligibility check, and no rent quote or order")
+  expectOneEligibilityCheckAndNoRent(): Promise<void> {
+    expectOneEligibilityCheckAndNoRentFromFake(this.fake);
+    return Promise.resolve();
   }
 
   @step("Count the rent quotes the app asked for")

@@ -122,6 +122,7 @@ export class NewSendModal extends Modal {
   private readonly sponsoredFeeError = this.dialog.getByTestId("send-sponsored-fee-error");
   private readonly sponsoredRentArriving = this.dialog.getByTestId("send-sponsored-rent-arriving");
   private readonly networkFeesRow = this.dialog.getByTestId("send-network-fees-row");
+  private readonly networkFeesSpinner = this.dialog.getByTestId("send-network-fees-spinner");
   private readonly sponsoredPolling = this.dialog.getByTestId("send-sponsored-polling");
   private readonly sponsoredFailure = this.dialog.getByTestId("send-sponsored-failure");
   private readonly sponsoredFailureRetry = this.dialog.getByTestId("send-sponsored-failure-retry");
@@ -678,6 +679,15 @@ export class NewSendModal extends Modal {
   @step("Verify no rent is offered")
   async expectNoFeePaymentOffer() {
     await expect(this.feePaymentEntry).toBeHidden();
+  }
+
+  @step("Verify the network fees show the standard fee and nothing to click")
+  async expectNetworkFeesLocked() {
+    await this.settledNetworkFeeTrx();
+    await expect(this.networkFeesSpinner).toBeHidden();
+    await expect(this.sponsoredFeeNudge).toBeHidden();
+    await expect(this.feePaymentEntry).toBeHidden();
+    await expect(this.feesMenuTrigger).toBeHidden();
   }
 
   // NaN while the row shows no TRX amount yet (the `--` placeholder), which no comparison passes.

@@ -3,7 +3,10 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import test, { afterEach, beforeEach } from "node:test";
 import {
+  expectEligibilityCheckedByFake,
+  expectOneEligibilityCheckAndNoRentFromFake,
   expectRentOrderedFromFake,
+  expectTronGridReachedByFake,
   expectUsdtTransferBroadcastToFake,
   startFakeTronify,
   TRONIFY_E2E_PAYEES,
@@ -186,6 +189,10 @@ const get = <T>(path: string) => request<T>("GET", path);
 
 const quote = () => post<Envelope<Quote>>("/api/tronRent/queryPreorderInfo", ORDER_REQUEST);
 const order = () => post<Envelope<Order>>("/api/tronRent/addTronRentRecord", ORDER_REQUEST);
+const checkEligibility = () =>
+  post<Envelope<{ blocked: boolean }>>("/api/tronRent/checkEligibility", {
+    sourceFlag: "ledger-live",
+  });
 const uploadHash = ({ orderId, transaction }: Order) =>
   post<Envelope<unknown>>("/api/tronRent/uploadHash", {
     orderId,
@@ -312,13 +319,18 @@ test("memo puts a memo on the TX-A", async () => {
 });
 
 test("checkEligibility allows the user by default", async () => {
-  const { resCode, data } = await post<Envelope<{ blocked: boolean }>>(
-    "/api/tronRent/checkEligibility",
-    { sourceFlag: "ledger-live" },
-  );
+  const { resCode, data } = await checkEligibility();
 
   assert.equal(resCode, 100);
   assert.deepEqual(data, { blocked: false });
+});
+
+test("blocked tells the user Tronify does not serve them", async () => {
+  fake.setScenario("blocked");
+  const { resCode, data } = await checkEligibility();
+
+  assert.equal(resCode, 100);
+  assert.deepEqual(data, { blocked: true });
 });
 
 test("quoteError fails the quote", async () => {
@@ -599,6 +611,52 @@ test("should refuse to sign when TronGrid calls didn't reach the fake", async ()
   await order();
 
   await assert.rejects(expectRentOrderedFromFake(fake, 300), /refusing to sign a TX-A/);
+});
+
+test("should resolve when a TronGrid call reaches the fake while it waits", async () => {
+  const waited = expectTronGridReachedByFake(fake, 5_000);
+  await get(`/trongrid/v1/accounts/${PAYER}`);
+
+  await waited;
+});
+
+test("should refuse to sign a transfer when no TronGrid call reached the fake", async () => {
+  await quote();
+
+  await assert.rejects(expectTronGridReachedByFake(fake, 300), /refusing to sign a transfer/);
+});
+
+test("should resolve when an eligibility check reaches the fake while it waits", async () => {
+  const waited = expectEligibilityCheckedByFake(fake, 5_000);
+  await checkEligibility();
+
+  await waited;
+});
+
+test("should reject when no eligibility check reached the fake", async () => {
+  await quote();
+
+  await assert.rejects(expectEligibilityCheckedByFake(fake, 300), /no eligibility check/);
+});
+
+test("should accept one eligibility check and no rent", async () => {
+  await checkEligibility();
+
+  expectOneEligibilityCheckAndNoRentFromFake(fake);
+});
+
+test("should reject a second eligibility check", async () => {
+  await checkEligibility();
+  await checkEligibility();
+
+  assert.throws(() => expectOneEligibilityCheckAndNoRentFromFake(fake), /"eligibilityChecks":2/);
+});
+
+test("should reject a rent quote after the eligibility check", async () => {
+  await checkEligibility();
+  await quote();
+
+  assert.throws(() => expectOneEligibilityCheckAndNoRentFromFake(fake), /"quotes":1/);
 });
 
 test("should keep each broadcast's raw data until the scenario changes", async () => {
