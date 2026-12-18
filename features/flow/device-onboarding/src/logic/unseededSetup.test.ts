@@ -66,7 +66,13 @@ describe("holdsPreviousStage", () => {
 
 describe("holdsStageAfterSetup", () => {
   it("should hold the stage while the setup re-runs the checks after a reconnect", () => {
-    for (const state of ["checks.checksIdle", "checks.genuineCheck", "routing", "setupExit"]) {
+    for (const state of [
+      "checks.checksIdle",
+      "checks.genuineCheck",
+      "routing",
+      "awaitingSessionAfterFirmwareUpdate",
+      "setupExit",
+    ]) {
       expect(holdsStageAfterSetup(state, true, false)).toBe(true);
     }
   });

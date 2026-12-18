@@ -83,7 +83,9 @@ export function holdsPreviousStage(
 
 /**
  * A reconnect after the setup started re-runs the session checks before the setup resumes. The
- * setup stage stays on screen during them, instead of the first check stage (step 1/5).
+ * setup stage stays on screen during them, instead of the first check stage (step 1/5). A firmware
+ * update run by those checks reboots the device through `awaitingSessionAfterFirmwareUpdate`, which
+ * keeps the stage too.
  */
 export function holdsStageAfterSetup(
   machineState: string | null,
@@ -94,6 +96,7 @@ export function holdsStageAfterSetup(
   return (
     asChecksState(machineState)?.startsWith("checks.") === true ||
     machineState === "routing" ||
+    machineState === "awaitingSessionAfterFirmwareUpdate" ||
     machineState === setupExitState
   );
 }
