@@ -8,6 +8,31 @@ const HUB_URL = "ws://127.0.0.1:9090";
 const ROLE = "host" as const;
 const PRIVATE_SLICES = [AGENT_INTENT_IDENTITY_KEY];
 
+type DevToolsRelay = ReturnType<typeof buildRelay>;
+
+/** The open relay and its connection state, shown by the DevTools transport panel. */
+export type DevToolsRelayConnection = {
+  wire: DevToolsRelay;
+  wireState: ReturnType<DevToolsRelay["getState"]>;
+};
+
+let relay: DevToolsRelay | undefined;
+
+/**
+ * Connects the app to the DevTools relay for remote control from web-tools.
+ * Dev builds only: any other build returns `undefined` and opens no socket.
+ */
+export function useDevToolsRelay(): DevToolsRelayConnection | undefined {
+  if (__DEV__ && !relay) relay = buildRelay();
+  const getState = relay?.getState ?? getNoState;
+  const wireState = useSyncExternalStore(
+    relay?.subscribe ?? subscribeToNothing,
+    getState,
+    getState,
+  );
+  return relay && wireState ? { wire: relay, wireState } : undefined;
+}
+
 function buildRelay() {
   return buildTransport(
     { hubUrl: HUB_URL, role: ROLE, id: "lwm" },
@@ -17,10 +42,10 @@ function buildRelay() {
   );
 }
 
-let relay: ReturnType<typeof buildRelay> | undefined;
+function subscribeToNothing() {
+  return () => {};
+}
 
-export function useDevToolsRelay() {
-  if (!relay) relay = buildRelay();
-  const wireState = useSyncExternalStore(relay.subscribe, relay.getState, relay.getState);
-  return { wire: relay, wireState };
+function getNoState() {
+  return undefined;
 }

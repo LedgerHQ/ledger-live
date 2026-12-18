@@ -89,7 +89,7 @@ export function useDevToolsScreenViewModel({
     getDefaultValueByKey: getLiveConfigDefaultValue,
   });
   const prodToggle = useProdToggle();
-  const { wire, wireState } = useDevToolsRelay();
+  const relay = useDevToolsRelay();
 
   const createTrustchainSdk = useCallback<Parameters<typeof useTrustchainDevToolProps>[0]>(
     ({ trustchainApiBaseUrl }) =>
@@ -290,10 +290,12 @@ export function useDevToolsScreenViewModel({
     config,
     initialToolId,
     onClose,
-    transport: wire.transport,
-    hubUrl: wireState.hubUrl,
-    setHubUrl: wire.setHubUrl,
-    role: wireState.role,
+    relayPanel: relay && {
+      transport: relay.wire.transport,
+      hubUrl: relay.wireState.hubUrl,
+      setHubUrl: relay.wire.setHubUrl,
+      role: relay.wireState.role,
+    },
     intentWalletSyncRun: intentWalletSync.run,
     onIntentWalletSyncRunCancelled: intentWalletSync.onRunCancelled,
     accountDiscoveryRun: accountDiscovery.run,
