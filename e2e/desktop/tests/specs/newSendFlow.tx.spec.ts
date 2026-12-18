@@ -211,8 +211,7 @@ const nativeSendTransactions: NewSendFlowEntry[] = [
       accountToCredit: Account.FIL_2,
       amount: "0.0001",
     }),
-    // TODO: replace the placeholder with the Xray ids before the PR leaves draft.
-    xrayTicket: "B2CQA-XXXX",
+    xrayTicket: "B2CQA-7327",
     coinConfigOverrides: { config_filecoin_generic_bridge: true },
   },
 ];

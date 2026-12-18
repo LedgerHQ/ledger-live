@@ -3,8 +3,7 @@ import { runAddAccountTest } from "@e2e/specs/addAccount/addAccount";
 
 runAddAccountTest({
   currency: Currency.FIL,
-  // TODO: replace the placeholders with the Xray ids before the PR leaves draft.
-  tmsLinks: ["B2CQA-XXXX"],
+  tmsLinks: ["B2CQA-7326"],
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@filecoin", "@family-filecoin"],
   liveConfigOverrides: { config_filecoin_generic_bridge: true },
 });

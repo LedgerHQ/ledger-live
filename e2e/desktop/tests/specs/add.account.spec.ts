@@ -53,8 +53,7 @@ const currencies: AddAccountTestCase[] = [
   },
   {
     currency: Currency.FIL,
-    // TODO: replace the placeholder with the Xray ids before the PR leaves draft.
-    xrayTicket: "B2CQA-XXXX",
+    xrayTicket: "B2CQA-7326",
     coinConfigOverrides: { config_filecoin_generic_bridge: true },
   },
 ];
