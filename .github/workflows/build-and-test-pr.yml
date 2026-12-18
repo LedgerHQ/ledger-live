@@ -401,7 +401,7 @@ jobs:
     if: ${{!github.event.pull_request.head.repo.fork && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/mobile-v2')}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-e2e-lint-reusable.yml@develop
     with:
-      project: ledger-live-mobile-e2e-tests-v2
+      project: lwm-e2e-tests
       check-test-names: false
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
