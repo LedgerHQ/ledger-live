@@ -157,4 +157,24 @@ describe("getTransactions — scan range", () => {
 
     expect(result.externalCredentials).toHaveLength(23);
   });
+  it("moves the scan boundary with an address cached as unused that the refetch finds used", async () => {
+    const storedCredentials = Array.from({ length: 6 }, (_, index) => externalCredentialAt(index));
+    const initialAccount = {
+      cardanoResources: { externalCredentials: storedCredentials, internalCredentials: [] },
+    } as unknown as CardanoAccount;
+    const lateKey = externalCredentialAt(3).key;
+    const farKey = externalCredentialAt(22).key;
+    jest.mocked(getAllTransactionsByKeys).mockImplementation(async (_config, keys) => ({
+      transactions: [lateKey, farKey]
+        .filter(key => keys.includes(key))
+        .map(key => transactionPaying(key) as any),
+      blockHeight: 1,
+    }));
+
+    const result = await getTransactions(config, xpub, 0, initialAccount, 0);
+
+    expect(requestedKeys().flat()).toContain(farKey);
+    expect(result.externalCredentials.find(c => c.key === farKey)?.isUsed).toBe(true);
+    expect(result.externalCredentials).toHaveLength(43);
+  });
 });
