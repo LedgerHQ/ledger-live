@@ -59,6 +59,7 @@ jest.mock("@devtools/bindings", () => ({
   useAccountDataToolProps: () => ({ marker: "account-data-props" }),
   useAccountSourcePortfolioToolProps: () => ({ marker: "account-source-portfolio-props" }),
   useAccountNameToolProps: () => ({ marker: "account-name-props" }),
+  useAccountToolProps: () => ({ marker: "account-props" }),
   useAccountReceiveToolProps: () => ({ marker: "account-receive-props" }),
   useAccountExistenceToolProps: () => ({ marker: "account-existence-props" }),
   useAccountGateToolProps: () => ({ marker: "account-gate-props" }),
@@ -147,6 +148,7 @@ describe("DevToolsScreen", () => {
           { id: "trustchain", config: { marker: "trustchain-props" } },
           { id: "cloud-sync", config: { marker: "cloud-sync-props" } },
           { id: "device-onboarding", config: { marker: "device-onboarding-props" } },
+          { id: "account", config: { marker: "account-props" } },
           { id: "account-data", config: { marker: "account-data-props" } },
           {
             id: "account-source-portfolio",
