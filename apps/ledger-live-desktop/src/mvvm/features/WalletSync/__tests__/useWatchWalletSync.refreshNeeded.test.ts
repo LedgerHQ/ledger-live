@@ -97,6 +97,54 @@ describe("useWatchWalletSync refresh needed", () => {
     expect(track).not.toHaveBeenCalled();
   });
 
+  describe("after the client was replaced by an environment switch", () => {
+    type TreeUpdate = ReturnType<typeof keyRingTreeUpdateFixture>;
+
+    function renderSwitchingRefresh() {
+      let resolveRestore!: (update: TreeUpdate) => void;
+      let rejectRestore!: (error: Error) => void;
+      const heldRestore = new Promise<TreeUpdate>((resolve, reject) => {
+        resolveRestore = resolve;
+        rejectRestore = reject;
+      });
+      const state = mockKeyRingState();
+      const view = renderRefreshNeeded(
+        jest.fn(() => heldRestore),
+        state,
+      );
+      let pendingRefresh!: Promise<void>;
+      act(() => {
+        pendingRefresh = view.onRefreshNeeded(view.session);
+      });
+      client = fakeKeyRingClient();
+      view.rerender();
+      return { ...view, state, pendingRefresh, resolveRestore, rejectRestore };
+    }
+
+    it("should drop a late restored key tree from the old backend", async () => {
+      const { store, state, pendingRefresh, resolveRestore } = renderSwitchingRefresh();
+
+      await act(async () => {
+        resolveRestore(keyRingTreeUpdateFixture(ROTATED_TREE));
+        await pendingRefresh;
+      });
+
+      expect(store.getState().trustchain).toEqual(state);
+    });
+
+    it("should keep the state on a late member-removed rejection from the old backend", async () => {
+      const { store, state, pendingRefresh, rejectRestore } = renderSwitchingRefresh();
+
+      await act(async () => {
+        rejectRestore(v1Error("TrustchainEjected"));
+        await pendingRefresh;
+      });
+
+      expect(store.getState().trustchain).toEqual(state);
+      expect(track).not.toHaveBeenCalled();
+    });
+  });
+
   it("should do nothing without a member key", async () => {
     const restore = jest.fn();
     const state = mockKeyRingState({ memberCredentials: null });
