@@ -147,7 +147,7 @@ test.describe("Device onboarding funnel - unseeded device, quit", () => {
   test.use({ ...UNSEEDED_DEVICE, featureFlags: deviceOnboardingUnseededFlags() });
 
   test(
-    "Quit on the intro - Continue setup stays, Leave without saving goes home",
+    "Quit on the intro - Continue setup stays, Leave without saving returns to Welcome",
     { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
     async ({ app }) => {
       await app.deviceOnboardingFunnel.startFromFreshInstall();
@@ -159,7 +159,7 @@ test.describe("Device onboarding funnel - unseeded device, quit", () => {
 
       await app.deviceOnboardingFunnel.closeIntro();
       await app.deviceOnboardingFunnel.leaveFromQuitConfirmation();
-      await app.portfolio.expectPortfolioEmptyState();
+      await app.onboarding.waitForLaunch();
     },
   );
 });

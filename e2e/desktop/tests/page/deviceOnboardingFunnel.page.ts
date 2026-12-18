@@ -5,6 +5,7 @@ import {
   recoverNewSeedTestIds,
   recoverRestoreTestIds,
   setupTestIds,
+  stageDescriptionTestId,
   stageTitleTestId,
   syncOfferTestIds,
   unseededIntroKaraokeTestIds,
@@ -117,6 +118,16 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     });
   }
 
+  @step("Expect the Setup stage $0 to describe $1")
+  async expectSetupStageDescription(
+    kind: Parameters<typeof stageDescriptionTestId>[0],
+    detail: Parameters<typeof stageDescriptionTestId>[1],
+  ) {
+    await expect(this.page.getByTestId(stageDescriptionTestId(kind, detail))).toBeVisible({
+      timeout: TIMEOUT.xlarge,
+    });
+  }
+
   /** The app polls the device once a second, so each step is pinned once the app shows the previous one. */
   @step("Set the device up as new")
   async setUpAsNewSeed(mockServer: MockServerDevicePage) {
@@ -137,10 +148,12 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     await this.startChecks();
     await this.continueFromChecks();
     await this.expectSetupChecksPassed();
-    await mockServer.moveToOnboardingStep("setupChoiceRestore");
+    await mockServer.moveToOnboardingStep("setupChoice");
     await this.expectSetupStage("setupChoice");
-    await mockServer.moveToOnboardingStep("restoreSeed");
+    await mockServer.moveToOnboardingStep("setupChoiceRestore");
     await this.expectSetupStage("restore");
+    await mockServer.moveToOnboardingStep("restoreSeed");
+    await this.expectSetupStageDescription("restore", "recoveryPhrase");
     await mockServer.moveToOnboardingStep("ready", true);
   }
 
