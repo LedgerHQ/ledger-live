@@ -77,13 +77,20 @@ export function addDiscoveredAccounts(
   accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
+  synced?: readonly Account[],
 ): Promise<void> {
+  const alreadySynced = new Map(accounts.map((item, index) => [item, synced?.[index]]));
   const syncOptions = {
     prepareCurrency,
     blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
   };
   return storeDiscoveredAccounts(accounts, {
-    sync: ({ descriptor, context }) => syncDetached(descriptor, syncOptions, undefined, context),
+    sync: item => {
+      const account = alreadySynced.get(item);
+      return account
+        ? Promise.resolve(account)
+        : syncDetached(item.descriptor, syncOptions, undefined, item.context);
+    },
     isHeld: (account, descriptor) => {
       const state = getState();
       return (
@@ -129,6 +136,22 @@ export {
   completeOnSession,
   needsCompletion,
 } from "@ledgerhq/live-common/account-data/discovery/completeOnSession";
+
+/** Syncs each selected account without adding it: the legacy accounts a family flow takes over before it adds them. */
+export function syncDiscoveredAccounts(
+  accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
+  getState: () => State,
+): Promise<Account[]> {
+  const syncOptions = {
+    prepareCurrency,
+    blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
+  };
+  return Promise.all(
+    accounts.map(({ descriptor, context }) =>
+      syncDetached(descriptor, syncOptions, undefined, context),
+    ),
+  );
+}
 
 /** The legacy accounts the store holds for these descriptors, in that order; a descriptor no legacy account backs is left out. */
 export function legacyAccountsOf(

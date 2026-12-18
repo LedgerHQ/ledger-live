@@ -1,6 +1,7 @@
 import { ScreenName } from "~/const";
 import type { Account } from "@ledgerhq/types-live";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
+import type { AddAccountFlowKind } from "~/analytics/addAccountFlow";
 import type { NavigationSnapshot } from "../utils/navigationSnapshot";
 
 type CantonOnboardParams = {
@@ -9,6 +10,7 @@ type CantonOnboardParams = {
   isReonboarding?: boolean;
   accountToReonboard?: Account;
   restoreState?: NavigationSnapshot;
+  addAccountFlow?: AddAccountFlowKind;
 };
 
 export type CantonOnboardAccountParamList = {
