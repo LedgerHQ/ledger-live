@@ -80,6 +80,7 @@ export function OperationSection({
       title="operation"
       read={operationRead(windows)}
       onRead={() => tool.onReadAccount(accountUUID, queryOf(limit, asset, countervalue))}
+      keepMounted
       controls={
         <input
           aria-label="Limit"

@@ -19,12 +19,15 @@ export function Section({
   read,
   onRead,
   controls,
+  keepMounted,
   children,
 }: Readonly<{
   title: ReactNode;
   read: ReadState;
   onRead: () => void;
   controls?: ReactNode;
+  /** Mounts the children before the first read, for views that react to a read answering. */
+  keepMounted?: boolean;
   children?: ReactNode;
 }>) {
   const fetched = read.readAt !== undefined;
@@ -44,11 +47,10 @@ export function Section({
         </button>
       </div>
       {read.error && !read.reading ? <div className="text-error">{read.error}</div> : null}
-      {fetched ? (
-        children
-      ) : (
+      {fetched ? null : (
         <div className="text-muted">{read.reading ? "reading…" : "not fetched yet"}</div>
       )}
+      {fetched || keepMounted ? children : null}
     </section>
   );
 }

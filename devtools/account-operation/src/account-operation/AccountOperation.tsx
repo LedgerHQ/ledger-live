@@ -87,6 +87,7 @@ function AccountOperation({
             title={<AccountTitle accountUUID={accountUUID} descriptor={descriptor} />}
             read={operationRead(windows)}
             onRead={() => onReadAccount(accountUUID, queryOf(limit, filterAsset, countervalue))}
+            keepMounted
           >
             <OperationView
               windows={windows}

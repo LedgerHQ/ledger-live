@@ -291,10 +291,10 @@ export function ExistenceView({ used }: Readonly<Pick<AccountExistenceToolAccoun
 
 /** The gate counts as read once the account or one of its assets was: an asset can be read alone. */
 export function gateRead(account: AccountGateToolAccount): ReadState {
-  return {
-    ...account,
-    readAt: account.readAt ?? account.assets.find(asset => asset.readAt !== undefined)?.readAt,
-  };
+  const readAt = account.readAt ?? account.assets.find(asset => asset.readAt !== undefined)?.readAt;
+  const assetError =
+    readAt === undefined ? account.assets.find(asset => asset.error)?.error : undefined;
+  return { ...account, readAt, error: account.error ?? assetError };
 }
 
 export function GateView({

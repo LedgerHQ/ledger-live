@@ -6,7 +6,6 @@ import type {
 export type {
   AccountOperationToolAccount,
   AccountOperationToolQuery,
-  AccountOperationToolRow,
   AccountOperationToolWindow,
 } from "@devtools/account-bricks";
 

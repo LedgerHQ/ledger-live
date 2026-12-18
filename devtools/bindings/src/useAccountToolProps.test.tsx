@@ -26,7 +26,6 @@ describe("useAccountToolProps", () => {
         accounts: [],
         onRead: jest.fn(),
         onReadAll: jest.fn(),
-        onReadOperations: jest.fn(),
       },
       staking: { accounts: [], onRead: jest.fn(), onReadAll: jest.fn() },
       operation: {

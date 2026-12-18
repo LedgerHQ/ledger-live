@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { AccountTitle, BalanceView, OperationView, Section } from "./index";
+import { AccountTitle, BalanceView, gateRead, OperationView, Section } from "./index";
 import type { AccountOperationToolWindow } from "./types";
 
 const window = (queryKey: string, readAt: number): AccountOperationToolWindow => ({
@@ -98,5 +98,34 @@ describe("OperationView", () => {
       />,
     );
     expect(screen.getByRole("button", { name: /limit 20/ })).not.toHaveTextContent("ethereum");
+  });
+});
+
+describe("first read", () => {
+  it("opens the window the first read answers", () => {
+    const view = (windows: AccountOperationToolWindow[]) => (
+      <Section
+        title="operation"
+        read={{ reading: false, readAt: windows[0]?.readAt }}
+        onRead={jest.fn()}
+        keepMounted
+      >
+        <OperationView windows={windows} onRead={jest.fn()} onReadMore={jest.fn()} />
+      </Section>
+    );
+    const { rerender } = render(view([{ ...window("q", 0), readAt: undefined }]));
+    rerender(view([{ ...window("q", 5), hasMore: true }]));
+    expect(screen.getByText("Read more")).toBeVisible();
+  });
+});
+
+describe("gateRead", () => {
+  it("reports an asset error when only an asset was read", () => {
+    const state = gateRead({
+      accountUUID: "a",
+      reading: false,
+      assets: [{ assetId: "x", reading: false, error: "Error: down" }],
+    } as never);
+    expect(state.error).toBe("Error: down");
   });
 });

@@ -1,9 +1,6 @@
 import type { AccountBalanceHistoryToolAccount } from "@devtools/account-bricks";
 
-export type {
-  AccountBalanceHistoryToolAccount,
-  AccountBalanceHistoryToolSeries,
-} from "@devtools/account-bricks";
+export type { AccountBalanceHistoryToolAccount } from "@devtools/account-bricks";
 
 export interface AccountBalanceHistoryToolProps {
   readonly ranges: readonly string[];
