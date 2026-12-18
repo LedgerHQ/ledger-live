@@ -125,6 +125,7 @@ features/flow/flow-contacts-introduction/                @ledgerhq/wallet-xp
 features/flow/flow-contacts-list/                         @ledgerhq/wallet-xp
 
 # Wallet — Avatar
+domain/api/avatar/                                       @ledgerhq/wallet-xp
 domain/entity/avatar/                                    @ledgerhq/wallet-xp
 features/platform/avatar/                                @ledgerhq/wallet-xp
 features/flow/avatar-picker/                             @ledgerhq/wallet-xp
