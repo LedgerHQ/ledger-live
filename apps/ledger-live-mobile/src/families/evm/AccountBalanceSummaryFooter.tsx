@@ -1,5 +1,4 @@
 import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
-import { STAKING_CONTRACTS } from "@ledgerhq/coin-evm/staking";
 import { getCurrencyConfiguration } from "@ledgerhq/live-common/config/index";
 import {
   isStakingAccount,
@@ -91,9 +90,8 @@ export default function AccountBalanceFooter({ account }: Props) {
 
 function useInfo(account: Account): Record<InfoName, ModalInfo[]> {
   const { t } = useTranslation();
-  const { chainId } = getCurrencyConfiguration<EvmConfigInfo>(account.currency.id);
-  const stakingContract = STAKING_CONTRACTS[chainId];
-  const unbondingPeriodDays = stakingContract ? stakingContract.unbondingPeriodDays : undefined;
+  const unbondingPeriodDays = getCurrencyConfiguration<EvmConfigInfo>(account.currency.id).staking
+    ?.unbondingPeriodDays;
   return {
     available: [
       {
