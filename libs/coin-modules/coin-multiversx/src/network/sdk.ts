@@ -26,7 +26,6 @@ import {
   MultiversXDelegation,
   MultiversXOperation,
   MultiversXProvider,
-  MultiversXTransactionOperation,
   MultiversXTransferOptions,
   Transaction,
 } from "../types";
@@ -136,13 +135,13 @@ function getESDTOperationValue(
 }
 
 function getStakingAmount(transaction: MultiversXApiTransaction, address: string): BigNumber {
-  const operation: MultiversXTransactionOperation | undefined = transaction.operations?.find(
-    ({ sender, receiver, action, type }) =>
-      action === "transfer" &&
-      type === "egld" &&
-      sender === transaction.receiver &&
-      (receiver === address || receiver === MULTIVERSX_STAKING_POOL),
+  const transfers = (transaction.operations ?? []).filter(
+    ({ sender, action, type }) =>
+      action === "transfer" && type === "egld" && sender === transaction.receiver,
   );
+  const operation =
+    transfers.find(({ receiver }) => receiver === address) ??
+    transfers.find(({ receiver }) => receiver === MULTIVERSX_STAKING_POOL);
 
   let dataDecoded;
   switch (transaction.mode) {
@@ -157,7 +156,7 @@ function getStakingAmount(transaction: MultiversXApiTransaction, address: string
     case "claimRewards":
     case "withdraw":
     default:
-      return new BigNumber(operation?.value ?? new BigNumber(0));
+      return new BigNumber(operation?.value ?? 0);
   }
 }
 
