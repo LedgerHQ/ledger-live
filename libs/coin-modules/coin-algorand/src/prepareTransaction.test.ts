@@ -2,6 +2,7 @@ import BigNumber from "bignumber.js";
 import * as estimateMaxSpendableModule from "./estimateMaxSpendable";
 import * as getFeesModule from "./getFeesForTransaction";
 import { prepareTransaction } from "./prepareTransaction";
+import { buildTransaction } from "./test/fixtures";
 import type { AlgorandAccount, Transaction } from "./types";
 
 jest.mock("./estimateMaxSpendable");
@@ -118,17 +119,11 @@ describe("prepareTransaction", () => {
   });
 
   describe("unsupported mode", () => {
-    it("should throw error for unsupported mode", async () => {
-      const transaction = {
-        family: "algorand",
-        mode: "unsupported" as Transaction["mode"],
-        amount: new BigNumber("0"),
-        recipient: "",
-        fees: null,
-      } as Transaction;
+    it.each(["unsupported", "claimReward"])("should reject the %s mode", async mode => {
+      const transaction = buildTransaction({ mode: mode as Transaction["mode"] });
 
       await expect(prepareTransaction(mockAccount, transaction)).rejects.toThrow(
-        "Unsupported transaction mode",
+        `Unsupported transaction mode '${mode}'`,
       );
     });
   });
