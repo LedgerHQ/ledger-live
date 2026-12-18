@@ -124,7 +124,6 @@
     "bignumber.js": "^9.1.2",
     "@noble/hashes": "catalog:",
     "bs58": "catalog:",
-    "invariant": "^2.2.4",
     "rxjs": "catalog:"
   },
   "devDependencies": {
@@ -135,7 +134,6 @@
     "@support/jest": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
-    "@types/invariant": "2.2.37",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",

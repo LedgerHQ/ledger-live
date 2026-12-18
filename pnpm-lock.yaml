@@ -22913,9 +22913,6 @@ importers:
       bs58:
         specifier: 'catalog:'
         version: 6.0.0
-      invariant:
-        specifier: ^2.2.4
-        version: 2.2.4
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
@@ -22941,9 +22938,6 @@ importers:
       '@swc/jest':
         specifier: 'catalog:'
         version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.23))
-      '@types/invariant':
-        specifier: 2.2.37
-        version: 2.2.37
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
