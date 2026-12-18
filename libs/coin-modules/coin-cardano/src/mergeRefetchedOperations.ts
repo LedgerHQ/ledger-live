@@ -1,5 +1,6 @@
-import { mergeOpsKeepingOlder } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
+import { mergeOpsKeepingOlder, sameOp } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import type { Operation } from "@ledgerhq/types-live";
+import isEqual from "lodash/isEqual";
 
 export function mergeRefetchedOperations<T extends Operation>(
   existing: T[],
@@ -7,7 +8,15 @@ export function mergeRefetchedOperations<T extends Operation>(
   refetchedHashes: Iterable<string>,
 ): T[] {
   const hashes = new Set(refetchedHashes);
-  const fetchedIds = new Set(fetched.map(({ id }) => id));
-  const stillValid = existing.filter(({ id, hash }) => fetchedIds.has(id) || !hashes.has(hash));
+  const fetchedById = new Map(fetched.map(operation => [operation.id, operation]));
+  const stillValid = existing.filter(operation => {
+    if (!hashes.has(operation.hash)) return true;
+    const refetched = fetchedById.get(operation.id);
+    return (
+      refetched !== undefined &&
+      sameOp(operation, refetched) &&
+      isEqual(operation.subOperations, refetched.subOperations)
+    );
+  });
   return mergeOpsKeepingOlder(stillValid, fetched) as T[];
 }

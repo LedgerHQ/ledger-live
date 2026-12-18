@@ -110,6 +110,7 @@ describe("accountBridge.sync gap limit (integration)", () => {
       const keys = ACCOUNT_KEYS[Number(/^1852'\/1815'\/(\d+)'$/.exec(accountPath)?.[1])];
       return { publicKeyHex: keys.publicKeyHex, chainCodeHex: keys.chainCodeHex };
     }),
+    getAppVersion: jest.fn(),
     sign: jest.fn(),
   };
   const deviceSignerContext = ((_deviceId: string, fn: (signer: CardanoSigner) => unknown) =>

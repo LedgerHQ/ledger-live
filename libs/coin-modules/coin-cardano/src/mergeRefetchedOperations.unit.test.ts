@@ -1,4 +1,5 @@
 import type { Operation } from "@ledgerhq/types-live";
+import BigNumber from "bignumber.js";
 import { mergeRefetchedOperations } from "./mergeRefetchedOperations";
 
 const op = (id: string, hash: string, day: number) =>
@@ -37,5 +38,27 @@ describe("mergeRefetchedOperations", () => {
     const merged = mergeRefetchedOperations(stored, fetched, ["tx1", "tx0"]);
 
     expect(merged.map(({ id }) => id)).toEqual(["tx1-IN", "tx0-IN"]);
+  });
+  it("returns the fetched sub operations when a refetched operation keeps its id and value", () => {
+    const subOperation = (id: string, value: number) =>
+      ({ id, value: new BigNumber(value) }) as Operation;
+    const stored = [
+      {
+        ...op("tx1-OUT", "tx1", 2),
+        value: new BigNumber(5),
+        subOperations: [subOperation("sub-old", 10)],
+      },
+    ];
+    const fetched = [
+      {
+        ...op("tx1-OUT", "tx1", 2),
+        value: new BigNumber(5),
+        subOperations: [subOperation("sub-new", 4)],
+      },
+    ];
+
+    const merged = mergeRefetchedOperations(stored, fetched, ["tx1"]);
+
+    expect(merged[0].subOperations).toEqual(fetched[0].subOperations);
   });
 });
