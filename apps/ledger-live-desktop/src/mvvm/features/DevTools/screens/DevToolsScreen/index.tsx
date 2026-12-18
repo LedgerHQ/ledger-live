@@ -26,10 +26,7 @@ function DevToolsScreenContent({ onClose: onCloseOverride, isInOwnWindow = false
     config,
     initialToolId,
     onClose,
-    transport,
-    hubUrl,
-    setHubUrl,
-    role,
+    relayPanel,
     intentWalletSyncRun,
     onIntentWalletSyncRunCancelled,
     accountDiscoveryRun,
@@ -48,9 +45,7 @@ function DevToolsScreenContent({ onClose: onCloseOverride, isInOwnWindow = false
         initialToolId={initialToolId}
         onClose={onClose}
         hidesHeader={isInOwnWindow}
-        footer={
-          <TransportPanel transport={transport} hubUrl={hubUrl} setHubUrl={setHubUrl} role={role} />
-        }
+        footer={relayPanel && <TransportPanel {...relayPanel} />}
       />
       <IntentWalletSyncExecutor
         run={intentWalletSyncRun}

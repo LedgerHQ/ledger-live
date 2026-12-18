@@ -21,13 +21,31 @@ jest.mock("@devtools/wire", () => {
   };
 });
 
-describe("useDevToolsRelay", () => {
-  it("should send a snapshot without the Agent Intent identity", () => {
-    renderHook(() => useDevToolsRelay());
-    const send = jest.fn();
+function setDevBuild(isDev: boolean) {
+  Reflect.set(globalThis, "__DEV__", isDev);
+}
 
+// The relay is a module singleton: the non-dev case runs first, before any relay exists.
+describe("useDevToolsRelay", () => {
+  afterEach(() => setDevBuild(false));
+
+  it("should open no relay outside a dev build", () => {
+    setDevBuild(false);
+
+    const { result } = renderHook(() => useDevToolsRelay());
+
+    expect(result.current).toBeUndefined();
+    expect(mockProtocols).toHaveLength(0);
+  });
+
+  it("should send a snapshot without the Agent Intent identity in a dev build", () => {
+    setDevBuild(true);
+
+    const { result } = renderHook(() => useDevToolsRelay());
+    const send = jest.fn();
     mockProtocols[0]?.onOpen?.({ send });
 
+    expect(result.current?.wireState.hubUrl).toBe("ws://127.0.0.1:9090");
     expect(send).toHaveBeenCalledTimes(1);
     const [kind, snapshot] = send.mock.calls[0] ?? [];
     expect(kind).toBe("snapshot");
