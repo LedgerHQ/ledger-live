@@ -1,3 +1,6 @@
 docs/
 README.md
 CHANGELOG.md
+# read by the wallet-cli tests
+!apps/wallet-cli/agent-plugin/README.md
+!apps/wallet-cli/agent-plugin/CHANGELOG.md
