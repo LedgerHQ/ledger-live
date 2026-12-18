@@ -136,6 +136,7 @@ type MoveAnswer =
   | "rejects later";
 
 const LATE_APPLY_DELAY_MS = 300;
+const SECOND_DROP_DELAY_MS = 100;
 
 function moveRow(data: readonly Row[], { fromIndex, toIndex }: SortableListMove): Row[] {
   const moved = [...data];
@@ -237,7 +238,7 @@ describe("SortableList when the consumer handles the move", () => {
     expect(mounts.get("btc")).toBe(1);
   });
 
-  it("marks the dropped item as pending until the next data arrives", () => {
+  it("marks the dropped item as pending until the key order of data changes", () => {
     render(<ReorderingHost mounts={new Map()} applies="applies later" showsPending />);
 
     dropBitcoinLast();
@@ -264,7 +265,7 @@ describe("SortableList when the consumer handles the move", () => {
     expect(mounts.get("btc")).toBe(1);
   });
 
-  it("keeps the pending mark across a refreshed data array until the move arrives", () => {
+  it("keeps the pending mark across a refreshed data array with the old order", () => {
     render(<ReorderingHost mounts={new Map()} applies="refreshes, then applies" showsPending />);
 
     dropBitcoinLast();
@@ -282,7 +283,7 @@ describe("SortableList when the consumer handles the move", () => {
     expect(renderedOrder()).toEqual(["row-btc", "row-eth", "row-usdc"]);
   });
 
-  it("rebuilds the list from data when the consumer's promise rejects the move", async () => {
+  it("rebuilds the list from data when the consumer's promise resolves to false", async () => {
     const mounts = new Map<string, number>();
     render(<ReorderingHost mounts={mounts} applies="rejects later" />);
 
@@ -329,10 +330,11 @@ describe("SortableList when the consumer handles the move", () => {
     expect(mounts.get("btc")).toBe(2);
   });
 
-  it("keeps every dropped item pending until the moves reach data", () => {
+  it("keeps every dropped item pending until the first moved order reaches data", () => {
     render(<ReorderingHost mounts={new Map()} applies="applies later" showsPending />);
 
     dropBitcoinLast();
+    act(() => jest.advanceTimersByTime(SECOND_DROP_DELAY_MS));
     act(() =>
       screen
         .UNSAFE_getByType(Sortable.Grid)
@@ -342,7 +344,7 @@ describe("SortableList when the consumer handles the move", () => {
     expect(screen.getByTestId("row-btc")).toHaveTextContent("btc (pending)");
     expect(screen.getByTestId("row-eth")).toHaveTextContent("eth (pending)");
 
-    act(() => jest.advanceTimersByTime(LATE_APPLY_DELAY_MS));
+    act(() => jest.advanceTimersByTime(LATE_APPLY_DELAY_MS - SECOND_DROP_DELAY_MS));
 
     expect(screen.queryByText(/\(pending\)/)).not.toBeOnTheScreen();
   });
@@ -374,7 +376,7 @@ describe("SortableList when the consumer handles the move", () => {
     expect(renderedOrder()).toEqual(["row-btc", "row-eth", "row-usdc"]);
   });
 
-  it("never undoes a move while it waits for the consumer", () => {
+  it("does not rebuild the list while it waits for the consumer", () => {
     const mounts = new Map<string, number>();
     render(<ReorderingHost mounts={mounts} applies="applies later" />);
 
