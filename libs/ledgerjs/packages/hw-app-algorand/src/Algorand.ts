@@ -16,7 +16,7 @@
  ********************************************************************************/
 import type Transport from "@ledgerhq/hw-transport";
 import BIPPath from "bip32-path";
-import { UserRefusedAddress, UserRefusedOnDevice } from "@ledgerhq/hw-transport/errors";
+import { UserRefusedOnDevice } from "@ledgerhq/hw-transport/errors";
 import { encodeAddress } from "./utils";
 const CHUNK_SIZE = 250;
 // const P1_FIRST = 0x00;
@@ -68,15 +68,8 @@ export default class Algorand {
     return this.transport
       .send(CLA, INS_GET_PUBLIC_KEY, boolDisplay ? P1_WITH_REQUEST_USER_APPROVAL : 0, 0, buf, [
         SW_OK,
-        SW_CANCEL,
       ])
       .then(response => {
-        const statusWord = response.readUInt16BE(response.length - 2);
-
-        if (statusWord === SW_CANCEL) {
-          throw new UserRefusedAddress();
-        }
-
         const buffer = Buffer.from(response.slice(0, 32));
         const publicKey = buffer.toString("hex");
         const address = encodeAddress(buffer);
@@ -136,9 +129,9 @@ export default class Algorand {
         )
         .then(apduResponse => (response = apduResponse)),
     ).then(() => {
-      const statusWord = response.readUInt16BE(response.length - 2);
+      const errorCodeData = response;
 
-      if (statusWord === SW_CANCEL) {
+      if (errorCodeData === 0x6986) {
         throw new UserRefusedOnDevice();
       }
 

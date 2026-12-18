@@ -1,8 +1,11 @@
 import algorandResolver from "@ledgerhq/coin-algorand/hw-getAddress";
 import Algorand from "@ledgerhq/hw-app-algorand";
 import type Transport from "@ledgerhq/hw-transport";
+import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { CoinFrameworkSigner } from "../../bridge/generic-coin-framework/types";
 import { executeWithSigner, type CreateSigner } from "../../bridge/setup";
+
+const SW_CANCEL = 0x6986;
 
 type AlgorandFrameworkSigner = {
   getAddress: (
@@ -24,6 +27,9 @@ export const createSigner: CreateSigner<AlgorandFrameworkSigner> = (transport: T
     signTransaction: async (path, transaction) => {
       const { signature } = await algorand.sign(path, transaction);
       if (!signature) throw new Error("Algorand: no signature returned from device");
+
+      const isRefusedOnDevice = signature.readUInt16BE(signature.length - 2) === SW_CANCEL;
+      if (isRefusedOnDevice) throw new UserRefusedOnDevice();
 
       return signature.toString("hex");
     },
