@@ -2371,6 +2371,9 @@ importers:
       '@features/flow-asset-detail-news':
         specifier: workspace:*
         version: link:../../features/flow/asset-detail-news
+      '@features/flow-avatar-picker':
+        specifier: workspace:^
+        version: link:../../features/flow/avatar-picker
       '@features/flow-borrow-asset-cta':
         specifier: workspace:^
         version: link:../../features/flow/borrow-asset-cta

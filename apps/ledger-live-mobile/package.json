@@ -146,6 +146,7 @@
     "@features/flow-app-unlock": "workspace:*",
     "@features/flow-asset-detail-about": "workspace:*",
     "@features/flow-asset-detail-news": "workspace:*",
+    "@features/flow-avatar-picker": "workspace:^",
     "@features/flow-borrow-asset-cta": "workspace:^",
     "@features/flow-contacts": "workspace:^",
     "@features/flow-contacts-add-address": "workspace:^",
