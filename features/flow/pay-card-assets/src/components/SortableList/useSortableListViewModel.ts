@@ -52,10 +52,8 @@ export function useSortableListViewModel<T>({
   const onDragEnd = useCallback(
     ({ key, fromIndex, toIndex }: SortableListMove) => {
       if (fromIndex === toIndex) return;
-      setPendingMoves(moves => [
-        ...moves.filter(move => move.key !== key),
-        { key, keysAtMove: latestDataKeysRef.current },
-      ]);
+      const keysAtMove = latestDataKeysRef.current;
+      setPendingMoves(moves => [...moves.filter(move => move.key !== key), { key, keysAtMove }]);
       const answer = onReorder({ key, fromIndex, toIndex });
       if (answer === false) {
         rebuildFromData();
