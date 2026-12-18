@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { StrictSelectorError } from "webdriverio";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
@@ -28,6 +29,17 @@ export type ReplaceTextOptions = {
   incremental?: boolean;
 };
 
+export type ScrollToOptions = {
+  maxSwipes?: number;
+  /** Share of the container each swipe covers. WDIO's 95% default starts at the screen edge on full-screen lists, which gesture navigation reads as Home. */
+  swipePercent?: number;
+};
+
+export type TapOptions = {
+  /** Scrolls this list until the element is inside it and clear of a floating tab bar or footer. */
+  scrollIn?: ElementHandle;
+};
+
 export type IndexedElementHandle = Omit<
   ElementHandle,
   "atIndex" | "first" | "count" | "getAllTexts"
@@ -37,6 +49,14 @@ const getTimeOut = () => driver.options.waitforTimeout ?? TIMEOUT.medium;
 
 const isStrictSelectorError = (err: unknown): err is StrictSelectorError =>
   err instanceof Error && err.name === "StrictSelectorError";
+
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * Always use this handle to guarantee correct handling of context, indexing, parent checks, and waits.
@@ -204,14 +224,89 @@ export class ElementHandle {
     );
   }
 
-  async tap() {
+  async tap({ scrollIn }: TapOptions = {}) {
+    if (scrollIn) await this.revealForTap(scrollIn);
     const { element } = await this.getElement({ wait: "exist" });
+    if (driver.isIOS && !this.webview) {
+      // WDIO's iOS tap sends x/y 0, which WDA reads from the element's top-left corner
+      const { width, height } = await element.getSize();
+      await driver.execute("mobile: tap", {
+        elementId: element.elementId,
+        x: width / 2,
+        y: height / 2,
+      });
+      return;
+    }
     await element.tap();
   }
 
-  async scrollTo(container?: ElementHandle) {
+  async scrollTo(
+    container: ElementHandle,
+    { maxSwipes = 10, swipePercent = 0.5 }: ScrollToOptions = {},
+  ) {
+    await ensureContext(this.webview);
+    await container.waitExist();
+    for (let swipes = 0; swipes < maxSwipes; swipes++) {
+      if (await this.isInside(container)) return;
+      // A fresh container query per swipe: React Native lists re-render and stale a cached element id
+      await driver.swipe({
+        direction: "up",
+        percent: swipePercent,
+        scrollableElement: container.wdioElement,
+      });
+    }
+    if (await this.isInside(container)) return;
+    throw new Error(
+      (await this.isExisting())
+        ? `'${this.selector}' is still outside '${container.selector}' after ${maxSwipes} swipes`
+        : `'${this.selector}' not found after ${maxSwipes} swipes in '${container.selector}'`,
+    );
+  }
+
+  private async revealForTap(container: ElementHandle) {
+    await this.scrollTo(container);
+    // Room for a floating tab bar or footer over the bottom of the list
+    const clearance = 200;
+    const [elementRect, containerRect] = await this.getRects(container);
+    const containerBottom = containerRect.y + containerRect.height;
+    if (containerBottom - (elementRect.y + elementRect.height) >= clearance) return;
+    const centerX = Math.round(containerRect.x + containerRect.width / 2);
+    const centerY = Math.round(containerRect.y + containerRect.height / 2);
+    // A slow drag scrolls by its length instead of flinging further
+    await driver.swipe({
+      from: { x: centerX, y: centerY + clearance / 2 },
+      to: { x: centerX, y: centerY - clearance / 2 },
+      duration: 1000,
+    });
+  }
+
+  // Geometry instead of isDisplayed(): iOS reports list rows and containers as hidden while on screen
+  private async isInside(container: ElementHandle) {
+    if (!(await this.isExisting())) return false;
+    const [elementRect, containerRect] = await this.getRects(container);
+    return (
+      elementRect.y >= containerRect.y &&
+      elementRect.y + elementRect.height <= containerRect.y + containerRect.height
+    );
+  }
+
+  private async getRects(container: ElementHandle) {
+    const element = await this.wdioElement;
+    const scrollView = await container.wdioElement;
+    return await Promise.all([
+      driver.getElementRect(element.elementId),
+      driver.getElementRect(scrollView.elementId),
+    ]);
+  }
+
+  async getIdentifier() {
     const { element } = await this.getElement();
-    await element.scrollIntoView({ scrollableElement: container?.wdioElement });
+    const attribute = driver.isAndroid ? "resource-id" : "name";
+    const identifier = await element.getAttribute(attribute);
+    if (!identifier) {
+      throw new Error(`'${this.selector}' has no ${attribute} attribute`);
+    }
+    return identifier;
   }
 
   async getText() {
@@ -246,6 +341,33 @@ export class ElementHandle {
   async expectVisible({ timeout = getTimeOut() }: ExpectOptions = {}) {
     const { element, remaining } = await this.getElement({ timeout });
     await expect(element).toBeDisplayed({ wait: remaining });
+  }
+
+  async expectExist({ timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ timeout });
+    await expect(element).toExist({ wait: remaining });
+  }
+
+  /** Polls until the element's text is JSON whose top-level `property` deep-equals `value`. */
+  async expectJsonProperty(
+    property: string,
+    value: unknown,
+    { timeout = getTimeOut() }: ExpectOptions = {},
+  ) {
+    await this.pollUntil(
+      async () => {
+        if (!(await this.isExisting())) return false;
+        const parsed = parseJson(await (await this.wdioElement).getText());
+        return (
+          typeof parsed === "object" &&
+          parsed !== null &&
+          property in parsed &&
+          isDeepStrictEqual(Reflect.get(parsed, property), value)
+        );
+      },
+      timeout,
+      `'${this.selector}' JSON has no "${property}": ${JSON.stringify(value)} after ${timeout}ms`,
+    );
   }
 
   async expectText(text: string, options: ExpectTextOptions = {}) {

@@ -1,5 +1,6 @@
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import type { CurrencyType } from "@ledgerhq/live-e2e-shared/enum/Currency";
 import { step } from "@wdio/allure-reporter";
 import { byId, byIdMatching } from "@e2e-mobile/components/ElementHandle";
 
@@ -8,6 +9,9 @@ export class ModularDrawerPage {
   private readonly searchBar = byId("modular-drawer-search-input");
   private readonly modularFlowView = byId("modular-drawer-flow-view");
   private readonly accountItem = byId("account-item");
+  /** The meta id row is unique; the ticker row is not for shared tickers. */
+  private readonly assetItemMeta = (metaCurrencyId: string) =>
+    byId(`asset-item-meta-${metaCurrencyId}`);
 
   // dynamic components
   public getAssetItemByTicker(ticker: string) {
@@ -39,6 +43,17 @@ export class ModularDrawerPage {
           timeoutMsg: `Asset item with ticker ${ticker} not found after ${driver.options.waitforTimeout}ms`,
         },
       );
+    });
+  }
+
+  async selectCurrency(currency: CurrencyType): Promise<void> {
+    const { ticker, metaCurrencyId } = currency;
+    await step(`Select currency in modular drawer ${ticker} ${metaCurrencyId ?? ""}`, async () => {
+      await this.performSearchByTicker(ticker);
+      const assetItem = metaCurrencyId
+        ? this.assetItemMeta(metaCurrencyId)
+        : this.getAssetItemByTicker(ticker).first;
+      await assetItem.tap();
     });
   }
 
