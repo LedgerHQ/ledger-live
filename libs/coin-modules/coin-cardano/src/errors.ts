@@ -124,12 +124,9 @@ export class CardanoInvalidConfigError extends Error {
   }
 }
 
-/**
- * Cardano error thrown when a page of the DRep list cannot be read. `pageNo` is the backend page
- * that failed, so a caller can resume from it.
- */
 export class CardanoDRepListError extends Error {
   override name = "CardanoDRepListError";
+  // The backend page that failed, so a caller can resume from it.
   readonly pageNo: number;
   constructor(message: string, { pageNo, cause }: { pageNo: number; cause?: unknown }) {
     super(message);

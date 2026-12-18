@@ -4,6 +4,10 @@ import { render, screen, waitFor } from "tests/testSetup";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { mockTokenCurrency } from "@domain/entity-currency-token/schema.mock";
+import { TokenCurrencyIdSchema } from "@domain/entity-currency-token";
+import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
+import type { TokenAccount } from "@ledgerhq/types-live";
 import type {
   CardanoAccount,
   CardanoOperation,
@@ -21,6 +25,15 @@ jest.mock("@ledgerhq/live-common/families/cardano/drep", () => ({
 
 const currency = getCryptoCurrencyById("cardano");
 const DREP_ID = "drep1ygqgayvx8yzsaj9hprja3l6jy3v4px9z3u8uvecuvm3f92ce7mckx";
+const TOKEN = mockTokenCurrency({
+  id: TokenCurrencyIdSchema.parse("cardano/native/abc123"),
+  parentCurrencyId: currency.id,
+  contractAddress: "abc123",
+  tokenType: "native",
+  name: "Test Token",
+  ticker: "TST",
+  units: [{ name: "Test Token", code: "TST", magnitude: 0 }],
+});
 
 const makeAccount = (extra: CardanoOperationExtra): CardanoAccount => {
   const account = { ...genAccount("cardano-opdetails", { currency }) } as CardanoAccount;
@@ -78,10 +91,53 @@ describe("Cardano OperationDetails drawer", () => {
       .mockResolvedValue({ dRepId: DREP_ID, name: "Army of Spies", retired: false });
     renderDrawer(makeAccount({ voteTarget: { type: "drep", dRepId: DREP_ID } }));
 
-    expect(await screen.findByTestId("operation-vote-target-name")).toHaveTextContent(
-      "Army of Spies",
+    const name = await screen.findByTestId("operation-vote-target-name");
+    const id = screen.getByTestId("operation-vote-target");
+    const column = screen.getByTestId("operation-vote-target-drep");
+
+    expect(name).toHaveTextContent("Army of Spies");
+    expect(id).toHaveTextContent(DREP_ID);
+    expect(column).toHaveClass("flex-col");
+    expect(column.firstElementChild).toBe(name);
+    expect(column).toContainElement(id);
+  });
+
+  it("should show a token operation of a Cardano account without a vote target row", async () => {
+    const account = makeAccount({});
+    const tokenAccountId = encodeTokenAccountId(account.id, TOKEN);
+    const tokenOperation = {
+      ...account.operations[0],
+      id: `${tokenAccountId}-token-in`,
+      accountId: tokenAccountId,
+      type: "IN",
+      extra: {},
+    } as CardanoOperation;
+    const tokenAccount = {
+      type: "TokenAccount",
+      id: tokenAccountId,
+      parentId: account.id,
+      token: TOKEN,
+      balance: new BigNumber(1),
+      spendableBalance: new BigNumber(1),
+      creationDate: new Date(),
+      operationsCount: 1,
+      operations: [tokenOperation],
+      pendingOperations: [],
+      swapHistory: [],
+    } as unknown as TokenAccount;
+    account.subAccounts = [tokenAccount];
+
+    render(
+      <OperationDetails
+        operationId={tokenOperation.id}
+        accountId={tokenAccountId}
+        parentId={account.id}
+      />,
+      { initialState: { accounts: [account], settings: AFTER_ONBOARDING_STATE } },
     );
-    expect(screen.getByTestId("operation-vote-target")).toHaveTextContent(DREP_ID);
+
+    expect(await screen.findByTestId("transaction-type")).toBeVisible();
+    expect(screen.queryByText("Vote delegated to")).not.toBeInTheDocument();
   });
 
   it.each([

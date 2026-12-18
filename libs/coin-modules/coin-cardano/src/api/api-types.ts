@@ -131,13 +131,12 @@ export type APIDelegation = {
 };
 
 export type APIDRep = {
-  /** CIP-129 DRep payload in hex: header byte plus the 28-byte credential. */
+  // CIP-129 payload: header byte plus the 28-byte credential.
   hex: string;
   deposit: string;
   eActive: number;
-  /** Last activity, ISO date. */
   active: string | null;
-  /** Retirement date, ISO. Null or absent for a DRep that is registered, including one registered again after retiring. */
+  // Null or absent for a registered DRep, including one registered again after retiring.
   retired?: string | null;
   registered: string | null;
   meta: { givenName?: string | null } | null;
@@ -147,7 +146,7 @@ export type APIGetDRepList = {
   count: number;
   pageNo: number;
   limit: number;
-  dRepList: Array<APIDRep>;
+  dRepList: Array<APIDRep | null>;
 };
 
 export type StakePool = {

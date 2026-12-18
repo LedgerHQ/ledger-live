@@ -1,5 +1,5 @@
 import { log } from "@ledgerhq/logs";
-import { fetchDRepList, MAX_DREP_PAGE_SIZE } from "../api/getDReps";
+import { fetchDRepList, MAX_DREP_PAGE_SIZE, type DRepRequestOptions } from "../api/getDReps";
 import { CardanoDRepListError } from "../errors";
 import type { APIDRep } from "../api/api-types";
 import type { CardanoCoinConfig } from "../config";
@@ -20,7 +20,11 @@ export type DRepPage = {
   nextPageNo?: number;
 };
 
-function toDRep(entry: APIDRep): DRep | undefined {
+const MAX_SKIPPED_PAGES = 5;
+const RETIREMENT_LOOKUP: DRepRequestOptions = { timeout: 10_000, retry: false };
+
+function toDRep(entry: APIDRep | null): DRep | undefined {
+  if (typeof entry?.hex !== "string") return undefined;
   const target = voteTargetFromBackend(entry.hex);
   if (target?.type !== "drep") return undefined;
 
@@ -35,14 +39,15 @@ function toDRep(entry: APIDRep): DRep | undefined {
 
 /**
  * One page of the DReps that can be chosen: registered ones, matching `search` (a name or a DRep ID).
- * A page with no eligible DRep is skipped, so a page is empty only at the end of the list.
- * A backend failure throws a CardanoDRepListError with the number of the page that failed.
+ * Pages with no eligible DRep are skipped, up to a few in a row; past that, the page is empty with a
+ * `nextPageNo`. A backend failure throws a CardanoDRepListError with the number of the page that failed.
  */
 export async function listDReps(
   config: CardanoCoinConfig,
   { search = "", pageNo = 1, limit = MAX_DREP_PAGE_SIZE } = {},
 ): Promise<DRepPage> {
   const pageSize = Math.max(1, Math.min(limit, MAX_DREP_PAGE_SIZE));
+  const lastPageToRead = pageNo + MAX_SKIPPED_PAGES;
   for (let page = pageNo; ; page++) {
     const { count, dRepList } = await fetchDRepList(config, search, page, pageSize).catch(
       (error: unknown) => {
@@ -54,7 +59,7 @@ export async function listDReps(
     );
     const hasNext = page * pageSize < count;
     const dReps = dRepList.flatMap(entry => toDRep(entry) ?? []).filter(({ retired }) => !retired);
-    if (dReps.length > 0 || !hasNext) {
+    if (dReps.length > 0 || !hasNext || page === lastPageToRead) {
       return { dReps, ...(hasNext && { nextPageNo: page + 1 }) };
     }
   }
@@ -67,16 +72,14 @@ export async function listDReps(
 export async function getDRep(
   config: CardanoCoinConfig,
   dRepId: string,
+  options?: DRepRequestOptions,
 ): Promise<DRep | undefined> {
   const canonicalId = formatDRepId(parseDRepId(dRepId));
-  const { dRepList } = await fetchDRepList(config, canonicalId, 1, MAX_DREP_PAGE_SIZE);
+  const { dRepList } = await fetchDRepList(config, canonicalId, 1, MAX_DREP_PAGE_SIZE, options);
   return dRepList.flatMap(entry => toDRep(entry) ?? []).find(d => d.dRepId === canonicalId);
 }
 
-/**
- * Adds the retirement of the delegated DRep, which the delegation endpoint does not report. When
- * the lookup fails, the retirement stays unknown.
- */
+/** Adds the retirement of the delegated DRep, which the delegation endpoint does not report. */
 export async function withDRepRetirement(
   config: CardanoCoinConfig,
   delegation: CardanoDelegation | undefined,
@@ -85,7 +88,7 @@ export async function withDRepRetirement(
   if (!delegation || target?.type !== "drep") return delegation;
 
   try {
-    const dRep = await getDRep(config, target.dRepId);
+    const dRep = await getDRep(config, target.dRepId, RETIREMENT_LOOKUP);
     return dRep ? { ...delegation, dRepRetired: dRep.retired } : delegation;
   } catch (error) {
     log("cardano", `DRep retirement lookup failed: ${String(error)}`);

@@ -15,7 +15,10 @@ export {
   type CurrentVoteDelegation,
 } from "@ledgerhq/coin-cardano/logic/currentVoteDelegation";
 
-/** One page of the DReps that can be chosen. Throws on a backend failure. */
+/**
+ * One page of the DReps that can be chosen. A page can be empty and still have a `nextPageNo`: the
+ * list goes on there. Throws on a backend failure.
+ */
 export function listDReps(
   currency: CryptoCurrency,
   params?: { search?: string; pageNo?: number; limit?: number },
@@ -28,18 +31,16 @@ const dRepCache = new Map<string, { expiresAt: number; dRep: Promise<DRep | unde
 
 /**
  * The DRep with this ID, retired or not, or undefined when the backend does not know it.
- * Answers are kept for a few minutes per currency and DRep ID; a failure is not kept.
+ * Answers are kept for a few minutes per backend and DRep ID; a failure is not kept.
  */
 export async function getDRep(currency: CryptoCurrency, dRepId: string): Promise<DRep | undefined> {
   const canonicalId = formatDRepId(parseDRepId(dRepId));
-  const key = `${currency.id}:${canonicalId}`;
+  const config = getCurrencyConfiguration<CardanoCoinConfig>(currency.id);
+  const key = `${config.api.url}:${canonicalId}`;
   const cached = dRepCache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.dRep;
 
-  const dRep = getDRepByConfig(
-    getCurrencyConfiguration<CardanoCoinConfig>(currency.id),
-    canonicalId,
-  );
+  const dRep = getDRepByConfig(config, canonicalId);
   const now = Date.now();
   for (const [cachedKey, { expiresAt }] of dRepCache) {
     if (expiresAt <= now) dRepCache.delete(cachedKey);
