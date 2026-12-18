@@ -1,6 +1,7 @@
 import { createTransport, identityUrl } from "@devtools/transport";
 import type {
   MessageMap,
+  ReconnectionConfig,
   Role,
   Transport,
   TransportProtocol,
@@ -16,6 +17,8 @@ export type WireTransportOptions = {
   platform?: string;
   /** Host-declared app version, shown by the relay directory. */
   version?: string;
+  /** Retry policy after a failed or closed connection. Defaults to the transport one. */
+  reconnection?: ReconnectionConfig;
   socketFactory?: (url: string, protocols?: string | string[]) => WebSocketLike;
 };
 
@@ -69,7 +72,12 @@ export function buildTransport<M extends MessageMap>(
 ): Wire<M> {
   const config = { ...options };
   const transport = createTransport(
-    { url: buildTargetUrl(config), origin: config.id, socketFactory: config.socketFactory },
+    {
+      url: buildTargetUrl(config),
+      origin: config.id,
+      socketFactory: config.socketFactory,
+      reconnection: config.reconnection,
+    },
     protocol,
   );
   if (isValidWsUrl(config.hubUrl)) {

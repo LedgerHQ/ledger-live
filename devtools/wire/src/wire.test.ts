@@ -111,6 +111,27 @@ describe("isValidWsUrl", () => {
   });
 });
 
+describe("buildTransport — reconnection", () => {
+  it("should apply the given retry policy", () => {
+    const socketFactory = makeSocketFactory();
+    buildTransport(
+      {
+        ...BASE_OPTIONS,
+        socketFactory,
+        reconnection: { delay: 10, factor: 1, maxAttempts: Infinity },
+      },
+      protocol,
+    );
+
+    for (let failure = 0; failure < 30; failure++) {
+      socketFactory.mock.results.at(-1)?.value.onerror?.(new Event("error"));
+      jest.advanceTimersByTime(11);
+    }
+
+    expect(socketFactory).toHaveBeenCalledTimes(31);
+  });
+});
+
 describe("buildTargetUrl", () => {
   it("should include role and id in the query string", () => {
     const url = buildTargetUrl({ ...BASE_OPTIONS });
