@@ -24,7 +24,7 @@ import { useReceiveAddressNotices } from "./useReceiveAddressNotices";
 import { useReceiveAddressPageEvent } from "./useReceiveAddressPageEvent";
 import { useReceiveAddressSelection } from "./useReceiveAddressSelection";
 import { useReceiveAddressServiceStatus } from "./useReceiveAddressServiceStatus";
-import { useReceiveAccountExistence } from "./useReceiveAccountExistence";
+import { useReceiveFamilyAccountData } from "./useReceiveFamilyAccountData";
 import { useReceiveFamilyConfig } from "./useReceiveFamilyConfig";
 import { useReceiveScreenData, type ReceiveScreenData } from "./useReceiveScreenData";
 
@@ -80,16 +80,16 @@ export function useReceiveAddressViewModel({
     assetId,
   );
   const header = useReceiveAddressHeader(assetId);
-  const { accountExistence, accountExistenceRead, refreshAccountExistence } =
-    useReceiveAccountExistence({
+  const { accountExistence, accountExistenceRead, receiveNotices, refreshFamilyData } =
+    useReceiveFamilyAccountData({
       accountUUID,
       getFamilyConfig,
       asset: header.asset,
       isAssetLoading: header.isAssetLoading,
     });
   const data = useMemo(
-    () => withAccountExistence(screenData, accountExistenceRead, refreshAccountExistence),
-    [screenData, accountExistenceRead, refreshAccountExistence],
+    () => withAccountExistence(screenData, accountExistenceRead, refreshFamilyData),
+    [screenData, accountExistenceRead, refreshFamilyData],
   );
   const { network } = useReceiveNetwork(assetId);
   const tracking = useReceiveTracking({ asset: assetId, network: network?.id, source });
@@ -97,13 +97,14 @@ export function useReceiveAddressViewModel({
   const selection = useReceiveAddressSelection(receive, tracking);
   const refreshGate = useCallback(() => {
     refreshGates();
-    refreshAccountExistence();
-  }, [refreshGates, refreshAccountExistence]);
+    refreshFamilyData();
+  }, [refreshGates, refreshFamilyData]);
   const familyConfig = useReceiveFamilyConfig({
     getFamilyConfig,
     asset: header.asset,
     receive,
     accountExistence,
+    receiveNotices,
   });
   const { copy } = header;
   const { selected: picked } = selection;

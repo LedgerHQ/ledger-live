@@ -27,7 +27,10 @@ export type ResolvedAppRequirements = {
  * applications we depend on in order to access the flow.
  */
 export async function resolveAppRequestRequirements(
-  appRequest: AppRequestInput & { derivationPath?: string },
+  appRequest: AppRequestInput & {
+    derivationPath?: string;
+    getAddressParams?: RequiresDerivation["getAddressParams"];
+  },
 ): Promise<ResolvedAppRequirements> {
   let derivationPath;
 
@@ -77,6 +80,7 @@ export async function resolveAppRequestRequirements(
     getAddressParams = accountModule?.injectGetAddressParams?.(account);
   } else if (appRequest.derivationPath !== undefined) {
     derivationPath = appRequest.derivationPath;
+    getAddressParams = appRequest.getAddressParams;
   } else {
     const modes = getDerivationModesForCurrency(currency);
     derivationPath = runDerivationScheme(

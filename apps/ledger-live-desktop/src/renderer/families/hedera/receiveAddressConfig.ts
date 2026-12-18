@@ -1,15 +1,8 @@
-import { isAutoTokenAssociationEnabled } from "@ledgerhq/live-common/families/hedera/utils";
 import type { GetReceiveFamilyConfig } from "@features/flow-receive";
-import type { HederaAccount } from "@ledgerhq/live-common/families/hedera/types";
 
-export const receiveAddressConfig: GetReceiveFamilyConfig<HederaAccount> = ({
-  asset,
-  legacyAccount,
-}) => {
+export const receiveAddressConfig: GetReceiveFamilyConfig = ({ asset, receive }) => {
   const needsAssociationNotice =
-    asset.type === "CryptoCurrency" &&
-    !!legacyAccount &&
-    !isAutoTokenAssociationEnabled(legacyAccount);
+    asset.type === "CryptoCurrency" && receive?.isAutoTokenAssociationEnabled === false;
 
   return {
     activationMethod: "association",

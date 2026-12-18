@@ -1,3 +1,4 @@
+import { ActivationAccount } from "~/renderer/components/ActivationAccount";
 import React, { PureComponent } from "react";
 import Modal from "~/renderer/components/Modal";
 import Body, { Data } from "./Body";
@@ -28,14 +29,24 @@ class OptInModal extends PureComponent<Data, State> {
         centered
         onHide={this.handleReset}
         preventBackdropClick={isModalLocked}
-        render={({ onClose, data }) => (
-          <Body
-            stepId={stepId}
-            onClose={onClose}
-            onChangeStepId={this.handleStepChange}
-            params={data || {}}
-          />
-        )}
+        render={({ onClose, data }) => {
+          const renderBody = (params: Data) => (
+            <Body
+              stepId={stepId}
+              onClose={onClose}
+              onChangeStepId={this.handleStepChange}
+              params={params}
+            />
+          );
+          if (data && "accountId" in data) {
+            return (
+              <ActivationAccount accountId={data.accountId} onClose={onClose}>
+                {account => renderBody({ account })}
+              </ActivationAccount>
+            );
+          }
+          return data && renderBody(data);
+        }}
       />
     );
   }

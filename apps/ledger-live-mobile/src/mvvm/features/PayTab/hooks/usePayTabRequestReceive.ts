@@ -1,9 +1,7 @@
 import { useCallback } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { AssetCategory } from "@domain/api-aggregated-assets";
-import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { toReceiveTarget } from "@features/flow-receive";
-import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { ModularDrawerLocation } from "@ledgerhq/live-common/modularDrawer/enums";
 import { useModularDrawerController } from "LLM/features/ModularDrawer";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
@@ -33,19 +31,13 @@ export function usePayTabRequestReceive(): UsePayTabRequestReceive {
       flow: ModularDrawerLocation.RECEIVE_FLOW,
       source: REQUEST_SOURCE,
       enableAccountSelection: true,
-      onAccountSelected: (account, parentAccount) => {
-        const currency = getAccountCurrency(account);
-        // Token (USDC) may not be in the wallet yet. Use the parent (ETH) id instead.
-        const mainAccountId = (account.type !== "Account" && account.parentId) || account.id;
-        const assetId = CryptoOrTokenCurrencyIdSchema.safeParse(currency.id);
-        const target =
-          assetId.success &&
-          toReceiveTarget(store.getState().accountEntries, mainAccountId, assetId.data);
+      onAccountAssetSelected: ({ accountId, parentId, currency }) => {
+        const target = toReceiveTarget(store.getState().accountEntries, accountId, currency.id);
 
         if (!target) {
           navigate(NavigatorName.ReceiveFunds, {
             screen: ScreenName.ReceiveConfirmation,
-            params: { accountId: mainAccountId, parentId: parentAccount?.id, currency },
+            params: { accountId, parentId, currency },
           });
           return;
         }

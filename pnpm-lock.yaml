@@ -16447,6 +16447,9 @@ importers:
       '@domain/entity-currency':
         specifier: workspace:*
         version: link:../../../domain/entity/currency
+      '@domain/entity-derivation-mode':
+        specifier: workspace:*
+        version: link:../../../domain/entity/derivation-mode
       '@features/platform-account-data':
         specifier: workspace:*
         version: link:../../platform/account-data

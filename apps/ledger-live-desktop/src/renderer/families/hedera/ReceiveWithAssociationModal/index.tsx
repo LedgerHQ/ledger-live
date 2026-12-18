@@ -1,3 +1,4 @@
+import { ActivationAccount } from "~/renderer/components/ActivationAccount";
 import React, { useState, useCallback, useEffect } from "react";
 import logger from "~/renderer/logger";
 import Modal from "~/renderer/components/Modal";
@@ -12,7 +13,7 @@ import { getCurrentDevice } from "~/renderer/reducers/devices";
 import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
 import Body from "./Body";
 import { HederaCustomModal } from "../constants";
-import type { StepId } from "./types";
+import type { Data, StepId } from "./types";
 
 type State = {
   stepId: StepId;
@@ -98,17 +99,27 @@ const ReceiveWithAssociationModal = () => {
       centered
       onHide={handleReset}
       preventBackdropClick={isModalLocked}
-      render={({ data, onClose }) => (
-        <Body
-          onClose={onClose}
-          stepId={stepId}
-          isAddressVerified={isAddressVerified}
-          verifyAddressError={verifyAddressError}
-          onChangeAddressVerified={handleChangeAddressVerified}
-          onChangeStepId={setStepId}
-          params={data || {}}
-        />
-      )}
+      render={({ data, onClose }) => {
+        const renderBody = (params: Data) => (
+          <Body
+            onClose={onClose}
+            stepId={stepId}
+            isAddressVerified={isAddressVerified}
+            verifyAddressError={verifyAddressError}
+            onChangeAddressVerified={handleChangeAddressVerified}
+            onChangeStepId={setStepId}
+            params={params}
+          />
+        );
+        if (data && "accountId" in data) {
+          return (
+            <ActivationAccount accountId={data.accountId} onClose={onClose}>
+              {account => renderBody({ receiveTokenMode: data.receiveTokenMode, account })}
+            </ActivationAccount>
+          );
+        }
+        return renderBody(data || {});
+      }}
     />
   );
 };

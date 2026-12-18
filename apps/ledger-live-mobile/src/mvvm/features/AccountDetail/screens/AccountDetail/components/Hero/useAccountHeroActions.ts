@@ -43,7 +43,8 @@ export function useAccountHeroActions(
           });
           return;
         case "receive":
-          if (canReceive(account, undefined)) openReceiveForAccount(account);
+          if (canReceive(account, undefined))
+            openReceiveForAccount({ accountId: account.id, currency: account.currency });
           return;
         case "send":
           openSendFlowForAccount(account);

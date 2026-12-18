@@ -1,5 +1,5 @@
 import React, { type ComponentProps } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
 import { setOperationSink } from "@shared/observability-operations";
@@ -213,6 +213,86 @@ describe("ReceiveAddress (Web)", () => {
 
     expect(await screen.findByRole("button", { name: "Verify" })).toBeDisabled();
     expect(screen.queryByTestId("receive-address-verify-hint")).toBeNull();
+  });
+
+  it("displays the address while a family's notice read is pending, then shows the notice", async () => {
+    let finishRead!: () => void;
+    const notices = new Promise<{ delegatedFunds: true }>(resolve => {
+      finishRead = () => resolve({ delegatedFunds: true });
+    });
+    renderScreen(jest.fn(), makeReceiveTestStore({ receiveNotices: () => notices }), {
+      getFamilyConfig: ({ receiveNotices }) => ({
+        readsReceiveNotices: true,
+        notices: receiveNotices?.delegatedFunds ? ["tezosDelegation"] : [],
+      }),
+    });
+    expect(await screen.findByTestId("receive-address-summary")).toBeVisible();
+    expect(screen.queryByTestId("receive-address-notice-tezosDelegation")).toBeNull();
+    finishRead();
+    expect(await screen.findByTestId("receive-address-notice-tezosDelegation")).toBeVisible();
+  });
+
+  it("keeps the address available when an optional notice read fails", async () => {
+    const receiveNotices = jest.fn().mockRejectedValue(new Error("notices unavailable"));
+    renderScreen(jest.fn(), makeReceiveTestStore({ receiveNotices }), {
+      getFamilyConfig: () => ({ readsReceiveNotices: true }),
+    });
+    expect(await screen.findByTestId("receive-address-summary")).toBeVisible();
+    expect(receiveNotices).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("receive-address-error")).toBeNull();
+  });
+
+  it("updates the delegation notice on an open address screen and stops observing on close", async () => {
+    const unsubscribe = jest.fn();
+    let notify!: () => void;
+    let finishStaleRead!: () => void;
+    const staleRead = new Promise<{ delegatedFunds: true }>(resolve => {
+      finishStaleRead = () => resolve({ delegatedFunds: true });
+    });
+    const receiveNotices = jest
+      .fn()
+      .mockResolvedValueOnce({ delegatedFunds: true })
+      .mockReturnValueOnce(staleRead)
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({ delegatedFunds: true })
+      .mockRejectedValueOnce(new Error("notices unavailable"));
+    const store = makeReceiveTestStore(
+      { receiveNotices },
+      {
+        receiveNotices: (_target, onChange) => {
+          notify = onChange;
+          return unsubscribe;
+        },
+      },
+    );
+    const { unmount } = renderScreen(jest.fn(), store, {
+      getFamilyConfig: ({ receiveNotices }) => ({
+        readsReceiveNotices: true,
+        notices: receiveNotices?.delegatedFunds ? ["tezosDelegation"] : [],
+      }),
+    });
+    const noticeId = "receive-address-notice-tezosDelegation";
+    expect(await screen.findByTestId(noticeId)).toBeVisible();
+    act(() => notify());
+    await waitFor(() => expect(receiveNotices).toHaveBeenCalledTimes(2));
+    act(() => notify());
+    await waitFor(() =>
+      expect(store.getState().accountReceiveNotices[testAccountUUID]?.notices).toEqual({}),
+    );
+    await act(async () => finishStaleRead());
+    expect(screen.queryByTestId(noticeId)).toBeNull();
+    act(() => notify());
+    expect(await screen.findByTestId(noticeId)).toBeVisible();
+    act(() => notify());
+    await waitFor(() =>
+      expect(
+        store.getState().accountData.receiveNotices?.[testAccountUUID]?.[""]?.error?.message,
+      ).toBe("notices unavailable"),
+    );
+    expect(screen.queryByTestId(noticeId)).toBeNull();
+    expect(screen.getByTestId("receive-address-summary")).toBeVisible();
+    unmount();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 
   it("shows the family's notices and links them to their support article", async () => {

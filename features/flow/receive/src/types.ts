@@ -1,6 +1,11 @@
 import type { ComponentType } from "react";
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
-import type { AccountReceive, ReceiveVerification } from "@domain/entity-account-receive";
+import type {
+  AccountReceive,
+  AccountReceiveNotices,
+  ReceiveVerification,
+} from "@domain/entity-account-receive";
+import type { DerivationTag } from "@domain/entity-derivation-mode";
 import type { AccountExistence } from "@domain/entity-account-existence";
 import type { CryptoOrTokenCurrency, CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
@@ -30,33 +35,27 @@ export type ReceiveFamilyConfig = Readonly<{
   activationMethod?: "association";
   /** Reads the account's `accountExistence`, which needs a sync; off by default. Decided from the asset alone, before `receive` or the existence is read. */
   readsAccountExistence?: boolean;
+  readsReceiveNotices?: boolean;
 }>;
 
-/**
- * What a family reads to build its config. `legacyAccount` is the legacy main account, read only
- * for what no account data kind serves yet.
- */
-export type ReceiveFamilyConfigInput<A = unknown> = Readonly<{
+export type ReceiveFamilyConfigInput = Readonly<{
   asset: Pick<CryptoOrTokenCurrency, "id" | "type">;
   featureFlags: PartialFeatures;
   /** The account's `receive` data, absent until it is read. */
   receive?: AccountReceive;
   /** The account's `accountExistence` data, read only when the family sets `readsAccountExistence`. */
   accountExistence?: AccountExistence;
-  legacyAccount?: A;
+  derivationTag?: DerivationTag | null;
+  receiveNotices?: AccountReceiveNotices;
 }>;
 
 /** The receive slot a coin family implements in each app: only what differs from the defaults. */
-export type GetReceiveFamilyConfig<A = unknown> = (
-  input: ReceiveFamilyConfigInput<A>,
+export type GetReceiveFamilyConfig = (
+  input: ReceiveFamilyConfigInput,
 ) => Partial<ReceiveFamilyConfig>;
 
-/**
- * The account's coin family slot, as the app resolves it for the address screen: the app adds the
- * feature flags and, where a family still needs it, the legacy account.
- */
 export type ReceiveFamilyConfigPort = (
-  input: Omit<ReceiveFamilyConfigInput, "featureFlags" | "legacyAccount">,
+  input: Omit<ReceiveFamilyConfigInput, "featureFlags" | "derivationTag">,
 ) => Partial<ReceiveFamilyConfig>;
 
 /** What the account must do on its network before it can receive: register it, or enable the token. */
@@ -116,7 +115,7 @@ export type VerifyAddressTracking = Readonly<{
   source?: string;
 }>;
 
-/** The legacy account a verification reads: the network, and the asset it is tracked with. */
+/** Network information used to track device verification. */
 export type VerifyAddressAccount = Readonly<{ currency: { id: string; ticker: string } }>;
 
 /** The props of the intent screens, as the Device Intent Executor passes them. */

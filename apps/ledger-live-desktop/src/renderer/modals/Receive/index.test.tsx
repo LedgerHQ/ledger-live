@@ -1,11 +1,11 @@
 import React from "react";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { BTC_ACCOUNT } from "LLD/features/__mocks__/accounts.mock";
-import { openReceiveFlow } from "LLD/features/Receive/openReceiveFlow";
+import { openReceiveFromLegacyModal } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
 import ReceiveModal from "./index";
 
-jest.mock("LLD/features/Receive/openReceiveFlow", () => ({
-  openReceiveFlow: jest.fn(() => ({ type: "TEST_OPEN_RECEIVE_FLOW" })),
+jest.mock("~/renderer/modals/Receive/openReceiveFromLegacyModal", () => ({
+  openReceiveFromLegacyModal: jest.fn(() => ({ type: "TEST_OPEN_RECEIVE_FLOW" })),
 }));
 
 const noahEnabledState = {
@@ -47,7 +47,7 @@ describe("ReceiveModal", () => {
 
     await user.click(screen.getByTestId("receive-step-options-crypto"));
 
-    expect(openReceiveFlow).toHaveBeenCalledWith({
+    expect(openReceiveFromLegacyModal).toHaveBeenCalledWith({
       account: BTC_ACCOUNT,
       parentAccount: undefined,
       sourcePage: "Account Page",
@@ -62,7 +62,7 @@ describe("ReceiveModal", () => {
 
     await user.click(screen.getByTestId("receive-step-options-crypto"));
 
-    expect(openReceiveFlow).not.toHaveBeenCalled();
+    expect(openReceiveFromLegacyModal).not.toHaveBeenCalled();
     expect(screen.queryByTestId("receive-step-options")).not.toBeInTheDocument();
   });
 
@@ -83,7 +83,7 @@ describe("ReceiveModal", () => {
 
       await user.click(screen.getByTestId("receive-step-options-crypto"));
 
-      expect(openReceiveFlow).toHaveBeenCalledWith({
+      expect(openReceiveFromLegacyModal).toHaveBeenCalledWith({
         currencyIds,
         legacyAccount: { account: BTC_ACCOUNT, parentAccount: undefined },
         shouldUseReceiveOptions: false,
@@ -97,7 +97,7 @@ describe("ReceiveModal", () => {
 
       await user.click(screen.getByTestId("receive-step-options-crypto"));
 
-      expect(openReceiveFlow).toHaveBeenCalledWith({
+      expect(openReceiveFromLegacyModal).toHaveBeenCalledWith({
         currencyIds: ["bitcoin"],
         legacyAccount: undefined,
         shouldUseReceiveOptions: false,
@@ -111,7 +111,7 @@ describe("ReceiveModal", () => {
 
       await user.click(screen.getByTestId("receive-step-options-crypto"));
 
-      expect(openReceiveFlow).toHaveBeenCalledWith({
+      expect(openReceiveFromLegacyModal).toHaveBeenCalledWith({
         sourcePage: "Portfolio",
         shouldUseReceiveOptions: false,
       });

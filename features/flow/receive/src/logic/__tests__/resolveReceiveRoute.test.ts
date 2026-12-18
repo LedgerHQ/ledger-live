@@ -16,7 +16,6 @@ const input = {
   currencyId: "ethereum",
   familyConfig: undefined,
   featureFlags: {},
-  legacyAccount: { id: entry.legacyId },
 };
 
 describe("resolveReceiveRoute", () => {
@@ -40,7 +39,7 @@ describe("resolveReceiveRoute", () => {
     expect(resolveReceiveRoute({ ...input, ...overrides })).toBeUndefined();
   });
 
-  it("should give the family config the asset and the legacy account", () => {
+  it("checks route eligibility from the asset and feature flags", () => {
     const familyConfig = jest.fn(() => ({}));
 
     resolveReceiveRoute({ ...input, familyConfig });
@@ -48,7 +47,6 @@ describe("resolveReceiveRoute", () => {
     expect(familyConfig).toHaveBeenCalledWith({
       asset: ETH,
       featureFlags: {},
-      legacyAccount: input.legacyAccount,
     });
   });
 });

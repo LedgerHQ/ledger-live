@@ -19,7 +19,6 @@ import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useCopyToClipboard } from "LLD/hooks/useCopyToClipboard";
 import { useLLDCoinFamily } from "~/renderer/families";
 import type { State } from "~/renderer/reducers";
-import { accountSelector } from "~/renderer/reducers/accounts";
 import { VerifyAddressExecutorLWD } from "../../verifyAddressIntent/VerifyAddressExecutorLWD";
 
 const toIncidentTextPart = (segment: HtmlLinkSegment) =>
@@ -28,7 +27,9 @@ const toIncidentTextPart = (segment: HtmlLinkSegment) =>
 const toIncidentTextParts = (html: string | undefined) =>
   html === undefined ? undefined : buildHtmlDisplaySegments(html).map(toIncidentTextPart);
 
-const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
+const { selectAccountEntry, selectAccountDerivationTag } = accountsSlice.getSelectors(
+  (state: State) => state.accountEntries,
+);
 
 /** What only the desktop app gives the receive address screen. */
 export function useReceiveAddressDialogViewModel({
@@ -45,11 +46,8 @@ export function useReceiveAddressDialogViewModel({
   const { receiveAddressConfig, receiveGateAction } = useLLDCoinFamily(network?.family);
   const entry = useSelector(state => selectAccountEntry(state, accountUUID));
   const accountCurrency = entry && findCryptoCurrencyById(entry.descriptor.network);
-  const legacyAccount = useSelector(state => {
-    if (!(receiveAddressConfig || receiveGateAction)) return undefined;
-    const accountId = entry?.legacyId;
-    return accountId ? accountSelector(state, { accountId }) : undefined;
-  });
+  const accountId = entry?.legacyId;
+  const derivationTag = useSelector(state => selectAccountDerivationTag(state, accountUUID));
   const { incidents } = useFilteredServiceStatus({
     tickers: network ? [network.ticker] : [],
     entryPoint: "flow",
@@ -71,19 +69,19 @@ export function useReceiveAddressDialogViewModel({
   const getFamilyConfig = useMemo<ReceiveFamilyConfigPort | undefined>(
     () =>
       receiveAddressConfig &&
-      (input => receiveAddressConfig({ ...input, featureFlags, legacyAccount })),
-    [receiveAddressConfig, featureFlags, legacyAccount],
+      (input => receiveAddressConfig({ ...input, featureFlags, derivationTag })),
+    [receiveAddressConfig, featureFlags, derivationTag],
   );
 
   const onResolveGate = useMemo(
     () =>
-      receiveGateAction && legacyAccount
+      receiveGateAction && accountId
         ? () => {
             onClose();
-            receiveGateAction({ account: legacyAccount, token, dispatch });
+            receiveGateAction({ accountId, token, dispatch });
           }
         : undefined,
-    [receiveGateAction, legacyAccount, onClose, token, dispatch],
+    [receiveGateAction, accountId, onClose, token, dispatch],
   );
 
   return {

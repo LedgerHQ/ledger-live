@@ -1,3 +1,4 @@
+import type { RequiresDerivation } from "../../../hw/connectApp";
 import type { FlowName } from "../../../device-action/utils";
 import {
   resolveAppRequestRequirements,
@@ -16,7 +17,12 @@ export type BuildEnsureAppReadyInputParams = {
         currency: NonNullable<AppRequestInput["currency"]>;
         account?: never;
       };
-      addressToVerify: { address: string; path: string; accountName: string };
+      addressToVerify: {
+        address: string;
+        path: string;
+        accountName: string;
+        getAddressParams?: RequiresDerivation["getAddressParams"];
+      };
       skipWrongDeviceCheck?: never;
     }
 );
@@ -41,6 +47,7 @@ export async function buildEnsureAppReadyInput(
   const resolved = await resolveAppRequestRequirements({
     ...params.appRequest,
     derivationPath: params.addressToVerify?.path,
+    getAddressParams: params.addressToVerify?.getAddressParams,
   });
   const baseInput = toEnsureAppReadyInput(resolved);
 

@@ -42,6 +42,7 @@ export function accountDataSources(
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
   tokenParentId: (assetId: string) => Promise<string | undefined>,
+  subscribe?: FullSyncHost["subscribe"],
 ): readonly AccountDataSource[] {
   const blacklistedTokenIds = () => blacklistedTokenIdsSelector(getState());
   const countervalues: CountervaluesHost = {
@@ -50,6 +51,7 @@ export function accountDataSources(
       findCryptoCurrencyById(assetId) ?? getCryptoAssetsStore().findTokenById(assetId),
   };
   const fullSyncHost: FullSyncHost = {
+    subscribe,
     findAccount: accountUUID => {
       const state = getState();
       const legacyId = selectAccountEntry(state, accountUUID)?.legacyId;

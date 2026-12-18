@@ -17,21 +17,16 @@ import {
 } from "@ledgerhq/live-common/hooks/useHtmlLinkSegments";
 import { useFilteredServiceStatus } from "@ledgerhq/live-common/notifications/ServiceStatusProvider/index";
 import { isAddressSanctioned } from "@ledgerhq/ledger-wallet-framework/sanction/index";
-import type { Account } from "@ledgerhq/types-live";
 import { copyToClipboard } from "@shared/clipboard";
 import { openShareSheet } from "@shared/share-sheet";
 import { useSelector } from "~/context/hooks";
 import receiveAddressConfigs from "~/generated/ReceiveAddressConfig";
 import receiveGateActions from "~/generated/ReceiveGateAction";
-import { accountSelector } from "~/reducers/accounts";
 import type { State } from "~/reducers/types";
 import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
 import { VerifyAddressExecutorLWM } from "../../verifyAddressIntent/VerifyAddressExecutorLWM";
 
-// Each family's config reads its own account type; the screen gives it the account of its family.
-const familyConfigs = receiveAddressConfigs as Partial<
-  Record<string, GetReceiveFamilyConfig<Account>>
->;
+const familyConfigs: Partial<Record<string, GetReceiveFamilyConfig>> = receiveAddressConfigs;
 
 type ReceiveGateAction = (typeof receiveGateActions)[keyof typeof receiveGateActions];
 const gateActions: Partial<Record<string, ReceiveGateAction>> = receiveGateActions;
@@ -42,7 +37,9 @@ const toIncidentTextPart = (segment: HtmlLinkSegment) =>
 const toIncidentTextParts = (html: string | undefined) =>
   html === undefined ? undefined : buildHtmlDisplaySegments(html).map(toIncidentTextPart);
 
-const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => state.accountEntries);
+const { selectAccountEntry, selectAccountDerivationTag } = accountsSlice.getSelectors(
+  (state: State) => state.accountEntries,
+);
 
 type Params = Pick<ReceiveAddressProps, "accountUUID" | "assetId" | "source" | "onClose">;
 
@@ -59,11 +56,8 @@ export function useReceiveAddressScreenViewModel({
   const gateAction = network ? gateActions[network.family] : undefined;
   const entry = useSelector(state => selectAccountEntry(state, accountUUID));
   const accountCurrency = entry && findCryptoCurrencyById(entry.descriptor.network);
-  const legacyAccount = useSelector(state => {
-    if (!(familyConfig || gateAction)) return undefined;
-    const accountId = entry?.legacyId;
-    return accountId ? accountSelector(state, { accountId }) : undefined;
-  });
+  const accountId = entry?.legacyId;
+  const derivationTag = useSelector(state => selectAccountDerivationTag(state, accountUUID));
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const { incidents } = useFilteredServiceStatus({
     tickers: network ? [network.ticker] : [],
@@ -99,8 +93,8 @@ export function useReceiveAddressScreenViewModel({
   );
 
   const getFamilyConfig = useMemo<ReceiveFamilyConfigPort | undefined>(
-    () => familyConfig && (input => familyConfig({ ...input, featureFlags, legacyAccount })),
-    [familyConfig, featureFlags, legacyAccount],
+    () => familyConfig && (input => familyConfig({ ...input, featureFlags, derivationTag })),
+    [familyConfig, featureFlags, derivationTag],
   );
   const onCopyAddress = useCallback((address: string) => copyToClipboard(address), []);
   const onShareAddress = useCallback(async (address: string, cardImageUrl?: string) => {
@@ -116,7 +110,7 @@ export function useReceiveAddressScreenViewModel({
 
   const onResolveGate = useMemo(
     () =>
-      gateAction && legacyAccount
+      gateAction && accountId
         ? (refreshGate: () => void) => {
             if (stopWaitingForReturn.current) return;
             const stop = navigation.addListener("focus", () => {
@@ -125,10 +119,10 @@ export function useReceiveAddressScreenViewModel({
               refreshGate();
             });
             stopWaitingForReturn.current = stop;
-            gateAction({ navigation, account: legacyAccount, token });
+            gateAction({ navigation, accountId, token });
           }
         : undefined,
-    [gateAction, legacyAccount, token, navigation],
+    [gateAction, accountId, token, navigation],
   );
 
   return {

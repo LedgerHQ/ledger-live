@@ -6,9 +6,8 @@ export interface ReceiveFlagSectionProps {
   readonly setExcludedCurrencyIds: (currencyIds: readonly string[]) => void;
 }
 
-/** Where the host opens receive: a main account by its legacy id, and the coin or token to receive. */
 export interface ReceiveToolTarget {
-  readonly legacyAccountId: string;
+  readonly accountUUID: string;
   readonly assetId: string;
 }
 

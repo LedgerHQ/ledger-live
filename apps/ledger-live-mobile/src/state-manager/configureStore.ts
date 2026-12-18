@@ -55,6 +55,7 @@ export const store = configureStore({
                 (action): unknown => store.dispatch(action),
                 async (id): Promise<string | undefined> =>
                   (await readTokenById(store.dispatch, id))?.parentCurrencyId,
+                (listener): (() => void) => store.subscribe(listener),
               ),
             ),
             ...apiServices.createExtra({ ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION") }),

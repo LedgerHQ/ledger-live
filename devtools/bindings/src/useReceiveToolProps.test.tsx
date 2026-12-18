@@ -3,7 +3,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import { convertApiToken, cryptoAssetsApi } from "@domain/api-currency-token";
-import { AccountIdSchema, accountsSlice, legacyAccountsSynced } from "@domain/entity-account";
+import {
+  AccountIdSchema,
+  accountsSlice,
+  legacyAccountsSynced,
+  remoteAccountsAdded,
+} from "@domain/entity-account";
 import { accountBalancesSlice } from "@domain/entity-account-balance";
 import { mockAccountAssetBalance } from "@domain/entity-account-balance/schema.mock";
 import { accountNamesSlice, setAccountName } from "@domain/entity-account-name";
@@ -69,9 +74,9 @@ function buildStore() {
   store.dispatch(
     legacyAccountsSynced([
       { accountUUID: ethereumUUID, descriptor: ethereum, legacyId: AccountIdSchema.parse("eth") },
-      { accountUUID: bitcoinUUID, descriptor: bitcoin, legacyId: AccountIdSchema.parse("btc") },
     ]),
   );
+  store.dispatch(remoteAccountsAdded([{ accountUUID: bitcoinUUID, descriptor: bitcoin }]));
   store.dispatch(setAccountName({ accountId: "eth", name: "Savings" }));
   return store;
 }
@@ -120,7 +125,7 @@ describe("useReceiveToolProps", () => {
     expect(coinRows).toEqual([
       {
         id: `${ethereumUUID}:ethereum`,
-        legacyAccountId: "eth",
+        accountUUID: ethereumUUID,
         assetId: "ethereum",
         label: "Savings",
         ticker: "ETH",
@@ -129,7 +134,7 @@ describe("useReceiveToolProps", () => {
       },
       {
         id: `${bitcoinUUID}:bitcoin`,
-        legacyAccountId: "btc",
+        accountUUID: bitcoinUUID,
         assetId: "bitcoin",
         label: "Bitcoin",
         ticker: "BTC",
@@ -151,7 +156,7 @@ describe("useReceiveToolProps", () => {
     expect(tokenRows()).toEqual([
       {
         id: `${ethereumUUID}:${USDT}`,
-        legacyAccountId: "eth",
+        accountUUID: ethereumUUID,
         assetId: USDT,
         label: "Tether USD · Savings",
         ticker: "USDT",
@@ -161,7 +166,7 @@ describe("useReceiveToolProps", () => {
       },
       {
         id: `${ethereumUUID}:${USDC}`,
-        legacyAccountId: "eth",
+        accountUUID: ethereumUUID,
         assetId: USDC,
         label: `${USDC} · Savings`,
         ticker: USDC,
@@ -216,13 +221,13 @@ describe("useReceiveToolProps", () => {
     const { trigger } = result.current;
 
     rerender({ hostTrigger: latest });
-    result.current.trigger.onReceive({ legacyAccountId: "eth", assetId: USDT });
+    result.current.trigger.onReceive({ accountUUID: ethereumUUID, assetId: USDT });
     result.current.trigger.onPickAsset();
     result.current.trigger.onOpenDeeplink("ledgerwallet://receive");
 
     expect(result.current.trigger).toBe(trigger);
     expect(first.onReceive).not.toHaveBeenCalled();
-    expect(latest.onReceive).toHaveBeenCalledWith({ legacyAccountId: "eth", assetId: USDT });
+    expect(latest.onReceive).toHaveBeenCalledWith({ accountUUID: ethereumUUID, assetId: USDT });
     expect(latest.onPickAsset).toHaveBeenCalledTimes(1);
     expect(latest.onOpenDeeplink).toHaveBeenCalledWith("ledgerwallet://receive");
   });

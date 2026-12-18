@@ -99,6 +99,18 @@ describe("getReceiveRoute", () => {
     );
   });
 
+  it("opens an older token account ID using the asset selected by the caller", () => {
+    const params = { accountId: `${entry.legacyId}+0xabc`, currency: usdcAccount.token };
+    expect(getReceiveRoute(params, makeState())).toEqual(
+      newFlow({ accountUUID: entry.accountUUID, assetId: usdc.id }),
+    );
+  });
+
+  it("preserves an ambiguous old token ID without an asset in ReceiveConfirmation", () => {
+    const params = { accountId: `${entry.legacyId}+0xabc` };
+    expect(getReceiveRoute(params, makeState())).toEqual(legacy(params));
+  });
+
   describe("should keep ReceiveConfirmation, with the same params", () => {
     it("when the flag is off", () => {
       const params = { accountId: ethAccount.id, hideBackButton: true };

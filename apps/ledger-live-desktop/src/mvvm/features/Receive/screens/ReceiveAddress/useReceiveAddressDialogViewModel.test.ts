@@ -1,6 +1,3 @@
-import type { Account } from "@ledgerhq/types-live";
-import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
-import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
   LegacyAccountEntrySchema,
   accountsSlice,
@@ -22,10 +19,6 @@ jest.mock("@ledgerhq/live-common/notifications/ServiceStatusProvider/index", () 
 }));
 
 const entry = LegacyAccountEntrySchema.parse(mockAccountEntry());
-const ethAccount: Account = {
-  ...genAccount("eth", { currency: getCryptoCurrencyById("ethereum") }),
-  id: entry.legacyId,
-};
 const target = {
   accountUUID: entry.accountUUID,
   assetId: CryptoOrTokenCurrencyIdSchema.parse("ethereum"),
@@ -55,7 +48,7 @@ const renderViewModel = (assetId = target.assetId) =>
   renderHook(() => useReceiveAddressDialogViewModel({ ...target, assetId }), {
     initialState: {
       accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),
-      accounts: [ethAccount],
+      accounts: [],
       receiveAddressDialog: { target },
     },
   });
@@ -84,7 +77,7 @@ describe("useReceiveAddressDialogViewModel", () => {
       {
         initialState: {
           accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),
-          accounts: [ethAccount],
+          accounts: [],
         },
       },
     );
@@ -92,7 +85,7 @@ describe("useReceiveAddressDialogViewModel", () => {
     expect(result.current.source).toBe("Account Page");
   });
 
-  it("should read the family config with the legacy account the family still needs", () => {
+  it("reads the family config from the account model", () => {
     const receiveAddressConfig = jest.fn(() => ({ notices: ["utxo" as const] }));
     jest.mocked(useLLDCoinFamily).mockReturnValue({ receiveAddressConfig });
     const { result } = renderViewModel();
@@ -100,9 +93,11 @@ describe("useReceiveAddressDialogViewModel", () => {
 
     expect(result.current.getFamilyConfig?.({ asset })).toEqual({ notices: ["utxo"] });
     expect(useLLDCoinFamily).toHaveBeenCalledWith("evm");
-    expect(receiveAddressConfig).toHaveBeenCalledWith(
-      expect.objectContaining({ asset, legacyAccount: ethAccount }),
-    );
+    expect(receiveAddressConfig).toHaveBeenCalledWith({
+      asset,
+      featureFlags: expect.any(Object),
+      derivationTag: null,
+    });
   });
 
   it("should give the incidents the app keeps for the network", () => {
@@ -156,7 +151,7 @@ describe("useReceiveAddressDialogViewModel", () => {
 
     expect(store.getState().receiveAddressDialog.target).toBeNull();
     expect(receiveGateAction).toHaveBeenCalledWith({
-      account: ethAccount,
+      accountId: entry.legacyId,
       token: undefined,
       dispatch: store.dispatch,
     });
@@ -178,7 +173,7 @@ describe("useReceiveAddressDialogViewModel", () => {
 
     expect(store.getState().receiveAddressDialog.target).toBeNull();
     expect(receiveGateAction).toHaveBeenLastCalledWith({
-      account: ethAccount,
+      accountId: entry.legacyId,
       token: expect.objectContaining({ id: USDC_ID, ticker: "USDC" }),
       dispatch: store.dispatch,
     });

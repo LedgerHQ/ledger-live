@@ -85,10 +85,11 @@ export default function SubAccountsList({
   const navigateToReceiveConnectDevice = useCallback(() => {
     navigation.navigate(
       ...getReceiveRoute({
+        currency: parentAccount.currency,
         accountId,
       }),
     );
-  }, [getReceiveRoute, accountId, navigation]);
+  }, [getReceiveRoute, accountId, navigation, parentAccount.currency]);
 
   const renderHeader = useCallback(
     () => (

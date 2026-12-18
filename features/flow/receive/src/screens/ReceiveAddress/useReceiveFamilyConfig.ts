@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { AccountReceive } from "@domain/entity-account-receive";
+import type { AccountReceive, AccountReceiveNotices } from "@domain/entity-account-receive";
 import type { AccountExistence } from "@domain/entity-account-existence";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { DEFAULT_RECEIVE_FAMILY_CONFIG } from "../../logic/resolveReceiveFamilyConfig";
@@ -10,6 +10,7 @@ type Params = Readonly<{
   asset: Pick<CryptoOrTokenCurrency, "id" | "type"> | undefined;
   receive: AccountReceive | undefined;
   accountExistence: AccountExistence | undefined;
+  receiveNotices?: AccountReceiveNotices;
 }>;
 
 /**
@@ -21,13 +22,14 @@ export function useReceiveFamilyConfig({
   asset,
   receive,
   accountExistence,
+  receiveNotices,
 }: Params): ReceiveFamilyConfig | undefined {
   return useMemo(() => {
     if (!getFamilyConfig) return DEFAULT_RECEIVE_FAMILY_CONFIG;
     if (!asset) return undefined;
     return {
       ...DEFAULT_RECEIVE_FAMILY_CONFIG,
-      ...getFamilyConfig({ asset, receive, accountExistence }),
+      ...getFamilyConfig({ asset, receive, accountExistence, receiveNotices }),
     };
-  }, [getFamilyConfig, asset, receive, accountExistence]);
+  }, [getFamilyConfig, asset, receive, accountExistence, receiveNotices]);
 }

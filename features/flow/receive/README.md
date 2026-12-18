@@ -6,27 +6,25 @@
 Receive flow of Ledger Wallet, shared by Desktop and Mobile: the screen that shows an account's
 receive address, and the screen shown while the device displays that address for verification.
 
-The app keeps what is platform- or legacy-bound: picking the account, the Device Intent Executor
-glue that verifies the address, clipboard, share sheet and navigation. It passes them in as props,
-callbacks and ports.
+Desktop and Mobile provide account selection, navigation, clipboard and sharing. Each app also
+connects the shared verification flow to its Device Intent Executor.
 
-## Where Receive still uses the legacy account
+## Account data and legacy boundaries
 
-Once the new address screen has the parent `accountUUID` and the selected `assetId`, it reads
-`receive`, `accountGate` and `assetGate`. For LINK on OP Mainnet, the coin-module source reads
-the address and path from the descriptor and checks the token's parent network in the catalog.
-Displaying and verifying this address requires neither a stored legacy `Account` nor a FullSync.
+The new address screen opens with a parent `accountUUID` and an `assetId`. For LINK on OP Mainnet,
+the coin-module source supplies the address and device path from the descriptor. The token catalog
+confirms the parent network. A descriptor-only account can display and verify its address.
 
-| Step | When the legacy account is still used |
+| Step | Where the data comes from |
 | --- | --- |
-| Enter the flow | The Desktop picker passes an `AccountLike` to resolve the target. Mobile looks up the parent's stored token subaccount when an old token ID cannot identify the asset on its own. Unsupported selections and a disabled `newReceiveFlow` flag can open the legacy flow. |
-| Read the address | FullSync reads a legacy account when the coin-module source cannot serve the address. Bitcoin's next receive address and Zcash's shielded address use this fallback. |
-| Show notices or act on a gate | The app loads the stored account when a family registers a Receive config or gate action. The Bitcoin Taproot notice still reads `legacyAccount.derivationMode`. Other examples include the Tezos delegation warning and XRP token activation. |
-| Verify on device | EVM is currently the only loader that declares `normalizeDescriptorDeviceAddress`. Its silent wrong-device check and its displayed confirmation both use the descriptor path without supplying `derivationMode` to `getAddress`. For other families the device adapter looks up the account by `legacyId`. For example, XRP can display its descriptor address and still needs the stored account for verification. |
+| Select an account | The picker passes the parent identifier and selected asset to the router. Older entry points can supply a legacy ID. Mobile uses the selected currency for older token IDs. With only an ambiguous contract ID, it opens the historical confirmation screen with the original selection. |
+| Read an address | The router reads `receive`, `accountGate` and `assetGate`. FullSync serves specialized reads behind the model, including Bitcoin's next address and Zcash's shielded address. |
+| Show a notice | Bitcoin uses the descriptor's derivation tag for Taproot. Hedera's receive data reports automatic token association. Tezos opts into `receiveNotices`, which reads the stored delegation and pending operations behind the model. The address can display while this optional read finishes. An operation change while Receive is open updates the warning. |
+| Activate an asset | Receive hands the local account ID and selected token to the family's activation flow. An account with only a descriptor can show a gate, but the activation action requires a local ID. Existing transaction screens resolve the account at that destination. |
+| Verify on device | The device request uses the model's address and verification path for every supported family. Bitcoin Cash requests `cashaddr` for the silent check and displayed confirmation. For shielded Zcash, the executor first checks the matching transparent address and path. |
 
-The [coin-module source](../../platform/account-source-coin-module/src/createCoinModuleSource.ts)
-selects each data reader. The [device adapter](../../../libs/ledger-live-common/src/account/receiveVerifyAddress.ts)
-independently selects the account used for verification.
+The old Receive flow remains available through the rollout flag and family exclusions. Its modal,
+the existing picker and FullSync can still use legacy account objects within their own implementations.
 
 ## Layout
 
@@ -66,7 +64,7 @@ Each screen follows MVVM: `useXViewModel.ts` plus `XView.web.tsx` and `XView.nat
 - The flow holds the `AccountUUID` and the asset only, never the descriptor: the network comes
   from the asset, the screen reads `accountGate` and `assetGate` (for every asset, the native coin answers no
   gate), a family that sets `readsAccountExistence` gets the `accountExistence` read (it needs a
-  sync, so nothing else pays for it), and a family reads what no account data kind serves from `legacyAccount`.
+  sync), and a family can opt into `receiveNotices` independently of its address read.
 - `@features/flow-receive/types.mock`: `mockReceiveFamilyConfigInput`, for the families' tests.
 - Device verification, around the apps' verify-address intent glue:
   - `canVerifyOnDevice(verification)` accepts `address` and `shieldedAddress` for display on the device.

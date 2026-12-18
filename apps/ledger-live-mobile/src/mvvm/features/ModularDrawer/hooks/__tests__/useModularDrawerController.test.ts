@@ -1,3 +1,4 @@
+import { createFixtureTokenAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { renderHook, act } from "@tests/test-renderer";
 import { AssetCategory } from "@domain/api-aggregated-assets";
 import { useModularDrawerController } from "../useModularDrawerController";
@@ -225,7 +226,20 @@ describe("useModularDrawerController", () => {
       expect(store.getState().modularDrawer.isOpen).toBe(false);
     });
 
-    it("should pass through parentAccount when it has derivationMode", () => {
+    it("returns only the parent ID and selected asset for a token", () => {
+      const onAccountAssetSelected = jest.fn();
+      const account = createFixtureTokenAccount();
+      const { result } = renderHook(() => useModularDrawerController());
+      act(() => result.current.openDrawer({ onAccountAssetSelected }));
+      act(() => result.current.handleAccountSelected(account, undefined));
+      expect(onAccountAssetSelected).toHaveBeenCalledWith({
+        accountId: account.parentId,
+        parentId: undefined,
+        currency: account.token,
+      });
+    });
+
+    it("passes through a main account as the parent", () => {
       const onAccountSelected = jest.fn();
       const { result } = renderHook(() => useModularDrawerController());
 
@@ -244,7 +258,7 @@ describe("useModularDrawerController", () => {
       expect(onAccountSelected).toHaveBeenCalledWith(mockAccount, mockParentAccount);
     });
 
-    it("should narrow parentAccount to undefined when it lacks derivationMode", () => {
+    it("ignores a token account supplied as a parent", () => {
       const onAccountSelected = jest.fn();
       const tokenLikeParent = { id: "token-parent", type: "TokenAccount" } as AccountLike;
       const { result } = renderHook(() => useModularDrawerController());

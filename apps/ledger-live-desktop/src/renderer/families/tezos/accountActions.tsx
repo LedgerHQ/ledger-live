@@ -9,7 +9,7 @@ import {
 } from "~/renderer/screens/account/AccountActionsDefault";
 import { TezosAccount } from "@ledgerhq/live-common/families/tezos/types";
 import { useOpenSendFlow } from "LLD/features/Send/hooks/useOpenSendFlow";
-import { openReceiveFlow } from "LLD/features/Receive";
+import { openReceiveFromLegacyModal } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
 type Props = {
   account: TezosAccount | TokenAccount;
   parentAccount: TezosAccount | undefined | null;
@@ -39,7 +39,7 @@ const ReceiveAction = ({ account, parentAccount, onClick }: Props) => {
   const onClickDecorated = useCallback(() => {
     if (receiveShouldWarnDelegation) {
       dispatch(
-        openReceiveFlow({
+        openReceiveFromLegacyModal({
           parentAccount,
           account,
           startWithWarning: receiveShouldWarnDelegation,

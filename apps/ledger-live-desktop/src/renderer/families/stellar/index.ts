@@ -1,3 +1,4 @@
+import { openModal } from "~/renderer/actions/modals";
 import operationDetails from "./operationDetails";
 import transactionConfirmFields from "./TransactionConfirmFields";
 import sendAmountFields from "./SendAmountFields";
@@ -13,7 +14,8 @@ const family: StellarFamily = {
   sendRecipientFields,
   tokenList,
   addAssetAction,
-  receiveGateAction: addAssetAction,
+  receiveGateAction: ({ accountId, dispatch }) =>
+    dispatch(openModal("MODAL_STELLAR_ADD_ASSET", { accountId })),
   modalsToPreload: ["MODAL_STELLAR_ADD_ASSET"],
 };
 
