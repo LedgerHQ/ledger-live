@@ -294,6 +294,7 @@ apps/ledger-live-desktop/tests/specs/send/                       @ledgerhq/coin-
 /domain/api/currency-token/                              @ledgerhq/platform
 domain/entity/currency-crypto/src/currencies/            @ledgerhq/coin-integration
 domain/entity/currency-token/src/                        @ledgerhq/coin-integration
+/domain/entity/pending-energy-rent/                      @ledgerhq/coin-integration
 /domain/entity/recent-addresses/                         @ledgerhq/coin-integration
 domain/api/currency-token/src/                           @ledgerhq/coin-integration
 libs/types-live/src/postOnboarding.ts  @ledgerhq/engagement
