@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
-import hygiene, { CHECKS, check } from "./hygiene.mjs";
+import hygiene, { CHECKS, check, checkReadme } from "./hygiene.mjs";
 import { HYGIENE_DEBT } from "./hygiene-debt.mjs";
 
 const WORKSPACE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
@@ -45,21 +45,21 @@ function workspace(files) {
 /**
  * A conforming package at `projectRoot`, with the manifest fields and README overridden.
  *
+ * @param {typeof check} rule the entry point under test
  * @param {{ manifest?: object, readme?: string | null, projectRoot?: string, debt?: object }} [options]
  * @returns {Array<{ file: string, message: string }>}
  */
-function violations({
-  manifest = {},
-  readme = README,
-  projectRoot = "shared/pkg",
-  debt = {},
-} = {}) {
+function run(rule, { manifest = {}, readme = README, projectRoot = "shared/pkg", debt = {} } = {}) {
   const root = workspace({
     [`${projectRoot}/package.json`]: JSON.stringify({ ...MANIFEST, ...manifest }),
     [`${projectRoot}/README.md`]: readme,
   });
-  return check({ workspaceRoot: root, projectRoot }, { debt });
+  return rule({ workspaceRoot: root, projectRoot }, { debt });
 }
+
+const violations = options => run(check, options);
+
+const readmeViolations = options => run(checkReadme, options);
 
 const NO_LINT_SCRIPT = 'a "lint" script runs oxlint; this one has none: add "lint": "oxlint src"';
 
@@ -70,14 +70,19 @@ const NO_FORMAT_CHECK_SCRIPT =
 test("a conforming package passes, in every layer", () => {
   for (const projectRoot of ["shared/pkg", "domain/entity/pkg", "features/flow/pkg"]) {
     assert.deepEqual(violations({ projectRoot }), []);
+    assert.deepEqual(readmeViolations({ projectRoot }), []);
   }
 });
 
 test("a package outside the layers is not checked", () => {
-  assert.deepEqual(
-    violations({ projectRoot: "libs/pkg", readme: null, manifest: { scripts: {} } }),
-    [],
-  );
+  const options = { projectRoot: "libs/pkg", readme: null, manifest: { scripts: {} } };
+  assert.deepEqual(violations(options), []);
+  assert.deepEqual(readmeViolations(options), []);
+});
+
+test("the manifest checks leave the README to the README checks", () => {
+  assert.deepEqual(violations({ readme: null }), []);
+  assert.deepEqual(violations({ readme: "# @shared/pkg\n" }), []);
 });
 
 test("manifest: a package.json that is missing or not JSON is reported", () => {
@@ -104,7 +109,7 @@ test("manifest: a package.json that is missing or not JSON is reported", () => {
 });
 
 test("readme: a package without a README is reported", () => {
-  assert.deepEqual(violations({ readme: null }), [
+  assert.deepEqual(readmeViolations({ readme: null }), [
     {
       file: "shared/pkg/README.md",
       message:
@@ -120,7 +125,7 @@ test("status-marker: every status of docs/new-library.md passes", () => {
     "> [!CAUTION]\n> **Status: UNSTABLE** \u2014 In active development.",
     "> [!WARNING]\n> **Status: DEPRECATED** \u2014 Use @shared/other.",
   ]) {
-    assert.deepEqual(violations({ readme: `# @shared/pkg\n\n${marker}\n` }), []);
+    assert.deepEqual(readmeViolations({ readme: `# @shared/pkg\n\n${marker}\n` }), []);
   }
 });
 
@@ -134,12 +139,14 @@ test("status-marker: a README without a marker, or with one GitHub does not rend
         '"> **Status: DEPRECATED**" (docs/new-library.md#readme-status-marker)',
     },
   ];
-  assert.deepEqual(violations({ readme: "# @shared/pkg\n\nWhat it does.\n" }), expected);
+  assert.deepEqual(readmeViolations({ readme: "# @shared/pkg\n\nWhat it does.\n" }), expected);
   assert.deepEqual(
-    violations({ readme: "# @shared/pkg\n\n> [!CAUTION] > **Status: UNSTABLE** \u2014 Soon.\n" }),
+    readmeViolations({
+      readme: "# @shared/pkg\n\n> [!CAUTION] > **Status: UNSTABLE** \u2014 Soon.\n",
+    }),
     expected,
   );
-  assert.deepEqual(violations({ readme: "# @shared/pkg\n\n> **Status: BETA**\n" }), expected);
+  assert.deepEqual(readmeViolations({ readme: "# @shared/pkg\n\n> **Status: BETA**\n" }), expected);
 });
 
 test("side-effects: anything but false is reported", () => {
@@ -239,6 +246,31 @@ test("the debt list only shrinks: a check the package passes again is reported",
   ]);
 });
 
+test("a README debt entry silences its check, and is reported once the README passes", () => {
+  const debt = { "shared/pkg": { checks: ["status-marker"], reason: "Exit condition: soon." } };
+  assert.deepEqual(readmeViolations({ readme: "# @shared/pkg\n", debt }), []);
+  assert.deepEqual(readmeViolations({ debt }), [
+    {
+      file: "tools/nx-plugins/enforce-tool-config/rules/hygiene-debt.mjs",
+      message: 'lists "status-marker" for shared/pkg, which the package now passes; remove it',
+    },
+  ]);
+});
+
+test("each entry point reads only the debt of its own checks", () => {
+  const debt = {
+    "shared/pkg": { checks: ["status-marker", "side-effects"], reason: "Exit condition: soon." },
+  };
+  assert.deepEqual(
+    violations({ manifest: { sideEffects: true }, readme: "# @shared/pkg\n", debt }),
+    [],
+  );
+  assert.deepEqual(
+    readmeViolations({ manifest: { sideEffects: true }, readme: "# @shared/pkg\n", debt }),
+    [],
+  );
+});
+
 test("every debt entry names a layer package, known checks and an exit condition", () => {
   const names = Object.keys(CHECKS);
   for (const [projectRoot, { checks, reason }] of Object.entries(HYGIENE_DEBT)) {
@@ -253,7 +285,7 @@ test("every debt entry names a layer package, known checks and an exit condition
   }
 });
 
-test("the rule reads the manifest and the README of the package", () => {
+test("the cached rule reads the manifest of the package, and not its README", () => {
   assert.equal(hygiene.name, "hygiene");
-  assert.deepEqual(hygiene.inputs, ["{projectRoot}/package.json", "{projectRoot}/README.md"]);
+  assert.deepEqual(hygiene.inputs, ["{projectRoot}/package.json"]);
 });
