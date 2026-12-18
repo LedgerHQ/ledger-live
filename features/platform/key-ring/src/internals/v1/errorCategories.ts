@@ -1,5 +1,4 @@
-import type { KeyRingTreeNotFoundSource } from "../../errors";
-import type { KeyRingErrorCategory } from "../../types";
+import type { KeyRingErrorCategory, KeyRingTreeNotFoundSource } from "../../types";
 
 /**
  * The category of a v1 error from its name, or, for a `LedgerAPI4xx` of the key ring backend,

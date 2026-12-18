@@ -1,5 +1,5 @@
 import { KeyRingErrorCategorySchema } from "./schema";
-import type { KeyRingErrorCategory } from "./types";
+import type { KeyRingErrorCategory, KeyRingTreeNotFoundSource } from "./types";
 import { getErrorName } from "./internals/errors";
 import { TRANSLATION_NAMES } from "./internals/translationNames";
 import { v1ErrorCategory, v1TreeNotFoundSource } from "./internals/v1/errorCategories";
@@ -118,12 +118,6 @@ export function classifyKeyRingError(error: unknown): KeyRingErrorCategory | und
   const name = getErrorName(error);
   return name === undefined ? undefined : v1ErrorCategory(name, messageOf(error));
 }
-
-/**
- * Who reported a `tree-not-found`: `backend` when the key ring backend has no such key tree,
- * `client` when the client found no key tree in the session and called no backend.
- */
-export type KeyRingTreeNotFoundSource = "backend" | "client";
 
 /**
  * Who reported a `tree-not-found` error, read from the protocol error itself or from the `cause`
