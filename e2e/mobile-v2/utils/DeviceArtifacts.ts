@@ -10,7 +10,7 @@ import { runWithTimeout } from "@e2e-mobile/utils/TimeoutUtils";
 
 const artifactsLogger = logger("Device Artifacts");
 
-const ANDROID_VIDEO_TIME_LIMIT_SEC = 360;
+const ANDROID_VIDEO_TIME_LIMIT_SEC = 600;
 const STOP_VIDEO_TIMEOUT_MS = 15_000;
 const XCRUN_BIN = "/usr/bin/xcrun";
 
