@@ -501,6 +501,27 @@ describe("listOperations", () => {
       expect(await getFeesPayers({ ...TX_STUB, relayer: RELAYER })).toEqual([RELAYER, RELAYER]);
     });
 
+    it("leaves a relayer's fee out of a claimed reward", async () => {
+      const claim = makeStakingTx("claimRewards", [makeTransfer(STAKING_PROVIDER, ADDR, "500")]);
+      const op = await getFirstOperation({ ...claim, fee: "10", relayer: RELAYER });
+
+      expect(op.value).toBe(500n);
+    });
+
+    it("leaves a relayer's fee out of a withdraw", async () => {
+      const withdraw = makeStakingTx("withdraw", [makeTransfer(STAKING_PROVIDER, ADDR, "1000")]);
+      const op = await getFirstOperation({ ...withdraw, relayer: RELAYER });
+
+      expect(op.value).toBe(0n);
+    });
+
+    it("charges a withdraw the fee the account paid", async () => {
+      const withdraw = makeStakingTx("withdraw", [makeTransfer(STAKING_PROVIDER, ADDR, "1000")]);
+      const op = await getFirstOperation(withdraw);
+
+      expect(op.value).toBe(50000000000000n);
+    });
+
     it("is nobody for a protocol reward", async () => {
       const reward = { ...TX_STUB, sender: PROTOCOL_REWARD_SENDER };
 

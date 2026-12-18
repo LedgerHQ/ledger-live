@@ -74,6 +74,10 @@ function getEGLDOperationType(tx: MultiversXApiTransaction, addr: string): strin
   return tx.transfer === MultiversXTransferOptions.esdt ? "FEES" : "OUT";
 }
 
+function getPaidFee(tx: MultiversXApiTransaction, address: string): BigNumber {
+  return getFeesPayer(tx) === address ? new BigNumber(tx.fee ?? 0) : new BigNumber(0);
+}
+
 function getStakingAmount(tx: MultiversXApiTransaction, address: string): BigNumber {
   const transfers = (tx.operations ?? []).filter(
     ({ sender, action, type }) =>
@@ -119,11 +123,12 @@ function getEGLDOperationValue(tx: MultiversXApiTransaction, address: string): B
   if (mode !== "send") {
     // delegate / unDelegate / reDelegateRewards map to DELEGATE/UNDELEGATE ops whose
     // fee the adapter re-adds, so value excludes it (the staked principal is surfaced
-    // via details.amount). withdraw is not fee-re-added and keeps the fee-only value.
+    // via details.amount). withdraw is not fee-re-added and keeps the fee the account paid.
     if (mode === "delegate" || mode === "unDelegate" || mode === "reDelegateRewards") {
       return new BigNumber(0);
     }
-    return new BigNumber(tx.fee ?? 0);
+
+    return getPaidFee(tx, address);
   }
 
   // Native transfer: IN keeps the received amount; OUT (incl. self-send) excludes the
@@ -179,7 +184,7 @@ function egldOpToFramework(
   if (hasFailed) {
     value = isSender(tx, address) ? fee : new BigNumber(0);
   } else if (mode === "claimRewards") {
-    value = delegationAmount.minus(fee);
+    value = delegationAmount.minus(getPaidFee(tx, address));
   } else {
     value = getEGLDOperationValue(tx, address);
   }
