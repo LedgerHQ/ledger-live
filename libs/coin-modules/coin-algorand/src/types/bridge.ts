@@ -21,12 +21,12 @@ export const AlgorandOperationTypeEnum = {
 };
 
 export type AlgorandResourcesBridge = {
-  rewards: BigNumber;
+  rewards?: BigNumber;
   nbAssets: number;
 };
 
 export type AlgorandResourcesRaw = {
-  rewards: string;
+  rewards?: string;
   nbAssets: number;
 };
 

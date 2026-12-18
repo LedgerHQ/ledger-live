@@ -113,8 +113,6 @@ const FAMILY_ACTIONS: Record<string, Record<string, EarnTransactionType>> = {
     // A nominator-pool comment, read only inside a staking app — see `getTonPoolAction`.
     "pool-comment-deposit": "deposit",
   },
-  // optIn is an asset opt-in, not staking.
-  algorand: { claimreward: "claimReward" },
   sui: { delegate: "delegate", undelegate: "undelegate" },
   aptos: {
     stake: "delegate",

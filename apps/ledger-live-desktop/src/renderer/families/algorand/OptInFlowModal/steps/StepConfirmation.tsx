@@ -36,7 +36,7 @@ function StepConfirmation({ optimisticOperation, error, signed, transaction }: S
   if (optimisticOperation) {
     return (
       <Container>
-        <TrackScreen category="ClaimRewards Algorand Flow" name="Step Confirmed" />
+        <TrackScreen category="OptIn Flow" name="Step Confirmed" />
         <SyncOneAccountOnMount
           reason="transaction-flow-confirmation"
           priority={10}
@@ -72,7 +72,7 @@ function StepConfirmation({ optimisticOperation, error, signed, transaction }: S
   if (error) {
     return (
       <Container shouldSpace={signed}>
-        <TrackScreen category="ClaimRewards Algorand Flow" name="Step Confirmation Error" />
+        <TrackScreen category="OptIn Flow" name="Step Confirmation Error" />
         {signed ? (
           <BroadcastErrorDisclaimer
             title={<Trans i18nKey="algorand.optIn.flow.steps.confirmation.broadcastError" />}
@@ -106,7 +106,7 @@ export function StepConfirmationFooter({
         <Button
           primary
           ml={2}
-          event="ClaimRewards Algorand Flow Step 3 View OpD Clicked"
+          event="OptIn Flow Step 3 View OpD Clicked"
           onClick={() => {
             onClose();
             if (account && concernedOperation) {
