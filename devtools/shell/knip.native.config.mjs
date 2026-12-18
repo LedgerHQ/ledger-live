@@ -5,4 +5,5 @@ export default createDualPlatformKnipConfig({
   platform: "native",
   entry: [],
   additionalProjectExcludes: ["src/index.ts", "src/workspace/**"],
+  additionalIgnoreDependencies: ["@reduxjs/toolkit"],
 });
