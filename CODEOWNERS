@@ -312,6 +312,7 @@ shared/ui-karaoke/                                       @ledgerhq/engagement
 ### ... market indices => @ledgerhq/wallet-xp ... ###
 domain/entity/market-index-fear-and-greed/               @ledgerhq/wallet-xp
 domain/entity/market-index-altcoin-season/               @ledgerhq/wallet-xp
+domain/api/avatar/                                        @ledgerhq/wallet-xp
 domain/api/market-index-fear-and-greed/                  @ledgerhq/wallet-xp
 domain/api/market-index-altcoin-season/                  @ledgerhq/wallet-xp
 domain/entity/market-index-global/                       @ledgerhq/wallet-xp

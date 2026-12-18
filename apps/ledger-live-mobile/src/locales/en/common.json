@@ -13118,6 +13118,43 @@
       "description": "Something went wrong during installation. Please try again."
     }
   },
+  "avatar": {
+    "picker": {
+      "title": "Choose your icon",
+      "caption": "Icons designed by Susan Kare for Ledger",
+      "apply": "Apply",
+      "previewAlt": "Avatar preview",
+      "iconsLabel": "Avatar icons",
+      "colorsLabel": "Avatar colours",
+      "loading": "Loading the icons…",
+      "error": "The icons could not be loaded",
+      "retry": "Try again",
+      "icon": {
+        "user": "Person",
+        "basketball": "Basketball",
+        "duck": "Duck",
+        "beer": "Beer mug",
+        "cherry": "Cherry",
+        "chess": "Chess knight",
+        "billiard": "Billiard ball",
+        "frog": "Frog",
+        "hammer": "Hammer",
+        "horseshoe": "Horseshoe",
+        "icecream": "Ice cream",
+        "dog": "Dog",
+        "skull": "Skull"
+      },
+      "color": {
+        "black": "Black",
+        "purple": "Purple",
+        "green": "Green",
+        "yellow": "Yellow",
+        "blue": "Blue",
+        "white": "White"
+      }
+    },
+    "editLabel": "Edit your avatar"
+  },
   "myWallet": {
     "quickActions": {
       "recover": "[L] Recover",

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { DEFAULT_ME_CONTACT_NAME } from "@domain/entity-contact";
 import { mockContact } from "@domain/entity-contact/schema.mock";
 import { ContactsView } from "../ContactsView";
+import { ME_AVATAR_URL } from "../../../__tests__/avatarState";
 import { makeContactsViewProps, renderWithContacts } from "./shared";
 import type { ContactsViewProps } from "../ContactsView";
 
@@ -53,6 +54,21 @@ describe("ContactsView (Web)", () => {
 
     expect(screen.getByText("Me")).toBeVisible();
     expect(screen.queryByText("My addresses (Me)")).not.toBeInTheDocument();
+  });
+
+  it("should show the Me avatar url on the Me row only", () => {
+    const me = mockContact({ id: "contact-me", name: DEFAULT_ME_CONTACT_NAME, isMe: true });
+    const ada = mockContact({ id: "contact-ada", name: "Ada" });
+    renderView({
+      isEmpty: false,
+      rows: [
+        { contact: me, transactionCount: 0 },
+        { contact: ada, transactionCount: 0 },
+      ],
+    });
+
+    expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveAttribute("src", ME_AVATAR_URL);
+    expect(screen.getByTestId("contacts-avatar-contact-ada")).not.toHaveAttribute("src");
   });
 
   it("should keep the renamed Me contact suffixed with (Me)", () => {

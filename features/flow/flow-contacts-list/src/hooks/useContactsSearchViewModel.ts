@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   useContactDisplayName,
   useContacts,
@@ -13,12 +14,13 @@ export function useContactsSearchViewModel(
   const contacts = useContacts();
   const meContact = useContactsMeContact();
   const getDisplayName = useContactDisplayName();
+  const meAvatarUrl = useMyAvatarUrl();
 
   return useMemo(() => {
     if (query.trim().length === 0) {
-      return createContactsListViewModel(meContact, contacts);
+      return createContactsListViewModel(meContact, contacts, meAvatarUrl);
     }
 
-    return createContactsSearchViewModel(meContact, contacts, query, getDisplayName);
-  }, [contacts, getDisplayName, meContact, query]);
+    return createContactsSearchViewModel(meContact, contacts, query, getDisplayName, meAvatarUrl);
+  }, [contacts, getDisplayName, meAvatarUrl, meContact, query]);
 }

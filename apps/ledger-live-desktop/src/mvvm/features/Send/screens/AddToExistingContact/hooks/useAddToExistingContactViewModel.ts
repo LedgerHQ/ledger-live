@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContactId } from "@domain/entity-contact";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import { useContacts, useContactsMeContact } from "@features/platform-contacts";
 import {
   useContactsSearchViewModel,
@@ -20,6 +21,7 @@ export function useAddToExistingContactViewModel() {
   const { t } = useTranslation();
   const contacts = useContacts();
   const meContact = useContactsMeContact();
+  const meAvatarUrl = useMyAvatarUrl();
   const [searchQuery, setSearchQuery] = useState("");
   const { addressPhase, isOpeningAddressFlow, startForContact } = useSendPrefillAddAddressFlow({
     idleHeaderState: SELECT_CONTACT_HEADER_STATE,
@@ -76,6 +78,7 @@ export function useAddToExistingContactViewModel() {
     addressPhase,
     isOpeningAddressFlow,
     listViewModel,
+    meAvatarUrl,
     searchQuery,
     labels,
     onSearchInputChange,

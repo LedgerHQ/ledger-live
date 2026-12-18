@@ -46,20 +46,26 @@ function isMeContactMatching(
   );
 }
 
-export function createEmptyContactsListViewModel(me: Contact): EmptyContactsListViewModel {
+export function createEmptyContactsListViewModel(
+  me: Contact,
+  meAvatarUrl: string,
+): EmptyContactsListViewModel {
   return {
     displayMode: "empty",
     me: createContactsListItem(me),
+    meAvatarUrl,
   };
 }
 
 function createPopulatedContactsListViewModelFromSavedContacts(
   me: Contact,
   savedContacts: readonly ContactsListItem[],
+  meAvatarUrl: string,
 ): PopulatedContactsListViewModel {
   return {
     displayMode: "populated",
     me: createContactsListItem(me),
+    meAvatarUrl,
     savedContacts,
     sections: createContactsListSections(savedContacts),
   };
@@ -68,24 +74,27 @@ function createPopulatedContactsListViewModelFromSavedContacts(
 export function createPopulatedContactsListViewModel(
   me: Contact,
   contacts: readonly Contact[],
+  meAvatarUrl: string,
 ): PopulatedContactsListViewModel {
   return createPopulatedContactsListViewModelFromSavedContacts(
     me,
     createSavedContactsListItems(contacts),
+    meAvatarUrl,
   );
 }
 
 export function createContactsListViewModel(
   me: Contact,
   contacts: readonly Contact[],
+  meAvatarUrl: string,
 ): EmptyContactsListViewModel | PopulatedContactsListViewModel {
   const savedContacts = createSavedContactsListItems(contacts);
 
   if (savedContacts.length > 0) {
-    return createPopulatedContactsListViewModelFromSavedContacts(me, savedContacts);
+    return createPopulatedContactsListViewModelFromSavedContacts(me, savedContacts, meAvatarUrl);
   }
 
-  return createEmptyContactsListViewModel(me);
+  return createEmptyContactsListViewModel(me, meAvatarUrl);
 }
 
 /** `getDisplayName` lets the query match what the user sees, e.g. "addresses" finds Me. */
@@ -94,13 +103,14 @@ export function createContactsSearchViewModel(
   contacts: readonly Contact[],
   query: string,
   getDisplayName: GetContactDisplayName,
+  meAvatarUrl: string,
 ): ContactsSearchViewModel {
   const normalizedQuery = query.trim().toLowerCase();
 
   if (normalizedQuery.length === 0) {
     return {
       status: "results",
-      ...createPopulatedContactsListViewModel(me, contacts),
+      ...createPopulatedContactsListViewModel(me, contacts, meAvatarUrl),
     };
   }
 
@@ -113,6 +123,7 @@ export function createContactsSearchViewModel(
     return {
       status: "no-results",
       displayMode: "empty",
+      meAvatarUrl,
     };
   }
 
@@ -120,6 +131,7 @@ export function createContactsSearchViewModel(
     status: "results",
     displayMode: "populated",
     ...(matchingMe ? { me: matchingMe } : {}),
+    meAvatarUrl,
     savedContacts,
     sections: createContactsListSections(savedContacts),
   };

@@ -1,6 +1,5 @@
 import React from "react";
 import { render as renderWithoutI18n, screen, userEvent } from "@testing-library/react-native";
-import { ContactsI18nTestProvider } from "@features/platform-contacts/testing";
 import {
   mockContact,
   mockContactAddress,
@@ -8,10 +7,11 @@ import {
   mockContactWithMultipleAddresses,
 } from "@domain/entity-contact/schema.mock";
 import type { Contact } from "@domain/entity-contact";
+import { AvatarStoreTestProvider, CHOSEN_AVATAR_URL } from "../../testing/AvatarStoreTestProvider";
 import { ContactsCompactList } from "../../index";
 
 const render = (ui: React.ReactElement) =>
-  renderWithoutI18n(ui, { wrapper: ContactsI18nTestProvider });
+  renderWithoutI18n(ui, { wrapper: AvatarStoreTestProvider });
 
 function createContacts(): readonly Contact[] {
   return [
@@ -58,6 +58,7 @@ describe("ContactsCompactList", () => {
 
     expect(screen.getByText("Alice (Me)")).toBeVisible();
     expect(screen.getByTestId("contacts-avatar-contact-me").props.alt).toBe("Alice (Me)");
+    expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveProp("src", CHOSEN_AVATAR_URL);
     expect(screen.getByText("Bob")).toBeVisible();
   });
 

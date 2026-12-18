@@ -13,7 +13,10 @@ const render = (ui: React.ReactElement) =>
 const onAddAddress = () => undefined;
 const onOpenLedgerWalletAccounts = () => undefined;
 
+const ME_AVATAR_URL = "https://cdn.test/me.png";
+
 const defaultProps = {
+  meAvatarUrl: ME_AVATAR_URL,
   onAddAddress,
 };
 
@@ -37,6 +40,12 @@ describe("ContactDetailPage", () => {
     );
     expect(screen.getByText("contacts.detail.emptyState.meTitle")).toBeVisible();
     expect(screen.getByText("contacts.detail.emptyState.meDescription")).toBeVisible();
+  });
+
+  it("should render the chosen avatar for the Me contact", () => {
+    render(<ContactDetailView {...meDetailProps} contact={mockMeContact()} />);
+
+    expect(screen.getByTestId("contacts-detail-me-avatar")).toHaveProp("src", ME_AVATAR_URL);
   });
 
   it("should render a custom Me display name with the Me suffix", () => {
@@ -64,7 +73,7 @@ describe("ContactDetailPage", () => {
   });
 
   it("should hide the Ledger Wallet addresses entry without its intent", () => {
-    render(<ContactDetailView contact={mockMeContact()} onAddAddress={onAddAddress} />);
+    render(<ContactDetailView {...defaultProps} contact={mockMeContact()} />);
 
     expect(screen.getByText("My addresses (Me)")).toBeVisible();
     expect(screen.queryByTestId("contacts-detail-ledger-wallet-addresses")).toBeNull();

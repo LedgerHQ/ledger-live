@@ -5,6 +5,7 @@ import { DEFAULT_ME_CONTACT_NAME } from "@domain/entity-contact";
 import { mockContact } from "@domain/entity-contact/schema.mock";
 import { ContactsView } from "../ContactsView";
 import { CONTACTS_RESOURCES } from "./i18n";
+import { ME_AVATAR_URL } from "../../../__tests__/avatarState";
 import type { ContactsViewNativeProps } from "../ContactsView";
 
 const I18nWrapper = ({ children }: Readonly<{ children: React.ReactNode }>) => (
@@ -18,6 +19,7 @@ function makeProps(overrides: Partial<ContactsViewNativeProps> = {}): ContactsVi
     title: "Pay contact",
     payLabel: "Pay",
     contacts: [],
+    meAvatarUrl: ME_AVATAR_URL,
     hasMore: false,
     onPay: jest.fn(),
     onSeeAll: jest.fn(),
@@ -62,6 +64,14 @@ describe("ContactsView (Native)", () => {
 
     expect(screen.getByText("Me")).toBeTruthy();
     expect(screen.queryByText("My addresses (Me)")).toBeNull();
+  });
+
+  it("should show the Me avatar url on the Me tile", () => {
+    const contacts = [mockContact({ id: "contact-me", name: DEFAULT_ME_CONTACT_NAME, isMe: true })];
+
+    render(<ContactsView {...makeProps({ contacts })} />);
+
+    expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveProp("src", ME_AVATAR_URL);
   });
 
   it("should keep the renamed Me contact suffixed with (Me)", () => {

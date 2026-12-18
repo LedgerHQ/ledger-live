@@ -1,6 +1,5 @@
 import React from "react";
 import { fireEvent, render as renderWithoutI18n, screen } from "@testing-library/react";
-import { ContactsI18nTestProvider } from "@features/platform-contacts/testing";
 import {
   mockContact,
   mockContactAddress,
@@ -8,10 +7,11 @@ import {
   mockContactWithMultipleAddresses,
 } from "@domain/entity-contact/schema.mock";
 import type { Contact } from "@domain/entity-contact";
+import { AvatarStoreTestProvider, CHOSEN_AVATAR_URL } from "../../testing/AvatarStoreTestProvider";
 import { ContactsCompactList } from "../../index";
 
 const render = (ui: React.ReactElement) =>
-  renderWithoutI18n(ui, { wrapper: ContactsI18nTestProvider });
+  renderWithoutI18n(ui, { wrapper: AvatarStoreTestProvider });
 
 function createContacts(): readonly Contact[] {
   return [
@@ -42,6 +42,24 @@ describe("ContactsCompactList", () => {
     expect(zeroRow.compareDocumentPosition(oneRow)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(oneRow.compareDocumentPosition(manyRow)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByTestId("contacts-avatar-contact-zero")).toBeVisible();
+  });
+
+  it("should render the chosen avatar for the Me contact only", () => {
+    render(
+      <ContactsCompactList
+        contacts={[
+          mockContact({ id: "contact-me", name: "Alice", isMe: true }),
+          mockContact({ id: "contact-bob", name: "Bob" }),
+        ]}
+        onSelectContact={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveAttribute(
+      "src",
+      CHOSEN_AVATAR_URL,
+    );
+    expect(screen.getByTestId("contacts-avatar-contact-bob")).not.toHaveAttribute("src");
   });
 
   it("should render only the first supplied contacts when maxContacts is set", () => {
