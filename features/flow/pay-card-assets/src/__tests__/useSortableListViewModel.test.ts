@@ -70,9 +70,19 @@ describe("useSortableListViewModel", () => {
     expect(renderedInfo(result, renderItem, 1)).toMatchObject({ isActive: true });
     expect(renderedInfo(result, renderItem, 0)).toMatchObject({ isActive: false });
 
-    act(() => result.current.onActiveItemDropped());
+    act(() => result.current.onActiveItemDropped({ key: "eth" }));
 
     expect(renderedInfo(result, renderItem, 1)).toMatchObject({ isActive: false });
+  });
+
+  it("keeps the next dragged item active when the previous drop animation ends late", () => {
+    const { result, renderItem } = renderViewModel();
+
+    act(() => result.current.onDragStart({ key: "btc" }));
+    act(() => result.current.onDragStart({ key: "eth" }));
+    act(() => result.current.onActiveItemDropped({ key: "btc" }));
+
+    expect(renderedInfo(result, renderItem, 1)).toMatchObject({ isActive: true });
   });
 
   it("reports nothing and marks nothing pending when the item lands where it started", () => {

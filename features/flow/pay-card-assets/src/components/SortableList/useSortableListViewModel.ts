@@ -43,7 +43,11 @@ export function useSortableListViewModel<T>({
 
   const onDragStart = useCallback(({ key }: Readonly<{ key: string }>) => setActiveKey(key), []);
 
-  const onActiveItemDropped = useCallback(() => setActiveKey(null), []);
+  const onActiveItemDropped = useCallback(
+    ({ key }: Readonly<{ key: string }>) =>
+      setActiveKey(current => (current === key ? null : current)),
+    [],
+  );
 
   const onDragEnd = useCallback(
     ({ key, fromIndex, toIndex }: SortableListMove) => {

@@ -31,7 +31,7 @@ export type SortableListViewProps<T> = Readonly<{
   renderItem: (info: Readonly<{ item: T; index: number }>) => ReactNode;
   onDragStart: (drag: Readonly<{ key: string }>) => void;
   onDragEnd: (move: SortableListMove) => void;
-  onActiveItemDropped: () => void;
+  onActiveItemDropped: (drop: Readonly<{ key: string }>) => void;
   activeItemScale: number;
   dragActivationDelay: number;
 }>;
