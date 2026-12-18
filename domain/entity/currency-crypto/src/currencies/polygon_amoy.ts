@@ -6,15 +6,15 @@ export const polygon_amoy = currency({
   coinType: 60,
   name: "Polygon Amoy",
   managerAppName: "Ethereum",
-  ticker: "POL",
+  ticker: "MATIC",
   scheme: "polygon_amoy",
   color: "#6d29de",
   family: "evm",
   isTestnetFor: "polygon",
   units: [
     {
-      name: "POL",
-      code: "POL",
+      name: "MATIC",
+      code: "MATIC",
       magnitude: 18,
     },
     {

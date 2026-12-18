@@ -28,7 +28,7 @@ import { getDeviceCoordinates } from "../deviceCoordinates";
 // TODO: remove once LIVE-28070 is fixed
 function shouldSkipRecipientDisplayValidation(tx: Transaction): boolean {
   return (
-    tx.accountToCredit.currency.id === Currency.POL.id ||
+    tx.accountToCredit.currency.id === Currency.MATIC.id ||
     tx.accountToCredit.currency.id === Currency.BASE.id
   );
 }
