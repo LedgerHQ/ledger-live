@@ -10,7 +10,7 @@ on:
         type: string
         default: develop
       days:
-        description: "Compare against the last develop commit this many days before the ref"
+        description: "Compare against the last develop commit this many days before the ref, or with baseline_ref, the days of growth to allow"
         type: number
         default: 7
       baseline_ref:
@@ -36,6 +36,7 @@ jobs:
       baseline_ref: ${{ steps.resolve.outputs.baseline_ref }}
       baseline_sha: ${{ steps.resolve.outputs.baseline_sha }}
       days: ${{ steps.resolve.outputs.days }}
+      baseline_from_days: ${{ steps.resolve.outputs.baseline_from_days }}
     steps:
       - name: Resolve the current and baseline commits
         id: resolve
@@ -47,17 +48,16 @@ jobs:
           BASELINE_REF: ${{ inputs.baseline_ref }}
         run: |
           current_sha=$(gh api "repos/$REPO/commits/$REF" --jq .sha)
-          current_date=$(gh api "repos/$REPO/commits/$current_sha" --jq .commit.committer.date)
           if [ -n "$BASELINE_REF" ]; then
             baseline_ref="$BASELINE_REF"
             baseline_sha=$(gh api "repos/$REPO/commits/$BASELINE_REF" --jq .sha)
-            baseline_date=$(gh api "repos/$REPO/commits/$baseline_sha" --jq .commit.committer.date)
-            days=$(( ($(date -u -d "$current_date" +%s) - $(date -u -d "$baseline_date" +%s)) / 86400 ))
+            baseline_from_days=false
           else
             baseline_ref=develop
+            current_date=$(gh api "repos/$REPO/commits/$current_sha" --jq .commit.committer.date)
             until=$(date -u -d "$current_date - $DAYS days" +%Y-%m-%dT%H:%M:%SZ)
             baseline_sha=$(gh api "repos/$REPO/commits?sha=develop&until=$until&per_page=1" --jq '.[0].sha')
-            days="$DAYS"
+            baseline_from_days=true
           fi
           if [ -z "$baseline_sha" ] || [ "$baseline_sha" = "null" ]; then
             echo "::error::No baseline commit found"
@@ -68,9 +68,10 @@ jobs:
             echo "current_sha=$current_sha"
             echo "baseline_ref=$baseline_ref"
             echo "baseline_sha=$baseline_sha"
-            echo "days=$days"
+            echo "days=$DAYS"
+            echo "baseline_from_days=$baseline_from_days"
           } >> "$GITHUB_OUTPUT"
-          echo "$REF $current_sha against $baseline_ref $baseline_sha ($days days)"
+          echo "$REF $current_sha against $baseline_ref $baseline_sha, allowing $DAYS days of growth"
 
   build:
     name: "Rsdoctor (${{ matrix.side }})"
@@ -176,6 +177,7 @@ jobs:
           BASELINE_REF: ${{ needs.plan.outputs.baseline_ref }}
           BASELINE_SHA: ${{ needs.plan.outputs.baseline_sha }}
           BASELINE_DIR: reports/rsdoctor-baseline
+          BASELINE_FROM_DAYS: ${{ needs.plan.outputs.baseline_from_days }}
           SLACK_CHANNEL: ${{ (github.event_name == 'schedule' || inputs.slack) && 'C05FKJ7DFAP' || '' }}
           SLACK_PAYLOAD: ${{ github.workspace }}/slack-payload.json
         run: node tools/rsdoctor-report/src/report.ts

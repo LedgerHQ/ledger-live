@@ -13,7 +13,8 @@ gh workflow run rsdoctor-weekly.yml -f ref=develop -f days=30
 gh workflow run rsdoctor-weekly.yml -f ref=my-branch -f baseline_ref=develop
 ```
 
-Add `-f slack=true` to post the result. The run summary always shows the full table.
+With `baseline_ref`, `days` sets how much growth is allowed, 7 by default. Add `-f slack=true` to
+post the result. The run summary always shows the full table.
 
 ## Growth limit
 

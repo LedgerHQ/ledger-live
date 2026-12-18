@@ -20,6 +20,7 @@ export interface RunContext {
   repoUrl: string;
   runUrl: string;
   days: number;
+  baselineFromDays: boolean;
   current: Side;
   baseline: Side;
 }
@@ -89,6 +90,15 @@ function commitLink(repoUrl: string, side: Side): string {
   return `<${repoUrl}/commit/${side.sha}|\`${side.sha.slice(0, 10)}\`>`;
 }
 
+function againstOf(
+  { baselineFromDays, baseline, days }: RunContext,
+  baselineCommit: string,
+): string {
+  return baselineFromDays
+    ? `${baselineCommit}, ${days} days earlier`
+    : `${baselineCommit} (\`${baseline.ref}\`)`;
+}
+
 function missingSides(context: RunContext): string[] {
   return (["current", "baseline"] as const).filter(
     side => Object.keys(context[side].sizes).length === 0,
@@ -124,7 +134,7 @@ export function slackPayloadOf(context: RunContext, channel: string) {
           type: "mrkdwn",
           text:
             `\`${current.ref}\` ${commitLink(repoUrl, current)} against ` +
-            `${commitLink(repoUrl, baseline)}, ${days} days earlier`,
+            againstOf(context, commitLink(repoUrl, baseline)),
         },
       },
       { type: "section", text: { type: "mrkdwn", text: lines.join("\n") } },
@@ -150,7 +160,7 @@ export function markdownOf(context: RunContext): string {
   return [
     `## ${headlineOf(rows)}`,
     "",
-    `\`${current.ref}\` \`${current.sha}\` against \`${baseline.sha}\` (${baseline.ref}), ${days} days earlier.`,
+    `\`${current.ref}\` \`${current.sha}\` against ${againstOf(context, `\`${baseline.sha}\``)}.`,
     "",
     "| | Bundle | Metric | Baseline | Current | Change |",
     "| --- | --- | --- | --- | --- | --- |",
@@ -172,6 +182,7 @@ export function contextFrom(env: NodeJS.ProcessEnv): RunContext {
     repoUrl: requiredEnv(env, "REPO_URL"),
     runUrl: requiredEnv(env, "RUN_URL"),
     days: Number(requiredEnv(env, "DAYS")),
+    baselineFromDays: env.BASELINE_FROM_DAYS !== "false",
     current: {
       ref: requiredEnv(env, "CURRENT_REF"),
       sha: requiredEnv(env, "CURRENT_SHA"),

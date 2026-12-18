@@ -24,6 +24,7 @@ const context = (current: RunContext["current"]["sizes"]): RunContext => ({
   repoUrl: "https://github.com/LedgerHQ/ledger-live",
   runUrl: "https://github.com/LedgerHQ/ledger-live/actions/runs/1",
   days: 7,
+  baselineFromDays: true,
   current: { ref: "develop", sha: "b".repeat(40), sizes: current },
   baseline: {
     ref: "develop",
@@ -87,6 +88,13 @@ describe("slackPayloadOf", () => {
 });
 
 describe("markdownOf", () => {
+  it("names an explicit baseline by its ref instead of its age", () => {
+    const sizes = { "desktop-renderer": { total: 88 * MB, gzip: 17 * MB, initialJs: 26 * MB } };
+    const markdown = markdownOf({ ...context(sizes), baselineFromDays: false });
+    assert.match(markdown, /against `a{40}` \(`develop`\)\./);
+    assert.doesNotMatch(markdown, /days earlier/);
+  });
+
   it("lists every metric with its change", () => {
     const markdown = markdownOf(
       context({ "desktop-renderer": { total: 88.5 * MB, gzip: 17 * MB, initialJs: 26 * MB } }),
