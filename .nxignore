@@ -1,6 +1,3 @@
 docs/
 README.md
 CHANGELOG.md
-# apps/cli copies these two into dist
-!apps/cli/README.md
-!apps/cli/CHANGELOG.md
