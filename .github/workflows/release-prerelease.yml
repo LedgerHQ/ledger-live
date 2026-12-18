@@ -143,9 +143,104 @@ jobs:
           LLD: LLD(${{ steps.post-desktop-version.outputs.version }})
           LLM: LLM(${{ steps.post-mobile-version.outputs.version }})
           GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
+      - name: detect the first desktop prerelease of a release
+        id: first-prerelease
+        if: ${{ github.event_name == 'push' && github.ref_name == 'release' && steps.desktop-version.outputs.version != steps.post-desktop-version.outputs.version }}
+        env:
+          VERSION: ${{ steps.post-desktop-version.outputs.version }}
+        run: |
+          if [[ "$VERSION" == *-next.0 ]]; then
+            echo "value=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: resolve the commit of the first prerelease
+        id: first-commit
+        if: ${{ steps.first-prerelease.outputs.value == 'true' }}
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EXPECTED_VERSION: ${{ steps.post-desktop-version.outputs.version }}
+        run: |
+          git fetch origin "$REF_NAME"
+          sha=$(git rev-parse FETCH_HEAD)
+          version=$(git show "$sha:apps/ledger-live-desktop/package.json" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+          if [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "::error::$sha has desktop version $version, expected $EXPECTED_VERSION"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        name: trigger the first prerelease build for desktop without the update feed
+        if: ${{ steps.first-prerelease.outputs.value == 'true' }}
+        env:
+          SHA: ${{ steps.first-commit.outputs.sha }}
+        with:
+          github-token: ${{ steps.generate-token.outputs.token }}
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: "ledgerhq",
+              repo: "ledger-live-build",
+              ref: "main",
+              workflow_id: "pre-desktop.yml",
+              inputs: {
+                ref: process.env.SHA,
+                "skip-update-feed": "true",
+              }
+            });
+      - name: bump desktop to the second prerelease
+        id: second-version
+        if: ${{ steps.first-prerelease.outputs.value == 'true' }}
+        env:
+          FIRST_VERSION: ${{ steps.post-desktop-version.outputs.version }}
+          SHA: ${{ steps.first-commit.outputs.sha }}
+        run: |
+          git reset --hard "$SHA"
+          version="${FIRST_VERSION%.0}.1"
+          npm pkg set version="$version" --prefix apps/ledger-live-desktop
+          git add apps/ledger-live-desktop/package.json
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: commit the second prerelease
+        if: ${{ steps.first-prerelease.outputs.value == 'true' }}
+        uses: planetscale/ghcommit-action@c6125dee9e9c0daebc4adea9f68ead8293414174 # v0.2.9
+        with:
+          commit_message: "chore(prerelease): :rocket: update test prerelease [LLD(${{ steps.second-version.outputs.version }})] [skip ci]"
+          repo: ${{ github.repository }}
+          branch: ${{ github.ref_name }}
+        env:
+          GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
+      - name: resolve the commit of the second prerelease
+        id: second-commit
+        if: ${{ steps.first-prerelease.outputs.value == 'true' }}
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EXPECTED_VERSION: ${{ steps.second-version.outputs.version }}
+        run: |
+          git fetch origin "$REF_NAME"
+          sha=$(git rev-parse FETCH_HEAD)
+          version=$(git show "$sha:apps/ledger-live-desktop/package.json" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')
+          if [ "$version" != "$EXPECTED_VERSION" ]; then
+            echo "::error::$sha has desktop version $version, expected $EXPECTED_VERSION"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        name: trigger the second prerelease build for desktop
+        if: ${{ steps.first-prerelease.outputs.value == 'true' }}
+        env:
+          SHA: ${{ steps.second-commit.outputs.sha }}
+        with:
+          github-token: ${{ steps.generate-token.outputs.token }}
+          script: |
+            await github.rest.actions.createWorkflowDispatch({
+              owner: "ledgerhq",
+              repo: "ledger-live-build",
+              ref: "main",
+              workflow_id: "pre-desktop.yml",
+              inputs: {
+                ref: process.env.SHA,
+              }
+            });
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         name: trigger prerelease build for desktop
-        if: ${{ steps.desktop-version.outputs.version != steps.post-desktop-version.outputs.version }}
+        if: ${{ steps.desktop-version.outputs.version != steps.post-desktop-version.outputs.version && steps.first-prerelease.outputs.value != 'true' }}
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUTS_REF: ${{ inputs.ref }}
