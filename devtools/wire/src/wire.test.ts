@@ -129,6 +129,13 @@ describe("buildTargetUrl", () => {
     expect(new URLSearchParams(url.split("?")[1]).get("target")).toBe("desktop");
   });
 
+  it("should include the host platform and version when provided", () => {
+    const url = buildTargetUrl({ ...BASE_OPTIONS, platform: "ios", version: "3.100.0" });
+    const qs = new URLSearchParams(url.split("?")[1]);
+    expect(qs.get("platform")).toBe("ios");
+    expect(qs.get("version")).toBe("3.100.0");
+  });
+
   it("should append with ? when the base URL has no query string", () => {
     expect(buildTargetUrl({ ...BASE_OPTIONS })).toMatch(/^ws:\/\/localhost:9090\?/);
   });

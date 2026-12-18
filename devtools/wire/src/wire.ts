@@ -12,6 +12,10 @@ export type WireTransportOptions = {
   role: Role;
   id: string;
   target?: string;
+  /** Host-declared platform, shown by the relay directory. */
+  platform?: string;
+  /** Host-declared app version, shown by the relay directory. */
+  version?: string;
   socketFactory?: (url: string, protocols?: string | string[]) => WebSocketLike;
 };
 
@@ -50,6 +54,8 @@ export function buildTargetUrl(options: WireTransportOptions): string {
     role: options.role,
     id: options.id,
     target: options.target,
+    platform: options.platform,
+    version: options.version,
   });
 }
 
