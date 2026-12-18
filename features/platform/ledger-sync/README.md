@@ -17,7 +17,7 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `useRestoreKeyRing` | Reloads the key tree after a rotation; runs on `refetch` only, resolves `restored`, `dropped` or `failed` |
 | `useInitMemberKey` | Gives this instance a member key when it has none |
 | `useLedgerSyncMembers` | The members list of the key tree; errors go to `onError` |
-| `useLedgerSyncErrorRecovery` | Resets, restores or ignores after a members error, by category; `resetOnUnresolvedMembers` (required), `logError` |
+| `useLedgerSyncErrorRecovery` | Resets, restores or ignores after a members error, by category; `logError`, and two required options: `namedTreeNotFound` (`reset`: a `TrustchainNotFound` named by the SDK or client resets like any lost key tree; `ignore`: left to the app, only a missing tree the backend reported resets) and `unresolvedMembers` (`ignore`: a members `refetch` without a member key never resets; `reset-without-key-tree`: it resets when the store holds no key tree either) |
 | `useOnKeyRingRefreshNeeded` | The `onRefreshNeeded` port of the watcher; `resetOnCategories`, `readTreeIdAt` |
 | `useDestroyLedgerSync` | Deletes the backup and resolves how it ended (`destroyed`, `local-reset`, `unavailable`, `superseded` with `backupDeleted`, true once the Cloud Sync data was deleted, whether or not the key tree was left); `onBeforeReset`, `onAfterReset`, `onError` |
 | `useLedgerSyncServiceStatus` | Health of the key ring backend (through the client) and of Cloud Sync, as a `state` (`disabled`, `checking`, `available`, `failed`); `enabled` (required) |
