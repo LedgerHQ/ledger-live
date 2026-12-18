@@ -4,6 +4,7 @@ import network from "@ledgerhq/live-network";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../config";
 import { TronTransactionExpired } from "../types/errors";
+import { encode58Check } from "./format";
 import {
   broadcastHexTron,
   broadcastTron,
@@ -658,6 +659,11 @@ describe("getLastBlock / getBlock / getBlockWithTransactions / getTransactionInf
 });
 
 describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
+  beforeEach(() => {
+    // The internal-transactions endpoint is requested last: unless a test queues its page, empty.
+    mockedNetwork.mockResolvedValue(mockResponse({ data: [], meta: {} }));
+  });
+
   const validNativeTx = {
     ret: [{ contractRet: "SUCCESS", fee: 0 }],
     signature: ["sig"],
@@ -773,7 +779,7 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
     expect(result.native.txs).toEqual([]);
   });
 
-  it("fetchTronAccountTxsPage drops malformed and successful smart contract native records", async () => {
+  it("fetchTronAccountTxsPage drops malformed native records and values successful calls at their call value", async () => {
     mockedNetwork
       .mockResolvedValueOnce(
         mockResponse({ data: [validNativeTx, malformedTx, successfulSmartContract], meta: {} }),
@@ -791,7 +797,13 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
       order: "desc",
     });
 
-    expect(result.native.txs.map(t => t.txID)).toEqual(["tx-native"]);
+    expect(result.native.txs.map(t => t.txID)).toEqual(["tx-native", "tx-smart-success"]);
+    expect(result.native.txs[1]).toMatchObject({
+      isCallValue: true,
+      to: encode58Check(recipientHex),
+      value: new BigNumber(0),
+      tokenType: undefined,
+    });
     expect(result.native.rawTimestamps).toHaveLength(3);
     expect(result.native.next).toBeUndefined();
     expect(result.trc20.txs.map(t => t.txID)).toEqual(["tx-smart-success"]);
@@ -862,6 +874,7 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
       mockedNetwork
         .mockResolvedValueOnce(mockResponse({ data: [], meta: {} }))
         .mockResolvedValueOnce(mockResponse({ data: [constructorMintTrc20Tx], meta: {} }))
+        .mockResolvedValueOnce(mockResponse({ data: [], meta: {} }))
         .mockResolvedValueOnce(mockResponse(info));
     }
 
@@ -970,6 +983,7 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
       mockedNetwork
         .mockResolvedValueOnce(mockResponse({ data: [], meta: {} }))
         .mockResolvedValueOnce(mockResponse({ data: [constructorMintTrc20Tx], meta: {} }))
+        .mockResolvedValueOnce(mockResponse({ data: [], meta: {} }))
         .mockRejectedValueOnce(new Error("trongrid is down"));
 
       const result = await fetchTronAccountTxsPage(mockLogger, mockConfig, deployerBase58, {
@@ -992,7 +1006,7 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
         order: "asc",
       });
 
-      expect(mockedNetwork).toHaveBeenCalledTimes(2);
+      expect(mockedNetwork).toHaveBeenCalledTimes(3);
     });
   });
 
@@ -1010,6 +1024,118 @@ describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
       expect.objectContaining({
         url: expect.stringMatching(/max_timestamp=999/),
       }),
+    );
+  });
+
+  it("fetchTronAccountTxsPage reads the account's internal transactions with the same query", async () => {
+    await fetchTronAccountTxsPage(mockLogger, mockConfig, senderBase58, {
+      limit: 10,
+      minTimestamp: 5,
+      order: "asc",
+      maxTimestamp: 999,
+    });
+
+    expect(mockedNetwork).toHaveBeenCalledWith({
+      url: `${TRON_BASE_URL}/v1/accounts/${senderBase58}/internal-transactions?limit=10&min_timestamp=5&max_timestamp=999&order_by=block_timestamp,asc`,
+    });
+  });
+
+  const internalRecord = (
+    txID: string,
+    block_timestamp: number,
+    rejected = false,
+    note = "call",
+  ) => ({
+    internal_tx_id: `${txID}-internal`,
+    tx_id: txID,
+    from_address: recipientHex,
+    to_address: senderHex,
+    block_timestamp,
+    data: { note, rejected, call_value: { _: 5 } },
+  });
+
+  it("fetchTronAccountTxsEndpointPage lists the transactions of the internal-transactions page", async () => {
+    mockedNetwork.mockResolvedValueOnce(
+      mockResponse({
+        data: [
+          internalRecord("a", 3000),
+          internalRecord("b", 2000, true),
+          internalRecord("c", 1000),
+        ],
+        meta: { links: { next: "https://api.trongrid.io/v1/page-3" } },
+      }),
+    );
+
+    const page = await fetchTronAccountTxsEndpointPage(
+      mockLogger,
+      mockConfig,
+      "internal",
+      `${TRON_BASE_URL}/v1/page-2`,
+    );
+
+    expect(page).toEqual({
+      rawTimestamps: [3000, 2000, 1000],
+      txs: [],
+      internalTransferTxs: [
+        { txID: "a", date: new Date(3000) },
+        { txID: "c", date: new Date(1000) },
+      ],
+      next: `${TRON_BASE_URL}/v1/page-3`,
+    });
+  });
+
+  it("fetchTronAccountTxsEndpointPage skips internal transactions that send no value to their receiver", async () => {
+    mockedNetwork.mockResolvedValueOnce(
+      mockResponse({
+        data: [
+          internalRecord("call", 6000),
+          internalRecord("create", 5000, false, "create"),
+          internalRecord("suicide", 4000, false, "suicide"),
+          internalRecord("delegate", 3000, false, "delegateResourceOfENERGY"),
+          internalRecord("freeze", 2000, false, "freezeBalanceV2ForBANDWIDTH"),
+          internalRecord("reward", 1000, false, "withdrawReward"),
+        ],
+        meta: {},
+      }),
+    );
+
+    const page = await fetchTronAccountTxsEndpointPage(
+      mockLogger,
+      mockConfig,
+      "internal",
+      `${TRON_BASE_URL}/v1/page-1`,
+    );
+
+    expect(page.internalTransferTxs?.map(tx => tx.txID)).toEqual(["call", "create", "suicide"]);
+  });
+
+  it("fetchTronAccountTxsEndpointPage moves only TronGrid's own next links to the configured host", async () => {
+    const nextOf = async (next: string) => {
+      mockedNetwork.mockResolvedValueOnce(mockResponse({ data: [], meta: { links: { next } } }));
+      const page = await fetchTronAccountTxsEndpointPage(
+        mockLogger,
+        mockConfig,
+        "internal",
+        `${TRON_BASE_URL}/v1/page-1`,
+      );
+      return page.next;
+    };
+
+    expect(await nextOf("https://api.trongrid.io/v1/page-2")).toBe(`${TRON_BASE_URL}/v1/page-2`);
+    expect(await nextOf("https://api.shasta.trongrid.io/v1/page-2")).toBe(
+      `${TRON_BASE_URL}/v1/page-2`,
+    );
+    expect(await nextOf("https://apiXtrongrid.io/v1/page-2")).toBe(
+      "https://apiXtrongrid.io/v1/page-2",
+    );
+    expect(await nextOf("https://api.trongrid.io:443/v1/page-2")).toBe(
+      `${TRON_BASE_URL}/v1/page-2`,
+    );
+    expect(await nextOf("https://api.trongrid.io.example.org/v1/page-2")).toBe(
+      "https://api.trongrid.io.example.org/v1/page-2",
+    );
+    expect(await nextOf("https://api..trongrid.io/v1/page-2")).toBe(
+      "https://api..trongrid.io/v1/page-2",
     );
   });
 

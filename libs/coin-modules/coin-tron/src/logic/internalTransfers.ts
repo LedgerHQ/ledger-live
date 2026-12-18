@@ -1,5 +1,6 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { encode58Check } from "../network/format";
+import { isValueTransferNote } from "../network/internalTxNotes";
 import type { TransactionInfoTronAPI } from "../network/types";
 
 /** A value a contract moved during a transaction, as read from the transaction's receipt. */
@@ -15,16 +16,9 @@ export type InternalTransfer = {
   tokenId?: string;
 };
 
-/**
- * The notes of the internal transactions that move value between accounts. TVM freeze, delegate,
- * vote and withdraw operations are internal transactions too, but their value is staked, delegated
- * or withdrawn rather than sent to the address they name.
- * @see https://github.com/tronprotocol/java-tron/blob/71654e1700b56712815d922e781538d18a648953/chainbase/src/main/java/org/tron/core/capsule/utils/TransactionUtil.java#L127-L139
- */
-const VALUE_TRANSFER_NOTES = new Set(["call", "create", "suicide"]);
-
-const isValueTransfer = (note: string | undefined): boolean =>
-  VALUE_TRANSFER_NOTES.has(Buffer.from(note ?? "", "hex").toString("utf8"));
+/** A receipt's note is hex-encoded, unlike the account internal-transactions endpoint's. */
+const isValueTransfer = (hexNote: string | undefined): boolean =>
+  isValueTransferNote(Buffer.from(hexNote ?? "", "hex").toString("utf8"));
 
 /**
  * Every value moved by the contracts a transaction called: TRX sent by a contract (a DEX payout,
