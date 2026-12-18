@@ -300,6 +300,30 @@ function useRetry(connect: () => void, onRetry?: () => void) {
   }, [connect, onRetry]);
 }
 
+function useUnseededIntro(
+  run: DeviceOnboardingFlowHostRun,
+  device: OnboardingDevice | null,
+  isUnseeded: boolean,
+) {
+  const introModelId = isUnseeded && run.state === "awaitingStart" ? device?.modelId : undefined;
+  const { liveDevice } = run;
+  const [languageDone, setLanguageDone] = useState(false);
+  const languageDevice = useMemo<Device | undefined>(() => {
+    if (!liveDevice) return undefined;
+    const modelId = liveDevice.modelId as Device["modelId"];
+    if (!isSyncOnboardingSupported(modelId)) return undefined;
+    return { ...liveDevice, modelId, wired: liveDevice.wired ?? true };
+  }, [liveDevice]);
+  const checkingLanguage = !!introModelId && !run.error && !!languageDevice && !languageDone;
+  const onLanguageDone = useCallback(() => setLanguageDone(true), []);
+  const { languageDialog } = useChangeLanguagePrompt({
+    device: checkingLanguage ? languageDevice : undefined,
+    onDone: onLanguageDone,
+    presentation: "dialog",
+  });
+  return { introModelId, checkingLanguage, languageDialog };
+}
+
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   postSetup,
@@ -418,28 +442,22 @@ export function useDeviceOnboardingFlowHostViewModel({
   const recoveringDrop =
     powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);
 
-  const atUnseededIntro =
-    onboardingDevice !== null && dmkModelId !== null && isUnseeded && run.state === "awaitingStart";
-  const [languageDone, setLanguageDone] = useState(false);
-  const languageDevice = useMemo<Device | undefined>(
-    () =>
-      liveDevice && isSyncOnboardingSupported(liveDevice.modelId as Device["modelId"])
-        ? {
-            deviceId: liveDevice.deviceId,
-            deviceName: liveDevice.deviceName,
-            modelId: liveDevice.modelId as Device["modelId"],
-            wired: liveDevice.wired ?? true,
-          }
-        : undefined,
-    [liveDevice],
+  const { introModelId, checkingLanguage, languageDialog } = useUnseededIntro(
+    run,
+    onboardingDevice,
+    isUnseeded,
   );
-  const checkingLanguage = atUnseededIntro && !run.error && !!languageDevice && !languageDone;
-  const onLanguageDone = useCallback(() => setLanguageDone(true), []);
-  const { languageDialog } = useChangeLanguagePrompt({
-    device: checkingLanguage ? languageDevice : undefined,
-    onDone: onLanguageDone,
-    presentation: "dialog",
-  });
+  const connectingModel: FlowModel = {
+    status: "connecting",
+    title: t("deviceOnboarding.connection.connecting"),
+    closeLabel,
+    onQuit: activeOnQuit,
+    unlockSheet,
+    powerOnSheet,
+    reconnectSheet,
+    suspendSheets: screenSuspendSheets,
+    quitConfirmation: visibleQuitConfirmation,
+  };
 
   let model: FlowModel;
   if (showsFailure(run, phase, recoveringDrop || updateFlowActive)) {
@@ -466,31 +484,21 @@ export function useDeviceOnboardingFlowHostViewModel({
     };
   } else if (postSetup) {
     model = postSetup;
-  } else if (checkingLanguage) {
-    model = {
-      status: "connecting",
-      title: t("deviceOnboarding.connection.connecting"),
-      closeLabel,
-      onQuit: activeOnQuit,
-      unlockSheet,
-      powerOnSheet,
-      reconnectSheet,
-      suspendSheets: screenSuspendSheets,
-      quitConfirmation: visibleQuitConfirmation,
-    };
-  } else if (atUnseededIntro) {
-    model = {
-      status: "unseededIntroKaraoke",
-      unseededIntroKaraoke: {
-        deviceModelId: dmkModelId,
-        funnelProps,
-        suspendSheets: funnelSuspendSheets,
-        onFinish: () => run.send({ type: "CONTINUE" }),
-        onClose: activeOnQuit,
-      },
-      unlockSheet,
-      quitConfirmation: visibleQuitConfirmation,
-    };
+  } else if (introModelId) {
+    model = checkingLanguage
+      ? connectingModel
+      : {
+          status: "unseededIntroKaraoke",
+          unseededIntroKaraoke: {
+            deviceModelId: introModelId,
+            funnelProps,
+            suspendSheets: funnelSuspendSheets,
+            onFinish: () => run.send({ type: "CONTINUE" }),
+            onClose: activeOnQuit,
+          },
+          unlockSheet,
+          quitConfirmation: visibleQuitConfirmation,
+        };
   } else if (onboardingDevice && visibleStage) {
     model = {
       status: "setup",
@@ -537,17 +545,7 @@ export function useDeviceOnboardingFlowHostViewModel({
       quitConfirmation: visibleQuitConfirmation,
     };
   } else {
-    model = {
-      status: "connecting",
-      title: t("deviceOnboarding.connection.connecting"),
-      closeLabel,
-      onQuit: activeOnQuit,
-      unlockSheet,
-      powerOnSheet,
-      reconnectSheet,
-      suspendSheets: screenSuspendSheets,
-      quitConfirmation: visibleQuitConfirmation,
-    };
+    model = connectingModel;
   }
 
   return { model, syncOffer, updateDialogs: updateHost ?? null, languageDialog };

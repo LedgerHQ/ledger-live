@@ -56,14 +56,14 @@ type Props = {
 function ConnectedLanguageAction({
   device,
   ...props
-}: {
+}: Readonly<{
   device: Device;
   request: { language: Language };
   Result: () => React.JSX.Element;
   onResult: () => void;
   onError?: (error: Error) => void;
   inlineRetry: boolean;
-}) {
+}>) {
   const status = action.useHook(device, props.request);
   useKeepScreenAwake(true);
   const busy =

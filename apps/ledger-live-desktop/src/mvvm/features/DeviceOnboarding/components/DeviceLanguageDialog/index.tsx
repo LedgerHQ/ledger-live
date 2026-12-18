@@ -5,6 +5,6 @@ import { useDeviceLanguageDialogViewModel } from "./useDeviceLanguageDialogViewM
 
 export { deviceLanguageDialogTestIds } from "./DeviceLanguageDialogView";
 
-export function DeviceLanguageDialog(props: DeviceLanguageDialogProps) {
+export function DeviceLanguageDialog(props: Readonly<DeviceLanguageDialogProps>) {
   return <DeviceLanguageDialogView {...useDeviceLanguageDialogViewModel(props)} />;
 }
