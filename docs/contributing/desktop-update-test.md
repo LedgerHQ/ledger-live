@@ -20,4 +20,4 @@ Every release produces two desktop prereleases on the `next` channel so QA can t
 
 - No update offered: the `.1` run did not publish `next*.yml`. Re-run it from `ledger-live-build`.
 - Only hotfixes and `workflow_dispatch` runs build a single prerelease. The pair is made on pushes to `release` only.
-- Re-running `release-prerelease.yml` does not create a second pair: it only acts when the version moves to `-next.0`.
+- A build failed: re-run that `pre-desktop.yml` run in `ledger-live-build`. Do not re-run `release-prerelease.yml`: the composite stops with an error once the branch is past the first prerelease, so a pair is never dispatched twice.
