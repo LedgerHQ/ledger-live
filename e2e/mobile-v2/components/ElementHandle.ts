@@ -357,7 +357,7 @@ export class ElementHandle {
     await this.pollUntil(
       async () => {
         if (!(await this.isExisting())) return false;
-        const parsed = parseJson(await (await this.wdioElement).getText());
+        const parsed = parseJson(await this.wdioElement.getText());
         return (
           typeof parsed === "object" &&
           parsed !== null &&
