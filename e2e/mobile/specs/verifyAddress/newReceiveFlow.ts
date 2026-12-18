@@ -2,17 +2,10 @@ import { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
-import { overrideLiveConfig } from "@e2e/bridge/server";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 import { FF_NEW_RECEIVE_FLOW } from "@e2e/utils/featureFlagUtils";
 
-type ReceiveFlowTestOptions = TestMetaOptions & {
-  account: AccountType;
-  /** Live config keys applied before the app init. */
-  liveConfigOverrides?: Record<string, unknown>;
-  /** Seed the account with its derivation scheme. */
-  useScheme?: boolean;
-};
+type ReceiveFlowTestOptions = TestMetaOptions & { account: AccountType };
 
 type ReceiveFlowCopyTestOptions = ReceiveFlowTestOptions & {
   /** The Copy tile reads this once the address is copied. */
@@ -22,19 +15,11 @@ type ReceiveFlowCopyTestOptions = ReceiveFlowTestOptions & {
 /** The base userdata marks the first-use verify hint as seen, as it dims the screen. */
 const VERIFY_HINT_UNSEEN = { receiveVerifyHint: { hasSeenReceiveVerifyHint: false } };
 
-async function initReceiveFlowApp(
-  account: AccountType,
-  options?: {
-    verifyHintUnseen?: boolean;
-    liveConfigOverrides?: Record<string, unknown>;
-    useScheme?: boolean;
-  },
-) {
-  if (options?.liveConfigOverrides) await overrideLiveConfig(options.liveConfigOverrides);
+async function initReceiveFlowApp(account: AccountType, options?: { verifyHintUnseen: boolean }) {
   await app.init({
     speculosApp: account.currency.speculosApp,
     appState: options?.verifyHintUnseen ? VERIFY_HINT_UNSEEN : undefined,
-    cliCommands: [liveDataCommand(account, { useScheme: options?.useScheme })],
+    cliCommands: [liveDataCommand(account)],
     featureFlags: FF_NEW_RECEIVE_FLOW,
   });
   await app.mainNavigation.waitForWallet40Ready();
@@ -47,11 +32,11 @@ async function openReceiveFromAccount(account: AccountType) {
 }
 
 export function runReceiveFlowVerifyTest(options: ReceiveFlowTestOptions) {
-  const { account, tmsLinks, tags, liveConfigOverrides, useScheme } = options;
+  const { account, tmsLinks, tags } = options;
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - verify", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account, { liveConfigOverrides, useScheme });
+      await initReceiveFlowApp(account);
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));
