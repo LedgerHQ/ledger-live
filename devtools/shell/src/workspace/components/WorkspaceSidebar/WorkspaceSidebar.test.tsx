@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { render, screen } from "@support/jest/devtools/web";
 import { Category } from "@devtools/registry";
 import { resetSessionExpandedGroup } from "../../hooks/useSessionExpandedGroup";
+import { resetSessionSidebarCollapsed } from "../../hooks/useSessionSidebarCollapsed";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 
 const groups = [
@@ -32,7 +33,12 @@ function renderSidebar(props: Partial<Parameters<typeof WorkspaceSidebar>[0]> = 
 
 const expandGroup = (name: RegExp) => userEvent.click(screen.getByRole("button", { name }));
 
-afterEach(resetSessionExpandedGroup);
+const collapseSidebar = () => userEvent.click(screen.getByRole("button", { name: /collapse/i }));
+
+afterEach(() => {
+  resetSessionExpandedGroup();
+  resetSessionSidebarCollapsed();
+});
 
 describe("WorkspaceSidebar", () => {
   it("shows every group of the catalog, collapsed", () => {
@@ -108,5 +114,44 @@ describe("WorkspaceSidebar", () => {
     const toggle = screen.getByRole("button", { name: /collapse/i });
     while (document.activeElement !== toggle) await user.tab();
     expect(toggle).toHaveFocus();
+  });
+
+  describe("collapsed", () => {
+    it("shows the group entries only, not their tools", async () => {
+      renderSidebar();
+      await expandGroup(/Configuration/);
+      await collapseSidebar();
+      expect(screen.getByRole("button", { name: /Configuration/ })).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      expect(screen.queryByRole("button", { name: /Env/ })).not.toBeInTheDocument();
+    });
+
+    it("marks the group of the focused tool active", async () => {
+      renderSidebar({ focusedToolId: "env" });
+      await expandGroup(/Configuration/);
+      await collapseSidebar();
+      expect(screen.getByRole("button", { name: /Configuration/ })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    });
+
+    it("expands the sidebar with the group open when a group is clicked", async () => {
+      renderSidebar();
+      await collapseSidebar();
+      await userEvent.click(screen.getByRole("button", { name: /Features & flows/ }));
+      expect(screen.getByRole("button", { name: /Cloud sync/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /collapse/i })).toBeInTheDocument();
+    });
+
+    it("stays collapsed for the next sidebar of the session", async () => {
+      const { unmount } = renderSidebar();
+      await collapseSidebar();
+      unmount();
+      renderSidebar();
+      expect(screen.getByRole("button", { name: /expand/i })).toBeInTheDocument();
+    });
   });
 });

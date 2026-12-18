@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ToolId } from "@devtools/registry";
 import type { SidebarGroupEntry } from "../../types";
 import { useSessionExpandedGroup } from "../../hooks/useSessionExpandedGroup";
+import { useSessionSidebarCollapsed } from "../../hooks/useSessionSidebarCollapsed";
 
 export type WorkspaceSidebarProps = Readonly<{
   groups: readonly SidebarGroupEntry[];
@@ -31,7 +32,8 @@ export function useWorkspaceSidebarViewModel({
   onOpen,
   onOpenInSplit,
 }: WorkspaceSidebarProps) {
-  const [expandedGroup, toggleGroup] = useSessionExpandedGroup();
+  const [expandedGroup, toggleGroup, expandGroup] = useSessionExpandedGroup();
+  const [collapsed, setCollapsed] = useSessionSidebarCollapsed();
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -43,19 +45,33 @@ export function useWorkspaceSidebarViewModel({
     return () => window.removeEventListener("blur", dropSidebarFocus);
   }, []);
 
-  const isGroupExpanded = useCallback((key: string) => expandedGroup === key, [expandedGroup]);
+  const isGroupExpanded = useCallback(
+    (key: string) => !collapsed && expandedGroup === key,
+    [collapsed, expandedGroup],
+  );
 
   const active = useMemo(
     () => activeSidebarValue(groups, isGroupExpanded, focusedToolId),
     [groups, isGroupExpanded, focusedToolId],
   );
 
+  const pressGroup = useCallback(
+    (key: string) => {
+      if (!collapsed) return toggleGroup(key);
+      expandGroup(key);
+      setCollapsed(false);
+    },
+    [collapsed, toggleGroup, expandGroup, setCollapsed],
+  );
+
   return {
     navRef,
     groups,
     active,
+    collapsed,
+    setCollapsed,
     isGroupExpanded,
-    pressGroup: toggleGroup,
+    pressGroup,
     focusedToolId,
     otherPaneToolId,
     onOpen,

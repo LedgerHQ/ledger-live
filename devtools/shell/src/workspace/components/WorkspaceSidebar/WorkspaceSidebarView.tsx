@@ -11,6 +11,8 @@ export function WorkspaceSidebarView({
   navRef,
   groups,
   active,
+  collapsed,
+  setCollapsed,
   isGroupExpanded,
   pressGroup,
   focusedToolId,
@@ -19,7 +21,13 @@ export function WorkspaceSidebarView({
   onOpenInSplit,
 }: WorkspaceSidebarViewModel) {
   return (
-    <SideBar ref={navRef} active={active} data-testid="workspace-sidebar">
+    <SideBar
+      ref={navRef}
+      active={active}
+      collapsed={collapsed}
+      onCollapsedChange={setCollapsed}
+      data-testid="workspace-sidebar"
+    >
       <SideBarLeading className="-mx-16 -my-2 overflow-y-auto py-2 ps-16 pe-6 scrollbar-custom scrollbar-gutter-stable">
         {groups.map(group => (
           <SidebarGroup
