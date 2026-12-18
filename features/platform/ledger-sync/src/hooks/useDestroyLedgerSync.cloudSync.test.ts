@@ -31,7 +31,7 @@ const server = setupServer(
   http.delete(`${BASE}/atomic/v1/:slug`, async ({ request }) => {
     deletions.push(new URL(request.url).searchParams.get("id") ?? "");
     await holdDeletion;
-    return new HttpResponse(null, { status: 204 });
+    return HttpResponse.json({}, { status: 200 });
   }),
 );
 
@@ -188,34 +188,22 @@ describe("useDestroyLedgerSync with the Cloud Sync adapter of the apps", () => {
     expect(walletDocument(store)).toEqual({ data: null, version: 0 });
   });
 
-  it("should count a Cloud Sync document that is already gone as deleted, then leave the key tree", async () => {
-    server.use(
-      http.delete(`${BASE}/atomic/v1/:slug`, () => HttpResponse.json({}, { status: 404 })),
-    );
-    const { result, store } = render();
+  it.each([404, 500])(
+    "should leave nothing local changed when the server answers the deletion with %i",
+    async status => {
+      server.use(http.delete(`${BASE}/atomic/v1/:slug`, () => HttpResponse.json({}, { status })));
+      const { result, store } = render();
 
-    let outcome: LedgerSyncDestroyOutcome | undefined;
-    await act(async () => {
-      outcome = await result.current.destroy();
-    });
+      let failure: unknown;
+      await act(async () => {
+        failure = await result.current.destroy().catch((error: unknown) => error);
+      });
 
-    expect(outcome).toEqual({ type: "destroyed", treeDestroyed: true });
-    expect(result.current.leaveTree).toHaveBeenCalledTimes(1);
-    expect(selectIsKeyRingMember(store.getState())).toBe(false);
-  });
-
-  it("should leave nothing local changed when the server refuses the deletion", async () => {
-    server.use(
-      http.delete(`${BASE}/atomic/v1/:slug`, () => new HttpResponse(null, { status: 500 })),
-    );
-    const { result, store } = render();
-
-    await act(async () => {
-      await expect(result.current.destroy()).rejects.toBeDefined();
-    });
-
-    expect(walletDocument(store)).toEqual({ data: { accounts: ["old"] }, version: 2 });
-    expect(result.current.leaveTree).not.toHaveBeenCalled();
-    expect(selectIsKeyRingMember(store.getState())).toBe(true);
-  });
+      expect(failure).toMatchObject({ name: "CloudSyncHttpError", status });
+      expect(failure).not.toBeInstanceOf(LedgerSyncDestroyPartialError);
+      expect(walletDocument(store)).toEqual({ data: { accounts: ["old"] }, version: 2 });
+      expect(result.current.leaveTree).not.toHaveBeenCalled();
+      expect(selectIsKeyRingMember(store.getState())).toBe(true);
+    },
+  );
 });
