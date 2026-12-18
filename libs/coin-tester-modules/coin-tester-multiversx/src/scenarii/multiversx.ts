@@ -152,7 +152,6 @@ export const scenarioMultiversx: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: DERIVATION_PATH,
       currency: MULTIVERSX,
-      derivationMode: "",
     });
     const account = makeAccount(address);
 

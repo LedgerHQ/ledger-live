@@ -94,7 +94,7 @@ describe("createSigner", () => {
       mockGetAddress.mockResolvedValue({ address: addressBuffer });
 
       const signer = createSigner(dmkTransport);
-      await signer.getAddress("44'/501'/0'/0'", { derivationMode: "solanaMain" });
+      await signer.getAddress("44'/501'/0'/0'", {});
 
       expect(mockGetAddress).toHaveBeenCalledWith("44'/501'/0'/0'", false);
     });
@@ -138,7 +138,6 @@ describe("solanaGetAddress", () => {
       path: "44'/501'/0'/0'",
       verify: false,
       currency: getCryptoCurrencyById("solana"),
-      derivationMode: "solanaMain",
     });
 
     expect(result).toEqual({
@@ -159,7 +158,6 @@ describe("solanaGetAddress", () => {
       path: "44'/501'/1'/0'",
       verify: true,
       currency: getCryptoCurrencyById("solana"),
-      derivationMode: "solanaMain",
     });
 
     expect(signerContext).toHaveBeenCalledWith("my-device", expect.any(Function));
