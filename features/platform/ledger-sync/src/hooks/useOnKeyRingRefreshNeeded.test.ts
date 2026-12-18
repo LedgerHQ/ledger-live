@@ -120,6 +120,62 @@ describe("useOnKeyRingRefreshNeeded", () => {
     expect(selectHasKeyRingMemberKey(store.getState())).toBe(true);
   });
 
+  describe("after the client was replaced by a backend switch", () => {
+    function renderSwitchingRefresh(options: KeyRingRefreshOptions) {
+      const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const sequence: string[] = [];
+      listenToAnalytics(sequence);
+      const rendered = renderLedgerSyncHook(
+        (client: KeyRingClient) => useOnKeyRingRefreshNeeded(client, options),
+        { sequence, initialProps: fakeKeyRingClient({ restore: () => held.promise }) },
+      );
+      const state = rendered.store.getState().trustchain;
+      let pending!: Promise<void>;
+      act(() => {
+        pending = rendered.result.current(selectKeyRingSession(rendered.store.getState()));
+      });
+      rendered.rerender(fakeKeyRingClient());
+      sequence.length = 0;
+      return { ...rendered, held, state, sequence, pending };
+    }
+
+    it.each([
+      ["desktop", DESKTOP],
+      ["mobile", MOBILE],
+    ])(
+      "should drop a late restored key tree from the old backend with the %s options",
+      async (_app, options) => {
+        const { store, held, state, pending } = renderSwitchingRefresh(options);
+
+        await act(async () => {
+          held.resolve(newTreeUpdate("old-backend-root"));
+          await pending;
+        });
+
+        expect(store.getState().trustchain).toEqual(state);
+      },
+    );
+
+    it.each([
+      ["member-removed", "desktop", DESKTOP, new KeyRingMemberRemovedError()],
+      ["member-removed", "mobile", MOBILE, new KeyRingMemberRemovedError()],
+      ["not-allowed", "mobile", MOBILE, new KeyRingNotAllowedError()],
+    ])(
+      "should keep the state on a late %s failure from the old backend with the %s options",
+      async (_category, _app, options, error) => {
+        const { store, held, state, sequence, pending } = renderSwitchingRefresh(options);
+
+        await act(async () => {
+          held.reject(error);
+          await pending;
+        });
+
+        expect(store.getState().trustchain).toEqual(state);
+        expect(sequence).toEqual([]);
+      },
+    );
+  });
+
   it("should do nothing without a member key", async () => {
     const restore = jest.fn();
     const { result, store } = renderRefresh(
