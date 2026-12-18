@@ -6,7 +6,7 @@ import type { AddAccountFlowProps } from "@features/flow-account-add";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { track } from "@shared/analytics";
 import { act, render } from "@tests/test-renderer";
-import { connectAccounts } from "~/config/account-data-setup";
+import { connectAccounts, syncDiscoveredAccounts } from "~/config/account-data-setup";
 import { prepareCurrency } from "~/bridge/cache";
 import { replaceAccounts } from "~/actions/accounts";
 import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
@@ -35,6 +35,11 @@ jest.mock("@react-navigation/elements", () => ({
   useHeaderHeight: () => HEADER_HEIGHT,
 }));
 
+jest.mock("~/config/account-data-setup", () => ({
+  ...jest.requireActual("~/config/account-data-setup"),
+  syncDiscoveredAccounts: jest.fn(),
+}));
+
 jest.mock("~/bridge/cache", () => ({
   prepareCurrency: jest.fn().mockResolvedValue(null),
 }));
@@ -49,7 +54,15 @@ jest.mock("~/components/ModalLock", () => ({ __esModule: true, default: () => nu
 const SOURCE = "MADSource";
 const HEADER_HEIGHT = 100;
 const bitcoin = getCryptoCurrencyById("bitcoin");
+const aleo = getCryptoCurrencyById("aleo");
+const canton = getCryptoCurrencyById("canton_network");
 const account = genAccount("bitcoin-1", { currency: bitcoin });
+const CANTON_PUBLIC_KEY = "a1b2c3d4";
+const cantonAccount = (isOnboarded: boolean) =>
+  ({
+    ...genAccount("canton-1", { currency: canton }),
+    cantonResources: { isOnboarded, publicKey: CANTON_PUBLIC_KEY },
+  }) as unknown as Account;
 
 function setup(params: Partial<Props["route"]["params"]> = {}, readOnlyModeEnabled = false) {
   const parentGoBack = jest.fn();
@@ -232,6 +245,72 @@ describe("AddAccountOnExecutor", () => {
 
     expect(onCloseNavigation).toHaveBeenCalledTimes(1);
     expect(navigation.goBack).not.toHaveBeenCalled();
+  });
+
+  describe("on a family that opts into the executor", () => {
+    it("shows the family's intro and continue variant before the scan", () => {
+      setup({ currency: aleo });
+
+      expect(flowProps().ConnectedIntro).toBeDefined();
+      expect(flowProps().continueVariant).toBe("share-view-key");
+    });
+
+    it("hands the accounts that need onboarding over to the family onboarding, skipping the success screen", async () => {
+      const synced = cantonAccount(false);
+      jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
+      const { navigation } = setup({ currency: canton });
+      const { add, onComplete } = flowProps();
+
+      let result: Awaited<ReturnType<typeof add>>;
+      await act(async () => {
+        result = await add([{ descriptor: fromLegacyAccount(synced) }] as never);
+      });
+      act(() => onComplete([{ descriptor: fromLegacyAccount(synced) }] as never));
+
+      expect(result!).toEqual({ added: 0 });
+      expect(navigation.replace).toHaveBeenCalledTimes(1);
+      expect(navigation.replace).toHaveBeenCalledWith(ScreenName.CantonOnboardAccount, {
+        accountsToAdd: [synced],
+        currency: canton,
+        addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+      });
+    });
+
+    it("rejects the add instead of opening the onboarding once the screen was removed", async () => {
+      const synced = cantonAccount(false);
+      jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
+      const { navigation, unmount } = setup({ currency: canton });
+      const { add } = flowProps();
+
+      unmount();
+
+      await expect(add([{ descriptor: fromLegacyAccount(synced) }] as never)).rejects.toThrow(
+        "closed before the onboarding handoff",
+      );
+      expect(navigation.replace).not.toHaveBeenCalled();
+    });
+
+    it("adds the accounts directly when they are already onboarded", async () => {
+      const synced = cantonAccount(true);
+      jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
+      const { navigation } = setup({ currency: canton });
+      const descriptor = fromLegacyAccount(synced);
+      const { add, onComplete } = flowProps();
+
+      await act(async () => {
+        await add([{ descriptor }] as never);
+      });
+      act(() => onComplete([{ descriptor }] as never));
+
+      expect(navigation.replace).not.toHaveBeenCalledWith(
+        ScreenName.CantonOnboardAccount,
+        expect.anything(),
+      );
+      expect(navigation.replace).toHaveBeenCalledWith(
+        ScreenName.AddAccountsSuccess,
+        expect.anything(),
+      );
+    });
   });
 
   describe("in read-only mode", () => {
