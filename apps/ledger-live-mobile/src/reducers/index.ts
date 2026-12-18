@@ -67,6 +67,7 @@ import { payCardAuthSlice, payCardLoginIntroSlice } from "@features/flow-pay-car
 import { payCardOnboardingWidgetSlice } from "@features/flow-pay-card-widget/state";
 import { accountAnalyticsIntroductionSlice } from "@features/flow-account-detail-analytics-notice/state";
 import { mockServerOverlaySlice } from "@features/flow-device-mock-server/state";
+import { avatarSlice } from "@domain/entity-avatar";
 import { contactsSlice } from "@domain/entity-contact";
 import { accountDataSlice } from "@domain/entity-account-data";
 import { accountReceivesSlice } from "@domain/entity-account-receive";
@@ -151,6 +152,7 @@ const appReducer = combineReducers({
   liveAppModal,
   supportedFiats: supportedFiatsSlice.reducer,
   contacts: contactsSlice.reducer,
+  avatar: avatarSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
   accountStaking: accountStakingSlice.reducer,

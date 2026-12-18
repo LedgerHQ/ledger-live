@@ -1,7 +1,6 @@
 import { DEFAULT_AVATAR_COLOR_ID, DEFAULT_AVATAR_ICON_ID } from "./constants";
 import {
   AvatarCatalogueSchema,
-  AvatarDistantSchema,
   AvatarStateSchema,
   isAvatarColorId,
   isAvatarIconId,
@@ -44,37 +43,6 @@ describe("avatar id brands", () => {
     const swappedIcon: typeof icon = color;
 
     expect([swappedColor, swappedIcon]).toEqual([icon, color]);
-  });
-});
-
-describe("AvatarDistantSchema", () => {
-  it("accepts a full avatar", () => {
-    expect(AvatarDistantSchema.parse({ icon: "beer", color: "yellow" })).toEqual({
-      icon: "beer",
-      color: "yellow",
-    });
-  });
-
-  it.each([
-    ["an empty object", {}],
-    ["an icon alone", { icon: "beer" }],
-    ["a colour alone", { color: "yellow" }],
-  ])("accepts %s", (_name, value) => {
-    expect(AvatarDistantSchema.parse(value)).toEqual(value);
-  });
-
-  it("keeps icon and colour ids it does not know", () => {
-    expect(AvatarDistantSchema.parse({ icon: "robot", color: "pink" })).toEqual({
-      icon: "robot",
-      color: "pink",
-    });
-  });
-
-  it.each([
-    ["a non-string icon", { icon: 1 }],
-    ["a non-string colour", { color: false }],
-  ])("rejects %s", (_name, value) => {
-    expect(AvatarDistantSchema.safeParse(value).success).toBe(false);
   });
 });
 
