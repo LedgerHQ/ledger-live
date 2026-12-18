@@ -13,4 +13,5 @@ runNewSendFlowTest({
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@filecoin", "@family-filecoin"],
   featureFlags: { ...FF_NEW_SEND_FLOW_ENABLED },
   liveConfigOverrides: { config_filecoin_generic_bridge: true },
+  liveDataOptions: { useScheme: true },
 });

@@ -10,6 +10,8 @@ type ReceiveFlowTestOptions = TestMetaOptions & {
   account: AccountType;
   /** Live config keys applied before the app init. */
   liveConfigOverrides?: Record<string, unknown>;
+  /** Seed the account with its derivation scheme. */
+  useScheme?: boolean;
 };
 
 type ReceiveFlowCopyTestOptions = ReceiveFlowTestOptions & {
@@ -22,13 +24,17 @@ const VERIFY_HINT_UNSEEN = { receiveVerifyHint: { hasSeenReceiveVerifyHint: fals
 
 async function initReceiveFlowApp(
   account: AccountType,
-  options?: { verifyHintUnseen?: boolean; liveConfigOverrides?: Record<string, unknown> },
+  options?: {
+    verifyHintUnseen?: boolean;
+    liveConfigOverrides?: Record<string, unknown>;
+    useScheme?: boolean;
+  },
 ) {
   if (options?.liveConfigOverrides) await overrideLiveConfig(options.liveConfigOverrides);
   await app.init({
     speculosApp: account.currency.speculosApp,
     appState: options?.verifyHintUnseen ? VERIFY_HINT_UNSEEN : undefined,
-    cliCommands: [liveDataCommand(account)],
+    cliCommands: [liveDataCommand(account, { useScheme: options?.useScheme })],
     featureFlags: FF_NEW_RECEIVE_FLOW,
   });
   await app.mainNavigation.waitForWallet40Ready();
@@ -41,11 +47,11 @@ async function openReceiveFromAccount(account: AccountType) {
 }
 
 export function runReceiveFlowVerifyTest(options: ReceiveFlowTestOptions) {
-  const { account, tmsLinks, tags, liveConfigOverrides } = options;
+  const { account, tmsLinks, tags, liveConfigOverrides, useScheme } = options;
   setTeamOwner(Team.WALLET_XP, { folder: TestFolder.RECEIVE });
   describe("New receive flow - verify", () => {
     beforeAll(async () => {
-      await initReceiveFlowApp(account, { liveConfigOverrides });
+      await initReceiveFlowApp(account, { liveConfigOverrides, useScheme });
     });
 
     tmsLinks.forEach(tmsLink => $TmsLink(tmsLink));

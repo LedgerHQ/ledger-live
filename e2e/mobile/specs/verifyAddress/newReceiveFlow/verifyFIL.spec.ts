@@ -7,4 +7,5 @@ runReceiveFlowVerifyTest({
   tmsLinks: ["B2CQA-XXXX"],
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@filecoin", "@family-filecoin"],
   liveConfigOverrides: { config_filecoin_generic_bridge: true },
+  useScheme: true,
 });
