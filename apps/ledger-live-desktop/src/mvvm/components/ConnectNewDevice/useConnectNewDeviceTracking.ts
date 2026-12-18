@@ -24,6 +24,9 @@ export const SCANNING_MODE = "usb";
  * Sends the flow events of Connect New Device: `device_prompted` once discovery runs,
  * `device_connecting` at each connection, and `deviceflow_aborted` or `deviceflow_failed` when the
  * flow unmounts before a connection.
+ *
+ * `handedOffRef` is set once the connected device moves into the onboarding funnel. That unmounts
+ * this flow after a successful connection, so the unmount must not be reported as aborted.
  */
 export function useConnectNewDeviceTracking(
   state: ConnectNewDeviceUIState,
