@@ -24,12 +24,12 @@ import {
   buildCopyStoreProtocol,
   buildRetrieveConnectedDevicesProtocol,
   combineProtocols,
+  pickPairingTarget,
   type Device,
 } from "@devtools/wire";
 import { store } from "../store";
 import { sleepingListener } from "../store/sleepingListener";
 import { useConnectedDevices, setDevices } from "../store/useConnectedDevices";
-import { pickPairingTarget } from "../store/pickPairingTarget";
 
 // Use 127.0.0.1 (not "localhost") to match the relay's IPv4 bind — on macOS
 const HUB_URL = "ws://127.0.0.1:9090";

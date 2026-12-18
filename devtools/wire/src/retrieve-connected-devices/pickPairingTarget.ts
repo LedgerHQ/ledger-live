@@ -1,4 +1,4 @@
-import type { Device } from "@devtools/wire";
+import type { Device } from "@devtools/protocols/retrieve-connected-devices";
 
 /**
  * Picks the app to pair with when the relay's list of connected apps changes: the current target

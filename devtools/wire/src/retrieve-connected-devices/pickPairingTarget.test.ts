@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { pickPairingTarget } from "../pickPairingTarget";
+import { pickPairingTarget } from "./pickPairingTarget";
 
 const lld = { id: "1", name: "lld" };
 const lwm = { id: "2", name: "lwm" };
