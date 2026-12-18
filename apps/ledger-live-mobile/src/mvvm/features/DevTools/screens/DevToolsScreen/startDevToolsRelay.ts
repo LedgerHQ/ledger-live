@@ -8,6 +8,8 @@ import type { StoreType } from "~/state-manager/configureStore";
 const HUB_URL = "ws://127.0.0.1:9090";
 const ROLE = "host" as const;
 const PRIVATE_SLICES = [AGENT_INTENT_IDENTITY_KEY];
+// The app connects at boot, often before the relay is started, so it keeps looking for it.
+const RETRY_UNTIL_THE_RELAY_STARTS = { maxAttempts: Number.POSITIVE_INFINITY };
 
 /** The open relay and its connection state. */
 export type DevToolsRelay = ReturnType<typeof buildRelay>;
@@ -25,7 +27,14 @@ export function startDevToolsRelay(store: StoreType): DevToolsRelay | undefined 
 
 function buildRelay(store: StoreType) {
   return buildTransport(
-    { hubUrl: HUB_URL, role: ROLE, id: "lwm", platform: Platform.OS, version: appVersion },
+    {
+      hubUrl: HUB_URL,
+      role: ROLE,
+      id: "lwm",
+      platform: Platform.OS,
+      version: appVersion,
+      reconnection: RETRY_UNTIL_THE_RELAY_STARTS,
+    },
     combineProtocols(
       buildCopyStoreProtocol(store, sleepingListener, ROLE, { privateSlices: PRIVATE_SLICES }),
     ),

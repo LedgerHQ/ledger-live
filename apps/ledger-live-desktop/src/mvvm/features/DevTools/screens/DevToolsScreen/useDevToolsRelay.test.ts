@@ -6,7 +6,11 @@ import { useDevToolsRelay } from "./useDevToolsRelay";
 type OpenableProtocol = { onOpen?: (transport: { send: jest.Mock }) => void };
 
 const mockProtocols: OpenableProtocol[] = [];
-const mockOptions: { platform?: string; version?: string }[] = [];
+const mockOptions: {
+  platform?: string;
+  version?: string;
+  reconnection?: { maxAttempts?: number };
+}[] = [];
 
 jest.mock("@devtools/wire", () => {
   const wireState = { hubUrl: "ws://127.0.0.1:9090", role: "host" };
@@ -62,6 +66,10 @@ describe("useDevToolsRelay", () => {
 
   it("should name the host with its platform and version", () => {
     expect(mockOptions[0]).toMatchObject({ platform: "desktop", version: "2.0.0" });
+  });
+
+  it("should keep looking for a relay started after the app", () => {
+    expect(mockOptions[0]?.reconnection?.maxAttempts).toBe(Number.POSITIVE_INFINITY);
   });
 
   it("should give the screen the relay started at boot", () => {

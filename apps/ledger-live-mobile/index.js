@@ -38,8 +38,8 @@ setOptions({ fade: true, duration: SPLASH_SCREEN_FADE_MS });
 logReport.logReportInit();
 initDevServerAutoReload();
 if (__DEV__) {
-  import("./src/mvvm/features/DevTools/screens/DevToolsScreen/startDevToolsRelay").then(relay =>
-    relay.startDevToolsRelay(store),
+  void import("./src/mvvm/features/DevTools/screens/DevToolsScreen/startDevToolsRelay").then(
+    relay => relay.startDevToolsRelay(store),
   );
 }
 

@@ -8,7 +8,11 @@ import { useDevToolsRelay } from "./useDevToolsRelay";
 type OpenableProtocol = { onOpen?: (transport: { send: jest.Mock }) => void };
 
 const mockProtocols: OpenableProtocol[] = [];
-const mockOptions: { platform?: string; version?: string }[] = [];
+const mockOptions: {
+  platform?: string;
+  version?: string;
+  reconnection?: { maxAttempts?: number };
+}[] = [];
 
 jest.mock("~/state-manager/configureStore", () => {
   const entity = jest.requireActual("@domain/entity-agent-intent-identity");
@@ -76,6 +80,10 @@ describe("useDevToolsRelay", () => {
 
   it("should name the host with its platform", () => {
     expect(mockOptions[0]).toMatchObject({ platform: Platform.OS });
+  });
+
+  it("should keep looking for a relay started after the app", () => {
+    expect(mockOptions[0]?.reconnection?.maxAttempts).toBe(Number.POSITIVE_INFINITY);
   });
 
   it("should give the screen the relay started at boot", () => {
