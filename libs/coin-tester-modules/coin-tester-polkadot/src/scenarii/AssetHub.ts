@@ -5,9 +5,12 @@ import { ApiPromise, Keyring, WsProvider } from "@polkadot/api";
 import { Scenario, ScenarioTransaction } from "@ledgerhq/coin-tester/main";
 import { forbidRemoteRequests } from "@ledgerhq/coin-tester/localOnly";
 import type { Sandbox } from "@ledgerhq/coin-tester/sandbox";
+import type { BridgeStrategy } from "@ledgerhq/coin-tester/types";
 import { formatCurrencyUnit, parseCurrencyUnit } from "@ledgerhq/coin-module-framework/currencies";
-import type { PolkadotCoinConfig, PolkadotContext } from "@ledgerhq/coin-polkadot/config";
-import { createBridges } from "@ledgerhq/coin-polkadot/bridge/index";
+import type { PolkadotCoinConfig } from "@ledgerhq/coin-polkadot/config";
+import type { PolkadotAccount, PolkadotOperationExtra } from "@ledgerhq/coin-polkadot/types/bridge";
+import type { GenericTransaction } from "@ledgerhq/live-common/bridge/generic-coin-framework/types";
+import { getPolkadotBridges } from "../bridges";
 import { makeAccount } from "../fixtures";
 import { assethub } from "../helpers";
 import {
@@ -19,18 +22,11 @@ import {
   waitForInclusion,
   waitForUnlock,
 } from "../sandbox";
-import resolver from "@ledgerhq/coin-polkadot/signer/index";
-import {
-  PolkadotAccount,
-  PolkadotOperationExtra,
-  Transaction as PolkadotTransaction,
-} from "@ledgerhq/coin-polkadot/types/bridge";
-import { buildSigner } from "../signer";
 
 // The transaction that waits for the era in which the unbonded funds can be withdrawn
 const WITHDRAW_NAME = "Withdraw 50 DOT";
 
-type PolkadotScenarioTransaction = ScenarioTransaction<PolkadotTransaction, PolkadotAccount>;
+type PolkadotScenarioTransaction = ScenarioTransaction<GenericTransaction, PolkadotAccount>;
 
 let claimRewardEra: string | null = null;
 let claimRewardValidators: string[] | null = null;
@@ -46,6 +42,7 @@ const getTransactions = () => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
       expect(latestOperation.type).toBe("OUT");
+      expect(latestOperation.extra).toMatchObject({ palletMethod: "balances.transferKeepAlive" });
       expect(latestOperation.value.toFixed()).toBe(
         latestOperation.fee.plus(parseCurrencyUnit(assethub.units[0], "1")).toFixed(),
       );
@@ -63,6 +60,7 @@ const getTransactions = () => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
       expect(latestOperation.type).toBe("OUT");
+      expect(latestOperation.extra).toMatchObject({ palletMethod: "balances.transferKeepAlive" });
       expect(latestOperation.value.toFixed()).toBe(
         latestOperation.fee.plus(parseCurrencyUnit(assethub.units[0], "100")).toFixed(),
       );
@@ -76,7 +74,8 @@ const getTransactions = () => {
     name: "Bond 500 DOT",
     recipient: "15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5",
     amount: parseCurrencyUnit(assethub.units[0], "500"),
-    mode: "bond",
+    mode: "stake",
+    familySpecificData: { polkadotMode: "bond" },
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
@@ -91,6 +90,8 @@ const getTransactions = () => {
       expect(currentAccount.balance.toFixed()).toBe(
         previousAccount.balance.minus(latestOperation.value).toFixed(),
       );
+      expect(currentAccount.polkadotResources.stash).toBe(currentAccount.freshAddress);
+      expect(currentAccount.polkadotResources.controller).toBe(currentAccount.freshAddress);
     },
   };
 
@@ -98,7 +99,8 @@ const getTransactions = () => {
     name: "Unbond 100 DOT",
     recipient: "15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5",
     amount: parseCurrencyUnit(assethub.units[0], "100"),
-    mode: "unbond",
+    mode: "unstake",
+    familySpecificData: { polkadotMode: "unbond" },
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
@@ -123,7 +125,8 @@ const getTransactions = () => {
     name: "Rebond 50 DOT",
     recipient: "15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5",
     amount: parseCurrencyUnit(assethub.units[0], "50"),
-    mode: "rebond",
+    mode: "stake",
+    familySpecificData: { polkadotMode: "rebond" },
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
@@ -146,8 +149,11 @@ const getTransactions = () => {
 
   const nomminateTransaction: PolkadotScenarioTransaction = {
     name: "Nominate",
-    mode: "nominate",
-    validators: nominateValidators,
+    mode: "delegate",
+    familySpecificData: {
+      polkadotMode: "nominate",
+      validators: nominateValidators,
+    },
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
@@ -168,12 +174,14 @@ const getTransactions = () => {
   const chillTransaction: PolkadotScenarioTransaction = {
     name: "Chill",
     recipient: "15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5",
-    mode: "chill",
+    mode: "undelegate",
+    familySpecificData: { polkadotMode: "chill" },
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
       expect(latestOperation.type).toBe("CHILL");
       expect((latestOperation.extra as PolkadotOperationExtra).palletMethod).toBe("staking.chill");
+      expect(currentAccount.polkadotResources.nominations).toHaveLength(0);
     },
   };
 
@@ -182,7 +190,8 @@ const getTransactions = () => {
     recipient: "15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5",
     // What the rebond left unbonding: 100 were unbonded, 50 bonded again
     amount: parseCurrencyUnit(assethub.units[0], "50"),
-    mode: "withdrawUnbonded",
+    mode: "withdraw",
+    familySpecificData: { polkadotMode: "withdrawUnbonded" },
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
@@ -190,6 +199,8 @@ const getTransactions = () => {
       expect((latestOperation.extra as PolkadotOperationExtra).palletMethod).toBe(
         "staking.withdrawUnbonded",
       );
+      expect(currentAccount.polkadotResources.unlockingBalance.toFixed()).toBe("0");
+      expect(currentAccount.polkadotResources.unlockings).toHaveLength(0);
     },
   };
 
@@ -197,8 +208,11 @@ const getTransactions = () => {
     name: "Claim reward",
     recipient: "15oF4uVJwmo4TdGW7VfQxNLavjCXviqxT9S1MgbjMNHr6Sp5",
     mode: "claimReward",
-    era: claimRewardEra,
-    validators: claimRewardValidators ?? [],
+    familySpecificData: {
+      polkadotMode: "claimReward",
+      era: claimRewardEra,
+      validators: claimRewardValidators ?? [],
+    },
     expect: (previousAccount, currentAccount) => {
       const [latestOperation] = currentAccount.operations;
       expect(currentAccount.operations.length - previousAccount.operations.length).toBe(1);
@@ -250,28 +264,22 @@ const ACCOUNT_DOT = 100_000;
 let sandbox: Sandbox | undefined;
 let api: ApiPromise | undefined;
 let closeGuard: (() => void) | undefined;
-let coinConfig: PolkadotCoinConfig;
 let atlas: ReturnType<typeof atlasOf>;
 // The order the transactions run in, to wait for an era before the withdrawal
 let transactionNames: string[] = [];
 let transactionIndex = 0;
 
-const context: PolkadotContext = {
-  config: async () => coinConfig,
-  logger: () => {},
-};
-
-export const AssetHubScenario: Scenario<PolkadotTransaction, PolkadotAccount> = {
+export const AssetHubScenario: Scenario<GenericTransaction, PolkadotAccount> = {
   name: "Polkadot AssetHub Ledger Live transactions",
 
-  setup: async () => {
+  setup: async (strategy: BridgeStrategy) => {
     closeGuard = forbidRemoteRequests();
     sandbox = await startPolkadotSandbox();
     const nodeUrl = endpointOf(sandbox, "node");
     const node = toWs(nodeUrl);
 
     // Production's layout: the rest-api serves Asset Hub under `/v1`, Atlas under its own path
-    coinConfig = {
+    const coinConfig: PolkadotCoinConfig = {
       status: {
         type: "active",
         features: [
@@ -304,16 +312,11 @@ export const AssetHubScenario: Scenario<PolkadotTransaction, PolkadotAccount> = 
     transactionNames = getTransactions().map(transaction => transaction.name);
     transactionIndex = 0;
 
-    const signer = await buildSigner();
-    const signerContext: Parameters<typeof resolver>[0] = (_, fn) => fn(signer);
-
-    const { accountBridge, currencyBridge } = createBridges(signerContext, context);
-
-    const getAddress = resolver(signerContext);
-    const { address } = await getAddress("", {
-      path: "44'/354'/0'/0'/0'",
-      currency: assethub,
-    });
+    const { accountBridge, currencyBridge, address } = await getPolkadotBridges(
+      strategy,
+      assethub,
+      coinConfig,
+    );
 
     const keyring = new Keyring({ type: "sr25519" });
     keyring.setSS58Format(0);
