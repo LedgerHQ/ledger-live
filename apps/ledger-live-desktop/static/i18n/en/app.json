@@ -12147,6 +12147,18 @@
       "description": "Restart the update.",
       "restart": "Restart OS update"
     },
+    "rebootTimedOut": {
+      "title": "Connection timed out",
+      "turnOff": {
+        "powerButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the power button until it turns off.",
+        "leftButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the left button until it turns off.",
+        "unplugOnly": "1. If your Ledger is plugged in via USB, unplug the cable."
+      },
+      "reconnect": {
+        "leftButton": "2. Press and hold the left button while you connect your Ledger to a USB cable until the <bold>Bootloader</bold> screen appears.",
+        "powerButton": "2. Press and hold the power button while you connect your Ledger to a USB cable until the <bold>Update Mode</bold> screen appears."
+      }
+    },
     "unexpectedError": {
       "title": "Something went wrong",
       "description": "The OS update could not continue. Contact <supportLink>Ledger support</supportLink> if the problem persists."
