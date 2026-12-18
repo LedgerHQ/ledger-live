@@ -1,15 +1,26 @@
 import { renderHook } from "tests/testSetup";
+import { useStore } from "LLD/hooks/redux";
+import { startDevToolsRelay } from "./startDevToolsRelay";
 import { useDevToolsRelay } from "./useDevToolsRelay";
 
 type OpenableProtocol = { onOpen?: (transport: { send: jest.Mock }) => void };
 
 const mockProtocols: OpenableProtocol[] = [];
+const mockOptions: {
+  platform?: string;
+  version?: string;
+  reconnection?: { maxAttempts?: number };
+}[] = [];
 
 jest.mock("@devtools/wire", () => {
   const wireState = { hubUrl: "ws://127.0.0.1:9090", role: "host" };
   return {
     ...jest.requireActual("@devtools/wire"),
-    buildTransport: (_options: unknown, protocol: OpenableProtocol) => {
+    buildTransport: (
+      options: { platform?: string; version?: string },
+      protocol: OpenableProtocol,
+    ) => {
+      mockOptions.push(options);
       mockProtocols.push(protocol);
       return {
         transport: {},
@@ -51,5 +62,25 @@ describe("useDevToolsRelay", () => {
     expect(kind).toBe("snapshot");
     expect(snapshot).toHaveProperty("settings");
     expect(snapshot).not.toHaveProperty("agentIntentIdentity");
+  });
+
+  it("should name the host with its platform and version", () => {
+    expect(mockOptions[0]).toMatchObject({ platform: "desktop", version: "2.0.0" });
+  });
+
+  it("should keep looking for a relay started after the app", () => {
+    expect(mockOptions[0]?.reconnection?.maxAttempts).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("should give the screen the relay started at boot", () => {
+    setDevBuild(true);
+
+    const { result } = renderHook(() => ({
+      atBoot: startDevToolsRelay(useStore()),
+      onScreen: useDevToolsRelay(),
+    }));
+
+    expect(result.current.onScreen?.wire).toBe(result.current.atBoot);
+    expect(mockProtocols).toHaveLength(1);
   });
 });

@@ -1,10 +1,18 @@
 import { renderHook } from "@tests/test-renderer";
 import { AGENT_INTENT_IDENTITY_KEY } from "@domain/entity-agent-intent-identity";
+import { Platform } from "react-native";
+import { store } from "~/state-manager/configureStore";
+import { startDevToolsRelay } from "./startDevToolsRelay";
 import { useDevToolsRelay } from "./useDevToolsRelay";
 
 type OpenableProtocol = { onOpen?: (transport: { send: jest.Mock }) => void };
 
 const mockProtocols: OpenableProtocol[] = [];
+const mockOptions: {
+  platform?: string;
+  version?: string;
+  reconnection?: { maxAttempts?: number };
+}[] = [];
 
 jest.mock("~/state-manager/configureStore", () => {
   const entity = jest.requireActual("@domain/entity-agent-intent-identity");
@@ -20,7 +28,11 @@ jest.mock("@devtools/wire", () => {
   const wireState = { hubUrl: "ws://127.0.0.1:9090", role: "host" };
   return {
     ...jest.requireActual("@devtools/wire"),
-    buildTransport: (_options: unknown, protocol: OpenableProtocol) => {
+    buildTransport: (
+      options: { platform?: string; version?: string },
+      protocol: OpenableProtocol,
+    ) => {
+      mockOptions.push(options);
       mockProtocols.push(protocol);
       return {
         transport: {},
@@ -64,5 +76,23 @@ describe("useDevToolsRelay", () => {
     expect(kind).toBe("snapshot");
     expect(snapshot).toHaveProperty("settings");
     expect(snapshot).not.toHaveProperty(AGENT_INTENT_IDENTITY_KEY);
+  });
+
+  it("should name the host with its platform", () => {
+    expect(mockOptions[0]).toMatchObject({ platform: Platform.OS });
+  });
+
+  it("should keep looking for a relay started after the app", () => {
+    expect(mockOptions[0]?.reconnection?.maxAttempts).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it("should give the screen the relay started at boot", () => {
+    setDevBuild(true);
+
+    const atBoot = startDevToolsRelay(store);
+    const { result } = renderHook(() => useDevToolsRelay());
+
+    expect(result.current?.wire).toBe(atBoot);
+    expect(mockProtocols).toHaveLength(1);
   });
 });

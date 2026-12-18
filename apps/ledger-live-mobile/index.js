@@ -31,10 +31,16 @@ import { preventAutoHideAsync, setOptions } from "expo-splash-screen";
 import App from "./src";
 import logReport from "./src/log-report";
 import { initDevServerAutoReload } from "./src/hooks/useDevServerAutoReload";
+import { store } from "./src/state-manager/configureStore";
 import { SPLASH_SCREEN_FADE_MS } from "./src/mvvm/features/LaunchScreen/splashScreenVisibility";
 preventAutoHideAsync();
 setOptions({ fade: true, duration: SPLASH_SCREEN_FADE_MS });
 logReport.logReportInit();
 initDevServerAutoReload();
+if (__DEV__) {
+  void import("./src/mvvm/features/DevTools/screens/DevToolsScreen/startDevToolsRelay").then(
+    relay => relay.startDevToolsRelay(store),
+  );
+}
 
 AppRegistry.registerComponent("ledgerlivemobile", () => App);
