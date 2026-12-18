@@ -68,17 +68,34 @@ export function runSharedRestore(
   }
   const pending = pendingRestores.get(context.store);
   if (pending && pending.client === client && pending.retry === retry) {
-    if (isSameLedgerSyncOperation(pending.operation, operation)) return pending.outcome;
+    if (isSameLedgerSyncOperation(pending.operation, operation)) {
+      pending.clientReplacementChecks.add(isClientReplaced);
+      return pending.outcome;
+    }
   }
   const generation = (latestRestoreGenerations.get(context.store) ?? 0) + 1;
   latestRestoreGenerations.set(context.store, generation);
-  const run = { retry, operation, generation, isClientReplaced };
+  // Every caller that joins is asked too: the one that started the restore may be gone while another
+  // one saw the backend switch.
+  const clientReplacementChecks = new Set([isClientReplaced]);
+  const run = {
+    retry,
+    operation,
+    generation,
+    isClientReplaced: () => [...clientReplacementChecks].some(isReplaced => isReplaced()),
+  };
   const outcome = restoreKeyRing(context, client, run).finally(() => {
     if (pendingRestores.get(context.store)?.outcome === outcome) {
       pendingRestores.delete(context.store);
     }
   });
-  pendingRestores.set(context.store, { client, retry, operation, outcome });
+  pendingRestores.set(context.store, {
+    client,
+    retry,
+    operation,
+    outcome,
+    clientReplacementChecks,
+  });
   return outcome;
 }
 
@@ -115,6 +132,7 @@ const pendingRestores = new WeakMap<
     retry: boolean;
     operation: LedgerSyncOperation;
     outcome: Promise<LedgerSyncRestoreOutcome>;
+    clientReplacementChecks: Set<() => boolean>;
   }>
 >();
 

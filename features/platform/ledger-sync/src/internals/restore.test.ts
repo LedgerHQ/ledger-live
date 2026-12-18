@@ -201,6 +201,32 @@ describe("runSharedRestore", () => {
 
       await expect(pending).resolves.toEqual({ type: "dropped" });
     });
+
+    it("should drop the key tree when only a caller that joined saw the client replaced", async () => {
+      const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const client = fakeKeyRingClient({ restore: () => held.promise });
+      const store = renderStore();
+      const before = selectKeyRingTreeId(store.getState());
+      let isReplacedForJoiner = false;
+      const started = runSharedRestore(createRestoreContext(store, store.dispatch), client, {
+        retry: false,
+        isClientReplaced: () => false,
+      });
+      const joined = runSharedRestore(createRestoreContext(store, store.dispatch), client, {
+        retry: false,
+        isClientReplaced: () => isReplacedForJoiner,
+      });
+      isReplacedForJoiner = true;
+
+      await act(async () => {
+        held.resolve(newTreeUpdate("old-backend-root"));
+        await started;
+      });
+
+      expect(joined).toBe(started);
+      await expect(joined).resolves.toEqual({ type: "dropped" });
+      expect(selectKeyRingTreeId(store.getState())).toBe(before);
+    });
   });
 
   it("should resolve a failure as failed, then restore again", async () => {
