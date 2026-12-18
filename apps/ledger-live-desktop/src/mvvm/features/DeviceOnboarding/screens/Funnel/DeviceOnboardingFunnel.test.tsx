@@ -1538,8 +1538,8 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(mockConfirmRecoverOnboardingStatus).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith(
-        expect.objectContaining({ pathname: "/recover/protect-prod" }),
-        { state: { deviceId: nanoX.deviceId } },
+        expect.stringMatching(/^\/recover\/protect-prod\?/),
+        { state: { deviceId: nanoX.deviceId, restoreDeviceModelId: nanoX.modelId } },
       );
     });
 
