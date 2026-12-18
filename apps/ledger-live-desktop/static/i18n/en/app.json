@@ -11733,6 +11733,7 @@
     "title": "My Wallet",
     "avatar": {
       "label": "Avatar",
+      "edit": "Edit your avatar",
       "labelWithNotifications_one": "Avatar, {{count}} unseen notification",
       "labelWithNotifications_other": "Avatar, {{count}} unseen notifications"
     },

@@ -10,11 +10,15 @@ export function useContextMenuViewModel(): ContextMenuViewProps {
   const { view, direction, navigateTo, goBack, reset } = useContextMenuNavigation();
   const location = useLocation();
 
+  const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
+
   const close = useCallback(() => setOpen(false), []);
+  const openAvatarPicker = useCallback(() => setIsAvatarPickerOpen(true), []);
+  const onAvatarPickerClose = useCallback(() => setIsAvatarPickerOpen(false), []);
 
   const contextValue = useMemo(
-    () => ({ close, view, direction, navigateTo, goBack }),
-    [close, view, direction, navigateTo, goBack],
+    () => ({ close, view, direction, navigateTo, goBack, openAvatarPicker }),
+    [close, view, direction, navigateTo, goBack, openAvatarPicker],
   );
 
   const onOpenChange = useCallback(
@@ -35,5 +39,7 @@ export function useContextMenuViewModel(): ContextMenuViewProps {
     open,
     onOpenChange,
     contextValue,
+    isAvatarPickerOpen,
+    onAvatarPickerClose,
   };
 }

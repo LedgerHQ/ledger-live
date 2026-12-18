@@ -15,6 +15,7 @@ const contextMenuValue = {
   direction: "forward" as const,
   navigateTo: jest.fn(),
   goBack: jest.fn(),
+  openAvatarPicker: jest.fn(),
 };
 
 function withAgentIntent(navBar: boolean, profile: boolean, newBadge = false) {
