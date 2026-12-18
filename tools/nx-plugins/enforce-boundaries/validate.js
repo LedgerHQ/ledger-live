@@ -17,6 +17,8 @@ const {
   DEVTOOLS_HOST_APPS,
   DEVTOOLS_HOST_APP_RULE,
   DEVTOOLS_HOST_FOLDER_RULE,
+  DEVTOOLS_WORKSPACE,
+  DEVTOOLS_WORKSPACE_RULE,
 } = require("./constraints");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -738,6 +740,52 @@ function formatDevtoolsImportViolation(v) {
   return `${v.source}  →  ${v.target}${where}`;
 }
 
+/**
+ * Collect every import of the shell's workspace entry, or of a file of its folder by relative
+ * path, from a file under `checkedRoots` outside that folder, under `DEVTOOLS_WORKSPACE_RULE`.
+ *
+ * @param {string} workspaceRoot
+ * @param {{ specifier: string, folder: string, checkedRoots: string[] }} config
+ * @returns {Array<{ file: string, line: number, specifier: string, rule: "DEVTOOLS_WORKSPACE_RULE" }>}
+ */
+function findDevtoolsWorkspaceViolations(workspaceRoot, config) {
+  const realRoot = fs.realpathSync(workspaceRoot);
+  const folder = path.join(realRoot, config.folder);
+  /**
+   * @param {string} p
+   * @param {string} dir
+   */
+  const isUnder = (p, dir) => p === dir || p.startsWith(dir + path.sep);
+  /** @type {Array<{ file: string, line: number, specifier: string, rule: "DEVTOOLS_WORKSPACE_RULE" }>} */
+  const violations = [];
+
+  for (const root of config.checkedRoots) {
+    walkSourceFiles(path.join(realRoot, root), file => {
+      if (isUnder(file, folder)) return;
+      for (const { specifier, line } of moduleReferences(sourceFiles.parse(file))) {
+        const isEntry =
+          specifier === config.specifier || specifier.startsWith(config.specifier + "/");
+        const isRelativeIntoFolder =
+          specifier.startsWith(".") && isUnder(path.resolve(path.dirname(file), specifier), folder);
+        if (isEntry || isRelativeIntoFolder) {
+          violations.push({
+            file: path.relative(realRoot, file),
+            line,
+            specifier,
+            rule: "DEVTOOLS_WORKSPACE_RULE",
+          });
+        }
+      }
+    });
+  }
+  return violations;
+}
+
+/** @param {{ file: string, line: number, specifier: string, rule: string }} v */
+function formatDevtoolsWorkspaceViolation(v) {
+  return `${v.file}:${v.line}  →  ${v.specifier}  (breaks ${v.rule})`;
+}
+
 /** @param {DevtoolsHostViolation} v */
 function formatDevtoolsHostViolation(v) {
   return `${v.file}:${v.line}  →  ${v.specifier}  (breaks ${v.rule})`;
@@ -836,6 +884,13 @@ async function main() {
         `DEVTOOLS_HOST_FOLDER_RULE: ${DEVTOOLS_HOST_FOLDER_RULE}`,
       ],
     ),
+    reportViolations(
+      "devtools workspace",
+      findDevtoolsWorkspaceViolations(workspaceRoot, DEVTOOLS_WORKSPACE),
+      formatDevtoolsWorkspaceViolation,
+      "The Browser workspace entry (DEVTOOLS_WORKSPACE)",
+      [`DEVTOOLS_WORKSPACE_RULE: ${DEVTOOLS_WORKSPACE_RULE}`],
+    ),
   ].includes(true);
 
   if (failed) process.exit(1);
@@ -850,6 +905,7 @@ module.exports = {
   findBannedExternalViolations,
   findDevtoolsImportViolations,
   findDevtoolsHostViolations,
+  findDevtoolsWorkspaceViolations,
   formatDevtoolsImportViolation,
   formatDevtoolsHostViolation,
   sourceFiles,
