@@ -140,8 +140,9 @@ describe("handleRecoveryError", () => {
       "mapped by the client",
       new KeyRingTreeNotFoundError("TrustchainNotFound", { cause: named() }),
     ],
-    ["without its prototype", named()],
-  ])("should reset on a named TrustchainNotFound %s only when the app asks", (_case, error) => {
+    ["named TrustchainNotFound, without its prototype", named()],
+    ["with no cause to trace it to the backend", new KeyRingTreeNotFoundError()],
+  ])("should reset on a tree-not-found %s only when the app asks", (_case, error) => {
     const resetting = setup({ namedTreeNotFound: "reset" });
     const ignoring = setup({ namedTreeNotFound: "ignore" });
 
@@ -158,9 +159,8 @@ describe("handleRecoveryError", () => {
       "a key ring error mapped from a backend 4xx",
       new KeyRingTreeNotFoundError(undefined, { cause: api4xx() }),
     ],
-    ["a key ring error with no v1 cause", new KeyRingTreeNotFoundError()],
   ])(
-    "should reset on a missing key tree reported as %s, even when named ones are ignored",
+    "should reset on a missing key tree reported as %s, even when the app ignores the others",
     (_case, error) => {
       const { context } = setup({ namedTreeNotFound: "ignore" });
 

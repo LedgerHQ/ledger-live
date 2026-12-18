@@ -1,6 +1,10 @@
 import type { Store } from "@reduxjs/toolkit";
 import { selectIsKeyRingMember } from "@domain/entity-key-ring";
-import { classifyKeyRingError, type KeyRingClient } from "@features/platform-key-ring";
+import {
+  classifyKeyRingError,
+  keyRingTreeNotFoundSource,
+  type KeyRingClient,
+} from "@features/platform-key-ring";
 import { isLedgerSyncTreeGone } from "../logic/errors";
 import type { LedgerSyncErrorRecoveryOptions } from "../types";
 import { trackLedgerSyncDeactivated } from "./analytics";
@@ -34,9 +38,8 @@ export function resetLedgerSync(context: RecoveryContext): void {
 
 /**
  * Recovers from a key ring error of the members list: `member-removed` and `not-allowed` reset
- * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets when the backend lost
- * the key tree of this instance, unless it is a named `TrustchainNotFound` the app ignores. A
- * members query that resolved no members resets as `unresolvedMembers` says. The error is logged
+ * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets while the store holds
+ * a key tree; with `namedTreeNotFound: "ignore"`, only when the backend reported it. A members query that resolved no members resets as `unresolvedMembers` says. The error is logged
  * first.
  */
 export function handleRecoveryError(context: RecoveryContext, error: Error): void {
@@ -60,7 +63,7 @@ function shouldResetOnTreeNotFound(
   isKeyRingMember: boolean,
 ): boolean {
   if (!isLedgerSyncTreeGone(error, isKeyRingMember)) return false;
-  return context.namedTreeNotFound === "reset" || !isNamedTreeNotFound(error);
+  return context.namedTreeNotFound === "reset" || keyRingTreeNotFoundSource(error) === "backend";
 }
 
 function shouldResetOnUnresolvedMembers(
@@ -74,19 +77,3 @@ function shouldResetOnUnresolvedMembers(
     !isKeyRingMember
   );
 }
-
-/**
- * A `TrustchainNotFound` named by the key ring SDK or client: the error itself when it lost its
- * prototype, its `cause` once the client mapped it. A backend 4xx is named `LedgerAPI4xx` instead.
- */
-function isNamedTreeNotFound(error: Error): boolean {
-  return [error, error.cause].some(
-    candidate =>
-      typeof candidate === "object" &&
-      candidate !== null &&
-      "name" in candidate &&
-      candidate.name === TREE_NOT_FOUND_NAME,
-  );
-}
-
-const TREE_NOT_FOUND_NAME = "TrustchainNotFound";

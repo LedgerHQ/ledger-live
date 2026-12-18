@@ -78,8 +78,9 @@ export type LedgerSyncErrorRecoveryOptions = Readonly<{
   /** The app's move back to the activation, run after the reset and before `invalidateAuth`. */
   onReset: () => void;
   /**
-   * A members error named `TrustchainNotFound` by the key ring SDK or client, rather than reported
-   * by the backend (a 4xx `No such trustchain`). Each app states its policy: no default favours one.
+   * A members `tree-not-found` that `keyRingTreeNotFoundSource` of `@features/platform-key-ring`
+   * does not trace to the backend: one the client raised, or one whose source is lost. Each app
+   * states its policy: no default favours one.
    * - `reset`: resets Ledger Sync, as any `tree-not-found` while the store holds a key tree.
    * - `ignore`: left to the app, whose screen stays open (the user can delete the sync from it).
    *
