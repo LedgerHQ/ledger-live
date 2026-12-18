@@ -151,7 +151,7 @@ describe("onJoinSucceeded", () => {
 });
 
 describe("onJoinFailed", () => {
-  it("should return undefined when the app handles the failure", () => {
+  it("should return failed when the app handles the failure", () => {
     const onFailure = jest.fn(() => true);
     const { context, operation, options } = setup({ onFailure });
     const error = new KeyRingError("pairing-invalid-qr-code");
