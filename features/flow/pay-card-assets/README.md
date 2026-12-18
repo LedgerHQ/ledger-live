@@ -74,15 +74,17 @@ so the library can change without touching the drawer. `react-native-reanimated`
 
 - `SortableList`: `data`, `keyExtractor`, `renderItem({ item, index, isActive, isMovePending })`, and
   `onReorder({ key, fromIndex, toIndex })`. `onReorder` runs when an item is released on another
-  index, not when it lands where it started. Apply the move to `data`: the list waits for the
-  moved order, however many renders it takes to arrive, and a later rollback to the old order is
-  followed as it is. To refuse a move without changing `data`, return `false`, or a promise that
+  index, not when it lands where it started. Apply the move to `data` before any other change to
+  its order: the list waits until the key order of `data` changes, however many renders that
+  takes, then shows `data` as it is, and a later rollback to the old order is followed too. A new
+  array with the same order does not end the wait. To refuse a move without changing `data`, return `false`, or a promise that
   resolves to `false` or rejects: the list rebuilds from `data`, so the screen never keeps an
   order the caller does not hold. The list does not report a rejected promise: handle and log
-  errors in `onReorder`. Until the moved order arrives, `isMovePending` is true for the dropped
+  errors in `onReorder`. Until the key order changes, `isMovePending` is true for the dropped
   item, so the caller can show progress. Drops that follow each other quickly share the wait: the
   first new order that arrives clears all their marks. A refused move clears them too: the rebuilt
-  list shows `data` as it is, so no row waits for an order any more.
+  list shows `data` as it is, so no row waits for an order any more. The rebuild happens at once:
+  a drag in progress on another row stops, and that row goes back to its place in `data`.
 - `SortableListHandle`: wrap the drag handle. Only the handle starts a drag, after a long press
   (`dragActivationDelay`, 200 ms by default).
 - `SortableListItemShadow`: a shadow that fades in while the item is dragged (`opacity` and
