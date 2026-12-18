@@ -1250,6 +1250,15 @@ export const expectedCurrencyList = [
   },
   {
     type: "CryptoCurrency",
+    id: "tron_testnet",
+    ticker: "TRX",
+    name: "Tron Nile Testnet",
+    family: "tron",
+    color: "#D9012C",
+    decimals: 6,
+  },
+  {
+    type: "CryptoCurrency",
     id: "vechain",
     ticker: "VET",
     name: "Vechain",
