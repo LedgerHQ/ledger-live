@@ -139,16 +139,22 @@ describe("useOnKeyRingRefreshNeeded", () => {
       return { ...rendered, held, state, sequence, pending };
     }
 
-    it("should drop a late restored key tree from the old backend", async () => {
-      const { store, held, state, pending } = renderSwitchingRefresh(DESKTOP);
+    it.each([
+      ["desktop", DESKTOP],
+      ["mobile", MOBILE],
+    ])(
+      "should drop a late restored key tree from the old backend with the %s options",
+      async (_app, options) => {
+        const { store, held, state, pending } = renderSwitchingRefresh(options);
 
-      await act(async () => {
-        held.resolve(newTreeUpdate("old-backend-root"));
-        await pending;
-      });
+        await act(async () => {
+          held.resolve(newTreeUpdate("old-backend-root"));
+          await pending;
+        });
 
-      expect(store.getState().trustchain).toEqual(state);
-    });
+        expect(store.getState().trustchain).toEqual(state);
+      },
+    );
 
     it.each([
       ["member-removed", "desktop", DESKTOP, new KeyRingMemberRemovedError()],
