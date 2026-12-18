@@ -662,16 +662,16 @@ jobs:
         timeout-minutes: 10
         run: pnpm i --filter="ledger-live-mobile-e2e-tests..." --frozen-lockfile --unsafe-perm --ignore-scripts
 
+      # Build the Detox framework cache for iOS before running tests
+      # See https://wix.github.io/Detox/docs/cli/build-framework-cache
+      - name: Build Detox iOS Framework Cache
+        run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests:build:ios:framework-cache
+
       - name: Boot iOS Simulator in Background
         uses: LedgerHQ/ledger-live/tools/actions/composites/boot-ios-simulators-background@develop
         with:
           worker_count: 3
           artifacts_root: ${{ env.MOBILE_ARTIFACTS_ROOT }}
-
-      # Build the Detox framework cache for iOS before running tests
-      # See https://wix.github.io/Detox/docs/cli/build-framework-cache
-      - name: Build Detox iOS Framework Cache
-        run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests:build:ios:framework-cache
 
       - name: Download Native Build
         uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
