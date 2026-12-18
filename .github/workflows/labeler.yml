@@ -32,7 +32,11 @@ jobs:
         with:
           github-token: ${{ steps.generate-token.outputs.token }}
           script: |
-            const pr = context.payload.pull_request;
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+            });
             const labels = process.env.ALL_LABELS.split(',');
 
             const hasDesktop = labels.includes('desktop') || labels.includes('desktop-lib');
