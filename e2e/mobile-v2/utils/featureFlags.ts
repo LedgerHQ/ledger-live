@@ -1,5 +1,8 @@
 import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJsonUtils";
-import type { PartialFeatures } from "@shared/feature-flags";
+import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
+import logger from "@wdio/logger";
+
+const ffLogger = logger("Feature Flags");
 
 const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
   brazePushNotifications: { enabled: false },
@@ -38,3 +41,30 @@ export function getMergedFeatureFlags(testFlags?: PartialFeatures): PartialFeatu
     ...testFlags,
   };
 }
+
+/**
+ * Stores the flags the app resolved (defaults, Firebase and overrides) as `getFlags()` returned
+ * them. An empty or invalid payload clears the snapshot instead of keeping the previous one.
+ */
+export function setAppliedFeatureFlags(rawFlags: string): void {
+  const state = driver.capabilities["custom:state"];
+  if (!rawFlags) {
+    ffLogger.warn("The app returned no feature flags, isFeatureEnabled() now returns false");
+    state.featureFlags = undefined;
+    return;
+  }
+  try {
+    const flags: PartialFeatures = JSON.parse(rawFlags);
+    state.featureFlags = flags;
+  } catch (error) {
+    ffLogger.warn(`Failed to parse feature flags from the app: ${error}`);
+    state.featureFlags = undefined;
+  }
+}
+
+export const getAppliedFeatureFlags = (): PartialFeatures | undefined =>
+  driver.capabilities["custom:state"]?.featureFlags;
+
+/** Whether the flag is on in the app, for page objects that adapt to it. */
+export const isFeatureEnabled = (feature: FeatureId): boolean =>
+  getAppliedFeatureFlags()?.[feature]?.enabled === true;

@@ -14,12 +14,6 @@ import { getMergedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
 
 const initManagerLogger = logger("Initialisation Manager");
 
-let appliedFeatureFlags: PartialFeatures = {};
-
-/** Whether the last `initialize()` turned the flag on, for page objects that adapt to it. */
-export const isFeatureEnabled = (feature: keyof PartialFeatures) =>
-  appliedFeatureFlags[feature]?.enabled === true;
-
 export type InitOptions = {
   speculosApp?: SpeculosAppType;
   cliCommands?: CliCommand[];
@@ -106,7 +100,6 @@ export class InitializationManager {
 
       // Finalize setup only after successful global CLI run
       await loadConfig(userDataPathSpeculos, true);
-      appliedFeatureFlags = mergedFeatureFlags;
 
       const customData = driver.capabilities["custom:data"];
       if (customData?.captureBridgeEnv) {

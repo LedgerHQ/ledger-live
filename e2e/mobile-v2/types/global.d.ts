@@ -1,3 +1,4 @@
+import type { PartialFeatures } from "@shared/feature-flags";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
 
 declare global {
@@ -17,6 +18,8 @@ declare global {
       };
       "custom:state": {
         switchedWebview: Webview | undefined;
+        /** The app's resolved flags as of the last `setFeatureFlags()`, read through `utils/featureFlags`. */
+        featureFlags?: PartialFeatures;
       };
     }
     interface Browser {
