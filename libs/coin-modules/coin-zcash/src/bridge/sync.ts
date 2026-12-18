@@ -10,12 +10,7 @@ import { encodeAccountId, decodeAccountId } from "@ledgerhq/ledger-wallet-framew
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import {
-  DerivationMode,
-  SYNC_TYPE_SHIELDED,
-  SYNC_TYPE_TRANSPARENT,
-  SyncConfig,
-} from "@ledgerhq/types-live";
+import { SYNC_TYPE_SHIELDED, SYNC_TYPE_TRANSPARENT, SyncConfig } from "@ledgerhq/types-live";
 import type { OperationType } from "@ledgerhq/types-live";
 import type {
   Currency,
@@ -23,13 +18,8 @@ import type {
   TX,
   Input as WalletInput,
 } from "@ledgerhq/wallet-btc/index";
-import wallet, { DerivationModes as WalletDerivationModes } from "@ledgerhq/wallet-btc/index";
+import wallet, { derivationModeFromPath } from "@ledgerhq/wallet-btc/index";
 import { removeReplaced, deduplicateOperations } from "@ledgerhq/wallet-btc/operations";
-import {
-  isSegwitDerivationMode,
-  isNativeSegwitDerivationMode,
-  isTaprootDerivationMode,
-} from "@ledgerhq/ledger-wallet-framework/derivation";
 import type {
   BitcoinOutput,
   BtcOperation,
@@ -73,13 +63,6 @@ export { removeReplaced } from "@ledgerhq/wallet-btc/operations";
 // coin-zcash does not import coin-bitcoin's synchronisation.ts -- this is a
 // self-contained reimplementation against the same wallet-btc primitives,
 // specialised to a single currency (no chain-adapter/perCoinLogic dispatch).
-
-const toWalletDerivationMode = (mode: DerivationMode): WalletDerivationModes => {
-  if (isTaprootDerivationMode(mode)) return WalletDerivationModes.TAPROOT;
-  if (isNativeSegwitDerivationMode(mode)) return WalletDerivationModes.NATIVE_SEGWIT;
-  if (isSegwitDerivationMode(mode)) return WalletDerivationModes.SEGWIT;
-  return WalletDerivationModes.LEGACY;
-};
 
 const toWalletNetwork = (currencyId: string): "testnet" | "mainnet" =>
   getCryptoCurrencyById(currencyId).isTestnetFor ? "testnet" : "mainnet";
@@ -463,7 +446,7 @@ export async function performTransparentSync(
   });
 
   const walletNetwork = toWalletNetwork(currency.id);
-  const walletDerivationMode = toWalletDerivationMode(derivationMode);
+  const walletDerivationMode = derivationModeFromPath(rootPath);
 
   // Bound in both cases: wallet-btc caches one explorer per currency id, first set wins, and
   // deserialization seeds that cache unbound, so a freshly generated account can come back

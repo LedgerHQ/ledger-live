@@ -385,7 +385,7 @@ describe("performTransparentSync", () => {
     });
     expect(shape.id).toContain(shape.xpub as string);
     expect(generateAccount).toHaveBeenCalledWith(
-      expect.anything(),
+      expect.objectContaining({ path: "44'/133'", derivationMode: "Legacy" }),
       expect.objectContaining({ explorerEndpoint: TEST_CONFIG.explorer.url }),
     );
     // The generated account is bound too: wallet-btc may hand back a cached, stale explorer.
