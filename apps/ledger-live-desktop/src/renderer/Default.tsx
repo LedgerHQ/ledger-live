@@ -23,7 +23,7 @@ import ContextMenuWrapper from "~/renderer/components/ContextMenu/ContextMenuWra
 import DebugUpdater from "~/renderer/components/debug/DebugUpdater";
 import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
 import { useOpensDeviceOnboarding } from "LLD/features/DeviceOnboarding/entry";
-import { RecoverRestoreRoutes } from "LLD/features/DeviceOnboarding/components/RecoverRestoreRoutes";
+import { RecoverNewSeedRoutes } from "LLD/features/DeviceOnboarding/components/RecoverNewSeedRoutes";
 import DebugFirmwareUpdater from "~/renderer/components/debug/DebugFirmwareUpdater";
 import Page from "LLD/components/Page";
 import NightlyLayer from "LLD/components/NightlyLayer";
@@ -456,7 +456,7 @@ export default function Default() {
                   <GlobalDialogs />
                   <GlobalDrawers />
 
-                  <RecoverRestoreRoutes player={<RecoverPlayerWithFeatureToggle />}>
+                  <RecoverNewSeedRoutes player={<RecoverPlayerWithFeatureToggle />}>
                     <Route
                       path="/onboarding/*"
                       element={
@@ -507,7 +507,7 @@ export default function Default() {
                         />
                       </>
                     )}
-                  </RecoverRestoreRoutes>
+                  </RecoverNewSeedRoutes>
                 </ContextMenuWrapper>
               </WalletSyncProvider>
             </BridgeSyncProvider>

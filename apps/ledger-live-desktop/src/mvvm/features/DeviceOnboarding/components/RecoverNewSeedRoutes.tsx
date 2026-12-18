@@ -4,8 +4,8 @@ import { Route, Routes, useLocation, useMatch, type Location } from "react-route
 import type { RecoverState } from "~/renderer/screens/recover/Player";
 import { DEVICE_ONBOARDING_CONNECT_ROUTE } from "../utils/routes";
 
-const RestoreOpen = createContext(false);
-export const useRecoverRestoreOpen = () => useContext(RestoreOpen);
+const NewSeedOpen = createContext(false);
+export const useRecoverNewSeedOpen = () => useContext(NewSeedOpen);
 
 const setupRoutes = new Set([
   DEVICE_ONBOARDING_CONNECT_ROUTE,
@@ -15,7 +15,7 @@ const setupRoutes = new Set([
 ]);
 
 /** Keep the setup route mounted while Recover uses its device. */
-export function RecoverRestoreRoutes({
+export function RecoverNewSeedRoutes({
   children,
   player,
 }: Readonly<{ children: ReactNode; player: ReactNode }>) {
@@ -41,7 +41,7 @@ export function RecoverRestoreRoutes({
   }, [isOpen]);
 
   return (
-    <RestoreOpen.Provider value={isOpen}>
+    <NewSeedOpen.Provider value={isOpen}>
       <div className="contents" inert={isOpen} aria-hidden={isOpen || undefined}>
         <Routes location={setupLocation}>{children}</Routes>
       </div>
@@ -57,6 +57,6 @@ export function RecoverRestoreRoutes({
           </Routes>
         </div>
       )}
-    </RestoreOpen.Provider>
+    </NewSeedOpen.Provider>
   );
 }

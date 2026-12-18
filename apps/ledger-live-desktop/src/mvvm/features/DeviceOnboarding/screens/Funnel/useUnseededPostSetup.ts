@@ -3,13 +3,14 @@ import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import {
   doneState,
   toUnseededDone,
+  useRestoreDismissal,
   useUnseededFunnelTracking,
 } from "@features/flow-device-onboarding";
 import type { DeviceOnboardingFlowHostProps } from "../../components/DeviceOnboardingFlowHost";
 import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useRecoverNewSeedActions } from "../../hooks/useRecoverNewSeedActions";
 import { useRecoverNewSeedAvailable } from "../../hooks/useRecoverNewSeedAvailable";
-import { useRecoverRestoreHandoff } from "../../hooks/useRecoverRestoreHandoff";
+import { useRecoverNewSeedOpen } from "../../components/RecoverNewSeedRoutes";
 import { useUnseededLedgerSyncEligibility } from "../../hooks/useUnseededLedgerSyncEligibility";
 import { useUnseededDoneTracking } from "../../hooks/useUnseededDoneTracking";
 import { useUnseededSuccessFinish } from "../../hooks/useUnseededSuccessFinish";
@@ -40,15 +41,12 @@ export function useUnseededPostSetup({
     isSetupDone: isUnseededDone && done?.status !== "recoverNewSeed",
     isDeviceConnected: run.device !== null,
   });
-  const { visibleState, focused } = useRecoverRestoreHandoff({
-    run,
-    device,
-    enabled: applyExits && recoverAvailable,
-  });
+  const { visibleState } = useRestoreDismissal(run.state, false);
+  const recoverOpen = useRecoverNewSeedOpen();
   const funnel = useUnseededFunnelTracking({
     machineState: visibleState,
     machineContext: applyExits ? (context ?? null) : null,
-    focused,
+    focused: !recoverOpen,
     actorRef: run.actorRef,
     platform: FUNNEL_PLATFORM,
     ledgerSyncEligible: sync.eligible,

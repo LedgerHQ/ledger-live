@@ -45,7 +45,7 @@ import {
   type FunnelSheets,
 } from "../../screens/Funnel/useDeviceOnboardingFunnelSheets";
 import { useFunnelQuit } from "../../screens/Funnel/useFunnelQuit";
-import { useRecoverRestoreOpen } from "../RecoverRestoreRoutes";
+import { useRecoverNewSeedOpen } from "../RecoverNewSeedRoutes";
 import type {
   DeviceOnboardingFlowHostLiveDevice,
   DeviceOnboardingFlowHostProps,
@@ -340,7 +340,7 @@ export function useDeviceOnboardingFlowHostViewModel({
   });
 
   // Setup dialogs render outside the inert setup screen.
-  const recoverOpen = useRecoverRestoreOpen();
+  const recoverOpen = useRecoverNewSeedOpen();
   const updateFlowActive = updateHost != null && updateHost.updateFlow.phase !== "idle";
   const suspendSetupDialogs = recoverOpen || updateFlowActive;
   const visibleQuitConfirmation = withPauseSetupTracking(quitConfirmation, {

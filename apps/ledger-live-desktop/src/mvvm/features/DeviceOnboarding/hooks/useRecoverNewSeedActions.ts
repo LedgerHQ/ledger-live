@@ -18,7 +18,7 @@ import {
 } from "~/renderer/actions/settings";
 import { touchScreenDeviceModelIds } from "~/renderer/hooks/useAutoRedirectToPostOnboarding/useOpenRecoverCallback";
 import type { RecoverState } from "~/renderer/screens/recover/Player";
-import { useRecoverRestoreOpen } from "../components/RecoverRestoreRoutes";
+import { useRecoverNewSeedOpen } from "../components/RecoverNewSeedRoutes";
 import { completeSeededOnboarding } from "../utils/completeSeededOnboarding";
 
 const recoverDeferredEvent = "recover_deferred_from_new_seed";
@@ -40,7 +40,7 @@ export function useRecoverNewSeedActions({
   const dispatch = useDispatch();
   const location = useLocation();
   const navigate = useNavigate();
-  const isOpen = useRecoverRestoreOpen();
+  const isOpen = useRecoverNewSeedOpen();
   const recoverFeature = useFeature("protectServicesDesktop");
   const showsDetail = useFeature("recoverDetailedDrawerOnboarding")?.enabled === true;
   const touchScreenPath = useTouchScreenOnboardingUpsellPath(

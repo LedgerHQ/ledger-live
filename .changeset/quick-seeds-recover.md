@@ -2,4 +2,4 @@
 "ledger-live-desktop": minor
 ---
 
-Keep device setup open during Ledger Recover. When the user closes Recover after creating a wallet, show Ledger Sync if available or the setup success screen.
+Show Ledger Sync if available or the setup success screen when users close Ledger Recover or its offer after creating a wallet.
