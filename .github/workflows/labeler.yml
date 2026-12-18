@@ -21,14 +21,10 @@ jobs:
           private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
           permission-pull-requests: write
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
-        id: labeler
         with:
           repo-token: ${{ steps.generate-token.outputs.token }}
       - name: Update PR title from labels
-        if: steps.labeler.outputs.new-labels != ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          ALL_LABELS: ${{ steps.labeler.outputs.all-labels }}
         with:
           github-token: ${{ steps.generate-token.outputs.token }}
           script: |
@@ -37,7 +33,7 @@ jobs:
               repo: context.repo.repo,
               pull_number: context.payload.pull_request.number,
             });
-            const labels = process.env.ALL_LABELS.split(',');
+            const labels = pr.labels.map(l => l.name);
 
             const hasDesktop = labels.includes('desktop') || labels.includes('desktop-lib');
             const hasMobile = labels.includes('mobile') || labels.includes('mobile-lib');
