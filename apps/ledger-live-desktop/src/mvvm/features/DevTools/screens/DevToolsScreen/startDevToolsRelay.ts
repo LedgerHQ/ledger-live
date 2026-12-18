@@ -1,0 +1,31 @@
+import { buildTransport, buildCopyStoreProtocol, combineProtocols } from "@devtools/wire";
+import { AGENT_INTENT_IDENTITY_KEY } from "@domain/entity-agent-intent-identity";
+import { sleepingListener } from "~/state-manager/sleepingListener";
+import type { ReduxStore } from "~/state-manager/configureStore";
+
+const HUB_URL = "ws://127.0.0.1:9090";
+const ROLE = "host" as const;
+const PRIVATE_SLICES = [AGENT_INTENT_IDENTITY_KEY];
+
+/** The open relay and its connection state. */
+export type DevToolsRelay = ReturnType<typeof buildRelay>;
+
+let relay: DevToolsRelay | undefined;
+
+/**
+ * Connects the app to the DevTools relay, once per app, for remote control from web-tools.
+ * Dev builds only: any other build returns `undefined` and opens no socket.
+ */
+export function startDevToolsRelay(store: ReduxStore): DevToolsRelay | undefined {
+  if (__DEV__ && !relay) relay = buildRelay(store);
+  return relay;
+}
+
+function buildRelay(store: ReduxStore) {
+  return buildTransport(
+    { hubUrl: HUB_URL, role: ROLE, id: "lld", platform: "desktop", version: __APP_VERSION__ },
+    combineProtocols(
+      buildCopyStoreProtocol(store, sleepingListener, ROLE, { privateSlices: PRIVATE_SLICES }),
+    ),
+  );
+}

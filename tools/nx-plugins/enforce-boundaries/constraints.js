@@ -187,12 +187,16 @@ const DEVTOOLS_HOST_APPS = [
       "src/mvvm/features/DevTools/components/DevToolsWindow/index.tsx",
       "src/mvvm/features/DevTools/components/DevToolsWindow/devToolsWindow.ts",
       "src/mvvm/features/DevTools/screens/DevToolsScreen/index.tsx",
+      "src/mvvm/features/DevTools/screens/DevToolsScreen/startDevToolsRelay.ts",
     ],
   },
   {
     root: "apps/ledger-live-mobile",
     allowedUnder: "src/mvvm/features/DevTools/",
-    entries: ["src/mvvm/features/DevTools/screens/DevToolsScreen/index.tsx"],
+    entries: [
+      "src/mvvm/features/DevTools/screens/DevToolsScreen/index.tsx",
+      "src/mvvm/features/DevTools/screens/DevToolsScreen/startDevToolsRelay.ts",
+    ],
   },
 ];
 
