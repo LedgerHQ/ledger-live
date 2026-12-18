@@ -30,7 +30,7 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `WalletSyncContext`, `useWalletSyncUserState` | The watch loop state; each app mounts the provider |
 | `useLedgerSyncLoadingSettled` | True once the loading step waited for the watch loop |
 | `trackLedgerSyncActivated`, `trackLedgerSyncRejectedOnDevice` | The lifecycle events; the app passes its `flow` |
-| `ledgerSyncErrorForDisplay`, `isLedgerSyncTreeGone` | Error helpers; branch on `classifyKeyRingError` of `@features/platform-key-ring` otherwise |
+| `ledgerSyncErrorForDisplay`, `isLedgerSyncTreeGone` | Error helpers; `isLedgerSyncTreeGone(error, isKeyRingMember, namedTreeNotFound)` answers as the members recovery does under the same policy, so a screen that hides the error on a reset hides it only then; branch on `classifyKeyRingError` of `@features/platform-key-ring` otherwise |
 | `LedgerSyncMembersUnresolvedError` | A members `refetch` without a member key |
 
 ## What stays in the apps
