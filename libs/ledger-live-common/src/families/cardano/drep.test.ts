@@ -2,6 +2,7 @@ import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getDRep as getDRepByConfig } from "@ledgerhq/coin-cardano/logic/dReps";
 import { cardanoDefaults } from "@ledgerhq/coin-cardano/config";
+import { currencyDefaultsToLiveConfig } from "../../config";
 import { cardanoConfig } from "./config";
 import { clearDRepCache, getDRep } from "./drep";
 
@@ -56,6 +57,25 @@ describe("getDRep", () => {
     await getDRep(cardanoTestnet, DREP_ID);
 
     expect(lookup).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks the backend again after the coin config moves to another API", async () => {
+    lookup.mockResolvedValue(dRep);
+
+    await getDRep(cardano, DREP_ID);
+    LiveConfig.setConfig(
+      currencyDefaultsToLiveConfig({
+        ...cardanoDefaults,
+        cardano: { ...cardanoDefaults.cardano, api: { url: "https://other.example/api" } },
+      }),
+    );
+    await getDRep(cardano, DREP_ID);
+
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(lookup).toHaveBeenLastCalledWith(
+      expect.objectContaining({ api: { url: "https://other.example/api" } }),
+      DREP_ID,
+    );
   });
 
   it("asks the backend again once the answer has expired", async () => {

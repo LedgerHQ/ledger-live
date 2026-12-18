@@ -1,5 +1,7 @@
 import React from "react";
 import { Trans } from "react-i18next";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import type { AccountLike } from "@ledgerhq/types-live";
 import type {
   CardanoAccount,
   CardanoOperation,
@@ -32,7 +34,7 @@ const VoteTargetValue = ({
   readonly dRepName: string | undefined;
 }) =>
   voteTarget.type === "drep" ? (
-    <>
+    <div className="flex flex-1 flex-col" data-testid="operation-vote-target-drep">
       {dRepName && (
         <OpDetailsData data-testid="operation-vote-target-name">{dRepName}</OpDetailsData>
       )}
@@ -44,19 +46,25 @@ const VoteTargetValue = ({
           <CopyWithFeedback text={voteTarget.dRepId} />
         </GradientHover>
       </OpDetailsData>
-    </>
+    </div>
   ) : (
     <OpDetailsData data-testid="operation-vote-target">
       <Trans i18nKey={FIXED_VOTE_TARGET_KEYS[voteTarget.type]} />
     </OpDetailsData>
   );
 
+// The drawer also passes the token accounts of a Cardano account, typed as an Account.
+const mainCurrencyOf = (account: AccountLike) =>
+  account.type === "Account"
+    ? account.currency
+    : getCryptoCurrencyById(account.token.parentCurrencyId);
+
 const OperationDetailsExtra = (
   props: Readonly<OperationDetailsExtraProps<CardanoAccount, CardanoOperation>>,
 ) => {
   const voteTarget = props.operation.extra?.voteTarget;
   const dRepName = useDRepName(
-    props.account.currency,
+    mainCurrencyOf(props.account),
     voteTarget?.type === "drep" ? voteTarget.dRepId : undefined,
   );
   return (

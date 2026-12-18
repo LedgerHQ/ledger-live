@@ -1,4 +1,4 @@
-import network from "@ledgerhq/live-network/network";
+import network from "@ledgerhq/live-network";
 import type { APIDRep, APIGetDRepList } from "../api/api-types";
 import { cardanoCoinConfig as config } from "../fixtures/config";
 import type { CardanoDelegation } from "../types";
@@ -6,7 +6,7 @@ import { CardanoDRepListError } from "../errors";
 import { getDRep, listDReps, withDRepRetirement } from "./dReps";
 import BigNumber from "bignumber.js";
 
-jest.mock("@ledgerhq/live-network/network");
+jest.mock("@ledgerhq/live-network");
 
 const ACTIVE = {
   hex: "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab",
@@ -35,7 +35,7 @@ const entry = (hex: string, overrides: Partial<APIDRep> = {}): APIDRep => ({
 const retiredEntry = (hex: string) =>
   entry(hex, { retired: "2025-08-19T02:26:43.000Z", meta: null, deposit: "0" });
 
-const page = (dRepList: APIDRep[], count: number): APIGetDRepList => ({
+const page = (dRepList: Array<APIDRep | null>, count: number): APIGetDRepList => ({
   count,
   pageNo: 1,
   limit: 50,
@@ -65,6 +65,8 @@ describe("listDReps", () => {
       ],
     });
     expect(requestedParams()).toEqual([{ search: "army", pageNo: 1, limit: 20 }]);
+    expect(jest.mocked(network).mock.calls[0][0]).not.toHaveProperty("timeout");
+    expect(jest.mocked(network).mock.calls[0][0]).not.toHaveProperty("retry");
   });
 
   it("omits the name when the DRep has no metadata", async () => {
@@ -94,6 +96,36 @@ describe("listDReps", () => {
       { search: "", pageNo: 1, limit: 1 },
       { search: "", pageNo: 2, limit: 1 },
     ]);
+  });
+
+  it("stops after five skipped pages and returns an empty page with the next page number", async () => {
+    respondWith(...Array.from({ length: 6 }, () => page([retiredEntry(RETIRED.hex)], 1000)));
+
+    const result = await listDReps(config, { pageNo: 3, limit: 1 });
+
+    expect(result).toEqual({ dReps: [], nextPageNo: 9 });
+    expect(requestedParams().map(params => (params as { pageNo: number }).pageNo)).toEqual([
+      3, 4, 5, 6, 7, 8,
+    ]);
+  });
+
+  it("reaches the next eligible DRep when the caller resumes after an empty page", async () => {
+    respondWith(...Array.from({ length: 6 }, () => page([retiredEntry(RETIRED.hex)], 1000)));
+    const { nextPageNo } = await listDReps(config, { limit: 1 });
+    respondWith(page([entry(OTHER.hex)], 1000));
+
+    const resumed = await listDReps(config, { pageNo: nextPageNo, limit: 1 });
+
+    expect(resumed.dReps.map(({ dRepId }) => dRepId)).toEqual([OTHER.dRepId]);
+    expect(requestedParams()).toEqual([{ search: "", pageNo: 7, limit: 1 }]);
+  });
+
+  it("ignores an empty row", async () => {
+    respondWith(page([null, entry(ACTIVE.hex)], 2));
+
+    const { dReps } = await listDReps(config);
+
+    expect(dReps.map(({ dRepId }) => dRepId)).toEqual([ACTIVE.dRepId]);
   });
 
   it("gives the next page number from the backend count, not from the filtered rows", async () => {
@@ -255,6 +287,17 @@ describe("withDRepRetirement", () => {
     expect(await withDRepRetirement(config, delegation(ACTIVE.hex))).toMatchObject({
       dRepRetired: false,
     });
+  });
+
+  it("sends the lookup once, with a short timeout", async () => {
+    respondWith(page([entry(ACTIVE.hex)], 1));
+
+    await withDRepRetirement(config, delegation(ACTIVE.hex));
+
+    expect(network).toHaveBeenCalledTimes(1);
+    expect(network).toHaveBeenCalledWith(
+      expect.objectContaining({ timeout: 10_000, retry: false }),
+    );
   });
 
   it("leaves the retirement unknown when the lookup fails", async () => {
