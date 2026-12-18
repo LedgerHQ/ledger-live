@@ -282,11 +282,8 @@ export function ReceiveView({
 }
 
 export function ExistenceView({ used }: Readonly<Pick<AccountExistenceToolAccount, "used">>) {
-  return (
-    <div className="font-mono text-base">
-      used: {used === undefined ? "?" : used ? "yes" : "no"}
-    </div>
-  );
+  const label = used ? "yes" : "no";
+  return <div className="font-mono text-base">used: {used === undefined ? "?" : label}</div>;
 }
 
 /** The gate counts as read once the account or one of its assets was: an asset can be read alone. */

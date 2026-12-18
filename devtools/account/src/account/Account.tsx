@@ -19,7 +19,7 @@ const shorten = (descriptor: string) =>
 
 function Account(props: AccountToolProps) {
   const [selected, setSelected] = useState<string>();
-  const [checkedAsset, setAsset] = useState<string>();
+  const [checkedAsset, setCheckedAsset] = useState<string>();
   const accountUUID =
     props.accounts.find(a => a.accountUUID === selected)?.accountUUID ??
     props.accounts[0]?.accountUUID;
@@ -35,7 +35,7 @@ function Account(props: AccountToolProps) {
           value={accountUUID ?? ""}
           onChange={e => {
             setSelected(e.target.value);
-            setAsset(undefined);
+            setCheckedAsset(undefined);
           }}
           className="w-full bg-base border border-base rounded px-8 py-4 body-3 font-mono text-base"
         >
@@ -62,7 +62,7 @@ function Account(props: AccountToolProps) {
             accountUUID={accountUUID}
             tool={props.balance}
             asset={asset}
-            onAssetChange={setAsset}
+            onAssetChange={setCheckedAsset}
           />
           <StakingSection accountUUID={accountUUID} tool={props.staking} />
           <OperationSection
