@@ -11,7 +11,11 @@ export function useLedgerSyncInfo() {
   const walletState = useSelector(walletSelector);
 
   const { cloudSyncApiBaseUrl } = useWalletSyncBackends();
-  const statusQuery = useLedgerSyncServiceStatus({ client: keyRing, cloudSyncApiBaseUrl });
+  const statusQuery = useLedgerSyncServiceStatus({
+    client: keyRing,
+    cloudSyncApiBaseUrl,
+    enabled: true,
+  });
 
   return {
     statusQuery,
