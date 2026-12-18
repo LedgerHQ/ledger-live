@@ -3,9 +3,6 @@
 "@ledgerhq/coin-bitcoin": minor
 "@devtools/bindings": minor
 "@devtools/receive": minor
-"@domain/entity-account-receive": minor
-"@domain/api-account-data": minor
-"@features/platform-account-data": minor
 "@features/platform-account-source-coin-module": minor
 "@features/platform-currencies": minor
 "@features/flow-receive": minor
