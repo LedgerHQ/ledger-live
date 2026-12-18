@@ -1,6 +1,5 @@
 import { expect } from "@playwright/test";
 import {
-  checksTestIds,
   quitConfirmationTestIds,
   recoverNewSeedTestIds,
   recoverRestoreTestIds,
@@ -23,9 +22,7 @@ export class DeviceOnboardingFunnelPage extends AppPage {
   private readonly introScreen = this.page.getByTestId(unseededIntroKaraokeTestIds.screen);
   private readonly introAction = this.page.getByTestId(unseededIntroKaraokeTestIds.action);
   private readonly introClose = this.page.getByTestId(unseededIntroKaraokeTestIds.close);
-  private readonly checksScreen = this.page.getByTestId(checksTestIds.screen);
-  private readonly checksStart = this.page.getByTestId(checksTestIds.start);
-  private readonly checksContinue = this.page.getByTestId(checksTestIds.continue);
+  private readonly setupScreen = this.page.getByTestId(setupTestIds.screen);
   private readonly setupChecksPassed = this.page.getByTestId(setupTestIds.stageSuccess);
   private readonly recoverScreen = this.page.getByTestId(recoverNewSeedTestIds.screen);
   private readonly recoverSkip = this.page.getByTestId(recoverNewSeedTestIds.skip);
@@ -91,19 +88,9 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     await expect(this.counterfeitDialog).toBeHidden();
   }
 
-  @step("Expect the genuine check screen")
-  async expectChecks() {
-    await expect(this.checksScreen).toBeVisible({ timeout: TIMEOUT.xlarge });
-  }
-
-  @step("Start the genuine check")
-  async startChecks() {
-    await this.checksStart.click();
-  }
-
-  @step("Continue once the genuine check passed")
-  async continueFromChecks() {
-    await this.checksContinue.click();
+  @step("Expect the Setup screen")
+  async expectSetup() {
+    await expect(this.setupScreen).toBeVisible({ timeout: TIMEOUT.xlarge });
   }
 
   @step("Expect the Setup checks to pass")
@@ -131,8 +118,6 @@ export class DeviceOnboardingFunnelPage extends AppPage {
   /** The app polls the device once a second, so each step is pinned once the app shows the previous one. */
   @step("Set the device up as new")
   async setUpAsNewSeed(mockServer: MockServerDevicePage) {
-    await this.startChecks();
-    await this.continueFromChecks();
     await this.expectSetupChecksPassed();
     await mockServer.moveToOnboardingStep("pin");
     await this.expectSetupStage("pin");
@@ -145,8 +130,6 @@ export class DeviceOnboardingFunnelPage extends AppPage {
 
   @step("Restore the device from a Secret Recovery Phrase")
   async restoreFromSeed(mockServer: MockServerDevicePage) {
-    await this.startChecks();
-    await this.continueFromChecks();
     await this.expectSetupChecksPassed();
     await mockServer.moveToOnboardingStep("setupChoice");
     await this.expectSetupStage("setupChoice");
