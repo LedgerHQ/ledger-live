@@ -11,9 +11,6 @@
   "mantle": {
     "icon": "MNT.png"
   },
-  "polygon_zk_evm": {
-    "icon": "MATIC.png"
-  },
   "optimism": {
     "icon": "OP.png"
   },
@@ -146,9 +143,6 @@
   "polygon/erc20/(pos)_tether_usd": {
     "icon": "USDT.png"
   },
-  "polygon_zk_evm/erc20/tether_usd": {
-    "icon": "USDT.png"
-  },
   "scroll/erc20/tether_usd": {
     "icon": "USDT.png"
   },
@@ -251,9 +245,6 @@
   "polygon/erc20/chainlink_token": {
     "icon": "LINK.png"
   },
-  "polygon_zk_evm/erc20/chainlink_token": {
-    "icon": "LINK.png"
-  },
   "telos_evm/erc20/chainlink_token": {
     "icon": "LINK.png"
   },
@@ -318,9 +309,6 @@
     "icon": "WBTC.png"
   },
   "polygon/erc20/(pos)_wrapped_btc": {
-    "icon": "WBTC.png"
-  },
-  "polygon_zk_evm/erc20/wrapped_btc": {
     "icon": "WBTC.png"
   },
   "syscoin/erc20/wrapped_bitcoin_(multichain)": {
@@ -704,9 +692,6 @@
   "polygon/erc20/frax": {
     "icon": "FRAX.png"
   },
-  "polygon_zk_evm/erc20/frax": {
-    "icon": "FRAX.png"
-  },
   "ethereum/erc20/starknet": {
     "icon": "STRK.png"
   },
@@ -827,9 +812,6 @@
   "polygon/erc20/frax_ether": {
     "icon": "FRXETH.png"
   },
-  "polygon_zk_evm/erc20/frax_ether": {
-    "icon": "FRXETH.png"
-  },
   "ethereum/erc20/chiliz": {
     "icon": "CHZ.png"
   },
@@ -843,9 +825,6 @@
     "icon": "CAKE.png"
   },
   "arbitrum/erc20/pancakeswap_token": {
-    "icon": "CAKE.png"
-  },
-  "polygon_zk_evm/erc20/pancakeswap_token_0x0d1e753a25ebda689453309112904807625befbe": {
     "icon": "CAKE.png"
   },
   "zksync/erc20/pancakeswap_token_0x3a287a06c66f9e95a56327185ca2bdf5f031cecd": {
@@ -1148,9 +1127,6 @@
   "polygon/erc20/frax_share": {
     "icon": "FXS.png"
   },
-  "polygon_zk_evm/erc20/frax_share": {
-    "icon": "FXS.png"
-  },
   "bsc/bep20/project_galaxy": {
     "icon": "GAL.png"
   },
@@ -1206,9 +1182,6 @@
     "icon": "KNC.png"
   },
   "zksync/erc20/kyber_network_crystal": {
-    "icon": "KNC.png"
-  },
-  "polygon_zk_evm/erc20/kyber_network_crystal_v2_0x6a80a465409ce8d36c513129c0feea61bed579ba": {
     "icon": "KNC.png"
   },
   "bsc/bep20/bsc_wrapped_jupiter": {

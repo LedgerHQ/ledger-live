@@ -63,8 +63,6 @@ export * from "./currencyOptimismSepolia";
 export * from "./currencyPersistence";
 export * from "./currencyPolkadot";
 export * from "./currencyPolygonAmoy";
-export * from "./currencyPolygonZkEvm";
-export * from "./currencyPolygonZkEvmTestnet";
 export * from "./currencyRobinhood";
 export * from "./currencyRobinhoodTestnet";
 export * from "./currencyRsk";
