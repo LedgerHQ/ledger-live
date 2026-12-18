@@ -5,6 +5,7 @@ import {
   fetchTronAccount,
   fetchTronAccountOrFail,
   getChainParameters,
+  getLastBlock,
   getTronAccountNetwork,
   triggerConstantContract,
 } from "../network";
@@ -25,6 +26,7 @@ jest.mock("../network", () => ({
   fetchTronAccount: jest.fn(),
   fetchTronAccountOrFail: jest.fn(),
   getChainParameters: jest.fn(),
+  getLastBlock: jest.fn(),
   getTronAccountNetwork: jest.fn(),
   triggerConstantContract: jest.fn(),
 }));
@@ -71,6 +73,9 @@ const contextWith = (trxPaymentEnabled?: boolean) => ({
 
 const trxQuote = { pledgeNum: ENERGY_USED, pledgeTrxNum: "4.225" } as QueryPreorderInfoData;
 const usdtQuote = { ...trxQuote, payCoinCode: "USDT", payCoinAmt: "3.2" };
+
+const PAYEE = decode58Check("TDii6vao7xyWg2rKPbCPWVRpSmne8xcqYx");
+const ORDERED_AT = 1_796_851_308_000;
 
 const TRX_RENT = 4_225_000n;
 // 270 bytes for the rent payment and 350 for the transfer, at 1000 sun per byte.
@@ -145,6 +150,11 @@ beforeEach(() => {
   jest
     .mocked(fetchTronAccountOrFail)
     .mockResolvedValue([{ address: SENDER, balance: 50_000_000, trc20: [] }]);
+  jest.mocked(getLastBlock).mockResolvedValue({
+    height: 88_725_570,
+    hash: "head",
+    time: new Date(ORDERED_AT),
+  });
   mockSimulation.mockResolvedValue({ energy_used: ENERGY_USED });
   mockQuote.mockImplementation(async (_logger, _config, params) =>
     params.extraTrxNum === undefined ? trxQuote : usdtQuote,
@@ -221,6 +231,7 @@ describe("createSponsoredSendApi with the TRX option", () => {
     await expect(
       seam.craftEnergyRentTransaction(requestPaidIn("TRX"), TRONIFY_TRX_FEE_OPTION_ID),
     ).rejects.toMatchObject({ name: "EnergyRentProviderNotConfigured" });
+    expect(getLastBlock).not.toHaveBeenCalled();
     expect(mockOrder).not.toHaveBeenCalled();
   });
 
@@ -245,6 +256,12 @@ describe("createSponsoredSendApi with the TRX option", () => {
         payCoinCode: "TRX",
         payCoinAmt: "1.535",
         paymentExpiresAt: TRX_PAYMENT_EXPIRES_AT,
+        delivery: {
+          orderedAt: ORDERED_AT,
+          expectedEnergy: BigInt(ENERGY_USED),
+          rentalSeconds: 600,
+          payment: { payCoin: "TRX", payee: PAYEE, amount: 1_535_000n },
+        },
       });
     } finally {
       now.mockRestore();
@@ -285,6 +302,7 @@ describe("createSponsoredSendApi ordering in USDT", () => {
     async id => {
       const now = jest.spyOn(Date, "now").mockReturnValue(USDT_PAYMENT_EXPIRES_AT - 60_000);
       mockOrder.mockResolvedValueOnce(usdtOrder);
+      mockQuote.mockResolvedValue({ ...usdtQuote, pledgeNum: 2 * ENERGY_USED });
 
       try {
         await expect(
@@ -292,7 +310,16 @@ describe("createSponsoredSendApi ordering in USDT", () => {
             { ...requestPaidIn("USDT"), payerAddress: USDT_PAYER, extraTrx: 0.8 },
             id,
           ),
-        ).resolves.toEqual({ ...usdtOrder, paymentExpiresAt: USDT_PAYMENT_EXPIRES_AT });
+        ).resolves.toEqual({
+          ...usdtOrder,
+          paymentExpiresAt: USDT_PAYMENT_EXPIRES_AT,
+          delivery: {
+            orderedAt: ORDERED_AT,
+            expectedEnergy: BigInt(2 * ENERGY_USED),
+            rentalSeconds: 600,
+            payment: { payCoin: "USDT", payee: PAYEE, amount: 3_210_580n },
+          },
+        });
       } finally {
         now.mockRestore();
       }

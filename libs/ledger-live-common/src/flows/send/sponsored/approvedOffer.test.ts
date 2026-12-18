@@ -20,6 +20,7 @@ const trxOffer: SponsoredOffer = {
     value: 2_000_000n,
     originalValue: 20_000_000n,
     networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+    topUp: { total: 900_000n, forPayment: 300_000n },
   },
   quotedAt: NOW,
   state: "live",
@@ -52,6 +53,7 @@ describe("buildApprovedOffer", () => {
       asset: TRX_FEE_ASSET,
       rent: 2_000_000n,
       networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+      topUp: { total: 900_000n, forPayment: 300_000n },
       transfer: SPONSORED_TRANSFER,
       comparison: {
         fiatCurrency: USD,

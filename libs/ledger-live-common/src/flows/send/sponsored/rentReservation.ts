@@ -47,9 +47,10 @@ export function buildRentReservationOperation({
   };
 }
 
-/** Drops a pending op from the account and its sub-accounts; the same account when none has it. */
-export function removePendingOperation(account: Account, operationId: string): Account {
-  const isKept = (op: Operation) => op.id !== operationId;
+/** Drops a transaction's pending ops from the account and its sub-accounts; the same account when
+ * none has one. */
+export function removePendingOperation(account: Account, txId: string): Account {
+  const isKept = (op: Operation) => op.hash !== txId;
   const subAccounts = account.subAccounts?.map(subAccount =>
     subAccount.pendingOperations.every(isKept)
       ? subAccount

@@ -3,6 +3,7 @@ import {
   SPONSORED_PHASE,
   type SponsoredPhase,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
+import { SponsoredTransferBlockedError } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredTransfer";
 import { SEND_FLOW_COMPLETION } from "@ledgerhq/live-common/flows/send/types";
 import { useSendFlowSignatureCore } from "@ledgerhq/live-common/flows/send/hooks/useSendFlowSignatureCore";
 import { createIntent } from "@features/platform-device-intent";
@@ -111,6 +112,22 @@ describe("useSignatureViewModel in a sponsored transfer", () => {
 
     expect(mockSponsoredActions.onTransferError).not.toHaveBeenCalled();
     expect(mockStopSigning).toHaveBeenCalled();
+  });
+
+  it("leaves the executor when the transfer was withheld from the device", () => {
+    const finishWithError = jest.fn();
+    jest.mocked(useSendFlowSignatureCore).mockReturnValueOnce({
+      request: null,
+      finishWithError,
+      finishWithSuccess: jest.fn(),
+      onDeviceActionResult: jest.fn(),
+    });
+    const { result } = renderHook(() => useSignatureViewModel());
+    const withheld = new SponsoredTransferBlockedError("fee");
+
+    act(() => result.current.onIntentJobError(withheld));
+
+    expect(finishWithError).toHaveBeenCalledWith(withheld);
   });
 
   // The sheet calls onUserCancel when it unmounts; the failure screen's Retry reopens TX-C.

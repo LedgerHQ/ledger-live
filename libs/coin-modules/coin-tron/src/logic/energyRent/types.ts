@@ -6,12 +6,10 @@ import type {
   TronifySignedTransaction,
 } from "../../network/tronify/types";
 import type { RentPayCoin } from "../constants";
+import type { RentDeliveryTerms } from "../rentDelivery";
 
 /** Energy-rent providers integrated in coin-tron. Only Tronify for now. */
 export type EnergyProviderId = "tronify";
-
-/** Lifecycle status of an energy-rent order. */
-export type EnergyRentStatus = "pending" | "paid" | "delivered" | "failed" | "unknown";
 
 export type EnergyRentEligibility = TronifyEligibility;
 
@@ -72,6 +70,7 @@ export type EnergyRentOrder = {
 export type VerifiedEnergyRentOrder = EnergyRentOrder & {
   /** When the payment stops being valid on-chain, in ms since epoch: the `expiration` of its bytes. */
   paymentExpiresAt: number;
+  delivery: RentDeliveryTerms;
 };
 
 // Tron-shaped payment tx; aliased at the logic layer so callers don't import from network/.
@@ -80,7 +79,7 @@ export type EnergyRentSignedTransaction = TronifySignedTransaction;
 
 /**
  * An energy-rent marketplace client. `getEnergyRentQuote` / `craftEnergyRentTransaction` /
- * `broadcastEnergyRentTransaction` / `getEnergyRentStatus` in the switch delegate to this.
+ * `broadcastEnergyRentTransaction` in the switch delegate to this.
  */
 export interface EnergyProvider {
   id: EnergyProviderId;
@@ -89,6 +88,8 @@ export interface EnergyProvider {
     config: TronCoinConfig,
     request: EnergyRentRequest,
   ): Promise<EnergyRentQuote>;
+  /** The rental window an order for this request gets. */
+  rentalSeconds(request: EnergyRentRequest): number;
   createOrder(
     logger: Logger,
     config: TronCoinConfig,
@@ -99,16 +100,5 @@ export interface EnergyProvider {
     config: TronCoinConfig,
     payment: { orderId: string; signedTransaction: EnergyRentSignedTransaction },
   ): Promise<void>;
-  getOrderStatus(
-    logger: Logger,
-    config: TronCoinConfig,
-    order: EnergyRentOrderRef,
-  ): Promise<EnergyRentStatus>;
   checkEligibility(logger: Logger, config: TronCoinConfig): Promise<EnergyRentEligibility>;
 }
-
-/** Identifies an order to look up. The payer address is required to scope the provider query. */
-export type EnergyRentOrderRef = {
-  orderId: string;
-  payerAddress: string;
-};

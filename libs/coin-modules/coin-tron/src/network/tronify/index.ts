@@ -4,9 +4,9 @@ import type { TronCoinConfig, TronifyProviderConfig } from "../../config";
 import { EnergyRentProviderNotConfigured, TronifyApiError } from "../../types/errors";
 import type {
   AddTronRentRecordData,
-  MyPayOrderData,
-  MyPayOrderRequest,
   QueryPreorderInfoData,
+  TradeInfoData,
+  TradeInfoRequest,
   TronifyEligibility,
   TronifyEligibilityData,
   TronifyEnergyOrderParams,
@@ -16,6 +16,7 @@ import type {
 } from "./types";
 
 const TRONIFY_SUCCESS = 100;
+const TRONIFY_UNKNOWN_ORDER = 105;
 
 const ENERGY_ORDER_DEFAULTS = {
   orderType: "ENERGY",
@@ -177,12 +178,23 @@ export async function uploadHash(
   return post(logger, config, "uploadHash", request);
 }
 
-/** List a buyer's own purchase orders, including each order's `orderStatus`. */
-export async function myPayOrder(
+/** One order by id, or undefined when Tronify doesn't know it. */
+export async function tradeInfo(
   logger: Logger,
   config: TronCoinConfig,
-  request: MyPayOrderRequest,
-): Promise<MyPayOrderData> {
-  const { sourceFlag } = getTronifyConfig(config);
-  return post(logger, config, "mypayorder", { ...request, sourceFlag });
+  request: TradeInfoRequest,
+): Promise<TradeInfoData | undefined> {
+  try {
+    const order = await post<TradeInfoRequest, Partial<TradeInfoData> | null>(
+      logger,
+      config,
+      "tradeInfo",
+      request,
+    );
+    return order?.orderId === request.orderId ? (order as TradeInfoData) : undefined;
+  } catch (error) {
+    if (error instanceof TronifyApiError && error.resCode === TRONIFY_UNKNOWN_ORDER)
+      return undefined;
+    throw error;
+  }
 }

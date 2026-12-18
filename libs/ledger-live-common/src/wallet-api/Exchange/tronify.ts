@@ -20,17 +20,21 @@ import { customWrapper } from "@ledgerhq/wallet-api-server";
 import { buildGenericTransactionIntent } from "../../bridge/generic-coin-framework/buildIntent";
 import {
   getSponsoredCoinApi,
+  type RentDeliveryTerms,
   type SponsoredCoinApi,
   type SponsoredFeeAsset,
 } from "../../bridge/generic-coin-framework/sponsored";
+import {
+  PAYMENT_EXPIRY_MARGIN_MS,
+  getLatestRent,
+  getRentHold,
+  holdRent,
+  markRentSubmitted,
+  readRent,
+  refreshRentHold,
+} from "../../bridge/generic-coin-framework/sponsoredRents";
 import type { GenericTransaction } from "../../bridge/generic-coin-framework/types";
 import { failureCategory } from "../../flows/send/sponsored/failureCategory";
-import {
-  getPendingRent,
-  markPendingRentDelivered,
-  PENDING_RENT_EXPIRY_MARGIN_MS,
-  recordPendingRent,
-} from "../../flows/send/sponsored/pendingRents";
 import { genericValidateAddress } from "../../bridge/generic-coin-framework/validateAddress";
 import { getAccountIdFromWalletAccountId } from "../converters";
 import type { GetFeatureFn } from "../FeatureFlags/resolver";
@@ -219,7 +223,7 @@ export type TronifyRentOrder = {
   transaction: unknown;
   paymentTxId: string;
   energyNeeded: bigint;
-  paymentExpiresAt: number;
+  delivery: RentDeliveryTerms;
   signableUntilMs: number;
 };
 
@@ -287,12 +291,21 @@ async function orderRentPayment(
   );
   if (!isLatestRentRequest()) throw replacedRentOrder();
   const order = await seam.craftEnergyRentTransaction(request, seam.feeOptionId);
-  const signableUntilMs = order.paymentExpiresAt - PENDING_RENT_EXPIRY_MARGIN_MS;
+  const signableUntilMs = order.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS;
   if (!Number.isFinite(signableUntilMs) || signableUntilMs <= Date.now()) {
     throw new Error("the rent payment expires before it can be signed");
   }
   const { toSign, paymentTxId } = seam.getEnergyRentSignaturePayload(order.transaction);
   return { request, order, toSign, paymentTxId, signableUntilMs };
+}
+
+/** Nothing watches the hold here as the Send flow does, so it's checked before it refuses a rent. */
+async function refreshHold(seam: SponsoredCoinApi, payer: Account): Promise<void> {
+  try {
+    await refreshRentHold(seam, payer.id);
+  } catch (error) {
+    log("tronify", "rent hold check failed", { error });
+  }
 }
 
 function toRentOrderError(seam: SponsoredCoinApi, error: unknown): ExchangeError {
@@ -324,8 +337,9 @@ export async function createTronifyRentRecord(
   const seam = await loadTronifySeam(sender.payer);
   // Before the pending check, so a blocked user hears TRONIFY_BLOCKED even with a rent pending.
   await assertTronifyEligible(seam);
-  // A rent the Send flow paid has not landed yet: a second one would pay for the same energy.
-  if (getPendingRent(sender.payer.id)) throw new ExchangeError(createTronifyRentPending());
+  await refreshHold(seam, sender.payer);
+  // An earlier rent isn't settled on-chain: a second one could pay for the same energy.
+  if (getRentHold(sender.payer.id)) throw new ExchangeError(createTronifyRentPending());
 
   const { request, order, toSign, paymentTxId, signableUntilMs } = await orderRentPayment(
     seam,
@@ -345,7 +359,7 @@ export async function createTronifyRentRecord(
     transaction: order.transaction,
     paymentTxId,
     energyNeeded: request.energy,
-    paymentExpiresAt: order.paymentExpiresAt,
+    delivery: order.delivery,
     signableUntilMs,
   });
 
@@ -388,6 +402,7 @@ export async function uploadTronifyHash(
 
   const { payer } = resolveTronSender(params.fromAccountId, accounts);
   const seam = await loadTronifySeam(payer);
+  await refreshHold(seam, payer);
 
   // No await from here to the submit: a concurrent upload of the same order finds it gone.
   const order = getTronifyRentOrder(params.orderId);
@@ -397,7 +412,7 @@ export async function uploadTronifyHash(
       createWrongTronifyParams({ fromAccountId: params.fromAccountId, orderId: params.orderId }),
     );
   }
-  if (getPendingRent(payer.id)) throw new ExchangeError(createTronifyRentPending());
+  if (getRentHold(payer.id)) throw new ExchangeError(createTronifyRentPending());
 
   let signedTransaction: unknown;
   try {
@@ -416,50 +431,29 @@ export async function uploadTronifyHash(
   }
 
   rentOrders.delete(order.orderId);
+  const { mainAccountId, orderId, payerAddress, receiverAddress, paymentTxId } = order;
   // Held before the submit, as the Send flow does, so neither flow pays for this energy again.
-  const holdRent = (submitting: boolean) =>
-    recordPendingRent(
-      {
-        mainAccountId: order.mainAccountId,
-        orderId: order.orderId,
-        payerAddress: order.payerAddress,
-        paymentTxId: order.paymentTxId,
-        receiverAddress: order.receiverAddress,
-        energyNeeded: order.energyNeeded,
-        submitting,
-      },
-      order.paymentExpiresAt,
-    );
-  holdRent(true);
-
-  await seam.submitEnergyRentPayment({ orderId: order.orderId, signedTransaction }).catch(error => {
-    // The payment may have landed anyway: keep the hold, and let a delivery check release it.
-    holdRent(false);
-    throw toTronifyError(error, createTronifyUploadFailed);
+  holdRent({
+    mainAccountId,
+    rent: { orderId, payerAddress, receiverAddress, paymentTxId, terms: order.delivery },
+    energyNeeded: order.energyNeeded,
+    transfer: null,
   });
-  // The submit returned, so energy on-chain can now be this payment's delivery.
-  holdRent(false);
-  return { paymentTxId: order.paymentTxId };
-}
 
-/**
- * The rent hold a delivered read of `energyNeeded` would prove landed. The Swap path has no delivery
- * watcher like the Send flow's, so `isEnergyDelivered` releases it. A hold still submitting is not
- * eligible: energy already on-chain is not its delivery.
- */
-function rentHoldCoveredBy(payer: Account, energyNeeded: bigint): string | undefined {
-  const held = getPendingRent(payer.id);
-  return held &&
-    !held.submitting &&
-    held.receiverAddress === payer.freshAddress &&
-    energyNeeded >= held.energyNeeded
-    ? held.paymentTxId
-    : undefined;
+  await seam
+    .submitEnergyRentPayment({ orderId, signedTransaction })
+    .catch(error => {
+      // The payment may have landed anyway, so the hold stays until the chain settles it.
+      throw toTronifyError(error, createTronifyUploadFailed);
+    })
+    .finally(() => markRentSubmitted(paymentTxId));
+  return { paymentTxId };
 }
 
 /**
  * `custom.exchange.tronify.isEnergyDelivered`: one on-chain read of the payer's available energy
- * against `energyNeeded`. It answers "has the energy arrived", not "will the swap validate".
+ * against `energyNeeded`, and of the delivery itself while a rent is held: energy from any other
+ * order isn't it. It answers "has the energy arrived", not "will the swap validate".
  */
 export async function isTronifyEnergyDelivered(
   params: IsTronifyEnergyDeliveredParams | undefined,
@@ -479,14 +473,15 @@ export async function isTronifyEnergyDelivered(
   const seam = await loadTronifySeam(payer);
 
   const energyNeeded = BigInt(params.energyNeeded);
-  // Captured before the read: a late response must not release a rent held after it started.
-  const heldPaymentTxId = rentHoldCoveredBy(payer, energyNeeded);
-  const delivered = await seam.isEnergyDelivered({
-    receiverAddress: payer.freshAddress,
-    energyNeeded,
-  });
-  if (delivered && heldPaymentTxId) markPendingRentDelivered(payer.id, heldPaymentTxId);
-  return { delivered };
+  const latestPaymentTxId = () => getLatestRent(payer.id)?.rent.paymentTxId;
+  const paidBefore = latestPaymentTxId();
+  const held = getRentHold(payer.id);
+  const heldArrived = !held || (await readRent(seam, held.rent.paymentTxId)).delivered;
+  const delivered =
+    heldArrived &&
+    (await seam.isEnergyDelivered({ receiverAddress: payer.freshAddress, energyNeeded }));
+  // A rent paid meanwhile wasn't checked, even if it's settled by now.
+  return { delivered: delivered && latestPaymentTxId() === paidBefore };
 }
 
 export const tronifyHandlers = (deps: TronifyDeps) =>
