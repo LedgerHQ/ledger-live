@@ -10,6 +10,24 @@ The app keeps what is platform- or legacy-bound: picking the account, the Device
 glue that verifies the address, clipboard, share sheet and navigation. It passes them in as props,
 callbacks and ports.
 
+## Where Receive still uses the legacy account
+
+Once the new address screen has the parent `accountUUID` and the selected `assetId`, it reads
+`receive`, `accountGate` and `assetGate`. For LINK on OP Mainnet, the coin-module source reads
+the address and path from the descriptor and checks the token's parent network in the catalog.
+Displaying and verifying this address requires neither a stored legacy `Account` nor a FullSync.
+
+| Step | When the legacy account is still used |
+| --- | --- |
+| Enter the flow | The Desktop picker passes an `AccountLike` to resolve the target. Mobile looks up the parent's stored token subaccount when an old token ID cannot identify the asset on its own. Unsupported selections and a disabled `newReceiveFlow` flag can open the legacy flow. |
+| Read the address | FullSync reads a legacy account when the coin-module source cannot serve the address. Bitcoin's next receive address and Zcash's shielded address use this fallback. |
+| Show notices or act on a gate | The app loads the stored account when a family registers a Receive config or gate action. The Bitcoin Taproot notice still reads `legacyAccount.derivationMode`. Other examples include the Tezos delegation warning and XRP token activation. |
+| Verify on device | EVM is currently the only loader that declares `normalizeDescriptorDeviceAddress`. Its silent wrong-device check and its displayed confirmation both use the descriptor path without supplying `derivationMode` to `getAddress`. For other families the device adapter looks up the account by `legacyId`. For example, XRP can display its descriptor address and still needs the stored account for verification. |
+
+The [coin-module source](../../platform/account-source-coin-module/src/createCoinModuleSource.ts)
+selects each data reader. The [device adapter](../../../libs/ledger-live-common/src/account/receiveVerifyAddress.ts)
+independently selects the account used for verification.
+
 ## Layout
 
 The verify hint state, the device verification state and its screens are in place;
@@ -41,9 +59,8 @@ Each screen follows MVVM: `useXViewModel.ts` plus `XView.web.tsx` and `XView.nat
   `GetReceiveFamilyConfig` only where it differs from the defaults (notices, support, device models
   that cannot verify), and `resolveReceiveFamilyConfig` merges it and applies the
   `newReceiveFlow` excluded currency ids.
-- `toReceiveTarget(accounts, legacyAccountId, assetId)`: the `ReceiveTarget` (`accountUUID`,
-  `assetId`) behind the legacy id of a main account, from the `accounts` slice state, for the
-  entry points that still hold a legacy account. The caller gives the asset to receive.
+- `toReceiveTarget(accounts, accountId, assetId)` resolves a UUID or a legacy main account ID to
+  the `ReceiveTarget` (`accountUUID`, `assetId`) in the accounts slice.
 - `useReceiveNetwork(assetId)`: the asset and the coin of its network, the coin itself or a token's
   parent. The apps resolve the coin family and the service incidents from it.
 - The flow holds the `AccountUUID` and the asset only, never the descriptor: the network comes
@@ -52,15 +69,14 @@ Each screen follows MVVM: `useXViewModel.ts` plus `XView.web.tsx` and `XView.nat
   sync, so nothing else pays for it), and a family reads what no account data kind serves from `legacyAccount`.
 - `@features/flow-receive/types.mock`: `mockReceiveFamilyConfigInput`, for the families' tests.
 - Device verification, around the apps' verify-address intent glue:
-  - `canVerifyOnDevice(verification)`: whether **Verify** can be offered, only for an `address`
-    verification (the device shows that address for the user to compare).
+  - `canVerifyOnDevice(verification)` accepts `address` and `shieldedAddress` for display on the device.
   - `useVerifyAddressFlow()`: `start(selection)` mounts the verification (ignored while one runs);
     `onExit(outcome)` unmounts it, back to the address screen.
   - `useVerifyAddressExecutorViewModel(params, ports)`: what the app's `DeviceIntentExecutor`
     takes, `null` until it can mount. It exits early with `unsupported` or `failed`, and reads
     `ports` once, so an app can build them on each render.
-  - `VerifyAddressExecutorPorts`: what only legacy code has: the account and token reads,
-    `getAddressOptions`, `getAddress`, the executor's initialization input and the intent screens.
+  - `VerifyAddressExecutorPorts` binds account resolution, token catalog lookup,
+    `getAddressOptions`, `getAddress`, device initialization and the intent screens to each app.
 
 The verification only asks the device to show the address. Once it is there, "Address securely
 displayed" asks the user to compare it with the address once pasted or shared, and **Got it**
@@ -92,10 +108,9 @@ device then leaving ends it as `ABANDONED` with `outcome: refused`.
 
 The executor stays locked while the address is requested (`verifying`), then lets the user leave.
 
-Before the device shows anything, the executor's wrong device check derives the address the
-screen shows, at its path (`toReceiveVerifyAccount` builds the account it checks): a Ledger set up
-with another seed, or an address the app computed wrong, stops on the executor's wrong device
-screen instead of reaching the user.
+Before displaying an address, the executor checks that the connected Ledger derives the expected
+address at the requested path. For a Zcash shielded address, it checks the account's transparent
+address first and then asks the device to display the shielded address.
 
 - `@features/flow-receive/state`: the `receiveVerifyHint` slice, whether the user has already
   seen the hint pointing at **Verify**. The apps register its reducer under `receiveVerifyHint`
