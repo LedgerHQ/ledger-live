@@ -1,19 +1,17 @@
-import {
-  SearchInput,
-  SegmentedControl,
-  SegmentedControlButton,
-  Button,
-  InteractiveIcon,
-  Menu,
-  MenuTrigger,
-  IconButton,
-  MenuContent,
-  MenuItem,
-} from "@ledgerhq/lumen-ui-react";
-import { Pill } from "../pill/Pill";
-import { FilterSort, ArrowUp, ArrowDown, MoreHorizontal } from "@ledgerhq/lumen-ui-react/symbols";
+import { cn } from "@ledgerhq/lumen-design-core/cn";
+import { SearchInput, SegmentedControl, SegmentedControlButton } from "@ledgerhq/lumen-ui-react";
+import type { FlagFilter } from "../../types";
+import { SortMenu } from "./SortMenu";
+import { ActionsMenu } from "./ActionsMenu";
 import { useToolBarViewModel } from "./useToolBarViewModel";
 import type { ToolBarInput, ToolBarViewProps } from "./types";
+
+const COUNT_COLOR: Record<FlagFilter, string> = {
+  all: "text-muted",
+  enabled: "text-success",
+  disabled: "text-muted",
+  overridden: "text-active",
+};
 
 function ToolBarView({
   search,
@@ -22,9 +20,9 @@ function ToolBarView({
   onFilterChange,
   filterOptions,
   sortLabel,
-  sortDirection,
-  onCycleCategory,
-  onToggleDirection,
+  sortValue,
+  sortOptions,
+  onSortChange,
   onExport,
   onImport,
   onClearAll,
@@ -33,44 +31,19 @@ function ToolBarView({
     <div className="flex flex-col gap-16 p-16 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex flex-wrap items-center justify-between gap-16 xl:contents">
         <SearchInput
-          // max-xl:flex-1 + min-w-0 lets the input shrink (be "crushed") instead of pushing
-          // the menu to the next line when the row wraps below xl. At xl the row never wraps,
-          // so we leave its sizing alone.
-          className="order-1 max-xl:min-w-0 max-xl:flex-1"
+          className="order-1 min-w-0 flex-1 xl:max-w-320"
           placeholder="Search flags..."
           value={search}
           onChange={onSearchChange}
         />
-        <div className="flex items-center gap-4 order-3 max-sm:basis-full sm:order-2 xl:order-3">
-          <Button appearance="no-background" size="sm" icon={FilterSort} onClick={onCycleCategory}>
-            {sortLabel}
-          </Button>
-          <InteractiveIcon
-            iconType="stroked"
-            icon={sortDirection === "asc" ? ArrowUp : ArrowDown}
-            size={32}
-            aria-label={sortDirection === "asc" ? "Sort ascending" : "Sort descending"}
-            onClick={onToggleDirection}
+        <div className="order-2 flex items-center gap-8 xl:order-3">
+          <SortMenu
+            label={sortLabel}
+            value={sortValue}
+            options={sortOptions}
+            onChange={onSortChange}
           />
-        </div>
-        <div className="order-2 sm:order-3 xl:order-4">
-          <Menu>
-            <MenuTrigger
-              render={
-                <IconButton
-                  aria-label="Actions"
-                  size="sm"
-                  appearance="gray"
-                  icon={MoreHorizontal}
-                />
-              }
-            />
-            <MenuContent align="end">
-              <MenuItem onClick={onExport}>Export flags</MenuItem>
-              <MenuItem onClick={onImport}>Import flags</MenuItem>
-              <MenuItem onClick={onClearAll}>Reset all overrides</MenuItem>
-            </MenuContent>
-          </Menu>
+          <ActionsMenu onExport={onExport} onImport={onImport} onClearAll={onClearAll} />
         </div>
       </div>
       <SegmentedControl
@@ -83,16 +56,21 @@ function ToolBarView({
           <SegmentedControlButton
             key={option.value}
             value={option.value}
-            className="flex items-center gap-4 px-8 sm:px-16"
-          >
-            <div className={"flex items-center gap-4 hover:text-muted-hover"}>
-              <span className="lg:hidden">{option.labelShort}</span>
-              <span className="max-lg:hidden">{option.label}</span>
-              {/* Counts are dropped below sm to keep the control from overflowing the panel. */}
-              <span className="max-sm:hidden">
-                <Pill variant={filter === option.value ? "black" : "muted"}>{option.count}</Pill>
+            className="px-8 sm:px-16"
+            trailingContent={
+              /* Counts are dropped below sm to keep the control from overflowing the panel. */
+              <span
+                className={cn(
+                  "body-3 tabular-nums max-sm:hidden",
+                  option.count > 0 ? COUNT_COLOR[option.value] : "text-muted",
+                )}
+              >
+                {option.count}
               </span>
-            </div>
+            }
+          >
+            <span className="lg:hidden">{option.labelShort}</span>
+            <span className="max-lg:hidden">{option.label}</span>
           </SegmentedControlButton>
         ))}
       </SegmentedControl>
