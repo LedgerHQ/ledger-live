@@ -32,6 +32,7 @@ const ScanAccounts = ({
   inline,
   deferAccountAddition,
   onComplete,
+  onError,
   navigateToWarningScreen,
   onRetry,
   FooterComponent = Footer,
@@ -64,6 +65,7 @@ const ScanAccounts = ({
     deferAccountAddition,
     navigateToWarningScreen,
     onComplete,
+    onError,
   });
 
   const formatAccount = useFormatAccount(currency);

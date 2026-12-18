@@ -16,11 +16,13 @@ interface Props {
   analyticsPropertyFlow?: string;
   currency: CryptoCurrency;
   onConnect: (_: AppResult) => void;
+  onError?: (error: Error) => void;
 }
 
 export const ConnectYourDevice = ({
   currency,
   onConnect,
+  onError,
   analyticsPropertyFlow,
 }: Readonly<Props>) => {
   const source = useSelector(modularDialogSourceSelector);
@@ -43,6 +45,7 @@ export const ConnectYourDevice = ({
         action={action}
         request={{ currency }}
         onResult={onConnect}
+        onError={onError}
         analyticsPropertyFlow={analyticsPropertyFlow}
         location={HOOKS_TRACKING_LOCATIONS.addAccountModal}
       />

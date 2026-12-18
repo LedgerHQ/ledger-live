@@ -24,6 +24,7 @@ import {
   beginMigrationRequest,
   cancelMigrationRequest,
   getMigrationRequestId,
+  rejectMigrationRequest,
   settleMigrationRequest,
 } from "@ledgerhq/live-common/wallet-api/Perps/migrationRequest";
 import { HYPERCORE_CURRENCY_ID } from "@ledgerhq/live-common/wallet-api/Perps/constants";
@@ -153,8 +154,19 @@ export function usePerpsHandlers(accounts: AccountLike[]): PerpsHandlers {
     const request = beginMigrationRequest();
     const id = getMigrationRequestId();
 
-    // Coming back to Perps without added accounts (X, back, device error) abandons the migration.
-    const unsubscribe = navigation.addListener("focus", () => cancelMigrationRequest(id));
+    // The add account screens show a device or scan error and let the user retry, so the last
+    // one only fails the migration once the user leaves without an account.
+    let lastError: Error | null = null;
+    const end = () => {
+      if (lastError) {
+        rejectMigrationRequest(id, lastError);
+      } else {
+        cancelMigrationRequest(id);
+      }
+    };
+
+    // Coming back to Perps without added accounts (X, back, device error) ends the migration.
+    const unsubscribe = navigation.addListener("focus", end);
     request.then(unsubscribe, unsubscribe);
 
     openSelectDevice({
@@ -163,7 +175,10 @@ export function usePerpsHandlers(accounts: AccountLike[]): PerpsHandlers {
       inline: true,
       // SelectDevice + the add account screens
       navigationDepth: 2,
-      onCloseNavigation: () => cancelMigrationRequest(id),
+      onCloseNavigation: end,
+      onError: error => {
+        lastError = error;
+      },
       onSuccess: res => settleMigrationRequest(id, res?.selected ?? []),
     });
 
