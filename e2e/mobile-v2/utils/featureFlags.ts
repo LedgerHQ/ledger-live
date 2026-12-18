@@ -1,8 +1,5 @@
 import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJsonUtils";
 import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
-import logger from "@wdio/logger";
-
-const ffLogger = logger("Feature Flags");
 
 const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
   brazePushNotifications: { enabled: false },
@@ -44,21 +41,19 @@ export function getMergedFeatureFlags(testFlags?: PartialFeatures): PartialFeatu
 
 /**
  * Stores the flags the app resolved (defaults, Firebase and overrides) as `getFlags()` returned
- * them. An empty or invalid payload clears the snapshot instead of keeping the previous one.
+ * them. Throws on an empty or invalid payload, so a test fails here and not on the wrong screen.
  */
 export function setAppliedFeatureFlags(rawFlags: string): void {
   const state = driver.capabilities["custom:state"];
+  state.featureFlags = undefined;
   if (!rawFlags) {
-    ffLogger.warn("The app returned no feature flags, isFeatureEnabled() now returns false");
-    state.featureFlags = undefined;
-    return;
+    throw new Error("The app returned no feature flags: the getFlags bridge call timed out");
   }
   try {
     const flags: PartialFeatures = JSON.parse(rawFlags);
     state.featureFlags = flags;
   } catch (error) {
-    ffLogger.warn(`Failed to parse feature flags from the app: ${error}`);
-    state.featureFlags = undefined;
+    throw new Error("The app returned feature flags that are not valid JSON", { cause: error });
   }
 }
 
