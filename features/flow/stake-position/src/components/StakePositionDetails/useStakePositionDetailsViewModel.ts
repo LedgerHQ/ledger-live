@@ -33,6 +33,8 @@ export function useStakePositionDetailsViewModel({
   notice,
   showEarnMore,
   onEarnMore,
+  showReactivate,
+  onReactivate,
   onSelectExitAction,
   testID,
 }: StakePositionDetailsProps): StakePositionDetailsViewProps {
@@ -78,6 +80,7 @@ export function useStakePositionDetailsViewModel({
         : { text: copy.notice, appearance: NOTICE_APPEARANCE[notice] },
     showEarnMore,
     onEarnMore,
+    onReactivate: showReactivate ? onReactivate : undefined,
     onSelectExitAction: selectExitAction,
     testID,
   };

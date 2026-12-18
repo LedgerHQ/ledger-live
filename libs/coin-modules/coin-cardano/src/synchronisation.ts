@@ -20,8 +20,10 @@ import { buildSubAccounts } from "./buildSubAccounts";
 import {
   calculateMinAdaForTokens,
   computeAdaBalance,
+  findOwnedStakeDelegation,
   findStakeDeRegistration,
   findStakeRegistration,
+  findVoteDelegation,
   findWithdrawal,
   getAccountChange,
   getAccountStakeCredential,
@@ -272,14 +274,24 @@ export function mapTxToAccountOperation(
     });
   }
 
+  // Only certificates of this account's stake key classify the operation. A vote delegation next to
+  // a pool (un)delegation (the automatic Abstain) keeps the pool type. A vote in a transaction that
+  // credits the account (funded by someone else) stays IN.
+  const voteDelegation = findVoteDelegation(tx, stakeCredential.key, networkParams.networkId);
+  const voteTarget = voteDelegation?.voteTarget;
   let mainOperationType: OperationType;
-  if (tx.certificate.stakeDelegations.length) {
+  if (findOwnedStakeDelegation(tx, stakeCredential.key)) {
     mainOperationType = "DELEGATE";
-  } else if (
-    tx.certificate.stakeDeRegistrations.length ||
-    tx.certificate.stakeDeRegsConway?.length
-  ) {
+    if (voteTarget && voteTarget.type !== "abstain") {
+      extra.voteTarget = voteTarget;
+    }
+  } else if (refund !== undefined) {
     mainOperationType = "UNDELEGATE";
+  } else if (voteDelegation && !operationValue.isGreaterThan(0)) {
+    mainOperationType = "DELEGATE_VOTE";
+    if (voteTarget) {
+      extra.voteTarget = voteTarget;
+    }
   } else {
     mainOperationType = getOperationType({
       valueChange: operationValue,

@@ -42,6 +42,13 @@ export type StakeDeRegConway = {
   deposit: string;
 };
 
+/** `dRepHex` is "2" (Always Abstain), "3" (Always No Confidence) or the CIP-129 DRep payload in hex. */
+export type VoteDelegationCertificate = {
+  index: number;
+  stakeHex: string;
+  dRepHex: string;
+};
+
 export type TransactionCertificate =
   | StakeKeyRegistrationCertificate
   | StakeKeyDeRegistrationCertificate
@@ -55,6 +62,7 @@ export type TransactionCertificates = {
   stakeDelegations: Array<StakeDelegationCertificate>;
   stakeRegsConway?: Array<StakeRegConway>;
   stakeDeRegsConway?: Array<StakeDeRegConway>;
+  voteDelegations?: Array<VoteDelegationCertificate>;
 };
 
 export type APITransaction = {

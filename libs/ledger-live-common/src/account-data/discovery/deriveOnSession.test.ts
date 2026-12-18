@@ -6,7 +6,7 @@ import { deriveOnSession, deriveOnTransport, type RunDeviceJob } from "./deriveO
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import type { RunOnTransport } from "../../coin-modules/types";
 import { LegacyDeriveUnsupportedError } from "./errors";
-import { clearDerivedLegacyHints, readDerivedLegacyHints } from "./derivedLegacyHints";
+import { clearDerivedLegacyHints, readDerivedLegacyHints } from "./legacyAccountHints";
 
 const loadSetupForFamily = jest.fn();
 const getAccountDescriptorType = jest.fn(() => "address");
@@ -230,6 +230,21 @@ describe("deriveOnTransport with the family resolver", () => {
       publicKey: "d086b5",
       address: vetAddress,
     });
+  });
+
+  it("reads the seedIdentifier from the address when the family setup says so", async () => {
+    loadSetupForFamily.mockResolvedValue({ legacySeed: { identifierFrom: "address" } });
+    const casper = getCryptoCurrencyById("casper");
+    getAddress.mockImplementation((_t, { path }: { path: string }) =>
+      Promise.resolve({ address: `addr@${path}`, publicKey: `pk@${path}`, path }),
+    );
+    const d0 = await deriveOnTransport(runOnTransport)(
+      candidateOf(casper, "", 0),
+      new AbortController().signal,
+    );
+    const hints = d0 && "key" in d0 ? readDerivedLegacyHints(d0) : undefined;
+    expect(hints?.seedIdentifier).toMatch(/^addr@/);
+    expect(hints?.publicKey).toMatch(/^addr@/);
   });
 
   it("propagates device failures during the seedIdentifier read", async () => {

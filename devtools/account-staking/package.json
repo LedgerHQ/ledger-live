@@ -40,5 +40,8 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@devtools/account-bricks": "workspace:*"
   }
 }

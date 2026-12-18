@@ -489,7 +489,7 @@ jobs:
 
       - name: Install Mobile E2E dependencies
         timeout-minutes: 10
-        run: pnpm i --filter="ledger-live-mobile-e2e-tests-v2..." --frozen-lockfile --unsafe-perm --ignore-scripts
+        run: pnpm i --filter="lwm-e2e-tests..." --frozen-lockfile --unsafe-perm --ignore-scripts
 
       - name: Setup Android Environment
         uses: LedgerHQ/ledger-live/tools/actions/composites/setup-android-env@develop
@@ -530,12 +530,6 @@ jobs:
           mkdir -p "${{ env.MOBILE_ARTIFACTS_ROOT }}"
           nohup bash tools/scripts/boot-android-emulators-ci.sh > "$LOG_FILE" 2>&1 &
 
-      - name: Setup E2E environment variables
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-e2e-env@develop
-        with:
-          enable_broadcast: ${{ inputs.enable_broadcast || false }}
-          build_type: ${{ inputs.production_firebase == true && 'js' || 'testing' }}
-
       - name: Check Android emulators are ready
         timeout-minutes: 10
         env:
@@ -546,11 +540,11 @@ jobs:
         id: run-android
         env:
           CI: "true"
+          DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
           E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
           E2E_TIMING_OUTPUT_FILE: artifacts/${{ env.E2E_TIMING_PREFIX_ANDROID }}-${{ matrix.shard }}.json
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TEST_FILES: ${{ matrix.files }}
-          PRODUCTION: ${{ inputs.production_firebase }}
           SEED: ${{ secrets.SEED_QAA_B2C }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
           REMOTE_SPECULOS: "true"
@@ -558,7 +552,7 @@ jobs:
           E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
-          GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:android -- --spec "${SPEC_FILES[@]}"
+          GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:android-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
 
       - name: Add workflow inputs to Allure environment
         if: (!cancelled() || steps.run-android.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''
@@ -691,19 +685,13 @@ jobs:
 
       - name: Install Mobile E2E dependencies
         timeout-minutes: 10
-        run: pnpm i --filter="ledger-live-mobile-e2e-tests-v2..." --frozen-lockfile --unsafe-perm --ignore-scripts
+        run: pnpm i --filter="lwm-e2e-tests..." --frozen-lockfile --unsafe-perm --ignore-scripts
 
       - name: Boot iOS Simulator in Background
         uses: LedgerHQ/ledger-live/tools/actions/composites/boot-ios-simulators-background@develop
         with:
           worker_count: ${{ inputs.wdio_instances }}
           artifacts_root: ${{ env.MOBILE_ARTIFACTS_ROOT }}
-
-      - name: Setup E2E environment variables
-        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-e2e-env@develop
-        with:
-          enable_broadcast: ${{ inputs.enable_broadcast || false }}
-          build_type: ${{ inputs.production_firebase == true && 'js' || 'testing' }}
 
       - name: Check iOS simulators are ready
         timeout-minutes: 16
@@ -713,11 +701,11 @@ jobs:
         id: run-ios
         env:
           CI: "true"
+          DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
           E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
           E2E_TIMING_OUTPUT_FILE: artifacts/${{ env.E2E_TIMING_PREFIX_IOS }}-${{ matrix.shard }}.json
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TEST_FILES: ${{ matrix.files }}
-          PRODUCTION: ${{ inputs.production_firebase }}
           SEED: ${{ secrets.SEED_QAA_B2C }}
           SPECULINHO_URL: ${{ secrets.SPECULINHO_URL }}
           REMOTE_SPECULOS: "true"
@@ -725,7 +713,7 @@ jobs:
           E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
-          GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests-v2:ios -- --spec "${SPEC_FILES[@]}"
+          GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:ios-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
 
       - name: Add workflow inputs to Allure environment
         if: (!cancelled() || steps.run-ios.outcome == 'cancelled') && hashFiles('e2e/mobile-v2/artifacts/allure/results/environment.properties') != ''

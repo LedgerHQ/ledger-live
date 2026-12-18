@@ -1,6 +1,5 @@
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
-import { getEnv } from "@ledgerhq/live-env";
 import type { OperationType, SignedOperation, TokenAccount } from "@ledgerhq/types-live";
 import {
   Address,
@@ -20,6 +19,7 @@ import {
   MULTIVERSX_DUMMY_ADDRESS,
   MULTIVERSX_STAKING_POOL,
 } from "../constants";
+import { multiversxDefaults } from "../config";
 import {
   ESDTToken,
   MultiversXApiTransaction,
@@ -33,13 +33,12 @@ import {
 import { BinaryUtils } from "../utils/binary.utils";
 import { MultiversXNetworkApi } from "./api";
 import { MultiversXAccount } from "./dtos/multiversx-account";
-const api = new MultiversXNetworkApi(
-  getEnv("MULTIVERSX_API_ENDPOINT"),
-  getEnv("MULTIVERSX_DELEGATION_API_ENDPOINT"),
-);
+
+const { apiEndpoint, delegationApiEndpoint } = multiversxDefaults.elrond;
+const api = new MultiversXNetworkApi(apiEndpoint, delegationApiEndpoint);
 
 const networkConfig = { clientName: "ledger-live" };
-const proxy = new ApiNetworkProvider(getEnv("MULTIVERSX_API_ENDPOINT"), networkConfig);
+const proxy = new ApiNetworkProvider(apiEndpoint, networkConfig);
 
 /**
  * Get account balances and nonce

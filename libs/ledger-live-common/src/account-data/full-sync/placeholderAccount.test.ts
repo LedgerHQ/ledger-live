@@ -4,7 +4,7 @@ import { toNetworkId } from "@domain/entity-network";
 import { fromLegacyAccount } from "../../account/accountDescriptor";
 import { genScannedMockAccount } from "../../bridge/mockHelpers";
 import { placeholderAccount } from "./placeholderAccount";
-import { clearDerivedLegacyHints, recordDerivedLegacyHints } from "../discovery/derivedLegacyHints";
+import { clearDerivedLegacyHints, recordDerivedLegacyHints } from "../discovery/legacyAccountHints";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
 
 const mockUsesMockBridges = jest.fn(() => false);

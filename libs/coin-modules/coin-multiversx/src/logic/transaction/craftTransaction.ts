@@ -1,3 +1,4 @@
+import invariant from "invariant";
 import type {
   CraftedTransaction,
   FeeEstimation,
@@ -16,6 +17,12 @@ import { isValidAddress } from "../validateAddress";
 import { getGasAndData } from "../utils";
 import { estimateFees } from "./estimateFees";
 
+function getSequence({ sequence }: TransactionIntent | StakingTransactionIntent) {
+  if (typeof sequence !== "bigint" || sequence < 0n) return undefined;
+  invariant(sequence <= BigInt(Number.MAX_SAFE_INTEGER), `Invalid sequence: ${sequence}`);
+  return Number(sequence);
+}
+
 /**
  * Craft a MultiversX unsigned transaction from a TransactionIntent or StakingTransactionIntent.
  *
@@ -33,7 +40,7 @@ export async function craftTransaction(
   // Fetch nonce and chainID together — chainID is read from the network config
   // rather than hardcoded so crafting works on any network (mainnet/devnet/testnet).
   const [nonce, { chainID }] = await Promise.all([
-    api.getAccountNonce(intent.sender),
+    getSequence(intent) ?? api.getAccountNonce(intent.sender),
     api.getNetworkConfig(),
   ]);
 
@@ -83,10 +90,10 @@ export async function craftTransaction(
     sender: intent.sender,
     gasPrice: GAS_PRICE,
     gasLimit: effectiveGasLimit,
+    ...(data ? { data } : {}),
     chainID,
     version: TRANSACTION_VERSION_DEFAULT,
     options: TRANSACTION_OPTIONS_TX_HASH_SIGN,
-    ...(data ? { data } : {}),
   };
 
   const fees = customFees ?? (await estimateFees(intent, { gasLimit: effectiveGasLimit }));

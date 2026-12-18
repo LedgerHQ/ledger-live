@@ -61,6 +61,7 @@ export function StakePositionDetailsView({
   notice,
   showEarnMore,
   onEarnMore,
+  onReactivate,
   onSelectExitAction,
   testID,
 }: StakePositionDetailsViewProps) {
@@ -133,6 +134,11 @@ export function StakePositionDetailsView({
       {showEarnMore ? (
         <Button appearance="base" size="lg" isFull onPress={onEarnMore}>
           {labels.earnMore}
+        </Button>
+      ) : null}
+      {onReactivate ? (
+        <Button appearance="base" size="lg" isFull onPress={onReactivate}>
+          {labels.reactivate}
         </Button>
       ) : null}
     </Box>

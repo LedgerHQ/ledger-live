@@ -1,7 +1,7 @@
 import type { Account, OperationType } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import type { PolkadotCoinConfig } from "../config";
-import { DEFAULT_FEES_SAFETY_BUFFER } from "../constants";
+import { EXISTENTIAL_DEPOSIT, getFeesSafetyBuffer } from "../constants";
 import type {
   PolkadotAccount,
   PolkadotNomination,
@@ -9,17 +9,12 @@ import type {
   Transaction,
 } from "../types";
 
-export const EXISTENTIAL_DEPOSIT = new BigNumber(10_000_000_000);
+export { EXISTENTIAL_DEPOSIT, getFeesSafetyBuffer };
 export const EXISTENTIAL_DEPOSIT_RECOMMENDED_MARGIN = new BigNumber(1_000_000_000); // Polkadot recommended Existential Deposit error margin
 export const MAX_NOMINATIONS = 16;
 export const MAX_UNLOCKINGS = 32;
 // eslint-disable-next-line @typescript-eslint/no-loss-of-precision, no-loss-of-precision
 export const MAX_AMOUNT_INPUT = 0xffffffffffffffff;
-
-export const getFeesSafetyBuffer = (config: PolkadotCoinConfig): BigNumber => {
-  // Arbitrary buffer for paying fees of next transactions
-  return new BigNumber(config.fees?.safetyBuffer ?? DEFAULT_FEES_SAFETY_BUFFER);
-};
 
 /**
  * Returns true if account is a stash.

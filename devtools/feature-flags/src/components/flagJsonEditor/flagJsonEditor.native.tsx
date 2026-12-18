@@ -1,8 +1,12 @@
-import { Divider, Button, Box, Text, TextInput } from "@ledgerhq/lumen-ui-rnative";
+import { Keyboard } from "react-native";
+import { Box, Divider, SegmentedControl, SegmentedControlButton } from "@ledgerhq/lumen-ui-rnative";
 import { useState } from "react";
-import { FlagDiffView } from "../flagDiffView/FlagDiffView";
 import type { DiffLine } from "../../utils";
 import type { DiffBaseline } from "../../hooks";
+import { JsonEditorTab } from "./JsonEditorTab";
+import { DiffReviewTab } from "./DiffReviewTab";
+
+type EditorTab = "json" | "diff";
 
 export interface FlagJsonEditorProps {
   readonly value: string;
@@ -21,92 +25,37 @@ export function FlagJsonEditor({
   diffBaseline,
   setDiffBaseline,
 }: FlagJsonEditorProps) {
-  const [onJsonEditor, setOnJsonEditor] = useState<boolean>(true);
+  const [tab, setTab] = useState<EditorTab>("json");
 
   return (
-    <Box lx={{ backgroundColor: "canvasMuted", borderRadius: "md" }}>
-      <Box
-        lx={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: "s8",
-          padding: "s8",
-          backgroundColor: "canvas",
-        }}
-      >
-        <Button
-          appearance="no-background"
-          size="sm"
-          onPress={() => setOnJsonEditor(true)}
-          lx={{ borderRadius: "full", backgroundColor: onJsonEditor ? "activeSubtle" : undefined }}
+    <Box
+      lx={{
+        backgroundColor: "muted",
+        borderRadius: "md",
+        overflow: "hidden",
+      }}
+    >
+      <Box lx={{ padding: "s8" }}>
+        <SegmentedControl
+          selectedValue={tab}
+          onSelectedChange={next => {
+            Keyboard.dismiss();
+            setTab(next as EditorTab);
+          }}
         >
-          JSON Editor
-        </Button>
-        <Button
-          appearance="no-background"
-          size="sm"
-          onPress={() => setOnJsonEditor(false)}
-          lx={{ borderRadius: "full", backgroundColor: onJsonEditor ? undefined : "activeSubtle" }}
-        >
-          Review Changes
-        </Button>
+          <SegmentedControlButton value="json">JSON Editor</SegmentedControlButton>
+          <SegmentedControlButton value="diff">Review Changes</SegmentedControlButton>
+        </SegmentedControl>
       </Box>
       <Divider />
-      {onJsonEditor ? (
-        <Box lx={{ padding: "s8" }}>
-          <TextInput
-            value={value}
-            onChangeText={onChange}
-            multiline
-            minLines={10}
-            autoCapitalize="none"
-            autoCorrect={false}
-            inputStyle={{ fontFamily: "monospace" }}
-            status={isValidJson ? undefined : "error"}
-            helperText={isValidJson ? undefined : "Invalid JSON"}
-            hideClearButton
-          />
-        </Box>
+      {tab === "json" ? (
+        <JsonEditorTab value={value} onChange={onChange} isValidJson={isValidJson} />
       ) : (
-        <>
-          <FlagDiffView diff={diffJson} />
-          <Divider />
-          <Box
-            lx={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: "s8",
-              padding: "s8",
-              backgroundColor: "canvas",
-            }}
-          >
-            <Text typography="body3" lx={{ color: "muted" }}>
-              Compare with:
-            </Text>
-            <Button
-              appearance="no-background"
-              size="sm"
-              onPress={() => setDiffBaseline("default")}
-              lx={{
-                borderRadius: "full",
-                backgroundColor: diffBaseline === "default" ? "activeSubtle" : undefined,
-              }}
-            >
-              Defaults
-            </Button>
-            <Button
-              appearance="no-background"
-              size="sm"
-              onPress={() => setDiffBaseline("resolved")}
-              lx={{
-                borderRadius: "full",
-                backgroundColor: diffBaseline === "resolved" ? "activeSubtle" : undefined,
-              }}
-            >
-              Resolved
-            </Button>
-          </Box>
-        </>
+        <DiffReviewTab
+          diffJson={diffJson}
+          diffBaseline={diffBaseline}
+          setDiffBaseline={setDiffBaseline}
+        />
       )}
     </Box>
   );

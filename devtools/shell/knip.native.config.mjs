@@ -4,5 +4,5 @@ export default createDualPlatformKnipConfig({
   packagePath: "devtools/shell",
   platform: "native",
   entry: [],
-  additionalProjectExcludes: ["src/index.ts"],
+  additionalProjectExcludes: ["src/index.ts", "src/workspace/**"],
 });

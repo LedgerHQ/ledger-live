@@ -199,7 +199,8 @@ const accountsDbSaveSliceSelector = createSelector(
 const walletDbSaveSliceSelector = createSelector(
   (state: State) => state.wallet,
   (state: State) => state.contacts,
-  (wallet, contacts) => ({ wallet, contacts }),
+  (state: State) => state.avatar,
+  (wallet, contacts, avatar) => ({ wallet, contacts, avatar }),
 );
 const bleNotEquals = (a: State, b: State) => a.ble !== b.ble;
 const knownDevicesNotEquals = (a: State, b: State) => a.knownDevices !== b.knownDevices;

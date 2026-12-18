@@ -1,0 +1,67 @@
+import { byId } from "@e2e-mobile/components/ElementHandle";
+import { step } from "@wdio/allure-reporter";
+
+/** The account screen shown when the `accountDetail` flag is on. */
+export class AccountDetailPage {
+  private readonly scrollView = byId("account-detail-scroll-view");
+  private readonly heroBalance = byId("account-detail-hero-balance");
+  private readonly transactions = byId("account-detail-transactions");
+  private readonly anyOperationRow = byId("operations-list-item");
+  private readonly settingsButton = byId("account-detail-settings-button");
+  private readonly settingsMenu = byId("account-settings-menu");
+  private readonly advancedLogsRow = byId("account-settings-advanced-logs");
+  private readonly advancedLogsJson = byId("account-settings-advanced-logs-json");
+  private readonly removeAccountRow = byId("account-settings-remove-account");
+  private readonly removeConfirmButton = byId("account-settings-remove-confirm");
+
+  async expectBalanceVisible() {
+    await step("Expect account balance to be visible", async () => {
+      await this.heroBalance.expectVisible();
+    });
+  }
+
+  async scrollToTransactions() {
+    await step("Scroll to operation history", async () => {
+      await this.anyOperationRow.first.scrollTo(this.scrollView);
+    });
+  }
+
+  async expectOperationHistoryVisible() {
+    await step("Expect operation history to be visible", async () => {
+      await this.scrollToTransactions();
+      await this.transactions.expectExist();
+      await this.anyOperationRow.first.expectVisible();
+    });
+  }
+
+  async openSettings() {
+    await step("Open account settings", async () => {
+      await this.settingsButton.tap();
+      await this.settingsMenu.waitVisible();
+    });
+  }
+
+  async openAdvancedLogs() {
+    await step("Open account advanced logs", async () => {
+      await this.advancedLogsRow.tap();
+    });
+  }
+
+  async selectDelete() {
+    await step("Select account deletion", async () => {
+      await this.removeAccountRow.tap();
+    });
+  }
+
+  async confirmDelete() {
+    await step("Confirm account deletion", async () => {
+      await this.removeConfirmButton.tap();
+    });
+  }
+
+  async expectAdvancedLogsIndex(indexNumber: number) {
+    await step(`Expect advanced logs index ${indexNumber}`, async () => {
+      await this.advancedLogsJson.expectJsonProperty("index", indexNumber);
+    });
+  }
+}

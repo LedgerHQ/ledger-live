@@ -67,33 +67,30 @@ type ParsedLogsPayload = {
 
 function stripConsoleFormatting(text: string): string {
   return text
-    .replace(/%c\s*\[[^\]]*\]/g, "")
-    .replace(/%c[^%{]*/g, "")
+    .replaceAll("%c", "")
     .replace(/background:\s*#[0-9a-fA-F]+\s*;\s*color:\s*#[0-9a-fA-F]+\s*;?/g, "")
     .replace(/color:\s*#[0-9a-fA-F]+\s*;?/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
 
-function findJsonStart(text: string): number {
-  const brace = text.indexOf("{");
-  const bracket = text.indexOf("[");
-  if (brace === -1) return bracket;
-  if (bracket === -1) return brace;
-  return Math.min(brace, bracket);
+function parseJsonFrom(text: string, start: number): unknown {
+  try {
+    return JSON.parse(text.slice(start));
+  } catch {
+    return undefined;
+  }
 }
 
 function splitSummaryAndJson(text: string): { summary: string; body: string | null } {
-  const jsonStart = findJsonStart(text);
-  if (jsonStart === -1) return { summary: text, body: null };
-
-  const summary = text.slice(0, jsonStart).trim();
-  try {
-    const parsed = JSON.parse(text.slice(jsonStart));
-    return { summary: summary || "(JSON)", body: JSON.stringify(parsed, null, 2) };
-  } catch {
-    return { summary: text.slice(0, 200) + (text.length > 200 ? "…" : ""), body: null };
+  for (const { index: start } of text.matchAll(/[[{]/g)) {
+    const parsed = parseJsonFrom(text, start);
+    if (parsed !== undefined) {
+      const summary = text.slice(0, start).trim();
+      return { summary: summary || "(JSON)", body: JSON.stringify(parsed, null, 2) };
+    }
   }
+  return { summary: text, body: null };
 }
 
 function formatWebviewConsoleLogs(entries: WebviewConsoleEntry[]): string {
@@ -109,7 +106,7 @@ function formatWebviewConsoleLogs(entries: WebviewConsoleEntry[]): string {
     const ts = (entry.timestamp ?? "").slice(0, TS_WIDTH).padEnd(TS_WIDTH);
     const cleaned = stripConsoleFormatting((entry.text ?? "").replaceAll("\n", " "));
     const { summary, body } = splitSummaryAndJson(cleaned);
-    const summaryLine = summary.length > 120 ? `${summary.slice(0, 120)}…` : summary;
+    const summaryLine = body && summary.length > 120 ? `${summary.slice(0, 120)}…` : summary;
 
     lines.push(`${ts} | ${level.toUpperCase().padEnd(LEVEL_WIDTH)} | ${summaryLine}`);
     if (body) {

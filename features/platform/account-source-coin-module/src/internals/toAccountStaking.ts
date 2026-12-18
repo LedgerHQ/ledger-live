@@ -71,7 +71,7 @@ export function toAccountStaking(currencyId: string, stakes: readonly Stake[]): 
       ...(validatorName ? { validatorName } : {}),
       state,
       actions: actionsOf(stake, details),
-      amount: toAmount(stake.amount),
+      amount: toAmount(stake.amountDeposited ?? stake.amount),
       ...(stake.amountRewarded !== undefined
         ? { pendingRewards: toAmount(stake.amountRewarded) }
         : {}),

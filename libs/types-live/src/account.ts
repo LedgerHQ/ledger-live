@@ -177,6 +177,7 @@ export type Account = {
   // Identify the derivation used. it allows us to map this to a derivation scheme.
   // example of values: segwit | unsplit | segwit_unsplit | mew | eth_mew (eg for etc accounts on eth)
   // the special value of '' means it's bip44 with purpose 44.
+  /** @deprecated The descriptor path tells the mode: coin logic reads the path, a UI label is the `DerivationTag` of `selectAccountDerivationTag` (`@domain/entity-account`). */
   derivationMode: DerivationMode;
   // the iterated number to derive the account in a given derivationMode config
   // in context of bip44, it would be the account field of bip44 ( m/purpose'/cointype'/account' )

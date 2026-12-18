@@ -113,6 +113,19 @@ describe("serialization", () => {
       );
       expect(restored.algorandResources?.nbAssets).toBe(originalAccount.algorandResources.nbAssets);
     });
+
+    it("should keep an account without rewards free of rewards", () => {
+      const originalAccount = { algorandResources: { nbAssets: 2 } } as AlgorandAccount;
+
+      const accountRaw = {} as AccountRaw;
+      assignToAccountRaw(originalAccount as Account, accountRaw);
+
+      const restoredAccount = {} as Account;
+      assignFromAccountRaw(accountRaw, restoredAccount);
+
+      expect((accountRaw as AlgorandAccountRaw).algorandResources).toEqual({ nbAssets: 2 });
+      expect((restoredAccount as AlgorandAccount).algorandResources).toEqual({ nbAssets: 2 });
+    });
   });
 
   describe("fromOperationExtraRaw", () => {

@@ -21,7 +21,8 @@
     "typecheck": "tsc --noEmit --customConditions node",
     "coverage": "jest --coverage",
     "remote": "pnpm --filter @devtools/relay start",
-    "dev:remote": "concurrently \"pnpm run dev\" \"pnpm --filter @devtools/relay start\""
+    "dev:remote": "concurrently \"pnpm run dev\" \"pnpm --filter @devtools/relay start\"",
+    "dev:open": "rsbuild dev --open /dev-tools"
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
@@ -34,6 +35,7 @@
     "@domain/api-market-countervalues": "workspace:*",
     "@domain/entity-account": "workspace:^",
     "@domain/entity-account-name": "workspace:^",
+    "@domain/entity-avatar": "workspace:^",
     "@domain/entity-contact": "workspace:^",
     "@domain/entity-currency": "workspace:^",
     "@domain/entity-currency-crypto": "workspace:*",
@@ -50,6 +52,7 @@
     "@ledgerhq/coin-module-framework": "catalog:",
     "@ledgerhq/crypto-icons": "catalog:",
     "@ledgerhq/device-management-kit": "catalog:",
+    "@ledgerhq/device-transport-kit-web-ble": "catalog:",
     "@ledgerhq/device-transport-kit-web-hid": "catalog:",
     "@ledgerhq/domain-service": "catalog:",
     "@ledgerhq/hw-app-eth": "workspace:^",

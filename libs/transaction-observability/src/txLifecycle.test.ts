@@ -155,7 +155,12 @@ describe("toTxLifecyclePayload", () => {
   it.each([
     [ErrorCategory.UserDeviceRefused, "user_cancel"],
     [ErrorCategory.DeviceWrongAccount, "device_error"],
+    [ErrorCategory.DeviceSettingRequired, "device_error"],
+    [ErrorCategory.DeviceAppError, "device_error"],
     [ErrorCategory.Blockchain, "broadcast_error"],
+    [ErrorCategory.LedgerBackend, "broadcast_error"],
+    [ErrorCategory.LedgerNoResponse, "unknown"],
+    [ErrorCategory.BlockchainNoResponse, "unknown"],
     [ErrorCategory.Unknown, "unknown"],
   ])("maps %s to the %s failure class", (errorCategory, expected) => {
     const payload = toTxLifecyclePayload(

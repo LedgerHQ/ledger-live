@@ -15,7 +15,7 @@ import { generateMnemonic, mnemonicToSeedSync } from "bip39";
 export type TezosTestSigner = {
   getAddress(
     path: string,
-    options?: { verify?: boolean; derivationMode?: string },
+    options?: { verify?: boolean },
   ): Promise<{ path: string; address: string; publicKey: string }>;
   signTransaction(
     path: string,

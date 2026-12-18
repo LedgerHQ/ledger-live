@@ -1248,6 +1248,90 @@ describe("Stake position dialog", () => {
     });
   });
 
+  describe("Reactivate", () => {
+    const setupDeactivated = () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] });
+      return setup({ account });
+    };
+
+    it("should close the dialog and open the Activate flow of the stake, for an account screen", async () => {
+      const { openFromAccount, store, user } = setupDeactivated();
+
+      openFromAccount();
+      await findDetails();
+      await user.click(screen.getByRole("button", { name: "Reactivate" }));
+
+      await dialogIsClosed();
+      expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE).toMatchObject({
+        isOpened: true,
+        data: { stakeWithMeta: { stake: { positionId: expect.any(String) } } },
+      });
+    });
+
+    it("should answer Earn that the dialog closed without an action", async () => {
+      const { open, store, user } = setupDeactivated();
+
+      const answer = open();
+      await findDetails();
+      await user.click(screen.getByRole("button", { name: "Reactivate" }));
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE?.isOpened).toBe(true);
+    });
+
+    it("should wait for the sync, which may show the stake already withdrawn", async () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] });
+      const { openFromAccount, setSyncState, store } = setup({
+        account,
+        syncState: { [account.id]: { pending: true, error: null } },
+      });
+
+      openFromAccount();
+      const dialog = await findDetails();
+      expect(within(dialog).queryByRole("button", { name: "Reactivate" })).not.toBeInTheDocument();
+      expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE?.isOpened).not.toBe(true);
+
+      setSyncState({ [account.id]: { pending: false, error: null } });
+
+      expect(await within(dialog).findByRole("button", { name: "Reactivate" })).toBeEnabled();
+    });
+
+    it.each([
+      ["lacks the stake authority", { canStake: false }],
+      ["holds neither authority", { canStake: false, canWithdraw: false }],
+      ["names no validator", { validatorAddress: "" }],
+    ])("should not be offered when the stake %s", async (_, overrides) => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({
+        delegations: [],
+        unbondings: [deactivatedPosition(overrides)],
+      });
+      const { openFromAccount } = setup({ account });
+
+      openFromAccount();
+      const dialog = await findDetails();
+
+      expect(within(dialog).queryByRole("button", { name: "Reactivate" })).not.toBeInTheDocument();
+    });
+
+    it("should not be offered on an active position", async () => {
+      const { open } = setup();
+
+      void open();
+      const dialog = await findDetails();
+
+      expect(within(dialog).queryByRole("button", { name: "Reactivate" })).not.toBeInTheDocument();
+    });
+  });
+
   describe("when Earn asks to withdraw the position", () => {
     const setupWithdrawable = () => {
       serveStakes(address => [

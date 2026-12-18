@@ -8,6 +8,7 @@ import { SettingsPage } from "@e2e-mobile/pages/settings.page";
 import { SettingsHelpPage } from "@e2e-mobile/pages/settings-help.page";
 import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
 import { AccountsPage } from "@e2e-mobile/pages/accounts/accounts.page";
+import { AddAccountDrawer } from "@e2e-mobile/pages/accounts/add-account.drawer";
 import { AssetAccountsPage } from "@e2e-mobile/pages/accounts/asset-accounts.page";
 
 class Pages {
@@ -29,6 +30,7 @@ class Pages {
   private readonly settingsHelpInstance = Pages.LAZY_INIT(SettingsHelpPage);
   private readonly accountInstance = Pages.LAZY_INIT(AccountPage);
   private readonly accountsInstance = Pages.LAZY_INIT(AccountsPage);
+  private readonly addAccountInstance = Pages.LAZY_INIT(AddAccountDrawer);
   private readonly assetAccountsPageInstance = Pages.LAZY_INIT(AssetAccountsPage);
 
   public get speculos() {
@@ -70,6 +72,11 @@ class Pages {
   public get accounts() {
     return this.accountsInstance();
   }
+
+  public get addAccount() {
+    return this.addAccountInstance();
+  }
+
   public get assetAccountsPage() {
     return this.assetAccountsPageInstance();
   }

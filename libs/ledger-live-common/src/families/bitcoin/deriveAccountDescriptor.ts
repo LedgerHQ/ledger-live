@@ -2,7 +2,6 @@ import { from, map, switchMap } from "rxjs";
 import type Transport from "@ledgerhq/hw-transport";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
-import { asDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { getNetworkParameters } from "@ledgerhq/coin-bitcoin/networks";
 import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import type { Resolver } from "../../hw/getAddress/types";
@@ -27,7 +26,6 @@ export const createDeriveAccountDescriptor =
         resolver(transport, {
           currency,
           path: fromDescriptorPath(candidate.addressPath),
-          derivationMode: asDerivationMode(candidate.legacyDerivationMode),
         }),
       ).pipe(
         switchMap(() => {

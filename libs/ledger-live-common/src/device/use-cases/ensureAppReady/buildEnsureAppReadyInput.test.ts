@@ -58,7 +58,6 @@ describe("ensureAppReady buildEnsureAppReadyInput", () => {
       requireLatestFirmware: false,
       requiresDerivation: {
         currencyId: "ethereum",
-        derivationMode: "ethM",
         path: "44'/60'/1'/0/0",
       },
       expectedAccount: {
@@ -88,7 +87,6 @@ describe("ensureAppReady buildEnsureAppReadyInput", () => {
       requireLatestFirmware: false,
       requiresDerivation: {
         currencyId: "ethereum",
-        derivationMode: "ethM",
         path: "44'/60'/2'/0/0",
       },
       expectedAccount: undefined,

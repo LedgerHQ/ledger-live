@@ -138,6 +138,18 @@ describe("formatters", () => {
       expect(result).not.toContain("rewards");
     });
 
+    it("should format the spendable balance when rewards are absent", () => {
+      const account = {
+        spendableBalance: new BigNumber("5000000"),
+        algorandResources: { nbAssets: 1 },
+      } as unknown as AlgorandAccount;
+
+      const result = formatters.formatAccountSpecifics(account);
+
+      expect(result).toContain("5000000 ALGO spendable");
+      expect(result).not.toContain("rewards");
+    });
+
     it("should throw when algorandResources is missing", () => {
       const account = {
         spendableBalance: new BigNumber("10000000"),

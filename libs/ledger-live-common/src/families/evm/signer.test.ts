@@ -42,10 +42,10 @@ describe("createSigner (EVM)", () => {
       );
     });
 
-    it("should NOT display address on device when called with a derivationMode options object (send flow)", async () => {
+    it("should NOT display address on device when called with an options object without verify (send flow)", async () => {
       const signer = createSigner(dmkTransport);
 
-      await signer.getAddress("44'/60'/0'/0/0", { derivationMode: "ethM" });
+      await signer.getAddress("44'/60'/0'/0/0", {});
 
       expect(mockGetAddress).toHaveBeenCalledWith("44'/60'/0'/0/0", false);
     });
