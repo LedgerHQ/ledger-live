@@ -11,7 +11,12 @@ export {
   rawEncode,
   type CreateExtrinsicArg,
 } from "./craftTransaction";
-export { signExtrinsic } from "./signTransaction";
+export {
+  parseCraftedTransaction,
+  resolveSignPayload,
+  serializeCraftedTransaction,
+  signExtrinsic,
+} from "./signTransaction";
 
 export { broadcast } from "./broadcast";
 export { getBalance } from "./getBalance";
@@ -20,3 +25,4 @@ export { getBlock } from "./getBlock";
 export { getBlockInfo } from "./getBlockInfo";
 export { lastBlock } from "./lastBlock";
 export { listOperations } from "./listOperations";
+export { validateIntent } from "./validateIntent";

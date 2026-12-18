@@ -1,8 +1,18 @@
+import BigNumber from "bignumber.js";
+import type { PolkadotCoinConfig } from "./config";
+
 export const POLKADOT_NULL_ADDRESS = "111111111111111111111111111111111HC1";
+
+export const EXISTENTIAL_DEPOSIT = new BigNumber(10_000_000_000);
 
 export const DEFAULT_ELECTION_STATUS_THRESHOLD = 25;
 export const DEFAULT_MAX_TX_QUERY = 200;
 export const DEFAULT_FEES_SAFETY_BUFFER = 1_000_000_000;
+
+export const getFeesSafetyBuffer = (config: PolkadotCoinConfig): BigNumber => {
+  // Arbitrary buffer for paying fees of next transactions
+  return new BigNumber(config.fees?.safetyBuffer ?? DEFAULT_FEES_SAFETY_BUFFER);
+};
 export const DEFAULT_MINIMUM_BOND_CACHE_TTL_MS = 3_600_000;
 export const DEFAULT_STAKING_PROGRESS_CACHE_TTL_MS = 60_000;
 export const DEFAULT_VALIDATORS_CACHE_TTL_MS = 300_000;

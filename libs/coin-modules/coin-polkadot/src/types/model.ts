@@ -73,3 +73,9 @@ export type CoreTransaction = {
   registry: TypeRegistry;
   unsigned: TransactionPayloadInfo;
 };
+
+export type CraftedPolkadotTransaction = {
+  unsigned: Omit<TransactionPayloadInfo, "metadataHash"> & { metadataHash: string };
+  payload: string;
+  metadataBlob: string;
+};

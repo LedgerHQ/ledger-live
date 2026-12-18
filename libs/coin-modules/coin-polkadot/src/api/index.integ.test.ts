@@ -207,10 +207,12 @@ describe("Polkadot Api", () => {
       });
 
       // Then
-      expect(result).toEqual({
-        transaction:
-          "0x94040a0300f578e65647d6c76b4d05a74e6c2d33d87f32d8d16959400b38ab97d758eb061928",
-      });
+      const crafted = JSON.parse(result.transaction);
+      expect(crafted.unsigned.method).toBe(
+        "0x0a0300f578e65647d6c76b4d05a74e6c2d33d87f32d8d16959400b38ab97d758eb061928",
+      );
+      expect(crafted.payload).toMatch(/^0x[0-9a-f]+$/);
+      expect(crafted.metadataBlob).toMatch(/^0x[0-9a-f]+$/);
     });
   });
 });
