@@ -5,6 +5,7 @@ import {
   AccountIdSchema,
   LegacyAccountEntrySchema,
   accountsSlice,
+  remoteAccountsAdded,
   legacyAccountsSynced,
 } from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
@@ -57,6 +58,23 @@ describe("getReceiveRoute", () => {
     expect(getReceiveRoute({ accountId: ethAccount.id }, makeState())).toEqual(
       newFlow({ accountUUID: entry.accountUUID, assetId: "ethereum" }),
     );
+  });
+
+  it("opens a token using the parent account UUID with an empty legacy store", () => {
+    const state = makeState();
+    const accountEntries = accountsSlice.reducer(
+      undefined,
+      remoteAccountsAdded([
+        {
+          descriptor: entry.descriptor,
+          accountUUID: entry.accountUUID,
+        },
+      ]),
+    );
+    const remoteOnly = { ...state, accountEntries, accounts: { ...state.accounts, active: [] } };
+    expect(
+      getReceiveRoute({ accountId: entry.accountUUID, currency: usdcAccount.token }, remoteOnly),
+    ).toEqual(newFlow({ accountUUID: entry.accountUUID, assetId: usdc.id }));
   });
 
   it("should open the new screen on the token given as currency", () => {

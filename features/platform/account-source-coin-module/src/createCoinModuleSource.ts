@@ -12,6 +12,7 @@ import type { AccountGateResult } from "@domain/entity-account-gate";
 import { currencyIdFromNetwork } from "@domain/entity-network";
 import type { Stake } from "@ledgerhq/coin-module-framework/api/types";
 import type { CoinModuleAccountStatus, CoinModuleHost } from "./host";
+import { AssetNotOnNetworkError } from "./internals/errors";
 import { toAccountBalances } from "./internals/toAccountBalances";
 import { readOperationsPage } from "./internals/readOperationsPage";
 import { toAccountStaking } from "./internals/toAccountStaking";
@@ -27,6 +28,10 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
   const supports = (descriptor: AccountDescriptor, kind: AccountDataKind) => {
     try {
       const currencyId = currencyIdFromNetwork(descriptor.network);
+      if (kind === "assetGate") return host.receiveGates?.(currencyId) !== undefined;
+      if (kind === "accountGate" && host.receiveGates?.(currencyId)?.hasAccountGate === false) {
+        return true;
+      }
       return (
         host.isCurrencySupported(currencyId) &&
         (descriptor.type !== "utxo" || host.readsXpub?.(currencyId) === true) &&
@@ -107,8 +112,31 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
   const readAccountGate: AccountDataReader<"accountGate"> = async (
     target,
   ): Promise<AccountGateResult> => {
+    if (
+      host.receiveGates?.(currencyIdFromNetwork(target.descriptor.network))?.hasAccountGate ===
+      false
+    ) {
+      return { gate: null };
+    }
     const { activated } = await readAccountStatus(target, "account gate");
     return { gate: activated === false ? { type: "onboarding" } : null };
+  };
+
+  const readAssetGate: AccountDataReader<"assetGate"> = async ({ descriptor }, query) => {
+    const currencyId = currencyIdFromNetwork(descriptor.network);
+    if (!query) throw new AssetNotOnNetworkError("A receiving asset is required");
+    const { assetId } = query;
+    if (assetId !== currencyId) {
+      if (!host.tokenParentId || host.receiveGates?.(currencyId)?.hasAssetGate !== false) {
+        throw new AccountDataNotServedError("A token asset gate reader is required");
+      }
+      if ((await host.tokenParentId(assetId)) !== currencyId) {
+        throw new AssetNotOnNetworkError(
+          "The selected asset does not belong to the receiving network",
+        );
+      }
+    }
+    return { assetId, gate: null };
   };
 
   const readStaking: AccountDataReader<"staking"> = async ({ descriptor, signal }) => {
@@ -153,6 +181,7 @@ export function createCoinModuleSource(host: CoinModuleHost): AccountDataSource 
       operations: readOperations,
       accountExistence: readAccountExistence,
       accountGate: readAccountGate,
+      assetGate: readAssetGate,
       staking: readStaking,
       receive: readReceive,
     },

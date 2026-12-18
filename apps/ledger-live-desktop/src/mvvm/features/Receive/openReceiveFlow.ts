@@ -2,11 +2,11 @@ import type { Account, AccountLike } from "@ledgerhq/types-live";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { selectFeature } from "@shared/feature-flags";
 import { ModularDrawerLocation } from "@ledgerhq/live-common/modularDrawer/enums";
-import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
+import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
-  resolveReceiveFamilyConfig,
+  resolveReceiveRoute,
   showsReceiveOptions,
-  toReceiveTarget,
+  findReceiveAccountEntry,
 } from "@features/flow-receive";
 import { openModal } from "~/renderer/actions/modals";
 import type { ThunkResult } from "~/renderer/actions/types";
@@ -86,38 +86,38 @@ export const openReceiveFlow =
 
     const routeAccount = async (selected: SelectedAccount) => {
       const { account, parentAccount } = selected;
-      const mainAccount = findMainAccount(getState(), account, parentAccount);
+      const entry = findReceiveAccountEntry(
+        getState().accountEntries,
+        account.type === "Account" ? account.id : account.parentId,
+      );
       const asset = getAccountCurrency(account);
-      const assetId = CryptoOrTokenCurrencyIdSchema.safeParse(asset.id);
-      const target =
-        mainAccount &&
-        assetId.success &&
-        toReceiveTarget(getState().accountEntries, mainAccount.id, assetId.data);
-      if (!mainAccount || !target) {
+      const network = entry && findCryptoCurrencyById(entry.descriptor.network);
+      if (!entry || !network) {
         openLegacy(selected);
         return;
       }
 
-      const family = mainAccount.currency.family;
+      const family = network.family;
       const coinFamily = await importLLDCoinFamily(family);
-      const { isSupported } = resolveReceiveFamilyConfig({
-        currencyId: mainAccount.currency.id,
-        familyConfig: coinFamily.receiveAddressConfig?.({
-          asset,
-          featureFlags: getState().featureFlags.resolved,
-          legacyAccount: mainAccount,
-        }),
-        excludedCurrencyIds: flag.params?.excludedCurrencyIds ?? [],
+      const target = resolveReceiveRoute({
+        flag,
+        accountUUID: entry.accountUUID,
+        asset,
+        currencyId: network.id,
+        familyConfig: coinFamily.receiveAddressConfig,
+        featureFlags: getState().featureFlags.resolved,
+        legacyAccount: coinFamily.receiveAddressConfig
+          ? findMainAccount(getState(), account, parentAccount)
+          : undefined,
       });
-      if (!isSupported) {
+      if (!target) {
         openLegacy(selected);
         return;
       }
 
       dispatch(
         openReceiveAddressDialog({
-          accountUUID: target.accountUUID,
-          assetId: target.assetId,
+          ...target,
           source: data.sourcePage,
         }),
       );
@@ -125,7 +125,11 @@ export const openReceiveFlow =
 
     const tokenNetworkId =
       data.receiveTokenMode && data.account
-        ? findMainAccount(state, data.account, data.parentAccount)?.currency.id
+        ? (findReceiveAccountEntry(
+            state.accountEntries,
+            data.account.type === "Account" ? data.account.id : data.account.parentId,
+          )?.descriptor.network ??
+          findMainAccount(state, data.account, data.parentAccount)?.currency.id)
         : undefined;
 
     if (data.account && !tokenNetworkId) {

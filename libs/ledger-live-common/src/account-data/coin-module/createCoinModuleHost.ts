@@ -24,6 +24,7 @@ import {
 } from "../../bridge/generic-coin-framework/operationHistoryBound";
 import { getCurrencyConfiguration } from "../../config";
 import {
+  getReceiveCapabilities,
   loadBridgeApiForFamily,
   loadLocalApiForFamily,
   localApiServesAccountData,
@@ -38,8 +39,10 @@ function receiveFromDescriptor(descriptor: AccountDescriptor): AccountReceive {
     );
   }
   const { key, path, network } = descriptor;
+  const currency = getCryptoCurrencyById(currencyIdFromNetwork(network));
+  getReceiveCapabilities(currency.family)?.deviceAddress?.(key);
   return withMemo(
-    getCryptoCurrencyById(currencyIdFromNetwork(network)),
+    currency,
     AccountReceiveSchema.parse({
       address: key,
       verification: { type: "address", path, address: key },
@@ -121,7 +124,10 @@ async function loadAccountStatusApi(
   };
 }
 
-export type CoinModuleHostOptions = Pick<CoinModuleHost, "blacklistedTokenIds"> & {
+export type CoinModuleHostOptions = Pick<
+  CoinModuleHost,
+  "blacklistedTokenIds" | "tokenParentId"
+> & {
   /** Off until the source lists pending operations: FullSync answers the operations meanwhile. */
   servesOperations?: boolean;
 };
@@ -142,6 +148,10 @@ export function createCoinModuleHost({
       } catch {
         return false;
       }
+    },
+    receiveGates(currencyId) {
+      if (usesMockBridges()) return undefined;
+      return getReceiveCapabilities(getCryptoCurrencyById(currencyId).family);
     },
     addressOf: addressFromKey,
     isReceiveFromDescriptor(descriptor) {

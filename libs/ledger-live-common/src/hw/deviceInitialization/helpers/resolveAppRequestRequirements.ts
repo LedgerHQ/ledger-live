@@ -27,7 +27,7 @@ export type ResolvedAppRequirements = {
  * applications we depend on in order to access the flow.
  */
 export async function resolveAppRequestRequirements(
-  appRequest: AppRequestInput,
+  appRequest: AppRequestInput & { derivationPath?: string },
 ): Promise<ResolvedAppRequirements> {
   let derivationPath;
 
@@ -75,6 +75,8 @@ export async function resolveAppRequestRequirements(
     derivationPath = account.freshAddressPath;
     const accountModule = await loadAccountModuleForFamily(account.currency.family);
     getAddressParams = accountModule?.injectGetAddressParams?.(account);
+  } else if (appRequest.derivationPath !== undefined) {
+    derivationPath = appRequest.derivationPath;
   } else {
     const modes = getDerivationModesForCurrency(currency);
     derivationPath = runDerivationScheme(
