@@ -1,7 +1,7 @@
 import type { Account } from "@ledgerhq/types-live";
 import { bip32asBuffer } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
-import { getAddressFormatDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
-import invariant from "invariant";
+import { getFormatFromPath } from "./hw-getAddress";
+
 const addressFormatMap = {
   legacy: 0,
   p2sh: 1,
@@ -11,19 +11,20 @@ const addressFormatMap = {
 };
 type FormatType = keyof typeof addressFormatMap;
 
+const isFormatType = (format: string): format is FormatType =>
+  Object.hasOwn(addressFormatMap, format);
+
+const resolveFormat = (path: string, addressFormat?: string): FormatType => {
+  if (addressFormat && isFormatType(addressFormat)) return addressFormat;
+  const formatOfPath = getFormatFromPath(path);
+  return formatOfPath && isFormatType(formatOfPath) ? formatOfPath : "legacy";
+};
+
 export const getSerializedAddressParameters = (
-  account: Account,
+  account: Pick<Account, "freshAddressPath">,
   addressFormat?: string,
 ): Buffer => {
   const path = account.freshAddressPath;
-  const derivationMode = account.derivationMode;
-
-  const format =
-    addressFormat && addressFormat in addressFormatMap
-      ? (addressFormat as FormatType)
-      : (getAddressFormatDerivationMode(derivationMode) as FormatType);
-  invariant(Object.keys(addressFormatMap).includes(format), "unsupported format %s", format);
-  const buffer = bip32asBuffer(path);
-  const addressParameters = Buffer.concat([Buffer.from([addressFormatMap[format]]), buffer]);
-  return addressParameters;
+  const format = resolveFormat(path, addressFormat);
+  return Buffer.concat([Buffer.from([addressFormatMap[format]]), bip32asBuffer(path)]);
 };
