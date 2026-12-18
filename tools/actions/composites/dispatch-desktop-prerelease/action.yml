@@ -9,6 +9,10 @@ inputs:
     description: set to "true" to build a second prerelease, one version above the one checked out
     required: false
     default: "false"
+  build-ref:
+    description: ledger-live-build ref that holds the pre-desktop.yml to dispatch
+    required: false
+    default: main
   token:
     description: token allowed to push to the branch and to dispatch workflows in ledger-live-build
     required: true
@@ -22,7 +26,8 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         REF: ${{ inputs.ref }}
-      run: gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref main -f ref="$REF"
+        BUILD_REF: ${{ inputs.build-ref }}
+      run: gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref "$BUILD_REF" -f ref="$REF"
 
     - name: dispatch the first prerelease build without the update feed
       if: ${{ inputs.update-test == 'true' }}
@@ -31,9 +36,10 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         REF: ${{ inputs.ref }}
+        BUILD_REF: ${{ inputs.build-ref }}
       run: |
         sha=$(git ls-remote origin "refs/heads/$REF" | cut -f1)
-        gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref main -f ref="$sha" -f skip-update-feed=true
+        gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref "$BUILD_REF" -f ref="$sha" -f skip-update-feed=true
 
         git fetch origin "$REF"
         git reset --hard "$sha"
@@ -59,6 +65,7 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         REF: ${{ inputs.ref }}
+        BUILD_REF: ${{ inputs.build-ref }}
       run: |
         sha=$(git ls-remote origin "refs/heads/$REF" | cut -f1)
-        gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref main -f ref="$sha"
+        gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref "$BUILD_REF" -f ref="$sha"
