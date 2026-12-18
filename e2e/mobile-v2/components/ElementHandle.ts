@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { StrictSelectorError } from "webdriverio";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
@@ -48,6 +49,14 @@ const getTimeOut = () => driver.options.waitforTimeout ?? TIMEOUT.medium;
 
 const isStrictSelectorError = (err: unknown): err is StrictSelectorError =>
   err instanceof Error && err.name === "StrictSelectorError";
+
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * Always use this handle to guarantee correct handling of context, indexing, parent checks, and waits.
@@ -332,6 +341,33 @@ export class ElementHandle {
   async expectVisible({ timeout = getTimeOut() }: ExpectOptions = {}) {
     const { element, remaining } = await this.getElement({ timeout });
     await expect(element).toBeDisplayed({ wait: remaining });
+  }
+
+  async expectExist({ timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ timeout });
+    await expect(element).toExist({ wait: remaining });
+  }
+
+  /** Polls until the element's text is JSON whose top-level `property` deep-equals `value`. */
+  async expectJsonProperty(
+    property: string,
+    value: unknown,
+    { timeout = getTimeOut() }: ExpectOptions = {},
+  ) {
+    await this.pollUntil(
+      async () => {
+        if (!(await this.isExisting())) return false;
+        const parsed = parseJson(await (await this.wdioElement).getText());
+        return (
+          typeof parsed === "object" &&
+          parsed !== null &&
+          property in parsed &&
+          isDeepStrictEqual(Reflect.get(parsed, property), value)
+        );
+      },
+      timeout,
+      `'${this.selector}' JSON has no "${property}": ${JSON.stringify(value)} after ${timeout}ms`,
+    );
   }
 
   async expectText(text: string, options: ExpectTextOptions = {}) {

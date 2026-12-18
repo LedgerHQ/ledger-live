@@ -67,7 +67,7 @@ export class AccountPage {
   async expectOperationHistoryVisible(accountId: string) {
     await step(`Expect operation history to be visible ${accountId}`, async () => {
       await this.anyOperationRow.first.scrollTo(this.accountScreenScrollView);
-      await this.operationHistorySection(accountId).waitExist();
+      await this.operationHistorySection(accountId).expectExist();
       await this.anyOperationRow.first.expectVisible();
     });
   }
@@ -83,9 +83,7 @@ export class AccountPage {
     await step(`Expect address index ${indexNumber}`, async () => {
       await this.openAccountSettings();
       await this.openAccountAdvancedLogs();
-      const advancedLogsText = await this.accountAdvancedLogs.getText();
-      const advancedLogsJson: unknown = advancedLogsText ? JSON.parse(advancedLogsText) : null;
-      expect(advancedLogsJson).toHaveProperty("index", indexNumber);
+      await this.accountAdvancedLogs.expectJsonProperty("index", indexNumber);
     });
   }
 }

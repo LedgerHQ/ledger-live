@@ -1,4 +1,5 @@
 import pages from "@e2e-mobile/pages/pages";
+import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { Currency, type CurrencyType } from "@ledgerhq/live-e2e-shared/enum/Currency";
@@ -6,7 +7,6 @@ import { Device } from "@ledgerhq/live-e2e-shared/enum/Device";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { isCurrencyUnsupportedOnLNS } from "@ledgerhq/live-e2e-shared/nanoSSupport";
 import type { PartialFeatures } from "@shared/feature-flags";
-import { addOwner, addParentSuite, addSubSuite, addTag, addTestId } from "@wdio/allure-reporter";
 
 const CURRENCY_FEATURE_FLAGS = new Map<string, PartialFeatures>([
   [Currency.BABY.id, { currencyBabylon: { enabled: true } }],
@@ -39,16 +39,9 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
     });
 
     it(`[${currency.testLabel}] - Add account`, async () => {
-      const team = coinTeamOwner(currency.id);
-      await addOwner(team);
-      await addParentSuite(team);
-      await addSubSuite(TestFolder.ACCOUNTS);
-      for (const tmsLink of tmsLinks) {
-        await addTestId(tmsLink);
-      }
-      for (const tag of tags) {
-        await addTag(tag);
-      }
+      await setTeamOwner(coinTeamOwner(currency.id), { folder: TestFolder.ACCOUNTS });
+      await addTmsLinks(tmsLinks);
+      await addTestTags(tags);
 
       await pages.portfolio.addAccount();
       await pages.addAccount.importWithYourLedger();

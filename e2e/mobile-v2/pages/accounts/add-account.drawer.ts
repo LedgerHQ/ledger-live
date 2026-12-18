@@ -13,6 +13,12 @@ type AccountAtIndexOptions = {
   index?: number;
 };
 
+type DiscoveredAccount = {
+  currencyName: string;
+  currencyId: string;
+  accountId: string;
+};
+
 export class AddAccountDrawer {
   private readonly modalButton = byId("add-accounts-modal-add-button");
   private readonly deselectAllButton = byId("add-accounts-deselect-all");
@@ -59,14 +65,15 @@ export class AddAccountDrawer {
     });
   }
 
-  async expectAccountDiscovery(options: AccountAtIndexOptions) {
-    const { currencyName, currencyId, index = 0 } = options;
-    return await step(`Expect account discovered ${currencyName}`, async () => {
+  async getAccountIdAtIndex(index: number): Promise<string> {
+    const identifier = await this.accountItem.atIndex(index).getIdentifier();
+    return identifier.replace(ACCOUNT_ITEM_ID_PREFIX, "");
+  }
+
+  async expectAccountDiscovered({ currencyName, currencyId, accountId }: DiscoveredAccount) {
+    await step(`Expect account discovered ${currencyName}`, async () => {
       await this.accountOfCurrency(currencyId).first.expectVisible();
-      const identifier = await this.accountItem.atIndex(index).getIdentifier();
-      const accountId = identifier.replace(ACCOUNT_ITEM_ID_PREFIX, "");
       await this.accountItemName(accountId).expectText(currencyName);
-      return accountId;
     });
   }
 
@@ -76,8 +83,8 @@ export class AddAccountDrawer {
     });
   }
 
-  async addAccountAtIndex(options: AccountAtIndexOptions) {
-    const { currencyName, index = 0 } = options;
+  async addAccountAtIndex(options: AccountAtIndexOptions): Promise<string> {
+    const { currencyName, currencyId, index = 0 } = options;
     return await step(`Add only discovered ${currencyName} account at index ${index}`, () =>
       withoutIdleWait(async () => {
         await this.waitAccountsDiscovery();
@@ -88,7 +95,8 @@ export class AddAccountDrawer {
           await this.deselectAllButton.tap();
           await this.accountItem.atIndex(index).tap();
         }
-        const accountId = await this.expectAccountDiscovery(options);
+        const accountId = await this.getAccountIdAtIndex(index);
+        await this.expectAccountDiscovered({ currencyName, currencyId, accountId });
         await this.finishAccountsDiscovery();
         return accountId;
       }),
