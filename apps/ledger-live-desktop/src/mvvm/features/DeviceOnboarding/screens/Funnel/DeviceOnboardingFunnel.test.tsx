@@ -862,6 +862,30 @@ describe("DeviceOnboardingFunnel", () => {
       },
     );
 
+    it("checks the language again for a new actor on the same USB port", async () => {
+      jest
+        .mocked(withDevice)
+        .mockClear()
+        .mockReturnValue((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+      fireEvent.click(await screen.findByTestId(deviceLanguageDialogTestIds.dontChange));
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+
+      const nextRun = { ...run, actorRef: { current: {} } } as FakeRun;
+      rerender(<DeviceOnboardingFunnel {...props} run={nextRun} />);
+      expect(withDevice).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId(deviceLanguageDialogTestIds.dialog)).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+    });
+
     it("offers French before the intro and does not ask again after unlock", async () => {
       jest
         .mocked(withDevice)
