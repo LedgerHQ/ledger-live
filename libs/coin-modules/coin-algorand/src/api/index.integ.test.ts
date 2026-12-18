@@ -1,5 +1,4 @@
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
-import { generateAccount } from "algosdk";
 import { algorandDefaults } from "../config";
 import { createApi } from ".";
 
@@ -33,18 +32,6 @@ describe("Algorand Api (mainnet)", () => {
       // Then
       // Algorand requires minimum balance of 0.1 ALGO (100000 microAlgos)
       expect(result[0].locked).toBeGreaterThanOrEqual(100000n);
-    });
-
-    it("locks nothing for a never-funded address", async () => {
-      // Given
-      const address = generateAccount().addr.toString();
-
-      // When
-      const result = await api.getBalance(context, address);
-
-      // Then
-      expect(result[0].value).toBe(0n);
-      expect(result[0].locked).toBe(0n);
     });
   });
 

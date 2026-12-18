@@ -15,3 +15,9 @@ export type ListOperationsOptions = {
   cursor?: string | undefined;
   order?: Order;
 };
+
+// Algorand resources (staking rewards, assets)
+export type AlgorandResources = {
+  rewards: bigint;
+  nbAssets: number;
+};

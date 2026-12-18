@@ -16,13 +16,12 @@ export async function getBalance(context: AlgorandContext, address: string): Pro
   const nbAssets = account.assets.length;
   // min balance can be increased if user deployed apps, not supported yet
   const minimumBalance = computeMinimumBalance(nbAssets);
-  const value = BigInt(account.balance.toFixed());
 
   const balances: Balance[] = [
     {
-      value,
+      value: BigInt(account.balance.toFixed()),
       asset: { type: "native" },
-      locked: minimumBalance > value ? value : minimumBalance,
+      locked: minimumBalance,
     },
   ];
 

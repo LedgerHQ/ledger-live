@@ -91,9 +91,9 @@ export function isAlgorandOperationExtraRaw(
 }
 
 export type AlgorandAccount = Account & {
-  algorandResources?: AlgorandResourcesBridge;
+  algorandResources: AlgorandResourcesBridge;
 };
 
 export type AlgorandAccountRaw = AccountRaw & {
-  algorandResources?: AlgorandResourcesRaw;
+  algorandResources: AlgorandResourcesRaw;
 };
