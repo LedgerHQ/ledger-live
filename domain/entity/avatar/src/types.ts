@@ -1,12 +1,12 @@
 import type { z } from "zod";
-import type { AvatarStateSchema } from "./schema";
+import type { AvatarColorIdSchema, AvatarIconIdSchema, AvatarStateSchema } from "./schema";
 
-export type AvatarIconId = string;
-export type AvatarColorId = string;
+export type AvatarIconId = z.infer<typeof AvatarIconIdSchema>;
+export type AvatarColorId = z.infer<typeof AvatarColorIdSchema>;
 
 export type AvatarCatalogue = Readonly<{
-  icons: readonly AvatarIconId[];
-  colors: readonly AvatarColorId[];
+  icons: readonly string[];
+  colors: readonly string[];
 }>;
 
 export type ResolvedAvatar = Readonly<{ icon: AvatarIconId; color: AvatarColorId }>;

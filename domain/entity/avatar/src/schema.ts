@@ -1,8 +1,20 @@
 import { z } from "zod";
 import { DEFAULT_AVATAR_COLOR_ID, DEFAULT_AVATAR_ICON_ID } from "./constants";
-import type { AvatarCatalogue, ResolvedAvatar, StoredAvatar } from "./types";
+import type {
+  AvatarCatalogue,
+  AvatarColorId,
+  AvatarIconId,
+  ResolvedAvatar,
+  StoredAvatar,
+} from "./types";
 
-export const AvatarStateSchema = z.object({ icon: z.string(), color: z.string() });
+export const AvatarIconIdSchema = z.string().brand<"AvatarIconId">();
+export const AvatarColorIdSchema = z.string().brand<"AvatarColorId">();
+
+export const AvatarStateSchema = z.object({
+  icon: AvatarIconIdSchema,
+  color: AvatarColorIdSchema,
+});
 
 export const AvatarDistantSchema = z.object({
   icon: z.string().optional(),
@@ -17,8 +29,8 @@ export const AvatarCatalogueSchema = z.object({
 export const initialAvatarState: StoredAvatar = null;
 
 export const defaultAvatar: ResolvedAvatar = {
-  icon: DEFAULT_AVATAR_ICON_ID,
-  color: DEFAULT_AVATAR_COLOR_ID,
+  icon: AvatarIconIdSchema.parse(DEFAULT_AVATAR_ICON_ID),
+  color: AvatarColorIdSchema.parse(DEFAULT_AVATAR_COLOR_ID),
 };
 
 const idSetsByCatalogue = new WeakMap<
@@ -34,11 +46,11 @@ function idSetsOf(catalogue: AvatarCatalogue) {
   return idSets;
 }
 
-export function isAvatarIconId(id: string, catalogue: AvatarCatalogue): boolean {
+export function isAvatarIconId(id: string, catalogue: AvatarCatalogue): id is AvatarIconId {
   return idSetsOf(catalogue).icons.has(id);
 }
 
-export function isAvatarColorId(id: string, catalogue: AvatarCatalogue): boolean {
+export function isAvatarColorId(id: string, catalogue: AvatarCatalogue): id is AvatarColorId {
   return idSetsOf(catalogue).colors.has(id);
 }
 
@@ -46,7 +58,7 @@ export function resolveAvatar(avatar: StoredAvatar, catalogue?: AvatarCatalogue)
   if (avatar === null) return defaultAvatar;
   if (catalogue === undefined) return { icon: avatar.icon, color: avatar.color };
   return {
-    icon: isAvatarIconId(avatar.icon, catalogue) ? avatar.icon : DEFAULT_AVATAR_ICON_ID,
-    color: isAvatarColorId(avatar.color, catalogue) ? avatar.color : DEFAULT_AVATAR_COLOR_ID,
+    icon: isAvatarIconId(avatar.icon, catalogue) ? avatar.icon : defaultAvatar.icon,
+    color: isAvatarColorId(avatar.color, catalogue) ? avatar.color : defaultAvatar.color,
   };
 }

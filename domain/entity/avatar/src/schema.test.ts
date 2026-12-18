@@ -7,6 +7,7 @@ import {
   isAvatarIconId,
   resolveAvatar,
 } from "./schema";
+import { mockAvatar } from "./schema.mock";
 
 describe("AvatarStateSchema", () => {
   it("accepts a stored avatar", () => {
@@ -30,6 +31,19 @@ describe("AvatarStateSchema", () => {
     ["a non-string colour", { icon: "beer", color: null }],
   ])("rejects %s", (_name, value) => {
     expect(AvatarStateSchema.safeParse(value).success).toBe(false);
+  });
+});
+
+describe("avatar id brands", () => {
+  it("does not let an icon id stand for a colour id", () => {
+    const { icon, color } = mockAvatar();
+
+    // @ts-expect-error an icon id is not a colour id
+    const swappedColor: typeof color = icon;
+    // @ts-expect-error a colour id is not an icon id
+    const swappedIcon: typeof icon = color;
+
+    expect([swappedColor, swappedIcon]).toEqual([icon, color]);
   });
 });
 
@@ -98,28 +112,28 @@ describe("resolveAvatar", () => {
   });
 
   it("keeps the stored ids until a catalogue is known", () => {
-    expect(resolveAvatar({ icon: "robot", color: "pink" })).toEqual({
+    expect(resolveAvatar(mockAvatar({ icon: "robot", color: "pink" }))).toEqual({
       icon: "robot",
       color: "pink",
     });
   });
 
   it("keeps ids the catalogue knows", () => {
-    expect(resolveAvatar({ icon: "robot", color: "pink" }, catalogue)).toEqual({
+    expect(resolveAvatar(mockAvatar({ icon: "robot", color: "pink" }), catalogue)).toEqual({
       icon: "robot",
       color: "pink",
     });
   });
 
   it("falls back to the default icon for an icon the catalogue does not know", () => {
-    expect(resolveAvatar({ icon: "hammer", color: "yellow" }, catalogue)).toEqual({
+    expect(resolveAvatar(mockAvatar({ icon: "hammer", color: "yellow" }), catalogue)).toEqual({
       icon: DEFAULT_AVATAR_ICON_ID,
       color: "yellow",
     });
   });
 
   it("falls back to the default colour for a colour the catalogue does not know", () => {
-    expect(resolveAvatar({ icon: "beer", color: "blue" }, catalogue)).toEqual({
+    expect(resolveAvatar(mockAvatar({ icon: "beer", color: "blue" }), catalogue)).toEqual({
       icon: "beer",
       color: DEFAULT_AVATAR_COLOR_ID,
     });

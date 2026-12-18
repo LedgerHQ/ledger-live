@@ -1,4 +1,5 @@
 import { initialAvatarState } from "./schema";
+import { mockAvatar } from "./schema.mock";
 import { mockAvatarSliceState } from "./slice.mock";
 import avatarReducer, { avatarSlice, selectAvatar, selectResolvedAvatar, setAvatar } from "./slice";
 
@@ -9,7 +10,7 @@ describe("avatarSlice", () => {
   });
 
   it("replaces the avatar", () => {
-    const state = avatarReducer(null, setAvatar({ icon: "dog", color: "blue" }));
+    const state = avatarReducer(null, setAvatar(mockAvatar({ icon: "dog", color: "blue" })));
 
     expect(selectAvatar({ avatar: state })).toEqual({ icon: "dog", color: "blue" });
   });
