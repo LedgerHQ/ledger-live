@@ -8,7 +8,7 @@ import {
   setMemberCredentials,
   resetTrustchainStore,
 } from "@ledgerhq/ledger-key-ring-protocol/store";
-import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import { withDeviceOnLedgerSyncApp } from "../trustchain/withDeviceOnLedgerSyncApp";
 import { DevTools, type DevToolsConfig } from "@devtools/shell";
 import {
   useFeatureFlagsToolProps,
@@ -54,7 +54,7 @@ export default function DevToolsPage() {
       getSdk(
         false,
         { applicationId: APPLICATION_ID, name: "DevTools", apiBaseUrl: trustchainApiBaseUrl },
-        withDevice,
+        withDeviceOnLedgerSyncApp,
       ),
     [],
   );
@@ -64,7 +64,7 @@ export default function DevToolsPage() {
       getSdk(
         false,
         { applicationId: APPLICATION_ID, name: "DevTools", apiBaseUrl: trustchainApiBaseUrl },
-        withDevice,
+        withDeviceOnLedgerSyncApp,
       ),
     [],
   );

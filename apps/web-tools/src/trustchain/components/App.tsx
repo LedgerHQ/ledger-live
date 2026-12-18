@@ -6,7 +6,7 @@ import {
   TooltipTrigger,
   TooltipContent,
 } from "@ledgerhq/lumen-ui-react";
-import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import { withDeviceOnLedgerSyncApp } from "../withDeviceOnLedgerSyncApp";
 import {
   MemberCredentials,
   Trustchain,
@@ -17,6 +17,7 @@ import useEnv from "../useEnv";
 import Expand from "./Expand";
 import { getSdk } from "@ledgerhq/ledger-key-ring-protocol";
 import { DisplayName, IdentityManager } from "./IdentityManager";
+import { DEFAULT_WEB_TRANSPORT_DEVICE_ID } from "../webTransports";
 import { AppSetDeviceId } from "./AppSetDeviceId";
 import { AppSetApplicationId } from "./AppSetApplicationId";
 import { AppQRCodeCandidate } from "./AppQRCodeCandidate";
@@ -60,7 +61,7 @@ const applicationIdOfPath = (applicationPath: string): number =>
 
 const App = () => {
   const [context, setContext] = useState(defaultContext);
-  const [deviceId, setDeviceId] = useState<string>("webhid");
+  const [deviceId, setDeviceId] = useState<string>(DEFAULT_WEB_TRANSPORT_DEVICE_ID);
   const [selectedApplicationId, setSelectedApplicationId] = useState<number>(
     defaultContext.applicationId,
   );
@@ -135,7 +136,7 @@ const App = () => {
     [context, applicationId, lkrpApiBaseUrl],
   );
   const sdk = useMemo(
-    () => getSdk(!!mockEnv, lkrpContext, withDevice, lifecycle),
+    () => getSdk(!!mockEnv, lkrpContext, withDeviceOnLedgerSyncApp, lifecycle),
     [mockEnv, lkrpContext, memberCredentials],
   );
   const envTrustchainApiIsStg = lkrpApiBaseUrl.includes("stg");
