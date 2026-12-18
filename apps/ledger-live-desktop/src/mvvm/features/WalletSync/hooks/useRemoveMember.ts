@@ -58,7 +58,7 @@ export function useRemoveMember({ device, member }: Props) {
         onRemoved: () =>
           dispatch(setFlow({ flow: Flow.ManageInstances, step: Step.InstanceSuccesfullyDeleted })),
       });
-      if (outcome.type === "done") return;
+      if (outcome.type === "done" || outcome.type === "dropped") return;
 
       setError(outcome.error);
       if (outcome.type === "failed" && outcome.reason === "not-allowed") {

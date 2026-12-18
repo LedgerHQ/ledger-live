@@ -63,7 +63,7 @@ export function useAddMember({
         allowTreeCreation: true,
         onActivated,
       });
-      if (outcome.type === "done") return;
+      if (outcome.type === "done" || outcome.type === "dropped") return;
 
       if (outcome.type === "failed" && outcome.reason === "already-secured-same-seed") {
         dispatch(setFlow({ flow: Flow.Synchronize, step: Step.AlreadySecuredSameSeed }));

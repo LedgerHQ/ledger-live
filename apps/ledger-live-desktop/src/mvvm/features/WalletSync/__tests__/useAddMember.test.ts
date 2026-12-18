@@ -1,17 +1,22 @@
 /**
  * @jest-environment jsdom
  */
-import { renderHook, waitFor } from "tests/testSetup";
+import { act, renderHook, waitFor } from "tests/testSetup";
 import { keyRingInitialState } from "@domain/entity-key-ring";
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
-import { classifyKeyRingError, toKeyRingError } from "@features/platform-key-ring";
+import {
+  classifyKeyRingError,
+  resetKeyRingState,
+  toKeyRingError,
+} from "@features/platform-key-ring";
 import { keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { Flow, Step } from "~/renderer/reducers/walletSync";
 import { AnalyticsFlow } from "../hooks/useLedgerSyncAnalytics";
 import { useAddMember } from "../hooks/useAddMember";
 import { INITIAL_STATE } from "~/renderer/reducers/settings";
+import type { AppDispatch } from "~/state-manager/configureStore";
 
 jest.mock("~/renderer/reducers/walletSync", () => ({
   ...jest.requireActual("~/renderer/reducers/walletSync"),
@@ -182,6 +187,31 @@ describe("useAddMember", () => {
     await waitFor(() => expect(result.current.error).not.toBeNull());
 
     expect(classifyKeyRingError(result.current.error)).toBe("user-refused");
+    expect(store.getState().trustchain.trustchain).toBeNull();
+    expect(Mocks.setFlow).not.toHaveBeenCalled();
+    expect(Mocks.track).not.toHaveBeenCalled();
+  });
+
+  it("should drop a key tree that arrives after Ledger Sync was reset, without a flow change", async () => {
+    let resolveActivation: (activation: {
+      tree: typeof tree;
+      outcome: "created";
+    }) => void = () => {};
+    Mocks.sdk.activate.mockReturnValue(new Promise(resolve => (resolveActivation = resolve)));
+    const { result, store } = renderHook(() => useAddMember({ device }), {
+      initialState: {
+        settings: INITIAL_STATE,
+        trustchain: mockKeyRingState({ trustchain: null }),
+      },
+    });
+    await waitFor(() => expect(Mocks.sdk.activate).toHaveBeenCalled());
+
+    await act(async () => {
+      (store.dispatch as AppDispatch)(resetKeyRingState());
+      resolveActivation({ tree, outcome: "created" });
+    });
+
+    expect(result.current.error).toBeNull();
     expect(store.getState().trustchain.trustchain).toBeNull();
     expect(Mocks.setFlow).not.toHaveBeenCalled();
     expect(Mocks.track).not.toHaveBeenCalled();
