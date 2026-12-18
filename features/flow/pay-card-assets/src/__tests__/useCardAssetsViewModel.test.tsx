@@ -313,6 +313,7 @@ describe("useCardAssetsViewModel", () => {
     });
 
     expect(answer).toBe(true);
+    expect(result.current.rows.map(row => row.id)).toEqual(["w-btc", "w-usdc"]);
   });
 
   it("should reject a move it cannot save, without changing the order or calling the provider", async () => {

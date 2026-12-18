@@ -93,25 +93,17 @@ their look, the item stays inside the list, and the list does not scroll.
 
 ## Testing
 
-`src/testing/moduleMock.native.ts` is a double for the `components/SortableList` modules. It
-renders every item at rest, in data order, with no gesture. A test that renders the manage drawer
-mocks both wrapper modules with it and drives a drop through the props:
+The native project of every flow package maps `react-native-sortables` to the mock of
+[`@support/jest/features-flow`](../../../support/jest/features-flow/README.md): a grid that
+renders every item at rest, in data order, with no gesture. The wrapper's tests and the manage
+drawer's tests render the real `components/SortableList` on it and drive a drop through the
+grid's props:
 
 ```tsx
-jest.mock("../components/SortableList/SortableList", () =>
-  jest.requireActual("../testing/moduleMock"),
-);
-jest.mock("../components/SortableList/SortableListItemShadow", () =>
-  jest.requireActual("../testing/moduleMock"),
-);
-
-act(() => screen.UNSAFE_getByType(SortableList).props.onReorder({ key, fromIndex, toIndex }));
+act(() => screen.UNSAFE_getByType(Sortable.Grid).props.onDragEnd({ key, fromIndex, toIndex }));
 ```
 
-The wrapper's own tests render it against the `react-native-sortables` mock of
-[`@support/jest/features-flow`](../../../support/jest/features-flow/README.md), which the native
-project of every flow package gets. The real library runs in
-the Ledger Wallet Mobile integration test of the manage drawer
+The real library runs in the Ledger Wallet Mobile integration test of the manage drawer
 (`apps/ledger-live-mobile/src/mvvm/features/PayTab/__integrations__/PayCardAssetsManage.integration.test.tsx`).
 
 ## Structure
@@ -133,7 +125,6 @@ pay-card-assets/
     ├── useCardAssetsViewModel.ts
     ├── useCardWalletsTotal.ts
     ├── components/SortableList/  # internal native drag-to-reorder list
-    ├── testing/                  # test double for components/SortableList
     ├── selectors/
     └── types.ts
 ```

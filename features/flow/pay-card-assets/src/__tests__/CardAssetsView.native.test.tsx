@@ -1,7 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { TooltipContent } from "@ledgerhq/lumen-ui-rnative";
-import { SortableList } from "../components/SortableList/SortableList";
+import Sortable from "react-native-sortables";
 import { CardAssetsManageDrawer } from "../CardAssetsManageDrawer";
 import { CardAssetsView } from "../CardAssetsView";
 import { CARD_ASSETS_COPY, I18nWrapper } from "./i18nWrapper";
@@ -14,13 +14,6 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 48, left: 0, right: 0 }),
 }));
 
-jest.mock("../components/SortableList/SortableList", () =>
-  jest.requireActual("../testing/moduleMock"),
-);
-jest.mock("../components/SortableList/SortableListItemShadow", () =>
-  jest.requireActual("../testing/moduleMock"),
-);
-
 const usdc = {
   id: "w-usdc",
   currency: "usdc",
@@ -32,6 +25,14 @@ const usdc = {
   countervalue: "$125.40",
   countervalueAmount: 125.4,
 };
+
+function dropUsdcLast() {
+  act(() =>
+    screen
+      .UNSAFE_getByType(Sortable.Grid)
+      .props.onDragEnd({ key: "w-usdc", fromIndex: 0, toIndex: 1 }),
+  );
+}
 
 const ready: CardAssetsViewModel = {
   isVisible: true,
@@ -288,16 +289,12 @@ describe("CardAssetsView (native)", () => {
       { wrapper: I18nWrapper },
     );
 
-    act(() => {
-      screen
-        .UNSAFE_getByType(SortableList)
-        .props.onReorder({ key: "w-usdc", fromIndex: 0, toIndex: 1 });
-    });
+    dropUsdcLast();
 
     expect(onMoveAsset).toHaveBeenCalledWith("w-usdc", 1);
   });
 
-  it("should hand a refused move back to the list so it rebuilds from the rows", async () => {
+  it("should give the handle back when the view model refuses the move", async () => {
     const onMoveAsset = jest.fn().mockResolvedValue(false);
     const bitcoin = { ...usdc, id: "w-btc", name: "Bitcoin", ticker: "BTC" };
     render(
@@ -309,16 +306,19 @@ describe("CardAssetsView (native)", () => {
       { wrapper: I18nWrapper },
     );
 
-    const answer = screen
-      .UNSAFE_getByType(SortableList)
-      .props.onReorder({ key: "w-usdc", fromIndex: 0, toIndex: 1 });
+    dropUsdcLast();
 
-    await expect(answer).resolves.toBe(false);
+    expect(screen.getByTestId("card-asset-reorder-spinner-w-usdc")).toBeVisible();
+
+    await act(async () => {});
+
+    expect(screen.queryByTestId("card-asset-reorder-spinner-w-usdc")).not.toBeOnTheScreen();
+    expect(screen.getByTestId("card-asset-reorder-handle-w-usdc")).toBeVisible();
   });
 
   it("should show the spinner from the drop, before the view model reports the move", () => {
     const bitcoin = { ...usdc, id: "w-btc", name: "Bitcoin", ticker: "BTC" };
-    const { rerender } = render(
+    render(
       <CardAssetsManageDrawer
         rows={[usdc, bitcoin]}
         onMoveAsset={jest.fn()}
@@ -326,9 +326,8 @@ describe("CardAssetsView (native)", () => {
       />,
       { wrapper: I18nWrapper },
     );
-    const { renderItem } = screen.UNSAFE_getByType(SortableList).props;
 
-    rerender(renderItem({ item: usdc, index: 0, isActive: false, isMovePending: true }));
+    dropUsdcLast();
 
     expect(screen.getByTestId("card-asset-reorder-spinner-w-usdc")).toBeVisible();
     expect(screen.queryByTestId("card-asset-reorder-handle-w-usdc")).not.toBeOnTheScreen();
