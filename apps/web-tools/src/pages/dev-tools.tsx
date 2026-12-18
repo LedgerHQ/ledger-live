@@ -24,10 +24,12 @@ import {
   buildCopyStoreProtocol,
   buildRetrieveConnectedDevicesProtocol,
   combineProtocols,
+  type Device,
 } from "@devtools/wire";
 import { store } from "../store";
 import { sleepingListener } from "../store/sleepingListener";
 import { useConnectedDevices, setDevices } from "../store/useConnectedDevices";
+import { pickPairingTarget } from "../store/pickPairingTarget";
 
 // Use 127.0.0.1 (not "localhost") to match the relay's IPv4 bind — on macOS
 const HUB_URL = "ws://127.0.0.1:9090";
@@ -35,12 +37,18 @@ const ROLE = "tool" as const;
 const APPLICATION_ID = 16;
 
 export const wire = buildTransport(
-  { hubUrl: HUB_URL, role: ROLE, id: "web-tools", target: "desktop" },
+  { hubUrl: HUB_URL, role: ROLE, id: "web-tools" },
   combineProtocols(
     buildCopyStoreProtocol(store, sleepingListener, ROLE),
-    buildRetrieveConnectedDevicesProtocol(setDevices),
+    buildRetrieveConnectedDevicesProtocol(onConnectedDevicesChange),
   ),
 );
+
+function onConnectedDevicesChange(devices: Device[]) {
+  setDevices(devices);
+  const target = pickPairingTarget(devices, wire.getState().target);
+  if (target) wire.setTarget(target);
+}
 
 export default function DevToolsPage() {
   const dispatch = useDispatch();
