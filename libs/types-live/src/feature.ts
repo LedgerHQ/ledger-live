@@ -108,8 +108,6 @@ export type CurrencyFeatures = {
   currencyTelosEvm: DefaultFeature;
   currencyCoreum: DefaultFeature;
   currencyPolygonAmoy: DefaultFeature;
-  currencyPolygonZkEvm: DefaultFeature;
-  currencyPolygonZkEvmTestnet: DefaultFeature;
   currencyBase: DefaultFeature;
   currencyBaseSepolia: DefaultFeature;
   currencyBitlayer: DefaultFeature;
