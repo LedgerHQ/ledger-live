@@ -7,6 +7,8 @@ export const addAccountFlowLabels = {
   found: "{{count}} accounts",
   found_one: "{{count}} account",
   continue: "Continue",
+  continueShareViewKey_one: "Share view key",
+  continueShareViewKey_other: "Share view keys",
   rescan: "Scan again",
   back: "Back",
   stop: "Stop",

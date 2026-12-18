@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import type { Account } from "@ledgerhq/types-live";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import {
   type AddAccountFlowProps,
   type ConnectedAddAccountDevice,
@@ -19,7 +21,10 @@ import {
   legacyAccountsOf,
   legacyScanRules,
   needsCompletion,
+  syncDiscoveredAccounts,
 } from "~/config/account-data-setup";
+import { openModal } from "~/renderer/actions/modals";
+import { isModalOpened } from "~/renderer/reducers/modals";
 import { prepareCurrency } from "~/renderer/bridge/cache";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { useOnDemandCurrencyCountervalues } from "~/renderer/hooks/useOnDemandCountervalues";
@@ -30,6 +35,15 @@ import type { AddAccountOnExecutorProps } from "./types";
 type Descriptor = SelectedDiscoveredAccount["descriptor"];
 
 type Props = Omit<AddAccountFlowProps<InitializationInput, string>, "Executor" | "lock">;
+
+function toSessionDevice(connection: DeviceConnectionResult): Device {
+  return {
+    deviceId: connection.compatDeviceId,
+    deviceName: connection.compatDeviceName,
+    modelId: dmkToLedgerDeviceIdMap[connection.connectedDevice.modelId],
+    wired: connection.compatDeviceWired,
+  };
+}
 
 function toDevice(connection: DeviceConnectionResult): ConnectedAddAccountDevice {
   return {
@@ -44,6 +58,9 @@ export function useAddAccountOnExecutorViewModel({
   inline,
   onComplete,
   onAlreadyEmpty,
+  onOnboarded,
+  onOnboard,
+  addAccountFlow,
 }: AddAccountOnExecutorProps): Props {
   const dispatch = useDispatch();
   const store = useStore();
@@ -51,12 +68,34 @@ export function useAddAccountOnExecutorViewModel({
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
   const device = useMemo(() => ({ inline }), [inline]);
   const unmounted = useRef(false);
+  const onboarding = addAccountFlow?.onboarding;
+  const continueVariant = addAccountFlow?.continueVariant;
+  const ConnectedIntro = addAccountFlow?.ConnectedIntro;
+  // The selected accounts a family modal takes over, set by `add` and read by `onComplete`.
+  const handoff = useRef<Account[] | null>(null);
+  // The device the scan ran on, so a family modal targets it and not whichever device is current.
+  const sessionDevice = useRef<Device | null>(null);
+  // Where an inline flow stands with the family modal: closing it unfinished must close the drawer.
+  const modalPhase = useRef<"idle" | "awaiting" | "open">("idle");
+  const onboardingModal = onboarding && "modal" in onboarding ? onboarding.modal : undefined;
+  const modalOpen = useSelector(state =>
+    onboardingModal ? isModalOpened(state, onboardingModal) : false,
+  );
 
   useOnDemandCurrencyCountervalues(currency, counterValueCurrency);
 
   useEffect(() => {
     prepareCurrency(currency);
   }, [currency]);
+
+  useEffect(() => {
+    if (modalPhase.current === "awaiting" && modalOpen) {
+      modalPhase.current = "open";
+    } else if (modalPhase.current === "open" && !modalOpen) {
+      modalPhase.current = "idle";
+      if (!unmounted.current) setDrawer();
+    }
+  }, [modalOpen]);
 
   useEffect(() => {
     unmounted.current = false;
@@ -71,10 +110,26 @@ export function useAddAccountOnExecutorViewModel({
   );
 
   const add = useCallback(
-    (accounts: readonly SelectedDiscoveredAccount[]) =>
-      addDiscoveredAccounts(accounts, store.getState, dispatch),
-    [dispatch, store],
+    async (accounts: readonly SelectedDiscoveredAccount[]) => {
+      if (onboarding) {
+        const synced = await syncDiscoveredAccounts(accounts, store.getState);
+        if (synced.some(account => onboarding.gate(account) !== null)) {
+          if (!sessionDevice.current)
+            throw new Error("No device connected to onboard the accounts");
+          handoff.current = synced;
+          return { added: 0 };
+        }
+        return addDiscoveredAccounts(accounts, store.getState, dispatch, synced);
+      }
+      return addDiscoveredAccounts(accounts, store.getState, dispatch);
+    },
+    [dispatch, onboarding, store],
   );
+
+  const rememberDevice = useCallback((connection: DeviceConnectionResult) => {
+    sessionDevice.current = toSessionDevice(connection);
+    return toDevice(connection);
+  }, []);
 
   const buildSetupInput = useCallback(
     () =>
@@ -87,9 +142,39 @@ export function useAddAccountOnExecutorViewModel({
   );
 
   const handleComplete = useCallback(
-    (accounts: readonly SelectedDiscoveredAccount[]) =>
-      onComplete(legacyAccounts(accounts.map(({ descriptor }) => descriptor))),
-    [legacyAccounts, onComplete],
+    (accounts: readonly SelectedDiscoveredAccount[]) => {
+      const selectedAccounts = handoff.current;
+      if (onboarding && selectedAccounts) {
+        handoff.current = null;
+        if (unmounted.current) return;
+        if ("Step" in onboarding) {
+          onOnboard?.(selectedAccounts, sessionDevice.current ?? undefined);
+          return;
+        }
+        if (onOnboarded) {
+          modalPhase.current = "awaiting";
+        } else {
+          setDrawer();
+        }
+        dispatch(
+          openModal(onboarding.modal, {
+            currency,
+            selectedAccounts,
+            editedNames: {},
+            sessionDevice: sessionDevice.current ?? undefined,
+            onAccountsAdded: onOnboarded
+              ? accounts => {
+                  modalPhase.current = "idle";
+                  onOnboarded(accounts);
+                }
+              : undefined,
+          }),
+        );
+        return;
+      }
+      onComplete(legacyAccounts(accounts.map(({ descriptor }) => descriptor)));
+    },
+    [currency, dispatch, legacyAccounts, onComplete, onOnboard, onOnboarded, onboarding],
   );
 
   const handleAlreadyEmpty = useCallback(
@@ -110,23 +195,28 @@ export function useAddAccountOnExecutorViewModel({
       onComplete: handleComplete,
       onAlreadyEmpty: handleAlreadyEmpty,
       onCancel: handleCancel,
-      toDevice,
+      toDevice: rememberDevice,
       derive: deriveOnSession,
       complete: completeOnSession,
       needsCompletion,
       add,
       buildSetupInput,
       scanRules: legacyScanRules,
+      continueVariant,
+      ConnectedIntro,
     }),
     [
       add,
       buildSetupInput,
+      ConnectedIntro,
+      continueVariant,
       currency,
       device,
       handleAlreadyEmpty,
       handleCancel,
       handleComplete,
       isToken,
+      rememberDevice,
       source,
     ],
   );

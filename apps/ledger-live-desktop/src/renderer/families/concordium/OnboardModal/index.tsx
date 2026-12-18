@@ -17,7 +17,7 @@ import React, { PureComponent } from "react";
 import { Trans, withTranslation } from "react-i18next";
 import { connect } from "react-redux";
 import { compose } from "redux";
-import { createStructuredSelector } from "reselect";
+import type { State as AppState } from "~/renderer/reducers";
 import { Subscription } from "rxjs";
 import { closeModal } from "~/renderer/actions/modals";
 import Modal from "~/renderer/components/Modal";
@@ -43,9 +43,9 @@ import { getConfirmationCode, shouldRetryPairing, handlePairingProgress } from "
 import { STEP_TRANSITION_TIMEOUT } from "./constants";
 import { handleOnboardingProgress } from "./utils/onboarding";
 
-const mapStateToProps = createStructuredSelector({
-  device: getCurrentDevice,
-  existingAccounts: accountsSelector,
+const mapStateToProps = (state: AppState, { sessionDevice }: UserProps) => ({
+  device: sessionDevice ?? getCurrentDevice(state),
+  existingAccounts: accountsSelector(state),
 });
 
 const mapDispatchToProps = {
@@ -57,6 +57,8 @@ export type UserProps = {
   currency: CryptoCurrency | null;
   editedNames: { [accountId: string]: string };
   selectedAccounts: Account[];
+  onAccountsAdded?: (accounts: Account[]) => void;
+  sessionDevice?: Device;
 };
 
 type ReduxProps = {
@@ -297,7 +299,8 @@ class OnboardModal extends PureComponent<Props, State> {
   };
 
   handleAddAccounts = () => {
-    const { addAccountsAction, selectedAccounts, existingAccounts, editedNames } = this.props;
+    const { addAccountsAction, selectedAccounts, existingAccounts, editedNames, onAccountsAdded } =
+      this.props;
     const { onboardingResult } = this.state;
 
     const { accounts, renamings } = prepareAccountsForAdding({
@@ -312,6 +315,12 @@ class OnboardModal extends PureComponent<Props, State> {
       renamings,
       existingAccounts,
     });
+
+    if (onAccountsAdded) {
+      this.props.closeModal("MODAL_CONCORDIUM_ONBOARD_ACCOUNT");
+      onAccountsAdded(accounts);
+      return;
+    }
 
     this.setState({
       stepId: StepId.FINISH,

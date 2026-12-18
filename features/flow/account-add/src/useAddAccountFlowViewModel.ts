@@ -70,6 +70,7 @@ import type { CompleteIntent } from "./sessions/createCompleteIntent";
 import { createCompleteIntent } from "./sessions/createCompleteIntent";
 import type { ScanIntent } from "./sessions/createScanIntent";
 import { createScanIntent } from "./sessions/createScanIntent";
+import { createScanGate, type ScanGate } from "./sessions/scanGate";
 
 const selectAccountEntries = (state: { accountEntries: AccountsState }) => state.accountEntries;
 const { selectAccountEntry } = accountsSlice.getSelectors();
@@ -119,6 +120,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const handedOff = useRef(false);
   const detached = useRef(false);
   const adding = useRef(false);
+  const scanGate = useRef<ScanGate | undefined>(undefined);
   const reported = useRef(false);
   const operationId = useRef<OperationId | null>(null);
   const connectedDevice = useRef<ConnectedAddAccountDevice | undefined>(undefined);
@@ -260,7 +262,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       adding.current = true;
       setBusy(true);
       try {
-        await propsRef.current.add(accounts);
+        const result = await propsRef.current.add(accounts);
+        const added = result ? result.added : accounts.length;
         if (reported.current) return;
         handedOff.current = true;
         left.current = true;
@@ -269,12 +272,12 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         if (detached.current) {
           endDetachedOperation(expectedId =>
             succeedOperation(ADD_ACCOUNT_OPERATION, {
-              attributes: { accounts_added: accounts.length },
+              attributes: { accounts_added: added },
               expectedId,
             }),
           );
         } else {
-          operation.succeed({ accounts_added: accounts.length });
+          operation.succeed({ accounts_added: added });
           dispatch(discoveredAccountsCleared());
         }
         setJourney(current => finished(current));
@@ -409,7 +412,9 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       trackedScanning = true;
       tracking.scanning();
     };
-    const { currency, sourceFlow, buildSetupInput, derive, scanRules } = propsRef.current;
+    const { currency, sourceFlow, buildSetupInput, derive, scanRules, ConnectedIntro } =
+      propsRef.current;
+    if (ConnectedIntro && !scanGate.current) scanGate.current = createScanGate(ConnectedIntro);
     const intent = createScanIntent({
       currencyId: currency.id,
       rules: scanRules?.(),
@@ -423,10 +428,14 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         ),
       isHeld: isHeldUUID,
       dispatch,
+      gate: scanGate.current,
       remembered: remembered.current,
       isCurrent: () => activeRun.current === id && !left.current,
-      onItems: items => {
+      onStarted: () => {
+        if (activeRun.current !== id) return;
         trackScanning();
+      },
+      onItems: items => {
         if (!markedScanning) {
           markedScanning = true;
           operation.annotate({ step: "scanning" });
@@ -439,7 +448,6 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       },
       onFinished: (items, error) => {
         if (activeRun.current !== id) return;
-        if (!error) trackScanning();
         finishScan(items, error);
       },
     });
@@ -538,6 +546,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
             intent: run.intent,
             Executor: props.Executor,
             deviceConnectionParams: props.deviceConnectionParams,
+            gate: scanGate.current,
             onStop: () => {
               tracking.button("stop");
               stoppedByUser.current = true;
@@ -574,7 +583,10 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       title: labels.selecting,
       rows,
       notice: notice ? addAccountNotice(notice, labels) : undefined,
-      continueLabel: labels.continue,
+      continueLabel:
+        props.continueVariant === "share-view-key"
+          ? labels.continueShareViewKey(journey.selected.size)
+          : labels.continue,
       rescanLabel: labels.rescan,
       backLabel: labels.back,
       canContinue:
