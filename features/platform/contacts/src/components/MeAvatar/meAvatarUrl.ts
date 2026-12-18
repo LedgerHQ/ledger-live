@@ -1,3 +1,3 @@
-import { getEnv } from "@shared/env";
+import { getDefaultAvatarUrl } from "@features/platform-avatar";
 
-export const ME_AVATAR_URL = `${getEnv("LW_ICONS_AVATARS_CDN_BASE_URL")}/black/user.png`;
+export const ME_AVATAR_URL = getDefaultAvatarUrl();
