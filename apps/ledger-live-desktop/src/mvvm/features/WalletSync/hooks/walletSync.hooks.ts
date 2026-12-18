@@ -15,6 +15,7 @@ export function useLifeCycle(): LedgerSyncErrorRecovery {
   return useLedgerSyncErrorRecovery({
     client,
     onReset: () => dispatch(setFlow({ flow: Flow.Activation, step: Step.CreateOrSynchronize })),
+    resetOnUnresolvedMembers: false,
     logError: error => console.error("GetMember :" + ledgerSyncErrorForDisplay(error)),
   });
 }
