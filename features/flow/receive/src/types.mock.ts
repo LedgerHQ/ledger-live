@@ -1,16 +1,14 @@
 import { CryptoOrTokenCurrencyIdSchema, type CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { ReceiveFamilyConfigInput } from "./types";
 
-type MockReceiveFamilyConfigInputOverrides<A> = Partial<
-  Omit<ReceiveFamilyConfigInput<A>, "asset">
-> & {
+type MockReceiveFamilyConfigInputOverrides = Partial<Omit<ReceiveFamilyConfigInput, "asset">> & {
   asset?: Readonly<{ id: string; type?: CryptoOrTokenCurrency["type"] }>;
 };
 
-export function mockReceiveFamilyConfigInput<A = unknown>({
+export function mockReceiveFamilyConfigInput({
   asset,
   ...overrides
-}: MockReceiveFamilyConfigInputOverrides<A> = {}): ReceiveFamilyConfigInput<A> {
+}: MockReceiveFamilyConfigInputOverrides = {}): ReceiveFamilyConfigInput {
   return {
     featureFlags: {},
     ...overrides,

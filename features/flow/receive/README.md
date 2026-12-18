@@ -6,9 +6,25 @@
 Receive flow of Ledger Wallet, shared by Desktop and Mobile: the screen that shows an account's
 receive address, and the screen shown while the device displays that address for verification.
 
-The app keeps what is platform- or legacy-bound: picking the account, the Device Intent Executor
-glue that verifies the address, clipboard, share sheet and navigation. It passes them in as props,
-callbacks and ports.
+Desktop and Mobile provide account selection, navigation, clipboard and sharing. Each app also
+connects the shared verification flow to its Device Intent Executor.
+
+## Account data and legacy boundaries
+
+The new address screen opens with a parent `accountUUID` and an `assetId`. For LINK on OP Mainnet,
+the coin-module source supplies the address and device path from the descriptor. The token catalog
+confirms the parent network. A descriptor-only account can display and verify its address.
+
+| Step | Where the data comes from |
+| --- | --- |
+| Select an account | The picker passes the parent identifier and selected asset to the router. Older entry points can supply a legacy ID. Mobile uses the selected currency for older token IDs. With only an ambiguous contract ID, it opens the historical confirmation screen with the original selection. |
+| Read an address | The router reads `receive`, `accountGate` and `assetGate`. FullSync serves specialized reads behind the model, including Bitcoin's next address and Zcash's shielded address. |
+| Show a notice | Bitcoin uses the descriptor's derivation tag for Taproot. Hedera's receive data reports automatic token association. Tezos opts into `receiveNotices`, which reads the stored delegation and pending operations behind the model. The address can display while this optional read finishes. An operation change while Receive is open updates the warning. |
+| Activate an asset | Receive hands the local account ID and selected token to the family's activation flow. An account with only a descriptor can show a gate, but the activation action requires a local ID. Existing transaction screens resolve the account at that destination. |
+| Verify on device | The device request uses the model's address and verification path for every supported family. Bitcoin Cash requests `cashaddr` for the silent check and displayed confirmation. For shielded Zcash, the executor first checks the matching transparent address and path. |
+
+The old Receive flow remains available through the rollout flag and family exclusions. Its modal,
+the existing picker and FullSync can still use legacy account objects within their own implementations.
 
 ## Layout
 
@@ -41,26 +57,24 @@ Each screen follows MVVM: `useXViewModel.ts` plus `XView.web.tsx` and `XView.nat
   `GetReceiveFamilyConfig` only where it differs from the defaults (notices, support, device models
   that cannot verify), and `resolveReceiveFamilyConfig` merges it and applies the
   `newReceiveFlow` excluded currency ids.
-- `toReceiveTarget(accounts, legacyAccountId, assetId)`: the `ReceiveTarget` (`accountUUID`,
-  `assetId`) behind the legacy id of a main account, from the `accounts` slice state, for the
-  entry points that still hold a legacy account. The caller gives the asset to receive.
+- `toReceiveTarget(accounts, accountId, assetId)` resolves a UUID or a legacy main account ID to
+  the `ReceiveTarget` (`accountUUID`, `assetId`) in the accounts slice.
 - `useReceiveNetwork(assetId)`: the asset and the coin of its network, the coin itself or a token's
   parent. The apps resolve the coin family and the service incidents from it.
 - The flow holds the `AccountUUID` and the asset only, never the descriptor: the network comes
   from the asset, the screen reads `accountGate` and `assetGate` (for every asset, the native coin answers no
   gate), a family that sets `readsAccountExistence` gets the `accountExistence` read (it needs a
-  sync, so nothing else pays for it), and a family reads what no account data kind serves from `legacyAccount`.
+  sync), and a family can opt into `receiveNotices` independently of its address read.
 - `@features/flow-receive/types.mock`: `mockReceiveFamilyConfigInput`, for the families' tests.
 - Device verification, around the apps' verify-address intent glue:
-  - `canVerifyOnDevice(verification)`: whether **Verify** can be offered, only for an `address`
-    verification (the device shows that address for the user to compare).
+  - `canVerifyOnDevice(verification)` accepts `address` and `shieldedAddress` for display on the device.
   - `useVerifyAddressFlow()`: `start(selection)` mounts the verification (ignored while one runs);
     `onExit(outcome)` unmounts it, back to the address screen.
   - `useVerifyAddressExecutorViewModel(params, ports)`: what the app's `DeviceIntentExecutor`
     takes, `null` until it can mount. It exits early with `unsupported` or `failed`, and reads
     `ports` once, so an app can build them on each render.
-  - `VerifyAddressExecutorPorts`: what only legacy code has: the account and token reads,
-    `getAddressOptions`, `getAddress`, the executor's initialization input and the intent screens.
+  - `VerifyAddressExecutorPorts` binds account resolution, token catalog lookup,
+    `getAddressOptions`, `getAddress`, device initialization and the intent screens to each app.
 
 The verification only asks the device to show the address. Once it is there, "Address securely
 displayed" asks the user to compare it with the address once pasted or shared, and **Got it**
@@ -92,10 +106,9 @@ device then leaving ends it as `ABANDONED` with `outcome: refused`.
 
 The executor stays locked while the address is requested (`verifying`), then lets the user leave.
 
-Before the device shows anything, the executor's wrong device check derives the address the
-screen shows, at its path (`toReceiveVerifyAccount` builds the account it checks): a Ledger set up
-with another seed, or an address the app computed wrong, stops on the executor's wrong device
-screen instead of reaching the user.
+Before displaying an address, the executor checks that the connected Ledger derives the expected
+address at the requested path. For a Zcash shielded address, it checks the account's transparent
+address first and then asks the device to display the shielded address.
 
 - `@features/flow-receive/state`: the `receiveVerifyHint` slice, whether the user has already
   seen the hint pointing at **Verify**. The apps register its reducer under `receiveVerifyHint`

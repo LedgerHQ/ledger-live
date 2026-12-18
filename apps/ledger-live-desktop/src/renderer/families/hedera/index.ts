@@ -1,3 +1,4 @@
+import { openModal } from "~/renderer/actions/modals";
 import {
   getTransactionExplorer,
   sendRecipientCanNext,
@@ -20,7 +21,10 @@ const family: HederaFamily = {
   sendRecipientFields,
   tokenList,
   addAssetAction,
-  receiveGateAction: addAssetAction,
+  receiveGateAction: ({ accountId, dispatch }) =>
+    dispatch(
+      openModal("MODAL_HEDERA_RECEIVE_WITH_ASSOCIATION", { accountId, receiveTokenMode: true }),
+    ),
   receiveAddressConfig,
   operationDetails,
   AccountBodyHeader,

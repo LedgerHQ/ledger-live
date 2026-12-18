@@ -1,67 +1,123 @@
-import invariant from "invariant";
-import type { Account } from "@ledgerhq/types-live";
-import type { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
-import type { ReceiveVerification } from "@domain/entity-account-receive";
+import { accountsSlice, type AccountsState, type AccountUUID } from "@domain/entity-account";
+import {
+  selectAccountDisplayNameByUUID,
+  type AccountNamesState,
+} from "@domain/entity-account-name";
+import {
+  selectAccountReceive,
+  type AccountReceive,
+  type ReceiveVerification,
+  type WithAccountReceives,
+} from "@domain/entity-account-receive";
+import { findCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
+import type { TokenCurrency } from "@domain/entity-currency-token";
 import { fromDescriptorPath } from "@domain/entity-derivation-path";
-import { loadAccountModuleForFamily } from "../coin-modules/registry";
+import type { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
+import invariant from "invariant";
+import { getReceiveCapabilities, loadAccountModuleForFamily } from "../coin-modules/registry";
+import { FlowName } from "../device-action/utils";
+import type { BuildEnsureAppReadyInputParams } from "../device/use-cases/ensureAppReady/buildEnsureAppReadyInput";
 
 export type DeviceShownVerification = Extract<
   ReceiveVerification,
   { type: "address" | "shieldedAddress" }
 >;
+type ReceiveDeviceAccount = {
+  currency: CryptoCurrency;
+  accountName: string;
+  receive?: AccountReceive;
+};
 
-/**
- * The `getAddress` call showing the verified address on the device; none for a type it cannot show.
- * The device derives a shielded address from the account's transparent path and shows both.
- */
+const { selectAccountEntry } = accountsSlice.getSelectors();
+
+export function selectReceiveDeviceAccount(
+  state: WithAccountReceives & {
+    accountEntries: AccountsState;
+    wallet: { accountNames: AccountNamesState };
+  },
+  accountUUID: AccountUUID,
+): ReceiveDeviceAccount | undefined {
+  const entry = selectAccountEntry(state.accountEntries, accountUUID);
+  const currency = entry && findCryptoCurrencyById(entry.descriptor.network);
+  if (!currency) return undefined;
+  return {
+    currency,
+    accountName:
+      selectAccountDisplayNameByUUID(
+        state.wallet.accountNames,
+        state.accountEntries,
+        accountUUID,
+      ) ?? currency.name,
+    receive: selectAccountReceive(state, accountUUID),
+  };
+}
+
+function silentVerification(
+  receive: AccountReceive | undefined,
+  verification: DeviceShownVerification,
+): Extract<ReceiveVerification, { type: "address" }> {
+  if (verification.type === "address") return verification;
+  const shielded = receive?.shielded?.verification;
+  invariant(
+    shielded?.type === "shieldedAddress" &&
+      shielded.address === verification.address &&
+      shielded.path === verification.path,
+    "The selected shielded address must match the receive data",
+  );
+  const transparent = receive?.verification;
+  invariant(
+    transparent?.type === "address",
+    "Missing transparent verification for the shielded address",
+  );
+  return transparent;
+}
+
 export function toReceiveVerifyAddressOptions(
-  account: Account,
+  account: ReceiveDeviceAccount,
   verification: DeviceShownVerification,
 ): Promise<GetAddressOptions>;
 export function toReceiveVerifyAddressOptions(
-  account: Account,
+  account: ReceiveDeviceAccount,
   verification: ReceiveVerification,
 ): Promise<GetAddressOptions | undefined>;
 export async function toReceiveVerifyAddressOptions(
-  account: Account,
+  { currency, receive }: ReceiveDeviceAccount,
   verification: ReceiveVerification,
 ): Promise<GetAddressOptions | undefined> {
   if (verification.type !== "address" && verification.type !== "shieldedAddress") return undefined;
-  const accountModule = await loadAccountModuleForFamily(account.currency.family);
-  if (verification.type === "shieldedAddress") {
-    const shieldedParams = accountModule?.injectShieldedGetAddressParams?.(account);
-    invariant(shieldedParams, `${account.currency.family} cannot show a shielded address`);
-    return {
-      ...shieldedParams,
-      currency: account.currency,
-      path: account.freshAddressPath,
-      verify: true,
-    };
-  }
+  const accountModule = await loadAccountModuleForFamily(currency.family);
+  const params =
+    verification.type === "shieldedAddress"
+      ? accountModule?.injectShieldedGetAddressParams?.({ currency })
+      : accountModule?.injectGetAddressParams?.({ currency });
+  invariant(
+    verification.type !== "shieldedAddress" || params,
+    `${currency.family} cannot show a shielded address`,
+  );
   return {
-    ...accountModule?.injectGetAddressParams?.(account),
-    currency: account.currency,
-    path: fromDescriptorPath(verification.path),
+    ...params,
+    currency,
+    path: fromDescriptorPath(silentVerification(receive, verification).path),
     verify: true,
   };
 }
 
-/**
- * The account the device initialization checks before the address is shown: its silent derivation
- * must give the address the screen shows, at its path, or the executor reports the wrong device.
- * The check also accepts `seedIdentifier`: it takes the address shown too, so the account's first
- * address cannot pass for it. A shielded address has no silent derivation, so the check keeps the
- * account's transparent address, which the device shows next to it.
- */
-export function toReceiveVerifyAccount(
-  account: Account,
+export async function toReceiveVerifyInitializationParams(
+  { currency, accountName, receive }: ReceiveDeviceAccount,
   verification: DeviceShownVerification,
-): Account {
-  if (verification.type === "shieldedAddress") return account;
+  tokenCurrency?: TokenCurrency,
+): Promise<BuildEnsureAppReadyInputParams> {
+  const identity = silentVerification(receive, verification);
+  const normalize = getReceiveCapabilities(currency.family)?.deviceAddress;
+  const accountModule = await loadAccountModuleForFamily(currency.family);
   return {
-    ...account,
-    freshAddress: verification.address,
-    freshAddressPath: fromDescriptorPath(verification.path),
-    seedIdentifier: verification.address,
+    appRequest: { currency, tokenCurrency },
+    addressToVerify: {
+      address: normalize ? normalize(identity.address) : identity.address,
+      path: fromDescriptorPath(identity.path),
+      accountName,
+      getAddressParams: accountModule?.injectGetAddressParams?.({ currency }),
+    },
+    flow: FlowName.receive,
   };
 }

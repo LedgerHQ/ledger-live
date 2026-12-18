@@ -114,8 +114,7 @@ function EmptyStateAccount({ t, account, parentAccount }: Props) {
               primary
               onClick={() =>
                 openReceiveFlow({
-                  account,
-                  parentAccount,
+                  target: { accountId: mainAccount.id, assetId: currency.id },
                   sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
                 })
               }

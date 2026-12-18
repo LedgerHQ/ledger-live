@@ -1,4 +1,4 @@
-import { legacyAccountsSynced, AccountIdSchema, accountsSlice } from "@domain/entity-account";
+import { remoteAccountsAdded, accountsSlice } from "@domain/entity-account";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -24,18 +24,16 @@ export const VERIFY_SELECTION: VerifyAddressSelection = {
   verification: VERIFY_VERIFICATION!,
 };
 
-/** Adds the legacy account and the entry that maps its `AccountUUID` to it. */
 export function withVerifyAccount(state: State): State {
   return {
     ...state,
-    accounts: { ...state.accounts, active: [VERIFY_ACCOUNT] },
+    accounts: { ...state.accounts, active: [] },
     accountEntries: accountsSlice.reducer(
       undefined,
-      legacyAccountsSynced([
+      remoteAccountsAdded([
         {
           accountUUID,
           descriptor: fromLegacyAccount(VERIFY_ACCOUNT),
-          legacyId: AccountIdSchema.parse(VERIFY_ACCOUNT.id),
         },
       ]),
     ),

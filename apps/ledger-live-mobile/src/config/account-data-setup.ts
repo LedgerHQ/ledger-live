@@ -41,6 +41,7 @@ const { selectAccountEntry } = accountsSlice.getSelectors((state: State) => stat
 export function accountDataSources(
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
+  tokenParentId: (assetId: string) => Promise<string | undefined>,
   subscribe?: FullSyncHost["subscribe"],
 ): readonly AccountDataSource[] {
   const blacklistedTokenIds = () => blacklistedTokenIdsSelector(getState());
@@ -67,7 +68,7 @@ export function accountDataSources(
   };
   return [
     withCountervalues(
-      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds })),
+      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds, tokenParentId })),
       countervalues,
     ),
     withCountervalues(createFullSyncSource(fullSyncHost), countervalues),

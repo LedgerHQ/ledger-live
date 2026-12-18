@@ -1,7 +1,7 @@
 import { Account, TokenAccount } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById, findCryptoCurrencyByKeyword } from "@domain/entity-currency-crypto";
 import { openModal } from "~/renderer/actions/modals";
-import { openReceiveFlow } from "LLD/features/Receive/openReceiveFlow";
+import { openReceiveFlow } from "LLD/features/Receive";
 import { sendHandler, receiveHandler, delegateHandler } from "../transactionFlow.handler";
 import { createMockContext } from "./test-utils";
 
@@ -25,9 +25,11 @@ jest.mock("~/renderer/actions/modals", () => ({
   openModal: jest.fn(() => ({ type: "OPEN_MODAL" })),
 }));
 
-jest.mock("LLD/features/Receive/openReceiveFlow", () => ({
+jest.mock("~/renderer/modals/Receive/openReceiveFromLegacyModal", () => ({
   openModalWithReceiveFlow: (...args: Parameters<typeof openModal>) =>
     jest.requireMock("~/renderer/actions/modals").openModal(...args),
+}));
+jest.mock("LLD/features/Receive", () => ({
   openReceiveFlow: jest.fn(data => ({ type: "OPEN_RECEIVE_FLOW", data })),
 }));
 
@@ -159,7 +161,7 @@ describe("transactionFlow.handler", () => {
           shouldUseReceiveOptions: false,
           sourcePage: "deeplink",
           currencyIds: ["bitcoin"],
-          legacyAccount: { account: mockAccount, parentAccount: undefined },
+          fallbackTarget: { accountId: mockAccount.id, assetId: mockAccount.currency.id },
         }),
       );
       expect(mockOpenModal).not.toHaveBeenCalled();
@@ -172,6 +174,7 @@ describe("transactionFlow.handler", () => {
       const tokenAccount = {
         type: "TokenAccount",
         id: "ethereum-token-account",
+        token: { id: "ethereum/erc20/usdc", type: "TokenCurrency" },
         parentId: parentAccount.id,
       } as unknown as TokenAccount;
       mockFindCryptoCurrencyByKeyword.mockReturnValue(mockCurrency);
@@ -183,7 +186,7 @@ describe("transactionFlow.handler", () => {
       expect(jest.mocked(openReceiveFlow)).toHaveBeenLastCalledWith(
         expect.objectContaining({
           currencyIds: ["ethereum"],
-          legacyAccount: { account: tokenAccount, parentAccount },
+          fallbackTarget: { accountId: parentAccount.id, assetId: tokenAccount.token.id },
         }),
       );
     });

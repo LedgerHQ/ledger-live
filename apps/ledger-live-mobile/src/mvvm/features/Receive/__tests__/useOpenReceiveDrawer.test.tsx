@@ -1,11 +1,10 @@
+import { createFixtureTokenAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { renderHook, act } from "@testing-library/react-native";
 import { AssetCategory } from "@domain/api-aggregated-assets";
 import { useOpenReceiveDrawer } from "../index";
 import { HOOKS_TRACKING_LOCATIONS } from "~/analytics/hooks/variables";
 import { mockEthCryptoCurrency } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { NavigatorName, ScreenName } from "~/const";
-import { Account } from "@ledgerhq/types-live";
-import BigNumber from "bignumber.js";
 import { RootNavigation } from "~/components/RootNavigator/types/helpers";
 
 const mockOpenDrawer = jest.fn();
@@ -55,31 +54,7 @@ const createTestProps = (overrides = {}) => ({
   ...overrides,
 });
 
-const mockAccount: Account = {
-  id: "account-123",
-  type: "Account",
-  seedIdentifier: "seed-123",
-  derivationMode: "" as const,
-  currency: mockEthCryptoCurrency,
-  index: 0,
-  freshAddress: "0x123",
-  freshAddressPath: "44'/60'/0'/0/0",
-  blockHeight: 0,
-  balance: new BigNumber(0),
-  spendableBalance: new BigNumber(0),
-  operations: [],
-  operationsCount: 0,
-  pendingOperations: [],
-  lastSyncDate: new Date(),
-  creationDate: new Date(),
-  balanceHistoryCache: {
-    HOUR: { latestDate: null, balances: [] },
-    DAY: { latestDate: null, balances: [] },
-    WEEK: { latestDate: null, balances: [] },
-  },
-  swapHistory: [],
-  used: false,
-};
+const selection = { accountId: "account-123", currency: mockEthCryptoCurrency };
 
 describe("useOpenReceiveDrawer", () => {
   beforeEach(() => {
@@ -106,7 +81,7 @@ describe("useOpenReceiveDrawer", () => {
         source: "test_screen",
         areCurrenciesFiltered: true,
         enableAccountSelection: true,
-        onAccountSelected: expect.any(Function),
+        onAccountAssetSelected: expect.any(Function),
       });
       expect(mockOpenReceiveOptionsDrawer).not.toHaveBeenCalled();
     });
@@ -126,7 +101,7 @@ describe("useOpenReceiveDrawer", () => {
         source: "test_screen",
         areCurrenciesFiltered: false,
         enableAccountSelection: true,
-        onAccountSelected: expect.any(Function),
+        onAccountAssetSelected: expect.any(Function),
       });
     });
 
@@ -151,7 +126,7 @@ describe("useOpenReceiveDrawer", () => {
         source: "test_screen",
         areCurrenciesFiltered: true,
         enableAccountSelection: true,
-        onAccountSelected: expect.any(Function),
+        onAccountAssetSelected: expect.any(Function),
       });
     });
 
@@ -281,7 +256,7 @@ describe("useOpenReceiveDrawer", () => {
     });
   });
 
-  describe("onAccountSelected callback", () => {
+  describe("onAccountAssetSelected callback", () => {
     it("should navigate to ReceiveConfirmation with correct params", () => {
       const { result } = renderHook(() => useOpenReceiveDrawer(createTestProps()));
 
@@ -289,10 +264,10 @@ describe("useOpenReceiveDrawer", () => {
         result.current.handleOpenReceiveDrawer();
       });
 
-      const onAccountSelected = mockOpenDrawer.mock.calls[0][0].onAccountSelected;
+      const onAccountAssetSelected = mockOpenDrawer.mock.calls[0][0].onAccountAssetSelected;
 
       act(() => {
-        onAccountSelected(mockAccount);
+        onAccountAssetSelected(selection);
       });
 
       expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.ReceiveFunds, {
@@ -300,7 +275,7 @@ describe("useOpenReceiveDrawer", () => {
         params: {
           parentId: undefined,
           currency: mockEthCryptoCurrency,
-          accountId: mockAccount.id,
+          accountId: selection.accountId,
           hideBackButton: true,
           source: "test_screen",
         },
@@ -316,10 +291,10 @@ describe("useOpenReceiveDrawer", () => {
         result.current.handleOpenReceiveDrawer();
       });
 
-      const onAccountSelected = mockOpenDrawer.mock.calls[0][0].onAccountSelected;
+      const onAccountAssetSelected = mockOpenDrawer.mock.calls[0][0].onAccountAssetSelected;
 
       act(() => {
-        onAccountSelected(mockAccount);
+        onAccountAssetSelected(selection);
       });
 
       expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.ReceiveFunds, {
@@ -327,7 +302,7 @@ describe("useOpenReceiveDrawer", () => {
         params: {
           parentId: undefined,
           currency: mockEthCryptoCurrency,
-          accountId: mockAccount.id,
+          accountId: selection.accountId,
           hideBackButton: false,
           source: "test_screen",
         },
@@ -347,10 +322,10 @@ describe("useOpenReceiveDrawer", () => {
         result.current.handleOpenReceiveDrawer();
       });
 
-      const onAccountSelected = mockOpenDrawer.mock.calls[0][0].onAccountSelected;
+      const onAccountAssetSelected = mockOpenDrawer.mock.calls[0][0].onAccountAssetSelected;
 
       act(() => {
-        onAccountSelected(mockAccount);
+        onAccountAssetSelected(selection);
       });
 
       expect(mockNavigationOverride.navigate).toHaveBeenCalledWith(NavigatorName.BaseOnboarding, {
@@ -360,7 +335,7 @@ describe("useOpenReceiveDrawer", () => {
           params: {
             parentId: undefined,
             currency: mockEthCryptoCurrency,
-            accountId: mockAccount.id,
+            accountId: selection.accountId,
           },
         },
       });
@@ -368,28 +343,11 @@ describe("useOpenReceiveDrawer", () => {
     });
 
     it("should handle token account with parent account", () => {
-      const mockParentAccount: Account = {
-        ...mockAccount,
-        id: "parent-account-123",
-      };
-
-      const mockTokenAccount = {
-        type: "TokenAccount" as const,
-        id: "token-account-123",
+      const { token } = createFixtureTokenAccount();
+      const tokenSelection = {
+        accountId: "parent-account-123",
         parentId: "parent-account-123",
-        token: mockEthCryptoCurrency,
-        balance: new BigNumber(0),
-        spendableBalance: new BigNumber(0),
-        creationDate: new Date(),
-        operationsCount: 0,
-        operations: [],
-        pendingOperations: [],
-        balanceHistoryCache: {
-          HOUR: { latestDate: null, balances: [] },
-          DAY: { latestDate: null, balances: [] },
-          WEEK: { latestDate: null, balances: [] },
-        },
-        swapHistory: [],
+        currency: token,
       };
 
       const { result } = renderHook(() => useOpenReceiveDrawer(createTestProps()));
@@ -398,18 +356,18 @@ describe("useOpenReceiveDrawer", () => {
         result.current.handleOpenReceiveDrawer();
       });
 
-      const onAccountSelected = mockOpenDrawer.mock.calls[0][0].onAccountSelected;
+      const onAccountAssetSelected = mockOpenDrawer.mock.calls[0][0].onAccountAssetSelected;
 
       act(() => {
-        onAccountSelected(mockTokenAccount, mockParentAccount);
+        onAccountAssetSelected(tokenSelection);
       });
 
       expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.ReceiveFunds, {
         screen: ScreenName.ReceiveConfirmation,
         params: {
-          parentId: mockParentAccount.id,
-          currency: mockEthCryptoCurrency,
-          accountId: mockTokenAccount.parentId,
+          parentId: tokenSelection.parentId,
+          currency: token,
+          accountId: tokenSelection.accountId,
           hideBackButton: true,
           source: "test_screen",
         },

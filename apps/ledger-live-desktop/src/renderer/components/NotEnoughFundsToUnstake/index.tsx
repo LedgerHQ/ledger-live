@@ -12,8 +12,8 @@ import { useNavigate, useLocation } from "react-router";
 import { useGetSwapTrackingProperties } from "~/renderer/screens/exchange/Swap2/utils";
 import { useRampCatalog } from "@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog";
 import { buildSwapNavigationState } from "LLD/features/Market/utils/swapNavigation";
-
 import { openReceiveFlow } from "LLD/features/Receive";
+
 const NotEnoughFundsToUnstake = ({
   account,
   onClose,
@@ -101,7 +101,7 @@ const NotEnoughFundsToUnstake = ({
     });
     dispatch(
       openReceiveFlow({
-        account: account,
+        target: { accountId: account.id, assetId: account.currency.id },
         sourcePage: buttonSharedTrackingFields.page,
       }),
     );

@@ -1,7 +1,8 @@
 import { useCallback } from "react";
 import { shallowEqual } from "react-redux";
 import { useSelector, useDispatch } from "~/context/hooks";
-import { AccountLike } from "@ledgerhq/types-live";
+import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
+import type { AccountLike } from "@ledgerhq/types-live";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { openModularDrawer, closeModularDrawer, hideModularDrawer } from "~/reducers/modularDrawer";
 import type { State } from "~/reducers/types";
@@ -84,20 +85,34 @@ export const useModularDrawerController = () => {
 
   const openDrawer = useCallback(
     (params?: DrawerParams) => {
-      const { onAccountSelected, onCurrencySelected, onCancel, ...otherParams } = params ?? {};
+      const {
+        onAccountSelected,
+        onAccountAssetSelected,
+        onCurrencySelected,
+        onCancel,
+        ...otherParams
+      } = params ?? {};
 
       if (completionMode === "currency" && callbackId) {
         executeCurrencyCallback(callbackId, null);
       }
       resetAll();
 
-      const wrappedAccountCallback = onAccountSelected
-        ? (account: AccountLike, parentAccount?: AccountLike) => {
-            const typedParentAccount =
-              parentAccount && "derivationMode" in parentAccount ? parentAccount : undefined;
-            onAccountSelected(account, typedParentAccount);
-          }
-        : undefined;
+      const wrappedAccountCallback =
+        onAccountAssetSelected || onAccountSelected
+          ? (account: AccountLike, parent?: AccountLike) => {
+              const parentAccount = parent?.type === "Account" ? parent : undefined;
+              if (onAccountAssetSelected) {
+                onAccountAssetSelected({
+                  accountId: account.type === "Account" ? account.id : account.parentId,
+                  parentId: parentAccount?.id,
+                  currency: getAccountCurrency(account),
+                });
+              } else {
+                onAccountSelected?.(account, parentAccount);
+              }
+            }
+          : undefined;
 
       const callbackIdToUse =
         resolveCallbackId(wrappedAccountCallback, registerCallback) ??

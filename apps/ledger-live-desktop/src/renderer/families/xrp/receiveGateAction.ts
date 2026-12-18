@@ -1,14 +1,13 @@
-import { AccountIdSchema } from "@domain/entity-account";
 import type { XrpFamily } from "./types";
 import { openXrpDialog } from "./xrpDialog";
 
 const receiveGateAction: NonNullable<XrpFamily["receiveGateAction"]> = ({
-  account,
+  accountId,
   token,
   dispatch,
 }) => {
   dispatch(
-    openXrpDialog(AccountIdSchema.parse(account.id), {
+    openXrpDialog(accountId, {
       screen: "addAsset",
       ...(token && { token }),
     }),

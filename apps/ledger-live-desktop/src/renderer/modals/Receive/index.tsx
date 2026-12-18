@@ -16,7 +16,7 @@ import { ModularDrawerLocation } from "@ledgerhq/live-common/modularDrawer/enums
 import { useOpenAssetFlow } from "LLD/features/ModularDialog/hooks/useOpenAssetFlow";
 import { ReceiveOptionsDialog } from "LLD/features/Receive";
 import { showsReceiveOptions } from "@features/flow-receive";
-import { openReceiveFlow } from "LLD/features/Receive/openReceiveFlow";
+import { openReceiveFromLegacyModal } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
 import { GlobalModalData } from "../types";
 import {
   onboardingReceiveFlowSelector,
@@ -144,7 +144,7 @@ const ReceiveModal = (props: GlobalModalData["MODAL_RECEIVE"]) => {
     const preselected = account ? { account, parentAccount } : undefined;
     dispatch(closeModal("MODAL_RECEIVE"));
     void dispatch(
-      openReceiveFlow({
+      openReceiveFromLegacyModal({
         ...data,
         shouldUseReceiveOptions: false,
         ...(currencyIds ? { currencyIds, legacyAccount: preselected } : preselected),

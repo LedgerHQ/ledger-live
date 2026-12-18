@@ -14,8 +14,8 @@ import Plus from "~/renderer/icons/Plus";
 import StopCircle from "~/renderer/icons/StopCircle";
 import { TezosAccount } from "@ledgerhq/live-common/families/tezos/types";
 import { IconsLegacy } from "@ledgerhq/react-ui";
+import { openReceiveFromLegacyModal } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
 
-import { openReceiveFlow } from "LLD/features/Receive";
 const Container = styled.div`
   display: flex;
   justify-content: center;
@@ -49,7 +49,7 @@ const ContextMenu = ({ account, stakingEnabled }: Props) => {
       icon: <ArrowDown size={16} />,
       onClick: () =>
         dispatch(
-          openReceiveFlow({
+          openReceiveFromLegacyModal({
             account,
             eventType: "tezos",
             startWithWarning: receiveShouldWarnDelegation,

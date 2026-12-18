@@ -50,8 +50,8 @@ import { useOpenSendFlow } from "LLD/features/Send/hooks/useOpenSendFlow";
 import { useNewSendFlowFeature } from "LLD/features/Send/hooks/useNewSendFlowFeature";
 import { getSendFlowTrackingProperties } from "LLD/features/Send/utils/tracking";
 import { buildSwapNavigationState } from "LLD/features/Market/utils/swapNavigation";
-
 import { useOpenReceiveFlow } from "LLD/features/Receive";
+
 type RenderActionParams = {
   label: React.ReactNode;
   onClick: () => void;
@@ -361,11 +361,10 @@ const AccountHeaderActions = ({ account, parentAccount }: Props) => {
       source: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
     });
     openReceiveFlow({
-      parentAccount,
-      account,
+      target: { accountId: mainAccount.id, assetId: currency.id },
       sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
     });
-  }, [openReceiveFlow, parentAccount, account, buttonSharedTrackingFields]);
+  }, [openReceiveFlow, mainAccount.id, currency.id, buttonSharedTrackingFields]);
 
   const manageActions: RenderActionParams[] = manageList
     .filter(item => (canOnlyStakeUsingLedgerLive && item.key === "Stake") || item.key !== "Stake")

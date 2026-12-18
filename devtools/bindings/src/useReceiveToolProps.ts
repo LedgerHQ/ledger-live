@@ -77,7 +77,6 @@ function useLatestTrigger(trigger: ReceiveToolTrigger): ReceiveToolTrigger {
   );
 }
 
-/** Each account with a legacy id, then each token its balances hold. */
 function useReceiveAssets(): readonly ReceiveToolAsset[] {
   const entries = useSelector(selectAccountEntries);
   const accounts = useSelector((state: State) => state.accountEntries);
@@ -87,9 +86,9 @@ function useReceiveAssets(): readonly ReceiveToolAsset[] {
 
   return useMemo(
     () =>
-      entries.flatMap(({ accountUUID, descriptor, legacyId }) => {
+      entries.flatMap(({ accountUUID, descriptor }) => {
         const currency = CRYPTO_CURRENCIES_REGISTRY[descriptor.network];
-        if (!legacyId || !currency) return [];
+        if (!currency) return [];
         const coinId = currencyIdFromNetwork(descriptor.network);
         const name = selectAccountNameByUUID(accountNames, accounts, accountUUID) ?? currency.name;
         const tokenIds = (balances[accountUUID] ?? [])
@@ -98,7 +97,7 @@ function useReceiveAssets(): readonly ReceiveToolAsset[] {
         return [
           {
             id: `${accountUUID}:${coinId}`,
-            legacyAccountId: legacyId,
+            accountUUID,
             assetId: coinId,
             label: name,
             ticker: currency.ticker,
@@ -107,7 +106,7 @@ function useReceiveAssets(): readonly ReceiveToolAsset[] {
           },
           ...tokenIds.map(assetId => ({
             id: `${accountUUID}:${assetId}`,
-            legacyAccountId: legacyId,
+            accountUUID,
             assetId,
             label: `${tokens[assetId]?.name ?? assetId} · ${name}`,
             ticker: tokens[assetId]?.ticker ?? assetId,

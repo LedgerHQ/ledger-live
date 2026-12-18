@@ -1,15 +1,8 @@
-import {
-  AccountIdSchema,
-  LegacyAccountEntrySchema,
-  accountsSlice,
-  legacyAccountsSynced,
-} from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { resolveReceiveRoute } from "../resolveReceiveRoute";
 
-const entry = LegacyAccountEntrySchema.parse(mockAccountEntry());
-const accounts = accountsSlice.reducer(undefined, legacyAccountsSynced([entry]));
+const entry = mockAccountEntry();
 const ETH = {
   id: CryptoOrTokenCurrencyIdSchema.parse("ethereum"),
   type: "CryptoCurrency" as const,
@@ -18,13 +11,11 @@ const on = { enabled: true, params: { excludedCurrencyIds: [] } };
 
 const input = {
   flag: on,
-  accounts,
-  legacyAccountId: entry.legacyId,
+  accountUUID: entry.accountUUID,
   asset: ETH,
   currencyId: "ethereum",
   familyConfig: undefined,
   featureFlags: {},
-  legacyAccount: { id: entry.legacyId },
 };
 
 describe("resolveReceiveRoute", () => {
@@ -38,10 +29,7 @@ describe("resolveReceiveRoute", () => {
   it.each([
     ["the flag is off", { flag: { enabled: false } }],
     ["the flag is missing", { flag: undefined }],
-    [
-      "the account model does not hold the account",
-      { legacyAccountId: AccountIdSchema.parse("js:2:ethereum:0xunknown:") },
-    ],
+    ["the account model does not hold the account", { accountUUID: undefined }],
     [
       "the flag excludes the currency",
       { flag: { enabled: true, params: { excludedCurrencyIds: ["ethereum"] } } },
@@ -51,7 +39,7 @@ describe("resolveReceiveRoute", () => {
     expect(resolveReceiveRoute({ ...input, ...overrides })).toBeUndefined();
   });
 
-  it("should give the family config the asset and the legacy account", () => {
+  it("checks route eligibility from the asset and feature flags", () => {
     const familyConfig = jest.fn(() => ({}));
 
     resolveReceiveRoute({ ...input, familyConfig });
@@ -59,7 +47,6 @@ describe("resolveReceiveRoute", () => {
     expect(familyConfig).toHaveBeenCalledWith({
       asset: ETH,
       featureFlags: {},
-      legacyAccount: input.legacyAccount,
     });
   });
 });

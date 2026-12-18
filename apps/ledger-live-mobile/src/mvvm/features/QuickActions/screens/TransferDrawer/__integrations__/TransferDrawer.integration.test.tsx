@@ -371,7 +371,10 @@ describe("TransferDrawer account scope", () => {
 
     findAction(result, "receive").onPress();
 
-    expect(mockOpenReceiveForAccount).toHaveBeenCalledWith(ethAccount);
+    expect(mockOpenReceiveForAccount).toHaveBeenCalledWith({
+      accountId: ethAccount.id,
+      currency: ethAccount.currency,
+    });
     expect(mockHandleOpenReceiveDrawer).not.toHaveBeenCalled();
   });
 

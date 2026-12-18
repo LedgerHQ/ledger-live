@@ -25,14 +25,14 @@ function toRow(
   asset: ReceiveToolAsset,
   onReceive: ReceiveTriggerSectionProps["onReceive"],
 ): ReceiveRow {
-  const { legacyAccountId, assetId } = asset;
+  const { accountUUID, assetId } = asset;
   return {
     key: asset.id,
     title: asset.label,
     description: asset.network,
     accessibilityLabel: `${asset.label}, ${asset.network}`,
     icon: { ledgerId: asset.currencyId, ticker: asset.ticker, network: asset.networkId },
-    onPress: () => onReceive({ legacyAccountId, assetId }),
+    onPress: () => onReceive({ accountUUID, assetId }),
   };
 }
 

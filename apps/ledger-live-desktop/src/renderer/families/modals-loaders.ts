@@ -1,3 +1,4 @@
+import type { AccountId } from "@domain/entity-account";
 import React, { use } from "react";
 
 import type { Data as AleoSendData } from "./aleo/modals/send/types";
@@ -89,7 +90,7 @@ export type CoinModalsData = {
   MODAL_ALEO_MANAGE: AleoManageData;
   MODAL_ALEO_UNBOND: AleoUnbondData;
   MODAL_ALEO_CLAIM_UNBOND: AleoClaimUnbondData;
-  MODAL_ALGORAND_OPT_IN: AlgorandOptInData;
+  MODAL_ALGORAND_OPT_IN: AlgorandOptInData | { accountId: AccountId };
   MODAL_APTOS_STAKE: AptosStakeData;
   MODAL_APTOS_REWARDS_INFO: AptosRewardsInfoProps;
   MODAL_APTOS_UNSTAKE: AptosUnstakeData;
@@ -127,7 +128,9 @@ export type CoinModalsData = {
   MODAL_EVM_REDELEGATE: EvmRedelegateData;
   MODAL_EVM_WITHDRAW: EvmWithdrawData;
   MODAL_EVM_CLAIM_REWARDS: EvmClaimRewardsData;
-  MODAL_HEDERA_RECEIVE_WITH_ASSOCIATION: HederaReceiveWithAssociationData;
+  MODAL_HEDERA_RECEIVE_WITH_ASSOCIATION:
+    | HederaReceiveWithAssociationData
+    | { accountId: AccountId; receiveTokenMode: true };
   MODAL_HEDERA_DELEGATION: HederaDelegationData;
   MODAL_HEDERA_UNDELEGATION: HederaUndelegationData;
   MODAL_HEDERA_REDELEGATION: HederaRedelegationData;
@@ -157,7 +160,7 @@ export type CoinModalsData = {
   MODAL_SOLANA_DELEGATION_DEACTIVATE: SolanaDelegationDeactivateData;
   MODAL_SOLANA_DELEGATION_REACTIVATE: SolanaDelegationReactivateData;
   MODAL_SOLANA_DELEGATION_WITHDRAW: SolanaDelegationWithdrawData;
-  MODAL_STELLAR_ADD_ASSET: StellarAddAssetData;
+  MODAL_STELLAR_ADD_ASSET: StellarAddAssetData | { accountId: AccountId };
   MODAL_STACKS_STAKE: StacksStakeData;
   MODAL_STACKS_UNSTAKE: StacksUnstakeData;
   MODAL_SUI_DELEGATE: SuiDelegateData;

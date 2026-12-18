@@ -1,51 +1,20 @@
-import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { mockReceiveFamilyConfigInput } from "@features/flow-receive/types.mock";
-import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
-import type { Account, OperationType } from "@ledgerhq/types-live";
 import receiveAddressConfig from "../ReceiveAddressConfig";
 
-const tezosAccount = (history: ReadonlyArray<[OperationType, string]>): Account => {
-  const account = genAccount("tezos-receive", {
-    currency: getCryptoCurrencyById("tezos"),
-    operationsSize: 1,
-  });
-  const [template] = account.operations;
-  const operations = history.map(([type, date]) => ({
-    ...template,
-    type,
-    date: new Date(date),
-    hasFailed: false,
-  }));
-  return { ...account, operations, pendingOperations: [] };
-};
-
-const tezosInput = (legacyAccount?: Account) =>
-  mockReceiveFamilyConfigInput<Account>({
-    asset: { id: "tezos" },
-    legacyAccount,
+describe("Tezos receive notices", () => {
+  it("requests delegated-funds information before it is available", () => {
+    expect(receiveAddressConfig(mockReceiveFamilyConfigInput({ asset: { id: "tezos" } }))).toEqual({
+      readsReceiveNotices: true,
+    });
   });
 
-describe("tezos ReceiveAddressConfig", () => {
-  it("should show the delegation notice when nothing was received since the delegation", () => {
-    const account = tezosAccount([["DELEGATE", "2026-01-01"]]);
-
-    expect(receiveAddressConfig(tezosInput(account))).toEqual({ notices: ["tezosDelegation"] });
-  });
-
-  it("should not show a notice when funds were received since the delegation", () => {
-    const account = tezosAccount([
-      ["IN", "2026-02-01"],
-      ["DELEGATE", "2026-01-01"],
-    ]);
-
-    expect(receiveAddressConfig(tezosInput(account))).toEqual({});
-  });
-
-  it("should not show a notice when the account does not delegate", () => {
-    expect(receiveAddressConfig(tezosInput(tezosAccount([])))).toEqual({});
-  });
-
-  it("should not show a notice without the legacy account", () => {
-    expect(receiveAddressConfig(tezosInput())).toEqual({});
+  it.each([
+    [{ delegatedFunds: true }, ["tezosDelegation"]],
+    [{}, undefined],
+  ] as const)("uses the delegated-funds notice from the data source", (receiveNotices, notices) => {
+    expect(
+      receiveAddressConfig(mockReceiveFamilyConfigInput({ asset: { id: "tezos" }, receiveNotices }))
+        .notices,
+    ).toEqual(notices);
   });
 });

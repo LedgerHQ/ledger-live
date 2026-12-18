@@ -1,16 +1,16 @@
+import { accountsSlice, remoteAccountsAdded } from "@domain/entity-account";
+import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
+import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { renderHook, waitFor } from "tests/testSetup";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import type { VerifyAddressDeviceState } from "@features/platform-intent-verify-address";
-import {
-  getCryptoAssetsStore,
-  setCryptoAssetsStore,
-} from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import { readTokenById } from "@features/platform-currencies";
 import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import { createFixtureTokenAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import { NEVER } from "rxjs";
 import { AddressSchema } from "@domain/entity-network";
-import { DerivationPathSchema } from "@domain/entity-derivation-path";
+import { DerivationPathSchema, toDescriptorPath } from "@domain/entity-derivation-path";
 import { useVerifyAddressExecutorViewModel } from "../useVerifyAddressExecutorViewModel";
 import {
   VERIFY_ACCOUNT,
@@ -18,6 +18,11 @@ import {
   VERIFY_SELECTION,
   verifyFixture,
 } from "./verifyAddress.fixture";
+
+jest.mock("@features/platform-currencies", () => ({
+  ...jest.requireActual("@features/platform-currencies"),
+  readTokenById: jest.fn(),
+}));
 
 jest.mock("@ledgerhq/live-common/hw/getAddress/index", () => ({
   __esModule: true,
@@ -29,16 +34,11 @@ const getAddressActual = jest.requireActual<{ default: typeof getAddress }>(
   "@ledgerhq/live-common/hw/getAddress/index",
 ).default;
 const GET_APP_AND_VERSION = [0xb0, 0x01];
-const defaultCryptoAssetsStore = getCryptoAssetsStore();
 const { token: USDT } = createFixtureTokenAccount();
 const TOKEN_SELECTION = {
   ...VERIFY_SELECTION,
   assetId: CryptoOrTokenCurrencyIdSchema.parse(USDT.id),
 };
-
-function withTokenStore(findTokenById: typeof defaultCryptoAssetsStore.findTokenById) {
-  setCryptoAssetsStore({ ...defaultCryptoAssetsStore, findTokenById });
-}
 
 function connectionToUnresponsiveDevice() {
   const silentLogger = { debug() {}, info() {}, warn() {}, error() {} };
@@ -86,10 +86,6 @@ describe("useVerifyAddressExecutorViewModel", () => {
     mockGetAddress.mockReset();
   });
 
-  afterEach(() => {
-    setCryptoAssetsStore(defaultCryptoAssetsStore);
-  });
-
   it("should check before the device shows anything that it derives the address shown, at its path", async () => {
     const shown = {
       type: "address",
@@ -111,8 +107,77 @@ describe("useVerifyAddressExecutorViewModel", () => {
     expect(executor().intent.input.expectedAddress).toBe(shown.address);
   });
 
+  it.each([
+    {
+      network: "optimism",
+      path: "m/44h/60h/2h/0/0",
+      devicePath: "44'/60'/2'/0/0",
+      address: "0x00000000219ab540356cbb839cbe05303d7705fa",
+      deviceAddress: "0x00000000219ab540356cBB839Cbe05303d7705Fa",
+    },
+    {
+      network: "ripple",
+      path: "m/44h/144h/2h/0/0",
+      devicePath: "44'/144'/2'/0/0",
+      address: "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
+      deviceAddress: "rPEPPER7kfTD9w2To4CQk6UCfuHM9c6GDY",
+    },
+  ])(
+    "derives the displayed address on $network for a descriptor-only account",
+    async ({ network, path, devicePath, address, deviceAddress }) => {
+      const descriptor = mockAddressAccountDescriptor({ network, path, key: address });
+      const accountUUID = computeAccountUUID(descriptor);
+      const selection = {
+        accountUUID,
+        assetId: CryptoOrTokenCurrencyIdSchema.parse(network),
+        verification: {
+          type: "address",
+          path: descriptor.path,
+          address: AddressSchema.parse(descriptor.key),
+        },
+      } as const;
+      const { executor } = await renderReadyViewModel(
+        { selection },
+        {
+          accounts: [],
+          accountEntries: accountsSlice.reducer(
+            undefined,
+            remoteAccountsAdded([{ accountUUID, descriptor }]),
+          ),
+        },
+      );
+      expect(executor().deviceInitializationInput).toMatchObject({
+        requiresDerivation: { currencyId: network, path: devicePath },
+        expectedAccount: {
+          acceptableDerivedAddresses: [deviceAddress],
+        },
+      });
+      expect(executor().intent.input.expectedAddress).toBe(descriptor.key);
+      mockGetAddress.mockResolvedValue({
+        address: descriptor.key,
+        publicKey: "",
+        path: devicePath,
+      });
+      const { connection } = connectionToUnresponsiveDevice();
+      const subscription = executor()
+        .intent.input.startAddressVerification(connection)
+        .observable.subscribe();
+      try {
+        await waitFor(() =>
+          expect(mockGetAddress).toHaveBeenCalledWith(expect.anything(), {
+            currency: expect.objectContaining({ id: network }),
+            path: devicePath,
+            verify: true,
+          }),
+        );
+      } finally {
+        subscription.unsubscribe();
+      }
+    },
+  );
+
   it("should verify a token address in its parent app, tracked with the token's currency id", async () => {
-    withTokenStore(id => Promise.resolve(id === USDT.id ? USDT : undefined));
+    jest.mocked(readTokenById).mockResolvedValueOnce(USDT);
 
     const { executor } = await renderReadyViewModel({ selection: TOKEN_SELECTION });
 
@@ -157,7 +222,26 @@ describe("useVerifyAddressExecutorViewModel", () => {
         path: zcash.account.freshAddressPath,
       });
 
-      const { executor } = await renderReadyViewModel({ selection }, zcash.state);
+      const { executor } = await renderReadyViewModel(
+        { selection },
+        {
+          ...zcash.state,
+          accountReceives: {
+            [selection.accountUUID]: {
+              revision: 1,
+              receive: {
+                address: zcash.account.freshAddress,
+                verification: {
+                  type: "address",
+                  path: toDescriptorPath(zcash.account.freshAddressPath),
+                  address: zcash.account.freshAddress,
+                },
+                shielded: { address: shieldedAddress, verification: selection.verification },
+              },
+            },
+          },
+        },
+      );
       const { connection } = connectionToUnresponsiveDevice();
       const states: VerifyAddressDeviceState[] = [];
       const subscription = executor()

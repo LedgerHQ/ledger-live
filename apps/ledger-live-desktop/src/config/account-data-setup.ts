@@ -85,6 +85,7 @@ function tapped(sources: readonly AccountDataSource[]): readonly AccountDataSour
 export function accountDataSources(
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
+  tokenParentId: (assetId: string) => Promise<string | undefined>,
   subscribe?: FullSyncHost["subscribe"],
 ): readonly AccountDataSource[] {
   const blacklistedTokenIds = () => blacklistedTokenIdsSelector(getState());
@@ -111,7 +112,7 @@ export function accountDataSources(
   };
   return tapped([
     withCountervalues(
-      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds })),
+      createCoinModuleSource(createCoinModuleHost({ blacklistedTokenIds, tokenParentId })),
       countervalues,
     ),
     withCountervalues(createFullSyncSource(fullSyncHost), countervalues),

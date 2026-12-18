@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from "LLD/hooks/redux";
 import type { Account, AccountLike, DistributionItem } from "@ledgerhq/types-live";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { MarketCurrencyData } from "@ledgerhq/live-common/market/utils/types";
-import { flattenAccounts, isTokenAccount } from "@ledgerhq/live-common/account/index";
+import { flattenAccounts, getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { getAvailableAccountsById } from "@ledgerhq/live-common/exchange/swap/utils/index";
 import { useRampCatalog } from "@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog";
 import useEnv from "@features/platform-env";
@@ -22,8 +22,8 @@ import { setTrackingSource, track } from "@shared/analytics";
 import { useBuyNavigation } from "LLD/features/Market/hooks/useBuyNavigation";
 import { useSellNavigation } from "LLD/features/Market/hooks/useSellNavigation";
 import { resolveRampLedgerIds } from "LLD/features/AssetDetail/utils/resolveRampLedgerIds";
-
 import { openReceiveFlow } from "LLD/features/Receive";
+
 type UseActionBarViewModelProps = Readonly<{
   distributionItem?: DistributionItem;
   ledgerCurrency?: CryptoOrTokenCurrency;
@@ -57,11 +57,6 @@ function pickPrimaryAccount(accounts: AccountLike[]): AccountLike | undefined {
     accounts.find(account => account.spendableBalance.isZero() && account.balance.gt(0)) ??
     accounts[0]
   );
-}
-
-function lookupParentAccount(accounts: Account[], child: AccountLike): Account | undefined {
-  if (!isTokenAccount(child)) return undefined;
-  return accounts.find(account => account.id === child.parentId);
 }
 
 function resolvePrimaryAccount(
@@ -126,11 +121,6 @@ export function useActionBarViewModel({
   const primaryAccount = useMemo(
     () => resolvePrimaryAccount(distributionItem, ledgerCurrency, allAccounts),
     [distributionItem, ledgerCurrency, allAccounts],
-  );
-
-  const primaryParentAccount = useMemo(
-    () => (primaryAccount ? lookupParentAccount(allAccounts, primaryAccount) : undefined),
-    [primaryAccount, allAccounts],
   );
 
   const walletAllowsSellSend = useMemo(() => {
@@ -209,12 +199,16 @@ export function useActionBarViewModel({
       openReceiveFlow({
         sourcePage: ASSET_DETAIL_TRACKING_PAGE_NAME,
         currencyIds: assetCurrencyIds,
-        legacyAccount: primaryAccount
-          ? { account: primaryAccount, parentAccount: primaryParentAccount }
+        fallbackTarget: primaryAccount
+          ? {
+              accountId:
+                primaryAccount.type === "Account" ? primaryAccount.id : primaryAccount.parentId,
+              assetId: getAccountCurrency(primaryAccount).id,
+            }
           : undefined,
       }),
     );
-  }, [assetCurrencyIds, dispatch, primaryAccount, primaryParentAccount, trackingCurrencyId]);
+  }, [assetCurrencyIds, dispatch, primaryAccount, trackingCurrencyId]);
 
   const actions = useMemo(() => {
     const candidates: Array<ActionBarAction | false> = [

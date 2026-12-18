@@ -2,7 +2,9 @@ import { findCryptoCurrencyByKeyword } from "@domain/entity-currency-crypto";
 import { parseCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { Account, TokenAccount } from "@ledgerhq/types-live";
-import { openModalWithReceiveFlow, openReceiveFlow } from "LLD/features/Receive/openReceiveFlow";
+import { openModalWithReceiveFlow } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
+import { openReceiveFlow } from "LLD/features/Receive";
+import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { DeeplinkHandler, DeeplinkHandlerContext } from "../types";
 import { getAccountsOrSubAccountsByCurrency } from "../utils";
@@ -135,7 +137,11 @@ async function handleTransactionFlow(
         shouldUseReceiveOptions: false,
         sourcePage: "deeplink",
         currencyIds: [foundCurrency.id],
-        legacyAccount: { account: selectedAccount, parentAccount },
+        fallbackTarget: {
+          accountId:
+            selectedAccount.type === "Account" ? selectedAccount.id : selectedAccount.parentId,
+          assetId: getAccountCurrency(selectedAccount).id,
+        },
       }),
     );
     return;

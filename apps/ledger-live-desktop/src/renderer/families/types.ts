@@ -1,3 +1,4 @@
+import type { AccountId } from "@domain/entity-account";
 import BigNumber from "bignumber.js";
 import React from "react";
 import { TFunction } from "i18next";
@@ -567,7 +568,11 @@ export type LLDCoinFamily<
    * Opens what the new receive screen asks for when the account cannot receive yet, such as the
    * token to add. Without it, the screen shows no button.
    */
-  receiveGateAction?: (args: { account: A; token?: TokenCurrency; dispatch: AppDispatch }) => void;
+  receiveGateAction?: (args: {
+    accountId: AccountId;
+    token?: TokenCurrency;
+    dispatch: AppDispatch;
+  }) => void;
 
   /**
    * Opens the family's token management. The account settings of the new Account Detail and
@@ -635,7 +640,7 @@ export type LLDCoinFamily<
    * Notices and support of the new receive address screen, where the family differs from the
    * defaults of `@features/flow-receive`.
    */
-  receiveAddressConfig?: GetReceiveFamilyConfig<A>;
+  receiveAddressConfig?: GetReceiveFamilyConfig;
 
   /**
    * Replace Network fees row on Summary Step
