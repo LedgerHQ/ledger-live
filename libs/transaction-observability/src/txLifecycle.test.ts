@@ -27,8 +27,8 @@ import { emitTransactionEvent, resetTransactionObservers } from "./observer";
 import { listenToTxLifecycle } from "./txLifecycleEndpoint.mock";
 import { toTxLifecyclePayload } from "./txLifecycleProducts";
 
-const sendTxLifecycle = (payload: TxLifecyclePayload, manifestId?: string) =>
-  sendForProduct(earnLifecycleProduct, payload, manifestId);
+const sendTxLifecycle = (payload: TxLifecyclePayload) =>
+  sendForProduct(earnLifecycleProduct, payload);
 
 const common = {
   appVersion: "lld/2.0.0",
@@ -54,6 +54,7 @@ describe("toTxLifecyclePayload", () => {
       schema_version: 1,
       event: "tx_intent",
       path: "native",
+      manifest_id: null,
       platform: "desktop",
       currency_family: "solana",
       currency_id: "solana",
@@ -84,6 +85,7 @@ describe("toTxLifecyclePayload", () => {
       schema_version: 1,
       event: "tx_terminal",
       path: "dapp",
+      manifest_id: "stakekit",
       platform: "mobile",
       currency_family: "ethereum",
       currency_id: "ethereum/erc20/usdc",
@@ -200,6 +202,7 @@ describe("toTxLifecyclePayload", () => {
       expect(toTxLifecyclePayload(event, "desktop")).toMatchObject({
         event: "tx_intent",
         path: "earn",
+        manifest_id: manifestId,
         currency_family: "ethereum",
       });
     },
@@ -229,9 +232,11 @@ describe("sendTxLifecycle", () => {
     schema_version: 1,
     event: "tx_intent",
     path: "native",
+    manifest_id: null,
     platform: "desktop",
     currency_family: "tezos",
   };
+  const dappIntent = { ...payload, path: "dapp", manifest_id: "stakekit" } as const;
 
   it("posts the event without waiting for the response", () => {
     sendTxLifecycle(payload);
@@ -287,8 +292,8 @@ describe("sendTxLifecycle", () => {
   });
 
   it("closes a pending dapp intent as abandoned exactly once", () => {
-    sendTxLifecycle({ ...payload, path: "dapp" }, "stakekit");
-    sendTxLifecycle({ ...payload, path: "dapp" }, "stakekit");
+    sendTxLifecycle(dappIntent);
+    sendTxLifecycle(dappIntent);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     fetchSpy.mockClear();
 
@@ -300,6 +305,7 @@ describe("sendTxLifecycle", () => {
       schema_version: 1,
       event: "tx_terminal",
       path: "dapp",
+      manifest_id: "stakekit",
       platform: "desktop",
       currency_family: "tezos",
       outcome: "failure",
@@ -308,7 +314,7 @@ describe("sendTxLifecycle", () => {
   });
 
   it("clears a pending dapp intent without posting when disabled", () => {
-    sendTxLifecycle({ ...payload, path: "dapp" }, "stakekit");
+    sendTxLifecycle(dappIntent);
     clearPendingDappTxLifecycle("desktop", "stakekit");
     fetchSpy.mockClear();
 
@@ -319,7 +325,7 @@ describe("sendTxLifecycle", () => {
 
   it("clears native and dapp pending attempts without posting", () => {
     sendTxLifecycle(payload);
-    sendTxLifecycle({ ...payload, path: "dapp" }, "stakekit");
+    sendTxLifecycle(dappIntent);
     fetchSpy.mockClear();
 
     clearPendingTxLifecycle("desktop");
@@ -334,8 +340,13 @@ describe("sendTxLifecycle", () => {
   });
 
   it("keeps pending dapp attempts isolated by manifest", () => {
-    sendTxLifecycle({ ...payload, path: "dapp" }, "stakekit");
-    sendTxLifecycle({ ...payload, path: "dapp", currency_family: "ethereum" }, "kiln-widget");
+    const kilnIntent = {
+      ...dappIntent,
+      manifest_id: "kiln-widget",
+      currency_family: "ethereum",
+    } as const;
+    sendTxLifecycle(dappIntent);
+    sendTxLifecycle(kilnIntent);
     fetchSpy.mockClear();
 
     abandonPendingDappTxLifecycle("desktop", "stakekit");
@@ -343,25 +354,18 @@ describe("sendTxLifecycle", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)).toMatchObject({
       event: "tx_terminal",
+      manifest_id: "stakekit",
       currency_family: "tezos",
       failure_class: "abandoned",
     });
 
     fetchSpy.mockClear();
-    sendTxLifecycle(
-      {
-        ...payload,
-        path: "dapp",
-        currency_family: "ethereum",
-        event: "tx_terminal",
-        outcome: "success",
-      },
-      "kiln-widget",
-    );
+    sendTxLifecycle({ ...kilnIntent, event: "tx_terminal", outcome: "success" });
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(JSON.parse(fetchSpy.mock.calls[0][1]?.body as string)).toMatchObject({
       event: "tx_terminal",
+      manifest_id: "kiln-widget",
       currency_family: "ethereum",
       outcome: "success",
     });
@@ -394,6 +398,7 @@ describe("sendTxLifecycle", () => {
       schema_version: 1,
       event: "tx_intent",
       path: "dapp",
+      manifest_id: "stakekit",
       platform: "mobile",
       currency_family: "other",
       app_version: "ll/test",
@@ -411,19 +416,13 @@ describe("sendTxLifecycle", () => {
 
   it("posts an enriched redirect intent so its family joins the terminal counter", () => {
     startDappTxLifecycle("desktop", "stakekit");
-    sendTxLifecycle(
-      {
-        schema_version: 1,
-        event: "tx_intent",
-        path: "dapp",
-        platform: "desktop",
-        currency_family: "ethereum",
-        currency_id: "ethereum/erc20/usdc",
-        network: "ethereum",
-        app_version: "ll/test",
-      },
-      "stakekit",
-    );
+    sendTxLifecycle({
+      ...dappIntent,
+      currency_family: "ethereum",
+      currency_id: "ethereum/erc20/usdc",
+      network: "ethereum",
+      app_version: "ll/test",
+    });
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(JSON.parse(fetchSpy.mock.calls[1][1]?.body as string)).toMatchObject({
       event: "tx_intent",
@@ -461,6 +460,7 @@ describe("lifecycle products", () => {
     schema_version: 1,
     event: "tx_intent",
     path: "dapp",
+    manifest_id: "app",
     platform: "desktop",
     currency_family: "tezos",
   };
@@ -513,8 +513,8 @@ describe("lifecycle products", () => {
   it("clears one product's attempts and keeps the other's", async () => {
     const a = product({ id: "a" });
     const b = product({ id: "b" });
-    sendForProduct(a, payload, "app-a");
-    sendForProduct(b, payload, "app-b");
+    sendForProduct(a, { ...payload, manifest_id: "app-a" });
+    sendForProduct(b, { ...payload, manifest_id: "app-b" });
     await lifecycle.forget();
 
     clearPendingTxLifecycle("desktop", "a");
@@ -526,16 +526,16 @@ describe("lifecycle products", () => {
 
   it("moves the pending state for payloads the product does not report", async () => {
     const quiet = product({ id: "quiet", reports: () => false });
-    sendForProduct(quiet, payload, "app");
-    sendForProduct(quiet, { ...payload, event: "tx_terminal", outcome: "success" }, "app");
+    sendForProduct(quiet, payload);
+    sendForProduct(quiet, { ...payload, event: "tx_terminal", outcome: "success" });
     abandonPendingDappTxLifecycle("desktop", "app");
 
     expect(await lifecycle.received()).toEqual([]);
   });
 
   it("posts a superseded attempt to the sink of the product that opened it", async () => {
-    sendForProduct(product({ id: "a" }), payload, "app");
-    sendForProduct(product({ id: "b" }), { ...payload, currency_family: "solana" }, "app");
+    sendForProduct(product({ id: "a" }), payload);
+    sendForProduct(product({ id: "b" }), { ...payload, currency_family: "solana" });
 
     const received = await lifecycle.received();
     expect(received.map(({ url }) => url)).toEqual([
@@ -545,24 +545,18 @@ describe("lifecycle products", () => {
     ]);
     expect(received[1].body).toMatchObject({
       failure_class: "abandoned",
+      manifest_id: "app",
       currency_family: "tezos",
     });
   });
 
   it("posts a terminal through the product that opened the attempt, not the latest claimant", async () => {
     const quiet = product({ id: "quiet", reports: () => false });
-    sendForProduct(product({ id: "a" }), payload, "app");
-    sendForProduct(
-      product({ id: "b" }),
-      { ...payload, event: "tx_terminal", outcome: "success" },
-      "app",
-    );
-    sendForProduct(quiet, payload, "other");
-    sendForProduct(
-      product({ id: "b" }),
-      { ...payload, event: "tx_terminal", outcome: "success" },
-      "other",
-    );
+    const other = { ...payload, manifest_id: "other" };
+    sendForProduct(product({ id: "a" }), payload);
+    sendForProduct(product({ id: "b" }), { ...payload, event: "tx_terminal", outcome: "success" });
+    sendForProduct(quiet, other);
+    sendForProduct(product({ id: "b" }), { ...other, event: "tx_terminal", outcome: "success" });
 
     expect(await receivedUrls()).toEqual([
       "https://a.example.test/v1/tx/lifecycle",
@@ -571,12 +565,13 @@ describe("lifecycle products", () => {
   });
 
   it("keeps the intent's path on a terminal claimed by a product with another path", async () => {
-    sendForProduct(product({ id: "earn" }), payload, "app");
-    sendForProduct(
-      product({ id: "borrow" }),
-      { ...payload, path: "borrow", event: "tx_terminal", outcome: "success" },
-      "app",
-    );
+    sendForProduct(product({ id: "earn" }), payload);
+    sendForProduct(product({ id: "borrow" }), {
+      ...payload,
+      path: "borrow",
+      event: "tx_terminal",
+      outcome: "success",
+    });
 
     const received = await lifecycle.received();
     expect(received.map(({ url }) => url)).toEqual([
@@ -590,7 +585,7 @@ describe("lifecycle products", () => {
   });
 
   it("only clears or abandons a dApp attempt the named product owns", async () => {
-    sendForProduct(product({ id: "a" }), payload, "app");
+    sendForProduct(product({ id: "a" }), payload);
     await lifecycle.forget();
 
     clearPendingDappTxLifecycle("desktop", "app", "b");
@@ -607,8 +602,8 @@ describe("lifecycle products", () => {
     it.each(["earn", "borrow"] as const)(
       "supersedes a placeholder with an intent on the %s path instead of overwriting it",
       async path => {
-        sendForProduct(product({ id: "a" }), placeholder, "app");
-        sendForProduct(product({ id: "b" }), { ...payload, path }, "app");
+        sendForProduct(product({ id: "a" }), placeholder);
+        sendForProduct(product({ id: "b" }), { ...payload, path });
 
         const received = await lifecycle.received();
         expect(received.map(({ url }) => url)).toEqual([
@@ -625,8 +620,8 @@ describe("lifecycle products", () => {
     );
 
     it("enriches a placeholder with a dApp intent without closing it", async () => {
-      sendForProduct(product({ id: "a" }), placeholder, "app");
-      sendForProduct(product({ id: "a" }), payload, "app");
+      sendForProduct(product({ id: "a" }), placeholder);
+      sendForProduct(product({ id: "a" }), payload);
 
       expect((await lifecycle.received()).map(({ body }) => body)).toEqual([
         expect.objectContaining({ event: "tx_intent", currency_family: "other" }),
@@ -643,7 +638,7 @@ describe("lifecycle products", () => {
       return close;
     };
     const intent = (target: TxLifecycleProduct, network = "ethereum") =>
-      sendForProduct(target, { ...payload, path: "earn", network }, "app");
+      sendForProduct(target, { ...payload, path: "earn", network });
     const abandonOn = (network: string) =>
       expect.objectContaining({ failure_class: "abandoned", path: "earn", network });
     const bodies = async () => (await lifecycle.received()).map(({ body }) => body);

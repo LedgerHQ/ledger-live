@@ -9,8 +9,8 @@ jest.mock("@icp-sdk/core/agent", () => ({
 import { Cbor, requestIdOf } from "@icp-sdk/core/agent";
 import { IDL } from "@icp-sdk/core/candid";
 import { Principal } from "@icp-sdk/core/principal";
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex } from "@noble/hashes/utils";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import BigNumber from "bignumber.js";
 import { getCanisterIdlFunc, governanceIdlFactory } from "../network/candid";
 import { ICPNeuron, ICPTransactionType, InternetComputerOperation, Transaction } from "../types";

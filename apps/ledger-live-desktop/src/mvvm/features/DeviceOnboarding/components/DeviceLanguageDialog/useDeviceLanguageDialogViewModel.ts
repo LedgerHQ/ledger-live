@@ -11,6 +11,7 @@ import type {
 } from "./types";
 
 export function useDeviceLanguageDialogViewModel({
+  device,
   deviceModelInfo,
   currentLanguage,
   analyticsContext,
@@ -51,6 +52,7 @@ export function useDeviceLanguageDialogViewModel({
   );
 
   return {
+    device,
     step,
     deviceLanguage,
     canDismiss: !isDeviceBlocked,

@@ -194,14 +194,14 @@ describe("useWelcomeViewModel", () => {
       expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding");
     });
 
-    it("should keep the device selection when only connectUnseededDevice is on", () => {
+    it("should open the connect screen when only connectUnseededDevice is on", () => {
       const { result } = renderWithDeviceOnboarding({ connectUnseededDevice: true });
 
       act(() => {
         result.current.handleGetStarted();
       });
 
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding");
     });
 
     it("should open the connect screen instead of skipping the onboarding with lazy onboarding", () => {

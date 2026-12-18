@@ -80,6 +80,18 @@ describe("getSwapStatuses", () => {
     ).resolves.toEqual([{ provider: "oneinch", swapId: ORDER_HASH, status: "pending" }, cexSwap]);
   });
 
+  it("throws when asking again as oneinchfusion fails and throwOnFusionError is set", async () => {
+    mockedGetMultipleStatus
+      .mockResolvedValueOnce([{ provider: "oneinch", swapId: ORDER_HASH, status: "unknown" }])
+      .mockRejectedValueOnce(new Error("network"));
+
+    await expect(
+      getSwapStatuses([{ provider: "oneinch", swapId: ORDER_HASH }], "ethereum", {
+        throwOnFusionError: true,
+      }),
+    ).rejects.toThrow("network");
+  });
+
   it("does not ask again for a resolved oneinch swap or without a network", async () => {
     mockedGetMultipleStatus.mockResolvedValueOnce([
       { provider: "oneinch", swapId: "0xclassic", status: "finished" },

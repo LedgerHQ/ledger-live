@@ -1,4 +1,4 @@
-import { StrictSelectorError } from "webdriverio";
+import type { StrictSelectorError } from "webdriverio";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
 import { ensureContext } from "@e2e-mobile/context/EnsureContext";
@@ -34,6 +34,9 @@ export type IndexedElementHandle = Omit<
 >;
 
 const getTimeOut = () => driver.options.waitforTimeout ?? TIMEOUT.medium;
+
+const isStrictSelectorError = (err: unknown): err is StrictSelectorError =>
+  err instanceof Error && err.name === "StrictSelectorError";
 
 /**
  * Always use this handle to guarantee correct handling of context, indexing, parent checks, and waits.
@@ -108,7 +111,7 @@ export class ElementHandle {
         try {
           return await condition();
         } catch (err) {
-          if (err instanceof StrictSelectorError) {
+          if (isStrictSelectorError(err)) {
             strictError = err;
             return true;
           }
@@ -178,7 +181,6 @@ export class ElementHandle {
   }
 
   async waitNotVisible(timeout = getTimeOut()) {
-    // Poll isVisible() directly: waitForDisplayed({ reverse: true }) stalls on stale removed nodes
     await this.pollUntil(
       async () => !(await this.isVisible()),
       timeout,

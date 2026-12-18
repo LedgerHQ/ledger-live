@@ -232,8 +232,8 @@ catalogs:
       specifier: 0.4.0
       version: 0.4.0
     '@ledgerhq/coin-evm':
-      specifier: 19.4.4
-      version: 19.4.4
+      specifier: 19.4.6
+      version: 19.4.6
     '@ledgerhq/coin-hypercore':
       specifier: 4.2.7
       version: 4.2.7
@@ -409,8 +409,8 @@ catalogs:
       specifier: 2.5.0
       version: 2.5.0
     '@noble/hashes':
-      specifier: 1.8.0
-      version: 1.8.0
+      specifier: 2.5.0
+      version: 2.5.0
     '@nx/devkit':
       specifier: 24.0.6
       version: 24.0.6
@@ -1035,9 +1035,6 @@ importers:
       command-line-args:
         specifier: 5.2.1
         version: 5.2.1
-      lodash:
-        specifier: 4.18.1
-        version: 4.18.1
       readable-stream:
         specifier: ^4.7.0
         version: 4.7.0
@@ -1057,9 +1054,6 @@ importers:
       '@types/command-line-args':
         specifier: 5.2.3
         version: 5.2.3
-      '@types/lodash':
-        specifier: 'catalog:'
-        version: 4.17.27
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -1567,7 +1561,7 @@ importers:
         version: link:../../libs/coin-modules/coin-concordium
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.4.4(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.4.6(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-filecoin
@@ -2278,6 +2272,9 @@ importers:
       '@domain/entity-interest-rate':
         specifier: workspace:*
         version: link:../../domain/entity/interest-rate
+      '@domain/entity-key-ring':
+        specifier: workspace:^
+        version: link:../../domain/entity/key-ring
       '@domain/entity-market-asset-news':
         specifier: workspace:*
         version: link:../../domain/entity/market-asset-news
@@ -2560,9 +2557,9 @@ importers:
       '@features/platform-intent-verify-address':
         specifier: workspace:^
         version: link:../../features/platform/intent-verify-address
-      '@features/platform-intent-wallet-sync':
+      '@features/platform-key-ring':
         specifier: workspace:^
-        version: link:../../features/platform/intent-wallet-sync
+        version: link:../../features/platform/key-ring
       '@features/platform-market-countervalues':
         specifier: workspace:^
         version: link:../../features/platform/market-countervalues
@@ -2628,7 +2625,7 @@ importers:
         version: link:../../libs/coin-modules/coin-concordium
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.4.4(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.4.6(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../../libs/coin-modules/coin-filecoin
@@ -2668,9 +2665,6 @@ importers:
       '@ledgerhq/ethereum-provider':
         specifier: workspace:^
         version: link:../../libs/ethereum-provider
-      '@ledgerhq/hw-ledger-key-ring-protocol':
-        specifier: 'catalog:'
-        version: 1.2.1(@typescript/typescript6@6.0.2)
       '@ledgerhq/hw-transport':
         specifier: 6.37.1
         version: 6.37.1
@@ -2680,9 +2674,6 @@ importers:
       '@ledgerhq/icons-ui':
         specifier: workspace:^
         version: link:../../libs/ui/packages/icons
-      '@ledgerhq/ledger-key-ring-protocol':
-        specifier: 'catalog:'
-        version: 1.4.0(@typescript/typescript6@6.0.2)(axios@1.22.0(debug@4.4.3))
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../libs/ledger-wallet-framework
@@ -3469,7 +3460,7 @@ importers:
         version: link:../../libs/coin-modules/coin-bitcoin
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.4.4(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.4.6(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.9.0
@@ -3529,7 +3520,7 @@ importers:
         version: 2.1.2
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -6165,7 +6156,7 @@ importers:
         version: link:../../domain/entity/network
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
     devDependencies:
       '@domain/entity-currency':
         specifier: workspace:*
@@ -9399,6 +9390,49 @@ importers:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
 
+  domain/entity/avatar:
+    dependencies:
+      '@reduxjs/toolkit':
+        specifier: 'catalog:'
+        version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.12.4
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
   domain/entity/card-asset-mapping:
     devDependencies:
       '@jest/globals':
@@ -11020,6 +11054,9 @@ importers:
       '@testing-library/react':
         specifier: 'catalog:'
         version: 16.3.1(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@testing-library/react-native':
+        specifier: 'catalog:'
+        version: 13.3.3(patch_hash=4f93e75372e62b6dc0f0b2635b62a322b37a3727637bd94a38df1ed8648e2e76)(jest@30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(react-test-renderer@19.2.3(react@19.2.3))(react@19.2.3)
       '@types/jest':
         specifier: 'catalog:'
         version: 30.0.0
@@ -11053,6 +11090,9 @@ importers:
       react-redux:
         specifier: 'catalog:'
         version: 9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1)
+      react-test-renderer:
+        specifier: 'catalog:'
+        version: 19.2.3(react@19.2.3)
       typescript:
         specifier: 'catalog:'
         version: '@typescript/typescript6@6.0.2'
@@ -17712,7 +17752,7 @@ importers:
         version: link:../../../domain/entity/network
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -18269,7 +18309,7 @@ importers:
         version: 0.3.1(@ledgerhq/context-module@2.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -20539,9 +20579,6 @@ importers:
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
-      '@noble/hashes':
-        specifier: 'catalog:'
-        version: 1.8.0
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -20635,7 +20672,7 @@ importers:
         version: link:../../wallet-btc
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -20984,7 +21021,7 @@ importers:
         version: 14.0.1
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.4.4(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.4.6(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.9.0
@@ -21524,7 +21561,7 @@ importers:
         version: link:../../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -21931,7 +21968,7 @@ importers:
         version: link:../../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -22553,7 +22590,7 @@ importers:
         version: 2.14.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -23049,7 +23086,7 @@ importers:
         version: link:../../../features/platform/currencies
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.4.4(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.4.6(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-tester':
         specifier: workspace:^
         version: link:../../coin-tester
@@ -23271,7 +23308,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -23691,7 +23728,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@stellar/stellar-sdk':
         specifier: ^14.0.0
         version: 14.0.0(debug@4.4.3)
@@ -23764,7 +23801,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@shared/env':
         specifier: workspace:*
         version: link:../../../shared/env
@@ -23910,7 +23947,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -24120,7 +24157,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -24264,7 +24301,7 @@ importers:
         version: link:../types-live
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       semver:
         specifier: 'catalog:'
         version: 7.8.6
@@ -24747,7 +24784,7 @@ importers:
         version: link:../coin-modules/coin-cosmos
       '@ledgerhq/coin-evm':
         specifier: 'catalog:'
-        version: 19.4.4(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
+        version: 19.4.6(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)
       '@ledgerhq/coin-filecoin':
         specifier: workspace:^
         version: link:../coin-modules/coin-filecoin
@@ -24990,7 +25027,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -25596,7 +25633,7 @@ importers:
         version: 6.37.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -25654,7 +25691,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bip32-path:
         specifier: ^0.4.2
         version: 0.4.2
@@ -26506,7 +26543,7 @@ importers:
         version: 6.37.1
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       bs58check:
         specifier: 'catalog:'
         version: 4.0.0
@@ -26966,7 +27003,7 @@ importers:
         version: link:../types-devices
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       purify-ts:
         specifier: ^2.1.0
         version: 2.1.0
@@ -28804,7 +28841,7 @@ importers:
         version: 2.5.0
       '@noble/hashes':
         specifier: 'catalog:'
-        version: 1.8.0
+        version: 2.5.0
       axios:
         specifier: 'catalog:'
         version: 1.22.0(debug@4.4.3)
@@ -34506,8 +34543,8 @@ packages:
   '@ledgerhq/auth@0.4.0':
     resolution: {integrity: sha512-0y6WV35qZrxLbsVSRCBfGJhw1kqUvMZIsOxd1NVJrwqYwsQZybKENZzBeRIAYHBv+t4MqToeeCedmuzJo1xseQ==}
 
-  '@ledgerhq/coin-evm@19.4.4':
-    resolution: {integrity: sha512-5BE+0ekkMKYfa5chy+l4YNCXrdVy866Di3gJEnJ8LOYxQ+7Fs5MUlv06HtWl2pvYYKI5CnNt8ZHV+Y7oxDRhOg==}
+  '@ledgerhq/coin-evm@19.4.6':
+    resolution: {integrity: sha512-3DzTFm5G9Ek8YPFQNmOYUrZENxeBVMIuaDsHRI63ob9z8cTpGvpQfnaFzUz1bIDHmyQ4GyeRrAU9nMA7iByOMw==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
@@ -53511,7 +53548,7 @@ snapshots:
     dependencies:
       '@dfinity/cbor': 0.2.3
       '@noble/curves': 2.5.0
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@scure/bip32': 2.3.0
       '@scure/bip39': 2.3.0
       asn1js: 3.1.0
@@ -54167,7 +54204,7 @@ snapshots:
       jwt-decode: 4.0.0
       zod: 4.6.7
 
-  '@ledgerhq/coin-evm@19.4.4(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
+  '@ledgerhq/coin-evm@19.4.6(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(bufferutil@4.1.0)(debug@4.4.3)(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(utf-8-validate@6.0.6)':
     dependencies:
       '@ethersproject/shims': 5.7.0
       '@ledgerhq/coin-module-framework': 13.9.0
@@ -54952,7 +54989,7 @@ snapshots:
       '@mysten/bcs': 2.1.0
       '@mysten/utils': 0.4.0
       '@noble/curves': 2.5.0
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@protobuf-ts/grpcweb-transport': 2.11.1
       '@protobuf-ts/runtime': 2.11.1
       '@protobuf-ts/runtime-rpc': 2.11.1
@@ -60990,7 +61027,7 @@ snapshots:
 
   '@xrplf/isomorphic@1.0.2(bufferutil@4.1.0)(utf-8-validate@6.0.6)':
     dependencies:
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       eventemitter3: 5.0.1
       ws: 8.23.1(bufferutil@4.1.0)(utf-8-validate@6.0.6)
     transitivePeerDependencies:
@@ -61255,7 +61292,7 @@ snapshots:
       '@electron/rebuild': 4.2.1
       '@electron/universal': 2.0.3
       '@malept/flatpak-bundler': 0.4.0
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@peculiar/webcrypto': 1.7.1
       '@types/fs-extra': 9.0.13
       ajv: 8.20.0
@@ -65347,7 +65384,7 @@ snapshots:
       '@ipld/dag-cbor': 9.2.7
       '@ledgerhq/errors': 6.37.0
       '@noble/curves': 1.9.7
-      '@noble/hashes': 2.4.0
+      '@noble/hashes': 2.5.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.4(@typescript/typescript6@6.0.2)(zod@4.6.7)

@@ -54,7 +54,7 @@ export type RequiresDerivation = {
   currencyId: string;
   path: string;
   derivationMode: DerivationMode;
-  forceFormat?: string;
+  getAddressParams?: Record<string, unknown>;
 };
 export type Input = {
   deviceId: string;
@@ -195,8 +195,9 @@ export default function connectAppFactory({
             ? async () => {
                 try {
                   dmk._unsafeBypassIntentQueue({ bypass: true, sessionId });
-                  const { currencyId, ...derivationRest } = requiresDerivation;
+                  const { currencyId, getAddressParams, ...derivationRest } = requiresDerivation;
                   const derivation = await getAddress(transport, {
+                    ...getAddressParams,
                     currency: getCryptoCurrencyById(currencyId),
                     ...derivationRest,
                   });

@@ -268,6 +268,46 @@ describe("useChangeLanguagePrompt", () => {
   });
 
   describe("as a dialog", () => {
+    it("finishes once if the device disconnects during the read", () => {
+      mockedGetDeviceInfo.mockReturnValue(new Promise<DeviceInfo>(() => {}));
+      let currentDevice: Device | undefined = device;
+      const onDone = jest.fn();
+      const { rerender } = renderHook(() =>
+        useChangeLanguagePrompt({ device: currentDevice, onDone, presentation: "dialog" }),
+      );
+
+      currentDevice = undefined;
+      rerender();
+      currentDevice = device;
+      rerender();
+
+      expect(onDone).toHaveBeenCalledTimes(1);
+      expect(mockedGetDeviceInfo).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides the offer on disconnect and does not repeat a closed offer", async () => {
+      let currentDevice: Device | undefined = device;
+      const onDone = jest.fn();
+      const { result, rerender } = renderHook(
+        () => useChangeLanguagePrompt({ device: currentDevice, onDone, presentation: "dialog" }),
+        { initialState: { settingsLanguage: { language: "fr" } } },
+      );
+      await waitFor(() => expect(result.current.languageDialog).not.toBeNull());
+      currentDevice = undefined;
+      rerender();
+      expect(result.current.languageDialog).toBeNull();
+
+      currentDevice = device;
+      rerender();
+      act(() => result.current.languageDialog?.onClose());
+      currentDevice = undefined;
+      rerender();
+      currentDevice = device;
+      rerender();
+      expect(result.current.languageDialog).toBeNull();
+      expect(onDone).toHaveBeenCalledTimes(1);
+    });
+
     it("offers the app language in a dialog, without the drawer", async () => {
       const onDone = jest.fn();
       const { result } = renderDialogPrompt("fr", onDone);

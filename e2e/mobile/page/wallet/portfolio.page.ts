@@ -32,6 +32,17 @@ type CompareAccountsCountOptions = {
   expected: number;
 };
 
+function normalizeDecimalSeparators(numericText: string): string {
+  const hasComma = numericText.includes(",");
+  const hasDot = numericText.includes(".");
+  if (!hasComma) return numericText;
+  if (!hasDot) return numericText.replace(",", ".");
+  const commaIsDecimal = numericText.lastIndexOf(",") > numericText.lastIndexOf(".");
+  return commaIsDecimal
+    ? numericText.replaceAll(".", "").replace(",", ".")
+    : numericText.replaceAll(",", "");
+}
+
 export default class PortfolioPage {
   private readonly baseLink = "portfolio";
 
@@ -138,6 +149,40 @@ export default class PortfolioPage {
     await this.ensureHeroVisible(this.balanceNormal);
     await this.balanceNormal.waitVisible();
     await this.balanceAmount.expectLabel(counterValue, { containing: true });
+  }
+
+  @Step("Read total balance numeric value")
+  async readTotalBalanceNumericValue(): Promise<number> {
+    await this.ensureHeroVisible(this.balanceNormal);
+    await this.balanceNormal.waitVisible();
+    const raw = await this.balanceAmount.getLabel();
+    const numericText = raw.replace(/[^0-9.,]/g, "");
+    const normalized = normalizeDecimalSeparators(numericText);
+    const parsed = Number.parseFloat(normalized);
+    jestExpect(Number.isNaN(parsed)).toBe(false);
+    return parsed;
+  }
+
+  @Step("Expect total balance numeric value to differ from {{{0}}}")
+  async expectTotalBalanceNumericDifferentFrom(previousValue: number) {
+    const currentValue = await this.readTotalBalanceNumericValue();
+    jestExpect(currentValue).not.toBe(previousValue);
+  }
+
+  @Step("Expect total balance to be hidden (discreet mode)")
+  async expectTotalBalanceHidden() {
+    await this.ensureHeroVisible(this.balanceNormal);
+    await this.balanceNormal.waitVisible();
+    await this.balanceAmount.expectLabel("Amount hidden", { containing: true });
+  }
+
+  @Step("Expect total balance not to be hidden")
+  async expectTotalBalanceNotHidden() {
+    await this.ensureHeroVisible(this.balanceNormal);
+    await this.balanceNormal.waitVisible();
+    const raw = await this.balanceAmount.getLabel();
+    jestExpect(raw).not.toContain("Amount hidden");
+    jestExpect(raw).not.toContain("***");
   }
 
   @Step("Expect operation to contain counter value {{{0}}}")

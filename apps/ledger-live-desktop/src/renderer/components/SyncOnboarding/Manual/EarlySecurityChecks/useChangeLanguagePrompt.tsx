@@ -15,6 +15,7 @@ import ChangeDeviceLanguagePromptDrawer from "~/renderer/screens/settings/sectio
 const LANGUAGE_CHECK_TIMEOUT_MS = 10_000;
 
 export type ChangeLanguageDialogProps = {
+  device: Device;
   deviceModelInfo: DeviceModelInfo;
   currentLanguage: Language;
   analyticsContext: string;
@@ -67,7 +68,10 @@ export const useChangeLanguagePrompt = ({
     deviceModelInfo?.deviceInfo,
   );
 
-  const offer = useMemo((): Omit<ChangeLanguageDialogProps, "onClose"> | null | undefined => {
+  const offer = useMemo(():
+    | Omit<ChangeLanguageDialogProps, "device" | "onClose">
+    | null
+    | undefined => {
     if (!loaded || !deviceModelInfo) return undefined;
     const deviceLanguageId = deviceModelInfo.deviceInfo.languageId;
     const appDeviceLanguage = Languages[currentLanguage].deviceSupport?.label;
@@ -88,13 +92,19 @@ export const useChangeLanguagePrompt = ({
     };
   }, [availableLanguages, currentLanguage, device, deviceModelInfo, loaded]);
 
-  const isChecking = offer === undefined;
+  const isChecking = hasOnDone && !isDone && offer === undefined;
   const deviceId = device?.deviceId;
+  const checkStarted = useRef(false);
   useEffect(() => {
-    if (!hasOnDone || !isChecking || deviceId === undefined) return;
+    if (!isChecking) return;
+    if (deviceId === undefined) {
+      if (checkStarted.current) finish();
+      return;
+    }
+    checkStarted.current = true;
     const timer = setTimeout(finish, LANGUAGE_CHECK_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [deviceId, finish, hasOnDone, isChecking]);
+  }, [deviceId, finish, isChecking]);
 
   useEffect(() => {
     if (offer === undefined || isDone) return;
@@ -119,7 +129,9 @@ export const useChangeLanguagePrompt = ({
   }, [finish, hasOnDone, isDone, offer, presentation]);
 
   const languageDialog =
-    presentation === "dialog" && !isDone && offer ? { ...offer, onClose: finish } : null;
+    presentation === "dialog" && device && !isDone && offer
+      ? { ...offer, device, onClose: finish }
+      : null;
 
   return { languageDialog };
 };

@@ -34,16 +34,10 @@ export type GetAddressResult = {
 export type GetAddressOptions = {
   currency: CryptoCurrency;
   path: string;
-  derivationMode: DerivationMode;
+  derivationMode?: DerivationMode;
   verify?: boolean;
-  askChainCode?: boolean;
-  forceFormat?: string;
   devicePath?: string;
-  segwit?: boolean;
 };
-
-/** The `forceFormat` asking the device for the account's shielded address instead of its transparent one. */
-export const SHIELDED_ADDRESS_FORMAT = "shielded";
 
 const modes: Readonly<Record<DerivationMode, ModeSpec>> = Object.freeze({
   // this is "default" by convention

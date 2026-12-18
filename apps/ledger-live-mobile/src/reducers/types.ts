@@ -32,7 +32,7 @@ import {
 import { ProtectStateNumberEnum } from "../components/ServicesWidget/types";
 import { ImageType } from "../components/CustomImage/types";
 import type { WalletState } from "./wallet";
-import type { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import type { KeyRingState } from "@domain/entity-key-ring";
 import type {
   AGENT_INTENT_IDENTITY_KEY,
   AgentIntentIdentityState,
@@ -501,7 +501,7 @@ export type State = LLMRTKApiState & {
   settingsAssetManagement: SettingsAssetManagementState;
   settingsNotifications: SettingsNotificationsState;
   toasts: ToastState;
-  trustchain: TrustchainStore;
+  trustchain: KeyRingState;
   [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   wallet: WalletState;
   walletconnect: WalletConnectState;

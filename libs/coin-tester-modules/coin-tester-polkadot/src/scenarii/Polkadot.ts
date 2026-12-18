@@ -137,7 +137,6 @@ export const PolkadotScenario: Scenario<PolkadotTransaction, PolkadotAccount> = 
     const { address } = await getAddress("", {
       path: "44'/354'/0'/0'/0'",
       currency: polkadot,
-      derivationMode: "polkadotbip44",
     });
 
     const keyring = new Keyring({ type: "sr25519" });

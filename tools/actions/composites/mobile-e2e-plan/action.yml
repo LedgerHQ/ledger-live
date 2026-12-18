@@ -65,6 +65,10 @@ inputs:
     description: "Feature flag overrides, validated as JSON"
     required: false
     default: ""
+  feature_flags:
+    description: "Feature flag preset of the run, shown with the JSON overrides in the plan summary when set"
+    required: false
+    default: ""
   js_bundle_hash_ios:
     description: "Nx hash of live-mobile:e2e:bundle:ios, empty to build the bundle"
     required: false
@@ -174,7 +178,10 @@ runs:
       run: |
         node -e '
           try {
-            JSON.parse(process.argv[1]);
+            const parsed = JSON.parse(process.argv[1]);
+            if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+              throw new Error("expected a JSON object, such as {\"myFeature\":{\"enabled\":true}}");
+            }
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
             console.error(`Invalid E2E_FEATURE_FLAGS_JSON: ${message}`);
@@ -227,15 +234,17 @@ runs:
               echo "ios_native_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${IOS_BUILD_VARIANT}-native-${IOS_FINGERPRINT}-${ENV_HASH}"
               echo "ios_js_key=${NX_CACHE_KEY_PREFIX}/mobile-v2-${IOS_BUILD_VARIANT}-js-${JS_HASH_IOS}"
             fi
+            echo "android_timing_cache_key=${PREFIX}android-e2e-spec-timing-${{ hashFiles(format('{0}/specs', inputs.test_directory)) }}-1"
+            echo "ios_timing_cache_key=${PREFIX}ios-e2e-spec-timing-${{ hashFiles(format('{0}/specs', inputs.test_directory)) }}-1"
           else
             echo "ios_native_key=${PREFIX}longterm-fp-${IOS_FINGERPRINT}-detox-native-ios-${{ inputs.production_firebase == 'true' && 'prod-3' || '4' }}"
             echo "android_native_key=${PREFIX}longterm-fp-${ANDROID_FINGERPRINT}-detox-native-android-${{ inputs.production_firebase == 'true' && 'prod-2' || '3' }}"
             HEAD_SHA=$(git rev-parse HEAD)
             echo "ios_js_key=${PREFIX}${HEAD_SHA}-detox-js-ios"
             echo "android_js_key=${PREFIX}${HEAD_SHA}-detox-js-android"
+            echo "android_timing_cache_key=${PREFIX}android-e2e-timing-${{ hashFiles(format('{0}/specs', inputs.test_directory)) }}-2"
+            echo "ios_timing_cache_key=${PREFIX}ios-e2e-timing-${{ hashFiles(format('{0}/specs', inputs.test_directory)) }}-2"
           fi
-          echo "android_timing_cache_key=${PREFIX}android-e2e-timing-${{ hashFiles(format('{0}/specs', inputs.test_directory)) }}-2"
-          echo "ios_timing_cache_key=${PREFIX}ios-e2e-timing-${{ hashFiles(format('{0}/specs', inputs.test_directory)) }}-2"
           echo "avd_cache_key=${AVD_KEY}"
           echo "pod_check_key=${{ hashFiles('apps/ledger-live-mobile/ios/Podfile.lock', 'apps/ledger-live-mobile/ios/Podfile', 'apps/ledger-live-mobile/ios/ledgerlivemobile.xcodeproj/project.pbxproj', 'apps/ledger-live-mobile/scripts/post.mjs', 'pnpm-lock.yaml') }}-pod-lockfile-validated"
         } | tee -a "$GITHUB_OUTPUT"
@@ -261,6 +270,7 @@ runs:
       id: generate-shards
       uses: LedgerHQ/ledger-live/tools/actions/composites/generate-shards-matrix@develop
       with:
+        test_framework: ${{ inputs.test_framework }}
         test_directory: ${{ inputs.test_directory }}
         test_filter: ${{ steps.test-filter.outputs.runner_filter }}
         event_name: ${{ inputs.event_name }}
@@ -382,6 +392,8 @@ runs:
         ANDROID_NATIVE: ${{ steps.check-android-native.outputs.cache-hit == 'true' && 'cached' || 'build' }}
         IOS_JS: ${{ inputs.build_mode == 'full' && 'bundled' || (steps.check-js.outputs.ios == 'true' && 'cached' || 'build') }}
         ANDROID_JS: ${{ inputs.build_mode == 'full' && 'bundled' || (steps.check-js.outputs.android == 'true' && 'cached' || 'build') }}
+        FEATURE_FLAGS: ${{ inputs.feature_flags }}
+        FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
       run: |
         {
           echo "## Mobile E2E plan"
@@ -392,4 +404,8 @@ runs:
           node e2e/tooling/filter/format-summary.mjs "${FILTER_PATTERN:-}" "- **Resolved filtered pattern:**"
           echo "- **iOS:** native $IOS_NATIVE, JS $IOS_JS"
           echo "- **Android:** native $ANDROID_NATIVE, JS $ANDROID_JS"
+          if [ -n "$FEATURE_FLAGS" ]; then
+            echo "- **Feature flags:** $FEATURE_FLAGS"
+            echo "- **JSON override feature flags:** ${FEATURE_FLAGS_JSON:-(none)}"
+          fi
         } >> "$GITHUB_STEP_SUMMARY"

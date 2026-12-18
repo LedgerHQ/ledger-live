@@ -22,6 +22,7 @@ const device: Device = { deviceId: "device-id", modelId: DeviceModelId.stax, wir
 
 function renderDialog() {
   const props: DeviceLanguageDialogProps = {
+    device,
     deviceModelInfo: { modelId: DeviceModelId.stax, deviceInfo: {} as DeviceInfo, apps: [] },
     currentLanguage: "fr",
     analyticsContext: "Page SyncOnboarding",
@@ -29,8 +30,7 @@ function renderDialog() {
     onClose: jest.fn(),
   };
   render(<DeviceLanguageDialog {...props} />, {
-    initialRoute: "/onboarding",
-    initialState: { devices: { currentDevice: device, devices: [device] } },
+    initialRoute: "/settings/debug/deviceOnboarding",
   });
   return props;
 }
@@ -74,7 +74,7 @@ describe("DeviceLanguageDialog", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("should stay open while the device waits for the approval, and close once it is given", async () => {
+  it("should stay open through approval and installation until the user closes it", async () => {
     const { onClose } = renderDialog();
 
     fireEvent.click(screen.getByRole("button", { name: "Change language" }));
@@ -89,6 +89,21 @@ describe("DeviceLanguageDialog", () => {
     emit({ type: "progress", progress: 0.5 });
     await waitFor(() => expect(screen.getByTestId("installing-language-progress")).toBeVisible());
 
+    pressEscape();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+
+    emit({ type: "languageInstalled" });
+    fireEvent.click(await screen.findByTestId(deviceLanguageDialogTestIds.close));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows Escape after an install error", async () => {
+    const { onClose } = renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Change language" }));
+    await waitFor(() => expect(installEvents.observed).toBe(true));
+    act(() => installEvents.error(new Error("Install failed")));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toBeVisible());
     pressEscape();
     expect(onClose).toHaveBeenCalledTimes(1);
   });

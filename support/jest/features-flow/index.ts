@@ -18,7 +18,11 @@ const flowPath = (file: string) => joinPresetPath(import.meta.dirname, file);
 // real values the views pass around, so SWC has to compile them instead of a stub standing in —
 // unlike the component barrels the core maps, which only need to render a DOM node. Entries match
 // the pnpm store directory names.
-const transformAllowlist = ["@ledgerhq\\+lumen-utils-shared", "@ledgerhq\\+lumen-design-core"];
+const transformAllowlist = [
+  "@ledgerhq\\+lumen-utils-shared",
+  "@ledgerhq\\+lumen-design-core",
+  "@noble\\+",
+];
 const transformIgnorePatterns = [`node_modules/.pnpm/(?!(${transformAllowlist.join("|")}))`];
 
 // The core's react-native, Lumen and image stubs, then the native modules a flow reaches.

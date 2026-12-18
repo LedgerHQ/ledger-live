@@ -75,6 +75,53 @@ describe("makeSaveNewUpdate", () => {
     });
   });
 
+  describe("a stopped caller", () => {
+    function abortedOptions() {
+      const controller = new AbortController();
+      controller.abort();
+      return { signal: controller.signal };
+    }
+
+    it.each([
+      ["new-data", { type: "new-data", data: { value: "incoming" }, version: 6 }],
+      ["pushed-data", { type: "pushed-data", data: { value: "pushed" }, version: 6 }],
+      ["deleted-data", { type: "deleted-data" }],
+    ] as const)("saves nothing of a %s event", async (_type, event) => {
+      const { saveUpdate, handler } = makeSetup({
+        resolveIncrementalUpdate: jest.fn(async () => ({
+          hasChanges: true,
+          update: { newValue: "updated" },
+        })),
+      });
+      await handler(event, abortedOptions());
+      expect(saveUpdate).not.toHaveBeenCalled();
+    });
+
+    it("saves nothing of a new-data event when the caller stops while it resolves", async () => {
+      const controller = new AbortController();
+      const { saveUpdate, handler } = makeSetup({
+        resolveIncrementalUpdate: jest.fn(async () => {
+          controller.abort();
+          return { hasChanges: true as const, update: { newValue: "updated" } };
+        }),
+      });
+      await handler(
+        { type: "new-data", data: { value: "incoming" }, version: 6 },
+        { signal: controller.signal },
+      );
+      expect(saveUpdate).not.toHaveBeenCalled();
+    });
+
+    it("saves the event of a caller that did not stop", async () => {
+      const { saveUpdate, handler } = makeSetup();
+      await handler(
+        { type: "pushed-data", data: { value: "pushed" }, version: 3 },
+        { signal: new AbortController().signal },
+      );
+      expect(saveUpdate).toHaveBeenCalledWith({ value: "pushed" }, 3, null);
+    });
+  });
+
   describe("pushed-data event", () => {
     it("saves pushed data without calling resolveIncrementalUpdate", async () => {
       const { module, saveUpdate, handler } = makeSetup();
@@ -120,6 +167,18 @@ describe("makeLocalIncrementalUpdate", () => {
       state.wallet.data,
       state.wallet.data,
     );
+  });
+
+  it("saves nothing when the caller stops while the update resolves", async () => {
+    const controller = new AbortController();
+    const { saveUpdate, update } = makeSetup({
+      resolveIncrementalUpdate: jest.fn(async () => {
+        controller.abort();
+        return { hasChanges: true as const, update: { newValue: "applied" } };
+      }),
+    });
+    await update({ signal: controller.signal });
+    expect(saveUpdate).not.toHaveBeenCalled();
   });
 
   it("calls saveUpdate with new local state when changes detected", async () => {

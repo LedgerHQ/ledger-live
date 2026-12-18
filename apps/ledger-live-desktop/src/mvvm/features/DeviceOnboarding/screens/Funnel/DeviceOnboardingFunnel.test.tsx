@@ -1,7 +1,9 @@
 import React from "react";
+import { keyRingTreeSet } from "@domain/entity-key-ring";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
 import { act, fireEvent, render, screen, withFlagOverrides, within } from "tests/testSetup";
-import { track } from "@shared/analytics";
+import { track, trackPage } from "@shared/analytics";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import {
   OnboardingStep,
@@ -12,12 +14,22 @@ import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import { recoverNewSeedTestIds, syncOfferTestIds } from "@features/flow-device-onboarding/testing";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
+import { skipLedgerSyncDialogTestIds } from "../../components/SkipLedgerSyncDialog";
 import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 import { urls } from "~/config/urls";
 import { t } from "~/renderer/i18n/init";
 import { openURL } from "~/renderer/linking";
-import { NEVER, throwError } from "rxjs";
+import { NEVER, of, throwError } from "rxjs";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import { deviceLanguageDialogTestIds } from "../../components/DeviceLanguageDialog";
+
+jest.mock("@ledgerhq/live-common/manager/useAvailableLanguagesForDevice", () => ({
+  useAvailableLanguagesForDevice: () => ({
+    availableLanguages: ["english", "french"],
+    loaded: true,
+    error: null,
+  }),
+}));
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -56,6 +68,9 @@ const nanoSession: DeviceOnboardingSessionDevice = {
 
 type FakeRun = DeviceOnboardingQaFunnelProps["run"];
 
+// One actor for the whole test file: the funnel only starts over when the actor changes.
+const runActor = { current: {} };
+
 function fakeRun(overrides: Partial<FakeRun> = {}): FakeRun {
   return {
     state: "readingState",
@@ -65,6 +80,7 @@ function fakeRun(overrides: Partial<FakeRun> = {}): FakeRun {
     liveDevice: nanoX,
     status: "running",
     error: null,
+    actorRef: runActor,
     send: jest.fn(() => true),
     connect: jest.fn(),
     abortFirmwareReconnect: jest.fn(),
@@ -99,13 +115,27 @@ function renderFunnel(run: FakeRun, overrides: Partial<DeviceOnboardingQaFunnelP
 
 function finishSetup(
   seedPath: SeedPath,
-  { applyExits = true, recover = false, detail = false } = {},
+  {
+    applyExits = true,
+    recover = false,
+    detail = false,
+    offerLedgerSync = false,
+    connected = true,
+  } = {},
 ) {
-  const context = { onboardedOnEntry: false, deviceModelId: DeviceModelId.NANO_X };
+  const context = {
+    onboardedOnEntry: false,
+    deviceModelId: DeviceModelId.NANO_X,
+    offerSync: false,
+  };
   const run = fakeRun({
     state: "deviceSetup.pin",
+    device: connected ? nanoSession : null,
     context: context as FakeRun["context"],
-    snapshot: { context: { ...context, seedPath } } as FakeRun["snapshot"],
+    snapshot: {
+      // The machine always holds the keys the unseeded funnel reads.
+      context: { ...context, seedPath, lastDeviceState: null, recoveryKeyBackupOpen: false },
+    } as FakeRun["snapshot"],
   });
   const onDismissFunnel = jest.fn();
   const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry: false });
@@ -114,7 +144,7 @@ function finishSetup(
       ...withFlagOverrides({
         protectServicesDesktop: { enabled: recover },
         recoverDetailedDrawerOnboarding: { enabled: detail },
-        deviceOnboarding: { params: { recover } },
+        deviceOnboarding: { enabled: true, params: { recover, offerLedgerSync } },
       }),
       settings: { hasCompletedOnboarding: false, hasBeenUpsoldRecover: false },
     },
@@ -301,6 +331,7 @@ describe("DeviceOnboardingFunnel", () => {
     beforeEach(() => {
       jest.useFakeTimers();
       jest.mocked(track).mockClear();
+      jest.mocked(trackPage).mockClear();
     });
 
     afterEach(() => {
@@ -335,6 +366,75 @@ describe("DeviceOnboardingFunnel", () => {
         expect(mockNavigate).toHaveBeenCalledWith("/");
       },
     );
+
+    it("tracks the Sync page and close button when the user skips Sync", () => {
+      finishSetup(SeedPath.NewSeed, { offerLedgerSync: true });
+      const props = { platform: "lld", seedConfiguration: "new_seed" };
+      expect(jest.mocked(trackPage).mock.calls.map(([page]) => page)).toContainEqual(
+        expect.objectContaining({ category: "Ledger Sync", props: expect.objectContaining(props) }),
+      );
+
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      expect(track).toHaveBeenCalledWith(
+        "button_clicked",
+        expect.objectContaining({ ...props, button: "close" }),
+      );
+      advancePhrase();
+      fireEvent.click(explore());
+      expect(doneEvents()[0][1]).toMatchObject({
+        ledger_sync_eligibility: "yes",
+        ledger_sync_done: "no",
+      });
+    });
+
+    it("uses the desktop Sync offer for every milestone even when the machine offer is off", () => {
+      const { store } = finishSetup(SeedPath.NewSeed, { offerLedgerSync: true });
+      const eligible = expect.objectContaining({ ledger_sync_eligibility: "yes" });
+      expect(track).toHaveBeenCalledWith("onboarding_started", eligible);
+      expect(track).toHaveBeenCalledWith("onboarding_device_setup_finished", eligible);
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+
+      act(() => {
+        store.dispatch(keyRingTreeSet(mockKeyRingTreeRecord()));
+      });
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      advancePhrase();
+      fireEvent.click(explore());
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "yes", ledger_sync_done: "yes" }),
+        ],
+      ]);
+    });
+
+    it("reports no Sync offer when the device is missing at the end of setup", () => {
+      finishSetup(SeedPath.RestorePhrase, { offerLedgerSync: true, connected: false });
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      advancePhrase();
+      fireEvent.click(explore());
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+        ],
+      ]);
+    });
+
+    it("reports no Sync offer when the user leaves for Recover", () => {
+      finishSetup(SeedPath.NewSeed, { recover: true, offerLedgerSync: true });
+      advanceRecoverPitch();
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.protect));
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+        ],
+      ]);
+    });
 
     it("should remember the Recover pitch when skipping it before new seed success", () => {
       const { store } = finishSetup(SeedPath.NewSeed, { recover: true });
@@ -730,12 +830,61 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
     });
 
-    it("should hold the unseeded intro while the device language is being checked", () => {
-      jest.mocked(withDevice).mockImplementation(() => () => NEVER);
+    it.each(["nanoX", "nanoSP"])("should skip the language check for %s", modelId => {
+      jest.mocked(withDevice).mockClear();
+      renderFunnel(
+        fakeRun({
+          state: "awaitingStart",
+          context: unseededContext,
+          liveDevice: { ...nanoX, modelId },
+        }),
+      );
 
-      renderFunnel(fakeRun({ state: "awaitingStart", context: unseededContext }));
+      expect(withDevice).not.toHaveBeenCalled();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+    });
 
+    it.each(["stax", "europa", "apex"])(
+      "should hold the intro during the language check for %s",
+      modelId => {
+        jest.mocked(withDevice).mockImplementation(() => () => NEVER);
+
+        renderFunnel(
+          fakeRun({
+            state: "awaitingStart",
+            context: unseededContext,
+            liveDevice: { deviceId: "usb-id", modelId, wired: true },
+          }),
+        );
+
+        expect(withDevice).toHaveBeenCalledWith("usb-id");
+        expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+      },
+    );
+
+    it("offers French before the intro and does not ask again after unlock", async () => {
+      jest
+        .mocked(withDevice)
+        .mockReturnValueOnce((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+
+      const skip = await screen.findByTestId(deviceLanguageDialogTestIds.dontChange);
       expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+      fireEvent.click(skip);
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "deviceLocked" }} />);
+      rerender(<DeviceOnboardingFunnel {...props} />);
+      expect(screen.queryByTestId(deviceLanguageDialogTestIds.dialog)).toBeNull();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
     });
 
     it("should offer Retry instead of the retained intro when the device drops during the intro", () => {
@@ -904,6 +1053,7 @@ describe("DeviceOnboardingFunnel", () => {
         renderDone();
 
         expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+        expect(screen.getByTestId(syncOfferTestIds.glow)).toBeInTheDocument();
       });
 
       it("should leave no funnel control reachable while the offer is open", () => {
@@ -995,13 +1145,106 @@ describe("DeviceOnboardingFunnel", () => {
     });
   });
 
+  describe("seeded Ledger Sync offer", () => {
+    const seededContext = { onboardedOnEntry: true } as FakeRun["context"];
+
+    function renderOffer({
+      applyExits = true,
+      device = nanoSession,
+      state = "syncOffer",
+    }: { applyExits?: boolean; device?: FakeRun["device"]; state?: string } = {}) {
+      const props = funnelProps(fakeRun({ state, context: seededContext, device }), {
+        applyExits,
+        wasReadOnlyAtEntry: false,
+      });
+      const view = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: {
+          ...withFlagOverrides({ deviceOnboarding: { enabled: true, params: {} } }),
+          settings: { hasCompletedOnboarding: false },
+        },
+      });
+      return { ...view, props };
+    }
+
+    it("should offer Ledger Sync once the machine reaches its sync offer", () => {
+      renderOffer();
+
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should show the seeded offer without the glow of the unseeded one", () => {
+      renderOffer();
+
+      expect(screen.queryByTestId(syncOfferTestIds.glow)).toBeNull();
+    });
+
+    it("should not offer Ledger Sync while the checks run", () => {
+      renderOffer({ state: "checks.checksIdle" });
+
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+    });
+
+    it("should complete onboarding when the user closes the offer", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+    });
+
+    it("should complete onboarding when the user confirms skipping", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.skip));
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      await user.click(await screen.findByTestId(skipLedgerSyncDialogTestIds.confirm));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep the offer when the user goes back from the skip confirmation", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.skip));
+      await user.click(await screen.findByTestId(skipLedgerSyncDialogTestIds.goBack));
+
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("should still let the user skip when the device dropped during the offer", async () => {
+      const { user, store } = renderOffer({ device: null });
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+    });
+
+    it("should only dismiss the funnel, and save nothing, when exits are not applied", async () => {
+      const { user, store, props } = renderOffer({ applyExits: false });
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+  });
+
   describe("unseeded Nano held back until seeded", () => {
     // The host reads the hold from the machine snapshot, so both the run and the snapshot carry the
     // unseeded Nano's firmware and entry state.
+    // The machine always holds the keys the unseeded funnel reads on every state.
     const unseededNano = {
       onboardedOnEntry: false,
       firmwareVersion: "2.4.0",
       deviceModelId: "nanoX",
+      lastDeviceState: null,
+      recoveryKeyBackupOpen: false,
     };
     const heldBackContext = unseededNano as unknown as FakeRun["context"];
     const heldBackSnapshot = {
@@ -1260,6 +1503,8 @@ describe("DeviceOnboardingFunnel", () => {
         onboardedOnEntry: false,
         firmwareVersion: "2.8.2",
         deviceModelId: "nanoX",
+        lastDeviceState: null,
+        recoveryKeyBackupOpen: false,
       };
       renderFunnel(
         fakeRun({

@@ -34,7 +34,6 @@ const ETHEREUM_INPUT: InitializationInput = {
     currencyId: "ethereum",
     path: "44'/60'/0'/0/0",
     derivationMode: "ethM",
-    forceFormat: "eip55",
   },
 };
 

@@ -76,6 +76,25 @@ It is possible to point to a custom Android or iOS platform version.
 
 Just set the `E2E_WDIO_ANDROID_VERSION` or `E2E_WDIO_IOS_VERSION` env var.
 
+## Feature flags
+
+Set `E2E_MOBILE_FEATURE_FLAGS` to a preset from [`utils/featureFlags.ts`](utils/featureFlags.ts), such as `account-detail`, and `E2E_FEATURE_FLAGS_JSON` to override single flags. On CI, use the workflow's `feature_flags` and `feature_flags_json` inputs. The order the layers apply in is in the [E2E conventions](../docs/e2e-conventions.md#feature-flags).
+
+```bash
+E2E_MOBILE_FEATURE_FLAGS=account-detail pnpm android --spec specs/my-spec.spec.ts
+```
+
+## Failure videos and device logs
+
+A failing test gets a screen recording and the device logs (logcat on Android, the simulator syslog on iOS) attached to its Allure result.
+
+- **Video:** recorded on the last retry only, so on CI it covers the retried attempt. Local runs have no retries and record nothing unless you set `E2E_FORCE_VIDEO=true`, which records every attempt.
+- **Device logs:** always captured locally. On CI they're captured only when `E2E_DEVICE_LOGS=true`, which the WDIO workflow doesn't set yet.
+
+```bash
+E2E_FORCE_VIDEO=true pnpm android --spec specs/my-spec.spec.ts
+```
+
 ## Documentation
 
 For more information on specific topics refer to the following files in the `docs` folder:

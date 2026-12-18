@@ -28,6 +28,8 @@ export type LedgerSyncActivationStatus =
   | "success"
   | "abandoned";
 
+export type LedgerSyncActivation = ReturnType<typeof useLedgerSyncActivation>;
+
 const DEFAULT_WATCH_INITIAL_TIMEOUT = 1000;
 const VISUAL_PENDING_TIMEOUT = 1000;
 const SETTLE_MARGIN = 500;

@@ -346,7 +346,6 @@ export function makeGetAccountShape(
       const addressResult = await getAddress(info.deviceId ?? "", {
         path: derivationPath,
         currency: currency,
-        derivationMode: derivationMode,
         verify: false,
       });
       publicKey = addressResult.publicKey;

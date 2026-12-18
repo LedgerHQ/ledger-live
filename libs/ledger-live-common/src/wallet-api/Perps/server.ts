@@ -18,6 +18,13 @@ import {
   type PerpsMigrationResult,
 } from "./migration";
 import {
+  getMigrationErrorProperties,
+  MIGRATION_TRACKING_PROPERTIES,
+  NO_ACCOUNT_AT_LEGACY_ADDRESS,
+  type PerpsTrack,
+} from "./migrationTracking";
+import { isUserRefusal } from "./isUserRefusal";
+import {
   createAccountNotFound,
   createNotImplementedByWallet,
   createUnknownError,
@@ -215,10 +222,15 @@ export const handlers = ({
     "migration.execute": uiMigrationExecute,
     "withdraw.execute": uiWithdrawExecute,
   },
+  track,
 }: {
   accounts: AccountLike[];
   uiHooks: PerpsUiHooks;
+  track?: PerpsTrack;
 }) => {
+  const trackMigration = (event: string, properties: Record<string, string | boolean> = {}) =>
+    track?.(event, { ...MIGRATION_TRACKING_PROPERTIES, ...properties });
+
   const findAccountOrThrow = (walletAccountId: string): AccountLike => {
     const accountId = getAccountIdFromWalletAccountId(walletAccountId);
     const account = accounts.find(acc => acc.id === accountId);
@@ -307,6 +319,7 @@ export const handlers = ({
         }
 
         const existingAccount = findMigrationAccount(accounts, legacyAccount);
+        trackMigration("perps_migration_requested", { alreadyMigrated: Boolean(existingAccount) });
         if (existingAccount) {
           return {
             accounts: [
@@ -320,17 +333,27 @@ export const handlers = ({
           addedAccounts = await uiMigrationExecute();
         } catch (error) {
           console.warn("[perps] Migration request rejected", error);
+          if (isUserRefusal(error)) {
+            trackMigration("perps_migration_abandoned");
+          } else {
+            trackMigration("perps_migration_failed", getMigrationErrorProperties(error));
+          }
           throw error;
         }
 
         const migratedAccount = findMigrationAccount(addedAccounts, legacyAccount);
         if (!migratedAccount) {
+          trackMigration("perps_migration_failed", {
+            errorCode: NO_ACCOUNT_AT_LEGACY_ADDRESS,
+            errorCategory: "validation",
+          });
           throw new ServerError(
             createUnknownError({
               message: "no Hyperliquid account at the legacy Perps account address was added",
             }),
           );
         }
+        trackMigration("perps_migration_account_added");
         return {
           accounts: [{ accountId: getWalletApiIdFromAccountId(migratedAccount.id), created: true }],
         };

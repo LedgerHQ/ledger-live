@@ -1,5 +1,5 @@
 import React, { type ReactNode } from "react";
-import { ListItemTitle } from "@ledgerhq/lumen-ui-react";
+import { Spinner } from "@ledgerhq/lumen-ui-react";
 
 export type CompleteAccountsIntentBodyProps = {
   readonly title: string;
@@ -13,9 +13,10 @@ export function CompleteAccountsIntentBody({
   lock,
 }: CompleteAccountsIntentBodyProps) {
   return (
-    <section className="flex flex-col gap-8" data-testid={testID}>
+    <section className="flex w-full flex-col items-center gap-16 py-24" data-testid={testID}>
       {lock}
-      <ListItemTitle>{title}</ListItemTitle>
+      <Spinner size={32} />
+      <h3 className="heading-4-semi-bold text-center text-base">{title}</h3>
     </section>
   );
 }

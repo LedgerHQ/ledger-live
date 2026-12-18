@@ -6,6 +6,7 @@ export type DeviceLanguageDialogProps = ChangeLanguageDialogProps;
 export type DeviceLanguageDialogStep = "offer" | "installing" | "installed";
 
 export type DeviceLanguageDialogViewProps = Readonly<{
+  device: DeviceLanguageDialogProps["device"];
   step: DeviceLanguageDialogStep;
   deviceLanguage: DeviceLanguage;
   canDismiss: boolean;

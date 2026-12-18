@@ -124,6 +124,11 @@ features/flow/flow-contacts-detail/                       @ledgerhq/wallet-xp
 features/flow/flow-contacts-introduction/                @ledgerhq/wallet-xp
 features/flow/flow-contacts-list/                         @ledgerhq/wallet-xp
 
+# Wallet — Avatar
+domain/entity/avatar/                                    @ledgerhq/wallet-xp
+features/platform/avatar/                                @ledgerhq/wallet-xp
+features/flow/avatar-picker/                             @ledgerhq/wallet-xp
+
 # Wallet — Pay Card
 features/flow/pay-card/                                  @ledgerhq/wallet-xp
 features/flow/pay-balance/                               @ledgerhq/wallet-xp
@@ -481,7 +486,7 @@ apps/ledger-live-desktop/src/mvvm/features/Portfolio/components/BorrowEntryPoint
 libs/transaction-observability/src/earn*                                     @ledgerhq/earn
 libs/transaction-observability/src/borrow*                                   @ledgerhq/earn
 libs/transaction-observability/src/staking*                                  @ledgerhq/earn
-libs/transaction-observability/src/txLifecycleProducts.ts                    @ledgerhq/earn
+libs/transaction-observability/src/txLifecycle*                              @ledgerhq/earn
 apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/components/EarnBanner/ @ledgerhq/earn
 apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/hooks/useEarnBannerViewModel.ts @ledgerhq/earn
 apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/__tests__/useEarnBannerViewModel.test.ts @ledgerhq/earn

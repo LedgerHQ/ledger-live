@@ -83,12 +83,12 @@ describe("alpen registration", () => {
 });
 
 describe("filecoin registration", () => {
-  it("ships a local api that the account data layer does not read", () => {
+  it("ships a local api that serves the account data", () => {
     registerAllCoins();
     const filecoin = getCryptoCurrencyById("filecoin");
 
     expect(hasLocalApi(filecoin)).toBe(true);
-    expect(localApiServesAccountData(filecoin)).toBe(false);
+    expect(localApiServesAccountData(filecoin)).toBe(true);
   });
 });
 

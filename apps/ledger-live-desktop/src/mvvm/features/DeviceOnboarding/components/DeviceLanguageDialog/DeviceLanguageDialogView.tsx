@@ -15,6 +15,7 @@ export const deviceLanguageDialogTestIds = {
 } as const;
 
 export function DeviceLanguageDialogView({
+  device,
   step,
   deviceLanguage,
   canDismiss,
@@ -75,6 +76,7 @@ export function DeviceLanguageDialogView({
           <>
             <DialogBody className="flex flex-col px-24 pb-24">
               <ChangeDeviceLanguageAction
+                device={device}
                 language={deviceLanguage}
                 onSuccess={onInstalled}
                 onError={onInstallError}

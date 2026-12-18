@@ -99,4 +99,23 @@ describe("prepareTransaction", () => {
     expect(prepared.fees?.gt(0)).toBe(true);
     expect(prepared.fees?.lt(1e6)).toBe(true);
   });
+
+  it("reports the fee of the signed body for a vote delegation, including leftover change folded into it", async () => {
+    const account = getCardanoAccountFixture({ delegation: undefined });
+    account.cardanoResources.protocolParams = getProtocolParamsFixture();
+    account.cardanoResources.utxos = [
+      { ...account.cardanoResources.utxos[0], amount: new BigNumber(2.5e6) },
+    ];
+
+    const prepared = await prepareTransaction(account, {
+      ...baseTransaction(),
+      recipient: "",
+      mode: "voteDelegate",
+      voteTarget: { type: "abstain" },
+    });
+
+    // 2.5 ADA in, 2 ADA deposit: the remaining 0.5 ADA is below the minimum UTXO and becomes fee.
+    expect(prepared.amount.toString()).toBe("0");
+    expect(prepared.fees?.toString()).toBe("500000");
+  });
 });

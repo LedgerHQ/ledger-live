@@ -16,10 +16,9 @@ import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
 import { useCloseDeviceOnboarding } from "../../hooks/useCloseDeviceOnboarding";
 import { useDeviceOnboardingRunSetup } from "../../hooks/useDeviceOnboardingRunSetup";
 import { useFunnelExits } from "../../hooks/useFunnelExits";
+import { useOfferSync } from "../../hooks/useOfferSync";
 import { hasPreviousScreen } from "../../utils/hasPreviousScreen";
 import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "../../utils/routes";
-
-const noLedgerSyncOffer = () => undefined;
 
 const openSessionIds = (dmk: ReturnType<typeof useDeviceOnboardingRunSetup>["dmk"]) =>
   new Set(dmk.listConnectedDevices().map(device => device.sessionId));
@@ -51,13 +50,14 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     useDeviceOnboardingRunSetup();
   // Taken once: a session opened by an earlier attempt is still ours after a retry.
   const [sessionsBeforeOnboarding] = useState(() => openSessionIds(dmk));
-  const flags = useMemo(() => ({ ...machineInputs, offerSync: false }), [machineInputs]);
+  // The machine offers Ledger Sync only after a seeded device. The host shows the unseeded offer.
+  const offerSync = useOfferSync();
+  const flags = useMemo(() => ({ ...machineInputs, offerSync }), [machineInputs, offerSync]);
 
   const leaveOnboarding = useFunnelExits({
     runDevice,
     wasReadOnlyAtEntry,
     applyExits: true,
-    onOfferLedgerSync: noLedgerSyncOffer,
     entryState: location.state,
   });
 
@@ -68,6 +68,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     releaseRejectedConnection,
     leaveOnboarding,
     flags,
+    defersSyncOffer: true,
   });
   const host = useDeviceOnboardingRunHost(run, connector);
   const {
@@ -155,6 +156,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
               liveDevice,
               status,
               error,
+              actorRef,
               send,
               connect,
               abortFirmwareReconnect,
@@ -175,6 +177,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
       snapshot,
       device,
       liveDevice,
+      actorRef,
       send,
       connect,
       abortFirmwareReconnect,

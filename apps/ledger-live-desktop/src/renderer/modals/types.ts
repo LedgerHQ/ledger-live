@@ -42,9 +42,6 @@ export type GlobalModalData = {
     osLanguage: Language;
     currentLanguage: Language;
   };
-  MODAL_TERM_OF_USE_UPDATE: {
-    acceptTerms: () => void;
-  };
   MODAL_STUB: undefined;
   MODAL_BLACKLIST_TOKEN: {
     token: TokenCurrency;

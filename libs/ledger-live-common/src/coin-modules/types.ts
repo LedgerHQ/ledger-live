@@ -98,7 +98,8 @@ export type PlatformAdapterModule = {
 };
 
 export type AccountModule<A extends Account = Account> = {
-  injectGetAddressParams?(account: A): Record<string, unknown>;
+  injectGetAddressParams?(account: A): Record<string, unknown> | undefined;
+  injectShieldedGetAddressParams?(account: A): Record<string, unknown>;
   [key: string]: unknown;
 };
 

@@ -3,6 +3,7 @@ import type { CardanoAccount, Transaction, TransactionStatus } from "../types";
 import { getDelegateTransactionStatus } from "./delegate";
 import { getSendTransactionStatus } from "./send";
 import { getUndelegateTransactionStatus } from "./undelegate";
+import { getVoteDelegateTransactionStatus } from "./voteDelegate";
 
 type StatusHandler = (
   context: CardanoContext,
@@ -15,6 +16,8 @@ const modeHandlers: Record<string, StatusHandler> = {
   delegate: (_context, account, transaction) => getDelegateTransactionStatus(account, transaction),
   undelegate: (_context, account, transaction) =>
     getUndelegateTransactionStatus(account, transaction),
+  voteDelegate: (_context, account, transaction) =>
+    getVoteDelegateTransactionStatus(account, transaction),
 };
 
 export async function getTransactionStatusByTransactionMode(

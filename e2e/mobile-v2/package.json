@@ -38,9 +38,8 @@
     "ws": "catalog:"
   },
   "scripts": {
-    "allure:generate": "pnpm dlx allure-commandline@2.46.2 generate ./artifacts/allure/results --clean -o ./artifacts/allure/report",
-    "allure:open": "pnpm dlx allure-commandline@2.46.2 open ./artifacts/allure/report",
-    "allure": "pnpm run allure:generate && pnpm run allure:open",
+    "allure:generate": "pnpm dlx allure@3.34.1 generate ./artifacts/allure/results --clean -o ./artifacts/allure/report",
+    "allure:report": "pnpm run allure:generate --open",
     "android": "wdio run ./config/wdio.android.conf.ts",
     "android:debug": "E2E_DEBUG_APP=true wdio run ./config/wdio.android.conf.ts",
     "android:prerelease": "PRODUCTION=true wdio run ./config/wdio.android.conf.ts",

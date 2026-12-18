@@ -4,7 +4,8 @@ import { payCardBalanceInitialState } from "@features/flow-pay-balance/state";
 import { payCardFeatureTourInitialState } from "@features/flow-pay-feature-tour/state";
 import { receiveVerifyHintInitialState } from "@features/flow-receive/state";
 import { initialIdentitiesState } from "@domain/entity-client-identity";
-import { INITIAL_STATE as TRUSTCHAIN_INITIAL_STATE } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { keyRingInitialState, type KeyRingState } from "@domain/entity-key-ring";
+import { keyRingRuntimeExtra } from "@features/platform-key-ring/store";
 import { initialState as POST_ONBOARDING_INITIAL_STATE } from "@ledgerhq/live-common/postOnboarding/reducer";
 import { countervaluesInitialState as COUNTERVALUES_INITIAL_STATE } from "@features/platform-market-countervalues";
 import type { CountervaluesSettings } from "@domain/entity-market-countervalues";
@@ -125,7 +126,7 @@ const INITIAL_STATE: State = {
   settingsNotifications: settingsNotificationsInitialState,
   settingsAssetManagement: settingsAssetManagementInitialState,
   toasts: TOASTS_INITIAL_STATE,
-  trustchain: TRUSTCHAIN_INITIAL_STATE,
+  trustchain: keyRingInitialState,
   wallet: WALLET_INITIAL_STATE,
   walletconnect: WALLET_CONNECT_INITIAL_STATE,
   walletSync: WALLETSYNC_INITIAL_STATE,
@@ -171,7 +172,10 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
     },
   };
 
-  return configureStore({
+  const keyRing = keyRingRuntimeExtra({
+    getState: (): { trustchain: KeyRingState } => store.getState(),
+  });
+  const store = configureStore({
     reducer: reducers,
     middleware: getDefaultMiddleware =>
       applyLlmRTKApiMiddlewares(
@@ -189,6 +193,7 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
               }),
               ...coinMarketCapApiExtra({ coinMarketCapApiUrl: getEnv("CMC_API_URL") }),
               ...earnApiExtra({ earnApiBaseUrl: getEarnApiBaseUrl() }),
+              ...keyRing,
             },
           },
         }),
@@ -197,6 +202,7 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
     preloadedState: state,
     devTools: false,
   });
+  return store;
 }
 
 export type ReduxStore = ReturnType<typeof createStore>;

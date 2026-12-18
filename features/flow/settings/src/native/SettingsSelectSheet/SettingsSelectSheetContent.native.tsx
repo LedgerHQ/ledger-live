@@ -23,6 +23,7 @@ export type SettingsSelectSheetContentProps = Readonly<{
   options: readonly SettingsRowSelectOption[];
   search?: SettingsRowSearch;
   onValueChange: (value: string | null) => void;
+  testID?: string;
 }>;
 
 /** The options of a Settings select, in a sheet; a search field stays pinned above a long list. */
@@ -32,6 +33,7 @@ export function SettingsSelectSheetContent({
   options,
   search,
   onValueChange,
+  testID,
 }: SettingsSelectSheetContentProps) {
   const bottomInset = useBottomSheetBottomInset();
   const contentContainerStyle = { paddingBottom: bottomInset + CONTENT_BOTTOM_SPACING };
@@ -59,10 +61,18 @@ export function SettingsSelectSheetContent({
       {search ? (
         <>
           <Box lx={{ paddingHorizontal: "s16" }}>
-            <BottomSheetHeader density="expanded" title={title} />
-            <SettingsSelectSheetSearch placeholder={search.placeholder} />
+            <BottomSheetHeader
+              density="expanded"
+              title={title}
+              testID={testID && `${testID}-header`}
+            />
+            <SettingsSelectSheetSearch
+              placeholder={search.placeholder}
+              testID={testID && `${testID}-search`}
+            />
           </Box>
           <BottomSheetScrollView
+            testID={testID && `${testID}-options`}
             contentContainerStyle={contentContainerStyle}
             showsVerticalScrollIndicator={false}
             alwaysBounceVertical={false}
@@ -75,11 +85,16 @@ export function SettingsSelectSheetContent({
         </>
       ) : (
         <BottomSheetScrollView
+          testID={testID && `${testID}-options`}
           contentContainerStyle={contentContainerStyle}
           showsVerticalScrollIndicator={false}
           alwaysBounceVertical={false}
         >
-          <BottomSheetHeader density="expanded" title={title} />
+          <BottomSheetHeader
+            density="expanded"
+            title={title}
+            testID={testID && `${testID}-header`}
+          />
           <SettingsSelectSheetOptions leadingByValue={leadingByValue} />
         </BottomSheetScrollView>
       )}
