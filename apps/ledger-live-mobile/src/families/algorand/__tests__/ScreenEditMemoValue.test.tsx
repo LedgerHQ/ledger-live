@@ -52,7 +52,7 @@ describe("algorand ScreenEditMemoValue", () => {
     jest.clearAllMocks();
   });
 
-  it("writes the typed memo to memo, memoType and memoValue when validating", async () => {
+  it("writes the typed memo to memoType and memoValue when validating", async () => {
     const transaction = makeTransaction();
     const { navigation, user } = renderScreen(transaction);
 
@@ -60,7 +60,6 @@ describe("algorand ScreenEditMemoValue", () => {
     await user.press(screen.getByText("Validate memo"));
 
     expect(mockUpdateTransaction).toHaveBeenCalledWith(transaction, {
-      memo: "invoice 42",
       memoType: "note",
       memoValue: "invoice 42",
     });
@@ -70,7 +69,6 @@ describe("algorand ScreenEditMemoValue", () => {
       expect.objectContaining({
         accountId: "algorand-account",
         transaction: expect.objectContaining({
-          memo: "invoice 42",
           memoType: "note",
           memoValue: "invoice 42",
         }),
@@ -81,7 +79,6 @@ describe("algorand ScreenEditMemoValue", () => {
   it("clears every memo field when the input is emptied", async () => {
     const { user } = renderScreen(
       makeTransaction({
-        memo: "to clear",
         memoType: "note",
         memoValue: "to clear",
       }),
@@ -91,7 +88,6 @@ describe("algorand ScreenEditMemoValue", () => {
     await user.press(screen.getByText("Validate memo"));
 
     expect(mockUpdateTransaction).toHaveBeenCalledWith(expect.anything(), {
-      memo: undefined,
       memoType: null,
       memoValue: undefined,
     });

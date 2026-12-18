@@ -24,14 +24,13 @@ describe("algorand MemoTagInput", () => {
     jest.clearAllMocks();
   });
 
-  it("sets memo for the legacy bridge and the note memoType/memoValue for the generic one", async () => {
+  it("sets the note memoType/memoValue", async () => {
     const { user } = render(<MemoTagInput onChange={onChange} />);
 
     await user.type(screen.getByTestId("memo-tag-input"), "test memo");
 
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ value: "test memo" }));
     expect(getLastPatch()(makeTransaction())).toMatchObject({
-      memo: "test memo",
       memoType: "note",
       memoValue: "test memo",
     });
@@ -45,12 +44,10 @@ describe("algorand MemoTagInput", () => {
 
     const patched = getLastPatch()(
       makeTransaction({
-        memo: "old note",
         memoType: "note",
         memoValue: "old note",
       }),
     );
-    expect(patched.memo).toBeUndefined();
     expect(patched.memoType).toBeNull();
     expect(patched.memoValue).toBeUndefined();
   });

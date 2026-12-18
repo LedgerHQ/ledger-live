@@ -111,7 +111,10 @@ describe("algorand opt-in SelectToken", () => {
     expect(mockNavigate).toHaveBeenCalledWith(
       ScreenName.AlgorandOptInSelectDevice,
       expect.objectContaining({
-        transaction: expect.objectContaining({ mode: "optIn", assetId: otherToken.id }),
+        transaction: expect.objectContaining({
+          mode: "optIn",
+          assetReference: otherToken.contractAddress,
+        }),
       }),
     );
   });

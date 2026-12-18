@@ -119,7 +119,6 @@ describe("transaction", () => {
         recipient: "RECIPIENT_ADDRESS",
         fees: "1000",
         memo: "test memo",
-        assetId: "12345",
       };
 
       const result = transactionModule.fromTransactionRaw(raw);
@@ -129,7 +128,6 @@ describe("transaction", () => {
       expect(result.fees).toBeInstanceOf(BigNumber);
       expect(result.fees?.toString()).toBe("1000");
       expect(result.memo).toBe("test memo");
-      expect(result.assetId).toBe("12345");
     });
 
     it("should handle null fees", () => {
@@ -140,7 +138,6 @@ describe("transaction", () => {
         recipient: "RECIPIENT_ADDRESS",
         fees: null,
         memo: undefined,
-        assetId: undefined,
       };
 
       const result = transactionModule.fromTransactionRaw(raw);
@@ -158,7 +155,6 @@ describe("transaction", () => {
         recipient: "RECIPIENT_ADDRESS",
         fees: new BigNumber("1000"),
         memo: "test memo",
-        assetId: "12345",
       };
 
       const result = transactionModule.toTransactionRaw(transaction);
@@ -167,7 +163,6 @@ describe("transaction", () => {
       expect(result.mode).toBe("send");
       expect(result.fees).toBe("1000");
       expect(result.memo).toBe("test memo");
-      expect(result.assetId).toBe("12345");
     });
 
     it("should handle null fees", () => {
@@ -178,7 +173,6 @@ describe("transaction", () => {
         recipient: "RECIPIENT_ADDRESS",
         fees: null,
         memo: undefined,
-        assetId: undefined,
       };
 
       const result = transactionModule.toTransactionRaw(transaction);
@@ -196,7 +190,6 @@ describe("transaction", () => {
         recipient: "SOME_ADDRESS",
         fees: new BigNumber("2000"),
         memo: "round trip test",
-        assetId: "99999",
       };
 
       const raw = transactionModule.toTransactionRaw(original);
@@ -206,7 +199,6 @@ describe("transaction", () => {
       expect(restored.mode).toBe(original.mode);
       expect(restored.fees?.toString()).toBe(original.fees?.toString());
       expect(restored.memo).toBe(original.memo);
-      expect(restored.assetId).toBe(original.assetId);
     });
 
     it("should preserve the shared memo fields", () => {
@@ -219,7 +211,6 @@ describe("transaction", () => {
         memo: "hello",
         memoType: "note",
         memoValue: "hello",
-        assetId: undefined,
       };
 
       const restored = transactionModule.fromTransactionRaw(
@@ -238,7 +229,6 @@ describe("transaction", () => {
         recipient: "SOME_ADDRESS",
         fees: new BigNumber("1000"),
         memo: undefined,
-        assetId: undefined,
         nonce: new BigNumber(0),
         assetReference: "31566704",
         assetOwner: "SOME_ADDRESS",
@@ -259,7 +249,6 @@ describe("transaction", () => {
         recipient: "RECIPIENT_ADDRESS",
         fees: new BigNumber("1000"),
         memo: undefined,
-        assetId: undefined,
       };
 
       expect(transactionModule.toTransactionRaw(transaction)).not.toHaveProperty("nonce");
@@ -273,7 +262,6 @@ describe("transaction", () => {
         recipient: "RECIPIENT_ADDRESS",
         fees: "1000",
         memo: undefined,
-        assetId: undefined,
       };
 
       expect(transactionModule.fromTransactionRaw(raw).nonce).toEqual(new BigNumber(0));

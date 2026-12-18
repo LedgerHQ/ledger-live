@@ -25,12 +25,3 @@ export function computeMinimumBalance(nbAssets: number, isOptingIn = false): big
   const newAsset = isOptingIn ? 1n : 0n;
   return base * (1n + BigInt(nbAssets) + newAsset);
 }
-
-/**
- * Compute max spendable balance for an Algorand account
- */
-export function computeMaxSpendable(balance: bigint, nbAssets: number, isOptingIn = false): bigint {
-  const minBalance = computeMinimumBalance(nbAssets, isOptingIn);
-  const maxSpendable = balance - minBalance;
-  return maxSpendable > 0n ? maxSpendable : 0n;
-}

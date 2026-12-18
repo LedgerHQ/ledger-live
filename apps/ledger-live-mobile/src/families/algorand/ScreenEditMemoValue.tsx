@@ -22,7 +22,7 @@ type Props = BaseComposite<
 function AlgorandEditMemo({ navigation, route }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation();
-  const [memo, setMemo] = useState(route.params.transaction.memo ?? undefined);
+  const [memo, setMemo] = useState(route.params.transaction.memoValue ?? undefined);
   const account = route.params.account;
   const bridge = useAccountBridge<AlgorandTransaction>(account);
   const onValidateText = useCallback(() => {

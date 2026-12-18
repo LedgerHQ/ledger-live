@@ -66,8 +66,7 @@ async function getDeviceTransactionConfig({
   status: TransactionStatus;
 }): Promise<Array<DeviceTransactionField>> {
   const { mode, assetReference } = transaction;
-  const assetId =
-    transaction.assetId ?? (assetReference ? addPrefixToken(assetReference) : undefined);
+  const tokenId = assetReference ? addPrefixToken(assetReference) : undefined;
   const { estimatedFees } = status;
   let fields: Array<DeviceTransactionField> = [];
 
@@ -90,12 +89,12 @@ async function getDeviceTransactionConfig({
         });
       }
 
-      if (assetId) {
-        const token = await getCryptoAssetsStore().findTokenById(assetId);
+      if (tokenId) {
+        const token = await getCryptoAssetsStore().findTokenById(tokenId);
         fields.push({
           type: "text",
           label: "Asset ID",
-          value: token ? displayTokenValue(token) : `#${extractTokenId(assetId)}`,
+          value: token ? displayTokenValue(token) : `#${extractTokenId(tokenId)}`,
         });
       }
 
