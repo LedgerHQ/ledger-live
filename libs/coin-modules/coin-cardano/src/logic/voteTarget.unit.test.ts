@@ -8,6 +8,7 @@ import {
   isSameVoteTarget,
   normalizeVoteTarget,
   parseDRepId,
+  voteTargetFromBackend,
   type DRepCredential,
   type VoteTarget,
 } from "./voteTarget";
@@ -243,6 +244,53 @@ describe("DRep ID", () => {
       ["a DRep and no vote delegation", keyTarget, undefined, false],
     ])("compares %s", (_name, target, dRepHex, expected) => {
       expect(isSameVoteTarget(target, dRepHex)).toBe(expected);
+    });
+  });
+
+  describe("voteTargetFromBackend", () => {
+    const header = (credential: DRepCredential) => (credential.type === "keyHash" ? "22" : "23");
+
+    it.each(vectors)("reads the CIP-129 hex of the $name", ({ dRepId, credential }) => {
+      expect(voteTargetFromBackend(`${header(credential)}${credential.hash}`)).toEqual({
+        type: "drep",
+        dRepId,
+      });
+    });
+
+    it("reads the CIP-129 hex in uppercase", () => {
+      const hash = "ab".repeat(28);
+      expect(voteTargetFromBackend(`22${hash}`.toUpperCase())).toEqual({
+        type: "drep",
+        dRepId: formatDRepId({ type: "keyHash", hash }),
+      });
+    });
+
+    it.each([
+      ["2", ABSTAIN_VOTE_TARGET],
+      ["3", NO_CONFIDENCE_VOTE_TARGET],
+    ])("reads code %s as its predefined target", (code, target) => {
+      expect(voteTargetFromBackend(code)).toEqual(target);
+    });
+
+    it.each<[string, string | undefined]>([
+      ["nothing", undefined],
+      ["an empty string", ""],
+      ["an unknown short code", "4"],
+      ["a hash without a header byte", ONES],
+      ["a payload with a trailing byte", `22${ONES}00`],
+      ["a payload that is not hex", `22${"zz".repeat(28)}`],
+      ["a committee header", `12${ONES}`],
+      ["an unknown credential type", `20${ONES}`],
+    ])("returns undefined for %s", (_name, dRepHex) => {
+      expect(voteTargetFromBackend(dRepHex)).toBeUndefined();
+    });
+
+    it.each(vectors)("agrees with isSameVoteTarget for the $name", ({ dRepId, credential }) => {
+      const dRepHex = `${header(credential)}${credential.hash}`;
+      const target = voteTargetFromBackend(dRepHex);
+
+      expect(target).toEqual({ type: "drep", dRepId });
+      expect(target && isSameVoteTarget(target, dRepHex)).toBe(true);
     });
   });
 });
