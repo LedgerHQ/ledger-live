@@ -41,6 +41,7 @@ export const somnia = currency({
     {
       tx: "https://explorer.somnia.network/tx/$hash",
       address: "https://explorer.somnia.network/address/$address",
+      validator: "https://explorer.somnia.network/validators/$address",
     },
   ],
 });
