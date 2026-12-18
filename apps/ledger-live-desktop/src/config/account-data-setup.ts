@@ -1,11 +1,17 @@
-import { createDynamicMiddleware, type Middleware } from "@reduxjs/toolkit";
+import {
+  createDynamicMiddleware,
+  type Middleware,
+  type ThunkDispatch,
+  type UnknownAction,
+} from "@reduxjs/toolkit";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import {
   addDiscoveredAccounts as storeDiscoveredAccounts,
   type DiscoveredAccountToAdd,
 } from "@features/platform-account-add";
-import type { AccountDataSource } from "@domain/api-account-data";
+import { getAccountDataRuntime, type AccountDataSource } from "@domain/api-account-data";
+import type { AccountAssetBalance } from "@domain/entity-account-balance";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { withCountervalues, type CountervaluesHost } from "@domain/api-market-countervalues";
 import {
@@ -163,6 +169,17 @@ export function addDiscoveredAccounts(
       );
     },
   });
+}
+
+/** The balances of a discovered account, asked to the ranked account data sources: the account need not be held yet. */
+export function readDiscoveredBalances(
+  descriptor: AccountDescriptor,
+  dispatch: ThunkDispatch<unknown, unknown, UnknownAction>,
+  signal: AbortSignal,
+): Promise<readonly AccountAssetBalance[]> {
+  return dispatch((_dispatch, _getState, extra) =>
+    getAccountDataRuntime(extra).router.read("balance", descriptor, { signal }),
+  ).then(({ data }) => data);
 }
 
 /** The legacy accounts the store holds for these descriptors, in that order; a descriptor no legacy account backs is left out. */

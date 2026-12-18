@@ -271,7 +271,7 @@ describe("Debug hub with newSettings on", () => {
   it("lists the desktop tools of Features and flows", () => {
     renderDebug({ route: "/settings/debug/featuresAndFlows" });
 
-    expect(screen.getByText("(16)")).toBeVisible();
+    expect(screen.getByText("(17)")).toBeVisible();
     [
       "Product and release tours",
       "Install set of apps",
@@ -287,6 +287,7 @@ describe("Debug hub with newSettings on", () => {
       "Braze content cards",
       "Generic awareness modal",
       "Analytics consent QA",
+      "Add account",
     ].forEach(title => expect(screen.getByText(title)).toBeVisible());
   });
 

@@ -49,6 +49,8 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly scanRules?: () => ScanRules;
+  /** Reads the balance of a found account the wallet does not hold yet; the signal aborts when the scan restarts or the flow closes. A row stays hidden until its read ends, and Continue waits for the selected rows. */
+  readonly readBalance?: (descriptor: AccountDescriptor, signal: AbortSignal) => Promise<string>;
   readonly device?: AddAccountDevice;
   readonly toDevice?: (connection: DeviceConnectionResult) => ConnectedAddAccountDevice;
   readonly isToken?: boolean;
