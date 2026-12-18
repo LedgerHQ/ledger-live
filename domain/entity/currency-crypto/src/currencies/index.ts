@@ -162,6 +162,7 @@ export * from "./telos_evm";
 export * from "./tezos";
 export * from "./ton";
 export * from "./tron";
+export * from "./tron_testnet";
 export * from "./unichain";
 export * from "./unichain_sepolia";
 export * from "./vechain";
