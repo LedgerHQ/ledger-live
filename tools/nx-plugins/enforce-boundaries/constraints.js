@@ -202,6 +202,19 @@ const DEVTOOLS_HOST_APP_RULE =
 const DEVTOOLS_HOST_FOLDER_RULE =
   "A file outside a DEVTOOLS_HOST_APPS `allowedUnder` folder may reach a file under it, statically or through `import()` / `lazy(() => import(...))`, only when that file is one of the app's `entries`: product code reaches the DevTools folder only through its entries, so no product code depends on a tool module at runtime. Test files (`*.test.*`, `__tests__/`, `__integrations__/`) are exempt.";
 
+/**
+ * The Browser workspace entry of `@devtools/shell`, the folder that holds its code, and the roots
+ * that may not reach either; see `DEVTOOLS_WORKSPACE_RULE`.
+ */
+const DEVTOOLS_WORKSPACE = {
+  specifier: "@devtools/shell/workspace",
+  folder: "devtools/shell/src/workspace",
+  checkedRoots: [...DEVTOOLS_HOST_APPS.map(app => app.root), "devtools"],
+};
+
+const DEVTOOLS_WORKSPACE_RULE =
+  "No file under the DEVTOOLS_WORKSPACE `checkedRoots` (Desktop, Mobile, `devtools/`) may import `@devtools/shell/workspace`, or a file of its folder by relative path, unless it is in that folder: Desktop and Mobile never bundle the Browser workspace, which only `apps/web-tools` imports.";
+
 module.exports = {
   DEP_CONSTRAINTS,
   BOUNDARY_EXCEPTIONS,
@@ -218,4 +231,6 @@ module.exports = {
   DEVTOOLS_HOST_APPS,
   DEVTOOLS_HOST_APP_RULE,
   DEVTOOLS_HOST_FOLDER_RULE,
+  DEVTOOLS_WORKSPACE,
+  DEVTOOLS_WORKSPACE_RULE,
 };
