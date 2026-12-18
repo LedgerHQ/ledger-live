@@ -28,6 +28,7 @@ export const SCANNING_MODE = "usb";
 export function useConnectNewDeviceTracking(
   state: ConnectNewDeviceUIState,
   checkIsNewDevice: (device: Device) => boolean,
+  handedOffRef: Readonly<{ current: boolean }>,
 ): void {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
 
@@ -90,14 +91,15 @@ export function useConnectNewDeviceTracking(
     const latest = latestRef;
     const failure = failureRef;
     const isConnected = isConnectedRef;
+    const handedOff = handedOffRef;
 
     return () => {
-      if (isConnected.current) return;
+      if (isConnected.current || handedOff.current) return;
       trackDeviceflowCanceled({
         sourceFlow: latest.current.sourceFlow,
         extraProperties: latest.current.analyticsProperties,
         failure: failure.current,
       });
     };
-  }, []);
+  }, [handedOffRef]);
 }

@@ -112,6 +112,7 @@ const createConnectNewDeviceStateMachine = <
         params.output === true,
       isEmbedded: ({ context }) => context.embedded,
       isAutoConnectEnabled: ({ context }) => context.autoConnect,
+      skipSuccessDelay: ({ context }) => context.successDelay <= 0,
       hasOneAvailableDevice: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
         countMergedAvailableDevices(context, params.devices) === 1,
       hasAvailableDevices: ({ context }, params: { devices: Array<DiscoveredDevice> }) =>
@@ -454,13 +455,23 @@ const createConnectNewDeviceStateMachine = <
             dmk: context.dmk,
             discoveredDevice: context.selectedDevice!,
           }),
-          onDone: {
-            target: "Connected",
-            actions: {
-              type: "assignSessionId",
-              params: ({ event }) => ({ sessionId: event.output }),
+          onDone: [
+            {
+              guard: "skipSuccessDelay",
+              target: "Done",
+              actions: {
+                type: "assignSessionId",
+                params: ({ event }) => ({ sessionId: event.output }),
+              },
             },
-          },
+            {
+              target: "Connected",
+              actions: {
+                type: "assignSessionId",
+                params: ({ event }) => ({ sessionId: event.output }),
+              },
+            },
+          ],
           onError: {
             target: "ConnectionError",
             actions: {

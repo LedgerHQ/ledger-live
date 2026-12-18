@@ -687,6 +687,25 @@ describe("ConnectNewDeviceStateMachine", () => {
       setup.lastState(ConnectNewDeviceUIStateTypes.Done);
     });
 
+    it("should go straight to Done without emitting Connected when the success delay is zero", async () => {
+      const setup = setupTest({ successDelay: 0 });
+
+      await connectToNanoX(setup);
+
+      setup.lastState(ConnectNewDeviceUIStateTypes.Done);
+      expect(setup.states.map(state => state.type)).not.toContain(
+        ConnectNewDeviceUIStateTypes.Connected,
+      );
+    });
+
+    it("should call onConnected once when the success delay is zero", async () => {
+      const setup = setupTest({ successDelay: 0 });
+
+      await connectToNanoX(setup);
+
+      expect(setup.onConnected).toHaveBeenCalledTimes(1);
+    });
+
     it("should call onConnected once with the connection result when Done", async () => {
       const connectedDevice = makeConnectedDevice();
       const setup = setupTest({ connectedDevice });
