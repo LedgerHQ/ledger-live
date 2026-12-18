@@ -27,8 +27,11 @@ export type TronifyProviderConfig = {
   paymentAddresses?: string[];
   /** Most one rental paid in USDT may cost, in USDT. Optional — defaults to 10. */
   maxRentAmount?: number;
-  /** `true` allows paying the rent in TRX. Optional — any other value keeps it off. */
-  trxPaymentEnabled?: boolean;
+  /**
+   * `true` allows paying the rent in TRX. Optional — any other value keeps it off. Not named
+   * `trxPaymentEnabled`: older builds read that key and lack the checks a TRX rent needs.
+   */
+  payInTrxEnabled?: boolean;
   /** Most one rental paid in TRX may cost, in TRX. Optional — defaults to 30. */
   maxRentAmountTrx?: number;
   /** How far the order may exceed the fee approved on Review, as a fraction. Optional — defaults to 0.05. */

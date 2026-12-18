@@ -21,7 +21,6 @@ const ORDER = {
   transaction: {},
   payCoinCode: "USDT",
   payCoinAmt: "3.2",
-  paymentExpiresAt: Date.now() + 6 * 60_000,
   delivery: RENT_TERMS,
 };
 

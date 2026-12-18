@@ -9,18 +9,17 @@ import { bitcoinPickingStrategy } from "@ledgerhq/live-common/families/bitcoin/t
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import { SEND_FLOW_SOURCE } from "@ledgerhq/live-common/flows/send/types";
 import {
-  holdRent,
-  markRentSubmitted,
+  loadRents,
   resetRentsForTests,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import { SponsoredTransferBlockedError } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredTransfer";
 import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
 import {
-  RENT,
   RENT_DELIVERED,
   RENT_PAID_ONLY,
   RENT_TERMS,
 } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/rent";
+import { fakeRentStorage } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/rentStorage";
 import { SponsoredDeliveryTimeoutError } from "@ledgerhq/live-common/flows/send/sponsored/errors";
 import { RENT_HOLD_REFRESH_INTERVAL_MS } from "@ledgerhq/live-common/flows/send/sponsored/usePendingRentDelivery";
 import type { SponsoredCoinApi } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
@@ -32,6 +31,7 @@ import {
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { mockContact, mockContactAddress } from "@domain/entity-contact/schema.mock";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
 import {
   TRON_USDT_FEE_ASSET,
   createMockTronUsdtAccount,
@@ -1142,8 +1142,7 @@ describe("Send Flow Integration", () => {
       },
       payCoinCode: "USDT",
       payCoinAmt: "3.2",
-      paymentExpiresAt: Date.now() + 6 * 60_000,
-      delivery: RENT_TERMS,
+      delivery: { ...RENT_TERMS, paymentExpiresAt: Date.now() + 6 * 60_000 },
     };
     const RENT_PAYMENT = { asset: TRON_USDT_FEE_ASSET, amount: 3_200_000n };
 
@@ -1160,11 +1159,11 @@ describe("Send Flow Integration", () => {
     // Fake timers for the whole test: SponsoredPolling's setInterval stops act() settling under real
     // timers, and switching mid-test breaks other microtask chains.
     beforeEach(() => {
+      resetRentsForTests();
       jest.useFakeTimers();
     });
 
     afterEach(() => {
-      resetRentsForTests();
       jest.useRealTimers();
     });
 
@@ -1283,7 +1282,7 @@ describe("Send Flow Integration", () => {
       });
     });
 
-    it("holds back the Tronify offer and says why while a paid rent is still arriving", async () => {
+    it("holds back the Tronify offer and says why while a rent paid before a restart is still arriving", async () => {
       const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
       const readRentSettlement = jest.fn().mockResolvedValue("open");
       const estimateSponsoredFeeQuote = jest.fn().mockResolvedValue({
@@ -1294,14 +1293,9 @@ describe("Send Flow Integration", () => {
         topUp: NO_TOP_UP,
       });
       mockTronifySeam({ estimateSponsoredFeeQuote, readRentDelivery, readRentSettlement });
-      // Left behind by an earlier Send of this account that paid its rent and was closed.
-      holdRent({
-        mainAccountId: tronAccount.id,
-        rent: RENT,
-        energyNeeded: 1_000n,
-        transfer: null,
-      });
-      markRentSubmitted(RENT.paymentTxId);
+      const paidBeforeRestart = mockPendingEnergyRent({ mainAccountId: tronAccount.id });
+      resetRentsForTests(null);
+      await loadRents(fakeRentStorage([paidBeforeRestart]));
       // A USDT send: the landed rent lowers its fee, unlike a TRX send's.
       setMockTransaction(
         createMinimalTronTransaction({

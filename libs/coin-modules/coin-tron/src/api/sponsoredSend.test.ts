@@ -54,7 +54,7 @@ const sendUsdt: TransactionIntent<TronMemo, TronTxData> = {
   data: { type: "tron" },
 };
 
-const contextWith = (trxPaymentEnabled?: boolean) => ({
+const contextWith = (payInTrxEnabled?: boolean) => ({
   logger: jest.fn(),
   config: jest.fn<Promise<TronCoinConfig>, []>().mockResolvedValue({
     status: { type: "active" },
@@ -65,7 +65,7 @@ const contextWith = (trxPaymentEnabled?: boolean) => ({
         url: "https://open.tronify.io",
         sourceFlag: "ledger",
         paymentAddresses: ["TDii6vao7xyWg2rKPbCPWVRpSmne8xcqYx"],
-        trxPaymentEnabled,
+        payInTrxEnabled,
       },
     },
   } as unknown as TronCoinConfig),
@@ -255,9 +255,9 @@ describe("createSponsoredSendApi with the TRX option", () => {
         transaction: realTrxOrder.transaction,
         payCoinCode: "TRX",
         payCoinAmt: "1.535",
-        paymentExpiresAt: TRX_PAYMENT_EXPIRES_AT,
         delivery: {
           orderedAt: ORDERED_AT,
+          paymentExpiresAt: TRX_PAYMENT_EXPIRES_AT,
           expectedEnergy: BigInt(ENERGY_USED),
           rentalSeconds: 600,
           payment: { payCoin: "TRX", payee: PAYEE, amount: 1_535_000n },
@@ -312,9 +312,9 @@ describe("createSponsoredSendApi ordering in USDT", () => {
           ),
         ).resolves.toEqual({
           ...usdtOrder,
-          paymentExpiresAt: USDT_PAYMENT_EXPIRES_AT,
           delivery: {
             orderedAt: ORDERED_AT,
+            paymentExpiresAt: USDT_PAYMENT_EXPIRES_AT,
             expectedEnergy: BigInt(2 * ENERGY_USED),
             rentalSeconds: 600,
             payment: { payCoin: "USDT", payee: PAYEE, amount: 3_210_580n },

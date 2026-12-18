@@ -534,9 +534,9 @@ export async function craftEnergyRentTransaction(
     }
     return {
       ...order,
-      paymentExpiresAt: payment.expiresAt,
       delivery: {
         orderedAt,
+        paymentExpiresAt: payment.expiresAt,
         expectedEnergy: energyOffered,
         rentalSeconds: provider.rentalSeconds(request),
         payment: {

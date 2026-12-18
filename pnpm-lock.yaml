@@ -1238,6 +1238,9 @@ importers:
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../../domain/entity/network
+      '@domain/entity-pending-energy-rent':
+        specifier: workspace:*
+        version: link:../../domain/entity/pending-energy-rent
       '@domain/entity-predictions':
         specifier: workspace:^
         version: link:../../domain/entity/predictions
@@ -2287,6 +2290,9 @@ importers:
       '@domain/entity-market-index-altcoin-season':
         specifier: workspace:^
         version: link:../../domain/entity/market-index-altcoin-season
+      '@domain/entity-pending-energy-rent':
+        specifier: workspace:*
+        version: link:../../domain/entity/pending-energy-rent
       '@domain/entity-predictions':
         specifier: workspace:^
         version: link:../../domain/entity/predictions
@@ -10286,6 +10292,43 @@ importers:
       '@domain/entity-currency-crypto':
         specifier: workspace:*
         version: link:../currency-crypto
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@ledgerhq/test-quarantine':
+        specifier: workspace:*
+        version: link:../../../support/test-quarantine
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
+  domain/entity/pending-energy-rent:
+    dependencies:
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -24664,6 +24707,9 @@ importers:
       '@domain/entity-network':
         specifier: workspace:^
         version: link:../../domain/entity/network
+      '@domain/entity-pending-energy-rent':
+        specifier: workspace:^
+        version: link:../../domain/entity/pending-energy-rent
       '@domain/entity-recent-addresses':
         specifier: workspace:^
         version: link:../../domain/entity/recent-addresses

@@ -13,6 +13,12 @@ import agentIntentIdentityReducer, {
   AGENT_INTENT_IDENTITY_KEY,
 } from "@domain/entity-agent-intent-identity";
 import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
+import {
+  areRentsLoaded,
+  getRentHold,
+  resetRentsForTests,
+} from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import LedgerStoreProvider from "./LedgerStore";
 
 const mockGetSettings = jest.fn<Promise<unknown>, []>(() => Promise.resolve(undefined));
@@ -29,6 +35,7 @@ const mockGetReceiveVerifyHintState = jest.fn<Promise<unknown>, []>(() =>
   Promise.resolve(undefined),
 );
 const mockGetAgentIntentIdentity = jest.fn<Promise<unknown>, []>(() => Promise.resolve(undefined));
+const mockLoadPendingEnergyRents = jest.fn<Promise<unknown>, []>(() => Promise.resolve(undefined));
 
 jest.mock("../db", () => {
   const empty = () => Promise.resolve(undefined);
@@ -56,6 +63,10 @@ jest.mock("../db", () => {
     getAccountAnalyticsIntroductionState: empty,
     getTrustchainState: empty,
     getAgentIntentIdentity: () => mockGetAgentIntentIdentity(),
+    pendingEnergyRentStorage: {
+      load: () => mockLoadPendingEnergyRents(),
+      save: () => Promise.resolve(),
+    },
     getWalletExportState: empty,
     getLargeMoverState: empty,
     getIdentities: empty,
@@ -330,6 +341,49 @@ describe("LedgerStoreProvider", () => {
 
       expect(screen.getByText("ready")).toBeOnTheScreen();
       expect(store.getState()[AGENT_INTENT_IDENTITY_KEY].isHydrated).toBe(false);
+    });
+  });
+
+  describe("pending energy rents", () => {
+    beforeEach(() => {
+      resetRentsForTests(null);
+      mockLoadPendingEnergyRents.mockReset().mockResolvedValue(undefined);
+    });
+
+    it("should hold the accounts of the stored rents", async () => {
+      const rent = mockPendingEnergyRent();
+      mockLoadPendingEnergyRents.mockResolvedValue([rent]);
+      const store = createStore();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(getRentHold(rent.mainAccountId)?.rent.paymentTxId).toBe(rent.paymentTxId);
+    });
+
+    it("should boot while the read of the rents never answers", async () => {
+      mockLoadPendingEnergyRents.mockReturnValue(new Promise(() => {}));
+      const store = createStore();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(screen.getByText("ready")).toBeOnTheScreen();
+      expect(areRentsLoaded()).toBe(false);
+    });
+
+    it("should boot but leave the rents unread when they cannot be read", async () => {
+      mockLoadPendingEnergyRents.mockRejectedValue(corruptValueError());
+      const store = createStore();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(screen.getByText("ready")).toBeOnTheScreen();
+      expect(areRentsLoaded()).toBe(false);
     });
   });
 

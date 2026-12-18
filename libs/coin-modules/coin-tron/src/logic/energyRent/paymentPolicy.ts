@@ -51,7 +51,7 @@ function readNumber(
 }
 
 const trxPaymentSwitch = (config: TronCoinConfig): unknown =>
-  config.energyRent?.tronify?.trxPaymentEnabled;
+  config.energyRent?.tronify?.payInTrxEnabled;
 
 /** USDT is always allowed; TRX needs its coin-config switch on. */
 export function isPayCoinEnabled(config: TronCoinConfig, payCoin: RentPayCoin): boolean {
@@ -61,7 +61,7 @@ export function isPayCoinEnabled(config: TronCoinConfig, payCoin: RentPayCoin): 
 export function assertPayCoinEnabled(config: TronCoinConfig, payCoin: RentPayCoin): void {
   if (!isPayCoinEnabled(config, payCoin)) {
     throw new EnergyRentProviderNotConfigured(
-      `Tronify rent cannot be paid in TRX: coin-config trxPaymentEnabled is ${String(trxPaymentSwitch(config))}`,
+      `Tronify rent cannot be paid in TRX: coin-config payInTrxEnabled is ${String(trxPaymentSwitch(config))}`,
     );
   }
 }

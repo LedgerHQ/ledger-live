@@ -2,16 +2,25 @@
  * @jest-environment jsdom
  */
 import { act, renderHook } from "@testing-library/react";
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
 import { log } from "@ledgerhq/logs";
 import type { SponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
 import {
   getRentHold,
   holdRent,
+  loadRents,
   markRentSubmitted,
   resetRentsForTests,
   settleRent,
 } from "../../../bridge/generic-coin-framework/sponsoredRents";
-import { RENT, RENT_DELIVERED, RENT_PAID_ONLY, RENT_PAYMENT_FAILED } from "./fixtures/rent";
+import {
+  RENT,
+  RENT_DELIVERED,
+  RENT_PAID_ONLY,
+  RENT_PAYMENT_FAILED,
+  RENT_PAYMENT_UNKNOWN,
+} from "./fixtures/rent";
+import { fakeRentStorage } from "./fixtures/rentStorage";
 import { RENT_HOLD_REFRESH_INTERVAL_MS, usePendingRentDelivery } from "./usePendingRentDelivery";
 
 jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
@@ -22,7 +31,6 @@ const payRent = ({ paymentTxId = "txA", mainAccountId = ACCOUNT_ID, submitted = 
   holdRent({
     mainAccountId,
     rent: { ...RENT, paymentTxId },
-    energyNeeded: 64_285n,
     transfer: null,
   });
   if (submitted) markRentSubmitted(paymentTxId);
@@ -71,6 +79,23 @@ describe("usePendingRentDelivery", () => {
 
     expect(result.current).toEqual({ rentArriving: false, deliveredAt: null });
     expect(seam.readRentDelivery).not.toHaveBeenCalled();
+  });
+
+  it("reads a rent loaded from an earlier run, and frees what was reserved for it when it was never paid", async () => {
+    resetRentsForTests(null);
+    const seam = makeSeam();
+    seam.readRentDelivery.mockResolvedValue(RENT_PAYMENT_UNKNOWN);
+    seam.readRentSettlement.mockResolvedValue("neverPaid");
+    const { result } = renderDelivery({ seam });
+    await advance(0);
+    expect(seam.readRentDelivery).not.toHaveBeenCalled();
+
+    const saved = mockPendingEnergyRent({ mainAccountId: ACCOUNT_ID, paymentTxId: "txA" });
+    await act(() => loadRents(fakeRentStorage([saved])));
+    await advance(0);
+
+    expect(releasePendingOperation).toHaveBeenCalledWith("txA");
+    expect(result.current).toEqual({ rentArriving: false, deliveredAt: null });
   });
 
   it("keeps the hold from the delivery until the chain settles the rent", async () => {

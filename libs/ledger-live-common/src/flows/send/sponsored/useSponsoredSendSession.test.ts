@@ -6,6 +6,7 @@ import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import type { Account, AccountLike, Operation, TokenAccount } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { mockPendingEnergyRent } from "@domain/entity-pending-energy-rent/schema.mock";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
@@ -14,11 +15,13 @@ import type { Transaction } from "../../../generated/types";
 import {
   getRentHold,
   holdRent,
+  loadRents,
   markRentSubmitted,
   resetRentsForTests,
 } from "../../../bridge/generic-coin-framework/sponsoredRents";
 import { TRX_FEE_ASSET } from "./fixtures/approvedOffer";
 import { RENT, RENT_DELIVERED, RENT_PAID_ONLY, RENT_PAYMENT_FAILED } from "./fixtures/rent";
+import { fakeRentStorage } from "./fixtures/rentStorage";
 import { USDT_CONTRACT, USDT_RENT_PAYMENT as RENT_PAYMENT } from "./fixtures/usdt";
 import type { SponsoredShortfall } from "./offerAffordability";
 import { SPONSORED_PHASE } from "./types";
@@ -152,6 +155,23 @@ describe("useSponsoredSendSession", () => {
     expect(result.current.seam).toBeNull();
     expect(result.current.intent).toBeNull();
     expect(mockGetSponsoredCoinApi).not.toHaveBeenCalled();
+  });
+
+  it("loads nothing until the rents of an earlier run are read", async () => {
+    resetRentsForTests(null);
+    setOrchestrationState({ phase: SPONSORED_PHASE.IDLE });
+    const { result } = renderSession();
+    await act(async () => {});
+    expect(result.current.seam).toBeNull();
+    expect(result.current.rentArriving).toBe(false);
+    expect(mockGetSponsoredCoinApi).not.toHaveBeenCalled();
+    expect(seam.checkEligibility).not.toHaveBeenCalled();
+
+    const saved = mockPendingEnergyRent({ mainAccountId: tronAccount.id });
+    await act(() => loadRents(fakeRentStorage([saved])));
+
+    await waitFor(() => expect(result.current.seam).toBe(seam));
+    expect(result.current.rentArriving).toBe(true);
   });
 
   it("resolves the main account's seam and builds the intent against the family", async () => {
@@ -400,7 +420,6 @@ describe("useSponsoredSendSession", () => {
       holdRent({
         mainAccountId: tronAccount.id,
         rent: RENT,
-        energyNeeded: 64_285n,
         transfer: null,
       });
       markRentSubmitted(RENT.paymentTxId);

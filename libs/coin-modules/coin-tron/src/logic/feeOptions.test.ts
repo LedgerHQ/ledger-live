@@ -30,10 +30,10 @@ const activatedConfig = {
   energyRent: { provider: "tronify", tronify: TRONIFY_SETTINGS },
 } as unknown as TronCoinConfig;
 
-const withTrxSwitch = (trxPaymentEnabled: unknown) =>
+const withTrxSwitch = (payInTrxEnabled: unknown) =>
   ({
     ...activatedConfig,
-    energyRent: { provider: "tronify", tronify: { ...TRONIFY_SETTINGS, trxPaymentEnabled } },
+    energyRent: { provider: "tronify", tronify: { ...TRONIFY_SETTINGS, payInTrxEnabled } },
   }) as unknown as TronCoinConfig;
 
 const notActivatedConfig = {

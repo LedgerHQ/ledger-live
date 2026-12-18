@@ -104,6 +104,8 @@ export type SponsoredState = Readonly<{
   phase: SponsoredPhase;
   order: EnergyRentOrder | null;
   // Coupled to order: cleared on retry-recraft, re-set at CRAFT_SUCCESS.
+  /** The payment of the account's newest rent when this order was requested. */
+  rentBeforeOrder: string | null;
   toSign: string | null;
   rentPayment: RentPayment | null;
   payerAddress: string | null;

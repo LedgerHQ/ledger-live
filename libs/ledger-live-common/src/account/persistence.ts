@@ -149,6 +149,7 @@ function tokenAccountPersistedStateChanged(prev: TokenAccount, next: TokenAccoun
     prev.id !== next.id ||
     !prev.balance.eq(next.balance) ||
     prev.operationsCount !== next.operationsCount ||
+    prev.pendingOperations.length !== next.pendingOperations.length ||
     // As for main accounts: swaps recorded on a token account (e.g. a perps withdraw) are saved.
     swapHistoryChanged(prev.swapHistory, next.swapHistory)
   );

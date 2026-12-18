@@ -68,8 +68,6 @@ export type EnergyRentOrder = {
 
 /** An order whose payment passed the checks run before signing. */
 export type VerifiedEnergyRentOrder = EnergyRentOrder & {
-  /** When the payment stops being valid on-chain, in ms since epoch: the `expiration` of its bytes. */
-  paymentExpiresAt: number;
   delivery: RentDeliveryTerms;
 };
 

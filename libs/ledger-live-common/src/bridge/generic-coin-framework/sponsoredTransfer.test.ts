@@ -68,7 +68,7 @@ const accountWith = (native: Operation[], token: Operation[] = []): Account => (
 const account = accountWith([]);
 
 const payRent = (transfer: RentedTransfer | null = TRANSFER) => {
-  holdRent({ mainAccountId: account.id, rent: RENT, energyNeeded: 64_285n, transfer });
+  holdRent({ mainAccountId: account.id, rent: RENT, transfer });
   markRentSubmitted(RENT.paymentTxId);
 };
 

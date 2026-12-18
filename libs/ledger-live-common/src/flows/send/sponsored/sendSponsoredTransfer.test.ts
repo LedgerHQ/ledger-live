@@ -98,7 +98,6 @@ beforeEach(() => {
   holdRent({
     mainAccountId: ACCOUNT_ID,
     rent: RENT,
-    energyNeeded: 64_285n,
     transfer: {
       sender: "TPayer",
       recipient: "TRecipient",

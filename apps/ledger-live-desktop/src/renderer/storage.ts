@@ -3,6 +3,7 @@ import { db } from "~/renderer/bridge";
 import type { Serializable } from "~/bridge/contract";
 import { getEnv } from "@shared/env";
 import type { ConfigSelectionId } from "@shared/app-config";
+import type { RentStorage } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import { useDBRaw } from "@ledgerhq/live-common/hooks/useDBRaw";
 import { DiscoverDB } from "@ledgerhq/live-common/wallet-api/types";
 import accountModel from "~/helpers/accountModel";
@@ -22,6 +23,7 @@ import { knownDevicesStoreSelector } from "./reducers/knownDevices";
 import { ExportedWalletState } from "~/renderer/reducers/wallet";
 import type { PersistedCAL } from "@domain/api-currency-token";
 import type { PersistedIdentities } from "@domain/entity-client-identity";
+import type { PendingEnergyRent } from "@domain/entity-pending-energy-rent";
 import type { PredictionsState } from "@domain/entity-predictions";
 import type { FeatureFlagsState } from "@shared/feature-flags";
 import type { selectPersistedAgentIntentIdentity } from "@domain/entity-agent-intent-identity";
@@ -70,6 +72,7 @@ type DatabaseValues = {
   agentIntentIdentity:
     | NonNullable<ReturnType<typeof selectPersistedAgentIntentIdentity>>
     | EncryptedUntilUnlocked;
+  pendingEnergyRents: PendingEnergyRent[] | EncryptedUntilUnlocked;
   wallet: ExportedWalletState;
   market: Market;
   marketBanner: MarketBanner;
@@ -244,27 +247,52 @@ export const isEncryptionKeyCorrect = (encryptionKey: string) =>
 
 export const hasBeenDecrypted = () => db.hasBeenDecrypted();
 
-/**
- * Reads the identity after the debounced writes reached main, so an older value cannot land after
- * it. A reset meanwhile leaves `app.json` without it, so the write rejects.
- */
-export async function persistAgentIntentIdentity(
-  read: () => DatabaseValues["agentIntentIdentity"] | undefined,
-): Promise<void> {
+/** The answer throws once the database was reset after this call. */
+function watchReset(label: string): () => void {
   const generation = writeGeneration;
-  const assertNotReset = () => {
+  return () => {
     if (generation !== writeGeneration) {
-      throw new Error("The database was reset before the Agent Intent identity was written");
+      throw new Error(`The database was reset before ${label} was written`);
     }
   };
+}
+
+/**
+ * Writes one key of `app.json` to disk. Reads its value after the debounced writes reached main, so
+ * an older value cannot land after it. A reset meanwhile leaves `app.json` without it, so the write
+ * rejects.
+ */
+async function persistNow<K extends "agentIntentIdentity" | "pendingEnergyRents">(
+  keyPath: K,
+  read: () => DatabaseValues[K] | undefined,
+  assertNotReset: () => void,
+): Promise<void> {
   await flushPendingWrites();
   const value = read();
   if (value === undefined) return;
   assertNotReset();
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-  await db.setKey("app", "agentIntentIdentity", value as Serializable);
+  await db.setKey("app", keyPath, value as Serializable);
   await db.saveNow("app");
   assertNotReset();
+}
+
+export const persistAgentIntentIdentity = (
+  read: () => DatabaseValues["agentIntentIdentity"] | undefined,
+): Promise<void> =>
+  persistNow("agentIntentIdentity", read, watchReset("the Agent Intent identity"));
+
+/** For the database as it is now: once reset, its saves reject, those still queued included. */
+export function openPendingEnergyRents(): RentStorage {
+  const assertNotReset = watchReset("the list of pending energy rents");
+  return {
+    load: async () => {
+      const rents = await getKey("app", "pendingEnergyRents");
+      assertNotReset();
+      return rents;
+    },
+    save: rents => persistNow("pendingEnergyRents", () => rents, assertNotReset),
+  };
 }
 
 export const resetAll = () => {

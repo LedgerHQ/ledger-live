@@ -22,6 +22,7 @@ import {
   RENT_PAYMENT_FAILED,
   RENT_TERMS,
 } from "../../flows/send/sponsored/fixtures/rent";
+import { fakeRentStorage } from "../../flows/send/sponsored/fixtures/rentStorage";
 import { getWalletApiIdFromAccountId, setWalletApiIdForAccountId } from "../converters";
 import type { GetFeatureFn } from "../FeatureFlags/resolver";
 import {
@@ -102,7 +103,6 @@ function payRent(paymentTxId = "cd34") {
   holdRent({
     mainAccountId: tronAccount.id,
     rent: { ...RENT, paymentTxId },
-    energyNeeded: 64_285n,
     transfer: null,
   });
   markRentSubmitted(paymentTxId);
@@ -129,6 +129,12 @@ describe("isTronifyEnergyDelivered", () => {
     await expect(check(deliveredParams)).resolves.toEqual({ delivered: true });
 
     expect(getRent("cd34")).toMatchObject({ deliveredAt: expect.any(Number), settled: false });
+  });
+
+  it("is false, whatever the energy, while the rents of an earlier run aren't loaded", async () => {
+    resetRentsForTests(null);
+
+    await expect(check(deliveredParams)).resolves.toEqual({ delivered: false });
   });
 
   it("doesn't take energy from another order for the held rent's", async () => {
@@ -618,8 +624,7 @@ describe("createTronifyRentRecord", () => {
       transaction: TRANSACTION,
       payCoinCode: "USDT",
       payCoinAmt: "2.31",
-      paymentExpiresAt: Date.now() + 60_000,
-      delivery: RENT_TERMS,
+      delivery: { ...RENT_TERMS, paymentExpiresAt: Date.now() + 60_000 },
     }));
     classifyRentOrderError.mockReturnValue(null);
   });
@@ -732,14 +737,13 @@ describe("createTronifyRentRecord", () => {
   });
 
   it("keeps the order it returned until 30s before its payment expires", async () => {
-    const paymentExpiresAt = Date.now() + 60_000;
+    const delivery = { ...RENT_TERMS, paymentExpiresAt: Date.now() + 60_000 };
     craftEnergyRentTransaction.mockResolvedValue({
       orderId,
       transaction: TRANSACTION,
       payCoinCode: "USDT",
       payCoinAmt: "2.31",
-      paymentExpiresAt,
-      delivery: RENT_TERMS,
+      delivery,
     });
 
     const result = await createRecord(rentParams());
@@ -751,9 +755,9 @@ describe("createTronifyRentRecord", () => {
       receiverAddress: TRON_ADDRESS,
       transaction: TRANSACTION,
       paymentTxId: result.paymentTxId,
-      energyNeeded: 64_285n,
-      delivery: RENT_TERMS,
-      signableUntilMs: paymentExpiresAt - 30_000,
+      delivery,
+      signableUntilMs: delivery.paymentExpiresAt - 30_000,
+      rentBeforeOrder: null,
     });
   });
 
@@ -765,8 +769,7 @@ describe("createTronifyRentRecord", () => {
         transaction: TRANSACTION,
         payCoinCode: "USDT",
         payCoinAmt: "2.31",
-        paymentExpiresAt: 1_000_000 + 60_000,
-        delivery: RENT_TERMS,
+        delivery: { ...RENT_TERMS, paymentExpiresAt: 1_000_000 + 60_000 },
       });
       await createRecord(rentParams());
 
@@ -827,6 +830,44 @@ describe("createTronifyRentRecord", () => {
     });
     expectNoOrder();
   });
+
+  it("rejects while the rents of an earlier run aren't loaded", async () => {
+    resetRentsForTests(null);
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      cause: "TRONIFY_RENT_PENDING",
+    });
+    expectNoOrder();
+  });
+
+  it.each([
+    ["TRONIFY_RENT_PENDING", "isn't settled", () => payRent()],
+    [
+      "TRONIFY_ORDER_FAILED",
+      "is settled",
+      () => {
+        payRent();
+        settleRent("cd34");
+      },
+    ],
+  ])(
+    "fails as %s, and keeps no order, when a rent paid while it was made %s",
+    async (cause, _label, payElsewhere) => {
+      craftEnergyRentTransaction.mockImplementationOnce(async () => {
+        payElsewhere();
+        return {
+          orderId,
+          transaction: TRANSACTION,
+          payCoinCode: "USDT",
+          payCoinAmt: "2.31",
+          delivery: { ...RENT_TERMS, paymentExpiresAt: Date.now() + 60_000 },
+        };
+      });
+
+      await expect(createRecord(rentParams())).rejects.toMatchObject({ cause });
+      expect(getTronifyRentOrder(orderId)).toBeUndefined();
+    },
+  );
 
   it("rejects while a rent the Send flow paid isn't settled", async () => {
     payRent();
@@ -930,8 +971,7 @@ describe("createTronifyRentRecord", () => {
       transaction: TRANSACTION,
       payCoinCode: "USDT",
       payCoinAmt: "2.31",
-      paymentExpiresAt: Date.now() + 60_000,
-      delivery: RENT_TERMS,
+      delivery: { ...RENT_TERMS, paymentExpiresAt: Date.now() + 60_000 },
     });
 
     await expect(older).rejects.toMatchObject({ cause: "TRONIFY_ORDER_FAILED" });
@@ -949,8 +989,7 @@ describe("createTronifyRentRecord", () => {
       transaction: TRANSACTION,
       payCoinCode: "USDT",
       payCoinAmt: "2.31",
-      paymentExpiresAt: Date.now() + expiresIn,
-      delivery: RENT_TERMS,
+      delivery: { ...RENT_TERMS, paymentExpiresAt: Date.now() + expiresIn },
     });
 
     await expect(createRecord(rentParams())).rejects.toMatchObject({
@@ -1150,8 +1189,7 @@ describe("uploadTronifyHash", () => {
         transaction: TRANSACTION,
         payCoinCode: "USDT",
         payCoinAmt: "2.31",
-        paymentExpiresAt,
-        delivery: RENT_TERMS,
+        delivery: { ...RENT_TERMS, paymentExpiresAt },
       }),
       classifyRentOrderError: () => null,
       getEnergyRentSignaturePayload: (tx: typeof TRANSACTION) => ({
@@ -1193,9 +1231,8 @@ describe("uploadTronifyHash", () => {
         payerAddress: TRON_ADDRESS,
         receiverAddress: TRON_ADDRESS,
         paymentTxId: "ab12",
-        terms: RENT_TERMS,
+        terms: { ...RENT_TERMS, paymentExpiresAt },
       },
-      energyNeeded: ENERGY_NEEDED,
       transfer: null,
       submitting: false,
     });
@@ -1279,6 +1316,109 @@ describe("uploadTronifyHash", () => {
     expectNoSubmit();
 
     await expect(upload(uploadParams())).resolves.toEqual({ paymentTxId: "ab12" });
+  });
+
+  it("refuses an order requested before another rent was paid, even once that one is settled", async () => {
+    payRent();
+    settleRent("cd34");
+
+    await expect(upload(uploadParams())).rejects.toMatchObject({ cause: "TRONIFY_ORDER_FAILED" });
+    expectNoSubmit();
+
+    orderId = `upload-order-${++orderSeq}`;
+    await createOrder();
+    await expect(upload(uploadParams())).resolves.toEqual({ paymentTxId: "ab12" });
+  });
+
+  it("submits only once the hold is on disk", async () => {
+    const disk = fakeRentStorage();
+    resetRentsForTests(disk);
+    let savedAtSubmit: unknown;
+    submitEnergyRentPayment.mockImplementation(async () => {
+      savedAtSubmit = disk.saved();
+    });
+
+    await upload(uploadParams());
+
+    expect(savedAtSubmit).toMatchObject([{ mainAccountId: tronAccount.id, paymentTxId: "ab12" }]);
+  });
+
+  it.each([
+    [
+      "the hold can't be saved",
+      "disk full",
+      () => {
+        throw new Error("disk full");
+      },
+    ],
+    [
+      "the payment got too close to its expiry during the save",
+      "the rent payment expired",
+      () => {
+        jest.spyOn(Date, "now").mockReturnValue(paymentExpiresAt - 30_000);
+      },
+    ],
+  ])("says nothing was sent, and keeps no hold, when %s", async (_label, reason, onSave) => {
+    resetRentsForTests(fakeRentStorage(undefined, onSave));
+
+    try {
+      await expect(upload(uploadParams())).rejects.toMatchObject({
+        message: `tronify rent order failed: the rent payment wasn't sent: ${reason}`,
+        cause: "TRONIFY_ORDER_FAILED",
+      });
+    } finally {
+      jest.restoreAllMocks();
+    }
+    expectNoSubmit();
+    expect(getTronifyRentOrder(orderId)).toBeUndefined();
+  });
+
+  it("never submits too close to the expiry, at whatever step after the save that comes", async () => {
+    const outcomes = new Set<string>();
+    for (let steps = 0; steps < 25; steps++) {
+      let late = false;
+      let expired: Promise<void> | undefined;
+      const expireLater = async () => {
+        for (let step = 0; step < steps; step++) await Promise.resolve();
+        late = true;
+        jest.spyOn(Date, "now").mockReturnValue(paymentExpiresAt - 30_000);
+      };
+      resetRentsForTests(
+        fakeRentStorage(undefined, () => {
+          expired = expireLater();
+        }),
+      );
+      let lateWhenSent: boolean | null = null;
+      submitEnergyRentPayment.mockImplementation(async () => {
+        lateWhenSent = late;
+      });
+      orderId = `upload-order-${++orderSeq}`;
+      await createOrder();
+
+      await upload(uploadParams()).catch(() => undefined);
+      await expired;
+      jest.restoreAllMocks();
+
+      expect(lateWhenSent).not.toBe(true);
+      outcomes.add(lateWhenSent === null ? "not sent" : "sent before");
+    }
+    expect([...outcomes].sort()).toEqual(["not sent", "sent before"]);
+  });
+
+  it("refuses a new order and a second upload while the hold is being saved", async () => {
+    let saved!: () => void;
+    resetRentsForTests(fakeRentStorage(undefined, () => new Promise(resolve => (saved = resolve))));
+    const first = upload(uploadParams());
+    await new Promise(resolve => setTimeout(resolve));
+
+    await expect(upload(uploadParams())).rejects.toMatchObject({
+      cause: "TRONIFY_ORDER_NOT_FOUND",
+    });
+    await expect(createOrder()).rejects.toMatchObject({ cause: "TRONIFY_RENT_PENDING" });
+
+    saved();
+    await expect(first).resolves.toEqual({ paymentTxId: "ab12" });
+    expect(submitEnergyRentPayment).toHaveBeenCalledTimes(1);
   });
 
   it("rejects while another rent of the account isn't settled", async () => {

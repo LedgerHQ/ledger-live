@@ -24,11 +24,11 @@ export type TronRentRequest = Flat<
 >;
 type TronRentQuote = Flat<SponsoredFeeQuote & { resources: TronResourceBreakdown }>;
 type TronRentOrder = Flat<
-  Omit<EnergyRentOrder, "transaction" | "paymentExpiresAt" | "delivery"> & {
+  Omit<EnergyRentOrder, "transaction" | "delivery"> & {
     transaction: EnergyRentUnsignedTransaction;
   }
 >;
-type TronVerifiedRentOrder = TronRentOrder & Pick<EnergyRentOrder, "paymentExpiresAt" | "delivery">;
+type TronVerifiedRentOrder = TronRentOrder & Pick<EnergyRentOrder, "delivery">;
 
 /** `SponsoredCoinApi` with coin-tron's types where live-common's are opaque or narrower. */
 export type TronSponsoredContract = Omit<

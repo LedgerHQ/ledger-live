@@ -48,6 +48,14 @@ export class SponsoredRentPendingError extends Error {
   }
 }
 
+/** Another rent was paid after this order was requested: its energy would pass for this order's. */
+export class SponsoredRentOrderOutdatedError extends Error {
+  override name = "SponsoredRentOrderOutdatedError";
+  constructor() {
+    super("Another rent was paid since this order was requested");
+  }
+}
+
 /** The balances, net of pending sends, don't cover the rent and what both transactions burn. */
 export class SponsoredRentShortfallError extends Error {
   override name = "SponsoredRentShortfallError";
@@ -106,11 +114,11 @@ export class SponsoredTransferExpiredError extends Error {
   }
 }
 
-/** The Send flow was closed or reset before its signed transfer was sent. */
+/** The Send flow was closed or reset before its signed payment or transfer was sent. */
 export class SponsoredSendClosedError extends Error {
   override name = "SponsoredSendClosedError";
   constructor() {
-    super("The send was closed before its transfer was sent");
+    super("The send was closed before its transaction was sent");
   }
 }
 

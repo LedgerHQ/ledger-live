@@ -15,10 +15,13 @@ import type {
 } from "../../../bridge/generic-coin-framework/sponsored";
 import {
   PAYMENT_EXPIRY_MARGIN_MS,
+  dropRent,
+  getLatestRentTxId,
   getRent,
-  getRentHold,
   holdRent,
+  isRentingBlocked,
   markRentSubmitted,
+  saveHeldRents,
   settleRent,
   type RentedTransfer,
   type SignedTransfer,
@@ -35,8 +38,10 @@ import {
   SponsoredPaymentFailedError,
   SponsoredPaymentUnconfirmedError,
   SponsoredRentNotReservedError,
+  SponsoredRentOrderOutdatedError,
   SponsoredRentPendingError,
   SponsoredRentShortfallError,
+  SponsoredSendClosedError,
   SponsoredSendUnavailableError,
   SponsoredTransferChangedError,
 } from "./errors";
@@ -109,6 +114,7 @@ export type SponsoredSendActions = Readonly<{
 const initialState: SponsoredState = {
   phase: SPONSORED_PHASE.IDLE,
   order: null,
+  rentBeforeOrder: null,
   toSign: null,
   rentPayment: null,
   payerAddress: null,
@@ -131,6 +137,7 @@ type Action =
   | {
       type: "CRAFT_SUCCESS";
       order: EnergyRentOrder;
+      rentBeforeOrder: string | null;
       toSign: string;
       paymentTxId: string;
       rentPayment: RentPayment;
@@ -253,6 +260,7 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
         ...state,
         phase: SPONSORED_PHASE.RENT_SIGNING,
         order: action.order,
+        rentBeforeOrder: action.rentBeforeOrder,
         toSign: action.toSign,
         rentPayment: action.rentPayment,
         payerAddress: action.payerAddress,
@@ -326,6 +334,7 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
             ...state,
             phase: SPONSORED_PHASE.RENT_SIGNING,
             order: null,
+            rentBeforeOrder: null,
             toSign: null,
             rentPayment: null,
             payerAddress: null,
@@ -411,7 +420,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
 
   const { mainAccountId } = params;
   const isRentHeld = useCallback(
-    (): boolean => mainAccountId !== null && getRentHold(mainAccountId) !== null,
+    (): boolean => mainAccountId !== null && isRentingBlocked(mainAccountId),
     [mainAccountId],
   );
 
@@ -483,6 +492,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       let approvedAsset: SponsoredFeeAsset | null = null;
       try {
         if (isRentHeld()) throw new SponsoredRentPendingError();
+        const rentBeforeOrder = mainAccountId && getLatestRentTxId(mainAccountId);
         const binding = bind(generation, approvedOffer);
         const { offer } = binding;
         approvedAsset = offer.asset;
@@ -507,7 +517,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         if (!order || typeof order.transaction !== "object" || order.transaction === null) {
           throw new TypeError("Sponsored rent order is missing a signable transaction");
         }
-        if (!Number.isFinite(order.paymentExpiresAt)) {
+        if (!Number.isFinite(order.delivery?.paymentExpiresAt)) {
           throw new TypeError("Sponsored rent order is missing its payment expiry");
         }
         const rentPayment = seam.rentPayment(order, offer.feeOptionId);
@@ -517,6 +527,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         dispatch({
           type: "CRAFT_SUCCESS",
           order,
+          rentBeforeOrder,
           toSign,
           paymentTxId,
           rentPayment,
@@ -536,7 +547,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         });
       }
     },
-    [getSeam, params.intent, isRentHeld, bind, boundRequest, assertCovered],
+    [getSeam, params.intent, isRentHeld, mainAccountId, bind, boundRequest, assertCovered],
   );
 
   const { getMainAccount, reserveRentPayment, filePendingOperation, releasePendingOperation } =
@@ -596,16 +607,12 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
 
       const holdAccount = (seam: SponsoredCoinApi) => {
         if (isRentHeld()) throw new SponsoredRentPendingError();
-        const { payerAddress, receiverAddress, energyNeeded, rentPayment, boundOffer } = s;
-        if (
-          !mainAccountId ||
-          !payerAddress ||
-          !receiverAddress ||
-          energyNeeded === null ||
-          !rentPayment ||
-          !boundOffer
-        ) {
+        const { payerAddress, receiverAddress, rentPayment, boundOffer } = s;
+        if (!mainAccountId || !payerAddress || !receiverAddress || !rentPayment || !boundOffer) {
           throw new SponsoredRentNotReservedError();
+        }
+        if (getLatestRentTxId(mainAccountId) !== s.rentBeforeOrder) {
+          throw new SponsoredRentOrderOutdatedError();
         }
         // The balance can have changed while the device was signing.
         assertCovered(rentPayment, boundOffer);
@@ -627,30 +634,43 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
             paymentTxId,
             terms: order.delivery,
           },
-          energyNeeded,
           transfer,
         });
+      };
+      // Signing or saving can take long enough that the provider couldn't land the payment in time.
+      const assertPayableInTime = () => {
+        if (Date.now() >= order.delivery.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS) {
+          throw new SponsoredPaymentExpiredError();
+        }
       };
 
       await runExclusively(async isStale => {
         let seam: SponsoredCoinApi | null;
         let signedTransaction: unknown;
+        let held = false;
         try {
           seam = await getSeam();
           // Checked before the irreversible submit, not after.
           if (isStale()) return;
           if (!seam) throw new SponsoredSendUnavailableError();
-          // Signing can take long enough that the provider couldn't land the payment in time.
-          if (Date.now() >= order.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS) {
-            throw new SponsoredPaymentExpiredError();
-          }
+          assertPayableInTime();
           signedTransaction = seam.buildSignedEnergyRentTransaction(
             order.transaction,
             combinedSignature,
           );
-          // No await from here to the submit, so no other Send can pay too.
+          // No await between its checks and the hold, so no other flow can pay too.
           holdAccount(seam);
+          held = true;
+          // On disk before the submit: a restart must still find the hold.
+          await saveHeldRents();
+          // No await from here to the submit.
+          if (isStale()) throw new SponsoredSendClosedError();
+          assertPayableInTime();
         } catch (error) {
+          if (held) {
+            dropRent(paymentTxId);
+            releasePendingOperation(paymentTxId);
+          }
           log(LOG_TYPE, "rent payment not sent", { error });
           if (!isStale()) dispatch({ type: "SUBMIT_FAILURE", error: error as Error });
           return;
@@ -674,6 +694,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       mainAccountId,
       assertCovered,
       reserveRentPayment,
+      releasePendingOperation,
       runExclusively,
       pollDelivery,
     ],

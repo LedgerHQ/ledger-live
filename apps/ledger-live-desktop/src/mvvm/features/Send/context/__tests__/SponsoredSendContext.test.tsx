@@ -21,6 +21,7 @@ import {
   getPendingNativeSpent,
   getPendingTokenSpent,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/utils";
+import { resetRentsForTests } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import type {
   RentReservation,
   useSponsoredSendOrchestration,
@@ -219,6 +220,7 @@ function wrapper({ children }: Readonly<{ children: ReactNode }>) {
 
 describe("SponsoredSendContext", () => {
   beforeEach(() => {
+    resetRentsForTests();
     mockUseSponsoredSendOrchestration.mockClear();
     mockGetSponsoredCoinApi.mockClear();
     mockUseSponsoredFeeQuote.mockClear();

@@ -109,6 +109,7 @@
     "@domain/entity-key-ring": "workspace:^",
     "@domain/entity-market-countervalues": "workspace:^",
     "@domain/entity-network": "workspace:*",
+    "@domain/entity-pending-energy-rent": "workspace:*",
     "@domain/entity-predictions": "workspace:^",
     "@domain/entity-settings-asset-management": "workspace:^",
     "@domain/entity-settings-security": "workspace:^",

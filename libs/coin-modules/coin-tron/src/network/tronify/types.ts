@@ -113,7 +113,8 @@ export type TradeInfoData = {
   pledgeNum?: number;
   salePledgeNum?: number;
   freezePledgeNum?: number;
-  /** `complete`: fully delivered. `refund_complete`: refunded after none or part of it was. */
+  /** `complete`: fully delivered. `refund_complete`: refunded after none or part of it was.
+   * `timeout`: not paid in time. */
   orderStatus?: string;
   /** Can be filled before `complete`, so an id alone doesn't prove the delivery. */
   pledgeTxIds?: { pledgeHash?: string }[];
