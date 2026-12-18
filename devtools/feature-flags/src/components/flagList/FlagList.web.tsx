@@ -1,7 +1,7 @@
-import { Fragment } from "react";
 import type { FeatureFlagsToolProps } from "../../types";
 import { FlagRow } from "../flagRow/FlagRow";
 import { FlagListSummary } from "../flagListSummary/FlagListSummary";
+import { FlagListEmpty } from "../flagListEmpty/FlagListEmpty";
 import { Divider } from "@ledgerhq/lumen-ui-react";
 import { FlagDetailsDialog } from "../flagDetailsDialog/FlagDetailsDialog";
 import { ToolBar } from "../toolBar/ToolBar";
@@ -10,29 +10,24 @@ import { useFlagListViewModel, type FlagListViewProps } from "./useFlagListViewM
 
 function FlagListView({
   toolBarProps,
-  overrideCount,
-  numberOfFlags,
-  numberOfFilteredFlags,
+  summaryProps,
   firebaseProject,
   sortedFlagIds,
   getFlagDisplayState,
   setOverride,
+  clearOverride,
   onSelectFlag,
   selectedFlagId,
   onCloseDetails,
   clearSelectedOverride,
 }: FlagListViewProps) {
   return (
-    <div>
-      <div className="sticky top-0 z-10 bg-canvas">
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="shrink-0 bg-canvas">
         <FirebaseProjectTag project={firebaseProject} />
         <ToolBar {...toolBarProps} />
         <Divider />
-        <FlagListSummary
-          overrideCount={overrideCount}
-          numberOfFlags={numberOfFlags}
-          numberOfFilteredFlags={numberOfFilteredFlags}
-        />
+        <FlagListSummary {...summaryProps} />
         <Divider className="bg-canvas-muted" />
       </div>
       {selectedFlagId && (
@@ -43,17 +38,22 @@ function FlagListView({
           clearOverride={clearSelectedOverride}
         />
       )}
-      <div>
-        {sortedFlagIds.map(featureId => (
-          <Fragment key={featureId}>
-            <FlagRow
-              display={getFlagDisplayState(featureId)}
-              setOverride={setOverride}
-              onSelect={() => onSelectFlag(featureId)}
-            />
-            <Divider className="bg-canvas-muted" />
-          </Fragment>
-        ))}
+      <div className="scrollbar-custom min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        {sortedFlagIds.length === 0 ? (
+          <FlagListEmpty />
+        ) : (
+          <div className="flex flex-col gap-6 py-8">
+            {sortedFlagIds.map(featureId => (
+              <FlagRow
+                key={featureId}
+                display={getFlagDisplayState(featureId)}
+                setOverride={setOverride}
+                clearOverride={clearOverride}
+                onSelect={() => onSelectFlag(featureId)}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
