@@ -1,6 +1,17 @@
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import React from "react";
-import { cleanup, render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
+import {
+  cleanup,
+  render as renderWithProviders,
+  screen,
+  waitFor,
+  within,
+  withFlagOverrides,
+} from "tests/testSetup";
+import { connectAccounts } from "~/config/account-data-setup";
+import dbMiddleware from "~/renderer/middlewares/db";
+import type { State } from "~/renderer/reducers";
+import createStore from "~/state-manager/configureStore";
 import { http, HttpResponse, server } from "tests/server";
 import { useLocation, useNavigate } from "react-router";
 import { setDrawer } from "~/renderer/drawers/Provider";
@@ -15,7 +26,23 @@ jest.mock("@shared/analytics", () => ({
   trackPage: jest.fn(),
 }));
 
+jest.mock("@ledgerhq/live-common/account-data/full-sync/syncLegacyAccount", () => ({
+  syncLegacyAccount: () => Promise.resolve(),
+}));
+
 const mockedTrackScreen = jest.mocked(trackPage);
+
+function render(ui: React.ReactElement, options: Parameters<typeof renderWithProviders>[1] = {}) {
+  const store =
+    options.store ??
+    createStore({
+      state: (options.initialState ?? {}) as State,
+      dbMiddleware,
+      fetchRemoteFlags: null,
+    });
+  connectAccounts(store);
+  return renderWithProviders(ui, { ...options, store });
+}
 import { BTC_ACCOUNT, EMPTY_BTC_ACCOUNT } from "../../__mocks__/accounts.mock";
 import { bitcoinCurrency, ethereumCurrency } from "../../__mocks__/useSelectAssetFlow.mock";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";

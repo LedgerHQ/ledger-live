@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useState } from "react";
 import { TrackScreen } from "@shared/analytics-react";
 import { HISTORY_TAB_CARD } from "./constants";
 import HistoryPageHeader from "./components/HistoryPageHeader";
@@ -32,9 +32,16 @@ export function HistoryView({
   cardAssetName,
   onHistoryTabChange,
   cardHistoryViewModel,
+  pending,
+  loadingMore,
 }: HistoryViewProps) {
-  const operationsCountRef = useRef(operationsCount);
-  const hasPendingOperationsRef = useRef(hasPendingOperations);
+  const [trackedOperations, setTrackedOperations] = useState<{
+    count: number;
+    hasPending: boolean;
+  } | null>(null);
+  if (!pending && !trackedOperations) {
+    setTrackedOperations({ count: operationsCount, hasPending: hasPendingOperations });
+  }
   const isCardTab = historyTab === HISTORY_TAB_CARD;
 
   return (
@@ -42,11 +49,13 @@ export function HistoryView({
       {isCardTab ? (
         <TrackScreen category="Card History" />
       ) : (
-        <TrackScreen
-          category="OperationList"
-          operationsCount={operationsCountRef.current}
-          has_pending_operations={hasPendingOperationsRef.current}
-        />
+        trackedOperations && (
+          <TrackScreen
+            category="OperationList"
+            operationsCount={trackedOperations.count}
+            has_pending_operations={trackedOperations.hasPending}
+          />
+        )
       )}
       <HistoryPageHeader
         onBack={showBackButton ? navigateBack : undefined}
@@ -71,6 +80,8 @@ export function HistoryView({
             rowVirtualizer={rowVirtualizer}
             flatItems={flatItems}
             onRowClick={onRowClick}
+            pending={pending}
+            loadingMore={loadingMore}
           />
         )}
       </div>

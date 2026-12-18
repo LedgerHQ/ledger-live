@@ -7,6 +7,10 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
 import { getCurrentTrackingPage, setTrackingSource, track, trackPage } from "@shared/analytics";
 import { render, screen, within, withFlagOverrides } from "tests/testSetup";
+import { connectAccounts } from "~/config/account-data-setup";
+import dbMiddleware from "~/renderer/middlewares/db";
+import type { State } from "~/renderer/reducers";
+import createStore from "~/state-manager/configureStore";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
 
@@ -26,6 +30,10 @@ jest.mock("LLD/features/Send/hooks/useOpenSendFlow", () => ({
 jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   ...jest.requireActual("@ledgerhq/live-common/bridge/react/index"),
   SyncOneAccountOnMount: () => null,
+}));
+
+jest.mock("@ledgerhq/live-common/account-data/full-sync/syncLegacyAccount", () => ({
+  syncLegacyAccount: () => Promise.resolve(),
 }));
 
 jest.mock("@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog");
@@ -55,6 +63,19 @@ const ethAccount: Account = {
 const FACTS = { network: "ethereum" };
 
 function renderAccount(account: Account = ethAccount) {
+  const store = createStore({
+    state: {
+      ...withFlagOverrides({
+        accountDetail: { enabled: true, params: { analyticsBanner: true } },
+      }),
+      accounts: [account],
+      accountAnalyticsIntroduction: { hasDismissed: false, isEligible: true },
+    } as State,
+    dbMiddleware,
+    fetchRemoteFlags: null,
+  });
+  connectAccounts(store);
+
   return render(
     <Routes>
       <Route path="/account/:id/*" element={<AccountDetailRoute />} />
@@ -62,14 +83,8 @@ function renderAccount(account: Account = ethAccount) {
       <Route path="/asset/*" element={null} />
     </Routes>,
     {
+      store,
       initialRoute: getAccountUrl(account.id),
-      initialState: {
-        ...withFlagOverrides({
-          accountDetail: { enabled: true, params: { analyticsBanner: true } },
-        }),
-        accounts: [account],
-        accountAnalyticsIntroduction: { hasDismissed: false, isEligible: true },
-      },
     },
   );
 }
