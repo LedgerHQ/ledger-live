@@ -45,8 +45,7 @@ const nativeAccounts: ReceiveTestCase[] = [
   { account: Account.ZEC_1, xrayTicket: "B2CQA-6604" },
   {
     account: Account.FIL_1,
-    // TODO: replace the placeholder with the Xray ids before the PR leaves draft.
-    xrayTicket: "B2CQA-XXXX",
+    xrayTicket: "B2CQA-7328",
     coinConfigOverrides: { config_filecoin_generic_bridge: true },
     useScheme: true,
   },

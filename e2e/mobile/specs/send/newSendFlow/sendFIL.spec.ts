@@ -8,8 +8,7 @@ runNewSendFlowTest({
     accountToCredit: Account.FIL_2,
     amount: "0.0001",
   }),
-  // TODO: replace the placeholders with the Xray ids before the PR leaves draft.
-  tmsLinks: ["B2CQA-XXXX"],
+  tmsLinks: ["B2CQA-7327"],
   tags: ["@NanoSP", "@NanoX", "@Stax", "@Flex", "@NanoGen5", "@filecoin", "@family-filecoin"],
   featureFlags: { ...FF_NEW_SEND_FLOW_ENABLED },
   liveConfigOverrides: { config_filecoin_generic_bridge: true },
