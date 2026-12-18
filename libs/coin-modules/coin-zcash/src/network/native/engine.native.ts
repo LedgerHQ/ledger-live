@@ -32,10 +32,8 @@ const hasCode = (error: unknown, code: string): boolean =>
   typeof error === "object" && error !== null && (error as { code?: unknown }).code === code;
 
 async function withEngine<T>(call: (engine: ZcashNativeEngine) => Promise<T>): Promise<T> {
-  const loading = loadZcashNativeEngine();
-  if (!loading) throw new ZcashEngineUnavailable();
   try {
-    return await call(await loading);
+    return await call(await loadZcashNativeEngine());
   } catch (error) {
     if (hasCode(error, ENGINE_UNAVAILABLE_CODE)) throw new ZcashEngineUnavailable();
     throw error;

@@ -393,8 +393,7 @@
     "stylis": "catalog:",
     "text-encoding-polyfill": "0.6.7",
     "uuid": "catalog:",
-    "xstate": "catalog:",
-    "@ledgerhq/zcash-utils-react-native": "catalog:"
+    "xstate": "catalog:"
   },
   "devDependencies": {
     "@babel/core": "7.28.5",

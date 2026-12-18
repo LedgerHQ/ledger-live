@@ -2,4 +2,4 @@
 "live-mobile": minor
 ---
 
-Add the Zcash native engine to the mobile app and hand it to coin-zcash on first use, so shielded notes can sync once the feature flag is on
+Link the Zcash native engine that coin-zcash depends on, so shielded notes can sync on mobile once the feature flag is on

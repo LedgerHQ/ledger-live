@@ -12,17 +12,14 @@ export type ZcashNativeEngine = Pick<
   | "syncFree"
 >;
 
-let loadEngine: (() => Promise<ZcashNativeEngine>) | null = null;
 let loadedEngine: Promise<ZcashNativeEngine> | null = null;
 
-export function setZcashNativeEngineLoader(load: () => Promise<ZcashNativeEngine>): void {
-  loadEngine = load;
-  loadedEngine = null;
-}
-
-export function loadZcashNativeEngine(): Promise<ZcashNativeEngine> | null {
-  if (!loadEngine) return null;
-  loadedEngine ??= loadEngine().catch(error => {
+/**
+ * Loads the native engine on the first call only, so the app evaluates it when a Zcash
+ * job first runs instead of at startup. A failed load is retried on the next call.
+ */
+export function loadZcashNativeEngine(): Promise<ZcashNativeEngine> {
+  loadedEngine ??= import("@ledgerhq/zcash-utils-react-native").catch((error: unknown) => {
     loadedEngine = null;
     throw error;
   });

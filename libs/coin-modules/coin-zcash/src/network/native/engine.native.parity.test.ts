@@ -3,7 +3,6 @@ import type {
   ZcashShieldedTransaction,
 } from "@ledgerhq/zcash-utils-react-native";
 import { rehydrateSyncResult } from "../serialization/rehydrate";
-import { setZcashNativeEngineLoader } from "./engineLoader";
 import type { ShieldedSyncResultRaw } from "../types";
 import {
   deriveShieldedAddress as deriveNodeShieldedAddress,
@@ -128,8 +127,6 @@ async function collect(
   await run(chunk => chunks.push(chunk));
   return chunks;
 }
-
-setZcashNativeEngineLoader(async () => jest.requireMock("@ledgerhq/zcash-utils-react-native"));
 
 describe("react-native scan loop against the node one", () => {
   beforeEach(() => {

@@ -14,11 +14,11 @@ from the `zcashShielded` feature flag (see `libs/ledger-live-common/src/bridge/z
   transfer flows (transparent → transparent, transparent → shielded, shielded → transparent,
   shielded → shielded), each crafted, signed and broadcast as a PCZT, and syncs the
   shielded pools alongside the transparent one.
-- **Read-only on React Native**: the mobile app depends on `@ledgerhq/zcash-utils-react-native`
-  and hands it to this module with `setZcashNativeEngineLoader` (export `./nativeEngine`), which
-  loads it on first use to sync shielded notes (`src/network/native`). Without a loader every
-  engine call fails with `ZcashEngineUnavailable`. It has no send jobs yet, so mobile cannot
-  craft or sign a shielded transfer.
+- **Read-only on React Native**: this module depends on `@ledgerhq/zcash-utils-react-native` and
+  imports it on the first engine call (`src/network/native/engineLoader.ts`), so the app does not
+  evaluate it at startup. The mobile app links its native code through autolinking, without
+  declaring it. It syncs shielded notes (`src/network/native`) and has no send jobs yet, so mobile
+  cannot craft or sign a shielded transfer.
 - **Transparent-only** (the desktop app with the flag off): syncs and sends transparent funds only, through `@ledgerhq/wallet-btc` and the
   device's legacy transaction signing (`src/legacy`). A shielded recipient is refused.
 

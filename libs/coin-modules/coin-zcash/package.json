@@ -56,12 +56,6 @@
   "exports": {
     "./lib/*": "./lib/*.js",
     "./lib-es/*": "./lib-es/*.js",
-    "./nativeEngine": {
-      "react-native": "./src/network/native/engineLoader.ts",
-      "@ledgerhq/source": "./src/network/native/engineLoader.ts",
-      "require": "./lib/network/native/engineLoader.js",
-      "default": "./lib-es/network/native/engineLoader.js"
-    },
     "./bridge": {
       "@ledgerhq/source": "./src/bridge/index.ts",
       "require": "./lib/bridge/index.js",
@@ -127,6 +121,7 @@
     "@ledgerhq/types-live": "workspace:^",
     "@ledgerhq/wallet-btc": "workspace:^",
     "@ledgerhq/zcash-utils": "catalog:",
+    "@ledgerhq/zcash-utils-react-native": "catalog:",
     "bignumber.js": "^9.1.2",
     "@noble/hashes": "catalog:",
     "bs58": "catalog:",
@@ -149,8 +144,7 @@
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "rimraf": "4.4.1",
-    "typescript": "catalog:",
-    "@ledgerhq/zcash-utils-react-native": "catalog:"
+    "typescript": "catalog:"
   },
   "files": [
     "lib",

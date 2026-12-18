@@ -7,7 +7,6 @@ import type {
 } from "@ledgerhq/zcash-utils-react-native";
 import { ZcashEngineUnavailable } from "../../types/errors";
 import { createZCashClient } from "./ZCash.native";
-import { setZcashNativeEngineLoader } from "./engineLoader";
 
 jest.mock("@ledgerhq/logs", () => ({ log: jest.fn() }));
 
@@ -30,8 +29,6 @@ jest.mock("@ledgerhq/zcash-utils-react-native", () => ({
   syncCancel: (...args: unknown[]) => mockSyncCancel(...args),
   syncFree: (...args: unknown[]) => mockSyncFree(...args),
 }));
-
-setZcashNativeEngineLoader(async () => jest.requireMock("@ledgerhq/zcash-utils-react-native"));
 
 const GRPC_URL = "https://zaino.example:443";
 const VIEWING_KEY = "uview1-secret-viewing-key";
@@ -193,17 +190,6 @@ describe("createZCashClient (react-native)", () => {
   });
 
   describe("without the native engine", () => {
-    it("fails with the typed error when the app registered no engine", async () => {
-      let isolated: typeof import("./ZCash.native") | undefined;
-      jest.isolateModules(() => {
-        isolated = jest.requireActual<typeof import("./ZCash.native")>("./ZCash.native");
-      });
-
-      await expect(
-        isolated!.createZCashClient({ grpcUrl: GRPC_URL }).getChainTip(),
-      ).rejects.toMatchObject({ name: "ZcashEngineUnavailable" });
-    });
-
     it.each([
       ["getChainTip", (client: ReturnType<typeof createZCashClient>) => client.getChainTip()],
       [
