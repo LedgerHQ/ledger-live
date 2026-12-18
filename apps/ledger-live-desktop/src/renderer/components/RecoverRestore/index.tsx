@@ -1,9 +1,12 @@
-import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useFeature } from "@features/platform-feature-flags";
+import { useUnseededDeviceOnboardingEntryRoute } from "LLD/features/DeviceOnboarding/entry";
 import { useSelector } from "LLD/hooks/redux";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate, type Location } from "react-router";
 import { Flex, Text } from "@ledgerhq/react-ui";
+import { CantOpenDevice } from "@ledgerhq/hw-transport/errors";
+import { DeviceManagementKitTransport } from "@ledgerhq/live-dmk-desktop";
 import { DeviceAlreadySetup } from "@ledgerhq/live-common/errors";
 import { withV3StyleProvider } from "~/renderer/styles/StyleProviderV3";
 import { getCurrentDevice } from "~/renderer/reducers/devices";
@@ -15,13 +18,8 @@ import { ScreenId } from "../Onboarding/Screens/Tutorial";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import { getVersion } from "@ledgerhq/live-common/device/use-cases/getVersionUseCase";
 import { first } from "rxjs/operators";
-import { Subscription, from } from "rxjs";
-import {
-  OnboardingState,
-  OnboardingStep,
-  extractOnboardingState,
-} from "@ledgerhq/live-common/hw/extractOnboardingState";
-import { FirmwareInfo, SeedPhraseType } from "@ledgerhq/types-live";
+import { defer } from "rxjs";
+import { extractOnboardingState } from "@ledgerhq/live-common/hw/extractOnboardingState";
 import { renderError } from "../DeviceAction/rendering";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { urls } from "~/config/urls";
@@ -32,73 +30,59 @@ import Image from "../Image";
 const RecoverRestore = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location: Location<{ deviceId?: string } | null> = useLocation();
+  const restoreDeviceId = location.state?.deviceId;
   const recoverFF = useFeature("protectServicesDesktop");
-  const currentDevice = useSelector(getCurrentDevice);
-  const [state, setState] = useState<OnboardingState>();
-  const [error, setError] = useState<Error>();
+  const unseededRoute = useUnseededDeviceOnboardingEntryRoute();
+  const currentDevice = useSelector(state => {
+    const current = getCurrentDevice(state);
+    if (!restoreDeviceId || current?.deviceId === "" || current?.deviceId === restoreDeviceId) {
+      return current;
+    }
+    return state.devices.devices.find(device => device.deviceId === restoreDeviceId) ?? current;
+  });
+  const [result, setResult] = useState<
+    { device: Device; isOnboarded: boolean } | { device: Device; error: Error }
+  >();
+  const state = result?.device === currentDevice ? result : undefined;
   const { setDeviceModelId } = useContext(OnboardingContext);
   const buyNew = useLocalizedUrl(urls.buyNew);
-  const sub = useRef<Subscription>(undefined);
   const recoverDiscoverPath = useMemo(() => {
     return `/recover/${recoverFF?.params?.protectId}?redirectTo=disclaimerRestore`;
   }, [recoverFF?.params?.protectId]);
 
-  const getOnboardingState = useCallback((device: Device) => {
-    sub.current?.unsubscribe();
-
-    const requestObservable = withDevice(device.deviceId)(t => from(getVersion(t))).pipe(first());
-
-    sub.current = requestObservable.subscribe({
-      next: (firmware: FirmwareInfo) => {
-        try {
-          setState(extractOnboardingState(firmware.flags));
-        } catch (error: unknown) {
-          if (error instanceof Error) {
-            setError(error);
-          }
+  useEffect(() => {
+    if (!currentDevice || state) return;
+    const device = currentDevice;
+    const deviceId = device.deviceId || restoreDeviceId || "";
+    const request = withDevice(deviceId)(transport =>
+      defer(async () => {
+        if (restoreDeviceId && transport instanceof DeviceManagementKitTransport) {
+          const connected = transport.dmk.getConnectedDevice({ sessionId: transport.sessionId });
+          if (connected.id !== deviceId) throw new CantOpenDevice();
         }
-      },
-      error: (error: Error) => {
-        if (isDeviceNotOnboardedError(error)) {
-          setState({
-            isOnboarded: false,
-            isInRecoveryMode: false,
-            seedPhraseType: SeedPhraseType.TwentyFour,
-            currentOnboardingStep: OnboardingStep.NewDevice,
-            currentSeedWordIndex: 0,
-            charonSupported: false,
-            charonStatus: null,
-          });
-        } else {
-          setError(error);
-        }
-      },
+        const firmware = await getVersion(transport);
+        return extractOnboardingState(firmware.flags).isOnboarded;
+      }),
+    );
+    const subscription = request.pipe(first()).subscribe({
+      next: isOnboarded => setResult({ device, isOnboarded }),
+      error: (error: Error) =>
+        setResult(
+          isDeviceNotOnboardedError(error) ? { device, isOnboarded: false } : { device, error },
+        ),
     });
-  }, []);
-
-  // check if device is seeded when selected
-  useEffect(() => {
-    if (currentDevice) {
-      getOnboardingState(currentDevice);
-
-      return () => {
-        sub.current?.unsubscribe();
-        sub.current = undefined;
-      };
-    }
-  }, [currentDevice, getOnboardingState]);
-
-  // cleanup subscription in case of retry and component unmount
-  useEffect(() => {
-    return () => {
-      sub.current?.unsubscribe();
-      sub.current = undefined;
-    };
-  }, []);
+    return () => subscription.unsubscribe();
+  }, [currentDevice, restoreDeviceId, state]);
 
   useEffect(() => {
-    if (state && !state.isOnboarded) {
-      switch (currentDevice?.modelId) {
+    if (currentDevice && state && "isOnboarded" in state && !state.isOnboarded) {
+      if (unseededRoute) {
+        if (restoreDeviceId) navigate(-1);
+        else navigate(unseededRoute, { replace: true });
+        return;
+      }
+      switch (currentDevice.modelId) {
         case DeviceModelId.nanoX:
         case DeviceModelId.nanoSP:
           setDeviceModelId(currentDevice.modelId);
@@ -117,18 +101,14 @@ const RecoverRestore = () => {
           break;
       }
     }
-  }, [currentDevice?.modelId, navigate, setDeviceModelId, state]);
+  }, [currentDevice, navigate, restoreDeviceId, setDeviceModelId, state, unseededRoute]);
 
-  const onRetry = useCallback(() => {
-    setState(undefined);
-    setError(undefined);
-    if (currentDevice) getOnboardingState(currentDevice);
-  }, [currentDevice, getOnboardingState]);
+  const onRetry = useCallback(() => setResult(undefined), []);
 
-  if (error) {
+  if (state && "error" in state) {
     return renderError({
       t,
-      error,
+      error: state.error,
       device: currentDevice,
       onRetry,
     });

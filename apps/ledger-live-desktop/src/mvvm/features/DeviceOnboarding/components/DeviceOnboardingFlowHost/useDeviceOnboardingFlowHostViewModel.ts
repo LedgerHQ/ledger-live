@@ -47,6 +47,7 @@ import {
   type FunnelSheets,
 } from "../../screens/Funnel/useDeviceOnboardingFunnelSheets";
 import { useFunnelQuit } from "../../screens/Funnel/useFunnelQuit";
+import { useRunLedgerDevice } from "../../screens/Funnel/useRunLedgerDevice";
 import type {
   DeviceOnboardingFlowHostLiveDevice,
   DeviceOnboardingFlowHostProps,
@@ -418,8 +419,8 @@ export function useDeviceOnboardingFlowHostViewModel({
     updateFlowActive,
     onQuit,
   });
-  const isDeviceConnected = run.device !== null;
-  const continueRestore = useRecoverRestoreContinue(isDeviceConnected ? liveDevice : null);
+  const ledgerDevice = useRunLedgerDevice(run);
+  const continueRestore = useRecoverRestoreContinue(run.device ? ledgerDevice : null);
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
     run,
     run.snapshot?.context.isOnboarded === true,
