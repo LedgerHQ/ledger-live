@@ -141,7 +141,7 @@ describe("useRemoveMember", () => {
     const notAllowed = keyRingError("TrustchainNotAllowed");
     Mocks.removeMember.mockRejectedValue(notAllowed);
 
-    const { result } = renderHook(
+    const { result, store } = renderHook(
       () => useRemoveMember({ device: mockDevice, member: mockMember }),
       { initialState },
     );
@@ -155,7 +155,7 @@ describe("useRemoveMember", () => {
     });
     await waitFor(() => expect(result.current.error).toBe(notAllowed));
     expect(Mocks.removeMember).toHaveBeenCalledTimes(1);
-    expect(Mocks.committedTree).not.toHaveBeenCalled();
+    expect(store.getState().trustchain).toEqual(initialState.trustchain);
   });
 
   it.each([
@@ -172,14 +172,14 @@ describe("useRemoveMember", () => {
       const failure = keyRingError(v1Name);
       Mocks.removeMember.mockRejectedValue(failure);
 
-      const { result } = renderHook(
+      const { result, store } = renderHook(
         () => useRemoveMember({ device: mockDevice, member: mockMember }),
         { initialState },
       );
 
       await waitFor(() => expect(result.current.error).toBe(failure));
       expect(classifyKeyRingError(result.current.error)).toBe(expectedCategory);
-      expect(Mocks.committedTree).not.toHaveBeenCalled();
+      expect(store.getState().trustchain).toEqual(initialState.trustchain);
       expect(Mocks.setFlow).not.toHaveBeenCalled();
     },
   );
