@@ -1,0 +1,190 @@
+name: "[Rsdoctor] - Weekly bundle report"
+
+on:
+  schedule:
+    - cron: "30 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Ref to measure (branch, tag, or SHA)"
+        type: string
+        default: develop
+      days:
+        description: "Compare against the last develop commit this many days before the ref"
+        type: number
+        default: 7
+      baseline_ref:
+        description: "Compare against this ref instead (branch, tag, or SHA)"
+        type: string
+        required: false
+      slack:
+        description: "Post the result to Slack #live-repo-health"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: "Resolve commits"
+    runs-on: ledger-wallet-1cpu-aws-public-cached
+    timeout-minutes: 5
+    outputs:
+      current_ref: ${{ steps.resolve.outputs.current_ref }}
+      current_sha: ${{ steps.resolve.outputs.current_sha }}
+      baseline_ref: ${{ steps.resolve.outputs.baseline_ref }}
+      baseline_sha: ${{ steps.resolve.outputs.baseline_sha }}
+      days: ${{ steps.resolve.outputs.days }}
+    steps:
+      - name: Resolve the current and baseline commits
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REF: ${{ inputs.ref || 'develop' }}
+          DAYS: ${{ inputs.days || 7 }}
+          BASELINE_REF: ${{ inputs.baseline_ref }}
+        run: |
+          current_sha=$(gh api "repos/$REPO/commits/$REF" --jq .sha)
+          current_date=$(gh api "repos/$REPO/commits/$current_sha" --jq .commit.committer.date)
+          if [ -n "$BASELINE_REF" ]; then
+            baseline_ref="$BASELINE_REF"
+            baseline_sha=$(gh api "repos/$REPO/commits/$BASELINE_REF" --jq .sha)
+            baseline_date=$(gh api "repos/$REPO/commits/$baseline_sha" --jq .commit.committer.date)
+            days=$(( ($(date -u -d "$current_date" +%s) - $(date -u -d "$baseline_date" +%s)) / 86400 ))
+          else
+            baseline_ref=develop
+            until=$(date -u -d "$current_date - $DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+            baseline_sha=$(gh api "repos/$REPO/commits?sha=develop&until=$until&per_page=1" --jq '.[0].sha')
+            days="$DAYS"
+          fi
+          if [ -z "$baseline_sha" ] || [ "$baseline_sha" = "null" ]; then
+            echo "::error::No baseline commit found"
+            exit 1
+          fi
+          {
+            echo "current_ref=$REF"
+            echo "current_sha=$current_sha"
+            echo "baseline_ref=$baseline_ref"
+            echo "baseline_sha=$baseline_sha"
+            echo "days=$days"
+          } >> "$GITHUB_OUTPUT"
+          echo "$REF $current_sha against $baseline_ref $baseline_sha ($days days)"
+
+  build:
+    name: "Rsdoctor (${{ matrix.side }})"
+    needs: plan
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ledger-wallet-8cpu-aws-public-cached
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - side: current
+            sha: ${{ needs.plan.outputs.current_sha }}
+          - side: baseline
+            sha: ${{ needs.plan.outputs.baseline_sha }}
+    env:
+      NODE_OPTIONS: "--max-old-space-size=8192"
+      CI: "true"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+
+      - name: Setup caches
+        uses: LedgerHQ/ledger-live/tools/actions/composites/setup-caches@develop
+        id: setup-caches
+        with:
+          use-mise: true
+          gh-token: ${{ secrets.GITHUB_TOKEN }}
+          cache-develop-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
+          cache-branch-role-arn: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
+          nx-key: ${{ secrets.NX_KEY }}
+          accountId: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
+          roleName: ${{ secrets.AWS_CACHE_ROLE_NAME }}
+          region: ${{ secrets.AWS_CACHE_REGION }}
+
+      # Before the install so every package is fetched through JFrog, not public npm.
+      - name: JFrog npm auth
+        uses: LedgerHQ/ledger-live/tools/actions/composites/jfrog-npm-auth@develop
+        with:
+          registry: ${{ vars.ARTIFACTORY_URL }}
+
+      - name: Install dependencies
+        run: pnpm i --frozen-lockfile
+
+      - name: Build desktop dependencies
+        run: pnpm build:lld:deps
+
+      - name: Build with Rsdoctor (Desktop)
+        run: pnpm --filter ledger-live-desktop run doctor
+
+      - name: Build mobile dependencies
+        run: pnpm build:llm:deps
+
+      - name: Build with Rsdoctor (Mobile)
+        run: pnpm --filter live-mobile run doctor
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rsdoctor-${{ matrix.side }}
+          path: rsdoctor/*/rsdoctor-data.json
+          if-no-files-found: error
+          retention-days: 30
+
+  report:
+    name: "Report"
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ledger-wallet-1cpu-aws-public-cached
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/rsdoctor-report
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # A failed build leaves its side missing: the report then says which.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: rsdoctor-*
+          path: reports
+
+      - name: Compare bundle sizes
+        env:
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DAYS: ${{ needs.plan.outputs.days }}
+          CURRENT_REF: ${{ needs.plan.outputs.current_ref }}
+          CURRENT_SHA: ${{ needs.plan.outputs.current_sha }}
+          CURRENT_DIR: reports/rsdoctor-current
+          BASELINE_REF: ${{ needs.plan.outputs.baseline_ref }}
+          BASELINE_SHA: ${{ needs.plan.outputs.baseline_sha }}
+          BASELINE_DIR: reports/rsdoctor-baseline
+          SLACK_CHANNEL: ${{ (github.event_name == 'schedule' || inputs.slack) && 'C05FKJ7DFAP' || '' }}
+          SLACK_PAYLOAD: ${{ github.workspace }}/slack-payload.json
+        run: node tools/rsdoctor-report/src/report.ts
+
+      - name: Post to the live-repo-health channel
+        if: ${{ github.event_name == 'schedule' || inputs.slack }}
+        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4.0.0
+        with:
+          errors: true
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_BOT_USER_OAUTH_ACCESS_TOKEN }}
+          payload-file-path: ${{ github.workspace }}/slack-payload.json
