@@ -90,7 +90,9 @@ describe("useLifeCycle", () => {
   });
 
   it("should restore the trustchain on TrustchainOutdated", async () => {
-    const { result } = renderHook(() => useLifeCycle());
+    const { result } = renderHook(() => useLifeCycle(), {
+      initialState: { trustchain: mockKeyRingState() },
+    });
     result.current.handleError(keyRingError("TrustchainOutdated"));
 
     await waitFor(() => expect(Mocks.restore).toHaveBeenCalled());
