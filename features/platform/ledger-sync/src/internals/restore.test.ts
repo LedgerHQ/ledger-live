@@ -163,6 +163,46 @@ describe("runSharedRestore", () => {
     expect(selectKeyRingTreeId(store.getState())).not.toBe("restored-root");
   });
 
+  describe("when the app replaced the client while the restore is held", () => {
+    function holdRestoreOfReplacedClient() {
+      const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const restore = jest.fn(() => held.promise);
+      const store = renderStore();
+      let isReplaced = false;
+      const pending = runSharedRestore(
+        createRestoreContext(store, store.dispatch),
+        fakeKeyRingClient({ restore }),
+        { retry: false, isClientReplaced: () => isReplaced },
+      );
+      isReplaced = true;
+      return { held, store, pending };
+    }
+
+    it("should drop the key tree of the old backend", async () => {
+      const { held, store, pending } = holdRestoreOfReplacedClient();
+      const before = selectKeyRingTreeId(store.getState());
+
+      await act(async () => {
+        held.resolve(newTreeUpdate("old-backend-root"));
+        await pending;
+      });
+
+      await expect(pending).resolves.toEqual({ type: "dropped" });
+      expect(selectKeyRingTreeId(store.getState())).toBe(before);
+    });
+
+    it("should drop the failure of the old backend", async () => {
+      const { held, pending } = holdRestoreOfReplacedClient();
+
+      await act(async () => {
+        held.reject(new KeyRingMemberRemovedError("removed"));
+        await pending;
+      });
+
+      await expect(pending).resolves.toEqual({ type: "dropped" });
+    });
+  });
+
   it("should resolve a failure as failed, then restore again", async () => {
     const error = new Error("offline backend");
     const restore = jest.fn().mockRejectedValue(error);
@@ -375,6 +415,28 @@ describe("runSharedRestore", () => {
       );
 
       expect(selectIsKeyRingMember(store.getState())).toBe(false);
+    });
+
+    it("should not reset on the failure of a restore whose client the app replaced", async () => {
+      const held = deferred<ReturnType<typeof newTreeUpdate>>();
+      const store = renderStore();
+      const state = store.getState().trustchain;
+      let isReplaced = false;
+      const refresh = restoreForRefresh(
+        createRestoreContext(store, store.dispatch),
+        fakeKeyRingClient({ restore: () => held.promise }),
+        selectKeyRingSession(store.getState()),
+        new Set(["member-removed" as const]),
+        () => isReplaced,
+      );
+      isReplaced = true;
+
+      await act(async () => {
+        held.reject(new KeyRingMemberRemovedError("removed"));
+        await refresh;
+      });
+
+      expect(store.getState().trustchain).toEqual(state);
     });
 
     it("should not reset on the failure of a restore a rotation left behind", async () => {
