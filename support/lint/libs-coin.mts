@@ -26,6 +26,7 @@ export default defineConfig({
       "error",
       { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT], patterns: [COIN_MODULE_CREATE_API] },
     ],
+    "eslint/no-restricted-properties": "off",
     "eslint/no-unsafe-optional-chaining": "warn",
     "import/no-cycle": "error",
     "jest/no-focused-tests": "warn",
