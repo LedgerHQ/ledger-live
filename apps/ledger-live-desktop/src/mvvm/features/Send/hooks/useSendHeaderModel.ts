@@ -15,6 +15,7 @@ import {
   useContactDisplayName,
 } from "@features/platform-contacts";
 import { selectContacts } from "@domain/entity-contact";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import { useFeature } from "@features/platform-feature-flags";
 import { useSelector } from "LLD/hooks/redux";
 import { buildTransactionPatchFromURIScheme } from "@ledgerhq/live-common/flows/send/utils/uriScheme";
@@ -55,6 +56,7 @@ type UseSendHeaderModelResult = Readonly<{
   handleScanPicked: (code: string) => void;
   isScannerOpen: boolean;
   recipientContact: RecipientHeaderContact | undefined;
+  meAvatarUrl?: string;
   recipientPlaceholder: string;
   showBackButton: boolean;
   showRecipientInput: boolean;
@@ -362,6 +364,7 @@ export function useSendHeaderModel({
     ],
   );
   const getDisplayName = useContactDisplayName();
+  const meAvatarUrl = useMyAvatarUrl();
   const recipientLabel = recipientHeader.contact
     ? getDisplayName(recipientHeader.contact)
     : recipientHeader.recipientDisplayValue;
@@ -502,6 +505,7 @@ export function useSendHeaderModel({
     handleScanPicked,
     isScannerOpen: showScanner,
     recipientContact: recipientHeader.contact,
+    meAvatarUrl,
     recipientPlaceholder,
     showBackButton,
     showMemoControls,

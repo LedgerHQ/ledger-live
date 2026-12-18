@@ -10,7 +10,13 @@ describe("UserAvatarView", () => {
   ])(
     "renders aria-label '$expectedLabel' for showNotification=$showNotification, unseenCount=$unseenCount",
     ({ showNotification, unseenCount, expectedLabel }) => {
-      render(<UserAvatarView showNotification={showNotification} unseenCount={unseenCount} />);
+      render(
+        <UserAvatarView
+          avatarUrl="https://cdn.test/yellow/beer.png"
+          showNotification={showNotification}
+          unseenCount={unseenCount}
+        />,
+      );
 
       expect(screen.getByTestId("my-wallet-avatar")).toBeInTheDocument();
       expect(screen.getByRole("img", { name: expectedLabel })).toBeInTheDocument();
