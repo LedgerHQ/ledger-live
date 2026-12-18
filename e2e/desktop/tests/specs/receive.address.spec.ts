@@ -24,6 +24,7 @@ type ReceiveTestCase = {
   xrayTicket: string;
   shouldSelectReceiveCryptoOption?: boolean;
   coinConfigOverrides?: Record<string, unknown>;
+  useScheme?: boolean;
 };
 
 const nativeAccounts: ReceiveTestCase[] = [
@@ -47,6 +48,7 @@ const nativeAccounts: ReceiveTestCase[] = [
     // TODO: replace the placeholder with the Xray ids before the PR leaves draft.
     xrayTicket: "B2CQA-XXXX",
     coinConfigOverrides: { config_filecoin_generic_bridge: true },
+    useScheme: true,
   },
 ];
 
@@ -76,7 +78,7 @@ for (const receive of nativeAccounts) {
     );
     test.use({
       speculosApp: receive.account.currency.speculosApp,
-      cliCommands: [liveDataCommand(receive.account)],
+      cliCommands: [liveDataCommand(receive.account, { useScheme: receive.useScheme })],
       coinConfigOverrides: receive.coinConfigOverrides,
     });
 
