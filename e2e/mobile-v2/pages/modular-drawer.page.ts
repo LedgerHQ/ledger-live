@@ -8,7 +8,6 @@ export class ModularDrawerPage {
   private readonly searchBar = byId("modular-drawer-search-input");
   private readonly modularFlowView = byId("modular-drawer-flow-view");
   private readonly accountItem = byId("account-item");
-  private readonly drawerCloseButton = byId("bottom-sheet-header-close-button");
 
   // dynamic components
   public getAssetItemByTicker(ticker: string) {
@@ -82,15 +81,6 @@ export class ModularDrawerPage {
       await this.selectNetworkIfAsked(networkName);
       await this.selectFirstAccount();
       await this.modularFlowView.waitNotExist();
-    });
-  }
-
-  async tapDrawerCloseButton(options?: { onlyIfVisible: boolean }) {
-    await step("Tap on drawer close button", async () => {
-      if (options?.onlyIfVisible && !(await this.drawerCloseButton.isVisible())) {
-        return;
-      }
-      await this.drawerCloseButton.tap();
     });
   }
 

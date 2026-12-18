@@ -28,13 +28,6 @@ describe("Deeplinks", () => {
     await pages.mainNavigation.waitForWallet40Ready();
   });
 
-  beforeEach(async () => {
-    // An open drawer can block deeplink navigation.
-    await pages.modularDrawer.tapDrawerCloseButton({
-      onlyIfVisible: true,
-    });
-  });
-
   it("Open the account page from a deeplink", async () => {
     await setTeamOwner(Team.WALLET_XP);
     await addTmsLinks(["B2CQA-1837"]);
