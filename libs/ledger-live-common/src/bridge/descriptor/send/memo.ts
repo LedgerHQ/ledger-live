@@ -41,14 +41,12 @@ export function stacksMemoPatch(value: MemoPatchInput): {
 
 const ALGORAND_MEMO_KIND = "note";
 
-// Algorand keeps `memo` for its legacy bridge, while the generic bridge only reads `memoType`/`memoValue`.
 export function algorandMemoPatch(value: MemoPatchInput): {
-  memo: string | undefined;
   memoType: string | null;
   memoValue: string | undefined;
 } {
   const memo = value === undefined || value === null || value === "" ? undefined : String(value);
-  return { memo, memoType: memo ? ALGORAND_MEMO_KIND : null, memoValue: memo };
+  return { memoType: memo ? ALGORAND_MEMO_KIND : null, memoValue: memo };
 }
 
 const memoApplicationRegistry: Record<string, MemoApplicationFn> = {

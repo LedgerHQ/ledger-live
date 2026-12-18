@@ -2220,7 +2220,6 @@
       "rewardFrom": "Reward from",
       "memo": "Memo",
       "assetId": "Asset ID",
-      "rewards": "Earned rewards",
       "deposit": "Deposit",
       "voteDelegatedTo": "Vote delegated to",
       "autoClaimedRewards": "Auto Claimed Rewards",
@@ -4303,9 +4302,6 @@
     }
   },
   "algorand": {
-    "operationHasRewards": "Rewards earned",
-    "operationEarnedRewards": "You earned <0>{{amount}}</0> rewards.",
-    "operationDetailsAmountBreakDown": "{{initialAmount}} (<0>+{{reward}}</0> earned rewards)",
     "optIn": {
       "flow": {
         "title": "Add ASA (Asset)",

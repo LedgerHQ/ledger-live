@@ -16,11 +16,6 @@ const teamCoinIntegration = {
     parser: stringParser,
     desc: "A4 indexer base URL for production. No trailing network segment.",
   },
-  API_ALGORAND_BLOCKCHAIN_EXPLORER_API_ENDPOINT: {
-    def: "https://algorand.coin.ledger.com",
-    parser: stringParser,
-    desc: "Node API endpoint for algorand",
-  },
   COSMOS_GAS_AMPLIFIER: {
     def: 1.3, // Same as Keplr
     parser: floatParser,

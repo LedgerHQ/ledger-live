@@ -48,7 +48,6 @@ describe("getDeviceTransactionConfig", () => {
       mode: "optIn",
       fees: null,
       memo: undefined,
-      assetId: undefined,
       recipient: "test-address",
       amount: new BigNumber(0),
     };
@@ -60,13 +59,10 @@ describe("getDeviceTransactionConfig", () => {
       } as unknown as ReturnType<typeof getCryptoAssetsStore>);
     });
 
-    it.each<[string, Partial<AlgorandTransaction>]>([
-      ["the legacy asset id", { assetId: ASA_TOKEN.id }],
-      ["the generic asset reference", { assetReference: ASSET_ID }],
-    ])("shows the Asset ID read from %s", async (_, assetFields) => {
+    it("shows the Asset ID read from the asset reference", async () => {
       const result = await getDeviceTransactionConfig({
         account: mockAccount,
-        transaction: { ...optInTransaction, ...assetFields },
+        transaction: { ...optInTransaction, assetReference: ASSET_ID },
         status,
       });
 

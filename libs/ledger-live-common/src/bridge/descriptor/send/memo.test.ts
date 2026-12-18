@@ -57,9 +57,8 @@ describe("applyMemoToTransaction", () => {
       });
     });
 
-    it("algorand: empty string clears memo/memoType/memoValue", () => {
+    it("algorand: empty string clears memoType/memoValue", () => {
       expect(applyMemoToTransaction("algorand", "")).toEqual({
-        memo: undefined,
         memoType: null,
         memoValue: undefined,
       });
@@ -111,9 +110,8 @@ describe("applyMemoToTransaction", () => {
       });
     });
 
-    it("algorand: sets memo for the legacy bridge and the note memoType/memoValue for the generic one", () => {
+    it("algorand: sets the note memoType/memoValue", () => {
       expect(applyMemoToTransaction("algorand", "hello")).toEqual({
-        memo: "hello",
         memoType: "note",
         memoValue: "hello",
       });
@@ -307,24 +305,20 @@ describe("Algorand memo survives shared intent construction end to end", () => {
     expect(transactionToIntent(account, transaction).memo).toEqual({ type: "none" });
   });
 
-  it("still yields the StringMemo and the legacy memo after a raw serialization round trip", async () => {
+  it("still yields the StringMemo after a raw serialization round trip", async () => {
     const transaction = {
       family: "algorand",
       mode: "send",
       amount: new BigNumber(1000),
       recipient: "ALGORAND_RECIPIENT",
       fees: null,
-      assetId: undefined,
       useAllAmount: false,
       ...algorandMemoPatch("hello"),
     } as unknown as Transaction;
 
     const raw = JSON.parse(JSON.stringify(await toTransactionRaw(transaction)));
-    const restored = (await fromTransactionRaw(raw)) as unknown as GenericTransaction & {
-      memo?: string;
-    };
+    const restored = (await fromTransactionRaw(raw)) as unknown as GenericTransaction;
 
-    expect(restored.memo).toBe("hello");
     expect(transactionToIntent(account, restored).memo).toEqual({
       type: "string",
       kind: "note",

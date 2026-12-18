@@ -50,11 +50,10 @@ describe("Algorand coin framework layer", () => {
     );
   });
 
-  it("keeps a legacy bridge that still constructs", async () => {
+  it("has no legacy bridge to fall back to", async () => {
     const setup = await import("../../families/algorand/setup");
 
-    expect(setup.bridge.currencyBridge.scanAccounts).toEqual(expect.any(Function));
-    expect(setup.bridge.accountBridge.signOperation).toEqual(expect.any(Function));
+    expect(setup).not.toHaveProperty("bridge");
   });
 
   it("ships a local api that the account data layer reads", () => {
