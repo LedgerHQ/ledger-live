@@ -96,7 +96,7 @@ test.describe("Device onboarding funnel - unseeded device, Recover pitch", () =>
       await app.portfolio.expectPortfolioEmptyState();
 
       await app.postOnboarding.openDialogFromWidget();
-      await app.postOnboarding.expectActionPending("recover");
+      await app.postOnboarding.expectActionNotCompleted("recover");
     },
   );
 });
