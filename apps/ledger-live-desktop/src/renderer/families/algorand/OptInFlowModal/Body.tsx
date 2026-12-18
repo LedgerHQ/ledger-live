@@ -93,7 +93,6 @@ const Body = ({ t, stepId, device, onClose, openModal, onChangeStepId, params }:
     const t = bridge.createTransaction(account);
     const transaction = bridge.updateTransaction(t, {
       mode: "optIn",
-      recipient: account.freshAddress,
     });
     return {
       account,

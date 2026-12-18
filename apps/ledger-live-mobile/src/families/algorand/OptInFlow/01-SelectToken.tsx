@@ -92,16 +92,14 @@ export default function DelegationStarted({ navigation, route }: Props) {
   invariant(account, "Account required");
   const mainAccount = getMainAccount(account) as AlgorandAccount;
   const bridge = useAccountBridge<AlgorandTransaction>(mainAccount);
+  invariant(mainAccount && mainAccount.algorandResources, "algorand Account required");
   const { transaction } = useBridgeTransaction(bridge, () => {
     const t = bridge.createTransaction(mainAccount);
     return {
       account,
       transaction: bridge.updateTransaction(t, {
         mode: "optIn",
-        recipient: mainAccount.freshAddress,
         assetId: null,
-        assetReference: "",
-        assetOwner: "",
       }),
     };
   });
@@ -112,12 +110,10 @@ export default function DelegationStarted({ navigation, route }: Props) {
         ...route.params,
         transaction: bridge.updateTransaction(transaction, {
           assetId,
-          assetReference: extractTokenId(assetId),
-          assetOwner: mainAccount.freshAddress,
         }),
       });
     },
-    [navigation, route.params, bridge, transaction, mainAccount.freshAddress],
+    [navigation, route.params, bridge, transaction],
   );
   const subAccounts = mainAccount.subAccounts;
 

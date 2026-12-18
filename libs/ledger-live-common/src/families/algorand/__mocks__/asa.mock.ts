@@ -12,14 +12,3 @@ export const asaToken = {
   ticker: "USDC",
   units: [{ name: "USDC", code: "USDC", magnitude: 6 }],
 } as unknown as TokenCurrency;
-
-export const calAsa = {
-  id: asaToken.id,
-  contract_address: asaToken.contractAddress,
-  standard: asaToken.tokenType,
-  decimals: asaToken.units[0].magnitude,
-  delisted: false,
-  name: asaToken.name,
-  ticker: asaToken.ticker,
-  units: asaToken.units,
-};
