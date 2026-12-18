@@ -243,6 +243,7 @@ describe("Ledger Sync device steps on DIE", () => {
           session: selectKeyRingSession(store.getState()),
           client: appKeyRingClient(),
           resultOrder: ledgerSyncResultOrder,
+          allowTreeCreation: true,
         });
 
         deliver(activation(outcome, TRUSTCHAIN));

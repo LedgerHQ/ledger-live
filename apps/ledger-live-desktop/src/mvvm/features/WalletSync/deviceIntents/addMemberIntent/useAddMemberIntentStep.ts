@@ -79,7 +79,7 @@ export function useAddMemberIntentStep(sourcePage: AnalyticsPage, onError: (erro
     ? (): AddMemberIntent =>
         createIntent<AddMemberJobState, AddMemberIntentInput, undefined, KeyRingActivation>(
           addMemberIntentLWDDefinition,
-          buildAddMemberIntentInput({ session, client }),
+          buildAddMemberIntentInput({ session, client, allowTreeCreation: true }),
           { onResult: result => onResult(result, session), onJobStateChanged },
         )
     : null;

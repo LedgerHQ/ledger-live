@@ -60,6 +60,7 @@ export function useAddMember({
           onStartRequestUserInteraction: () => setUserDeviceInteraction(true),
           onEndRequestUserInteraction: () => setUserDeviceInteraction(false),
         },
+        allowTreeCreation: true,
         onActivated,
       });
       if (outcome.type === "done") return;

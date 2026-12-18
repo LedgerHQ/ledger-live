@@ -96,6 +96,7 @@ describe("useAddMember", () => {
         onStartRequestUserInteraction: expect.any(Function),
         onEndRequestUserInteraction: expect.any(Function),
       },
+      allowTreeCreation: true,
     });
   });
 
