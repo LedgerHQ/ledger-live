@@ -1,6 +1,6 @@
 name: web-tools-build
 
-# Builds and pushes the web-tools image; deploy is manual (web-tools-deploy.yml).
+# Builds and pushes the web-tools image, then deploys it to production (web-tools-deploy.yml).
 on:
   push:
     branches: [develop]
@@ -15,7 +15,6 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
 
 env:
   REGISTRY: ${{ vars.JFROG_HOST }}
@@ -25,6 +24,11 @@ jobs:
   build:
     runs-on: ledger-wallet-4cpu-aws-public-docker-cached
     timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,3 +74,13 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+
+  deploy:
+    needs: build
+    permissions:
+      contents: read
+    uses: LedgerHQ/ledger-live/.github/workflows/web-tools-deploy.yml@develop
+    with:
+      app_version: ${{ needs.build.outputs.version }}
+    secrets:
+      ARGOCD_TOKEN: ${{ secrets.ARGOCD_TOKEN }}

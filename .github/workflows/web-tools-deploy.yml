@@ -1,7 +1,19 @@
 name: web-tools-deploy
 
-# Manual deploy and rollback: needs secret ARGOCD_TOKEN and variable ARGOCD_SERVER.
+# Called by web-tools-build after each image push; also run by hand to deploy or roll back.
+# Needs secret ARGOCD_TOKEN and variable ARGOCD_SERVER.
 on:
+  workflow_call:
+    inputs:
+      app_version:
+        type: string
+        required: true
+      chart_version:
+        type: string
+        default: "0.1.4"
+    secrets:
+      ARGOCD_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       app_version:
@@ -24,6 +36,8 @@ jobs:
   deploy:
     runs-on: ledger-wallet-1cpu-aws-public-cached
     timeout-minutes: 15
+    permissions:
+      contents: read
     concurrency:
       group: web-tools-deploy
       cancel-in-progress: false
