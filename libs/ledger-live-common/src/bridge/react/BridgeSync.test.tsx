@@ -4,7 +4,8 @@
 import "../../__tests__/test-helpers/dom-polyfill";
 import React, { useEffect } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, SyncConfig } from "@ledgerhq/types-live";
+import { makeSync } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { SYNC_TYPE_SHIELDED, SYNC_TYPE_TRANSPARENT } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -564,6 +565,65 @@ describe("BridgeSync", () => {
         }),
       );
     });
+  });
+
+  test("a sync that keeps the stored account of a restricted region ends without an error", async () => {
+    const account = createAccount("btc1", bitcoin);
+    const restricted = { ready: false, reason: "geoRestricted" } as const;
+    const trackAnalytics = jest.fn();
+    const updateAccountWithUpdater = jest.fn();
+    const syncConfig: SyncConfig = { paginationConfig: {} };
+
+    withMockedAccountBridge(account, () =>
+      makeSync({
+        getAccountShape: () =>
+          Promise.resolve({
+            id: account.id,
+            readiness: restricted,
+            balance: account.balance,
+            spendableBalance: account.spendableBalance,
+            operations: account.operations,
+            operationsCount: account.operationsCount,
+          }),
+      })(account, syncConfig),
+    );
+
+    let syncStateRef: BridgeSyncState;
+    function TestComponent() {
+      const sync = useBridgeSync();
+      const syncState = useBridgeSyncState();
+      syncStateRef = syncState;
+
+      useEffect(() => {
+        sync({
+          type: "SYNC_ONE_ACCOUNT",
+          accountId: account.id,
+          priority: 1,
+          reason: "manual",
+        });
+      }, [sync]);
+      return <div>Test</div>;
+    }
+
+    await renderBridgeSyncAsync(
+      { accounts: [account], trackAnalytics, updateAccountWithUpdater },
+      <TestComponent />,
+    );
+
+    await waitFor(() => expect(updateAccountWithUpdater).toHaveBeenCalled(), { timeout: 5000 });
+    const [accountId, updater] = updateAccountWithUpdater.mock.calls[0];
+    expect(accountId).toBe(account.id);
+    const updated: Account = updater(account);
+    expect(updated.readiness).toEqual(restricted);
+    expect(updated.balance).toEqual(account.balance);
+    expect(updated.operations).toEqual(account.operations);
+
+    await waitFor(() => expect(syncStateRef[account.id]?.pending).toBe(false));
+    expect(syncStateRef[account.id]?.error).toBeNull();
+    expect(trackAnalytics).toHaveBeenCalledWith(
+      "SyncSuccess",
+      expect.objectContaining({ reason: "manual" }),
+    );
   });
 
   test("tracks SyncLateOperations when a background sync adds an operation older than the previous sync", async () => {

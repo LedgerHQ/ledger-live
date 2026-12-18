@@ -221,6 +221,243 @@ describe("genericGetAccountShape", () => {
     });
   });
 
+  describe("skipsReadsWhenRestricted", () => {
+    const network = "mainnet";
+    const adi = { id: "adi", name: "Adi" };
+    const restricted = { ready: false, reason: "geoRestricted" };
+    const syncOptions = { paginationConfig: {} as any };
+
+    const storedAccount = (overrides: Record<string, unknown> = {}) => ({
+      balance: new BigNumber(42),
+      spendableBalance: new BigNumber(40),
+      operations: [{ id: "stored-op", hash: "0xstored", accountId: "stored" }],
+      operationsCount: 1,
+      pendingOperations: [],
+      blockHeight: 100,
+      lastSyncDate: new Date(1_700_000_000_000),
+      subAccounts: [{ id: "token-account", token: { id: "tok" }, balance: new BigNumber(7) }],
+      syncHash: "stored-hash",
+      ...overrides,
+    });
+
+    const shapeFor = (initialAccount: unknown) =>
+      genericGetAccountShape(network, adi.id)(
+        { address: "0xadi", initialAccount, currency: adi, derivationMode: "" } as any,
+        syncOptions,
+      );
+
+    const bridgeWith = (overrides: Record<string, unknown>) => ({
+      ...defaultBridgeApi(),
+      skipsReadsWhenRestricted: true,
+      getAccountReadiness: async () => restricted,
+      ...overrides,
+    });
+
+    const expectNoReads = () => {
+      expect(getBalanceMock).not.toHaveBeenCalled();
+      expect(listOperationsMock).not.toHaveBeenCalled();
+      expect(lastBlockMock).not.toHaveBeenCalled();
+    };
+
+    afterEach(() => {
+      getBridgeApiMock.mockImplementation(defaultBridgeApi);
+    });
+
+    beforeEach(() => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      getBalanceMock.mockResolvedValue([{ asset: { type: "native" }, value: 5n, locked: 0n }]);
+      extractBalanceMock.mockReturnValue({ value: 5n, locked: 0n });
+      listOperationsMock.mockResolvedValue({ items: [], next: undefined });
+      buildSubAccountsMock.mockReturnValue([]);
+      lastBlockMock.mockResolvedValue({ height: 200 });
+      mergeOpsMock.mockImplementation((_old: any[], newOps: any[]) => newOps ?? []);
+      cleanedOperationMock.mockImplementation((op: any) => op);
+      inferSubOperationsMock.mockReturnValue([]);
+    });
+
+    test("keeps the stored balance and operations and records the restricted mark", async () => {
+      getBridgeApiMock.mockImplementation(() => bridgeWith({}));
+      const stored = storedAccount();
+
+      const result: any = await shapeFor(stored);
+
+      expect(result.readiness).toEqual(restricted);
+      expect(result.balance).toBe(stored.balance);
+      expect(result.spendableBalance).toBe(stored.spendableBalance);
+      expect(result.operations).toBe(stored.operations);
+      expect(result.operationsCount).toBe(1);
+    });
+
+    test("sends no balance, history or block request", async () => {
+      getBridgeApiMock.mockImplementation(() => bridgeWith({}));
+
+      await shapeFor(storedAccount());
+
+      expectNoReads();
+    });
+
+    test("leaves out the keys the merge keeps from the stored account", async () => {
+      getBridgeApiMock.mockImplementation(() => bridgeWith({}));
+
+      const result: any = await shapeFor(storedAccount());
+
+      expect(result).not.toHaveProperty("subAccounts");
+      expect(result).not.toHaveProperty("blockHeight");
+      expect(result).not.toHaveProperty("syncHash");
+      expect(result).not.toHaveProperty("historyRecheck");
+    });
+
+    test("does not start the chain-specific shape read", async () => {
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({ buildAccountShape: buildAccountShapeMock }),
+      );
+
+      await shapeFor(storedAccount());
+
+      expect(getAccountInfoMock).not.toHaveBeenCalled();
+      expect(buildAccountShapeMock).not.toHaveBeenCalled();
+    });
+
+    test("runs the reads and stores ready when the probe says ready", async () => {
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({ getAccountReadiness: async () => ({ ready: true }) }),
+      );
+
+      const result: any = await shapeFor(storedAccount());
+
+      expect(result.readiness).toEqual({ ready: true });
+      expect(getBalanceMock).toHaveBeenCalled();
+      expect(result.balance.toFixed()).toBe("5");
+    });
+
+    test("still rejects when a balance read fails and the probe says ready", async () => {
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({ getAccountReadiness: async () => ({ ready: true }) }),
+      );
+      getBalanceMock.mockRejectedValueOnce(new Error("explorer down"));
+
+      await expect(shapeFor(storedAccount())).rejects.toThrow();
+    });
+
+    test("runs the reads and keeps no readiness key when the probe rejects", async () => {
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({
+          getAccountReadiness: async () => {
+            throw new Error("probe failed");
+          },
+        }),
+      );
+
+      const result: any = await shapeFor(storedAccount());
+
+      expect(getBalanceMock).toHaveBeenCalled();
+      expect(result).not.toHaveProperty("readiness");
+    });
+
+    test("still rejects when the probe rejects and a balance read fails", async () => {
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({
+          getAccountReadiness: async () => {
+            throw new Error("probe failed");
+          },
+        }),
+      );
+      getBalanceMock.mockRejectedValueOnce(new Error("explorer down"));
+
+      await expect(shapeFor(storedAccount())).rejects.toThrow();
+    });
+
+    test("runs the reads when there is no initial account", async () => {
+      getBridgeApiMock.mockImplementation(() => bridgeWith({}));
+
+      const result: any = await shapeFor(undefined);
+
+      expect(getBalanceMock).toHaveBeenCalled();
+      expect(result.readiness).toEqual(restricted);
+    });
+
+    test("runs the reads for a scanned account that has no synced data yet", async () => {
+      getBridgeApiMock.mockImplementation(() => bridgeWith({}));
+      const scanned = storedAccount({
+        balance: new BigNumber(0),
+        operations: [],
+        operationsCount: 0,
+        blockHeight: 0,
+        lastSyncDate: new Date(),
+      });
+
+      await shapeFor(scanned);
+
+      expect(getBalanceMock).toHaveBeenCalled();
+    });
+
+    test("runs the reads for an account cleared before the sync", async () => {
+      getBridgeApiMock.mockImplementation(() => bridgeWith({}));
+      const cleared = storedAccount({ operations: [], blockHeight: 0, lastSyncDate: new Date(0) });
+
+      await shapeFor(cleared);
+
+      expect(getBalanceMock).toHaveBeenCalled();
+    });
+
+    test("skips for a stored account that has operations but no block height", async () => {
+      getBridgeApiMock.mockImplementation(() => bridgeWith({}));
+
+      await shapeFor(storedAccount({ blockHeight: 0 }));
+
+      expectNoReads();
+    });
+
+    test("runs the reads for a restricted probe with another reason", async () => {
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({
+          getAccountReadiness: async () => ({ ready: false, reason: "activationRequired" }),
+        }),
+      );
+
+      const result: any = await shapeFor(storedAccount());
+
+      expect(getBalanceMock).toHaveBeenCalled();
+      expect(result.readiness).toEqual({ ready: false, reason: "activationRequired" });
+    });
+
+    test("runs the reads when the flag is not set", async () => {
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({ skipsReadsWhenRestricted: undefined }),
+      );
+
+      const result: any = await shapeFor(storedAccount());
+
+      expect(getBalanceMock).toHaveBeenCalled();
+      expect(result.readiness).toEqual(restricted);
+    });
+
+    test("asks for the readiness once when the reads run", async () => {
+      const getAccountReadiness = jest.fn(async () => ({ ready: true }));
+      getBridgeApiMock.mockImplementation(() => bridgeWith({ getAccountReadiness }));
+
+      await shapeFor(storedAccount());
+
+      expect(getAccountReadiness).toHaveBeenCalledTimes(1);
+    });
+
+    test("refreshes the balance and stores ready on the run after a restricted one", async () => {
+      let readiness: unknown = restricted;
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({ getAccountReadiness: async () => readiness }),
+      );
+      const stored = storedAccount();
+
+      const skipped: any = await shapeFor(stored);
+      readiness = { ready: true };
+      const resumed: any = await shapeFor(stored);
+
+      expect(skipped.readiness).toEqual(restricted);
+      expect(resumed.readiness).toEqual({ ready: true });
+      expect(resumed.balance.toFixed()).toBe("5");
+    });
+  });
+
   describe("getBalance error wrapping", () => {
     test("rejects with UnexpectedGetBalanceError when getBalance throws, preserving the original error as cause", async () => {
       const { currency, network } = chains[1];
