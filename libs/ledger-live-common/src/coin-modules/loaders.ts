@@ -365,6 +365,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-multiversx/deviceTransactionConfig").then(m => m.default),
     loadMockBridge: () => import("../families/multiversx/bridge/mock").then(m => m.default),
+    loadSigner: () => import("../families/multiversx/signer").then(m => m.default),
     loadBridgeApi: () => import("../families/multiversx/bridge/api").then(m => m.default),
   },
   {

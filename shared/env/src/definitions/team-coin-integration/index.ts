@@ -26,16 +26,6 @@ const teamCoinIntegration = {
     parser: floatParser,
     desc: "Cosmos gas estimate multiplier",
   },
-  MULTIVERSX_API_ENDPOINT: {
-    parser: stringParser,
-    def: "https://elrond.coin.ledger.com",
-    desc: "MultiversX API url",
-  },
-  MULTIVERSX_DELEGATION_API_ENDPOINT: {
-    parser: stringParser,
-    def: "https://delegations-elrond.coin.ledger.com",
-    desc: "MultiversX DELEGATION API url",
-  },
   ICON_NODE_ENDPOINT: {
     parser: stringParser,
     def: "https://icon.coin.ledger.com/api/v3",
