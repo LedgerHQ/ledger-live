@@ -2,7 +2,7 @@ import { KeyRingErrorCategorySchema } from "./schema";
 import type { KeyRingErrorCategory } from "./types";
 import { getErrorName } from "./internals/errors";
 import { TRANSLATION_NAMES } from "./internals/translationNames";
-import { v1ErrorCategory } from "./internals/v1/errorCategories";
+import { v1ErrorCategory, v1TreeNotFoundSource } from "./internals/v1/errorCategories";
 
 export * from "./state/runtimeError";
 
@@ -119,6 +119,33 @@ export function classifyKeyRingError(error: unknown): KeyRingErrorCategory | und
   return name === undefined ? undefined : v1ErrorCategory(name, messageOf(error));
 }
 
+/**
+ * Who reported a `tree-not-found`: `backend` when the key ring backend has no such key tree,
+ * `client` when the client found no key tree in the session and called no backend.
+ */
+export type KeyRingTreeNotFoundSource = "backend" | "client";
+
+/**
+ * Who reported a `tree-not-found` error, read from the protocol error itself or from the `cause`
+ * of a mapped one. Undefined for any other error, and for a `tree-not-found` that carries no
+ * protocol error to tell, such as a `KeyRingTreeNotFoundError` built without a cause.
+ *
+ * @example
+ * ```ts
+ * if (keyRingTreeNotFoundSource(error) === "backend") resetLedgerSync();
+ * ```
+ */
+export function keyRingTreeNotFoundSource(error: unknown): KeyRingTreeNotFoundSource | undefined {
+  if (classifyKeyRingError(error) !== "tree-not-found") return undefined;
+  for (const candidate of [error, causeOf(error)]) {
+    const name = getErrorName(candidate);
+    const source =
+      name === undefined ? undefined : v1TreeNotFoundSource(name, messageOf(candidate));
+    if (source) return source;
+  }
+  return undefined;
+}
+
 /** True when `error` is a key ring error of `category`. */
 export function isKeyRingError(error: unknown, category: KeyRingErrorCategory): boolean {
   return classifyKeyRingError(error) === category;
@@ -191,6 +218,10 @@ function categoryOfKeyRingError(error: unknown): KeyRingErrorCategory | undefine
   if (!(error instanceof Error) && !getErrorName(error)?.startsWith("KeyRing")) return undefined;
   const parsed = KeyRingErrorCategorySchema.safeParse(error.category);
   return parsed.success ? parsed.data : undefined;
+}
+
+function causeOf(error: unknown): unknown {
+  return typeof error === "object" && error !== null && "cause" in error ? error.cause : undefined;
 }
 
 function messageOf(error: unknown): string | undefined {
