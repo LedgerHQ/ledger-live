@@ -388,6 +388,13 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["polkadot", "westend", "assethub_westend", "assethub_polkadot"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/polkadot/setup"),
+    localApiServesAccountData: false,
+    loadLocalApi: () =>
+      import("../families/polkadot/coinModuleApi").then(m => m.createLocalPolkadotApi),
+    loadBridgeApi: () => import("../families/polkadot/bridge/api").then(m => m.default),
+    loadSigner: () => import("../families/polkadot/signer").then(m => m.default),
+    loadAccountRawAssign: () =>
+      import("../families/polkadot/accountRawAssign").then(m => m.default),
     loadTransaction: () => import("@ledgerhq/coin-polkadot/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-polkadot/deviceTransactionConfig").then(m => m.default),
@@ -395,6 +402,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       import("../families/polkadot/walletApiAdapter").then(m => m.default),
     loadPlatformAdapter: () => import("../families/polkadot/platformAdapter").then(m => m.default),
     loadMockBridge: () => import("../families/polkadot/bridge/mock").then(m => m.default),
+    loadBridgeExtensions: () =>
+      import("../families/polkadot/bridgeExtensions").then(m => m.default),
   },
   {
     family: "solana",
