@@ -294,6 +294,46 @@ describe("createTransport — reconnection", () => {
     expect(factory).toHaveBeenCalledTimes(1);
   });
 
+  it("should reconnect after the peer closes an open socket", () => {
+    const { transport, mock, factory } = makeTransport({
+      reconnection: { delay: 1000, factor: 1 },
+    });
+    transport.connect();
+    mock.open();
+    mock.close();
+    expect(transport.getState().status).toBe("closed");
+    jest.advanceTimersByTime(1001);
+    expect(factory).toHaveBeenCalledTimes(2);
+    expect(transport.getState().status).toBe("connecting");
+  });
+
+  it("should not reconnect after disconnect()", () => {
+    const { transport, mock, factory } = makeTransport({
+      reconnection: { delay: 1000, factor: 1 },
+    });
+    transport.connect();
+    mock.open();
+    transport.disconnect();
+    mock.close();
+    jest.advanceTimersByTime(60_000);
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(transport.getState().status).toBe("closed");
+  });
+
+  it("should get its attempts back once a connection opens", () => {
+    const { transport, mock, factory } = makeTransport({
+      reconnection: { delay: 1000, factor: 1, maxAttempts: 1 },
+    });
+    transport.connect();
+    mock.error();
+    jest.advanceTimersByTime(1001);
+    expect(factory).toHaveBeenCalledTimes(2);
+    mock.open();
+    mock.close();
+    jest.advanceTimersByTime(1001);
+    expect(factory).toHaveBeenCalledTimes(3);
+  });
+
   it("should stop reconnecting once the connection opens", () => {
     const { transport, mock, factory } = makeTransport({
       reconnection: { delay: 1000, factor: 1 },

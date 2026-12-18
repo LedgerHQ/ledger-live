@@ -85,6 +85,7 @@ export function createTransport<M extends MessageMap>(
         s.onopen = () => {
           if (socket !== s) return;
           timer.stop();
+          timer.reset();
           setStatus("open");
           protocol.onOpen?.(transport);
         };
@@ -123,7 +124,7 @@ export function createTransport<M extends MessageMap>(
           socket = null;
           setStatus("closed");
           protocol.onClose?.();
-          timer.stop();
+          timer.start();
         };
       } catch (err) {
         lastError = new Error("websocket connection error", { cause: err });
