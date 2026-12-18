@@ -1,10 +1,6 @@
 import type { Store } from "@reduxjs/toolkit";
 import { selectIsKeyRingMember } from "@domain/entity-key-ring";
-import {
-  classifyKeyRingError,
-  keyRingTreeNotFoundSource,
-  type KeyRingClient,
-} from "@features/platform-key-ring";
+import { classifyKeyRingError, type KeyRingClient } from "@features/platform-key-ring";
 import { isLedgerSyncTreeGone } from "../logic/errors";
 import type { LedgerSyncErrorRecoveryOptions } from "../types";
 import { trackLedgerSyncDeactivated } from "./analytics";
@@ -38,9 +34,9 @@ export function resetLedgerSync(context: RecoveryContext): void {
 
 /**
  * Recovers from a key ring error of the members list: `member-removed` and `not-allowed` reset
- * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets while the store holds
- * a key tree; with `namedTreeNotFound: "ignore"`, only when the backend reported it. A members query that resolved no members resets as `unresolvedMembers` says. The error is logged
- * first.
+ * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets when
+ * `isLedgerSyncTreeGone` says so under `namedTreeNotFound`. A members query that resolved no
+ * members resets as `unresolvedMembers` says. The error is logged first.
  */
 export function handleRecoveryError(context: RecoveryContext, error: Error): void {
   context.logError?.(error);
@@ -50,20 +46,11 @@ export function handleRecoveryError(context: RecoveryContext, error: Error): voi
   const shouldReset =
     category === "member-removed" ||
     category === "not-allowed" ||
-    shouldResetOnTreeNotFound(context, error, isKeyRingMember) ||
+    isLedgerSyncTreeGone(error, isKeyRingMember, context.namedTreeNotFound) ||
     shouldResetOnUnresolvedMembers(context, error, isKeyRingMember);
 
   if (category === "outdated") void context.restoreKeyRing();
   if (shouldReset) resetLedgerSync(context);
-}
-
-function shouldResetOnTreeNotFound(
-  context: RecoveryContext,
-  error: Error,
-  isKeyRingMember: boolean,
-): boolean {
-  if (!isLedgerSyncTreeGone(error, isKeyRingMember)) return false;
-  return context.namedTreeNotFound === "reset" || keyRingTreeNotFoundSource(error) === "backend";
 }
 
 function shouldResetOnUnresolvedMembers(

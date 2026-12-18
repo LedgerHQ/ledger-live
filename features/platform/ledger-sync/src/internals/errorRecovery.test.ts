@@ -11,6 +11,7 @@ import {
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
 import { LedgerSyncMembersUnresolvedError } from "../errors";
+import { isLedgerSyncTreeGone } from "../logic/errors";
 import { listenToAnalytics, stopAnalytics } from "../__tests__/analytics";
 import { fakeStream, member } from "../__tests__/fixtures";
 import { renderLedgerSyncHook } from "../__tests__/harness";
@@ -167,6 +168,23 @@ describe("handleRecoveryError", () => {
       handleRecoveryError(context, error);
 
       expect(context.onReset).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    ["reset", true],
+    ["ignore", false],
+  ] as const)(
+    "should reset on a client-reported missing key tree under %s exactly when isLedgerSyncTreeGone says so",
+    (namedTreeNotFound, treeGone) => {
+      const error = new KeyRingTreeNotFoundError("TrustchainNotFound", { cause: named() });
+      const { context, store } = setup({ namedTreeNotFound }, WITH_KEY_TREE);
+      const isKeyRingMember = selectIsKeyRingMember(store.getState());
+
+      handleRecoveryError(context, error);
+
+      expect(isLedgerSyncTreeGone(error, isKeyRingMember, namedTreeNotFound)).toBe(treeGone);
+      expect(context.onReset).toHaveBeenCalledTimes(treeGone ? 1 : 0);
     },
   );
 

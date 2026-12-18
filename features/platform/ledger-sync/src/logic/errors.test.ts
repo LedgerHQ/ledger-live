@@ -34,23 +34,38 @@ describe("ledgerSyncErrorForDisplay", () => {
 });
 
 describe("isLedgerSyncTreeGone", () => {
-  it.each([
-    ["the backend 4xx", namedError("LedgerAPI4xx", "No such trustchain 02ab")],
-    ["its mapped key ring error", new KeyRingTreeNotFoundError("No such trustchain 02ab")],
-  ])("should match %s while the instance is a member", (_case, error) => {
-    expect(isLedgerSyncTreeGone(error, true)).toBe(true);
+  const POLICIES = ["reset", "ignore"] as const;
+  const api4xx = namedError("LedgerAPI4xx", "No such trustchain 02ab");
+  const clientNamed = namedError("TrustchainNotFound", "TrustchainNotFound");
+
+  it.each(POLICIES)("should match a backend-reported missing key tree under %s", policy => {
+    expect(isLedgerSyncTreeGone(api4xx, true, policy)).toBe(true);
+    expect(
+      isLedgerSyncTreeGone(
+        new KeyRingTreeNotFoundError("No such trustchain 02ab", { cause: api4xx }),
+        true,
+        policy,
+      ),
+    ).toBe(true);
   });
 
-  it("should not match a missing key tree while the instance has none", () => {
-    expect(isLedgerSyncTreeGone(new KeyRingTreeNotFoundError("TrustchainNotFound"), false)).toBe(
-      false,
-    );
+  it.each([
+    ["the client error", clientNamed],
+    ["its mapped key ring error", new KeyRingTreeNotFoundError(undefined, { cause: clientNamed })],
+    ["a key ring error with no cause", new KeyRingTreeNotFoundError("No such trustchain 02ab")],
+  ])("should match %s only under reset", (_case, error) => {
+    expect(isLedgerSyncTreeGone(error, true, "reset")).toBe(true);
+    expect(isLedgerSyncTreeGone(error, true, "ignore")).toBe(false);
+  });
+
+  it.each(POLICIES)("should not match a missing key tree without one under %s", policy => {
+    expect(isLedgerSyncTreeGone(api4xx, false, policy)).toBe(false);
   });
 
   it.each([
     ["another category", new KeyRingError("not-member", "Not a member of trustchain")],
     ["the message on an error of another name", new Error("No such trustchain")],
   ])("should not match %s", (_case, error) => {
-    expect(isLedgerSyncTreeGone(error, true)).toBe(false);
+    expect(isLedgerSyncTreeGone(error, true, "reset")).toBe(false);
   });
 });

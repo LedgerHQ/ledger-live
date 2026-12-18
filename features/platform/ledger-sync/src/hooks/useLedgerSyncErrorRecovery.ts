@@ -5,9 +5,9 @@ import { useRestoreKeyRing } from "./useRestoreKeyRing";
 
 /**
  * Recovers from a key ring error of the members list: `member-removed` and `not-allowed` reset
- * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets when the backend lost
- * the key tree of this instance (`isLedgerSyncTreeGone`), unless `namedTreeNotFound` ignores a
- * named `TrustchainNotFound`. A members query that resolved no members resets as
+ * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets when
+ * `isLedgerSyncTreeGone` says so under `namedTreeNotFound`: pass the same policy to the helper
+ * where the screen decides what to show. A members query that resolved no members resets as
  * `unresolvedMembers` says. A reset stores a new member key, forgets the
  * members cache, so an instance that joins the same stream again does not meet the failure that
  * caused the reset, tracks `ledgersync_deactivated`, runs `onReset`, then drops the cached access
