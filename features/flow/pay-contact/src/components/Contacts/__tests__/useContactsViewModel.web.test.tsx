@@ -6,15 +6,22 @@ import {
   mockMeContact,
 } from "@domain/entity-contact/schema.mock";
 import type { ContactOperation } from "@features/platform-contacts";
+import { CHOSEN_AVATAR_URL } from "../../../__tests__/avatarState";
 import { useContactsViewModel } from "../useContactsViewModel";
-import { makeAddContactProps, makeContactsProps, makeContactsWrapper } from "./shared";
+import {
+  CONTACTS_RESOURCES,
+  makeAddContactProps,
+  makeContactsProps,
+  makeContactsWrapper,
+} from "./shared";
 
 function renderViewModel(
   contacts: Parameters<typeof makeContactsWrapper>[0],
   props = makeContactsProps(),
+  avatar?: Parameters<typeof makeContactsWrapper>[2],
 ) {
   return renderHook(() => useContactsViewModel(props), {
-    wrapper: makeContactsWrapper(contacts),
+    wrapper: makeContactsWrapper(contacts, CONTACTS_RESOURCES, avatar),
   });
 }
 
@@ -96,6 +103,20 @@ describe("useContactsViewModel", () => {
 
     expect(result.current.rows.map(row => row.contact.name)).toEqual(["Bob", "Me"]);
     expect(result.current.rows.map(row => row.transactionCount)).toEqual([2, 0]);
+  });
+
+  it("should expose the chosen avatar url when the avatar flag is on", () => {
+    const { result } = renderViewModel([mockMeContact()], makeContactsProps(), {
+      isEnabled: true,
+    });
+
+    expect(result.current.meAvatarUrl).toBe(CHOSEN_AVATAR_URL);
+  });
+
+  it("should not expose the chosen avatar url when the avatar flag is off", () => {
+    const { result } = renderViewModel([mockMeContact()]);
+
+    expect(result.current.meAvatarUrl).not.toBe(CHOSEN_AVATAR_URL);
   });
 
   it("should request add contact with the dialog open handler", () => {
