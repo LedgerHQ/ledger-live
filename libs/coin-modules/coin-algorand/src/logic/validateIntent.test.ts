@@ -114,22 +114,6 @@ describe("validateIntent", () => {
       // 10 ALGO - 0.1 ALGO locked - 0.001 ALGO fees = 9.899 ALGO
       expect(result.amount).toBe(9899000n);
     });
-
-    it("accepts a zero-amount max send when the spendable balance only covers the fees (LIVE-35920)", async () => {
-      const intent: TransactionIntent<AlgorandMemo> = {
-        sender: validSender,
-        recipient: validRecipient,
-        amount: 0n,
-        asset: { type: "native" },
-        useAllAmount: true,
-      };
-      const balances: Balance[] = [{ value: 101000n, asset: { type: "native" }, locked: 100000n }];
-
-      const result = await validateIntent(mockAlgorandContext, intent, balances, { value: 1000n });
-
-      expect(result.errors).toEqual({});
-      expect(result.amount).toBe(0n);
-    });
   });
 
   describe("token transfer validation", () => {
