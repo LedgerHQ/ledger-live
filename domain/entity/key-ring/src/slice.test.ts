@@ -58,6 +58,15 @@ describe("keyRingSlice reducers", () => {
     });
   });
 
+  it("ignores the v1 TRUSTCHAIN_STORE_* actions", () => {
+    const state = mockKeyRingState();
+    const v1Action = {
+      type: "TRUSTCHAIN_STORE_SET_TRUSTCHAIN",
+      payload: { trustchain: mockKeyRingTreeRecord({ applicationPath: "m/0'/16'/1'" }) },
+    };
+    expect(reducer(state, v1Action)).toBe(state);
+  });
+
   it("uses the trustchain action type namespace", () => {
     expect(keyRingTreeSet(mockKeyRingTreeRecord()).type).toBe("trustchain/keyRingTreeSet");
   });
@@ -70,61 +79,7 @@ describe("isKeyRingAction", () => {
     expect(isKeyRingAction(keyRingTreeSet(mockKeyRingTreeRecord()))).toBe(true);
     expect(isKeyRingAction(keyRingMemberKeySet(mockKeyRingMemberKeyRecord()))).toBe(true);
     expect(isKeyRingAction({ type: "trustchain/other" })).toBe(false);
-    expect(isKeyRingAction({ type: "TRUSTCHAIN_STORE_OTHER" })).toBe(false);
-  });
-
-  it.each([
-    "TRUSTCHAIN_STORE_IMPORT_STATE",
-    "TRUSTCHAIN_STORE_RESET",
-    "TRUSTCHAIN_STORE_SET_TRUSTCHAIN",
-    "TRUSTCHAIN_STORE_SET_MEMBER_CREDENTIALS",
-  ])("matches the v1 action %s", type => {
-    expect(isKeyRingAction({ type })).toBe(true);
-  });
-});
-
-describe("keyRingSlice v1 actions", () => {
-  it("TRUSTCHAIN_STORE_IMPORT_STATE replaces the state with the trustchain of the payload", () => {
-    const imported = mockKeyRingState();
-    const next = reducer(keyRingInitialState, {
-      type: "TRUSTCHAIN_STORE_IMPORT_STATE",
-      payload: { trustchain: imported },
-    });
-    expect(next).toEqual(imported);
-  });
-
-  it("TRUSTCHAIN_STORE_RESET drops the key tree and keeps only the new member key", () => {
-    const memberKey = mockKeyRingMemberKeyRecord({ pubkey: `03${"d".repeat(64)}` });
-    const next = reducer(mockKeyRingState(), {
-      type: "TRUSTCHAIN_STORE_RESET",
-      payload: { memberCredentials: memberKey },
-    });
-    expect(next).toEqual({ trustchain: null, memberCredentials: memberKey });
-  });
-
-  it("TRUSTCHAIN_STORE_SET_TRUSTCHAIN replaces the key tree and keeps the member key", () => {
-    const state = mockKeyRingState();
-    const tree = mockKeyRingTreeRecord({ applicationPath: "m/0'/16'/1'" });
-    const next = reducer(state, {
-      type: "TRUSTCHAIN_STORE_SET_TRUSTCHAIN",
-      payload: { trustchain: tree },
-    });
-    expect(next).toEqual({ ...state, trustchain: tree });
-  });
-
-  it("TRUSTCHAIN_STORE_SET_MEMBER_CREDENTIALS replaces the member key and keeps the key tree", () => {
-    const state = mockKeyRingState();
-    const memberKey = mockKeyRingMemberKeyRecord({ privatekey: "e".repeat(64) });
-    const next = reducer(state, {
-      type: "TRUSTCHAIN_STORE_SET_MEMBER_CREDENTIALS",
-      payload: { memberCredentials: memberKey },
-    });
-    expect(next).toEqual({ ...state, memberCredentials: memberKey });
-  });
-
-  it("ignores a v1 type it does not know", () => {
-    const state = mockKeyRingState();
-    expect(reducer(state, { type: "TRUSTCHAIN_STORE_OTHER", payload: {} })).toBe(state);
+    expect(isKeyRingAction({ type: "TRUSTCHAIN_STORE_SET_TRUSTCHAIN" })).toBe(false);
   });
 });
 

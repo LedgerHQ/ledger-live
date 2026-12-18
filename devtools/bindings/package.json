@@ -68,7 +68,6 @@
     "@features/platform-feature-flags": "workspace:*",
     "@features/platform-intent-complete-accounts": "workspace:*",
     "@features/platform-intent-scan-accounts": "workspace:*",
-    "@features/platform-intent-wallet-sync": "workspace:*",
     "@features/platform-key-ring": "workspace:*",
     "@features/platform-predictions": "workspace:*",
     "@ledgerhq/coin-module-framework": "catalog:",

@@ -50,17 +50,11 @@ export type { UseCoinConfigToolPropsInput } from "./useCoinConfigToolProps";
 export { usePredictionsToolProps } from "./usePredictionsToolProps";
 export type { LiveAppStore, PredictionsSetup } from "./usePredictionsToolProps";
 export { useIntentWalletSyncToolState } from "./useIntentWalletSyncToolState";
-export type { IntentWalletSyncToolStateParams } from "./useIntentWalletSyncToolState";
-export type {
-  IntentWalletSyncRun,
-  IntentWalletSyncToolState,
-  LegacyIntentWalletSyncToolStateParams,
-} from "./useLegacyIntentWalletSyncToolState";
 export type {
   KeyRingIntentWalletSyncRun,
   KeyRingIntentWalletSyncToolState,
   KeyRingIntentWalletSyncToolStateParams,
-} from "./useKeyRingIntentWalletSyncToolState";
+} from "./useIntentWalletSyncToolState";
 export {
   accountCompletionIntentDefinition,
   accountDiscoveryIntentDefinition,
