@@ -12,27 +12,18 @@ export type KeyboardVisibility = Readonly<{
   keyboardHeight: number;
 }>;
 
-export function shouldUseKeyboardAvoidance(
-  platform: PlatformOSType,
-  version: number | string,
-): boolean {
-  return platform === "ios" || (platform === "android" && Number(version) >= 35);
-}
-
 const IOS_KEYBOARD_GAP = 32;
 
 export function resolveKeyboardBottomOffset({
   isKeyboardVisible,
   keyboardHeight,
   platform,
-  version,
 }: Readonly<{
   isKeyboardVisible: boolean;
   keyboardHeight: number;
   platform: PlatformOSType;
-  version: number | string;
 }>): number {
-  if (!isKeyboardVisible || !shouldUseKeyboardAvoidance(platform, version)) {
+  if (!isKeyboardVisible) {
     return 0;
   }
 

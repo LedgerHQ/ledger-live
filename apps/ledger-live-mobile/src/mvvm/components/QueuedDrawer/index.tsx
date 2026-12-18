@@ -12,6 +12,7 @@ import { useTheme } from "styled-components/native";
 import { Flex, Text, BoxedIcon, Icons } from "@ledgerhq/native-ui";
 import { IsInBottomSheetProvider } from "@shared/ui-queued-bottom-sheet";
 import { MockServerOverlay } from "LLM/features/MockServer";
+import { resolveKeyboardBottomOffset, useKeyboardVisible } from "~/logic/keyboardVisible";
 import useQueuedDrawerNative from "./useQueuedDrawerNative";
 import Header from "./Header";
 
@@ -41,6 +42,28 @@ export type Props = {
 };
 
 const ANIMATION_DURATION = 250;
+
+/** Android 15+ pans the Modal window for the keyboard itself (LIVE-44228). */
+const ANDROID_FORCED_EDGE_TO_EDGE_API_LEVEL = 35;
+
+/** Edge-to-edge Android 7.1-14 neither shrinks nor pans the Modal window, so the sheet rises. */
+function SheetFrame({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { isKeyboardVisible, keyboardHeight } = useKeyboardVisible();
+  const isSheetLeftUnderKeyboard =
+    Platform.OS === "android" && Number(Platform.Version) < ANDROID_FORCED_EDGE_TO_EDGE_API_LEVEL;
+  const keyboardLift = isSheetLeftUnderKeyboard
+    ? resolveKeyboardBottomOffset({ isKeyboardVisible, keyboardHeight, platform: Platform.OS })
+    : 0;
+
+  return (
+    <View
+      testID="drawer-sheet-frame"
+      style={{ flex: 1, justifyContent: "flex-end", paddingBottom: keyboardLift }}
+    >
+      {children}
+    </View>
+  );
+}
 
 const QueuedDrawerNative = ({
   isRequestingToBeOpened = false,
@@ -233,12 +256,7 @@ const QueuedDrawerNative = ({
         onRequestClose={onRequestClose}
         statusBarTranslucent={true}
       >
-        <View
-          style={{
-            flex: 1,
-            justifyContent: "flex-end",
-          }}
-        >
+        <SheetFrame>
           <Pressable
             testID="drawer-backdrop"
             onPress={onBackdropPress}
@@ -343,7 +361,7 @@ const QueuedDrawerNative = ({
               )}
             </View>
           </Animated.View>
-        </View>
+        </SheetFrame>
         {/* A native Modal is its own window: on Android the app-level overlay stays under it */}
         {Platform.OS === "android" ? <MockServerOverlay /> : null}
       </Modal>

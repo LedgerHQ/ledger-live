@@ -252,7 +252,6 @@ describe("QueuedBottomSheet (native)", () => {
       }
 
       it("adds the keyboard height to a dynamically sized sheet that the edge-to-edge window leaves under it", () => {
-        mockAndroidApiLevel(35);
         const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
 
         showKeyboard();
@@ -263,7 +262,6 @@ describe("QueuedBottomSheet (native)", () => {
       });
 
       it("adds the height of a keyboard already open when the sheet mounts", () => {
-        mockAndroidApiLevel(35);
         Keyboard.metrics = openKeyboardMetrics;
 
         const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
@@ -272,7 +270,6 @@ describe("QueuedBottomSheet (native)", () => {
       });
 
       it("adds the height of the open keyboard once the sheet drops its footer", () => {
-        mockAndroidApiLevel(35);
         Keyboard.metrics = openKeyboardMetrics;
         const { rerender } = render(<InsetProbeSheet footer={<View />} />);
         expect(probedInset()).toBe(0);
@@ -282,15 +279,17 @@ describe("QueuedBottomSheet (native)", () => {
         expect(probedInset()).toBe(BOTTOM_INSET + KEYBOARD_HEIGHT);
       });
 
-      it("leaves the room to the window that still shrinks for the keyboard before Android 15", () => {
-        mockAndroidApiLevel(34);
-        const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
+      it.each([28, 30, 34])(
+        "adds the keyboard height on Android API %i too, where the edge-to-edge window no longer shrinks",
+        apiLevel => {
+          mockAndroidApiLevel(apiLevel);
+          const readInset = renderContentBottomInsetProbe({ enableDynamicSizing: true });
 
-        showKeyboard();
+          showKeyboard();
 
-        expect(readInset()).toBe(BOTTOM_INSET);
-        expect(listeners.size).toBe(0);
-      });
+          expect(readInset()).toBe(BOTTOM_INSET + KEYBOARD_HEIGHT);
+        },
+      );
 
       it.each([
         {
@@ -309,7 +308,6 @@ describe("QueuedBottomSheet (native)", () => {
         { os: "ios", sheet: "on fixed snap points", hasFooter: false, dynamic: false },
       ] as const)("leaves the inset unchanged on an $os sheet $sheet", testCase => {
         Platform.OS = testCase.os;
-        mockAndroidApiLevel(35);
         const footer = testCase.hasFooter ? <View /> : undefined;
         const enableDynamicSizing = testCase.dynamic;
         const readInset = renderContentBottomInsetProbe({ footer, enableDynamicSizing });
