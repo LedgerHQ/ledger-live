@@ -11,7 +11,7 @@ import { getAccountRawAssignHooks } from "../accountRawAssign";
 import { buildSubAccounts } from "../buildSubAccounts";
 import { resolveOperationHistoryBound } from "../operationHistoryBound";
 import { buildSubOperationIndex } from "@ledgerhq/ledger-wallet-framework/serialization";
-import { buildParentOperations, isInternalLiveOp, TOKEN_OPT_TYPES } from "./bridge/getAccountShape";
+import { buildParentOperations, isInternalLiveOp, TOKEN_OPT_TYPES } from "../getAccountShape";
 import { withDistinctOperationIds } from "../utils";
 import {
   descriptorOfAccount,
@@ -185,6 +185,8 @@ export function accountModuleGetAccountShape(
       accountId,
       address,
       bridgeApi.tokenOptParentRow === true,
+      undefined,
+      true,
     ) as Operation[];
 
     const shape: Partial<Account> & { bitcoinResources?: BitcoinResources } = {

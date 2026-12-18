@@ -1,23 +1,29 @@
 import BigNumber from "bignumber.js";
 import { genericEstimateMaxSpendable } from "../estimateMaxSpendable";
-import * as coinframework from "../../../api";
+import * as coinframework from "../api";
 import { Account } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework/errors";
 import { asCoinModule } from "./coinModuleStub";
-import { withAccountModuleBalances } from "../../../../../__tests__/test-helpers/accountModuleRecord";
+import { withAccountModuleBalances } from "../../../__tests__/test-helpers/accountModuleRecord";
+
+// A listed currency: every step goes through the account module.
+jest.mock("../account-module/config", () => ({
+  ...jest.requireActual("../account-module/config"),
+  isListedAccountModuleCurrency: () => true,
+}));
 
 // Mock the coin module API
-jest.mock("../../../api", () => ({
+jest.mock("../api", () => ({
   getCoinModuleApi: jest.fn(),
 }));
 
-jest.mock("../../../createTransaction", () => ({
+jest.mock("../createTransaction", () => ({
   createTransaction: jest.fn().mockReturnValue({}),
 }));
 
 const getBridgeApiMock = jest.fn().mockResolvedValue({});
-jest.mock("../../../bridge", () => ({
+jest.mock("../bridge", () => ({
   getBridgeApi: (...a: unknown[]) => getBridgeApiMock(...a),
 }));
 
@@ -448,7 +454,7 @@ describe("genericEstimateMaxSpendable", () => {
     const cosmos = getCryptoCurrencyById("cosmos");
 
     it("returns the liquid spendableBalance - fee, ignoring staked and unbonding principal", async () => {
-      const { default: cosmosBridge } = await import("../../../../../families/cosmos/bridge/api");
+      const { default: cosmosBridge } = await import("../../../families/cosmos/bridge/api");
       getBridgeApiMock.mockResolvedValueOnce(cosmosBridge(cosmos));
       const legacyCosmosAccount = {
         ...dummyAccount,

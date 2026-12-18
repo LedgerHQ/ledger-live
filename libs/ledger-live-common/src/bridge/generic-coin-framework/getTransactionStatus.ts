@@ -3,9 +3,16 @@ import { FeeNotLoaded } from "@ledgerhq/ledger-wallet-framework/errors";
 import { AccountAwaitingSendPendingOperations, TokenNonTransferable } from "../../errors";
 import { isNonTransferableToken } from "../../account/nonTransferableTokens";
 import BigNumber from "bignumber.js";
+import type {
+  FeeEstimation,
+  TransactionValidation,
+} from "@ledgerhq/coin-module-framework/api/types";
 import { getCoinModuleApi } from "./api";
 import { buildContext } from "./api/context";
 import { getBridgeApi } from "./bridge";
+import { isUtxoAccount } from "./account-module/host";
+import { toAccountIntent } from "./account-module/intent";
+import { accountModuleOf } from "./account-module/route";
 import {
   addAccountToBuyLinks,
   bigNumberToBigIntDeep,
@@ -20,9 +27,8 @@ export function genericGetTransactionStatus(
   kind: string,
 ): AccountBridge<GenericTransaction>["getTransactionStatus"] {
   return async (account, transaction) => {
-    const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
-    const context = buildContext(account.currency.id);
     const bridgeApi = await getBridgeApi(account.currency, network);
+    const bound = await accountModuleOf(account, kind, bridgeApi);
 
     const draftTransaction = {
       mode: transaction?.mode ?? "send",
@@ -54,18 +60,45 @@ export function genericGetTransactionStatus(
     }
 
     const buildIntentData = bridgeApi.buildIntentData;
-    const intent = transactionToIntent(
-      account,
-      draftTransaction,
-      bridgeApi.computeIntentType,
-      intent => coinModuleApi.craftTransactionData(context, intent),
-      // The real transaction, not the draft: the draft is a field-by-field allowlist, so a field it
-      // omits reads as `undefined` inside the hook with no type error, and this path would validate
-      // an intent whose `data` differs from the one `signOperation` hands the device. Everything the
-      // framework itself derives keeps using the draft, so families that declare no hook are
-      // untouched.
-      buildIntentData && (() => buildIntentData(transaction)),
-    );
+    // The real transaction, not the draft: the draft is a field-by-field allowlist, so a field it
+    // omits reads as `undefined` inside the hook with no type error, and this path would validate
+    // an intent whose `data` differs from the one `signOperation` hands the device. Everything the
+    // framework itself derives keeps using the draft, so families that declare no hook are
+    // untouched.
+    const intentData = buildIntentData && (() => buildIntentData(transaction));
+    let validateIntent: (customFees: FeeEstimation) => Promise<TransactionValidation>;
+    if (bound) {
+      const intent = toAccountIntent(
+        account,
+        draftTransaction,
+        bridgeApi.computeIntentType,
+        intentData,
+      );
+      validateIntent = customFees =>
+        bound.module.validateIntent(bound.context, bound.data, intent, { customFees });
+    } else {
+      const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
+      const context = buildContext(account.currency.id);
+      const intent = transactionToIntent(
+        account,
+        draftTransaction,
+        bridgeApi.computeIntentType,
+        intent => coinModuleApi.craftTransactionData(context, intent),
+        intentData,
+      );
+      validateIntent = customFees =>
+        coinModuleApi.validateIntent(
+          context,
+          intent,
+          extractBalances(
+            account,
+            bridgeApi.getAssetFromToken,
+            bridgeApi.partitionsNativeBalance,
+            bridgeApi.getHeldNativeAmount,
+          ),
+          { customFees },
+        );
+    }
 
     const customFees = bigNumberToBigIntDeep({
       value: transaction.fees ?? new BigNumber(0),
@@ -91,17 +124,7 @@ export function genericGetTransactionStatus(
     });
 
     const { errors, warnings, estimatedFees, amount, totalSpent, totalFees } =
-      await coinModuleApi.validateIntent(
-        context,
-        intent,
-        extractBalances(
-          account,
-          bridgeApi.getAssetFromToken,
-          bridgeApi.partitionsNativeBalance,
-          bridgeApi.getHeldNativeAmount,
-        ),
-        { customFees },
-      );
+      await validateIntent(customFees);
 
     const tokenAccount = transaction.subAccountId
       ? account.subAccounts?.find(sub => sub.id === transaction.subAccountId)
@@ -137,6 +160,10 @@ export function genericGetTransactionStatus(
           : transaction.fees,
       amount: new BigNumber(amount.toString()),
       totalSpent: new BigNumber(totalSpent.toString()),
+      // The estimate counts the inputs it picks without naming them: no row is marked as spent.
+      ...(isUtxoAccount(account.currency, account.xpub)
+        ? { txInputs: [], opReturnData: transaction.opReturnData?.toString() }
+        : {}),
     };
   };
 }

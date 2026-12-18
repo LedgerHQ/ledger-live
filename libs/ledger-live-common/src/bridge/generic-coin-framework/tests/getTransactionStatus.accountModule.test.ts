@@ -5,20 +5,26 @@ import {
   FeeNotLoaded,
   InvalidAddressBecauseDestinationIsAlsoSource,
 } from "@ledgerhq/ledger-wallet-framework/errors";
-import { TokenNonTransferable } from "../../../../../errors";
-import cosmosBridge from "../../../../../families/cosmos/bridge/api";
-import nearBridge from "../../../../../families/near/bridge/api";
+import { TokenNonTransferable } from "../../../errors";
+import cosmosBridge from "../../../families/cosmos/bridge/api";
+import nearBridge from "../../../families/near/bridge/api";
 import { genericGetTransactionStatus } from "../getTransactionStatus";
-import { getCoinModuleApi } from "../../../api";
-import { getBridgeApi } from "../../../bridge";
+import { getCoinModuleApi } from "../api";
+import { getBridgeApi } from "../bridge";
 import { asCoinModule } from "./coinModuleStub";
-import { withAccountModuleBalances } from "../../../../../__tests__/test-helpers/accountModuleRecord";
+import { withAccountModuleBalances } from "../../../__tests__/test-helpers/accountModuleRecord";
 
-jest.mock("../../../api", () => ({
+// A listed currency: every step goes through the account module.
+jest.mock("../account-module/config", () => ({
+  ...jest.requireActual("../account-module/config"),
+  isListedAccountModuleCurrency: () => true,
+}));
+
+jest.mock("../api", () => ({
   getCoinModuleApi: jest.fn(),
 }));
 
-jest.mock("../../../bridge", () => ({
+jest.mock("../bridge", () => ({
   getBridgeApi: jest.fn(),
 }));
 

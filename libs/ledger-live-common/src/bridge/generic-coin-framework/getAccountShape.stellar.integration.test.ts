@@ -1,8 +1,14 @@
-import "../../../../__tests__/test-helpers/setup.integration";
+import "../../__tests__/test-helpers/setup.integration";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { stellarConfig } from "../../../../families/stellar/config";
+import { stellarConfig } from "../../families/stellar/config";
 import { genericGetAccountShape } from "./getAccountShape";
+
+// A listed currency: every step goes through the account module.
+jest.mock("./account-module/config", () => ({
+  ...jest.requireActual("./account-module/config"),
+  isListedAccountModuleCurrency: () => true,
+}));
 
 const ADDRESS = "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 const syncConfig = { paginationConfig: {}, blacklistedTokenIds: [] };

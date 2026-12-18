@@ -3,8 +3,6 @@ import type { CurrencyBridge } from "@ledgerhq/types-live";
 import { getBridgeApi } from "./bridge";
 import { genericGetAccountShape } from "./getAccountShape";
 import { accountModuleGetAccountShape } from "./account-module/getAccountShape";
-import { genericGetAccountShape as accountModuleScanShape } from "./account-module/bridge";
-import { usesAccountModule } from "./account-module/route";
 import { getSigner } from "./signer";
 import type { CoinFrameworkSigner } from "./types";
 import { postSync } from "./postSync";
@@ -26,10 +24,7 @@ export async function getCoinFrameworkCurrencyBridge(
           ? Promise.resolve(undefined)
           : getAccountXpub(deviceId, { currency, path }),
       )
-    : (info, syncConfig) =>
-        (usesAccountModule(info.currency)
-          ? accountModuleScanShape(network, kind)
-          : genericGetAccountShape(network, kind))(info, syncConfig);
+    : genericGetAccountShape(network, kind);
   return {
     scanAccounts: makeScanAccounts({
       getAccountShape,

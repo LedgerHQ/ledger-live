@@ -23,8 +23,6 @@ import { getAccountRawAssignHooks } from "./accountRawAssign";
 import type { GenericTransaction, CoinFrameworkSigner } from "./types";
 import { isUtxoAccount } from "./account-module/host";
 import { accountModuleGetAccountShape } from "./account-module/getAccountShape";
-import { routeByAccount, routeByFirstAccount, usesAccountModule } from "./account-module/route";
-import * as viaModule from "./account-module/bridge";
 
 export async function getCoinFrameworkAccountBridge(
   network: string,
@@ -45,9 +43,7 @@ export async function getCoinFrameworkAccountBridge(
       getAccountShape: (info, syncConfig) =>
         isUtxoAccount(info.currency, info.initialAccount?.xpub)
           ? accountModuleGetAccountShape(network, kind)(info, syncConfig)
-          : usesAccountModule(info.currency)
-            ? viaModule.genericGetAccountShape(network, kind)(info, syncConfig)
-            : genericGetAccountShape(network, kind)(info, syncConfig),
+          : genericGetAccountShape(network, kind)(info, syncConfig),
       postSync,
       getAccountBalances: genericAccountBalances,
       // Defaults to `false`: the shape already returns the merged list. Left on, the outer
@@ -67,26 +63,11 @@ export async function getCoinFrameworkAccountBridge(
     }),
     createTransaction: createTransaction,
     updateTransaction: updateTransaction<GenericTransaction>,
-    prepareTransaction: routeByFirstAccount(
-      genericPrepareTransaction(network, kind),
-      viaModule.genericPrepareTransaction(network, kind),
-    ),
-    getTransactionStatus: routeByFirstAccount(
-      genericGetTransactionStatus(network, kind),
-      viaModule.genericGetTransactionStatus(network, kind),
-    ),
-    estimateMaxSpendable: routeByAccount(
-      genericEstimateMaxSpendable(network, kind),
-      viaModule.genericEstimateMaxSpendable(network, kind),
-    ),
-    broadcast: routeByAccount(
-      genericBroadcast(network, kind),
-      viaModule.genericBroadcast(network, kind),
-    ),
-    signOperation: routeByAccount(
-      genericSignOperation(network, kind)(signer.context),
-      viaModule.genericSignOperation(network, kind)(signer.context),
-    ),
+    prepareTransaction: genericPrepareTransaction(network, kind),
+    getTransactionStatus: genericGetTransactionStatus(network, kind),
+    estimateMaxSpendable: genericEstimateMaxSpendable(network, kind),
+    broadcast: genericBroadcast(network, kind),
+    signOperation: genericSignOperation(network, kind)(signer.context),
     signRawOperation: genericSignRawOperation(network, kind)(signer.context),
     assignFromAccountRaw,
     assignToAccountRaw,

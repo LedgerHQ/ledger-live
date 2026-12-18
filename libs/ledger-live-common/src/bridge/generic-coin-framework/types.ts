@@ -9,7 +9,7 @@ import type { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getA
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import BigNumber from "bignumber.js";
-import type { UtxoNetworkInfo } from "./account-module/bridge/utxoFees";
+import type { UtxoNetworkInfo } from "./account-module/utxoFees";
 import type { UtxoStrategy } from "@ledgerhq/coin-bitcoin/types";
 
 /**

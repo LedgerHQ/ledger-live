@@ -1,17 +1,20 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { AccountModuleHost } from "@features/platform-account-source-coin-module";
-import { createAccountLock, createMemoryAccountStores } from "@features/platform-coin-modules";
+import {
+  createAccountLock,
+  createMemoryAccountStores,
+  encodeCrafted,
+} from "@features/platform-coin-modules";
 import type {
   AccountModuleApi,
   AccountOperation,
   CraftedAccountTransaction,
 } from "@ledgerhq/account-module-framework";
 import type { Account } from "@ledgerhq/types-live";
-import { rememberCrafted } from "../host";
-import { accountUUIDOf, setAccountModuleHost } from "../shared";
+import { accountUUIDOf, setAccountModuleHost } from "./account-module/shared";
 import { genericBroadcast } from "./broadcast";
 
-jest.mock("../../bridge", () => ({
+jest.mock("./bridge", () => ({
   getBridgeApi: jest.fn(async () => ({})),
 }));
 
@@ -82,14 +85,17 @@ describe("genericBroadcast on the app's account module host", () => {
       }) as never,
     });
     setAccountModuleHost(host);
-    rememberCrafted("signed-psbt", crafted);
 
     const operation = await genericBroadcast(
       "bitcoin",
       "local",
     )({
       account,
-      signedOperation: { signature: "signed-psbt", operation: { id: "optimistic" } },
+      signedOperation: {
+        signature: "signed-psbt",
+        operation: { id: "optimistic" },
+        rawData: { accountModule: encodeCrafted(crafted) },
+      },
     } as never);
 
     expect(operation.hash).toBe("0xhash");

@@ -4,7 +4,6 @@ import type {
   AccountDescriptor,
   AccountModuleApi,
   AccountOperation,
-  CraftedAccountTransaction,
   JsonOperation,
   JsonValue,
   ReadBatchFailures,
@@ -278,16 +277,4 @@ export async function bindAccountModule(
     throwFirstFailure(await module.readBatch(context, data, { balances: true }, { refresh: true }));
   });
   return { module, context, data, locked: task => underAccountLock(accountUUID, task) };
-}
-
-const craftedBySignature = new Map<string, CraftedAccountTransaction>();
-
-export function rememberCrafted(signature: string, crafted: CraftedAccountTransaction): void {
-  craftedBySignature.set(signature, crafted);
-}
-
-export function takeCrafted(signature: string): CraftedAccountTransaction | undefined {
-  const crafted = craftedBySignature.get(signature);
-  craftedBySignature.delete(signature);
-  return crafted;
 }

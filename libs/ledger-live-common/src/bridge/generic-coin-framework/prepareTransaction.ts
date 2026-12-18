@@ -2,6 +2,9 @@ import type { Account, AccountBridge } from "@ledgerhq/types-live";
 import { getCoinModuleApi } from "./api";
 import { buildContext } from "./api/context";
 import { getBridgeApi } from "./bridge";
+import { isUtxoAccount } from "./account-module/host";
+import { toAccountIntent } from "./account-module/intent";
+import { accountModuleOf } from "./account-module/route";
 import {
   bigNumberToBigIntDeep,
   computeUseAllAmount,
@@ -16,6 +19,7 @@ import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import isEqual from "lodash/isEqual";
 import type { AssetInfo, FeeEstimation } from "@ledgerhq/coin-module-framework/api/types";
+import { rateOf, sameUtxoNetworkInfo, utxoNetworkInfoOf } from "./account-module/utxoFees";
 import { decodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { GenericTransaction } from "./types";
@@ -93,9 +97,8 @@ export function genericPrepareTransaction(
   kind: string,
 ): AccountBridge<GenericTransaction>["prepareTransaction"] {
   return async (account, transaction) => {
-    const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
-    const context = buildContext(account.currency.id);
     const bridgeApi = await getBridgeApi(account.currency, network);
+    const bound = await accountModuleOf(account, kind, bridgeApi);
 
     const getAssetFromTokenForCurrency = bridgeApi.getAssetFromToken;
     const { assetReference, assetOwner } = getAssetFromTokenForCurrency
@@ -128,20 +131,41 @@ export function genericPrepareTransaction(
     // This includes `assetOwner` and `assetReference` that are not used by some apps that only rely on `subAccountId`
     // TODO Remove `assetOwner` and `assetReference` in order to maintain one unique way of identifying the type of asset
     // https://ledgerhq.atlassian.net/browse/LIVE-24044
-    const intent = transactionToIntent(
-      account,
-      {
-        ...transaction,
-        assetOwner,
-        assetReference,
-        amount,
-      },
-      bridgeApi.computeIntentType,
-      intent => coinModuleApi.craftTransactionData(context, intent),
-      bridgeApi.buildIntentData,
-    );
+    const intentTransaction = { ...transaction, assetOwner, assetReference, amount };
+    let estimateFees: (customFeesParameters: FeeEstimation["parameters"]) => Promise<FeeEstimation>;
+    if (bound) {
+      const intent = toAccountIntent(
+        account,
+        intentTransaction,
+        bridgeApi.computeIntentType,
+        bridgeApi.buildIntentData,
+      );
+      estimateFees = customFeesParameters =>
+        bound.module.estimateFees(bound.context, bound.data, intent, { customFeesParameters });
+    } else {
+      const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
+      const context = buildContext(account.currency.id);
+      const intent = transactionToIntent(
+        account,
+        intentTransaction,
+        bridgeApi.computeIntentType,
+        intent => coinModuleApi.craftTransactionData(context, intent),
+        bridgeApi.buildIntentData,
+      );
+      estimateFees = customFeesParameters =>
+        coinModuleApi.estimateFees(context, intent, { customFeesParameters });
+    }
+    const isUtxo = isUtxoAccount(account.currency, account.xpub);
+    // A bitcoin rate the user typed (`custom`) or a dApp gave (no strategy), priced as given.
+    const customRate =
+      isUtxo &&
+      (transaction.feesStrategy === "custom" || !transaction.feesStrategy) &&
+      transaction.feePerByte?.gt(0)
+        ? transaction.feePerByte
+        : undefined;
     const customFeesParameters = bigNumberToBigIntDeep({
-      feesStrategy: transaction.feesStrategy ?? undefined,
+      feesStrategy: customRate ? "custom" : (transaction.feesStrategy ?? undefined),
+      feePerByte: customRate,
       sponsored: transaction.sponsored,
       gasPrice: transaction.gasPrice,
       maxFeePerGas: transaction.maxFeePerGas,
@@ -153,7 +177,7 @@ export function genericPrepareTransaction(
     let estimated: FeeEstimation | undefined;
     if (!customParametersFees || transaction.useAllAmount) {
       try {
-        estimated = await coinModuleApi.estimateFees(context, intent, { customFeesParameters });
+        estimated = await estimateFees(customFeesParameters);
       } catch (error) {
         if (!bridgeApi.validatesRefusedEstimation) throw error;
         log("generic-coin-framework", "fee estimation failed", { error: String(error) });
@@ -184,6 +208,19 @@ export function genericPrepareTransaction(
     // transaction the swap flow serialises with `JSON.stringify`, which throws on a raw bigint.
     const nextFeeParameters = feeParametersToJsonSafe(estimation.parameters);
 
+    const networkInfo = isUtxo
+      ? await utxoNetworkInfoOf(
+          speed =>
+            estimateFees({ ...customFeesParameters, feePerByte: undefined, feesStrategy: speed }),
+          { speed: transaction.feesStrategy, estimation: estimated },
+        )
+      : undefined;
+
+    // As on develop: the rate of the chosen speed, or the custom rate as typed.
+    const nextFeePerByte = isUtxo
+      ? (customRate ?? rateOf(estimation, "feePerByte") ?? transaction.feePerByte)
+      : undefined;
+
     const estimatedMemoValue = estimation.parameters?.memoValue;
     const estimatedMemoType = estimation.parameters?.memoType;
     const hasMemoToFill = typeof estimatedMemoValue === "string" && !transaction.memoValue;
@@ -195,6 +232,8 @@ export function genericPrepareTransaction(
       (transaction.assetReference ?? "") === assetReference &&
       (transaction.assetOwner ?? "") === assetOwner &&
       isEqual(transaction.feeParameters, nextFeeParameters) &&
+      (networkInfo === undefined || sameUtxoNetworkInfo(transaction.networkInfo, networkInfo)) &&
+      (!isUtxo || bnEq(transaction.feePerByte, nextFeePerByte)) &&
       !transaction.feesEstimationFailed
     ) {
       return transaction;
@@ -218,6 +257,8 @@ export function genericPrepareTransaction(
       // transaction no longer uses. A custom fee *with* send-max still estimates (the max amount
       // needs it), and keeps the breakdown that estimation produced.
       feeParameters: nextFeeParameters,
+      ...(networkInfo ? { networkInfo } : {}),
+      ...(isUtxo ? { feePerByte: nextFeePerByte } : {}),
     };
 
     // Propagate needed fields

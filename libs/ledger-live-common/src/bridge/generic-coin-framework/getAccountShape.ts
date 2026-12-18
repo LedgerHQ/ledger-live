@@ -74,8 +74,14 @@ import type {
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
 import { CurrencyRegionRestrictedError } from "../../errors";
 import { isRegionRestrictedFailure } from "./regionRestriction";
+import { descriptorOf } from "./account-module/host";
+import { toCoreOperation, toLiveOperation } from "./account-module/operations";
+import { readAccountModule } from "./account-module/read";
+import { usesAccountModule } from "./account-module/route";
+import { accountUUIDOf } from "./account-module/shared";
+import type { LegacyAccountIdentity } from "../../account/accountDescriptor";
 
-function isInternalLiveOp(operation: OperationCommon): boolean {
+export function isInternalLiveOp(operation: OperationCommon): boolean {
   return !!operation.extra?.internal;
 }
 
@@ -428,6 +434,14 @@ function isFeesOnlyNativeOp(
  * True when the native op only carries a fee paid in another asset: the FEES operation of the fee
  * token holds that fee, so the native op moves nothing.
  */
+/**
+ * True for the FEES row the account module adds when the account paid the fee of a transaction it
+ * sent no native coin in: it names no recipient, so it takes the token's counterparty.
+ */
+function isRecipientlessFeesOp(op: OperationCommon): boolean {
+  return op.type === "FEES" && (op.recipients ?? []).length === 0;
+}
+
 function isNonNativeFeeCarrier(op: OperationCommon): boolean {
   return (
     hasNonNativeFee(op) && (op.type === "OUT" || op.type === "FEES") && op.value?.isZero() === true
@@ -441,6 +455,7 @@ function parentOpsFromNativeOps(
   subOperations: OperationCommon[],
   internalOperations: OperationCommon[],
   feesPayerRule: FeesPayerRule | undefined,
+  feeRecipients: string[],
 ): OperationCommon[] {
   const out: OperationCommon[] = [];
   for (const nativeOp of nativeOps) {
@@ -482,6 +497,9 @@ function parentOpsFromNativeOps(
       out.push(
         cleanedOperation({
           ...nativeOp,
+          ...(feeRecipients.length > 0 && isRecipientlessFeesOp(nativeOp)
+            ? { recipients: feeRecipients }
+            : {}),
           subOperations,
           internalOperations,
         }),
@@ -491,7 +509,7 @@ function parentOpsFromNativeOps(
   return out;
 }
 
-const TOKEN_OPT_TYPES = new Set<OperationType>(["OPT_IN", "OPT_OUT", "OPT_EDIT"]);
+export const TOKEN_OPT_TYPES = new Set<OperationType>(["OPT_IN", "OPT_OUT", "OPT_EDIT"]);
 
 function getParentRecipients(referenceOp: OperationCommon, keepsOptType: boolean): string[] {
   // An opt row's counterparty is the token issuer: its asset code is no address
@@ -556,6 +574,7 @@ function parentOpsForTxWithNonInternalOperations(
   address: string,
   tokenOptParentRow: boolean,
   feesPayerRule: FeesPayerRule | undefined,
+  namesFeeRecipients: boolean,
 ): OperationCommon[] {
   const nativeOps = transactionOps.filter(isNativeLiveOp);
   // subOperationIndex holds types-live Operation[]; we use OperationCommon in this bridge
@@ -563,14 +582,17 @@ function parentOpsForTxWithNonInternalOperations(
   const subOperations = (subOperationIndex.get(hash) ?? []) as OperationCommon[];
 
   // If transaction has native ops, use them as parents
-  if (nativeOps.length > 0)
+  if (nativeOps.length > 0) {
+    const tokenOp = namesFeeRecipients ? transactionOps.find(op => !isNativeLiveOp(op)) : undefined;
     return parentOpsFromNativeOps(
       nativeOps,
       accountId,
       subOperations,
       internalOperations,
       feesPayerRule,
+      tokenOp ? getParentRecipients(tokenOp, false) : [],
     );
+  }
 
   // If transaction has no native ops, create a synthetic parent
   const firstOp = transactionOps[0];
@@ -632,7 +654,7 @@ function parentOpsForTxWithOnlyInternalOperations(
  * two for self-sends (IN + OUT). Internal-only transactions produce a single NONE parent with internal
  * ops attached, not emitted as additional top-level operations.
  */
-function buildParentOperations(
+export function buildParentOperations(
   // Built once for all transactions rather than once per hash — the group-once pattern below
   // already applies to the other side of this join (transactions grouped by hash); this applies it
   // to the sub-account side.
@@ -642,7 +664,9 @@ function buildParentOperations(
   accountId: string,
   address: string,
   tokenOptParentRow: boolean,
-  feesPayerRule: FeesPayerRule | undefined,
+  feesPayerRule?: FeesPayerRule,
+  // The account module's FEES row of a token send names no recipient: it takes the token's.
+  namesFeeRecipients = false,
 ): OperationCommon[] {
   const nonInternalByHash = groupBy(newNonInternalOperations, "hash");
   const internalByHash = groupBy(newInternalOperations, "hash");
@@ -662,6 +686,7 @@ function buildParentOperations(
         address,
         tokenOptParentRow,
         feesPayerRule,
+        namesFeeRecipients,
       ),
     );
   }
@@ -885,6 +910,21 @@ export function publicKeyAccountIdBasis(
   return { xpubOrAddress: publicKey || address };
 }
 
+function isDecimalString(value: unknown): value is string {
+  return typeof value === "string" && /^\d+$/.test(value);
+}
+
+/**
+ * The `AccountUUID` of the account a sync reads: the stored account's, or at a scan the one its
+ * shape will have, so the account data source finds the same stores once the account is added.
+ */
+export function syncedAccountUUID(
+  initialAccount: Account | undefined,
+  scanned: Omit<LegacyAccountIdentity, "xpub">,
+): string | undefined {
+  return accountUUIDOf(initialAccount ?? { ...scanned, xpub: undefined });
+}
+
 /**
  * Whether the stored sync hash was written under the current `syncVersion`, so that a difference
  * from the current hash can only come from its token list part. The caller checks that the two
@@ -950,6 +990,8 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     const coinModuleApi = await getCoinModuleApi(currency.id, kind);
     const context = buildContext(currency.id);
     const bridgeApi = await getBridgeApi(currency, network);
+    // A listed currency reads its balances and history from the account module.
+    const viaModule = usesAccountModule(currency);
 
     const chainSpecificValidation = bridgeApi.getChainSpecificRules;
     if (chainSpecificValidation) {
@@ -987,7 +1029,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
         : { xpubOrAddress: address }),
     });
 
-    void registerWithA4(currency.id, address);
+    if (!viaModule) void registerWithA4(currency.id, address);
     const validatorsPromise = bridgeApi.stakingSupported
       ? coinModuleApi
           .getValidators(context)
@@ -1032,6 +1074,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // lists every token (see `balanceListsEveryToken`): the sync resumes from its watermark unless
     // a held token became newly listed. Any other change still resyncs from scratch.
     const tokenListChangeOnly =
+      !viaModule &&
       bridgeApi.balanceListsEveryToken === true &&
       !bridgeApi.balanceOptions &&
       !!initialAccount?.blockHeight &&
@@ -1041,6 +1084,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // resync from scratch: its history stays empty until its balance moves. A cleared cache resets
     // the last sync to the epoch and keeps the balance: it is not a sync that read an empty history.
     const storedEmptyAccount =
+      !viaModule &&
       bridgeApi.syncsHistoryOnStateChange === true &&
       !!initialAccount &&
       !initialAccount.blockHeight &&
@@ -1075,7 +1119,9 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // Assigned onto a typed object, never spread into a literal: a spread escapes
     // excess-property checking, so this would compile against a framework without the fields and
     // ship as a silent no-op.
-    let balanceOptions: BalanceOptions | undefined = bridgeApi.balanceOptions;
+    let balanceOptions: BalanceOptions | undefined = viaModule
+      ? undefined
+      : bridgeApi.balanceOptions;
     if (balanceOptions && !syncFromScratch) {
       // Assets this account already stores, so the module scans from the watermark instead of the
       // whole history and still returns a balance for a token last moved below it.
@@ -1121,7 +1167,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       });
     // Only a family that opts in reads the account state to decide whether its history moved. These
     // options never go through `bridgeApi.balanceOptions`: declaring those switches the token scan on.
-    let stateDriven = bridgeApi.syncsHistoryOnStateChange === true;
+    let stateDriven = !viaModule && bridgeApi.syncsHistoryOnStateChange === true;
     const storedValidatorIds =
       initialAccount && bridgeApi.getKnownValidatorIds
         ? bridgeApi.getKnownValidatorIds(initialAccount)
@@ -1204,8 +1250,34 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       options.listValidators = true;
       return options;
     };
-    const balancePromise =
-      stateDriven && !syncFromScratch ? readKnownBalance(false) : readBalance(fullReadOptions());
+    const { maxOperations, pageSize } = resolveOperationHistoryBound(currency.id, network);
+    const moduleReadPromise = viaModule
+      ? readAccountModule({
+          currency,
+          kind,
+          bridgeApi,
+          descriptor: descriptorOf({
+            currencyId: currency.id,
+            index: info.index,
+            key: address,
+            derivationPath: info.derivationPath,
+          }),
+          record: syncFromScratch ? undefined : initialAccount?.accountModule,
+          maxOperations,
+          accountUUID: syncedAccountUUID(initialAccount, {
+            id: accountId,
+            derivationMode,
+            index: info.index,
+            currency,
+            freshAddress: address,
+          }),
+        })
+      : undefined;
+    const balancePromise = moduleReadPromise
+      ? moduleReadPromise.then(read => read.balances)
+      : stateDriven && !syncFromScratch
+        ? readKnownBalance(false)
+        : readBalance(fullReadOptions());
 
     const [blockInfo, firstBalanceRes, validators, readiness, chainSpecificShape, sequence] =
       await Promise.all([
@@ -1395,7 +1467,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
           status: deriveDelegationStatus(b.stake.state, detailStatus),
           ...(typeof validatorId === "string" ? { validatorId } : {}),
           ...(typeof validatorName === "string" ? { validatorName } : {}),
-          ...(typeof sharesRaw === "bigint" ? { shares: new BigNumber(sharesRaw.toString()) } : {}),
+          // The account module stores details as JSON, where a bigint comes back as a decimal string.
+          ...(typeof sharesRaw === "bigint" || (viaModule && isDecimalString(sharesRaw))
+            ? { shares: new BigNumber(sharesRaw.toString()) }
+            : {}),
         };
       });
       const unbondings: StakingUnbonding[] = deactivatingStakes.map(b => {
@@ -1447,8 +1522,6 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // stability across syncs -- bounding only the walk would still let the stored history grow
     // sync after sync, since `minHeight` resumes from the newest stored operation and `mergeOps`
     // appends.
-    const { maxOperations, pageSize } = resolveOperationHistoryBound(currency.id, network);
-
     const feesPayerRule: FeesPayerRule | undefined = bridgeApi.excludesFeesPaidByOthers
       ? { accountAddress: address }
       : undefined;
@@ -1555,7 +1628,17 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       }
     };
 
-    if (skipsWalk) {
+    // The account module's history is the whole history: nothing stored is carried over.
+    const moduleRead = moduleReadPromise && (await moduleReadPromise);
+    if (moduleRead) {
+      const { fromOperationExtraRaw: reviveFamilyExtra } = await getAccountRawAssignHooks(network);
+      newOps = moduleRead.operations
+        .filter(op => {
+          const coreOp = toCoreOperation(op);
+          return !isNftCoreOp(coreOp) && !(isIncomingCoreOp(coreOp) && coreOp.tx.failed);
+        })
+        .map(op => toLiveOperation(accountId, op, reviveFamilyExtra)) as OperationCommon[];
+    } else if (skipsWalk) {
       newOps = [];
     } else if (a4Network && a4ChainConfig?.read) {
       try {
@@ -1727,7 +1810,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     const mergedSubAccounts = mergeSubAccounts(
       syncFromScratch
         ? []
-        : storedSubAccounts.map(sa => (discardOld ? { ...sa, operations: [] } : sa)),
+        : storedSubAccounts.map(sa => (discardOld || viaModule ? { ...sa, operations: [] } : sa)),
       newSubAccounts,
       maxOperations,
     );
@@ -1751,6 +1834,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       address,
       bridgeApi.tokenOptParentRow === true,
       feesPayerRule,
+      viaModule,
     );
     // Try to refresh known pending and broadcasted operations (if not already updated)
     // Useful for integrations without explorers. Not on a bounded round: it starts from an empty
@@ -1768,6 +1852,8 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
         ? await bridgeApi.refreshOperations(operationsToRefresh)
         : [];
     const newOperations = [...confirmedOperations, ...newOpsWithSubs];
+    // The account module's history is the whole history: a stored row stays while it still lists it.
+    const listedIds = new Set(newOperations.map(op => op.id));
     // A parent carried over from `oldOps` keeps the sub-operations it was stored with, some of
     // which the token bound may just have evicted; relinked here, against the same index the
     // parents built this round used, so every retained parent points at what is actually stored.
@@ -1777,11 +1863,13 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       (stateDriven ? mergeOpsKeepingOlder : mergeOps)(
         discardOld
           ? []
-          : withoutRereadTransactions(
-              relinkSubOperations(oldOps, confirmedSubOperationIndex),
-              newOperations,
-              stateDriven,
-            ),
+          : viaModule
+            ? oldOps.filter(op => listedIds.has(op.id))
+            : withoutRereadTransactions(
+                relinkSubOperations(oldOps, confirmedSubOperationIndex),
+                newOperations,
+                stateDriven,
+              ),
         newOperations,
       ) as OperationCommon[]
     ).filter(op => op.type !== "IN" || !failedIncomingHashes.has(op.hash));
@@ -1920,6 +2008,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       // A kept history keeps the hash it was read under: empty after the legacy sync, so the next
       // sync starts over; the previous one for a stored empty account, which stays recognised.
       syncHash: keptStoredHistory ? (initialAccount?.syncHash ?? "") : syncHash,
+      ...(moduleRead ? { accountModule: moduleRead.record } : {}),
       // key omitted rather than set to undefined: jsHelpers merges `{ ...a, ...shape }`, so a failed
       // readiness lookup retains the last persisted value instead of clearing it.
       ...(readiness !== undefined ? { readiness } : {}),

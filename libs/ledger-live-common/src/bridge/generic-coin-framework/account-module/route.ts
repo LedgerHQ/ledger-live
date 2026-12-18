@@ -1,35 +1,20 @@
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
-import { getMainAccount } from "../../../account";
+import type { Account } from "@ledgerhq/types-live";
 import { isListedAccountModuleCurrency } from "./config";
-import { isUtxoAccount } from "./host";
+import { bindAccountModule, isUtxoAccount, type BoundAccountModule } from "./host";
 
 /** Whether an account syncs, signs and broadcasts through the account module. */
 export function usesAccountModule(currency: CryptoCurrency, xpub?: string): boolean {
   return isUtxoAccount(currency, xpub) || isListedAccountModuleCurrency(currency);
 }
 
-function usesAccountModuleFor(account: AccountLike, parentAccount?: Account | null): boolean {
-  const main = getMainAccount(account, parentAccount ?? undefined);
-  return usesAccountModule(main.currency, main.xpub);
-}
-
-/** Calls `viaModule` for an account the account module serves, `viaBridge` otherwise. */
-export function routeByAccount<
-  A extends { account: AccountLike; parentAccount?: Account | null },
-  R,
->(viaBridge: (args: A) => R, viaModule: (args: A) => R): (args: A) => R {
-  return args =>
-    usesAccountModuleFor(args.account, args.parentAccount) ? viaModule(args) : viaBridge(args);
-}
-
-/** The same as `routeByAccount`, for a function that takes the account first. */
-export function routeByFirstAccount<T extends unknown[], R>(
-  viaBridge: (account: Account, ...rest: T) => R,
-  viaModule: (account: Account, ...rest: T) => R,
-): (account: Account, ...rest: T) => R {
-  return (account, ...rest) =>
-    usesAccountModule(account.currency, account.xpub)
-      ? viaModule(account, ...rest)
-      : viaBridge(account, ...rest);
+/** The account module bound to an account it serves, `undefined` for an account on the coin module. */
+export async function accountModuleOf(
+  account: Account,
+  kind: string,
+  bridgeApi: Parameters<typeof bindAccountModule>[2],
+): Promise<BoundAccountModule | undefined> {
+  return usesAccountModule(account.currency, account.xpub)
+    ? bindAccountModule(account, kind, bridgeApi)
+    : undefined;
 }

@@ -3,22 +3,29 @@ import { lastValueFrom } from "rxjs";
 import { tap, toArray } from "rxjs/operators";
 import { genericSignOperation } from "../signOperation";
 import { FeeNotLoaded, UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
-import { getCoinModuleApi } from "../../../api";
-import { getBridgeApi } from "../../../bridge";
-import { buildOptimisticOperation } from "../../../utils";
+import { getCoinModuleApi } from "../api";
+import { getBridgeApi } from "../bridge";
+import { buildOptimisticOperation } from "../utils";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { ExpertModeRequired } from "@ledgerhq/coin-cosmos/errors";
 import { RETURN_CODES } from "@ledgerhq/coin-cosmos/types/index";
 import { LegacySignerCosmos } from "@ledgerhq/live-signer-cosmos";
-import { getDeviceSignOptions } from "../../../../../families/cosmos/bridge/api";
-import { createSigner as createCosmosSigner } from "../../../../../families/cosmos/signer";
+import { getDeviceSignOptions } from "../../../families/cosmos/bridge/api";
+import { createSigner as createCosmosSigner } from "../../../families/cosmos/signer";
 import { asCoinModule } from "./coinModuleStub";
+import { decodeCrafted } from "@features/platform-coin-modules";
 
-jest.mock("../../../api", () => ({
+// A listed currency: every step goes through the account module.
+jest.mock("../account-module/config", () => ({
+  ...jest.requireActual("../account-module/config"),
+  isListedAccountModuleCurrency: () => true,
+}));
+
+jest.mock("../api", () => ({
   getCoinModuleApi: jest.fn(),
 }));
 
-jest.mock("../../../bridge", () => ({
+jest.mock("../bridge", () => ({
   getBridgeApi: jest.fn(),
 }));
 
@@ -27,8 +34,8 @@ jest.mock("@ledgerhq/live-signer-cosmos", () => ({
   DmkSignerCosmos: jest.fn(),
 }));
 
-jest.mock("../../../utils", () => ({
-  ...jest.requireActual("../../../utils"),
+jest.mock("../utils", () => ({
+  ...jest.requireActual("../utils"),
   buildOptimisticOperation: jest.fn(),
 }));
 
@@ -98,6 +105,7 @@ describe("genericSignOperation", () => {
       signedOperation: {
         operation: { id: "mock-op" },
         signature: "signedTx",
+        rawData: { accountModule: expect.anything() },
       },
     });
 
@@ -115,6 +123,21 @@ describe("genericSignOperation", () => {
       }),
       expect.anything(),
     );
+  });
+
+  it("hands the broadcast the signed crafted transaction as JSON in rawData", async () => {
+    const signOperation = genericSignOperation("mainnet", "xrp")(mockSignerContext);
+    const events = await lastValueFrom(
+      signOperation({ account, transaction, deviceId: "" }).pipe(toArray()),
+    );
+    const signed = events.find(event => event.type === "signed");
+    if (signed?.type !== "signed") throw new Error("no signed event");
+
+    const { rawData } = JSON.parse(JSON.stringify({ rawData: signed.signedOperation.rawData }));
+    const crafted = decodeCrafted(rawData.accountModule);
+
+    expect(crafted.transaction).toBe("unsignedTx");
+    expect(crafted.operation).toBeDefined();
   });
 
   it("maps the coin-declared memoType to the craftTransaction memo shape", async () => {
@@ -329,7 +352,7 @@ describe("genericSignOperation", () => {
     // NEAR maps "withdraw" → "finalize_unstake" via its bridgeApi.computeIntentType.
     // Verify the framework threads computeIntentType through to craftTransaction correctly.
     it('maps "withdraw" mode to "finalize_unstake" intent type via computeIntentType', async () => {
-      const { computeIntentType } = await import("../../../../../families/near/bridge/api");
+      const { computeIntentType } = await import("../../../families/near/bridge/api");
       (getBridgeApi as jest.Mock).mockResolvedValue({ computeIntentType });
 
       const nearAccount = {

@@ -1,9 +1,14 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import { genericGetAccountShape as viaBridge } from "./getAccountShape";
-import { genericGetAccountShape as viaModule } from "./account-module/bridge";
+import { genericGetAccountShape } from "./getAccountShape";
 
 jest.mock("@ledgerhq/logs");
+
+let listed = false;
+jest.mock("./account-module/config", () => ({
+  ...jest.requireActual("./account-module/config"),
+  isListedAccountModuleCurrency: () => listed,
+}));
 
 const ADDRESS = "0x1111111111111111111111111111111111111111";
 const OTHER = "0x2222222222222222222222222222222222222222";
@@ -78,8 +83,12 @@ setCryptoAssetsStore({
 
 const currency = getCryptoCurrencyById("ethereum");
 
-async function shapeOf(getAccountShape: typeof viaBridge) {
-  return getAccountShape("mainnet", "local")(
+const viaBridge = false;
+const viaModule = true;
+
+async function shapeOf(throughModule: boolean) {
+  listed = throughModule;
+  return genericGetAccountShape("mainnet", "local")(
     {
       address: ADDRESS,
       currency,

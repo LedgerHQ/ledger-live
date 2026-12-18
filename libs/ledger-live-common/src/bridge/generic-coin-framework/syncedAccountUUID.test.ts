@@ -2,7 +2,7 @@ import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import type { Account } from "@ledgerhq/types-live";
-import { fromLegacyAccount } from "../../../../account/accountDescriptor";
+import { fromLegacyAccount } from "../../account/accountDescriptor";
 import { publicKeyAccountIdBasis, syncedAccountUUID } from "./getAccountShape";
 
 const STACKS_PUBLIC_KEY = "022a460decc9dba8c452927fecb33d7ae25a8d79dc5442b84feaf8f3aa0e2b575d";

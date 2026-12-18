@@ -1,8 +1,8 @@
 import BigNumber from "bignumber.js";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import { fees } from "../../../../../families/bitcoin/descriptor/fees";
+import { fees } from "../../../families/bitcoin/descriptor/fees";
 import { genericPrepareTransaction } from "../prepareTransaction";
-import type { GenericTransaction } from "../../../types";
+import type { GenericTransaction } from "../types";
 
 const RATES: Record<string, bigint> = { fast: 30n, medium: 12n, slow: 3n };
 function rateFor({ feePerByte, feesStrategy }: { feePerByte?: bigint; feesStrategy?: string }) {
@@ -20,16 +20,16 @@ const estimateFees = jest.fn(
   }),
 );
 
-jest.mock("../../host", () => ({
-  ...jest.requireActual("../../host"),
+jest.mock("../account-module/host", () => ({
+  ...jest.requireActual("../account-module/host"),
   bindAccountModule: async () => ({
     module: { estimateFees: (...args: unknown[]) => (estimateFees as any)(...args) },
     context: {},
     data: {},
   }),
 }));
-jest.mock("../../intent", () => ({ toAccountIntent: () => ({ type: "send" }) }));
-jest.mock("../../../bridge", () => ({ getBridgeApi: async () => ({}) }));
+jest.mock("../account-module/intent", () => ({ toAccountIntent: () => ({ type: "send" }) }));
+jest.mock("../bridge", () => ({ getBridgeApi: async () => ({}) }));
 
 const XPUB =
   "xpub6CUGRUonZSQ4TWtTMmzXdrXDtypWKiKrhko4egpiMZbpiaQL2jkwSB1icqYh2cfDfVxdx4df189oLKnC5fSwqPfgyP3hooxujYzAu3fDVmz";

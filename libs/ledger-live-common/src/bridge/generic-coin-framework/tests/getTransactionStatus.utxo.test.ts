@@ -1,10 +1,10 @@
 import BigNumber from "bignumber.js";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genericGetTransactionStatus } from "../getTransactionStatus";
-import type { GenericTransaction } from "../../../types";
+import type { GenericTransaction } from "../types";
 
-jest.mock("../../host", () => ({
-  ...jest.requireActual("../../host"),
+jest.mock("../account-module/host", () => ({
+  ...jest.requireActual("../account-module/host"),
   bindAccountModule: async () => ({
     module: {
       validateIntent: async () => ({
@@ -19,8 +19,13 @@ jest.mock("../../host", () => ({
     data: {},
   }),
 }));
-jest.mock("../../intent", () => ({ toAccountIntent: () => ({ type: "send" }) }));
-jest.mock("../../../bridge", () => ({ getBridgeApi: async () => ({}) }));
+jest.mock("../account-module/intent", () => ({ toAccountIntent: () => ({ type: "send" }) }));
+jest.mock("../bridge", () => ({ getBridgeApi: async () => ({}) }));
+// A listed currency: an account with no extended public key goes through the account module too.
+jest.mock("../account-module/config", () => ({
+  ...jest.requireActual("../account-module/config"),
+  isListedAccountModuleCurrency: () => true,
+}));
 
 const XPUB =
   "xpub6CUGRUonZSQ4TWtTMmzXdrXDtypWKiKrhko4egpiMZbpiaQL2jkwSB1icqYh2cfDfVxdx4df189oLKnC5fSwqPfgyP3hooxujYzAu3fDVmz";

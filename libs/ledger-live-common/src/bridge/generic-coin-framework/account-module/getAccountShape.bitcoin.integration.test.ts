@@ -1,11 +1,11 @@
-import "../../../../__tests__/test-helpers/setup.integration";
+import "../../../__tests__/test-helpers/setup.integration";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { performTransparentSync } from "@ledgerhq/coin-bitcoin/synchronisation";
 import type { BitcoinContext } from "@ledgerhq/coin-bitcoin/config";
-import { bitcoinConfig } from "../../../../families/bitcoin/config";
-import { buildContext } from "../../api/context";
-import { accountModuleGetAccountShape } from "../getAccountShape";
+import { bitcoinConfig } from "../../../families/bitcoin/config";
+import { buildContext } from "../api/context";
+import { accountModuleGetAccountShape } from "./getAccountShape";
 
 // Public Bitcoin accounts with a history on mainnet, one per derivation mode that has one.
 const ACCOUNTS = [

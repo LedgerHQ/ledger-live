@@ -1,21 +1,27 @@
 import { FeeNotLoaded } from "@ledgerhq/ledger-wallet-framework/errors";
 import { genericGetTransactionStatus } from "../getTransactionStatus";
 import { genericPrepareTransaction } from "../prepareTransaction";
-import { getCoinModuleApi } from "../../../api";
-import { getBridgeApi } from "../../../bridge";
-import { transactionToIntent } from "../../../utils";
+import { getCoinModuleApi } from "../api";
+import { getBridgeApi } from "../bridge";
+import { transactionToIntent } from "../utils";
 import BigNumber from "bignumber.js";
-import { GenericTransaction } from "../../../types";
+import { GenericTransaction } from "../types";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { TokenCurrency } from "@domain/entity-currency-token";
 import { decodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { asCoinModule } from "./coinModuleStub";
 
-jest.mock("../../../api", () => ({
+// A listed currency: every step goes through the account module.
+jest.mock("../account-module/config", () => ({
+  ...jest.requireActual("../account-module/config"),
+  isListedAccountModuleCurrency: () => true,
+}));
+
+jest.mock("../api", () => ({
   getCoinModuleApi: jest.fn(),
 }));
-jest.mock("../../../bridge", () => ({
+jest.mock("../bridge", () => ({
   getBridgeApi: jest.fn(),
 }));
 jest.mock("@ledgerhq/ledger-wallet-framework/account/index", () => {
@@ -26,8 +32,8 @@ jest.mock("@ledgerhq/ledger-wallet-framework/account/index", () => {
   };
 });
 
-jest.mock("../../../utils", () => ({
-  ...jest.requireActual("../../../utils"),
+jest.mock("../utils", () => ({
+  ...jest.requireActual("../utils"),
   transactionToIntent: jest.fn(),
   extractBalances: jest.fn(),
 }));
@@ -1093,7 +1099,7 @@ describe("genericPrepareTransaction", () => {
 
   describe("NEAR: computeIntentType forwarding", () => {
     it("forwards NEAR's computeIntentType to transactionToIntent", async () => {
-      const { computeIntentType } = await import("../../../../../families/near/bridge/api");
+      const { computeIntentType } = await import("../../../families/near/bridge/api");
       (getBridgeApi as jest.Mock).mockResolvedValue({ computeIntentType });
       (getCoinModuleApi as jest.Mock).mockReturnValue(
         asCoinModule({
@@ -1132,7 +1138,7 @@ describe("genericPrepareTransaction", () => {
     const craftTransactionData = () => ({ type: "none" });
 
     const setupCosmos = async (fee: bigint) => {
-      const { default: cosmosBridge } = await import("../../../../../families/cosmos/bridge/api");
+      const { default: cosmosBridge } = await import("../../../families/cosmos/bridge/api");
       const estimateFees = jest.fn().mockResolvedValue({ value: fee });
       (getBridgeApi as jest.Mock).mockResolvedValue(cosmosBridge(cosmos));
       (getCoinModuleApi as jest.Mock).mockReturnValue(
@@ -1140,7 +1146,7 @@ describe("genericPrepareTransaction", () => {
       );
       // run the real intent builder so the intent handed to estimateFees is the one a coin module sees
       (transactionToIntent as jest.Mock).mockImplementation(
-        jest.requireActual("../../../utils").transactionToIntent,
+        jest.requireActual("../utils").transactionToIntent,
       );
       return estimateFees;
     };

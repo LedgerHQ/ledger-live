@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
-import { CurrencyRegionRestrictedError } from "../../../../../errors";
+import { CurrencyRegionRestrictedError } from "../../../errors";
 import type {
   Account,
   StakingDelegation,
@@ -9,9 +9,15 @@ import type {
 } from "@ledgerhq/types-live";
 import { withAccountBalances } from "@ledgerhq/ledger-wallet-framework/account/balances";
 import { genericGetAccountShape } from "../getAccountShape";
-import { extractBalances } from "../../../utils";
+import { extractBalances } from "../utils";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
+
+// A listed currency: every step goes through the account module.
+jest.mock("../account-module/config", () => ({
+  ...jest.requireActual("../account-module/config"),
+  isListedAccountModuleCurrency: () => true,
+}));
 
 const getSyncHashMock = jest.fn();
 jest.mock("@ledgerhq/ledger-wallet-framework/account/index", () => ({
@@ -38,7 +44,7 @@ const refreshOperationsMock = jest.fn();
 const getAccountInfoMock = jest.fn();
 const getValidatorsMock = jest.fn();
 const getNextSequenceMock = jest.fn();
-jest.mock("../../../api", () => ({
+jest.mock("../api", () => ({
   getCoinModuleApi: () => ({
     lastBlock: (...a: any[]) => lastBlockMock(...a),
     getBalance: (...a: any[]) => getBalanceMock(...a),
@@ -82,18 +88,18 @@ function withFixtureFields(op: any) {
   return { ...op, hash: op.tx?.hash, height: op.tx?.block?.height };
 }
 let mockRegionRestricted = false;
-jest.mock("../../../regionRestriction", () => ({
+jest.mock("../regionRestriction", () => ({
   isRegionRestrictedFailure: () => mockRegionRestricted,
 }));
 
 const getBridgeApiMock = jest.fn();
-jest.mock("../../../bridge", () => ({
+jest.mock("../bridge", () => ({
   getBridgeApi: (...a: any[]) => getBridgeApiMock(...a),
 }));
 
 // Keeps the account module off A4, so the dummy addresses below never reach the real indexer.
-jest.mock("../../../a4/config", () => ({
-  ...jest.requireActual("../../../a4/config"),
+jest.mock("../a4/config", () => ({
+  ...jest.requireActual("../a4/config"),
   resolveA4ChainConfig: () => ({
     read: false,
     register: false,
@@ -106,7 +112,7 @@ jest.mock("../../../a4/config", () => ({
 // exercising today's behaviour unchanged; the dedicated "operation history bound" suite below
 // overrides this per test.
 const resolveOperationHistoryBoundMock = jest.fn();
-jest.mock("../../../operationHistoryBound", () => ({
+jest.mock("../operationHistoryBound", () => ({
   resolveOperationHistoryBound: (...a: any[]) => resolveOperationHistoryBoundMock(...a),
 }));
 resolveOperationHistoryBoundMock.mockReturnValue({ maxOperations: undefined });
@@ -122,8 +128,8 @@ getBridgeApiMock.mockImplementation(defaultBridgeApi);
 const adaptCoreOperationToLiveOperationMock = jest.fn();
 const extractBalanceMock = jest.fn();
 const cleanedOperationMock = jest.fn();
-jest.mock("../../../utils", () => ({
-  ...jest.requireActual("../../../utils"),
+jest.mock("../utils", () => ({
+  ...jest.requireActual("../utils"),
   adaptCoreOperationToLiveOperation: (accountId: string, op: any, ...rest: any[]) =>
     adaptCoreOperationToLiveOperationMock(accountId, withFixtureFields(op), ...rest),
   extractBalance: (...a: any[]) => extractBalanceMock(...a),
@@ -131,7 +137,7 @@ jest.mock("../../../utils", () => ({
 }));
 
 const getAccountRawAssignHooksMock = jest.fn(async () => ({}) as Record<string, unknown>);
-jest.mock("../../../accountRawAssign", () => ({
+jest.mock("../accountRawAssign", () => ({
   getAccountRawAssignHooks: (...a: any[]) => getAccountRawAssignHooksMock(...(a as [])),
 }));
 
@@ -150,8 +156,8 @@ const buildSubAccountsMock = jest.fn();
 // when nothing is stored. Without it the scratch path — which now goes through the bounded merge
 // rather than around it — would see `undefined`.
 const mergeSubAccountsMock = jest.fn((...args: any[]) => args[1] ?? []);
-jest.mock("../../../buildSubAccounts", () => ({
-  adoptStoredSubAccountIds: jest.requireActual("../../../buildSubAccounts")
+jest.mock("../buildSubAccounts", () => ({
+  adoptStoredSubAccountIds: jest.requireActual("../buildSubAccounts")
     .adoptStoredSubAccountIds,
   buildSubAccounts: (...a: any[]) => buildSubAccountsMock(...a),
   mergeSubAccounts: (...a: any[]) => mergeSubAccountsMock(...a),
@@ -2020,7 +2026,7 @@ describe("genericGetAccountShape", () => {
     const txHash = "0xspec";
 
     const realAdaptCoreOp = (
-      jest.requireActual("../../../utils") as {
+      jest.requireActual("../utils") as {
         adaptCoreOperationToLiveOperation: (a: string, o: unknown) => unknown;
       }
     ).adaptCoreOperationToLiveOperation;
@@ -4494,7 +4500,7 @@ describe("genericGetAccountShape", () => {
         },
       ]);
       const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual(
-        "../../../buildSubAccounts",
+        "../buildSubAccounts",
       );
       mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
       const { inferSubOperations: realInferSubOperations } = jest.requireActual(
@@ -4533,7 +4539,7 @@ describe("genericGetAccountShape", () => {
 
       beforeEach(() => {
         const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual(
-          "../../../buildSubAccounts",
+          "../buildSubAccounts",
         );
         mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
         inferSubOperationsMock.mockImplementation(realInferSubOperations);
@@ -4858,7 +4864,7 @@ describe("genericGetAccountShape", () => {
       listOperationsMock.mockResolvedValue({ items: operations, next: undefined });
       lastBlockMock.mockResolvedValue({ height: 20 });
       adaptCoreOperationToLiveOperationMock.mockImplementation((...args: any[]) =>
-        jest.requireActual("../../../utils").adaptCoreOperationToLiveOperation(...args),
+        jest.requireActual("../utils").adaptCoreOperationToLiveOperation(...args),
       );
       cleanedOperationMock.mockImplementation((op: any) => op);
       inferSubOperationsMock.mockReturnValue([]);

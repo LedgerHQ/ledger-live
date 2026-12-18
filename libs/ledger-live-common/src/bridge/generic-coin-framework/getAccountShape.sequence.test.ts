@@ -1,6 +1,12 @@
 import { genericGetAccountShape } from "./getAccountShape";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 
+// A listed currency: every step goes through the account module.
+jest.mock("./account-module/config", () => ({
+  ...jest.requireActual("./account-module/config"),
+  isListedAccountModuleCurrency: () => true,
+}));
+
 jest.mock("@ledgerhq/logs");
 
 const getSyncHashMock = jest.fn();
@@ -20,7 +26,7 @@ const getBalanceMock = jest.fn();
 const lastBlockMock = jest.fn();
 const getAccountInfoMock = jest.fn();
 const getNextSequenceMock = jest.fn();
-jest.mock("../../api", () => ({
+jest.mock("./api", () => ({
   getCoinModuleApi: () => ({
     getNextSequence: (...a: any[]) => getNextSequenceMock(...a),
     lastBlock: (...a: any[]) => lastBlockMock(...a),
@@ -31,22 +37,22 @@ jest.mock("../../api", () => ({
 }));
 
 const getBridgeApiMock = jest.fn();
-jest.mock("../../bridge", () => ({
+jest.mock("./bridge", () => ({
   getBridgeApi: (...a: any[]) => getBridgeApiMock(...a),
 }));
 
 const adaptCoreOperationToLiveOperationMock = jest.fn();
 const extractBalanceMock = jest.fn();
 const cleanedOperationMock = jest.fn();
-jest.mock("../../utils", () => ({
-  ...jest.requireActual("../../utils"),
+jest.mock("./utils", () => ({
+  ...jest.requireActual("./utils"),
   adaptCoreOperationToLiveOperation: (...a: any[]) => adaptCoreOperationToLiveOperationMock(...a),
   extractBalance: (...a: any[]) => extractBalanceMock(...a),
   cleanedOperation: (...a: any[]) => cleanedOperationMock(...a),
 }));
 
 const getAccountRawAssignHooksMock = jest.fn(async () => ({}) as Record<string, unknown>);
-jest.mock("../../accountRawAssign", () => ({
+jest.mock("./accountRawAssign", () => ({
   getAccountRawAssignHooks: (...a: any[]) => getAccountRawAssignHooksMock(...(a as [])),
 }));
 
@@ -59,15 +65,15 @@ jest.mock("@ledgerhq/ledger-wallet-framework/serialization", () => ({
 
 const buildSubAccountsMock = jest.fn();
 const mergeSubAccountsMock = jest.fn();
-jest.mock("../../buildSubAccounts", () => ({
+jest.mock("./buildSubAccounts", () => ({
   buildSubAccounts: (...a: any[]) => buildSubAccountsMock(...a),
   mergeSubAccounts: (...a: any[]) => mergeSubAccountsMock(...a),
 }));
 
 // Keeps the account module off A4, so the dummy address never reaches the real indexer.
 const resolveA4ChainConfigMock = jest.fn();
-jest.mock("../../a4/config", () => ({
-  ...jest.requireActual("../../a4/config"),
+jest.mock("./a4/config", () => ({
+  ...jest.requireActual("./a4/config"),
   resolveA4ChainConfig: (...a: any[]) => resolveA4ChainConfigMock(...a),
 }));
 
