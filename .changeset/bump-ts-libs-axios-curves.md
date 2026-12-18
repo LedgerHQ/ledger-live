@@ -5,7 +5,6 @@
 "@features/platform-key-ring": minor
 "@features/platform-agent-intent": minor
 "@features/platform-app-update": minor
-"@features/platform-intent-wallet-sync": minor
 "@domain/entity-agent-intent-identity": minor
 "@ledgerhq/ledger-wallet-framework": minor
 "@ledgerhq/wallet-btc": minor
