@@ -16,7 +16,7 @@ const FORMAT_BY_PURPOSE: Readonly<Record<string, AddressFormat>> = {
   "86": "bech32m",
 };
 
-const getFormatFromPath = (path: string): AddressFormat | undefined => {
+export const getFormatFromPath = (path: string): AddressFormat | undefined => {
   const purpose = path
     .replace(/^m\//, "")
     .split("/")[0]

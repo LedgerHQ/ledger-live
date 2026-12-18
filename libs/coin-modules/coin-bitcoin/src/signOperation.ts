@@ -1,5 +1,4 @@
 import BigNumber from "bignumber.js";
-import { isSegwitDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { Account, AccountBridge, Operation } from "@ledgerhq/types-live";
 import type { Observer } from "rxjs";
 import type { Transaction } from "./types";
@@ -10,7 +9,8 @@ import { getFeesFromBuiltTransaction } from "./getFeesForTransaction";
 import { signAccountTx } from "./buildAndSign";
 import { getWalletAccount } from "./getWalletAccount";
 import { perCoinLogic } from "./logic";
-import { SignerContext } from "./signer";
+import type { AddressFormat, SignerContext } from "./signer";
+import { getFormatFromPath } from "./hw-getAddress";
 import { fromAsyncOperation } from "./observable";
 import type { BitcoinContext } from "./config";
 import { resolveAccountConfig } from "./explorer";
@@ -21,19 +21,22 @@ type SignOperationObserverEvent =
   | { type: "device-streaming"; progress: number; index: number; total: number }
   | { type: "signed"; signedOperation: { operation: Operation; signature: string } };
 
+export const isSegwitFormat = (format: AddressFormat): boolean =>
+  format === "p2sh" || format === "bech32" || format === "bech32m";
+
 export function buildAdditionals(
   currencyId: string,
-  derivationMode: string,
+  addressFormat: AddressFormat,
   transaction: Transaction,
 ): string[] {
   const perCoin = perCoinLogic[currencyId];
   let additionals: string[] = [currencyId];
 
-  if (derivationMode === "native_segwit") {
+  if (addressFormat === "bech32") {
     additionals.push("bech32");
   }
 
-  if (derivationMode === "taproot") {
+  if (addressFormat === "bech32m") {
     additionals.push("bech32m");
   }
 
@@ -95,8 +98,9 @@ async function executeSignOperation(
     throw new Error("sigHashType should not be NaN");
   }
 
-  const segwit = isSegwitDerivationMode(account.derivationMode);
-  const additionals = buildAdditionals(currency.id, account.derivationMode, transaction);
+  const addressFormat = getFormatFromPath(walletAccount.params.path) ?? "legacy";
+  const segwit = isSegwitFormat(addressFormat);
+  const additionals = buildAdditionals(currency.id, addressFormat, transaction);
 
   const perCoin = perCoinLogic[currency.id];
   const expiryHeight = perCoin?.hasExpiryHeight ? Buffer.from([0x00, 0x00, 0x00, 0x00]) : undefined;

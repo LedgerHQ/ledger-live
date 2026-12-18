@@ -44,15 +44,6 @@ jest.mock("../../getWalletAccount", () => ({
   }),
 }));
 
-jest.mock("@ledgerhq/ledger-wallet-framework/derivation", () => {
-  const actual = jest.requireActual("@ledgerhq/ledger-wallet-framework/derivation");
-  return {
-    ...actual,
-    isSegwitDerivationMode: () => true,
-    getAddressFormatDerivationMode: jest.fn().mockReturnValue("p2wpkh"),
-  };
-});
-
 // Auto-mock the module so Jest creates a configurable mock for the named export.
 // Individual tests can switch to the real implementation via jest.requireActual.
 jest.mock("../../knownAddressDerivations");
@@ -166,7 +157,7 @@ describe("signRawOperation (PSBT path)", () => {
     const [, opts] = signer.signPsbtBuffer.mock.calls[0];
     expect(opts).toMatchObject({
       accountPath: "m/84'/0'/0'/0'",
-      addressFormat: "p2wpkh",
+      addressFormat: "bech32",
       finalizePsbt: false,
     });
     expect(opts.knownAddressDerivations).toBeInstanceOf(Map);

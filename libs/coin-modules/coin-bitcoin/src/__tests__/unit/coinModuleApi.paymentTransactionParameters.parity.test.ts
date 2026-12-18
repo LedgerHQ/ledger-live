@@ -1,5 +1,4 @@
 import BigNumber from "bignumber.js";
-import { isSegwitDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { address as btcAddress } from "bitcoinjs-lib";
 import cashaddr from "cashaddrjs";
 import { http, HttpResponse } from "msw";
@@ -9,9 +8,11 @@ import { getNetworkParameters } from "../../networks";
 import { perCoinLogic } from "../../logic";
 import type { BitcoinSigner, CreateTransaction } from "../../signer";
 import { buildAdditionals } from "../../signOperation";
+import { getFormatFromPath } from "../../hw-getAddress";
+import { isSegwitFormat } from "../../signOperation";
 
 /** The bridge's derivation mode of an account ("", "segwit", "native_segwit", "taproot"). */
-type DerivationMode = Parameters<typeof buildAdditionals>[1];
+type DerivationMode = "" | "segwit" | "native_segwit" | "taproot";
 type SignParams = Parameters<typeof signAccountTx>[1];
 import type { Transaction as BridgeTransaction } from "../../types";
 import { craftTransaction } from "../../logic/craftTransaction";
@@ -32,6 +33,13 @@ import {
   useMswServer,
   utxosHandler,
 } from "../../logic/tests/helpers/msw";
+
+const ACCOUNT_ROOT_PATH: Readonly<Record<DerivationMode, string>> = {
+  "": "44'/0'",
+  segwit: "49'/0'",
+  native_segwit: "84'/0'",
+  taproot: "86'/0'",
+};
 
 useMswServer();
 
@@ -197,6 +205,7 @@ async function bridgeArguments(
     associatedDerivations: ours.inputs.map(() => [0, 0]),
     changeAddress: { account: 1, index: 0 },
   } as unknown as SignParams["txInfo"];
+  const addressFormat = getFormatFromPath(ACCOUNT_ROOT_PATH[c.derivationMode]) ?? "legacy";
   const fromAccount = {
     xpub: { currentBlockHeight: 100 },
     params: { path: "44'/0'", index: 0 },
@@ -209,8 +218,8 @@ async function bridgeArguments(
     // signOperation.ts: Komodo claims its interest with a locktime 777 s before signing.
     ...(c.currencyId === "komodo" ? { lockTime: Math.floor(Date.now() / 1000) - 777 } : {}),
     sigHashType: getNetworkParameters(c.currencyId).sigHash,
-    segwit: isSegwitDerivationMode(c.derivationMode as never),
-    additionals: buildAdditionals(c.currencyId, c.derivationMode, transaction),
+    segwit: isSegwitFormat(addressFormat),
+    additionals: buildAdditionals(c.currencyId, addressFormat, transaction),
     ...(perCoin?.hasExpiryHeight ? { expiryHeight: Buffer.from([0, 0, 0, 0]) } : {}),
     hasExtraData: perCoin?.hasExtraData || false,
   });

@@ -1,5 +1,4 @@
 import BigNumber from "bignumber.js";
-import { getAddressFormatDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
 import type { AccountBridge } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { parsePsbt } from "@ledgerhq/psbtv2";
@@ -8,6 +7,7 @@ import { getNetworkParameters } from "./networks";
 import { buildOptimisticOperation } from "./buildOptimisticOperation";
 import { getWalletAccount } from "./getWalletAccount";
 import { AddressFormat, SignerContext } from "./signer";
+import { getFormatFromPath } from "./hw-getAddress";
 import { feeFromPsbt } from "./psbtFees";
 import { fromAsyncOperation } from "./observable";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
@@ -75,7 +75,7 @@ export const buildSignRawOperation =
 
       const psbtResult = await signPsbtWithDevice(signerContext, deviceId, currency, psbtBuffer, {
         accountPath,
-        addressFormat: getAddressFormatDerivationMode(account.derivationMode),
+        addressFormat: getFormatFromPath(walletAccount.params.path) ?? "legacy",
         finalizePsbt: broadcast ?? false,
         knownAddressDerivations,
         onDeviceSignatureRequested: () => o.next({ type: "device-signature-requested" }),

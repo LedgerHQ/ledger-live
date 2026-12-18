@@ -5,7 +5,7 @@ describe("buildAdditionals", () => {
   const transaction = {} as Transaction;
 
   it("keeps the currency id as the first additional for other currencies", () => {
-    expect(buildAdditionals("bitcoin_testnet", "native_segwit", transaction)).toEqual([
+    expect(buildAdditionals("bitcoin_testnet", "bech32", transaction)).toEqual([
       "bitcoin_testnet",
       "bech32",
     ]);

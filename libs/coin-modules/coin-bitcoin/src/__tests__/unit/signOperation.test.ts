@@ -50,15 +50,6 @@ jest.mock("../../buildAndSign", () => ({
   signAccountTx: jest.fn(),
 }));
 
-// Keep derivation helpers deterministic
-jest.mock("@ledgerhq/ledger-wallet-framework/derivation", () => {
-  const actual = jest.requireActual("@ledgerhq/ledger-wallet-framework/derivation");
-  return {
-    ...actual,
-    isSegwitDerivationMode: () => true,
-  };
-});
-
 // ---- Helpers -------------------------------------------------------------
 
 const makeAccount = (over: Partial<Account> = {}): Account => ({
@@ -242,4 +233,35 @@ describe("signOperation (bitcoin)", () => {
       additionals: ["bitcoin", "bech32"], // For bitcoin + native_segwit we expect bech32 flag
     });
   });
+
+  it.each([
+    ["44'/0'", false, ["bitcoin"]],
+    ["49'/0'", true, ["bitcoin"]],
+    ["86'/0'", true, ["bitcoin", "bech32m"]],
+  ])(
+    "signs with the format of the wallet account path %s, not the derivation mode",
+    async (path, segwit, additionals) => {
+      getWalletAccount.mockReturnValueOnce({ params: { path, index: 0 }, xpub: {} });
+      signAccountTx.mockResolvedValue("01020304");
+      const transaction: Transaction = {
+        family: "bitcoin",
+        amount: new BigNumber(20000),
+        recipient: "bc1qrecipient...",
+        useAllAmount: false,
+        feePerByte: new BigNumber(1),
+        networkInfo: null,
+        utxoStrategy: { strategy: 0, excludeUTXOs: [] },
+        rbf: false,
+      };
+
+      await firstValueFrom(
+        buildSignOperation(
+          makeSignerContext(),
+          testContext,
+        )({ account: makeAccount(), deviceId: "mock", transaction }).pipe(toArray()),
+      );
+
+      expect(signAccountTx.mock.calls[0][1]).toMatchObject({ segwit, additionals });
+    },
+  );
 });
