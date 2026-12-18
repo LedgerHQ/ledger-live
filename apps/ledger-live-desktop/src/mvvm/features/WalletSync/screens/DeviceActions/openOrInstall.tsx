@@ -7,7 +7,7 @@ import {
   keyRingDeviceUnsupportedFailure,
 } from "@features/platform-key-ring";
 import ErrorDisplay from "~/renderer/components/ErrorDisplay";
-import { ledgerSyncErrorForDisplay } from "../../ledgerSyncErrorForDisplay";
+import { ledgerSyncErrorForDisplay } from "@features/platform-ledger-sync";
 import { HOOKS_TRACKING_LOCATIONS } from "~/renderer/analytics/hooks/variables";
 import { setOriginFlow } from "~/renderer/analytics/originFlow";
 import { DeviceModelId } from "@ledgerhq/devices";
