@@ -94,6 +94,7 @@
     "@domain/api-market-trending-categories": "workspace:*",
     "@domain/api-market-index-global": "workspace:^",
     "@domain/api-push-devices": "workspace:*",
+    "@domain/api-swap": "workspace:^",
     "@domain/entity-account": "workspace:^",
     "@domain/entity-account-balance": "workspace:*",
     "@domain/entity-account-data": "workspace:*",

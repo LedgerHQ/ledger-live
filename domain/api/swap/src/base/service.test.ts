@@ -12,4 +12,14 @@ describe("swapService", () => {
   it("builds the same extraArgument as swapApiExtra, with the common config", () => {
     expect(swapService(() => own).buildExtra(common)).toEqual(swapApiExtra({ ...own, ...common }));
   });
+
+  it("reads its own config only when buildExtra runs", () => {
+    const readTooEarly = () => {
+      throw new Error("read too early");
+    };
+
+    const service = swapService(readTooEarly);
+
+    expect(() => service.buildExtra(common)).toThrow("read too early");
+  });
 });

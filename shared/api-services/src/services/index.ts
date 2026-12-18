@@ -11,4 +11,3 @@ export * from "./portfolio/schema";
 export * from "./portfolio/service";
 export * from "./portfolio/types";
 export * from "./push-devices";
-export * from "./swap";

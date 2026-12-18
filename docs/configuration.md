@@ -245,7 +245,8 @@ same anti-pattern one size down; a `setX()` is a compatibility shim, never the d
 be — that scatters one backend's address across every file that talks to it. One service per backend
 under `shared/api-services/src/services/<service>/`: `shared/api-services` owns _reaching_ a backend
 (base URL, headers, retry, reducer path), `domain/api/*` owns _what you ask it for_ (endpoints,
-schemas, cache tags, hooks). Each service declares its config as a zod contract read from the thunk
+schemas, cache tags, hooks). The swap backend is the one exception: its base lives in
+`@domain/api-swap`. Each service declares its config as a zod contract read from the thunk
 `extraArgument`, so the package holds no env dependency —
 `shared/api-services/src/services/cal/schema.ts`:
 

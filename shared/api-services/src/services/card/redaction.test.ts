@@ -55,7 +55,7 @@ describe("isCardApiAction", () => {
   });
 
   it("rejects every other action", () => {
-    expect(isCardApiAction({ type: "swapApi/executeQuery/pending" })).toBe(false);
+    expect(isCardApiAction({ type: "calApi/executeQuery/pending" })).toBe(false);
     expect(isCardApiAction({ type: "settings/setTheme" })).toBe(false);
     expect(isCardApiAction({ type: "cardApiOther/executeQuery/pending" })).toBe(false);
   });

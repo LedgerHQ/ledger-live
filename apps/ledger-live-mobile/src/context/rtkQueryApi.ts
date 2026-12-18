@@ -13,9 +13,9 @@ import {
   defineApiServices,
   earnService,
   pushDevicesService,
-  swapService,
   type ApiServicesState,
 } from "@shared/api-services";
+import { swapService } from "@domain/api-swap";
 import { getEnv } from "@shared/env";
 import {
   isCardSessionCurrent,
@@ -28,9 +28,9 @@ import { getEarnApiBaseUrl } from "~/config/earnService";
 /** Matches the `SWAP_API_BASE` default in `shared/env`, kept here at the point of use. */
 const SWAP_API_BASE_DEFAULT = "https://swap.ledger.com/v5";
 
-// Add new RTK Query API here. `@shared/api-services` entries own one backend each; the endpoints are
-// injected by the `@domain/api-*` use-case package that owns them, which the view-models import
-// directly.
+// Add new RTK Query API here. Each service entry owns one backend and comes from
+// `@shared/api-services`, except `swapService` from `@domain/api-swap`. The endpoints are injected by
+// the `@domain/api-*` use-case package that owns them, which the view-models import directly.
 export const apiServices = defineApiServices([
   calService(() => ({ calServiceUrl: getEnv("CAL_SERVICE_URL") })),
   cardService(() => ({

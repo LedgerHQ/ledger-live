@@ -2,7 +2,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 
-import { swapApi } from "@shared/api-services";
+import { swapApi } from "../base";
 import { createAuthMiddleware, type AuthProvider } from "@shared/auth";
 
 import { makeQuotesInput } from "./fixtures/quotesInput";
