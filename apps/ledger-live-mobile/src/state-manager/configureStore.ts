@@ -52,6 +52,7 @@ export const store = configureStore({
               accountDataSources(
                 (): State => store.getState(),
                 (action): unknown => store.dispatch(action),
+                (listener): (() => void) => store.subscribe(listener),
               ),
             ),
             ...apiServices.createExtra({ ledgerClientVersion: getEnv("LEDGER_CLIENT_VERSION") }),

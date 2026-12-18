@@ -458,6 +458,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
   },
   {
     family: "tezos",
+    loadAccountReceiveNotices: () =>
+      import("../families/tezos/bakers").then(m => m.toAccountReceiveNotices),
     supportedCoins: ["tezos"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/tezos/setup"),

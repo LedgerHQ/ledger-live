@@ -61,7 +61,12 @@ import { avatarSlice, type StoredAvatar } from "@domain/entity-avatar";
 import { contactsSlice, type ContactsState } from "@domain/entity-contact";
 import { deviceOsUpdateSlice, type DeviceOsUpdateState } from "@domain/entity-device-os-update";
 import { accountDataSlice, type AccountDataState } from "@domain/entity-account-data";
-import { accountReceivesSlice, type AccountReceivesState } from "@domain/entity-account-receive";
+import {
+  accountReceiveNoticesSlice,
+  accountReceivesSlice,
+  type AccountReceiveNoticesState,
+  type AccountReceivesState,
+} from "@domain/entity-account-receive";
 import { accountStakingSlice, type AccountStakingState } from "@domain/entity-account-staking";
 import {
   accountExistenceSlice,
@@ -186,6 +191,7 @@ export type State = LLDRTKApiState & {
   deviceOsUpdate: DeviceOsUpdateState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
+  accountReceiveNotices: AccountReceiveNoticesState;
   accountStaking: AccountStakingState;
   accountExistence: AccountExistenceState;
   accountGate: AccountGateState;
@@ -277,6 +283,7 @@ const appReducer = combineReducers({
   deviceOsUpdate: deviceOsUpdateSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
+  accountReceiveNotices: accountReceiveNoticesSlice.reducer,
   accountStaking: accountStakingSlice.reducer,
   accountExistence: accountExistenceSlice.reducer,
   accountGate: accountGateSlice.reducer,

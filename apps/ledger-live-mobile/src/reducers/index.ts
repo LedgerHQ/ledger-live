@@ -70,7 +70,7 @@ import { mockServerOverlaySlice } from "@features/flow-device-mock-server/state"
 import { avatarSlice } from "@domain/entity-avatar";
 import { contactsSlice } from "@domain/entity-contact";
 import { accountDataSlice } from "@domain/entity-account-data";
-import { accountReceivesSlice } from "@domain/entity-account-receive";
+import { accountReceiveNoticesSlice, accountReceivesSlice } from "@domain/entity-account-receive";
 import { accountStakingSlice } from "@domain/entity-account-staking";
 import { accountExistenceSlice } from "@domain/entity-account-existence";
 import { accountGateSlice } from "@domain/entity-account-gate";
@@ -155,6 +155,7 @@ const appReducer = combineReducers({
   avatar: avatarSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
+  accountReceiveNotices: accountReceiveNoticesSlice.reducer,
   accountStaking: accountStakingSlice.reducer,
   accountExistence: accountExistenceSlice.reducer,
   accountGate: accountGateSlice.reducer,
