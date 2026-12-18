@@ -7,7 +7,7 @@ Every release produces two desktop prereleases on the `next` channel so QA can t
 | First (`.0`)    | `4.33.0-next.0`      | Installers, hash and signature. No update feed         |
 | Second (`.1`)   | `4.33.0-next.1`      | Installers, hash, signature and the `next*.yml` feed   |
 
-`release-prerelease.yml` creates both on the first push to `release`: it dispatches `pre-desktop.yml` in `ledger-live-build` for `.0` with `skip-update-feed`, commits the `.1` version bump, then dispatches `.1`. Both dispatches pin the commit SHA, so each build gets its own version. The bump has no changeset, so the final changelog stays clean and the next real prerelease is `next.2`.
+`release-prerelease.yml` creates both on the first push to `release`, with the [`dispatch-desktop-prerelease`](../../tools/actions/composites/dispatch-desktop-prerelease/action.yml) composite: it dispatches `pre-desktop.yml` in `ledger-live-build` for `.0` with `skip-update-feed`, commits the `.1` version bump, then dispatches `.1`. Both dispatches pin the commit SHA, so each build gets its own version. The bump has no changeset, so the final changelog stays clean and the next real prerelease is `next.2`.
 
 ## Test the update
 

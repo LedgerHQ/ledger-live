@@ -1,0 +1,64 @@
+name: dispatch-desktop-prerelease
+description: Dispatch the desktop prerelease build in ledger-live-build. With update-test, dispatch two builds, next.0 and a committed next.1, so QA can install the first and be updated to the second.
+
+inputs:
+  ref:
+    description: branch the prerelease is built from
+    required: true
+  update-test:
+    description: set to "true" to build a second prerelease, one version above the one checked out
+    required: false
+    default: "false"
+  token:
+    description: token allowed to push to the branch and to dispatch workflows in ledger-live-build
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: dispatch the prerelease build
+      if: ${{ inputs.update-test != 'true' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REF: ${{ inputs.ref }}
+      run: gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref main -f ref="$REF"
+
+    - name: dispatch the first prerelease build without the update feed
+      if: ${{ inputs.update-test == 'true' }}
+      id: first
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REF: ${{ inputs.ref }}
+      run: |
+        sha=$(git ls-remote origin "refs/heads/$REF" | cut -f1)
+        gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref main -f ref="$sha" -f skip-update-feed=true
+
+        git fetch origin "$REF"
+        git reset --hard "$sha"
+        first_version=$(node -p 'require("./apps/ledger-live-desktop/package.json").version')
+        second_version="${first_version%.0}.1"
+        npm pkg set version="$second_version" --prefix apps/ledger-live-desktop
+        git add apps/ledger-live-desktop/package.json
+        echo "second-version=$second_version" >> "$GITHUB_OUTPUT"
+
+    - name: commit the second prerelease version
+      if: ${{ inputs.update-test == 'true' }}
+      uses: planetscale/ghcommit-action@c6125dee9e9c0daebc4adea9f68ead8293414174 # v0.2.9
+      with:
+        commit_message: "chore(prerelease): :rocket: update test prerelease [LLD(${{ steps.first.outputs.second-version }})] [skip ci]"
+        repo: ${{ github.repository }}
+        branch: ${{ inputs.ref }}
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+
+    - name: dispatch the second prerelease build
+      if: ${{ inputs.update-test == 'true' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        REF: ${{ inputs.ref }}
+      run: |
+        sha=$(git ls-remote origin "refs/heads/$REF" | cut -f1)
+        gh workflow run pre-desktop.yml --repo LedgerHQ/ledger-live-build --ref main -f ref="$sha"
