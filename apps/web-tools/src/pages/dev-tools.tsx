@@ -24,6 +24,8 @@ import {
   buildCopyStoreProtocol,
   buildRetrieveConnectedDevicesProtocol,
   combineProtocols,
+  pickPairingTarget,
+  type Device,
 } from "@devtools/wire";
 import { store } from "../store";
 import { sleepingListener } from "../store/sleepingListener";
@@ -35,12 +37,17 @@ const ROLE = "tool" as const;
 const APPLICATION_ID = 16;
 
 export const wire = buildTransport(
-  { hubUrl: HUB_URL, role: ROLE, id: "web-tools", target: "desktop" },
+  { hubUrl: HUB_URL, role: ROLE, id: "web-tools" },
   combineProtocols(
     buildCopyStoreProtocol(store, sleepingListener, ROLE),
-    buildRetrieveConnectedDevicesProtocol(setDevices),
+    buildRetrieveConnectedDevicesProtocol(onConnectedDevicesChange),
   ),
 );
+
+function onConnectedDevicesChange(devices: Device[]) {
+  setDevices(devices);
+  wire.setTarget(pickPairingTarget(devices, wire.getState().target));
+}
 
 export default function DevToolsPage() {
   const dispatch = useDispatch();
