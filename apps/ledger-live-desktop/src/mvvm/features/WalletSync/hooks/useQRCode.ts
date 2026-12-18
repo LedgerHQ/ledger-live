@@ -50,6 +50,10 @@ export function useQRCode({ sourcePage }: { sourcePage?: AnalyticsPage }) {
       }
     },
     onDigitsCleared: () => dispatch(setQrCodePinCode(null)),
+    onDropped: () => {
+      dispatch(setQrCodePinCode(null));
+      dispatch(setFlow({ flow: Flow.Activation, step: Step.CreateOrSynchronize }));
+    },
     getActivatedEventProperties: () => walletSyncEntryFlowProperties(AnalyticsFlow),
     onFailure: ({ category, restart }) => {
       switch (category) {
