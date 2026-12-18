@@ -279,7 +279,6 @@ apps/ledger-live-desktop/src/renderer/modals/SignTransaction/       @ledgerhq/co
 apps/ledger-live-mobile/src/mvvm/features/Send/                     @ledgerhq/coin-integration
 apps/ledger-live-mobile/src/screens/SendFunds/                      @ledgerhq/coin-integration
 apps/ledger-live-mobile/src/screens/SignMessage/                    @ledgerhq/coin-integration
-apps/ledger-live-mobile/src/screens/SignRawTransaction/             @ledgerhq/coin-integration
 apps/ledger-live-mobile/src/screens/SignTransaction/                @ledgerhq/coin-integration
 
 # Wallet — desktop UI tests

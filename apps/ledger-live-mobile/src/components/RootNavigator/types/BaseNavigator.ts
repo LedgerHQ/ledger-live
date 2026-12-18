@@ -115,7 +115,6 @@ import type { GlobalSearchNavigatorParamList } from "LLM/features/GlobalSearch/t
 import type { UnfreezeNavigatorParamList } from "./UnfreezeNavigator";
 import type { WalletConnectLiveAppNavigatorParamList } from "./WalletConnectLiveAppNavigator";
 import type { WalletSyncNavigatorStackParamList } from "./WalletSyncNavigator";
-import { SignRawTransactionNavigatorParamList } from "./SignRawTransactionNavigator";
 import type { MyWalletNavigatorStackParamList } from "LLM/features/MyWallet/types";
 import type { BackupHubNavigatorParamList } from "LLM/features/BackupHub/types";
 import type { OsUpdateFlowMode } from "@features/flow-device-os-update";
@@ -248,9 +247,6 @@ export type BaseNavigatorStackParamList = {
     onClose?: () => void;
   };
   [NavigatorName.SignTransaction]: NavigatorScreenParams<SignTransactionNavigatorParamList> & {
-    onError: (err: Error) => void;
-  };
-  [NavigatorName.SignRawTransaction]: NavigatorScreenParams<SignRawTransactionNavigatorParamList> & {
     onError: (err: Error) => void;
   };
   [NavigatorName.Swap]?: NavigatorScreenParams<SwapNavigatorParamList>;
