@@ -28,6 +28,7 @@ import {
   useAccountSourcePortfolioToolProps,
   useAppConfigToolProps,
   useAccountNameToolProps,
+  useAccountToolProps,
   useAccountReceiveToolProps,
   useAccountExistenceToolProps,
   useAccountGateToolProps,
@@ -181,6 +182,16 @@ export function useDevToolsScreenViewModel({
   const appTogglesToolProps = useAppTogglesTool();
   const toastsToolProps = useToastsTool();
   const accountDiscovery = useAccountDiscoveryTool();
+  const accountToolProps = useAccountToolProps({
+    name: accountNameToolProps,
+    balance: accountBalanceToolProps,
+    staking: accountStakingToolProps,
+    operation: accountOperationToolProps,
+    balanceHistory: accountBalanceHistoryToolProps,
+    receive: accountReceiveToolProps,
+    existence: accountExistenceToolProps,
+    gate: accountGateToolProps,
+  });
 
   const config: DevToolsConfig = useMemo(
     () => [
@@ -192,6 +203,7 @@ export function useDevToolsScreenViewModel({
       { id: "trustchain", config: trustchainToolProps },
       { id: "cloud-sync", config: cloudSyncToolProps },
       { id: "device-onboarding", config: deviceOnboardingProps },
+      { id: "account", config: accountToolProps },
       { id: "account-data", config: accountDataToolProps },
       { id: "account-source-portfolio", config: accountSourcePortfolioToolProps },
       { id: "account-descriptor", config: accountDescriptorToolProps },
@@ -226,6 +238,7 @@ export function useDevToolsScreenViewModel({
       trustchainToolProps,
       cloudSyncToolProps,
       deviceOnboardingProps,
+      accountToolProps,
       accountDescriptorToolProps,
       accountBalanceToolProps,
       accountStakingToolProps,

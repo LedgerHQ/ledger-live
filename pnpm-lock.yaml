@@ -3949,7 +3949,90 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2
 
+  devtools/account:
+    dependencies:
+      '@devtools/account-balance':
+        specifier: workspace:*
+        version: link:../account-balance
+      '@devtools/account-balance-history':
+        specifier: workspace:*
+        version: link:../account-balance-history
+      '@devtools/account-bricks':
+        specifier: workspace:*
+        version: link:../account-bricks
+      '@devtools/account-existence':
+        specifier: workspace:*
+        version: link:../account-existence
+      '@devtools/account-gate':
+        specifier: workspace:*
+        version: link:../account-gate
+      '@devtools/account-operation':
+        specifier: workspace:*
+        version: link:../account-operation
+      '@devtools/account-receive':
+        specifier: workspace:*
+        version: link:../account-receive
+      '@devtools/account-staking':
+        specifier: workspace:*
+        version: link:../account-staking
+    devDependencies:
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
+      '@testing-library/dom':
+        specifier: 'catalog:'
+        version: 10.4.1
+      '@testing-library/jest-dom':
+        specifier: 'catalog:'
+        version: 6.9.1
+      '@testing-library/react':
+        specifier: 'catalog:'
+        version: 16.3.1(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@testing-library/user-event':
+        specifier: 'catalog:'
+        version: 14.6.1(@testing-library/dom@10.4.1)
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@types/react':
+        specifier: 19.2.17
+        version: 19.2.17
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      jest-environment-jsdom:
+        specifier: 'catalog:'
+        version: 30.5.2(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      react:
+        specifier: 19.2.3
+        version: 19.2.3
+      react-dom:
+        specifier: 19.2.3
+        version: 19.2.3(react@19.2.3)
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
   devtools/account-balance:
+    dependencies:
+      '@devtools/account-bricks':
+        specifier: workspace:*
+        version: link:../account-bricks
     devDependencies:
       '@support/jest':
         specifier: workspace:*
@@ -4004,6 +4087,10 @@ importers:
         version: '@typescript/typescript6@6.0.2'
 
   devtools/account-balance-history:
+    dependencies:
+      '@devtools/account-bricks':
+        specifier: workspace:*
+        version: link:../account-bricks
     devDependencies:
       '@support/jest':
         specifier: workspace:*
@@ -4014,6 +4101,60 @@ importers:
       '@swc/jest':
         specifier: 'catalog:'
         version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.23))
+      '@testing-library/dom':
+        specifier: 'catalog:'
+        version: 10.4.1
+      '@testing-library/jest-dom':
+        specifier: 'catalog:'
+        version: 6.9.1
+      '@testing-library/react':
+        specifier: 'catalog:'
+        version: 16.3.1(@testing-library/dom@10.4.1)(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@testing-library/user-event':
+        specifier: 'catalog:'
+        version: 14.6.1(@testing-library/dom@10.4.1)
+      '@types/jest':
+        specifier: 'catalog:'
+        version: 30.0.0
+      '@types/react':
+        specifier: 19.2.17
+        version: 19.2.17
+      '@typescript/native':
+        specifier: 'catalog:'
+        version: typescript@7.0.2
+      jest:
+        specifier: 'catalog:'
+        version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      jest-environment-jsdom:
+        specifier: 'catalog:'
+        version: 30.5.2(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+      oxfmt:
+        specifier: 'catalog:'
+        version: 0.79.0
+      oxlint:
+        specifier: 'catalog:'
+        version: 1.94.0
+      react:
+        specifier: 19.2.3
+        version: 19.2.3
+      react-dom:
+        specifier: 19.2.3
+        version: 19.2.3(react@19.2.3)
+      typescript:
+        specifier: 'catalog:'
+        version: '@typescript/typescript6@6.0.2'
+
+  devtools/account-bricks:
+    devDependencies:
+      '@support/jest':
+        specifier: workspace:*
+        version: link:../../support/jest
+      '@swc/core':
+        specifier: 'catalog:'
+        version: 1.15.11(@swc/helpers@0.5.24)
+      '@swc/jest':
+        specifier: 'catalog:'
+        version: 0.2.39(@swc/core@1.15.11(@swc/helpers@0.5.24))
       '@testing-library/dom':
         specifier: 'catalog:'
         version: 10.4.1
@@ -4308,6 +4449,10 @@ importers:
         version: '@typescript/typescript6@6.0.2'
 
   devtools/account-existence:
+    dependencies:
+      '@devtools/account-bricks':
+        specifier: workspace:*
+        version: link:../account-bricks
     devDependencies:
       '@support/jest':
         specifier: workspace:*
@@ -4362,6 +4507,10 @@ importers:
         version: '@typescript/typescript6@6.0.2'
 
   devtools/account-gate:
+    dependencies:
+      '@devtools/account-bricks':
+        specifier: workspace:*
+        version: link:../account-bricks
     devDependencies:
       '@support/jest':
         specifier: workspace:*
@@ -4470,6 +4619,10 @@ importers:
         version: '@typescript/typescript6@6.0.2'
 
   devtools/account-operation:
+    dependencies:
+      '@devtools/account-bricks':
+        specifier: workspace:*
+        version: link:../account-bricks
     devDependencies:
       '@support/jest':
         specifier: workspace:*
@@ -4602,6 +4755,10 @@ importers:
         version: '@typescript/typescript6@6.0.2'
 
   devtools/account-receive:
+    dependencies:
+      '@devtools/account-bricks':
+        specifier: workspace:*
+        version: link:../account-bricks
     devDependencies:
       '@support/jest':
         specifier: workspace:*
@@ -4722,6 +4879,10 @@ importers:
         version: '@typescript/typescript6@6.0.2'
 
   devtools/account-staking:
+    dependencies:
+      '@devtools/account-bricks':
+        specifier: workspace:*
+        version: link:../account-bricks
     devDependencies:
       '@support/jest':
         specifier: workspace:*
@@ -6633,6 +6794,9 @@ importers:
 
   devtools/registry:
     dependencies:
+      '@devtools/account':
+        specifier: workspace:*
+        version: link:../account
       '@devtools/account-balance':
         specifier: workspace:*
         version: link:../account-balance
