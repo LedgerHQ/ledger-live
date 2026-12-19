@@ -30,6 +30,8 @@ import { installOutputCapture } from "../shared/ui";
 import { InMemoryKeychain } from "./in-memory-keychain";
 import { stateHomeEnv } from "./state-home";
 
+export const MOCK_UPSTREAM_ORIGIN_HEADER = "x-wallet-cli-mock-upstream-origin";
+
 // ---------------------------------------------------------------------------
 // Lazy CLI loader — deferred until the first runCli() call
 //
@@ -198,10 +200,12 @@ async function installInterceptors(): Promise<() => void> {
     if (urlStr && !isLocal(urlStr)) {
       const u = new URL(urlStr);
       const redirected = `http://localhost:${currentMockPort}${u.pathname}${u.search}`;
-      if (input instanceof Request) {
-        return origFetch(new Request(redirected, input), init);
-      }
-      return origFetch(redirected, init);
+      const request = input instanceof Request ? new Request(redirected, input) : redirected;
+      const headers = new Headers(
+        init?.headers ?? (input instanceof Request ? input.headers : undefined),
+      );
+      headers.set(MOCK_UPSTREAM_ORIGIN_HEADER, u.origin);
+      return origFetch(request, { ...init, headers });
     }
     return origFetch(input, init);
   };

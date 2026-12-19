@@ -2,7 +2,7 @@
 
 Command-line tool for Ledger Wallet flows over USB, built on the Device Management Kit (DMK) and [Bunli](https://www.npmjs.com/package/bunli). It covers a focused set of flows and does not aim for parity with Ledger Wallet desktop or mobile.
 
-Supported networks: **bitcoin**, **ethereum** and **solana**, including their tokens.
+Supported networks: **bitcoin**, **ethereum**, **solana**, and native **XRP** on Mainnet and Testnet.
 
 ## Usage
 
@@ -10,8 +10,12 @@ Supported networks: **bitcoin**, **ethereum** and **solana**, including their to
 wallet-cli account discover ethereum        # needs a Ledger on USB; saves accounts as ethereum-1, ethereum-2…
 wallet-cli balances --account ethereum-1    # session label from discover
 wallet-cli send --account ethereum-1 --to 0x… --amount "0.01 ETH" --dry-run
+wallet-cli account discover --network ripple:testnet
+wallet-cli send --account ripple_testnet-1 --to rN7n7otQDd6FczFgLdSqtcsAUxDkw6fzRH --amount "1 XRP" --destination-tag 123 --dry-run
 wallet-cli <command> --help                 # exact flags and defaults
 ```
+
+XRP sends accept classic `r…` recipients and an optional explicit `--destination-tag` from `0` to `4294967295`. X-addresses are unsupported. DMK signing supports secp256k1 only.
 
 Most commands accept `--output json`. `send`, `earn deposit`, `earn withdraw`, `agent-intent send` and `agent-intent swap` accept `--dry-run`, which validates without signing or submitting and needs no device. On a first deposit into an Ethereum vault, it validates only the `approve` step: the deposit itself can't be simulated until the allowance is on-chain.
 

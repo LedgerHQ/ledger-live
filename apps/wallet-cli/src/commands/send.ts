@@ -36,6 +36,7 @@ type SendFlags = {
   validator?: string;
   "stake-account"?: string;
   memo?: string;
+  "destination-tag"?: number;
   data?: string;
   "dry-run": boolean;
   output?: "human" | "json";
@@ -66,6 +67,12 @@ const INTENT_BUILDERS: Record<string, IntentBuilder> = {
     stakeAccount: flags["stake-account"],
     memo: flags.memo,
   }),
+  xrp: flags => ({
+    family: "xrp",
+    recipient: flags.to,
+    amount: flags.amount,
+    destinationTag: flags["destination-tag"],
+  }),
 };
 
 function sendErrorCode(error: unknown): string {
@@ -80,6 +87,9 @@ function sendErrorCode(error: unknown): string {
 
 function buildIntentData(currencyId: string, flags: SendFlags) {
   const { family } = getCryptoCurrencyById(currencyId);
+  if (flags["destination-tag"] !== undefined && family !== "xrp") {
+    throw new Error("--destination-tag is only supported for XRP accounts");
+  }
   const builder = INTENT_BUILDERS[family];
   if (!builder) {
     throw new Error(
@@ -130,8 +140,17 @@ export default defineCommand({
       description: "Stake account address (Solana staking only)",
     }),
     memo: option(z.string().min(1).optional(), {
-      description: "Memo/tag (Solana only)",
+      description: "Memo (Solana only)",
     }),
+    "destination-tag": option(
+      z.preprocess(
+        value => (typeof value === "string" && value.trim() === "" ? Number.NaN : value),
+        z.coerce.number().int().min(0).max(4_294_967_295).optional(),
+      ),
+      {
+        description: "XRPL destination tag (XRP only; unsigned 32-bit integer)",
+      },
+    ),
     data: option(
       z
         .string()
