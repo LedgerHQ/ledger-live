@@ -6316,6 +6316,12 @@
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."
       },
+      "addAccount": {
+        "currency": "Currency",
+        "leave": "Leave",
+        "added_one": "Added {{count}} account",
+        "added_other": "Added {{count}} accounts"
+      },
       "deviceOnboardingQa": {
         "title": "Device onboarding (QA)",
         "connect": "Connect",
@@ -6564,6 +6570,7 @@
         "contentCards": "Braze content cards",
         "genericAwarenessModal": "Generic awareness modal",
         "analyticsConsentQa": "Analytics consent QA",
+        "addAccount": "Add account",
         "notificationsPromptQa": "Notifications prompt QA",
         "playground": "Playground",
         "moreFeatures": "More features",

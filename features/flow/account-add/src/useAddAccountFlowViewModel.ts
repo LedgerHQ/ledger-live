@@ -74,6 +74,11 @@ import { createScanIntent } from "./sessions/createScanIntent";
 const selectAccountEntries = (state: { accountEntries: AccountsState }) => state.accountEntries;
 const { selectAccountEntry } = accountsSlice.getSelectors();
 
+const NO_BALANCES: Readonly<Record<string, string>> = {};
+
+const balanceFailureText = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
 type Run<SetupInput, Flow extends string> =
   | {
       readonly kind: "scan";
@@ -103,6 +108,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const [run, setRun] = useState<Run<SetupInput, Flow> | null>(null);
   const [notice, setNotice] = useState<AddAccountNotice | undefined>();
   const [attemptOpen, setAttemptOpen] = useState(true);
+  const readBalance = props.readBalance;
+  const [balances, setBalances] = useState(NO_BALANCES);
 
   const propsRef = useRef(props);
   const journeyRef = useRef(journey);
@@ -120,6 +127,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const detached = useRef(false);
   const adding = useRef(false);
   const reported = useRef(false);
+  const balanceRequests = useRef(new Set<AccountUUID>());
+  const balanceScan = useRef(new AbortController());
   const operationId = useRef<OperationId | null>(null);
   const connectedDevice = useRef<ConnectedAddAccountDevice | undefined>(undefined);
 
@@ -199,6 +208,27 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     (descriptor: AccountDescriptor) => isHeldUUID(computeAccountUUID(descriptor)),
     [isHeldUUID],
   );
+
+  useEffect(() => {
+    if (!readBalance) return;
+    const { signal } = balanceScan.current;
+    for (const { accountUUID, descriptor } of journey.found) {
+      if (balanceRequests.current.has(accountUUID) || isHeldNow(descriptor)) continue;
+      balanceRequests.current.add(accountUUID);
+      const settle = (text: string) => {
+        if (signal.aborted) return;
+        setBalances(current => ({ ...current, [accountUUID]: text }));
+      };
+      void readBalance(descriptor, signal).then(settle, failure =>
+        settle(balanceFailureText(failure)),
+      );
+    }
+  }, [isHeldNow, journey.found, readBalance]);
+
+  useEffect(() => {
+    const scan = balanceScan;
+    return () => scan.current.abort();
+  }, []);
 
   const startAttributes = useCallback(
     (attempt: number) =>
@@ -401,6 +431,10 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     activeRun.current = id;
     stoppedByUser.current = false;
     remembered.current.clear();
+    balanceScan.current.abort();
+    balanceScan.current = new AbortController();
+    balanceRequests.current.clear();
+    setBalances(NO_BALANCES);
     dispatch(discoveredAccountsCleared());
     let markedScanning = false;
     let trackedScanning = false;
@@ -522,12 +556,24 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     completion,
   );
 
-  const rows = freshAccounts(journey.found, isHeldNow).map(account => ({
-    accountUUID: account.accountUUID,
-    title: foundRowTitle(props.currency, account.candidate),
-    detail: account.existence.used ? labels.used : labels.fresh,
-    selected: journey.selected.has(account.accountUUID),
-  }));
+  const rows = freshAccounts(journey.found, isHeldNow)
+    .filter(account => !readBalance || balances[account.accountUUID] !== undefined)
+    .map(account => ({
+      accountUUID: account.accountUUID,
+      title: foundRowTitle(props.currency, account.candidate),
+      detail: [
+        readBalance ? balances[account.accountUUID] : undefined,
+        account.existence.used ? labels.used : labels.fresh,
+      ]
+        .filter(label => label !== undefined)
+        .join(", "),
+      selected: journey.selected.has(account.accountUUID),
+    }));
+  const balancesReady =
+    !readBalance ||
+    selectedFound(journey)
+      .filter(account => !isHeldNow(account.descriptor))
+      .every(account => balances[account.accountUUID] !== undefined);
 
   return {
     scan:
@@ -579,6 +625,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       backLabel: labels.back,
       canContinue:
         attemptOpen &&
+        balancesReady &&
         journey.phase === "selecting" &&
         !busy &&
         (plan.toAdd.length > 0 || plan.toComplete.length > 0),
