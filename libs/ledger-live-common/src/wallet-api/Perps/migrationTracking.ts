@@ -1,7 +1,5 @@
 import { HYPERCORE_CURRENCY_ID } from "./constants";
 
-export type PerpsTrack = (event: string, properties: Record<string, string | boolean>) => void;
-
 export type MigrationErrorCategory = "device" | "validation" | "unknown";
 
 export const MIGRATION_TRACKING_PROPERTIES = {
@@ -11,6 +9,12 @@ export const MIGRATION_TRACKING_PROPERTIES = {
 } as const;
 
 export const NO_ACCOUNT_AT_LEGACY_ADDRESS = "NoAccountAtLegacyAddress";
+
+export type MigrationValidationErrorCode =
+  | "MissingParams"
+  | "MigrationNotSupported"
+  | "LegacyAccountNotFound"
+  | "InvalidLegacyAccount";
 
 /** Letters and underscores only: an error name can carry free text, which is never tracked. */
 const TRACKABLE_ERROR_NAME = /^[A-Za-z][A-Za-z_]{0,63}$/;
