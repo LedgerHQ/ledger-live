@@ -1,7 +1,35 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
+
+const execFileAsync = promisify(execFile);
+
+const ANIMATION_SCALES = [
+  "window_animation_scale",
+  "transition_animation_scale",
+  "animator_duration_scale",
+] as const;
+
+async function enableEmulatorAnimations() {
+  const { stdout } = await execFileAsync("adb", ["devices"]);
+  const serials = stdout
+    .split("\n")
+    .slice(1)
+    .map(line => line.trim().split(/\s+/))
+    .filter(([, state]) => state === "device")
+    .map(([serial]) => serial);
+
+  await Promise.all(
+    serials.flatMap(serial =>
+      ANIMATION_SCALES.map(key =>
+        execFileAsync("adb", ["-s", serial, "shell", "settings", "put", "global", key, "1.0"]),
+      ),
+    ),
+  );
+}
 
 const getAppPath = () => {
   const architecture = process.env.CI ? "x86_64" : "arm64-v8a";
@@ -44,6 +72,12 @@ const workerPool = new WorkerPool(workerConfigs);
 
 export const config: WebdriverIO.Config = {
   ...baseConfig,
+  onPrepare: async function (cfg, capabilities) {
+    if (typeof baseConfig.onPrepare === "function") {
+      await baseConfig.onPrepare(cfg, capabilities);
+    }
+    await enableEmulatorAnimations();
+  },
   // ============
   // Capabilities
   // ============
