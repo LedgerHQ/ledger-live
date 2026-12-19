@@ -9,7 +9,10 @@ import {
 import { MockServerDevicePage } from "tests/page/mockServerDevice.page";
 import base from "tests/fixtures/common";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
-import { getPreviousFirmwareVersion } from "@ledgerhq/live-e2e-shared/speculosAppVersion";
+import {
+  getLatestFirmwareVersion,
+  getPreviousFirmwareVersion,
+} from "@ledgerhq/live-e2e-shared/speculosAppVersion";
 import { getUserdataUserId } from "tests/utils/userdata";
 
 const SESSION_TOKEN_TIMEOUT_MS = TIMEOUT.xlarge;
@@ -19,6 +22,8 @@ type MockServerFixtures = {
   mockDeviceParams: Partial<MockDevice>;
   /** Boots the device on the newest OS the Manager API still offers an update from. */
   osUpdateAvailable: boolean;
+  /** Boots the device on the newest OS, so the checks offer no update whatever the Speculos catalog. */
+  osUpToDate: boolean;
   /** Manager catalog provider used to resolve install hashes and `FORCE_PROVIDER`. */
   catalogProvider: number;
   mockServer: MockServerDevicePage;
@@ -32,10 +37,14 @@ type MockServerFixtures = {
 export const test = base.extend<MockServerFixtures>({
   mockDeviceParams: [{}, { option: true }],
   osUpdateAvailable: [false, { option: true }],
+  osUpToDate: [false, { option: true }],
   catalogProvider: [1, { option: true }],
 
-  mockDevice: async ({ mockDeviceParams, osUpdateAvailable, userdataFile }, use) => {
+  mockDevice: async ({ mockDeviceParams, osUpdateAvailable, osUpToDate, userdataFile }, use) => {
     const device = { ...deviceUnderTest(), ...mockDeviceParams };
+    if (osUpToDate) {
+      device.firmware_version = await getLatestFirmwareVersion(device.modelId);
+    }
     if (osUpdateAvailable) {
       const userId = await getUserdataUserId(userdataFile);
       device.firmware_version = await getPreviousFirmwareVersion(device.modelId, userId);
