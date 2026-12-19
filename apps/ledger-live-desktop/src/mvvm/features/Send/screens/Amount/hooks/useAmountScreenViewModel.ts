@@ -21,6 +21,7 @@ import { useAmountScreenMessage } from "./useAmountScreenMessage";
 import { useNetworkFees } from "../../../hooks/useNetworkFees";
 import { track } from "@shared/analytics";
 import { useSendFlowTrackingProperties } from "../../../hooks/useSendFlowTrackingProperties";
+import { useSponsoredShortfallMessage } from "../../../hooks/useSponsoredShortfallMessage";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
 import { withoutWaivedStatus } from "@ledgerhq/live-common/flows/send/sponsored/waivedStatus";
 import { FEE_PLACEHOLDER } from "LLD/features/Send/constants";
@@ -62,31 +63,29 @@ export function useAmountScreenViewModel({
     providerName,
     waivesErrorKeys,
     waivesWarningKeys,
+    waivesNativeFee,
     available,
-    offers,
     committedOffer,
     approvedOffer,
-    nudgeOfferId,
     nudgeSavingsFiatFormatted,
     sponsoredFeeAmounts,
     savingsFiatFormatted,
     feeCurrencyTicker,
     feeTokenAccount,
-    sponsoredUnaffordable,
+    sponsoredShortfall,
     sponsoredQuoteUnavailable,
     rentArriving,
     eligibilityPending,
+    sponsorshipAllowed,
   } = useSponsoredSend();
 
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
 
-  const sponsoredCoversNativeFee = sponsoredSelected && !!committedOffer?.quote;
+  const shortfallMessage = useSponsoredShortfallMessage();
   const statusWithoutWaived = useMemo(
     () =>
-      sponsoredCoversNativeFee
-        ? withoutWaivedStatus(status, waivesErrorKeys, waivesWarningKeys)
-        : status,
-    [sponsoredCoversNativeFee, waivesErrorKeys, waivesWarningKeys, status],
+      waivesNativeFee ? withoutWaivedStatus(status, waivesErrorKeys, waivesWarningKeys) : status,
+    [waivesNativeFee, waivesErrorKeys, waivesWarningKeys, status],
   );
 
   const amountReviewCore = useSendFlowAmountReviewCore({
@@ -164,11 +163,14 @@ export function useAmountScreenViewModel({
     });
   }, [updateTransactionWithPatch, amountInput]);
 
+  // A sponsored option needs none of the main account's coin.
+  const fundingAccount = sponsorshipAllowed ? account : mainAccount;
   const quickActions = useQuickActions({
     account,
     parentAccount,
     transaction,
     availableBalance: quickActionsAvailableBalance,
+    disabled: fundingAccount.balance.lte(0),
     onSetAmountFromRatio: setAmountFromRatio,
     onSelectMax: handleSelectMax,
   });
@@ -190,26 +192,17 @@ export function useAmountScreenViewModel({
   const onOpenFeePayment = useCallback(() => {
     navigation.goToStep(SEND_FLOW_STEP.FEE_PAYMENT);
   }, [navigation]);
-  const payInTicker = useMemo(() => {
-    const payInOffer =
-      offers.find(offer => offer.id === nudgeOfferId) ??
-      offers.find(offer => offer.state !== "withdrawn");
-    return payInOffer?.feeAsset.unit?.code ?? "";
-  }, [offers, nudgeOfferId]);
   const sponsoredNudge = useMemo(() => {
-    let label: string | null;
+    let label: string | null = null;
     if (sponsoredSelected) {
-      label = savingsFiatFormatted
-        ? t("newSendFlow.feePayment.saved", { provider: providerName })
-        : null;
-    } else if (nudgeSavingsFiatFormatted) {
+      if (savingsFiatFormatted) {
+        label = t("newSendFlow.feePayment.saved", { provider: providerName });
+      }
+    } else if (nudgeSavingsFiatFormatted && !hasInsufficientFundsError) {
       label = t("newSendFlow.feePayment.nudge", {
         amount: nudgeSavingsFiatFormatted,
         provider: providerName,
       });
-    } else {
-      // Offered even without a saving: paying in the fee asset can be what makes the send possible.
-      label = t("newSendFlow.feePayment.payIn", { feeCurrency: payInTicker });
     }
     return {
       available,
@@ -221,9 +214,9 @@ export function useAmountScreenViewModel({
     available,
     sponsoredSelected,
     providerName,
-    payInTicker,
     savingsFiatFormatted,
     nudgeSavingsFiatFormatted,
+    hasInsufficientFundsError,
     onOpenFeePayment,
     t,
   ]);
@@ -324,11 +317,8 @@ export function useAmountScreenViewModel({
   let sponsoredFeeError: string | null = null;
   if (sponsoredReviewNotReady && sponsoredQuoteUnavailable) {
     sponsoredFeeError = t("newSendFlow.feePayment.quoteUnavailable");
-  } else if (sponsoredUnaffordable) {
-    sponsoredFeeError = t("newSendFlow.feePayment.insufficientFunds", {
-      feeCurrency: feeCurrencyTicker,
-      provider: providerName,
-    });
+  } else if (sponsoredShortfall) {
+    sponsoredFeeError = shortfallMessage(sponsoredShortfall, feeCurrencyTicker);
   }
 
   const rentChangesFee = sendFeatures.rentChangesFee(getAccountCurrency(account));
@@ -353,7 +343,7 @@ export function useAmountScreenViewModel({
     // An insufficient amount turns Review into Get funds when Buy is available, which stays pressable.
     reviewDisabled:
       reviewDisabled ||
-      ((sponsoredUnaffordable || sponsoredAmountPending) && !showGetFundsCta) ||
+      ((!!sponsoredShortfall || sponsoredAmountPending) && !showGetFundsCta) ||
       sponsoredReviewNotReady,
     sponsoredFeeError,
     sponsoredRentNotice:

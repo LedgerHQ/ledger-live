@@ -62,8 +62,12 @@ const RENT_PAYMENT = {
   },
   amount: 3_200_000n,
 };
-const holdingUsdt = (spendable: number) => ({
+const TRX_ASSET = { type: "native", unit: { name: "TRX", code: "TRX", magnitude: 6 } };
+const holdingUsdt = (spendable: number, spendableSun = 0) => ({
   id: "tron",
+  currency: { ticker: "TRX" },
+  spendableBalance: new BigNumber(spendableSun),
+  pendingOperations: [],
   subAccounts: [
     {
       id: "usdt",
@@ -81,6 +85,7 @@ const failed = (failureKind: string, overrides: Record<string, unknown> = {}) =>
   rentPayment: RENT_PAYMENT,
   rentOrderRejection: null,
   retryLockedUntil: null,
+  boundOffer: null,
   ...overrides,
 });
 
@@ -124,6 +129,42 @@ describe("useSponsoredFailureViewModel", () => {
 
     expect(result.current.message).toContain("send.newSendFlow.feePayment.insufficientFunds");
     expect(result.current.retryBlockedMessage).toBeNull();
+  });
+
+  it("names TRX when the refused rent is paid in it", () => {
+    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.RENT_PAYMENT, {
+      rentOrderRejection: { reason: "insufficientBalance" },
+      boundOffer: { asset: TRX_ASSET, networkFees: { rentPayment: 0n, transfer: 0n } },
+    });
+
+    const { result } = renderHook(() => useSponsoredFailureViewModel());
+
+    expect(result.current.message).toBe(
+      'send.newSendFlow.feePayment.insufficientNativeFunds {"nativeCurrency":"TRX","provider":"Provider"}',
+    );
+  });
+
+  it.each([
+    ["covers a second TRX rent and both network fees exactly", 2_400_000, null],
+    [
+      "is one sun short of them",
+      2_399_999,
+      'send.newSendFlow.feePayment.insufficientNativeFunds {"nativeCurrency":"TRX","provider":"Provider"}',
+    ],
+  ])("checks the TRX balance for a rent paid in TRX, when it %s", (_, spendableSun, blocked) => {
+    mockMainAccount = holdingUsdt(10_000_000, spendableSun);
+    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.DELIVERY_FAILED, {
+      rentPayment: { asset: TRX_ASSET, amount: 2_000_000n },
+      boundOffer: {
+        asset: TRX_ASSET,
+        networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+      },
+    });
+
+    const { result } = renderHook(() => useSponsoredFailureViewModel());
+
+    expect(result.current.retryDisabled).toBe(blocked !== null);
+    expect(result.current.retryBlockedMessage).toBe(blocked);
   });
 
   describe("an order priced above the approved fee", () => {
