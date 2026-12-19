@@ -29,12 +29,10 @@ function keyRingError(name: string): Error {
 const Mocks = {
   removeMember: jest.fn(),
   setFlow: jest.fn(),
-  committedTree: jest.fn(),
 };
 
 const mockDispatch = jest.fn((action: { type?: string; payload?: unknown }) => {
   if (action.type === "WALLET_SYNC_CHANGE_FLOW") Mocks.setFlow(action.payload);
-  else Mocks.committedTree(action.payload ?? action);
 });
 
 jest.mock("LLD/hooks/redux", () => {
@@ -113,7 +111,7 @@ describe("useRemoveMember", () => {
   it("should remove member and transition to success step on success", async () => {
     Mocks.removeMember.mockResolvedValue(keyRingTreeUpdateFixture(ROTATED_TREE_RECORD));
 
-    const { result } = renderHook(
+    const { result, store } = renderHook(
       () => useRemoveMember({ device: mockDevice, member: mockMember }),
       { initialState },
     );
@@ -130,7 +128,7 @@ describe("useRemoveMember", () => {
     });
 
     await waitFor(() => {
-      expect(Mocks.committedTree).toHaveBeenCalledWith(ROTATED_TREE_RECORD);
+      expect(store.getState().trustchain.trustchain).toEqual(ROTATED_TREE_RECORD);
       expect(Mocks.setFlow).toHaveBeenCalledWith({
         flow: Flow.ManageInstances,
         step: Step.InstanceSuccesfullyDeleted,
@@ -143,7 +141,7 @@ describe("useRemoveMember", () => {
     const notAllowed = keyRingError("TrustchainNotAllowed");
     Mocks.removeMember.mockRejectedValue(notAllowed);
 
-    const { result } = renderHook(
+    const { result, store } = renderHook(
       () => useRemoveMember({ device: mockDevice, member: mockMember }),
       { initialState },
     );
@@ -157,7 +155,7 @@ describe("useRemoveMember", () => {
     });
     await waitFor(() => expect(result.current.error).toBe(notAllowed));
     expect(Mocks.removeMember).toHaveBeenCalledTimes(1);
-    expect(Mocks.committedTree).not.toHaveBeenCalled();
+    expect(store.getState().trustchain).toEqual(initialState.trustchain);
   });
 
   it.each([
@@ -174,14 +172,14 @@ describe("useRemoveMember", () => {
       const failure = keyRingError(v1Name);
       Mocks.removeMember.mockRejectedValue(failure);
 
-      const { result } = renderHook(
+      const { result, store } = renderHook(
         () => useRemoveMember({ device: mockDevice, member: mockMember }),
         { initialState },
       );
 
       await waitFor(() => expect(result.current.error).toBe(failure));
       expect(classifyKeyRingError(result.current.error)).toBe(expectedCategory);
-      expect(Mocks.committedTree).not.toHaveBeenCalled();
+      expect(store.getState().trustchain).toEqual(initialState.trustchain);
       expect(Mocks.setFlow).not.toHaveBeenCalled();
     },
   );

@@ -23,7 +23,6 @@ function renderContactsLedgerSyncStatus({
   mockedUseLedgerSyncInfo.mockReturnValue({
     statusQuery: { error: isError ? new Error("Sync failed") : null, isError, isLoading },
     treeId: rootId ? KeyRingTreeIdSchema.parse(rootId) : null,
-    streamPath: rootId ? "applicationPath" : null,
     walletState: {},
   } as ReturnType<typeof useLedgerSyncInfo>);
 
