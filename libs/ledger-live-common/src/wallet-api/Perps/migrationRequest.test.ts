@@ -4,6 +4,7 @@ import {
   beginMigrationRequest,
   cancelMigrationRequest,
   getMigrationRequestId,
+  rejectMigrationRequest,
   settleMigrationRequest,
 } from "./migrationRequest";
 
@@ -38,5 +39,14 @@ describe("migrationRequest", () => {
 
     await expect(first).rejects.toBeInstanceOf(UserRefusedOnDevice);
     await expect(second).resolves.toEqual([account]);
+  });
+
+  it("rejects with the add account error", async () => {
+    const request = beginMigrationRequest();
+    const error = new Error("LockedDeviceError");
+
+    rejectMigrationRequest(getMigrationRequestId(), error);
+
+    await expect(request).rejects.toBe(error);
   });
 });

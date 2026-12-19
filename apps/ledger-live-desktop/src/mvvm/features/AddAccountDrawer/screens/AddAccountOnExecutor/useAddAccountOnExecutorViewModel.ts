@@ -44,6 +44,7 @@ export function useAddAccountOnExecutorViewModel({
   inline,
   onComplete,
   onAlreadyEmpty,
+  onError,
 }: AddAccountOnExecutorProps): Props {
   const dispatch = useDispatch();
   const store = useStore();
@@ -110,6 +111,7 @@ export function useAddAccountOnExecutorViewModel({
       onComplete: handleComplete,
       onAlreadyEmpty: handleAlreadyEmpty,
       onCancel: handleCancel,
+      onError,
       toDevice,
       derive: deriveOnSession,
       complete: completeOnSession,
@@ -127,6 +129,7 @@ export function useAddAccountOnExecutorViewModel({
       handleCancel,
       handleComplete,
       isToken,
+      onError,
       source,
     ],
   );

@@ -26,6 +26,7 @@ export type NetworkBasedAddAccountNavigator = {
     openedFromRouteKey?: string;
     returnToSwap?: boolean;
     onSuccess?: (res: { scannedAccounts: Account[]; selected: Account[] }) => void;
+    onError?: (error: Error) => void;
   };
   [ScreenName.AddAccountOnExecutor]: CommonParams & {
     createTokenAccount?: boolean;

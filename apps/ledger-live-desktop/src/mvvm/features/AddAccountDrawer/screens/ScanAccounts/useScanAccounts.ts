@@ -51,6 +51,7 @@ export interface UseScanAccountsProps {
   inline?: boolean;
   deferAccountAddition?: boolean;
   onComplete: (accounts: Account[]) => void;
+  onError?: (error: Error) => void;
   navigateToWarningScreen: (reason: WarningReason, account?: Account) => void;
 }
 
@@ -62,6 +63,7 @@ export function useScanAccounts({
   inline = false,
   deferAccountAddition = false,
   onComplete,
+  onError,
   navigateToWarningScreen,
 }: UseScanAccountsProps) {
   const { deviceId, modelId, wired } = device;
@@ -87,6 +89,8 @@ export function useScanAccounts({
   existingAccountsRef.current = existingAccounts;
   const scannedAccountsRef = useRef(scannedAccounts);
   scannedAccountsRef.current = scannedAccounts;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
   // Emptiness is resolved per discovered account in the scan pipeline (getAccountBridge
   // is not safe to call synchronously); the predicate passed to computeSelectedIdsFromScan
   // reads from this ref.
@@ -200,6 +204,7 @@ export function useScanAccounts({
               addAccountOperation.succeed({ outcome: "region_restricted" });
             } else {
               addAccountOperation.fail("ERROR", toErrorAttributes(e));
+              onErrorRef.current?.(scanError);
             }
           },
           complete: () => {

@@ -249,7 +249,9 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     activeRun.current = 0;
     setRun(null);
     setAttemptOpen(false);
-    operation.fail("ERROR", toErrorAttributes(asError(new Error("Add account setup failed"))));
+    const error = new Error("Add account setup failed");
+    operation.fail("ERROR", toErrorAttributes(error));
+    propsRef.current.onError?.(error);
     setNotice("scan-failed");
     setJourney(current => scanFinished(current, current.found, isHeld));
   }, [isHeld, operation]);
@@ -294,6 +296,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         if (left.current) return;
         setAttemptOpen(false);
         operation.fail("ERROR", toErrorAttributes(error));
+        propsRef.current.onError?.(asError(error));
         setNotice("add-failed");
       } finally {
         adding.current = false;
@@ -354,6 +357,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         return;
       }
       operation.fail("ERROR", toErrorAttributes(settled.error));
+      propsRef.current.onError?.(asError(settled.error));
       setNotice(settled.notice);
     },
     [dispatch, isHeld, joinFound, operation, tracking],
@@ -367,6 +371,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       setJourney(current => ({ ...current, phase: "selecting" }));
       setAttemptOpen(false);
       operation.fail("ERROR", toErrorAttributes(error));
+      propsRef.current.onError?.(asError(error));
       setNotice("completion-failed");
     },
     [operation],
@@ -441,6 +446,10 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         if (activeRun.current !== id) return;
         if (!error) trackScanning();
         finishScan(items, error);
+      },
+      onDisconnect: failure => {
+        if (activeRun.current !== id) return;
+        propsRef.current.onError?.(asError(failure));
       },
     });
     setRun({ kind: "scan", id, intent, sourceFlow, buildSetupInput });

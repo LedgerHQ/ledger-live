@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { AccountLike } from "@ledgerhq/types-live";
 import type { WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
@@ -24,6 +24,7 @@ import {
   beginMigrationRequest,
   cancelMigrationRequest,
   getMigrationRequestId,
+  rejectMigrationRequest,
   settleMigrationRequest,
 } from "@ledgerhq/live-common/wallet-api/Perps/migrationRequest";
 import { HYPERCORE_CURRENCY_ID } from "@ledgerhq/live-common/wallet-api/Perps/constants";
@@ -149,12 +150,27 @@ export function usePerpsHandlers(accounts: AccountLike[]): PerpsHandlers {
 
   // Only called when the wallet has no Hyperliquid account at the legacy address: runs the standard
   // add account flow inline and hands back every added account, the server picks the matching one.
+  // Unmounting ends the pending migration the same way leaving the add account flow does.
+  const endCurrentMigration = useRef(() => cancelMigrationRequest());
+
   const uiMigrationExecute = useCallback(() => {
     const request = beginMigrationRequest();
     const id = getMigrationRequestId();
 
-    // Coming back to Perps without added accounts (X, back, device error) abandons the migration.
-    const unsubscribe = navigation.addListener("focus", () => cancelMigrationRequest(id));
+    // The add account screens show a device or scan error and let the user retry, so the last
+    // one only fails the migration once the user leaves without an account.
+    let lastError: Error | null = null;
+    const end = () => {
+      if (lastError) {
+        rejectMigrationRequest(id, lastError);
+      } else {
+        cancelMigrationRequest(id);
+      }
+    };
+    endCurrentMigration.current = end;
+
+    // Coming back to Perps without added accounts (X, back, device error) ends the migration.
+    const unsubscribe = navigation.addListener("focus", end);
     request.then(unsubscribe, unsubscribe);
 
     openSelectDevice({
@@ -163,14 +179,17 @@ export function usePerpsHandlers(accounts: AccountLike[]): PerpsHandlers {
       inline: true,
       // SelectDevice + the add account screens
       navigationDepth: 2,
-      onCloseNavigation: () => cancelMigrationRequest(id),
+      onCloseNavigation: end,
+      onError: error => {
+        lastError = error;
+      },
       onSuccess: res => settleMigrationRequest(id, res?.selected ?? []),
     });
 
     return request;
   }, [navigation, openSelectDevice]);
 
-  useEffect(() => () => cancelMigrationRequest(), []);
+  useEffect(() => () => endCurrentMigration.current(), []);
 
   const handlers = useMemo<WalletAPICustomHandlers>(
     () =>

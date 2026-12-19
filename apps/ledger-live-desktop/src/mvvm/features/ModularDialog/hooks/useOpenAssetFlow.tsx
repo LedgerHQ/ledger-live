@@ -68,6 +68,7 @@ export function useOpenAssetFlow<Name extends keyof GlobalModalData = keyof Glob
     (
       currency: CryptoOrTokenCurrency,
       onAccountSelected?: (account: AccountLike, parentAccount?: Account) => void,
+      onError?: (error: Error) => void,
     ) => {
       dispatch(closeDialog());
       dispatch(setFlowValue("add account"));
@@ -102,6 +103,7 @@ export function useOpenAssetFlow<Name extends keyof GlobalModalData = keyof Glob
         {
           currency,
           onAccountSelected: modalNameToReopen ? onFlowFinishedWithModalReopen : onAccountSelected,
+          onError,
         },
         { closeButtonComponent: CloseButton, onRequestClose: onClose },
       );

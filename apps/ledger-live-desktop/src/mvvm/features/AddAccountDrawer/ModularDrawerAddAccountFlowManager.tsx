@@ -39,6 +39,7 @@ export const ANALYTICS_PROPERTY_FLOW = "Modular Add Account Flow";
 export type ModularDrawerAddAccountFlowManagerProps = {
   currency: CryptoOrTokenCurrency;
   onAccountSelected?: (account: Account | TokenAccount, parentAccount?: Account) => void;
+  onError?: (error: Error) => void;
 };
 
 export const Title = styled(Text)`
@@ -67,6 +68,7 @@ const AddAccountSteps = ({
   cryptoCurrency,
   onExecutor,
   onAccountSelected,
+  onError,
 }: AddAccountStepsProps) => {
   const { t } = useTranslation();
 
@@ -128,6 +130,7 @@ const AddAccountSteps = ({
                 onAlreadyEmpty={account =>
                   navigateToWarningScreen(WARNING_REASON.ALREADY_EMPTY_ACCOUNT, account)
                 }
+                onError={onError}
               />
             </div>
           );
@@ -137,6 +140,7 @@ const AddAccountSteps = ({
             <ConnectYourDevice
               currency={cryptoCurrency}
               onConnect={handleConnect}
+              onError={onError}
               analyticsPropertyFlow={ANALYTICS_PROPERTY_FLOW}
             />
           </StepContainer>
@@ -160,6 +164,7 @@ const AddAccountSteps = ({
               }}
               analyticsPropertyFlow={ANALYTICS_PROPERTY_FLOW}
               navigateToWarningScreen={navigateToWarningScreen}
+              onError={onError}
             />
           </StepContainer>
         );
@@ -258,6 +263,7 @@ const AddAccountSteps = ({
 const ModularDrawerAddAccountFlowManager = ({
   currency,
   onAccountSelected,
+  onError,
 }: ModularDrawerAddAccountFlowManagerProps) => {
   const cryptoCurrency =
     currency.type === "CryptoCurrency"
@@ -283,6 +289,7 @@ const ModularDrawerAddAccountFlowManager = ({
         cryptoCurrency={cryptoCurrency}
         onExecutor={onExecutor}
         onAccountSelected={onAccountSelected}
+        onError={onError}
       />
     </AddAccountFlowKindProvider>
   );

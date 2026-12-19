@@ -54,6 +54,7 @@ export function createScanIntent({
   isCurrent,
   onItems,
   onFinished,
+  onDisconnect,
 }: {
   readonly currencyId: string;
   readonly rules: ScanRules | undefined;
@@ -65,6 +66,7 @@ export function createScanIntent({
   readonly isCurrent: () => boolean;
   readonly onItems: (items: readonly ScannedAccount[]) => void;
   readonly onFinished: (items: readonly ScannedAccount[], error?: unknown) => void;
+  readonly onDisconnect?: (failure: unknown) => void;
 }): ScanIntent {
   let settled = false;
   let result: readonly ScannedAccount[] | undefined;
@@ -121,7 +123,10 @@ export function createScanIntent({
         finish(result ?? [], error);
       },
       onJobError: failure => {
-        if (isDeviceDisconnectedError(failure)) return;
+        if (isDeviceDisconnectedError(failure)) {
+          onDisconnect?.(failure);
+          return;
+        }
         finish(result ?? [], failure);
       },
     },

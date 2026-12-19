@@ -26,6 +26,7 @@ import {
   beginMigrationRequest,
   cancelMigrationRequest,
   getMigrationRequestId,
+  rejectMigrationRequest,
   settleMigrationRequest,
 } from "@ledgerhq/live-common/wallet-api/Perps/migrationRequest";
 import { HYPERCORE_CURRENCY_ID } from "@ledgerhq/live-common/wallet-api/Perps/constants";
@@ -70,6 +71,19 @@ export function usePerpsHandlers(
 
   const store = useStore();
 
+  // The add account drawer shows a device or scan error and lets the user retry, so the last
+  // one only fails the migration once the drawer closes without an account.
+  const migrationError = useRef<Error | null>(null);
+  const endMigrationRequest = useCallback(() => {
+    const error = migrationError.current;
+    migrationError.current = null;
+    if (error) {
+      rejectMigrationRequest(getMigrationRequestId(), error);
+    } else {
+      cancelMigrationRequest();
+    }
+  }, []);
+
   // Only called when the wallet has no Hyperliquid account at the legacy address. Hands back the
   // account the user continues with and the wallet accounts, so the server finds the one at the
   // legacy address even when the user added several and continued with another one. The flow
@@ -77,31 +91,40 @@ export function usePerpsHandlers(
   const uiMigrationExecute = useCallback(() => {
     const request = beginMigrationRequest();
     const id = getMigrationRequestId();
+    migrationError.current = null;
 
-    openAddAccountFlow(getCryptoCurrencyById(HYPERCORE_CURRENCY_ID), account => {
-      setDrawer();
-      if (account.type === "Account") {
-        settleMigrationRequest(id, [account, ...accountsSelector(store.getState())]);
-      } else {
-        cancelMigrationRequest(id);
-      }
-    });
+    openAddAccountFlow(
+      getCryptoCurrencyById(HYPERCORE_CURRENCY_ID),
+      account => {
+        migrationError.current = null;
+        setDrawer();
+        if (account.type === "Account") {
+          settleMigrationRequest(id, [account, ...accountsSelector(store.getState())]);
+        } else {
+          cancelMigrationRequest(id);
+        }
+      },
+      error => {
+        migrationError.current = error;
+      },
+    );
 
     return request;
   }, [openAddAccountFlow, store]);
 
   // Closing the add account drawer reports nothing back, so a request still pending once the
-  // drawer is closed was abandoned. Only one runs at a time: starting one cancels the previous.
+  // drawer is closed was abandoned, or failed if the drawer showed an error. Only one runs at a
+  // time: starting one cancels the previous.
   const { state: drawerState } = useContext(drawerContext);
   const wasDrawerOpen = useRef(false);
   useEffect(() => {
     if (wasDrawerOpen.current && !drawerState.open) {
-      cancelMigrationRequest();
+      endMigrationRequest();
     }
     wasDrawerOpen.current = drawerState.open;
-  }, [drawerState.open]);
+  }, [drawerState.open, endMigrationRequest]);
 
-  useEffect(() => () => cancelMigrationRequest(), []);
+  useEffect(() => endMigrationRequest, [endMigrationRequest]);
 
   return useMemo<WalletAPICustomHandlers>(() => {
     return perpsHandlers({

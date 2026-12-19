@@ -152,8 +152,8 @@ describe("usePerpsHandlers", () => {
       });
       const migrationExecute = mockedPerpsHandlers.mock.calls[0][0].uiHooks["migration.execute"];
       const request = migrationExecute?.();
-      const [currency, onAccountSelected] = mockOpenAddAccountFlow.mock.calls.at(-1);
-      return { ...view, request, currency, onAccountSelected };
+      const [currency, onAccountSelected, onError] = mockOpenAddAccountFlow.mock.calls.at(-1);
+      return { ...view, request, currency, onAccountSelected, onError };
     };
 
     // What openAddAccountFlow does: opens the add account drawer.
@@ -193,6 +193,38 @@ describe("usePerpsHandlers", () => {
       act(() => setDrawer());
 
       await expect(request).rejects.toBeInstanceOf(UserRefusedOnDevice);
+    });
+
+    it("should fail with the last add account error when the drawer closes", async () => {
+      const { request, onError } = startMigration();
+      const lockedDevice = new Error("LockedDeviceError");
+
+      openAddAccountDrawer();
+      act(() => onError(new Error("DisconnectedDevice")));
+      act(() => onError(lockedDevice));
+      act(() => setDrawer());
+
+      await expect(request).rejects.toBe(lockedDevice);
+    });
+
+    it("should resolve when the user retries after an add account error", async () => {
+      const { request, onAccountSelected, onError } = startMigration();
+
+      openAddAccountDrawer();
+      act(() => onError(new Error("LockedDeviceError")));
+      act(() => onAccountSelected(hypercoreAccount));
+
+      await expect(request).resolves.toEqual([hypercoreAccount]);
+    });
+
+    it("should fail with the add account error when the live app unmounts", async () => {
+      const { request, onError, unmount } = startMigration();
+      const lockedDevice = new Error("LockedDeviceError");
+
+      act(() => onError(lockedDevice));
+      unmount();
+
+      await expect(request).rejects.toBe(lockedDevice);
     });
 
     it("should reject when the flow hands back a token account", async () => {

@@ -87,6 +87,7 @@ function device(): DeviceConnectionResult {
 function renderFlow({
   onComplete = () => undefined,
   onCancel = () => undefined,
+  onError,
   onAlreadyEmpty,
   add = async () => undefined,
   needsCompletion = () => false,
@@ -102,6 +103,7 @@ function renderFlow({
   readonly toDevice?: AddAccountFlowProps<undefined, "swap">["toDevice"];
   readonly onComplete?: AddAccountFlowProps<undefined, "swap">["onComplete"];
   readonly onCancel?: AddAccountFlowProps<undefined, "swap">["onCancel"];
+  readonly onError?: AddAccountFlowProps<undefined, "swap">["onError"];
   readonly onAlreadyEmpty?: AddAccountFlowProps<undefined, "swap">["onAlreadyEmpty"];
   readonly add?: AddAccountFlowProps<undefined, "swap">["add"];
   readonly needsCompletion?: AddAccountFlowProps<undefined, "swap">["needsCompletion"];
@@ -124,6 +126,7 @@ function renderFlow({
     toDevice,
     onComplete,
     onCancel,
+    onError,
     onAlreadyEmpty,
     derive: () => () => {
       throw new Error("unused");
@@ -527,6 +530,15 @@ describe("the add account flow", () => {
     expect(mockOperation.fail).toHaveBeenCalled();
   });
 
+  it("should report the scan error", async () => {
+    const onError = jest.fn();
+    const { result } = renderFlow({ onError });
+    const error = new Error("boom");
+    await failScan(result, error);
+
+    expect(onError).toHaveBeenCalledWith(error);
+  });
+
   it("should succeed when the asset is restricted in the region", async () => {
     const { result } = renderFlow();
     await failScan(
@@ -547,6 +559,16 @@ describe("the add account flow", () => {
     expect(result.current.view.notice).toBe(addAccountFlowLabels.scanFailed);
     expect(result.current.scan).toBeNull();
     expect(mockOperation.fail).toHaveBeenCalled();
+  });
+
+  it("should report the setup error", () => {
+    const onError = jest.fn();
+    const { result } = renderFlow({ onError });
+    act(() => {
+      result.current.scan?.onSetupFailed();
+    });
+
+    expect(onError).toHaveBeenCalledWith(new Error("Add account setup failed"));
   });
 
   it("should keep the attempt open when one account fails completion", async () => {

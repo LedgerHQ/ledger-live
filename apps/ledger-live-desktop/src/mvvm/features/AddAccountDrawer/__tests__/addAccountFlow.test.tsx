@@ -180,7 +180,11 @@ jest.mock("@shared/analytics", () => ({
   trackPage: jest.fn(),
 }));
 
-const setup = (currency = arbitrumCurrency, state?: Partial<State>) => {
+const setup = (
+  currency = arbitrumCurrency,
+  state?: Partial<State>,
+  onError?: (error: Error) => void,
+) => {
   const initialState = {
     settings: AFTER_ONBOARDING_STATE,
     ...state,
@@ -191,7 +195,7 @@ const setup = (currency = arbitrumCurrency, state?: Partial<State>) => {
     },
   };
 
-  return render(<ModularDrawerAddAccountFlowManager currency={currency} />, {
+  return render(<ModularDrawerAddAccountFlowManager currency={currency} onError={onError} />, {
     initialState,
   });
 };
@@ -424,6 +428,17 @@ describe("ModularDrawerAddAccountFlowManager", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     expect(screen.getByText(NEW_NAME)).toBeInTheDocument();
+  });
+
+  it("should report a scan error", async () => {
+    const onError = jest.fn();
+    const lockedDevice = new Error("LockedDeviceError");
+    setup(arbitrumCurrency, undefined, onError);
+
+    await act(async () => {});
+    await act(() => triggerError(lockedDevice));
+
+    expect(onError).toHaveBeenCalledWith(lockedDevice);
   });
 
   it("should hand a region-restricted scan over to the dedicated dialog", async () => {
