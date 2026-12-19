@@ -1,11 +1,14 @@
 import { OnboardingStep, SeedPath } from "@features/platform-device-onboarding";
 import {
   holdsPreviousStage,
+  holdsStageAfterSetup,
+  holdsUnseededStage,
   isOsCheckAfterSetup,
   sameStage,
   setupRecoversDrop,
   toSetupChecks,
   toUnseededDone,
+  toUnseededStage,
   waitsForUpdatedDevice,
 } from "./unseededSetup";
 import type { SetupScreenStage } from "../screens/Setup/types";
@@ -58,6 +61,70 @@ describe("holdsPreviousStage", () => {
   it("should not hold a normal step or an unknown state", () => {
     expect(holdsPreviousStage("deviceSetup.pin", null)).toBe(false);
     expect(holdsPreviousStage(null, null)).toBe(false);
+  });
+});
+
+describe("holdsStageAfterSetup", () => {
+  it("should hold the stage while the setup re-runs the checks after a reconnect", () => {
+    for (const state of [
+      "checks.checksIdle",
+      "checks.genuineCheck",
+      "routing",
+      "awaitingSessionAfterFirmwareUpdate",
+      "setupExit",
+    ]) {
+      expect(holdsStageAfterSetup(state, true, false)).toBe(true);
+    }
+  });
+
+  it("should not hold without a setup in progress, with the OS check, or with no state", () => {
+    expect(holdsStageAfterSetup("checks.checksIdle", false, false)).toBe(false);
+    expect(holdsStageAfterSetup("checks.checksIdle", true, true)).toBe(false);
+    expect(holdsStageAfterSetup(null, true, false)).toBe(false);
+  });
+
+  it("should not hold a setup step", () => {
+    expect(holdsStageAfterSetup("deviceSetup.pin", true, false)).toBe(false);
+  });
+});
+
+describe("holdsUnseededStage", () => {
+  const options = {
+    currentStep: null,
+    seeded: true,
+    hasSetupProgress: true,
+    updateAfterSetup: false,
+    osCheck: false,
+  };
+
+  it("should hold the stage after a reconnect during the setup", () => {
+    expect(holdsUnseededStage("checks.checksIdle", options)).toBe(true);
+  });
+
+  it("should not hold a normal step", () => {
+    expect(holdsUnseededStage("deviceSetup.pin", { ...options, seeded: false })).toBe(false);
+  });
+});
+
+describe("toUnseededStage after a reconnect", () => {
+  const device = { modelId: "nanoX" };
+  const base = {
+    currentStep: null,
+    reportsRecoveryKey: false,
+    updateAfterSetup: false,
+    osCheck: false,
+  };
+
+  it("should show no stage while the checks hold the setup stage", () => {
+    expect(
+      toUnseededStage(device, "checks.checksIdle", { ...base, hasSetupProgress: true }),
+    ).toBeNull();
+  });
+
+  it("should show the first check stage on a device restart", () => {
+    expect(
+      toUnseededStage(device, "checks.checksIdle", { ...base, hasSetupProgress: false }),
+    ).toMatchObject({ kind: "checks", index: 0 });
   });
 });
 

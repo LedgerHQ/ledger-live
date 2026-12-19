@@ -3,7 +3,7 @@ import type { FunnelProps } from "@features/platform-device-onboarding-analytics
 import type { HostOnboardingEvent } from "@features/platform-device-onboarding";
 import {
   doneState,
-  holdsPreviousStage,
+  holdsUnseededStage,
   isOsCheckAfterSetup,
   restoreRecoverState,
   setupRecoversDrop,
@@ -14,7 +14,6 @@ import {
   useHeldStage,
   useLatched,
   useSessionReconnect,
-  waitsForUpdatedDevice,
   type RestoreDismissal,
 } from "@features/flow-device-onboarding";
 import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup";
@@ -31,6 +30,8 @@ export type UnseededFunnelInput = {
   /** The funnel already reconnects a switched-off device: Setup must not start a second attempt. */
   funnelRecoversDrop?: boolean;
   currentStep: string | null;
+  /** The setup step last reached on this device: set once the setup started, kept across reconnects. */
+  currentSetupStep: string | null;
   seedPath: string | null;
   /** The user already left the Recover pitch (skip, remind later, or back from Recover). */
   pastRecover: boolean;
@@ -67,18 +68,25 @@ export function useUnseededFunnelViewModel(input: UnseededFunnelInput): Unseeded
   const unseeded = input.onboardedOnEntry === false && device !== null && machineState !== null;
   const updateAfterSetup = useLatched(unseeded && input.updateAfterSetup === true);
   const osCheck = isOsCheckAfterSetup(machineState, input.seeded === true, updateAfterSetup);
+  const hasSetupProgress = input.seeded === true || input.currentSetupStep != null;
   const stage = unseeded
     ? toUnseededStage(device, visibleState, {
         currentStep: input.currentStep,
         reportsRecoveryKey: input.reportsRecoveryKey,
         updateAfterSetup,
         osCheck,
+        hasSetupProgress,
       })
     : null;
   const holdsPrevious =
     unseeded &&
-    (waitsForUpdatedDevice(machineState, input.seeded === true, updateAfterSetup) ||
-      holdsPreviousStage(machineState, input.currentStep));
+    holdsUnseededStage(machineState, {
+      currentStep: input.currentStep,
+      seeded: input.seeded === true,
+      hasSetupProgress,
+      updateAfterSetup,
+      osCheck,
+    });
 
   const visibleStage = useHeldStage(stage, holdsPrevious);
   const connection = useSessionReconnect({
