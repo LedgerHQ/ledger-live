@@ -1,8 +1,9 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
-import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
+import type { AssetInfo, Operation } from "@ledgerhq/coin-module-framework/api/types";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { CryptoAssetsStore } from "@ledgerhq/types-live";
+import { adaptCoreOperationToLiveOperation } from "../../../bridge/generic-coin-framework/utils";
 import { esdtToken } from "../__mocks__/esdt.mock";
 import multiversxBridge, {
   getAssetFromToken,
@@ -15,6 +16,41 @@ import multiversxBridge, {
 jest.mock("@ledgerhq/ledger-wallet-framework/cryptoAssetsStore");
 
 const multiversx = getCryptoCurrencyById("elrond");
+
+const SENDER = "erd15kvyqlm0ee0j30ghayvdsn0a9tfnfjfzs63txxxh4fu2x37egh7qz48ypm";
+const RELAYER = "erd1y9upyp2e4udn9ehxfam5l7gd5upenan9skg3mfm85f36qsvrpr5q4sgqfv";
+
+function makeSentOperation(feesPayer: string): Operation {
+  return {
+    id: "op",
+    type: "OUT",
+    senders: [SENDER],
+    recipients: [],
+    value: 1000n,
+    asset: { type: "native" },
+    tx: {
+      hash: "hash",
+      block: { height: 1, hash: "block", time: new Date(0) },
+      fees: 50n,
+      feesAsset: { type: "native" },
+      date: new Date(0),
+      failed: false,
+      feesPayer,
+    },
+  };
+}
+
+function adaptSentOperation(feesPayer: string) {
+  const rule = multiversxBridge(multiversx).excludesFeesPaidByOthers
+    ? { accountAddress: SENDER }
+    : undefined;
+  return adaptCoreOperationToLiveOperation(
+    "account",
+    makeSentOperation(feesPayer),
+    undefined,
+    rule,
+  );
+}
 
 describe("multiversx bridge", () => {
   describe("computeIntentType", () => {
@@ -174,5 +210,15 @@ describe("multiversx bridge", () => {
 
   it("lets validateIntent report a refused fee estimation", () => {
     expect(multiversxBridge(multiversx).validatesRefusedEstimation).toBe(true);
+  });
+
+  describe("excludesFeesPaidByOthers", () => {
+    it("charges the sender the fee it paid", () => {
+      expect(adaptSentOperation(SENDER).value.toString()).toBe("1050");
+    });
+
+    it("leaves out the fee a relayer paid", () => {
+      expect(adaptSentOperation(RELAYER).value.toString()).toBe("1000");
+    });
   });
 });
