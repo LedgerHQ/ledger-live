@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
-import { fetchAccountData, fetchMoreAccountData } from "@domain/api-account-data";
+import {
+  fetchAccountData,
+  fetchMoreAccountData,
+  subscribeToAccountData,
+} from "@domain/api-account-data";
 import {
   accountDataQueryKey,
   selectAccountDataStatus,
@@ -17,6 +21,7 @@ import { useHeldByKey } from "./internals/useHeldByKey";
 export type UseAccountDataOptions<K extends AccountDataKind> = {
   maxAge?: number;
   query?: AccountDataQuery<K>;
+  watch?: boolean;
 };
 
 export type UseAccountDataResult = {
@@ -38,7 +43,7 @@ export type UseAccountDataResult = {
 export function useAccountData<K extends AccountDataKind>(
   kind: K,
   accountUUID: AccountUUID | undefined,
-  { maxAge, query }: UseAccountDataOptions<K> = {},
+  { maxAge, query, watch }: UseAccountDataOptions<K> = {},
 ): UseAccountDataResult {
   const dispatch = useDispatch<ThunkDispatch<AccountDataRootState, unknown, UnknownAction>>();
   const descriptor = useSelector((state: WithAccountEntries) =>
@@ -51,8 +56,16 @@ export function useAccountData<K extends AccountDataKind>(
 
   useEffect(() => {
     if (!account) return;
+    const unsubscribe = watch
+      ? dispatch(
+          subscribeToAccountData(kind, account, () => {
+            void dispatch(fetchAccountData(kind, account, { maxAge: 0, query: accountQuery }));
+          }),
+        )
+      : undefined;
     void dispatch(fetchAccountData(kind, account, { maxAge, query: accountQuery }));
-  }, [dispatch, kind, account, maxAge, accountQuery]);
+    return unsubscribe;
+  }, [dispatch, kind, account, maxAge, accountQuery, watch]);
 
   const heldUUID = account ? accountUUID : undefined;
   const status = useSelector((state: AccountDataRootState) =>

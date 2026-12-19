@@ -10,8 +10,10 @@ The `receive` kind: the address an account receives on, and how the device confi
 ```ts
 // AccountDataRegistry
 receive: { query: undefined; result: AccountReceive };
+receiveNotices: { query: undefined; result: AccountReceiveNotices };
 
 type AccountReceive = ReceiveAddress & {
+  isAutoTokenAssociationEnabled?: boolean; // Hedera
   shielded?: ReceiveAddress; // a private second address (Zcash)
 };
 
@@ -74,4 +76,4 @@ sequenceDiagram
 
 The receive screen reads this kind with the gates: see [`useReceiveScreenData`](../../../features/flow/receive/src/screens/ReceiveAddress/useReceiveScreenData.ts).
 
-Mounted at `accountReceives`. Read status in [`accountData`](../account-data), flow in [the account data layer](../../../docs/account-models/data-layer.md).
+The optional `receiveNotices` read supplies the Tezos delegation warning from the held account snapshot, including pending operations. The two kinds are mounted at `accountReceives` and `accountReceiveNotices`. Read status in [`accountData`](../account-data), flow in [the account data layer](../../../docs/account-models/data-layer.md).

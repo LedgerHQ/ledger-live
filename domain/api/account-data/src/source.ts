@@ -36,6 +36,9 @@ export type AccountDataSource = {
   supports(descriptor: AccountDescriptor, kind: AccountDataKind): boolean;
   readonly read?: { readonly [K in AccountDataKind]?: AccountDataReader<K> };
   readonly readBatch?: { readonly [K in AccountDataKind]?: AccountDataBatchReader<K> };
+  readonly subscribe?: Partial<
+    Record<AccountDataKind, (target: AccountTarget, onChange: () => void) => () => void>
+  >;
   /** The most targets one batch call takes; the router splits above it. */
   readonly maxBatchSize?: number;
   /** The most calls in flight on this source at once, overriding the router's default. */
