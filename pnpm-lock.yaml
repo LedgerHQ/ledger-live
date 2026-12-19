@@ -23847,6 +23847,12 @@ importers:
       '@ledgerhq/ledger-wallet-framework':
         specifier: workspace:^
         version: link:../../ledger-wallet-framework
+      '@ledgerhq/live-common':
+        specifier: workspace:^
+        version: link:../../ledger-live-common
+      '@ledgerhq/live-config':
+        specifier: 'catalog:'
+        version: 3.10.0
       '@ledgerhq/types-live':
         specifier: workspace:^
         version: link:../../types-live
