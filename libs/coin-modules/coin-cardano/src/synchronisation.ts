@@ -3,7 +3,6 @@ import { encodeAccountId, getSyncHash } from "@ledgerhq/ledger-wallet-framework/
 import {
   AccountShapeInfo,
   GetAccountShape,
-  mergeOps,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
@@ -17,6 +16,7 @@ import { getDelegationInfo } from "./api/getDelegationInfo";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
+import { mergeRefetchedOperations } from "./mergeRefetchedOperations";
 import {
   calculateMinAdaForTokens,
   computeAdaBalance,
@@ -49,7 +49,7 @@ import {
   ProtocolParams,
   StakeCredential,
 } from "./types";
-import type { CardanoContext } from "./config";
+import { buildSyncHash, resolveKeychainObservableRange, type CardanoContext } from "./config";
 
 export const makeGetAccountShape =
   (
@@ -91,7 +91,11 @@ export const makeGetAccountShape =
     });
 
     // when new tokens are added / blacklist changes, we need to sync again because we need to go through all operations again
-    const syncHash = await getSyncHash(currency.id, blacklistedTokenIds);
+    const config = await context.config(currency.id);
+    const syncHash = buildSyncHash(
+      await getSyncHash(currency.id, blacklistedTokenIds),
+      resolveKeychainObservableRange(config),
+    );
     const outdatedSyncHash = initialAccount?.syncHash !== syncHash;
 
     const requiredConfirmations = 90;
@@ -108,7 +112,6 @@ export const makeGetAccountShape =
           ? lastBlockHeight - requiredConfirmations
           : 0;
 
-    const config = await context.config(currency.id);
     const {
       transactions: newTransactions,
       blockHeight,
@@ -187,7 +190,11 @@ export const makeGetAccountShape =
       ),
     );
 
-    const operations = mergeOps(Object.values(stableOperationsByIds), newOperations);
+    const operations = mergeRefetchedOperations(
+      oldOperations,
+      newOperations,
+      newTransactions.map(t => t.hash),
+    );
 
     return {
       id: accountId,

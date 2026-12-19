@@ -1,5 +1,6 @@
 import { getEnv } from "@ledgerhq/live-env";
 import {
+  buildSyncHash,
   cardanoDefaults,
   getKeychainObservableRange,
   resolveKeychainObservableRange,
@@ -50,5 +51,21 @@ describe("resolveKeychainObservableRange", () => {
     jest.mocked(getEnv).mockReturnValue(0);
 
     expect(resolveKeychainObservableRange({})).toBe(20);
+  });
+});
+
+describe("buildSyncHash", () => {
+  it("returns the tokens hash unchanged with the default range", () => {
+    expect(buildSyncHash("0xabc", 20)).toBe("0xabc");
+  });
+
+  it("appends a custom range to the tokens hash", () => {
+    expect(buildSyncHash("0xabc", 30)).toBe("0xabc:30");
+  });
+
+  it("gives a different hash for each range", () => {
+    const hashes = [20, 30, 40].map(range => buildSyncHash("0xabc", range));
+
+    expect(new Set(hashes).size).toBe(3);
   });
 });
