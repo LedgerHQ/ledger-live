@@ -29,7 +29,8 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@devtools/registry": "workspace:*"
+    "@devtools/registry": "workspace:*",
+    "@reduxjs/toolkit": "catalog:"
   },
   "peerDependencies": {
     "@ledgerhq/lumen-design-core": "catalog:",
