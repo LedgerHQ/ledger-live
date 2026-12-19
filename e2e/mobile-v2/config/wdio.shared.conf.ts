@@ -86,7 +86,7 @@ export const baseConfig: WebdriverIO.Config = {
   //
   // Level of logging verbosity: trace | debug | info | warn | error | silent
   logLevel: "info",
-  // outputDir: `${ARTIFACTS_PATH}/logs`,
+  outputDir: `${ARTIFACTS_PATH}/logs`,
   //
   // Set specific log levels per logger
   // loggers:

@@ -8,6 +8,7 @@ declare global {
       deviceUDID?: string;
       /** Official appium capability but not in the WebdriverIO types yet */
       "appium:prebuiltWDAPath"?: string;
+      "appium:settings[waitForIdleTimeout]"?: number;
       "custom:capa": {
         websocketPort: number;
         wsToken: string;

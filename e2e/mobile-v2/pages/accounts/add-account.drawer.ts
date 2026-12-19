@@ -1,5 +1,4 @@
 import { byId, byIdMatching } from "@e2e-mobile/components/ElementHandle";
-import { withoutIdleWait } from "@e2e-mobile/utils/IdleWaitUtils";
 import { step } from "@wdio/allure-reporter";
 
 // Full discovery on a fresh currency, dominated by the derivation scan.
@@ -85,21 +84,19 @@ export class AddAccountDrawer {
 
   async addAccountAtIndex(options: AccountAtIndexOptions): Promise<string> {
     const { currencyName, currencyId, index = 0 } = options;
-    return await step(`Add only discovered ${currencyName} account at index ${index}`, () =>
-      withoutIdleWait(async () => {
-        await this.waitAccountsDiscovery();
-        const accountCount = await this.accountItem.count();
-        // A lone discovered account arrives already selected, so tapping it would clear the selection
-        // and disable Confirm. Only the multi-account case needs deselecting and then picking one.
-        if (accountCount > 1) {
-          await this.deselectAllButton.tap();
-          await this.accountItem.atIndex(index).tap();
-        }
-        const accountId = await this.getAccountIdAtIndex(index);
-        await this.expectAccountDiscovered({ currencyName, currencyId, accountId });
-        await this.finishAccountsDiscovery();
-        return accountId;
-      }),
-    );
+    return await step(`Add only discovered ${currencyName} account at index ${index}`, async () => {
+      await this.waitAccountsDiscovery();
+      const accountCount = await this.accountItem.count();
+      // A lone discovered account arrives already selected, so tapping it would clear the selection
+      // and disable Confirm. Only the multi-account case needs deselecting and then picking one.
+      if (accountCount > 1) {
+        await this.deselectAllButton.tap();
+        await this.accountItem.atIndex(index).tap();
+      }
+      const accountId = await this.getAccountIdAtIndex(index);
+      await this.expectAccountDiscovered({ currencyName, currencyId, accountId });
+      await this.finishAccountsDiscovery();
+      return accountId;
+    });
   }
 }
