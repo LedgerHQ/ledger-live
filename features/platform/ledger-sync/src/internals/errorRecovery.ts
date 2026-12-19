@@ -15,7 +15,10 @@ export type RecoveryContext = Readonly<{
   /** Restores the key tree, as `useRestoreKeyRing` does. */
   restoreKeyRing: () => Promise<unknown>;
 }> &
-  Pick<LedgerSyncErrorRecoveryOptions, "onReset" | "resetOnUnresolvedMembers" | "logError">;
+  Pick<
+    LedgerSyncErrorRecoveryOptions,
+    "onReset" | "namedTreeNotFound" | "unresolvedMembers" | "logError"
+  >;
 
 /**
  * Resets Ledger Sync for good: a new member key, the members cache forgotten, so a key ring that
@@ -31,22 +34,33 @@ export function resetLedgerSync(context: RecoveryContext): void {
 
 /**
  * Recovers from a key ring error of the members list: `member-removed` and `not-allowed` reset
- * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets when the backend lost
- * the key tree of this instance. A members query that resolved no members resets too, when the app
- * asks for it. The error is logged first.
+ * Ledger Sync, `outdated` restores the key tree, and `tree-not-found` resets when
+ * `isLedgerSyncTreeGone` says so under `namedTreeNotFound`. A members query that resolved no
+ * members resets as `unresolvedMembers` says. The error is logged first.
  */
 export function handleRecoveryError(context: RecoveryContext, error: Error): void {
   context.logError?.(error);
 
   const category = classifyKeyRingError(error);
   const isKeyRingMember = selectIsKeyRingMember(context.store.getState());
-  const isUnresolvedMembers = error.name === "LedgerSyncMembersUnresolvedError";
   const shouldReset =
     category === "member-removed" ||
     category === "not-allowed" ||
-    isLedgerSyncTreeGone(error, isKeyRingMember) ||
-    (context.resetOnUnresolvedMembers && isUnresolvedMembers);
+    isLedgerSyncTreeGone(error, isKeyRingMember, context.namedTreeNotFound) ||
+    shouldResetOnUnresolvedMembers(context, error, isKeyRingMember);
 
   if (category === "outdated") void context.restoreKeyRing();
   if (shouldReset) resetLedgerSync(context);
+}
+
+function shouldResetOnUnresolvedMembers(
+  context: RecoveryContext,
+  error: Error,
+  isKeyRingMember: boolean,
+): boolean {
+  return (
+    error.name === "LedgerSyncMembersUnresolvedError" &&
+    context.unresolvedMembers === "reset-without-key-tree" &&
+    !isKeyRingMember
+  );
 }

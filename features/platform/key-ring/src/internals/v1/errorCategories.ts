@@ -1,4 +1,4 @@
-import type { KeyRingErrorCategory } from "../../types";
+import type { KeyRingErrorCategory, KeyRingTreeNotFoundSource } from "../../types";
 
 /**
  * The category of a v1 error from its name, or, for a `LedgerAPI4xx` of the key ring backend,
@@ -12,6 +12,22 @@ export function v1ErrorCategory(
   if (named || name !== API_4XX_NAME || message === undefined) return named;
   return API_4XX_CATEGORIES.find(([fragment]) => message.includes(fragment))?.[1];
 }
+
+/**
+ * Who reported a v1 `tree-not-found`: the backend, in a `LedgerAPI4xx`, or the v1 client, which
+ * throws `TrustchainNotFound` when the session holds no key tree. Undefined for any other error.
+ */
+export function v1TreeNotFoundSource(
+  name: string,
+  message: string | undefined,
+): KeyRingTreeNotFoundSource | undefined {
+  if (name === CLIENT_TREE_NOT_FOUND_NAME) return "client";
+  const isBackendTreeNotFound =
+    name === API_4XX_NAME && v1ErrorCategory(name, message) === "tree-not-found";
+  return isBackendTreeNotFound ? "backend" : undefined;
+}
+
+const CLIENT_TREE_NOT_FOUND_NAME = "TrustchainNotFound";
 
 /**
  * The v1 SDK, its QR code pairing and its network layer name their errors. The adapter maps them to
