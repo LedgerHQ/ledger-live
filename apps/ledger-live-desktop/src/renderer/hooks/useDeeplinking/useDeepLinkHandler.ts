@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useSelector, useDispatch } from "LLD/hooks/redux";
-import { useLocation, useNavigate } from "react-router";
+import { matchPath, useLocation, useNavigate, type Location } from "react-router";
+import type { RecoverState } from "~/renderer/screens/recover/Player";
 import { useFeature } from "@features/platform-feature-flags";
 
 import { accountsSelector } from "~/renderer/reducers/accounts";
@@ -34,7 +35,7 @@ export function useDeepLinkHandler() {
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   const hasLedgerSyncTrustchain = useSelector(selectIsLedgerSyncActive);
   const isLedgerSyncFaked = useSelector(walletSyncFakedSelector);
-  const location = useLocation();
+  const location: Location<RecoverState | null> = useLocation();
   const routerNavigate = useNavigate();
 
   const navigateToHome = useCallback(() => routerNavigate("/"), [routerNavigate]);
@@ -70,8 +71,8 @@ export function useDeepLinkHandler() {
     !!predictionsFlag?.enabled && (!!predictionsManifest || !isLiveAppCatalogLoaded);
   const accountsPath = ACCOUNTS_SIDEBAR_PATH;
 
-  const navigate: NavigateFn = useCallback(
-    (pathname: string, state?: Parameters<NavigateFn>[1], search?: string) => {
+  const navigate = useCallback<NavigateFn>(
+    (pathname, state, search, options) => {
       const hasNewPathname = pathname !== location.pathname;
       const hasNewSearch = typeof search === "string" && search !== location.search;
       const hasNewState = JSON.stringify(state) !== JSON.stringify(location.state);
@@ -79,7 +80,7 @@ export function useDeepLinkHandler() {
 
       if (hasNewPathname || hasNewSearch) {
         setTrackingSource("deeplink");
-        routerNavigate(fullPath, { state });
+        routerNavigate(fullPath, { state, ...options });
       } else if (!hasNewPathname && hasNewState) {
         setTrackingSource("deeplink");
         routerNavigate(fullPath, { state, replace: true });
@@ -150,9 +151,18 @@ export function useDeepLinkHandler() {
       dispatch(closeSendFlowDialog());
       setDrawer();
 
+      // Recover can close with a link to post-onboarding or home.
+      if (
+        location.state?.deviceOnboardingLocation &&
+        matchPath("/recover/:appId", location.pathname) &&
+        (route.type === "post-onboarding" || parsed.url === "portfolio" || !parsed.url)
+      ) {
+        routerNavigate(-1);
+        return;
+      }
       executeHandler(route, context);
     },
-    [context, dispatch],
+    [context, dispatch, location, routerNavigate],
   );
 
   return { handler };

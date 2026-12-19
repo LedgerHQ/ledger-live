@@ -8,7 +8,6 @@ type Props = Readonly<{
   funnel: UnseededFunnel | null;
   device: Device | null;
   wasReadOnlyAtEntry: boolean;
-  trackUnseededDone: () => void;
   suspendSheets: boolean;
   onContinue: () => void;
   onClose: () => void;
@@ -18,7 +17,6 @@ export function RecoverNewSeed({
   funnel,
   device,
   wasReadOnlyAtEntry,
-  trackUnseededDone,
   suspendSheets,
   onContinue,
   onClose,
@@ -27,7 +25,6 @@ export function RecoverNewSeed({
     funnel,
     device,
     wasReadOnlyAtEntry,
-    trackUnseededDone,
     onContinue,
   });
 

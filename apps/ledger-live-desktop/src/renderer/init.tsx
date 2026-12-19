@@ -20,7 +20,8 @@ import { restorePayCardLoginIntro } from "@features/flow-pay-card-auth/state";
 import { restorePayCardOnboardingWidget } from "@features/flow-pay-card-widget/state";
 import i18n from "~/renderer/i18n/init";
 import { setVisualZoomLevelLimits } from "~/renderer/webFrame";
-import { db, deeplink } from "~/renderer/bridge";
+import { db } from "~/renderer/bridge";
+import { listenForStartupDeeplink } from "~/renderer/hooks/useDeeplinking/startupDeeplink";
 import { startDomainCheckViolationReporting } from "~/renderer/components/Web3AppWebview/domainCheckReport";
 import each from "lodash/each";
 import { reload, getKey, flushPendingWrites } from "~/renderer/storage";
@@ -274,8 +275,7 @@ async function init() {
     deepLinkUrl = process.env.LEDGER_LIVE_DEEPLINK;
     store.dispatch(setDeepLinkUrl(deepLinkUrl));
   }
-  const stopInitialDeepLinkListener = deeplink.onOpen((url: string) => {
-    stopInitialDeepLinkListener();
+  listenForStartupDeeplink(url => {
     store.dispatch(setDeepLinkUrl(url));
     deepLinkUrl = url;
   });

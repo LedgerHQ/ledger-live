@@ -10,6 +10,7 @@ import type { DeviceOnboardingFlowHostProps } from "../../components/DeviceOnboa
 import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useRecoverNewSeedActions } from "../../hooks/useRecoverNewSeedActions";
 import { useRecoverNewSeedAvailable } from "../../hooks/useRecoverNewSeedAvailable";
+import { useRecoverNewSeedOpen } from "../../components/RecoverNewSeedRoutes";
 import { useUnseededLedgerSyncEligibility } from "../../hooks/useUnseededLedgerSyncEligibility";
 import { useUnseededDoneTracking } from "../../hooks/useUnseededDoneTracking";
 import { useUnseededSuccessFinish } from "../../hooks/useUnseededSuccessFinish";
@@ -41,10 +42,11 @@ export function useUnseededPostSetup({
     isDeviceConnected: run.device !== null,
   });
   const { visibleState } = useRestoreDismissal(run.state, false);
+  const recoverOpen = useRecoverNewSeedOpen();
   const funnel = useUnseededFunnelTracking({
     machineState: visibleState,
     machineContext: applyExits ? (context ?? null) : null,
-    focused: true,
+    focused: !recoverOpen,
     actorRef: run.actorRef,
     platform: FUNNEL_PLATFORM,
     ledgerSyncEligible: sync.eligible,
@@ -55,15 +57,16 @@ export function useUnseededPostSetup({
     syncOffered: sync.offered,
   });
   const onContinue = useCallback(() => setPastRecover(true), []);
-  const { showsDetail, remindLater, openRecover } = useRecoverNewSeedActions({
-    funnel,
-    device,
-    wasReadOnlyAtEntry,
-    trackUnseededDone,
-    onContinue,
-  });
+  const { showsDetail, remindLater, openRecover, closePitch, deviceSaved } =
+    useRecoverNewSeedActions({
+      funnel,
+      device,
+      wasReadOnlyAtEntry,
+      onContinue,
+    });
   const finish = useUnseededSuccessFinish({
     device,
+    deviceSaved,
     wasReadOnlyAtEntry,
     sawRecoverPitch: pastRecover,
     trackUnseededDone,
@@ -78,6 +81,7 @@ export function useUnseededPostSetup({
       recoverNewSeed: {
         funnel,
         showsDetail,
+        onClose: applyExits ? closePitch : dismiss,
         onSkip: onContinue,
         onRemindLater: applyExits ? remindLater : onContinue,
         onOpenLiveApp: applyExits ? openRecover : dismiss,

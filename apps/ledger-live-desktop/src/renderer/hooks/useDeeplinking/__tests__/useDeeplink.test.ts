@@ -1,10 +1,15 @@
 import { act, renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
 import { deeplink } from "~/renderer/bridge";
 import useDeeplink from "..";
+import { listenForStartupDeeplink } from "../startupDeeplink";
 
 const mockHandler = jest.fn();
 
-let emitDeepLink: ((url: string) => void) | undefined;
+const listeners = new Set<(url: string) => void>();
+
+function emitDeepLink(url: string) {
+  for (const listener of [...listeners]) listener(url);
+}
 
 jest.mock("../useDeepLinkHandler", () => ({
   useDeepLinkHandler: () => ({
@@ -15,13 +20,35 @@ jest.mock("../useDeepLinkHandler", () => ({
 describe("useDeeplink", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    emitDeepLink = undefined;
+    listeners.clear();
     jest.mocked(deeplink.onOpen).mockImplementation(callback => {
-      emitDeepLink = callback;
+      listeners.add(callback);
       return () => {
-        emitDeepLink = undefined;
+        listeners.delete(callback);
       };
     });
+  });
+
+  it("handles the first Recover close link once after startup", () => {
+    const startup = jest.fn();
+    listenForStartupDeeplink(startup);
+    renderHook(() => useDeeplink());
+
+    act(() => emitDeepLink("ledgerlive://portfolio"));
+
+    expect(startup).not.toHaveBeenCalled();
+    expect(mockHandler).toHaveBeenCalledTimes(1);
+    expect(mockHandler).toHaveBeenCalledWith("ledgerlive://portfolio", false);
+  });
+
+  it("keeps the first link received before the app is ready", () => {
+    const startup = jest.fn();
+    listenForStartupDeeplink(startup);
+    emitDeepLink("ledgerlive://recover");
+    emitDeepLink("ledgerlive://portfolio");
+
+    expect(startup).toHaveBeenCalledTimes(1);
+    expect(startup).toHaveBeenCalledWith("ledgerlive://recover");
   });
 
   it("should queue background deeplinks while locked and replay them as background when hardening is enabled", async () => {
@@ -38,7 +65,7 @@ describe("useDeeplink", () => {
     });
 
     act(() => {
-      emitDeepLink!(url);
+      emitDeepLink(url);
     });
 
     expect(mockHandler).not.toHaveBeenCalled();
@@ -93,7 +120,7 @@ describe("useDeeplink", () => {
     });
 
     act(() => {
-      emitDeepLink!(url);
+      emitDeepLink(url);
     });
 
     expect(mockHandler).toHaveBeenCalledWith(url, false);
