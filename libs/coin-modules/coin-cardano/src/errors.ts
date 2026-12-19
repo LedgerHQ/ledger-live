@@ -123,3 +123,14 @@ export class CardanoInvalidConfigError extends Error {
     if (fields) Object.assign(this, fields);
   }
 }
+
+export class CardanoDRepListError extends Error {
+  override name = "CardanoDRepListError";
+  // The backend page that failed, so a caller can resume from it.
+  readonly pageNo: number;
+  constructor(message: string, { pageNo, cause }: { pageNo: number; cause?: unknown }) {
+    super(message);
+    this.pageNo = pageNo;
+    this.cause = cause;
+  }
+}

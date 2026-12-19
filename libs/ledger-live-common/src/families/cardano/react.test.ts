@@ -8,7 +8,10 @@ import { fetchPoolList } from "@ledgerhq/coin-cardano/api/getPools";
 import type { APIGetPoolList, StakePool } from "@ledgerhq/coin-cardano/api/api-types";
 import { cardanoDefaults } from "@ledgerhq/coin-cardano/config";
 import { cardanoConfig } from "./config";
-import { useCardanoFamilyPools } from "./react";
+import { getDRep } from "./drep";
+import { useCardanoFamilyPools, useDRepName } from "./react";
+
+jest.mock("./drep");
 
 jest.mock("@ledgerhq/coin-cardano/api/getPools", () => ({
   ...jest.requireActual("@ledgerhq/coin-cardano/api/getPools"),
@@ -86,5 +89,77 @@ describe("useCardanoFamilyPools", () => {
 
     await waitFor(() => expect(mockFetchPoolList).toHaveBeenCalled());
     expect(mockFetchPoolList.mock.calls[0][3]).toBe(cardanoDefaults.cardano.validators.batchSize);
+  });
+});
+
+describe("useDRepName", () => {
+  const cardano = getCryptoCurrencyById("cardano");
+  const DREP_ID = "drep1ygqgayvx8yzsaj9hprja3l6jy3v4px9z3u8uvecuvm3f92ce7mckx";
+  const OTHER_ID = "drep1y2fuq57as394eh7674mux3gpc6u8vqh8a7yfyd5p0npmnwg4aj6j8";
+  const found = (name: string | undefined) => ({ dRepId: DREP_ID, name, retired: false });
+
+  afterEach(() => jest.resetAllMocks());
+
+  it("gives the name once the DRep is found", async () => {
+    jest.mocked(getDRep).mockResolvedValue(found("Army of Spies"));
+
+    const { result } = renderHook(() => useDRepName(cardano, DREP_ID));
+
+    expect(result.current).toBeUndefined();
+    await waitFor(() => expect(result.current).toBe("Army of Spies"));
+  });
+
+  it("gives no name for a DRep without one", async () => {
+    jest.mocked(getDRep).mockResolvedValue(found(undefined));
+
+    const { result } = renderHook(() => useDRepName(cardano, DREP_ID));
+
+    await waitFor(() => expect(getDRep).toHaveBeenCalled());
+    expect(result.current).toBeUndefined();
+  });
+
+  it("gives no name when the lookup fails", async () => {
+    jest.mocked(getDRep).mockRejectedValue(new Error("boom"));
+
+    const { result } = renderHook(() => useDRepName(cardano, DREP_ID));
+
+    await waitFor(() => expect(getDRep).toHaveBeenCalled());
+    expect(result.current).toBeUndefined();
+  });
+
+  it("looks nothing up without a DRep ID", () => {
+    const { result } = renderHook(() => useDRepName(cardano, undefined));
+
+    expect(result.current).toBeUndefined();
+    expect(getDRep).not.toHaveBeenCalled();
+  });
+
+  it("does not show the name of the previous DRep for a new one", async () => {
+    jest.mocked(getDRep).mockResolvedValueOnce(found("Army of Spies"));
+    const { result, rerender } = renderHook(({ id }) => useDRepName(cardano, id), {
+      initialProps: { id: DREP_ID },
+    });
+    await waitFor(() => expect(result.current).toBe("Army of Spies"));
+
+    jest.mocked(getDRep).mockReturnValueOnce(new Promise(() => {}));
+    rerender({ id: OTHER_ID });
+
+    expect(result.current).toBeUndefined();
+  });
+
+  it("does not show a name found on another network for the same DRep ID", async () => {
+    const testnet = getCryptoCurrencyById("cardano_testnet");
+    jest.mocked(getDRep).mockResolvedValueOnce(found("Army of Spies"));
+    const { result, rerender } = renderHook(({ currency }) => useDRepName(currency, DREP_ID), {
+      initialProps: { currency: cardano },
+    });
+    await waitFor(() => expect(result.current).toBe("Army of Spies"));
+
+    jest.mocked(getDRep).mockRejectedValueOnce(new Error("boom"));
+    rerender({ currency: testnet });
+
+    expect(result.current).toBeUndefined();
+    await waitFor(() => expect(getDRep).toHaveBeenCalledTimes(2));
+    expect(result.current).toBeUndefined();
   });
 });

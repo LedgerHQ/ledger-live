@@ -1,20 +1,39 @@
 import React from "react";
 import BigNumber from "bignumber.js";
-import { render, screen } from "tests/testSetup";
+import { render, screen, waitFor } from "tests/testSetup";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { mockTokenCurrency } from "@domain/entity-currency-token/schema.mock";
+import { TokenCurrencyIdSchema } from "@domain/entity-currency-token";
+import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
+import type { TokenAccount } from "@ledgerhq/types-live";
 import type {
   CardanoAccount,
   CardanoOperation,
   CardanoOperationExtra,
 } from "@ledgerhq/live-common/families/cardano/types";
+import { getDRep } from "@ledgerhq/live-common/families/cardano/drep";
 import { OperationDetails } from "~/renderer/drawers/OperationDetails";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 
+jest.mock("@ledgerhq/live-common/families/cardano/drep", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/families/cardano/drep"),
+  getDRep: jest.fn(),
+}));
+
 const currency = getCryptoCurrencyById("cardano");
 const DREP_ID = "drep1ygqgayvx8yzsaj9hprja3l6jy3v4px9z3u8uvecuvm3f92ce7mckx";
+const TOKEN = mockTokenCurrency({
+  id: TokenCurrencyIdSchema.parse("cardano/native/abc123"),
+  parentCurrencyId: currency.id,
+  contractAddress: "abc123",
+  tokenType: "native",
+  name: "Test Token",
+  ticker: "TST",
+  units: [{ name: "Test Token", code: "TST", magnitude: 0 }],
+});
 
 const makeAccount = (extra: CardanoOperationExtra): CardanoAccount => {
   const account = { ...genAccount("cardano-opdetails", { currency }) } as CardanoAccount;
@@ -46,6 +65,10 @@ const renderDrawer = (account: CardanoAccount) =>
   });
 
 describe("Cardano OperationDetails drawer", () => {
+  beforeEach(() => {
+    jest.mocked(getDRep).mockReset().mockResolvedValue(undefined);
+  });
+
   // Preload the family and the account bridge so the drawer does not suspend on first render.
   beforeAll(async () => {
     await importLLDCoinFamily("cardano");
@@ -60,6 +83,82 @@ describe("Cardano OperationDetails drawer", () => {
     expect(screen.getByTestId("operation-vote-target")).toHaveTextContent(DREP_ID);
     expect(screen.getByText("Deposit")).toBeVisible();
     expect(screen.getByText("2 ADA")).toBeVisible();
+  });
+
+  it("should show the DRep name above its ID when the DRep has a name", async () => {
+    jest
+      .mocked(getDRep)
+      .mockResolvedValue({ dRepId: DREP_ID, name: "Army of Spies", retired: false });
+    renderDrawer(makeAccount({ voteTarget: { type: "drep", dRepId: DREP_ID } }));
+
+    const name = await screen.findByTestId("operation-vote-target-name");
+    const id = screen.getByTestId("operation-vote-target");
+    const column = screen.getByTestId("operation-vote-target-drep");
+
+    expect(name).toHaveTextContent("Army of Spies");
+    expect(id).toHaveTextContent(DREP_ID);
+    expect(column).toHaveClass("flex-col");
+    expect(column.firstElementChild).toBe(name);
+    expect(column).toContainElement(id);
+  });
+
+  it("should show a token operation of a Cardano account without a vote target row", async () => {
+    const account = makeAccount({});
+    const tokenAccountId = encodeTokenAccountId(account.id, TOKEN);
+    const tokenOperation = {
+      ...account.operations[0],
+      id: `${tokenAccountId}-token-in`,
+      accountId: tokenAccountId,
+      type: "IN",
+      extra: {},
+    } as CardanoOperation;
+    const tokenAccount = {
+      type: "TokenAccount",
+      id: tokenAccountId,
+      parentId: account.id,
+      token: TOKEN,
+      balance: new BigNumber(1),
+      spendableBalance: new BigNumber(1),
+      creationDate: new Date(),
+      operationsCount: 1,
+      operations: [tokenOperation],
+      pendingOperations: [],
+      swapHistory: [],
+    } as unknown as TokenAccount;
+    account.subAccounts = [tokenAccount];
+
+    render(
+      <OperationDetails
+        operationId={tokenOperation.id}
+        accountId={tokenAccountId}
+        parentId={account.id}
+      />,
+      { initialState: { accounts: [account], settings: AFTER_ONBOARDING_STATE } },
+    );
+
+    expect(await screen.findByTestId("transaction-type")).toBeVisible();
+    expect(screen.queryByText("Vote delegated to")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["has no name", { dRepId: DREP_ID, retired: false }],
+    ["is not known", undefined],
+  ])("should show only the DRep ID when the DRep %s", async (_name, dRep) => {
+    jest.mocked(getDRep).mockResolvedValue(dRep);
+    renderDrawer(makeAccount({ voteTarget: { type: "drep", dRepId: DREP_ID } }));
+
+    expect(await screen.findByTestId("operation-vote-target")).toHaveTextContent(DREP_ID);
+    await waitFor(() => expect(getDRep).toHaveBeenCalled());
+    expect(screen.queryByTestId("operation-vote-target-name")).not.toBeInTheDocument();
+  });
+
+  it("should show only the DRep ID when the lookup fails", async () => {
+    jest.mocked(getDRep).mockRejectedValue(new Error("boom"));
+    renderDrawer(makeAccount({ voteTarget: { type: "drep", dRepId: DREP_ID } }));
+
+    expect(await screen.findByTestId("operation-vote-target")).toHaveTextContent(DREP_ID);
+    await waitFor(() => expect(getDRep).toHaveBeenCalled());
+    expect(screen.queryByTestId("operation-vote-target-name")).not.toBeInTheDocument();
   });
 
   it.each([
