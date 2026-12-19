@@ -66,6 +66,7 @@ export const FF_NEW_SEND_FLOW_ENABLED = {
         "stellar",
         "xrp",
         "aleo",
+        "filecoin",
       ],
       excludedCurrencyIds: [],
     },

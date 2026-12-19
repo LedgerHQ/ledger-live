@@ -23,6 +23,8 @@ type ReceiveTestCase = {
   account: Account;
   xrayTicket: string;
   shouldSelectReceiveCryptoOption?: boolean;
+  coinConfigOverrides?: Record<string, unknown>;
+  useScheme?: boolean;
 };
 
 const nativeAccounts: ReceiveTestCase[] = [
@@ -41,6 +43,12 @@ const nativeAccounts: ReceiveTestCase[] = [
   { account: Account.XTZ_1, xrayTicket: "B2CQA-2564, B2CQA-2695" },
   { account: Account.BSC_1, xrayTicket: "B2CQA-2686, B2CQA-2696, B2CQA-2698" },
   { account: Account.ZEC_1, xrayTicket: "B2CQA-6604" },
+  {
+    account: Account.FIL_1,
+    xrayTicket: "B2CQA-7328",
+    coinConfigOverrides: { config_filecoin_generic_bridge: true },
+    useScheme: true,
+  },
 ];
 
 const tokenAccount = { account: TokenAccount.ETH_USDT_1, xrayTicket: "B2CQA-5694" };
@@ -69,7 +77,8 @@ for (const receive of nativeAccounts) {
     );
     test.use({
       speculosApp: receive.account.currency.speculosApp,
-      cliCommands: [liveDataCommand(receive.account)],
+      cliCommands: [liveDataCommand(receive.account, { useScheme: receive.useScheme })],
+      coinConfigOverrides: receive.coinConfigOverrides,
     });
 
     test(

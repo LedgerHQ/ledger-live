@@ -3,6 +3,7 @@ import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { SendScenario, sendFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { declareBroadcastAccounts } from "@e2e/helpers/exclusiveLock";
+import { overrideLiveConfig } from "@e2e/bridge/server";
 import { describeIfNanoSSupports } from "@e2e/helpers/commonHelpers";
 import { beforeAllFunction, RunSendTestBaseOptions, SendTestOptions } from "@e2e/specs/send/send";
 import type { BalanceType } from "@e2e/page/trade/newSendFlow.page";
@@ -12,6 +13,7 @@ export const beforeAllTokenFunction = async (
   transaction: TransactionType,
   options?: SendTestOptions,
 ) => {
+  if (options?.liveConfigOverrides) await overrideLiveConfig(options.liveConfigOverrides);
   await app.init({
     speculosApp: transaction.accountToDebit.currency.speculosApp,
     settings: options?.settings,

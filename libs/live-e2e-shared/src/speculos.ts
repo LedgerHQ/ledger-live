@@ -32,6 +32,7 @@ import { delegateAptos, sendAptos } from "./families/aptos";
 import { sendHedera } from "./families/hedera";
 import { delegateNear } from "./families/near";
 import { delegateCosmos, sendCosmos } from "./families/cosmos";
+import { sendFilecoin } from "./families/filecoin";
 import { sendKaspa } from "./families/kaspa";
 import { delegateSolana, sendSolana } from "./families/solana";
 import { delegateTezos, sendTezos } from "./families/tezos";
@@ -399,6 +400,14 @@ export const specs: Specs = {
     appQuery: {
       model: getSpeculosModel(),
       appName: "Kaspa",
+    },
+    dependencies: [],
+  },
+  Filecoin: {
+    currency: getCryptoCurrencyById("filecoin"),
+    appQuery: {
+      model: getSpeculosModel(),
+      appName: "Filecoin",
     },
     dependencies: [],
   },
@@ -1323,6 +1332,9 @@ export async function signSendTransaction(tx: Transaction) {
       break;
     case Currency.KAS.id:
       await sendKaspa(tx);
+      break;
+    case Currency.FIL.id:
+      await sendFilecoin(tx);
       break;
     case Currency.HBAR.id:
       await sendHedera();
