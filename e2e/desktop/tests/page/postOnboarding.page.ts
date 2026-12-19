@@ -60,6 +60,14 @@ export class PostOnboardingPage extends AppPage {
     await expect(this.finishOnboardingDialog).toBeHidden();
   }
 
+  /** Unlike `expectActionPending`, it does not read the row text, which can hold "Complete" in its title. */
+  @step("Expect post-onboarding action $0 to be not completed")
+  async expectActionNotCompleted(actionId: string) {
+    const row = this.actionRow(actionId);
+    await expect(row).toBeVisible();
+    await expect(row).toHaveAttribute("data-post-onboarding-action-completed", "false");
+  }
+
   /** Only a pending row takes a click, so its state stays a hard check before `clickAction`. */
   @step("Expect post-onboarding action $0 to be pending")
   async expectActionPending(actionId: string) {
