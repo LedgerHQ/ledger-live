@@ -1,9 +1,10 @@
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { UNSAFE_NavigationContext, useLocation, useNavigate } from "react-router";
+import { UNSAFE_NavigationContext, useLocation, useNavigate, type Location } from "react-router";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
 import {
+  OnboardingStep,
   useDeviceOnboardingRun,
   type DeviceOnboardingFunnelProps,
 } from "@features/platform-device-onboarding";
@@ -38,7 +39,7 @@ export type DeviceOnboardingConnectViewModel = Readonly<{
 export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectViewModel {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
+  const location: Location<{ fromRecover?: boolean; deviceId?: string } | null> = useLocation();
   const { navigator } = useContext(UNSAFE_NavigationContext);
   const hasOnboardedDevice = useSelector(hasOnboardedDeviceSelector);
   const [wasReadOnlyAtEntry] = useState(!hasOnboardedDevice);
@@ -118,6 +119,17 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
 
   const onContinue = useCallback(() => send({ type: "CONTINUE" }), [send]);
 
+  const resumingRecover =
+    state === "awaitingStart" &&
+    location.state?.fromRecover === true &&
+    Boolean(location.state.deviceId) &&
+    location.state.deviceId === snapshot?.context.deviceId &&
+    snapshot?.context.onboardedOnEntry === false &&
+    snapshot.context.lastDeviceState?.currentOnboardingStep === OnboardingStep.RecoverRestore;
+  useEffect(() => {
+    if (resumingRecover) onContinue();
+  }, [onContinue, resumingRecover]);
+
   const onRetry = useCallback(() => {
     reset();
     setIsConnected(false);
@@ -138,6 +150,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
   }, [abortFirmwareReconnect, actorRef, onLeave, reset, send, state]);
 
   const canContinue = sendableEvents.some(sendable => sendable.event.type === "CONTINUE");
+  const visibleState = resumingRecover ? null : state;
 
   const funnel = useMemo<DeviceOnboardingFunnelProps | null>(
     () =>
@@ -149,7 +162,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
             error,
             canContinue,
             run: {
-              state,
+              state: visibleState,
               context,
               snapshot,
               device,
@@ -172,7 +185,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
       status,
       error,
       canContinue,
-      state,
+      visibleState,
       context,
       snapshot,
       device,

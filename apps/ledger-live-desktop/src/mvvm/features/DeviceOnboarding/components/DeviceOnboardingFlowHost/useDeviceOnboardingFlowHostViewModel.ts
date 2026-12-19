@@ -17,6 +17,7 @@ import {
   isOsCheckAfterSetup,
   leaveRules,
   phaseOf,
+  restoreRecoverState,
   setupRecoversDrop,
   toChecksScreenProps,
   toSetupChecks,
@@ -40,11 +41,13 @@ import { useSeededLedgerSyncOffer } from "../../hooks/useSeededLedgerSyncOffer";
 import { FUNNEL_PLATFORM } from "../../funnelPlatform";
 import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
+import { useRecoverRestoreContinue } from "../../hooks/useRecoverRestoreContinue";
 import {
   useDeviceOnboardingFunnelSheets,
   type FunnelSheets,
 } from "../../screens/Funnel/useDeviceOnboardingFunnelSheets";
 import { useFunnelQuit } from "../../screens/Funnel/useFunnelQuit";
+import { useRunLedgerDevice } from "../../screens/Funnel/useRunLedgerDevice";
 import type {
   DeviceOnboardingFlowHostLiveDevice,
   DeviceOnboardingFlowHostProps,
@@ -198,6 +201,7 @@ function useUnseededSetup(
   isSeeded: boolean,
   liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
   funnelRecoversDrop: boolean,
+  visibleMachineState: string | null,
 ) {
   const isUnseeded = run.context?.onboardedOnEntry === false;
   const currentStep = run.context?.currentOnboardingStep ?? null;
@@ -207,7 +211,7 @@ function useUnseededSetup(
     run.context?.deviceModelId,
     readString(run.context?.firmwareVersion) ?? "",
   );
-  const stage = toUnseededStage(isUnseeded ? liveDevice : null, run.state, {
+  const stage = toUnseededStage(isUnseeded ? liveDevice : null, visibleMachineState, {
     currentStep,
     reportsRecoveryKey,
     updateAfterSetup,
@@ -300,6 +304,7 @@ function useRetry(connect: () => void, onRetry?: () => void) {
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   postSetup,
+  restoreDismissal,
   unseededFunnelProps,
   unseededSyncOffered,
   onFinishSyncOffer,
@@ -392,11 +397,14 @@ export function useDeviceOnboardingFlowHostViewModel({
     updateFlowActive,
     onQuit,
   });
+  const ledgerDevice = useRunLedgerDevice(run);
+  const continueRestore = useRecoverRestoreContinue(run.device ? ledgerDevice : null);
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
     run,
     run.snapshot?.context.isOnboarded === true,
     liveDevice,
     deviceOffDuringChecks,
+    restoreDismissal.visibleState,
   );
 
   const activation = useLedgerSyncActivation();
@@ -449,6 +457,23 @@ export function useDeviceOnboardingFlowHostViewModel({
         suspendSheets: funnelSuspendSheets,
         onFinish: () => run.send({ type: "CONTINUE" }),
         onClose: activeOnQuit,
+      },
+      unlockSheet,
+      quitConfirmation: visibleQuitConfirmation,
+    };
+  } else if (
+    onboardingDevice &&
+    dmkModelId &&
+    isUnseeded &&
+    restoreDismissal.visibleState === restoreRecoverState
+  ) {
+    model = {
+      status: "recoverRestore",
+      recoverRestore: {
+        deviceType: dmkModelId,
+        deviceVersions: run.snapshot?.context ?? {},
+        onClose: restoreDismissal.dismiss,
+        onContinue: applyExits ? continueRestore : (onDismissFunnel ?? onClose),
       },
       unlockSheet,
       quitConfirmation: visibleQuitConfirmation,

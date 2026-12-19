@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { userIdSelector } from "@domain/entity-client-identity";
 import { getStoreValue } from "~/renderer/store";
 import { useFeature } from "@features/platform-feature-flags";
@@ -20,25 +20,19 @@ export const useRecoverRestoreOnboarding = (seedPathStatus?: SeedPathStatus) => 
   const recoverStoreId = recoverServices?.params?.protectId ?? "";
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   const userId = useSelector(userIdSelector);
-  const [onboardedViaRecoverRestore, setOnboardedViaRecoverRestore] = useState<boolean>();
 
-  const confirmRecoverOnboardingStatus = useCallback(async () => {
+  const confirmRecoverOnboardingStatus = useCallback(() => {
+    if (isLocked || hasCompletedOnboarding) return;
+
     const id = userId.exportUserIdForRecover();
-    const status = getStoreValue(
+    const status = getStoreValue<string>(
       `${ONBOARDED_VIA_RECOVER_RESTORE_USER_PREFIX}${id}`,
       recoverStoreId,
     );
-    const hasCompletedOnboardingViaRestore = status === "true";
-
-    setOnboardedViaRecoverRestore(hasCompletedOnboardingViaRestore);
-    if (!isLocked) {
-      dispatch(
-        saveSettings({
-          hasCompletedOnboarding: onboardedViaRecoverRestore,
-        }),
-      );
+    if (status === "true") {
+      dispatch(saveSettings({ hasCompletedOnboarding: true }));
     }
-  }, [dispatch, isLocked, onboardedViaRecoverRestore, recoverStoreId, userId]);
+  }, [dispatch, hasCompletedOnboarding, isLocked, recoverStoreId, userId]);
 
   useEffect(() => {
     const userIsOnboardingOrSettingUp =
@@ -46,10 +40,7 @@ export const useRecoverRestoreOnboarding = (seedPathStatus?: SeedPathStatus) => 
 
     const syncOnboardingFromRestoreStax = seedPathStatus === "recover_seed";
 
-    if (
-      (!userIsOnboardingOrSettingUp || syncOnboardingFromRestoreStax) &&
-      !hasCompletedOnboarding
-    ) {
+    if (!userIsOnboardingOrSettingUp || syncOnboardingFromRestoreStax) {
       confirmRecoverOnboardingStatus();
     }
   });
