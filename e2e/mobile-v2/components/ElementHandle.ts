@@ -237,10 +237,6 @@ export class ElementHandle {
       });
       return;
     }
-    if (driver.isAndroid && !this.webview) {
-      await element.click();
-      return;
-    }
     await element.tap();
   }
 

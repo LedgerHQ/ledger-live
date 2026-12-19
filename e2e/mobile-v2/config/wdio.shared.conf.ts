@@ -135,6 +135,8 @@ export const baseConfig: WebdriverIO.Config = {
         command: APPIUM_BIN,
         args: {
           allowInsecure: "uiautomator2:chromedriver_autodownload",
+          logLevel: "debug",
+          logTimestamp: true,
           port: 4723 + i,
         },
       },

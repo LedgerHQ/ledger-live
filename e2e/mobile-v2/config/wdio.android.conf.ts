@@ -30,7 +30,6 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:automationName": "UiAutomator2",
       "appium:adbExecTimeout": 30_000,
       "appium:ensureWebviewsHavePages": true,
-      "appium:disableWindowAnimation": true,
       "appium:settings[waitForIdleTimeout]": 0,
       "appium:autoGrantPermissions": true,
       "custom:state": { switchedWebview: undefined },
