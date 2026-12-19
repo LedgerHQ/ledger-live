@@ -33,17 +33,21 @@ export function tokenSpendableAfterPending(tokenAccount: TokenAccount): BigNumbe
   );
 }
 
+/** A rent paid in the native asset is never flagged here: its affordability is not checked yet. */
 export function isSponsoredFeeUnaffordable({
   account,
   transaction,
+  feeAsset,
   feeTokenAccount,
   rentValue,
 }: {
   account: AccountLike;
   transaction: { amount: BigNumber; useAllAmount?: boolean };
+  feeAsset: SponsoredFeeAsset;
   feeTokenAccount: TokenAccount | null;
   rentValue: bigint;
 }): boolean {
+  if (feeAsset.type === "native") return false;
   if (!feeTokenAccount) return true;
   const spendable = tokenSpendableAfterPending(feeTokenAccount);
   const rent = new BigNumber(rentValue.toString());

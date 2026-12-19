@@ -4,11 +4,11 @@ import BigNumber from "bignumber.js";
 import { track } from "@shared/analytics";
 import {
   SPONSORED_PHASE,
+  STANDARD_FEE_OPTION_ID,
   type SponsoredEligibility,
   type SponsoredPhase,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import {
-  STANDARD_FEE_OPTION_ID,
   SponsoredSendProvider,
   useIsSponsoredSelected,
   useSponsoredSend,
@@ -28,26 +28,24 @@ let mockEligibility: SponsoredEligibility;
 let mockHasSeam: boolean;
 let mockRentDeliveredAt: number | null;
 let mockUnmemoizedUpdateTransaction: boolean;
-let mockQuoteResult: Record<string, unknown>;
-const mockQuoteWithoutSeam = {
-  available: false,
-  quote: null,
-  feeAsset: null,
-  feeTokenAccount: null,
-  standardFeeFiat: null,
-  sponsoredFeeFiat: null,
-  savingsFiat: null,
-  feeCurrencyTicker: "",
-  loading: false,
-};
-const mockUseSponsoredFeeQuote = jest.fn((params: { seam: unknown }) =>
-  params.seam ? mockQuoteResult : mockQuoteWithoutSeam,
-);
-const mockFeeAmounts = {
-  sponsored: { value: "€2.80", secondaryValue: "3.2 USDT", originalValue: "€3.60" },
-  standard: { value: "€3.60", secondaryValue: "13 TRX" },
-};
-const mockFormatSponsoredFeeAmounts = jest.fn((..._args: unknown[]) => mockFeeAmounts);
+let mockEstimatedFees: BigNumber | undefined;
+let mockOffers: Record<string, unknown>[];
+const NO_FIAT = () => null;
+/** 1 USDT = 87.5 cents; 13 TRX = 360 cents. */
+const WITH_FIAT = (asset: { type: string }, amount: bigint) =>
+  new BigNumber(amount.toString())
+    .times(asset.type === "native" ? 360 : 280)
+    .div(asset.type === "native" ? 13_000_000 : 3_200_000);
+let mockValueInFiat: (asset: { type: string }, amount: bigint) => BigNumber | null;
+const mockUseSponsoredFeeQuote = jest.fn((params: { seam: unknown }) => {
+  const offers = params.seam ? mockOffers : [];
+  return {
+    available: offers.some(offer => offer.state !== "withdrawn"),
+    offers,
+    loading: false,
+    valueInFiat: mockValueInFiat,
+  };
+});
 const TRX_UNIT = { name: "TRX", code: "TRX", magnitude: 6 };
 const USDT_UNIT = { name: "USDT", code: "USDT", magnitude: 6 };
 
@@ -73,8 +71,11 @@ jest.mock("~/actions/accounts", () => ({
 jest.mock("../SendFlowContext", () => ({
   useSendFlowData: () => ({
     state: {
-      account: { account: { id: "usdt" }, parentAccount: { id: "tron" } },
-      transaction: { transaction: mockTransaction },
+      account: { account: feeTokenAccount, parentAccount: { id: "tron" } },
+      transaction: {
+        transaction: mockTransaction,
+        status: mockEstimatedFees ? { estimatedFees: mockEstimatedFees } : undefined,
+      },
     },
   }),
   useSendFlowActions: () => ({
@@ -89,10 +90,8 @@ jest.mock("@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendSession", 
   useSponsoredSendSession: jest.fn(),
 }));
 jest.mock("@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote"),
   useSponsoredFeeQuote: (params: { seam: unknown }) => mockUseSponsoredFeeQuote(params),
-}));
-jest.mock("@ledgerhq/live-common/flows/send/sponsored/feeAmounts", () => ({
-  formatSponsoredFeeAmounts: (...args: unknown[]) => mockFormatSponsoredFeeAmounts(...args),
 }));
 const mockUseSponsoredSendFunnelTracking = jest.fn();
 jest.mock("@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendFunnelTracking", () => ({
@@ -117,16 +116,52 @@ const SEAM = {
   waivesErrorKeys: ["gasPrice"],
   waivesWarningKeys: ["amount"],
 };
+const USDT_ASSET = { type: "trc20", assetReference: "TUSDT", unit: USDT_UNIT };
+const TRX_ASSET = { type: "native", unit: TRX_UNIT };
 const QUOTE = {
-  feeAsset: { type: "trc20", unit: USDT_UNIT },
+  feeAsset: USDT_ASSET,
   value: 3_200_000n,
   originalValue: 13_000_000n,
+  networkFees: { rentPayment: 0n, transfer: 0n },
 };
+const TRX_QUOTE = {
+  feeAsset: TRX_ASSET,
+  value: 2_000_000n,
+  originalValue: 13_000_000n,
+  networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+};
+const INTENT = {
+  sender: "TSender",
+  recipient: "TRecipient",
+  asset: { type: "trc20", assetReference: "TUSDT" },
+  amount: 1_000_000n,
+};
+// The send spends the fee token itself.
 const feeTokenAccount = {
   id: "usdt",
+  type: "TokenAccount",
   spendableBalance: new BigNumber(10_000_000),
   pendingOperations: [],
 };
+const usdtOffer = (overrides: Record<string, unknown> = {}) => ({
+  id: "tronify",
+  feeAsset: USDT_ASSET,
+  quote: QUOTE,
+  quotedAt: Date.now(),
+  state: "live",
+  feeTokenAccount,
+  ...overrides,
+});
+const trxOffer = (overrides: Record<string, unknown> = {}) => ({
+  id: "tronify-trx",
+  feeAsset: TRX_ASSET,
+  quote: TRX_QUOTE,
+  quotedAt: Date.now(),
+  state: "live",
+  feeTokenAccount: null,
+  ...overrides,
+});
+const WITHDRAWN = { state: "withdrawn", quote: null, quotedAt: null };
 // 10 USDT spendable, less the 3.2 USDT rent and its 1% margin.
 const SNAPPED_MAX = new BigNumber(6_768_000);
 
@@ -147,9 +182,9 @@ const applyUpdates = () => {
   mockUpdateTransaction.mockClear();
 };
 
-const renderSelected = () => {
+const renderSelected = (id = "tronify") => {
   const rendered = renderContext();
-  act(() => rendered.result.current.value.selectSponsored());
+  act(() => rendered.result.current.value.selectOption(id));
   applyUpdates();
   rendered.rerender({});
   applyUpdates();
@@ -168,21 +203,15 @@ beforeEach(() => {
   mockHasSeam = true;
   mockRentDeliveredAt = null;
   mockUnmemoizedUpdateTransaction = false;
-  mockQuoteResult = {
-    available: true,
-    quote: QUOTE,
-    savingsFiat: new BigNumber(80),
-    standardFeeFiat: new BigNumber(360),
-    sponsoredFeeFiat: new BigNumber(280),
-    feeCurrencyTicker: "USDT",
-    feeTokenAccount,
-  };
+  mockEstimatedFees = undefined;
+  mockOffers = [usdtOffer(), trxOffer()];
+  mockValueInFiat = NO_FIAT;
   const actions = { reset: mockReset };
   (useSponsoredSendSession as jest.Mock).mockImplementation(() => ({
     mainAccount: { id: "tron" },
     seam: mockHasSeam ? SEAM : null,
     eligibility: mockEligibility,
-    intent: { built: true },
+    intent: INTENT,
     intentFailed: false,
     state: { phase: mockPhase, rentPayment: mockRentPayment },
     actions,
@@ -228,46 +257,56 @@ describe("SponsoredSendProvider", () => {
     },
   );
 
-  it("exposes the seam's identity and the quote's availability", () => {
+  it("exposes the seam's identity and the offers, with nothing committed on Regular", () => {
     const { result } = renderContext();
 
     expect(result.current.value).toMatchObject({
       mainAccount: { id: "tron" },
-      sponsoredFeeOptionId: "sponsored",
       providerName: "Provider",
       providerTermsUrl: "https://provider.example/terms",
       waivesErrorKeys: ["gasPrice"],
       waivesWarningKeys: ["amount"],
       waivesNativeFee: false,
       reviewReady: true,
-      feeCurrencyTicker: "USDT",
+      feeCurrencyTicker: "",
       available: true,
-      feeTokenAccount,
+      committedOffer: null,
+      approvedOffer: null,
+      feeTokenAccount: null,
       sponsoredUnaffordable: false,
-      approvedFee: QUOTE.value,
     });
+    expect(result.current.value.offers.map(offer => offer.id)).toEqual(["tronify", "tronify-trx"]);
   });
 
-  it("marks the transaction sponsored on selectSponsored, and clears it on selectStandard", () => {
-    const { result, rerender } = renderContext();
+  it.each([
+    ["tronify", "USDT", feeTokenAccount],
+    ["tronify-trx", "TRX", null],
+  ])(
+    "marks the transaction sponsored on selectOption(%s), and clears it on selectStandard",
+    (id, ticker, tokenAccount) => {
+      const { result, rerender } = renderContext();
 
-    act(() => result.current.value.selectSponsored());
-    applyUpdates();
-    rerender({});
+      act(() => result.current.value.selectOption(id));
+      applyUpdates();
+      rerender({});
 
-    expect(result.current.selected).toBe(true);
-    expect(result.current.value.waivesNativeFee).toBe(true);
-    expect(mockTransaction.sponsored).toBe(true);
+      expect(result.current.selected).toBe(true);
+      expect(result.current.value.committedOffer?.id).toBe(id);
+      expect(result.current.value.feeCurrencyTicker).toBe(ticker);
+      expect(result.current.value.feeTokenAccount).toBe(tokenAccount);
+      expect(result.current.value.waivesNativeFee).toBe(true);
+      expect(mockTransaction.sponsored).toBe(true);
 
-    act(() => result.current.value.selectStandard());
-    applyUpdates();
-    rerender({});
+      act(() => result.current.value.selectStandard());
+      applyUpdates();
+      rerender({});
 
-    expect(result.current.selected).toBe(false);
-    expect(mockTransaction.sponsored).toBe(false);
-  });
+      expect(result.current.selected).toBe(false);
+      expect(mockTransaction.sponsored).toBe(false);
+    },
+  );
 
-  it("ignores selectSponsored while no seam has resolved", () => {
+  it("ignores a pick while no seam has resolved", () => {
     (useSponsoredSendSession as jest.Mock).mockImplementation(() => ({
       mainAccount: { id: "tron" },
       seam: null,
@@ -280,42 +319,54 @@ describe("SponsoredSendProvider", () => {
     }));
     const { result } = renderContext();
 
-    act(() => result.current.value.selectSponsored());
+    act(() => result.current.value.selectOption("tronify"));
 
     expect(result.current.selected).toBe(false);
     expect(mockUpdateTransaction).not.toHaveBeenCalled();
   });
 
-  it("prices the sponsored fee in the fee asset's unit and the standard fee in the account's", () => {
-    const { result } = renderContext();
+  it("prices the committed fee in its asset's unit and the standard fee in the account's", () => {
+    mockValueInFiat = WITH_FIAT;
+    const { result } = renderSelected();
 
-    expect(result.current.value.sponsoredFeeAmounts).toBe(mockFeeAmounts);
-    expect(mockFormatSponsoredFeeAmounts).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        quote: QUOTE,
-        feeUnit: USDT_UNIT,
-        nativeUnit: TRX_UNIT,
-        sponsoredFeeFiat: new BigNumber(280),
-        standardFeeFiat: new BigNumber(360),
-      }),
-    );
+    const amounts = result.current.value.sponsoredFeeAmounts;
+    expect(amounts?.sponsored.secondaryValue).toBe("3.2\u00a0USDT");
+    expect(amounts?.standard.secondaryValue).toBe("13\u00a0TRX");
+    expect(amounts?.sponsored.value).toMatch(/^2\.8\sEUR$/);
+    expect(amounts?.standard.value).toMatch(/^3\.6\sEUR$/);
+    expect(amounts?.sponsored.originalValue).toMatch(/^3\.6\sEUR$/);
   });
 
-  it("has no fee amounts before a quote", () => {
-    mockQuoteResult = { ...mockQuoteResult, quote: null };
-    const { result } = renderContext();
+  it("has no committed fee amounts before its quote", () => {
+    mockOffers = [usdtOffer({ state: "loading", quote: null, quotedAt: null })];
+    const { result } = renderSelected();
 
     expect(result.current.value.sponsoredFeeAmounts).toBeNull();
   });
 
-  it("formats a saving in the countervalue, and hides one that isn't positive", () => {
-    const { result, rerender } = renderContext();
+  it("formats the committed offer's saving in the countervalue, and hides one that isn't positive", () => {
+    mockValueInFiat = WITH_FIAT;
+    const { result, rerender } = renderSelected();
     expect(result.current.value.savingsFiatFormatted).toMatch(/^0\.8\sEUR$/);
 
-    mockQuoteResult = { ...mockQuoteResult, savingsFiat: new BigNumber(0) };
+    mockOffers = [usdtOffer({ quote: { ...QUOTE, originalValue: 10_111_112n } }), trxOffer()];
     rerender({});
 
     expect(result.current.value.savingsFiatFormatted).toBeNull();
+  });
+
+  it("nudges towards the cheapest offer only while Regular shows the fee it was compared with", () => {
+    mockValueInFiat = WITH_FIAT;
+    mockEstimatedFees = new BigNumber(13_000_000);
+    const { result, rerender } = renderContext();
+
+    expect(result.current.value.nudgeOfferId).toBe("tronify-trx");
+    expect(result.current.value.nudgeSavingsFiatFormatted).toMatch(/^2\.94\sEUR$/);
+
+    mockEstimatedFees = new BigNumber(5_000_000);
+    rerender({});
+
+    expect(result.current.value.nudgeSavingsFiatFormatted).toBeNull();
   });
 
   it("withdraws the option when the intent build fails", () => {
@@ -348,21 +399,74 @@ describe("SponsoredSendProvider", () => {
     expect(mockUseSponsoredFeeQuote).toHaveBeenLastCalledWith(expect.objectContaining({ refresh }));
   });
 
-  it("holds Review while the sponsored pick's quote reloads, and keeps waiving meanwhile", () => {
+  it("approves the committed offer for the transfer, and Review with it", () => {
+    const { result } = renderSelected("tronify-trx");
+
+    expect(result.current.value.approvedOffer).toMatchObject({
+      feeOptionId: "tronify-trx",
+      asset: TRX_ASSET,
+      rent: 2_000_000n,
+      transfer: INTENT,
+    });
+    expect(result.current.value.reviewReady).toBe(true);
+  });
+
+  it.each([
+    ["its quote reloads", [usdtOffer({ state: "loading", quote: null, quotedAt: null })]],
+    ["its quote expired while a sibling stays live", [usdtOffer({ state: "expired" }), trxOffer()]],
+  ])("holds Review on the committed offer while %s, and keeps waiving meanwhile", (_, offers) => {
     const { result, rerender } = renderSelected();
     expect(result.current.value.reviewReady).toBe(true);
 
-    mockQuoteResult = { ...mockQuoteResult, quote: null };
+    mockOffers = offers;
     rerender({});
 
     expect(result.current.selected).toBe(true);
     expect(result.current.value.reviewReady).toBe(false);
     expect(result.current.value.waivesNativeFee).toBe(true);
-    expect(result.current.value.approvedFee).toBeNull();
+    expect(result.current.value.approvedOffer).toBeNull();
   });
 
-  it("keeps Review ready on the standard fee while no quote is offered", () => {
-    mockQuoteResult = { ...mockQuoteResult, available: false, quote: null };
+  it("flags a pick without a price until its rent is paid", () => {
+    const { result, rerender } = renderSelected();
+    mockOffers = [usdtOffer({ state: "unavailable" }), trxOffer()];
+    rerender({});
+
+    expect(result.current.selected).toBe(true);
+    expect(result.current.value.sponsoredQuoteUnavailable).toBe(true);
+    expect(result.current.value.reviewReady).toBe(false);
+
+    mockPhase = SPONSORED_PHASE.TRANSFER;
+    rerender({});
+
+    expect(result.current.value.sponsoredQuoteUnavailable).toBe(false);
+    expect(result.current.value.reviewReady).toBe(true);
+  });
+
+  it("resumes Review once the committed offer itself refreshes", () => {
+    const { result, rerender } = renderSelected();
+    mockOffers = [usdtOffer({ state: "expired" }), trxOffer()];
+    rerender({});
+
+    mockOffers = [usdtOffer(), trxOffer()];
+    rerender({});
+
+    expect(result.current.value.reviewReady).toBe(true);
+  });
+
+  it("keeps a committed TRX pick while its quote reloads after USDT's", () => {
+    const { result, rerender } = renderSelected("tronify-trx");
+
+    mockOffers = [usdtOffer(), trxOffer({ state: "loading", quote: null, quotedAt: null })];
+    rerender({});
+    applyUpdates();
+
+    expect(result.current.value.selectedFeeOptionId).toBe("tronify-trx");
+    expect(mockTransaction.sponsored).toBe(true);
+  });
+
+  it("keeps Review ready on the standard fee while no offer is left", () => {
+    mockOffers = [];
     const { result } = renderContext();
 
     expect(result.current.value.reviewReady).toBe(true);
@@ -373,7 +477,7 @@ describe("SponsoredSendProvider", () => {
     const { result, rerender } = renderContext();
     expect(result.current.value.sponsoredUnaffordable).toBe(false);
 
-    act(() => result.current.value.selectSponsored());
+    act(() => result.current.value.selectOption("tronify"));
     applyUpdates();
     rerender({});
 
@@ -381,11 +485,11 @@ describe("SponsoredSendProvider", () => {
     expect(result.current.value.sponsoredUnaffordable).toBe(true);
   });
 
-  it("reverts to the standard fee when the option disappears", () => {
+  it("reverts to the standard fee when the committed offer is withdrawn", () => {
     const { result, rerender } = renderSelected();
     expect(result.current.selected).toBe(true);
 
-    mockQuoteResult = { ...mockQuoteResult, available: false, quote: null };
+    mockOffers = [usdtOffer(WITHDRAWN), trxOffer()];
     rerender({});
     applyUpdates();
 
@@ -398,7 +502,7 @@ describe("SponsoredSendProvider", () => {
     const { result, rerender } = renderSelected();
 
     mockPhase = SPONSORED_PHASE.TRANSFER;
-    mockQuoteResult = { ...mockQuoteResult, available: false, quote: null };
+    mockOffers = [usdtOffer(WITHDRAWN)];
     rerender({});
 
     expect(result.current.selected).toBe(true);
@@ -413,7 +517,7 @@ describe("SponsoredSendProvider", () => {
 
     mockPhase = SPONSORED_PHASE.TRANSFER;
     mockRentPayment = { asset: QUOTE.feeAsset, amount: 3_200_000n };
-    mockQuoteResult = { ...mockQuoteResult, available: false, quote: null, feeCurrencyTicker: "" };
+    mockOffers = [usdtOffer(WITHDRAWN)];
     rerender({});
 
     expect(result.current.value.sponsoredCommitted).toBe(true);
@@ -425,7 +529,7 @@ describe("SponsoredSendProvider", () => {
     const { result, rerender } = renderSelected();
 
     mockIsSigning = true;
-    mockQuoteResult = { ...mockQuoteResult, available: false, quote: null };
+    mockOffers = [usdtOffer(WITHDRAWN)];
     rerender({});
 
     expect(result.current.selected).toBe(true);
@@ -473,7 +577,6 @@ describe("SponsoredSendProvider", () => {
       mockRentArriving = true;
       const { result } = renderContext();
 
-      expect(result.current.value.sponsoredFeeOptionId).toBe("sponsored");
       expect(result.current.value.providerName).toBe("Provider");
       expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith(
         expect.objectContaining({ provider: "sponsored" }),
@@ -633,10 +736,11 @@ describe("SponsoredSendProvider", () => {
     });
 
     it("leaves Max alone when nothing is left after the rent and its margin", () => {
-      mockQuoteResult = {
-        ...mockQuoteResult,
-        feeTokenAccount: { ...feeTokenAccount, spendableBalance: new BigNumber(3_000_000) },
-      };
+      mockOffers = [
+        usdtOffer({
+          feeTokenAccount: { ...feeTokenAccount, spendableBalance: new BigNumber(3_000_000) },
+        }),
+      ];
       const { result } = renderSelected();
 
       expect(result.current.value.sponsoredMaxAmount?.lte(0)).toBe(true);
@@ -648,28 +752,51 @@ describe("SponsoredSendProvider", () => {
 
       expect(mockUpdateTransaction).not.toHaveBeenCalled();
     });
+
+    it("snaps Max to the whole sent token when the rent is paid in TRX", () => {
+      const { result } = renderSelected("tronify-trx");
+
+      expect(mockTransaction).toMatchObject({ useAllAmount: false, sponsored: true });
+      expect(mockTransaction.amount).toEqual(new BigNumber(10_000_000));
+      expect(result.current.value.sponsoredMaxAmount).toBeNull();
+    });
+
+    it("moves a snapped USDT Max to the TRX one, and back to Max on Regular", () => {
+      const { result, rerender } = renderSelected();
+      expect(mockTransaction.amount).toEqual(SNAPPED_MAX);
+
+      act(() => result.current.value.selectOption("tronify-trx"));
+      applyUpdates();
+      rerender({});
+      applyUpdates();
+      expect(mockTransaction.amount).toEqual(new BigNumber(10_000_000));
+
+      act(() => result.current.value.selectStandard());
+      applyUpdates();
+      expect(mockTransaction).toMatchObject({ useAllAmount: true, sponsored: false });
+    });
   });
 });
 
 describe("sponsored send funnel tracking", () => {
-  it("tracks the funnel with the send flow's properties", () => {
-    mockQuoteResult = {
-      ...mockQuoteResult,
-      standardFeeFiat: new BigNumber(170),
-      sponsoredFeeFiat: new BigNumber(113),
-    };
-    renderContext();
+  it("tracks the funnel with the send flow's properties and the picked option", () => {
+    const { result } = renderContext();
 
     expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith({
       state: { phase: SPONSORED_PHASE.IDLE, rentPayment: null },
       provider: "sponsored",
-      quote: QUOTE,
-      standardFeeFiat: new BigNumber(170),
-      sponsoredFeeFiat: new BigNumber(113),
+      feeOption: STANDARD_FEE_OPTION_ID,
+      feeOptionOrigin: "user",
       fiatCurrency: { units: [{ name: "Euro", code: "EUR", magnitude: 2 }] },
       flowSessionId: "session-1",
       properties: { flow: "send" },
       track,
     });
+
+    act(() => result.current.value.selectOption("tronify-trx"));
+
+    expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith(
+      expect.objectContaining({ provider: "sponsored", feeOption: "tronify-trx" }),
+    );
   });
 });
