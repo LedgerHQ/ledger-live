@@ -468,7 +468,7 @@
     "@types/react-test-renderer": "19.0.0",
     "@types/redux-actions": "2.6.5",
     "@types/semver": "catalog:",
-    "@types/styled-system": "5.1.22",
+    "@types/styled-system": "5.1.26",
     "babel-jest": "catalog:",
     "babel-loader": "9.2.1",
     "babel-plugin-transform-inline-environment-variables": "0.4.4",
