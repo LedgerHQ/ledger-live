@@ -14,15 +14,6 @@ describe("Deeplinks", () => {
     await InitializationManager.initialize({
       speculosApp: account.currency.speculosApp,
       cliCommands: [liveDataCommand(account)],
-      featureFlags: {
-        ptxSwapLiveAppMobile: {
-          enabled: true,
-          params: {
-            manifest_id:
-              process.env.PRODUCTION === "true" ? "swap-live-app-aws" : "swap-live-app-stg-aws",
-          },
-        },
-      },
     });
 
     await pages.mainNavigation.waitForWallet40Ready();
@@ -33,7 +24,8 @@ describe("Deeplinks", () => {
     await addTmsLinks(["B2CQA-1837"]);
     await addTestTags([...deviceTags, "@smoke"]);
 
-    await pages.assetAccountsPage.openViaDeeplink();
+    await pages.assetAccounts.openViaDeeplink();
     await pages.accounts.waitForAccountsPageToLoad();
+    await pages.account.expectAccountName(account.accountName);
   });
 });

@@ -5,7 +5,8 @@ export class AssetAccountsPage {
   private readonly baseLink = "account";
 
   async openViaDeeplink(currencyLong?: string) {
-    await step(`Open asset list via deeplink ${currencyLong ?? ""}`, async () => {
+    const suffix = currencyLong ? ` ${currencyLong}` : "";
+    await step(`Open asset list via deeplink${suffix}`, async () => {
       if (!currencyLong) {
         await openDeeplink("crypto-addresses");
         return;

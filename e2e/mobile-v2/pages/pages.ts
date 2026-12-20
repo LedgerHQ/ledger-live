@@ -31,7 +31,7 @@ class Pages {
   private readonly accountInstance = Pages.LAZY_INIT(AccountPage);
   private readonly accountsInstance = Pages.LAZY_INIT(AccountsPage);
   private readonly addAccountInstance = Pages.LAZY_INIT(AddAccountDrawer);
-  private readonly assetAccountsPageInstance = Pages.LAZY_INIT(AssetAccountsPage);
+  private readonly assetAccountsInstance = Pages.LAZY_INIT(AssetAccountsPage);
 
   public get speculos() {
     return this.speculosPageInstance();
@@ -77,8 +77,8 @@ class Pages {
     return this.addAccountInstance();
   }
 
-  public get assetAccountsPage() {
-    return this.assetAccountsPageInstance();
+  public get assetAccounts() {
+    return this.assetAccountsInstance();
   }
 }
 
