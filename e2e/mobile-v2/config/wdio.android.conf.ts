@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { promisify } from "node:util";
 import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
@@ -13,21 +14,76 @@ const ANIMATION_SCALES = [
   "animator_duration_scale",
 ] as const;
 
-async function enableEmulatorAnimations() {
+async function getConnectedSerials(): Promise<string[]> {
   const { stdout } = await execFileAsync("adb", ["devices"]);
-  const serials = stdout
+  return stdout
     .split("\n")
     .slice(1)
     .map(line => line.trim().split(/\s+/))
     .filter(([, state]) => state === "device")
     .map(([serial]) => serial);
+}
+
+async function readAnimationScales(serial: string): Promise<Record<string, string>> {
+  const entries = await Promise.all(
+    ANIMATION_SCALES.map(async key => {
+      const { stdout } = await execFileAsync("adb", [
+        "-s",
+        serial,
+        "shell",
+        "settings",
+        "get",
+        "global",
+        key,
+      ]);
+      return [key, stdout.trim()] as const;
+    }),
+  );
+  return Object.fromEntries(entries);
+}
+
+async function enableEmulatorAnimations() {
+  const serials = await getConnectedSerials();
+  console.warn("[android-diag] onPrepare connected serials:", serials);
 
   await Promise.all(
-    serials.flatMap(serial =>
-      ANIMATION_SCALES.map(key =>
-        execFileAsync("adb", ["-s", serial, "shell", "settings", "put", "global", key, "1.0"]),
-      ),
-    ),
+    serials.map(async serial => {
+      const before = await readAnimationScales(serial);
+      await Promise.all(
+        ANIMATION_SCALES.map(key =>
+          execFileAsync("adb", ["-s", serial, "shell", "settings", "put", "global", key, "1.0"]),
+        ),
+      );
+      const after = await readAnimationScales(serial);
+      console.warn(
+        `[android-diag] ${serial} scales before=${JSON.stringify(before)} after=${JSON.stringify(after)}`,
+      );
+    }),
+  );
+}
+
+async function dumpAndroidDiagnostics() {
+  const serials = await getConnectedSerials();
+  mkdirSync("artifacts/logs", { recursive: true });
+  await Promise.all(
+    serials.map(async serial => {
+      const scales = await readAnimationScales(serial);
+      const { stdout } = await execFileAsync("adb", ["-s", serial, "logcat", "-d", "-v", "time"], {
+        maxBuffer: 50 * 1024 * 1024,
+      });
+      const filtered = stdout
+        .split("\n")
+        .filter(line =>
+          /WindowManager|GestureController|InputDispatcher|SplashScreen|starting_reveal|IUiAutomationConnection/i.test(
+            line,
+          ),
+        )
+        .join("\n");
+      writeFileSync(
+        `artifacts/logs/android-diag-${serial}.log`,
+        `scales=${JSON.stringify(scales)}\n\n${filtered}\n`,
+      );
+    }),
   );
 }
 
@@ -122,5 +178,14 @@ export const config: WebdriverIO.Config = {
    */
   onWorkerEnd: function (cid, exitCode, specs, retries) {
     workerPool.release(cid);
+  },
+
+  onComplete: async function (exitCode, cfg, capabilities, results) {
+    await dumpAndroidDiagnostics().catch(err => {
+      console.warn("[android-diag] dumpAndroidDiagnostics failed:", err);
+    });
+    if (typeof baseConfig.onComplete === "function") {
+      await baseConfig.onComplete(exitCode, cfg, capabilities, results);
+    }
   },
 };
