@@ -116,6 +116,7 @@ const workerConfigs: WebdriverIO.Capabilities[] = Array.from(
       "appium:ensureWebviewsHavePages": true,
       "appium:settings[waitForIdleTimeout]": 0,
       "appium:autoGrantPermissions": true,
+      "appium:intentFlags": "0x10210000",
       "custom:state": { switchedWebview: undefined },
       "appium:app": getAppPath(),
       ...(process.env.E2E_WDIO_ANDROID_VERSION
