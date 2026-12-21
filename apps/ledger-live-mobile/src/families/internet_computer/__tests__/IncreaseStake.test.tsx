@@ -1,3 +1,5 @@
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
+import { Platform } from "react-native";
 import type {
   ICPNeuron,
   Transaction,
@@ -49,6 +51,25 @@ const renderScreen = () =>
   );
 
 describe("IncreaseStake", () => {
+  describe("with the keyboard open", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("keeps Continue above the Android keyboard", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      renderScreen();
+
+      const keyboardLift = await keyboardLiftAround(
+        await screen.findByTestId("icp-continue-button"),
+        showKeyboard,
+      );
+
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
+    });
+  });
+
   beforeEach(() => {
     transaction = { type: "increase_stake", amount: new BigNumber(0) };
     status = { errors: {}, warnings: {} };

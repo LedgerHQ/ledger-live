@@ -5,8 +5,9 @@ import {
 } from "@ledgerhq/live-common/families/internet_computer/consts";
 import { parseNeuronId } from "@ledgerhq/live-common/families/internet_computer/neuron";
 import { BaseInput, Button, Flex, ScrollContainer, Text } from "@ledgerhq/native-ui";
-import React, { useCallback, useMemo, useState } from "react";
-import KeyboardView from "~/components/KeyboardView";
+import React, { useCallback, useContext, useMemo, useState } from "react";
+import { KeyboardAvoidingView } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import SafeAreaView from "~/components/SafeAreaView";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
@@ -68,6 +69,7 @@ const followeeCountOnTopic = (neuron: ICPNeuron | undefined, topic: FollowTopic 
  * anything this screen held separately could disagree with what the device is handed.
  */
 export default function Followees({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const topicLabel = useGovernanceTopicLabel();
   const [draft, setDraft] = useState("");
@@ -121,7 +123,11 @@ export default function Followees({ navigation, route }: Props) {
         flow="stake"
         action="follow"
       />
-      <KeyboardView style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+      >
         <ScrollContainer contentContainerStyle={{ padding: 16 }}>
           <Text variant="body" color="neutral.c70" mb={5}>
             {t("internetComputer.manageNeuronFlow.selectFollowees.description", {
@@ -193,19 +199,19 @@ export default function Followees({ navigation, route }: Props) {
             ))
           )}
         </ScrollContainer>
-      </KeyboardView>
-      <ActionFooter
-        status={status}
-        bridgePending={bridgePending}
-        onContinue={continueToDevice}
-        // Submitting an empty list clears the topic, which is worth allowing but not worth signing
-        // for when there is nothing to clear: empty over empty changes nothing. Only an addable id
-        // blocks: it is absent from the list `follow` submits, so signing would drop it silently,
-        // while any other entry adds nothing and must not hold the submission the user already has.
-        canContinue={
-          !!followTopic && issue !== "unadded" && (followeesIds.length > 0 || currentCount > 0)
-        }
-      />
+        <ActionFooter
+          status={status}
+          bridgePending={bridgePending}
+          onContinue={continueToDevice}
+          // Submitting an empty list clears the topic, which is worth allowing but not worth signing
+          // for when there is nothing to clear: empty over empty changes nothing. Only an addable id
+          // blocks: it is absent from the list `follow` submits, so signing would drop it silently,
+          // while any other entry adds nothing and must not hold the submission the user already has.
+          canContinue={
+            !!followTopic && issue !== "unadded" && (followeesIds.length > 0 || currentCount > 0)
+          }
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -1,8 +1,9 @@
 import { TrackScreen } from "@shared/analytics-react";
 import { BaseInput, Flex, Text } from "@ledgerhq/native-ui";
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useContext, useState } from "react";
+import { KeyboardAvoidingView } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
-import KeyboardView from "~/components/KeyboardView";
 import SafeAreaView from "~/components/SafeAreaView";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
@@ -33,6 +34,7 @@ const isInRange = (percentage: string): boolean => {
 
 /** Stakes a share of the neuron's liquid maturity back into it. The canister takes a percentage. */
 export default function StakeMaturity({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const {
     account,
@@ -76,7 +78,11 @@ export default function StakeMaturity({ navigation, route }: Props) {
         flow="stake"
         action="stake_maturity"
       />
-      <KeyboardView style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+      >
         <Flex flex={1} p={6} style={{ gap: 16 }}>
           <Text variant="body" color="neutral.c70">
             {t("internetComputer.manageNeuronFlow.stakeMaturity.description")}
@@ -107,15 +113,15 @@ export default function StakeMaturity({ navigation, route }: Props) {
             </Text>
           </Flex>
         </Flex>
-      </KeyboardView>
-      <ActionFooter
-        status={status}
-        bridgePending={bridgePending}
-        onContinue={continueToDevice}
-        // Gated on the range, not on mere presence: the canister rejects 0 too, and sending the
-        // user to their device for a value already known to be invalid is the worse failure.
-        canContinue={isInRange(percentage)}
-      />
+        <ActionFooter
+          status={status}
+          bridgePending={bridgePending}
+          onContinue={continueToDevice}
+          // Gated on the range, not on mere presence: the canister rejects 0 too, and sending the
+          // user to their device for a value already known to be invalid is the worse failure.
+          canContinue={isInRange(percentage)}
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

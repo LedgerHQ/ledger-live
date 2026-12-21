@@ -4,6 +4,7 @@ import { SendFlowLayout } from "LLM/features/Send/components/SendFlowLayout";
 import { MemoControls } from "LLM/features/Send/components/Memo/MemoControls";
 import React from "react";
 import { KeyboardAvoidingView, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RecipientScreenContentViewModel } from "../hooks/useRecipientScreenContentViewModel";
 import { AddressMatchedSection } from "./AddressMatchedSection";
 import { AddressValidationError } from "./AddressValidationError";
@@ -53,12 +54,17 @@ export const RecipientScreenView = ({ viewModel }: RecipientScreenViewProps) => 
     handlePasteFromClipboard,
     featureIntroduction,
   } = recipient;
+  const { bottom: bottomInset } = useSafeAreaInsets();
 
   return (
-    <SendFlowLayout>
-      <ContactsFeatureIntroductionSheet {...featureIntroduction} />
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={keyboardBehavior}
+      keyboardVerticalOffset={-bottomInset}
+    >
+      <SendFlowLayout>
+        <ContactsFeatureIntroductionSheet {...featureIntroduction} />
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={keyboardBehavior}>
         <ScrollView
           style={{ flex: 1, marginHorizontal: -8 }}
           contentContainerStyle={{ flexGrow: 1 }}
@@ -124,8 +130,8 @@ export const RecipientScreenView = ({ viewModel }: RecipientScreenViewProps) => 
             </Box>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
-      <ContactAddressPicker {...contactAddressPicker} />
-    </SendFlowLayout>
+        <ContactAddressPicker {...contactAddressPicker} />
+      </SendFlowLayout>
+    </KeyboardAvoidingView>
   );
 };

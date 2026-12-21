@@ -1,8 +1,9 @@
 import { TrackScreen } from "@shared/analytics-react";
 import { useICPPrincipal } from "@ledgerhq/live-common/families/internet_computer/react";
 import { BaseInput, Flex, Text } from "@ledgerhq/native-ui";
-import React, { useCallback, useState } from "react";
-import KeyboardView from "~/components/KeyboardView";
+import React, { useCallback, useContext, useState } from "react";
+import { KeyboardAvoidingView } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import SafeAreaView from "~/components/SafeAreaView";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
@@ -26,6 +27,7 @@ type Props = StackNavigatorProps<
  * asking for an identifier the user had no way to see or recognize.
  */
 export default function AddHotKey({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const {
     account,
@@ -61,7 +63,11 @@ export default function AddHotKey({ navigation, route }: Props) {
         flow="stake"
         action="add_hot_key"
       />
-      <KeyboardView style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+      >
         <Flex flex={1} p={6} style={{ gap: 16 }}>
           <Text variant="body" color="neutral.c70">
             {t("internetComputer.manageNeuronFlow.addHotKey.description")}
@@ -98,14 +104,14 @@ export default function AddHotKey({ navigation, route }: Props) {
             </Flex>
           ) : null}
         </Flex>
-      </KeyboardView>
-      <ActionFooter
-        status={status}
-        bridgePending={bridgePending}
-        onContinue={continueToDevice}
-        canContinue={!!hotKey}
-        pristineField={hotKey ? undefined : "transaction"}
-      />
+        <ActionFooter
+          status={status}
+          bridgePending={bridgePending}
+          onContinue={continueToDevice}
+          canContinue={!!hotKey}
+          pristineField={hotKey ? undefined : "transaction"}
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

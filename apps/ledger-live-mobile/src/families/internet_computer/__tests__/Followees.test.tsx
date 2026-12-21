@@ -1,3 +1,5 @@
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
+import { Platform } from "react-native";
 import { MAX_FOLLOWEES_PER_TOPIC } from "@ledgerhq/live-common/families/internet_computer/consts";
 import { copyToClipboard } from "@shared/clipboard";
 import type {
@@ -52,6 +54,25 @@ const renderScreen = () =>
   );
 
 describe("Followees", () => {
+  describe("with the keyboard open", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("keeps Continue above the Android keyboard", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      renderScreen();
+
+      const keyboardLift = await keyboardLiftAround(
+        await screen.findByTestId("icp-continue-button"),
+        showKeyboard,
+      );
+
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
+    });
+  });
+
   beforeEach(() => {
     transaction = { type: "follow" };
     neuron = makeHealthyNeuron({ followees: [] });

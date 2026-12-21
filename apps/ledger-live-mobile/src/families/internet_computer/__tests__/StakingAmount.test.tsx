@@ -1,3 +1,5 @@
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
+import { Platform } from "react-native";
 import BigNumber from "bignumber.js";
 import { render, screen } from "@tests/test-renderer";
 import React from "react";
@@ -26,6 +28,28 @@ jest.mock("@ledgerhq/live-common/bridge/useBridgeTransaction", () => ({
 }));
 
 describe("StakingAmount", () => {
+  describe("with the keyboard open", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("keeps Continue above the Android keyboard", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      render(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        <StakingAmount navigation={{} as any} route={{ params: {} } as any} />,
+      );
+
+      const keyboardLift = await keyboardLiftAround(
+        await screen.findByTestId("icp-continue-button"),
+        showKeyboard,
+      );
+
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
+    });
+  });
+
   // A displayed bound must be a value the canister would accept: a rounded-up maximum invites the
   // user to type back a figure the bridge then rejects.
   it("shows the spendable maximum unrounded", async () => {

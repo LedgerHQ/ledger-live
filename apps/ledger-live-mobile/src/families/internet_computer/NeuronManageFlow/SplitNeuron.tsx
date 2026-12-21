@@ -9,9 +9,10 @@ import {
 } from "@ledgerhq/live-common/families/internet_computer/tuning";
 import { Flex, Text } from "@ledgerhq/native-ui";
 import BigNumber from "bignumber.js";
-import React, { useCallback } from "react";
+import React, { useCallback, useContext } from "react";
+import { KeyboardAvoidingView } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
-import KeyboardView from "~/components/KeyboardView";
 import SafeAreaView from "~/components/SafeAreaView";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
@@ -34,6 +35,7 @@ type Props = StackNavigatorProps<
  * child receives it minus the fee, so both bounds are shown: the fee raises the floor only.
  */
 export default function SplitNeuron({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const {
     account,
@@ -69,7 +71,11 @@ export default function SplitNeuron({ navigation, route }: Props) {
         flow="stake"
         action="split_neuron"
       />
-      <KeyboardView style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+      >
         <Flex flex={1} p={6} style={{ gap: 16 }}>
           <Text variant="body" color="neutral.c70">
             {t("internetComputer.manageNeuronFlow.splitNeuron.description")}
@@ -92,14 +98,14 @@ export default function SplitNeuron({ navigation, route }: Props) {
             </Text>
           </Flex>
         </Flex>
-      </KeyboardView>
-      <ActionFooter
-        status={status}
-        bridgePending={bridgePending}
-        onContinue={continueToDevice}
-        canContinue={amount.gt(0)}
-        pristineField={amount.eq(0) ? "amount" : undefined}
-      />
+        <ActionFooter
+          status={status}
+          bridgePending={bridgePending}
+          onContinue={continueToDevice}
+          canContinue={amount.gt(0)}
+          pristineField={amount.eq(0) ? "amount" : undefined}
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

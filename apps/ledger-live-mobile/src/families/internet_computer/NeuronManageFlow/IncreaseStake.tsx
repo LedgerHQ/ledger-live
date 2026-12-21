@@ -3,9 +3,10 @@ import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge"
 import type { Transaction } from "@ledgerhq/live-common/families/internet_computer/types";
 import { Flex, Text } from "@ledgerhq/native-ui";
 import BigNumber from "bignumber.js";
-import React, { useCallback } from "react";
+import React, { useCallback, useContext } from "react";
+import { KeyboardAvoidingView } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
-import KeyboardView from "~/components/KeyboardView";
 import SafeAreaView from "~/components/SafeAreaView";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
@@ -29,6 +30,7 @@ type Props = StackNavigatorProps<
  * own governance subaccount. That is why it lives here rather than entering the send flow.
  */
 export default function IncreaseStake({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const {
     account,
@@ -61,7 +63,11 @@ export default function IncreaseStake({ navigation, route }: Props) {
         flow="stake"
         action="increase_stake"
       />
-      <KeyboardView style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+      >
         <Flex flex={1} p={6} style={{ gap: 16 }}>
           <Text variant="body" color="neutral.c70">
             {t("internetComputer.manageNeuronFlow.increaseStake.description")}
@@ -84,14 +90,14 @@ export default function IncreaseStake({ navigation, route }: Props) {
             ) : null}
           </Flex>
         </Flex>
-      </KeyboardView>
-      <ActionFooter
-        status={status}
-        bridgePending={bridgePending}
-        onContinue={continueToDevice}
-        canContinue={amount.gt(0)}
-        pristineField={amount.eq(0) ? "amount" : undefined}
-      />
+        <ActionFooter
+          status={status}
+          bridgePending={bridgePending}
+          onContinue={continueToDevice}
+          canContinue={amount.gt(0)}
+          pristineField={amount.eq(0) ? "amount" : undefined}
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

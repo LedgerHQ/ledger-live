@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { setEnv } from "@shared/env";
 import BigNumber from "bignumber.js";
@@ -242,6 +243,25 @@ describe("Send flow integration tests", () => {
     await user.press(await screen.findByText(/^Send to /));
     await screen.findByText("Review");
   }
+
+  describe("with the keyboard open", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("lifts the whole recipient step above the Android keyboard", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      renderForAccount(accountEthereum);
+
+      const keyboardLift = await keyboardLiftAround(
+        await screen.findByPlaceholderText(/^Enter address( or ENS)?$/),
+        showKeyboard,
+      );
+
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
+    });
+  });
 
   it("should prefill and validate the recipient from the initial parameters", async () => {
     const { user } = renderForAccount(accountEthereum, {

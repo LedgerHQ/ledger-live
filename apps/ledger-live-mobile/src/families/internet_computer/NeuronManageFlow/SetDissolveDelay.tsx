@@ -7,8 +7,9 @@ import {
 } from "@ledgerhq/live-common/families/internet_computer/consts";
 import { getNeuronDissolveDurationSeconds } from "@ledgerhq/live-common/families/internet_computer/neuron";
 import { BaseInput, Flex, Text } from "@ledgerhq/native-ui";
-import React, { useCallback, useState } from "react";
-import KeyboardView from "~/components/KeyboardView";
+import React, { useCallback, useContext, useState } from "react";
+import { KeyboardAvoidingView } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import SafeAreaView from "~/components/SafeAreaView";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
@@ -32,6 +33,7 @@ export const MAX_DAYS = Math.floor(NNS_MAXIMUM_DISSOLVE_DELAY / SECONDS_IN_DAY);
  * types and the current delay is the floor for one and zero for the other.
  */
 export default function SetDissolveDelay({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const formatDuration = useFormatDuration();
   const {
@@ -100,7 +102,11 @@ export default function SetDissolveDelay({ navigation, route }: Props) {
         flow="stake"
         action={transaction?.type}
       />
-      <KeyboardView style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+      >
         <Flex flex={1} p={6} style={{ gap: 16 }}>
           <Text variant="body" color="neutral.c70">
             {t(
@@ -140,16 +146,16 @@ export default function SetDissolveDelay({ navigation, route }: Props) {
             </Text>
           ) : null}
         </Flex>
-      </KeyboardView>
-      <ActionFooter
-        status={status}
-        bridgePending={bridgePending}
-        onContinue={continueToDevice}
-        // Gated on a positive delay rather than on presence: a zero-day entry stores "0" seconds,
-        // which is a non-empty string, so it used to reach the bridge and come back as a range error.
-        canContinue={enteredSeconds > 0n}
-        pristineField={days ? undefined : "transaction"}
-      />
+        <ActionFooter
+          status={status}
+          bridgePending={bridgePending}
+          onContinue={continueToDevice}
+          // Gated on a positive delay rather than on presence: a zero-day entry stores "0" seconds,
+          // which is a non-empty string, so it used to reach the bridge and come back as a range error.
+          canContinue={enteredSeconds > 0n}
+          pristineField={days ? undefined : "transaction"}
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

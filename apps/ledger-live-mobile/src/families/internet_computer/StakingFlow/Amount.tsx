@@ -9,9 +9,10 @@ import type {
 import { Flex, Text } from "@ledgerhq/native-ui";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
-import React, { useCallback } from "react";
+import React, { useCallback, useContext } from "react";
+import { KeyboardAvoidingView } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
-import KeyboardView from "~/components/KeyboardView";
 import SafeAreaView from "~/components/SafeAreaView";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
@@ -34,6 +35,7 @@ type Props = StackNavigatorProps<
  * neuron's governance subaccount, and the nonce it stores there doubles as the transfer memo.
  */
 export default function StakingAmount({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const { account } = useAccountScreen(route);
   invariant(account?.type === "Account", "internet_computer account required");
@@ -78,7 +80,11 @@ export default function StakingAmount({ navigation, route }: Props) {
         action="create_neuron"
         currency={icpAccount.currency.id}
       />
-      <KeyboardView style={{ flex: 1 }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+      >
         <Flex flex={1} p={6} style={{ gap: 16 }}>
           <AmountInput
             account={icpAccount}
@@ -114,14 +120,14 @@ export default function StakingAmount({ navigation, route }: Props) {
             ) : null}
           </Flex>
         </Flex>
-      </KeyboardView>
-      <ActionFooter
-        status={status}
-        bridgePending={bridgePending}
-        onContinue={onContinue}
-        canContinue={amount.gt(0)}
-        pristineField={amount.eq(0) ? "amount" : undefined}
-      />
+        <ActionFooter
+          status={status}
+          bridgePending={bridgePending}
+          onContinue={onContinue}
+          canContinue={amount.gt(0)}
+          pristineField={amount.eq(0) ? "amount" : undefined}
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

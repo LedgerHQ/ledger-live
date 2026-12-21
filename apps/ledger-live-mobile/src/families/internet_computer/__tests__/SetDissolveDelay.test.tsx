@@ -1,3 +1,5 @@
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
+import { Platform } from "react-native";
 import {
   NNS_MAXIMUM_DISSOLVE_DELAY,
   NNS_MINIMUM_DISSOLVE_DELAY,
@@ -68,6 +70,25 @@ const enter = (value: string) => {
 };
 
 describe("SetDissolveDelay", () => {
+  describe("with the keyboard open", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("keeps Continue above the Android keyboard", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      renderScreen();
+
+      const keyboardLift = await keyboardLiftAround(
+        await screen.findByTestId("icp-continue-button"),
+        showKeyboard,
+      );
+
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
+    });
+  });
+
   beforeEach(() => {
     transaction = { type: "set_dissolve_delay" };
     neuron = makeHealthyNeuron();
