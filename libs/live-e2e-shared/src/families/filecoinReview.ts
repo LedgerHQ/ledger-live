@@ -2,11 +2,16 @@
 const FIL_DECIMALS = 18;
 
 // A paginated field repeats its title with the page: "Value [1/2]" on Nano, "Value (1/2)" on touch.
-const PAGE_SUFFIX = String.raw`(?:\s*(?:\[\d+/\d+\]|\(\d+/\d+\)))?`;
+const PAGE_SUFFIX = String.raw`(?:\s*(?:\[(\d+)/(\d+)\]|\((\d+)/(\d+)\)))?`;
 
 type ReadFieldOptions = { events: string[]; title: string; isValuePart: (text: string) => boolean };
 
-/** Joins, without whitespace, the screens that follow the field title up to the next field. */
+type Page = { index: number; total: number; parts: string[] };
+
+/**
+ * Joins, without whitespace, the pages of a field. Every page the title announces must be shown,
+ * in order, with valid text, so a match on the first page cannot hide a missing or wrong one.
+ */
 export function readFilecoinField({ events, title, isValuePart }: ReadFieldOptions): string {
   const titlePattern = new RegExp(`^${title}${PAGE_SUFFIX}$`);
   const texts = events.map(event => event.trim());
@@ -14,13 +19,36 @@ export function readFilecoinField({ events, title, isValuePart }: ReadFieldOptio
   if (start === -1) {
     throw new Error(`Field "${title}" not found on the device screens: ${texts.join(" | ")}`);
   }
-  const parts: string[] = [];
-  for (const text of texts.slice(start + 1)) {
-    if (titlePattern.test(text)) continue;
-    if (!isValuePart(text)) break;
-    parts.push(text.replace(/\s/g, ""));
+
+  const pages: Page[] = [];
+  for (const text of texts.slice(start)) {
+    const titleMatch = titlePattern.exec(text);
+    if (titleMatch) {
+      const index = Number(titleMatch[1] ?? titleMatch[3] ?? 1);
+      const total = Number(titleMatch[2] ?? titleMatch[4] ?? 1);
+      pages.push({ index, total, parts: [] });
+    } else if (isValuePart(text)) {
+      pages[pages.length - 1].parts.push(text.replace(/\s/g, ""));
+    } else {
+      break;
+    }
   }
-  return parts.join("");
+
+  const total = pages[0].total;
+  pages.forEach((page, position) => {
+    if (page.index !== position + 1 || page.total !== total) {
+      throw new Error(
+        `Field "${title}" shows page ${page.index}/${page.total} where ${position + 1}/${total} was expected`,
+      );
+    }
+    if (page.parts.length === 0) {
+      throw new Error(`Field "${title}" page ${page.index}/${total} has no valid text`);
+    }
+  });
+  if (pages.length !== total) {
+    throw new Error(`Field "${title}" shows ${pages.length} of its ${total} pages`);
+  }
+  return pages.flatMap(page => page.parts).join("");
 }
 
 export function formatFilecoinDeviceAmount(amount: string): string {

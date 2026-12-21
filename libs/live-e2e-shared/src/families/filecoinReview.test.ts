@@ -76,7 +76,14 @@ test("accepts the recipient on one screen", () => {
 });
 
 test("accepts the recipient split over pages", () => {
-  const events = review({ to: [RECIPIENT.slice(0, 20), "To [2/2]", RECIPIENT.slice(20)] });
+  const events = [
+    "To [1/2]",
+    RECIPIENT.slice(0, 20),
+    "To [2/2]",
+    RECIPIENT.slice(20),
+    "From ",
+    "f1z",
+  ];
   expectFilecoinRecipientOnDevice(RECIPIENT, events);
 });
 
@@ -88,4 +95,44 @@ test("rejects a recipient with an extra character", () => {
 test("rejects a recipient missing a character", () => {
   const events = review({ to: [RECIPIENT.slice(0, -1)] });
   assert.throws(() => expectFilecoinRecipientOnDevice(RECIPIENT, events), /"To" field/);
+});
+
+test("rejects a field whose last announced page is missing", () => {
+  const events = ["Value [1/2]", "FIL 0.000100000000000000", "Gas Limit ", "1"];
+  assert.throws(() => expectFilecoinAmountOnDevice("0.0001", events), /shows 1 of its 2 pages/);
+});
+
+test("rejects a continuation page with invalid text", () => {
+  const events = [
+    "Value [1/2]",
+    "FIL 0.000100000000000000",
+    "Value [2/2]",
+    "x!",
+    "Gas Limit ",
+    "1",
+  ];
+  assert.throws(
+    () => expectFilecoinAmountOnDevice("0.0001", events),
+    /page 2\/2 has no valid text/,
+  );
+});
+
+test("rejects pages shown out of order", () => {
+  const events = [
+    "To (2/2)",
+    RECIPIENT.slice(20),
+    "To (1/2)",
+    RECIPIENT.slice(0, 20),
+    "From ",
+    "f1z",
+  ];
+  assert.throws(() => expectFilecoinRecipientOnDevice(RECIPIENT, events), /page 2\/2 where 1\/2/);
+});
+
+test("rejects a recipient whose second page is invalid even when the first page matches", () => {
+  const events = ["To [1/2]", RECIPIENT, "To [2/2]", "NOT AN ADDRESS", "From ", "f1z"];
+  assert.throws(
+    () => expectFilecoinRecipientOnDevice(RECIPIENT, events),
+    /page 2\/2 has no valid text/,
+  );
 });
