@@ -7,6 +7,12 @@ jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
 }));
 
+const mockUseExperimental = jest.fn(() => false);
+jest.mock("~/experimental", () => ({
+  ...jest.requireActual("~/experimental"),
+  useExperimental: () => mockUseExperimental(),
+}));
+
 const HOME_SECTIONS = [
   "general",
   "assetManagement",
@@ -105,6 +111,10 @@ describe("Settings home developer tools", () => {
   const setDevBuild = (value: boolean) =>
     Object.defineProperty(global, "__DEV__", { value, configurable: true });
 
+  beforeEach(() => {
+    mockUseExperimental.mockReturnValue(false);
+  });
+
   afterEach(() => {
     setDevBuild(isDevBuild);
   });
@@ -167,4 +177,18 @@ describe("Settings home developer tools", () => {
     expect(await screen.findByTestId("settings-developer")).toBeVisible();
     expect(getNavBarTitle()).toHaveTextContent("Developer");
   });
+
+  it.each(["settings-home-developer", "settings-home-debug"])(
+    "saves the unlock when %s opens through an experimental setting, so the section stays after turning it off",
+    async rowTestId => {
+      setDevBuild(false);
+      mockUseExperimental.mockReturnValue(true);
+      const { user, store } = renderSettingsHome({ isDebugUnlocked: false });
+
+      expect(store.getState().settings.developerToolsUnlocked).toBe(false);
+      await user.press(await screen.findByTestId(rowTestId));
+
+      expect(store.getState().settings.developerToolsUnlocked).toBe(true);
+    },
+  );
 });
