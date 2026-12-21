@@ -60,3 +60,5 @@ function createStoredToolIds(field: ToolIdsField) {
 }
 
 export const pinnedToolIdsStore = createStoredToolIds("pinnedToolIds");
+
+export const recentToolIdsStore = createStoredToolIds("recentToolIds");
