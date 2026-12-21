@@ -6,6 +6,7 @@ import { ownedBy } from "tests/utils/allureUtils";
 import { Transaction } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import { liveDataWithRecipientAddressCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import {
+  FAKE_TRONIFY_MAX,
   FAKE_TRONIFY_RENT,
   FAKE_TRONIFY_TRX_RENT,
   TRONIFY_OPTION_ID,
@@ -25,9 +26,6 @@ const tx = new Transaction({
 // The fake's rents as the app rounds them; the device shows them in full (FAKE_TRONIFY_RENT).
 const QUOTED_RENT_SHOWN = "3.16945 USDT";
 const RAISED_RENT_SHOWN = "4.75418 USDT";
-// The fake's 50 USDT; with the rent paid in USDT, Max leaves out the quoted rent and its 1% margin.
-const USDT_BALANCE = "50";
-const USDT_MAX_AFTER_USDT_RENT = "46.79885";
 
 const testOptions = (tmsTicket?: string) => ({
   tag: buildTags({
@@ -223,7 +221,7 @@ test.describe("Send - new flow - fee paid in TRX with Tronify", owner, () => {
         await app.newSendFlow.expectSponsoredFeeSelected();
         await app.newSendFlow.clickReview();
 
-        // TX-A in TRX: the device shows the rent in TRX, the service and the raw payee.
+        // TX-A in TRX: the device shows the rent, the service and the raw payee.
         const payee = await tronify.expectRentOrdered();
         await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_TRX_RENT.quoted, payee });
         await app.speculos.resetSpeculosEvents();
@@ -280,13 +278,12 @@ test.describe("Send - new flow - fee paid in TRX with Tronify", owner, () => {
         await app.newSendFlow.selectFeePaymentOption(TRONIFY_TRX_OPTION_ID);
         await app.newSendFlow.confirmFeePayment();
         await app.newSendFlow.selectMaxAmount();
-        await app.newSendFlow.expectSettledCryptoAmount(USDT_BALANCE);
+        await app.newSendFlow.expectSettledCryptoAmount(FAKE_TRONIFY_MAX.rentInTrx);
 
         await app.newSendFlow.openFeePayment();
         await app.newSendFlow.selectFeePaymentOption(TRONIFY_OPTION_ID);
         await app.newSendFlow.confirmFeePayment();
-        await app.newSendFlow.selectMaxAmount();
-        await app.newSendFlow.expectSettledCryptoAmount(USDT_MAX_AFTER_USDT_RENT);
+        await app.newSendFlow.expectSettledCryptoAmount(FAKE_TRONIFY_MAX.rentInUsdt);
       },
     );
   });

@@ -5,6 +5,7 @@ import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { SendScenario, sendFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import {
+  FAKE_TRONIFY_MAX,
   FAKE_TRONIFY_RENT,
   FAKE_TRONIFY_TRX_RENT,
   RENT_ORDER_PATH,
@@ -39,9 +40,6 @@ const NOT_ENOUGH_USDT =
 
 const USDT_FOR_AMOUNT_OR_RENT_NOT_BOTH = 4_000_000;
 const NOT_ENOUGH_TRX = "You don't have enough TRX to pay the network fees with Tronify.";
-// The fake's 50 USDT; with the rent paid in USDT, Max leaves out the quoted rent and its 1% margin.
-const USDT_BALANCE = "50";
-const USDT_MAX_AFTER_USDT_RENT = "46.79885";
 
 const requestCount = (fake: FakeTronify, prefix: string) =>
   fake.log().filter(({ path }) => path.startsWith(prefix)).length;
@@ -325,11 +323,10 @@ export function runNewSendFlowSponsoredMaxTest(options: SponsoredTestOptions) {
 
       await app.newSend.payFeeWith(TRONIFY_TRX_OPTION_ID);
       await app.newSend.selectMaxAmount();
-      await app.newSend.expectCryptoAmount(USDT_BALANCE);
+      await app.newSend.expectCryptoAmount(FAKE_TRONIFY_MAX.rentInTrx);
 
       await app.newSend.payFeeWith(TRONIFY_OPTION_ID);
-      await app.newSend.selectMaxAmount();
-      await app.newSend.expectCryptoAmount(USDT_MAX_AFTER_USDT_RENT);
+      await app.newSend.expectCryptoAmount(FAKE_TRONIFY_MAX.rentInUsdt);
     },
   });
 }
