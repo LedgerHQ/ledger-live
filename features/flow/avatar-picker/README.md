@@ -14,13 +14,13 @@ The "Choose your icon" flow: the user picks an icon and a colour for their avata
 
 ## Structure
 
-One view model (`useAvatarPickerViewModel`) serves a Lumen bottom sheet on native (`AvatarPickerView.native.tsx`). The view contract is `AvatarPickerView.types.ts`, which a web view will share. The wording comes from `copy/useAvatarPickerCopy.ts`, the options offered by the CDN manifest through `useAvatarCatalogue` of `@features/platform-avatar`, and the choice is saved with `setAvatar` from `@domain/entity-avatar`.
+One view model (`useAvatarPickerViewModel`) serves two views: a Lumen bottom sheet on native (`AvatarPickerView.native.tsx`) and a Lumen dialog on web (`AvatarPickerView.web.tsx`). Their shared contract is `AvatarPickerView.types.ts`. The wording comes from `copy/useAvatarPickerCopy.ts`, the options offered by the CDN manifest through `useAvatarCatalogue` of `@features/platform-avatar`, and the choice is saved with `setAvatar` from `@domain/entity-avatar`.
 
 ## What the app provides
 
 - A redux store with the `avatar` reducer (`@domain/entity-avatar`), the `featureFlags` reducer (`@shared/feature-flags`) and the `lwIconsApi` of `@shared/api-services` (`lwIconsService` with `LW_ICONS_CDN_URL`), which `@features/platform-avatar` reads the catalogue from.
 - `@shared/i18n`, with the `avatar.picker.*` keys in its English catalog.
-- The queued bottom sheet provider of `@shared/ui-queued-bottom-sheet`.
+- On native, the queued bottom sheet provider of `@shared/ui-queued-bottom-sheet`.
 
 ## What the user sees
 
