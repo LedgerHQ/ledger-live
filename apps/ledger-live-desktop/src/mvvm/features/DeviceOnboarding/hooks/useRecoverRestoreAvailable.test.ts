@@ -15,7 +15,7 @@ function availableWith({ recover, recoverServiceEnabled = true }: Conditions = {
 }
 
 describe("useRecoverRestoreAvailable", () => {
-  it("is available when the recover param is on and the Recover service is enabled", () => {
+  it("is available when the Recover service is enabled", () => {
     expect(availableWith({ recover: true })).toBe(true);
   });
 
@@ -23,8 +23,8 @@ describe("useRecoverRestoreAvailable", () => {
     expect(availableWith()).toBe(true);
   });
 
-  it("is not available when the recover param is off", () => {
-    expect(availableWith({ recover: false })).toBe(false);
+  it("is still available when the recover param is off", () => {
+    expect(availableWith({ recover: false })).toBe(true);
   });
 
   it("is not available when the Recover service is disabled", () => {
