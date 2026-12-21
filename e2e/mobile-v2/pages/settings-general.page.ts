@@ -2,7 +2,9 @@ import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import escapeRegExp from "lodash/escapeRegExp";
 import { byId, byText, type ElementHandle } from "@e2e-mobile/components/ElementHandle";
 import { AppLockPage } from "@e2e-mobile/pages/app-lock.page";
+import { NewSettingsPage } from "@e2e-mobile/pages/new-settings.page";
 import { sendToHomeAndBack } from "@e2e-mobile/utils/DeviceUtils";
+import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
 import { step } from "@wdio/allure-reporter";
 
 const REVAMPED_LOCK_GRACE_MS = INTERVAL.long;
@@ -16,6 +18,7 @@ type TranslatedRowOptions = {
 
 export class SettingsGeneralPage {
   private readonly appLock = new AppLockPage();
+  private readonly newSettings = new NewSettingsPage();
   private readonly passwordSettingsSwitch = byId("password-settings-switch");
   private readonly passwordTextInput = byId("password-text-input");
   private readonly enterLanguageMenuButton = byId("language-button");
@@ -31,12 +34,20 @@ export class SettingsGeneralPage {
 
   async togglePassword() {
     await step("Toggle password", async () => {
+      if (isFeatureEnabled("newSettings")) {
+        await this.newSettings.togglePassword();
+        return;
+      }
       await this.passwordSettingsSwitch.tap();
     });
   }
 
   async expectPasswordToggleValue(value: "ON" | "OFF") {
     await step(`Expect password toggle to be ${value}`, async () => {
+      if (isFeatureEnabled("newSettings")) {
+        await this.newSettings.expectPasswordToggleValue(value);
+        return;
+      }
       const expected = value === "ON";
       await this.passwordSettingsSwitch.expectToggleValue(expected);
     });
@@ -50,6 +61,9 @@ export class SettingsGeneralPage {
   }
 
   async navigateToLanguageSelect() {
+    if (isFeatureEnabled("newSettings")) {
+      return;
+    }
     await step("Navigate to language select", async () => {
       await this.enterLanguageMenuButton.tap();
     });
@@ -57,6 +71,10 @@ export class SettingsGeneralPage {
 
   async selectLanguage(locale: string) {
     await step(`Select language ${locale}`, async () => {
+      if (isFeatureEnabled("newSettings")) {
+        await this.newSettings.selectGeneralOption("language", locale);
+        return;
+      }
       await this.languageOption(locale).scrollTo(this.languageScrollView);
       await this.languageOption(locale).tap();
     });
@@ -64,6 +82,10 @@ export class SettingsGeneralPage {
 
   async expectPreferredCurrencyButton() {
     await step("Expect preferred currency button", async () => {
+      if (isFeatureEnabled("newSettings")) {
+        await this.newSettings.expectSectionDisplayed("security");
+        return;
+      }
       await this.countervalueSettingsRow.expectVisible();
     });
   }
@@ -104,7 +126,9 @@ export class SettingsGeneralPage {
     await step("Set up a revamped password and lock the app", async () => {
       await this.appLock.choosePassword(password);
       await this.appLock.confirmPassword(password);
-      await this.passwordSettingsSwitch.waitVisible(TIMEOUT.medium);
+      if (!isFeatureEnabled("newSettings")) {
+        await this.passwordSettingsSwitch.waitVisible(TIMEOUT.medium);
+      }
       await this.expectPasswordToggleValue("ON");
       await this.sendToBackgroundAndBack(REVAMPED_LOCK_GRACE_MS);
     });

@@ -28,6 +28,7 @@ export const FF_PASSWORD_REVAMP = {
 const FEATURE_FLAG_PRESETS: Record<string, PartialFeatures> = {
   "new-receive": { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } } },
   "account-detail": { accountDetail: { enabled: true } },
+  "new-settings": { newSettings: { enabled: true } },
 };
 
 /**

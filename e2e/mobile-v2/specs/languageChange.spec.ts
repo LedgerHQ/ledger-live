@@ -2,6 +2,8 @@ import pages from "@e2e-mobile/pages/pages";
 import type { TranslatedRow } from "@e2e-mobile/pages/settings-general.page";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
+import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
+import { newSettingsLabels } from "@e2e-mobile/utils/NewSettingsUtils";
 import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
@@ -77,6 +79,14 @@ describe("Settings", () => {
 
       await pages.settingsGeneral.navigateToLanguageSelect();
       await pages.settingsGeneral.selectLanguage(l10n.locale);
+      if (isFeatureEnabled("newSettings")) {
+        const labels = newSettingsLabels(l10n.locale);
+        await pages.newSettings.expectLocalizedText(labels.section);
+        await pages.newSettings.expectGeneralOption("language", labels.language);
+        await pages.newSettings.expectGeneralOption("currency", labels.currency);
+        await pages.newSettings.expectGeneralOption("dateFormat", labels.dateFormat);
+        return;
+      }
       await pages.settingsGeneral.expectLocalizedText(l10n.localization);
       await pages.settingsGeneral.expectCharacterSet("currency", l10n.characterSet);
       for (const label of l10n.translatedLabels) {
