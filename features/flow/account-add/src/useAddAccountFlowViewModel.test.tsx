@@ -94,10 +94,12 @@ function renderFlow({
     throw new Error("unused");
   },
   strict = false,
+  readBalance,
   device,
   toDevice,
 }: {
   readonly strict?: boolean;
+  readonly readBalance?: AddAccountFlowProps<undefined, "swap">["readBalance"];
   readonly device?: AddAccountFlowProps<undefined, "swap">["device"];
   readonly toDevice?: AddAccountFlowProps<undefined, "swap">["toDevice"];
   readonly onComplete?: AddAccountFlowProps<undefined, "swap">["onComplete"];
@@ -120,6 +122,7 @@ function renderFlow({
   const props: AddAccountFlowProps<undefined, "swap"> = {
     currency: mockCryptoCurrency(),
     sourceFlow: "swap",
+    readBalance,
     device,
     toDevice,
     onComplete,
@@ -158,6 +161,19 @@ function scannedAccount() {
       existence: account.existence,
     },
   };
+}
+
+function showFound(result: ReturnType<typeof renderFlow>["result"]) {
+  const { item } = scannedAccount();
+  act(() => {
+    result.current.scan?.intent.input.startScan(device()).subscribe();
+    result.current.scan?.intent.onJobStateChanged?.({
+      type: "scanning",
+      items: [item],
+      stop: () => undefined,
+    });
+  });
+  return item;
 }
 
 async function failScan(result: ReturnType<typeof renderFlow>["result"], error: Error) {
@@ -659,6 +675,117 @@ describe("the add account flow", () => {
     expect(result.current.view.rows).toHaveLength(1);
     expect(mockOperation.annotate).toHaveBeenCalledWith({ step: "scanning" });
     expect(mockOperation.annotate).toHaveBeenCalledWith({ accounts_scanned: 1 });
+  });
+
+  it("should show a found account at once without a balance reader", () => {
+    const { result } = renderFlow();
+    showFound(result);
+
+    expect(result.current.view.rows).toHaveLength(1);
+  });
+
+  it("should hold a found account back until its balance read ends", async () => {
+    let settle: (balance: string) => void = () => undefined;
+    const readBalance = jest.fn(
+      () =>
+        new Promise<string>(resolve => {
+          settle = resolve;
+        }),
+    );
+    const { result } = renderFlow({ readBalance });
+    const item = showFound(result);
+
+    expect(readBalance).toHaveBeenCalledWith(
+      scannedAccount().account.descriptor,
+      expect.any(AbortSignal),
+    );
+    expect(result.current.view.rows).toHaveLength(0);
+    expect(result.current.view.canContinue).toBe(false);
+
+    await act(async () => {
+      settle("1.5 BTC");
+    });
+
+    expect(result.current.view.rows).toEqual([
+      expect.objectContaining({ accountUUID: item.accountUUID, detail: "1.5 BTC, New" }),
+    ]);
+  });
+
+  it("should show why a balance read failed instead of hiding the account", async () => {
+    const { result } = renderFlow({ readBalance: () => Promise.reject(new Error("no node")) });
+    showFound(result);
+    await act(async () => undefined);
+
+    expect(result.current.view.rows).toEqual([expect.objectContaining({ detail: "no node, New" })]);
+  });
+
+  it("should read the balance of a found account only once", async () => {
+    const readBalance = jest.fn(async () => "0");
+    const { result } = renderFlow({ readBalance });
+    showFound(result);
+    showFound(result);
+    await act(async () => undefined);
+
+    expect(readBalance).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not read the balance of an account the wallet already holds", async () => {
+    const readBalance = jest.fn(async () => "0");
+    const { result, store } = renderFlow({ readBalance });
+    const { account } = scannedAccount();
+    act(() => {
+      store.dispatch(
+        remoteAccountsAdded([
+          { accountUUID: computeAccountUUID(account.descriptor), descriptor: account.descriptor },
+        ]),
+      );
+    });
+    showFound(result);
+    await act(async () => undefined);
+
+    expect(readBalance).not.toHaveBeenCalled();
+  });
+
+  it("should abort the pending balance reads when the scan restarts and when the flow closes", async () => {
+    const signals: AbortSignal[] = [];
+    const readBalance = jest.fn((_descriptor: unknown, signal: AbortSignal) => {
+      signals.push(signal);
+      return new Promise<string>(() => undefined);
+    });
+    const { result, unmount } = renderFlow({ readBalance });
+    showFound(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+
+    act(() => {
+      result.current.view.onRescan();
+    });
+    expect(signals[0]?.aborted).toBe(true);
+
+    showFound(result);
+    expect(signals[1]?.aborted).toBe(false);
+    unmount();
+    expect(signals[1]?.aborted).toBe(true);
+  });
+
+  it("should read the balances again, and wait for them, when the scan restarts", async () => {
+    const readBalance = jest.fn(async () => "0");
+    const { result } = renderFlow({ readBalance });
+    showFound(result);
+    await act(async () => undefined);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    readBalance.mockImplementation(() => new Promise<string>(() => undefined));
+
+    act(() => {
+      result.current.view.onRescan();
+    });
+    showFound(result);
+
+    expect(readBalance).toHaveBeenCalledTimes(2);
+    expect(result.current.view.rows).toHaveLength(0);
   });
 
   it("should show the add failure", async () => {

@@ -132,6 +132,12 @@ and the app only mounts it. The legacy Developer page and the old mobile screen 
 Both apps provide `launch(model)` to start the custom-image flow and `renderAssets(model)`
 to preview the production graphics for the selected device.
 
+`AddAccountTool` (Features and flows, desktop only, from `./web`) runs the shared Add Account flow for a currency on a
+real device. The package owns the shell: the currency picker, the count of added accounts and Leave. The
+flow stays in `@features/flow-account-add`, mounted by the app through `renderFlow({ currencyId, onComplete,
+onCancel })`, which the tool scopes to the run it started: a flow it replaced cannot close the new one. Its
+`AddAccountToolPort` is `currencies`, the ones the app can run.
+
 `MockAccountsTool` (Mock accounts section, both platforms, from `./web` and `./native`) is also what the
 legacy "Generate mock accounts" row of the desktop Developer page shows, with the same port, until the flag
 reaches 100%. Mobile mounts it on a route of its own; the legacy Generators screens stay until then. It
