@@ -82,10 +82,12 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
 
   const onOpenRow = useCallback(
     (rowId: string) => {
-      const positionId = stakesWithMeta.find((item, index) => rowIdOf(item, index) === rowId)?.stake
-        .positionId;
-      if (!positionId || !viewDetails) return false;
-      viewDetails(positionId);
+      const stake = stakesWithMeta.find((item, index) => rowIdOf(item, index) === rowId)?.stake;
+      // A deactivating stake keeps the row sheet: its Reactivate action is not in the details sheet.
+      if (!stake?.positionId || !viewDetails || solanaActivationState(stake) === "deactivating") {
+        return false;
+      }
+      viewDetails(stake.positionId);
       return true;
     },
     [stakesWithMeta, viewDetails],

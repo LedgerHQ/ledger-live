@@ -344,6 +344,20 @@ describe("useSolanaDelegationsViewModel", () => {
       expect(shown.result.current.request).toBeNull();
     });
 
+    it("leaves a deactivating stake to the row sheet, which offers Reactivate", () => {
+      const props = getProps(
+        accountWith({
+          unbondings: [unbonding({ status: "deactivating", withdrawableAmount: undefined })],
+        }),
+        ACCOUNT_PAGE_ON,
+      );
+      const shown = renderHook(() => useShownStakePosition());
+
+      expect(props.onOpenRow?.("stake-inactive")).toBe(false);
+      expect(props.rows[0]?.actions.map(action => action.label)).toContain("Reactivate");
+      expect(shown.result.current.request).toBeNull();
+    });
+
     it("leaves a stake without its stake account address to the row sheet", () => {
       const props = getProps(
         accountWith({ delegations: [delegation({ positionId: undefined })] }),
