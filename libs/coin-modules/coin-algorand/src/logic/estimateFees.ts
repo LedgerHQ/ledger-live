@@ -1,6 +1,10 @@
-import { FeeEstimation } from "@ledgerhq/coin-module-framework/api/types";
+import type { FeeEstimation, TransactionIntent } from "@ledgerhq/coin-module-framework/api/types";
+import { isValidAddress } from "algosdk";
 import type { AlgorandContext } from "../config";
+import { ALGORAND_DUMMY_ADDRESS } from "../constants";
 import { getTransactionParams } from "../network";
+import type { AlgorandMemo } from "../types";
+import { craftIntent } from "./craftTransaction";
 
 // Single signature size in bytes
 const SINGLE_SIGNATURE_SIZE = 71;
@@ -28,4 +32,18 @@ export async function estimateFees(
   return {
     value: BigInt(fees),
   };
+}
+
+export async function estimateIntentFees(
+  context: AlgorandContext,
+  intent: TransactionIntent<AlgorandMemo>,
+): Promise<FeeEstimation> {
+  const config = await context.config();
+  const { fee, minFee } = await getTransactionParams(config);
+  if (fee === 0) return { value: BigInt(minFee) };
+
+  const recipient = isValidAddress(intent.recipient) ? intent.recipient : ALGORAND_DUMMY_ADDRESS;
+  const { fees } = await craftIntent(config, { ...intent, recipient });
+
+  return { value: fees };
 }

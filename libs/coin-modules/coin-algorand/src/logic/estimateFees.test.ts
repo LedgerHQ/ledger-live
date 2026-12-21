@@ -1,6 +1,10 @@
+import type { TransactionIntent } from "@ledgerhq/coin-module-framework/api/types";
+import { ALGORAND_DUMMY_ADDRESS } from "../constants";
 import * as network from "../network";
-import { estimateFees } from "./estimateFees";
+import type { AlgorandMemo } from "../types";
+import { estimateFees, estimateIntentFees } from "./estimateFees";
 import { mockAlgorandContext } from "../test/context";
+import { ALGORAND_MAX_MEMO_SIZE } from "./validateMemo";
 
 jest.mock("../network");
 
@@ -79,5 +83,61 @@ describe("estimateFees", () => {
     mockGetTransactionParams.mockRejectedValue(new Error("Network error"));
 
     await expect(estimateFees(mockAlgorandContext)).rejects.toThrow("Network error");
+  });
+});
+
+describe("estimateIntentFees", () => {
+  const params = {
+    minFee: 1000,
+    firstRound: 1000,
+    lastRound: 2000,
+    genesisHash: "SGO1GKSzyE7IEPItTxCByw9x8FmnrCDexi9/cOUJOiI=",
+    genesisID: "mainnet-v1.0",
+  };
+  const send: TransactionIntent<AlgorandMemo> = {
+    intentType: "transaction",
+    type: "send",
+    sender: ALGORAND_DUMMY_ADDRESS,
+    recipient: "2CDLK2MZHRQF5AET7FH6IXAXSTNAEEBAXL3GB43NGHWJSSQ3XVWN4SRWYE",
+    amount: 1000000n,
+    asset: { type: "native" },
+  };
+  const longNote: AlgorandMemo = {
+    type: "string",
+    kind: "note",
+    value: "a".repeat(ALGORAND_MAX_MEMO_SIZE),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("returns the minimum fee, without crafting, when the network charges no fee per byte", async () => {
+    mockGetTransactionParams.mockResolvedValue({ ...params, fee: 0 });
+    const optInWithoutAsset: TransactionIntent<AlgorandMemo> = { ...send, type: "optIn" };
+
+    const result = await estimateIntentFees(mockAlgorandContext, optInWithoutAsset);
+
+    expect(result).toEqual({ value: 1000n });
+  });
+
+  it("charges every byte of the note when the network charges per byte", async () => {
+    mockGetTransactionParams.mockResolvedValue({ ...params, fee: 10 });
+
+    const plain = await estimateIntentFees(mockAlgorandContext, send);
+    const withNote = await estimateIntentFees(mockAlgorandContext, { ...send, memo: longNote });
+
+    expect(withNote.value - plain.value).toBeGreaterThanOrEqual(
+      10n * BigInt(ALGORAND_MAX_MEMO_SIZE),
+    );
+  });
+
+  it("estimates a recipient that is not an address yet like any address", async () => {
+    mockGetTransactionParams.mockResolvedValue({ ...params, fee: 10 });
+
+    const typed = await estimateIntentFees(mockAlgorandContext, send);
+    const empty = await estimateIntentFees(mockAlgorandContext, { ...send, recipient: "" });
+
+    expect(empty).toEqual(typed);
   });
 });

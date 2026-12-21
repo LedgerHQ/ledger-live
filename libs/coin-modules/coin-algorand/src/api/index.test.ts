@@ -10,7 +10,7 @@ jest.mock("../logic", () => ({
   broadcast: jest.fn(),
   combine: jest.fn(),
   craftApiTransaction: jest.fn(),
-  estimateFees: jest.fn(),
+  estimateIntentFees: jest.fn(),
   getBalance: jest.fn(),
   getBlock: jest.fn(),
   getBlockInfo: jest.fn(),
@@ -151,9 +151,9 @@ describe("Algorand API", () => {
   });
 
   describe("estimateFees", () => {
-    it("should delegate to logic.estimateFees", async () => {
+    it("should delegate to logic.estimateIntentFees with the intent", async () => {
       const mockFees = { value: 1000n };
-      (logic.estimateFees as jest.Mock).mockResolvedValue(mockFees);
+      (logic.estimateIntentFees as jest.Mock).mockResolvedValue(mockFees);
 
       const intent = {
         intentType: "transaction" as const,
@@ -166,7 +166,8 @@ describe("Algorand API", () => {
       };
       const result = await api.estimateFees(mockCtx, intent);
 
-      expect(logic.estimateFees).toHaveBeenCalled();
+      expect(logic.estimateIntentFees).toHaveBeenCalledTimes(1);
+      expect(logic.estimateIntentFees).toHaveBeenCalledWith(mockCtx, intent);
       expect(result).toEqual(mockFees);
     });
   });

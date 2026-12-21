@@ -16,11 +16,11 @@ import { AlgorandAssetIdNotSet } from "../errors";
 import { getTransactionParams } from "../network";
 import type { AlgorandMemo, AlgorandOperationMode } from "../types";
 import { isAsaAsset } from "./common";
-import { estimateFees } from "./estimateFees";
 
 export type CraftedAlgorandTransaction = {
   serializedTransaction: string;
   txPayload: Record<string, unknown>;
+  fees: bigint;
 };
 
 /**
@@ -80,6 +80,7 @@ export async function craftTransaction(
   return {
     serializedTransaction,
     txPayload: algoTxn as unknown as Record<string, unknown>,
+    fees: algoTxn.fee,
   };
 }
 
@@ -108,17 +109,14 @@ export async function craftOptInTransaction(
   });
 }
 
-export async function craftApiTransaction(
-  context: AlgorandContext,
+export async function craftIntent(
+  config: AlgorandCoinConfig,
   transactionIntent: TransactionIntent<AlgorandMemo>,
-  customFees?: FeeEstimation,
-): Promise<CraftedTransaction> {
+  fees?: bigint,
+): Promise<CraftedAlgorandTransaction> {
   if (!isSendTransactionIntent(transactionIntent)) {
     throw new Error("Only transaction intents are supported");
   }
-
-  const config = await context.config();
-  const fees = customFees?.value ?? (await estimateFees(context)).value;
 
   const memo = transactionIntent.memo?.type === "string" ? transactionIntent.memo.value : undefined;
 
@@ -127,7 +125,6 @@ export async function craftApiTransaction(
     : undefined;
 
   const mode = (transactionIntent.type || "send") as AlgorandOperationMode;
-  let result: CraftedAlgorandTransaction;
 
   switch (mode) {
     case "send":
@@ -135,7 +132,7 @@ export async function craftApiTransaction(
         throw new AlgorandAssetIdNotSet();
       }
 
-      result = await craftTransaction(config, {
+      return craftTransaction(config, {
         sender: transactionIntent.sender,
         recipient: transactionIntent.recipient,
         amount: transactionIntent.amount,
@@ -143,18 +140,24 @@ export async function craftApiTransaction(
         assetId,
         fees,
       });
-      break;
     case "optIn":
       if (!assetId) {
         throw new AlgorandAssetIdNotSet();
       }
-      result = await craftOptInTransaction(config, transactionIntent.sender, assetId, fees, memo);
-      break;
+      return craftOptInTransaction(config, transactionIntent.sender, assetId, fees, memo);
     default: {
       const unsupportedMode: never = mode;
       throw new Error(`Unsupported Algorand intent type: ${String(unsupportedMode)}`);
     }
   }
+}
+
+export async function craftApiTransaction(
+  context: AlgorandContext,
+  transactionIntent: TransactionIntent<AlgorandMemo>,
+  customFees?: FeeEstimation,
+): Promise<CraftedTransaction> {
+  const result = await craftIntent(await context.config(), transactionIntent, customFees?.value);
 
   return {
     transaction: result.serializedTransaction,

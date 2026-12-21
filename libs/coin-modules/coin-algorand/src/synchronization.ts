@@ -226,8 +226,15 @@ const mapTransactionToASAOperation = (
   };
 };
 
+function syncedByGenericBridge(account: Account | null | undefined): boolean {
+  return !!account?.syncHash;
+}
+
 export const getAccountShape: GetAccountShape<AlgorandAccount> = async (info, syncConfig) => {
-  const { address, initialAccount, currency, derivationMode } = info;
+  const { address, currency, derivationMode } = info;
+  const initialAccount = syncedByGenericBridge(info.initialAccount)
+    ? undefined
+    : info.initialAccount;
   const oldOperations = initialAccount?.operations || [];
   const startAt = oldOperations.length ? (oldOperations[0].blockHeight || 0) + 1 : 0;
   const accountId = encodeAccountId({
@@ -280,6 +287,7 @@ export const getAccountShape: GetAccountShape<AlgorandAccount> = async (info, sy
     operations,
     operationsCount: operations.length,
     subAccounts: subAccounts || [],
+    syncHash: undefined,
     algorandResources: {
       rewards: pendingRewards,
       nbAssets,
@@ -404,4 +412,7 @@ async function buildSubAccounts({
   return tokenAccounts;
 }
 
-export const sync = makeSync({ getAccountShape });
+export const sync = makeSync({
+  getAccountShape,
+  shouldMergeOps: async account => !syncedByGenericBridge(account),
+});
