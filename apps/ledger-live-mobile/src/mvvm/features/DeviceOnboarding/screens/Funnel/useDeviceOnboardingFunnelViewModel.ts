@@ -293,6 +293,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     seeded: onboarding.snapshot?.context.isOnboarded === true,
     funnelRecoversDrop: deviceOffDuringChecks,
     currentStep: onboarding.context?.currentOnboardingStep ?? null,
+    currentSetupStep: onboarding.context?.currentSetupStep ?? null,
     seedPath,
     pastRecover,
     recoverAvailable,

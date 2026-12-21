@@ -3,6 +3,7 @@ export * from "./hooks/useAfterDelay";
 export * from "./hooks/useContinueChecks";
 export * from "./hooks/useFunnelQuitCore";
 export * from "./hooks/useHeldStage";
+export * from "./hooks/useUnseededStage";
 export * from "./hooks/useLatched";
 export * from "./hooks/useRestoreDismissal";
 export * from "./hooks/useSeededFunnelTracking";
