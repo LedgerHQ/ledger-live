@@ -170,3 +170,8 @@ test("rejects a page that shows no text", () => {
     /page 2\/2 has no valid text/,
   );
 });
+
+test("ignores blank and whitespace-only Speculos events", () => {
+  const events = review({ value: ["", "FIL 0.000100000000000000", "   "] });
+  expectFilecoinAmountOnDevice("0.0001", events);
+});

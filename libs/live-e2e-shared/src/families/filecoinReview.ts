@@ -26,7 +26,7 @@ export function readFilecoinField({
 }: ReadFieldOptions): string {
   const titlePattern = new RegExp(`^${title}${PAGE_SUFFIX}$`);
   const nextTitlePattern = new RegExp(`^${nextTitle}${PAGE_SUFFIX}$`);
-  const texts = events.map(event => event.trim());
+  const texts = events.map(event => event.trim()).filter(Boolean);
   const start = texts.findIndex(text => titlePattern.test(text));
   if (start === -1) {
     throw new Error(`Field "${title}" not found on the device screens: ${texts.join(" | ")}`);
