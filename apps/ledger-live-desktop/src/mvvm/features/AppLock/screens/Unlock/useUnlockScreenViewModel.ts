@@ -3,10 +3,12 @@ import type React from "react";
 import { useHardResetConfirmLabels } from "@features/flow-settings/web";
 import { PasswordIncorrectError } from "@ledgerhq/live-common/errors";
 import { trackPage } from "@shared/analytics";
+import { getEnv } from "@shared/env";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { fetchAccounts } from "~/renderer/actions/accounts";
 import { fetchAgentIntentIdentity } from "~/renderer/actions/agentIntentIdentity";
 import { unlock } from "~/renderer/actions/application";
+import { themeSelector } from "~/renderer/actions/general";
 import { fetchTrustchain } from "~/renderer/actions/trustchain";
 import { isLocked as isLockedSelector } from "~/renderer/reducers/application";
 import { useHardReset } from "~/renderer/reset";
@@ -18,6 +20,8 @@ export function useUnlockScreenViewModel(): UnlockScreenViewModel {
   const hardReset = useHardReset();
   const hardResetLabels = useHardResetConfirmLabels();
   const isLocked = useSelector(isLockedSelector);
+  const theme = useSelector(themeSelector);
+  const isLogoAnimationDisabled = !!getEnv("PLAYWRIGHT_RUN");
 
   const [password, setPassword] = useState("");
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -107,6 +111,8 @@ export function useUnlockScreenViewModel(): UnlockScreenViewModel {
 
   return {
     isLocked,
+    theme,
+    isLogoAnimationDisabled,
     inputRef,
     password,
     isPasswordVisible,
