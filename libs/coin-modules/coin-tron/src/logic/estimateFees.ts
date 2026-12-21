@@ -23,6 +23,7 @@ import {
   STANDARD_FEES_NATIVE,
   STANDARD_FEES_TRC_20,
   SUN_PER_TRX,
+  TRONIFY_MIN_RENTED_ENERGY,
   TRONIFY_PAY_ASSET,
   parseRentPayCoin,
   payAssetBaseUnits,
@@ -60,10 +61,11 @@ export type TronResourceBreakdown = {
   /** False when the energy simulation failed and `energyRequired` is a pessimistic sentinel. */
   energyEstimated: boolean;
   /** What the transfer takes from the resources the account had before any rent, own first. An
-   * estimate: a rent covers the whole need, so this and `energyRented` can exceed `energyRequired`. */
+   * estimate: with a rent, this and `energyRented` can exceed `energyRequired`. */
   energyFromAccount: string;
   bandwidthFromAccount: string;
-  /** Rented for the transfer; leaves out what the provider adds for its own payment. */
+  /** The order's size: the transfer's need, or Tronify's minimum when the account has the energy.
+   * Leaves out what the provider adds for its own payment. */
   energyRented: string;
   /**
    * The `fee_limit` a crafted TRC-20 transaction must carry; absent on native/TRC-10, which have no
@@ -292,17 +294,17 @@ const fallbackFee = (intent: TronIntent): bigint => {
 const isTrc20Send = (intent: TronIntent): boolean =>
   intent.type === "send" && intent.asset.type === "trc20";
 
-// Fetches the three network inputs shared by estimateFees and computeFeesRaw — extracted to avoid
-// duplicating the Promise.all in both callers.
+type TronFeeInputs = {
+  networkInfo: NetworkInfo;
+  recipientAccount: AccountTronAPI | undefined;
+  chainParams: ChainParameters;
+};
+
 async function fetchTronFeeInputs(
   logger: Logger,
   config: TronCoinConfig,
   transactionIntent: TronIntent,
-): Promise<{
-  networkInfo: NetworkInfo;
-  recipientAccount: AccountTronAPI | undefined;
-  chainParams: ChainParameters;
-}> {
+): Promise<TronFeeInputs> {
   const [networkInfo, recipientAccount, chainParams] = await Promise.all([
     getTronAccountNetwork(logger, config, transactionIntent.sender),
     // Only native sends need the recipient account for the activation-fee branch, and only once a
@@ -320,31 +322,21 @@ async function fetchTronFeeInputs(
   return { networkInfo, recipientAccount, chainParams };
 }
 
-// Internal: compute fee from a pre-fetched energyNeeded. Does NOT catch — callers decide
-// whether to fall back. Returns networkInfo and chainParams alongside the fee so callers can build
-// a TronResourceBreakdown, including its `feeLimit` ceiling, without a second network round-trip.
-async function computeFeesRaw(
-  logger: Logger,
-  config: TronCoinConfig,
+function standardFee(
   transactionIntent: TronIntent,
   energyNeeded: number,
-): Promise<{ value: bigint; networkInfo: NetworkInfo; chainParams: ChainParameters }> {
-  const { networkInfo, recipientAccount, chainParams } = await fetchTronFeeInputs(
-    logger,
-    config,
-    transactionIntent,
-  );
-
+  { networkInfo, recipientAccount, chainParams }: TronFeeInputs,
+): bigint {
   const total = computeBandwidthFee(estimatedTxSize(transactionIntent), networkInfo, chainParams)
     .plus(computeEnergyFee(energyNeeded, networkInfo, chainParams))
     .plus(computeActivationFee(transactionIntent, recipientAccount, chainParams));
-
-  return {
-    value: BigInt(total.integerValue(BigNumber.ROUND_CEIL).toFixed()),
-    networkInfo,
-    chainParams,
-  };
+  return BigInt(total.integerValue(BigNumber.ROUND_CEIL).toFixed());
 }
+
+const energyToRent = (energyNeeded: bigint, networkInfo: NetworkInfo): bigint => {
+  const accountHasTheEnergy = energyAvailable(networkInfo).gte(energyNeeded.toString());
+  return accountHasTheEnergy ? TRONIFY_MIN_RENTED_ENERGY : energyNeeded;
+};
 
 export async function estimateFees(
   logger: Logger,
@@ -527,28 +519,28 @@ async function quoteTronifyRent(
   }
   assertPayCoinEnabled(config, payCoin);
 
-  // Single energy simulation; result feeds both the standard burn calc and the Tronify quote.
-  const energyNeeded = await estimateEnergy(logger, config, intent);
+  // Single energy simulation; result feeds both the standard burn calc and the Tronify quote. A
+  // failed chain read propagates: no silent fallback on originalValue, per ADR-050 Option 3.
+  const [energyNeeded, feeInputs] = await Promise.all([
+    estimateEnergy(logger, config, intent),
+    fetchTronFeeInputs(logger, config, intent),
+  ]);
+  const { networkInfo, chainParams } = feeInputs;
+  const originalValue = standardFee(intent, energyNeeded, feeInputs);
 
   // Rental params are remote-configurable via coin-config (energyRent.tronify), so they can be
   // tuned without a release; fall back to the defaults when unset.
   const terms = rentalTerms(logger, config, payCoin);
-  const rentedEnergy = BigInt(energyNeeded);
+  const rentedEnergy = energyToRent(BigInt(energyNeeded), networkInfo);
 
-  // computeFeesRaw does not catch — any chain-params failure propagates here (no silent fallback
-  // on originalValue, per ADR-050 Option 3). Both calls are independent once energyNeeded is
-  // known, so they run in parallel to keep pricing latency minimal.
-  const [{ value: originalValue, networkInfo, chainParams }, quote] = await Promise.all([
-    computeFeesRaw(logger, config, intent, energyNeeded),
-    getEnergyRentQuote(logger, config, {
-      payerAddress: intent.sender,
-      receiverAddress: intent.sender, // energy is delegated to the sender (they call the contract)
-      payCoin,
-      energy: BigInt(energyNeeded),
-      rentedEnergy,
-      ...terms,
-    }),
-  ]);
+  const quote = await getEnergyRentQuote(logger, config, {
+    payerAddress: intent.sender,
+    receiverAddress: intent.sender, // energy is delegated to the sender (they call the contract)
+    payCoin,
+    energy: BigInt(energyNeeded),
+    rentedEnergy,
+    ...terms,
+  });
 
   const rent = payAssetBaseUnits(parseQuotedAmount(quote, payCoin), payCoin);
   // Withdraws the option on Review rather than offering a rent the craft would refuse.
@@ -589,6 +581,25 @@ async function quoteTronifyRent(
 
 const trxToSun = (trx: number): BigNumber =>
   new BigNumber(trx).multipliedBy(SUN_PER_TRX).integerValue(BigNumber.ROUND_FLOOR);
+
+export async function rentTopUpCoversNetworkFees(
+  logger: Logger,
+  config: TronCoinConfig,
+  intent: TronIntent,
+): Promise<boolean> {
+  const [networkInfo, chainParams] = await Promise.all([
+    getTronAccountNetwork(logger, config, intent.sender),
+    getChainParameters(logger, config),
+  ]);
+  const { extraTrx = 0 } = rentalTerms(logger, config, "USDT");
+  const { networkFees } = computeRentNetworkFees(
+    { rentPayment: RENT_PAYMENT_SIZE.USDT, transfer: estimatedTxSize(intent) },
+    trxToSun(extraTrx),
+    networkInfo,
+    chainParams,
+  );
+  return networkFees.rentPayment === 0n && networkFees.transfer === 0n;
+}
 
 /**
  * Estimate fees for the Tronify energy-rent option (TRC-20 transfers only).
@@ -724,7 +735,10 @@ export async function buildEnergyRentRequest(
     );
   }
 
-  const energyNeeded = BigInt(await estimateEnergy(logger, config, intent));
+  const [energyNeeded, networkInfo] = await Promise.all([
+    estimateEnergy(logger, config, intent).then(BigInt),
+    getTronAccountNetwork(logger, config, intent.sender),
+  ]);
 
   // Checked on-chain before any order exists: a balance short of amount + rent would pay for energy
   // the transfer can never use.
@@ -748,7 +762,7 @@ export async function buildEnergyRentRequest(
     receiverAddress: intent.sender,
     payCoin,
     energy: energyNeeded,
-    rentedEnergy: energyNeeded,
+    rentedEnergy: energyToRent(energyNeeded, networkInfo),
     ...rentalTerms(logger, config, payCoin),
     ...(payCoin === "USDT" && approvedTopUp !== undefined
       ? { extraTrx: Number(approvedTopUp) / SUN_PER_TRX }

@@ -279,8 +279,7 @@ async function orderRentPayment(
   isLatestRentRequest: () => boolean,
 ) {
   const intent = await buildTransferIntent(sender, params);
-  // Same gate as the Send flow: the rent request alone would rent for any TRC-20 transfer, even one
-  // the account has the energy for. It also hides provider failures, so its reason stays neutral.
+  // Same gate as the Send flow. It also hides provider failures, so its reason stays neutral.
   const options = await seam.listFeeOptions(intent);
   if (!options.some(option => option.id === seam.feeOptionId)) {
     throw new ExchangeError(createTronifyUnsupportedTransfer("no Tronify fee option"));
@@ -290,6 +289,12 @@ async function orderRentPayment(
     BigInt(params.approvedFee),
     seam.feeOptionId,
   );
+  // Swap waits for the transfer's energy, so it rents only when the account lacks it.
+  const { receiverAddress, energy: energyNeeded } = request;
+  const accountHasTheEnergy = await seam.isEnergyDelivered({ receiverAddress, energyNeeded });
+  if (accountHasTheEnergy) {
+    throw new ExchangeError(createTronifyUnsupportedTransfer("the account has the energy"));
+  }
   if (!isLatestRentRequest()) throw replacedRentOrder();
   const order = await seam.craftEnergyRentTransaction(request, seam.feeOptionId);
   const signableUntilMs = order.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS;

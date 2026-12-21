@@ -8,7 +8,7 @@ import {
   isTronifyPayAsset,
   tronifyPayAsset,
 } from "./constants";
-import { estimateFees } from "./estimateFees";
+import { estimateFees, rentTopUpCoversNetworkFees } from "./estimateFees";
 import { getEnergyProvider } from "./energyRent";
 import { isPayCoinEnabled, tronifyPaymentAddresses } from "./energyRent/paymentPolicy";
 import { validateAddress } from "./validateAddress";
@@ -47,8 +47,8 @@ const awaitingSourceFlag = (config: TronCoinConfig): boolean => {
 };
 
 /** Fee-payment options (ADR-050 Option 3); never throws — any failure degrades to standard-only.
- * Tronify is offered only on a genuine energy shortfall, since the on-chain delivery gate reads
- * absolute energy and would otherwise risk releasing TX-C on an undelivered rental. */
+ * Tronify is offered on a genuine energy shortfall, and in USDT when only bandwidth is short and the
+ * order's top-up pays for both transactions. */
 export async function listFeeOptions(
   context: TronContext,
   intent: TronIntent,
@@ -81,10 +81,18 @@ export async function listFeeOptions(
     if (
       standard.parameters?.energyEstimated !== true ||
       typeof energyRequired !== "string" ||
-      typeof energyAvailable !== "string" ||
-      BigInt(energyRequired) <= BigInt(energyAvailable)
+      typeof energyAvailable !== "string"
     ) {
       return standardOnly();
+    }
+
+    if (BigInt(energyRequired) <= BigInt(energyAvailable)) {
+      const transferBurnsBandwidth = BigInt(energyRequired) > 0n && standard.value > 0n;
+      const onlyUsdtRentBringsTopUp = [tronifyOption(), standardOption()];
+      return transferBurnsBandwidth &&
+        (await rentTopUpCoversNetworkFees(context.logger, config, intent))
+        ? onlyUsdtRentBringsTopUp
+        : standardOnly();
     }
 
     return isPayCoinEnabled(config, "TRX")

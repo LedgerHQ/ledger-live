@@ -497,6 +497,29 @@ describe("checkSponsoredTransfer", () => {
     });
   });
 
+  describe("with the energy on the account and a USDT rent for the bandwidth", () => {
+    const approval = paidInUsdt();
+
+    beforeEach(() => {
+      givenResources({ energy: ENERGY_NEEDED * 2 });
+    });
+
+    it("is blocked while the account has no TRX and no bandwidth", async () => {
+      givenTrx(0n);
+
+      await expect(check({ approval })).resolves.toEqual({ status: "blocked", reason: "trx" });
+    });
+
+    it("is ready once the top-up the payment left covers the burn", async () => {
+      givenTrx(approval.topUp.total - approval.payment.fee);
+
+      await expect(check({ approval })).resolves.toEqual({
+        status: "ready",
+        burn: TRANSFER_BURN,
+      });
+    });
+  });
+
   it("counts a USDT rent against the USDT balance only", async () => {
     const approval = paidInUsdt();
     givenToken(AMOUNT + approval.rentPaid - 1n, PAYMENT_TIME - 1);
