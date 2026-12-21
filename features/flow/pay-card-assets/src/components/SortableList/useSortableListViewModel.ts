@@ -25,6 +25,7 @@ export function useSortableListViewModel<T>({
   const items = useMemo(() => [...data], [data]);
   const dataKeys = useMemo(() => data.map(keyExtractor).join(KEY_SEPARATOR), [data, keyExtractor]);
   const latestDataKeysRef = useRef(dataKeys);
+  const currentGridGenerationRef = useRef(gridGeneration);
 
   useLayoutEffect(() => {
     latestDataKeysRef.current = dataKeys;
@@ -38,20 +39,34 @@ export function useSortableListViewModel<T>({
   const rebuildFromData = useCallback(() => {
     setPendingMoves([]);
     setActiveKey(null);
-    setGridGeneration(generation => generation + 1);
+    currentGridGenerationRef.current += 1;
+    setGridGeneration(currentGridGenerationRef.current);
   }, []);
 
-  const onDragStart = useCallback(({ key }: Readonly<{ key: string }>) => setActiveKey(key), []);
+  const isFromUnmountedGrid = useCallback(
+    () => gridGeneration !== currentGridGenerationRef.current,
+    [gridGeneration],
+  );
+
+  const onDragStart = useCallback(
+    ({ key }: Readonly<{ key: string }>) => {
+      if (isFromUnmountedGrid()) return;
+      setActiveKey(key);
+    },
+    [isFromUnmountedGrid],
+  );
 
   const onActiveItemDropped = useCallback(
-    ({ key }: Readonly<{ key: string }>) =>
-      setActiveKey(current => (current === key ? null : current)),
-    [],
+    ({ key }: Readonly<{ key: string }>) => {
+      if (isFromUnmountedGrid()) return;
+      setActiveKey(current => (current === key ? null : current));
+    },
+    [isFromUnmountedGrid],
   );
 
   const onDragEnd = useCallback(
     ({ key, fromIndex, toIndex }: SortableListMove) => {
-      if (fromIndex === toIndex) return;
+      if (isFromUnmountedGrid() || fromIndex === toIndex) return;
       const keysAtMove = latestDataKeysRef.current;
       setPendingMoves(moves => [...moves.filter(move => move.key !== key), { key, keysAtMove }]);
       const answer = onReorder({ key, fromIndex, toIndex });
@@ -68,7 +83,7 @@ export function useSortableListViewModel<T>({
         );
       }
     },
-    [onReorder, rebuildFromData],
+    [onReorder, rebuildFromData, isFromUnmountedGrid],
   );
 
   const pendingMoveKeys = useMemo(

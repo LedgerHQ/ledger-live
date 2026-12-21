@@ -84,7 +84,8 @@ so the library can change without touching the drawer. `react-native-reanimated`
   item, so the caller can show progress. Drops that follow each other quickly share the wait: the
   first new order that arrives clears all their marks. A refused move clears them too: the rebuilt
   list shows `data` as it is, so no row waits for an order any more. The rebuild happens at once:
-  a drag in progress on another row stops, and that row goes back to its place in `data`.
+  a drag in progress on another row stops without calling `onReorder`, and that row goes back to
+  its place in `data`.
 - `SortableListHandle`: wrap the drag handle. Only the handle starts a drag, after a long press
   (`dragActivationDelay`, 200 ms by default).
 - `SortableListItemShadow`: a shadow that fades in while the item is dragged (`opacity` and

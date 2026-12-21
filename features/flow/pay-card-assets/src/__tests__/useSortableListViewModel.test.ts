@@ -183,4 +183,38 @@ describe("useSortableListViewModel", () => {
     expect(renderedInfo(result, renderItem, 0)).toMatchObject({ isMovePending: false });
     expect(renderedInfo(result, renderItem, 1)).toMatchObject({ isMovePending: false });
   });
+
+  it("cancels a drag still held when a refused save rebuilds the grid", async () => {
+    const bitcoinSave = deferredAnswer();
+    const onReorder = jest.fn().mockReturnValueOnce(bitcoinSave.promise);
+    const { result, renderItem } = renderViewModel({ onReorder });
+
+    act(() => result.current.onDragEnd({ key: "btc", fromIndex: 0, toIndex: 2 }));
+    act(() => result.current.onDragStart({ key: "eth" }));
+    const unmountedGrid = result.current;
+    await act(async () => bitcoinSave.resolve(false));
+    act(() => unmountedGrid.onDragEnd({ key: "eth", fromIndex: 1, toIndex: 0 }));
+    act(() => unmountedGrid.onDragStart({ key: "usdc" }));
+    act(() => unmountedGrid.onActiveItemDropped({ key: "eth" }));
+
+    expect(onReorder).toHaveBeenCalledTimes(1);
+    expect(result.current.gridKey).toBe(1);
+    expect(renderedInfo(result, renderItem, 1)).toMatchObject({
+      isActive: false,
+      isMovePending: false,
+    });
+    expect(renderedInfo(result, renderItem, 2)).toMatchObject({ isActive: false });
+  });
+
+  it("reports moves from the rebuilt grid", async () => {
+    const bitcoinSave = deferredAnswer();
+    const onReorder = jest.fn().mockReturnValueOnce(bitcoinSave.promise);
+    const { result } = renderViewModel({ onReorder });
+
+    act(() => result.current.onDragEnd({ key: "btc", fromIndex: 0, toIndex: 2 }));
+    await act(async () => bitcoinSave.resolve(false));
+    act(() => result.current.onDragEnd({ key: "eth", fromIndex: 1, toIndex: 0 }));
+
+    expect(onReorder).toHaveBeenLastCalledWith({ key: "eth", fromIndex: 1, toIndex: 0 });
+  });
 });
