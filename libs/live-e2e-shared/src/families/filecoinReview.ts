@@ -4,6 +4,9 @@ const FIL_DECIMALS = 18;
 // A paginated field repeats its title with the page: "Value [1/2]" on Nano, "Value (1/2)" on touch.
 const PAGE_SUFFIX = String.raw`(?:\s*(?:\[(\d+)/(\d+)\]|\((\d+)/(\d+)\)))?`;
 
+// NBGL touch screens (Stax, Flex, NanoGen5) draw a footer button and page counter on every review page.
+const TOUCH_CHROME = /^(?:Reject|\d+ of \d+)$/;
+
 type ReadFieldOptions = {
   events: string[];
   title: string;
@@ -45,6 +48,8 @@ export function readFilecoinField({
     } else if (nextTitlePattern.test(text)) {
       endsOnNextField = true;
       break;
+    } else if (TOUCH_CHROME.test(text)) {
+      continue;
     } else {
       throw new Error(`Field "${title}" shows unexpected text "${text}"`);
     }

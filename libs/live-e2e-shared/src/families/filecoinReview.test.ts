@@ -181,3 +181,26 @@ test("ignores blank and whitespace-only Speculos events", () => {
   const events = review({ value: ["", "FIL 0.000100000000000000", "   "] });
   expectFilecoinAmountOnDevice("0.0001", events);
 });
+
+test("ignores NBGL touch chrome between fields and pages", () => {
+  const events = [
+    "To",
+    RECIPIENT,
+    "Reject",
+    "1 of 3",
+    "From",
+    "f1zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+    "Value (1/2)",
+    "FIL 0.0001000",
+    "Reject",
+    "2 of 3",
+    "Value (2/2)",
+    "00000000000",
+    "Reject",
+    "3 of 3",
+    "Gas Limit",
+    "FIL 0.000000000001500000",
+  ];
+  expectFilecoinRecipientOnDevice(RECIPIENT, events);
+  expectFilecoinAmountOnDevice("0.0001", events);
+});
