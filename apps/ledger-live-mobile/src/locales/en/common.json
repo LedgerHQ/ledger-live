@@ -13136,7 +13136,8 @@
       "loading": "Loading the icons…",
       "error": "The icons could not be loaded",
       "retry": "Try again"
-    }
+    },
+    "editLabel": "Edit your avatar"
   },
   "myWallet": {
     "quickActions": {

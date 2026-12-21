@@ -1,11 +1,9 @@
 import React from "react";
-import { Box } from "@ledgerhq/lumen-ui-rnative";
-import { UserAvatar } from "LLM/components/UserAvatar";
+import { ProfileSectionView } from "./ProfileSectionView";
+import { useProfileSectionViewModel } from "./useProfileSectionViewModel";
 
 export function ProfileSection() {
-  return (
-    <Box lx={{ alignItems: "center", alignSelf: "stretch" }}>
-      <UserAvatar size="xl" />
-    </Box>
-  );
+  const viewModel = useProfileSectionViewModel();
+
+  return <ProfileSectionView {...viewModel} />;
 }

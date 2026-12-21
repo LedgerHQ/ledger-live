@@ -7,4 +7,5 @@ export const MY_WALLET_TRACKING_BUTTON = {
   help: "Help",
   referral: "Referral",
   contacts: "Contacts",
+  avatar: "avatar",
 } as const;
