@@ -836,7 +836,7 @@ describe("DeviceOnboardingFunnel", () => {
         "awaitingSession",
         "readingState",
         "routing",
-        "checks.checksIdle",
+        "checks.genuineCheck.running",
         "checks.checksSucceeded",
         "deviceSetup.waiting",
       ]) {

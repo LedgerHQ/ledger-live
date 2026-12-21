@@ -11,7 +11,6 @@ import {
 import {
   checksScreenForPhase,
   genuineCheckCompleted,
-  holdsUnseededStage,
   holdsUpdateUntilSetup,
   unseededChecksTracking,
   isOsCheckAfterSetup,
@@ -20,12 +19,11 @@ import {
   setupRecoversDrop,
   toChecksScreenProps,
   toSetupChecks,
-  toUnseededStage,
   useContinueChecks,
-  useHeldStage,
   useLatched,
   useSeededFunnelTracking,
   useSessionReconnect,
+  useUnseededStage,
   type ChecksTracking,
   type FlowModel,
   type OnboardingDevice,
@@ -207,23 +205,17 @@ function useUnseededSetup(
     readString(run.context?.firmwareVersion) ?? "",
   );
   const hasSetupProgress = isSeeded || run.context?.currentSetupStep != null;
-  const stage = toUnseededStage(isUnseeded ? liveDevice : null, run.state, {
+  const visibleStage = useUnseededStage({
+    unseeded: isUnseeded,
+    device: liveDevice,
+    machineState: run.state,
     currentStep,
+    seeded: isSeeded,
+    hasSetupProgress,
     reportsRecoveryKey,
     updateAfterSetup,
     osCheck,
-    hasSetupProgress,
   });
-  const holdsPrevious =
-    isUnseeded &&
-    holdsUnseededStage(run.state, {
-      currentStep,
-      seeded: isSeeded,
-      hasSetupProgress,
-      updateAfterSetup,
-      osCheck,
-    });
-  const visibleStage = useHeldStage(stage, holdsPrevious);
 
   useContinueChecks(isUnseeded, run.state, run.send);
 

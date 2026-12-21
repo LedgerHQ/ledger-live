@@ -23,6 +23,13 @@ const setupExitState = "setupExit";
 const statesThatKeepTheStage = new Set([deviceLockedState, "readingState", droppedState]);
 /** The device reboots after the held-back OS update: the OS check stays the shown step. */
 const statesAfterHeldBackUpdate = new Set(["awaitingSessionAfterFirmwareUpdate", "routing"]);
+const interactiveChecksStates = new Set([
+  "checks.checksIdle",
+  "checks.genuineFailed",
+  "checks.notGenuineSupport",
+  "checks.firmwareCheckFailed",
+  "checks.firmwareUpdateOffered",
+]);
 
 /** An unseeded Nano whose OS update waits for the seed, or an update already flagged to wait. */
 export function holdsUpdateUntilSetup(
@@ -81,24 +88,18 @@ export function holdsPreviousStage(
   );
 }
 
-/**
- * A reconnect after the setup started re-runs the session checks before the setup resumes. The
- * setup stage stays on screen during them, instead of the first check stage (step 1/5). A firmware
- * update run by those checks reboots the device through `awaitingSessionAfterFirmwareUpdate`, which
- * keeps the stage too.
- */
+/** Keeps the previous setup stage during silent reconnect checks and firmware reboots. */
 export function holdsStageAfterSetup(
   machineState: string | null,
   hasSetupProgress: boolean,
   osCheck: boolean,
 ): boolean {
   if (!hasSetupProgress || osCheck || machineState === null) return false;
-  return (
-    asChecksState(machineState)?.startsWith("checks.") === true ||
-    machineState === "routing" ||
-    machineState === "awaitingSessionAfterFirmwareUpdate" ||
-    machineState === setupExitState
-  );
+  const checksState = asChecksState(machineState);
+  if (checksState?.startsWith("checks.")) {
+    return !interactiveChecksStates.has(checksState);
+  }
+  return machineState === "routing" || machineState === "awaitingSessionAfterFirmwareUpdate";
 }
 
 /** Whether the setup screen keeps its previous stage on screen for this machine state. */

@@ -134,11 +134,9 @@ describe("useUnseededFunnelViewModel", () => {
         "awaitingSession",
         "readingState",
         "routing",
-        "checks.checksIdle",
         "checks.genuineCheck.running",
         "checks.checksSucceeded",
         "deviceSetup.waiting",
-        "setupExit",
       ]) {
         machineState = state;
         rerender(undefined);
@@ -153,7 +151,12 @@ describe("useUnseededFunnelViewModel", () => {
       );
       expect(setupOf(result.current).stage).toMatchObject({ kind: "pin", index: 2 });
 
-      for (const state of ["awaitingSession", "readingState", "routing", "checks.checksIdle"]) {
+      for (const state of [
+        "awaitingSession",
+        "readingState",
+        "routing",
+        "checks.genuineCheck.running",
+      ]) {
         machineState = state;
         rerender(undefined);
         expect(setupOf(result.current).stage).toMatchObject({ kind: "pin", index: 2 });

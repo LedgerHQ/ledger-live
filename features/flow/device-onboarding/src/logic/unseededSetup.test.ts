@@ -65,21 +65,34 @@ describe("holdsPreviousStage", () => {
 });
 
 describe("holdsStageAfterSetup", () => {
-  it("should hold the stage while the setup re-runs the checks after a reconnect", () => {
+  it("should hold the stage while the setup re-runs silent checks after a reconnect", () => {
     for (const state of [
-      "checks.checksIdle",
       "checks.genuineCheck",
+      "checks.firmwareCheck",
+      "checks.checksSucceeded",
       "routing",
       "awaitingSessionAfterFirmwareUpdate",
-      "setupExit",
     ]) {
       expect(holdsStageAfterSetup(state, true, false)).toBe(true);
     }
   });
 
+  it("should not hold interactive check states or setupExit", () => {
+    for (const state of [
+      "checks.checksIdle",
+      "checks.genuineFailed",
+      "checks.notGenuineSupport",
+      "checks.firmwareCheckFailed",
+      "checks.firmwareUpdateOffered",
+      "setupExit",
+    ]) {
+      expect(holdsStageAfterSetup(state, true, false)).toBe(false);
+    }
+  });
+
   it("should not hold without a setup in progress, with the OS check, or with no state", () => {
-    expect(holdsStageAfterSetup("checks.checksIdle", false, false)).toBe(false);
-    expect(holdsStageAfterSetup("checks.checksIdle", true, true)).toBe(false);
+    expect(holdsStageAfterSetup("checks.genuineCheck", false, false)).toBe(false);
+    expect(holdsStageAfterSetup("checks.genuineCheck", true, true)).toBe(false);
     expect(holdsStageAfterSetup(null, true, false)).toBe(false);
   });
 
@@ -98,7 +111,7 @@ describe("holdsUnseededStage", () => {
   };
 
   it("should hold the stage after a reconnect during the setup", () => {
-    expect(holdsUnseededStage("checks.checksIdle", options)).toBe(true);
+    expect(holdsUnseededStage("checks.genuineCheck", options)).toBe(true);
   });
 
   it("should not hold a normal step", () => {
@@ -115,15 +128,28 @@ describe("toUnseededStage after a reconnect", () => {
     osCheck: false,
   };
 
-  it("should show no stage while the checks hold the setup stage", () => {
+  it("should show no stage while silent checks hold the setup stage", () => {
     expect(
-      toUnseededStage(device, "checks.checksIdle", { ...base, hasSetupProgress: true }),
+      toUnseededStage(device, "checks.genuineCheck", { ...base, hasSetupProgress: true }),
     ).toBeNull();
+  });
+
+  it("should show the check stage on interactive or failed check states", () => {
+    for (const state of [
+      "checks.checksIdle",
+      "checks.genuineFailed",
+      "checks.firmwareUpdateOffered",
+    ]) {
+      expect(toUnseededStage(device, state, { ...base, hasSetupProgress: true })).toMatchObject({
+        kind: "checks",
+        index: 0,
+      });
+    }
   });
 
   it("should show the first check stage on a device restart", () => {
     expect(
-      toUnseededStage(device, "checks.checksIdle", { ...base, hasSetupProgress: false }),
+      toUnseededStage(device, "checks.genuineCheck", { ...base, hasSetupProgress: false }),
     ).toMatchObject({ kind: "checks", index: 0 });
   });
 });

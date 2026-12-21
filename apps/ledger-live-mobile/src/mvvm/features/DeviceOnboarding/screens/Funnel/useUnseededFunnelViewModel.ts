@@ -3,17 +3,15 @@ import type { FunnelProps } from "@features/platform-device-onboarding-analytics
 import type { HostOnboardingEvent } from "@features/platform-device-onboarding";
 import {
   doneState,
-  holdsUnseededStage,
   isOsCheckAfterSetup,
   restoreRecoverState,
   setupRecoversDrop,
   toSetupChecks,
   toUnseededDone,
-  toUnseededStage,
   useContinueChecks,
-  useHeldStage,
   useLatched,
   useSessionReconnect,
+  useUnseededStage,
   type RestoreDismissal,
 } from "@features/flow-device-onboarding";
 import type { SetupScreenProps } from "LLM/features/DeviceOnboarding/screens/Setup";
@@ -69,26 +67,18 @@ export function useUnseededFunnelViewModel(input: UnseededFunnelInput): Unseeded
   const updateAfterSetup = useLatched(unseeded && input.updateAfterSetup === true);
   const osCheck = isOsCheckAfterSetup(machineState, input.seeded === true, updateAfterSetup);
   const hasSetupProgress = input.seeded === true || input.currentSetupStep != null;
-  const stage = unseeded
-    ? toUnseededStage(device, visibleState, {
-        currentStep: input.currentStep,
-        reportsRecoveryKey: input.reportsRecoveryKey,
-        updateAfterSetup,
-        osCheck,
-        hasSetupProgress,
-      })
-    : null;
-  const holdsPrevious =
-    unseeded &&
-    holdsUnseededStage(machineState, {
-      currentStep: input.currentStep,
-      seeded: input.seeded === true,
-      hasSetupProgress,
-      updateAfterSetup,
-      osCheck,
-    });
-
-  const visibleStage = useHeldStage(stage, holdsPrevious);
+  const visibleStage = useUnseededStage({
+    unseeded,
+    device,
+    machineState,
+    visibleState,
+    currentStep: input.currentStep,
+    seeded: input.seeded === true,
+    hasSetupProgress,
+    reportsRecoveryKey: input.reportsRecoveryKey,
+    updateAfterSetup,
+    osCheck,
+  });
   const connection = useSessionReconnect({
     dropped:
       unseeded &&
