@@ -53,6 +53,8 @@ const Switch = ({
       />
       {label ? (
         <Text
+          accessible={false}
+          importantForAccessibility="no"
           variant="body"
           color={checked ? colors.primary.c90 : colors.neutral.c100}
           style={{ marginLeft: space[3], flexShrink: 1 }}
