@@ -100,6 +100,7 @@ export default function SelectDeviceScreen({
         action={action}
         device={device}
         onResult={onResult}
+        onError={route.params.onError}
         onClose={onClose}
         request={{ currency }}
         onSelectDeviceLink={() => selectDevice(null)}

@@ -346,6 +346,47 @@ describe("usePerpsHandlers", () => {
       await expect(request).rejects.toBeInstanceOf(UserRefusedOnDevice);
     });
 
+    it("should fail with the last add account error when the user comes back to Perps", async () => {
+      const { request, flowParams } = startMigration();
+      const lockedDevice = new Error("LockedDeviceError");
+
+      flowParams.onError(new Error("DisconnectedDevice"));
+      flowParams.onError(lockedDevice);
+      getNavigationListener("focus")!();
+
+      await expect(request).rejects.toBe(lockedDevice);
+    });
+
+    it("should fail with the add account error when the user closes the flow", async () => {
+      const { request, flowParams } = startMigration();
+      const lockedDevice = new Error("LockedDeviceError");
+
+      flowParams.onError(lockedDevice);
+      flowParams.onCloseNavigation();
+
+      await expect(request).rejects.toBe(lockedDevice);
+    });
+
+    it("should fail with the add account error when the live app unmounts", async () => {
+      const { request, flowParams, unmount } = startMigration();
+      const lockedDevice = new Error("LockedDeviceError");
+
+      flowParams.onError(lockedDevice);
+      unmount();
+
+      await expect(request).rejects.toBe(lockedDevice);
+    });
+
+    it("should resolve when the user retries after an add account error", async () => {
+      const { request, flowParams } = startMigration();
+
+      flowParams.onError(new Error("LockedDeviceError"));
+      flowParams.onSuccess({ scannedAccounts: [], selected: [hypercoreAccount] });
+      getNavigationListener("focus")!();
+
+      await expect(request).resolves.toEqual([hypercoreAccount]);
+    });
+
     it("should stay a success when Perps regains focus after the accounts are added", async () => {
       const { request, flowParams } = startMigration();
 

@@ -7,4 +7,5 @@ export type AddAccountOnExecutorProps = {
   readonly inline: boolean;
   readonly onComplete: (accounts: Account[]) => void;
   readonly onAlreadyEmpty: (account?: Account) => void;
+  readonly onError?: (error: Error) => void;
 };

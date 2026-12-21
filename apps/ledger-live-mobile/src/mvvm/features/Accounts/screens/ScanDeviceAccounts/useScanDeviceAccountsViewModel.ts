@@ -73,10 +73,13 @@ export default function useScanDeviceAccountsViewModel({
     inline,
     returnToSwap,
     onCloseNavigation,
+    onError,
     navigationDepth,
     context,
     openedFromRouteKey,
   } = route.params || {};
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   const customFlow = getCustomAddAccountFlow(currency);
   const isToken = currency.type === "TokenCurrency";
@@ -158,6 +161,7 @@ export default function useScanDeviceAccountsViewModel({
           addAccountOperation.succeed({ outcome: "region_restricted" });
         } else {
           addAccountOperation.fail("ERROR", errorAttributes);
+          onErrorRef.current?.(error);
         }
       },
     });
