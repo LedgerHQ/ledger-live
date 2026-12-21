@@ -1,5 +1,5 @@
-import React from "react";
-import { KeyboardAvoidingView, ScrollView, StyleSheet } from "react-native";
+import React, { useCallback } from "react";
+import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LedgerLogo } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
@@ -62,6 +62,11 @@ export function CoinControlScreenView({
   hasAmount,
 }: CoinControlScreenViewProps) {
   const { bottom: bottomInset } = useSafeAreaInsets();
+  const onReviewPress = reviewShowIcon ? onReview : onGetFunds;
+  const handleReviewPress = useCallback(() => {
+    Keyboard.dismiss();
+    onReviewPress();
+  }, [onReviewPress]);
 
   return (
     <KeyboardAvoidingView
@@ -72,6 +77,7 @@ export function CoinControlScreenView({
       <SendFlowLayout>
         <ScrollView
           style={styles.form}
+          contentContainerStyle={styles.formContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -99,13 +105,15 @@ export function CoinControlScreenView({
               hasAmount={hasAmount}
             />
           </Box>
-          <CoinControlSummary changeToReturn={changeToReturn} networkFees={networkFees} />
+          <View style={styles.summary}>
+            <CoinControlSummary changeToReturn={changeToReturn} networkFees={networkFees} />
+          </View>
         </ScrollView>
         <Button
           appearance="base"
           size="lg"
           lx={{ marginTop: "s8", marginBottom: "s8" }}
-          onPress={reviewShowIcon ? onReview : onGetFunds}
+          onPress={handleReviewPress}
           disabled={reviewDisabled}
           loading={reviewLoading}
           icon={reviewShowIcon ? LedgerLogo : undefined}
@@ -120,4 +128,6 @@ export function CoinControlScreenView({
 const styles = StyleSheet.create({
   keyboardAvoider: { flex: 1 },
   form: { flex: 1 },
+  formContent: { flexGrow: 1 },
+  summary: { marginTop: "auto" },
 });

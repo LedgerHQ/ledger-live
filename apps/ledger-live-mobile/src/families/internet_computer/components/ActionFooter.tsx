@@ -21,35 +21,25 @@ type Props = Readonly<{
   pristineField?: "amount" | "transaction";
 }>;
 
-/**
- * Footer shared by every screen that collects input before signing. Continue is gated on the
- * bridge's transaction status, so each screen only has to keep the transaction up to date.
- */
-export default function ActionFooter({
-  status,
-  bridgePending,
-  onContinue,
-  canContinue = true,
-  pristineField,
-}: Props) {
-  const { t } = useTranslation();
-  const errors = Object.entries(status.errors);
-  // Blocking is measured over every error, including one this footer chooses not to report: the
-  // entry is still invalid whether or not saying so yet would help.
-  const blocking = errors.length > 0;
+type NoticesProps = Pick<Props, "status" | "bridgePending" | "pristineField">;
+type ButtonProps = Pick<Props, "status" | "bridgePending" | "onContinue" | "canContinue">;
+
+/** The staking notice and the reported error of an ActionFooter, for a screen that scrolls them. */
+export function ActionFooterNotices({ status, bridgePending, pristineField }: NoticesProps) {
   // Withheld while the bridge recomputes: getTransactionStatus is debounced, so an edit leaves the
   // previous entry's verdict on screen for that window — long enough to read as a fault on what was
   // just typed. Continue stays disabled throughout, so nothing unvalidated gets through.
   const reported = bridgePending
     ? undefined
-    : errors.find(([field]) => field !== pristineField)?.[1];
+    : Object.entries(status.errors).find(([field]) => field !== pristineField)?.[1];
   // The bridge files staking notices under `warnings.staking`, a slot nothing has ever read: the
   // generic send flow renders `warnings.amount` and `warnings.transaction` only. This is the family's
   // own footer, so it is where a notice raised on every stake and every top-up can reach the user.
   const staking = status.warnings.staking;
+  if (!staking && !reported) return null;
 
   return (
-    <Flex p={6} style={{ gap: 12 }}>
+    <Flex style={{ gap: 12 }}>
       {staking ? (
         <Flex style={{ gap: 4 }}>
           <Text variant="body" fontWeight="semiBold" color="warning.c70">
@@ -72,14 +62,58 @@ export default function ActionFooter({
           </Text>
         </Flex>
       ) : null}
-      <Button
-        type="main"
-        disabled={bridgePending || blocking || !canContinue}
-        onPress={onContinue}
-        testID="icp-continue-button"
-      >
-        {t("common.continue")}
-      </Button>
+    </Flex>
+  );
+}
+
+/** The Continue button of an ActionFooter, for a screen that pins it below scrolled notices. */
+export function ActionFooterButton({
+  status,
+  bridgePending,
+  onContinue,
+  canContinue = true,
+}: ButtonProps) {
+  const { t } = useTranslation();
+  // Blocking is measured over every error, including one the notices choose not to report: the
+  // entry is still invalid whether or not saying so yet would help.
+  const blocking = Object.keys(status.errors).length > 0;
+
+  return (
+    <Button
+      type="main"
+      disabled={bridgePending || blocking || !canContinue}
+      onPress={onContinue}
+      testID="icp-continue-button"
+    >
+      {t("common.continue")}
+    </Button>
+  );
+}
+
+/**
+ * Footer shared by every screen that collects input before signing. Continue is gated on the
+ * bridge's transaction status, so each screen only has to keep the transaction up to date.
+ */
+export default function ActionFooter({
+  status,
+  bridgePending,
+  onContinue,
+  canContinue,
+  pristineField,
+}: Props) {
+  return (
+    <Flex p={6} style={{ gap: 12 }}>
+      <ActionFooterNotices
+        status={status}
+        bridgePending={bridgePending}
+        pristineField={pristineField}
+      />
+      <ActionFooterButton
+        status={status}
+        bridgePending={bridgePending}
+        onContinue={onContinue}
+        canContinue={canContinue}
+      />
     </Flex>
   );
 }

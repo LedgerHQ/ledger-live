@@ -1,6 +1,6 @@
 import React from "react";
-import { Platform } from "react-native";
-import { render, screen } from "@tests/test-renderer";
+import { Keyboard, Platform } from "react-native";
+import { fireEvent, render, screen } from "@tests/test-renderer";
 import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { CoinControlScreenView } from "../CoinControlScreenView";
 
@@ -15,6 +15,8 @@ jest.mock("../../../../components/NetworkFeesRow", () => ({
 jest.mock("../ChangeToReturn", () => ({
   ChangeToReturn: () => null,
 }));
+
+const onReview = jest.fn();
 
 function renderScreen() {
   render(
@@ -35,7 +37,7 @@ function renderScreen() {
       reviewShowIcon
       reviewDisabled={false}
       reviewLoading={false}
-      onReview={jest.fn()}
+      onReview={onReview}
       onGetFunds={jest.fn()}
       isCustomPickingStrategy={false}
       hasAmount
@@ -56,5 +58,23 @@ describe("CoinControlScreenView with the keyboard open", () => {
     const keyboardLift = await keyboardLiftAround(screen.getByText("Review"), showKeyboard);
 
     expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
+  });
+});
+
+describe("CoinControlScreenView review", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    onReview.mockReset();
+  });
+
+  it("closes the keyboard before opening the review", () => {
+    const calls: string[] = [];
+    jest.spyOn(Keyboard, "dismiss").mockImplementation(() => calls.push("dismiss"));
+    onReview.mockImplementation(() => calls.push("review"));
+    renderScreen();
+
+    fireEvent.press(screen.getByText("Review"));
+
+    expect(calls).toEqual(["dismiss", "review"]);
   });
 });

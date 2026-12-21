@@ -10,7 +10,7 @@ import { Flex, Text } from "@ledgerhq/native-ui";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import React, { useCallback, useContext } from "react";
-import { KeyboardAvoidingView } from "react-native";
+import { KeyboardAvoidingView, ScrollView } from "react-native";
 import { HeaderHeightContext } from "@react-navigation/elements";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
 import SafeAreaView from "~/components/SafeAreaView";
@@ -21,7 +21,7 @@ import AmountInput from "~/screens/SendFunds/AmountInput";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 import { toBigNumber } from "../amounts";
-import ActionFooter from "../components/ActionFooter";
+import { ActionFooterButton, ActionFooterNotices } from "../components/ActionFooter";
 import { useMaxSpendable } from "../useMaxSpendable";
 import type { InternetComputerStakingFlowParamList } from "./types";
 
@@ -70,6 +70,7 @@ export default function StakingAmount({ navigation, route }: Props) {
   );
 
   const amount = transaction?.amount ?? new BigNumber(0);
+  const pristineField = amount.eq(0) ? "amount" : undefined;
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
@@ -85,48 +86,60 @@ export default function StakingAmount({ navigation, route }: Props) {
         behavior="padding"
         keyboardVerticalOffset={headerHeight}
       >
-        <Flex flex={1} p={6} style={{ gap: 16 }}>
-          <AmountInput
-            account={icpAccount}
-            onChange={onChange}
-            value={amount}
-            error={amount.gt(0) ? status.errors.amount : null}
-            testID="icp-staking-amount-input"
-          />
-          <Flex flexDirection="row" justifyContent="space-between">
-            <Text variant="small" color="neutral.c70">
-              {t("internetComputer.stakingFlow.amount.minimum")}
-            </Text>
-            <Text variant="small" fontWeight="semiBold" color="neutral.c70">
-              <CurrencyUnitValue
-                disableRounding
-                showCode
-                unit={unit}
-                value={toBigNumber(minNeuronStake)}
-              />
-            </Text>
-          </Flex>
-          <Flex flexDirection="row" justifyContent="space-between">
-            <Text variant="small" color="neutral.c70">
-              {t("send.amount.available")}
-            </Text>
-            {maxSpendable ? (
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          testID="icp-staking-amount-form"
+        >
+          <Flex p={6} style={{ gap: 16 }}>
+            <AmountInput
+              account={icpAccount}
+              onChange={onChange}
+              value={amount}
+              error={amount.gt(0) ? status.errors.amount : null}
+              testID="icp-staking-amount-input"
+            />
+            <Flex flexDirection="row" justifyContent="space-between">
+              <Text variant="small" color="neutral.c70">
+                {t("internetComputer.stakingFlow.amount.minimum")}
+              </Text>
               <Text variant="small" fontWeight="semiBold" color="neutral.c70">
-                {/* Unrounded, like every bound in these flows: at six significant digits a max of
+                <CurrencyUnitValue
+                  disableRounding
+                  showCode
+                  unit={unit}
+                  value={toBigNumber(minNeuronStake)}
+                />
+              </Text>
+            </Flex>
+            <Flex flexDirection="row" justifyContent="space-between">
+              <Text variant="small" color="neutral.c70">
+                {t("send.amount.available")}
+              </Text>
+              {maxSpendable ? (
+                <Text variant="small" fontWeight="semiBold" color="neutral.c70">
+                  {/* Unrounded, like every bound in these flows: at six significant digits a max of
                     12.34567891 ICP displays as 12.3457, and typing back the figure shown is then
                     rejected for exceeding the balance. */}
-                <CurrencyUnitValue disableRounding showCode unit={unit} value={maxSpendable} />
-              </Text>
-            ) : null}
+                  <CurrencyUnitValue disableRounding showCode unit={unit} value={maxSpendable} />
+                </Text>
+              ) : null}
+            </Flex>
+            <ActionFooterNotices
+              status={status}
+              bridgePending={bridgePending}
+              pristineField={pristineField}
+            />
           </Flex>
+        </ScrollView>
+        <Flex p={6}>
+          <ActionFooterButton
+            status={status}
+            bridgePending={bridgePending}
+            onContinue={onContinue}
+            canContinue={amount.gt(0)}
+          />
         </Flex>
-        <ActionFooter
-          status={status}
-          bridgePending={bridgePending}
-          onContinue={onContinue}
-          canContinue={amount.gt(0)}
-          pristineField={amount.eq(0) ? "amount" : undefined}
-        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
