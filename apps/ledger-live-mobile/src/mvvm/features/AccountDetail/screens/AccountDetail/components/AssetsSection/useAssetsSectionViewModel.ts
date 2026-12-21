@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigation } from "@react-navigation/native";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import type { ParamListBase } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Account } from "@ledgerhq/types-live";
@@ -42,6 +42,7 @@ export type AssetsSectionViewModel = Readonly<{
 
 export function useAssetsSectionViewModel(account: Account): AssetsSectionViewModel {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
+  const isFocused = useIsFocused();
   const { openFromAsset } = useAssetDetailNavigation();
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsEnabledSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
@@ -88,10 +89,15 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
 
   // The grouping of networks under one asset is only known once the distribution has loaded.
   useEffect(() => {
-    if (!pendingCurrency || isDistributionLoading) return;
+    if (!pendingCurrency) return;
+    if (!isFocused) {
+      setPendingCurrency(undefined);
+      return;
+    }
+    if (isDistributionLoading) return;
     setPendingCurrency(undefined);
     openAsset(pendingCurrency);
-  }, [pendingCurrency, isDistributionLoading, openAsset]);
+  }, [pendingCurrency, isFocused, isDistributionLoading, openAsset]);
 
   const onAssetPress = useCallback(
     (asset: Asset) => {

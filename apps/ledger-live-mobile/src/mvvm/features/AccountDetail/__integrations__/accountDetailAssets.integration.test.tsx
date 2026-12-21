@@ -7,7 +7,7 @@ import { maticEth, usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
-import { render, screen, waitFor, within, withFlagOverrides } from "@tests/test-renderer";
+import { act, render, screen, waitFor, within, withFlagOverrides } from "@tests/test-renderer";
 import { http, server } from "@tests/server";
 import { dadaAssetsHandler } from "~/mocks/dada/handler";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
@@ -96,6 +96,12 @@ function AssetDetailProbe({ route }: Readonly<{ route: { params?: AssetDetailTar
   );
 }
 
+function OtherScreenProbe() {
+  return <Text testID="other-screen">Other screen</Text>;
+}
+
+let currentNavigation: { navigate: (name: string) => void } | undefined;
+
 type Settings = Readonly<{ blacklistedTokenIds?: string[]; hideEmptyTokenAccounts?: boolean }>;
 
 function renderAccount(
@@ -103,13 +109,22 @@ function renderAccount(
   { blacklistedTokenIds = [], hideEmptyTokenAccounts = false }: Settings = {},
 ) {
   return render(
-    <Stack.Navigator id={BASE_NAVIGATOR_ID} screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      id={BASE_NAVIGATOR_ID}
+      screenOptions={{ headerShown: false }}
+      screenListeners={({ navigation }) => ({
+        focus: () => {
+          currentNavigation = navigation;
+        },
+      })}
+    >
       <Stack.Screen
         name={ScreenName.Account}
         component={AccountScreen}
         initialParams={{ accountId: account.id }}
       />
       <Stack.Screen name={NavigatorName.AssetDetail} component={AssetDetailProbe as never} />
+      <Stack.Screen name={ScreenName.MarketList} component={OtherScreenProbe as never} />
     </Stack.Navigator>,
     {
       overrideInitialState: (state: State): State => {
@@ -251,6 +266,28 @@ describe("AccountDetail assets", () => {
         `${ScreenName.AssetDetail}|ethereum|Account`,
       ),
     );
+  });
+
+  it("does not open the asset detail when another screen took over while the grouping loaded", async () => {
+    let releaseAssets: () => void = () => undefined;
+    const assetsReleased = new Promise<void>(resolve => {
+      releaseAssets = resolve;
+    });
+    endpoints.assets.mockImplementation(async args => {
+      await assetsReleased;
+      return dadaAssetsHandler(args);
+    });
+    const { user } = renderAccount(baseAccount);
+
+    await user.press(await screen.findByTestId(`assetItem-${baseAccount.currency.name}`));
+    act(() => currentNavigation?.navigate(ScreenName.MarketList));
+    expect(await screen.findByTestId("other-screen")).toBeVisible();
+    releaseAssets();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+
+    expect(screen.queryByTestId("asset-detail-target")).toBeNull();
   });
 
   it.each([
