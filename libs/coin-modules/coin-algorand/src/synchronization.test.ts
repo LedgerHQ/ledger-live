@@ -1,5 +1,8 @@
+import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
+import type { Account } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
+import { lastValueFrom } from "rxjs";
 import { setCoinConfig } from "./config";
 import { mockAlgorandConfig } from "./test/context";
 
@@ -617,6 +620,118 @@ describe("Synchronization", () => {
           accountAddress,
           50000001,
         );
+      });
+    });
+
+    describe("an account the generic bridge synced (kill switch rollback)", () => {
+      const accountAddress = "ALGO_ADDRESS";
+      const accountId = "js:2:algorand:ALGO_ADDRESS:";
+      const genericTokenAccountId = `${accountId}+algorand%2Fasa%2F1`;
+      const asaTransfer = {
+        id: "TX_ASA",
+        type: AlgoTransactionType.ASSET_TRANSFER,
+        senderAddress: "OTHER_ADDRESS",
+        timestamp: "1700000000",
+        round: 49999000,
+        fee: new BigNumber("1000"),
+        senderRewards: new BigNumber("0"),
+        recipientRewards: new BigNumber("0"),
+        details: {
+          assetAmount: new BigNumber("100"),
+          assetId: "1",
+          assetRecipientAddress: accountAddress,
+        },
+      };
+      const genericSyncedAccount = {
+        syncHash: "0x1a2b",
+        operations: [{ id: "generic-parent-op", hash: "TX_ASA", blockHeight: 49999000 }],
+        subAccounts: [
+          {
+            id: genericTokenAccountId,
+            type: "TokenAccount",
+            token: { id: "algorand/asa/1", ticker: "USDC" },
+            operations: [
+              { id: "generic-token-op", accountId: genericTokenAccountId, hash: "TX_ASA" },
+            ],
+          },
+        ],
+      };
+
+      beforeEach(() => {
+        jest.spyOn(network, "getAccount").mockResolvedValue({
+          round: 50000000,
+          balance: new BigNumber("5000000"),
+          pendingRewards: new BigNumber("0"),
+          assets: [{ assetId: "1", balance: new BigNumber("100") }],
+        } as never);
+        jest.spyOn(network, "getAllAccountTransactions").mockResolvedValue([asaTransfer]);
+      });
+
+      it("syncs from scratch and rebuilds token accounts with legacy ids", async () => {
+        const result = await getAccountShape(
+          {
+            address: accountAddress,
+            initialAccount: genericSyncedAccount,
+            currency: { id: "algorand" },
+            derivationMode: "",
+          } as never,
+          {} as never,
+        );
+
+        expect(network.getAllAccountTransactions).toHaveBeenCalledWith(
+          mockAlgorandConfig,
+          accountAddress,
+          0,
+        );
+        expect(result.operations.map(op => op.id)).not.toContain("generic-parent-op");
+        expect(result.subAccounts).toEqual([
+          expect.objectContaining({
+            id: `${accountId}+1`,
+            operations: [expect.objectContaining({ accountId: `${accountId}+1` })],
+          }),
+        ]);
+        expect(result).toHaveProperty("syncHash", undefined);
+      });
+
+      it("keeps syncing incrementally an account the legacy bridge synced", async () => {
+        const result = await getAccountShape(
+          {
+            address: accountAddress,
+            initialAccount: { ...genericSyncedAccount, syncHash: undefined },
+            currency: { id: "algorand" },
+            derivationMode: "",
+          } as never,
+          {} as never,
+        );
+
+        expect(network.getAllAccountTransactions).toHaveBeenCalledWith(
+          mockAlgorandConfig,
+          accountAddress,
+          49999001,
+        );
+        expect(result.operations.map(op => op.id)).toContain("generic-parent-op");
+      });
+
+      it("drops the stored operations instead of merging them", async () => {
+        const initial = {
+          type: "Account",
+          id: accountId,
+          currency: getCryptoCurrencyById("algorand"),
+          freshAddress: accountAddress,
+          derivationMode: "",
+          index: 0,
+          seedIdentifier: accountAddress,
+          balance: new BigNumber(0),
+          spendableBalance: new BigNumber(0),
+          pendingOperations: [],
+          ...genericSyncedAccount,
+        } as unknown as Account;
+
+        const updater = await lastValueFrom(sync(initial, {} as never));
+        const synced = updater(initial);
+
+        expect(synced.operations.map(op => op.id)).not.toContain("generic-parent-op");
+        expect(synced.syncHash).toBeUndefined();
       });
     });
 

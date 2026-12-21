@@ -34,6 +34,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadBridgeApi: () => import("../families/algorand/bridge/api").then(m => m.default),
     loadAccountRawAssign: () =>
       import("../families/algorand/accountRawAssign").then(m => m.default),
+    loadBridgeExtensions: () =>
+      import("../families/algorand/bridgeExtensions").then(m => m.default),
   },
   {
     family: "aptos",
