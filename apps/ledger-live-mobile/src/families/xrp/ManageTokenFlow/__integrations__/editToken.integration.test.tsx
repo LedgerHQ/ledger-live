@@ -1,6 +1,6 @@
 import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import React from "react";
-import { Text } from "react-native";
+import { Platform, Text } from "react-native";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -12,6 +12,7 @@ import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/
 import { MAX_TRUST_LIMIT } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import { HttpResponse, http, server } from "@tests/server";
 import { act, fireEvent, render, screen, waitFor } from "@tests/test-renderer";
+import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
 import { buildDeviceInitializationInput } from "LLM/components/DeviceIntentExecutor";
 import { updateAccount } from "~/actions/accounts";
 import { NavigatorName, ScreenName } from "~/const";
@@ -591,6 +592,26 @@ describe("XRP edit token flow (integration)", () => {
 
       expect(getLimitInput()).toHaveDisplayValue("");
       expect(screen.getByText("RLUSD")).toBeVisible();
+    });
+
+    describe("with the keyboard open", () => {
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
+
+      it("keeps Confirm above the Android keyboard", async () => {
+        jest.replaceProperty(Platform, "OS", "android");
+        const showKeyboard = mockKeyboardEvents();
+        const { user } = await renderEditDetails();
+        await openBalanceLimit(user);
+
+        const contentBottom = await contentBottomWithKeyboard(
+          screen.getByTestId("xrp-limit-confirm"),
+          showKeyboard,
+        );
+
+        expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+      });
     });
 
     it("titles the screen Balance limit and describes it", async () => {

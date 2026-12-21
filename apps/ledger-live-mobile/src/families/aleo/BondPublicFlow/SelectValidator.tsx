@@ -1,6 +1,7 @@
 import { TrackScreen } from "@shared/analytics-react";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { FlatList, StyleSheet, View } from "react-native";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { FlatList, KeyboardAvoidingView, StyleSheet, View } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { useTheme } from "styled-components/native";
@@ -27,6 +28,7 @@ type Props = BaseComposite<
 >;
 
 export default function SelectValidator({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [search, setSearch] = useState("");
@@ -126,72 +128,78 @@ export default function SelectValidator({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={rootStyle}>
-      <TrackScreen
-        category="BondPublicFlow"
-        name="SelectValidator"
-        flow="stake"
-        action="bond"
-        currency="aleo"
-      />
-      {lockedValidator ? (
-        <View style={styles.hints}>
-          <Alert type="primary">
-            <Trans i18nKey="aleo.bond.selectValidator.lockedHint" />
-          </Alert>
-          {!!error && !selectedValidator && (
-            <Alert type="warning" testID="aleo-bond-validator-metadata-error">
-              <Trans i18nKey="aleo.bond.selectValidator.metadataError" />
-            </Alert>
-          )}
-        </View>
-      ) : (
-        <Box mx={6} mt={3} mb={4}>
-          <SearchInput
-            returnKeyType="search"
-            maxLength={50}
-            onChange={setSearch}
-            placeholder={t("common.search")}
-            value={search}
-            numberOfLines={1}
-            testID="delegation-search-pool-input"
-          />
-        </Box>
-      )}
-      {missingLockedAddress ? (
-        <View style={styles.content}>
-          <View style={styles.missingLocked}>
-            <Text variant="body" fontWeight="semiBold" color="neutral.c100">
-              {shortAddressPreview(missingLockedAddress)}
-            </Text>
-          </View>
-        </View>
-      ) : (
-        <FlatList
-          style={styles.content}
-          data={filtered}
-          keyExtractor={validator => validator.address}
-          renderItem={({ item }) => (
-            <ValidatorRow
-              validator={item}
-              unit={unit}
-              isSelected={selectedAddress === item.address}
-              isLocked={!!lockedValidator}
-              onPress={onSelect}
-            />
-          )}
+      <KeyboardAvoidingView
+        style={styles.root}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+      >
+        <TrackScreen
+          category="BondPublicFlow"
+          name="SelectValidator"
+          flow="stake"
+          action="bond"
+          currency="aleo"
         />
-      )}
-      <View style={styles.footer}>
-        <Button
-          type="main"
-          size="large"
-          onPress={onContinue}
-          disabled={!canContinue}
-          testID="aleo-bond-select-validator-continue"
-        >
-          {t("common.continue")}
-        </Button>
-      </View>
+        {lockedValidator ? (
+          <View style={styles.hints}>
+            <Alert type="primary">
+              <Trans i18nKey="aleo.bond.selectValidator.lockedHint" />
+            </Alert>
+            {!!error && !selectedValidator && (
+              <Alert type="warning" testID="aleo-bond-validator-metadata-error">
+                <Trans i18nKey="aleo.bond.selectValidator.metadataError" />
+              </Alert>
+            )}
+          </View>
+        ) : (
+          <Box mx={6} mt={3} mb={4}>
+            <SearchInput
+              returnKeyType="search"
+              maxLength={50}
+              onChange={setSearch}
+              placeholder={t("common.search")}
+              value={search}
+              numberOfLines={1}
+              testID="delegation-search-pool-input"
+            />
+          </Box>
+        )}
+        {missingLockedAddress ? (
+          <View style={styles.content}>
+            <View style={styles.missingLocked}>
+              <Text variant="body" fontWeight="semiBold" color="neutral.c100">
+                {shortAddressPreview(missingLockedAddress)}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <FlatList
+            style={styles.content}
+            data={filtered}
+            keyExtractor={validator => validator.address}
+            renderItem={({ item }) => (
+              <ValidatorRow
+                validator={item}
+                unit={unit}
+                isSelected={selectedAddress === item.address}
+                isLocked={!!lockedValidator}
+                onPress={onSelect}
+              />
+            )}
+          />
+        )}
+        <View style={styles.footer}>
+          <Button
+            type="main"
+            size="large"
+            onPress={onContinue}
+            disabled={!canContinue}
+            testID="aleo-bond-select-validator-continue"
+          >
+            {t("common.continue")}
+          </Button>
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

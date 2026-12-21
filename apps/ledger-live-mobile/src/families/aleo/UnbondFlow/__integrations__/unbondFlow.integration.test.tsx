@@ -1,7 +1,9 @@
 import React from "react";
 import BigNumber from "bignumber.js";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { Platform } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@tests/test-renderer";
+import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
 import type { AleoAccount } from "@ledgerhq/live-common/families/aleo/types";
 import { NotEnoughBalance, AmountRequired } from "@ledgerhq/ledger-wallet-framework/errors";
 import { TRANSACTION_TYPE } from "@ledgerhq/live-common/families/aleo/constants";
@@ -181,5 +183,24 @@ describe("Aleo unbond flow (integration)", () => {
 
     await waitFor(() => expect(screen.getByText("Sorry, insufficient funds")).toBeVisible());
     expect(screen.getByTestId("aleo-unbond-amount-continue")).toBeDisabled();
+  });
+
+  describe("with the keyboard open", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("keeps Continue above the Android keyboard", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      renderFlowAt(BONDED_ACCOUNT);
+
+      const contentBottom = await contentBottomWithKeyboard(
+        await screen.findByTestId("aleo-unbond-amount-continue"),
+        showKeyboard,
+      );
+
+      expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+    });
   });
 });

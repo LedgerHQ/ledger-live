@@ -1,4 +1,5 @@
 import React from "react";
+import { KeyboardAvoidingView, StyleSheet } from "react-native";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { NetworkFeesViewModel } from "../../../types";
 import type { CoinControlDisplayData } from "@ledgerhq/live-common/bridge/descriptor/types";
@@ -59,39 +60,45 @@ export function CoinControlScreenView({
   hasAmount,
 }: CoinControlScreenViewProps) {
   return (
-    <SendFlowLayout>
-      <Box lx={{ marginHorizontal: "-s8", flex: 1, gap: "s16" }}>
-        <StrategySelect
-          value={utxoDisplayData?.pickingStrategyValue?.toString() ?? ""}
-          options={strategyOptionsWithLabels}
-          onValueChange={onSelectStrategy}
-          strategyLabel={strategyLabel}
+    <KeyboardAvoidingView style={styles.keyboardAvoider} behavior="padding">
+      <SendFlowLayout>
+        <Box lx={{ marginHorizontal: "-s8", flex: 1, gap: "s16" }}>
+          <StrategySelect
+            value={utxoDisplayData?.pickingStrategyValue?.toString() ?? ""}
+            options={strategyOptionsWithLabels}
+            onValueChange={onSelectStrategy}
+            strategyLabel={strategyLabel}
+          />
+          <AmountInput
+            onAmountChange={onAmountChange}
+            amount={amountValue}
+            errorMessage={amountError}
+            amountToSendLabel={amountToSendLabel}
+          />
+          <UtxoSelector
+            utxoDisplayData={utxoDisplayData}
+            coinToSendLabel={coinToSendLabel}
+            isCustomPickingStrategy={isCustomPickingStrategy}
+            onToggleUtxoExclusion={onToggleUtxoExclusion}
+            onInfoPress={onInfoPress}
+            hasAmount={hasAmount}
+          />
+        </Box>
+        <CoinControlFooter
+          changeToReturn={changeToReturn}
+          networkFees={networkFees}
+          reviewLabel={reviewLabel}
+          reviewShowIcon={reviewShowIcon}
+          reviewDisabled={reviewDisabled}
+          reviewLoading={reviewLoading}
+          onReview={onReview}
+          onGetFunds={onGetFunds}
         />
-        <AmountInput
-          onAmountChange={onAmountChange}
-          amount={amountValue}
-          errorMessage={amountError}
-          amountToSendLabel={amountToSendLabel}
-        />
-        <UtxoSelector
-          utxoDisplayData={utxoDisplayData}
-          coinToSendLabel={coinToSendLabel}
-          isCustomPickingStrategy={isCustomPickingStrategy}
-          onToggleUtxoExclusion={onToggleUtxoExclusion}
-          onInfoPress={onInfoPress}
-          hasAmount={hasAmount}
-        />
-      </Box>
-      <CoinControlFooter
-        changeToReturn={changeToReturn}
-        networkFees={networkFees}
-        reviewLabel={reviewLabel}
-        reviewShowIcon={reviewShowIcon}
-        reviewDisabled={reviewDisabled}
-        reviewLoading={reviewLoading}
-        onReview={onReview}
-        onGetFunds={onGetFunds}
-      />
-    </SendFlowLayout>
+      </SendFlowLayout>
+    </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  keyboardAvoider: { flex: 1 },
+});

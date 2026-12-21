@@ -1,5 +1,6 @@
-import React, { useCallback } from "react";
-import { ScrollView, View } from "react-native";
+import React, { useCallback, useContext } from "react";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { useIsFocused } from "@react-navigation/native";
@@ -33,6 +34,7 @@ type Props = BaseComposite<
 >;
 
 export default function Amount({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const { colors } = useTheme();
   const isFocused = useIsFocused();
@@ -116,110 +118,116 @@ export default function Amount({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.root} edges={["bottom"]}>
-      <TrackScreen
-        category="StacksStakingFlow"
-        name="Amount"
-        flow="stake"
-        action="delegate"
-        currency="stx"
-      />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={styles.root}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
       >
-        <View style={styles.alert}>
-          <Alert type="hint">
-            <Trans i18nKey="stacks.stake.amount.disclaimer" />
-          </Alert>
-        </View>
-        {preparationError ? (
-          <View style={styles.alert} testID="stacks-stake-amount-error">
-            <Alert type="error">
-              <TranslatedError error={preparationError} />
+        <TrackScreen
+          category="StacksStakingFlow"
+          name="Amount"
+          flow="stake"
+          action="delegate"
+          currency="stx"
+        />
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.alert}>
+            <Alert type="hint">
+              <Trans i18nKey="stacks.stake.amount.disclaimer" />
             </Alert>
-            <Button
-              mt={4}
-              outline
-              type="main"
-              size="large"
-              onPress={retry}
-              pending={retrying}
-              disabled={retrying}
-              testID="stacks-stake-amount-retry"
-            >
-              {t("common.retry")}
-            </Button>
           </View>
-        ) : null}
-        <View style={styles.amountInputHeightGuard}>
-          <AmountInput
-            account={account}
-            value={amount}
-            onChange={onChange}
-            error={amountError}
-            warning={warning}
-            testID="stacks-stake-amount-input"
-          />
-        </View>
-        <View style={styles.spacer} />
-        <View style={[styles.details, { borderTopColor: colors.neutral.c30 }]}>
-          <View style={styles.detailsRow}>
-            <Text variant="small" color="neutral.c70">
-              <Trans i18nKey="stacks.stake.amount.pool" />
-            </Text>
-            <Text
-              variant="small"
-              fontWeight="semiBold"
-              color="neutral.c100"
-              testID="stacks-stake-pool-value"
-            >
-              {shortAddressPreview(valAddress)}
-            </Text>
+          {preparationError ? (
+            <View style={styles.alert} testID="stacks-stake-amount-error">
+              <Alert type="error">
+                <TranslatedError error={preparationError} />
+              </Alert>
+              <Button
+                mt={4}
+                outline
+                type="main"
+                size="large"
+                onPress={retry}
+                pending={retrying}
+                disabled={retrying}
+                testID="stacks-stake-amount-retry"
+              >
+                {t("common.retry")}
+              </Button>
+            </View>
+          ) : null}
+          <View style={styles.amountInputHeightGuard}>
+            <AmountInput
+              account={account}
+              value={amount}
+              onChange={onChange}
+              error={amountError}
+              warning={warning}
+              testID="stacks-stake-amount-input"
+            />
           </View>
-          <View style={styles.detailsRow}>
-            <Text variant="small" color="neutral.c70">
-              <Trans i18nKey="stacks.stake.amount.numCycles" />
-            </Text>
-            <Text
-              variant="small"
-              fontWeight="semiBold"
-              color="neutral.c100"
-              testID="stacks-stake-num-cycles-value"
-            >
-              {numCycles}
-            </Text>
+          <View style={styles.spacer} />
+          <View style={[styles.details, { borderTopColor: colors.neutral.c30 }]}>
+            <View style={styles.detailsRow}>
+              <Text variant="small" color="neutral.c70">
+                <Trans i18nKey="stacks.stake.amount.pool" />
+              </Text>
+              <Text
+                variant="small"
+                fontWeight="semiBold"
+                color="neutral.c100"
+                testID="stacks-stake-pool-value"
+              >
+                {shortAddressPreview(valAddress)}
+              </Text>
+            </View>
+            <View style={styles.detailsRow}>
+              <Text variant="small" color="neutral.c70">
+                <Trans i18nKey="stacks.stake.amount.numCycles" />
+              </Text>
+              <Text
+                variant="small"
+                fontWeight="semiBold"
+                color="neutral.c100"
+                testID="stacks-stake-num-cycles-value"
+              >
+                {numCycles}
+              </Text>
+            </View>
+            <View style={styles.detailsRow}>
+              <Text variant="small" color="neutral.c70">
+                <Trans i18nKey="stacks.stake.amount.available" />
+              </Text>
+              <Text variant="small" fontWeight="semiBold" color="neutral.c100">
+                <CurrencyUnitValue unit={unit} value={account.spendableBalance} showCode />
+              </Text>
+            </View>
+            <View style={styles.detailsRow}>
+              <Text variant="small" color="neutral.c70">
+                <Trans i18nKey="send.summary.fees" />
+              </Text>
+              <Text variant="small" fontWeight="semiBold" color="neutral.c100">
+                {bridgePending || !feeResolved ? (
+                  "-"
+                ) : (
+                  <CurrencyUnitValue unit={unit} value={status.estimatedFees} showCode />
+                )}
+              </Text>
+            </View>
           </View>
-          <View style={styles.detailsRow}>
-            <Text variant="small" color="neutral.c70">
-              <Trans i18nKey="stacks.stake.amount.available" />
-            </Text>
-            <Text variant="small" fontWeight="semiBold" color="neutral.c100">
-              <CurrencyUnitValue unit={unit} value={account.spendableBalance} showCode />
-            </Text>
-          </View>
-          <View style={styles.detailsRow}>
-            <Text variant="small" color="neutral.c70">
-              <Trans i18nKey="send.summary.fees" />
-            </Text>
-            <Text variant="small" fontWeight="semiBold" color="neutral.c100">
-              {bridgePending || !feeResolved ? (
-                "-"
-              ) : (
-                <CurrencyUnitValue unit={unit} value={status.estimatedFees} showCode />
-              )}
-            </Text>
-          </View>
-        </View>
-      </ScrollView>
-      <ContinueFooter
-        // Already shown, with its Retry, in the alert above.
-        bridgeError={null}
-        onContinue={onContinue}
-        disabled={continueDisabled}
-        pending={bridgePending || (!startBurnHtResolved && !poxError)}
-        testID="stacks-stake-amount-continue"
-      />
+        </ScrollView>
+        <ContinueFooter
+          // Already shown, with its Retry, in the alert above.
+          bridgeError={null}
+          onContinue={onContinue}
+          disabled={continueDisabled}
+          pending={bridgePending || (!startBurnHtResolved && !poxError)}
+          testID="stacks-stake-amount-continue"
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

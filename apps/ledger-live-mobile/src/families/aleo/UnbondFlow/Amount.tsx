@@ -1,6 +1,7 @@
 import { TrackScreen } from "@shared/analytics-react";
-import React, { useCallback } from "react";
-import { ScrollView, View } from "react-native";
+import React, { useCallback, useContext } from "react";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { useTheme } from "styled-components/native";
@@ -33,6 +34,7 @@ type Props = BaseComposite<
 >;
 
 export default function Amount({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { colors } = useTheme();
   const { account, parentAccount } = useAccountScreen(route);
 
@@ -101,92 +103,98 @@ export default function Amount({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.root} edges={["bottom"]}>
-      <TrackScreen
-        category="UnbondFlow"
-        name="Amount"
-        flow="unbond"
-        action="unbonding"
-        currency="aleo"
-      />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={styles.root}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
       >
-        <View style={styles.alert}>
-          <Alert type="hint" testID="aleo-unbond-below-minimum-alert">
-            <Trans
-              i18nKey="aleo.unbond.amount.belowMinimum"
-              components={{
-                minimum: (
-                  <CurrencyUnitValue
-                    unit={unit}
-                    value={new BigNumber(MIN_DELEGATOR_STAKE_MICROCREDITS)}
-                    showCode
-                  />
-                ),
-              }}
-            />
-          </Alert>
-        </View>
-        <View style={styles.amountInputHeightGuard}>
-          <AmountInput
-            account={account}
-            value={amount}
-            onChange={onChange}
-            editable={!useAllAmount}
-            error={error}
-            warning={warning}
-            testID="aleo-unbond-amount-input"
-          />
-        </View>
-        <View style={styles.spacer} />
-        <View style={[styles.details, { borderTopColor: colors.neutral.c30 }]}>
-          <View style={styles.detailsRow}>
-            <Text variant="small" color="neutral.c70">
-              <Trans i18nKey="aleo.unbond.amount.bondedAmount" />{" "}
-              <Text
-                variant="small"
-                fontWeight="semiBold"
-                color="neutral.c100"
-                testID="aleo-unbond-amount-value"
-              >
-                <CurrencyUnitValue unit={unit} value={bondedBalance} showCode />
-              </Text>
-            </Text>
-            <View style={styles.switchRow}>
-              <Text variant="small" color="neutral.c70" mr={3}>
-                <Trans i18nKey="aleo.unbond.amount.max" />
-              </Text>
-              <Switch
-                checked={!!useAllAmount}
-                onChange={setUseAllAmount}
-                disabled={bridgePending}
-                testID="aleo-unbond-use-all-amount"
+        <TrackScreen
+          category="UnbondFlow"
+          name="Amount"
+          flow="unbond"
+          action="unbonding"
+          currency="aleo"
+        />
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.alert}>
+            <Alert type="hint" testID="aleo-unbond-below-minimum-alert">
+              <Trans
+                i18nKey="aleo.unbond.amount.belowMinimum"
+                components={{
+                  minimum: (
+                    <CurrencyUnitValue
+                      unit={unit}
+                      value={new BigNumber(MIN_DELEGATOR_STAKE_MICROCREDITS)}
+                      showCode
+                    />
+                  ),
+                }}
               />
+            </Alert>
+          </View>
+          <View style={styles.amountInputHeightGuard}>
+            <AmountInput
+              account={account}
+              value={amount}
+              onChange={onChange}
+              editable={!useAllAmount}
+              error={error}
+              warning={warning}
+              testID="aleo-unbond-amount-input"
+            />
+          </View>
+          <View style={styles.spacer} />
+          <View style={[styles.details, { borderTopColor: colors.neutral.c30 }]}>
+            <View style={styles.detailsRow}>
+              <Text variant="small" color="neutral.c70">
+                <Trans i18nKey="aleo.unbond.amount.bondedAmount" />{" "}
+                <Text
+                  variant="small"
+                  fontWeight="semiBold"
+                  color="neutral.c100"
+                  testID="aleo-unbond-amount-value"
+                >
+                  <CurrencyUnitValue unit={unit} value={bondedBalance} showCode />
+                </Text>
+              </Text>
+              <View style={styles.switchRow}>
+                <Text variant="small" color="neutral.c70" mr={3}>
+                  <Trans i18nKey="aleo.unbond.amount.max" />
+                </Text>
+                <Switch
+                  checked={!!useAllAmount}
+                  onChange={setUseAllAmount}
+                  disabled={bridgePending}
+                  testID="aleo-unbond-use-all-amount"
+                />
+              </View>
+            </View>
+            <View style={styles.detailsRow}>
+              <Text variant="small" color="neutral.c70">
+                <Trans i18nKey="send.summary.fees" />
+              </Text>
+              <Text variant="small" fontWeight="semiBold" color="neutral.c100">
+                {bridgePending ? (
+                  "-"
+                ) : (
+                  <CurrencyUnitValue unit={unit} value={status.estimatedFees} showCode />
+                )}
+              </Text>
             </View>
           </View>
-          <View style={styles.detailsRow}>
-            <Text variant="small" color="neutral.c70">
-              <Trans i18nKey="send.summary.fees" />
-            </Text>
-            <Text variant="small" fontWeight="semiBold" color="neutral.c100">
-              {bridgePending ? (
-                "-"
-              ) : (
-                <CurrencyUnitValue unit={unit} value={status.estimatedFees} showCode />
-              )}
-            </Text>
-          </View>
-        </View>
-      </ScrollView>
-      <AmountContinueFooter
-        bridgeError={bridgeError}
-        onContinue={onContinue}
-        disabled={continueDisabled}
-        pending={bridgePending}
-        testID="aleo-unbond-amount-continue"
-      />
+        </ScrollView>
+        <AmountContinueFooter
+          bridgeError={bridgeError}
+          onContinue={onContinue}
+          disabled={continueDisabled}
+          pending={bridgePending}
+          testID="aleo-unbond-amount-continue"
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

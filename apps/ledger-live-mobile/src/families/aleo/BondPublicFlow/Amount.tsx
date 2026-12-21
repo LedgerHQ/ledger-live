@@ -1,6 +1,7 @@
 import { TrackScreen } from "@shared/analytics-react";
-import React, { useCallback } from "react";
-import { ScrollView, View } from "react-native";
+import React, { useCallback, useContext } from "react";
+import { KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { useTheme } from "styled-components/native";
@@ -29,6 +30,7 @@ type Props = BaseComposite<
 >;
 
 export default function Amount({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { account, parentAccount } = useAccountScreen(route);
@@ -122,148 +124,154 @@ export default function Amount({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.root} edges={["bottom"]}>
-      <TrackScreen
-        category="BondPublicFlow"
-        name="Amount"
-        flow="stake"
-        action="bond"
-        currency="aleo"
-      />
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardAvoidingView
+        style={styles.root}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
       >
-        <View style={styles.alert}>
-          <Alert type="hint">
-            <Trans
-              i18nKey="aleo.bond.amount.stakingAlert"
-              components={{
-                minimum: (
-                  <CurrencyUnitValue
-                    unit={unit}
-                    value={new BigNumber(MIN_DELEGATOR_STAKE_MICROCREDITS)}
-                    showCode
-                  />
-                ),
-              }}
-            />
-          </Alert>
-        </View>
-        {belowMinimum && (
+        <TrackScreen
+          category="BondPublicFlow"
+          name="Amount"
+          flow="stake"
+          action="bond"
+          currency="aleo"
+        />
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.alert}>
-            <Alert type="warning">
+            <Alert type="hint">
               <Trans
-                i18nKey="aleo.bond.amount.belowMinimum"
+                i18nKey="aleo.bond.amount.stakingAlert"
                 components={{
-                  missing: (
+                  minimum: (
                     <CurrencyUnitValue
                       unit={unit}
-                      value={minBondAmount.minus(effectiveSpendable)}
+                      value={new BigNumber(MIN_DELEGATOR_STAKE_MICROCREDITS)}
                       showCode
                     />
                   ),
-                  minimum: <CurrencyUnitValue unit={unit} value={minBondAmount} showCode />,
                 }}
               />
             </Alert>
           </View>
-        )}
-        <View style={styles.amountInputHeightGuard}>
-          <AmountInput
-            account={account}
-            value={amount}
-            onChange={onChange}
-            editable={!useAllAmount}
-            error={error}
-            warning={warning}
-            testID="aleo-bond-amount-input"
-          />
-        </View>
-        {showChangeValidator && (
-          <Button
-            outline
-            type="main"
-            size="large"
-            onPress={onChangeValidator}
-            testID="aleo-bond-change-validator"
-          >
-            {t("aleo.bond.amount.changeValidator")}
-          </Button>
-        )}
-        <View style={styles.spacer} />
-        <View style={[styles.details, { borderTopColor: colors.neutral.c30 }]}>
-          <View style={styles.detailsRow}>
-            <Text variant="small" color="neutral.c70">
-              <Trans i18nKey="aleo.bond.amount.available" />{" "}
-              <CurrencyUnitValue unit={unit} value={spendable} showCode />
-            </Text>
-            <View style={styles.switchRow}>
-              <Text variant="small" color="neutral.c70" mr={3}>
-                <Trans i18nKey="aleo.bond.amount.max" />
-              </Text>
-              <Switch
-                checked={!!useAllAmount}
-                onChange={setUseAllAmount}
-                disabled={bridgePending}
-                testID="aleo-bond-use-all-amount"
-              />
-            </View>
-          </View>
-          <View style={styles.detailsRow}>
-            <Text variant="small" color="neutral.c70">
-              <Trans i18nKey="send.summary.fees" />
-            </Text>
-            <Text variant="small" fontWeight="semiBold" color="neutral.c100">
-              {bridgePending ? (
-                "-"
-              ) : (
-                <CurrencyUnitValue unit={unit} value={status.estimatedFees} showCode />
-              )}
-            </Text>
-          </View>
-          {isTopUp ? (
-            <View>
-              <Text variant="small" color="neutral.c70">
+          {belowMinimum && (
+            <View style={styles.alert}>
+              <Alert type="warning">
                 <Trans
-                  i18nKey="aleo.bond.amount.minimumTopUp"
+                  i18nKey="aleo.bond.amount.belowMinimum"
                   components={{
-                    missing: <CurrencyUnitValue unit={unit} value={minBondAmount} showCode />,
-                    total: (
+                    missing: (
                       <CurrencyUnitValue
                         unit={unit}
-                        value={new BigNumber(MIN_DELEGATOR_STAKE_MICROCREDITS)}
+                        value={minBondAmount.minus(effectiveSpendable)}
                         showCode
                       />
                     ),
+                    minimum: <CurrencyUnitValue unit={unit} value={minBondAmount} showCode />,
                   }}
                 />
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.detailsRow}>
-              <Text variant="small" color="neutral.c70">
-                <Trans i18nKey="aleo.bond.amount.minimumLabel" />
-              </Text>
-              <Text
-                variant="small"
-                fontWeight="semiBold"
-                color="neutral.c100"
-                testID="aleo-bond-minimum-value"
-              >
-                <CurrencyUnitValue unit={unit} value={minBondAmount} showCode />
-              </Text>
+              </Alert>
             </View>
           )}
-        </View>
-      </ScrollView>
-      <AmountContinueFooter
-        bridgeError={bridgeError}
-        onContinue={onContinue}
-        disabled={continueDisabled}
-        pending={bridgePending}
-        testID="aleo-bond-amount-continue"
-      />
+          <View style={styles.amountInputHeightGuard}>
+            <AmountInput
+              account={account}
+              value={amount}
+              onChange={onChange}
+              editable={!useAllAmount}
+              error={error}
+              warning={warning}
+              testID="aleo-bond-amount-input"
+            />
+          </View>
+          {showChangeValidator && (
+            <Button
+              outline
+              type="main"
+              size="large"
+              onPress={onChangeValidator}
+              testID="aleo-bond-change-validator"
+            >
+              {t("aleo.bond.amount.changeValidator")}
+            </Button>
+          )}
+          <View style={styles.spacer} />
+          <View style={[styles.details, { borderTopColor: colors.neutral.c30 }]}>
+            <View style={styles.detailsRow}>
+              <Text variant="small" color="neutral.c70">
+                <Trans i18nKey="aleo.bond.amount.available" />{" "}
+                <CurrencyUnitValue unit={unit} value={spendable} showCode />
+              </Text>
+              <View style={styles.switchRow}>
+                <Text variant="small" color="neutral.c70" mr={3}>
+                  <Trans i18nKey="aleo.bond.amount.max" />
+                </Text>
+                <Switch
+                  checked={!!useAllAmount}
+                  onChange={setUseAllAmount}
+                  disabled={bridgePending}
+                  testID="aleo-bond-use-all-amount"
+                />
+              </View>
+            </View>
+            <View style={styles.detailsRow}>
+              <Text variant="small" color="neutral.c70">
+                <Trans i18nKey="send.summary.fees" />
+              </Text>
+              <Text variant="small" fontWeight="semiBold" color="neutral.c100">
+                {bridgePending ? (
+                  "-"
+                ) : (
+                  <CurrencyUnitValue unit={unit} value={status.estimatedFees} showCode />
+                )}
+              </Text>
+            </View>
+            {isTopUp ? (
+              <View>
+                <Text variant="small" color="neutral.c70">
+                  <Trans
+                    i18nKey="aleo.bond.amount.minimumTopUp"
+                    components={{
+                      missing: <CurrencyUnitValue unit={unit} value={minBondAmount} showCode />,
+                      total: (
+                        <CurrencyUnitValue
+                          unit={unit}
+                          value={new BigNumber(MIN_DELEGATOR_STAKE_MICROCREDITS)}
+                          showCode
+                        />
+                      ),
+                    }}
+                  />
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.detailsRow}>
+                <Text variant="small" color="neutral.c70">
+                  <Trans i18nKey="aleo.bond.amount.minimumLabel" />
+                </Text>
+                <Text
+                  variant="small"
+                  fontWeight="semiBold"
+                  color="neutral.c100"
+                  testID="aleo-bond-minimum-value"
+                >
+                  <CurrencyUnitValue unit={unit} value={minBondAmount} showCode />
+                </Text>
+              </View>
+            )}
+          </View>
+        </ScrollView>
+        <AmountContinueFooter
+          bridgeError={bridgeError}
+          onContinue={onContinue}
+          disabled={continueDisabled}
+          pending={bridgePending}
+          testID="aleo-bond-amount-continue"
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

@@ -1,8 +1,9 @@
 import React from "react";
 import BigNumber from "bignumber.js";
-import { TextInput } from "react-native";
+import { Platform, TextInput } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { fireEvent, render, screen, waitFor } from "@tests/test-renderer";
+import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
 import { shortAddressPreview } from "@ledgerhq/live-common/account/index";
 import type { AleoAccount } from "@ledgerhq/live-common/families/aleo/types";
 import { MIN_DELEGATOR_STAKE_MICROCREDITS } from "@ledgerhq/live-common/families/aleo/constants";
@@ -751,6 +752,38 @@ describe("Aleo bond flow (integration)", () => {
       await user.press(await screen.findByTestId("aleo-bond-change-validator"));
 
       await waitFor(() => expect(screen.getByText("Figment")).toBeVisible());
+    });
+  });
+
+  describe("with the keyboard open", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("keeps the Amount Continue above the Android keyboard", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      renderAmountStep();
+
+      const contentBottom = await contentBottomWithKeyboard(
+        await screen.findByTestId("aleo-bond-amount-continue"),
+        showKeyboard,
+      );
+
+      expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+    });
+
+    it("keeps the validator Continue above the Android keyboard", async () => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      renderSelectValidatorStep();
+
+      const contentBottom = await contentBottomWithKeyboard(
+        await screen.findByTestId("aleo-bond-select-validator-continue"),
+        showKeyboard,
+      );
+
+      expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
     });
   });
 });

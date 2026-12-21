@@ -1,6 +1,8 @@
 import React from "react";
 import BigNumber from "bignumber.js";
+import { Platform } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@tests/test-renderer";
+import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
 import { fetchPoxInfo } from "@ledgerhq/live-common/families/stacks/react";
 import { ScreenName } from "~/const";
 import Amount from "../StakingFlow/Amount";
@@ -164,5 +166,24 @@ describe("Stacks staking Amount", () => {
     fireEvent.changeText(screen.getByTestId("stacks-stake-amount-input"), "1000000");
     await waitFor(() => expect(mockFetchPoxInfo).toHaveBeenCalled());
     expect(continueButton()).toBeDisabled();
+  });
+
+  describe("with the keyboard open", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it("keeps Continue above the Android keyboard", async () => {
+      mockFetchPoxInfo.mockResolvedValue({ current_burnchain_block_height: 900_123 } as Awaited<
+        ReturnType<typeof fetchPoxInfo>
+      >);
+      jest.replaceProperty(Platform, "OS", "android");
+      const showKeyboard = mockKeyboardEvents();
+      renderScreen();
+
+      const contentBottom = await contentBottomWithKeyboard(continueButton(), showKeyboard);
+
+      expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+    });
   });
 });

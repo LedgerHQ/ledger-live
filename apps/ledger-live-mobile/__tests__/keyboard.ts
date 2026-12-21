@@ -1,0 +1,71 @@
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  StyleSheet,
+  type EmitterSubscription,
+  type KeyboardEvent,
+} from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
+import { act, fireEvent } from "@tests/test-renderer";
+
+export const WINDOW_HEIGHT = 800;
+export const KEYBOARD_HEIGHT = 300;
+export const KEYBOARD_TOP = WINDOW_HEIGHT - KEYBOARD_HEIGHT;
+
+type KeyboardListener = (event: KeyboardEvent) => void;
+
+export function mockKeyboardEvents() {
+  const listeners = new Map<string, Set<KeyboardListener>>();
+  jest.spyOn(Keyboard, "addListener").mockImplementation((eventName, listener) => {
+    const eventListeners = listeners.get(eventName) ?? new Set<KeyboardListener>();
+    eventListeners.add(listener);
+    listeners.set(eventName, eventListeners);
+    return {
+      remove: () => eventListeners.delete(listener),
+    } as unknown as EmitterSubscription;
+  });
+
+  return async function showAndroidKeyboard() {
+    const event = {
+      endCoordinates: { screenX: 0, screenY: KEYBOARD_TOP, width: 400, height: KEYBOARD_HEIGHT },
+    } as KeyboardEvent;
+    await act(async () => {
+      listeners.get("keyboardDidShow")?.forEach(listener => listener(event));
+    });
+  };
+}
+
+function findKeyboardAvoidingView(element: ReactTestInstance): ReactTestInstance {
+  for (let node: ReactTestInstance | null = element; node; node = node.parent) {
+    if (node.type === KeyboardAvoidingView) return node;
+  }
+  throw new Error("No KeyboardAvoidingView around the element: the keyboard covers it");
+}
+
+function findLaidOutFrame(avoidingView: ReactTestInstance): ReactTestInstance {
+  const [frame] = avoidingView.findAll(
+    node => typeof node.type === "string" && typeof node.props.onLayout === "function",
+  );
+  return frame;
+}
+
+export async function contentBottomWithKeyboard(
+  element: ReactTestInstance,
+  showKeyboard: () => Promise<void>,
+): Promise<number> {
+  const avoidingView = findKeyboardAvoidingView(element);
+  const frame = findLaidOutFrame(avoidingView);
+  await act(async () => {
+    fireEvent(frame, "layout", {
+      persist: () => undefined,
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: WINDOW_HEIGHT } },
+    });
+  });
+
+  await showKeyboard();
+
+  const laidOutFrame = findLaidOutFrame(avoidingView);
+  const style = StyleSheet.flatten(laidOutFrame.props.style) ?? {};
+  if (typeof style.height === "number") return style.height;
+  return WINDOW_HEIGHT - (typeof style.paddingBottom === "number" ? style.paddingBottom : 0);
+}

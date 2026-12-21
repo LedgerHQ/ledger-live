@@ -1,5 +1,5 @@
 import React from "react";
-import { Keyboard, Pressable } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet } from "react-native";
 import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
 import type {
   CustomFeeInputState,
@@ -44,37 +44,43 @@ export function CustomFeesScreenView({
   payFeesInLabel,
 }: CustomFeesScreenViewProps) {
   return (
-    <SendFlowLayout>
-      <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false}>
-        <Box lx={{ gap: "s24" }}>
-          {hasCustomAssets && assetOptions.length > 0 && (
-            <FeeAssetSelector
-              options={assetOptions}
-              selectedId={selectedAssetId}
-              onChange={onAssetChange}
-              payFeesInLabel={payFeesInLabel}
-            />
-          )}
+    <KeyboardAvoidingView style={styles.keyboardAvoider} behavior="padding">
+      <SendFlowLayout>
+        <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false}>
+          <Box lx={{ gap: "s24" }}>
+            {hasCustomAssets && assetOptions.length > 0 && (
+              <FeeAssetSelector
+                options={assetOptions}
+                selectedId={selectedAssetId}
+                onChange={onAssetChange}
+                payFeesInLabel={payFeesInLabel}
+              />
+            )}
 
-          {inputs.map(input => (
-            <CustomFeeInput
-              key={input.key}
-              input={input}
-              suggestedLabel={suggestedLabel}
-              onInputChange={onInputChange}
-              onInputClear={onInputClear}
-            />
-          ))}
+            {inputs.map(input => (
+              <CustomFeeInput
+                key={input.key}
+                input={input}
+                suggestedLabel={suggestedLabel}
+                onInputChange={onInputChange}
+                onInputClear={onInputClear}
+              />
+            ))}
 
-          {fiatLabel && <DescriptionRow label={fiatLabel} value={fiatValue ?? "—"} />}
-        </Box>
+            {fiatLabel && <DescriptionRow label={fiatLabel} value={fiatValue ?? "—"} />}
+          </Box>
 
-        <Box lx={{ flex: 1 }} />
+          <Box lx={{ flex: 1 }} />
 
-        <Button appearance="base" size="lg" onPress={onConfirm} disabled={isConfirmDisabled}>
-          {confirmLabel}
-        </Button>
-      </Pressable>
-    </SendFlowLayout>
+          <Button appearance="base" size="lg" onPress={onConfirm} disabled={isConfirmDisabled}>
+            {confirmLabel}
+          </Button>
+        </Pressable>
+      </SendFlowLayout>
+    </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  keyboardAvoider: { flex: 1 },
+});
