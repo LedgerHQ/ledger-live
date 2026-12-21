@@ -3,7 +3,6 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { Flex, Icons, rgba, Text } from "@ledgerhq/native-ui";
 import { useTranslation } from "~/context/Locale";
-import { Account } from "@ledgerhq/types-live";
 import SafeAreaView from "~/components/SafeAreaView";
 import Circle from "~/components/Circle";
 import CloseWithConfirmation from "LLM/components/CloseWithConfirmation";
@@ -20,6 +19,8 @@ const View = ({
   statusColor,
   emptyAccount,
   emptyAccountName,
+  cannotAddMessage,
+  cannotAddReason,
   currency,
   goToAccounts,
   handleOnCloseWarningScreen,
@@ -29,38 +30,51 @@ const View = ({
 
   return (
     <SafeAreaView edges={["left", "right", "bottom", "top"]} isFlex>
-      <TrackScreen category="Cant add a new account" addAccountFlow={addAccountFlow} />
+      {emptyAccount || cannotAddReason ? (
+        <TrackScreen
+          category="Cant add a new account"
+          reason={cannotAddReason}
+          addAccountFlow={addAccountFlow}
+        />
+      ) : null}
       <VerticalGradientBackground stopColor={statusColor} />
       <Flex alignItems="center" pt={space[10]}>
         <Circle size={24} bg={rgba(statusColor, 0.05)} style={styles.iconWrapper}>
           <Icons.WarningFill size="L" color={statusColor} />
         </Circle>
         <Text style={styles.title}>
-          {t("addAccounts.addAccountsWarning.cantCreateAccount.title", {
-            accountName: emptyAccountName,
-          })}
+          {emptyAccount
+            ? t("addAccounts.addAccountsWarning.cantCreateAccount.title", {
+                accountName: emptyAccountName,
+              })
+            : t("addAccounts.addAccountsWarning.noAccountToCreate.title", {
+                currency: currency?.name,
+              })}
         </Text>
         <Text style={styles.desc} variant="bodyLineHeight" color="neutral.c70">
-          {t("addAccounts.addAccountsWarning.cantCreateAccount.body", {
-            accountName: emptyAccountName,
-          })}
+          {emptyAccount
+            ? t("addAccounts.addAccountsWarning.cantCreateAccount.body", {
+                accountName: emptyAccountName,
+              })
+            : cannotAddMessage}
         </Text>
       </Flex>
       <Flex flex={1} px={space[6]} flexDirection="row" justifyContent="center">
-        <AnimatedAccountItem
-          item={emptyAccount as Account}
-          onPress={goToAccounts(emptyAccount?.id as string)}
-        >
-          <Icons.ChevronRight color="neutral.c100" />
-        </AnimatedAccountItem>
+        {emptyAccount ? (
+          <AnimatedAccountItem item={emptyAccount} onPress={goToAccounts(emptyAccount.id)}>
+            <Icons.ChevronRight color="neutral.c100" />
+          </AnimatedAccountItem>
+        ) : null}
       </Flex>
       <Flex px={6} rowGap={6}>
-        <AddFundsButton
-          accounts={[emptyAccount as Account]}
-          currency={currency}
-          sourceScreenName={AnalyticPages.AddAccountWarning}
-          addAccountFlow={addAccountFlow}
-        />
+        {emptyAccount ? (
+          <AddFundsButton
+            accounts={[emptyAccount]}
+            currency={currency}
+            sourceScreenName={AnalyticPages.AddAccountWarning}
+            addAccountFlow={addAccountFlow}
+          />
+        ) : null}
         <CloseWithConfirmation
           showButton
           buttonText={t("addAccounts.addAccountsSuccess.ctaClose")}

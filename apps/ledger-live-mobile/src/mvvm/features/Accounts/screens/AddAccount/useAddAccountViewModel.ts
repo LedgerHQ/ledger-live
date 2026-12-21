@@ -11,6 +11,7 @@ import { blockPasswordLock } from "~/actions/appstate";
 import { useSelector, useDispatch } from "~/context/hooks";
 import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import { useFeature } from "@features/platform-feature-flags";
+import { readOnlyModeEnabledSelector } from "~/reducers/settings";
 import { useModularDrawerController } from "LLM/features/ModularDrawer";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { TokenCurrency } from "@domain/entity-currency-token";
@@ -34,10 +35,15 @@ const useAddAccountViewModel = ({ isOpened, onClose, currency }: AddAccountDrawe
   const { openDrawer } = useModularDrawerController();
   const deviceIntentStep = useActivationDeviceIntentStep();
 
+  const walletSyncFeatureFlag = useFeature("llmWalletSync");
+  const isReadOnlyModeEnabled = useSelector(readOnlyModeEnabledSelector);
+
   const shouldOpenModularDrawerDirectly = ledgerSyncOptimisationFlag?.enabled && isLedgerSyncActive;
+  const hasOnlyLedgerDeviceMethod = !isReadOnlyModeEnabled && !walletSyncFeatureFlag?.enabled;
+  const skipMethodSelection = shouldOpenModularDrawerDirectly || hasOnlyLedgerDeviceMethod;
 
   useEffect(() => {
-    if (isOpened && shouldOpenModularDrawerDirectly) {
+    if (isOpened && skipMethodSelection) {
       const currenciesToUse = currency ? [currency.id] : undefined;
       openDrawer({
         currencies: currenciesToUse,
@@ -48,7 +54,7 @@ const useAddAccountViewModel = ({ isOpened, onClose, currency }: AddAccountDrawe
       });
       onClose();
     }
-  }, [isOpened, shouldOpenModularDrawerDirectly, currency, openDrawer, onClose]);
+  }, [isOpened, skipMethodSelection, currency, openDrawer, onClose]);
 
   const startingStep = useMemo(
     () => (shouldOpenModularDrawerDirectly ? Steps.ChooseSyncMethod : Steps.AddAccountMethod),
@@ -127,7 +133,7 @@ const useAddAccountViewModel = ({ isOpened, onClose, currency }: AddAccountDrawe
   const onQrCodeScanned = () => setCurrentStep(Steps.PinInput);
 
   return {
-    isAddAccountDrawerVisible: isOpened,
+    isAddAccountDrawerVisible: isOpened && !skipMethodSelection,
     onCloseAddAccountDrawer,
     navigateToQrCodeMethod,
     navigateToChooseSyncMethod,

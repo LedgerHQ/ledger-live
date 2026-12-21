@@ -4,6 +4,7 @@ import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
 const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
   brazePushNotifications: { enabled: false },
   releaseTour: { enabled: false },
+  addAccountDeviceIntent: { enabled: false },
   llmModularDrawer: {
     enabled: true,
     params: {
@@ -19,6 +20,10 @@ const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
     },
   },
 };
+
+export const FF_LEDGER_SYNC_DISABLED = {
+  llmWalletSync: { enabled: false },
+} satisfies PartialFeatures;
 
 export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },

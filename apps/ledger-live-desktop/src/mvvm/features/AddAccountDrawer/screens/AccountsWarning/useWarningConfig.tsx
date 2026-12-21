@@ -19,6 +19,7 @@ export const useWarningConfig = (
   navigateToFundAccount: (account: Account) => void,
   isAccountSelectionFlow: boolean,
   emptyAccount?: Account,
+  cannotAddMessage?: string,
 ) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -104,7 +105,24 @@ export const useWarningConfig = (
     secondaryAction: null,
   };
 
-  return { noAccountsAddedWarning, emptyAccountWarning, noAssociatedAccountsWarning };
+  const noAccountsToAddWarning = {
+    icon: <Icons.WarningFill size="L" color="warning.c70" />,
+    title: t("modularAssetDrawer.scanAccounts.warning.title", { currency: currency.name }),
+    description: cannotAddMessage,
+    accountRow: null,
+    primaryAction: {
+      text: t("modularAssetDrawer.scanAccounts.warning.close"),
+      onClick: handleClose,
+    },
+    secondaryAction: null,
+  };
+
+  return {
+    noAccountsAddedWarning,
+    emptyAccountWarning,
+    noAssociatedAccountsWarning,
+    noAccountsToAddWarning,
+  };
 };
 
 const getUrl = (currency: CryptoCurrency) => {

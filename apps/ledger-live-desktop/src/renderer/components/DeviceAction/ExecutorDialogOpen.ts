@@ -1,24 +1,28 @@
-import { useEffect, useState } from "react";
-import { Subject } from "rxjs";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
 let mounted = 0;
-const changes: Subject<boolean> = new Subject();
+const listeners = new Set<() => void>();
 
-export const useExecutorDialogOpen = (): boolean => {
-  const [open, setOpen] = useState(mounted > 0);
-  useEffect(() => {
-    const sub = changes.subscribe(setOpen);
-    setOpen(mounted > 0);
-    return () => sub.unsubscribe();
-  }, []);
-  return open;
+const notify = () => listeners.forEach(listener => listener());
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 };
 
+const isOpen = () => mounted > 0;
+
+export const useExecutorDialogOpen = (): boolean => useSyncExternalStore(subscribe, isOpen);
+
 export const ExecutorDialogOpenMarker = () => {
-  useEffect(() => {
-    if (mounted++ === 0) changes.next(true);
+  useLayoutEffect(() => {
+    mounted += 1;
+    notify();
     return () => {
-      if (--mounted === 0) changes.next(false);
+      mounted -= 1;
+      notify();
     };
   }, []);
   return null;
