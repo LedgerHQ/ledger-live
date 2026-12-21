@@ -53,6 +53,7 @@ const rentRequest: EnergyRentRequest = {
   payerAddress: "TPayer",
   receiverAddress: "TReceiver",
   energy: 1_000n,
+  rentedEnergy: 1_000n,
   durationSeconds: 3_600,
 };
 
@@ -885,6 +886,20 @@ test("closing the dialog (unmount) while seam resolution is pending skips the pa
   });
 
   expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+});
+
+test("keeps the transfer's need for the delivery checks and the order's size for tracking", async () => {
+  const seam = makeSeam();
+  seam.buildEnergyRentRequest.mockResolvedValue({ ...rentRequest, rentedEnergy: 15_000n });
+  mockGetSponsoredCoinApi.mockResolvedValue(seam);
+
+  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
+
+  await act(async () => {
+    await result.current.actions.craftRent(REVIEW_OFFER);
+  });
+
+  expect(result.current.state).toMatchObject({ energyNeeded: 1_000n, energyOrdered: 15_000n });
 });
 
 test("happy path: craft -> RENT_SIGNING, startRentPayment -> TRANSFER", async () => {
