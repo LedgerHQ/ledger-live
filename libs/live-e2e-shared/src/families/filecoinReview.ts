@@ -4,7 +4,13 @@ const FIL_DECIMALS = 18;
 // A paginated field repeats its title with the page: "Value [1/2]" on Nano, "Value (1/2)" on touch.
 const PAGE_SUFFIX = String.raw`(?:\s*(?:\[(\d+)/(\d+)\]|\((\d+)/(\d+)\)))?`;
 
-type ReadFieldOptions = { events: string[]; title: string; isValuePart: (text: string) => boolean };
+type ReadFieldOptions = {
+  events: string[];
+  title: string;
+  // The field the app shows next: any other text after this field is unexpected.
+  nextTitle: string;
+  isValuePart: (text: string) => boolean;
+};
 
 type Page = { index: number; total: number; parts: string[] };
 
@@ -12,8 +18,14 @@ type Page = { index: number; total: number; parts: string[] };
  * Joins, without whitespace, the pages of a field. Every page the title announces must be shown,
  * in order, with valid text, so a match on the first page cannot hide a missing or wrong one.
  */
-export function readFilecoinField({ events, title, isValuePart }: ReadFieldOptions): string {
+export function readFilecoinField({
+  events,
+  title,
+  nextTitle,
+  isValuePart,
+}: ReadFieldOptions): string {
   const titlePattern = new RegExp(`^${title}${PAGE_SUFFIX}$`);
+  const nextTitlePattern = new RegExp(`^${nextTitle}${PAGE_SUFFIX}$`);
   const texts = events.map(event => event.trim());
   const start = texts.findIndex(text => titlePattern.test(text));
   if (start === -1) {
@@ -21,6 +33,7 @@ export function readFilecoinField({ events, title, isValuePart }: ReadFieldOptio
   }
 
   const pages: Page[] = [];
+  let endsOnNextField = false;
   for (const text of texts.slice(start)) {
     const titleMatch = titlePattern.exec(text);
     if (titleMatch) {
@@ -29,9 +42,15 @@ export function readFilecoinField({ events, title, isValuePart }: ReadFieldOptio
       pages.push({ index, total, parts: [] });
     } else if (isValuePart(text)) {
       pages[pages.length - 1].parts.push(text.replace(/\s/g, ""));
-    } else {
+    } else if (nextTitlePattern.test(text)) {
+      endsOnNextField = true;
       break;
+    } else {
+      throw new Error(`Field "${title}" shows unexpected text "${text}"`);
     }
+  }
+  if (!endsOnNextField) {
+    throw new Error(`Field "${title}" is not followed by the "${nextTitle}" field`);
   }
 
   const total = pages[0].total;
@@ -71,6 +90,7 @@ export function expectFilecoinAmountOnDevice(amount: string, events: string[]) {
   const shown = readFilecoinField({
     events,
     title: "Value",
+    nextTitle: "Gas Limit",
     isValuePart: text => /^(?:FIL)?[\d.]+$/.test(text.replace(/\s/g, "")) || text === "FIL",
   });
   expectField("Value", shown, formatFilecoinDeviceAmount(amount));
@@ -80,6 +100,7 @@ export function expectFilecoinRecipientOnDevice(address: string, events: string[
   const shown = readFilecoinField({
     events,
     title: "To",
+    nextTitle: "From",
     isValuePart: text => /^[\da-z]+$/.test(text),
   });
   expectField("To", shown, address);

@@ -45,7 +45,7 @@ test("accepts the amount split over Nano pages", () => {
 });
 
 test("accepts the amount split over touch pages", () => {
-  const events = ["Value (1/2)", "FIL 0.0001000", "Value (2/2)", "00000000000", "Nonce", "1"];
+  const events = ["Value (1/2)", "FIL 0.0001000", "Value (2/2)", "00000000000", "Gas Limit", "1"];
   expectFilecoinAmountOnDevice("0.0001", events);
 });
 
@@ -111,10 +111,7 @@ test("rejects a continuation page with invalid text", () => {
     "Gas Limit ",
     "1",
   ];
-  assert.throws(
-    () => expectFilecoinAmountOnDevice("0.0001", events),
-    /page 2\/2 has no valid text/,
-  );
+  assert.throws(() => expectFilecoinAmountOnDevice("0.0001", events), /unexpected text "x!"/);
 });
 
 test("rejects pages shown out of order", () => {
@@ -133,6 +130,43 @@ test("rejects a recipient whose second page is invalid even when the first page 
   const events = ["To [1/2]", RECIPIENT, "To [2/2]", "NOT AN ADDRESS", "From ", "f1z"];
   assert.throws(
     () => expectFilecoinRecipientOnDevice(RECIPIENT, events),
+    /unexpected text "NOT AN ADDRESS"/,
+  );
+});
+
+test("rejects a matching amount followed by an invalid fragment on the same page", () => {
+  const events = review({ value: ["FIL 0.000100000000000000", "x!"] });
+  assert.throws(() => expectFilecoinAmountOnDevice("0.0001", events), /unexpected text "x!"/);
+});
+
+test("rejects a matching recipient followed by an invalid fragment on its last page", () => {
+  const events = [
+    "To [1/2]",
+    RECIPIENT.slice(0, 20),
+    "To [2/2]",
+    RECIPIENT.slice(20),
+    "NOT AN ADDRESS",
+    "From ",
+    "f1z",
+  ];
+  assert.throws(
+    () => expectFilecoinRecipientOnDevice(RECIPIENT, events),
+    /unexpected text "NOT AN ADDRESS"/,
+  );
+});
+
+test("rejects a field that is not followed by the next field", () => {
+  const events = ["Value ", "FIL 0.000100000000000000"];
+  assert.throws(
+    () => expectFilecoinAmountOnDevice("0.0001", events),
+    /not followed by the "Gas Limit" field/,
+  );
+});
+
+test("rejects a page that shows no text", () => {
+  const events = ["Value [1/2]", "FIL 0.000100000000000000", "Value [2/2]", "Gas Limit ", "1"];
+  assert.throws(
+    () => expectFilecoinAmountOnDevice("0.0001", events),
     /page 2\/2 has no valid text/,
   );
 });
