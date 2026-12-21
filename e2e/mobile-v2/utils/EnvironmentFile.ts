@@ -8,7 +8,8 @@ import {
   getDeviceFirmwareVersion,
   getSpeculosModel,
 } from "@ledgerhq/live-e2e-shared/speculosAppVersion";
-import { getEnvs, getFlags } from "@e2e-mobile/bridge/server";
+import { getEnvs } from "@e2e-mobile/bridge/server";
+import { getAppliedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
 
 const envLogger = logger("Allure Environment");
 
@@ -101,19 +102,20 @@ export function hasBridgeEnvironmentSnapshot(allureDir = DEFAULT_ALLURE_DIR): bo
 }
 
 /**
- * Captures run-level app feature flags (`FF.*`) and app env vars (`ENV.*`) from the bridge
- * before any spec-level overrides run. Only writes when both payloads arrive cleanly, and
- * preserves the first saved snapshot via exclusive creation (`wx`).
+ * Captures run-level app feature flags (`FF.*`, from the `setFeatureFlags` snapshot) and app env
+ * vars (`ENV.*`, from the bridge) before any spec-level overrides run. Only writes when both
+ * payloads arrive cleanly, and preserves the first saved snapshot via exclusive creation (`wx`).
  */
 export async function captureBridgeEnvironment(allureDir = DEFAULT_ALLURE_DIR): Promise<void> {
   try {
-    const [rawFlags, rawEnvs] = await Promise.all([getFlags(), getEnvs()]);
-    if (!rawFlags || !rawEnvs) {
+    const flags = getAppliedFeatureFlags();
+    const rawEnvs = await getEnvs();
+    if (!flags || !rawEnvs) {
       envLogger.warn("Skipping bridge environment capture: incomplete flags or envs payload");
       return;
     }
 
-    const content = formatFlagsData(JSON.parse(rawFlags)) + formatEnvData(JSON.parse(rawEnvs));
+    const content = formatFlagsData(flags) + formatEnvData(JSON.parse(rawEnvs));
     if (!content) return;
 
     const resolvedDir = path.resolve(allureDir);

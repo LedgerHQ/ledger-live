@@ -21,12 +21,13 @@ import reducer, {
   supportedCounterValuesSelector,
   INITIAL_STATE as SETTINGS_INITIAL_STATE,
   filterValidSettings,
+  developerToolsUnlockedSelector,
 } from "./settings";
 import { State, SettingsState } from "./types";
 import { aDeviceInfoBuilder } from "@ledgerhq/live-common/mock/fixtures/aDeviceInfo";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
-import { importSettings, setProductTourCompleted } from "../actions/settings";
+import { importSettings, setProductTourCompleted, unlockDeveloperTools } from "../actions/settings";
 const invalidDeviceModelIds = ["nanoFTS", undefined, "whatever"];
 const validDeviceModelIds: DeviceModelId[] = Object.values(DeviceModelId);
 
@@ -737,5 +738,26 @@ describe("filterValidSettings drops the counterValue moved to settingsCurrency",
   it("does not keep counterValue", () => {
     const filtered = filterValidSettings({ counterValue: "EUR" } as Partial<SettingsState>);
     expect("counterValue" in filtered).toBe(false);
+  });
+});
+
+describe("developerToolsUnlocked", () => {
+  const stateWith = (settings: SettingsState) => ({ settings }) as State;
+
+  it("is locked by default", () => {
+    expect(developerToolsUnlockedSelector(stateWith(SETTINGS_INITIAL_STATE))).toBe(false);
+  });
+
+  it("is unlocked by unlockDeveloperTools", () => {
+    const settings = reducer(SETTINGS_INITIAL_STATE, unlockDeveloperTools());
+    expect(developerToolsUnlockedSelector(stateWith(settings))).toBe(true);
+  });
+
+  it("is restored from the saved settings after a restart", () => {
+    const settings = reducer(
+      SETTINGS_INITIAL_STATE,
+      importSettings({ developerToolsUnlocked: true }),
+    );
+    expect(developerToolsUnlockedSelector(stateWith(settings))).toBe(true);
   });
 });

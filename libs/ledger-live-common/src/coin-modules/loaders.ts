@@ -210,8 +210,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       "bitlayer",
       "klaytn",
       "klaytn_baobab",
-      "polygon_zk_evm",
-      "polygon_zk_evm_testnet",
       "base",
       "base_sepolia",
       "telos_evm",
@@ -312,17 +310,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadSigner: () => import("../families/hypercore/signer").then(m => m.default),
   },
   {
-    family: "icon",
-    supportedCoins: ["icon", "icon_berlin_testnet"],
-    accountDescriptorType: "address",
-    loadSetup: () => import("../families/icon/setup"),
-    loadTransaction: () => import("@ledgerhq/coin-icon/transaction").then(m => m.default),
-    loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-icon/deviceTransactionConfig").then(m => m.default),
-    loadAccount: () => import("@ledgerhq/coin-icon/account").then(m => m.default),
-    loadMockBridge: () => import("../families/icon/bridge/mock").then(m => m.default),
-  },
-  {
     family: "internet_computer",
     supportedCoins: ["internet_computer"],
     accountDescriptorType: "address",
@@ -365,6 +352,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-multiversx/deviceTransactionConfig").then(m => m.default),
     loadMockBridge: () => import("../families/multiversx/bridge/mock").then(m => m.default),
+    loadSigner: () => import("../families/multiversx/signer").then(m => m.default),
     loadBridgeApi: () => import("../families/multiversx/bridge/api").then(m => m.default),
   },
   {
@@ -388,6 +376,13 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["polkadot", "westend", "assethub_westend", "assethub_polkadot"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/polkadot/setup"),
+    localApiServesAccountData: false,
+    loadLocalApi: () =>
+      import("../families/polkadot/coinModuleApi").then(m => m.createLocalPolkadotApi),
+    loadBridgeApi: () => import("../families/polkadot/bridge/api").then(m => m.default),
+    loadSigner: () => import("../families/polkadot/signer").then(m => m.default),
+    loadAccountRawAssign: () =>
+      import("../families/polkadot/accountRawAssign").then(m => m.default),
     loadTransaction: () => import("@ledgerhq/coin-polkadot/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-polkadot/deviceTransactionConfig").then(m => m.default),
@@ -395,6 +390,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       import("../families/polkadot/walletApiAdapter").then(m => m.default),
     loadPlatformAdapter: () => import("../families/polkadot/platformAdapter").then(m => m.default),
     loadMockBridge: () => import("../families/polkadot/bridge/mock").then(m => m.default),
+    loadBridgeExtensions: () =>
+      import("../families/polkadot/bridgeExtensions").then(m => m.default),
   },
   {
     family: "solana",
@@ -483,7 +480,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
   },
   {
     family: "tron",
-    supportedCoins: ["tron"],
+    supportedCoins: ["tron", "tron_testnet"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/tron/setup"),
     loadLocalApi: () => import("../families/tron/coinModuleApi").then(m => m.createLocalTronApi),

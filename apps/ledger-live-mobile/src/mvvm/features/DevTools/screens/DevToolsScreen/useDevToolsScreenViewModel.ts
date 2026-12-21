@@ -198,7 +198,7 @@ export function useDevToolsScreenViewModel() {
   const appTogglesToolProps = useAppTogglesTool();
   const { theme } = useTheme();
   const { bottom } = useSafeAreaInsets();
-  const { wire, wireState } = useDevToolsRelay();
+  const relay = useDevToolsRelay();
 
   const config: DevToolsConfig = useMemo(
     () => [
@@ -249,10 +249,12 @@ export function useDevToolsScreenViewModel() {
     config,
     initialToolId,
     screenOptions,
-    transport: wire.transport,
-    hubUrl: wireState.hubUrl,
-    setHubUrl: wire.setHubUrl,
-    role: wireState.role,
+    relayPanel: relay && {
+      transport: relay.wire.transport,
+      hubUrl: relay.wireState.hubUrl,
+      setHubUrl: relay.wire.setHubUrl,
+      role: relay.wireState.role,
+    },
     intentWalletSyncRun: intentWalletSync.run,
     onIntentWalletSyncRunCancelled: intentWalletSync.onRunCancelled,
   };

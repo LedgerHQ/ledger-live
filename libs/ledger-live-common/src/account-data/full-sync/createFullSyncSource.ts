@@ -40,7 +40,7 @@ export type FullSyncSource = AccountDataSource & {
 const notFound = (accountUUID: AccountUUID) =>
   new FullSyncAccountNotFoundError(`No legacy account in the store for ${accountUUID}`);
 
-/** Every kind from one `AccountBridge.sync()`, the one the background sync runs: the legacy path. `accountExistence` and `accountGate` also answer for accounts the store does not hold (discovery candidates). */
+/** Every kind from one `AccountBridge.sync()`, the one the background sync runs: the legacy path. `balance`, `accountExistence` and `accountGate` also answer for accounts the store does not hold (discovery candidates). */
 export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
   const onLateOperations =
     host.trackAnalytics && trackLateOperations(host.trackAnalytics, "account-data");
@@ -81,7 +81,7 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
     supports: isFullSyncSupported,
     // One line per kind, mapping the synced account with its own file.
     read: {
-      balance: target => sync(target).then(toAccountBalances),
+      balance: target => syncHeldOrDetached(target).then(toAccountBalances),
       operations: (target, query) =>
         sync(target).then(account =>
           toAccountOperations(account, query, host.confirmationsNb?.(account.currency)),

@@ -6,6 +6,10 @@ run-name: "@PR • Labeler triggered by ${{ github.actor }} ${{ format('on branc
 on:
   - pull_request_target # zizmor: ignore[dangerous-triggers]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   triage:
     permissions:
@@ -13,20 +17,46 @@ jobs:
       pull-requests: write
     runs-on: ubuntu-22.04
     steps:
-      - name: generate token
-        id: generate-token
-        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
-        with:
-          client-id: ${{ secrets.GH_BOT_APP_ID }}
-          private-key: ${{ secrets.GH_BOT_PRIVATE_KEY }}
-          permission-pull-requests: write
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+      - name: Update PR title from labels
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
-          repo-token: ${{ steps.generate-token.outputs.token }}
+          script: |
+            const { data: pr } = await github.rest.pulls.get({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              pull_number: context.payload.pull_request.number,
+            });
+            const labels = pr.labels.map(l => l.name);
+
+            const hasDesktop = labels.includes('desktop') || labels.includes('desktop-lib');
+            const hasMobile = labels.includes('mobile') || labels.includes('mobile-lib');
+            const hasCommon = labels.includes('common') || labels.includes('shared-lib');
+            const hasCoinModules = labels.includes('coin-modules');
+
+            let prefix = '';
+            if (hasCommon || (hasDesktop && hasMobile) || hasCoinModules) {
+              prefix = 'LWDM';
+            } else if (hasDesktop) {
+              prefix = 'LWD';
+            } else if (hasMobile) {
+              prefix = 'LWM';
+            }
+
+            const cleanTitle = pr.title.replace(/^(\[[^\]]+\]\s*)+/, '').trim();
+            const newTitle = prefix ? `[${prefix}] ${cleanTitle}` : cleanTitle;
+
+            if (newTitle !== pr.title) {
+              await github.rest.pulls.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                pull_number: pr.number,
+                title: newTitle,
+              });
+            }
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         if: github.event.pull_request.head.repo.fork
         with:
-          github-token: ${{ steps.generate-token.outputs.token }}
           script: |
             try {
               const { data: rawLabels } = await github.rest.issues.listLabelsOnIssue({

@@ -44,6 +44,14 @@ export const NAVIGATOR_CLIPBOARD = {
   message: `${USE_SHARED_CLIPBOARD} instead of navigator.clipboard.`,
 };
 
+// An `eslint/no-restricted-properties` entry: the legacy `Account#derivationMode`.
+export const DERIVATION_MODE = {
+  property: "derivationMode",
+  message:
+    "The descriptor path tells the mode: coin logic reads the path, a UI label is " +
+    "selectAccountDerivationTag of @domain/entity-account. See docs/account-models/migration.md.",
+};
+
 const WALLET_FRAMEWORK_CURRENCY_TYPES_RESTRICTION = {
   importNames: [
     "CryptoCurrency",

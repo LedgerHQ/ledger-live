@@ -1,7 +1,10 @@
 import type React from "react";
+import type { AnimatedLogoTheme } from "@shared/ui-animated-logo/web";
 import type { SettingsConfirmSheetLabels } from "@features/flow-settings";
 
 export type UnlockScreenViewProps = Readonly<{
+  theme: AnimatedLogoTheme;
+  isLogoAnimationDisabled: boolean;
   inputRef: React.RefObject<HTMLInputElement | null>;
   password: string;
   isPasswordVisible: boolean;

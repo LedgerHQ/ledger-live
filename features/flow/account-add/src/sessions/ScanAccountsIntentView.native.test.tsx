@@ -18,6 +18,7 @@ function setup(jobState: JobState | undefined) {
         foundLabel: count => `${count} found`,
         stopLabel: "Stop",
         onStop,
+        onGateCancel: jest.fn(),
       }}
     />,
   );

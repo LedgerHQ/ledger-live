@@ -57,8 +57,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
   const telosEvm = useFeature("currencyTelosEvm");
   const coreum = useFeature("currencyCoreum");
   const polygonAmoy = useFeature("currencyPolygonAmoy");
-  const polygonZkEvm = useFeature("currencyPolygonZkEvm");
-  const polygonZkEvmTestnet = useFeature("currencyPolygonZkEvmTestnet");
   const base = useFeature("currencyBase");
   const baseSepolia = useFeature("currencyBaseSepolia");
   const bitlayer = useFeature("currencyBitlayer");
@@ -74,7 +72,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
   const scroll = useFeature("currencyScroll");
   const shape = useFeature("currencyShape");
   const story = useFeature("currencyStory");
-  const icon = useFeature("currencyIcon");
   const ton = useFeature("currencyTon");
   const etherlink = useFeature("currencyEtherlink");
   const zksync = useFeature("currencyZkSync");
@@ -152,8 +149,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
       hypercore: hypercore,
       coreum,
       polygon_amoy: polygonAmoy,
-      polygon_zk_evm: polygonZkEvm,
-      polygon_zk_evm_testnet: polygonZkEvmTestnet,
       base,
       base_sepolia: baseSepolia,
       bitlayer,
@@ -170,7 +165,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
       scroll,
       shape,
       story,
-      icon,
       etherlink,
       zksync,
       zksync_sepolia: zksyncSepolia,
@@ -242,8 +236,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
       hypercore,
       coreum,
       polygonAmoy,
-      polygonZkEvm,
-      polygonZkEvmTestnet,
       base,
       baseSepolia,
       bitlayer,
@@ -260,7 +252,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
       scroll,
       shape,
       story,
-      icon,
       etherlink,
       zksync,
       zksyncSepolia,

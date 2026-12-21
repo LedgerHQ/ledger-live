@@ -79,6 +79,11 @@ export type AccountDelegationsProps = Readonly<{
   /** @platform native Entry of the row sheet that opens the validator. Needs `onOpenValidator`. */
   openValidatorLabel?: string;
   onOpenValidator?: (rowId: string) => void;
+  /**
+   * Called when a row is pressed. Return true when the press is handled, so the row sheet stays
+   * closed; false opens the row sheet. The web table has no row press: it ignores it.
+   */
+  onOpenRow?: (rowId: string) => boolean;
   onSelectRowAction: (rowId: string, actionId: string) => void;
   onSelectHeaderAction: (actionId: string) => void;
   onStartDelegating: () => void;

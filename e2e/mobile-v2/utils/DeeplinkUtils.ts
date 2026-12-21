@@ -1,6 +1,7 @@
 import { step } from "@wdio/allure-reporter";
 
 const BASE_DEEPLINK = "ledgerlive://";
+export const currencyParam = "?currency=";
 
 export async function openDeeplink(path: string) {
   const appIdentifier = await driver.getAppIdentifier();

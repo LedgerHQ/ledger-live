@@ -20,4 +20,10 @@ export class AccountsPage {
       await this.cryptoAddressesEmptyState.expectVisible();
     });
   }
+
+  async waitForAccountsPageToLoad() {
+    await step("Wait for accounts page to load", async () => {
+      await this.cryptoAddressesList.waitVisible();
+    });
+  }
 }

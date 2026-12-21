@@ -11,6 +11,8 @@ import {
   getFees,
   broadcastTransaction,
 } from "./sdk";
+import { MULTIVERSX_STAKING_POOL } from "../constants";
+import { STAKING_PROVIDER } from "../test/fixtures";
 import type { Transaction } from "../types";
 import { server, useMswServer } from "../logic/tests/msw";
 
@@ -92,6 +94,41 @@ describe("network/sdk (msw)", () => {
 
     const ops = await getEGLDOperations("accId", ADDR, 0, []);
     expect(ops[0].type).toBe("DELEGATE");
+  });
+
+  it("getEGLDOperations reads the withdrawn amount from the transfer to the account", async () => {
+    const withdrawTx = {
+      ...sendTx,
+      txHash: "h-withdraw",
+      receiver: STAKING_PROVIDER,
+      value: "0",
+      action: { category: "stake", name: "withdraw" },
+      operations: [
+        {
+          action: "transfer",
+          type: "egld",
+          sender: STAKING_PROVIDER,
+          receiver: MULTIVERSX_STAKING_POOL,
+          value: "0",
+        },
+        {
+          action: "transfer",
+          type: "egld",
+          sender: STAKING_PROVIDER,
+          receiver: ADDR,
+          value: "1000",
+        },
+      ],
+    };
+    server.use(
+      http.get(`${API}/accounts/:addr/transactions/count`, () => HttpResponse.json(1)),
+      http.get(`${API}/accounts/:addr/transactions`, () => HttpResponse.json([withdrawTx])),
+    );
+
+    const ops = await getEGLDOperations("accId", ADDR, 0, []);
+
+    expect(ops[0].type).toBe("WITHDRAW_UNBONDED");
+    expect(ops[0].extra?.amount?.toFixed()).toBe("1000");
   });
 
   it("getESDTOperations maps a token transfer operation", async () => {

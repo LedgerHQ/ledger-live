@@ -92,6 +92,19 @@ describe("filecoin registration", () => {
   });
 });
 
+describe("polkadot registration", () => {
+  it.each(["polkadot", "westend", "assethub_polkadot", "assethub_westend"])(
+    "ships a local api for %s that the account data layer does not read",
+    currencyId => {
+      registerAllCoins();
+      const currency = getCryptoCurrencyById(currencyId);
+
+      expect(hasLocalApi(currency)).toBe(true);
+      expect(localApiServesAccountData(currency)).toBe(false);
+    },
+  );
+});
+
 describe("cardano_testnet registration", () => {
   it("registers cardano_testnet as a supported cardano currency", () => {
     const cardanoLoader = coinModuleLoaders.find(loader => loader.family === "cardano");

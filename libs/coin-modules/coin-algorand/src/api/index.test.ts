@@ -187,8 +187,25 @@ describe("Algorand API", () => {
       };
       const result = await api.craftTransaction(mockCtx, intent);
 
-      expect(logic.craftApiTransaction).toHaveBeenCalledWith(mockCtx, intent);
+      expect(logic.craftApiTransaction).toHaveBeenCalledWith(mockCtx, intent, undefined);
+      expect(logic.craftApiTransaction).toHaveBeenCalledTimes(1);
       expect(result).toEqual(mockCrafted);
+    });
+
+    it("should forward the custom fees to logic.craftApiTransaction", async () => {
+      const intent = {
+        intentType: "transaction" as const,
+        type: "send" as const,
+        sender: "SENDER",
+        recipient: "RECIPIENT",
+        amount: 1000000n,
+        asset: { type: "native" as const },
+      };
+
+      await api.craftTransaction(mockCtx, intent, { customFees: { value: 5000n } });
+
+      expect(logic.craftApiTransaction).toHaveBeenCalledWith(mockCtx, intent, { value: 5000n });
+      expect(logic.craftApiTransaction).toHaveBeenCalledTimes(1);
     });
   });
 

@@ -24,7 +24,6 @@
 "@ledgerhq/coin-cosmos": minor
 "@ledgerhq/coin-filecoin": minor
 "@ledgerhq/coin-hedera": minor
-"@ledgerhq/coin-icon": minor
 "@ledgerhq/coin-kaspa": minor
 "@ledgerhq/coin-mina": minor
 "@ledgerhq/coin-multiversx": minor

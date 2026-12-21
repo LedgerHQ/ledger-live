@@ -7,6 +7,9 @@ import type {
   SelectDeviceRouteParams,
 } from "../../DeviceSelection/types";
 import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
+import type { ComponentType } from "react";
+import type { AddAccountContinueVariant } from "@features/flow-account-add";
+import type { Props as AddAccountOnExecutorProps } from "../screens/AddAccountOnExecutor/useAddAccountOnExecutorViewModel";
 
 type ImportAccountsParams = {
   navigation: ScanDeviceAccountsNavigationProps["navigation"];
@@ -23,6 +26,21 @@ type ScanBackParams = {
   navigation: ScanDeviceAccountsNavigationProps["navigation"];
 };
 
+type OnboardParams = {
+  navigation: AddAccountOnExecutorProps["navigation"];
+  accountsToAdd: Account[];
+  currency: CryptoOrTokenCurrency;
+};
+
+type AddAccountExecutorSlot = {
+  ConnectedIntro?: ComponentType<{ onAllow: () => void; onCancel: () => void }>;
+  continueVariant?: AddAccountContinueVariant;
+  onboarding?: {
+    needsOnboarding: (account: Account) => boolean;
+    onboard: (params: OnboardParams) => void;
+  };
+};
+
 export type CustomAddAccountFlow = {
   onImportAccounts?: (params: ImportAccountsParams) => void;
   onDeviceConnected?: (params: DeviceConnectedParams) => void;
@@ -30,6 +48,7 @@ export type CustomAddAccountFlow = {
   scanDeviceAccountsCtaI18nKey?: string;
   // Extended account id comparison method for chains where a plain id comparison would fail to recognize a rescanned account as already imported.
   isAlreadyImportedAccount?: (existing: Account, scanned: Account) => boolean;
+  addAccountExecutor?: AddAccountExecutorSlot;
 };
 
 const isCustomAddAccountFlowFamily = (

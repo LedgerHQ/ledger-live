@@ -1,5 +1,5 @@
 {
-  "name": "ledger-live-mobile-e2e-tests-v2",
+  "name": "lwm-e2e-tests",
   "version": "0.0.1",
   "private": true,
   "devDependencies": {
@@ -40,14 +40,8 @@
   "scripts": {
     "allure:generate": "pnpm dlx allure@3.34.1 generate ./artifacts/allure/results --clean -o ./artifacts/allure/report",
     "allure:report": "pnpm run allure:generate --open",
-    "android": "wdio run ./config/wdio.android.conf.ts",
-    "android:debug": "E2E_DEBUG_APP=true wdio run ./config/wdio.android.conf.ts",
-    "android:prerelease": "PRODUCTION=true wdio run ./config/wdio.android.conf.ts",
     "format": "oxfmt .",
     "format:check": "oxfmt . --check",
-    "ios": "wdio run ./config/wdio.ios.conf.ts",
-    "ios:debug": "E2E_DEBUG_APP=true wdio run ./config/wdio.ios.conf.ts",
-    "ios:prerelease": "PRODUCTION=true wdio run ./config/wdio.ios.conf.ts",
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit --project tsconfig.json --customConditions node"
   }

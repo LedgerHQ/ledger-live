@@ -10,6 +10,7 @@ export function useAddAccountLabels() {
     selecting: t("addAccount.flow.selecting"),
     found: (count: number) => t("addAccount.flow.found", { count }),
     continue: t("addAccount.flow.continue"),
+    continueShareViewKey: (count: number) => t("addAccount.flow.continueShareViewKey", { count }),
     rescan: t("addAccount.flow.rescan"),
     back: t("addAccount.flow.back"),
     stop: t("addAccount.flow.stop"),

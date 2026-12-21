@@ -19,13 +19,19 @@ function HideEmptyTokenAccountsRow() {
     [dispatch],
   );
 
+  const title = t("settings.display.hideEmptyTokenAccounts");
+
   return (
     <SettingsRow
       event="HideEmptyTokenAccountsRow"
-      title={t("settings.display.hideEmptyTokenAccounts")}
+      title={title}
       desc={t("settings.display.hideEmptyTokenAccountsDesc")}
     >
-      <Switch checked={hideEmptyTokenAccountsEnabled} onChange={onChange} />
+      <Switch
+        accessibilityLabel={title}
+        checked={hideEmptyTokenAccountsEnabled}
+        onChange={onChange}
+      />
     </SettingsRow>
   );
 }

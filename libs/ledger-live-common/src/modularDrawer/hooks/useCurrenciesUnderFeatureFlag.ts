@@ -36,8 +36,6 @@ export function useCurrenciesUnderFeatureFlag() {
   const telosEvm = useFeature("currencyTelosEvm");
   const coreum = useFeature("currencyCoreum");
   const polygonAmoy = useFeature("currencyPolygonAmoy");
-  const polygonZkEvm = useFeature("currencyPolygonZkEvm");
-  const polygonZkEvmTestnet = useFeature("currencyPolygonZkEvmTestnet");
   const base = useFeature("currencyBase");
   const baseSepolia = useFeature("currencyBaseSepolia");
   const bitlayer = useFeature("currencyBitlayer");
@@ -53,7 +51,6 @@ export function useCurrenciesUnderFeatureFlag() {
   const scroll = useFeature("currencyScroll");
   const shape = useFeature("currencyShape");
   const story = useFeature("currencyStory");
-  const icon = useFeature("currencyIcon");
   const ton = useFeature("currencyTon");
   const etherlink = useFeature("currencyEtherlink");
   const zksync = useFeature("currencyZkSync");
@@ -132,8 +129,6 @@ export function useCurrenciesUnderFeatureFlag() {
       hypercore: hypercore,
       coreum,
       polygon_amoy: polygonAmoy,
-      polygon_zk_evm: polygonZkEvm,
-      polygon_zk_evm_testnet: polygonZkEvmTestnet,
       base,
       base_sepolia: baseSepolia,
       bitlayer,
@@ -150,7 +145,6 @@ export function useCurrenciesUnderFeatureFlag() {
       scroll,
       shape,
       story,
-      icon,
       etherlink,
       zksync,
       zksync_sepolia: zksyncSepolia,
@@ -222,8 +216,6 @@ export function useCurrenciesUnderFeatureFlag() {
       hypercore,
       coreum,
       polygonAmoy,
-      polygonZkEvm,
-      polygonZkEvmTestnet,
       base,
       baseSepolia,
       bitlayer,
@@ -240,7 +232,6 @@ export function useCurrenciesUnderFeatureFlag() {
       scroll,
       shape,
       story,
-      icon,
       etherlink,
       zksync,
       zksyncSepolia,

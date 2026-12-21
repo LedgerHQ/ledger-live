@@ -624,6 +624,55 @@ describe("Perps handlers", () => {
         });
       });
 
+      it.each([
+        ["no params", undefined, "MissingParams"],
+        [
+          "an unknown legacy account",
+          { legacyAccountId: "wallet:unknown" },
+          "LegacyAccountNotFound",
+        ],
+        [
+          "an account that is not a legacy Arbitrum account",
+          { legacyAccountId: `wallet:${newAccount.id}` },
+          "InvalidLegacyAccount",
+        ],
+      ])(
+        "sends requested, then failed with a validation code, for %s",
+        async (_, params, errorCode) => {
+          const track = jest.fn();
+          const migrationHandlers = buildHandlers([legacyAccount, newAccount], track);
+
+          await expect(migrationHandlers["custom.perps.migrateAccount"](params)).rejects.toThrow();
+
+          expect(track.mock.calls).toEqual([
+            ["perps_migration_requested", { ...baseProperties, alreadyMigrated: false }],
+            [
+              "perps_migration_failed",
+              { ...baseProperties, errorCode, errorCategory: "validation" },
+            ],
+          ]);
+        },
+      );
+
+      it("sends failed with a validation code when the client cannot migrate", async () => {
+        const track = jest.fn();
+        const migrationHandlers = handlers({
+          accounts: [legacyAccount],
+          uiHooks: { "signing.execute": mockUiSigningExecute },
+          track,
+        }) as unknown as MockedHandlers;
+
+        await expect(
+          migrationHandlers["custom.perps.migrateAccount"](migrationParams),
+        ).rejects.toThrow("ServerError");
+
+        expect(track).toHaveBeenLastCalledWith("perps_migration_failed", {
+          ...baseProperties,
+          errorCode: "MigrationNotSupported",
+          errorCategory: "validation",
+        });
+      });
+
       it("never sends an error name that carries free text, an account id or an address", async () => {
         const track = jest.fn();
         const failure = new Error("boom");

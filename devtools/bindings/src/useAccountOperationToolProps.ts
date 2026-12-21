@@ -130,6 +130,14 @@ export function useAccountOperationToolProps(fiat: string): AccountOperationTool
     [descriptors, read, fiat],
   );
 
+  const onReadAccount = useCallback(
+    (accountUUID: string, options: AccountOperationToolQuery) => {
+      const descriptor = descriptors.get(accountUUID);
+      if (descriptor) read(descriptor, toQuery(options, fiat));
+    },
+    [descriptors, read, fiat],
+  );
+
   const accounts = useMemo(() => {
     const toRow = (operation: AccountOperation) => {
       const unit = unitOf(operation.assetId);
@@ -176,5 +184,5 @@ export function useAccountOperationToolProps(fiat: string): AccountOperationTool
     });
   }, [entries, statuses, operations, unitOf]);
 
-  return { accounts, assetIds, fiat, onRead, onReadMore, onReadAll };
+  return { accounts, assetIds, fiat, onRead, onReadMore, onReadAll, onReadAccount };
 }

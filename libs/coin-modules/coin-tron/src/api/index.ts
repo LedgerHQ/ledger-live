@@ -75,6 +75,8 @@ const MAX_TRONGRID_LIMIT = 200;
 
 // Re-exported for consumers (the generic fee-picker); canonical definition lives in logic/constants.
 export { TRONIFY_FEE_OPTION_ID, TRONIFY_TRX_FEE_OPTION_ID };
+export type { EnergyRentSignedTransaction, EnergyRentUnsignedTransaction };
+export type { TronResourceBreakdown } from "../logic/estimateFees";
 
 // Checked against CoinModuleImpl with `satisfies` rather than annotated as it, so the precise shape
 // survives and a caller sees exactly which methods exist.

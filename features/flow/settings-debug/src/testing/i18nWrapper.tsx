@@ -134,6 +134,12 @@ const resources = {
             description: "Enable network logs in the console.",
           },
           stepper: { decrease: "Decrease", increase: "Increase" },
+          addAccount: {
+            currency: "Currency",
+            leave: "Leave",
+            added_one: "Added {{count}} account",
+            added_other: "Added {{count}} accounts",
+          },
           deviceOnboardingQa: {
             title: "Device onboarding (QA)",
             connect: "Connect",
