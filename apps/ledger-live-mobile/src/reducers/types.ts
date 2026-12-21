@@ -321,6 +321,7 @@ export type SettingsState = {
   };
   hasSeenAnalyticsOptInPrompt: boolean;
   debugOsUpdateBannerMode: DebugOsUpdateBannerMode;
+  developerToolsUnlocked: boolean;
   mockServer: MockServerSettings;
   dismissedContentCards: { [id: string]: number };
   starredMarketCoins: string[];

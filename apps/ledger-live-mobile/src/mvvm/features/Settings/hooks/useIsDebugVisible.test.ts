@@ -36,13 +36,13 @@ describe("useIsDebugVisible", () => {
     expect(result.current).toBe(false);
   });
 
-  it("is visible in a release build once the Debug menu is unlocked", () => {
+  it("is visible in a release build once the developer tools are unlocked", () => {
     setDev(false);
 
     const { result } = renderHook(() => useIsDebugVisible(), {
       overrideInitialState: state => ({
         ...state,
-        appstate: { ...state.appstate, debugMenuVisible: true },
+        settings: { ...state.settings, developerToolsUnlocked: true },
       }),
     });
 
