@@ -65,10 +65,19 @@ describe("useWorkspaceNavigation", () => {
     expect(result.current).toMatchObject({ tabs: ["a"], active: "a" });
   });
 
+  it("opens a tool in split, and records it as recent", () => {
+    const { result } = renderHook(() => useWorkspaceNavigation());
+    act(() => result.current.open("a"));
+    act(() => result.current.openInSplit("b"));
+    expect(result.current).toMatchObject({ tabs: ["a", "b"], active: "a", split: "b" });
+    expect(recentToolIds()).toEqual(["b", "a"]);
+  });
+
   it("keeps the same action functions across renders", () => {
     const { result, rerender } = renderHook(() => useWorkspaceNavigation());
-    const { open } = result.current;
+    const { open, openInSplit } = result.current;
     rerender();
     expect(result.current.open).toBe(open);
+    expect(result.current.openInSplit).toBe(openInSplit);
   });
 });
