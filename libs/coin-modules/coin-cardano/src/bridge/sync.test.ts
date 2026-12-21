@@ -6,7 +6,7 @@ import { lastValueFrom } from "rxjs";
 import { getCardanoAccountFixture } from "../fixtures/accounts";
 import { createMockContext } from "../fixtures/config";
 import { makeGetAccountShape } from "../synchronisation";
-import { CARDANO_UTXO_MODEL_VERSION, CardanoAccount } from "../types";
+import { CardanoAccount } from "../types";
 import { buildAccountBridge } from "./index";
 
 jest.mock("../synchronisation");
@@ -49,7 +49,6 @@ describe("account sync", () => {
     }),
   };
   const oldDate = new Date(2026, 0, 1);
-  const newDate = new Date(2026, 0, 2);
   const withStoredModel = (utxoModelVersion: number, operations: Operation[]): CardanoAccount => ({
     ...accountFixture,
     operations,
@@ -63,16 +62,5 @@ describe("account sync", () => {
     const operations = await syncWith(withStoredModel(1, [stored]), [replayed]);
 
     expect(operations.map(({ id }) => id)).toEqual([replayed.id]);
-  });
-
-  it("keeps the stored operations next to the fetched ones when the stored model is current", async () => {
-    const stored = makeOperation(accountFixture.id, "older", "OUT", oldDate);
-    const fetched = makeOperation(accountFixture.id, "newer", "IN", newDate);
-
-    const operations = await syncWith(withStoredModel(CARDANO_UTXO_MODEL_VERSION, [stored]), [
-      fetched,
-    ]);
-
-    expect(operations.map(({ id }) => id)).toEqual([fetched.id, stored.id]);
   });
 });

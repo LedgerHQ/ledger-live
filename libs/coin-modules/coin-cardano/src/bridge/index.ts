@@ -15,7 +15,6 @@ import { createTransaction } from "../createTransaction";
 import { buildEstimateMaxSpendable } from "../estimateMaxSpendable";
 import { buildGetTransactionStatus } from "../getTransactionStatus/getTransactionStatus";
 import resolver from "../hw-getAddress";
-import { isUtxoModelCurrent } from "../logic";
 import { postSyncPatch } from "../postSyncPatch";
 import { buildPrepareTransaction } from "../prepareTransaction";
 import { assignToAccountRaw, assignFromAccountRaw } from "../serialization";
@@ -48,9 +47,7 @@ export function buildAccountBridge(
   const sync = makeSync({
     getAccountShape: makeGetAccountShape(signerContext, context),
     postSync: postSyncPatch,
-    // A stale model replays the whole history. Merging it into the stored operations would keep a
-    // reclassified operation twice, since the operation id includes its type.
-    shouldMergeOps: account => Promise.resolve(isUtxoModelCurrent(account.cardanoResources)),
+    shouldMergeOps: false,
   });
 
   const getAddress = resolver(signerContext);
