@@ -4,8 +4,7 @@ import { AppLockPage } from "@e2e-mobile/pages/app-lock.page";
 import { sendToHomeAndBack } from "@e2e-mobile/utils/DeviceUtils";
 import { step } from "@wdio/allure-reporter";
 
-// The WDIO build sets E2E, not DETOX, so AppLockGate keeps its 15 s grace before locking
-const REVAMPED_LOCK_GRACE_MS = 16_000;
+const REVAMPED_LOCK_GRACE_MS = INTERVAL.long;
 
 export class SettingsGeneralPage {
   private readonly appLock = new AppLockPage();
