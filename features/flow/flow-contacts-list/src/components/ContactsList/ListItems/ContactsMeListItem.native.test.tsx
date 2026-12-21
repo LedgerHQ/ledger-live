@@ -4,6 +4,8 @@ import { ContactsI18nTestProvider } from "@features/platform-contacts/testing";
 import { ContactIdSchema } from "@domain/entity-contact";
 import { ContactsMeListItem } from "./ContactsMeListItem";
 
+const ME_AVATAR_URL = "https://cdn.test/me.png";
+
 const render = (ui: React.ReactElement) =>
   renderWithoutI18n(ui, { wrapper: ContactsI18nTestProvider });
 
@@ -14,6 +16,7 @@ describe("ContactsMeListItem", () => {
     render(
       <ContactsMeListItem
         contact={{ contactId, name: "Me", isMe: true, initial: "M", addressCount: 1 }}
+        meAvatarUrl={ME_AVATAR_URL}
         addressCountLabel="1 address"
         onOpen={jest.fn()}
       />,
@@ -24,6 +27,7 @@ describe("ContactsMeListItem", () => {
     expect(avatar).toBeVisible();
     expect(avatar.props.size).toBe("md");
     expect(avatar.props.appearance).toBe("thin");
+    expect(avatar).toHaveProp("src", ME_AVATAR_URL);
     expect(screen.getByTestId("contacts-me-name")).toHaveTextContent("My addresses (Me)");
     expect(avatar.props.alt).toBe("My addresses (Me)");
   });
@@ -36,6 +40,7 @@ describe("ContactsMeListItem", () => {
     render(
       <ContactsMeListItem
         contact={{ contactId, name: "Me", isMe: true, initial: "M", addressCount: 1 }}
+        meAvatarUrl={ME_AVATAR_URL}
         addressCountLabel="1 address"
         onOpen={onOpen}
       />,

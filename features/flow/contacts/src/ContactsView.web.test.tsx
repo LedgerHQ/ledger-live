@@ -27,6 +27,7 @@ describe("ContactsView", () => {
           contacts,
           "unknown",
           formatTestContactDisplayName,
+          "https://cdn.test/me.png",
         )}
         searchQuery="unknown"
         onSearchQueryChange={onSearchQueryChange}
@@ -48,7 +49,7 @@ describe("ContactsView", () => {
 
     render(
       <ContactsView
-        viewModel={createContactsListViewModel(me, contacts)}
+        viewModel={createContactsListViewModel(me, contacts, "https://cdn.test/me.png")}
         searchQuery=""
         onSearchQueryChange={onSearchQueryChange}
         onOpenContact={jest.fn()}

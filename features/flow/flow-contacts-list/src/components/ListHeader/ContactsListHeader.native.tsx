@@ -6,6 +6,7 @@ import { ContactsMeListItem } from "../ContactsList/ListItems/ContactsMeListItem
 
 type ContactsListHeaderProps = Readonly<{
   me?: ContactsListItem;
+  meAvatarUrl?: string;
   labels: ContactsListViewLabels;
   showAddContact: boolean;
   onOpenContact: (contactId: ContactsListItem["contactId"]) => void;
@@ -14,6 +15,7 @@ type ContactsListHeaderProps = Readonly<{
 
 export function ContactsListHeader({
   me,
+  meAvatarUrl,
   labels,
   showAddContact,
   onOpenContact,
@@ -24,7 +26,7 @@ export function ContactsListHeader({
       {me ? (
         <ContactsMeListItem
           contact={me}
-
+          meAvatarUrl={meAvatarUrl}
           addressCountLabel={labels.formatAddressCount(me.addressCount)}
           onOpen={onOpenContact}
         />

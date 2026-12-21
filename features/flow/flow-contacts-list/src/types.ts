@@ -17,11 +17,13 @@ export type ContactsListSection = Readonly<{
 export type EmptyContactsListViewModel = Readonly<{
   displayMode: "empty";
   me: ContactsListItem;
+  meAvatarUrl?: string;
 }>;
 
 export type PopulatedContactsListViewModel = Readonly<{
   displayMode: "populated";
   me: ContactsListItem;
+  meAvatarUrl?: string;
   savedContacts: readonly ContactsListItem[];
   sections: readonly ContactsListSection[];
 }>;
@@ -32,6 +34,7 @@ export type ContactsSearchResultsViewModel = Readonly<{
   displayMode: "populated";
   status: "results";
   me?: ContactsListItem;
+  meAvatarUrl?: string;
   savedContacts: readonly ContactsListItem[];
   sections: readonly ContactsListSection[];
 }>;
@@ -39,6 +42,7 @@ export type ContactsSearchResultsViewModel = Readonly<{
 export type ContactsSearchNoResultsViewModel = Readonly<{
   displayMode: "empty";
   status: "no-results";
+  meAvatarUrl?: string;
 }>;
 
 export type ContactsSearchViewModel =

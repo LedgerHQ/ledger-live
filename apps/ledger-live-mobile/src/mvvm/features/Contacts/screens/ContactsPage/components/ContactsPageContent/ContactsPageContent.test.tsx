@@ -20,6 +20,7 @@ function createViewModel({
   return {
     viewModel: {
       displayMode: "empty",
+      meAvatarUrl: "https://cdn.test/me.png",
       me: {
         contactId: "contact-me" as never,
         name: "Me",
