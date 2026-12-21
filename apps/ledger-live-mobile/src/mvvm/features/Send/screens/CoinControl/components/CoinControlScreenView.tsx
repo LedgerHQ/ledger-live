@@ -104,7 +104,7 @@ export function CoinControlScreenView({
         <Button
           appearance="base"
           size="lg"
-          lx={{ marginTop: "s8" }}
+          lx={{ marginTop: "s8", marginBottom: "s8" }}
           onPress={reviewShowIcon ? onReview : onGetFunds}
           disabled={reviewDisabled}
           loading={reviewLoading}
