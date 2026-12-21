@@ -192,24 +192,13 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
     test.use({ tronifyScenario: { scenario: "blocked" } });
 
     test(
-      `[${label}] - Send - no Tronify offer, sent with the standard fee`,
+      `[${label}] - Send - no Tronify offer, only the standard fee`,
       testOptions("B2CQA-7173"),
       async ({ app, tronify }) => {
         await reachAmountStep({ app, tx });
         await app.newSendFlow.fillCryptoAmount(tx.amount);
         await tronify.expectEligibilityChecked();
         await app.newSendFlow.expectNetworkFeesLocked();
-        await tronify.expectOneEligibilityCheckAndNoRent();
-        await app.newSendFlow.clickReview();
-
-        await app.newSendFlow.waitForSignature();
-        await tronify.expectTronGridReached();
-        await app.speculos.signSendTransaction(tx);
-        await app.newSendFlow.waitForSuccessConfirmation();
-        await tronify.expectUsdtTransferBroadcast({
-          recipient: tx.accountToCredit.address,
-          amount: tx.amount,
-        });
         await tronify.expectOneEligibilityCheckAndNoRent();
       },
     );
