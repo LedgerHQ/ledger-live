@@ -20,6 +20,10 @@ const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
   },
 };
 
+export const FF_PASSWORD_REVAMP = {
+  lwmPasswordRevamp: { enabled: true },
+} satisfies PartialFeatures;
+
 /** Keyed by the value of `E2E_MOBILE_FEATURE_FLAGS`; an unknown value selects no preset. */
 const FEATURE_FLAG_PRESETS: Record<string, PartialFeatures> = {
   "new-receive": { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } } },
