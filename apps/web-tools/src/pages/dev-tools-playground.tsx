@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, ThemeProvider } from "@ledgerhq/lumen-ui-react";
 import { cn } from "@ledgerhq/lumen-design-core/cn";
 import {
+  WorkspaceEmptyState,
   WorkspaceSidebar,
   type SidebarGroupEntry,
   type SidebarTool,
@@ -47,7 +48,7 @@ const labelOf = (id?: string) =>
 /** A manual test page for the workspace components, until web-tools switches to WorkspaceLayout. */
 export default function DevToolsPlayground() {
   const [tools, setTools] = useState<Record<Pane, string | undefined>>({
-    main: "feature-flags",
+    main: undefined,
     split: undefined,
   });
   const [focused, setFocused] = useState<Pane>("main");
@@ -58,6 +59,7 @@ export default function DevToolsPlayground() {
     setTools(current => ({ ...current, split: id }));
     setFocused("split");
   };
+  const closeFocusedTool = () => setTools(current => ({ ...current, [focused]: undefined }));
   const closeSplit = () => {
     setTools(current => ({ ...current, split: undefined }));
     setFocused("main");
@@ -76,28 +78,49 @@ export default function DevToolsPlayground() {
         <div className="flex flex-1 gap-16">
           {(["main", "split"] as const)
             .filter(pane => pane === "main" || tools.split)
-            .map(pane => (
-              <button
-                key={pane}
-                type="button"
-                onClick={() => setFocused(pane)}
-                className={cn(
-                  "flex flex-1 flex-col items-center justify-center gap-8 rounded-xl border text-base",
-                  focused === pane ? "border-active bg-muted" : "border-muted",
-                )}
-              >
-                <span className="body-2 text-muted">
-                  {pane === focused ? `${pane} (focused)` : pane}
-                </span>
-                <span className="heading-4">{labelOf(tools[pane])}</span>
-              </button>
-            ))}
+            .map(pane =>
+              tools[pane] ? (
+                <button
+                  key={pane}
+                  type="button"
+                  onClick={() => setFocused(pane)}
+                  className={cn(
+                    "flex flex-1 flex-col items-center justify-center gap-8 rounded-xl border text-base",
+                    focused === pane ? "border-active bg-muted" : "border-muted",
+                  )}
+                >
+                  <span className="body-2 text-muted">
+                    {pane === focused ? `${pane} (focused)` : pane}
+                  </span>
+                  <span className="heading-4">{labelOf(tools[pane])}</span>
+                </button>
+              ) : (
+                <div
+                  key={pane}
+                  className={cn(
+                    "flex flex-1 rounded-xl border",
+                    focused === pane ? "border-active bg-muted" : "border-muted",
+                  )}
+                >
+                  <WorkspaceEmptyState
+                    onSearch={() => window.alert("Search dialog (LIVE-44266)")}
+                  />
+                </div>
+              ),
+            )}
         </div>
-        {tools.split && (
-          <Button appearance="gray" size="sm" onClick={closeSplit} className="self-start">
-            Close split
-          </Button>
-        )}
+        <div className="flex flex-col gap-8 self-start">
+          {tools[focused] && (
+            <Button appearance="gray" size="sm" onClick={closeFocusedTool}>
+              Close tool
+            </Button>
+          )}
+          {tools.split && (
+            <Button appearance="gray" size="sm" onClick={closeSplit}>
+              Close split
+            </Button>
+          )}
+        </div>
       </div>
     </ThemeProvider>
   );
