@@ -204,3 +204,98 @@ test("ignores NBGL touch chrome between fields and pages", () => {
   expectFilecoinRecipientOnDevice(RECIPIENT, events);
   expectFilecoinAmountOnDevice("0.0001", events);
 });
+
+// Recorded from Speculos on a Filecoin send of 0.0001 FIL. The addresses are replaced by
+// placeholders of the same length, split where the device split the real ones.
+const FROM = "f1zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz";
+
+const nanoSPTrace = [
+  "Filecoin",
+  "Ready",
+  "Please",
+  "review",
+  "To ",
+  RECIPIENT.slice(0, 19),
+  RECIPIENT.slice(19, 36),
+  RECIPIENT.slice(36),
+  "From ",
+  FROM.slice(0, 20),
+  FROM.slice(20, 38),
+  FROM.slice(38),
+  "Value ",
+  "FIL",
+  " ",
+  "0.00010000000000000",
+  "0",
+  "Gas Limit ",
+  "1524703",
+  "Gas Fee Cap ",
+  "FIL",
+  " ",
+  "0.0000000000051904",
+  "23",
+  "Max Fees ",
+  "FIL",
+  " ",
+  "0.00000791385351936",
+  "9",
+  "Method ",
+  "Transfer ",
+  "APPROVE",
+];
+
+const staxTrace = [
+  "Filecoin",
+  "This application enables",
+  "signing transactions on the",
+  "Filecoin network",
+  "Quit app",
+  "Review transaction",
+  "Swipe to review",
+  "Reject",
+  "1 of 4",
+  "To ",
+  RECIPIENT.slice(0, 20),
+  RECIPIENT.slice(20, 38),
+  RECIPIENT.slice(38),
+  "From ",
+  FROM.slice(0, 20),
+  FROM.slice(20, 38),
+  FROM.slice(38),
+  "Value ",
+  "FIL 0.000100000000",
+  "000000",
+  "Reject",
+  "2 of 4",
+  "Gas Limit ",
+  "1524703",
+  "Gas Fee Cap ",
+  "FIL 0.000000000005",
+  "111923",
+  "Max Fees ",
+  "FIL 0.0000077941643",
+  "33869",
+  "Method ",
+  "Transfer ",
+  "Reject",
+  "3 of 4",
+  "Sign transaction?",
+  "Reject",
+  "4 of 4",
+  "Hold to sign",
+];
+
+for (const [device, trace] of [
+  ["Nano S Plus", nanoSPTrace],
+  ["Stax", staxTrace],
+] as const) {
+  test(`reads the recipient and amount from a recorded ${device} review`, () => {
+    expectFilecoinRecipientOnDevice(RECIPIENT, [...trace]);
+    expectFilecoinAmountOnDevice("0.0001", [...trace]);
+  });
+
+  test(`rejects another recipient or amount on a recorded ${device} review`, () => {
+    assert.throws(() => expectFilecoinRecipientOnDevice(FROM, [...trace]), /"To" field/);
+    assert.throws(() => expectFilecoinAmountOnDevice("0.00001", [...trace]), /"Value" field/);
+  });
+}
