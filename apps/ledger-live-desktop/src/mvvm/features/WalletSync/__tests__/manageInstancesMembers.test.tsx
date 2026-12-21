@@ -15,10 +15,18 @@ const Mocks = {
 
 jest.mock("../hooks/useKeyRingClient", () => {
   const { fakeKeyRingClient } = jest.requireActual("@features/platform-key-ring/testing");
+  const { KeyRingTreeIdSchema } = jest.requireActual("@domain/entity-key-ring");
+  const stream = {
+    ref: { treeId: KeyRingTreeIdSchema.parse("tree"), streamPath: "m/0'/16'/0'" },
+    withAuth: jest.fn(),
+    encrypt: jest.fn(),
+    decrypt: jest.fn(),
+  };
+  // The members are fetched for a stream only.
   const client = fakeKeyRingClient({
     listMembers: () => Mocks.listMembers(),
     serviceStatus: () => Mocks.serviceStatus(),
-    getStream: () => null,
+    getStream: () => stream,
   });
   return { useKeyRingClient: () => client };
 });

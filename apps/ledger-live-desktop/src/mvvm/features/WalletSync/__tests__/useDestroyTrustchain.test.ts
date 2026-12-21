@@ -43,10 +43,14 @@ describe("useDestroyTrustchain", () => {
   it("should delete the Cloud Sync data, leave the key tree, then reset the state", async () => {
     const { result, store, state } = renderDestroy();
 
-    await act(() => result.current.deleteMutation.mutateAsync());
+    await act(async () => {
+      await result.current.deleteMutation.mutateAsync();
+    });
 
     expect(calls).toEqual(["cloud-sync", "key-ring"]);
-    expect(cloudSyncDestroy).toHaveBeenCalledWith(stream);
+    expect(cloudSyncDestroy).toHaveBeenCalledWith(stream, {
+      shouldSaveDeletion: expect.any(Function),
+    });
     expect(store.getState().trustchain.trustchain).toBeNull();
     expect(store.getState().trustchain.memberCredentials).not.toEqual(state.memberCredentials);
     expect(store.getState().walletSync.step).toBe(Step.BackupDeleted);
@@ -57,7 +61,9 @@ describe("useDestroyTrustchain", () => {
     cloudSyncDestroy.mockRejectedValue(new Error("cloud sync down"));
     const { result, store, state } = renderDestroy();
 
-    await act(() => result.current.deleteMutation.mutateAsync().catch(() => undefined));
+    await act(async () => {
+      await result.current.deleteMutation.mutateAsync().catch(() => undefined);
+    });
 
     expect(client.destroy).not.toHaveBeenCalled();
     await waitFor(() => expect(store.getState().walletSync.step).toBe(Step.BackupDeletionError));

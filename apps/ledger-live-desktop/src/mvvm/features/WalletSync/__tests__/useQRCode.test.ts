@@ -1,9 +1,17 @@
 import { mockKeyRingState } from "@domain/entity-key-ring/slice.mock";
-import { toKeyRingError, type KeyRingClient } from "@features/platform-key-ring";
-import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
+import {
+  resetKeyRingState,
+  toKeyRingError,
+  type KeyRingAcceptMembershipRequestOptions,
+  type KeyRingClient,
+  type KeyRingTreeUpdate,
+} from "@features/platform-key-ring";
+import { fakeKeyRingClient, keyRingTreeUpdateFixture } from "@features/platform-key-ring/testing";
 import { act, renderHook, waitFor } from "tests/testSetup";
-import { Step } from "~/renderer/reducers/walletSync";
+import { Flow, Step } from "~/renderer/reducers/walletSync";
 import { useQRCode } from "../hooks/useQRCode";
+import type { AppDispatch } from "~/state-manager/configureStore";
 
 let client: KeyRingClient;
 
@@ -44,5 +52,34 @@ describe("useQRCode", () => {
 
     expect(store.getState().walletSync.step).not.toBe(Step.UnbackedError);
     expect(store.getState().walletSync.step).not.toBe(Step.PinCodeError);
+  });
+
+  it("should clear the digits and go back to the activation when Ledger Sync is reset during the pairing", async () => {
+    let resolvePairing: (update: KeyRingTreeUpdate) => void = () => {};
+    client = fakeKeyRingClient({
+      acceptMembershipRequest: (
+        _session: unknown,
+        options: KeyRingAcceptMembershipRequestOptions,
+      ) => {
+        options.onDisplayDigits("123");
+        return new Promise(resolve => (resolvePairing = resolve));
+      },
+    });
+    const { result, store } = renderHook(() => useQRCode({}), {
+      initialState: { trustchain: mockKeyRingState({ trustchain: null }) },
+    });
+    act(() => result.current.startQRCodeProcessing());
+    await waitFor(() => expect(store.getState().walletSync.qrCodePinCode).toBe("123"));
+
+    await act(async () => {
+      (store.dispatch as AppDispatch)(resetKeyRingState());
+      resolvePairing(keyRingTreeUpdateFixture(mockKeyRingTreeRecord()));
+    });
+
+    await waitFor(() => expect(store.getState().walletSync.step).toBe(Step.CreateOrSynchronize));
+    expect(store.getState().walletSync.flow).toBe(Flow.Activation);
+    expect(store.getState().walletSync.qrCodePinCode).toBeNull();
+    expect(store.getState().trustchain.trustchain).toBeNull();
+    expect(result.current.error).toBeNull();
   });
 });
