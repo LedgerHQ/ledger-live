@@ -8,7 +8,11 @@ import {
   descriptor as zcashDescriptor,
   transparentOnlyDescriptor as zcashTransparentOnlyDescriptor,
 } from "../../families/zcash/descriptor";
-import { isZcashShieldedEnabled, setZcashShieldedEnabled } from "../zcashRouting";
+import {
+  isZcashShieldedEnabled,
+  setZcashShieldedEnabled,
+  setZcashShieldedSendSupported,
+} from "../zcashRouting";
 import { getAccountTrackingAttributes, getDescriptor, getUserTrackingAttributes } from "./registry";
 
 jest.mock("../impl", () => ({ getCurrencyBridge: jest.fn() }));
@@ -96,10 +100,18 @@ describe("getDescriptor", () => {
 
     afterEach(() => {
       setZcashShieldedEnabled(false);
+      setZcashShieldedSendSupported(true);
     });
 
     it("should return the transparent-only descriptor when the shielded mode is off", () => {
       setZcashShieldedEnabled(false);
+
+      expect(getDescriptor(zcash)).toBe(zcashTransparentOnlyDescriptor);
+    });
+
+    it("should return the transparent-only descriptor when the shielded mode is on but sends are not supported", () => {
+      setZcashShieldedEnabled(true);
+      setZcashShieldedSendSupported(false);
 
       expect(getDescriptor(zcash)).toBe(zcashTransparentOnlyDescriptor);
     });

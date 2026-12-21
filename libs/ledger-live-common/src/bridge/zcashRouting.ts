@@ -13,6 +13,7 @@
 // `zcashShielded`, mobile mirrors `zcashShieldedMobile` (`useZcashShieldedMirror`).
 
 let shieldedEnabled = false;
+let shieldedSendSupported = true;
 
 /** Mirror the host app's resolved Zcash shielded feature flag (see above). */
 export const setZcashShieldedEnabled = (enabled: boolean): void => {
@@ -21,6 +22,14 @@ export const setZcashShieldedEnabled = (enabled: boolean): void => {
 
 /** Whether @ledgerhq/coin-zcash runs its shielded engine. */
 export const isZcashShieldedEnabled = (): boolean => shieldedEnabled;
+
+/** Declare whether the host's engine can build and broadcast a shielded send. */
+export const setZcashShieldedSendSupported = (supported: boolean): void => {
+  shieldedSendSupported = supported;
+};
+
+/** Whether sends take the shielded engine rather than the transparent-only path. */
+export const isZcashShieldedSendEnabled = (): boolean => shieldedEnabled && shieldedSendSupported;
 
 // Listed here rather than imported from the coin module, for the same eager-import reason.
 const ZCASH_CURRENCY_IDS = new Set(["zcash", "zcash_testnet"]);

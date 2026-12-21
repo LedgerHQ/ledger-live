@@ -204,4 +204,26 @@ describe("signOperation routing", () => {
     flag.on = true;
     expect(await run()).toEqual({ type: "shielded" });
   });
+
+  it.each(["transparent", "shielded"])(
+    "should use the legacy signer for a %s send when the engine is on but sends are not shielded",
+    async transferType => {
+      const { accountBridge } = createBridges(makeSignerContext(jest.fn()), testContext, {
+        isShieldedEnabled: () => true,
+        isShieldedSendEnabled: () => false,
+      });
+
+      const event = await firstValueFrom(
+        accountBridge.signOperation({
+          account,
+          deviceId: "d",
+          deviceModelId: DeviceModelId.nanoX,
+          transaction: { transferType },
+        } as never),
+      );
+
+      expect(event).toEqual({ type: "legacy" });
+      expect(shieldedSign).not.toHaveBeenCalled();
+    },
+  );
 });
