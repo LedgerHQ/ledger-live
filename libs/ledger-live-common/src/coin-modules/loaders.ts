@@ -484,7 +484,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
   },
   {
     family: "tron",
-    supportedCoins: ["tron"],
+    supportedCoins: ["tron", "tron_testnet"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/tron/setup"),
     loadLocalApi: () => import("../families/tron/coinModuleApi").then(m => m.createLocalTronApi),

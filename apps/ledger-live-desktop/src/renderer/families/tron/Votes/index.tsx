@@ -50,7 +50,7 @@ const Delegation = ({ account }: { account: TronAccount }) => {
   const { canEarn, startEarning } = useTronEarnAction(account);
 
   const locale = useSelector(localeSelector);
-  const superRepresentatives = useTronSuperRepresentatives();
+  const superRepresentatives = useTronSuperRepresentatives(account.currency.id);
   const stakingUrl = useLocalizedUrl(urls.stakingTron);
   const lastVoteDate = getLastVotedDate(account);
   const duration = useMemo(() => {
