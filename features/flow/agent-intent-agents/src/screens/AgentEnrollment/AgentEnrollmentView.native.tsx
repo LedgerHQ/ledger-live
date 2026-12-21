@@ -265,11 +265,12 @@ function AgentProfileForm({
   const inputRef = useRef<NativeTextInput>(null);
   const keyboardAwareProps = useBottomSheetKeyboardAwareInput(inputRef);
   const isDescription = sheet.field === "description";
-  const title = t(
+  const label = t(
     isDescription
       ? "agentIntent.enrollment.editProfile.descriptionTitle"
       : "agentIntent.enrollment.editProfile.nameTitle",
   );
+  const title = sheet.image ? t("agentIntent.enrollment.editProfile.imageOrNameTitle") : label;
   return (
     <BottomSheetScrollView
       contentContainerStyle={{ paddingBottom: footerInset + SHEET_BOTTOM_SPACING }}
@@ -277,17 +278,31 @@ function AgentProfileForm({
       testID="agent-intent-enrollment-profile-form"
     >
       <BottomSheetHeader density="expanded" title={title} />
+      {sheet.image ? (
+        <Box lx={{ alignItems: "center", gap: "s16", paddingBottom: "s24" }}>
+          <AgentAvatar avatar={sheet.image.avatar} size={96} />
+          <Button
+            appearance="gray"
+            size="md"
+            onPress={sheet.image.onGenerate}
+            testID="agent-intent-enrollment-generate-image"
+          >
+            {t("agentIntent.enrollment.editProfile.generateImage")}
+          </Button>
+        </Box>
+      ) : null}
       <Box lx={{ gap: "s8" }}>
         <TextInput
           ref={inputRef}
-          label={title}
+          label={label}
           value={sheet.text}
           onChangeText={sheet.onChangeText}
           maxCount={sheet.maxLength}
           status={sheet.text.length > sheet.maxLength ? "error" : undefined}
           multiline={isDescription}
           minLines={isDescription ? 4 : undefined}
-          autoFocus
+          // The keyboard would cover the image the user came to change.
+          autoFocus={!sheet.image}
           testID="agent-intent-enrollment-profile-input"
           {...keyboardAwareProps}
         />

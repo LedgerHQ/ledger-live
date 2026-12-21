@@ -130,6 +130,8 @@ const RESOURCES = {
           editDescription: "Edit role description",
           editProfile: {
             nameTitle: "Agent name",
+            imageOrNameTitle: "Edit image or name",
+            generateImage: "Generate another image",
             descriptionTitle: "Role description",
             nameDisclaimer:
               "This name was provided by the AI agent. Once your agent is added, you won't be able to change the name.",

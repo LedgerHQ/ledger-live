@@ -8,6 +8,12 @@ import {
   listenToAgentIntentApi,
 } from "@domain/api-agent-intent/mock/agent-intent-api";
 import { mockAgentProfileRecord } from "@domain/entity-agent-intent/schema.mock";
+import {
+  formatAgentIconRef,
+  parseAgentIconRef,
+  pickAgentAvatar,
+  pickAnotherAgentAvatar,
+} from "@features/platform-agent-intent";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { AgentEnrollment } from "./AgentEnrollment";
 import type { AgentEnrollmentPort, AgentEnrollmentSteps, AgentLinkRequest } from "./types";
@@ -26,6 +32,10 @@ const existingProfile = mockAgentProfileRecord({
     iconRef: "agent-mark:v1:1:1",
   },
 });
+
+/** The images other agents use, which a new image avoids. */
+const existingAvatars = () =>
+  [parseAgentIconRef(existingProfile.profile.iconRef)].flatMap(avatar => avatar ?? []);
 
 function enrollmentLink(overrides: Record<string, string> = {}) {
   return {
@@ -433,6 +443,137 @@ describe("AgentEnrollment (Native)", () => {
 
     expect(await screen.findByText("Agent already added")).toBeVisible();
     expect(screen.queryByTestId("agent-intent-enrollment-approve")).toBeNull();
+  });
+
+  it("should save the image generated in the name sheet with the profile", async () => {
+    const firstCandidate = jest.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      const user = userEvent.setup();
+      const steps = fakeSteps();
+      renderEnrollment({ steps });
+      const taken = existingAvatars();
+      const suggested = pickAgentAvatar(taken, () => 0);
+      const generated = pickAnotherAgentAvatar(taken, [suggested], suggested, () => 0);
+
+      await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+      await user.press(screen.getByRole("button", { name: "Generate another image" }));
+      await user.press(screen.getByTestId("agent-intent-enrollment-profile-save"));
+      await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+      await waitFor(() =>
+        expect(steps.saveProfile).toHaveBeenCalledWith({
+          iconRef: formatAgentIconRef(generated),
+        }),
+      );
+      expect(formatAgentIconRef(generated)).not.toBe(formatAgentIconRef(suggested));
+    } finally {
+      firstCandidate.mockRestore();
+    }
+  });
+
+  it("should keep the suggested image when the name sheet is closed without saving", async () => {
+    const firstCandidate = jest.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      const user = userEvent.setup();
+      const steps = fakeSteps();
+      renderEnrollment({ steps });
+      const suggested = pickAgentAvatar(existingAvatars(), () => 0);
+
+      await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+      await user.press(screen.getByRole("button", { name: "Generate another image" }));
+      await user.press(screen.getByTestId("agent-intent-enrollment-profile-sheet-dismiss"));
+      await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+      await waitFor(() =>
+        expect(steps.saveProfile).toHaveBeenCalledWith({
+          iconRef: formatAgentIconRef(suggested),
+        }),
+      );
+    } finally {
+      firstCandidate.mockRestore();
+    }
+  });
+
+  it("should keep crediting the agent with its name after only the image was saved", async () => {
+    const user = userEvent.setup();
+    renderEnrollment({ steps: fakeSteps() });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+    await user.press(screen.getByRole("button", { name: "Generate another image" }));
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-save"));
+    await user.press(screen.getByTestId("agent-intent-enrollment-edit-name"));
+
+    expect(screen.getByText(AGENT_NAME_DISCLAIMER)).toBeVisible();
+  });
+
+  it("should keep a recovered agent's saved image and edit only its name", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps();
+    renderEnrollment({
+      search: enrollmentLink({ v: "3", publicKey: existingProfile.agentPubkey }),
+      steps,
+    });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+    expect(screen.queryByRole("button", { name: "Generate another image" })).toBeNull();
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-sheet-dismiss"));
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+    await waitFor(() => expect(steps.saveProfile).toHaveBeenCalledWith({}));
+  });
+
+  it("should give a recovered agent without a saved image one to save", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps();
+    server.use(
+      http.get(AGENT_PROFILES_URL, () =>
+        HttpResponse.json([
+          { ...existingProfile, profile: { ...existingProfile.profile, iconRef: undefined } },
+        ]),
+      ),
+    );
+    renderEnrollment({
+      search: enrollmentLink({ v: "3", publicKey: existingProfile.agentPubkey }),
+      steps,
+    });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+    expect(screen.getByRole("button", { name: "Generate another image" })).toBeVisible();
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-sheet-dismiss"));
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+    await waitFor(() =>
+      expect(steps.saveProfile).toHaveBeenCalledWith({
+        iconRef: expect.stringMatching(/^agent-mark:v1:\d+:\d+$/),
+      }),
+    );
+  });
+
+  it("should not show again in the next sheet the images already shown", async () => {
+    const firstCandidate = jest.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      const user = userEvent.setup();
+      const steps = fakeSteps();
+      renderEnrollment({ steps });
+      const taken = existingAvatars();
+      const suggested = pickAgentAvatar(taken, () => 0);
+      const second = pickAnotherAgentAvatar(taken, [suggested], suggested, () => 0);
+      const third = pickAnotherAgentAvatar(taken, [suggested, second], second, () => 0);
+
+      await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+      await user.press(screen.getByRole("button", { name: "Generate another image" }));
+      await user.press(screen.getByTestId("agent-intent-enrollment-profile-sheet-dismiss"));
+      await user.press(screen.getByTestId("agent-intent-enrollment-edit-name"));
+      await user.press(screen.getByRole("button", { name: "Generate another image" }));
+      await user.press(screen.getByTestId("agent-intent-enrollment-profile-save"));
+      await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+      await waitFor(() =>
+        expect(steps.saveProfile).toHaveBeenCalledWith({ iconRef: formatAgentIconRef(third) }),
+      );
+    } finally {
+      firstCandidate.mockRestore();
+    }
   });
 
   it("should review the recovery of an agent that is already added", async () => {

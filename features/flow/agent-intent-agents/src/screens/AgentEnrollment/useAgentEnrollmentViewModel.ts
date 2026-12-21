@@ -8,6 +8,7 @@ import {
   formatAgentId,
   parseAgentIconRef,
   pickAgentAvatar,
+  pickAnotherAgentAvatar,
 } from "@features/platform-agent-intent";
 import type {
   AgentDeviceStepsOutcome,
@@ -22,7 +23,16 @@ import type {
 } from "./types";
 import { useAgentProfileEdits } from "./useAgentProfileEdits";
 
-type KnownAgents = Readonly<{ avatar: AgentAvatar; alreadyAdded: boolean }>;
+/**
+ * `newAvatar` is the image to save, which the user can redraw; a recovered agent with a readable
+ * saved image has none and keeps that one. `taken` holds the other agents' images.
+ */
+type KnownAgents = Readonly<{
+  avatar: AgentAvatar;
+  newAvatar: AgentAvatar | undefined;
+  taken: readonly AgentAvatar[];
+  alreadyAdded: boolean;
+}>;
 
 type RejectionOutcome = "sent" | "refused" | "unsent";
 
@@ -37,7 +47,15 @@ function readKnownAgents(
   const others = profiles.filter(({ agentPubkey }) => !isRequested(agentPubkey));
   const taken = others.flatMap(({ profile }) => parseAgentIconRef(profile.iconRef) ?? []);
   const isAdded = others.length < profiles.length || unreadable.some(({ id }) => isRequested(id));
-  return { avatar: pickAgentAvatar(taken), alreadyAdded: !request.recovery && isAdded };
+  const saved = request.recovery
+    ? parseAgentIconRef(
+        profiles.find(({ agentPubkey }) => isRequested(agentPubkey))?.profile.iconRef,
+      )
+    : undefined;
+  const alreadyAdded = !request.recovery && isAdded;
+  if (saved) return { avatar: saved, newAvatar: undefined, taken, alreadyAdded };
+  const newAvatar = pickAgentAvatar(taken);
+  return { avatar: newAvatar, newAvatar, taken, alreadyAdded };
 }
 
 const hasExpired = (request: AgentLinkRequest) => Date.parse(request.expiresAt) <= Date.now();
@@ -104,6 +122,9 @@ export function useAgentEnrollmentViewModel({
   const [isAgentIdInfoOpen, setIsAgentIdInfoOpen] = useState(false);
   const profileEdits = useAgentProfileEdits();
   const { edits, adoptDeviceName } = profileEdits;
+  // The user can only redraw an image the profile doesn't have yet (`newAvatar`).
+  const newAvatar = profileEdits.avatar ?? knownAgents?.newAvatar;
+  const avatar = newAvatar ?? knownAgents?.avatar;
   const steps = useRef<AgentEnrollmentSteps | undefined>(undefined);
   const mounted = useRef(true);
 
@@ -189,7 +210,7 @@ export function useAgentEnrollmentViewModel({
       setStep("saving");
       try {
         await enrollment.saveProfile({
-          ...(knownAgents && { iconRef: formatAgentIconRef(knownAgents.avatar) }),
+          ...(newAvatar && { iconRef: formatAgentIconRef(newAvatar) }),
           ...(edits.description !== undefined && { description: edits.description }),
         });
       } catch (error) {
@@ -204,7 +225,7 @@ export function useAgentEnrollmentViewModel({
       setStep("review");
       await deliver();
     },
-    [deliver, edits.description, failApproval, knownAgents],
+    [deliver, edits.description, failApproval, newAvatar],
   );
 
   const approve = useCallback(async () => {
@@ -287,7 +308,7 @@ export function useAgentEnrollmentViewModel({
       agentId: formatAgentId(publicKey),
       sourceLabel: agentSourceLabel(source),
       source,
-      avatar: knownAgents.avatar,
+      avatar,
     },
     recovery,
     step,
@@ -305,7 +326,16 @@ export function useAgentEnrollmentViewModel({
         }
       },
     },
-    onEditName: () => profileEdits.startEdit("name", name),
+    onEditName: () =>
+      profileEdits.startEdit(
+        "name",
+        name,
+        newAvatar && {
+          avatar: newAvatar,
+          pickAnother: (shown, current) =>
+            pickAnotherAgentAvatar(knownAgents.taken, shown, current),
+        },
+      ),
     onEditDescription: () => profileEdits.startEdit("description", description),
     isAgentIdInfoOpen,
     onShowAgentIdInfo: () => setIsAgentIdInfoOpen(true),

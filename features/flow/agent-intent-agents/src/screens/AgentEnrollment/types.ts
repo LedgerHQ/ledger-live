@@ -33,11 +33,14 @@ export type AgentDeviceStepsInput = Readonly<{ name: string }>;
 /** `name` is the one the steps used, which an earlier device write may have fixed. */
 export type AgentDeviceStepsOutcome = Readonly<{ name: string }>;
 
+export type AgentImagePicker = (shown: readonly AgentAvatar[], current: AgentAvatar) => AgentAvatar;
+
 export type AgentProfileSheet = Readonly<{
   field: AgentProfileField;
   text: string;
   maxLength: number;
   canSave: boolean;
+  image?: Readonly<{ avatar: AgentAvatar; onGenerate: () => void }>;
   onChangeText: (text: string) => void;
   onSave: () => void;
   onCancel: () => void;
