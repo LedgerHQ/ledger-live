@@ -24,6 +24,7 @@ One view model (`useAvatarPickerViewModel`) serves two views: a Lumen bottom she
 
 ## What the user sees
 
+- The manifest is read when the picker opens, not before, then served from the cache on the next openings.
 - While the manifest loads, a spinner (labelled for screen readers) replaces the options. If it fails, an error message and a retry button do. Apply stays disabled until the options are there.
 - Every icon and colour the manifest lists is offered, the default ones first. An icon or a colour is named after its id (`beer` becomes "Beer"), so a new avatar on the CDN needs no wording.
 - When the saved avatar is not in the manifest, the default one is selected.

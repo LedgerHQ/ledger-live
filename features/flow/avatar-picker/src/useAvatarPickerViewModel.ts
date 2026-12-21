@@ -30,7 +30,7 @@ export function useAvatarPickerViewModel({
 }: AvatarPickerProps): AvatarPickerViewProps {
   const copy = useAvatarPickerCopy();
   const dispatch = useDispatch();
-  const catalogueState = useAvatarCatalogue();
+  const catalogueState = useAvatarCatalogue({ isEnabled: isOpen });
   const catalogue = catalogueState.status === "ready" ? catalogueState.catalogue : undefined;
   const stored = useSelector(selectAvatar);
   const saved = useMemo(() => resolveAvatar(stored, catalogue), [stored, catalogue]);
