@@ -220,6 +220,7 @@ function fakeSponsoredSeam(overrides: Partial<SponsoredCoinApi> = {}): Sponsored
       payerAddress: "TPayerAddress",
       receiverAddress: "TReceiverAddress",
       energy: 1000n,
+      rentedEnergy: 1000n,
       durationSeconds: 60,
     }),
     craftEnergyRentTransaction: jest.fn(),
