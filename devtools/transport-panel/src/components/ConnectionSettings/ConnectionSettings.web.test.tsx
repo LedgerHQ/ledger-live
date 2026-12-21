@@ -63,6 +63,15 @@ describe("ConnectionSettings", () => {
     expect(items[4]).toHaveTextContent("#3 ping");
   });
 
+  it("orders messages by arrival, not by per-sender seq", () => {
+    const history = [envelope(100, "old", {}), envelope(1, "new", {})];
+    const transport = mockTransport({ history });
+    render(<ConnectionSettings {...mockTransportPanelProps({ transport })} />);
+    const items = screen.getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("#1 new");
+    expect(items[1]).toHaveTextContent("#100 old");
+  });
+
   it("shows an empty state without messages", () => {
     render(<ConnectionSettings {...mockTransportPanelProps()} />);
     expect(screen.getByText("No messages yet")).toBeInTheDocument();

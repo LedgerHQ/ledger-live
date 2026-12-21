@@ -47,7 +47,7 @@ export function ConnectionSettings<M extends MessageMap>({
     value: id,
     label: APP_LABELS[name] ?? name,
   }));
-  const latestMessages = history.slice(-LATEST_MESSAGES_COUNT).sort((a, b) => b.seq - a.seq);
+  const latestMessages = history.slice(-LATEST_MESSAGES_COUNT).reverse();
 
   return (
     <div className="flex flex-col gap-16 p-16">
