@@ -55,7 +55,10 @@ function makeStore(avatar: StoredAvatar) {
   });
 }
 
-function renderPicker(avatar: StoredAvatar = mockAvatar({ icon: "user", color: "black" })) {
+function renderPicker(
+  avatar: StoredAvatar = mockAvatar({ icon: "user", color: "black" }),
+  isOpen = true,
+) {
   const store = makeStore(avatar);
   stores.push(store);
   const onClose = jest.fn();
@@ -66,7 +69,7 @@ function renderPicker(avatar: StoredAvatar = mockAvatar({ icon: "user", color: "
   );
   const hook = renderHook(
     ({ isOpen }: { isOpen: boolean }) => useAvatarPickerViewModel({ isOpen, onClose }),
-    { wrapper, initialProps: { isOpen: true } },
+    { wrapper, initialProps: { isOpen } },
   );
   return { ...hook, store, onClose };
 }
@@ -106,6 +109,41 @@ describe("useAvatarPickerViewModel", () => {
   afterAll(() => {
     server.close();
     jest.useRealTimers();
+  });
+
+  describe("when the picker opens and closes", () => {
+    const manifestEndpoint = jest.fn<Response, []>();
+
+    beforeEach(() => {
+      manifestEndpoint.mockReset().mockImplementation(() => HttpResponse.json(manifest));
+      server.use(http.get(MANIFEST_URL, manifestEndpoint));
+    });
+
+    it("should send no request while the picker is closed", async () => {
+      renderPicker(undefined, false);
+      await jest.runOnlyPendingTimersAsync();
+
+      expect(manifestEndpoint).not.toHaveBeenCalled();
+    });
+
+    it("should send one request when the picker opens", async () => {
+      const { result, rerender } = renderPicker(undefined, false);
+
+      rerender({ isOpen: true });
+
+      await waitFor(() => expect(result.current.status).toBe("ready"));
+      expect(manifestEndpoint).toHaveBeenCalledTimes(1);
+    });
+
+    it("should offer the options at once without a new request when the picker reopens", async () => {
+      const { result, rerender } = await renderReadyPicker();
+
+      rerender({ isOpen: false });
+      rerender({ isOpen: true });
+
+      expect(result.current.status).toBe("ready");
+      expect(manifestEndpoint).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("offers no option while the catalogue loads", () => {
