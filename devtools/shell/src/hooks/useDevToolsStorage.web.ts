@@ -1,15 +1,8 @@
 import { useEffect, useState } from "react";
 import type { ToolId } from "@devtools/registry";
-import { STORAGE_KEY, serialize, deserialize, addToRecent } from "../utils/devToolsStorageUtils";
+import { addToRecent, readDevToolsState, updateDevToolsState } from "../utils/devToolsStorageUtils";
 
-function readRecentToolIds(): ToolId[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (deserialize(raw).recentToolIds ?? []) : [];
-  } catch {
-    return [];
-  }
-}
+const readRecentToolIds = (): ToolId[] => readDevToolsState().recentToolIds ?? [];
 
 export function useDevToolsStorage(activeToolId: ToolId | undefined): { recentToolIds: ToolId[] } {
   const [recentToolIds, setRecentToolIds] = useState(readRecentToolIds);
@@ -18,11 +11,7 @@ export function useDevToolsStorage(activeToolId: ToolId | undefined): { recentTo
     if (!activeToolId) return;
     const next = addToRecent(readRecentToolIds(), activeToolId);
     setRecentToolIds(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, serialize({ recentToolIds: next }));
-    } catch {
-      // ignore
-    }
+    updateDevToolsState({ recentToolIds: next });
   }, [activeToolId]);
 
   return { recentToolIds };
