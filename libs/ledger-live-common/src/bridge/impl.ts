@@ -45,12 +45,13 @@ import {
 // Rejections stay cached: evicting would hand React.use() a fresh Promise per render and re-suspend forever.
 // Callers that want to retry a transient failure must invalidate via clearBridgeCache(family).
 
-// config_near_generic_bridge and config_algorand_generic_bridge default to false: NEAR and
-// Algorand ship the generic route dormant so QA can run the non-regression pass by enabling the
-// key remotely, and it stays the kill switch once the default is flipped (LIVE-36413, LIVE-35924).
+// config_near_generic_bridge defaults to false: NEAR ships the generic route dormant so QA can
+// run the non-regression pass by enabling the key remotely, and it stays the kill switch once
+// the default is flipped (LIVE-36413).
 //
-// config_stacks_generic_bridge=false falls back to the legacy bridge for incident recovery
-// (LIVE-36417); takes effect after app restart or clearBridgeCache("stacks").
+// config_stacks_generic_bridge=false and config_algorand_generic_bridge=false fall back to the
+// legacy bridge for incident recovery (LIVE-36417, LIVE-35924); takes effect after app restart or
+// clearBridgeCache(family).
 //
 // config_filecoin_generic_bridge is read only once its family is in
 // genericCoinFrameworkFamilies.json; until then the family list alone decides the route.
