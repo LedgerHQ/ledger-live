@@ -1,9 +1,15 @@
-import type { Category, Tool, ToolPlatform } from "@devtools/registry";
+import { Category, type Tool, type ToolPlatform } from "@devtools/registry";
 
 type CategoryEntry = { category: Category; tools: Tool[] };
 
 export function filterToolsByPlatform(tools: Tool[], platform: ToolPlatform): Tool[] {
   return tools.filter(t => !t.platform || t.platform === platform);
+}
+
+export function groupToolsByCategory(tools: Tool[]): CategoryEntry[] {
+  return Object.values(Category)
+    .map(category => ({ category, tools: tools.filter(t => t.category === category) }))
+    .filter(entry => entry.tools.length > 0);
 }
 
 const normalize = (text: string) => text.toLowerCase().replaceAll("-", " ");
