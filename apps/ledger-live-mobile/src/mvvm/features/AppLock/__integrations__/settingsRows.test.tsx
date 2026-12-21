@@ -44,16 +44,23 @@ beforeEach(() => {
 });
 
 describe("the protection rows in Settings", () => {
-  it("keeps the legacy password switch reachable by VoiceOver", async () => {
+  it("keeps the legacy password switch reachable and named for VoiceOver", async () => {
     render(<AuthSecurityToggle />, { overrideInitialState: legacy() });
 
-    expect(isInsideAccessibleElement(await screen.findByTestId(PASSWORD_SWITCH))).toBe(false);
+    const passwordSwitch = await screen.findByTestId(PASSWORD_SWITCH);
+    expect(isInsideAccessibleElement(passwordSwitch)).toBe(false);
+    expect(passwordSwitch).toHaveAccessibleName("App lock");
   });
 
-  it("keeps the revamped password switch reachable by VoiceOver", async () => {
+  it("keeps the revamped switches reachable and named for VoiceOver", async () => {
     render(<AuthSecurityToggle />, { overrideInitialState: revamped() });
 
-    expect(isInsideAccessibleElement(await screen.findByTestId(PASSWORD_SWITCH))).toBe(false);
+    const passwordSwitch = await screen.findByTestId(PASSWORD_SWITCH);
+    const biometricsSwitch = await screen.findByTestId(BIOMETRICS_SWITCH);
+    expect(isInsideAccessibleElement(passwordSwitch)).toBe(false);
+    expect(isInsideAccessibleElement(biometricsSwitch)).toBe(false);
+    expect(passwordSwitch).toHaveAccessibleName("App lock");
+    expect(biometricsSwitch).toHaveAccessibleName("FaceID");
   });
 
   it("offers biometrics with no password set", async () => {

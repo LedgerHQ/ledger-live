@@ -33,6 +33,8 @@ const PersonalizedRecommendationsRow = () => {
     [dispatch],
   );
 
+  const title = t("settings.display.personalizedRecommendations");
+
   return (
     <>
       <Track
@@ -45,10 +47,11 @@ const PersonalizedRecommendationsRow = () => {
       />
       <SettingsRow
         event="PersonalizedRecommendationsRow"
-        title={t("settings.display.personalizedRecommendations")}
+        title={title}
         desc={t("settings.display.personalizedRecommendationsDesc")}
       >
         <Switch
+          accessibilityLabel={title}
           checked={personalizedRecommendationsEnabled}
           onChange={togglePersonalizedRecommendations}
         />
