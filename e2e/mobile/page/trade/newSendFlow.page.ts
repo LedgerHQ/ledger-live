@@ -186,9 +186,14 @@ export default class NewSendFlowPage {
     await this.quickActionMax.tap();
   }
 
-  @Step("Verify the crypto amount is {{{0}}}")
+  @Step("Verify the crypto amount settles at {{{0}}}")
   async expectCryptoAmount(amount: string) {
-    await this.amountInput.expectText(amount);
+    await retryUntilTimeout({
+      fn: async () => {
+        const shown = await this.amountInput.getText();
+        if (shown !== amount) throw new Error(`The amount is ${shown}, expected ${amount}`);
+      },
+    });
   }
 
   @Step("Click review to proceed to signature {{{0}}}")

@@ -334,6 +334,16 @@ export const FAKE_TRONIFY_TRX_RENT = {
   raised: formatTrx(raised(QUOTED_TRX_RENT)),
 };
 
+// The USDT balance both apps' sponsored fixtures start the payer with.
+const SPEC_USDT_BALANCE = 50n * ONE_USDT;
+
+/** Max on that balance, as the app shows it: all of it with the rent paid in TRX; with the rent
+ * paid in USDT, less the quoted rent and the 1% margin the app keeps on it, rounded up. */
+export const FAKE_TRONIFY_MAX = {
+  rentInTrx: formatUsdt(SPEC_USDT_BALANCE),
+  rentInUsdt: formatUsdt(SPEC_USDT_BALANCE - QUOTED_RENT - (QUOTED_RENT + 99n) / 100n),
+};
+
 const toHex = (address: string): string =>
   /^41[0-9a-f]{40}$/i.test(address) ? address.toLowerCase() : base58ToHex(address);
 
