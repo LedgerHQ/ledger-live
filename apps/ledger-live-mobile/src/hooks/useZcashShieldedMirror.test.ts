@@ -10,7 +10,7 @@ describe("useZcashShieldedMirror", () => {
     setZcashShieldedEnabled(false);
   });
 
-  it("enables the shielded mode when the mobile flag is on", () => {
+  it("should enable the shielded mode when the mobile flag is on", () => {
     renderHook(() => useZcashShieldedMirror(), {
       overrideInitialState: withFlagOverrides({ zcashShieldedMobile: { enabled: true } }),
     });
@@ -18,7 +18,7 @@ describe("useZcashShieldedMirror", () => {
     expect(isZcashShieldedEnabled()).toBe(true);
   });
 
-  it("keeps the transparent-only mode when the mobile flag is off", () => {
+  it("should keep the transparent-only mode when the mobile flag is off", () => {
     setZcashShieldedEnabled(true);
 
     renderHook(() => useZcashShieldedMirror(), {
@@ -28,7 +28,7 @@ describe("useZcashShieldedMirror", () => {
     expect(isZcashShieldedEnabled()).toBe(false);
   });
 
-  it("ignores the desktop flag", () => {
+  it("should stay transparent-only when only the desktop flag is on", () => {
     renderHook(() => useZcashShieldedMirror(), {
       overrideInitialState: withFlagOverrides({
         zcashShielded: { enabled: true },

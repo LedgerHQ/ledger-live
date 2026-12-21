@@ -4,6 +4,11 @@ import { mockTokenCurrency } from "@domain/entity-currency-token/schema.mock";
 import { getCurrencyBridge } from "../impl";
 import { descriptor as bitcoinDescriptor } from "../../families/bitcoin/descriptor";
 import { descriptor as evmDescriptor } from "../../families/evm/descriptor";
+import {
+  descriptor as zcashDescriptor,
+  transparentOnlyDescriptor as zcashTransparentOnlyDescriptor,
+} from "../../families/zcash/descriptor";
+import { isZcashShieldedEnabled, setZcashShieldedEnabled } from "../zcashRouting";
 import { getAccountTrackingAttributes, getDescriptor, getUserTrackingAttributes } from "./registry";
 
 jest.mock("../impl", () => ({ getCurrencyBridge: jest.fn() }));
@@ -84,5 +89,26 @@ describe("getDescriptor", () => {
     getDescriptor(usdtOnEthereum);
 
     expect(getCurrencyBridge).not.toHaveBeenCalled();
+  });
+
+  describe("zcash", () => {
+    const zcash = getCryptoCurrencyById("zcash");
+
+    afterEach(() => {
+      setZcashShieldedEnabled(false);
+    });
+
+    it("should return the transparent-only descriptor when the shielded mode is off", () => {
+      setZcashShieldedEnabled(false);
+
+      expect(getDescriptor(zcash)).toBe(zcashTransparentOnlyDescriptor);
+    });
+
+    it("should return the full descriptor when the shielded mode is on", () => {
+      setZcashShieldedEnabled(true);
+
+      expect(isZcashShieldedEnabled()).toBe(true);
+      expect(getDescriptor(zcash)).toBe(zcashDescriptor);
+    });
   });
 });
