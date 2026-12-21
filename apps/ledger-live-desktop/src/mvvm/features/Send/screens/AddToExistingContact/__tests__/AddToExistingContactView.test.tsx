@@ -9,13 +9,15 @@ import { AddToExistingContactView } from "../AddToExistingContactView";
 
 const me = mockMeContact();
 const ada = mockContact({ id: "contact-ada", name: "Ada" });
-const viewModel = createPopulatedContactsListViewModel(me, [me, ada]);
+const ME_AVATAR_URL = "https://cdn.test/yellow/beer.png";
+const viewModel = createPopulatedContactsListViewModel(me, [me, ada], ME_AVATAR_URL);
 
 describe("AddToExistingContactView", () => {
   it("should render the searchable contacts list", () => {
     render(
       <AddToExistingContactView
         viewModel={viewModel}
+        meAvatarUrl={ME_AVATAR_URL}
         searchQuery=""
         searchPlaceholder="Search contact"
         searchNoResults="No contact found"
@@ -38,6 +40,7 @@ describe("AddToExistingContactView", () => {
     const { user } = render(
       <AddToExistingContactView
         viewModel={viewModel}
+        meAvatarUrl={ME_AVATAR_URL}
         searchQuery=""
         searchPlaceholder="Search contact"
         searchNoResults="No contact found"

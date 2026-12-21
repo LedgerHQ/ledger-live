@@ -5,10 +5,15 @@ import type { ContactId } from "@domain/entity-contact";
 
 type RecipientHeaderPrefixProps = Readonly<{
   contact: RecipientHeaderContact | undefined;
+  meAvatarUrl?: string;
   children: React.ReactNode;
 }>;
 
-export function RecipientHeaderPrefix({ contact, children }: RecipientHeaderPrefixProps) {
+export function RecipientHeaderPrefix({
+  contact,
+  meAvatarUrl,
+  children,
+}: RecipientHeaderPrefixProps) {
   return (
     <span className="flex items-center gap-8">
       {children}
@@ -17,6 +22,7 @@ export function RecipientHeaderPrefix({ contact, children }: RecipientHeaderPref
           contactId={contact.id as ContactId}
           name={contact.name}
           isMe={contact.isMe}
+          meAvatarUrl={meAvatarUrl}
           size="xs"
           ariaHidden
           testID="send-recipient-contact-avatar"

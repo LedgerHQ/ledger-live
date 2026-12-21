@@ -63,6 +63,7 @@ export function SendHeader() {
     handleScanPicked,
     isScannerOpen,
     recipientContact,
+    meAvatarUrl,
     recipientPlaceholder,
     showBackButton,
     showMemoControls,
@@ -88,7 +89,7 @@ export function SendHeader() {
               readOnly
               hideClearButton
               prefix={
-                <RecipientHeaderPrefix contact={recipientContact}>
+                <RecipientHeaderPrefix contact={recipientContact} meAvatarUrl={meAvatarUrl}>
                   {t("newSendFlow.to")}
                 </RecipientHeaderPrefix>
               }
@@ -160,6 +161,7 @@ export function SendHeader() {
     isAmountStep,
     addressInputValue,
     recipientContact,
+    meAvatarUrl,
     recipientPlaceholder,
     recipientSearch,
     uiConfig.memoMaxLength,

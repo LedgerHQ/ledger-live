@@ -12,6 +12,7 @@ export type UserAvatarProps = {
 } & UserAvatarButtonProps;
 
 export type UserAvatarViewProps = Omit<UserAvatarProps, "showNotification" | "unseenCount"> & {
+  avatarUrl: string;
   showNotification: boolean;
   unseenCount: number;
 };

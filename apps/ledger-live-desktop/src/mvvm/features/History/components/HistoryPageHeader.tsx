@@ -14,6 +14,7 @@ type Props = Readonly<{
   dustFilterThreshold: string;
   onToggleHideSmallValueTokenOperations: () => void;
   contact?: Contact;
+  meAvatarUrl?: string;
   cardAssetName?: string;
 }>;
 
@@ -25,6 +26,7 @@ export default function HistoryPageHeader({
   dustFilterThreshold,
   onToggleHideSmallValueTokenOperations,
   contact,
+  meAvatarUrl,
   cardAssetName,
 }: Props) {
   const { t } = useTranslation();
@@ -40,7 +42,12 @@ export default function HistoryPageHeader({
       <HistoryExport isOpen={isExportDialogOpen} onOpenChange={setExportDialogOpen} />
       <PageHeader
         title={t("history.title")}
-        extra={cardScope ?? (contact ? <HistoryContactScope contact={contact} /> : undefined)}
+        extra={
+          cardScope ??
+          (contact ? (
+            <HistoryContactScope contact={contact} meAvatarUrl={meAvatarUrl} />
+          ) : undefined)
+        }
         onBack={onBack}
         trailing={
           <ActionsMenu

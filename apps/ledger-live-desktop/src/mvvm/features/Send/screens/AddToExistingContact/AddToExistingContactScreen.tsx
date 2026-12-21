@@ -13,11 +13,11 @@ export function AddToExistingContactScreen() {
   return (
     <AddToExistingContactView
       viewModel={viewModel.listViewModel}
+      meAvatarUrl={viewModel.meAvatarUrl}
       searchQuery={viewModel.searchQuery}
       searchPlaceholder={viewModel.labels.searchPlaceholder}
       searchNoResults={viewModel.labels.searchNoResults}
       formatAddressCount={viewModel.labels.formatAddressCount}
-
       isOpeningAddressFlow={viewModel.isOpeningAddressFlow}
       onSearchInputChange={viewModel.onSearchInputChange}
       onSelectContact={viewModel.onSelectContact}
