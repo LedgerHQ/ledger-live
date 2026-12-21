@@ -18,6 +18,7 @@ type ContactTileProps = Readonly<{
   contact: Contact;
   transactionCount: number;
   labels: ContactsTableLabels;
+  meAvatarUrl?: string;
   renderAddresses: (addresses: Contact["addresses"]) => React.ReactNode;
   onContactPress?: (contact: Contact) => void;
   onViewContact?: (contact: Contact) => void;
@@ -28,6 +29,7 @@ export function ContactTile({
   contact,
   transactionCount,
   labels,
+  meAvatarUrl,
   renderAddresses,
   onContactPress,
   onViewContact,
@@ -48,6 +50,7 @@ export function ContactTile({
               contactId={contact.id}
               name={contact.name}
               isMe={contact.isMe}
+              meAvatarUrl={meAvatarUrl}
               size="sm"
               ariaHidden
             />

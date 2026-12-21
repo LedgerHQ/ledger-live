@@ -15875,6 +15875,9 @@ importers:
       '@features/flow-contacts-detail':
         specifier: workspace:^
         version: link:../flow-contacts-detail
+      '@features/platform-avatar':
+        specifier: workspace:^
+        version: link:../../platform/avatar
       '@features/platform-contacts':
         specifier: workspace:^
         version: link:../../platform/contacts
@@ -15888,6 +15891,9 @@ importers:
         specifier: workspace:*
         version: link:../../../shared/ui-queued-bottom-sheet
     devDependencies:
+      '@domain/entity-avatar':
+        specifier: workspace:*
+        version: link:../../../domain/entity/avatar
       '@features/platform-style':
         specifier: workspace:*
         version: link:../../platform/style
@@ -15906,6 +15912,9 @@ importers:
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
+      '@shared/feature-flags':
+        specifier: workspace:^
+        version: link:../../../shared/feature-flags
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest

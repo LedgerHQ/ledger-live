@@ -9,22 +9,31 @@ import { I18nTestProvider } from "@shared/i18n/testing";
 import type { ContactsTableLabels, EmptyStateLabels, PayAddContactProps } from "../../../types";
 import type { ContactsProps } from "../Contacts";
 import type { ContactsViewProps } from "../ContactsView";
+import {
+  ME_AVATAR_URL,
+  avatarReducers,
+  makeAvatarPreloadedState,
+} from "../../../__tests__/avatarState";
 import { CONTACTS_RESOURCES, type I18nResources } from "./i18n";
 
 export { CONTACTS_RESOURCES };
 
-export function makeContactsStore(contacts: Contact[]) {
+export function makeContactsStore(
+  contacts: Contact[],
+  avatar: Parameters<typeof makeAvatarPreloadedState>[0] = {},
+) {
   return configureStore({
-    reducer: { contacts: contactsSlice.reducer },
-    preloadedState: { contacts: { contacts } },
+    reducer: { contacts: contactsSlice.reducer, ...avatarReducers },
+    preloadedState: { contacts: { contacts }, ...makeAvatarPreloadedState(avatar) },
   });
 }
 
 export function makeContactsWrapper(
   contacts: Contact[],
   resources: I18nResources = CONTACTS_RESOURCES,
+  avatar?: Parameters<typeof makeAvatarPreloadedState>[0],
 ): FC<{ children: ReactNode }> {
-  const store = makeContactsStore(contacts);
+  const store = makeContactsStore(contacts, avatar);
 
   return ({ children }) => (
     <Provider store={store}>
@@ -118,6 +127,7 @@ export function makeContactsViewProps(
     title: "Pay contact",
     isEmpty: true,
     rows: [],
+    meAvatarUrl: ME_AVATAR_URL,
     labels: tableLabels,
     renderAddresses,
     emptyState: { ...emptyStateLabels, onAddContact: jest.fn() },
