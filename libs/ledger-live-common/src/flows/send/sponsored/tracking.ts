@@ -78,7 +78,7 @@ export function getSponsoredSendTrackingProperties(
     fee_option: approved?.feeOptionId ?? feeOption,
     fee_option_origin: feeOptionOrigin,
     order_status: getSponsoredOrderStatus(state),
-    energy_ordered: state.energyNeeded === null ? null : Number(state.energyNeeded),
+    energy_ordered: state.energyOrdered === null ? null : Number(state.energyOrdered),
     fee_amount: fee
       ? toMajorUnits(new BigNumber(fee.amount.toString()), fee.asset.unit?.magnitude)
       : null,

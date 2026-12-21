@@ -115,6 +115,7 @@ const initialState: SponsoredState = {
   payerAddress: null,
   receiverAddress: null,
   energyNeeded: null,
+  energyOrdered: null,
   paymentTxId: null,
   energyDelivered: false,
   failureKind: null,
@@ -138,6 +139,7 @@ type Action =
       payerAddress: string;
       receiverAddress: string;
       energyNeeded: bigint;
+      energyOrdered: bigint;
     }
   | { type: "CRAFT_FAILURE"; error: Error; rejection: RentOrderRejection | null }
   | { type: "SUBMIT_FAILURE"; error: Error }
@@ -259,6 +261,7 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
         payerAddress: action.payerAddress,
         receiverAddress: action.receiverAddress,
         energyNeeded: action.energyNeeded,
+        energyOrdered: action.energyOrdered,
         paymentTxId: action.paymentTxId,
         failureKind: null,
         failureError: null,
@@ -332,6 +335,7 @@ function reducer(state: SponsoredState, action: Action): SponsoredState {
             payerAddress: null,
             receiverAddress: null,
             energyNeeded: null,
+            energyOrdered: null,
             paymentTxId: null,
             failureKind: null,
             failureError: null,
@@ -525,6 +529,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
           payerAddress: request.payerAddress,
           receiverAddress: request.receiverAddress,
           energyNeeded: request.energy,
+          energyOrdered: request.rentedEnergy,
         });
       } catch (error) {
         if (isStale()) return;

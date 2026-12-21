@@ -8,6 +8,7 @@ export const IDLE_SPONSORED_STATE: SponsoredState = {
   payerAddress: null,
   receiverAddress: null,
   energyNeeded: null,
+  energyOrdered: null,
   paymentTxId: null,
   energyDelivered: false,
   failureKind: null,

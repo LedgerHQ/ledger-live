@@ -8,7 +8,10 @@ export type RentPayCoin = "USDT" | "TRX";
 export type EnergyRentRequest = {
   payerAddress: string;
   receiverAddress: string;
+  /** What the transfer needs; the delivery checks read it. */
   energy: bigint;
+  /** The order's size, below `energy` when the account has the energy and only bandwidth is short. */
+  rentedEnergy: bigint;
   durationSeconds: number;
   extraTrx?: number;
   // Cost ceiling: craftEnergyRentTransaction refuses a request without one.

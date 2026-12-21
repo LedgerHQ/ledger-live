@@ -41,6 +41,7 @@ const withOrder = (phase: SponsoredPhase, overrides: Partial<SponsoredState> = {
     order: ORDER,
     rentPayment: USDT_RENT_PAYMENT,
     energyNeeded: 64_285n,
+    energyOrdered: 64_285n,
     ...overrides,
   });
 
@@ -175,6 +176,15 @@ describe("getSponsoredSendTrackingProperties", () => {
       savings_fiat: null,
       fiat_currency: "USD",
     });
+  });
+
+  it("reports the energy ordered, not the transfer's need, when only bandwidth was short", () => {
+    expect(
+      getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.ORDER_CREATED, {
+        ...input,
+        state: withOrder(SPONSORED_PHASE.RENT_SIGNING, { energyOrdered: 15_000n }),
+      }),
+    ).toMatchObject({ energy_ordered: 15_000 });
   });
 
   it("keeps the USDT provider for the TRX option", () => {

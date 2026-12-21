@@ -34,6 +34,7 @@ const funnelFor = (offer: ApprovedSponsoredOffer) => {
     order: ORDER,
     rentPayment: { asset: offer.asset, amount: offer.rent },
     energyNeeded: 64_285n,
+    energyOrdered: 64_285n,
     boundOffer: offer,
   };
   const transfer = { ...signing, phase: SPONSORED_PHASE.TRANSFER, energyDelivered: true };
