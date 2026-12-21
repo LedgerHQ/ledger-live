@@ -24,6 +24,7 @@ One view model (`useAvatarPickerViewModel`) serves a Lumen bottom sheet on nativ
 
 ## What the user sees
 
+- The manifest is read when the picker opens, not before: a closed picker, and so an app start, sends no request. Reopening within the hour shows the options at once, from the cache.
 - While the manifest loads, a spinner (labelled for screen readers) replaces the options. If it fails, an error message and a retry button do. Apply stays disabled until the options are there.
 - The picker offers every icon and colour in the manifest, with the defaults first. Screen readers use the manifest ids as option labels.
 - When the saved avatar is not in the manifest, the default one is selected.

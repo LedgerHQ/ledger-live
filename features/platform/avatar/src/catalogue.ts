@@ -15,8 +15,10 @@ function putFirst(ids: readonly string[], first: string): readonly string[] {
   return ids.includes(first) ? [first, ...ids.filter(id => id !== first)] : ids;
 }
 
-export function useAvatarCatalogue(): AvatarCatalogueState {
-  const { data, isError, refetch } = useGetAvatarCatalogueQuery();
+export function useAvatarCatalogue({
+  isEnabled,
+}: Readonly<{ isEnabled: boolean }>): AvatarCatalogueState {
+  const { data, isError, refetch } = useGetAvatarCatalogueQuery(undefined, { skip: !isEnabled });
   const retry = useCallback(() => {
     void refetch();
   }, [refetch]);

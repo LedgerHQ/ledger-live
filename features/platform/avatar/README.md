@@ -9,7 +9,7 @@ The avatar of the user as every app and flow shows it: the icons and colours the
 
 | Export | What it is |
 | --- | --- |
-| `useAvatarCatalogue` | The icons and colours the CDN serves, read from its manifest (`@domain/api-avatar`), with the default ones first. It is `loading`, `error` (with a `retry`) or `ready` |
+| `useAvatarCatalogue` | The icons and colours the CDN serves, read from its manifest (`@domain/api-avatar`), with the default ones first. It is `loading`, `error` (with a `retry`) or `ready`. The manifest is read only while `isEnabled` is true: a disabled hook sends no request and stays `loading`. Once read, the RTK cache serves it for an hour after its last use |
 | `LW_ICONS_CDN_URL`, `getAvatarUrl`, `getAvatarIconThumbnailUrl`, `getAvatarColorSwatchUrl` | The lw-icons CDN base url, which the apps hand to `lwIconsService`, and the image urls built on it |
 | `useMyAvatarUrl` | The url of the avatar to show: the chosen one when the `avatar` flag is on, the default one otherwise. It keeps the stored ids as they are and never reads the catalogue, so a screen showing the avatar costs no request |
 | `MyAvatar` | The one avatar view, web and native, for the top bar, the profile and `ContactAvatar` when it shows Me |

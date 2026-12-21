@@ -55,7 +55,10 @@ function makeStore(avatar: StoredAvatar) {
   });
 }
 
-function renderPicker(avatar: StoredAvatar = mockAvatar({ icon: "user", color: "black" })) {
+function renderPicker(
+  avatar: StoredAvatar = mockAvatar({ icon: "user", color: "black" }),
+  isOpen = true,
+) {
   const store = makeStore(avatar);
   stores.push(store);
   const onClose = jest.fn();
@@ -66,7 +69,7 @@ function renderPicker(avatar: StoredAvatar = mockAvatar({ icon: "user", color: "
   );
   const hook = renderHook(
     ({ isOpen }: { isOpen: boolean }) => useAvatarPickerViewModel({ isOpen, onClose }),
-    { wrapper, initialProps: { isOpen: true } },
+    { wrapper, initialProps: { isOpen } },
   );
   return { ...hook, store, onClose };
 }
@@ -106,6 +109,28 @@ describe("useAvatarPickerViewModel", () => {
   afterAll(() => {
     server.close();
     jest.useRealTimers();
+  });
+
+  it("sends no request while the picker is closed, one when it opens, none when it reopens", async () => {
+    const manifestRequested = jest.fn();
+    server.use(
+      http.get(MANIFEST_URL, () => {
+        manifestRequested();
+        return HttpResponse.json(manifest);
+      }),
+    );
+    const { result, rerender } = renderPicker(undefined, false);
+    await jest.runOnlyPendingTimersAsync();
+    expect(manifestRequested).not.toHaveBeenCalled();
+
+    rerender({ isOpen: true });
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(manifestRequested).toHaveBeenCalledTimes(1);
+
+    rerender({ isOpen: false });
+    rerender({ isOpen: true });
+    expect(result.current.status).toBe("ready");
+    expect(manifestRequested).toHaveBeenCalledTimes(1);
   });
 
   it("offers no option while the catalogue loads", () => {
