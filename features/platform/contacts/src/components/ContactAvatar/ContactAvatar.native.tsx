@@ -2,13 +2,14 @@ import React from "react";
 import { Avatar, useResolveAvatarColor } from "@ledgerhq/lumen-ui-rnative";
 import { getContactAvatarInitials } from "../../utils/getContactAvatarInitials";
 import { useContactDisplayName } from "../../hooks/useContactDisplayName";
-import { MeAvatar } from "../MeAvatar/MeAvatar";
+import { MyAvatar, getDefaultAvatarUrl } from "@features/platform-avatar";
 import type { ContactAvatarProps } from "./ContactAvatar.types";
 
 export function ContactAvatar({
   contactId,
   name,
   isMe,
+  meAvatarUrl,
   size = "sm",
   testID,
 }: ContactAvatarProps): React.JSX.Element {
@@ -17,7 +18,15 @@ export function ContactAvatar({
   const getDisplayName = useContactDisplayName();
 
   if (isMe) {
-    return <MeAvatar label={getDisplayName({ name, isMe })} size={size} testId={resolvedTestID} />;
+    return (
+      <MyAvatar
+        url={meAvatarUrl ?? getDefaultAvatarUrl()}
+        appearance="thin"
+        label={getDisplayName({ name, isMe })}
+        size={size}
+        testID={resolvedTestID}
+      />
+    );
   }
 
   return (

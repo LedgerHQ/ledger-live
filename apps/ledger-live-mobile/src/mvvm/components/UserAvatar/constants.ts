@@ -1,1 +1,3 @@
-export { ME_AVATAR_URL as USER_AVATAR_URL } from "@features/platform-contacts";
+import { getDefaultAvatarUrl } from "@features/platform-avatar";
+
+export const USER_AVATAR_URL = getDefaultAvatarUrl();

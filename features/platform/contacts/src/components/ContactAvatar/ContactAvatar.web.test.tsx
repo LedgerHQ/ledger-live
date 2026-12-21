@@ -4,6 +4,8 @@ import { ContactsI18nTestProvider } from "../../testing/ContactsI18nTestProvider
 import { ContactIdSchema, DEFAULT_ME_CONTACT_ID } from "@domain/entity-contact";
 import { ContactAvatar } from ".";
 
+const ME_AVATAR_URL = "https://cdn.test/yellow/beer.png";
+
 const render = (ui: React.ReactElement) =>
   renderWithoutI18n(ui, { wrapper: ContactsI18nTestProvider });
 
@@ -11,7 +13,14 @@ describe("ContactAvatar", () => {
   it("should bind a contact initial and Lumen pastel color for the default list size", () => {
     const contactId = ContactIdSchema.parse("contact-elodie");
 
-    render(<ContactAvatar isMe={false} contactId={contactId} name="élodie Martin" />);
+    render(
+      <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
+        isMe={false}
+        contactId={contactId}
+        name="élodie Martin"
+      />,
+    );
 
     const avatar = screen.getByRole("img", { name: "élodie Martin" });
 
@@ -26,6 +35,7 @@ describe("ContactAvatar", () => {
 
     render(
       <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
         isMe={false}
         contactId={contactId}
         name="Benoit Jean"
@@ -46,7 +56,15 @@ describe("ContactAvatar", () => {
     size => {
       const contactId = ContactIdSchema.parse(`contact-${size}`);
 
-      render(<ContactAvatar isMe={false} contactId={contactId} name="Benoit" size={size} />);
+      render(
+        <ContactAvatar
+          meAvatarUrl={ME_AVATAR_URL}
+          isMe={false}
+          contactId={contactId}
+          name="Benoit"
+          size={size}
+        />,
+      );
 
       expect(screen.getByTestId(`contacts-avatar-${contactId}`)).toHaveAttribute("data-size", size);
     },
@@ -57,6 +75,7 @@ describe("ContactAvatar", () => {
 
     render(
       <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
         isMe
         contactId={contactId}
         name="My Wallet"
@@ -76,6 +95,7 @@ describe("ContactAvatar", () => {
 
     render(
       <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
         isMe={false}
         contactId={contactId}
         name="Benoit"
@@ -94,12 +114,33 @@ describe("ContactAvatar", () => {
     const contactId = ContactIdSchema.parse("contact-empty");
 
     render(
-      <ContactAvatar isMe={false} contactId={contactId} name="" testID="contacts-empty-avatar" />,
+      <ContactAvatar
+        meAvatarUrl={ME_AVATAR_URL}
+        isMe={false}
+        contactId={contactId}
+        name=""
+        testID="contacts-empty-avatar"
+      />,
     );
 
     const avatar = screen.getByTestId("contacts-empty-avatar");
 
     expect(avatar).not.toHaveAttribute("role");
     expect(avatar).not.toHaveAttribute("aria-label");
+  });
+
+  it("should fall back to the default avatar for the Me contact without an avatar url", () => {
+    render(
+      <ContactAvatar
+        isMe
+        contactId={ContactIdSchema.parse(DEFAULT_ME_CONTACT_ID)}
+        name="My Wallet"
+      />,
+    );
+
+    expect(screen.getByRole("img", { name: /\(Me\)/ })).toHaveAttribute(
+      "src",
+      "https://lw-icons.ledger.com/cdn/Avatars/v1/192x192/black/user.png",
+    );
   });
 });
