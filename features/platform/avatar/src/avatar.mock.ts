@@ -1,5 +1,4 @@
 import { http, HttpResponse } from "msw";
-import { AVATAR_MANIFEST_PATH } from "@domain/api-avatar";
 import { AvatarCatalogueSchema } from "@domain/entity-avatar";
 import { LW_ICONS_CDN_URL } from "./urls";
 
@@ -23,7 +22,7 @@ export const avatarCatalogueMock = AvatarCatalogueSchema.parse({
 });
 
 export const avatarManifestHandlers = [
-  http.get(`${LW_ICONS_CDN_URL}${AVATAR_MANIFEST_PATH}`, () =>
+  http.get(`${LW_ICONS_CDN_URL}/Avatars/v1/manifest.json`, () =>
     HttpResponse.json(avatarCatalogueMock),
   ),
 ];

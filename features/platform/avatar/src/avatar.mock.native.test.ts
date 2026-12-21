@@ -1,6 +1,9 @@
+import { configureStore } from "@reduxjs/toolkit";
 import { setupServer } from "msw/node";
-import { LW_ICONS_CDN_URL } from "./urls";
+import { avatarApi } from "@domain/api-avatar";
+import { lwIconsApiExtra } from "@shared/api-services";
 import { avatarCatalogueMock, avatarManifestHandlers } from "./avatar.mock";
+import { LW_ICONS_CDN_URL } from "./urls";
 
 describe("avatarManifestHandlers", () => {
   const server = setupServer(...avatarManifestHandlers);
@@ -12,10 +15,18 @@ describe("avatarManifestHandlers", () => {
     server.close();
   });
 
-  it("serves the mock catalogue at the manifest url of the CDN", async () => {
-    const response = await fetch(`${LW_ICONS_CDN_URL}/Avatars/v1/manifest.json`);
+  it("answers the manifest request of the catalogue endpoint", async () => {
+    const store = configureStore({
+      reducer: { [avatarApi.reducerPath]: avatarApi.reducer },
+      middleware: gdm =>
+        gdm({
+          thunk: { extraArgument: lwIconsApiExtra({ lwIconsCdnUrl: LW_ICONS_CDN_URL }) },
+        }).concat(avatarApi.middleware),
+    });
 
-    expect(await response.json()).toEqual(avatarCatalogueMock);
+    const result = await store.dispatch(avatarApi.endpoints.getAvatarCatalogue.initiate());
+
+    expect(result.data).toEqual(avatarCatalogueMock);
   });
 
   it("lists the default icon and colour", () => {
