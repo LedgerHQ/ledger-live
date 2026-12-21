@@ -11,14 +11,10 @@ export function CatalogueStatus({
 }: CatalogueStatusProps) {
   if (status === "loading") {
     return (
-      <output
-        aria-busy="true"
-        aria-label={loadingLabel}
-        className="flex justify-center self-stretch"
-        data-testid="avatar-picker-spinner"
-      >
-        <Spinner size={32} />
-      </output>
+      <div className="flex justify-center self-stretch" data-testid="avatar-picker-spinner">
+        <progress className="sr-only" aria-busy="true" aria-label={loadingLabel} />
+        <Spinner size={32} aria-hidden />
+      </div>
     );
   }
 

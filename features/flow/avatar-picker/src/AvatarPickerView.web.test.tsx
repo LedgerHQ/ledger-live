@@ -135,9 +135,9 @@ describe("AvatarPickerView", () => {
   it("shows a spinner instead of the options while the catalogue loads", () => {
     renderPicker({ status: "loading", iconRows: [], colors: [] });
 
-    expect(screen.getByTestId("avatar-picker-spinner")).toHaveAttribute(
-      "aria-label",
-      "Loading the icons",
+    expect(screen.getByRole("progressbar", { name: "Loading the icons" })).toHaveAttribute(
+      "aria-busy",
+      "true",
     );
     expect(screen.queryByRole("group")).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
