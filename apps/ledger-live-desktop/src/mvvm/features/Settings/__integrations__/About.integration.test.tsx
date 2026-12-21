@@ -45,8 +45,9 @@ function renderAbout({
   lastSeenDevice = null,
 }: RenderAboutOptions = {}) {
   const openExternal = jest.fn();
+  const onLinkOpened = jest.fn();
   const rendered = render(
-    <LinkingProvider config={{ openExternal }}>
+    <LinkingProvider config={{ openExternal, onLinkOpened }}>
       <Routes>
         <Route
           path="/settings/*"
@@ -68,7 +69,7 @@ function renderAbout({
       },
     },
   );
-  return { ...rendered, openExternal };
+  return { ...rendered, openExternal, onLinkOpened };
 }
 
 async function tapVersion(user: ReturnType<typeof renderAbout>["user"], times: number) {
@@ -178,6 +179,18 @@ describe("About section with newSettings on", () => {
         equipment_id: EQUIPMENT_ID,
       });
       expect(url.hash).toBe(`#app_version=${__APP_VERSION__}`);
+    });
+
+    it("reports only the origin of the form URL to the link analytics", async () => {
+      const { user, onLinkOpened } = renderAbout({
+        isRatingsPromptEnabled: true,
+        isTrackingEnabled: true,
+      });
+
+      await user.click(screen.getByTestId("settings-about-feedback"));
+
+      expect(onLinkOpened).toHaveBeenCalledTimes(1);
+      expect(onLinkOpened).toHaveBeenCalledWith("https://form.typeform.com");
     });
 
     it("leaves the equipment id out when the tracking is off", async () => {

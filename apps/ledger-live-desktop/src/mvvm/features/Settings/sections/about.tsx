@@ -61,7 +61,7 @@ function useDesktopAboutPort(): SettingsAboutPort {
   const feedbackUrl = useFeedbackUrl();
 
   const feedback = useMemo(
-    () => (feedbackUrl ? () => openLink(feedbackUrl) : undefined),
+    () => (feedbackUrl ? () => openLink(feedbackUrl, { sensitive: true }) : undefined),
     [feedbackUrl, openLink],
   );
 
