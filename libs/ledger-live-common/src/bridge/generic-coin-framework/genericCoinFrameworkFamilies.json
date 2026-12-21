@@ -11,5 +11,6 @@
   "near": true,
   "stacks": true,
   "cosmos": true,
-  "filecoin": true
+  "filecoin": true,
+  "algorand": true
 }

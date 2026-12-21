@@ -151,7 +151,7 @@ describe("Algorand API", () => {
   });
 
   describe("estimateFees", () => {
-    it("should delegate to logic.estimateFees", async () => {
+    it("should delegate to logic.estimateFees with the intent", async () => {
       const mockFees = { value: 1000n };
       (logic.estimateFees as jest.Mock).mockResolvedValue(mockFees);
 
@@ -166,7 +166,8 @@ describe("Algorand API", () => {
       };
       const result = await api.estimateFees(mockCtx, intent);
 
-      expect(logic.estimateFees).toHaveBeenCalled();
+      expect(logic.estimateFees).toHaveBeenCalledTimes(1);
+      expect(logic.estimateFees).toHaveBeenCalledWith(mockCtx, intent);
       expect(result).toEqual(mockFees);
     });
   });

@@ -422,6 +422,27 @@ describe("craftApiTransaction", () => {
     );
   });
 
+  it("leaves the fee per byte to algosdk without a custom fee", async () => {
+    mockGetTransactionParams.mockResolvedValue({ ...defaultParams, fee: 10, minFee: 1000 });
+    const intent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "send",
+      sender: "SENDER_ADDR",
+      recipient: "RECIPIENT_ADDR",
+      amount: 1000000n,
+      asset: { type: "native" },
+    };
+
+    await craftApiTransaction(mockAlgorandContext, intent);
+
+    expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledTimes(1);
+    expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        suggestedParams: expect.objectContaining({ fee: 10, minFee: 1000 }),
+      }),
+    );
+  });
+
   it("should throw on an unsupported intent type", async () => {
     const intent: TransactionIntent<AlgorandMemo> = {
       intentType: "transaction",
