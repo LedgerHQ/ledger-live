@@ -1,4 +1,5 @@
 import { expectSpeculosEventsContain, getSendEvents } from "../speculos";
+import { expectFilecoinAmountOnDevice } from "./filecoinAmount";
 import { isTouchDevice } from "../speculosAppVersion";
 import { DeviceLabels } from "../enum/DeviceLabels";
 import { longPressAndRelease } from "../deviceInteraction/TouchDeviceSimulator";
@@ -11,7 +12,7 @@ export const sendFilecoin = withDeviceController(
       const buttons = getButtonsController();
 
       const events = await getSendEvents(tx);
-      expectSpeculosEventsContain({ substring: tx.amount, events });
+      expectFilecoinAmountOnDevice(tx.amount, events);
       if (!tx.accountToCredit.address) {
         throw new Error("Recipient address is not set");
       }
