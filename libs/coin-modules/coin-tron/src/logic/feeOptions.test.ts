@@ -7,12 +7,16 @@ import {
   TRONIFY_FEE_OPTION_ID,
   TRONIFY_TRX_FEE_OPTION_ID,
 } from "./constants";
-import { estimateFees } from "./estimateFees";
+import { estimateFees, rentTopUpCoversNetworkFees } from "./estimateFees";
 import { listFeeOptions } from "./feeOptions";
 
-jest.mock("./estimateFees", () => ({ estimateFees: jest.fn() }));
+jest.mock("./estimateFees", () => ({
+  estimateFees: jest.fn(),
+  rentTopUpCoversNetworkFees: jest.fn(),
+}));
 
 const mockEstimateFees = jest.mocked(estimateFees);
+const mockTopUpCovers = jest.mocked(rentTopUpCoversNetworkFees);
 
 const TRC20_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 const SENDER = "TF17BgPaZYbz8oxbjhriubPDsA7ArKoLX3";
@@ -109,6 +113,7 @@ describe("listFeeOptions", () => {
     jest.clearAllMocks();
     mockConfig.mockResolvedValue(activatedConfig);
     mockEstimateFees.mockResolvedValue(fee(1_000_000n));
+    mockTopUpCovers.mockResolvedValue(true);
   });
 
   it("returns [standard] for a native TRX transfer (Tronify does not apply)", async () => {
@@ -205,9 +210,61 @@ describe("listFeeOptions", () => {
     expect(mockEstimateFees).toHaveBeenCalledWith(mockLogger, activatedConfig, sendTrc20());
   });
 
-  it("returns [standard] when the sender already has enough energy, even if a bandwidth/activation fee remains", async () => {
-    mockEstimateFees.mockResolvedValue(fee(1_000_000n, { required: "5000", available: "5000" }));
+  it("returns [standard] when the sender has the energy and its bandwidth covers the transfer", async () => {
+    mockEstimateFees.mockResolvedValue(fee(0n, { required: "5000", available: "5000" }));
     await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([standardOption]);
+    expect(mockTopUpCovers).not.toHaveBeenCalled();
+  });
+
+  describe("when only bandwidth is short", () => {
+    const bandwidthShort = fee(350_000n, { required: "5000", available: "5000" });
+
+    beforeEach(() => {
+      mockEstimateFees.mockResolvedValue(bandwidthShort);
+    });
+
+    it("offers Tronify in USDT, whose top-up pays both transactions", async () => {
+      await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([
+        tronifyOption,
+        standardOption,
+      ]);
+      expect(mockTopUpCovers).toHaveBeenCalledWith(mockLogger, activatedConfig, sendTrc20());
+    });
+
+    it("offers no Tronify in TRX, which brings no top-up", async () => {
+      mockConfig.mockResolvedValue(withTrxSwitch(true));
+
+      await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([
+        tronifyOption,
+        standardOption,
+      ]);
+    });
+
+    it("returns [standard] when the top-up does not pay both transactions", async () => {
+      mockTopUpCovers.mockResolvedValue(false);
+
+      await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([standardOption]);
+    });
+
+    it("returns [standard] when the energy simulation failed", async () => {
+      mockEstimateFees.mockResolvedValue(fee(350_000n, { required: "1", available: "0" }, false));
+
+      await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([standardOption]);
+      expect(mockTopUpCovers).not.toHaveBeenCalled();
+    });
+
+    it("returns [standard] before an amount is entered, without pricing the top-up", async () => {
+      mockEstimateFees.mockResolvedValue(fee(350_000n, { required: "0", available: "0" }));
+
+      await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([standardOption]);
+      expect(mockTopUpCovers).not.toHaveBeenCalled();
+    });
+
+    it("degrades to [standard] when the top-up can't be priced", async () => {
+      mockTopUpCovers.mockRejectedValue(new Error("network down"));
+
+      await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([standardOption]);
+    });
   });
 
   it("returns [tronify, standard] for an activated, energy-deficient TRC-20 transfer", async () => {
@@ -263,7 +320,7 @@ describe("listFeeOptions", () => {
   });
 
   it.each([
-    ["the sender has enough energy", fee(1_000_000n, { required: "5000", available: "5000" })],
+    ["the sender has enough energy", fee(0n, { required: "5000", available: "5000" })],
     ["the energy simulation failed", fee(1_000_000n, { required: "1", available: "0" }, false)],
   ])("returns [standard] with the TRX switch on when %s", async (_label, estimation) => {
     mockConfig.mockResolvedValue(withTrxSwitch(true));
