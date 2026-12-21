@@ -40,6 +40,8 @@ export const TRONIFY_E2E_PAYEES = [
 export const TRONIFY_OPTION_ID = "tronify";
 /** The id of Tronify's TRX-paid option in the app's fee payment list. */
 export const TRONIFY_TRX_OPTION_ID = "tronify-trx";
+/** The id of the regular network fee, paid in TRX, in the same list. */
+export const REGULAR_FEE_OPTION_ID = "standard";
 
 /** USDT's unit, to format a rent the way the app formats it. */
 export const USDT_UNIT = { name: "USDT", code: "USDT", magnitude: 6 };
@@ -337,10 +339,11 @@ export const FAKE_TRONIFY_TRX_RENT = {
 // The USDT balance both apps' sponsored fixtures start the payer with.
 const SPEC_USDT_BALANCE = 50n * ONE_USDT;
 
-/** Max on that balance, as the app shows it: all of it with the rent paid in TRX; with the rent
- * paid in USDT, less the quoted rent and the 1% margin the app keeps on it, rounded up. */
+/** Max on that balance, as the app shows it: all of it while the fee is paid in TRX, by the regular
+ * fee or a TRX rent; with the rent paid in USDT, less the quoted rent and the 1% margin the app keeps
+ * on it, rounded up. */
 export const FAKE_TRONIFY_MAX = {
-  rentInTrx: formatUsdt(SPEC_USDT_BALANCE),
+  feeInTrx: formatUsdt(SPEC_USDT_BALANCE),
   rentInUsdt: formatUsdt(SPEC_USDT_BALANCE - QUOTED_RENT - (QUOTED_RENT + 99n) / 100n),
 };
 

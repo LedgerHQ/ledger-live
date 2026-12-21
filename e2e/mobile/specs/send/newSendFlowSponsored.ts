@@ -10,6 +10,7 @@ import {
   FAKE_TRONIFY_TRX_RENT,
   RENT_ORDER_PATH,
   RENT_QUOTE_PATH,
+  REGULAR_FEE_OPTION_ID,
   TRONIFY_E2E_PAYEES,
   TRONIFY_OPTION_ID,
   TRONIFY_TRX_OPTION_ID,
@@ -316,17 +317,20 @@ export function runNewSendFlowSponsoredMaxTest(options: SponsoredTestOptions) {
     ...options,
     trxPayment: true,
     suite: "max amount",
-    test: "Max follows the Tronify option the network fee is paid with",
+    test: "Max follows the option the network fee is paid with",
     scenario: "happy",
     body: async () => {
       await reachAmountStep(transaction);
 
       await app.newSend.payFeeWith(TRONIFY_TRX_OPTION_ID);
       await app.newSend.selectMaxAmount();
-      await app.newSend.expectCryptoAmount(FAKE_TRONIFY_MAX.rentInTrx);
+      await app.newSend.expectCryptoAmount(FAKE_TRONIFY_MAX.feeInTrx);
 
       await app.newSend.payFeeWith(TRONIFY_OPTION_ID);
       await app.newSend.expectCryptoAmount(FAKE_TRONIFY_MAX.rentInUsdt);
+
+      await app.newSend.payFeeWith(REGULAR_FEE_OPTION_ID);
+      await app.newSend.expectCryptoAmount(FAKE_TRONIFY_MAX.feeInTrx);
     },
   });
 }
@@ -361,6 +365,37 @@ export function runNewSendFlowSponsoredTrxDeliveryTimeoutTest(options: Sponsored
 
       fake.landPaidRents();
       await app.newSend.expectFeeDroppedOnRentDelivery(feeBefore);
+    },
+  });
+}
+
+export function runNewSendFlowSponsoredTrxPaymentUnconfirmedTest(options: SponsoredTestOptions) {
+  const { transaction } = options;
+  sponsoredSendSuite({
+    ...options,
+    trxPayment: true,
+    suite: "rent payment unconfirmed",
+    test: "Send paying the network fee in TRX signs no transfer and offers no second rent while the payment is unconfirmed",
+    scenario: "submitFailed",
+    body: async fake => {
+      await reachAmountStep(transaction);
+      await app.newSend.payFeeWith(TRONIFY_TRX_OPTION_ID);
+      await app.newSend.expectSponsoredFeeSelected();
+      await app.newSend.tapReviewNewFlow();
+      await signRentPayment(fake, FAKE_TRONIFY_TRX_RENT.quoted);
+
+      await app.newSend.expectPaymentUnconfirmed();
+      await app.newSend.expectRetryOffered("Check again");
+      jestExpect(fake.broadcasts()).toEqual([]);
+      await app.newSend.cancelSponsoredFailure();
+      const quotesBefore = requestCount(fake, RENT_QUOTE_PATH);
+
+      // The payment may still land: a reopened Send must not rent again meanwhile.
+      await reachAmountStep(transaction);
+      await app.newSend.expectRentArriving();
+      await app.newSend.settledNetworkFeeTrx();
+      await app.newSend.expectNoFeePaymentOffer();
+      jestExpect(requestCount(fake, RENT_QUOTE_PATH)).toBe(quotesBefore);
     },
   });
 }

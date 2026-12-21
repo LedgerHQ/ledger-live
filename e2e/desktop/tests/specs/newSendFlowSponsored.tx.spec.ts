@@ -9,6 +9,7 @@ import {
   FAKE_TRONIFY_MAX,
   FAKE_TRONIFY_RENT,
   FAKE_TRONIFY_TRX_RENT,
+  REGULAR_FEE_OPTION_ID,
   TRONIFY_OPTION_ID,
   TRONIFY_TRX_OPTION_ID,
 } from "@ledgerhq/live-e2e-shared/tronify/index";
@@ -268,7 +269,7 @@ test.describe("Send - new flow - fee paid in TRX with Tronify", owner, () => {
     test.use({ tronifyScenario: { scenario: "happy" } });
 
     test(
-      `[${label}] - Send - Max follows the Tronify option the fee is paid with`,
+      `[${label}] - Send - Max follows the option the fee is paid with`,
       testOptions(),
       async ({ app }) => {
         await reachAmountStep({ app, tx });
@@ -278,12 +279,53 @@ test.describe("Send - new flow - fee paid in TRX with Tronify", owner, () => {
         await app.newSendFlow.selectFeePaymentOption(TRONIFY_TRX_OPTION_ID);
         await app.newSendFlow.confirmFeePayment();
         await app.newSendFlow.selectMaxAmount();
-        await app.newSendFlow.expectSettledCryptoAmount(FAKE_TRONIFY_MAX.rentInTrx);
+        await app.newSendFlow.expectSettledCryptoAmount(FAKE_TRONIFY_MAX.feeInTrx);
 
         await app.newSendFlow.openFeePayment();
         await app.newSendFlow.selectFeePaymentOption(TRONIFY_OPTION_ID);
         await app.newSendFlow.confirmFeePayment();
         await app.newSendFlow.expectSettledCryptoAmount(FAKE_TRONIFY_MAX.rentInUsdt);
+
+        await app.newSendFlow.openFeePayment();
+        await app.newSendFlow.selectFeePaymentOption(REGULAR_FEE_OPTION_ID);
+        await app.newSendFlow.confirmFeePayment();
+        await app.newSendFlow.expectSettledCryptoAmount(FAKE_TRONIFY_MAX.feeInTrx);
+      },
+    );
+  });
+
+  test.describe("rent payment unconfirmed", () => {
+    test.use({ tronifyScenario: { scenario: "submitFailed" } });
+
+    test(
+      `[${label}] - Send - fee paid in TRX - no transfer or second rent while the payment is unconfirmed`,
+      testOptions(),
+      async ({ app, tronify }) => {
+        await reachAmountStep({ app, tx });
+        await app.newSendFlow.fillCryptoAmount(tx.amount);
+
+        await app.newSendFlow.openFeePayment();
+        await app.newSendFlow.selectFeePaymentOption(TRONIFY_TRX_OPTION_ID);
+        await app.newSendFlow.confirmFeePayment();
+        await app.newSendFlow.expectSponsoredFeeSelected();
+        await app.newSendFlow.clickReview();
+
+        const payee = await tronify.expectRentOrdered();
+        await app.speculos.signTronRentPayment({ amount: FAKE_TRONIFY_TRX_RENT.quoted, payee });
+
+        await app.newSendFlow.expectPaymentUnconfirmed();
+        await app.newSendFlow.expectRetryOffered("Check again");
+        await tronify.expectNothingBroadcast();
+        await app.newSendFlow.cancelSponsoredFailure();
+        const quotesBefore = await tronify.rentQuoteCount();
+
+        // The payment may still land: a reopened Send must not rent again meanwhile.
+        await reachAmountStepFromCurrentAccount(app, tx);
+        await app.newSendFlow.fillCryptoAmount(tx.amount);
+        await app.newSendFlow.expectRentArriving();
+        await app.newSendFlow.settledNetworkFeeTrx();
+        await app.newSendFlow.expectNoFeePaymentOffer();
+        await tronify.expectNoNewRentQuote(quotesBefore);
       },
     );
   });
