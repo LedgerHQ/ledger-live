@@ -8,16 +8,11 @@ import {
 } from "@ledgerhq/lumen-ui-rnative";
 import type { AvatarColorId, AvatarIconId } from "@domain/entity-avatar";
 import { useBottomSheetFooterInset } from "@shared/ui-queued-bottom-sheet";
-import type { AvatarPickerViewProps } from "../../AvatarPickerView.types";
 import { AvatarOption } from "../AvatarOption/AvatarOption";
 import { CatalogueStatus } from "../CatalogueStatus/CatalogueStatus";
+import type { PickerContentProps } from "./PickerContent.types";
 
 const SHEET_BOTTOM_SPACE = 24;
-
-type PickerContentProps = Omit<
-  AvatarPickerViewProps,
-  "isOpen" | "applyLabel" | "onClose" | "onApply"
->;
 
 type IconGridProps = Pick<PickerContentProps, "iconRows" | "iconsGroupLabel"> &
   Readonly<{ selectedIcon: AvatarIconId }>;
