@@ -1,5 +1,5 @@
 import React from "react";
-import { Keyboard, KeyboardAvoidingView, Pressable, StyleSheet } from "react-native";
+import { KeyboardAvoidingView, ScrollView, StyleSheet } from "react-native";
 import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
 import type {
   CustomFeeInputState,
@@ -46,7 +46,13 @@ export function CustomFeesScreenView({
   return (
     <KeyboardAvoidingView style={styles.keyboardAvoider} behavior="padding">
       <SendFlowLayout>
-        <Pressable style={{ flex: 1 }} onPress={Keyboard.dismiss} accessible={false}>
+        <ScrollView
+          style={styles.fields}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          testID="custom-fees-fields"
+        >
           <Box lx={{ gap: "s24" }}>
             {hasCustomAssets && assetOptions.length > 0 && (
               <FeeAssetSelector
@@ -69,13 +75,11 @@ export function CustomFeesScreenView({
 
             {fiatLabel && <DescriptionRow label={fiatLabel} value={fiatValue ?? "—"} />}
           </Box>
+        </ScrollView>
 
-          <Box lx={{ flex: 1 }} />
-
-          <Button appearance="base" size="lg" onPress={onConfirm} disabled={isConfirmDisabled}>
-            {confirmLabel}
-          </Button>
-        </Pressable>
+        <Button appearance="base" size="lg" onPress={onConfirm} disabled={isConfirmDisabled}>
+          {confirmLabel}
+        </Button>
       </SendFlowLayout>
     </KeyboardAvoidingView>
   );
@@ -83,4 +87,5 @@ export function CustomFeesScreenView({
 
 const styles = StyleSheet.create({
   keyboardAvoider: { flex: 1 },
+  fields: { flex: 1 },
 });

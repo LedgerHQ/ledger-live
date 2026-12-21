@@ -1,7 +1,7 @@
 import React from "react";
 import { Platform } from "react-native";
 import { render, screen } from "@tests/test-renderer";
-import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { CoinControlScreenView } from "../CoinControlScreenView";
 
 jest.mock("../../../../components/SendHeader", () => ({
@@ -53,8 +53,8 @@ describe("CoinControlScreenView with the keyboard open", () => {
     const showKeyboard = mockKeyboardEvents();
     renderScreen();
 
-    const contentBottom = await contentBottomWithKeyboard(screen.getByText("Review"), showKeyboard);
+    const keyboardLift = await keyboardLiftAround(screen.getByText("Review"), showKeyboard);
 
-    expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+    expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
   });
 });

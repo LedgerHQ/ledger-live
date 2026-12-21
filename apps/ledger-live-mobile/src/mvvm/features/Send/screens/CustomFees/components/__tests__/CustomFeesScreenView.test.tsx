@@ -1,7 +1,7 @@
 import React from "react";
 import { Platform } from "react-native";
-import { render, screen } from "@tests/test-renderer";
-import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
+import { render, screen, within } from "@tests/test-renderer";
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { CustomFeesScreenView } from "../CustomFeesScreenView";
 
 jest.mock("../../../../components/SendHeader", () => ({
@@ -49,11 +49,20 @@ describe("CustomFeesScreenView with the keyboard open", () => {
     const showKeyboard = mockKeyboardEvents();
     renderScreen();
 
-    const contentBottom = await contentBottomWithKeyboard(
-      screen.getByText("Confirm"),
-      showKeyboard,
-    );
+    const keyboardLift = await keyboardLiftAround(screen.getByText("Confirm"), showKeyboard);
 
-    expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+    expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
+  });
+});
+
+describe("CustomFeesScreenView layout", () => {
+  it("scrolls the fee inputs while Confirm stays pinned below them", () => {
+    renderScreen();
+
+    const fields = within(screen.getByTestId("custom-fees-fields"));
+
+    expect(fields.getByDisplayValue("12")).toBeVisible();
+    expect(fields.queryByText("Confirm")).toBeNull();
+    expect(screen.getByText("Confirm")).toBeVisible();
   });
 });

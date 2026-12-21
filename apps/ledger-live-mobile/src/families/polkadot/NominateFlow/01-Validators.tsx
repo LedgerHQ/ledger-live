@@ -1,7 +1,8 @@
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
-import React, { useCallback, useState, useMemo } from "react";
+import React, { useCallback, useContext, useState, useMemo } from "react";
 import {
+  KeyboardAvoidingView,
   View,
   StyleSheet,
   TouchableOpacity,
@@ -9,6 +10,7 @@ import {
   Linking,
   SectionListRenderItem,
 } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import SafeAreaView from "~/components/SafeAreaView";
 import { Trans, useTranslation } from "~/context/Locale";
 import { useTheme } from "styled-components/native";
@@ -62,6 +64,7 @@ type Props = BaseComposite<
 >;
 
 function NominateSelectValidator({ navigation, route }: Props) {
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { account, parentAccount } = useAccountScreen(route);
@@ -257,142 +260,148 @@ function NominateSelectValidator({ navigation, route }: Props) {
         },
       ]}
     >
-      <NominationDrawer
-        isOpen={drawerInfo && drawerInfo.length > 0}
-        onClose={onCloseDrawer}
-        account={account}
-        ValidatorImage={() => <FirstLetterIcon label={drawerValidator?.identity || "-"} />}
-        data={drawerInfo}
-      />
-      <View>
-        {!hasMinBondBalance ? (
-          <Alert type="warning">
-            <Trans
-              i18nKey="polkadot.bondedBalanceBelowMinimum"
-              values={{
-                minimumBondBalance: minBondBalance,
-              }}
-            />
-          </Alert>
-        ) : null}
-        {nonValidators.length ? (
-          <Alert type="warning">
-            <Trans
-              i18nKey="polkadot.nominate.steps.validators.notValidatorsRemoved"
-              values={{
-                count: nonValidators.length,
-              }}
-            />
-          </Alert>
-        ) : null}
-      </View>
-      <SelectValidatorSearchBox searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
-      {sections.length <= 0 && (
-        <View style={styles.noResult}>
-          <LText style={styles.textCenter}>
-            <Trans
-              i18nKey="polkadot.nominate.steps.validators.noResultsFound"
-              values={{
-                search: searchQuery,
-              }}
-            >
-              <LText bold>{""}</LText>
-            </Trans>
-          </LText>
-        </View>
-      )}
-      <SectionList
-        sections={sections}
-        keyExtractor={(item, index) => item.address + index}
-        renderItem={renderItem}
-        stickySectionHeadersEnabled
-        renderSectionHeader={({ section: { title } }) => (
-          <LText
-            style={[
-              styles.header,
-              {
-                backgroundColor: colors.neutral.c30,
-              },
-            ]}
-            color={colors.neutral.c70}
-          >
-            {title}
-          </LText>
-        )}
-      />
-
-      <View
-        style={[
-          styles.footer,
-          {
-            borderTopColor: colors.neutral.c30,
-            backgroundColor: colors.background.main,
-          },
-        ]}
+      <KeyboardAvoidingView
+        style={styles.root}
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
       >
-        <View style={styles.paddingBottom}>
-          <View style={styles.labelContainer}>
-            {!ignoreError && maybeChill ? (
-              <TouchableOpacity onPress={onGoToChill}>
-                <LText semiBold style={[styles.footerMessage]} color={colors.primary.c80}>
-                  <Trans i18nKey="polkadot.nominate.steps.validators.maybeChill" />
-                </LText>
-              </TouchableOpacity>
-            ) : (
-              <>
-                {maxSelected && <Check size={12} color={colors.success.c50} />}
-                <LText
-                  style={[
-                    styles.footerMessage,
-                    maxSelected && {
-                      color: colors.success.c50,
-                    },
-                    !ignoreError &&
-                      warning && {
-                        color: colors.warning.c50,
-                      },
-                    !ignoreError &&
-                      error && {
-                        color: colors.error.c50,
-                      },
-                  ]}
-                >
-                  {!ignoreError && (error || warning) ? (
-                    <TranslatedError error={error || warning} />
-                  ) : (
-                    <Trans
-                      i18nKey="polkadot.nominate.steps.validators.selected"
-                      values={{
-                        selected: validators.length,
-                        total: MAX_NOMINATIONS,
-                      }}
-                    />
-                  )}
-                </LText>
-              </>
-            )}
-          </View>
-        </View>
-        <SendRowsFee account={account} transaction={transaction} />
-        <Button
-          disabled={!!error || bridgePending}
-          event="PolkadotNominateSelectValidatorsContinue"
-          onPress={onNext}
-          title={
-            <Trans i18nKey={!bridgePending ? "common.continue" : "send.amount.loadingNetwork"} />
-          }
-          type="primary"
+        <NominationDrawer
+          isOpen={drawerInfo && drawerInfo.length > 0}
+          onClose={onCloseDrawer}
+          account={account}
+          ValidatorImage={() => <FirstLetterIcon label={drawerValidator?.identity || "-"} />}
+          data={drawerInfo}
         />
-      </View>
+        <View>
+          {!hasMinBondBalance ? (
+            <Alert type="warning">
+              <Trans
+                i18nKey="polkadot.bondedBalanceBelowMinimum"
+                values={{
+                  minimumBondBalance: minBondBalance,
+                }}
+              />
+            </Alert>
+          ) : null}
+          {nonValidators.length ? (
+            <Alert type="warning">
+              <Trans
+                i18nKey="polkadot.nominate.steps.validators.notValidatorsRemoved"
+                values={{
+                  count: nonValidators.length,
+                }}
+              />
+            </Alert>
+          ) : null}
+        </View>
+        <SelectValidatorSearchBox searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
+        {sections.length <= 0 && (
+          <View style={styles.noResult}>
+            <LText style={styles.textCenter}>
+              <Trans
+                i18nKey="polkadot.nominate.steps.validators.noResultsFound"
+                values={{
+                  search: searchQuery,
+                }}
+              >
+                <LText bold>{""}</LText>
+              </Trans>
+            </LText>
+          </View>
+        )}
+        <SectionList
+          sections={sections}
+          keyExtractor={(item, index) => item.address + index}
+          renderItem={renderItem}
+          stickySectionHeadersEnabled
+          renderSectionHeader={({ section: { title } }) => (
+            <LText
+              style={[
+                styles.header,
+                {
+                  backgroundColor: colors.neutral.c30,
+                },
+              ]}
+              color={colors.neutral.c70}
+            >
+              {title}
+            </LText>
+          )}
+        />
 
-      <FlowErrorBottomModal
-        navigation={navigation}
-        transaction={transaction}
-        account={account}
-        parentAccount={parentAccount}
-        setTransaction={setTransaction}
-        bridgeError={bridgeError}
-      />
+        <View
+          style={[
+            styles.footer,
+            {
+              borderTopColor: colors.neutral.c30,
+              backgroundColor: colors.background.main,
+            },
+          ]}
+        >
+          <View style={styles.paddingBottom}>
+            <View style={styles.labelContainer}>
+              {!ignoreError && maybeChill ? (
+                <TouchableOpacity onPress={onGoToChill}>
+                  <LText semiBold style={[styles.footerMessage]} color={colors.primary.c80}>
+                    <Trans i18nKey="polkadot.nominate.steps.validators.maybeChill" />
+                  </LText>
+                </TouchableOpacity>
+              ) : (
+                <>
+                  {maxSelected && <Check size={12} color={colors.success.c50} />}
+                  <LText
+                    style={[
+                      styles.footerMessage,
+                      maxSelected && {
+                        color: colors.success.c50,
+                      },
+                      !ignoreError &&
+                        warning && {
+                          color: colors.warning.c50,
+                        },
+                      !ignoreError &&
+                        error && {
+                          color: colors.error.c50,
+                        },
+                    ]}
+                  >
+                    {!ignoreError && (error || warning) ? (
+                      <TranslatedError error={error || warning} />
+                    ) : (
+                      <Trans
+                        i18nKey="polkadot.nominate.steps.validators.selected"
+                        values={{
+                          selected: validators.length,
+                          total: MAX_NOMINATIONS,
+                        }}
+                      />
+                    )}
+                  </LText>
+                </>
+              )}
+            </View>
+          </View>
+          <SendRowsFee account={account} transaction={transaction} />
+          <Button
+            disabled={!!error || bridgePending}
+            event="PolkadotNominateSelectValidatorsContinue"
+            onPress={onNext}
+            title={
+              <Trans i18nKey={!bridgePending ? "common.continue" : "send.amount.loadingNetwork"} />
+            }
+            type="primary"
+          />
+        </View>
+
+        <FlowErrorBottomModal
+          navigation={navigation}
+          transaction={transaction}
+          account={account}
+          parentAccount={parentAccount}
+          setTransaction={setTransaction}
+          bridgeError={bridgeError}
+        />
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

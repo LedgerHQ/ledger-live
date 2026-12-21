@@ -12,7 +12,12 @@ import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/
 import { MAX_TRUST_LIMIT } from "@ledgerhq/live-common/families/xrp/logicPublic";
 import { HttpResponse, http, server } from "@tests/server";
 import { act, fireEvent, render, screen, waitFor } from "@tests/test-renderer";
-import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
+import {
+  KEYBOARD_HEIGHT,
+  keyboardLiftAround,
+  mockKeyboardEvents,
+  nativeStackHeaderHeight,
+} from "@tests/keyboard";
 import { buildDeviceInitializationInput } from "LLM/components/DeviceIntentExecutor";
 import { updateAccount } from "~/actions/accounts";
 import { NavigatorName, ScreenName } from "~/const";
@@ -605,12 +610,13 @@ describe("XRP edit token flow (integration)", () => {
         const { user } = await renderEditDetails();
         await openBalanceLimit(user);
 
-        const contentBottom = await contentBottomWithKeyboard(
+        const keyboardLift = await keyboardLiftAround(
           screen.getByTestId("xrp-limit-confirm"),
           showKeyboard,
+          nativeStackHeaderHeight(),
         );
 
-        expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+        expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
       });
     });
 

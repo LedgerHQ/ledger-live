@@ -1,8 +1,9 @@
 import React from "react";
 import BigNumber from "bignumber.js";
 import { Platform } from "react-native";
+import { HeaderHeightContext } from "@react-navigation/elements";
 import { act, fireEvent, render, screen, waitFor } from "@tests/test-renderer";
-import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { fetchPoxInfo } from "@ledgerhq/live-common/families/stacks/react";
 import { ScreenName } from "~/const";
 import Amount from "../StakingFlow/Amount";
@@ -54,17 +55,21 @@ function deferred<T>() {
 }
 const navigate = jest.fn();
 
+const HEADER_HEIGHT = 120;
+
 const renderScreen = () =>
   render(
-    <Amount
-      navigation={{ navigate } as never}
-      route={
-        {
-          name: ScreenName.StacksStakingAmount,
-          params: { accountId: mockAccount.id, valAddress: POOL_ADDRESS, numCycles: 6 },
-        } as never
-      }
-    />,
+    <HeaderHeightContext.Provider value={HEADER_HEIGHT}>
+      <Amount
+        navigation={{ navigate } as never}
+        route={
+          {
+            name: ScreenName.StacksStakingAmount,
+            params: { accountId: mockAccount.id, valAddress: POOL_ADDRESS, numCycles: 6 },
+          } as never
+        }
+      />
+    </HeaderHeightContext.Provider>,
   );
 
 const continueButton = () => screen.getByTestId("stacks-stake-amount-continue");
@@ -181,9 +186,9 @@ describe("Stacks staking Amount", () => {
       const showKeyboard = mockKeyboardEvents();
       renderScreen();
 
-      const contentBottom = await contentBottomWithKeyboard(continueButton(), showKeyboard);
+      const keyboardLift = await keyboardLiftAround(continueButton(), showKeyboard, HEADER_HEIGHT);
 
-      expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
     });
   });
 });

@@ -6,11 +6,12 @@ import {
   type KeyboardEvent,
 } from "react-native";
 import type { ReactTestInstance } from "react-test-renderer";
+import { getDefaultHeaderHeight } from "@react-navigation/elements";
 import { act, fireEvent } from "@tests/test-renderer";
 
 export const WINDOW_HEIGHT = 800;
 export const KEYBOARD_HEIGHT = 300;
-export const KEYBOARD_TOP = WINDOW_HEIGHT - KEYBOARD_HEIGHT;
+const KEYBOARD_TOP = WINDOW_HEIGHT - KEYBOARD_HEIGHT;
 
 type KeyboardListener = (event: KeyboardEvent) => void;
 
@@ -49,23 +50,27 @@ function findLaidOutFrame(avoidingView: ReactTestInstance): ReactTestInstance {
   return frame;
 }
 
-export async function contentBottomWithKeyboard(
+export function nativeStackHeaderHeight(): number {
+  return getDefaultHeaderHeight({ width: 400, height: WINDOW_HEIGHT }, false, 0);
+}
+
+export async function keyboardLiftAround(
   element: ReactTestInstance,
   showKeyboard: () => Promise<void>,
+  headerHeight = 0,
 ): Promise<number> {
   const avoidingView = findKeyboardAvoidingView(element);
-  const frame = findLaidOutFrame(avoidingView);
+  const frameHeight = WINDOW_HEIGHT - headerHeight;
   await act(async () => {
-    fireEvent(frame, "layout", {
+    fireEvent(findLaidOutFrame(avoidingView), "layout", {
       persist: () => undefined,
-      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: WINDOW_HEIGHT } },
+      nativeEvent: { layout: { x: 0, y: 0, width: 400, height: frameHeight } },
     });
   });
 
   await showKeyboard();
 
-  const laidOutFrame = findLaidOutFrame(avoidingView);
-  const style = StyleSheet.flatten(laidOutFrame.props.style) ?? {};
-  if (typeof style.height === "number") return style.height;
-  return WINDOW_HEIGHT - (typeof style.paddingBottom === "number" ? style.paddingBottom : 0);
+  const style = StyleSheet.flatten(findLaidOutFrame(avoidingView).props.style) ?? {};
+  if (typeof style.height === "number") return frameHeight - style.height;
+  return typeof style.paddingBottom === "number" ? style.paddingBottom : 0;
 }

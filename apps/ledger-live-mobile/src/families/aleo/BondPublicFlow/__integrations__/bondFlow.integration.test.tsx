@@ -3,7 +3,12 @@ import BigNumber from "bignumber.js";
 import { Platform, TextInput } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { fireEvent, render, screen, waitFor } from "@tests/test-renderer";
-import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
+import {
+  KEYBOARD_HEIGHT,
+  keyboardLiftAround,
+  mockKeyboardEvents,
+  nativeStackHeaderHeight,
+} from "@tests/keyboard";
 import { shortAddressPreview } from "@ledgerhq/live-common/account/index";
 import type { AleoAccount } from "@ledgerhq/live-common/families/aleo/types";
 import { MIN_DELEGATOR_STAKE_MICROCREDITS } from "@ledgerhq/live-common/families/aleo/constants";
@@ -765,12 +770,13 @@ describe("Aleo bond flow (integration)", () => {
       const showKeyboard = mockKeyboardEvents();
       renderAmountStep();
 
-      const contentBottom = await contentBottomWithKeyboard(
+      const keyboardLift = await keyboardLiftAround(
         await screen.findByTestId("aleo-bond-amount-continue"),
         showKeyboard,
+        nativeStackHeaderHeight(),
       );
 
-      expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
     });
 
     it("keeps the validator Continue above the Android keyboard", async () => {
@@ -778,12 +784,13 @@ describe("Aleo bond flow (integration)", () => {
       const showKeyboard = mockKeyboardEvents();
       renderSelectValidatorStep();
 
-      const contentBottom = await contentBottomWithKeyboard(
+      const keyboardLift = await keyboardLiftAround(
         await screen.findByTestId("aleo-bond-select-validator-continue"),
         showKeyboard,
+        nativeStackHeaderHeight(),
       );
 
-      expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
     });
   });
 });

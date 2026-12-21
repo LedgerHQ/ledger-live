@@ -3,7 +3,12 @@ import BigNumber from "bignumber.js";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { Platform } from "react-native";
 import { fireEvent, render, screen, waitFor } from "@tests/test-renderer";
-import { KEYBOARD_TOP, contentBottomWithKeyboard, mockKeyboardEvents } from "@tests/keyboard";
+import {
+  KEYBOARD_HEIGHT,
+  keyboardLiftAround,
+  mockKeyboardEvents,
+  nativeStackHeaderHeight,
+} from "@tests/keyboard";
 import type { AleoAccount } from "@ledgerhq/live-common/families/aleo/types";
 import { NotEnoughBalance, AmountRequired } from "@ledgerhq/ledger-wallet-framework/errors";
 import { TRANSACTION_TYPE } from "@ledgerhq/live-common/families/aleo/constants";
@@ -195,12 +200,13 @@ describe("Aleo unbond flow (integration)", () => {
       const showKeyboard = mockKeyboardEvents();
       renderFlowAt(BONDED_ACCOUNT);
 
-      const contentBottom = await contentBottomWithKeyboard(
+      const keyboardLift = await keyboardLiftAround(
         await screen.findByTestId("aleo-unbond-amount-continue"),
         showKeyboard,
+        nativeStackHeaderHeight(),
       );
 
-      expect(contentBottom).toBeLessThanOrEqual(KEYBOARD_TOP);
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
     });
   });
 });
