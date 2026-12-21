@@ -1,5 +1,5 @@
-import { expectSpeculosEventsContain, getSendEvents } from "../speculos";
-import { expectFilecoinAmountOnDevice } from "./filecoinAmount";
+import { getSendEvents } from "../speculos";
+import { expectFilecoinAmountOnDevice, expectFilecoinRecipientOnDevice } from "./filecoinReview";
 import { isTouchDevice } from "../speculosAppVersion";
 import { DeviceLabels } from "../enum/DeviceLabels";
 import { longPressAndRelease } from "../deviceInteraction/TouchDeviceSimulator";
@@ -16,7 +16,7 @@ export const sendFilecoin = withDeviceController(
       if (!tx.accountToCredit.address) {
         throw new Error("Recipient address is not set");
       }
-      expectSpeculosEventsContain({ substring: tx.accountToCredit.address, events });
+      expectFilecoinRecipientOnDevice(tx.accountToCredit.address, events);
 
       if (isTouchDevice()) {
         await longPressAndRelease(DeviceLabels.HOLD_TO_SIGN, 3);

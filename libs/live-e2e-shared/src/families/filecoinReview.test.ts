@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  expectFilecoinAmountOnDevice,
+  expectFilecoinRecipientOnDevice,
+  formatFilecoinDeviceAmount,
+} from "./filecoinReview";
+
+const RECIPIENT = "f1abcdefghijklmnopqrstuvwxyz234567abcdefg";
+
+const review = ({
+  to = [RECIPIENT],
+  value = ["FIL 0.000100000000000000"],
+  gasLimit = "FIL 0.000000000001500000",
+} = {}) => [
+  "Review transaction",
+  "To ",
+  ...to,
+  "From ",
+  "f1zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+  "Value ",
+  ...value,
+  "Gas Limit ",
+  gasLimit,
+  "Nonce ",
+  "3",
+];
+
+test("pads the amount to the 18 decimals the app prints", () => {
+  assert.equal(formatFilecoinDeviceAmount("0.0001"), "FIL0.000100000000000000");
+  assert.equal(formatFilecoinDeviceAmount("2"), "FIL2.000000000000000000");
+});
+
+test("rejects an amount with more decimals than the coin", () => {
+  assert.throws(() => formatFilecoinDeviceAmount("0.0000000000000000001"), /more than 18/);
+});
+
+test("accepts the amount on one screen", () => {
+  expectFilecoinAmountOnDevice("0.0001", review());
+});
+
+test("accepts the amount split over Nano pages", () => {
+  const events = ["Value [1/2]", "FIL 0.0001000", "Value [2/2]", "00000000000", "Gas Limit ", "1"];
+  expectFilecoinAmountOnDevice("0.0001", events);
+});
+
+test("accepts the amount split over touch pages", () => {
+  const events = ["Value (1/2)", "FIL 0.0001000", "Value (2/2)", "00000000000", "Nonce", "1"];
+  expectFilecoinAmountOnDevice("0.0001", events);
+});
+
+test("rejects an amount that only differs by a skipped zero", () => {
+  const events = review({ value: ["FIL 0.000010000000000000"] });
+  assert.throws(() => expectFilecoinAmountOnDevice("0.0001", events), /"Value" field/);
+});
+
+test("rejects an amount with extra digits after the expected one", () => {
+  const events = review({ value: ["FIL 0.0001000000000000001"] });
+  assert.throws(() => expectFilecoinAmountOnDevice("0.0001", events), /"Value" field/);
+});
+
+test("rejects a wrong amount even when a gas field shows the expected one", () => {
+  const events = review({
+    value: ["FIL 0.000200000000000000"],
+    gasLimit: "FIL 0.000100000000000000",
+  });
+  assert.throws(() => expectFilecoinAmountOnDevice("0.0001", events), /"Value" field/);
+});
+
+test("throws when the Value field is missing", () => {
+  assert.throws(() => expectFilecoinAmountOnDevice("0.0001", ["To ", RECIPIENT]), /not found/);
+});
+
+test("accepts the recipient on one screen", () => {
+  expectFilecoinRecipientOnDevice(RECIPIENT, review());
+});
+
+test("accepts the recipient split over pages", () => {
+  const events = review({ to: [RECIPIENT.slice(0, 20), "To [2/2]", RECIPIENT.slice(20)] });
+  expectFilecoinRecipientOnDevice(RECIPIENT, events);
+});
+
+test("rejects a recipient with an extra character", () => {
+  const events = review({ to: [`${RECIPIENT}a`] });
+  assert.throws(() => expectFilecoinRecipientOnDevice(RECIPIENT, events), /"To" field/);
+});
+
+test("rejects a recipient missing a character", () => {
+  const events = review({ to: [RECIPIENT.slice(0, -1)] });
+  assert.throws(() => expectFilecoinRecipientOnDevice(RECIPIENT, events), /"To" field/);
+});
