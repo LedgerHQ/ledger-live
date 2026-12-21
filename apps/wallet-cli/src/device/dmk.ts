@@ -1,17 +1,16 @@
 import {
   DeviceManagementKit,
   DeviceManagementKitBuilder,
-  LogLevel,
   type TransportFactory,
 } from "@ledgerhq/device-management-kit";
 import { nodeWebUsbTransportFactory, type NodeWebUsbTransport } from "./node-webusb";
-import { LedgerLiveLogger } from "@ledgerhq/live-dmk-shared/services/LedgerLiveLogger";
 import { UserHashService } from "@ledgerhq/live-dmk-shared/services/UserHashService";
 import {
   speculosTargetTransportFactory,
   type SpeculosTarget,
 } from "@ledgerhq/live-dmk-shared/transport/speculosTarget";
 import { getEnv } from "@shared/env";
+import { getDmkLogLevel, WalletCliDmkLogger } from "./apdu-logging";
 
 export type WalletCliDmk = {
   dmk: DeviceManagementKit;
@@ -37,7 +36,7 @@ export function createDeviceManagementKit(speculos: SpeculosTarget | null): Wall
 
   const dmk = new DeviceManagementKitBuilder()
     .addTransport(speculos ? speculosTargetTransportFactory(speculos) : captureTransportFactory)
-    .addLogger(new LedgerLiveLogger(LogLevel.Warning))
+    .addLogger(new WalletCliDmkLogger(getDmkLogLevel()))
     .addConfig({ firmwareDistributionSalt })
     .build();
 

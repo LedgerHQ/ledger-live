@@ -2,6 +2,7 @@
 // HTTP + WebSocket APDU proxy reusing the wallet-cli DMK stack: a drop-in for the
 // legacy `run:cli proxy`, without the node-hid native build.
 import os from "node:os";
+import { configureApduLogging } from "./device/apdu-logging";
 import {
   ensureWalletCliDmkTransport,
   getWalletCliDeviceModelId,
@@ -55,6 +56,7 @@ function lanWebSocketUrls(port: number): string[] {
 
 function main(): void {
   const { port, silent } = parseArgs(process.argv.slice(2));
+  configureApduLogging(process.argv.slice(2));
   const serialize = createExchangeQueue();
   let wsIndex = 0;
 

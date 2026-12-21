@@ -8,6 +8,7 @@ import { maybeShowFirstRunNudge } from "./shared/first-run-nudge";
 import bunliConfig from "../bunli.config";
 import { disposeAnalytics, startAnalytics } from "./analytics/segment";
 import { withCommandLifecycleAnalytics } from "./analytics/lifecycle-analytics";
+import { configureApduLogging } from "./device/apdu-logging";
 import { loadCommands } from "./commands/registry";
 import { disposeWalletCliDmkTransportFully } from "./device/register-dmk-transport";
 import { getActiveSpeculosTarget } from "./device/speculos-target";
@@ -23,6 +24,7 @@ emitTestingBuildBannerIfNeeded();
  * is caught here so the caller gets a clean numeric code back.
  */
 export async function runMain(argv: string[] = process.argv.slice(2)): Promise<number> {
+  configureApduLogging(argv);
   setupWalletCliStore();
   const cli = await createCLI(bunliConfig as unknown as Parameters<typeof createCLI>[0]);
   for (const command of await loadCommands(argv)) cli.command(command);
