@@ -1,7 +1,10 @@
+import type { UpdateEvent } from "@shared/cloud-sync";
 import {
   createCloudSyncCallContext,
+  destroyWithGuard,
   runWithSignal,
   saveUnderSignal,
+  saveUnlessDeletionSuperseded,
 } from "../cloudSync/keyRingCloudSync.internals";
 
 type Doc = { value: string };
@@ -119,5 +122,87 @@ describe("saveUnderSignal", () => {
       await saveUnderSignal<Doc>(context, save, event);
     });
     expect(save).not.toHaveBeenCalled();
+  });
+});
+
+const deletion: UpdateEvent<Doc> = { type: "deleted-data" };
+const pushed: UpdateEvent<Doc> = { type: "pushed-data", data: { value: "a" }, version: 2 };
+const superseded = () => false;
+
+describe("saveUnlessDeletionSuperseded", () => {
+  it("should save every update when no deletion runs", async () => {
+    const save = jest.fn().mockResolvedValue(undefined);
+    const context = createCloudSyncCallContext();
+
+    await saveUnlessDeletionSuperseded(context, deletion, save);
+    await saveUnlessDeletionSuperseded(context, pushed, save);
+
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+
+  it("should skip the deletion of a superseded destroy, and only that update", async () => {
+    const save = jest.fn().mockResolvedValue(undefined);
+    const context = { ...createCloudSyncCallContext(), deletionGuard: superseded };
+
+    await saveUnlessDeletionSuperseded(context, deletion, save);
+    await saveUnlessDeletionSuperseded(context, pushed, save);
+
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("should save the deletion of a destroy that is still current", async () => {
+    const save = jest.fn().mockResolvedValue(undefined);
+    const context = { ...createCloudSyncCallContext(), deletionGuard: () => true };
+
+    await saveUnlessDeletionSuperseded(context, deletion, save);
+
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("destroyWithGuard", () => {
+  it("should hold the guard while the deletion runs, then drop it", async () => {
+    const context = createCloudSyncCallContext();
+    let duringRun: unknown;
+
+    await destroyWithGuard(context, superseded, async () => {
+      duringRun = context.deletionGuard;
+    });
+
+    expect(duringRun).toBe(superseded);
+    expect(context.deletionGuard).toBeUndefined();
+  });
+
+  it("should drop the guard when the deletion fails", async () => {
+    const context = createCloudSyncCallContext();
+
+    await expect(
+      destroyWithGuard(context, superseded, () => Promise.reject(new Error("down"))),
+    ).rejects.toThrow("down");
+
+    expect(context.deletionGuard).toBeUndefined();
+  });
+
+  it("should keep the guard of the deletion in flight when runWithSignal rejects a second call", async () => {
+    const context = createCloudSyncCallContext();
+    const call = deferred();
+    const first = runWithSignal(context, undefined, () =>
+      destroyWithGuard(context, superseded, () => call.promise),
+    );
+
+    await expect(
+      runWithSignal(context, undefined, () =>
+        destroyWithGuard(
+          context,
+          () => true,
+          () => Promise.resolve(),
+        ),
+      ),
+    ).rejects.toThrow("locked");
+
+    expect(context.deletionGuard).toBe(superseded);
+    call.finish();
+    await first;
+    expect(context.deletionGuard).toBeUndefined();
   });
 });

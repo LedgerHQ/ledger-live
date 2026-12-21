@@ -22,6 +22,22 @@ export class SponsoredFeeNotApprovedError extends Error {
   }
 }
 
+/** The transfer changed since its sponsored fee was approved on Review. */
+export class SponsoredTransferChangedError extends Error {
+  override name = "SponsoredTransferChangedError";
+  constructor() {
+    super("The transfer changed since its sponsored fee was approved");
+  }
+}
+
+/** The rent order asks for another asset than the option approved on Review pays in. */
+export class SponsoredPayAssetMismatchError extends Error {
+  override name = "SponsoredPayAssetMismatchError";
+  constructor() {
+    super("The rent order is paid in another asset than the approved option");
+  }
+}
+
 /** A rent paid for this account hasn't landed yet, so a second order would pay twice. */
 export class SponsoredRentPendingError extends Error {
   override name = "SponsoredRentPendingError";

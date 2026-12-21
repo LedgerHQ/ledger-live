@@ -1212,12 +1212,11 @@ jobs:
           product: "Ledger Live Desktop E2E"
           ref: ${{ env.REF }}
           smoke_tests: ${{ inputs.smoke_tests }}
-          header_devices: ${{ env.IS_DUAL == 'true' && format('{0} + {1}', env.DEVICE_1, env.DEVICE_2) || env.DEVICE_1 }}
           run_url: ${{ env.RUN_URL }}
           row1_emoji: "🐧"
-          # Dual runs put the device in the label ("linux (nanoSP)"); single runs use plain "linux".
-          row1_label: ${{ env.RUN_ON_LINUX == 'true' && (env.IS_DUAL == 'true' && format('linux ({0})', env.DEVICE_1) || 'linux') || '' }}
+          row1_label: ${{ env.RUN_ON_LINUX == 'true' && 'linux' || '' }}
           row1_flags: ${{ env.E2E_DESKTOP_FEATURE_FLAGS }}
+          row1_device: ${{ env.DEVICE_1 }}
           row1_summary: ${{ needs.report-to-allure.outputs.summary_message }}
           row1_report_url: ${{ needs.report-to-allure.outputs.report-url }}
           row1_status: ${{ needs.report-to-allure.outputs.finalStatus }}
@@ -1225,8 +1224,9 @@ jobs:
           row1_qaa_url: ${{ needs.report-to-allure.outputs.qaa-report-url }}
           # Row 2 only renders on dual-device runs (empty label = dropped).
           row2_emoji: "🐧"
-          row2_label: ${{ env.RUN_ON_LINUX == 'true' && env.IS_DUAL == 'true' && format('linux ({0})', env.DEVICE_2) || '' }}
+          row2_label: ${{ env.RUN_ON_LINUX == 'true' && env.IS_DUAL == 'true' && 'linux' || '' }}
           row2_flags: ${{ env.E2E_DESKTOP_FEATURE_FLAGS }}
+          row2_device: ${{ env.DEVICE_2 }}
           row2_summary: ${{ needs.report-to-allure-device2.outputs.summary_message }}
           row2_report_url: ${{ needs.report-to-allure-device2.outputs.report-url }}
           row2_status: ${{ needs.report-to-allure-device2.outputs.finalStatus }}
@@ -1236,6 +1236,7 @@ jobs:
           row3_emoji: "🍎"
           row3_label: ${{ inputs.run_on_macos && 'macos' || '' }}
           row3_flags: ${{ env.E2E_DESKTOP_FEATURE_FLAGS }}
+          row3_device: ${{ env.DEVICE_1 }}
           row3_summary: ${{ needs.report-to-allure-extra-os.outputs.summary_message_macos }}
           row3_report_url: ${{ needs.report-to-allure-extra-os.outputs.report_url_macos }}
           row3_status: ${{ needs.report-to-allure-extra-os.outputs.status_macos }}
@@ -1244,6 +1245,7 @@ jobs:
           row4_emoji: "🪟"
           row4_label: ${{ inputs.run_on_windows && 'windows' || '' }}
           row4_flags: ${{ env.E2E_DESKTOP_FEATURE_FLAGS }}
+          row4_device: ${{ env.DEVICE_1 }}
           row4_summary: ${{ needs.report-to-allure-extra-os.outputs.summary_message_windows }}
           row4_report_url: ${{ needs.report-to-allure-extra-os.outputs.report_url_windows }}
           row4_status: ${{ needs.report-to-allure-extra-os.outputs.status_windows }}

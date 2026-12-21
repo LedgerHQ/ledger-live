@@ -78,6 +78,8 @@ export type SponsoredSendSession = Readonly<{
   eligibility: SponsoredEligibility;
   /** The builder rejected the current transaction, so no quote is coming until the next edit. */
   intentFailed: boolean;
+  /** The intent is being rebuilt: it lands, or `intentFailed` is set. */
+  intentPending: boolean;
   state: SponsoredState;
   actions: SponsoredSendActions;
   /** A rent paid outside the active flow hasn't landed: the sponsored option stays off, or it would pay twice. */
@@ -363,6 +365,8 @@ export function useSponsoredSendSession({
     actions.reset();
   }, [rentIntentKey, actions]);
 
+  const intentPending = !!seam && !!mainAccount && !!intentTransaction && !intent && !intentFailed;
+
   return useMemo(
     () => ({
       mainAccount,
@@ -370,6 +374,7 @@ export function useSponsoredSendSession({
       eligibility,
       intent,
       intentFailed,
+      intentPending,
       state,
       actions,
       rentArriving,
@@ -381,6 +386,7 @@ export function useSponsoredSendSession({
       eligibility,
       intent,
       intentFailed,
+      intentPending,
       state,
       actions,
       rentArriving,

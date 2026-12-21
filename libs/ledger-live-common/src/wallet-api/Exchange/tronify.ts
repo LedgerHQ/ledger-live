@@ -200,7 +200,7 @@ export async function getTronifyQuote(
   await assertTronifyEligible(seam);
   const intent = await buildTransferIntent(sender, params);
 
-  const quote = await seam.estimateSponsoredFeeQuote(intent).catch(error => {
+  const quote = await seam.estimateSponsoredFeeQuote(intent, seam.feeOptionId).catch(error => {
     throw toQuoteError(error);
   });
   return {
@@ -280,9 +280,13 @@ async function orderRentPayment(
   if (!options.some(option => option.id === seam.feeOptionId)) {
     throw new ExchangeError(createTronifyUnsupportedTransfer("no Tronify fee option"));
   }
-  const request = await seam.buildEnergyRentRequest(intent, BigInt(params.approvedFee));
+  const request = await seam.buildEnergyRentRequest(
+    intent,
+    BigInt(params.approvedFee),
+    seam.feeOptionId,
+  );
   if (!isLatestRentRequest()) throw replacedRentOrder();
-  const order = await seam.craftEnergyRentTransaction(request);
+  const order = await seam.craftEnergyRentTransaction(request, seam.feeOptionId);
   const signableUntilMs = order.paymentExpiresAt - PENDING_RENT_EXPIRY_MARGIN_MS;
   if (!Number.isFinite(signableUntilMs) || signableUntilMs <= Date.now()) {
     throw new Error("the rent payment expires before it can be signed");

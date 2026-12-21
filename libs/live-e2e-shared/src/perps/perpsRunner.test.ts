@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { PerpsApiError } from "../errors";
 import type { PerpsAction, PerpsOrder, PerpsPosition } from "./perpsApi";
 import {
   PerpsRunner,
@@ -20,12 +21,15 @@ function fakeApi({
   orders = [],
   sticky = false,
   opens,
+  rejectClose,
 }: {
   positions?: PerpsPosition[];
   orders?: PerpsOrder[];
   sticky?: boolean;
   /** Listed once an action completes, as after an open. */
   opens?: PerpsPosition;
+  /** Thrown by a close, while the positions list keeps it for one more read. */
+  rejectClose?: Error;
 } = {}) {
   const calls: Call[] = [];
   let open = [...positions];
@@ -40,6 +44,17 @@ function fakeApi({
     },
     createAction: async request => {
       calls.push({ method: "createAction", args: [request] });
+      if (rejectClose && request.action === "close") {
+        const stale = open;
+        open = [];
+        const lagging = api.getPositions;
+        api.getPositions = async (...args) => {
+          api.getPositions = lagging;
+          calls.push({ method: "getPositions", args });
+          return stale;
+        };
+        throw rejectClose;
+      }
       const action: PerpsAction = {
         id: `a-${calls.length}`,
         status: "CREATED",
@@ -150,6 +165,42 @@ test("closeMarkets returns once the markets hold no position", async () => {
     { flow: "sweep", address: ADDRESS },
     FAST_POLLING,
   ).closeMarkets([XYZ_MARKET]);
+});
+
+const noOpenPosition = new PerpsApiError(
+  "/actions",
+  400,
+  `{"details":{"message":"No open position found for market ${XYZ_MARKET}"}}`,
+);
+
+test("closeMarkets waits out a positions list that lags behind a settled close", async () => {
+  const { api, calls } = fakeApi({ positions: [position], rejectClose: noOpenPosition });
+  await new PerpsRunner(
+    api,
+    signer,
+    { flow: "sweep", address: ADDRESS },
+    FAST_POLLING,
+  ).closeMarkets([XYZ_MARKET]);
+  assert.deepEqual(methods(calls), [
+    "getPositions",
+    "createAction",
+    "getOrders",
+    "getPositions",
+    "getPositions",
+  ]);
+});
+
+test("closeMarkets still fails on any other close error", async () => {
+  const { api } = fakeApi({
+    positions: [position],
+    rejectClose: new PerpsApiError("/actions", 400, "bad marketId"),
+  });
+  await assert.rejects(
+    new PerpsRunner(api, signer, { flow: "sweep", address: ADDRESS }, FAST_POLLING).closeMarkets([
+      XYZ_MARKET,
+    ]),
+    /\/actions failed: 400 bad marketId/,
+  );
 });
 
 test("closeMarkets fails when a position stays open", async () => {

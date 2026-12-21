@@ -41,7 +41,7 @@ const Delegation = ({ account }: Props) => {
   const { colors } = useTheme();
   const { t } = useTranslation();
 
-  const superRepresentatives = useTronSuperRepresentatives();
+  const superRepresentatives = useTronSuperRepresentatives(account.currency.id);
   const lastVotedDate = useMemo(() => getLastVotedDate(account), [account]);
 
   const lastDate = lastVotedDate ? <DateFromNow date={lastVotedDate.valueOf()} /> : null;

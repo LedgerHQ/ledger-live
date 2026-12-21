@@ -3093,7 +3093,8 @@
       "rentArriving": "Your energy rental is still on its way. Network fees will update once it arrives.",
       "confirm": "Confirm",
       "disclaimer": "With {{provider}}, a third-party energy provider, fees are paid in {{feeCurrency}}.",
-      "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee."
+      "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee.",
+      "quoteUnavailable": "We can't get a price for this fee option right now. Choose another one to continue."
     },
     "sponsoredRentSignature": {
       "title": "Approve network fees sponsoring",
@@ -4324,46 +4325,6 @@
             "success": {
               "title": "{{token}} asset successfully added",
               "text": "You can now receive and send <0>{{token}}</0> assets on your Algorand account.",
-              "cta": "View details"
-            },
-            "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
-          }
-        }
-      }
-    },
-    "claimRewards": {
-      "header": "Rewards",
-      "tooltip": "Algorand rewards are distributed regularly and are claimed automatically when you do a transaction.",
-      "cta": "Claim rewards",
-      "rewardsDisabledTooltip": "You don’t have any rewards. Algorand rewards are claimed automatically when you do a transaction. Receive ALGO to start earning rewards.",
-      "flow": {
-        "title": "Claim rewards",
-        "steps": {
-          "starter": {
-            "description": "Receive Algorand rewards simply for holding Algorand control of your assets.",
-            "bullet": {
-              "delegate": "A minimum balance of 1 ALGO is required to receive rewards.",
-              "access": "Increase the account’s balance to increase rewards.",
-              "ledger": "Perform a transaction to or from the account to claim rewards."
-            },
-            "learnMore": "How Algorand rewards work?",
-            "button": {
-              "cta": "Receive Algo"
-            }
-          },
-          "info": {
-            "title": "Rewards",
-            "description": "Congratulations! You earned {{amount}}. Click on Continue to claim your rewards",
-            "info": "You will be prompted to generate an empty transaction to your account. This will add your current rewards to your balance at the minimal cost of the transaction fees."
-          },
-          "connectDevice": {
-            "title": "Device"
-          },
-          "confirmation": {
-            "title": "Confirmation",
-            "success": {
-              "title": "Rewards successfully claimed!",
-              "text": "Your rewards were added to your available balance",
               "cta": "View details"
             },
             "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
@@ -6356,6 +6317,12 @@
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."
       },
+      "addAccount": {
+        "currency": "Currency",
+        "leave": "Leave",
+        "added_one": "Added {{count}} account",
+        "added_other": "Added {{count}} accounts"
+      },
       "deviceOnboardingQa": {
         "title": "Device onboarding (QA)",
         "connect": "Connect",
@@ -6604,6 +6571,7 @@
         "contentCards": "Braze content cards",
         "genericAwarenessModal": "Generic awareness modal",
         "analyticsConsentQa": "Analytics consent QA",
+        "addAccount": "Add account",
         "notificationsPromptQa": "Notifications prompt QA",
         "playground": "Playground",
         "moreFeatures": "More features",
@@ -8796,6 +8764,9 @@
     },
     "ZcashV7FundsNotSpendable": {
       "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
+    },
+    "ZcashEngineUnavailable": {
+      "title": "Private Zcash is not available in this version of the app"
     },
     "ZcashShieldedKeyMissing": {
       "title": "Activate your private balance first",

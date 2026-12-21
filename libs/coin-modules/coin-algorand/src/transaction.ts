@@ -17,8 +17,10 @@ export const formatTransaction = (
   const account =
     (subAccountId && (mainAccount.subAccounts || []).find(a => a.id === subAccountId)) ||
     mainAccount;
+  const modeLabel = mode === "optIn" ? "OPT_IN" : "SEND";
+
   return `
-    ${mode === "claimReward" ? "CLAIM REWARD" : mode === "optIn" ? "OPT_IN" : "SEND"} ${
+    ${modeLabel} ${
       useAllAmount
         ? "MAX"
         : formatCurrencyUnit(getAccountCurrency(account).units[0], amount, {

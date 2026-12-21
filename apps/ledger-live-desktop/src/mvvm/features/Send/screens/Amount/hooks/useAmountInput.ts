@@ -71,6 +71,7 @@ export function useAmountInput({
   const [fiatInputValue, setFiatInputValue] = useState<string>("");
   const [cryptoInputValue, setCryptoInputValue] = useState<string>("");
   const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [updatePending, setUpdatePending] = useState(false);
   const lastTransactionAmountRef = useRef<BigNumber>(cryptoAmount);
   const lastFiatAmountRef = useRef<BigNumber>(fiatAmount);
   const lastUseAllAmountRef = useRef<boolean>(transaction.useAllAmount ?? false);
@@ -140,14 +141,17 @@ export function useAmountInput({
       clearTimeout(debounceTimeoutRef.current);
       debounceTimeoutRef.current = null;
     }
+    setUpdatePending(false);
   }, []);
 
   const debouncedUpdateTransaction = useCallback(
     (patch: Partial<Transaction>) => {
       cancelPendingUpdates();
+      setUpdatePending(true);
       debounceTimeoutRef.current = setTimeout(() => {
         onUpdateTransaction(patch);
         debounceTimeoutRef.current = null;
+        setUpdatePending(false);
       }, 500);
     },
     [cancelPendingUpdates, onUpdateTransaction],
@@ -270,5 +274,7 @@ export function useAmountInput({
     updateBothInputs,
     cancelPendingUpdates,
     debounceTimeoutRef,
+    /** The typed amount isn't in the transaction yet. */
+    updatePending,
   };
 }

@@ -80,9 +80,13 @@ export function useAmountScreenViewModel({
     sponsoredSelected,
     providerName,
     feeCurrencyTicker,
+    offers,
+    nudgeOfferId,
+    nudgeSavingsFiatFormatted,
     savingsFiatFormatted,
     sponsoredFeeAmounts,
     sponsoredUnaffordable,
+    sponsoredQuoteUnavailable,
     sponsoredCommitted,
     committedRentFee,
     rentArriving,
@@ -190,6 +194,36 @@ export function useAmountScreenViewModel({
     [status],
   );
 
+  const payInTicker = useMemo(() => {
+    const payInOffer =
+      offers.find(offer => offer.id === nudgeOfferId) ??
+      offers.find(offer => offer.state !== "withdrawn");
+    return payInOffer?.feeAsset.unit?.code ?? "";
+  }, [offers, nudgeOfferId]);
+
+  // An insufficient amount needs no sponsored quote: it turns Review into Get funds when Buy is
+  // available, which stays pressable, and leaves a disabled Review otherwise.
+  const sponsoredReviewNotReady = !reviewReady && !hasInsufficientFundsError;
+
+  const sponsoredFeeError = useMemo(() => {
+    if (sponsoredReviewNotReady && sponsoredQuoteUnavailable) {
+      return t("send.newSendFlow.feePayment.quoteUnavailable");
+    }
+    return sponsoredUnaffordable
+      ? t("send.newSendFlow.feePayment.insufficientFunds", {
+          feeCurrency: feeCurrencyTicker,
+          provider: providerName,
+        })
+      : null;
+  }, [
+    sponsoredUnaffordable,
+    sponsoredReviewNotReady,
+    sponsoredQuoteUnavailable,
+    feeCurrencyTicker,
+    providerName,
+    t,
+  ]);
+
   const sponsoredFee: SponsoredFeeEntryViewModel | null = useMemo(() => {
     // A committed pick outlives the live option: Review resumes its transfer.
     if (!sponsoredAvailable && !sponsoredCommitted) {
@@ -200,14 +234,14 @@ export function useAmountScreenViewModel({
       label = savingsFiatFormatted
         ? t("send.newSendFlow.feePayment.saved", { provider: providerName })
         : null;
-    } else if (savingsFiatFormatted) {
+    } else if (nudgeSavingsFiatFormatted) {
       label = t("send.newSendFlow.feePayment.nudge", {
-        amount: savingsFiatFormatted,
+        amount: nudgeSavingsFiatFormatted,
         provider: providerName,
       });
     } else {
       // Offered even without a saving: paying in the fee asset can be what makes the send possible.
-      label = t("send.newSendFlow.feePayment.payIn", { feeCurrency: feeCurrencyTicker });
+      label = t("send.newSendFlow.feePayment.payIn", { feeCurrency: payInTicker });
     }
     const committedFee = committedRentFee
       ? { value: committedRentFee, secondaryValue: null, originalValue: null }
@@ -228,12 +262,7 @@ export function useAmountScreenViewModel({
             provider: providerName,
           })
         : null,
-      error: sponsoredUnaffordable
-        ? t("send.newSendFlow.feePayment.insufficientFunds", {
-            feeCurrency: feeCurrencyTicker,
-            provider: providerName,
-          })
-        : null,
+      error: sponsoredFeeError,
     };
   }, [
     sponsoredAvailable,
@@ -242,8 +271,10 @@ export function useAmountScreenViewModel({
     committedRentFee,
     sponsoredSelected,
     savingsFiatFormatted,
+    nudgeSavingsFiatFormatted,
+    payInTicker,
     sponsoredFeeAmounts,
-    sponsoredUnaffordable,
+    sponsoredFeeError,
     providerName,
     feeCurrencyTicker,
     t,
@@ -253,15 +284,13 @@ export function useAmountScreenViewModel({
   const sponsoredRentNotice =
     rentArriving && rentChangesFee ? t("send.newSendFlow.feePayment.rentArriving") : null;
 
-  // An insufficient amount needs no sponsored quote: it turns Review into Get funds when Buy is
-  // available, which stays pressable, and leaves a disabled Review otherwise.
-  const sponsoredReviewNotReady = !reviewReady && !hasInsufficientFundsError;
   const reviewDisabled =
     coreReviewDisabled ||
     amountInput.isTyping ||
     sponsoredReviewNotReady ||
     (sponsoredUnaffordable && !showGetFundsCta);
-  const reviewLoading = amountComputationPending || sponsoredReviewNotReady;
+  const reviewLoading =
+    amountComputationPending || (sponsoredReviewNotReady && !sponsoredQuoteUnavailable);
 
   return useMemo(
     () => ({

@@ -120,6 +120,7 @@ describe("isSponsoredFeeUnaffordable", () => {
       isSponsoredFeeUnaffordable({
         account: tronParent([]),
         transaction: send(1),
+        feeAsset: TRON_USDT_FEE_ASSET,
         feeTokenAccount: null,
         rentValue: RENT,
       }),
@@ -137,6 +138,7 @@ describe("isSponsoredFeeUnaffordable", () => {
         isSponsoredFeeUnaffordable({
           account: usdt,
           transaction: send(amount),
+          feeAsset: TRON_USDT_FEE_ASSET,
           feeTokenAccount: usdt,
           rentValue: RENT,
         }),
@@ -150,6 +152,7 @@ describe("isSponsoredFeeUnaffordable", () => {
         isSponsoredFeeUnaffordable({
           account: usdt,
           transaction: send(6_000_000),
+          feeAsset: TRON_USDT_FEE_ASSET,
           feeTokenAccount: usdt,
           rentValue: RENT,
         }),
@@ -163,11 +166,26 @@ describe("isSponsoredFeeUnaffordable", () => {
         isSponsoredFeeUnaffordable({
           account: usdt,
           transaction: send(0, true),
+          feeAsset: TRON_USDT_FEE_ASSET,
           feeTokenAccount: usdt,
           rentValue: RENT,
         }),
       ).toBe(true);
     });
+  });
+
+  it("never flags a rent paid in the native asset, even with nothing left of the sent token", () => {
+    const usdt = usdtWith(0);
+
+    expect(
+      isSponsoredFeeUnaffordable({
+        account: usdt,
+        transaction: send(50_000_000),
+        feeAsset: { type: "native", unit: { name: "TRX", code: "TRX", magnitude: 6 } },
+        feeTokenAccount: null,
+        rentValue: RENT,
+      }),
+    ).toBe(false);
   });
 
   describe("when the send spends another asset", () => {
@@ -181,6 +199,7 @@ describe("isSponsoredFeeUnaffordable", () => {
         isSponsoredFeeUnaffordable({
           account: tronParent([usdt]),
           transaction: send(50_000_000),
+          feeAsset: TRON_USDT_FEE_ASSET,
           feeTokenAccount: usdt,
           rentValue: RENT,
         }),

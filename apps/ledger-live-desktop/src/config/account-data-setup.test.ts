@@ -21,6 +21,7 @@ import {
   addDiscoveredAccounts,
   connectAccounts,
   legacyAccountsOf,
+  readDiscoveredBalances,
   type AccountDataObserver,
 } from "./account-data-setup";
 import type * as SetupModule from "./account-data-setup";
@@ -29,6 +30,12 @@ type SyncArgs = [AccountDescriptor, unknown, unknown, unknown];
 const mockSyncDetached = jest.fn<Promise<Account>, SyncArgs>();
 jest.mock("@ledgerhq/live-common/account-data/full-sync/syncDetached", () => ({
   syncDetached: (...args: SyncArgs) => mockSyncDetached(...args),
+}));
+
+const mockGetAccountDataRuntime = jest.fn();
+jest.mock("@domain/api-account-data", () => ({
+  ...jest.requireActual("@domain/api-account-data"),
+  getAccountDataRuntime: (extra: unknown) => mockGetAccountDataRuntime(extra),
 }));
 
 const mockReadCounter = jest.fn(async () => 5);
@@ -233,6 +240,39 @@ const readCounter = (sources: readonly AccountDataSource[], index: number) =>
 
 const readBalance = (sources: readonly AccountDataSource[]) =>
   sources[COIN_MODULE].read?.balance?.({ accountUUID, descriptor }, undefined);
+
+describe("readDiscoveredBalances", () => {
+  it("asks the account data router for the balances of an account the store does not hold", async () => {
+    const bitcoin = genAccount("bitcoin-candidate", { currency: getCryptoCurrencyById("bitcoin") });
+    const balances = [{ assetId: "bitcoin", balance: "150000000", spendableBalance: "150000000" }];
+    const read = jest.fn(async () => ({ data: balances }));
+    const dispatch = jest.fn(thunk => thunk(jest.fn(), jest.fn(), "extra"));
+    mockGetAccountDataRuntime.mockReturnValue({ router: { read } });
+    const signal = new AbortController().signal;
+
+    await expect(
+      readDiscoveredBalances(fromLegacyAccount(bitcoin), dispatch, signal),
+    ).resolves.toEqual(balances);
+
+    expect(mockGetAccountDataRuntime).toHaveBeenCalledWith("extra");
+    expect(read).toHaveBeenCalledWith("balance", fromLegacyAccount(bitcoin), { signal });
+  });
+
+  it("rejects when the read fails", async () => {
+    const dispatch = jest.fn(thunk => thunk(jest.fn(), jest.fn(), undefined));
+    mockGetAccountDataRuntime.mockReturnValue({
+      router: { read: jest.fn().mockRejectedValue(new Error("no node")) },
+    });
+
+    await expect(
+      readDiscoveredBalances(
+        mockAddressAccountDescriptor(),
+        dispatch,
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow("no node");
+  });
+});
 
 describe("accountDataTaps", () => {
   let taps: typeof SetupModule;

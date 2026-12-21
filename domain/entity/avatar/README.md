@@ -14,6 +14,7 @@ The avatar a user chose for their profile: the icon and the colour, as ids only.
 | `AvatarIconIdSchema`, `AvatarColorIdSchema` | The branded icon and colour ids, so one cannot stand for the other |
 | `AvatarState`, `ResolvedAvatar` | The raw ids as stored and synced, and the same ids narrowed to the ones a catalogue knows |
 | `resolveAvatar`, `selectResolvedAvatar` | `resolveAvatar` falls back to the default for an id the fetched catalogue does not list, and keeps the stored ids while no catalogue is known. `selectResolvedAvatar` has no catalogue |
+| `avatarSyncModule` | The Ledger Sync module, registered as `avatar` in `@ledgerhq/live-wallet` |
 | `avatarSlice`, `setAvatar`, `selectAvatar` | The store, mounted at `avatar` |
 
 ## Rules

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { WEB_TRANSPORT_DEVICE_IDS } from "../webTransports";
 import { Actionable } from "./Actionable";
 
 export function AppSetDeviceId({
@@ -32,7 +33,11 @@ export function AppSetDeviceId({
         value={localDeviceId}
         onChange={e => setLocalDeviceId(e.target.value)}
       >
-        <option value="webhid">webhid</option>
+        {WEB_TRANSPORT_DEVICE_IDS.map(id => (
+          <option key={id} value={id}>
+            {id}
+          </option>
+        ))}
       </select>
     </Actionable>
   );
