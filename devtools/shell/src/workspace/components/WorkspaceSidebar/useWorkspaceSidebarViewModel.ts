@@ -6,6 +6,7 @@ import { useSessionSidebarCollapsed } from "../../hooks/useSessionSidebarCollaps
 
 export type WorkspaceSidebarProps = Readonly<{
   groups: readonly SidebarGroupEntry[];
+  theme: "light" | "dark";
   focusedToolId?: ToolId;
   otherPaneToolId?: ToolId;
   onOpen: (id: ToolId) => void;
@@ -27,6 +28,7 @@ export function activeSidebarValue(
 /** Lumen calls `onActiveChange` after each entry click, so the entries act themselves and the sidebar only mirrors the focus. */
 export function useWorkspaceSidebarViewModel({
   groups,
+  theme,
   focusedToolId,
   otherPaneToolId,
   onOpen,
@@ -67,6 +69,7 @@ export function useWorkspaceSidebarViewModel({
   return {
     navRef,
     groups,
+    theme,
     active,
     collapsed,
     setCollapsed,

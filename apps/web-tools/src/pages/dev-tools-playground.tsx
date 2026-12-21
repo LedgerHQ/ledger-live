@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useSyncExternalStore, useState } from "react";
 import { Button, ThemeProvider } from "@ledgerhq/lumen-ui-react";
 import { cn } from "@ledgerhq/lumen-design-core/cn";
 import {
@@ -9,6 +9,19 @@ import {
 } from "@devtools/shell/workspace";
 
 type Pane = "main" | "split";
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function subscribeToColorScheme(onChange: () => void) {
+  const query = window.matchMedia(DARK_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+const useSystemTheme = () =>
+  useSyncExternalStore(subscribeToColorScheme, () =>
+    window.matchMedia(DARK_QUERY).matches ? "dark" : "light",
+  );
 
 const tool = (id: string, label: string): SidebarTool => ({ id, label });
 
@@ -52,6 +65,7 @@ export default function DevToolsPlayground() {
     split: undefined,
   });
   const [focused, setFocused] = useState<Pane>("main");
+  const theme = useSystemTheme();
   const other: Pane = focused === "main" ? "split" : "main";
 
   const open = (id: string) => setTools(current => ({ ...current, [focused]: id }));
@@ -70,6 +84,7 @@ export default function DevToolsPlayground() {
       <div className="flex h-screen gap-16 bg-canvas p-16">
         <WorkspaceSidebar
           groups={groups}
+          theme={theme}
           focusedToolId={tools[focused]}
           otherPaneToolId={tools[other]}
           onOpen={open}

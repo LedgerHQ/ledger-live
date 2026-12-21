@@ -6,6 +6,10 @@ import { resetSessionExpandedGroup } from "../../hooks/useSessionExpandedGroup";
 import { resetSessionSidebarCollapsed } from "../../hooks/useSessionSidebarCollapsed";
 import { WorkspaceSidebar } from "./WorkspaceSidebar";
 
+jest.mock("@shared/ui-animated-logo/web", () => ({
+  AnimatedLogo: () => <div data-testid="animated-logo" />,
+}));
+
 const groups = [
   {
     key: Category.CONFIGURATION,
@@ -26,7 +30,13 @@ function renderSidebar(props: Partial<Parameters<typeof WorkspaceSidebar>[0]> = 
   const onOpen = jest.fn();
   const onOpenInSplit = jest.fn();
   const view = render(
-    <WorkspaceSidebar groups={groups} onOpen={onOpen} onOpenInSplit={onOpenInSplit} {...props} />,
+    <WorkspaceSidebar
+      groups={groups}
+      theme="dark"
+      onOpen={onOpen}
+      onOpenInSplit={onOpenInSplit}
+      {...props}
+    />,
   );
   return { ...view, onOpen, onOpenInSplit };
 }
@@ -41,6 +51,11 @@ afterEach(() => {
 });
 
 describe("WorkspaceSidebar", () => {
+  it("shows the animated logo above the groups", () => {
+    renderSidebar();
+    expect(screen.getByTestId("animated-logo")).toBeInTheDocument();
+  });
+
   it("shows every group of the catalog, collapsed", () => {
     renderSidebar();
     expect(screen.getByRole("button", { name: /Configuration/ })).toBeInTheDocument();

@@ -30,7 +30,8 @@
   },
   "dependencies": {
     "@devtools/registry": "workspace:*",
-    "@reduxjs/toolkit": "catalog:"
+    "@reduxjs/toolkit": "catalog:",
+    "@shared/ui-animated-logo": "workspace:*"
   },
   "peerDependencies": {
     "@ledgerhq/lumen-design-core": "catalog:",
