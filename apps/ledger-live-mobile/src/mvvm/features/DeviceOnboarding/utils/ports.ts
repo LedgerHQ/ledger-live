@@ -34,8 +34,6 @@ export function createDeviceOnboardingPorts({
       ? (activeHidDeviceSessionSubject.value?.transport ?? null)
       : (activeDeviceSessionSubject.value?.transport ?? null);
 
-  const liveTransport = (): MobileDmkTransport | null => publishedTransport() ?? heldTransport;
-
   return {
     async openSession() {
       const reusableTransport = publishedTransport();
@@ -64,7 +62,7 @@ export function createDeviceOnboardingPorts({
       return { dmk, sessionId, deviceModelId: modelId };
     },
     currentSessionId() {
-      return liveTransport()?.sessionId ?? sessionId;
+      return sessionId;
     },
     async closeSession() {
       const closing = heldTransport;

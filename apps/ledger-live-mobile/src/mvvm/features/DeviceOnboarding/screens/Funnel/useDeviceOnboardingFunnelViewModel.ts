@@ -227,8 +227,9 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     returningFromFirmwareUpdate,
     heldBackUpdatePending,
   );
+  const resumingSetupChecks = unseeded && returningFromFirmwareUpdate && !heldBackUpdatePending;
   const waitingForUpdatedDevice =
-    phase === "resumingChecks" && machineState === awaitingSessionAfterFirmwareUpdateState;
+    returningFromFirmwareUpdate && machineState === awaitingSessionAfterFirmwareUpdateState;
   const {
     reconnect,
     reconnectToLiveDevice,
@@ -236,6 +237,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     reconnectFailed,
     retryAfterFailure,
   } = useDeviceOffRecovery({ onboarding, deviceOffDuringChecks, waitingForUpdatedDevice });
+  const showPowerOnAfterUpdate = waitedLongForDeviceAfterUpdate && !resumingSetupChecks;
   const screenState = checksScreenForPhase(
     phase,
     shownState,
@@ -257,7 +259,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const suspendSheets =
     holdingLockedScreen ||
     deviceOffDuringChecks ||
-    waitedLongForDeviceAfterUpdate ||
+    showPowerOnAfterUpdate ||
     reconnectFailed ||
     quitConfirmation?.isOpen === true;
   const {
@@ -289,6 +291,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     liveMachineState: machineState,
     restoreDismissal,
     onboardedOnEntry,
+    resumingSetupChecks,
     updateAfterSetup: holdsUpdateUntilSetup(onboarding.snapshot?.context),
     seeded: onboarding.snapshot?.context.isOnboarded === true,
     funnelRecoversDrop: deviceOffDuringChecks,
@@ -401,7 +404,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   if (nextHeld !== heldState) setHeldState(nextHeld);
 
   return checksWhileDeviceOff(withUnlockSheet(built, holdingLockedScreen, locked, device), {
-    active: deviceOffDuringChecks || waitedLongForDeviceAfterUpdate || reconnectFailed,
+    active: deviceOffDuringChecks || showPowerOnAfterUpdate || reconnectFailed,
     device,
     quitConfirmationOpen: quitConfirmation?.isOpen === true,
     onQuit: screen.withCloseClick(

@@ -120,19 +120,50 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       expect(checksModel(result.current).powerOnSheet).toBeNull();
     });
 
-    it("should not ask to power on in the unseeded flow", () => {
+    it("should wait silently on unseeded checks and offer a retry on timeout", () => {
+      const connect = jest.fn();
       useSession.mockReturnValue(
         session({
           state: "awaitingSessionAfterFirmwareUpdate",
           context: unseededContext({ returningFromFirmwareUpdate: true }),
+          connect,
         }),
       );
       const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
 
       act(() => jest.advanceTimersByTime(powerOnAfterUpdateDelayMs));
+      expect(result.current).toMatchObject({
+        status: "setup",
+        setup: { stage: { kind: "checks", indicator: "loading" } },
+        powerOnSheet: null,
+        reconnectSheet: null,
+      });
+      expect(connect).not.toHaveBeenCalled();
       act(() => jest.advanceTimersByTime(giveUpAfterPowerOnMs));
 
-      expect(result.current.status).toBe("connecting");
+      const model = result.current;
+      if (model.status !== "setup") throw new Error(model.status);
+      expect(model.reconnectSheet?.connection?.state).toBe("failed");
+      act(() => model.reconnectSheet?.connection?.retry());
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(result.current).toMatchObject({ status: "setup", reconnectSheet: null });
+    });
+
+    it("should show a connection failure over unseeded checks without waiting for the timeout", () => {
+      useSession.mockReturnValue(
+        session({
+          state: "awaitingSessionAfterFirmwareUpdate",
+          context: unseededContext({ returningFromFirmwareUpdate: true }),
+          error: "Unable to reconnect to the device",
+        }),
+      );
+      const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+      expect(result.current).toMatchObject({
+        status: "setup",
+        setup: { stage: { kind: "checks" } },
+        reconnectSheet: { connection: { state: "failed" } },
+      });
     });
   });
 

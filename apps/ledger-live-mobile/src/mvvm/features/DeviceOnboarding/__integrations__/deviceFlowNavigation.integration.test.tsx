@@ -9,6 +9,7 @@ import {
   activeHidDeviceSessionSubject,
   connectNewDevice,
   ConnectNewDeviceUIStateTypes,
+  DeviceManagementKitBLETransport,
   rnBleTransportIdentifier,
   useDeviceManagementKit,
   type ConnectNewDeviceUIState,
@@ -23,10 +24,13 @@ import { i18n } from "~/context/Locale";
 import OnboardingDeviceSelection from "~/screens/Onboarding/steps/deviceSelection";
 import PostWelcomeSelection from "~/screens/Onboarding/steps/postWelcomeSelection";
 import { DeviceOnboardingNavigator } from "../navigation/DeviceOnboardingNavigator";
+import type { DeviceOnboardingNavigatorParamList } from "../navigation/types";
 import { createScriptedTestDevice } from "../testing/scriptedTestDevice";
 import { karaokeTestIds } from "@shared/ui-karaoke/native";
 import {
   checksTestIds,
+  stageTitleTestId,
+  updateOfferTestIds,
   unseededIntroKaraokeTestIds,
   unseededSuccessKaraokeTestIds,
   quitConfirmationTestIds,
@@ -41,7 +45,6 @@ jest.mock("@ledgerhq/live-dmk-mobile", () => ({
   useDeviceManagementKit: jest.fn(),
 }));
 
-// The firmware API is a network edge; the update screen is another flow, so only its arrival is checked.
 jest.mock("@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware", () => {
   const { useEffect, useState } = jest.requireActual<typeof import("react")>("react");
   return {
@@ -62,7 +65,15 @@ jest.mock("@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware",
 
 jest.mock("~/screens/FirmwareUpdate", () => {
   const { Text: Label } = jest.requireActual("react-native");
-  return { __esModule: true, default: () => <Label>firmware update screen</Label> };
+  type Params = DeviceOnboardingNavigatorParamList[ScreenName.FirmwareUpdate];
+  return {
+    __esModule: true,
+    default: ({ route }: { route: { params: Params } }) => (
+      <Label onPress={() => route.params.onBackFromUpdate?.("completed")}>
+        firmware update screen
+      </Label>
+    ),
+  };
 });
 
 const Root = createNativeStackNavigator();
@@ -398,19 +409,10 @@ describe("device onboarding flow navigation", () => {
   });
 
   it("should end a restore on the success karaoke and complete onboarding on its last tap", async () => {
-    answerWelcome(device);
     const { user, store } = renderApp({ firstLaunch: true });
     jest.mocked(track).mockClear();
 
-    await user.press(await screen.findByTestId("onboarding-setupLedger"));
-    showStax(device);
-    await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
-    for (let tap = 0; tap < 3; tap++) {
-      await user.press(await screen.findByTestId(karaokeTestIds.advance));
-    }
-    await user.press(await screen.findByTestId(unseededIntroKaraokeTestIds.action));
-    device.acceptToggle();
-    await waitFor(() => act(() => device.passGenuineCheck()));
+    await startUnseededChecks(user, device);
     await waitFor(() => act(() => device.reportFirmwareUpToDate()));
     device.acceptToggle();
     const words = { numberOfWords: 24, currentWordIndex: 0 };
@@ -507,6 +509,68 @@ describe("device onboarding flow navigation", () => {
     expect(await screen.findByText("firmware update screen")).toBeVisible();
   });
 
+  it.each(["before", "after"])(
+    "should resume unseeded checks when the device reconnects %s the OS update closes",
+    async timing => {
+      const { user, store } = renderApp({ firstLaunch: true });
+      await startUnseededChecks(user, device);
+      await waitFor(() => act(() => device.reportAvailableFirmware()));
+      await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
+
+      const finishUpdate = await screen.findByText("firmware update screen");
+      const previousSessionId = device.sessionId;
+      act(() => device.unplug());
+      const actions = jest.mocked(device.dmk.executeDeviceAction).mockClear();
+      const sessionId = "session-2";
+      device.setSession(sessionId);
+      if (timing === "before") {
+        const transport = new DeviceManagementKitBLETransport(device.dmk, sessionId);
+        activeDeviceSessionSubject.next({ sessionId, transport });
+        device.dmk.listConnectedDevices = () => [device.dmk.getConnectedDevice({ sessionId })];
+        device.disconnect.mockImplementation(
+          async ({ sessionId: disconnected }: { sessionId: string }) => {
+            if (disconnected === sessionId) {
+              device.dmk.listConnectedDevices = () => [];
+              device.unplug();
+            }
+          },
+        );
+      }
+      await user.press(finishUpdate);
+      expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(5000);
+      });
+      expect(screen.queryByText(i18n.t("deviceOnboarding.connection.connecting"))).toBeNull();
+      expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+      if (timing === "after") act(() => device.show());
+      answerWelcome(device);
+      device.acceptToggle();
+      await waitFor(() =>
+        expect(actions).toHaveBeenNthCalledWith(1, expect.objectContaining({ sessionId })),
+      );
+      expect(device.disconnect).toHaveBeenCalledWith({ sessionId: previousSessionId });
+      expect(device.disconnect).not.toHaveBeenCalledWith({ sessionId });
+      expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+      act(() => device.passGenuineCheck());
+      await waitFor(() =>
+        expect(actions).toHaveBeenNthCalledWith(2, expect.objectContaining({ sessionId })),
+      );
+      act(() => device.reportFirmwareUpToDate());
+      device.acceptToggle();
+      device.answerState({
+        onboardingState: OnboardingStep.ChooseName,
+        numberOfWords: 24,
+        currentWordIndex: 0,
+      });
+
+      expect(
+        await screen.findByTestId(stageTitleTestId("naming"), {}, { timeout: 5000 }),
+      ).toBeVisible();
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+    },
+  );
+
   it.each([
     {
       label: "Flex",
@@ -585,6 +649,22 @@ function answerWelcome(device: ReturnType<typeof createScriptedTestDevice>) {
     numberOfWords: 24,
     currentWordIndex: 0,
   });
+}
+
+async function startUnseededChecks(
+  user: ReturnType<typeof render>["user"],
+  device: ReturnType<typeof createScriptedTestDevice>,
+) {
+  answerWelcome(device);
+  await user.press(await screen.findByTestId("onboarding-setupLedger"));
+  showStax(device);
+  await user.press(screen.getByLabelText(connectDevice("Ledger Stax")));
+  for (let tap = 0; tap < 3; tap++) {
+    await user.press(await screen.findByTestId(karaokeTestIds.advance));
+  }
+  await user.press(await screen.findByTestId(unseededIntroKaraokeTestIds.action));
+  device.acceptToggle();
+  await waitFor(() => act(() => device.passGenuineCheck()));
 }
 
 function answerSeeded(device: ReturnType<typeof createScriptedTestDevice>) {
