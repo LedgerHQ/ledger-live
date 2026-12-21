@@ -147,6 +147,12 @@ describe("DeviceOnboardingConnect", () => {
     expect(connectNewDevice).toHaveBeenCalledWith(expect.objectContaining({ autoConnect: true }));
   });
 
+  it("should skip the connected view when the device connects", () => {
+    renderConnect();
+
+    expect(connectNewDevice).toHaveBeenCalledWith(expect.objectContaining({ successDelay: 0 }));
+  });
+
   it("should open the device group selection from I don't see my device", async () => {
     const { user, emit } = renderConnect();
     emit({
