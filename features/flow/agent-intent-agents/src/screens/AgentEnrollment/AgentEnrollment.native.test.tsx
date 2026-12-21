@@ -43,7 +43,7 @@ function enrollmentLink(overrides: Record<string, string> = {}) {
 function fakeSteps(overrides: Partial<AgentEnrollmentSteps> = {}) {
   return {
     connect: jest.fn().mockResolvedValue(undefined),
-    runDeviceSteps: jest.fn().mockResolvedValue({}),
+    runDeviceSteps: jest.fn(async ({ name }: { name: string }) => ({ name })),
     saveProfile: jest.fn().mockResolvedValue(undefined),
     deliver: jest.fn().mockResolvedValue(undefined),
     reject: jest.fn().mockResolvedValue(undefined),
@@ -129,7 +129,7 @@ describe("AgentEnrollment (Native)", () => {
     expect(screen.getByTestId(sheet)).toBeCollapsed();
   });
 
-  it("should save the renamed agent and its own description with its profile", async () => {
+  it("should save the renamed agent on the device and its own description with its profile", async () => {
     const user = userEvent.setup();
     const steps = fakeSteps();
     const { onOpenAgent } = renderEnrollment({ steps });
@@ -149,12 +149,107 @@ describe("AgentEnrollment (Native)", () => {
     await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
     await user.press(await screen.findByText("Continue"));
 
+    expect(steps.runDeviceSteps).toHaveBeenCalledWith({ name: "Savings bot" });
     expect(steps.saveProfile).toHaveBeenCalledWith({
       iconRef: expect.stringMatching(/^agent-mark:v1:\d+:\d+$/),
-      name: "Savings bot",
       description: "Saves monthly.",
     });
     expect(onOpenAgent).toHaveBeenCalledWith(NEW_AGENT_KEY, "Savings bot");
+  });
+
+  it("should show the name the device steps used when an earlier write fixed it", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({
+      runDeviceSteps: jest.fn().mockResolvedValue({ name: "Earlier name" }),
+    });
+    const { onOpenAgent } = renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+    await user.clear(screen.getByTestId("agent-intent-enrollment-profile-input"));
+    await user.type(screen.getByTestId("agent-intent-enrollment-profile-input"), "Savings bot");
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-save"));
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+    await user.press(await screen.findByText("Continue"));
+
+    expect(onOpenAgent).toHaveBeenCalledWith(NEW_AGENT_KEY, "Earlier name");
+  });
+
+  it("should keep the name fixed once the device holds the agent", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({
+      saveProfile: jest.fn().mockRejectedValue(new Error("BFF down")),
+    });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+
+    expect(await screen.findByTestId("agent-intent-enrollment-profile-failed")).toBeVisible();
+    expect(screen.getByTestId("agent-intent-enrollment-edit-name")).toBeDisabled();
+  });
+
+  it("should ask for another name when the Ledger can't save it, then send the new one", async () => {
+    const user = userEvent.setup();
+    const refusedName = Object.assign(new Error("can't keep this agent name"), {
+      name: "AgentNameUnsupportedError",
+    });
+    const runDeviceSteps = jest
+      .fn()
+      .mockRejectedValueOnce(refusedName)
+      .mockImplementation(async ({ name }: { name: string }) => ({ name }));
+    renderEnrollment({ steps: fakeSteps({ runDeviceSteps }) });
+    const problem = "Your Ledger can't save this agent name. Edit the name, then try again.";
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+
+    expect(await screen.findByText(problem)).toBeVisible();
+    await user.press(screen.getByTestId("agent-intent-enrollment-edit-name"));
+    await user.clear(screen.getByTestId("agent-intent-enrollment-profile-input"));
+    await user.type(screen.getByTestId("agent-intent-enrollment-profile-input"), "Savings bot");
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-save"));
+    expect(screen.queryByText(problem)).toBeNull();
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+
+    await waitFor(() => expect(runDeviceSteps).toHaveBeenLastCalledWith({ name: "Savings bot" }));
+  });
+
+  it("should keep the name fixed after a device step failure that may have saved it", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({
+      runDeviceSteps: jest.fn().mockRejectedValue(new Error("response lost")),
+    });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+
+    expect(await screen.findByTestId("agent-intent-enrollment-failed")).toBeVisible();
+    expect(screen.getByTestId("agent-intent-enrollment-edit-name")).toBeDisabled();
+  });
+
+  it("should let the name change after a refusal on the device, which saved nothing", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({ runDeviceSteps: jest.fn().mockRejectedValue(refusedOnDevice()) });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+    await user.press(await screen.findByTestId("agent-intent-enrollment-declined-dismiss"));
+
+    expect(screen.getByTestId("agent-intent-enrollment-edit-name")).toBeEnabled();
+  });
+
+  it("should ask for another description when the profile can't take it", async () => {
+    const user = userEvent.setup();
+    const refusedDescription = Object.assign(new Error("can't save this description"), {
+      name: "AgentDescriptionUnsupportedError",
+    });
+    const steps = fakeSteps({ saveProfile: jest.fn().mockRejectedValue(refusedDescription) });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+
+    expect(
+      await screen.findByText("This description can't be saved. Edit it, then try again."),
+    ).toBeVisible();
+    expect(screen.getByTestId("agent-intent-enrollment-edit-description")).toBeEnabled();
   });
 
   it("should say under the name, not the description, that the name is fixed once added", async () => {
@@ -362,6 +457,7 @@ describe("AgentEnrollment (Native)", () => {
     ).toBeVisible();
     expect(steps.connect).toHaveBeenCalledTimes(1);
     expect(steps.runDeviceSteps).toHaveBeenCalledTimes(1);
+    expect(steps.runDeviceSteps).toHaveBeenCalledWith({ name: "Portfolio Bot" });
     expect(steps.saveProfile).toHaveBeenCalledWith({
       iconRef: expect.stringMatching(/^agent-mark:v1:\d+:\d+$/),
     });
@@ -673,5 +769,6 @@ describe("AgentEnrollment (Native)", () => {
     expect(onDone).not.toHaveBeenCalled();
     expect(screen.queryByTestId("agent-intent-enrollment-reject")).toBeNull();
     expect(screen.getByTestId("agent-intent-enrollment-approve")).toBeEnabled();
+    expect(screen.getByTestId("agent-intent-enrollment-edit-name")).toBeDisabled();
   });
 });

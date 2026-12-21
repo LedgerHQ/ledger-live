@@ -73,12 +73,12 @@ function SectionTitle({ children }: Readonly<{ children: ReactNode }>) {
 function ReviewHeader({
   agent,
   recovery,
-  isBusy,
+  canEditName,
   onEditName,
 }: Readonly<{
   agent: EnrollmentAgent;
   recovery: boolean;
-  isBusy: boolean;
+  canEditName: boolean;
   onEditName: () => void;
 }>) {
   const { t } = useTranslation();
@@ -100,7 +100,7 @@ function ReviewHeader({
       <Button
         appearance="gray"
         size="md"
-        disabled={isBusy}
+        disabled={!canEditName}
         onPress={onEditName}
         testID="agent-intent-enrollment-edit-name"
       >
@@ -614,6 +614,7 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
     agent,
     recovery,
     step,
+    canEditName,
     profileSheet,
     onEditName,
     onEditDescription,
@@ -635,7 +636,12 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
         contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 32 }}
         testID="agent-intent-enrollment-review-content"
       >
-        <ReviewHeader agent={agent} recovery={recovery} isBusy={isBusy} onEditName={onEditName} />
+        <ReviewHeader
+          agent={agent}
+          recovery={recovery}
+          canEditName={!isBusy && canEditName}
+          onEditName={onEditName}
+        />
         <IntentPath agent={agent} recovery={recovery} />
         <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
         <AgentDetails

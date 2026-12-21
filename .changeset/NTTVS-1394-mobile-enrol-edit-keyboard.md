@@ -3,4 +3,4 @@
 "@features/flow-agent-intent-agents": minor
 ---
 
-Keep the agent name and description fields and Save above the keyboard while editing them during the mobile agent enrollment, drop Cancel for the sheet's close button, and say under the name that it can't be changed once the agent is added
+Keep the agent name and description edits above the keyboard during the mobile agent enrollment, drop Cancel for the sheet's close button, say under the name that it cannot change once the agent is added, and pass the confirmed name to the device and the edited description to the profile

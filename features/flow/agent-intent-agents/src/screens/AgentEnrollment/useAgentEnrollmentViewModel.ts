@@ -10,6 +10,7 @@ import {
   pickAgentAvatar,
 } from "@features/platform-agent-intent";
 import type {
+  AgentDeviceStepsOutcome,
   AgentEnrollmentProps,
   AgentEnrollmentSteps,
   AgentEnrollmentViewProps,
@@ -50,8 +51,15 @@ function deviceStepProblem(error: unknown): EnrollmentProblem {
   if (name === "AgentRecoveryTrustchainMismatchError") {
     return { kind: "failed", reason: "otherTrustchain" };
   }
+  if (name === "AgentNameUnsupportedError") return { kind: "failed", reason: "name" };
   return { kind: "failed", reason: "unknown" };
 }
+
+// These failures come before any device write, so the device can't hold the name yet.
+const isRefusedBeforeWrite = (problem: EnrollmentProblem) =>
+  problem.kind === "declined" ||
+  (problem.kind === "failed" &&
+    (problem.reason === "name" || problem.reason === "otherTrustchain"));
 
 function startedOrNone(
   start: () => AgentEnrollmentSteps | undefined,
@@ -91,10 +99,11 @@ export function useAgentEnrollmentViewModel({
   const [step, setStep] = useState<EnrollmentStep>("review");
   const [problem, setProblem] = useState<EnrollmentProblem>();
   const [commit, setCommit] = useState<EnrollmentCommit>("none");
+  const [deviceMayHoldName, setDeviceMayHoldName] = useState(false);
   const [delivery, setDelivery] = useState<EnrollmentDelivery>();
   const [isAgentIdInfoOpen, setIsAgentIdInfoOpen] = useState(false);
   const profileEdits = useAgentProfileEdits();
-  const { edits } = profileEdits;
+  const { edits, adoptDeviceName } = profileEdits;
   const steps = useRef<AgentEnrollmentSteps | undefined>(undefined);
   const mounted = useRef(true);
 
@@ -144,7 +153,7 @@ export function useAgentEnrollmentViewModel({
   }, [refetch, request]);
 
   const runDeviceApproval = useCallback(
-    async (enrollment: AgentEnrollmentSteps): Promise<boolean> => {
+    async (enrollment: AgentEnrollmentSteps, name: string): Promise<boolean> => {
       setStep("connecting");
       try {
         await enrollment.connect();
@@ -158,17 +167,21 @@ export function useAgentEnrollmentViewModel({
       }
       if (!mounted.current) return false;
       setStep("device");
+      let outcome: AgentDeviceStepsOutcome;
       try {
-        await enrollment.runDeviceSteps();
+        outcome = await enrollment.runDeviceSteps({ name });
       } catch (error) {
-        failApproval(deviceStepProblem(error));
+        const stepProblem = deviceStepProblem(error);
+        if (mounted.current && !isRefusedBeforeWrite(stepProblem)) setDeviceMayHoldName(true);
+        failApproval(stepProblem);
         return false;
       }
       if (!mounted.current) return false;
+      adoptDeviceName(outcome.name);
       setCommit("known");
       return true;
     },
-    [failApproval, request],
+    [adoptDeviceName, failApproval, request],
   );
 
   const saveProfileThenDeliver = useCallback(
@@ -177,17 +190,21 @@ export function useAgentEnrollmentViewModel({
       try {
         await enrollment.saveProfile({
           ...(knownAgents && { iconRef: formatAgentIconRef(knownAgents.avatar) }),
-          ...edits,
+          ...(edits.description !== undefined && { description: edits.description }),
         });
-      } catch {
-        failApproval({ kind: "profile" });
+      } catch (error) {
+        failApproval(
+          errorName(error) === "AgentDescriptionUnsupportedError"
+            ? { kind: "failed", reason: "description" }
+            : { kind: "profile" },
+        );
         return;
       }
       if (!mounted.current) return;
       setStep("review");
       await deliver();
     },
-    [deliver, edits, failApproval, knownAgents],
+    [deliver, edits.description, failApproval, knownAgents],
   );
 
   const approve = useCallback(async () => {
@@ -201,9 +218,18 @@ export function useAgentEnrollmentViewModel({
     }
     if (!enrollment) return;
     setProblem(undefined);
-    const approved = commit === "known" || (await runDeviceApproval(enrollment));
+    const approved =
+      commit === "known" || (await runDeviceApproval(enrollment, edits.name ?? request.name));
     if (approved) await saveProfileThenDeliver(enrollment);
-  }, [commit, failApproval, request, runDeviceApproval, saveProfileThenDeliver, stepsFor]);
+  }, [
+    commit,
+    edits.name,
+    failApproval,
+    request,
+    runDeviceApproval,
+    saveProfileThenDeliver,
+    stepsFor,
+  ]);
 
   const reject = useCallback(async () => {
     const enrollment = request && startedOrNone(() => stepsFor(request));
@@ -268,7 +294,17 @@ export function useAgentEnrollmentViewModel({
     commit,
     problem,
     canApprove: port.startEnrollment !== undefined,
-    profileSheet: profileEdits.sheet,
+    canEditName: commit === "none" && !deviceMayHoldName,
+    profileSheet: profileEdits.sheet && {
+      ...profileEdits.sheet,
+      onSave: () => {
+        profileEdits.sheet?.onSave();
+        // The refusal was about the name just replaced.
+        if (problem?.kind === "failed" && problem.reason === profileEdits.sheet?.field) {
+          setProblem(undefined);
+        }
+      },
+    },
     onEditName: () => profileEdits.startEdit("name", name),
     onEditDescription: () => profileEdits.startEdit("description", description),
     isAgentIdInfoOpen,

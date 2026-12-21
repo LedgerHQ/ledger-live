@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   AGENT_PROFILE_DESCRIPTION_MAX_LENGTH,
   AGENT_PROFILE_NAME_MAX_LENGTH,
@@ -42,5 +42,10 @@ export function useAgentProfileEdits() {
     };
   })();
 
-  return { edits, sheet, startEdit };
+  const adoptDeviceName = useCallback(
+    (name: string) => setEdits(current => ({ ...current, name })),
+    [],
+  );
+
+  return { edits, sheet, startEdit, adoptDeviceName };
 }

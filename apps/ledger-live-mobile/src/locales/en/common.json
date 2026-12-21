@@ -12768,6 +12768,8 @@
       "failed": {
         "expired": "This request has expired. Start again from your agent.",
         "otherTrustchain": "This recovery link belongs to a different Agent Intent Trustchain. Open a recovery link created for the currently connected Ledger Sync identity.",
+        "name": "Your Ledger can't save this agent name. Edit the name, then try again.",
+        "description": "This description can't be saved. Edit it, then try again.",
         "unknown": "The agent could not be added. Check your connection and try again."
       },
       "profileFailed": {
