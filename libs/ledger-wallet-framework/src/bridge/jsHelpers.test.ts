@@ -547,6 +547,18 @@ describe("makeSync", () => {
       },
     );
 
+    it("keeps the stored readiness when the shape carries none", async () => {
+      const account = { ...stored(), readiness: restricted };
+      const sync$ = makeSync({
+        getAccountShape: () => Promise.resolve({ id: account.id, balance: new BigNumber(101) }),
+      })(account, {} as SyncConfig);
+
+      const synced = (await firstValueFrom(sync$))(account);
+
+      expect(synced.readiness).toEqual(restricted);
+      expect(synced.balance).toEqual(new BigNumber(101));
+    });
+
     it("completes without an error", async () => {
       const account = stored();
       const sync$ = makeSync({

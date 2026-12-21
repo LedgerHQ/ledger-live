@@ -339,6 +339,15 @@ describe("genericGetAccountShape", () => {
       await expect(shapeFor(storedAccount())).rejects.toThrow();
     });
 
+    test("still rejects when a history read fails and the probe says ready", async () => {
+      getBridgeApiMock.mockImplementation(() =>
+        bridgeWith({ getAccountReadiness: async () => ({ ready: true }) }),
+      );
+      listOperationsMock.mockRejectedValueOnce(new Error("explorer down"));
+
+      await expect(shapeFor(storedAccount())).rejects.toThrow();
+    });
+
     test("runs the reads and keeps no readiness key when the probe rejects", async () => {
       getBridgeApiMock.mockImplementation(() =>
         bridgeWith({
