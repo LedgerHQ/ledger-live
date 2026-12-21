@@ -58,6 +58,24 @@ describe("filterToolsByQuery", () => {
     expect(result[0].tools.map(t => t.id)).toEqual(["feature-flags"]);
   });
 
+  it("filters tools by category", () => {
+    const result = filterToolsByQuery(categories, "connectivity");
+    expect(result.map(c => c.tools.map(t => t.id))).toEqual([["network-inspector"]]);
+  });
+
+  it("filters tools by id when the label says something else", () => {
+    const ledgerSync = makeTool({
+      id: "wallet-sync",
+      label: "Ledger Sync",
+      category: Category.CONFIGURATION,
+    });
+    const result = filterToolsByQuery(
+      [{ category: Category.CONFIGURATION, tools: [ledgerSync] }],
+      "wallet sync",
+    );
+    expect(result[0].tools.map(t => t.id)).toEqual(["wallet-sync"]);
+  });
+
   it("keeps the category when at least one tool matches", () => {
     const result = filterToolsByQuery(categories, "env");
     expect(result[0].category).toBe(Category.CONFIGURATION);

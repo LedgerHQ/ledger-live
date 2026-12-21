@@ -17,7 +17,9 @@ const normalize = (text: string) => text.toLowerCase().replaceAll("-", " ");
 export function filterTools(tools: Tool[], query: string): Tool[] {
   const q = normalize(query.trim());
   if (!q) return tools;
-  return tools.filter(t => [t.label, t.kind].some(field => field && normalize(field).includes(q)));
+  return tools.filter(t =>
+    [t.label, t.kind, t.category, t.id].some(field => field && normalize(field).includes(q)),
+  );
 }
 
 export function filterToolsByQuery(categories: CategoryEntry[], query: string): CategoryEntry[] {
