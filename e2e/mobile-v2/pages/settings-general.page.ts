@@ -1,9 +1,13 @@
-import { INTERVAL } from "@ledgerhq/live-e2e-shared/timeouts";
+import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { byId } from "@e2e-mobile/components/ElementHandle";
+import { AppLockPage } from "@e2e-mobile/pages/app-lock.page";
 import { sendToHomeAndBack } from "@e2e-mobile/utils/DeviceUtils";
 import { step } from "@wdio/allure-reporter";
 
+const REVAMPED_LOCK_GRACE_MS = INTERVAL.long;
+
 export class SettingsGeneralPage {
+  private readonly appLock = new AppLockPage();
   private readonly passwordSettingsSwitch = byId("password-settings-switch");
   private readonly passwordTextInput = byId("password-text-input");
   private readonly countervalueSettingsRow = byId("countervalue-settings-row");
@@ -45,9 +49,19 @@ export class SettingsGeneralPage {
     });
   }
 
-  private async sendToBackgroundAndBack() {
+  async setupRevampedPasswordAndLock(password: string) {
+    await step("Set up a revamped password and lock the app", async () => {
+      await this.appLock.choosePassword(password);
+      await this.appLock.confirmPassword(password);
+      await this.passwordSettingsSwitch.waitVisible(TIMEOUT.medium);
+      await this.expectPasswordToggleValue("ON");
+      await this.sendToBackgroundAndBack(REVAMPED_LOCK_GRACE_MS);
+    });
+  }
+
+  private async sendToBackgroundAndBack(awayMs = 0) {
     // Android only locks after a delay in the background:
     // https://github.com/LedgerHQ/ledger-live/blob/9a9d649c1175ecf1a884a0ae615dba96b208c374/apps/ledger-live-mobile/src/context/AuthPass/auth.hooks.ts#L54-L61
-    await sendToHomeAndBack(driver.isAndroid ? INTERVAL.long : 0);
+    await sendToHomeAndBack(awayMs + (driver.isAndroid ? INTERVAL.long : 0));
   }
 }

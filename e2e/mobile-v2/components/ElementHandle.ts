@@ -372,6 +372,11 @@ export class ElementHandle {
     await expect(element).toHaveAttribute(attribute, expected, { wait: remaining });
   }
 
+  async expectDisabled({ timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ timeout });
+    await expect(element).toBeDisabled({ wait: remaining });
+  }
+
   async expectExist({ timeout = getTimeOut() }: ExpectOptions = {}) {
     const { element, remaining } = await this.getElement({ timeout });
     await expect(element).toExist({ wait: remaining });
