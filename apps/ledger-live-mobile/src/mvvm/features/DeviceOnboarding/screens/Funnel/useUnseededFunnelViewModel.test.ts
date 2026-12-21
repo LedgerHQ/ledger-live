@@ -94,7 +94,7 @@ describe("useUnseededFunnelViewModel", () => {
     expect(result.current?.status).toBe("recoverRestore");
   });
 
-  it("should show the restore choice instead of Recover restore when the flag hides Recover", () => {
+  it("should show the restore choice instead of Recover restore on a host without that screen", () => {
     const { result } = renderHook(() => useFunnelOf(input("deviceSetup.restoreRecover"), false));
 
     expect(setupOf(result.current).stage).toMatchObject({
