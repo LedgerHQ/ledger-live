@@ -36,7 +36,7 @@ describe("Polkadot Api", () => {
         sender: address,
         recipient: "address",
         amount,
-        data: { type: "polkadot" },
+        data: { type: "unknown" },
       });
 
       expect(value).toBeGreaterThanOrEqual(BigInt(1));
@@ -211,7 +211,7 @@ describe("Polkadot Api", () => {
         sender: address,
         recipient: "16YreVmGhM8mNMqnsvK7rn7b1e4SKYsTfFUn4UfCZ65BgDjh",
         amount: BigInt(10),
-        data: { type: "polkadot" },
+        data: { type: "unknown" },
       });
 
       // Then
@@ -236,17 +236,17 @@ describe("Polkadot Api", () => {
     });
 
     it.each<[string, PolkadotTxData]>([
-      ["bond", { type: "polkadot", mode: "bond", isFirstBond: true, rewardDestination: "Stash" }],
-      ["bondExtra", { type: "polkadot", mode: "bond", isFirstBond: false }],
-      ["unbond", { type: "polkadot", mode: "unbond" }],
-      ["rebond", { type: "polkadot", mode: "rebond" }],
-      ["withdrawUnbonded", { type: "polkadot", mode: "withdrawUnbonded", numSlashingSpans: 0 }],
-      ["nominate", { type: "polkadot", mode: "nominate", validators: [address] }],
-      ["chill", { type: "polkadot", mode: "chill" }],
-      ["setController", { type: "polkadot", mode: "setController" }],
+      ["bond", { type: "unknown", mode: "bond", isFirstBond: true, rewardDestination: "Stash" }],
+      ["bondExtra", { type: "unknown", mode: "bond", isFirstBond: false }],
+      ["unbond", { type: "unknown", mode: "unbond" }],
+      ["rebond", { type: "unknown", mode: "rebond" }],
+      ["withdrawUnbonded", { type: "unknown", mode: "withdrawUnbonded", numSlashingSpans: 0 }],
+      ["nominate", { type: "unknown", mode: "nominate", validators: [address] }],
+      ["chill", { type: "unknown", mode: "chill" }],
+      ["setController", { type: "unknown", mode: "setController" }],
       [
         "payoutStakers",
-        { type: "polkadot", mode: "claimReward", validators: [address], era: "100" },
+        { type: "unknown", mode: "claimReward", validators: [address], era: "100" },
       ],
     ])("crafts and estimates staking.%s against the runtime metadata", async (method, data) => {
       const intent = stakingIntent(data);
@@ -262,7 +262,7 @@ describe("Polkadot Api", () => {
 
     it("validates a nomination with a malformed target instead of failing its fee estimate", async () => {
       const intent = stakingIntent({
-        type: "polkadot",
+        type: "unknown",
         mode: "nominate",
         validators: ["not-an-address"],
       });

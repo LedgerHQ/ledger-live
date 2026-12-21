@@ -72,7 +72,7 @@ describe("polkadot generic bridge api", () => {
       });
 
       expect(data).toEqual({
-        type: "polkadot",
+        type: "unknown",
         mode: "nominate",
         validators: ["val1", "val2"],
         era: "12",
@@ -84,7 +84,7 @@ describe("polkadot generic bridge api", () => {
 
     it("omits absent optional fields for a plain send", () => {
       expect(buildIntentData({ mode: "send" })).toEqual({
-        type: "polkadot",
+        type: "unknown",
         mode: "send",
       });
     });

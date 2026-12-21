@@ -349,7 +349,7 @@ describe("index", () => {
         sender: "sender",
         recipient: "recipient",
         sequence: 1n,
-        data: { type: "polkadot", mode: "bond" },
+        data: { type: "unknown", mode: "bond" },
       } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
 
       expect(mockGetAccount).toHaveBeenCalledTimes(1);
@@ -460,7 +460,7 @@ describe("index", () => {
         sender: "sender",
         recipient: "",
         sequence: 1n,
-        data: { type: "polkadot", mode, ...data },
+        data: { type: "unknown", mode, ...data },
         ...overrides,
       }) as TransactionIntent<MemoNotSupported, PolkadotTxData>;
 
@@ -501,7 +501,7 @@ describe("index", () => {
       [
         "carries the Polkadot data of the intent",
         stakingIntent("nominate", { validators: ["v1"] }),
-        { type: "polkadot", mode: "nominate", validators: ["v1"] },
+        { type: "unknown", mode: "nominate", validators: ["v1"] },
       ],
       [
         "derives the mode from an intent without Polkadot data",
@@ -509,7 +509,7 @@ describe("index", () => {
           MemoNotSupported,
           PolkadotTxData
         >,
-        { type: "polkadot", mode: "bond" },
+        { type: "unknown", mode: "bond" },
       ],
     ])("craftTransactionData %s", async (_name, intent, expected) => {
       expect(await generateApi().craftTransactionData(context, intent)).toEqual(expected);
@@ -721,7 +721,7 @@ describe("index", () => {
 
       await generateApi().estimateFees(context, {
         ...genericStaking,
-        data: { type: "polkadot", mode: "chill" },
+        data: { type: "unknown", mode: "chill" },
       } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
 
       expect(mockCraftTransaction.mock.lastCall?.[3]).toMatchObject({ mode: "chill" });
