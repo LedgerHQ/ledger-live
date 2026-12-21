@@ -83,7 +83,7 @@ function renderConnect(initialState = DEVICE_ONBOARDING_ON, entryState: unknown 
     { initialRoute: "/start", initialState },
   );
   const emit = (state: ConnectNewDeviceUIState) => act(() => states.next(state));
-  return { ...view, emit };
+  return { ...view, states, emit };
 }
 
 const connection = (sessionId: string) =>
@@ -151,6 +151,26 @@ describe("DeviceOnboardingConnect", () => {
     renderConnect();
 
     expect(connectNewDevice).toHaveBeenCalledWith(expect.objectContaining({ successDelay: 0 }));
+  });
+
+  it("should hand the connection to the funnel in the same render as the done state", async () => {
+    const { states, emit } = renderConnect();
+    emit({ type: ConnectNewDeviceUIStateTypes.Connecting, device: connectedStax });
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    act(() => {
+      states.next({ type: ConnectNewDeviceUIStateTypes.Done, device: connectedStax });
+      input().onConnected(connection("session-1"));
+    });
+    const addedText = observer
+      .takeRecords()
+      .flatMap(record => Array.from(record.addedNodes))
+      .map(node => node.textContent ?? "");
+    observer.disconnect();
+
+    expect(addedText.some(text => text.includes("Connected to"))).toBe(false);
+    expect(await screen.findByTestId("device-onboarding-flow-host")).toBeVisible();
   });
 
   it("should open the device group selection from I don't see my device", async () => {
