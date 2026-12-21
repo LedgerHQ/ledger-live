@@ -451,7 +451,7 @@ jobs:
       contents: read
     with:
       ref: ${{ inputs.ref || github.sha }}
-      macos-specificity-runner-label: ${{ inputs.macos_runner_label || 'general-pool' }}
+      macos-specificity-runner-label: ${{ inputs.macos_runner_label || 'test' }}
       disable-nx-cache: false
       build-ios-js: ${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_js_exists == 'false' }}
       build-ios-native: ${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_native_exists == 'false' }}
@@ -519,7 +519,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    runs-on: [macOS, ARM64]
+    runs-on: [test, macOS, ARM64]
     needs: [determine-builds]
     # A native build validates the lockfile itself (pod install --deployment)
     if: ${{ !cancelled() && !failure() && inputs.check_pod_lockfile && inputs.tests_type != 'Android Only' && fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).test_files_for_sharding != '' && fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_native_exists == 'true' && fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).pod_lockfile_validated != 'true' }}
@@ -580,7 +580,7 @@ jobs:
       contents: read
     needs: [build-ios, determine-builds]
     if: ${{ always() && !cancelled() && contains(fromJSON('["success","skipped"]'), needs.build-ios.result) && contains(fromJSON('["success","skipped"]'), needs.determine-builds.result) && inputs.tests_type != 'Android Only' && fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).test_files_for_sharding != '' }}
-    runs-on: ${{ fromJSON(inputs.macos_runner_label && format('["{0}","macOS","ARM64"]', inputs.macos_runner_label) || '["qaa","macOS","ARM64","performance-pool"]') }}
+    runs-on: ${{ fromJSON(inputs.macos_runner_label && format('["{0}","macOS","ARM64"]', inputs.macos_runner_label) || '["test","macOS","ARM64"]') }}
     env:
       NODE_OPTIONS: "--max-old-space-size=8192"
       LANG: en_US.UTF-8
