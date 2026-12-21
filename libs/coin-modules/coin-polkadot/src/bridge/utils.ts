@@ -1,7 +1,7 @@
 import type { Account, OperationType } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import type { PolkadotCoinConfig } from "../config";
-import { EXISTENTIAL_DEPOSIT, getFeesSafetyBuffer } from "../constants";
+import { EXISTENTIAL_DEPOSIT, MAX_UNLOCKINGS, getFeesSafetyBuffer } from "../constants";
 import type {
   PolkadotAccount,
   PolkadotNomination,
@@ -9,10 +9,9 @@ import type {
   Transaction,
 } from "../types";
 
-export { EXISTENTIAL_DEPOSIT, getFeesSafetyBuffer };
+export { EXISTENTIAL_DEPOSIT, MAX_UNLOCKINGS, getFeesSafetyBuffer };
 export const EXISTENTIAL_DEPOSIT_RECOMMENDED_MARGIN = new BigNumber(1_000_000_000); // Polkadot recommended Existential Deposit error margin
 export const MAX_NOMINATIONS = 16;
-export const MAX_UNLOCKINGS = 32;
 // eslint-disable-next-line @typescript-eslint/no-loss-of-precision, no-loss-of-precision
 export const MAX_AMOUNT_INPUT = 0xffffffffffffffff;
 

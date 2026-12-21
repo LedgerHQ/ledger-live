@@ -25,4 +25,19 @@ export { getBlock } from "./getBlock";
 export { getBlockInfo } from "./getBlockInfo";
 export { lastBlock } from "./lastBlock";
 export { listOperations } from "./listOperations";
-export { validateIntent } from "./validateIntent";
+export {
+  isPolkadotTxData,
+  maxStakingAmount,
+  resolvePolkadotMode,
+  validateIntent,
+  type PolkadotIntent,
+} from "./validateIntent";
+export { combine } from "./combine";
+export {
+  craftIntent,
+  craftIntentData,
+  estimateIntent,
+  validateIntentWithFees,
+} from "./craftIntent";
+export { getNextSequence } from "./getNextSequence";
+export { listOperationsPage } from "./listOperationsPage";

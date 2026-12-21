@@ -4,6 +4,7 @@ import type { PolkadotCoinConfig } from "./config";
 export const POLKADOT_NULL_ADDRESS = "111111111111111111111111111111111HC1";
 
 export const EXISTENTIAL_DEPOSIT = new BigNumber(10_000_000_000);
+export const MAX_UNLOCKINGS = 32;
 
 export const DEFAULT_ELECTION_STATUS_THRESHOLD = 25;
 export const DEFAULT_MAX_TX_QUERY = 200;

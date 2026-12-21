@@ -1,6 +1,7 @@
 import type {
   AssetInfo,
   BalanceOptions,
+  MemoNotSupported,
   Operation,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/types";
@@ -8,8 +9,8 @@ import { capabilityReport } from "@ledgerhq/coin-module-framework/test-utils";
 import { TypeRegistry } from "@polkadot/types";
 import { hexToU8a } from "@polkadot/util";
 import BigNumber from "bignumber.js";
-import type { CoreTransaction, TransactionPayloadInfo } from "../types";
-import { POLKADOT_NULL_ADDRESS } from "../constants";
+import type { CoreTransaction, PolkadotTxData, TransactionPayloadInfo } from "../types";
+import { POLKADOT_NULL_ADDRESS, getFeesSafetyBuffer } from "../constants";
 import { createMockPolkadotContext, polkadotMainnetConfigValue } from "../test/config.fixture";
 import { createApi } from ".";
 
@@ -26,17 +27,35 @@ const mockSignExtrinsic = jest.fn();
 const mockValidateIntent = jest.fn();
 const mockGetBalances = jest.fn();
 const mockGetRegistry = jest.fn();
+const mockGetAccount = jest.fn();
 
-jest.mock("../logic", () => ({
-  ...jest.requireActual("../logic"),
+jest.mock("../logic/broadcast", () => ({
   broadcast: (...args: unknown[]) => mockBroadcast(...args),
+}));
+jest.mock("../logic/craftTransaction", () => ({
+  ...jest.requireActual("../logic/craftTransaction"),
   craftTransaction: (...args: unknown[]) => mockCraftTransaction(...args),
+}));
+jest.mock("../logic/estimateFees", () => ({
   estimateFees: (...args: unknown[]) => mockEstimateFees(...args),
+}));
+jest.mock("../logic/listOperations", () => ({
   listOperations: (...args: unknown[]) => mockListOperations(...args),
+}));
+jest.mock("../logic/getBlock", () => ({
+  ...jest.requireActual("../logic/getBlock"),
   getBlock: (...args: unknown[]) => mockGetBlock(...args),
+}));
+jest.mock("../logic/getBlockInfo", () => ({
   getBlockInfo: (...args: unknown[]) => mockGetBlockInfo(...args),
+}));
+jest.mock("../logic/signTransaction", () => ({
+  ...jest.requireActual("../logic/signTransaction"),
   resolveSignPayload: (...args: unknown[]) => mockResolveSignPayload(...args),
   signExtrinsic: (...args: unknown[]) => mockSignExtrinsic(...args),
+}));
+jest.mock("../logic/validateIntent", () => ({
+  ...jest.requireActual("../logic/validateIntent"),
   validateIntent: (...args: unknown[]) => mockValidateIntent(...args),
 }));
 
@@ -45,6 +64,7 @@ jest.mock("../network", () => ({
   default: {
     getBalances: (...args: unknown[]) => mockGetBalances(...args),
     getRegistry: (...args: unknown[]) => mockGetRegistry(...args),
+    getAccount: (...args: unknown[]) => mockGetAccount(...args),
   },
 }));
 
@@ -229,7 +249,7 @@ describe("index", () => {
         sender: "sender",
         recipient: "12JHbw1vnXxqsD6U5yA3u9Kqvp9A7Zi3qM2rhAreZqP5zUmS",
         sequence: 3n,
-      } as TransactionIntent;
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>;
 
       const registry = new TypeRegistry();
       const coreTx = { unsigned: sampleUnsigned, registry } as CoreTransaction;
@@ -277,7 +297,7 @@ describe("index", () => {
         amount: 1n,
         sender: "sender",
         recipient: "recipient",
-      } as TransactionIntent);
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
 
       expect(mockCraftTransaction).toHaveBeenCalledTimes(1);
       expect(mockCraftTransaction.mock.lastCall?.[2]).toBe(5);
@@ -302,11 +322,40 @@ describe("index", () => {
         sender: "sender",
         recipient: "recipient",
         sequence: 1n,
-      } as TransactionIntent);
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
 
       expect(mockCraftTransaction.mock.lastCall?.[3]).toMatchObject({
         mode: "send",
         useAllAmount: true,
+      });
+    });
+
+    it("looks up controller state for bond when isFirstBond is not provided", async () => {
+      const registry = new TypeRegistry();
+      const coreTx = { unsigned: sampleUnsigned, registry } as CoreTransaction;
+      mockGetAccount.mockResolvedValueOnce({ controller: null, numSlashingSpans: 0 });
+      mockCraftTransaction.mockResolvedValueOnce(coreTx);
+      mockResolveSignPayload.mockResolvedValueOnce({
+        unsigned: sampleUnsigned,
+        payload: new Uint8Array([0x01]),
+        metadataBlob: "0x",
+      });
+
+      await createApi("assethub_polkadot").craftTransaction(context, {
+        intentType: "transaction",
+        type: "bond",
+        asset: { type: "native" },
+        amount: 500n,
+        sender: "sender",
+        recipient: "recipient",
+        sequence: 1n,
+        data: { type: "polkadot", mode: "bond" },
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
+
+      expect(mockGetAccount).toHaveBeenCalledTimes(1);
+      expect(mockCraftTransaction.mock.lastCall?.[3]).toMatchObject({
+        mode: "bond",
+        isFirstBond: true,
       });
     });
   });
@@ -326,7 +375,7 @@ describe("index", () => {
         asset: { type: "native" },
         amount: 456717762531n,
         sender: "12JHbw1vnXxqsD6U5yA3u9Kqvp9A7Zi3qM2rhAreZqP5zUmS",
-      } as TransactionIntent;
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>;
 
       const fees = 1n;
       mockEstimateFees.mockResolvedValueOnce(fees);
@@ -348,7 +397,7 @@ describe("index", () => {
         asset: { type: "native" },
         amount: 1n,
         sender: "sender",
-      } as TransactionIntent);
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
 
       expect(mockCraftTransaction).toHaveBeenCalledWith(
         polkadotMainnetConfigValue,
@@ -374,7 +423,7 @@ describe("index", () => {
           amount: 1n,
           sender: "sender",
           sequence,
-        } as TransactionIntent);
+        } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
 
         expect(mockGetBalances).not.toHaveBeenCalled();
         expect(mockCraftTransaction.mock.lastCall?.[2]).toBe(Number(sequence));
@@ -391,13 +440,243 @@ describe("index", () => {
         asset: { type: "native" },
         amount: -5n,
         sender: "sender",
-      } as TransactionIntent);
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
 
       expect(mockCraftTransaction.mock.lastCall?.[3].amount.toFixed()).toBe("0");
     });
   });
 
-  describe("native transfers only", () => {
+  describe("staking modes reach craftTransaction", () => {
+    const stakingIntent = (
+      mode: NonNullable<PolkadotTxData["mode"]>,
+      data: Partial<PolkadotTxData> = {},
+      overrides: Partial<TransactionIntent<MemoNotSupported, PolkadotTxData>> = {},
+    ) =>
+      ({
+        intentType: "transaction",
+        type: mode,
+        asset: { type: "native" },
+        amount: 7n,
+        sender: "sender",
+        recipient: "",
+        sequence: 1n,
+        data: { type: "polkadot", mode, ...data },
+        ...overrides,
+      }) as TransactionIntent<MemoNotSupported, PolkadotTxData>;
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      mockCraftTransaction.mockResolvedValue({
+        unsigned: sampleUnsigned,
+        registry: new TypeRegistry(),
+      });
+      mockResolveSignPayload.mockResolvedValue({
+        unsigned: sampleUnsigned,
+        payload: new Uint8Array([0x01]),
+        metadataBlob: "0x",
+      });
+      mockGetAccount.mockResolvedValue({
+        controller: "sender",
+        numSlashingSpans: 3,
+        spendableBalance: new BigNumber(100_000_000_000),
+        lockedBalance: new BigNumber(50),
+        unlockingBalance: new BigNumber(20),
+      });
+    });
+
+    it("validates a nomination without validators instead of failing its fee estimate", async () => {
+      mockEstimateFees.mockResolvedValueOnce(1n);
+      mockValidateIntent.mockResolvedValueOnce({ errors: {}, warnings: {} });
+
+      await generateApi().validateIntent(context, stakingIntent("nominate"), []);
+
+      expect(mockCraftTransaction.mock.lastCall?.[3]).toMatchObject({
+        mode: "nominate",
+        validators: [],
+      });
+      expect(mockValidateIntent).toHaveBeenCalled();
+    });
+
+    it.each<[string, TransactionIntent<MemoNotSupported, PolkadotTxData>, PolkadotTxData]>([
+      [
+        "carries the Polkadot data of the intent",
+        stakingIntent("nominate", { validators: ["v1"] }),
+        { type: "polkadot", mode: "nominate", validators: ["v1"] },
+      ],
+      [
+        "derives the mode from an intent without Polkadot data",
+        (({ data: _data, ...intent }) => intent)(stakingIntent("bond")) as TransactionIntent<
+          MemoNotSupported,
+          PolkadotTxData
+        >,
+        { type: "polkadot", mode: "bond" },
+      ],
+    ])("craftTransactionData %s", async (_name, intent, expected) => {
+      expect(await generateApi().craftTransactionData(context, intent)).toEqual(expected);
+    });
+
+    it("estimates a nomination with placeholder targets, so malformed ones reach validation", async () => {
+      mockEstimateFees.mockResolvedValueOnce(1n);
+      mockValidateIntent.mockResolvedValueOnce({ errors: {}, warnings: {} });
+
+      await generateApi().validateIntent(
+        context,
+        stakingIntent("nominate", { validators: ["not-an-address", "v2"] }),
+        [],
+      );
+
+      expect(mockCraftTransaction.mock.lastCall?.[3]).toMatchObject({
+        mode: "nominate",
+        validators: [POLKADOT_NULL_ADDRESS, POLKADOT_NULL_ADDRESS],
+      });
+    });
+
+    it.each<[string, TransactionIntent<MemoNotSupported, PolkadotTxData>, Record<string, unknown>]>(
+      [
+        [
+          "a first bond with its reward destination",
+          stakingIntent(
+            "bond",
+            { isFirstBond: true, rewardDestination: "Staked" },
+            { recipient: "payee" },
+          ),
+          { mode: "bond", isFirstBond: true, rewardDestination: "Staked", recipient: "payee" },
+        ],
+        ["an unbond", stakingIntent("unbond"), { mode: "unbond", amount: new BigNumber(7) }],
+        ["a rebond", stakingIntent("rebond"), { mode: "rebond", amount: new BigNumber(7) }],
+        [
+          "a nomination",
+          stakingIntent("nominate", { validators: ["v1", "v2"] }),
+          { mode: "nominate", validators: ["v1", "v2"] },
+        ],
+        [
+          "a reward claim",
+          stakingIntent("claimReward", { era: "12", validators: ["stash"] }),
+          { mode: "claimReward", era: "12", validators: ["stash"] },
+        ],
+        [
+          "a withdrawal, reading the slashing spans from the account",
+          stakingIntent("withdrawUnbonded"),
+          { mode: "withdrawUnbonded", numSlashingSpans: 3 },
+        ],
+        ["a chill", stakingIntent("chill"), { mode: "chill" }],
+        ["a set controller", stakingIntent("setController"), { mode: "setController" }],
+      ],
+    )("crafts %s", async (_name, intent, args) => {
+      await generateApi().craftTransaction(context, intent);
+
+      expect(mockCraftTransaction.mock.lastCall?.[3]).toMatchObject(args);
+    });
+
+    it.each([
+      ["an unbond", "unbond", "30"],
+      ["a rebond", "rebond", "20"],
+    ] as const)("crafts the maximum of %s from the account state", async (_name, mode, amount) => {
+      await generateApi().craftTransaction(
+        context,
+        stakingIntent(mode, {}, { amount: 999n, useAllAmount: true }),
+      );
+
+      expect(mockCraftTransaction.mock.lastCall?.[3].amount.toFixed()).toBe(amount);
+    });
+
+    it("crafts the maximum bond as spendable minus the given fees and the safety buffer", async () => {
+      await generateApi().craftTransaction(
+        context,
+        stakingIntent("bond", { isFirstBond: false }, { amount: 0n, useAllAmount: true }),
+        { customFees: { value: 5n } },
+      );
+
+      const buffer = BigInt(getFeesSafetyBuffer(await context.config()).toFixed());
+      expect(mockCraftTransaction.mock.lastCall?.[3].amount.toFixed()).toBe(
+        (100_000_000_000n - 5n - buffer).toString(),
+      );
+      expect(mockEstimateFees).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["an unbond", "unbond", 30n],
+      ["a rebond", "rebond", 20n],
+      ["a bond, net of the fee and the safety buffer", "bond", undefined],
+    ] as const)(
+      "estimates the maximum of %s as the amount to send",
+      async (_name, mode, amount) => {
+        mockEstimateFees.mockResolvedValueOnce(9n);
+
+        const estimation = await generateApi().estimateFees(
+          context,
+          stakingIntent(mode, { isFirstBond: false }, { amount: 999n, useAllAmount: true }),
+        );
+
+        const buffer = BigInt(getFeesSafetyBuffer(await context.config()).toFixed());
+        expect(estimation).toEqual({
+          value: 9n,
+          parameters: { amount: amount ?? 100_000_000_000n - 9n - buffer },
+        });
+      },
+    );
+
+    it("estimates a maximum bond the fee would overdraw as zero", async () => {
+      mockGetAccount.mockResolvedValueOnce({
+        controller: "sender",
+        spendableBalance: new BigNumber(3),
+        lockedBalance: new BigNumber(0),
+        unlockingBalance: new BigNumber(0),
+      });
+      mockEstimateFees.mockResolvedValueOnce(9n);
+
+      const estimation = await generateApi().estimateFees(
+        context,
+        stakingIntent("bond", { isFirstBond: false }, { amount: 0n, useAllAmount: true }),
+      );
+
+      expect(estimation.parameters).toEqual({ amount: 0n });
+    });
+
+    it.each([
+      ["a staking amount that is not a maximum", "unbond", false],
+      ["a maximum send", "send", true],
+      ["a maximum withdrawal, which carries no amount", "withdrawUnbonded", true],
+    ] as const)("estimates no amount for %s", async (_name, mode, useAllAmount) => {
+      mockEstimateFees.mockResolvedValueOnce(9n);
+
+      const estimation = await generateApi().estimateFees(
+        context,
+        stakingIntent(mode, {}, { useAllAmount }),
+      );
+
+      expect(estimation).toEqual({ value: 9n });
+    });
+
+    it("estimates no amount for a maximum send without Polkadot data", async () => {
+      mockEstimateFees.mockResolvedValueOnce(9n);
+      const { data: _data, ...intent } = stakingIntent("send", {}, { useAllAmount: true });
+
+      const estimation = await generateApi().estimateFees(
+        context,
+        intent as TransactionIntent<MemoNotSupported, PolkadotTxData>,
+      );
+
+      expect(estimation).toEqual({ value: 9n });
+    });
+
+    it("estimates the fee of a maximum bond when none is given, then crafts with it", async () => {
+      mockEstimateFees.mockResolvedValueOnce(9n);
+
+      await generateApi().craftTransaction(
+        context,
+        stakingIntent("bond", { isFirstBond: false }, { amount: 0n, useAllAmount: true }),
+      );
+
+      const buffer = BigInt(getFeesSafetyBuffer(await context.config()).toFixed());
+      expect(mockEstimateFees).toHaveBeenCalledTimes(1);
+      expect(mockCraftTransaction.mock.lastCall?.[3].amount.toFixed()).toBe(
+        (100_000_000_000n - 9n - buffer).toString(),
+      );
+    });
+  });
+
+  describe("unsupported intents", () => {
     const token = {
       intentType: "transaction",
       type: "send",
@@ -406,34 +685,46 @@ describe("index", () => {
       sender: "sender",
       recipient: "recipient",
       sequence: 0n,
-    } as TransactionIntent;
-    const staking = {
+    } as TransactionIntent<MemoNotSupported, PolkadotTxData>;
+    const genericStaking = {
       ...token,
       intentType: "staking",
       type: "stake",
       asset: { type: "native" },
-    } as TransactionIntent;
+    } as TransactionIntent<MemoNotSupported, PolkadotTxData>;
 
     beforeEach(() => {
       jest.clearAllMocks();
     });
 
     it.each([
-      ["a token transfer", token],
-      ["a staking intent", staking],
-    ])("rejects %s instead of crafting a native transfer", async (_name, intent) => {
+      ["a token transfer", token, "only native assets are supported"],
+      [
+        "a staking intent with no Polkadot mode",
+        genericStaking,
+        "unsupported staking intent: stake",
+      ],
+    ])("rejects %s instead of crafting a native transfer", async (_name, intent, message) => {
       const api = generateApi();
-      await expect(api.craftTransaction(context, intent)).rejects.toThrow(
-        "only native transfers are supported",
-      );
-      await expect(api.estimateFees(context, intent)).rejects.toThrow(
-        "only native transfers are supported",
-      );
+      await expect(api.craftTransaction(context, intent)).rejects.toThrow(message);
+      await expect(api.estimateFees(context, intent)).rejects.toThrow(message);
       await expect(
         api.validateIntent(context, intent, [], { customFees: { value: 1n } }),
-      ).rejects.toThrow("only native transfers are supported");
+      ).rejects.toThrow(message);
       expect(mockCraftTransaction).not.toHaveBeenCalled();
       expect(mockValidateIntent).not.toHaveBeenCalled();
+    });
+
+    it("accepts a staking intent that names its Polkadot mode", async () => {
+      mockCraftTransaction.mockResolvedValueOnce({} as CoreTransaction);
+      mockEstimateFees.mockResolvedValueOnce(1n);
+
+      await generateApi().estimateFees(context, {
+        ...genericStaking,
+        data: { type: "polkadot", mode: "chill" },
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
+
+      expect(mockCraftTransaction.mock.lastCall?.[3]).toMatchObject({ mode: "chill" });
     });
   });
 
@@ -459,7 +750,7 @@ describe("index", () => {
         amount: 100n,
         sender: "sender",
         recipient: "recipient",
-      } as TransactionIntent;
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>;
 
       const res = await generateApi().validateIntent(
         context,
@@ -493,7 +784,7 @@ describe("index", () => {
         amount: 100n,
         sender: "sender",
         recipient: "not-an-address",
-      } as TransactionIntent);
+      } as TransactionIntent<MemoNotSupported, PolkadotTxData>);
 
       expect(mockCraftTransaction.mock.lastCall?.[3]).toMatchObject({
         recipient: POLKADOT_NULL_ADDRESS,
