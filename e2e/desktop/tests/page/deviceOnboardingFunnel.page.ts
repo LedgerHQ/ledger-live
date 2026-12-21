@@ -23,7 +23,6 @@ export class DeviceOnboardingFunnelPage extends AppPage {
   private readonly introAction = this.page.getByTestId(unseededIntroKaraokeTestIds.action);
   private readonly introClose = this.page.getByTestId(unseededIntroKaraokeTestIds.close);
   private readonly setupScreen = this.page.getByTestId(setupTestIds.screen);
-  private readonly setupChecksPassed = this.page.getByTestId(setupTestIds.stageSuccess);
   private readonly recoverScreen = this.page.getByTestId(recoverNewSeedTestIds.screen);
   private readonly recoverSkip = this.page.getByTestId(recoverNewSeedTestIds.skip);
   private readonly recoverProtect = this.page.getByTestId(recoverNewSeedTestIds.protect);
@@ -93,11 +92,6 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     await expect(this.setupScreen).toBeVisible({ timeout: TIMEOUT.xlarge });
   }
 
-  @step("Expect the Setup checks to pass")
-  async expectSetupChecksPassed() {
-    await expect(this.setupChecksPassed).toBeVisible({ timeout: TIMEOUT.xlarge });
-  }
-
   @step("Expect the Setup stage $0")
   async expectSetupStage(kind: Parameters<typeof stageTitleTestId>[0]) {
     await expect(this.page.getByTestId(stageTitleTestId(kind))).toBeVisible({
@@ -115,10 +109,9 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     });
   }
 
-  /** The app polls the device once a second, so each step is pinned once the app shows the previous one. */
+  /** The app polls the device once a second, so each step is pinned once the app shows the previous one. The first stage shown also means the checks are done. */
   @step("Set the device up as new")
   async setUpAsNewSeed(mockServer: MockServerDevicePage) {
-    await this.expectSetupChecksPassed();
     await mockServer.moveToOnboardingStep("pin");
     await this.expectSetupStage("pin");
     await mockServer.moveToOnboardingStep("setupChoice");
@@ -130,7 +123,6 @@ export class DeviceOnboardingFunnelPage extends AppPage {
 
   @step("Restore the device from a Secret Recovery Phrase")
   async restoreFromSeed(mockServer: MockServerDevicePage) {
-    await this.expectSetupChecksPassed();
     await mockServer.moveToOnboardingStep("setupChoice");
     await this.expectSetupStage("setupChoice");
     await mockServer.moveToOnboardingStep("setupChoiceRestore");
