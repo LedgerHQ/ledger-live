@@ -358,9 +358,9 @@ export class ElementHandle {
     await expect(element).toBeDisplayed({ wait: remaining });
   }
 
+  /** Through `isVisible()`, so a missing parent or an out-of-range index counts as not visible. */
   async expectNotVisible({ timeout = getTimeOut() }: ExpectOptions = {}) {
-    const { element, remaining } = await this.getElement({ wait: "none", timeout });
-    await expect(element).not.toBeDisplayed({ wait: remaining });
+    await this.waitNotVisible(timeout);
   }
 
   /** A switch is on (`true`) or off: Android reads its `checked` attribute, iOS its `value` ("1" or "0"). */
