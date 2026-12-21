@@ -6,6 +6,8 @@ import { ModularDrawerPage } from "@e2e-mobile/pages/modular-drawer.page";
 import { MainNavigationPage } from "@e2e-mobile/pages/main-navigation.page";
 import { SettingsPage } from "@e2e-mobile/pages/settings.page";
 import { SettingsHelpPage } from "@e2e-mobile/pages/settings-help.page";
+import { SettingsGeneralPage } from "@e2e-mobile/pages/settings-general.page";
+import { PasswordEntryPage } from "@e2e-mobile/pages/password-entry.page";
 import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
 import { AccountsPage } from "@e2e-mobile/pages/accounts/accounts.page";
 import { AddAccountDrawer } from "@e2e-mobile/pages/accounts/add-account.drawer";
@@ -28,6 +30,8 @@ class Pages {
   private readonly mainNavigationInstance = Pages.LAZY_INIT(MainNavigationPage);
   private readonly settingsInstance = Pages.LAZY_INIT(SettingsPage);
   private readonly settingsHelpInstance = Pages.LAZY_INIT(SettingsHelpPage);
+  private readonly settingsGeneralInstance = Pages.LAZY_INIT(SettingsGeneralPage);
+  private readonly passwordEntryInstance = Pages.LAZY_INIT(PasswordEntryPage);
   private readonly accountInstance = Pages.LAZY_INIT(AccountPage);
   private readonly accountsInstance = Pages.LAZY_INIT(AccountsPage);
   private readonly addAccountInstance = Pages.LAZY_INIT(AddAccountDrawer);
@@ -63,6 +67,14 @@ class Pages {
 
   public get settingsHelp() {
     return this.settingsHelpInstance();
+  }
+
+  public get settingsGeneral() {
+    return this.settingsGeneralInstance();
+  }
+
+  public get passwordEntry() {
+    return this.passwordEntryInstance();
   }
 
   public get account() {

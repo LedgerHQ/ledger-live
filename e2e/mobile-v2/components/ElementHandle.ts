@@ -27,6 +27,8 @@ export type ExpectTextOptions = ExpectOptions & {
 
 export type ReplaceTextOptions = {
   incremental?: boolean;
+  /** Presses the keyboard's return key after typing, which submits the field. */
+  submit?: boolean;
 };
 
 export type ScrollToOptions = {
@@ -336,11 +338,38 @@ export class ElementHandle {
     } else {
       await element.addValue(text);
     }
+    if (options.submit) {
+      if (driver.isAndroid) {
+        await driver.execute("mobile: performEditorAction", { action: "done" });
+      } else {
+        await element.addValue("\n");
+      }
+    }
+  }
+
+  /** Taps the field first, so it keeps the focus and the keyboard stays open. */
+  async replaceTextKeepKeyboard(text: string) {
+    await this.tap();
+    await this.replaceText(text);
   }
 
   async expectVisible({ timeout = getTimeOut() }: ExpectOptions = {}) {
     const { element, remaining } = await this.getElement({ timeout });
     await expect(element).toBeDisplayed({ wait: remaining });
+  }
+
+  /** Through `isVisible()`, so a missing parent or an out-of-range index counts as not visible. */
+  async expectNotVisible({ timeout = getTimeOut() }: ExpectOptions = {}) {
+    await this.waitNotVisible(timeout);
+  }
+
+  /** A switch is on (`true`) or off: Android reads its `checked` attribute, iOS its `value` ("1" or "0"). */
+  async expectToggleValue(value: boolean, { timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ wait: "exist", timeout });
+    const [attribute, expected] = driver.isAndroid
+      ? ["checked", String(value)]
+      : ["value", value ? "1" : "0"];
+    await expect(element).toHaveAttribute(attribute, expected, { wait: remaining });
   }
 
   async expectExist({ timeout = getTimeOut() }: ExpectOptions = {}) {

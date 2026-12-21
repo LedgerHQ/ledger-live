@@ -18,11 +18,12 @@
 - `$` and `$$` are not in WDIO's `implicitWait` skip list. Querying a child when any ancestor is missing waits for `waitforTimeout` and throws `Can't call $ on element ... because element wasn't found`.
 - **Workaround:** Non-waiting checks verify ancestors first and return `false` immediately if any ancestor is missing. Assertions wait for ancestors under the caller's timeout and pass only the remaining budget to the matcher.
 
-## Waits (`waitVisible` / `waitNotVisible` / `waitExist` / `waitNotExist`)
+## Waits (`waitVisible` / `waitNotVisible` / `waitExist` / `waitNotExist` / `expectNotVisible`)
 
 - `waitNotVisible`: `waitForDisplayed({ reverse: true })` calls `isDisplayed()` on a stored `elementId`. If the node is removed mid-wait, this can stall Appium and trigger WDIO's stale-element refetch.
 - `waitForDisplayed` and `waitForExist` resolve through WDIO's own retry, which stacks `waitforTimeout` on top of the caller's timeout for indexed elements and missing ancestors (see the index and parent sections above).
-- **Workaround:** Every `wait*` method re-resolves and polls `isVisible()` or `isExisting()` through `driver.waitUntil` under the caller's single timeout, instead of polling a stored element id.
+- `expect(el).not.toBeDisplayed()` resolves the element first: a missing parent throws and an out-of-range index passes `undefined` to the matcher, so a disappearance check fails on an element that is gone.
+- **Workaround:** Every `wait*` method re-resolves and polls `isVisible()` or `isExisting()` through `driver.waitUntil` under the caller's single timeout, instead of polling a stored element id. `expectNotVisible` is `waitNotVisible`, so a missing element counts as not visible.
 
 ## Absent target in text assertions (`toHaveText` / `getText()`)
 
