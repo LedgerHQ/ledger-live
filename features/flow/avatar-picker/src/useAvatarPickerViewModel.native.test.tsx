@@ -5,12 +5,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { Provider } from "react-redux";
 import { avatarApi } from "@domain/api-avatar";
-import avatarReducer, {
-  AvatarColorIdSchema,
-  AvatarIconIdSchema,
-  selectAvatar,
-  type StoredAvatar,
-} from "@domain/entity-avatar";
+import avatarReducer, { selectAvatar, type StoredAvatar } from "@domain/entity-avatar";
 import { mockAvatar } from "@domain/entity-avatar/schema.mock";
 import { lwIconsApiExtra } from "@shared/api-services";
 import { track } from "@shared/analytics";
@@ -76,6 +71,12 @@ function renderPicker(avatar: StoredAvatar = mockAvatar({ icon: "user", color: "
   return { ...hook, store, onClose };
 }
 
+function selectOption(options: readonly { id: string; onSelect: () => void }[], id: string) {
+  const option = options.find(item => item.id === id);
+  if (!option) throw new Error(`Missing picker option: ${id}`);
+  act(option.onSelect);
+}
+
 async function renderReadyPicker(avatar?: StoredAvatar) {
   const picker = renderPicker(avatar);
   await waitFor(() => expect(picker.result.current.status).toBe("ready"));
@@ -86,6 +87,7 @@ describe("useAvatarPickerViewModel", () => {
   const server = setupServer();
 
   beforeAll(() => {
+    jest.useFakeTimers();
     server.listen({ onUnhandledRequest: "error" });
   });
   beforeEach(() => {
@@ -93,15 +95,17 @@ describe("useAvatarPickerViewModel", () => {
     server.use(http.get(MANIFEST_URL, () => HttpResponse.json(manifest)));
   });
   afterEach(async () => {
-    server.resetHandlers();
     cleanup();
     for (const store of stores.splice(0)) {
       await Promise.all(store.dispatch(avatarApi.util.getRunningQueriesThunk()));
       store.dispatch(avatarApi.util.resetApiState());
     }
+    await jest.runOnlyPendingTimersAsync();
+    server.resetHandlers();
   });
   afterAll(() => {
     server.close();
+    jest.useRealTimers();
   });
 
   it("offers no option while the catalogue loads", () => {
@@ -142,41 +146,43 @@ describe("useAvatarPickerViewModel", () => {
     ]);
   });
 
-  it("labels the options, the groups and the preview", async () => {
+  it("labels the groups and the preview", async () => {
     const { result } = await renderReadyPicker();
 
-    expect(result.current.iconRows.flat().find(icon => icon.id === "beer")?.label).toBe("Beer");
-    expect(result.current.colors.find(color => color.id === "yellow")?.label).toBe("Yellow");
     expect(result.current.iconsGroupLabel).toBe("Avatar icons");
     expect(result.current.colorsGroupLabel).toBe("Avatar colours");
     expect(result.current.previewAlt).toBe("Avatar preview");
   });
 
-  it("names an icon after its id, whatever the catalogue lists", async () => {
+  it("reuses the catalogue options across changes to the selection", async () => {
     const { result } = await renderReadyPicker();
+    const { iconRows, colors } = result.current;
 
-    expect(result.current.iconRows.flat().find(icon => icon.id === "kite")?.label).toBe("Kite");
+    selectOption(iconRows.flat(), "kite");
+    selectOption(colors, "blue");
+
+    expect(result.current.iconRows).toBe(iconRows);
+    expect(result.current.colors).toBe(colors);
+    expect(result.current.previewUrl).toMatch(/\/blue\/kite\.png$/);
   });
 
   it("selects the saved icon and colour", async () => {
     const { result } = await renderReadyPicker(mockAvatar({ icon: "beer", color: "yellow" }));
 
-    expect(result.current.iconRows.flat().find(icon => icon.isSelected)?.id).toBe("beer");
-    expect(result.current.colors.find(color => color.isSelected)?.id).toBe("yellow");
+    expect(result.current.selected).toEqual({ icon: "beer", color: "yellow" });
   });
 
   it("selects the default avatar when the saved ids are not in the catalogue", async () => {
     const { result } = await renderReadyPicker(mockAvatar({ icon: "robot", color: "pink" }));
 
-    expect(result.current.iconRows.flat().find(icon => icon.isSelected)?.id).toBe("user");
-    expect(result.current.colors.find(color => color.isSelected)?.id).toBe("black");
+    expect(result.current.selected).toEqual({ icon: "user", color: "black" });
   });
 
   it("updates the preview without saving", async () => {
     const { result, store } = await renderReadyPicker();
 
-    act(() => result.current.onSelectIcon(AvatarIconIdSchema.parse("beer")));
-    act(() => result.current.onSelectColor(AvatarColorIdSchema.parse("yellow")));
+    selectOption(result.current.iconRows.flat(), "beer");
+    selectOption(result.current.colors, "yellow");
 
     expect(result.current.previewUrl).toMatch(/\/yellow\/beer\.png$/);
     expect(selectAvatar(store.getState())).toEqual({ icon: "user", color: "black" });
@@ -185,8 +191,8 @@ describe("useAvatarPickerViewModel", () => {
   it("saves the draft, tracks it and closes on apply", async () => {
     const { result, store, onClose } = await renderReadyPicker();
 
-    act(() => result.current.onSelectIcon(AvatarIconIdSchema.parse("beer")));
-    act(() => result.current.onSelectColor(AvatarColorIdSchema.parse("yellow")));
+    selectOption(result.current.iconRows.flat(), "beer");
+    selectOption(result.current.colors, "yellow");
     act(() => result.current.onApply());
 
     expect(selectAvatar(store.getState())).toEqual({ icon: "beer", color: "yellow" });
@@ -202,7 +208,7 @@ describe("useAvatarPickerViewModel", () => {
   it("discards the draft on close", async () => {
     const { result, store, onClose } = await renderReadyPicker();
 
-    act(() => result.current.onSelectIcon(AvatarIconIdSchema.parse("beer")));
+    selectOption(result.current.iconRows.flat(), "beer");
     act(() => result.current.onClose());
 
     expect(selectAvatar(store.getState())).toEqual({ icon: "user", color: "black" });
@@ -213,7 +219,7 @@ describe("useAvatarPickerViewModel", () => {
   it("discards the draft when the picker is closed from outside", async () => {
     const { result, rerender, onClose } = await renderReadyPicker();
 
-    act(() => result.current.onSelectIcon(AvatarIconIdSchema.parse("beer")));
+    selectOption(result.current.iconRows.flat(), "beer");
     rerender({ isOpen: false });
     rerender({ isOpen: true });
 
@@ -223,9 +229,12 @@ describe("useAvatarPickerViewModel", () => {
 
   it("reports an error and loads the catalogue again on retry", async () => {
     server.use(http.get(MANIFEST_URL, () => new HttpResponse(null, { status: 503 })));
-    const { result } = renderPicker();
+    const { result, store, onClose } = renderPicker(null);
     await waitFor(() => expect(result.current.status).toBe("error"));
     expect(result.current.errorLabel).toBe("The icons could not be loaded");
+    act(() => result.current.onApply());
+    expect(selectAvatar(store.getState())).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
 
     server.use(http.get(MANIFEST_URL, () => HttpResponse.json(manifest)));
     act(() => result.current.onRetry());

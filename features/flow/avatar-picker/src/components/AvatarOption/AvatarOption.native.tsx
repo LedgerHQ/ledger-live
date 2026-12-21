@@ -4,9 +4,9 @@ import type { AvatarOptionProps } from "./AvatarOption.types";
 
 const TOUCH_TARGET_SLOP = { top: 4, bottom: 4, left: 4, right: 4 };
 
-export function AvatarOption({
+export const AvatarOption = React.memo(function AvatarOption({
   url,
-  label,
+  id,
   isSelected,
   size,
   onSelect,
@@ -14,9 +14,10 @@ export function AvatarOption({
 }: AvatarOptionProps) {
   return (
     <Pressable
+      accessible
       onPress={onSelect}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={id}
       accessibilityState={{ selected: isSelected }}
       hitSlop={TOUCH_TARGET_SLOP}
       testID={testID}
@@ -32,4 +33,4 @@ export function AvatarOption({
       </Box>
     </Pressable>
   );
-}
+});

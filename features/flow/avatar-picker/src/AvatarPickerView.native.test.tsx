@@ -1,7 +1,8 @@
 import React from "react";
 import { BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { AvatarColorIdSchema, AvatarIconIdSchema } from "@domain/entity-avatar";
+import { render, screen, userEvent } from "@testing-library/react-native";
+import { AvatarColorIdSchema, AvatarIconIdSchema, defaultAvatar } from "@domain/entity-avatar";
+import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
 import { AvatarPickerView } from "./AvatarPickerView";
 import type { AvatarPickerViewProps } from "./AvatarPickerView.types";
 
@@ -21,8 +22,10 @@ jest.mock("react-native", () => ({
   },
 }));
 
-function makeProps(overrides: Partial<AvatarPickerViewProps> = {}): AvatarPickerViewProps {
-  return {
+function renderPicker(overrides: Partial<AvatarPickerViewProps> = {}) {
+  const onSelectBeer = jest.fn();
+  const onSelectYellow = jest.fn();
+  const props: AvatarPickerViewProps = {
     isOpen: true,
     status: "ready",
     loadingLabel: "Loading the icons",
@@ -35,65 +38,57 @@ function makeProps(overrides: Partial<AvatarPickerViewProps> = {}): AvatarPicker
     previewAlt: "Avatar preview",
     iconsGroupLabel: "Avatar icons",
     colorsGroupLabel: "Avatar colours",
+    selected: defaultAvatar,
     iconRows: [
       [
-        {
-          id: AvatarIconIdSchema.parse("user"),
-          label: "Person",
-          url: "https://cdn.test/white/user.png",
-          isSelected: true,
-        },
+        { id: defaultAvatar.icon, url: "https://cdn.test/white/user.png", onSelect: jest.fn() },
         {
           id: AvatarIconIdSchema.parse("beer"),
-          label: "Beer mug",
           url: "https://cdn.test/white/beer.png",
-          isSelected: false,
+          onSelect: onSelectBeer,
         },
       ],
     ],
     colors: [
       {
-        id: AvatarColorIdSchema.parse("black"),
-        label: "Black",
+        id: defaultAvatar.color,
         url: "https://cdn.test/backgrounds/black.png",
-        isSelected: true,
+        onSelect: jest.fn(),
       },
       {
         id: AvatarColorIdSchema.parse("yellow"),
-        label: "Yellow",
         url: "https://cdn.test/backgrounds/yellow.png",
-        isSelected: false,
+        onSelect: onSelectYellow,
       },
     ],
     onClose: jest.fn(),
-    onSelectIcon: jest.fn(),
-    onSelectColor: jest.fn(),
     onApply: jest.fn(),
     onRetry: jest.fn(),
     ...overrides,
   };
+  const user = userEvent.setup();
+  const { rerender } = render(<AvatarPickerView {...props} />);
+  return { user, props, rerender, onSelectBeer, onSelectYellow };
 }
 
 describe("AvatarPickerView", () => {
   it("requests the sheet to open", () => {
-    render(<AvatarPickerView {...makeProps()} />);
+    renderPicker();
 
     expect(screen.getByTestId("avatar-picker-sheet").props.accessibilityState.expanded).toBe(true);
   });
 
-  it("forwards a dismissal while the picker is open", () => {
-    const props = makeProps();
-    render(<AvatarPickerView {...props} />);
+  it("forwards a dismissal while the picker is open", async () => {
+    const { user, props } = renderPicker();
 
-    fireEvent.press(screen.getByTestId("avatar-picker-sheet-dismiss"));
+    await user.press(screen.getByTestId("avatar-picker-sheet-dismiss"));
 
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
   it("ignores a late dismissal after the parent closes the picker", () => {
-    const props = makeProps();
-    const { rerender } = render(<AvatarPickerView {...props} />);
-    const reportClose = screen.getByTestId("avatar-picker-sheet-dismiss").props.onPress;
+    const { props, rerender } = renderPicker();
+    const reportClose = screen.UNSAFE_getByType(QueuedBottomSheet).props.onClose;
 
     rerender(<AvatarPickerView {...props} isOpen={false} />);
     reportClose();
@@ -102,29 +97,36 @@ describe("AvatarPickerView", () => {
   });
 
   it("shows the title and the caption", () => {
-    render(<AvatarPickerView {...makeProps()} />);
+    renderPicker();
 
     expect(screen.UNSAFE_getByProps({ title: "Choose your icon" })).toBeTruthy();
     expect(screen.getByText("Icons designed by Susan Kare for Ledger")).toBeOnTheScreen();
   });
 
-  it("marks the selected icon", () => {
-    render(<AvatarPickerView {...makeProps()} />);
+  it("updates the selected icon and colour without replacing the catalogue", () => {
+    const { props, rerender } = renderPicker();
+    expect(screen.getByRole("button", { name: "user", selected: true })).toBeVisible();
+    expect(screen.getByRole("button", { name: "black", selected: true })).toBeVisible();
 
-    expect(screen.getByTestId("avatar-picker-icon-user").props.accessibilityState.selected).toBe(
-      true,
+    rerender(
+      <AvatarPickerView
+        {...props}
+        selected={{
+          icon: AvatarIconIdSchema.parse("beer"),
+          color: AvatarColorIdSchema.parse("yellow"),
+        }}
+      />,
     );
-    expect(screen.getByTestId("avatar-picker-icon-beer").props.accessibilityState.selected).toBe(
-      false,
-    );
+
+    expect(screen.getByRole("button", { name: "user", selected: false })).toBeVisible();
+    expect(screen.getByRole("button", { name: "beer", selected: true })).toBeVisible();
+    expect(screen.getByRole("button", { name: "black", selected: false })).toBeVisible();
+    expect(screen.getByRole("button", { name: "yellow", selected: true })).toBeVisible();
   });
 
-  it("names the options, the groups and the preview", () => {
-    render(<AvatarPickerView {...makeProps()} />);
+  it("names the groups and the preview", () => {
+    renderPicker();
 
-    expect(screen.getByLabelText("Person")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Beer mug")).toBeOnTheScreen();
-    expect(screen.getByLabelText("Yellow")).toBeOnTheScreen();
     expect(screen.getByTestId("avatar-picker-icons").props.accessibilityLabel).toBe("Avatar icons");
     expect(screen.getByTestId("avatar-picker-colors").props.accessibilityLabel).toBe(
       "Avatar colours",
@@ -135,35 +137,33 @@ describe("AvatarPickerView", () => {
   });
 
   it("scrolls when the options do not fit and keeps room for the footer", () => {
-    render(<AvatarPickerView {...makeProps()} />);
+    renderPicker();
 
     const scrollView = screen.UNSAFE_getByType(BottomSheetScrollView);
 
     expect(scrollView.props.contentContainerStyle).toEqual({ paddingBottom: 24 });
   });
 
-  it("selects an icon and a colour", () => {
-    const props = makeProps();
-    render(<AvatarPickerView {...props} />);
+  it("selects an icon and a colour by their manifest ids", async () => {
+    const { user, onSelectBeer, onSelectYellow } = renderPicker();
 
-    fireEvent.press(screen.getByTestId("avatar-picker-icon-beer"));
-    fireEvent.press(screen.getByTestId("avatar-picker-color-yellow"));
+    await user.press(screen.getByRole("button", { name: "beer" }));
+    await user.press(screen.getByRole("button", { name: "yellow" }));
 
-    expect(props.onSelectIcon).toHaveBeenCalledWith("beer");
-    expect(props.onSelectColor).toHaveBeenCalledWith("yellow");
+    expect(onSelectBeer).toHaveBeenCalledTimes(1);
+    expect(onSelectYellow).toHaveBeenCalledTimes(1);
   });
 
-  it("applies", () => {
-    const props = makeProps();
-    render(<AvatarPickerView {...props} />);
+  it("applies", async () => {
+    const { user, props } = renderPicker();
 
-    fireEvent.press(screen.getByTestId("avatar-picker-apply"));
+    await user.press(screen.getByRole("button", { name: "Apply" }));
 
     expect(props.onApply).toHaveBeenCalledTimes(1);
   });
 
   it("shows a spinner instead of the options while the catalogue loads", () => {
-    render(<AvatarPickerView {...makeProps({ status: "loading", iconRows: [], colors: [] })} />);
+    renderPicker({ status: "loading", iconRows: [], colors: [] });
 
     expect(screen.getByTestId("avatar-picker-spinner").props.accessibilityLabel).toBe(
       "Loading the icons",
@@ -173,20 +173,19 @@ describe("AvatarPickerView", () => {
     expect(screen.queryByTestId("avatar-picker-retry")).toBeNull();
   });
 
-  it("offers to retry when the catalogue could not be loaded", () => {
-    const props = makeProps({ status: "error", iconRows: [], colors: [] });
-    render(<AvatarPickerView {...props} />);
+  it("offers to retry when the catalogue could not be loaded", async () => {
+    const { user, props } = renderPicker({ status: "error", iconRows: [], colors: [] });
 
-    fireEvent.press(screen.getByText("Try again"));
+    await user.press(screen.getByRole("button", { name: "Try again" }));
 
     expect(screen.getByText("The icons could not be loaded")).toBeOnTheScreen();
     expect(props.onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("does not apply until the catalogue is loaded", () => {
-    render(<AvatarPickerView {...makeProps({ status: "loading", iconRows: [], colors: [] })} />);
+  it.each(["loading", "error"] as const)("disables Apply while the status is %s", status => {
+    renderPicker({ status, iconRows: [], colors: [] });
 
-    expect(screen.getByTestId("avatar-picker-apply")).toHaveProp("disabled", true);
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 
   describe("Android Back", () => {
@@ -195,8 +194,7 @@ describe("AvatarPickerView", () => {
     });
 
     it("closes the picker and consumes the event while the sheet is open", () => {
-      const props = makeProps();
-      render(<AvatarPickerView {...props} />);
+      const { props } = renderPicker();
 
       const isConsumed = mockBackPressHandlers.at(-1)?.();
 
@@ -205,16 +203,16 @@ describe("AvatarPickerView", () => {
     });
 
     it("leaves Back to the app while the picker is closed", () => {
-      render(<AvatarPickerView {...makeProps({ isOpen: false })} />);
+      renderPicker({ isOpen: false });
 
       expect(mockBackPressHandlers).toHaveLength(0);
     });
 
-    it("leaves Back to the app once the sheet is hidden", () => {
-      render(<AvatarPickerView {...makeProps()} />);
+    it("leaves Back to the app once the sheet is hidden", async () => {
+      const { user } = renderPicker();
       expect(mockBackPressHandlers).toHaveLength(1);
 
-      fireEvent.press(screen.getByTestId("avatar-picker-sheet-hidden"));
+      await user.press(screen.getByTestId("avatar-picker-sheet-hidden"));
 
       expect(mockBackPressHandlers).toHaveLength(0);
     });

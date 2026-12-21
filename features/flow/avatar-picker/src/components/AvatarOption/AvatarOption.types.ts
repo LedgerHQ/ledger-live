@@ -1,8 +1,8 @@
-export type AvatarOptionProps = Readonly<{
-  url: string;
-  label: string;
-  isSelected: boolean;
-  size: "sm" | "md";
-  onSelect: () => void;
-  testID: string;
-}>;
+import type { AvatarPickerOption } from "../../AvatarPickerView.types";
+
+export type AvatarOptionProps = AvatarPickerOption<string> &
+  Readonly<{
+    isSelected: boolean;
+    size: "sm" | "md";
+    testID: string;
+  }>;

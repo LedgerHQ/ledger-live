@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import {
   Avatar,
   BottomSheetHeader,
@@ -6,6 +6,7 @@ import {
   Box,
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
+import type { AvatarColorId, AvatarIconId } from "@domain/entity-avatar";
 import { useBottomSheetFooterInset } from "@shared/ui-queued-bottom-sheet";
 import type { AvatarPickerViewProps } from "../../AvatarPickerView.types";
 import { AvatarOption } from "../AvatarOption/AvatarOption";
@@ -18,11 +19,74 @@ type PickerContentProps = Omit<
   "isOpen" | "applyLabel" | "onClose" | "onApply"
 >;
 
+type IconGridProps = Pick<PickerContentProps, "iconRows" | "iconsGroupLabel"> &
+  Readonly<{ selectedIcon: AvatarIconId }>;
+
+const IconGrid = memo(function IconGrid({
+  iconRows,
+  iconsGroupLabel,
+  selectedIcon,
+}: IconGridProps) {
+  return (
+    <Box
+      lx={{ gap: "s16", alignSelf: "stretch" }}
+      accessibilityLabel={iconsGroupLabel}
+      testID="avatar-picker-icons"
+    >
+      {iconRows.map(row => (
+        <Box key={row[0].id} lx={{ flexDirection: "row", justifyContent: "space-between" }}>
+          {row.map(icon => (
+            <AvatarOption
+              key={icon.id}
+              {...icon}
+              isSelected={icon.id === selectedIcon}
+              size="md"
+              testID={`avatar-picker-icon-${icon.id}`}
+            />
+          ))}
+        </Box>
+      ))}
+    </Box>
+  );
+});
+
+type ColorSwatchesProps = Pick<PickerContentProps, "colors" | "colorsGroupLabel"> &
+  Readonly<{ selectedColor: AvatarColorId }>;
+
+const ColorSwatches = memo(function ColorSwatches({
+  colors,
+  colorsGroupLabel,
+  selectedColor,
+}: ColorSwatchesProps) {
+  return (
+    <Box
+      lx={{
+        flexDirection: "row",
+        justifyContent: "space-between",
+        alignItems: "center",
+        alignSelf: "stretch",
+        paddingHorizontal: "s16",
+        paddingVertical: "s8",
+        borderRadius: "full",
+        backgroundColor: "muted",
+      }}
+      accessibilityLabel={colorsGroupLabel}
+      testID="avatar-picker-colors"
+    >
+      {colors.map(color => (
+        <AvatarOption
+          key={color.id}
+          {...color}
+          isSelected={color.id === selectedColor}
+          size="sm"
+          testID={`avatar-picker-color-${color.id}`}
+        />
+      ))}
+    </Box>
+  );
+});
+
 export function PickerContent({
-  status,
-  loadingLabel,
-  errorLabel,
-  retryLabel,
   title,
   caption,
   previewUrl,
@@ -31,9 +95,8 @@ export function PickerContent({
   colorsGroupLabel,
   iconRows,
   colors,
-  onSelectIcon,
-  onSelectColor,
-  onRetry,
+  selected,
+  ...catalogueStatus
 }: PickerContentProps) {
   const footerInset = useBottomSheetFooterInset();
 
@@ -49,67 +112,21 @@ export function PickerContent({
           accessibilityLabel={previewAlt}
           testID="avatar-picker-preview"
         />
-        {status === "ready" ? (
+        {catalogueStatus.status === "ready" ? (
           <>
-            <Box
-              lx={{ gap: "s16", alignSelf: "stretch" }}
-              accessibilityLabel={iconsGroupLabel}
-              testID="avatar-picker-icons"
-            >
-              {iconRows.map(row => (
-                <Box
-                  key={row.map(icon => icon.id).join("-")}
-                  lx={{ flexDirection: "row", justifyContent: "space-between" }}
-                >
-                  {row.map(icon => (
-                    <AvatarOption
-                      key={icon.id}
-                      url={icon.url}
-                      label={icon.label}
-                      isSelected={icon.isSelected}
-                      size="md"
-                      onSelect={() => onSelectIcon(icon.id)}
-                      testID={`avatar-picker-icon-${icon.id}`}
-                    />
-                  ))}
-                </Box>
-              ))}
-            </Box>
-            <Box
-              lx={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-                alignSelf: "stretch",
-                paddingHorizontal: "s16",
-                paddingVertical: "s8",
-                borderRadius: "full",
-                backgroundColor: "muted",
-              }}
-              accessibilityLabel={colorsGroupLabel}
-              testID="avatar-picker-colors"
-            >
-              {colors.map(color => (
-                <AvatarOption
-                  key={color.id}
-                  url={color.url}
-                  label={color.label}
-                  isSelected={color.isSelected}
-                  size="sm"
-                  onSelect={() => onSelectColor(color.id)}
-                  testID={`avatar-picker-color-${color.id}`}
-                />
-              ))}
-            </Box>
+            <IconGrid
+              iconRows={iconRows}
+              iconsGroupLabel={iconsGroupLabel}
+              selectedIcon={selected.icon}
+            />
+            <ColorSwatches
+              colors={colors}
+              colorsGroupLabel={colorsGroupLabel}
+              selectedColor={selected.color}
+            />
           </>
         ) : (
-          <CatalogueStatus
-            status={status}
-            loadingLabel={loadingLabel}
-            errorLabel={errorLabel}
-            retryLabel={retryLabel}
-            onRetry={onRetry}
-          />
+          <CatalogueStatus {...catalogueStatus} />
         )}
         <Text typography="body3" lx={{ color: "muted", textAlign: "center" }}>
           {caption}

@@ -25,7 +25,7 @@ One view model (`useAvatarPickerViewModel`) serves a Lumen bottom sheet on nativ
 ## What the user sees
 
 - While the manifest loads, a spinner (labelled for screen readers) replaces the options. If it fails, an error message and a retry button do. Apply stays disabled until the options are there.
-- Every icon and colour the manifest lists is offered, the default ones first. An icon or a colour is named after its id (`beer` becomes "Beer"), so a new avatar on the CDN needs no wording.
+- The picker offers every icon and colour in the manifest, with the defaults first. Screen readers use the manifest ids as option labels.
 - When the saved avatar is not in the manifest, the default one is selected.
 
 ## Tracking

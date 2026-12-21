@@ -6,8 +6,7 @@ import {
   resolveAvatar,
   selectAvatar,
   setAvatar,
-  type AvatarColorId,
-  type AvatarIconId,
+  type AvatarCatalogue,
   type ResolvedAvatar,
 } from "@domain/entity-avatar";
 import {
@@ -19,10 +18,28 @@ import {
 import { track } from "@shared/analytics";
 import { AVATAR_SELECTION_PAGE, ICONS_PER_ROW } from "./constants";
 import { chunk } from "./logic/chunk";
-import { humanizeId } from "./logic/humanizeId";
 import { useAvatarPickerCopy } from "./copy/useAvatarPickerCopy";
 import type { AvatarPickerProps } from "./AvatarPicker.types";
 import type { AvatarPickerViewProps } from "./AvatarPickerView.types";
+
+function usePickerOptions(
+  catalogue: AvatarCatalogue | undefined,
+  select: (change: Partial<ResolvedAvatar>) => void,
+): Pick<AvatarPickerViewProps, "iconRows" | "colors"> {
+  return useMemo(() => {
+    if (!catalogue) return { iconRows: [], colors: [] };
+
+    const icons = catalogue.icons.map(value => {
+      const id = AvatarIconIdSchema.parse(value);
+      return { id, url: getAvatarIconThumbnailUrl(id), onSelect: () => select({ icon: id }) };
+    });
+    const colors = catalogue.colors.map(value => {
+      const id = AvatarColorIdSchema.parse(value);
+      return { id, url: getAvatarColorSwatchUrl(id), onSelect: () => select({ color: id }) };
+    });
+    return { iconRows: chunk(icons, ICONS_PER_ROW), colors };
+  }, [catalogue, select]);
+}
 
 export function useAvatarPickerViewModel({
   isOpen,
@@ -34,94 +51,45 @@ export function useAvatarPickerViewModel({
   const catalogue = catalogueState.status === "ready" ? catalogueState.catalogue : undefined;
   const stored = useSelector(selectAvatar);
   const saved = useMemo(() => resolveAvatar(stored, catalogue), [stored, catalogue]);
-  const [pending, setPending] = useState<Partial<ResolvedAvatar>>({});
-  const [wasOpen, setWasOpen] = useState(isOpen);
+  const [pending, setPending] = useState<Partial<ResolvedAvatar>>();
+  if (!isOpen && pending) setPending(undefined);
 
-  if (wasOpen !== isOpen) {
-    setWasOpen(isOpen);
-    if (!isOpen) setPending({});
-  }
-
-  const draft = useMemo<ResolvedAvatar>(
-    () => ({ icon: pending.icon ?? saved.icon, color: pending.color ?? saved.color }),
-    [pending.icon, pending.color, saved.icon, saved.color],
-  );
-
-  const iconRows = useMemo(
-    () =>
-      chunk(catalogue?.icons ?? [], ICONS_PER_ROW).map(row =>
-        row
-          .map(id => AvatarIconIdSchema.parse(id))
-          .map(id => ({
-            id,
-            label: humanizeId(id),
-            url: getAvatarIconThumbnailUrl(id),
-            isSelected: id === draft.icon,
-          })),
-      ),
-    [catalogue, draft.icon],
-  );
-
-  const colors = useMemo(
-    () =>
-      (catalogue?.colors ?? [])
-        .map(id => AvatarColorIdSchema.parse(id))
-        .map(id => ({
-          id,
-          label: humanizeId(id),
-          url: getAvatarColorSwatchUrl(id),
-          isSelected: id === draft.color,
-        })),
-    [catalogue, draft.color],
-  );
-
-  const onSelectIcon = useCallback((icon: AvatarIconId) => {
-    setPending(current => ({ ...current, icon }));
+  const selected = useMemo<ResolvedAvatar>(() => ({ ...saved, ...pending }), [saved, pending]);
+  const select = useCallback((change: Partial<ResolvedAvatar>) => {
+    setPending(current => ({ ...current, ...change }));
   }, []);
-
-  const onSelectColor = useCallback((color: AvatarColorId) => {
-    setPending(current => ({ ...current, color }));
-  }, []);
+  const { iconRows, colors } = usePickerOptions(catalogue, select);
 
   const onCloseAndDiscard = useCallback(() => {
-    setPending({});
+    setPending(undefined);
     onClose();
   }, [onClose]);
 
   const onApply = useCallback(() => {
-    if (catalogue === undefined) return;
-    dispatch(setAvatar(draft));
+    if (!catalogue) return;
+    dispatch(setAvatar(selected));
     track("button_clicked", {
       button: "apply",
       page: AVATAR_SELECTION_PAGE,
-      icon: draft.icon,
-      colour: draft.color,
+      icon: selected.icon,
+      colour: selected.color,
     });
     onCloseAndDiscard();
-  }, [catalogue, dispatch, draft, onCloseAndDiscard]);
+  }, [catalogue, dispatch, selected, onCloseAndDiscard]);
 
   const onRetry = useCallback(() => {
     if (catalogueState.status === "error") catalogueState.retry();
   }, [catalogueState]);
 
   return {
+    ...copy,
     isOpen,
     status: catalogueState.status,
-    loadingLabel: copy.loadingLabel,
-    errorLabel: copy.errorLabel,
-    retryLabel: copy.retryLabel,
-    title: copy.title,
-    caption: copy.caption,
-    applyLabel: copy.applyLabel,
-    previewUrl: getAvatarUrl(draft),
-    previewAlt: copy.previewAlt,
-    iconsGroupLabel: copy.iconsGroupLabel,
-    colorsGroupLabel: copy.colorsGroupLabel,
+    previewUrl: getAvatarUrl(selected),
     iconRows,
     colors,
+    selected,
     onClose: onCloseAndDiscard,
-    onSelectIcon,
-    onSelectColor,
     onApply,
     onRetry,
   };

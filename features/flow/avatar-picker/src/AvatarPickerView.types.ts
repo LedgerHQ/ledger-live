@@ -1,17 +1,9 @@
-import type { AvatarColorId, AvatarIconId } from "@domain/entity-avatar";
+import type { AvatarColorId, AvatarIconId, ResolvedAvatar } from "@domain/entity-avatar";
 
-export type AvatarPickerIconOption = Readonly<{
-  id: AvatarIconId;
-  label: string;
+export type AvatarPickerOption<Id extends string> = Readonly<{
+  id: Id;
   url: string;
-  isSelected: boolean;
-}>;
-
-export type AvatarPickerColorOption = Readonly<{
-  id: AvatarColorId;
-  label: string;
-  url: string;
-  isSelected: boolean;
+  onSelect: () => void;
 }>;
 
 export type AvatarPickerStatus = "loading" | "error" | "ready";
@@ -29,11 +21,10 @@ export type AvatarPickerViewProps = Readonly<{
   previewAlt: string;
   iconsGroupLabel: string;
   colorsGroupLabel: string;
-  iconRows: readonly (readonly AvatarPickerIconOption[])[];
-  colors: readonly AvatarPickerColorOption[];
+  iconRows: readonly (readonly AvatarPickerOption<AvatarIconId>[])[];
+  colors: readonly AvatarPickerOption<AvatarColorId>[];
+  selected: ResolvedAvatar;
   onClose: () => void;
-  onSelectIcon: (icon: AvatarIconId) => void;
-  onSelectColor: (color: AvatarColorId) => void;
   onApply: () => void;
   onRetry: () => void;
 }>;
