@@ -13,7 +13,7 @@ import {
   broadcast,
   combine,
   craftApiTransaction,
-  estimateIntentFees,
+  estimateFees,
   getBalance,
   getBlock,
   getBlockInfo,
@@ -49,7 +49,7 @@ export function createApi() {
       context: AlgorandContext,
       transactionIntent: TransactionIntent<AlgorandMemo>,
       _options?,
-    ) => estimateIntentFees(context, transactionIntent),
+    ) => estimateFees(context, transactionIntent),
     getBalance: (context: AlgorandContext, address: string, options?: BalanceOptions) =>
       rejectBalanceOptions(() => getBalance(context, address), options),
     getBlock: (context: AlgorandContext, height: number) => getBlock(context, height),
