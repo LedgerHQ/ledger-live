@@ -10,7 +10,6 @@ import type { StakingDelegation, StakingResources, StakingUnbonding } from "@led
 import { NavigatorName, ScreenName } from "~/const";
 import { urls } from "~/utils/urls";
 import { useSolanaDelegationsViewModel } from "./useSolanaDelegationsViewModel";
-import { VIEW_STAKE_POSITION_DETAILS } from "./useViewStakePositionDetails";
 
 const mockNavigate = jest.fn();
 
@@ -291,7 +290,7 @@ describe("useSolanaDelegationsViewModel", () => {
     });
   });
 
-  describe("View details", () => {
+  describe("Row press", () => {
     afterEach(() => {
       const { result, unmount } = renderHook(() => useShownStakePosition());
       const { request } = result.current;
@@ -299,25 +298,16 @@ describe("useSolanaDelegationsViewModel", () => {
       unmount();
     });
 
-    it("comes first in the row actions once the flag opens the account page entry", () => {
-      const props = getProps(
-        accountWith({ delegations: [delegation()], unbondings: [unbonding()] }),
-        ACCOUNT_PAGE_ON,
-      );
-
-      expect(props.rows.map(row => row.actions.map(action => action.label))).toEqual([
-        ["View details", "Deactivate"],
-        ["View details", "Withdraw", "Activate"],
-      ]);
-    });
-
     it("opens the stake position sheet for the row, and no legacy flow", () => {
       const props = getProps(accountWith({ delegations: [delegation()] }), ACCOUNT_PAGE_ON);
       const shown = renderHook(() => useShownStakePosition());
-      const [viewDetails] = props.rows[0]?.actions ?? [];
+      let handled: boolean | undefined;
 
-      act(() => props.onSelectRowAction("stake-bonded", viewDetails?.id ?? ""));
+      act(() => {
+        handled = props.onOpenRow?.("stake-bonded");
+      });
 
+      expect(handled).toBe(true);
       expect(shown.result.current.request).toMatchObject({
         origin: "account",
         accountId: "solana-account",
@@ -326,7 +316,19 @@ describe("useSolanaDelegationsViewModel", () => {
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
-    it("keeps opening the legacy flow for the other actions of the row", () => {
+    it("keeps the legacy actions of the row, without a View details entry", () => {
+      const props = getProps(
+        accountWith({ delegations: [delegation()], unbondings: [unbonding()] }),
+        ACCOUNT_PAGE_ON,
+      );
+
+      expect(props.rows.map(row => row.actions.map(action => action.label))).toEqual([
+        ["Deactivate"],
+        ["Withdraw", "Activate"],
+      ]);
+    });
+
+    it("keeps opening the legacy flow for the actions of the row", () => {
       const props = getProps(accountWith({ delegations: [delegation()] }), ACCOUNT_PAGE_ON);
       const shown = renderHook(() => useShownStakePosition());
 
@@ -342,17 +344,15 @@ describe("useSolanaDelegationsViewModel", () => {
       expect(shown.result.current.request).toBeNull();
     });
 
-    it("opens nothing for a stake without its stake account address", () => {
+    it("leaves a stake without its stake account address to the row sheet", () => {
       const props = getProps(
         accountWith({ delegations: [delegation({ positionId: undefined })] }),
         ACCOUNT_PAGE_ON,
       );
       const shown = renderHook(() => useShownStakePosition());
 
-      act(() => props.onSelectRowAction("0", VIEW_STAKE_POSITION_DETAILS));
-
+      expect(props.onOpenRow?.("0")).toBe(false);
       expect(shown.result.current.request).toBeNull();
-      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -367,23 +367,23 @@ describe("useSolanaDelegationsViewModel", () => {
           ptxEarnSolStaking: { enabled: true, params: { accountPage: false } },
         }),
       ],
-    ])("is not offered when %s", (_case, flags) => {
-      expect(actionIds(accountWith({ delegations: [delegation()] }), flags)).toEqual([
-        "deactivate",
-      ]);
+    ])("leaves the press to the row sheet when %s", (_case, flags) => {
+      const props = getProps(accountWith({ delegations: [delegation()] }), flags);
+
+      expect(props.onOpenRow?.("stake-bonded")).toBe(false);
     });
 
-    it.each(["solana_devnet", "solana_testnet"])("is not offered on %s", currencyId => {
-      const account = accountWith({ delegations: [delegation()] }, currencyId);
+    it.each(["solana_devnet", "solana_testnet"])(
+      "leaves the press to the row sheet on %s",
+      currencyId => {
+        const props = getProps(
+          accountWith({ delegations: [delegation()] }, currencyId),
+          ACCOUNT_PAGE_ON,
+        );
 
-      expect(actionIds(account, ACCOUNT_PAGE_ON)).toEqual(["deactivate"]);
-    });
-
-    it("is not offered for a stake without its stake account address", () => {
-      const account = accountWith({ delegations: [delegation({ positionId: undefined })] });
-
-      expect(actionIds(account, ACCOUNT_PAGE_ON)).toEqual([]);
-    });
+        expect(props.onOpenRow?.("stake-bonded")).toBe(false);
+      },
+    );
   });
 
   describe("links", () => {

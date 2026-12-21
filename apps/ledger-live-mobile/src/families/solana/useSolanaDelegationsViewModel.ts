@@ -27,10 +27,7 @@ import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import { discreetModeSelector } from "~/reducers/settings";
 import { urls } from "~/utils/urls";
-import {
-  useViewStakePositionDetails,
-  VIEW_STAKE_POSITION_DETAILS,
-} from "./useViewStakePositionDetails";
+import { useViewStakePositionDetails } from "./useViewStakePositionDetails";
 
 const STATE_APPEARANCE = {
   active: "success",
@@ -74,18 +71,24 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
     (rowId: string, actionId: string) => {
       const stakeWithMeta = stakesWithMeta.find((item, index) => rowIdOf(item, index) === rowId);
       if (!stakeWithMeta) return;
-      if (actionId === VIEW_STAKE_POSITION_DETAILS) {
-        const { positionId } = stakeWithMeta.stake;
-        if (positionId) viewDetails?.(positionId);
-        return;
-      }
       goToDelegationFlow({
         kind: "change",
         stakeWithMeta,
         stakeAction: actionId as StakeAction,
       });
     },
-    [goToDelegationFlow, stakesWithMeta, viewDetails],
+    [goToDelegationFlow, stakesWithMeta],
+  );
+
+  const onOpenRow = useCallback(
+    (rowId: string) => {
+      const positionId = stakesWithMeta.find((item, index) => rowIdOf(item, index) === rowId)?.stake
+        .positionId;
+      if (!positionId || !viewDetails) return false;
+      viewDetails(positionId);
+      return true;
+    },
+    [stakesWithMeta, viewDetails],
   );
 
   const onOpenValidator = useCallback(
@@ -135,9 +138,6 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
         available: { value: formatAmount(withdrawable), sensitive: true },
       },
       actions: [
-        ...(viewDetails && stake.positionId
-          ? [{ id: VIEW_STAKE_POSITION_DETAILS, label: t("stakePosition.entry.viewDetails") }]
-          : []),
         ...solanaStakeActions(stake).map(action => ({
           id: action,
           label: t(`solana.delegation.actions.${action}`),
@@ -167,6 +167,7 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
     rowActionsLabel: t("common.seeMore"),
     openValidatorLabel: t("delegation.validator"),
     onOpenValidator,
+    onOpenRow,
     onSelectRowAction,
     onSelectHeaderAction: onStartDelegating,
     onStartDelegating,
