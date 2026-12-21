@@ -7,11 +7,17 @@ import type { ContactId } from "@domain/entity-contact";
 
 type RecipientContactRowProps = Readonly<{
   contact: RecipientHeaderContact;
+  meAvatarUrl?: string;
   label: string;
   value: string;
 }>;
 
-export function RecipientContactRow({ contact, label, value }: RecipientContactRowProps) {
+export function RecipientContactRow({
+  contact,
+  meAvatarUrl,
+  label,
+  value,
+}: RecipientContactRowProps) {
   const styles = useStyleSheet(
     theme => ({
       row: {
@@ -43,6 +49,7 @@ export function RecipientContactRow({ contact, label, value }: RecipientContactR
         contactId={contact.id as ContactId}
         name={contact.name}
         isMe={contact.isMe}
+        meAvatarUrl={meAvatarUrl}
         size="xs"
         testID="recipient-contact-avatar"
       />

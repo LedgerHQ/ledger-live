@@ -53,6 +53,7 @@ const baseViewModel = {
   recipientSearch: { value: "", setValue: jest.fn(), clear: jest.fn() },
   formattedAddress: "0x123456...12345678",
   recipientContact: undefined,
+  meAvatarUrl: "https://avatars.test/me.png",
   recipientPlaceholder: "placeholder",
   handleBackPress: jest.fn(),
   handleClose: jest.fn(),

@@ -7,12 +7,14 @@ import {
   useContactDisplayName,
   useContactsFeature,
 } from "@features/platform-contacts";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 
 export type OperationDetailsContact = Readonly<{
   name: string;
   contactId: ContactId;
   rawName: string;
   isMe: boolean;
+  meAvatarUrl?: string;
 }>;
 
 export function useOperationDetailsContactViewModel(
@@ -22,6 +24,7 @@ export function useOperationDetailsContactViewModel(
   const contactsConfig = useContactsFeature("mobile");
   const contacts = useSelector(selectContacts);
   const getDisplayName = useContactDisplayName();
+  const meAvatarUrl = useMyAvatarUrl();
 
   return useMemo(() => {
     if (!currencyId || !address || !isContactsEnabledForCurrency(contactsConfig, currencyId)) {
@@ -39,6 +42,7 @@ export function useOperationDetailsContactViewModel(
       contactId: parsedId.data,
       rawName: match.contactName,
       isMe: match.isMe,
+      meAvatarUrl,
     };
-  }, [contactsConfig, currencyId, address, contacts, getDisplayName]);
+  }, [contactsConfig, currencyId, address, contacts, getDisplayName, meAvatarUrl]);
 }
