@@ -23,7 +23,7 @@ import { cn } from "LLD/utils/cn";
 
 export type AddToExistingContactViewProps = Readonly<{
   viewModel: ContactsPageViewModel;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   searchQuery: string;
   searchPlaceholder: string;
   searchNoResults: string;
@@ -40,7 +40,7 @@ function ContactRow({
   onSelectContact,
 }: Readonly<{
   contact: ContactsListItem;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   formatAddressCount: (count: number) => string;
   onSelectContact: (contactId: ContactId) => void;
 }>) {

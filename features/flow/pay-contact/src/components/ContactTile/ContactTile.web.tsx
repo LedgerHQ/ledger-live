@@ -18,7 +18,7 @@ type ContactTileProps = Readonly<{
   contact: Contact;
   transactionCount: number;
   labels: ContactsTableLabels;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   renderAddresses: (addresses: Contact["addresses"]) => React.ReactNode;
   onContactPress?: (contact: Contact) => void;
   onViewContact?: (contact: Contact) => void;

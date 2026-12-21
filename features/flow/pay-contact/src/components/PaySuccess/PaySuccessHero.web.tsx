@@ -10,7 +10,7 @@ export type PaySuccessHeroProps = Readonly<{
   recipient?: PaySuccessRecipient;
   recipientLabel: string;
   amountFormatted: string;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
 }>;
 
 export function PaySuccessHero({

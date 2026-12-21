@@ -56,7 +56,7 @@ type UseSendHeaderModelResult = Readonly<{
   handleScanPicked: (code: string) => void;
   isScannerOpen: boolean;
   recipientContact: RecipientHeaderContact | undefined;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   recipientPlaceholder: string;
   showBackButton: boolean;
   showRecipientInput: boolean;

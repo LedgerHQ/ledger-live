@@ -14,7 +14,7 @@ export type OperationDetailsContact = Readonly<{
   contactId: ContactId;
   rawName: string;
   isMe: boolean;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
 }>;
 
 export function useOperationDetailsContactViewModel(

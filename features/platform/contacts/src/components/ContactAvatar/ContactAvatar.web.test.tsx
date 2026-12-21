@@ -128,19 +128,4 @@ describe("ContactAvatar", () => {
     expect(avatar).not.toHaveAttribute("role");
     expect(avatar).not.toHaveAttribute("aria-label");
   });
-
-  it("should fall back to the default avatar for the Me contact without an avatar url", () => {
-    render(
-      <ContactAvatar
-        isMe
-        contactId={ContactIdSchema.parse(DEFAULT_ME_CONTACT_ID)}
-        name="My Wallet"
-      />,
-    );
-
-    expect(screen.getByRole("img", { name: /\(Me\)/ })).toHaveAttribute(
-      "src",
-      "https://lw-icons.ledger.com/cdn/Avatars/v1/192x192/black/user.png",
-    );
-  });
 });

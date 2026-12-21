@@ -5,7 +5,7 @@ import { ContactDetailName } from "../ContactDetailName";
 
 type ContactDetailHeaderIdentityProps = Readonly<{
   contact: ContactDetailViewProps["contact"];
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   name: string;
   addressCount: string;
   isCollapsed: boolean;

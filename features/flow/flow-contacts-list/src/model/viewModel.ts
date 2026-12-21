@@ -48,7 +48,7 @@ function isMeContactMatching(
 
 export function createEmptyContactsListViewModel(
   me: Contact,
-  meAvatarUrl?: string,
+  meAvatarUrl: string,
 ): EmptyContactsListViewModel {
   return {
     displayMode: "empty",
@@ -60,7 +60,7 @@ export function createEmptyContactsListViewModel(
 function createPopulatedContactsListViewModelFromSavedContacts(
   me: Contact,
   savedContacts: readonly ContactsListItem[],
-  meAvatarUrl?: string,
+  meAvatarUrl: string,
 ): PopulatedContactsListViewModel {
   return {
     displayMode: "populated",
@@ -74,7 +74,7 @@ function createPopulatedContactsListViewModelFromSavedContacts(
 export function createPopulatedContactsListViewModel(
   me: Contact,
   contacts: readonly Contact[],
-  meAvatarUrl?: string,
+  meAvatarUrl: string,
 ): PopulatedContactsListViewModel {
   return createPopulatedContactsListViewModelFromSavedContacts(
     me,
@@ -86,7 +86,7 @@ export function createPopulatedContactsListViewModel(
 export function createContactsListViewModel(
   me: Contact,
   contacts: readonly Contact[],
-  meAvatarUrl?: string,
+  meAvatarUrl: string,
 ): EmptyContactsListViewModel | PopulatedContactsListViewModel {
   const savedContacts = createSavedContactsListItems(contacts);
 
@@ -103,7 +103,7 @@ export function createContactsSearchViewModel(
   contacts: readonly Contact[],
   query: string,
   getDisplayName: GetContactDisplayName,
-  meAvatarUrl?: string,
+  meAvatarUrl: string,
 ): ContactsSearchViewModel {
   const normalizedQuery = query.trim().toLowerCase();
 

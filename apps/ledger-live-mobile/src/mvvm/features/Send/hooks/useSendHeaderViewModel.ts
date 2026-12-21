@@ -57,7 +57,7 @@ export type SendHeaderViewModel = {
   };
   formattedAddress: string;
   recipientContact: RecipientHeaderContact | undefined;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   recipientPlaceholder: string;
   handleBackPress: () => void;
   handleClose: () => void;

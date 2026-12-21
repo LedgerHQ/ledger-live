@@ -11,7 +11,7 @@ export type ContactsCompactListProps = Readonly<{
 export type ContactsCompactListViewProps = Readonly<{
   contacts: readonly Contact[];
   labels: ContactsCompactListLabels;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   onSelectContact: (contact: Contact) => void;
   testID?: string;
 }>;

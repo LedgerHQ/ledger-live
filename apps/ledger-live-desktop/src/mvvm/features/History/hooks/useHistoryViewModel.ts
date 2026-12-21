@@ -51,7 +51,7 @@ export type HistoryViewModel = {
   dustFilterThreshold: string;
   onToggleHideSmallValueTokenOperations: () => void;
   contact?: Contact;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   showHistoryTypeSwitcher: boolean;
   historyTab: HistoryTab;
   cardAsset?: string;

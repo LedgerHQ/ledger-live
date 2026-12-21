@@ -16,7 +16,7 @@ import { getCompactContactAddressDescription } from "./utils/ContactsCompactList
 type ContactsCompactRowProps = Readonly<{
   contact: Contact;
   labels: ContactsCompactListLabels;
-  meAvatarUrl?: string;
+  meAvatarUrl: string;
   onSelectContact: (contact: Contact) => void;
 }>;
 
