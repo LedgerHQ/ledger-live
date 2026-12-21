@@ -13125,6 +13125,19 @@
       "description": "Something went wrong during installation. Please try again."
     }
   },
+  "avatar": {
+    "picker": {
+      "title": "Choose your icon",
+      "caption": "Icons designed by Susan Kare for Ledger",
+      "apply": "Apply",
+      "previewAlt": "Avatar preview",
+      "iconsLabel": "Avatar icons",
+      "colorsLabel": "Avatar colours",
+      "loading": "Loading the icons…",
+      "error": "The icons could not be loaded",
+      "retry": "Try again"
+    }
+  },
   "myWallet": {
     "quickActions": {
       "recover": "[L] Recover",
