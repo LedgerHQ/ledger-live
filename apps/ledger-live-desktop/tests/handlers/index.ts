@@ -10,7 +10,7 @@ import ConcordiumHandlers from "./concordium";
 import BuyHandlers from "./buy";
 import SwapHandlers from "./swap";
 import LedgerSyncHandlers from "./ledgerSync";
-import AvatarHandlers from "./avatar";
+import { avatarManifestHandlers } from "@features/platform-avatar/mock";
 
 export default [
   ...MarketHandlers,
@@ -25,5 +25,5 @@ export default [
   ...BuyHandlers,
   ...SwapHandlers,
   ...LedgerSyncHandlers,
-  ...AvatarHandlers,
+  ...avatarManifestHandlers,
 ];

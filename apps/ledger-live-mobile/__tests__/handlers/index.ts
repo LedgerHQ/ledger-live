@@ -5,7 +5,7 @@ import supportedCvsHandlers from "./supportedCvs";
 import cantonHandlers from "./canton";
 import calHandlers from "./cal";
 import assetInfoHandlers from "./assetInfo";
-import avatarHandlers from "./avatar";
+import { avatarManifestHandlers } from "@features/platform-avatar/mock";
 import dadaHandlers from "../../src/mocks/dada/handler";
 
 export default [
@@ -17,5 +17,5 @@ export default [
   ...calHandlers,
   ...assetInfoHandlers,
   ...dadaHandlers,
-  ...avatarHandlers,
+  ...avatarManifestHandlers,
 ];
