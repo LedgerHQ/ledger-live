@@ -1,10 +1,5 @@
 import React, { useCallback, useState } from "react";
-import {
-  useWindowDimensions,
-  type LayoutChangeEvent,
-  type NativeSyntheticEvent,
-  type TextLayoutEventData,
-} from "react-native";
+import { useWindowDimensions, type LayoutChangeEvent, type TextLayoutEvent } from "react-native";
 import { Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
 import { Warning } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
@@ -26,7 +21,7 @@ type StatusTextProps = Readonly<{ testID: string; children: string }>;
 const FittedText = ({ testID, children }: StatusTextProps) => {
   const [fitWidth, setFitWidth] = useState<number>();
 
-  const onTextLayout = useCallback((event: NativeSyntheticEvent<TextLayoutEventData>) => {
+  const onTextLayout = useCallback((event: TextLayoutEvent) => {
     const { lines } = event.nativeEvent;
     if (lines.length === 0) return;
     setFitWidth(Math.ceil(Math.max(...lines.map(line => line.width))));
@@ -102,14 +97,20 @@ export const RefreshStatusView = ({ isVisible, isRefreshing, outcome, labels, te
     setContentHeight(event.nativeEvent.layout.height);
   }, []);
 
-  const animatedStyle = useAnimatedStyle(() => ({
-    height: progress.value * contentHeight,
-    opacity: progress.value,
-  }));
+  const animatedStyle = useAnimatedStyle(
+    () => ({
+      height: progress.value * contentHeight,
+      opacity: progress.value,
+    }),
+    [progress, contentHeight],
+  );
 
-  const contentAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: contentOpacity.value,
-  }));
+  const contentAnimatedStyle = useAnimatedStyle(
+    () => ({
+      opacity: contentOpacity.value,
+    }),
+    [contentOpacity],
+  );
 
   const getContent = () => {
     if (isRefreshing) {
