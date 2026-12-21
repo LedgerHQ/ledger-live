@@ -142,3 +142,50 @@ struct MarketRankingsWidget: Widget {
     .contentMarginsDisabled()
   }
 }
+
+struct MarketSpikeEntry: TimelineEntry {
+  let date: Date
+  let lines: [String]
+}
+
+struct MarketSpikeProvider: AppIntentTimelineProvider {
+  func placeholder(in context: Context) -> MarketSpikeEntry {
+    .init(date: .now, lines: ["Top assets"])
+  }
+
+  func snapshot(for configuration: SelectMarketAssetsIntent, in context: Context) async
+    -> MarketSpikeEntry
+  {
+    entry(for: configuration, family: context.family)
+  }
+
+  func timeline(for configuration: SelectMarketAssetsIntent, in context: Context) async
+    -> Timeline<MarketSpikeEntry>
+  {
+    Timeline(entries: [entry(for: configuration, family: context.family)], policy: .never)
+  }
+
+  private func entry(for configuration: SelectMarketAssetsIntent, family: WidgetFamily)
+    -> MarketSpikeEntry
+  {
+    let header = "\(family) · \(configuration.showTopAssets ? "top" : "mine")"
+    let names = configuration.showTopAssets ? [] : (configuration.assets ?? []).map(\.name)
+    return .init(date: .now, lines: [header] + names)
+  }
+}
+
+struct MarketSpikeWidget: Widget {
+  var body: some WidgetConfiguration {
+    AppIntentConfiguration(
+      kind: "MarketSpike", intent: SelectMarketAssetsIntent.self, provider: MarketSpikeProvider()
+    ) { entry in
+      VStack(alignment: .leading, spacing: 4) {
+        ForEach(Array(entry.lines.enumerated()), id: \.offset) { Text($0.element).font(.caption) }
+      }
+      .containerBackground(.black, for: .widget)
+    }
+    .configurationDisplayName("Market (spike)")
+    .description("Asset search and multi-select spike.")
+    .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+  }
+}

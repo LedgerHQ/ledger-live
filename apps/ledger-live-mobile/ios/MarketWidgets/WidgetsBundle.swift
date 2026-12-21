@@ -7,5 +7,6 @@ struct WidgetsBundle: WidgetBundle {
     BalanceWidget()
     MarketAssetWidget()
     MarketRankingsWidget()
+    MarketSpikeWidget()
   }
 }
