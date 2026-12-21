@@ -74,8 +74,9 @@ import type {
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
 import { CurrencyRegionRestrictedError } from "../../errors";
 import { isRegionRestrictedFailure } from "./regionRestriction";
-import { descriptorOf } from "./account-module/host";
+import { descriptorOf, storedModuleDataOf } from "./account-module/host";
 import { toCoreOperation, toLiveOperation } from "./account-module/operations";
+import { moduleOperationIdOf, withSourceType } from "./account-module/legacyHistory";
 import { readAccountModule } from "./account-module/read";
 import { usesAccountModule } from "./account-module/route";
 import { accountUUIDOf } from "./account-module/shared";
@@ -371,7 +372,7 @@ function nextHistoryRecheck(
  * `FEES` row, then an `OUT` once settled, and the id carries the type. The rows read again replace
  * every stored row of that transaction (a self-send keeps its two, since both are read again).
  */
-function withoutRereadTransactions<T extends { id: string; hash: string }>(
+export function withoutRereadTransactions<T extends { id: string; hash: string }>(
   stored: T[],
   read: readonly { id: string; hash: string }[],
   stateDriven: boolean,
@@ -476,7 +477,7 @@ function parentOpsFromNativeOps(
           date: nativeOp.date,
           transactionSequenceNumber: nativeOp.transactionSequenceNumber,
           hasFailed: nativeOp.hasFailed,
-          extra: nativeOp.extra,
+          extra: withSourceType(nativeOp.extra, nativeOp.type, "FEES"),
           subOperations,
           internalOperations,
         }),
@@ -487,6 +488,7 @@ function parentOpsFromNativeOps(
           ...nativeOp,
           id: encodeOperationId(accountId, nativeOp.hash, "NONE"),
           type: "NONE",
+          extra: withSourceType(nativeOp.extra, nativeOp.type, "NONE"),
           subOperations,
           internalOperations,
         }),
@@ -558,7 +560,7 @@ function syntheticParentForTokenOnlyTx(
     date: referenceOp.date,
     transactionSequenceNumber: referenceOp.transactionSequenceNumber,
     hasFailed: referenceOp.hasFailed,
-    extra: referenceOp.extra,
+    extra: withSourceType(referenceOp.extra, referenceOp.type, parentType),
     subOperations,
     internalOperations,
   });
@@ -642,7 +644,7 @@ function parentOpsForTxWithOnlyInternalOperations(
       date: firstInternal.date,
       transactionSequenceNumber: firstInternal.transactionSequenceNumber,
       hasFailed: firstInternal.hasFailed,
-      extra: firstInternal.extra,
+      extra: withSourceType(firstInternal.extra, firstInternal.type, "NONE"),
       subOperations,
       internalOperations,
     }),
@@ -1265,7 +1267,10 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
             key: address,
             derivationPath: info.derivationPath,
           }),
-          record: syncFromScratch ? undefined : initialAccount?.accountModule,
+          stored:
+            syncFromScratch || !initialAccount
+              ? undefined
+              : storedModuleDataOf(initialAccount, address),
           maxOperations,
           accountUUID: syncedAccountUUID(initialAccount, {
             id: accountId,
@@ -1631,7 +1636,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       }
     };
 
-    // The account module's history is the whole history: nothing stored is carried over.
+    // The account module writes what changed: its operations join the stored rows as a walk's do.
     const moduleRead = moduleReadPromise && (await moduleReadPromise);
     if (moduleRead) {
       const { fromOperationExtraRaw: reviveFamilyExtra } = await getAccountRawAssignHooks(network);
@@ -1640,7 +1645,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
           const coreOp = toCoreOperation(op);
           return !isNftCoreOp(coreOp) && !(isIncomingCoreOp(coreOp) && coreOp.tx.failed);
         })
-        .map(op => toLiveOperation(accountId, op, reviveFamilyExtra)) as OperationCommon[];
+        .map(op => toLiveOperation(accountId, op, reviveFamilyExtra, address)) as OperationCommon[];
     } else if (skipsWalk) {
       newOps = [];
     } else if (a4Network && a4ChainConfig?.read) {
@@ -1716,7 +1721,8 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // the sync hash stays unset so the next sync starts from scratch again.
     const keptStoredHistory = syncFromScratch && walkFailed;
     if (keptStoredHistory) syncFromScratch = false;
-    const discardOld = syncFromScratch || newOpsBounded;
+    // A first read through the account module replaces the history another path stored.
+    const discardOld = syncFromScratch || newOpsBounded || moduleRead?.full === true;
 
     // A fee paid in a token is charged once, by a FEES operation of that token: it joins the token
     // operations only, so it becomes a sub-operation of its transaction's parent. A module may
@@ -1809,11 +1815,24 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // still starves `mergeOps` of the old rows that would otherwise straddle the un-walked
     // interval, while keeping every sub-account matched so that carry-over still runs. Gated on
     // `discardOld`, the same condition as the parent merge below, so both histories agree.
+    // The stored rows of the operations the account module dropped (a reorg, a settled broadcast).
+    const removedModuleIds = new Set(moduleRead?.removedIds ?? []);
+    const withoutModuleRemovals = <T extends { hash: string; extra?: unknown }>(rows: T[]): T[] =>
+      removedModuleIds.size === 0
+        ? rows
+        : rows.filter(row => {
+            const id = moduleOperationIdOf(row, address);
+            return id === undefined || !removedModuleIds.has(id);
+          });
     const storedSubAccounts = initialAccount?.subAccounts ?? [];
     const mergedSubAccounts = mergeSubAccounts(
       syncFromScratch
         ? []
-        : storedSubAccounts.map(sa => (discardOld || viaModule ? { ...sa, operations: [] } : sa)),
+        : storedSubAccounts.map(sa =>
+            discardOld
+              ? { ...sa, operations: [] }
+              : { ...sa, operations: withoutModuleRemovals(sa.operations) },
+          ),
       newSubAccounts,
       maxOperations,
     );
@@ -1855,8 +1874,6 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
         ? await bridgeApi.refreshOperations(operationsToRefresh)
         : [];
     const newOperations = [...confirmedOperations, ...newOpsWithSubs];
-    // The account module's history is the whole history: a stored row stays while it still lists it.
-    const listedIds = new Set(newOperations.map(op => op.id));
     // A parent carried over from `oldOps` keeps the sub-operations it was stored with, some of
     // which the token bound may just have evicted; relinked here, against the same index the
     // parents built this round used, so every retained parent points at what is actually stored.
@@ -1866,13 +1883,11 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       (stateDriven ? mergeOpsKeepingOlder : mergeOps)(
         discardOld
           ? []
-          : viaModule
-            ? oldOps.filter(op => listedIds.has(op.id))
-            : withoutRereadTransactions(
-                relinkSubOperations(oldOps, confirmedSubOperationIndex),
-                newOperations,
-                stateDriven,
-              ),
+          : withoutRereadTransactions(
+              relinkSubOperations(withoutModuleRemovals(oldOps), confirmedSubOperationIndex),
+              newOperations,
+              stateDriven,
+            ),
         newOperations,
       ) as OperationCommon[]
     ).filter(op => op.type !== "IN" || !failedIncomingHashes.has(op.hash));

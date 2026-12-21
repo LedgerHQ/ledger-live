@@ -34,15 +34,8 @@ import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import { buildContext } from "../api/context";
 import { a4OptionsOf } from "./a4";
 import { accountUUIDOf, getSharedAccountModuleHost } from "./shared";
+import { moduleHistoryOf, withHistoryChanges, type HistoryChanges } from "./legacyHistory";
 
-type MemoryAccountData = AccountData<JsonValue> & {
-  state: ReturnType<typeof createMemoryStateStore<JsonValue>>;
-  history: ReturnType<typeof createMemoryHistoryStore>;
-};
-
-type AccountDataEntry = { data: MemoryAccountData; record: AccountModuleRecord | undefined };
-
-const accountDataByKey = new Map<string, AccountDataEntry>();
 const utxoModulesByCurrency = new Map<string, Promise<AccountModuleApi<any>>>();
 // Keyed by A4 base URL too: a network moved to another A4 environment needs a module of its own.
 const modulesByCoinModule = new WeakMap<
@@ -182,38 +175,42 @@ export function descriptorOfAccount(account: Account): AccountDescriptor {
   });
 }
 
-function storageKey(descriptor: AccountDescriptor): string {
-  return `account-module:${descriptor.network}:${descriptor.derivationPath}:${descriptor.key}`;
+export type ModuleAccountData = AccountData<JsonValue> & {
+  /** What the module wrote to the history since these stores were handed out. */
+  changes: () => HistoryChanges;
+};
+
+/** The account module data an account stores: its state, and the history its operation rows hold. */
+export type StoredModuleData = {
+  state?: Versioned<JsonValue>;
+  operations: AccountOperation[];
+};
+
+/**
+ * The module data of a stored account: its state, its history read from its operation rows, and
+ * the operations no row holds (inputs reserved for a transaction being signed).
+ */
+export function storedModuleDataOf(account: Account, address: string): StoredModuleData {
+  const record = account.accountModule;
+  return {
+    state: record?.state as Versioned<JsonValue> | undefined,
+    operations: [
+      ...moduleHistoryOf(account, address),
+      ...((record?.reservations ?? []) as JsonOperation[]).map(fromJsonOperation),
+    ],
+  };
 }
 
-export type ModuleAccountData = AccountData<JsonValue>;
-
-/** With the app's host, the account's stores are the host's: a record only seeds them, for an account the stores have never held. */
+/**
+ * Stores of the account's own, seeded from what the `Account` stores. Not the host's, which the
+ * account source reads: the stored history keeps only what the module reads back.
+ */
 export async function getAccountData(
   descriptor: AccountDescriptor,
-  record?: AccountModuleRecord,
-  accountUUID?: string,
+  stored: StoredModuleData | undefined,
 ): Promise<ModuleAccountData> {
-  const stores = accountUUID ? getSharedAccountModuleHost()?.storesOf?.(accountUUID) : undefined;
-  if (stores) {
-    if (record?.state && (await stores.state.get()) === undefined) {
-      await stores.state.put(record.state as Versioned<JsonValue>);
-      await stores.history.upsert((record.history as JsonOperation[]).map(fromJsonOperation));
-    }
-    return { descriptor, state: stores.state, history: stores.history };
-  }
-  const key = storageKey(descriptor);
-  const entry = accountDataByKey.get(key);
-  if (entry && record && entry.record === record) return entry.data;
-  const data: MemoryAccountData = {
-    descriptor,
-    state: createMemoryStateStore(record?.state as Versioned<JsonValue> | undefined),
-    history: createMemoryHistoryStore(
-      ((record?.history ?? []) as JsonOperation[]).map(fromJsonOperation),
-    ),
-  };
-  accountDataByKey.set(key, { data, record });
-  return data;
+  const { store, changes } = withHistoryChanges(createMemoryHistoryStore(stored?.operations ?? []));
+  return { descriptor, state: createMemoryStateStore(stored?.state), history: store, changes };
 }
 
 export async function listAllOperations(data: ModuleAccountData): Promise<AccountOperation[]> {
@@ -227,16 +224,33 @@ export async function listAllOperations(data: ModuleAccountData): Promise<Accoun
   return operations;
 }
 
-/** A copy of the account's stores, for the `Account` to carry across restarts: never read back over the stores. */
-export async function exportAccountData(data: ModuleAccountData): Promise<AccountModuleRecord> {
-  const record = {
+/**
+ * What the `Account` carries across restarts besides its operation rows: the module state, and the
+ * operations of no transaction, which no row can hold.
+ */
+export async function exportModuleState(data: ModuleAccountData): Promise<AccountModuleRecord> {
+  const reservations = (await listAllOperations(data)).filter(op => op.hash === "");
+  return {
     state: await data.state.get(),
-    history: (await listAllOperations(data)).map(toJsonOperation),
+    ...(reservations.length > 0 ? { reservations: reservations.map(toJsonOperation) } : {}),
   };
-  const key = storageKey(data.descriptor);
-  const entry = accountDataByKey.get(key);
-  if (entry?.data === data) accountDataByKey.set(key, { data: entry.data, record });
-  return record;
+}
+
+/**
+ * The unspent outputs the stored module state of a UTXO account holds, read without a network
+ * call: an account loaded from storage shows them before its first sync.
+ */
+export async function storedUtxosOf(account: Account): Promise<unknown[] | undefined> {
+  const state = account.accountModule?.state as Versioned<JsonValue> | undefined;
+  if (!state || !isUtxoAccount(account.currency, account.xpub)) return undefined;
+  const module = await getAccountModule(account.currency, "local", {}, true);
+  const data = await getAccountData(descriptorOfAccount(account), { state, operations: [] });
+  const read = await module.readBatch(
+    accountModuleContext(account.currency.id, true),
+    data as never,
+    { utxos: true },
+  );
+  return read.value.utxos;
 }
 
 /** Runs a task under the host's lock of the account, so it never interleaves with the account data source. */
@@ -270,11 +284,8 @@ export async function bindAccountModule(
   const module = await getAccountModule(account.currency, kind, bridgeApi, utxo);
   const context = accountModuleContext(account.currency.id, utxo);
   const accountUUID = accountUUIDOf(account);
-  const data = await getAccountData(
-    descriptorOfAccount(account),
-    account.accountModule,
-    accountUUID,
-  );
+  const descriptor = descriptorOfAccount(account);
+  const data = await getAccountData(descriptor, storedModuleDataOf(account, descriptor.key));
   await underAccountLock(accountUUID, async () => {
     if ((await data.state.get()) !== undefined) return;
     throwFirstFailure(await module.readBatch(context, data, { balances: true }, { refresh: true }));

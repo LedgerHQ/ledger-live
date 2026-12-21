@@ -22,7 +22,11 @@ function withAccountModuleRecord(hooks: AccountRawAssignHooks): AccountRawAssign
     },
     assignFromAccountRaw: async (accountRaw, account) => {
       await familyFromRaw?.(accountRaw, account);
-      if (accountRaw.accountModule) account.accountModule = accountRaw.accountModule;
+      if (!accountRaw.accountModule) return;
+      account.accountModule = accountRaw.accountModule;
+      const { storedBitcoinResourcesOf } = await import("./account-module/utxoResources");
+      const bitcoinResources = await storedBitcoinResourcesOf(account);
+      if (bitcoinResources) Object.assign(account, { bitcoinResources });
     },
   };
 }

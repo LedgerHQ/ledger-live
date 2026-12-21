@@ -1,4 +1,5 @@
 import BigNumber from "bignumber.js";
+import { BASE_ACCOUNT_STATE_VERSION, emptyState } from "@ledgerhq/account-module-base";
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
 import { CurrencyRegionRestrictedError } from "../../../errors";
 import type {
@@ -640,6 +641,7 @@ describe("genericGetAccountShape", () => {
           {
             blockHeight: 12,
             extra: {
+              accountModule: expect.any(Object),
               assetOwner: "ow2",
               assetReference: "ar2",
             },
@@ -778,13 +780,16 @@ describe("genericGetAccountShape", () => {
       });
     });
 
-    test("keeps the stored object of an operation the account module still lists", async () => {
+    test("keeps the stored object of an operation the account module lists again", async () => {
+      getSyncHashMock.mockReturnValue("sync-hash");
+      lastBlockMock.mockResolvedValue({ height: 12 });
+      cleanedOperationMock.mockImplementation(operation => operation);
       const oldOps = [
         {
           hash: "h2",
           blockHeight: 12,
           type: "OUT",
-          extra: {},
+          extra: { accountModule: { c: "#_OUT_0" } },
           subOperations: [],
           internalOperations: [],
           accountId: "accId",
@@ -795,7 +800,7 @@ describe("genericGetAccountShape", () => {
           hash: "h1",
           blockHeight: 10,
           type: "OPT_IN",
-          extra: {},
+          extra: { accountModule: { c: "#_OPT_IN_1" } },
           subOperations: [],
           internalOperations: [],
           accountId: "accId",
@@ -808,6 +813,8 @@ describe("genericGetAccountShape", () => {
         pendingOperations: [],
         blockHeight: 10,
         syncHash: "sync-hash",
+        // Synced on the account module before: its rows name the module's operations.
+        accountModule: { state: { version: BASE_ACCOUNT_STATE_VERSION, data: emptyState() } },
       };
       listOperationsMock.mockResolvedValue({
         items: [

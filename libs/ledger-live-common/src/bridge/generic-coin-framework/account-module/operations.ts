@@ -2,6 +2,7 @@ import type { AccountOperation } from "@ledgerhq/account-module-framework";
 import type { Operation as CoreOperation } from "@ledgerhq/coin-module-framework/api/types";
 import type { Operation, OperationExtra, OperationExtraRaw } from "@ledgerhq/types-live";
 import { adaptCoreOperationToLiveOperation } from "../utils";
+import { moduleInputsOf, moduleOperationRef } from "./legacyHistory";
 
 /**
  * In a block: the history the account lists. The module's history also holds what is not in a block
@@ -38,7 +39,19 @@ export function toLiveOperation(
   accountId: string,
   op: AccountOperation,
   reviveFamilyExtra?: (extraRaw: OperationExtraRaw) => OperationExtra,
+  /** The account's address: given, the row keeps its reference to the module's operation. */
+  address?: string,
 ): Operation {
   const live = adaptCoreOperationToLiveOperation(accountId, toCoreOperation(op), reviveFamilyExtra);
-  return op.block === null ? { ...live, blockHash: null, blockHeight: null } : live;
+  const row = op.block === null ? { ...live, blockHash: null, blockHeight: null } : live;
+  if (address === undefined) return row;
+  const inputs = moduleInputsOf(op);
+  return {
+    ...row,
+    extra: {
+      ...(row.extra as Record<string, unknown>),
+      ...(inputs ? { inputs } : {}),
+      accountModule: moduleOperationRef(op, address, row.type),
+    },
+  };
 }

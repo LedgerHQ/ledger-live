@@ -64,7 +64,7 @@ function hostWith(module: Partial<AccountModuleApi<never>>) {
 describe("genericBroadcast on the app's account module host", () => {
   afterEach(() => setAccountModuleHost(undefined));
 
-  it("broadcasts under the host's lock, into the stores the account data source reads", async () => {
+  it("broadcasts under the host's lock, leaving the stores the account data source reads alone", async () => {
     const accountUUID = accountUUIDOf(account);
     if (!accountUUID) throw new Error("the account has no AccountUUID");
     let broadcastHeldTheLock = false;
@@ -101,6 +101,44 @@ describe("genericBroadcast on the app's account module host", () => {
     expect(operation.hash).toBe("0xhash");
     expect(broadcastHeldTheLock).toBe(true);
     const { items } = await host.storesOf!(accountUUID).history.list();
-    expect(items.map(op => op.id)).toEqual(["sent"]);
+    expect(items).toEqual([]);
+  });
+
+  it("names the module's optimistic operation on the pending row", async () => {
+    const { host } = hostWith({
+      readBatch: jest.fn(async (_context, data) => {
+        await data.state.put({ version: 1, data: { synced: true } });
+        return {};
+      }) as never,
+      broadcast: jest.fn(async (_context, data) => {
+        const optimistic = {
+          id: "0xhash-OUT",
+          hash: "0xhash",
+          type: "OUT",
+          senders: [],
+          recipients: [],
+          block: null,
+          date: new Date(0),
+          optimistic: true,
+        } as unknown as AccountOperation;
+        await data.history.upsert([optimistic]);
+        return optimistic;
+      }) as never,
+    });
+    setAccountModuleHost(host);
+
+    const operation = await genericBroadcast(
+      "bitcoin",
+      "local",
+    )({
+      account,
+      signedOperation: {
+        signature: "signed-psbt",
+        operation: { id: "optimistic", type: "OUT", extra: {} },
+        rawData: { accountModule: encodeCrafted(crafted) },
+      },
+    } as never);
+
+    expect(operation.extra).toEqual({ accountModule: { c: "#-OUT" } });
   });
 });

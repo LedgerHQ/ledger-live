@@ -1,3 +1,4 @@
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account, AccountRaw } from "@ledgerhq/types-live";
 import { loadAccountRawAssignForFamily } from "../../coin-modules/registry";
 import { getAccountRawAssignHooks } from "./accountRawAssign";
@@ -8,7 +9,7 @@ jest.mock("../../coin-modules/registry", () => ({
 
 const record = {
   state: { version: 3, data: { syncedHeight: 42 } },
-  history: [{ id: "op-1", value: "10" }],
+  reservations: [{ id: "reserved:aa-0@0123456789abcdef", hash: "" }],
 };
 
 describe("getAccountRawAssignHooks", () => {
@@ -18,7 +19,7 @@ describe("getAccountRawAssignHooks", () => {
 
     const raw = {} as AccountRaw;
     hooks.assignToAccountRaw?.({ accountModule: record } as unknown as Account, raw);
-    const revived = {} as Account;
+    const revived = { currency: getCryptoCurrencyById("stellar") } as Account;
     await hooks.assignFromAccountRaw?.(JSON.parse(JSON.stringify(raw)), revived);
 
     expect(revived.accountModule).toEqual(record);

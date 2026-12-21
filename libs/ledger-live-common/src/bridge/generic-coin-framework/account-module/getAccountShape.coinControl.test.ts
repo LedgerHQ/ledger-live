@@ -47,8 +47,11 @@ jest.mock("./host", () => ({
       value: { address: "bc1qreceive2", derivationPath: "84'/0'/0'/0/2" },
     }),
   }),
-  getAccountData: async () => ({}),
-  exportAccountData: async () => ({ version: 1 }),
+  getAccountData: async () => ({
+    state: { get: async () => ({ version: 1, data: {} }) },
+    changes: () => ({ upserted: [], removed: [] }),
+  }),
+  exportModuleState: async () => ({ version: 1 }),
   underAccountLock: (_uuid: unknown, run: () => unknown) => run(),
 }));
 jest.mock("../bridge", () => ({ getBridgeApi: async () => ({}) }));

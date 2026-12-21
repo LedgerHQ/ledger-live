@@ -3,7 +3,7 @@ import type { AccountModuleHost } from "@features/platform-account-source-coin-m
 import { createAccountLock, createMemoryAccountStores } from "@features/platform-coin-modules";
 import type { AccountDescriptor } from "@ledgerhq/account-module-framework";
 import { fromLegacyAccount } from "../../../account/accountDescriptor";
-import { exportAccountData, getAccountData, underAccountLock } from "./host";
+import { exportModuleState, getAccountData, underAccountLock } from "./host";
 import { accountUUIDOf, setAccountModuleHost } from "./shared";
 
 const XPUB =
@@ -32,50 +32,16 @@ function sharedHost(): AccountModuleHost {
 describe("generic bridge on the app's account module host", () => {
   afterEach(() => setAccountModuleHost(undefined));
 
-  it("seeds the host's stores from the account record when they hold nothing yet", async () => {
-    setAccountModuleHost(sharedHost());
-
-    const data = await getAccountData(descriptor, { state: stale, history: [] }, ACCOUNT_UUID);
-
-    expect(await data.state.get()).toEqual(stale);
-  });
-
-  it("keeps what the host's stores hold over an older account record", async () => {
+  it("seeds stores of its own from the stored account, and never the host's", async () => {
     const host = sharedHost();
     setAccountModuleHost(host);
     await host.storesOf?.(ACCOUNT_UUID).state.put(synced);
 
-    const data = await getAccountData(descriptor, { state: stale, history: [] }, ACCOUNT_UUID);
-
-    expect(await data.state.get()).toEqual(synced);
-  });
-
-  it("writes to the same stores the account data source reads", async () => {
-    const host = sharedHost();
-    setAccountModuleHost(host);
-
-    const data = await getAccountData(descriptor, undefined, ACCOUNT_UUID);
-    await data.state.put(synced);
+    const data = await getAccountData(descriptor, { state: stale, operations: [] });
+    await data.state.put({ ...stale, version: 3 });
 
     expect(await host.storesOf?.(ACCOUNT_UUID).state.get()).toEqual(synced);
-  });
-
-  it("exports a copy of the host's stores into the account record", async () => {
-    setAccountModuleHost(sharedHost());
-    const data = await getAccountData(descriptor, undefined, ACCOUNT_UUID);
-    await data.state.put(synced);
-
-    expect(await exportAccountData(data)).toEqual({ state: synced, history: [] });
-  });
-
-  it("keeps stores of its own for an account with no AccountUUID", async () => {
-    const host = sharedHost();
-    setAccountModuleHost(host);
-
-    const data = await getAccountData(descriptor, { state: stale, history: [] }, undefined);
-    await data.state.put(synced);
-
-    expect(await host.storesOf?.(ACCOUNT_UUID).state.get()).toBeUndefined();
+    expect(await exportModuleState(data)).toEqual({ state: { ...stale, version: 3 } });
   });
 
   it("runs the tasks of one account one after the other under the host's lock", async () => {

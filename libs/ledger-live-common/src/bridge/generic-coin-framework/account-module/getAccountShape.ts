@@ -2,7 +2,7 @@ import BigNumber from "bignumber.js";
 import type { AccountOperation, AccountData, JsonValue } from "@ledgerhq/account-module-framework";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
-import type { GetAccountShape } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
+import { mergeOps, type GetAccountShape } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import type { Account, Operation } from "@ledgerhq/types-live";
 import type { Utxo } from "@ledgerhq/account-module-holdings";
 import type { BitcoinResources } from "@ledgerhq/coin-bitcoin/types";
@@ -11,15 +11,23 @@ import { getAccountRawAssignHooks } from "../accountRawAssign";
 import { buildSubAccounts } from "../buildSubAccounts";
 import { resolveOperationHistoryBound } from "../operationHistoryBound";
 import { buildSubOperationIndex } from "@ledgerhq/ledger-wallet-framework/serialization";
-import { buildParentOperations, isInternalLiveOp, TOKEN_OPT_TYPES } from "../getAccountShape";
+import {
+  buildParentOperations,
+  isInternalLiveOp,
+  TOKEN_OPT_TYPES,
+  withoutRereadTransactions,
+} from "../getAccountShape";
+import { boundByTransaction } from "../boundByTransaction";
+import { moduleOperationIdOf } from "./legacyHistory";
 import { withDistinctOperationIds } from "../utils";
 import {
   descriptorOfAccount,
   descriptorOf,
-  exportAccountData,
+  exportModuleState,
   throwFirstFailure,
   getAccountData,
   getAccountModule,
+  storedModuleDataOf,
   accountModuleContext,
   isUtxoAccount,
   underAccountLock,
@@ -118,47 +126,68 @@ export function accountModuleGetAccountShape(
         freshAddress: address,
       },
     );
+    const { maxOperations } = resolveOperationHistoryBound(currency.id, currency.family);
     const accountData = await getAccountData(
       descriptor,
-      historyWasCleared ? undefined : initialAccount?.accountModule,
-      accountUUID,
+      historyWasCleared || !initialAccount
+        ? undefined
+        : storedModuleDataOf(initialAccount, descriptor.key),
     );
 
-    const { batch, stored, fresh, record } = await underAccountLock(accountUUID, async () => {
-      const read = await module.readBatch(
-        context,
-        accountData as never,
-        {
-          balances: true,
-          operations: { limit: PAGE_SIZE },
-          pendingOperations: true,
-          stakes: !isUtxo,
-          utxos: isUtxo,
-        },
-        { refresh: true, full: historyWasCleared },
-      );
-      throwFirstFailure(read);
-      const batch = read.value;
+    const { batch, stored, removedIds, full, fresh, record } = await underAccountLock(
+      accountUUID,
+      async () => {
+        const full = historyWasCleared || (await accountData.state.get()) === undefined;
+        const read = await module.readBatch(
+          context,
+          accountData as never,
+          {
+            balances: true,
+            operations: { limit: PAGE_SIZE },
+            pendingOperations: true,
+            stakes: !isUtxo,
+            utxos: isUtxo,
+          },
+          { refresh: true, full },
+        );
+        throwFirstFailure(read);
+        const batch = read.value;
 
-      const { maxOperations } = resolveOperationHistoryBound(currency.id, currency.family);
-      const stored = await readStoredHistory(
-        module,
-        context,
-        accountData,
-        batch.operations ?? { items: [] },
-        maxOperations,
-      );
-      const fresh = isUtxo
-        ? (await module.getFreshAddress(context, accountData as never)).value
-        : undefined;
-      return { batch, stored, fresh, record: await exportAccountData(accountData) };
-    });
+        // Read in full, the module writes every operation again; otherwise it writes what changed,
+        // and the stored rows hold the rest.
+        const { upserted, removed } = accountData.changes();
+        const stored = full
+          ? await readStoredHistory(
+              module,
+              context,
+              accountData,
+              batch.operations ?? { items: [] },
+              maxOperations,
+            )
+          : upserted.filter(isInBlock);
+        const removedIds = full
+          ? []
+          : [...removed, ...upserted.filter(op => !isInBlock(op)).map(op => op.id)];
+        const fresh = isUtxo
+          ? (await module.getFreshAddress(context, accountData as never)).value
+          : undefined;
+        return {
+          batch,
+          stored,
+          removedIds,
+          full,
+          fresh,
+          record: await exportModuleState(accountData),
+        };
+      },
+    );
     const { fromOperationExtraRaw } = await getAccountRawAssignHooks(network);
     const liveOperations = stored.map(
-      op => toLiveOperation(accountId, op, fromOperationExtraRaw) as OperationCommon,
+      op =>
+        toLiveOperation(accountId, op, fromOperationExtraRaw, descriptor.key) as OperationCommon,
     );
     const pendingOperations: Operation[] = (batch.pendingOperations ?? []).map(op =>
-      toLiveOperation(accountId, op, fromOperationExtraRaw),
+      toLiveOperation(accountId, op, fromOperationExtraRaw, descriptor.key),
     );
 
     const balances = batch.balances ?? [];
@@ -178,7 +207,7 @@ export function accountModuleGetAccountShape(
       exactAssetMatch: bridgeApi.exactAssetMatch,
     });
     const internalOperations = liveOperations.filter(isInternalLiveOp);
-    const operations = buildParentOperations(
+    const newOperations = buildParentOperations(
       buildSubOperationIndex(subAccounts.map(sub => ({ ...sub, pendingOperations: [] }))),
       liveOperations.filter(op => !isInternalLiveOp(op)),
       withDistinctOperationIds(internalOperations),
@@ -188,6 +217,17 @@ export function accountModuleGetAccountShape(
       undefined,
       true,
     ) as Operation[];
+    const removed = new Set(removedIds);
+    const kept = (initialAccount?.operations ?? []).filter(row => {
+      const id = moduleOperationIdOf(row, descriptor.key);
+      return id === undefined || !removed.has(id);
+    });
+    const operations = full
+      ? newOperations
+      : boundByTransaction(
+          mergeOps(withoutRereadTransactions(kept, newOperations, true), newOperations),
+          maxOperations,
+        );
 
     const shape: Partial<Account> & { bitcoinResources?: BitcoinResources } = {
       id: accountId,

@@ -42,17 +42,30 @@ describe("genericGetAccountShape on Stellar", () => {
     expect(second.operations?.map(op => op.id)).toEqual(first.operations?.map(op => op.id));
   });
 
-  it("resumes from the account module record after a restart", async () => {
+  it("resumes from the stored account after a restart, the history kept in its rows only", async () => {
     const first = await genericGetAccountShape("stellar", "local")(info, syncConfig);
-    const persisted = JSON.parse(JSON.stringify(first.accountModule));
+    const restarted = JSON.parse(JSON.stringify(first));
 
     const second = await genericGetAccountShape("stellar", "local")(
-      { ...info, initialAccount: { pendingOperations: [], ...first, accountModule: persisted } },
+      {
+        ...info,
+        initialAccount: {
+          pendingOperations: [],
+          ...first,
+          operations: first.operations,
+          accountModule: restarted.accountModule,
+        },
+      },
       syncConfig,
     );
 
-    expect(persisted.state.data.syncedHeight).toBeGreaterThan(0);
-    expect(persisted.history).toHaveLength(first.accountModule?.history.length ?? -1);
+    expect(Object.keys(restarted.accountModule)).toEqual(["state"]);
+    expect(restarted.accountModule.state.data.syncedHeight).toBeGreaterThan(0);
+    expect(
+      first.operations?.every(
+        op => (op.extra as { accountModule?: unknown }).accountModule !== undefined,
+      ),
+    ).toBe(true);
     expect(second.operations?.map(op => op.id)).toEqual(first.operations?.map(op => op.id));
   });
 });

@@ -164,7 +164,8 @@ and that BitcoinAccount type would be part of a coin integration family specific
  */
 export type AccountModuleRecord = {
   state?: { version: number; data: unknown };
-  history: unknown[];
+  /** Operations of no transaction (inputs reserved while one is signed): the rows hold the others. */
+  reservations?: unknown[];
 };
 
 export type Account = {
