@@ -67,7 +67,7 @@ export function updateDevToolsState(patch: DevToolsPersistedState): boolean {
   }
 }
 
-export function addToRecent(recentToolIds: ToolId[], toolId: ToolId): ToolId[] {
+export function addToRecent(recentToolIds: readonly ToolId[], toolId: ToolId): readonly ToolId[] {
   if (recentToolIds[0] === toolId) return recentToolIds;
   return [toolId, ...recentToolIds.filter(id => id !== toolId)].slice(0, MAX_RECENT_TOOLS);
 }
