@@ -61,7 +61,7 @@ export async function craftTransaction(
     ? makeAssetTransferTxnWithSuggestedParamsFromObject({
         sender,
         receiver: recipient,
-        amount: Number(amount),
+        amount,
         assetIndex: Number(assetId),
         suggestedParams,
         ...(note ? { note } : {}),
@@ -69,7 +69,7 @@ export async function craftTransaction(
     : makePaymentTxnWithSuggestedParamsFromObject({
         sender,
         receiver: recipient,
-        amount: Number(amount),
+        amount,
         suggestedParams,
         ...(note ? { note } : {}),
       });

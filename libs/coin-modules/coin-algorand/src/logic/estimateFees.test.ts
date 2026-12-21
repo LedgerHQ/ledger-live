@@ -78,6 +78,19 @@ describe("estimateFees", () => {
     expect(sendMax.value).toBeGreaterThanOrEqual(signed.value);
   });
 
+  it("estimates a token send of the largest amount an asset can hold", async () => {
+    mockGetTransactionParams.mockResolvedValue({ ...params, fee: 10 });
+
+    const result = await estimateFees(mockAlgorandContext, {
+      ...send,
+      amount: 18_446_744_073_709_551_615n,
+      useAllAmount: true,
+      asset: { type: "token", assetReference: "31566704" },
+    });
+
+    expect(result.value).toBeGreaterThanOrEqual(1000n);
+  });
+
   it("charges every byte of the note when the network charges per byte", async () => {
     mockGetTransactionParams.mockResolvedValue({ ...params, fee: 10 });
 
