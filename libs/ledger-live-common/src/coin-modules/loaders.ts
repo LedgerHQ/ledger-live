@@ -210,8 +210,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       "bitlayer",
       "klaytn",
       "klaytn_baobab",
-      "polygon_zk_evm",
-      "polygon_zk_evm_testnet",
       "base",
       "base_sepolia",
       "telos_evm",

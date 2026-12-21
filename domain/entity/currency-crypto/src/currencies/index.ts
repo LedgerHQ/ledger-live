@@ -125,8 +125,6 @@ export * from "./persistence";
 export * from "./polkadot";
 export * from "./polygon";
 export * from "./polygon_amoy";
-export * from "./polygon_zk_evm";
-export * from "./polygon_zk_evm_testnet";
 export * from "./qrl";
 export * from "./qtum";
 export * from "./ravencoin";

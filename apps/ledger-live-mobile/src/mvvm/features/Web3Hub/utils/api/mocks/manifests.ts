@@ -120,8 +120,6 @@ export const mocks: AppManifest[] = [
       "boba",
       "syscoin",
       "klaytn",
-      "polygon_zk_evm",
-      "polygon_zk_evm_testnet",
       "base",
       "base_goerli",
       "base_sepolia",
