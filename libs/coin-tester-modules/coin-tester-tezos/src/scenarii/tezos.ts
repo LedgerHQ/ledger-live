@@ -3,7 +3,8 @@ import { Scenario, ScenarioTransaction } from "@ledgerhq/coin-tester/main";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { forbidRemoteRequests } from "@ledgerhq/coin-tester/localOnly";
-import { accountModuleConfig } from "@ledgerhq/coin-tester/accountModule";
+import { accountModuleCurrencies } from "@ledgerhq/coin-tester/accountModule";
+import { setAccountModuleCurrencies } from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/config";
 import { makeAccount, TEZOS } from "../fixtures";
 import { buildTz1Signer, buildTz2Signer } from "../signer";
 import { getBridges } from "../helpers";
@@ -175,8 +176,8 @@ function makeTezosScenario({
             },
           },
         },
-        ...accountModuleConfig("tezos"),
       });
+      setAccountModuleCurrencies(() => accountModuleCurrencies("tezos"));
 
       closeGuard = forbidRemoteRequests();
 

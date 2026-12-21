@@ -71,7 +71,7 @@ export function shouldUseGenericCoinFrameworkBridge(family: string) {
 
 /**
  * A currency of a family on its legacy bridge can go through the generic bridge on its own
- * (`config_generic_account_module`). Its bridges are then cached under `family|currency`, apart
+ * (`accountModuleAccountSource` flag). Its bridges are then cached under `family|currency`, apart
  * from the family's legacy ones.
  */
 function routesThroughGenericBridge(currency: CryptoCurrency): boolean {

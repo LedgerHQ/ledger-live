@@ -1,30 +1,29 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { bitcoinConfig } from "../families/bitcoin/config";
-import { accountModuleConfig } from "./generic-coin-framework/account-module/config";
+import { setAccountModuleCurrencies } from "./generic-coin-framework/account-module/config";
 import { coinModuleLoaders } from "../coin-modules/loaders";
 import { registerCoinModules, resetCoinModulesForTests } from "../coin-modules/registry";
 import { clearBridgeCache, getAccountBridgeByFamily, getCurrencyBridge } from ".";
 
-const KEY = "config_generic_account_module";
 const BITCOIN = getCryptoCurrencyById("bitcoin");
 const LITECOIN = getCryptoCurrencyById("litecoin");
 const accountIdOf = (currencyId: string) => `js:2:${currencyId}:xpub6Cfake:native_segwit`;
 
 const route = (currencies: string[] | undefined) => {
-  LiveConfig.setOverride(KEY, currencies === undefined ? undefined : { currencies });
+  setAccountModuleCurrencies(() => currencies ?? []);
   clearBridgeCache("bitcoin");
 };
 
 describe("account module routing, one currency at a time", () => {
   beforeAll(() => {
-    LiveConfig.setConfig({ ...bitcoinConfig, ...accountModuleConfig });
+    LiveConfig.setConfig(bitcoinConfig);
     resetCoinModulesForTests();
     registerCoinModules(coinModuleLoaders.filter(l => l.family === "bitcoin"));
   });
 
   afterAll(() => {
-    LiveConfig.setOverride(KEY, undefined);
+    setAccountModuleCurrencies(() => []);
     resetCoinModulesForTests();
     clearBridgeCache();
   });

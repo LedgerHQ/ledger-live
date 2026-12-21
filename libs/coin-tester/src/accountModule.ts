@@ -1,15 +1,7 @@
 /**
- * With `COIN_TESTER_ACCOUNT_MODULE` set, the LiveConfig that lists `currencyId` for the account
- * module, so the scenario syncs, signs and broadcasts through it. Empty otherwise.
+ * With `COIN_TESTER_ACCOUNT_MODULE` set, `currencyId` as the one currency the account module serves,
+ * so the scenario syncs, signs and broadcasts through it. None otherwise.
  */
-export function accountModuleConfig(
-  currencyId: string,
-): Record<string, { type: "object"; default: { currencies: string[] } }> {
-  if (!process.env.COIN_TESTER_ACCOUNT_MODULE) return {};
-  return {
-    config_generic_account_module: {
-      type: "object",
-      default: { currencies: [currencyId] },
-    },
-  };
+export function accountModuleCurrencies(currencyId: string): string[] {
+  return process.env.COIN_TESTER_ACCOUNT_MODULE ? [currencyId] : [];
 }

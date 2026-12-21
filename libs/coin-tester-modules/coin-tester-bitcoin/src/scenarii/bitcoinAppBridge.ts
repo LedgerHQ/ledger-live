@@ -4,6 +4,7 @@ import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currenc
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import type { BitcoinCoinConfig } from "@ledgerhq/coin-bitcoin/config";
 import { getAccountBridge, getCurrencyBridge } from "@ledgerhq/live-common/bridge/impl";
+import { setAccountModuleCurrencies } from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/config";
 import { registerCoinModules } from "@ledgerhq/live-common/coin-modules/registry";
 import { coinModuleLoaders } from "@ledgerhq/live-common/coin-modules/loaders";
 import { registerTransportModule, unregisterTransportModule } from "@ledgerhq/live-common/hw/index";
@@ -57,11 +58,8 @@ export const scenarioBitcoinAppBridgeSpeculos: Scenario<BitcoinGenericTransactio
     } as BitcoinCoinConfig;
     LiveConfig.setConfig({
       config_currency_bitcoin_regtest: { type: "object", default: coinConfig },
-      config_generic_account_module: {
-        type: "object",
-        default: { currencies: ["bitcoin_regtest"] },
-      },
     });
+    setAccountModuleCurrencies(() => ["bitcoin_regtest"]);
 
     // Any device id opens the Speculos app, as a USB device would.
     const transport = speculosTransport(api.replace(/\/$/, ""));

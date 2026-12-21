@@ -122,7 +122,7 @@ function receiveFromDescriptor(descriptor: AccountDescriptor): AccountReceive | 
 }
 
 export type AccountModuleHostPortsOptions = {
-  /** The currencies whose UTXO coin module is loaded from the family registry; by default those `config_generic_account_module` lists. */
+  /** The currencies whose UTXO coin module is loaded from the family registry; by default those the `accountModuleAccountSource` flag lists. */
   loadsUtxoCoinModule?: (currencyId: string) => boolean;
   createSingleAddressCoinModule?: (currencyId: string) => BaseAccountCoinModule;
   getContext?: (currencyId: string) => Context<CurrencyConfig>;

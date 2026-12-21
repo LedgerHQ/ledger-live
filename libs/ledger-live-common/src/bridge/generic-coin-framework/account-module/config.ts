@@ -1,8 +1,4 @@
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import { LiveConfig, type ConfigSchema } from "@ledgerhq/live-config/LiveConfig";
-import { z } from "zod";
-
-const CONFIG_KEY = "config_generic_account_module";
 
 /**
  * The families whose currencies can leave their legacy bridge one by one for the generic bridge,
@@ -10,28 +6,22 @@ const CONFIG_KEY = "config_generic_account_module";
  */
 const FAMILIES_ROUTED_BY_CURRENCY = new Set(["bitcoin"]);
 
-const AccountModuleConfigSchema = z.object({ currencies: z.array(z.string()) });
-
-export const accountModuleConfig: ConfigSchema = {
-  [CONFIG_KEY]: {
-    type: "object",
-    default: { currencies: [] },
-  },
-};
+let listedCurrencies: () => readonly string[] = () => [];
 
 /**
- * Whether a currency is listed in the account module configuration. A listed currency of a
- * generic-bridge family syncs, signs and broadcasts through the account module.
+ * Sets where the currencies served by the account module are read: the app passes the
+ * `accountModuleAccountSource` feature flag. None until then.
+ */
+export function setAccountModuleCurrencies(read: () => readonly string[]): void {
+  listedCurrencies = read;
+}
+
+/**
+ * Whether a currency is listed for the account module. A listed currency of a generic-bridge
+ * family syncs, signs and broadcasts through the account module.
  */
 export function isListedAccountModuleCurrency(currency: CryptoCurrency): boolean {
-  let raw: unknown;
-  try {
-    raw = LiveConfig.getValueByKey(CONFIG_KEY);
-  } catch {
-    return false;
-  }
-  const parsed = AccountModuleConfigSchema.safeParse(raw);
-  return parsed.success && parsed.data.currencies.includes(currency.id);
+  return listedCurrencies().includes(currency.id);
 }
 
 /**

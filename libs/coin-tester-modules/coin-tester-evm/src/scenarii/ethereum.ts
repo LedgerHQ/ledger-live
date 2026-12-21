@@ -1,7 +1,8 @@
 import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { Scenario, ScenarioTransaction } from "@ledgerhq/coin-tester/main";
 import { forbidRemoteRequests } from "@ledgerhq/coin-tester/localOnly";
-import { accountModuleConfig } from "@ledgerhq/coin-tester/accountModule";
+import { accountModuleCurrencies } from "@ledgerhq/coin-tester/accountModule";
+import { setAccountModuleCurrencies } from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/config";
 import { startSandbox } from "@ledgerhq/coin-tester/sandbox";
 import type { Sandbox } from "@ledgerhq/coin-tester/sandbox";
 import { sandboxVersions } from "@ledgerhq/coin-tester/versions";
@@ -139,8 +140,8 @@ export const scenarioEthereum: Scenario<GenericTransaction, Account> = {
         type: "object",
         default: info,
       },
-      ...accountModuleConfig(ethereum.id),
     });
+    setAccountModuleCurrencies(() => accountModuleCurrencies(ethereum.id));
 
     // USDC is the mainnet token the sandbox preloads at its address
     restoreTokens = swapTokens(ethereum.id, [USDC_ON_ETHEREUM]);

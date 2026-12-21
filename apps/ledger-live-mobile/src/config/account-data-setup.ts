@@ -29,6 +29,7 @@ import { addAccountsAction, sameAccountIdentity } from "@ledgerhq/live-common/ac
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
 import { accountModuleHostPorts } from "@ledgerhq/live-common/account-data/account-module/accountModuleHostPorts";
 import { setAccountModuleHost } from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/shared";
+import { setAccountModuleCurrencies } from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/config";
 import { syncDetached } from "@ledgerhq/live-common/account-data/full-sync/syncDetached";
 import {
   createFullSyncSource,
@@ -77,6 +78,10 @@ export function accountDataSources(
   };
   const isAccountModuleEnabled = () =>
     selectFeature(getState(), "accountModuleAccountSource")?.enabled === true;
+  setAccountModuleCurrencies(() => {
+    const flag = selectFeature(getState(), "accountModuleAccountSource");
+    return flag?.enabled ? (flag.params?.currencies ?? []) : [];
+  });
   const memoryStores = createMemoryAccountStores();
   const reduxStores = createReduxAccountStores({
     getState: () => getState().accountModuleData,
