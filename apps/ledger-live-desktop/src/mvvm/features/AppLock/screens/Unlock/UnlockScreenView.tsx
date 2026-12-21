@@ -3,10 +3,12 @@ import { useTranslation } from "react-i18next";
 import { Button, IconButton, Link, TextInput } from "@ledgerhq/lumen-ui-react";
 import { SettingsConfirmSheet } from "@features/flow-settings";
 import { Eye, EyeCross } from "@ledgerhq/lumen-ui-react/symbols";
-import { AnimatedLogo } from "LLD/components/AnimatedLogo";
+import { AnimatedLogo } from "@shared/ui-animated-logo/web";
 import type { UnlockScreenViewProps } from "./types";
 
 export function UnlockScreenView({
+  theme,
+  isLogoAnimationDisabled,
   inputRef,
   password,
   isPasswordVisible,
@@ -32,7 +34,13 @@ export function UnlockScreenView({
     >
       <div className="flex w-full max-w-400 flex-col items-center gap-48">
         <div className="flex items-center justify-center text-base" data-testid="logo">
-          <AnimatedLogo collapsed width={200} height={70} />
+          <AnimatedLogo
+            collapsed
+            theme={theme}
+            disabled={isLogoAnimationDisabled}
+            width={200}
+            height={70}
+          />
         </div>
 
         <form onSubmit={onSubmit} className="flex w-full flex-col gap-32">
