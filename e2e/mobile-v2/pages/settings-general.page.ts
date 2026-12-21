@@ -23,7 +23,8 @@ export class SettingsGeneralPage {
 
   async enterNewPassword(passwordText: string) {
     await step("Enter new password", async () => {
-      await this.passwordTextInput.replaceText(passwordText, { submit: true });
+      // iOS keeps the add screen's field under the confirm screen's, which comes last
+      await this.passwordTextInput.atIndex(-1).replaceText(passwordText, { submit: true });
     });
   }
 
