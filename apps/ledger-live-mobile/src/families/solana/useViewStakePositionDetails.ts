@@ -3,9 +3,6 @@ import type { SolanaAccount } from "@ledgerhq/live-common/families/solana/types"
 import { useStakePositionOpener } from "@features/flow-stake-position";
 import { useFeature } from "@features/platform-feature-flags";
 
-/** The row action that opens a delegation in the stake position sheet. */
-export const VIEW_STAKE_POSITION_DETAILS = "VIEW_STAKE_POSITION_DETAILS";
-
 /**
  * Opens a delegation of the account page in the stake position sheet. Undefined while the entry
  * is off: it needs the flag's `accountPage` param and a mainnet account. Remote flag values are
