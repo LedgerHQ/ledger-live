@@ -30,7 +30,7 @@ const Switch = ({ checked, onChange, disabled, label, testID }: SwitchProps): JS
   }, [checked, disabled, onChange]);
 
   return (
-    <Pressable onPress={handlePress}>
+    <Pressable onPress={handlePress} accessible={false}>
       <NativeSwitch
         trackColor={{
           false: colors.neutral.c50,
