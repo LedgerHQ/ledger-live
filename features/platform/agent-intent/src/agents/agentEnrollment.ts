@@ -6,11 +6,13 @@ import {
   AgentDeviceStepsMissingError,
   AgentDeviceStepExpiredError,
   AgentDeviceStepsRunningError,
+  AgentDescriptionUnsupportedError,
   AgentEnrollmentClosedError,
   AgentEnrollmentCommittedError,
   AgentEnrollmentInProgressError,
   AgentEnrollmentRejectedError,
   AgentEnvironmentMismatchError,
+  AgentNameUnsupportedError,
   AgentRecoveryTrustchainMismatchError,
   AgentRelayError,
   AgentRequestExpiredError,
@@ -26,7 +28,12 @@ import {
   type PossibleCommitStorePort,
 } from "../ports/agents";
 import type { IdentityStorePort } from "../ports/identityStore";
-import { isAgentRecoveryRequest, type AgentLinkRequest } from "./agentLink";
+import {
+  agentNameProblem,
+  isAgentRecoveryRequest,
+  isStorableAgentDescription,
+  type AgentLinkRequest,
+} from "./agentLink";
 import type { AgentAccessStatus } from "./agentRemoval";
 import { assertLedgerSyncContext, grantApp16Access } from "../internals/app16AgentAccess";
 import { addAgentToApp18, assertAgentAccessCurrent } from "../internals/app18AgentAccess";
@@ -57,11 +64,21 @@ export type AgentDeviceStepsInput = {
   readonly ledgerSync?: LedgerSyncContext;
   /** Whether the agent already holds account access, as the agents list knows it; a recovery ignores it. */
   readonly app16: AgentAccessStatus;
+  /** The name the user confirmed (the link's when absent): see the README. */
+  readonly name?: string;
+};
+
+/** What the user changed before approving; `saveProfile` keeps the link's values otherwise. */
+export type AgentProfileOptions = {
+  readonly iconRef?: string;
+  readonly description?: string;
 };
 
 export type AgentDeviceStepsResult = {
   readonly app18: App18AgentAccess;
   readonly accountAccess?: App16AccountAccess;
+  /** The member name these steps used, which an earlier write may have fixed. */
+  readonly name: string;
 };
 
 export type AgentEnrollment = {
@@ -72,7 +89,7 @@ export type AgentEnrollment = {
     session: AgentDeviceSession,
     input: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult>;
-  saveProfile(options?: { readonly iconRef?: string }): Promise<void>;
+  saveProfile(options?: AgentProfileOptions): Promise<void>;
   deliver(): Promise<void>;
   /** The agent's accesses as the agents list knows them: a rejection needs both missing. */
   reject(status: {
@@ -321,10 +338,16 @@ function startAgentEnrollment(
 
   const run = async (
     session: AgentDeviceSession,
-    { identity, environment, ledgerSync, app16 }: AgentDeviceStepsInput,
+    { identity, environment, ledgerSync, app16, name }: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult> => {
     // The agent checks the environment of the access it gets against the one it signed.
     if (environment !== request.channel.environment) throw new AgentEnvironmentMismatchError();
+    if (name !== undefined) {
+      const problem = agentNameProblem(name);
+      if (problem !== undefined) throw new AgentNameUnsupportedError(problem);
+      // A reused App-18 stream wrote nothing, so only a possible write fixes the name.
+      if (!deviceWriteMayHaveCommitted && !grantMayHaveCommittedHere) agent.name = name;
+    }
     knownAccountAccess = app16;
     const rootId = app18?.trustchainId ?? identity.trustchain.rootId;
     const sharing = !recovery && ledgerSync !== undefined && accountAccess === undefined;
@@ -359,7 +382,7 @@ function startAgentEnrollment(
       await assertApp18Current(app18);
     }
     stepsSucceeded = true;
-    return { app18, ...(accountAccess && { accountAccess }) };
+    return { app18, ...(accountAccess && { accountAccess }), name: agent.name };
   };
 
   const rejectOnce = async (status: {
@@ -422,10 +445,10 @@ function startAgentEnrollment(
     }
   };
 
-  const saveProfileOnce = async (options: { readonly iconRef?: string }): Promise<void> => {
+  const saveProfileOnce = async (options: AgentProfileOptions): Promise<void> => {
     const profile = {
-      name: request.name,
-      description: request.description,
+      name: agent.name,
+      description: options.description ?? request.description,
       source: request.source,
       ...(options.iconRef !== undefined && { iconRef: options.iconRef }),
     };
@@ -473,6 +496,9 @@ function startAgentEnrollment(
       if (running !== undefined) return Promise.reject(new AgentDeviceStepsRunningError());
       if (app18 === undefined || !stepsSucceeded) {
         return Promise.reject(new AgentDeviceStepsMissingError());
+      }
+      if (options.description !== undefined && !isStorableAgentDescription(options.description)) {
+        return Promise.reject(new AgentDescriptionUnsupportedError());
       }
       const saving = saveProfileOnce(options).finally(() => profileSaves.delete(saving));
       profileSaves.add(saving);
