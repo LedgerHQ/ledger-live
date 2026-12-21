@@ -1,7 +1,13 @@
 import React, { useCallback, useState } from "react";
-import type { LayoutChangeEvent, NativeSyntheticEvent, TextLayoutEventData } from "react-native";
+import {
+  useWindowDimensions,
+  type LayoutChangeEvent,
+  type NativeSyntheticEvent,
+  type TextLayoutEventData,
+} from "react-native";
 import { Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
 import { Warning } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -15,41 +21,23 @@ import type { RefreshStatus } from "./types";
 const FADE_DURATION_MS = 300;
 const SHOW_DELAY_MS = 32;
 
-const innerStyle = {
-  paddingTop: 32,
-  paddingBottom: 8,
-  paddingHorizontal: 16,
-  position: "absolute" as const,
-  top: 0,
-  left: 0,
-  right: 0,
-  alignItems: "center" as const,
-  flexDirection: "row" as const,
-  justifyContent: "center" as const,
-  gap: 8,
-};
+type StatusTextProps = Readonly<{ testID: string; children: string }>;
 
-const StatusText = ({ testID, children }: { testID: string; children: string }) => {
-  const [fit, setFit] = useState<{ text: string; width: number }>();
+const FittedText = ({ testID, children }: StatusTextProps) => {
+  const [fitWidth, setFitWidth] = useState<number>();
 
-  const onTextLayout = useCallback(
-    (event: NativeSyntheticEvent<TextLayoutEventData>) => {
-      const width = Math.ceil(Math.max(...event.nativeEvent.lines.map(line => line.width)));
-      setFit(previous =>
-        previous?.text === children && previous.width === width
-          ? previous
-          : { text: children, width },
-      );
-    },
-    [children],
-  );
+  const onTextLayout = useCallback((event: NativeSyntheticEvent<TextLayoutEventData>) => {
+    const { lines } = event.nativeEvent;
+    if (lines.length === 0) return;
+    setFitWidth(Math.ceil(Math.max(...lines.map(line => line.width))));
+  }, []);
 
   return (
     <Text
       testID={testID}
       typography="body2"
       lx={{ color: "base", flexShrink: 1, textAlign: "center" }}
-      style={fit?.text === children ? { width: fit.width } : undefined}
+      style={{ width: fitWidth }}
       onTextLayout={onTextLayout}
     >
       {children}
@@ -57,33 +45,47 @@ const StatusText = ({ testID, children }: { testID: string; children: string }) 
   );
 };
 
+const StatusText = ({ testID, children }: StatusTextProps) => {
+  const { width, fontScale } = useWindowDimensions();
+  return (
+    <FittedText key={`${width}-${fontScale}-${children}`} testID={testID}>
+      {children}
+    </FittedText>
+  );
+};
+
 type Props = RefreshStatus & Readonly<{ testID: string }>;
 
 export const RefreshStatusView = ({ isVisible, isRefreshing, outcome, labels, testID }: Props) => {
-  const opacity = useSharedValue(0);
-  const height = useSharedValue(0);
-  const contentOpacity = useSharedValue(1);
+  const progress = useSharedValue(0);
   const [contentHeight, setContentHeight] = useState(0);
+  const contentOpacity = useSharedValue(1);
 
-  const onContentLayout = useCallback((event: LayoutChangeEvent) => {
-    setContentHeight(event.nativeEvent.layout.height);
-  }, []);
-
-  useAnimatedReaction(
-    () => (isVisible ? contentHeight : 0),
-    targetHeight => {
-      height.value = isVisible
-        ? withDelay(SHOW_DELAY_MS, withTiming(targetHeight, { duration: FADE_DURATION_MS }))
-        : withTiming(0, { duration: FADE_DURATION_MS });
-    },
+  const styles = useStyleSheet(
+    theme => ({
+      wrapper: { overflow: "hidden" as const },
+      content: {
+        position: "absolute" as const,
+        top: 0,
+        left: 0,
+        right: 0,
+        flexDirection: "row" as const,
+        alignItems: "center" as const,
+        justifyContent: "center" as const,
+        gap: theme.spacings.s8,
+        paddingTop: theme.spacings.s32,
+        paddingBottom: theme.spacings.s8,
+        paddingHorizontal: theme.spacings.s16,
+      },
+    }),
+    [],
   );
 
   useAnimatedReaction(
     () => isVisible,
     visible => {
-      opacity.value = visible
-        ? withDelay(SHOW_DELAY_MS, withTiming(1, { duration: FADE_DURATION_MS }))
-        : withTiming(0, { duration: FADE_DURATION_MS });
+      const timing = withTiming(visible ? 1 : 0, { duration: FADE_DURATION_MS });
+      progress.value = visible ? withDelay(SHOW_DELAY_MS, timing) : timing;
     },
   );
 
@@ -96,21 +98,18 @@ export const RefreshStatusView = ({ isVisible, isRefreshing, outcome, labels, te
     },
   );
 
-  const animatedStyle = useAnimatedStyle(
-    () => ({
-      height: height.value,
-      opacity: opacity.value,
-      overflow: "hidden",
-    }),
-    [height, opacity],
-  );
+  const onContentLayout = useCallback((event: LayoutChangeEvent) => {
+    setContentHeight(event.nativeEvent.layout.height);
+  }, []);
 
-  const contentAnimatedStyle = useAnimatedStyle(
-    () => ({
-      opacity: contentOpacity.value,
-    }),
-    [contentOpacity],
-  );
+  const animatedStyle = useAnimatedStyle(() => ({
+    height: progress.value * contentHeight,
+    opacity: progress.value,
+  }));
+
+  const contentAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: contentOpacity.value,
+  }));
 
   const getContent = () => {
     if (isRefreshing) {
@@ -152,10 +151,15 @@ export const RefreshStatusView = ({ isVisible, isRefreshing, outcome, labels, te
     return null;
   };
 
+  const content = getContent();
+
   return (
-    <Animated.View style={animatedStyle} testID={testID}>
-      <Animated.View style={[innerStyle, contentAnimatedStyle]} onLayout={onContentLayout}>
-        {getContent()}
+    <Animated.View style={[styles.wrapper, animatedStyle]} testID={testID}>
+      <Animated.View
+        style={[styles.content, contentAnimatedStyle]}
+        onLayout={content ? onContentLayout : undefined}
+      >
+        {content}
       </Animated.View>
     </Animated.View>
   );
