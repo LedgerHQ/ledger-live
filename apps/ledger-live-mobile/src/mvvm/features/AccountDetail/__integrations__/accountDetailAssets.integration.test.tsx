@@ -6,7 +6,7 @@ import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/m
 import { maticEth, usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, DistributionItem, TokenAccount } from "@ledgerhq/types-live";
 import { render, screen, within, withFlagOverrides } from "@tests/test-renderer";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { BASE_NAVIGATOR_ID, NavigatorName, ScreenName } from "~/const";
@@ -19,6 +19,13 @@ import {
   XRP_MPT_TOKEN_ACCOUNT,
   makeFrozenTokenAccount,
 } from "~/families/xrp/__mocks__/account.mock";
+
+const mockUseDistribution = jest.fn();
+
+jest.mock("~/actions/general", () => ({
+  ...jest.requireActual("~/actions/general"),
+  useDistribution: (...args: unknown[]) => mockUseDistribution(...args),
+}));
 
 function withBalance<T extends Account | TokenAccount>(account: T, balance: string): T {
   return { ...account, balance: new BigNumber(balance), spendableBalance: new BigNumber(balance) };
@@ -36,6 +43,22 @@ const ethAccount: Account = {
     withBalance(genTokenAccount(1, ethRoot, maticEth), "0"),
   ],
 };
+const baseAccount = withBalance(
+  genAccount("account-detail-assets-base", {
+    currency: getCryptoCurrencyById("base"),
+    operationsSize: 2,
+    subAccountsCount: 0,
+  }),
+  "1000000000000000000",
+);
+const assetHubAccount = withBalance(
+  genAccount("account-detail-assets-asset-hub", {
+    currency: getCryptoCurrencyById("assethub_polkadot"),
+    operationsSize: 2,
+    subAccountsCount: 0,
+  }),
+  "10000000000",
+);
 const emptyBtcAccount = genAccount("account-detail-assets-empty", {
   currency: getCryptoCurrencyById("bitcoin"),
   operationsSize: 0,
@@ -109,6 +132,8 @@ function renderAccount(
             ...withFlag.accounts,
             active: [
               ethAccount,
+              baseAccount,
+              assetHubAccount,
               emptyBtcAccount,
               algorandAccount,
               stellarAccount,
@@ -140,6 +165,7 @@ describe("AccountDetail assets", () => {
 
   beforeEach(() => {
     savedProvider = LiveConfig.instance.provider;
+    mockUseDistribution.mockReturnValue({ list: [], bySlug: {}, isLoading: false });
   });
 
   afterEach(() => {
@@ -199,6 +225,34 @@ describe("AccountDetail assets", () => {
       `${ScreenName.AssetDetail}|${usdcToken.id}|Account`,
     );
   });
+
+  it.each([
+    ["Base", baseAccount, "ethereum"],
+    ["Asset Hub", assetHubAccount, "polkadot"],
+  ])(
+    "opens the aggregated asset detail when the coin of a %s account is pressed",
+    async (_network, account, aggregatedCurrencyId) => {
+      const item = {
+        currency: getCryptoCurrencyById(aggregatedCurrencyId),
+        accounts: [account],
+        networks: [{ currency: account.currency, accounts: [account], amount: 1, countervalue: 1 }],
+        metaCurrencyId: aggregatedCurrencyId,
+        slug: aggregatedCurrencyId,
+      } as unknown as DistributionItem;
+      mockUseDistribution.mockReturnValue({
+        list: [item],
+        bySlug: { [aggregatedCurrencyId]: item },
+        isLoading: false,
+      });
+      const { user } = renderAccount(account);
+
+      await user.press(await screen.findByTestId(`assetItem-${account.currency.name}`));
+
+      expect(await screen.findByTestId("asset-detail-target")).toHaveTextContent(
+        `${ScreenName.AssetDetail}|${aggregatedCurrencyId}|Account`,
+      );
+    },
+  );
 
   it.each([
     ["Algorand", algorandAccount],

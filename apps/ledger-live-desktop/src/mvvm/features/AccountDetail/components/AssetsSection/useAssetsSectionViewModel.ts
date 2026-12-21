@@ -27,11 +27,12 @@ import {
   useAssetAccountChainNavigate,
 } from "LLD/utils/assetAccountChain";
 import type { useLLDCoinFamily } from "~/renderer/families";
-import { useCalculateCountervalueCallback } from "~/renderer/actions/general";
+import { useCalculateCountervalueCallback, useDistribution } from "~/renderer/actions/general";
 import {
   blacklistedTokenIdsSelector,
   hideEmptyTokenAccountsSelector,
 } from "~/renderer/reducers/settings";
+import { resolveAggregatedCurrency } from "@ledgerhq/asset-aggregation/assetDistribution/index";
 import { getAccountTrackingFacts } from "../../utils/accountTracking";
 import { buildAccountAssetItems } from "../../utils/buildAccountAssetItems";
 
@@ -50,6 +51,10 @@ export function useAssetsSectionViewModel(
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const { list: distributionList } = useDistribution({
+    showEmptyAccounts: true,
+    hideEmptyTokenAccount: hideEmptyTokenAccounts,
+  });
   const { t } = useTranslation();
 
   const assetItems = useMemo(
@@ -103,12 +108,13 @@ export function useAssetsSectionViewModel(
         accountAssetClickedProps(getAccountTrackingFacts(account), original.currency.ticker),
       );
       setTrackingSource(ACCOUNT_DETAIL_PAGES.account);
-      navigate(getAssetDetailPath(original.currency.id), {
+      const assetId = resolveAggregatedCurrency(distributionList, original.currency).id;
+      navigate(getAssetDetailPath(assetId), {
         from: accountChainPageKey(account.id),
-        to: assetChainPageKey(original.currency.id),
+        to: assetChainPageKey(assetId),
       });
     },
-    [account, navigate],
+    [account, navigate, distributionList],
   );
 
   return {

@@ -3,6 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { ParamListBase } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Account } from "@ledgerhq/types-live";
+import { resolveAggregatedCurrency } from "@ledgerhq/asset-aggregation/assetDistribution/index";
 import { track } from "@shared/analytics";
 import {
   ACCOUNT_DETAIL_EVENTS,
@@ -12,7 +13,7 @@ import {
 import { useAssetDetailNavigation } from "LLM/features/AssetDetail/hooks/useAssetDetailNavigation";
 import { usePrecomputedAssetListData } from "LLM/components/AssetListItem/usePrecomputedAssetListData";
 import type { AssetListItemViewModelResult } from "LLM/components/AssetListItem/usePrecomputedAssetListData";
-import { useCalculateCountervalueCallback } from "~/actions/general";
+import { useCalculateCountervalueCallback, useDistribution } from "~/actions/general";
 import { useSelector } from "~/context/hooks";
 import perFamilyAddAssetAction from "~/generated/AddAssetAction";
 import {
@@ -44,6 +45,10 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsEnabledSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const { list: distributionList } = useDistribution({
+    showEmptyAccounts: true,
+    hideEmptyTokenAccount: hideEmptyTokenAccounts,
+  });
   const { t } = useTranslation();
 
   const assets = useMemo(
@@ -74,9 +79,12 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
         ACCOUNT_DETAIL_EVENTS.assetClicked,
         accountAssetClickedProps(getAccountTrackingFacts(account), asset.currency.ticker),
       );
-      openFromAsset({ currency: asset.currency, source: ACCOUNT_DETAIL_PAGES.account });
+      openFromAsset({
+        currency: resolveAggregatedCurrency(distributionList, asset.currency),
+        source: ACCOUNT_DETAIL_PAGES.account,
+      });
     },
-    [account, openFromAsset],
+    [account, openFromAsset, distributionList],
   );
 
   return {
