@@ -385,19 +385,37 @@ describe("genericGetAccountShape", () => {
       expect(result.readiness).toEqual(restricted);
     });
 
-    test("runs the reads for a scanned account that has no synced data yet", async () => {
+    test("runs the reads for a restored account that has never synced", async () => {
       getBridgeApiMock.mockImplementation(() => bridgeWith({}));
-      const scanned = storedAccount({
+      const restored = storedAccount({
         balance: new BigNumber(0),
         operations: [],
         operationsCount: 0,
         blockHeight: 0,
-        lastSyncDate: new Date(),
+        lastSyncDate: new Date(0),
       });
 
-      await shapeFor(scanned);
+      await shapeFor(restored);
 
       expect(getBalanceMock).toHaveBeenCalled();
+    });
+
+    test("skips and keeps the zero balance for an account that synced with no history", async () => {
+      getBridgeApiMock.mockImplementation(() => bridgeWith({}));
+      const syncedEmpty = storedAccount({
+        balance: new BigNumber(0),
+        spendableBalance: new BigNumber(0),
+        operations: [],
+        operationsCount: 0,
+        blockHeight: 0,
+        lastSyncDate: new Date(1_700_000_000_000),
+      });
+
+      const result: any = await shapeFor(syncedEmpty);
+
+      expectNoReads();
+      expect(result.readiness).toEqual(restricted);
+      expect(result.balance).toBe(syncedEmpty.balance);
     });
 
     test("runs the reads for an account cleared before the sync", async () => {

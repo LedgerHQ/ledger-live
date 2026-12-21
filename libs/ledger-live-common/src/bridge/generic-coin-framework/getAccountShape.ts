@@ -974,9 +974,12 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
         })
       : Promise.resolve(undefined);
 
+    const hasSyncedBefore = (initialAccount?.lastSyncDate?.getTime() ?? 0) > 0;
     const hasStoredData =
       initialAccount !== undefined &&
-      ((initialAccount.blockHeight ?? 0) > 0 || (initialAccount.operations?.length ?? 0) > 0);
+      ((initialAccount.blockHeight ?? 0) > 0 ||
+        (initialAccount.operations?.length ?? 0) > 0 ||
+        hasSyncedBefore);
     if (
       bridgeApi.skipsReadsWhenRestricted === true &&
       bridgeApi.getAccountReadiness &&
