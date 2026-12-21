@@ -245,6 +245,20 @@ describe("AccountDetail assets", () => {
     );
   });
 
+  it("does not load the asset grouping until a row is pressed", async () => {
+    const { user } = renderAccount(baseAccount);
+
+    const row = await screen.findByTestId(`assetItem-${baseAccount.currency.name}`);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    const requestsBeforePress = endpoints.assets.mock.calls.length;
+
+    await user.press(row);
+
+    await waitFor(() => expect(endpoints.assets).toHaveBeenCalledTimes(requestsBeforePress + 1));
+  });
+
   it("waits for the asset grouping before opening the asset detail", async () => {
     let releaseAssets: () => void = () => undefined;
     const assetsReleased = new Promise<void>(resolve => {

@@ -43,6 +43,11 @@ const baseAccount = genAccount("account-detail-assets-base", {
   operationsSize: 1,
   subAccountsCount: 0,
 });
+const distributionRequests = () =>
+  endpoints.assets.mock.calls.filter(([{ request }]) =>
+    new URL(request.url).searchParams.has("currencyIds"),
+  );
+
 const CurrentPath = () => <div data-testid="current-path">{useLocation().pathname}</div>;
 
 function renderAccount(account: Account) {
@@ -91,7 +96,9 @@ describe("AccountDetail assets section", () => {
     const section = await screen.findByTestId("account-detail-assets");
     await user.click(within(section).getByText("Ethereum"));
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/asset/ethereum");
+    await waitFor(() =>
+      expect(screen.getByTestId("current-path")).toHaveTextContent("/asset/ethereum"),
+    );
   });
 
   it("opens the asset detail of the token when its row is clicked", async () => {
@@ -100,8 +107,10 @@ describe("AccountDetail assets section", () => {
     const section = await screen.findByTestId("account-detail-assets");
     await user.click(within(section).getByText("USD Coin"));
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent(
-      `/asset/${encodeURIComponent(usdcToken.id)}`,
+    await waitFor(() =>
+      expect(screen.getByTestId("current-path")).toHaveTextContent(
+        `/asset/${encodeURIComponent(usdcToken.id)}`,
+      ),
     );
   });
 
@@ -114,6 +123,17 @@ describe("AccountDetail assets section", () => {
     await waitFor(() =>
       expect(screen.getByTestId("current-path")).toHaveTextContent("/asset/ethereum"),
     );
+  });
+
+  it("does not load the asset grouping until a row is clicked", async () => {
+    const { user } = renderAccount(baseAccount);
+
+    const section = await screen.findByTestId("account-detail-assets");
+    expect(distributionRequests()).toHaveLength(0);
+
+    await user.click(within(section).getByText(baseAccount.currency.name));
+
+    await waitFor(() => expect(distributionRequests()).toHaveLength(1));
   });
 
   it("waits for the asset grouping before opening the asset detail", async () => {

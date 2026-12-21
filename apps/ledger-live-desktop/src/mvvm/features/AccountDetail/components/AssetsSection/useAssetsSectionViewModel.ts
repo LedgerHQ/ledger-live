@@ -52,9 +52,11 @@ export function useAssetsSectionViewModel(
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const [hasPressedRow, setHasPressedRow] = useState(false);
   const { list: distributionList, isLoading: isDistributionLoading } = useDistribution({
     showEmptyAccounts: true,
     hideEmptyTokenAccount: hideEmptyTokenAccounts,
+    enabled: hasPressedRow,
   });
   const { t } = useTranslation();
 
@@ -129,13 +131,10 @@ export function useAssetsSectionViewModel(
         accountAssetClickedProps(getAccountTrackingFacts(account), original.currency.ticker),
       );
       setTrackingSource(ACCOUNT_DETAIL_PAGES.account);
-      if (isDistributionLoading) {
-        setPendingCurrency(original.currency);
-        return;
-      }
-      openAsset(original.currency);
+      setHasPressedRow(true);
+      setPendingCurrency(original.currency);
     },
-    [account, isDistributionLoading, openAsset],
+    [account],
   );
 
   return {

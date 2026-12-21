@@ -47,9 +47,11 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsEnabledSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const [hasPressedAsset, setHasPressedAsset] = useState(false);
   const { list: distributionList, isLoading: isDistributionLoading } = useDistribution({
     showEmptyAccounts: true,
     hideEmptyTokenAccount: hideEmptyTokenAccounts,
+    enabled: hasPressedAsset,
   });
   const { t } = useTranslation();
 
@@ -105,13 +107,10 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
         ACCOUNT_DETAIL_EVENTS.assetClicked,
         accountAssetClickedProps(getAccountTrackingFacts(account), asset.currency.ticker),
       );
-      if (isDistributionLoading) {
-        setPendingCurrency(asset.currency);
-        return;
-      }
-      openAsset(asset.currency);
+      setHasPressedAsset(true);
+      setPendingCurrency(asset.currency);
     },
-    [account, isDistributionLoading, openAsset],
+    [account],
   );
 
   return {
