@@ -1,5 +1,6 @@
 import React from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
 import type {
   CustomFeeInputState,
@@ -43,8 +44,14 @@ export function CustomFeesScreenView({
   suggestedLabel,
   payFeesInLabel,
 }: CustomFeesScreenViewProps) {
+  const { bottom: bottomInset } = useSafeAreaInsets();
+
   return (
-    <KeyboardAvoidingView style={styles.keyboardAvoider} behavior="padding">
+    <KeyboardAvoidingView
+      style={styles.keyboardAvoider}
+      behavior="padding"
+      keyboardVerticalOffset={-bottomInset}
+    >
       <SendFlowLayout>
         <ScrollView
           style={styles.fields}

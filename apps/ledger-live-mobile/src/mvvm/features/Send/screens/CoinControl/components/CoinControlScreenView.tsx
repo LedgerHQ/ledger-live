@@ -1,10 +1,12 @@
 import React from "react";
-import { KeyboardAvoidingView, StyleSheet } from "react-native";
-import { Box } from "@ledgerhq/lumen-ui-rnative";
+import { KeyboardAvoidingView, ScrollView, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LedgerLogo } from "@ledgerhq/lumen-ui-rnative/symbols";
+import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
 import { NetworkFeesViewModel } from "../../../types";
 import type { CoinControlDisplayData } from "@ledgerhq/live-common/bridge/descriptor/types";
 import { AmountInput } from "./AmountInput";
-import { CoinControlFooter } from "./CoinControlFooter";
+import { CoinControlSummary } from "./CoinControlSummary";
 import { StrategySelect } from "./StrategySelect";
 import { UtxoSelector } from "./UtxoSelector";
 import type { CoinControlChangeToReturnViewModel } from "@ledgerhq/live-common/flows/send/coinControl/hooks/useCoinControlScreenViewModelCore";
@@ -59,41 +61,57 @@ export function CoinControlScreenView({
   onToggleUtxoExclusion,
   hasAmount,
 }: CoinControlScreenViewProps) {
+  const { bottom: bottomInset } = useSafeAreaInsets();
+
   return (
-    <KeyboardAvoidingView style={styles.keyboardAvoider} behavior="padding">
+    <KeyboardAvoidingView
+      style={styles.keyboardAvoider}
+      behavior="padding"
+      keyboardVerticalOffset={-bottomInset}
+    >
       <SendFlowLayout>
-        <Box lx={{ marginHorizontal: "-s8", flex: 1, gap: "s16" }}>
-          <StrategySelect
-            value={utxoDisplayData?.pickingStrategyValue?.toString() ?? ""}
-            options={strategyOptionsWithLabels}
-            onValueChange={onSelectStrategy}
-            strategyLabel={strategyLabel}
-          />
-          <AmountInput
-            onAmountChange={onAmountChange}
-            amount={amountValue}
-            errorMessage={amountError}
-            amountToSendLabel={amountToSendLabel}
-          />
-          <UtxoSelector
-            utxoDisplayData={utxoDisplayData}
-            coinToSendLabel={coinToSendLabel}
-            isCustomPickingStrategy={isCustomPickingStrategy}
-            onToggleUtxoExclusion={onToggleUtxoExclusion}
-            onInfoPress={onInfoPress}
-            hasAmount={hasAmount}
-          />
-        </Box>
-        <CoinControlFooter
-          changeToReturn={changeToReturn}
-          networkFees={networkFees}
-          reviewLabel={reviewLabel}
-          reviewShowIcon={reviewShowIcon}
-          reviewDisabled={reviewDisabled}
-          reviewLoading={reviewLoading}
-          onReview={onReview}
-          onGetFunds={onGetFunds}
-        />
+        <ScrollView
+          style={styles.form}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          testID="coin-control-form"
+        >
+          <Box lx={{ marginHorizontal: "-s8", gap: "s16" }}>
+            <StrategySelect
+              value={utxoDisplayData?.pickingStrategyValue?.toString() ?? ""}
+              options={strategyOptionsWithLabels}
+              onValueChange={onSelectStrategy}
+              strategyLabel={strategyLabel}
+            />
+            <AmountInput
+              onAmountChange={onAmountChange}
+              amount={amountValue}
+              errorMessage={amountError}
+              amountToSendLabel={amountToSendLabel}
+            />
+            <UtxoSelector
+              utxoDisplayData={utxoDisplayData}
+              coinToSendLabel={coinToSendLabel}
+              isCustomPickingStrategy={isCustomPickingStrategy}
+              onToggleUtxoExclusion={onToggleUtxoExclusion}
+              onInfoPress={onInfoPress}
+              hasAmount={hasAmount}
+            />
+          </Box>
+          <CoinControlSummary changeToReturn={changeToReturn} networkFees={networkFees} />
+        </ScrollView>
+        <Button
+          appearance="base"
+          size="lg"
+          lx={{ marginTop: "s8" }}
+          onPress={reviewShowIcon ? onReview : onGetFunds}
+          disabled={reviewDisabled}
+          loading={reviewLoading}
+          icon={reviewShowIcon ? LedgerLogo : undefined}
+        >
+          {reviewLoading ? "" : reviewLabel}
+        </Button>
       </SendFlowLayout>
     </KeyboardAvoidingView>
   );
@@ -101,4 +119,5 @@ export function CoinControlScreenView({
 
 const styles = StyleSheet.create({
   keyboardAvoider: { flex: 1 },
+  form: { flex: 1 },
 });

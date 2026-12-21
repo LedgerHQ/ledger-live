@@ -15,7 +15,6 @@ import {
 import type { CoinControlDisplayData } from "@ledgerhq/live-common/bridge/descriptor/types";
 import React from "react";
 import { Check } from "@ledgerhq/lumen-ui-rnative/symbols";
-import { ScrollView } from "react-native";
 
 type UtxoSelectorProps = Readonly<{
   utxoDisplayData: CoinControlDisplayData | null;
@@ -45,14 +44,14 @@ export const UtxoSelector = ({
   );
 
   return (
-    <Box lx={{ flexDirection: "column", gap: "s8", flex: 1 }} style={{ minHeight: 0 }}>
+    <Box lx={{ flexDirection: "column", gap: "s8" }}>
       <Subheader>
         <SubheaderRow lx={{ paddingHorizontal: "s8" }}>
           <SubheaderTitle>{coinToSendLabel}</SubheaderTitle>
           <SubheaderInfo onPress={onInfoPress} />
         </SubheaderRow>
       </Subheader>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+      <Box>
         {rows.map(row => {
           const rowDisabled = row.disabled || !hasAmount;
           return (
@@ -90,7 +89,7 @@ export const UtxoSelector = ({
             </ListItem>
           );
         })}
-      </ScrollView>
+      </Box>
     </Box>
   );
 };
