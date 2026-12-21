@@ -35,6 +35,12 @@ test("rejects an amount with more decimals than the coin", () => {
   assert.throws(() => formatFilecoinDeviceAmount("0.0000000000000000001"), /more than 18/);
 });
 
+test("rejects a malformed amount instead of keeping its prefix", () => {
+  for (const amount of ["0.0001.", "0.0001.5", "1..0", ".5", "5.", "", "1e-4", "-1"]) {
+    assert.throws(() => formatFilecoinDeviceAmount(amount), /is not a decimal number/, amount);
+  }
+});
+
 test("accepts the amount on one screen", () => {
   expectFilecoinAmountOnDevice("0.0001", review());
 });

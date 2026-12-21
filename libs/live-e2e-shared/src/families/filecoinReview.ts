@@ -71,6 +71,9 @@ export function readFilecoinField({
 }
 
 export function formatFilecoinDeviceAmount(amount: string): string {
+  if (!/^\d+(?:\.\d+)?$/.test(amount)) {
+    throw new Error(`Amount ${amount} is not a decimal number`);
+  }
   const [integer, fraction = ""] = amount.split(".");
   if (fraction.length > FIL_DECIMALS) {
     throw new Error(`Amount ${amount} has more than ${FIL_DECIMALS} decimals`);
