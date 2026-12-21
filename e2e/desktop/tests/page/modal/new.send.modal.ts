@@ -711,6 +711,15 @@ export class NewSendModal extends Modal {
     await expect(this.sponsoredFailure).toContainText(message);
   }
 
+  // After a refused upload the app waits 30 seconds for the payment on chain before it gives up.
+  @step("Verify the rent payment could not be confirmed")
+  async expectPaymentUnconfirmed() {
+    await expect(this.sponsoredFailure).toContainText(
+      "We couldn't confirm your payment to Tronify yet",
+      { timeout: TIMEOUT.xxxxlarge },
+    );
+  }
+
   // The app waits two minutes for the energy before it gives up.
   @step("Verify the paid rent's energy did not arrive in time")
   async expectEnergyNotDelivered() {

@@ -1067,5 +1067,5 @@ test("should offer the TRX rent only when the coin-config asks for it", () => {
 });
 
 test("should expect Max to keep the USDT rent and its 1% margin, rounded up, off 50 USDT", () => {
-  assert.deepEqual(FAKE_TRONIFY_MAX, { rentInTrx: "50", rentInUsdt: "46.79885" });
+  assert.deepEqual(FAKE_TRONIFY_MAX, { feeInTrx: "50", rentInUsdt: "46.79885" });
 });

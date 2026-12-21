@@ -310,6 +310,15 @@ export default class NewSendFlowPage {
     await this.sponsoredFailureMessageShowing(message).waitVisible();
   }
 
+  // After a refused upload the app waits 30 seconds for the payment on chain before it gives up.
+  @Step("Verify the rent payment could not be confirmed")
+  async expectPaymentUnconfirmed() {
+    await this.sponsoredFailure.waitVisible(TIMEOUT.xxxxlarge);
+    await this.sponsoredFailureMessageShowing(
+      "We couldn't confirm your payment to Tronify yet",
+    ).waitVisible();
+  }
+
   // The app waits two minutes for the energy before it gives up.
   @Step("Verify the paid rent's energy did not arrive in time")
   async expectEnergyNotDelivered() {
