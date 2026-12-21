@@ -1,7 +1,44 @@
 import { act, renderHook } from "@testing-library/react";
+import { STORAGE_KEY, readDevToolsState, serialize } from "../../utils/devToolsStorageUtils";
 import { useWorkspaceNavigation } from "./useWorkspaceNavigation";
 
+beforeEach(() => localStorage.clear());
+
+const recentToolIds = () => readDevToolsState().recentToolIds;
+
 describe("useWorkspaceNavigation", () => {
+  describe("recent tools", () => {
+    it("records each tool opened, most recent first", () => {
+      const { result } = renderHook(() => useWorkspaceNavigation());
+      act(() => result.current.open("a"));
+      act(() => result.current.open("b"));
+      expect(recentToolIds()).toEqual(["b", "a"]);
+    });
+
+    it("records a tool opened in split", () => {
+      const { result } = renderHook(() => useWorkspaceNavigation());
+      act(() => result.current.open("a"));
+      act(() => result.current.open("b", { split: true }));
+      expect(recentToolIds()).toEqual(["b", "a"]);
+    });
+
+    it("does not record a tab focused, a split toggled or a tool closed", () => {
+      localStorage.setItem(STORAGE_KEY, serialize({ recentToolIds: ["c"] }));
+      const { result } = renderHook(() =>
+        useWorkspaceNavigation({ tabs: ["a", "b"], active: "a" }),
+      );
+      act(() => result.current.focus("b"));
+      act(() => result.current.toggleSplit());
+      act(() => result.current.close("a"));
+      expect(recentToolIds()).toEqual(["c"]);
+    });
+
+    it("does not record the tabs it starts from", () => {
+      renderHook(() => useWorkspaceNavigation({ tabs: ["a"], active: "a" }));
+      expect(recentToolIds()).toBeUndefined();
+    });
+  });
+
   it("starts with no tab open", () => {
     const { result } = renderHook(() => useWorkspaceNavigation());
     expect(result.current.tabs).toEqual([]);

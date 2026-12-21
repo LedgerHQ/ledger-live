@@ -5,10 +5,14 @@ import {
   workspaceNavigationSlice,
   type WorkspaceNavigationState,
 } from "../state/workspaceNavigationSlice";
+import { addRecentTool } from "./useRecentTools";
 
 const { actions, reducer } = workspaceNavigationSlice;
 
-/** The workspace's open tools, held in memory: no store, the URL takes over later. */
+/**
+ * The workspace's open tools, held in memory until the URL takes over. Every tool opened, in the
+ * main pane or in split, joins the recent tools.
+ */
 export function useWorkspaceNavigation(
   initialState: WorkspaceNavigationState = workspaceNavigationInitialState,
 ) {
@@ -16,7 +20,10 @@ export function useWorkspaceNavigation(
 
   const handlers = useMemo(
     () => ({
-      open: (...args: Parameters<typeof actions.open>) => dispatch(actions.open(...args)),
+      open: (...args: Parameters<typeof actions.open>) => {
+        addRecentTool(args[0]);
+        dispatch(actions.open(...args));
+      },
       close: (id: ToolId) => dispatch(actions.close(id)),
       focus: (id: ToolId) => dispatch(actions.focus(id)),
       toggleSplit: () => dispatch(actions.toggleSplit()),
