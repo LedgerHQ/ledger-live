@@ -111,26 +111,39 @@ describe("useAvatarPickerViewModel", () => {
     jest.useRealTimers();
   });
 
-  it("sends no request while the picker is closed, one when it opens, none when it reopens", async () => {
-    const manifestRequested = jest.fn();
-    server.use(
-      http.get(MANIFEST_URL, () => {
-        manifestRequested();
-        return HttpResponse.json(manifest);
-      }),
-    );
-    const { result, rerender } = renderPicker(undefined, false);
-    await jest.runOnlyPendingTimersAsync();
-    expect(manifestRequested).not.toHaveBeenCalled();
+  describe("when the picker opens and closes", () => {
+    const manifestEndpoint = jest.fn<Response, []>();
 
-    rerender({ isOpen: true });
-    await waitFor(() => expect(result.current.status).toBe("ready"));
-    expect(manifestRequested).toHaveBeenCalledTimes(1);
+    beforeEach(() => {
+      manifestEndpoint.mockReset().mockImplementation(() => HttpResponse.json(manifest));
+      server.use(http.get(MANIFEST_URL, manifestEndpoint));
+    });
 
-    rerender({ isOpen: false });
-    rerender({ isOpen: true });
-    expect(result.current.status).toBe("ready");
-    expect(manifestRequested).toHaveBeenCalledTimes(1);
+    it("should send no request while the picker is closed", async () => {
+      renderPicker(undefined, false);
+      await jest.runOnlyPendingTimersAsync();
+
+      expect(manifestEndpoint).not.toHaveBeenCalled();
+    });
+
+    it("should send one request when the picker opens", async () => {
+      const { result, rerender } = renderPicker(undefined, false);
+
+      rerender({ isOpen: true });
+
+      await waitFor(() => expect(result.current.status).toBe("ready"));
+      expect(manifestEndpoint).toHaveBeenCalledTimes(1);
+    });
+
+    it("should offer the options at once without a new request when the picker reopens", async () => {
+      const { result, rerender } = await renderReadyPicker();
+
+      rerender({ isOpen: false });
+      rerender({ isOpen: true });
+
+      expect(result.current.status).toBe("ready");
+      expect(manifestEndpoint).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("offers no option while the catalogue loads", () => {

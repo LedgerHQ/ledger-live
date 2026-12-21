@@ -1,6 +1,6 @@
 import React, { type ReactNode } from "react";
 import { configureStore } from "@reduxjs/toolkit";
-import { cleanup, renderHook, waitFor } from "@testing-library/react-native";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { Provider } from "react-redux";
@@ -29,6 +29,13 @@ function makeWrapper() {
   return ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
 }
 
+function renderToggled(initialIsEnabled: boolean) {
+  return renderHook(({ isEnabled }: { isEnabled: boolean }) => useAvatarCatalogue({ isEnabled }), {
+    wrapper: makeWrapper(),
+    initialProps: { isEnabled: initialIsEnabled },
+  });
+}
+
 describe("useAvatarCatalogue", () => {
   const server = setupServer();
 
@@ -47,30 +54,43 @@ describe("useAvatarCatalogue", () => {
     server.close();
   });
 
-  it("sends no request while it is disabled, one when it is enabled, none again on reuse", async () => {
-    const manifestRequested = jest.fn();
-    server.use(
-      http.get(MANIFEST_URL, () => {
-        manifestRequested();
-        return HttpResponse.json({ icons: ["user"], colors: ["black"] });
-      }),
-    );
-    const { result, rerender } = renderHook(
-      ({ isEnabled }: { isEnabled: boolean }) => useAvatarCatalogue({ isEnabled }),
-      { wrapper: makeWrapper(), initialProps: { isEnabled: false } },
-    );
+  describe("when it is toggled", () => {
+    const manifestEndpoint = jest.fn<Response, []>();
 
-    expect(result.current).toEqual({ status: "loading" });
-    expect(manifestRequested).not.toHaveBeenCalled();
+    beforeEach(() => {
+      manifestEndpoint
+        .mockReset()
+        .mockImplementation(() => HttpResponse.json({ icons: ["user"], colors: ["black"] }));
+      server.use(http.get(MANIFEST_URL, manifestEndpoint));
+    });
 
-    rerender({ isEnabled: true });
-    await waitFor(() => expect(result.current.status).toBe("ready"));
-    expect(manifestRequested).toHaveBeenCalledTimes(1);
+    it("should send no request and stay loading while disabled", async () => {
+      const { result } = renderToggled(false);
+      await act(() => new Promise(resolve => setTimeout(resolve, 100)));
 
-    rerender({ isEnabled: false });
-    rerender({ isEnabled: true });
-    await waitFor(() => expect(result.current.status).toBe("ready"));
-    expect(manifestRequested).toHaveBeenCalledTimes(1);
+      expect(result.current).toEqual({ status: "loading" });
+      expect(manifestEndpoint).not.toHaveBeenCalled();
+    });
+
+    it("should send one request when it gets enabled", async () => {
+      const { result, rerender } = renderToggled(false);
+
+      rerender({ isEnabled: true });
+
+      await waitFor(() => expect(result.current.status).toBe("ready"));
+      expect(manifestEndpoint).toHaveBeenCalledTimes(1);
+    });
+
+    it("should serve the cached manifest at once when it gets enabled again", async () => {
+      const { result, rerender } = renderToggled(true);
+      await waitFor(() => expect(result.current.status).toBe("ready"));
+
+      rerender({ isEnabled: false });
+      rerender({ isEnabled: true });
+
+      expect(result.current.status).toBe("ready");
+      expect(manifestEndpoint).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("is loading until the manifest arrives", () => {
