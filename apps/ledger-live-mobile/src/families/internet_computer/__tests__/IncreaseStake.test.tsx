@@ -4,7 +4,7 @@ import type {
   ICPNeuron,
   Transaction,
 } from "@ledgerhq/live-common/families/internet_computer/types";
-import { fireEvent, render, screen, waitFor } from "@tests/test-renderer";
+import { fireEvent, render, screen, waitFor, within } from "@tests/test-renderer";
 import BigNumber from "bignumber.js";
 import React from "react";
 import IncreaseStake from "../NeuronManageFlow/IncreaseStake";
@@ -51,6 +51,20 @@ const renderScreen = () =>
   );
 
 describe("IncreaseStake", () => {
+  it("scrolls the stake notice with the fields while Continue stays pinned below them", async () => {
+    const notice = Object.assign(new Error("ICPIncreaseStakeWarning"), {
+      name: "ICPIncreaseStakeWarning",
+    });
+    status = { errors: {}, warnings: { staking: notice } };
+    renderScreen();
+
+    const form = within(await screen.findByTestId("icp-increase-stake-form"));
+
+    expect(form.getByText("This adds to a locked stake")).toBeVisible();
+    expect(form.queryByTestId("icp-continue-button")).toBeNull();
+    expect(screen.getByTestId("icp-continue-button")).toBeVisible();
+  });
+
   describe("with the keyboard open", () => {
     afterEach(() => {
       jest.restoreAllMocks();

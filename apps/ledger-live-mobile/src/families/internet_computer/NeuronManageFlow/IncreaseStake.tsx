@@ -4,7 +4,7 @@ import type { Transaction } from "@ledgerhq/live-common/families/internet_comput
 import { Flex, Text } from "@ledgerhq/native-ui";
 import BigNumber from "bignumber.js";
 import React, { useCallback, useContext } from "react";
-import { KeyboardAvoidingView } from "react-native";
+import { KeyboardAvoidingView, ScrollView } from "react-native";
 import { HeaderHeightContext } from "@react-navigation/elements";
 import CurrencyUnitValue from "~/components/CurrencyUnitValue";
 import SafeAreaView from "~/components/SafeAreaView";
@@ -13,7 +13,7 @@ import { ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
 import AmountInput from "~/screens/SendFunds/AmountInput";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
-import ActionFooter from "../components/ActionFooter";
+import { ActionFooterButton, ActionFooterNotices } from "../components/ActionFooter";
 import { useMaxSpendable } from "../useMaxSpendable";
 import { useNeuronAction } from "./useNeuronAction";
 import MissingNeuron from "./MissingNeuron";
@@ -68,35 +68,47 @@ export default function IncreaseStake({ navigation, route }: Props) {
         behavior="padding"
         keyboardVerticalOffset={headerHeight}
       >
-        <Flex flex={1} p={6} style={{ gap: 16 }}>
-          <Text variant="body" color="neutral.c70">
-            {t("internetComputer.manageNeuronFlow.increaseStake.description")}
-          </Text>
-          <AmountInput
-            account={account}
-            onChange={onChange}
-            value={amount}
-            error={amount.gt(0) ? status.errors.amount : null}
-            testID="icp-increase-stake-amount-input"
-          />
-          <Flex flexDirection="row" justifyContent="space-between">
-            <Text variant="small" color="neutral.c70">
-              {t("send.amount.available")}
+        <ScrollView
+          style={{ flex: 1 }}
+          keyboardShouldPersistTaps="handled"
+          testID="icp-increase-stake-form"
+        >
+          <Flex p={6} style={{ gap: 16 }}>
+            <Text variant="body" color="neutral.c70">
+              {t("internetComputer.manageNeuronFlow.increaseStake.description")}
             </Text>
-            {maxSpendable ? (
-              <Text variant="small" fontWeight="semiBold" color="neutral.c70">
-                <CurrencyUnitValue disableRounding showCode unit={unit} value={maxSpendable} />
+            <AmountInput
+              account={account}
+              onChange={onChange}
+              value={amount}
+              error={amount.gt(0) ? status.errors.amount : null}
+              testID="icp-increase-stake-amount-input"
+            />
+            <Flex flexDirection="row" justifyContent="space-between">
+              <Text variant="small" color="neutral.c70">
+                {t("send.amount.available")}
               </Text>
-            ) : null}
+              {maxSpendable ? (
+                <Text variant="small" fontWeight="semiBold" color="neutral.c70">
+                  <CurrencyUnitValue disableRounding showCode unit={unit} value={maxSpendable} />
+                </Text>
+              ) : null}
+            </Flex>
+            <ActionFooterNotices
+              status={status}
+              bridgePending={bridgePending}
+              pristineField={amount.eq(0) ? "amount" : undefined}
+            />
           </Flex>
+        </ScrollView>
+        <Flex p={6}>
+          <ActionFooterButton
+            status={status}
+            bridgePending={bridgePending}
+            onContinue={continueToDevice}
+            canContinue={amount.gt(0)}
+          />
         </Flex>
-        <ActionFooter
-          status={status}
-          bridgePending={bridgePending}
-          onContinue={continueToDevice}
-          canContinue={amount.gt(0)}
-          pristineField={amount.eq(0) ? "amount" : undefined}
-        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

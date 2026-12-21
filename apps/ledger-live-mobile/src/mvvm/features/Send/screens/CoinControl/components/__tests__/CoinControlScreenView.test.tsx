@@ -1,6 +1,6 @@
 import React from "react";
 import { Keyboard, Platform } from "react-native";
-import { fireEvent, render, screen } from "@tests/test-renderer";
+import { fireEvent, render, screen, within } from "@tests/test-renderer";
 import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { CoinControlScreenView } from "../CoinControlScreenView";
 
@@ -76,5 +76,32 @@ describe("CoinControlScreenView review", () => {
     fireEvent.press(screen.getByText("Review"));
 
     expect(calls).toEqual(["dismiss", "review"]);
+  });
+});
+
+describe("CoinControlScreenView summary", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("pins the change and fee rows above Review while the keyboard is closed", () => {
+    renderScreen();
+
+    expect(
+      within(screen.getByTestId("coin-control-form")).queryByTestId("coin-control-summary"),
+    ).toBeNull();
+    expect(screen.getByTestId("coin-control-summary")).toBeVisible();
+  });
+
+  it("scrolls the change and fee rows with the form while the keyboard is up", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    const showKeyboard = mockKeyboardEvents();
+    renderScreen();
+
+    await showKeyboard();
+
+    expect(
+      within(screen.getByTestId("coin-control-form")).getByTestId("coin-control-summary"),
+    ).toBeVisible();
   });
 });

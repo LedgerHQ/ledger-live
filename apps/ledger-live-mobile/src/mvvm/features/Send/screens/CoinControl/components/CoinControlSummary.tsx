@@ -12,7 +12,7 @@ type CoinControlSummaryProps = Readonly<{
 
 export function CoinControlSummary({ changeToReturn, networkFees }: CoinControlSummaryProps) {
   return (
-    <Box lx={{ paddingVertical: "s8" }}>
+    <Box lx={{ paddingVertical: "s8" }} testID="coin-control-summary">
       <Divider />
       <ChangeToReturn changeToReturn={changeToReturn} />
       <NetworkFeesRow viewModel={networkFees} />

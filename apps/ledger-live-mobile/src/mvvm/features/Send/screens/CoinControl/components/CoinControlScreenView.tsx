@@ -1,5 +1,6 @@
 import React, { useCallback } from "react";
-import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from "react-native";
+import { useKeyboardVisible } from "~/logic/keyboardVisible";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LedgerLogo } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { Box, Button } from "@ledgerhq/lumen-ui-rnative";
@@ -62,6 +63,10 @@ export function CoinControlScreenView({
   hasAmount,
 }: CoinControlScreenViewProps) {
   const { bottom: bottomInset } = useSafeAreaInsets();
+  const { isKeyboardVisible } = useKeyboardVisible({
+    eventTiming: Platform.OS === "ios" ? "will" : "did",
+  });
+  const summary = <CoinControlSummary changeToReturn={changeToReturn} networkFees={networkFees} />;
   const onReviewPress = reviewShowIcon ? onReview : onGetFunds;
   const handleReviewPress = useCallback(() => {
     Keyboard.dismiss();
@@ -77,7 +82,6 @@ export function CoinControlScreenView({
       <SendFlowLayout>
         <ScrollView
           style={styles.form}
-          contentContainerStyle={styles.formContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -105,10 +109,9 @@ export function CoinControlScreenView({
               hasAmount={hasAmount}
             />
           </Box>
-          <View style={styles.summary}>
-            <CoinControlSummary changeToReturn={changeToReturn} networkFees={networkFees} />
-          </View>
+          {isKeyboardVisible ? summary : null}
         </ScrollView>
+        {isKeyboardVisible ? null : summary}
         <Button
           appearance="base"
           size="lg"
@@ -128,6 +131,4 @@ export function CoinControlScreenView({
 const styles = StyleSheet.create({
   keyboardAvoider: { flex: 1 },
   form: { flex: 1 },
-  formContent: { flexGrow: 1 },
-  summary: { marginTop: "auto" },
 });
