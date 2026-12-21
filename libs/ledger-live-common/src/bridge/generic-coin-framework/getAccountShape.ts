@@ -992,6 +992,13 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     const bridgeApi = await getBridgeApi(currency, network);
     // A listed currency reads its balances and history from the account module.
     const viaModule = usesAccountModule(currency);
+    // The account module reads balances and history itself: these switches serve the coin module only.
+    const coinSync: Partial<
+      Pick<
+        typeof bridgeApi,
+        "balanceOptions" | "syncsHistoryOnStateChange" | "balanceListsEveryToken"
+      >
+    > = viaModule ? {} : bridgeApi;
 
     const chainSpecificValidation = bridgeApi.getChainSpecificRules;
     if (chainSpecificValidation) {
@@ -1074,9 +1081,8 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // lists every token (see `balanceListsEveryToken`): the sync resumes from its watermark unless
     // a held token became newly listed. Any other change still resyncs from scratch.
     const tokenListChangeOnly =
-      !viaModule &&
-      bridgeApi.balanceListsEveryToken === true &&
-      !bridgeApi.balanceOptions &&
+      coinSync.balanceListsEveryToken === true &&
+      !coinSync.balanceOptions &&
       !!initialAccount?.blockHeight &&
       initialAccount.syncHash !== syncHash &&
       isTokenListChangeOnly(initialAccount.syncHash, bridgeApi.syncVersion);
@@ -1084,8 +1090,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // resync from scratch: its history stays empty until its balance moves. A cleared cache resets
     // the last sync to the epoch and keeps the balance: it is not a sync that read an empty history.
     const storedEmptyAccount =
-      !viaModule &&
-      bridgeApi.syncsHistoryOnStateChange === true &&
+      coinSync.syncsHistoryOnStateChange === true &&
       !!initialAccount &&
       !initialAccount.blockHeight &&
       initialAccount.syncHash === syncHash &&
@@ -1102,7 +1107,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // may add more at the same or a lower height after it.
     // A failed confirmation keeps that height for its retry.
     const confirmFromHeight =
-      bridgeApi.syncsHistoryOnStateChange === true
+      coinSync.syncsHistoryOnStateChange === true
         ? initialAccount?.historyRecheck?.minHeight
         : undefined;
     let minHeight = syncFromScratch ? 0 : (confirmFromHeight ?? (oldOps[0]?.blockHeight ?? 0) + 1);
@@ -1119,9 +1124,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // Assigned onto a typed object, never spread into a literal: a spread escapes
     // excess-property checking, so this would compile against a framework without the fields and
     // ship as a silent no-op.
-    let balanceOptions: BalanceOptions | undefined = viaModule
-      ? undefined
-      : bridgeApi.balanceOptions;
+    let balanceOptions: BalanceOptions | undefined = coinSync.balanceOptions;
     if (balanceOptions && !syncFromScratch) {
       // Assets this account already stores, so the module scans from the watermark instead of the
       // whole history and still returns a balance for a token last moved below it.
@@ -1167,7 +1170,7 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
       });
     // Only a family that opts in reads the account state to decide whether its history moved. These
     // options never go through `bridgeApi.balanceOptions`: declaring those switches the token scan on.
-    let stateDriven = !viaModule && bridgeApi.syncsHistoryOnStateChange === true;
+    let stateDriven = coinSync.syncsHistoryOnStateChange === true;
     const storedValidatorIds =
       initialAccount && bridgeApi.getKnownValidatorIds
         ? bridgeApi.getKnownValidatorIds(initialAccount)
