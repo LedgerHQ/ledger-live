@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { Utxo } from "@ledgerhq/account-module-utxo";
+import type { Utxo } from "@ledgerhq/account-module-holdings";
 import type { BitcoinOutput, BitcoinResources } from "@ledgerhq/coin-bitcoin/types";
 
 function toBitcoinOutput(utxo: Utxo): BitcoinOutput {

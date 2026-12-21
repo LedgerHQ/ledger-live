@@ -869,11 +869,11 @@ overrides:
   '@jest/types': 30.5.1
   expect: 30.5.2
   '@ledgerhq/account-module-framework': file:./.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
-  '@ledgerhq/account-module-single-address': file:./.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
-  '@ledgerhq/account-module-utxo': file:./.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
-  '@ledgerhq/account-module-framework>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
-  '@ledgerhq/account-module-single-address>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
-  '@ledgerhq/account-module-utxo>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+  '@ledgerhq/account-module-base': file:./.account-module-tarballs/ledgerhq-account-module-base-0.0.0.tgz
+  '@ledgerhq/account-module-holdings': file:./.account-module-tarballs/ledgerhq-account-module-holdings-0.0.0.tgz
+  '@ledgerhq/account-module-framework>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz
+  '@ledgerhq/account-module-base>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz
+  '@ledgerhq/account-module-holdings>@ledgerhq/coin-module-framework': file:./.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz
   pretty-format@^30.0.0: 30.5.1
   '@polkadot/rpc-provider>@polkadot/types-support': '-'
   '@polkadot/rpc-provider>mock-socket': '-'
@@ -17705,15 +17705,15 @@ importers:
       '@features/platform-coin-modules':
         specifier: workspace:*
         version: link:../coin-modules
+      '@ledgerhq/account-module-base':
+        specifier: file:../../../.account-module-tarballs/ledgerhq-account-module-base-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-base-0.0.0.tgz
       '@ledgerhq/account-module-framework':
         specifier: file:../../../.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
         version: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
-      '@ledgerhq/account-module-single-address':
-        specifier: file:../../../.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
-        version: file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
-      '@ledgerhq/account-module-utxo':
-        specifier: file:../../../.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
-        version: file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
+      '@ledgerhq/account-module-holdings':
+        specifier: file:../../../.account-module-tarballs/ledgerhq-account-module-holdings-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-holdings-0.0.0.tgz
       '@ledgerhq/coin-module-framework':
         specifier: 'catalog:'
         version: 13.9.0
@@ -25008,15 +25008,15 @@ importers:
       '@features/platform-wallet-api-signature-cancel':
         specifier: workspace:^
         version: link:../../features/platform/wallet-api-signature-cancel
+      '@ledgerhq/account-module-base':
+        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-base-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-base-0.0.0.tgz
       '@ledgerhq/account-module-framework':
         specifier: file:../../.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
         version: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
-      '@ledgerhq/account-module-single-address':
-        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
-        version: file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz
-      '@ledgerhq/account-module-utxo':
-        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
-        version: file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz
+      '@ledgerhq/account-module-holdings':
+        specifier: file:../../.account-module-tarballs/ledgerhq-account-module-holdings-0.0.0.tgz
+        version: file:.account-module-tarballs/ledgerhq-account-module-holdings-0.0.0.tgz
       '@ledgerhq/asset-aggregation':
         specifier: workspace:^
         version: link:../asset-aggregation
@@ -34503,16 +34503,16 @@ packages:
     resolution: {integrity: sha512-WPXQUaAeAMVaLTEFpoq3T2O1C+FstkjJnDQqy95Ck1UdILajsRhu6mhJ8H2f4NFPRBoCNN+qywTJfq/gGki5mw==}
     engines: {node: '>= 8.0.0'}
 
+  '@ledgerhq/account-module-base@file:.account-module-tarballs/ledgerhq-account-module-base-0.0.0.tgz':
+    resolution: {integrity: sha512-37ALT7OU0x2yZuKn27xZ6p6itZm1FGQz9FPl0a3CIdmU3VWbMGDw1yto2Fv7tKuaxLFgWggN1Wtr+Kqtp3jwOQ==, tarball: file:.account-module-tarballs/ledgerhq-account-module-base-0.0.0.tgz}
+    version: 0.0.0
+
   '@ledgerhq/account-module-framework@file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz':
-    resolution: {integrity: sha512-CBY7z1vSb5C/xCdh1vVthb36a2uHPHJJlpBUCpLpKC1R4Eu1GPu9mJHITsdjrAEiwCwJHYhDv0/fpv6vfPxNNg==, tarball: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz}
+    resolution: {integrity: sha512-Ptk/QGNLPFpagtONpkzIzULTsOrGK0+aRNVm+qkRmv3cwRkokRkMeUYGRBUWxEknb/cIFIgepiFnpOL4IkMwBQ==, tarball: file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz}
     version: 0.0.0
 
-  '@ledgerhq/account-module-single-address@file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz':
-    resolution: {integrity: sha512-HzgA/z3F5Qedj6VNL+H0q0lDDfzXDcBNpMvF7sEVC4uq20j/lHJFiCUodNH6MQfaVziOTysM4+cnplGzlX/C/A==, tarball: file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz}
-    version: 0.0.0
-
-  '@ledgerhq/account-module-utxo@file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz':
-    resolution: {integrity: sha512-N+A2RtPFa0/fwneVw/H0Baifjr4dgXB0UIwo3PD/JOC6VlrQjQLdpMCie3WifexN0F424DM2J4HIjdSSXdU/Jg==, tarball: file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz}
+  '@ledgerhq/account-module-holdings@file:.account-module-tarballs/ledgerhq-account-module-holdings-0.0.0.tgz':
+    resolution: {integrity: sha512-ix/8L7f4dRcYwrjOcDUJhN57heiGiGtjw/4KZStCQbSyZx9GKFRTyygsT1v+lJAu1/L3AaB3qiAOgMv/sTPuuw==, tarball: file:.account-module-tarballs/ledgerhq-account-module-holdings-0.0.0.tgz}
     version: 0.0.0
 
   '@ledgerhq/agent-intent-sdk@0.4.0':
@@ -34523,7 +34523,7 @@ packages:
     resolution: {integrity: sha512-0y6WV35qZrxLbsVSRCBfGJhw1kqUvMZIsOxd1NVJrwqYwsQZybKENZzBeRIAYHBv+t4MqToeeCedmuzJo1xseQ==}
 
   '@ledgerhq/coin-bitcoin@file:.account-module-tarballs/ledgerhq-coin-bitcoin-1.5.0.tgz':
-    resolution: {integrity: sha512-T0EYu5rkJ29xE7l/x+d/SIT3d+2xG0YmoRwZxhNDiXcm+sI3hVft3CzUn2rZWLwsNJM7IGFTmsQn5HHDrgTECQ==, tarball: file:.account-module-tarballs/ledgerhq-coin-bitcoin-1.5.0.tgz}
+    resolution: {integrity: sha512-TLtzvqEch5WWArXHTz6wZRrQWH4iviQ619EhxCVYiepJHvEF2S7j9xnSqNc8XYDccwAd1CwpkCCedcSXI5UDzA==, tarball: file:.account-module-tarballs/ledgerhq-coin-bitcoin-1.5.0.tgz}
     version: 1.5.0
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
@@ -34544,9 +34544,9 @@ packages:
   '@ledgerhq/coin-module-framework@13.9.0':
     resolution: {integrity: sha512-NWJohjNjsovde0xFqTEzPrrhMJXslZTe73lPB7pgj5syGNL69sTGEPvUGBKXEwdUiHYAOaRrChKVA0uMS9OpVA==}
 
-  '@ledgerhq/coin-module-framework@file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz':
-    resolution: {integrity: sha512-Kv2mupbaHwtQAYvsydTgGVVf1jon/SYxs4o8O16ajQuvPYHtYoylgnrh+/jAsQW7B0V72iCp1xGypWYL8x0CvA==, tarball: file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz}
-    version: 13.6.0
+  '@ledgerhq/coin-module-framework@file:.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz':
+    resolution: {integrity: sha512-+N7ep5sTj7dYWslOLutEpIoW5afRZY1ifG1mFZIZaGqbBX16iTb2+k7XqNWrFyrO7crif/Enw2EqCOsJcCBvQA==, tarball: file:.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz}
+    version: 13.9.0
 
   '@ledgerhq/coin-stellar@12.3.11':
     resolution: {integrity: sha512-KiwBugHiHyaB5G/6u378dD9Obf9u0qbrPOYgFjcb4gQt5uf3AUcAHCpWKhTaSWX3AfK0Kbh+z6dURO7HABzncw==}
@@ -43254,6 +43254,7 @@ packages:
 
   fontfaceobserver@2.3.0:
     resolution: {integrity: sha512-6FPvD/IVyT4ZlNe7Wcn5Fb/4ChigpucKYSvD6a+0iMoLn2inpo711eyIcKjmDtE5XNcgAkSH9uN/nfAeZzHEfg==}
+    deprecated: No longer maintained. All modern browsers support the CSS Font Loading API (document.fonts and FontFace); use that instead.
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -48595,6 +48596,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   tweetnacl@0.14.5:
     resolution: {integrity: sha512-KXXFFdAbFXY4geFIwoyNK+f5Z1b7swfXABfL7HXCmoIWMKU3dmS26672A4EeQtDzLKy7SXmfBu51JolvEKwtGA==}
@@ -54039,19 +54041,19 @@ snapshots:
     dependencies:
       vary: 1.1.2
 
+  '@ledgerhq/account-module-base@file:.account-module-tarballs/ledgerhq-account-module-base-0.0.0.tgz':
+    dependencies:
+      '@ledgerhq/account-module-framework': file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz
+
   '@ledgerhq/account-module-framework@file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz':
     dependencies:
-      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz
 
-  '@ledgerhq/account-module-single-address@file:.account-module-tarballs/ledgerhq-account-module-single-address-0.0.0.tgz':
+  '@ledgerhq/account-module-holdings@file:.account-module-tarballs/ledgerhq-account-module-holdings-0.0.0.tgz':
     dependencies:
       '@ledgerhq/account-module-framework': file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
-      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
-
-  '@ledgerhq/account-module-utxo@file:.account-module-tarballs/ledgerhq-account-module-utxo-0.0.0.tgz':
-    dependencies:
-      '@ledgerhq/account-module-framework': file:.account-module-tarballs/ledgerhq-account-module-framework-0.0.0.tgz
-      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz
+      '@ledgerhq/coin-module-framework': file:.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz
 
   '@ledgerhq/agent-intent-sdk@0.4.0':
     dependencies:
@@ -54105,7 +54107,7 @@ snapshots:
     dependencies:
       bignumber.js: 9.1.2
 
-  '@ledgerhq/coin-module-framework@file:.account-module-tarballs/ledgerhq-coin-module-framework-13.6.0.tgz':
+  '@ledgerhq/coin-module-framework@file:.account-module-tarballs/ledgerhq-coin-module-framework-13.9.0.tgz':
     dependencies:
       bignumber.js: 9.1.2
 

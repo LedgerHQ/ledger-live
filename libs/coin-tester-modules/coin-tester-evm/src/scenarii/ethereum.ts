@@ -1,6 +1,7 @@
 import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { Scenario, ScenarioTransaction } from "@ledgerhq/coin-tester/main";
 import { forbidRemoteRequests } from "@ledgerhq/coin-tester/localOnly";
+import { accountModuleConfig } from "@ledgerhq/coin-tester/accountModule";
 import { startSandbox } from "@ledgerhq/coin-tester/sandbox";
 import type { Sandbox } from "@ledgerhq/coin-tester/sandbox";
 import { sandboxVersions } from "@ledgerhq/coin-tester/versions";
@@ -138,6 +139,7 @@ export const scenarioEthereum: Scenario<GenericTransaction, Account> = {
         type: "object",
         default: info,
       },
+      ...accountModuleConfig(ethereum.id),
     });
 
     // USDC is the mainnet token the sandbox preloads at its address

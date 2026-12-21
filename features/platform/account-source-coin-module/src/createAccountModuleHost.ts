@@ -18,15 +18,12 @@ import {
   type AccountData,
   type AccountModuleApi,
 } from "@ledgerhq/account-module-framework";
+import { createBaseAccountModule, type BaseAccountCoinModule } from "@ledgerhq/account-module-base";
 import {
-  createSingleAddressAccountModule,
-  type SingleAddressCoinModule,
-} from "@ledgerhq/account-module-single-address";
-import {
-  createUtxoAccountModule,
+  createHoldingsAccountModule,
   reservationOf,
-  type UtxoCoinModuleApi,
-} from "@ledgerhq/account-module-utxo";
+  type HoldingsCoinModuleApi,
+} from "@ledgerhq/account-module-holdings";
 import { isNotSupportedStub } from "@ledgerhq/coin-module-framework/api/index";
 import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import type {
@@ -44,7 +41,7 @@ export type CustomAccountModuleEntry = {
 
 /** What the wallet knows of a single-address currency: its coin module and the family's tuning of it. */
 export type SingleAddressFamily = {
-  readonly coinModule: SingleAddressCoinModule;
+  readonly coinModule: BaseAccountCoinModule;
   /** The coin module as the family exports it, before any wrapping: what it really implements. */
   readonly rawCoinModule: object;
   readonly pageSize?: number;
@@ -65,7 +62,7 @@ export type AccountModuleHostPorts = {
     needs: { familySigner: boolean },
   ): Promise<SingleAddressFamily | undefined>;
   loadsUtxoCoinModule(currencyId: string): boolean;
-  loadUtxoCoinModule(currencyId: string): Promise<UtxoCoinModuleApi | undefined>;
+  loadUtxoCoinModule(currencyId: string): Promise<HoldingsCoinModuleApi | undefined>;
   a4Of(currencyId: string): A4Options | undefined;
   contextOf(currencyId: string): Context<CurrencyConfig>;
   derivationOf(descriptor: AccountDescriptor): { derivationMode: string; index: number };
@@ -82,7 +79,7 @@ export type AccountModuleHostOptions = {
   /** Off until the source lists pending operations: FullSync answers the operations of an address-based account meanwhile. */
   servesOperations?: boolean;
   /** UTXO coin modules keyed by currency id (e.g. `"bitcoin"`), in place of the ones the ports load. */
-  utxoCoinModules?: Record<string, UtxoCoinModuleApi>;
+  utxoCoinModules?: Record<string, HoldingsCoinModuleApi>;
   /** The only way a local-only network (shielded, e.g. Zcash) is served. */
   customAccountModules?: Record<string, CustomAccountModuleEntry>;
   /** In-memory per-account secrets, never written to the account stores; a local-only account without them is not served. */
@@ -127,7 +124,7 @@ const readsBalanceOf = (api: object): boolean =>
 const MAX_STAKES_PAGES = 20;
 
 /** The coin module's stakes read, one listing at a time: a listing longer than `MAX_STAKES_PAGES`, or whose cursors cycle, is left to the next source. */
-function withStakesGuard(coinModule: SingleAddressCoinModule): SingleAddressCoinModule {
+function withStakesGuard(coinModule: BaseAccountCoinModule): BaseAccountCoinModule {
   if (!coinModule.getStakes) return coinModule;
   const getStakes = coinModule.getStakes.bind(coinModule);
   let pagesRead = 0;
@@ -156,10 +153,7 @@ function withStakesGuard(coinModule: SingleAddressCoinModule): SingleAddressCoin
 }
 
 /** The coin module's operations read, never asked for more than the family's page size. */
-function withPageSize(
-  coinModule: SingleAddressCoinModule,
-  pageSize: number,
-): SingleAddressCoinModule {
+function withPageSize(coinModule: BaseAccountCoinModule, pageSize: number): BaseAccountCoinModule {
   return {
     ...coinModule,
     listOperations: (context, address, options) =>
@@ -295,7 +289,7 @@ export function createAccountModuleHost(options: AccountModuleHostOptions): Acco
     };
   };
 
-  const loadUtxoCoinModule = async (currencyId: string): Promise<UtxoCoinModuleApi> => {
+  const loadUtxoCoinModule = async (currencyId: string): Promise<HoldingsCoinModuleApi> => {
     const coinModule = utxoModules[currencyId] ?? (await ports.loadUtxoCoinModule(currencyId));
     if (!coinModule) {
       throw new AccountDataNotServedError(`No UTXO coin module for ${currencyId}`);
@@ -307,7 +301,7 @@ export function createAccountModuleHost(options: AccountModuleHostOptions): Acco
     currencyId: string,
     context: AccountContext,
   ): Promise<AccountModuleBinding> => ({
-    module: createUtxoAccountModule(
+    module: createHoldingsAccountModule(
       await loadUtxoCoinModule(currencyId),
       a4Of(currencyId),
     ) as unknown as AccountModuleApi,
@@ -336,7 +330,7 @@ export function createAccountModuleHost(options: AccountModuleHostOptions): Acco
     const pagedCoinModule =
       pageSize === undefined ? family.coinModule : withPageSize(family.coinModule, pageSize);
     const createModule = () =>
-      createSingleAddressAccountModule(withStakesGuard(pagedCoinModule), {
+      createBaseAccountModule(withStakesGuard(pagedCoinModule), {
         includeStakes: servesStaking,
         ...a4Of(currencyId),
         ...(family.balanceOptions ? { balanceOptions: family.balanceOptions } : {}),

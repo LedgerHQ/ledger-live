@@ -22,8 +22,8 @@ import {
   createMemoryStateStore,
   type AccountModuleApi,
 } from "@ledgerhq/account-module-framework";
-import type { SingleAddressCoinModule } from "@ledgerhq/account-module-single-address";
-import type { UtxoCoinModuleApi } from "@ledgerhq/account-module-utxo";
+import type { BaseAccountCoinModule } from "@ledgerhq/account-module-base";
+import type { HoldingsCoinModuleApi } from "@ledgerhq/account-module-holdings";
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
 import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import { lastValueFrom, toArray } from "rxjs";
@@ -84,7 +84,7 @@ const btcDescriptor = AccountDescriptorSchema.parse({
 
 const evmListOperations = jest.fn();
 
-function createStubbedEvmCoinModule(): SingleAddressCoinModule {
+function createStubbedEvmCoinModule(): BaseAccountCoinModule {
   const realEvm = withDefaults(createLocalEvmApi());
   return {
     ...realEvm,
@@ -144,10 +144,10 @@ function createStubbedEvmCoinModule(): SingleAddressCoinModule {
     craftTransaction: async () => ({ transaction: "0xunsigned-evm-tx" }),
     combine: async (_ctx: unknown, tx: string, sigs: string[]) => `${tx}:sig:${sigs[0]}`,
     broadcast: async () => "0xoptimistic-tx-hash",
-  } as unknown as SingleAddressCoinModule;
+  } as unknown as BaseAccountCoinModule;
 }
 
-function createFakeUtxoCoinModule(derivationPaths: string[] = []): UtxoCoinModuleApi {
+function createFakeUtxoCoinModule(derivationPaths: string[] = []): HoldingsCoinModuleApi {
   return {
     deriveAddress: async (_ctx, req) => {
       derivationPaths.push(req.derivationPath);
@@ -195,7 +195,7 @@ function createFakeUtxoCoinModule(derivationPaths: string[] = []): UtxoCoinModul
       };
     },
     listPendingOperations: async () => [],
-    getTransaction: async () => {
+    getOperation: async () => {
       throw new Error("not used");
     },
     estimateFees: async () => ({ value: 1_200n }),
@@ -453,7 +453,7 @@ describe("createAccountModuleHost end-to-end with AccountDataRouter and AccountM
     );
     const host = createAccountModuleHost({
       createSingleAddressCoinModule: () =>
-        ({ ...createStubbedEvmCoinModule(), getStakes }) as unknown as SingleAddressCoinModule,
+        ({ ...createStubbedEvmCoinModule(), getStakes }) as unknown as BaseAccountCoinModule,
       getContext: () => dummyContext(),
     });
     const binding = await host.getAccountModule("tezos");
@@ -484,7 +484,7 @@ describe("createAccountModuleHost end-to-end with AccountDataRouter and AccountM
     );
     const host = createAccountModuleHost({
       createSingleAddressCoinModule: () =>
-        ({ ...createStubbedEvmCoinModule(), getStakes }) as unknown as SingleAddressCoinModule,
+        ({ ...createStubbedEvmCoinModule(), getStakes }) as unknown as BaseAccountCoinModule,
       getContext: () => dummyContext(),
     });
     const tezosDescriptor = AccountDescriptorSchema.parse({
@@ -523,7 +523,7 @@ describe("createAccountModuleHost end-to-end with AccountDataRouter and AccountM
             return [{ value: 1n, asset: { type: "native" as const } }];
           },
           getStakes,
-        }) as unknown as SingleAddressCoinModule,
+        }) as unknown as BaseAccountCoinModule,
       getContext: () => dummyContext(),
     });
     const binding = await host.getAccountModule("stellar");
@@ -560,7 +560,7 @@ describe("createAccountModuleHost end-to-end with AccountDataRouter and AccountM
             balanceSubjects.push(address);
             return [{ value: 7n, asset: { type: "native" as const } }];
           },
-        }) as unknown as SingleAddressCoinModule,
+        }) as unknown as BaseAccountCoinModule,
       getContext: () => dummyContext(),
     });
     const unknownPathDescriptor = AccountDescriptorSchema.parse({
@@ -621,7 +621,7 @@ describe("createAccountModuleHost end-to-end with AccountDataRouter and AccountM
             balanceSubjects.push(address);
             return [{ value: 7n, asset: { type: "native" as const } }];
           },
-        }) as unknown as SingleAddressCoinModule,
+        }) as unknown as BaseAccountCoinModule,
       getContext: () => dummyContext(),
     });
     const source = createCoinModuleSource(host);

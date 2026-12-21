@@ -16,11 +16,14 @@ import {
   toJsonOperation,
 } from "@ledgerhq/account-module-framework";
 import {
-  createSingleAddressAccountModule,
-  type SingleAddressAccountTypes,
-  type SingleAddressCoinModule,
-} from "@ledgerhq/account-module-single-address";
-import { createUtxoAccountModule, type UtxoCoinModuleApi } from "@ledgerhq/account-module-utxo";
+  createBaseAccountModule,
+  type BaseAccountTypes,
+  type BaseAccountCoinModule,
+} from "@ledgerhq/account-module-base";
+import {
+  createHoldingsAccountModule,
+  type HoldingsCoinModuleApi,
+} from "@ledgerhq/account-module-holdings";
 import { withDefaults } from "@ledgerhq/coin-module-framework/api/index";
 import bs58 from "bs58";
 import type { Account, AccountModuleRecord } from "@ledgerhq/types-live";
@@ -87,8 +90,8 @@ async function createUtxoModule(
   if (!createUtxoCoinModule) {
     throw new Error(`no UTXO coin module for the ${currency.family} family`);
   }
-  return createUtxoAccountModule(
-    withDefaults(createUtxoCoinModule() as never) as unknown as UtxoCoinModuleApi,
+  return createHoldingsAccountModule(
+    withDefaults(createUtxoCoinModule() as never) as unknown as HoldingsCoinModuleApi,
     a4 ? { a4 } : {},
   );
 }
@@ -131,11 +134,11 @@ export async function getAccountModule(
   }
   let module = byA4.get(a4Key);
   if (!module) {
-    module = createSingleAddressAccountModule(coinModule as unknown as SingleAddressCoinModule, {
+    module = createBaseAccountModule(coinModule as unknown as BaseAccountCoinModule, {
       includeStakes: bridgeApi.stakingSupported === true,
       ...(bridgeApi.balanceOptions ? { balanceOptions: bridgeApi.balanceOptions } : {}),
       ...(a4 ? { a4 } : {}),
-    }) as AccountModuleApi<SingleAddressAccountTypes>;
+    }) as AccountModuleApi<BaseAccountTypes>;
     byA4.set(a4Key, module);
   }
   return module;

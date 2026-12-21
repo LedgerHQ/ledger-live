@@ -50,6 +50,9 @@ server` in its repository, port 8000; `COIN_SANDBOX_URL` points elsewhere) and a
 jfrog.ledgerlabs.net` for the Atlas images (amd64 only, so emulated on Apple Silicon; Optimism and Scroll have none, and the node images of Scroll and Core are amd64 only too). It takes about a minute. To run one scenario:
 `pnpm coin:tester:evm start -t "scenario BNB"`.
 
+With `COIN_TESTER_ACCOUNT_MODULE=1`, the Ethereum scenario syncs, signs and broadcasts through the
+account module instead of the coin module.
+
 ## Dependencies
 
 - @ledgerhq/coin-tester

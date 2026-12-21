@@ -9,8 +9,8 @@ import type {
   AccountModuleHostPorts,
   SingleAddressFamily,
 } from "@features/platform-account-source-coin-module";
-import type { SingleAddressCoinModule } from "@ledgerhq/account-module-single-address";
-import type { UtxoCoinModuleApi } from "@ledgerhq/account-module-utxo";
+import type { BaseAccountCoinModule } from "@ledgerhq/account-module-base";
+import type { HoldingsCoinModuleApi } from "@ledgerhq/account-module-holdings";
 import { withDefaults, withLogging } from "@ledgerhq/coin-module-framework/api/index";
 import type { Context, CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
@@ -124,7 +124,7 @@ function receiveFromDescriptor(descriptor: AccountDescriptor): AccountReceive | 
 export type AccountModuleHostPortsOptions = {
   /** The currencies whose UTXO coin module is loaded from the family registry; by default those `config_generic_account_module` lists. */
   loadsUtxoCoinModule?: (currencyId: string) => boolean;
-  createSingleAddressCoinModule?: (currencyId: string) => SingleAddressCoinModule;
+  createSingleAddressCoinModule?: (currencyId: string) => BaseAccountCoinModule;
   getContext?: (currencyId: string) => Context<CurrencyConfig>;
 };
 
@@ -138,7 +138,7 @@ export function accountModuleHostPorts(
   ): Promise<SingleAddressFamily | undefined> => {
     const currency = getCryptoCurrencyById(currencyId);
     const bridgeApi = await loadBridgeApi(currency);
-    let coinModule: SingleAddressCoinModule;
+    let coinModule: BaseAccountCoinModule;
     let rawCoinModule: object;
     if (options.createSingleAddressCoinModule) {
       coinModule = options.createSingleAddressCoinModule(currencyId);
@@ -148,7 +148,7 @@ export function accountModuleHostPorts(
       const localApi = createLocalApi?.(currency.id);
       if (!localApi) return undefined;
       rawCoinModule = localApi;
-      coinModule = withLogging(withDefaults(localApi)) as unknown as SingleAddressCoinModule;
+      coinModule = withLogging(withDefaults(localApi)) as unknown as BaseAccountCoinModule;
     }
     const signTransaction = needs.familySigner
       ? await familySignerOf(currency, bridgeApi)
@@ -192,7 +192,7 @@ export function accountModuleHostPorts(
         getCryptoCurrencyById(currencyId).family,
       );
       if (!createUtxoCoinModule) return undefined;
-      return withDefaults(createUtxoCoinModule() as never) as unknown as UtxoCoinModuleApi;
+      return withDefaults(createUtxoCoinModule() as never) as unknown as HoldingsCoinModuleApi;
     },
     a4Of: a4OptionsOf,
     contextOf: options.getContext ?? contextOf,

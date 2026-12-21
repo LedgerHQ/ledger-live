@@ -4,7 +4,7 @@ import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import type { GetAccountShape } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import type { Account, Operation } from "@ledgerhq/types-live";
-import type { Utxo } from "@ledgerhq/account-module-utxo";
+import type { Utxo } from "@ledgerhq/account-module-holdings";
 import type { BitcoinResources } from "@ledgerhq/coin-bitcoin/types";
 import { getBridgeApi } from "../bridge";
 import { getAccountRawAssignHooks } from "../accountRawAssign";

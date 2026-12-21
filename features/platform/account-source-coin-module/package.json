@@ -35,8 +35,8 @@
     "@domain/entity-network": "workspace:*",
     "@features/platform-coin-modules": "workspace:*",
     "@ledgerhq/account-module-framework": "0.0.0",
-    "@ledgerhq/account-module-single-address": "0.0.0",
-    "@ledgerhq/account-module-utxo": "0.0.0",
+    "@ledgerhq/account-module-base": "0.0.0",
+    "@ledgerhq/account-module-holdings": "0.0.0",
     "@ledgerhq/coin-module-framework": "catalog:",
     "rxjs": "catalog:"
   },

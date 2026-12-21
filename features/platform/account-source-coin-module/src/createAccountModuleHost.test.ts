@@ -2,7 +2,7 @@ import { AccountDataNotServedError } from "@domain/api-account-data";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import { AccountDescriptorSchema } from "@domain/entity-account-descriptor";
 import { createMemoryAccountStores } from "@features/platform-coin-modules";
-import type { SingleAddressCoinModule } from "@ledgerhq/account-module-single-address";
+import type { BaseAccountCoinModule } from "@ledgerhq/account-module-base";
 import {
   createAccountModuleHost,
   type AccountModuleHostPorts,
@@ -39,8 +39,8 @@ function portsWith(overrides: Partial<AccountModuleHostPorts> = {}): AccountModu
   };
 }
 
-const family = (coinModule: Partial<SingleAddressCoinModule>): SingleAddressFamily => ({
-  coinModule: coinModule as SingleAddressCoinModule,
+const family = (coinModule: Partial<BaseAccountCoinModule>): SingleAddressFamily => ({
+  coinModule: coinModule as BaseAccountCoinModule,
   rawCoinModule: coinModule,
 });
 

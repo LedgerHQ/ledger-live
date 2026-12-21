@@ -25,6 +25,9 @@ image, a few minutes.
 Ledger Live signs with a software signer (ed25519 for tz1, secp256k1 for tz2), not the device: this
 proves the bridge and coin-tezos, not what the Tezos app accepts or shows.
 
+With `COIN_TESTER_ACCOUNT_MODULE=1`, both scenarios sync, sign and broadcast through the account
+module instead of the coin module.
+
 ## Coverage
 
 Each scenario, tz1 (`44'/1729'/0'/0'`) and tz2 (`44'/1729'/0'`), plays the steps below in order.

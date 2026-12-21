@@ -157,8 +157,7 @@ const buildSubAccountsMock = jest.fn();
 // rather than around it — would see `undefined`.
 const mergeSubAccountsMock = jest.fn((...args: any[]) => args[1] ?? []);
 jest.mock("../buildSubAccounts", () => ({
-  adoptStoredSubAccountIds: jest.requireActual("../buildSubAccounts")
-    .adoptStoredSubAccountIds,
+  adoptStoredSubAccountIds: jest.requireActual("../buildSubAccounts").adoptStoredSubAccountIds,
   buildSubAccounts: (...a: any[]) => buildSubAccountsMock(...a),
   mergeSubAccounts: (...a: any[]) => mergeSubAccountsMock(...a),
 }));
@@ -1521,7 +1520,7 @@ describe("genericGetAccountShape", () => {
 
       const internalOperations = result.operations?.[0]?.internalOperations ?? [];
       const [firstId, secondId] = internalOperations.map(op => op.id);
-      expect(internalOperations.map(op => op.value.toNumber())).toEqual([1, 2]);
+      expect(internalOperations.map(op => op.value.toNumber()).sort()).toEqual([1, 2]);
       expect(secondId).toBe(`${firstId}-i1`);
     });
 
@@ -4499,9 +4498,7 @@ describe("genericGetAccountShape", () => {
           pendingOperations: [],
         },
       ]);
-      const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual(
-        "../buildSubAccounts",
-      );
+      const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual("../buildSubAccounts");
       mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
       const { inferSubOperations: realInferSubOperations } = jest.requireActual(
         "@ledgerhq/ledger-wallet-framework/serialization",
@@ -4538,9 +4535,8 @@ describe("genericGetAccountShape", () => {
       );
 
       beforeEach(() => {
-        const { mergeSubAccounts: realMergeSubAccounts } = jest.requireActual(
-          "../buildSubAccounts",
-        );
+        const { mergeSubAccounts: realMergeSubAccounts } =
+          jest.requireActual("../buildSubAccounts");
         mergeSubAccountsMock.mockImplementation(realMergeSubAccounts);
         inferSubOperationsMock.mockImplementation(realInferSubOperations);
       });

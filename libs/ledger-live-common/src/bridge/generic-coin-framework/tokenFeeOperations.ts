@@ -22,7 +22,10 @@ function nonNativeFeeSources(operations: OperationCommon[], address: string): Op
   const sources = new Map<string, OperationCommon>();
   for (const op of operations) {
     const { feeAsset, feeAmount, feePayer } = op.extra ?? {};
-    if (sources.has(op.hash) || feeAsset === undefined || typeof feeAmount !== "string") continue;
+    if (feeAsset === undefined || typeof feeAmount !== "string") continue;
+    // The account module charges the fee on one operation of the transaction, in any position.
+    const known = sources.get(op.hash);
+    if (known && !new BigNumber(known.extra.feeAmount).isZero()) continue;
     if (typeof feePayer === "string" && isSameAccount(feePayer, address)) sources.set(op.hash, op);
   }
   return [...sources.values()];

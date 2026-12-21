@@ -1,5 +1,5 @@
 import { toJsonBalance, toJsonOperation } from "@ledgerhq/account-module-framework";
-import { emptyState, versioned } from "@ledgerhq/account-module-single-address";
+import { BASE_ACCOUNT_STATE_VERSION, emptyState } from "@ledgerhq/account-module-base";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
 import type { Account, Operation } from "@ledgerhq/types-live";
 import { getPendingNativeSpent } from "../../bridge/generic-coin-framework/utils";
@@ -42,5 +42,8 @@ export function withAccountModuleBalances<A extends Account>(account: A, balance
   const history = (account.pendingOperations ?? []).map(operation =>
     asBroadcast(account, operation, new Date(now)),
   );
-  return { ...account, accountModule: { state: versioned(state), history } };
+  return {
+    ...account,
+    accountModule: { state: { version: BASE_ACCOUNT_STATE_VERSION, data: state }, history },
+  };
 }
