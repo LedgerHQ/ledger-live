@@ -6,6 +6,8 @@ const ethereum = getCryptoCurrencyById("ethereum");
 const base = getCryptoCurrencyById("base");
 const polygon = getCryptoCurrencyById("polygon");
 const bitcoin = getCryptoCurrencyById("bitcoin");
+const polkadot = getCryptoCurrencyById("polkadot");
+const assetHub = getCryptoCurrencyById("assethub_polkadot");
 
 function itemOf(
   currency: DistributionItem["currency"],
@@ -18,10 +20,18 @@ function itemOf(
 }
 
 describe("resolveAggregatedCurrency", () => {
-  const list = [itemOf(ethereum, [ethereum, base]), itemOf(polygon, [polygon])];
+  const list = [
+    itemOf(ethereum, [ethereum, base]),
+    itemOf(polkadot, [polkadot, assetHub]),
+    itemOf(polygon, [polygon]),
+  ];
 
   it("returns the aggregated currency of the item whose networks hold the currency", () => {
     expect(resolveAggregatedCurrency(list, base)).toBe(ethereum);
+  });
+
+  it("returns Polkadot for an Asset Hub currency", () => {
+    expect(resolveAggregatedCurrency(list, assetHub)).toBe(polkadot);
   });
 
   it("returns the currency itself when it is the aggregated currency", () => {

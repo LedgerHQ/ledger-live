@@ -4,8 +4,10 @@ import { Route, Routes, useLocation } from "react-router";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import type { Account, DistributionItem } from "@ledgerhq/types-live";
-import { render, screen, within, withFlagOverrides } from "tests/testSetup";
+import type { Account } from "@ledgerhq/types-live";
+import { render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
+import { http, server } from "tests/server";
+import { assetsHandler } from "tests/handlers/assets";
 import { getAccountUrl } from "~/renderer/utils";
 import AccountDetailRoute from "../AccountDetailRoute";
 
@@ -14,12 +16,7 @@ jest.mock("@ledgerhq/live-common/bridge/react/index", () => ({
   SyncOneAccountOnMount: () => null,
 }));
 
-const mockUseDistribution = jest.fn();
-
-jest.mock("~/renderer/actions/general", () => ({
-  ...jest.requireActual("~/renderer/actions/general"),
-  useDistribution: (...args: unknown[]) => mockUseDistribution(...args),
-}));
+const endpoints = { assets: jest.fn<Response | Promise<Response>, [{ request: Request }]>() };
 
 const ethAccount = genAccount("account-detail-assets-eth", {
   currency: getCryptoCurrencyById("ethereum"),
@@ -46,23 +43,6 @@ const baseAccount = genAccount("account-detail-assets-base", {
   operationsSize: 1,
   subAccountsCount: 0,
 });
-const assetHubAccount = genAccount("account-detail-assets-asset-hub", {
-  currency: getCryptoCurrencyById("assethub_polkadot"),
-  operationsSize: 1,
-  subAccountsCount: 0,
-});
-
-function groupedDistribution(account: Account, metaCurrencyId: string, slug: string) {
-  const item = {
-    currency: getCryptoCurrencyById(metaCurrencyId),
-    accounts: [account],
-    networks: [{ currency: account.currency, accounts: [account], amount: 1, countervalue: 1 }],
-    metaCurrencyId,
-    slug,
-  } as unknown as DistributionItem;
-  return { list: [item], bySlug: { [slug]: item }, isLoading: false };
-}
-
 const CurrentPath = () => <div data-testid="current-path">{useLocation().pathname}</div>;
 
 function renderAccount(account: Account) {
@@ -86,7 +66,11 @@ function renderAccount(account: Account) {
 
 describe("AccountDetail assets section", () => {
   beforeEach(() => {
-    mockUseDistribution.mockReturnValue({ list: [], bySlug: {}, isLoading: false });
+    endpoints.assets.mockReset().mockImplementation(assetsHandler);
+    server.use(
+      http.get("https://dada.api.ledger-test.com/v1/assets", endpoints.assets),
+      http.get("https://dada.api.ledger.com/v1/assets", endpoints.assets),
+    );
   });
 
   it("lists the native coin and the tokens of the account without a price column", async () => {
@@ -121,26 +105,37 @@ describe("AccountDetail assets section", () => {
     );
   });
 
-  it("opens the asset detail of the aggregated asset when the coin is bridged on another network", async () => {
-    mockUseDistribution.mockReturnValue(groupedDistribution(baseAccount, "ethereum", "ethereum"));
+  it("opens the aggregated asset detail when the coin is bridged on another network", async () => {
     const { user } = renderAccount(baseAccount);
 
     const section = await screen.findByTestId("account-detail-assets");
     await user.click(within(section).getByText(baseAccount.currency.name));
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/asset/ethereum");
+    await waitFor(() =>
+      expect(screen.getByTestId("current-path")).toHaveTextContent("/asset/ethereum"),
+    );
   });
 
-  it("opens the Polkadot asset detail from an Asset Hub account", async () => {
-    mockUseDistribution.mockReturnValue(
-      groupedDistribution(assetHubAccount, "polkadot", "polkadot"),
-    );
-    const { user } = renderAccount(assetHubAccount);
+  it("waits for the asset grouping before opening the asset detail", async () => {
+    let releaseAssets: () => void = () => undefined;
+    const assetsReleased = new Promise<void>(resolve => {
+      releaseAssets = resolve;
+    });
+    endpoints.assets.mockImplementation(async args => {
+      await assetsReleased;
+      return assetsHandler(args);
+    });
+    const { user } = renderAccount(baseAccount);
 
     const section = await screen.findByTestId("account-detail-assets");
-    await user.click(within(section).getByText(assetHubAccount.currency.name));
+    await user.click(within(section).getByText(baseAccount.currency.name));
+    expect(screen.getByTestId("current-path")).toHaveTextContent(getAccountUrl(baseAccount.id));
 
-    expect(screen.getByTestId("current-path")).toHaveTextContent("/asset/polkadot");
+    releaseAssets();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("current-path")).toHaveTextContent("/asset/ethereum"),
+    );
   });
 
   it("is hidden for an account without activity", async () => {

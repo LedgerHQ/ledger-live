@@ -1,8 +1,9 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { ParamListBase } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { Account } from "@ledgerhq/types-live";
+import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { resolveAggregatedCurrency } from "@ledgerhq/asset-aggregation/assetDistribution/index";
 import { track } from "@shared/analytics";
 import {
@@ -45,7 +46,7 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsEnabledSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
-  const { list: distributionList } = useDistribution({
+  const { list: distributionList, isLoading: isDistributionLoading } = useDistribution({
     showEmptyAccounts: true,
     hideEmptyTokenAccount: hideEmptyTokenAccounts,
   });
@@ -73,18 +74,38 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
     addAssetAction?.(navigation, account.id);
   }, [account.id, addAssetAction, navigation]);
 
+  const [pendingCurrency, setPendingCurrency] = useState<CryptoOrTokenCurrency>();
+
+  const openAsset = useCallback(
+    (currency: CryptoOrTokenCurrency) => {
+      openFromAsset({
+        currency: resolveAggregatedCurrency(distributionList, currency),
+        source: ACCOUNT_DETAIL_PAGES.account,
+      });
+    },
+    [distributionList, openFromAsset],
+  );
+
+  // The grouping of networks under one asset is only known once the distribution has loaded.
+  useEffect(() => {
+    if (!pendingCurrency || isDistributionLoading) return;
+    setPendingCurrency(undefined);
+    openAsset(pendingCurrency);
+  }, [pendingCurrency, isDistributionLoading, openAsset]);
+
   const onAssetPress = useCallback(
     (asset: Asset) => {
       track(
         ACCOUNT_DETAIL_EVENTS.assetClicked,
         accountAssetClickedProps(getAccountTrackingFacts(account), asset.currency.ticker),
       );
-      openFromAsset({
-        currency: resolveAggregatedCurrency(distributionList, asset.currency),
-        source: ACCOUNT_DETAIL_PAGES.account,
-      });
+      if (isDistributionLoading) {
+        setPendingCurrency(asset.currency);
+        return;
+      }
+      openAsset(asset.currency);
     },
-    [account, openFromAsset, distributionList],
+    [account, isDistributionLoading, openAsset],
   );
 
   return {

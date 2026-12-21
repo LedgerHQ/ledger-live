@@ -6,8 +6,10 @@ import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/m
 import { maticEth, usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
-import type { Account, DistributionItem, TokenAccount } from "@ledgerhq/types-live";
-import { render, screen, within, withFlagOverrides } from "@tests/test-renderer";
+import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import { render, screen, waitFor, within, withFlagOverrides } from "@tests/test-renderer";
+import { http, server } from "@tests/server";
+import { dadaAssetsHandler } from "~/mocks/dada/handler";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { BASE_NAVIGATOR_ID, NavigatorName, ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
@@ -20,12 +22,9 @@ import {
   makeFrozenTokenAccount,
 } from "~/families/xrp/__mocks__/account.mock";
 
-const mockUseDistribution = jest.fn();
-
-jest.mock("~/actions/general", () => ({
-  ...jest.requireActual("~/actions/general"),
-  useDistribution: (...args: unknown[]) => mockUseDistribution(...args),
-}));
+const endpoints = {
+  assets: jest.fn<Response | Promise<Response>, [{ request: Request }]>(),
+};
 
 function withBalance<T extends Account | TokenAccount>(account: T, balance: string): T {
   return { ...account, balance: new BigNumber(balance), spendableBalance: new BigNumber(balance) };
@@ -50,14 +49,6 @@ const baseAccount = withBalance(
     subAccountsCount: 0,
   }),
   "1000000000000000000",
-);
-const assetHubAccount = withBalance(
-  genAccount("account-detail-assets-asset-hub", {
-    currency: getCryptoCurrencyById("assethub_polkadot"),
-    operationsSize: 2,
-    subAccountsCount: 0,
-  }),
-  "10000000000",
 );
 const emptyBtcAccount = genAccount("account-detail-assets-empty", {
   currency: getCryptoCurrencyById("bitcoin"),
@@ -133,7 +124,6 @@ function renderAccount(
             active: [
               ethAccount,
               baseAccount,
-              assetHubAccount,
               emptyBtcAccount,
               algorandAccount,
               stellarAccount,
@@ -165,7 +155,11 @@ describe("AccountDetail assets", () => {
 
   beforeEach(() => {
     savedProvider = LiveConfig.instance.provider;
-    mockUseDistribution.mockReturnValue({ list: [], bySlug: {}, isLoading: false });
+    endpoints.assets.mockReset().mockImplementation(dadaAssetsHandler);
+    server.use(
+      http.get("https://dada.api.ledger-test.com/v1/assets", endpoints.assets),
+      http.get("https://dada.api.ledger.com/v1/assets", endpoints.assets),
+    );
   });
 
   afterEach(() => {
@@ -226,33 +220,38 @@ describe("AccountDetail assets", () => {
     );
   });
 
-  it.each([
-    ["Base", baseAccount, "ethereum"],
-    ["Asset Hub", assetHubAccount, "polkadot"],
-  ])(
-    "opens the aggregated asset detail when the coin of a %s account is pressed",
-    async (_network, account, aggregatedCurrencyId) => {
-      const item = {
-        currency: getCryptoCurrencyById(aggregatedCurrencyId),
-        accounts: [account],
-        networks: [{ currency: account.currency, accounts: [account], amount: 1, countervalue: 1 }],
-        metaCurrencyId: aggregatedCurrencyId,
-        slug: aggregatedCurrencyId,
-      } as unknown as DistributionItem;
-      mockUseDistribution.mockReturnValue({
-        list: [item],
-        bySlug: { [aggregatedCurrencyId]: item },
-        isLoading: false,
-      });
-      const { user } = renderAccount(account);
+  it("opens the aggregated asset detail when the coin is bridged on another network", async () => {
+    const { user } = renderAccount(baseAccount);
 
-      await user.press(await screen.findByTestId(`assetItem-${account.currency.name}`));
+    await user.press(await screen.findByTestId(`assetItem-${baseAccount.currency.name}`));
 
-      expect(await screen.findByTestId("asset-detail-target")).toHaveTextContent(
-        `${ScreenName.AssetDetail}|${aggregatedCurrencyId}|Account`,
-      );
-    },
-  );
+    expect(await screen.findByTestId("asset-detail-target")).toHaveTextContent(
+      `${ScreenName.AssetDetail}|ethereum|Account`,
+    );
+  });
+
+  it("waits for the asset grouping before opening the asset detail", async () => {
+    let releaseAssets: () => void = () => undefined;
+    const assetsReleased = new Promise<void>(resolve => {
+      releaseAssets = resolve;
+    });
+    endpoints.assets.mockImplementation(async args => {
+      await assetsReleased;
+      return dadaAssetsHandler(args);
+    });
+    const { user } = renderAccount(baseAccount);
+
+    await user.press(await screen.findByTestId(`assetItem-${baseAccount.currency.name}`));
+    expect(screen.queryByTestId("asset-detail-target")).toBeNull();
+
+    releaseAssets();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("asset-detail-target")).toHaveTextContent(
+        `${ScreenName.AssetDetail}|ethereum|Account`,
+      ),
+    );
+  });
 
   it.each([
     ["Algorand", algorandAccount],

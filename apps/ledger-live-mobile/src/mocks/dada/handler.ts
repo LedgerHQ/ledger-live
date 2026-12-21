@@ -3,7 +3,7 @@ import { mockData } from "@ledgerhq/live-common/modularDrawer/__mocks__/dada.moc
 import { mockStablecoinsResponse } from "@domain/api-aggregated-assets/mock/stablecoins";
 import { mockStocksResponse } from "@domain/api-aggregated-assets/mock/stocks";
 
-const handler = ({ request }: { request: Request }) => {
+export const dadaAssetsHandler = ({ request }: { request: Request }) => {
   const searchParams = new URL(request.url).searchParams;
   const categories = searchParams.get("categories");
 
@@ -36,8 +36,8 @@ const handler = ({ request }: { request: Request }) => {
 };
 
 const handlers = [
-  http.get("https://dada.api.ledger-test.com/v1/assets", handler),
-  http.get("https://dada.api.ledger.com/v1/assets", handler),
+  http.get("https://dada.api.ledger-test.com/v1/assets", dadaAssetsHandler),
+  http.get("https://dada.api.ledger.com/v1/assets", dadaAssetsHandler),
 ];
 
 export default handlers;
