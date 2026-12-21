@@ -26,12 +26,14 @@ export function mockKeyboardEvents() {
     } as unknown as EmitterSubscription;
   });
 
-  return async function showAndroidKeyboard() {
+  return async function showKeyboard() {
     const event = {
       endCoordinates: { screenX: 0, screenY: KEYBOARD_TOP, width: 400, height: KEYBOARD_HEIGHT },
     } as KeyboardEvent;
     await act(async () => {
-      listeners.get("keyboardDidShow")?.forEach(listener => listener(event));
+      ["keyboardDidShow", "keyboardWillShow"].forEach(eventName =>
+        listeners.get(eventName)?.forEach(listener => listener(event)),
+      );
     });
   };
 }
