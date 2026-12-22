@@ -81,8 +81,8 @@ Every weekday at 03:17 UTC the workflow runs `prod-vs-develop` with the settings
 inputs; the plan job passes the settings on to the other jobs.
 
 Every weekday at 04:17 UTC, after the nightly, it runs `anchor` with the settings of `ANCHOR`:
-develop against `ANCHOR_TAG`, a fixed older release (`live-mobile@4.29.0`, the oldest ref a run
-builds). The nightly compares develop with production, so a slowdown spread over several releases
+develop against `ANCHOR_TAG`, a fixed older release (`live-mobile@4.33.0`: the production
+`config_ll_min_version` shows older ones the update screen, as it does to their users). The nightly compares develop with production, so a slowdown spread over several releases
 can pass each of them; the anchor run measures the whole drift since that release, against the same
 threshold. Move `ANCHOR_TAG` on by pull request, to a release whose startup time is understood. The
 plan job tells the two schedules apart by their cron (`NIGHTLY_CRON` or `ANCHOR_CRON`, in
