@@ -11,6 +11,7 @@ import {
 } from "bun:test";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { crypto } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import * as analytics from "@shared/analytics";
 import { _setTestKeychain } from "../../key-ring/keychain-entry";
 import { resetTestSeams } from "../../shared/test-seam";
@@ -312,6 +313,15 @@ describe("unavailable secrets", () => {
     ]);
     expect((await get("--id", "1")).rawStdout).toBe(SECRET_VALUE);
     expect((await get("--id", "2")).stderr).toContain("Secret 2 is unreadable");
+  });
+
+  it("does not list a corrupt section that was granted to another agent", async () => {
+    await fixture.grant("1", loginPayload("1", "GitHub"));
+    await fixture.addMember(sectionPath("2"), crypto.randomKeypair().publicKey);
+    fixture.corruptSignature(sectionPath("2"));
+
+    expect(await listJson()).toMatchObject([{ id: "1", status: "available" }]);
+    expect((await get("--id", "2")).stderr).toContain('No granted secret has the id "2"');
   });
 
   it("is not affected by a broken stream outside the secrets", async () => {

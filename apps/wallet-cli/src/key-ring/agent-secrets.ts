@@ -1,4 +1,6 @@
 import {
+  AddMember,
+  type CommandStream,
   crypto,
   DerivationPath,
   SoftwareDevice,
@@ -96,6 +98,12 @@ function latestSecretPaths(tree: StreamTree): Map<string, string> {
   return new Map([...latest].map(([id, { path }]) => [id, path]));
 }
 
+function claimsMember(stream: CommandStream, member: string): boolean {
+  return stream.blocks
+    .flatMap(({ commands }) => commands)
+    .some(command => command instanceof AddMember && crypto.to_hex(command.publicKey) === member);
+}
+
 export async function discoverSections(
   tree: StreamTree,
   rootId: string,
@@ -105,9 +113,11 @@ export async function discoverSections(
   const granted: GrantedSection[] = [];
   const brokenIds: string[] = [];
   for (const [id, path] of latestSecretPaths(tree)) {
+    const stream = tree.getChild(path);
+    if (!stream || !claimsMember(stream, agent)) continue;
     try {
-      const section = await tree.getChild(path)?.resolve();
-      if (!section || section.isClosed()) continue;
+      const section = await stream.resolve();
+      if (section.isClosed()) continue;
       if (!section.getMembersData().some(member => member.id.toLowerCase() === agent)) continue;
       const sectionKey = await readSectionKey(tree, path, credentials);
       granted.push({
