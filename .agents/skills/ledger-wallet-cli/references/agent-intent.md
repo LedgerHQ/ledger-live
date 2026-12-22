@@ -252,7 +252,7 @@ Done when the output shows `cancelled: true` and you have told the human the int
 
 ## 10. Recover
 
-Run `recover` only when the human asks to recover the agent or re-enroll it into its existing Trustchain. It re-registers the profile's existing key (no new key, account access unchanged) and works like `enroll`: it prints a pending event (`type` `"recovery-pending"`, `recoveryUrl`, `fingerprint`, `expiresAt`), then blocks until the human approves.
+Run `recover` only when the human asks to recover the agent or re-enroll it into its existing Trustchain. It re-registers the profile's existing key (no new key; Ledger Sync account access is not re-shared) and works like `enroll`: it prints a pending event (`type` `"recovery-pending"`, `recoveryUrl`, `fingerprint`, `expiresAt`), then blocks until the human approves.
 
 ```bash
 pnpm --silent wallet-cli start agent-intent recover --profile <id> --output json
@@ -260,7 +260,7 @@ pnpm --silent wallet-cli start agent-intent recover --profile <id> --output json
 
 It needs an `enrolled` profile whose key is still on this machine (keychain or key file), whatever its source.
 
-`recover` takes no `--name`, `--source` or `--environment`: they come from the profile; keep its service URL at the default (step 4). It has no `--detach`, and `wait` does not cover it: run it as a background job (step 4, Background job, `<cmd>` is `recover`). Hand off as in step 5, items 1 to 3, with `recoveryUrl` in place of `enrollmentUrl` (host check included), then ask the human to approve on their Ledger as the page asks: recovery re-checks only the agent's own membership. End your turn while they approve; the job keeps waiting. Some hosts wake you when the job exits (OpenClaw with notifyOnExit, Claude Code); otherwise read its last output line when the human says they approved, or once `expiresAt` has passed. Done when it exits with `recovered: true` and `trustchainId`. On a timeout, an interruption or a failed check the profile stays `enrolled` with its previous data; run `recover` again to retry.
+`recover` takes no `--name`, `--source` or `--environment`: they come from the profile; keep its service URL at the default (step 4). It has no `--detach`, and `wait` does not cover it: run it as a background job (step 4, Background job, `<cmd>` is `recover`). Hand off as in step 5, items 1 to 3, with `recoveryUrl` in place of `enrollmentUrl` (host check included), then ask the human to approve on their Ledger as the page asks: recovery re-checks only the agent's own membership. End your turn while they approve; the job keeps waiting. Some hosts wake you when the job exits (OpenClaw with notifyOnExit, Claude Code); otherwise read its last output line when the human says they approved, or once `expiresAt` has passed. Done when it exits with `recovered: true` and `trustchainId`. Its `ledgerSyncAccess` says whether you can still read the human's accounts: `present` (yes), `removed` (removing the agent took it away: ask the human to choose "Restore account access" on your page in Agent Intent, and run `sync` only after they did), `unchecked` (Ledger Sync could not be checked; the recovery still succeeded, so don't run `recover` again, and `sync` will tell) or `none` (it was never shared). On a timeout, an interruption while waiting for approval or a failed approval check the profile stays `enrolled` with its previous data; run `recover` again to retry.
 
 ## 11. Gotchas
 
@@ -302,7 +302,7 @@ Messages are substrings of the CLI output; a `code` row matches `error.code`. Th
 | `is not enrolled yet` | a proposal or follow-up command on a pending profile | step 5, or a fresh enrollment if the link expired |
 | `has no Ledger Sync access yet` | `sync` on a profile that is not enrolled | step 1 |
 | `was enrolled without Ledger Sync account access` | `sync` on a profile whose human skipped account access | tell the human; senders for steps 7 and 8 come from them, or from a new enrollment (step 2) that shares access |
-| `no longer has Ledger Sync access` | the human removed the agent from Ledger Sync; nothing changed | tell the human; senders for steps 7 and 8 then come from the human |
+| `no longer has Ledger Sync access` | the human removed the agent from Ledger Sync; nothing changed | tell the human, who can choose "Restore account access" on your page in Agent Intent; until then senders for steps 7 and 8 come from the human |
 | `changed while this sync was running` | concurrent change; nothing saved | re-run `sync` |
 | `Restored Ledger Sync trustchain does not match` | the stored account access is inconsistent | report to the human; do not retry in a loop |
 | `No agent key found in the OS keychain for profile` / `No agent key file found for profile` | another machine or user, or a moved state dir | dead profile: step 2 |

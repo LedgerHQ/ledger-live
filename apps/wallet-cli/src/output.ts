@@ -51,6 +51,7 @@ import type { SwapIntentSummary } from "./agent-intent/swap-intent";
 import type { SubmittedIntent } from "./agent-intent/propose-intent";
 import { formatAgentPublicKeyFingerprint } from "@ledgerhq/agent-intent-sdk";
 import type { LedgerSyncImportReport } from "./ledger-sync/cloud-sync-accounts";
+import type { LedgerSyncAccessCheck } from "./agent-intent/ledger-sync-access";
 import type { SwapPayloadResponse } from "@ledgerhq/live-common/exchange/swap/types";
 import type { SwapBalanceCheck } from "./commands/swap/check-swap-affordability";
 import type {
@@ -366,9 +367,19 @@ export type AgentIntentRecoveryPending = {
   expiresAt: string;
 };
 
+const RECOVERED_ACCOUNT_ACCESS: Record<AgentIntentRecovered["ledgerSyncAccess"], string> = {
+  present: "Ledger Sync account access still works",
+  removed: "Ledger Sync account access was removed",
+  unchecked:
+    "Ledger Sync account access could not be checked; run `wallet-cli agent-intent sync` to find out",
+  none: "Ledger Sync account access was never shared",
+};
+
 export type AgentIntentRecovered = {
   profileId: string;
   trustchainId: string;
+  /** Recovery leaves Ledger Sync alone, so it is checked once recovered; "none" if never shared. */
+  ledgerSyncAccess: LedgerSyncAccessCheck | "none";
 };
 
 export type AgentIntentEnrolled = {
@@ -962,7 +973,7 @@ class HumanCommandOutput implements CommandOutput {
       fingerprint,
       "Compare this fingerprint with the one shown when the recovery link is opened, before " +
         "approving.",
-      `Profile "${profileId}" keeps its existing key while recovering; account access is unchanged. ` +
+      `Profile "${profileId}" keeps its existing key while recovering; Ledger Sync account access is not re-shared. ` +
         `Waiting for approval until ${expiresAt} — keep this process running.`,
     );
   }
@@ -980,11 +991,17 @@ class HumanCommandOutput implements CommandOutput {
     writeStdout(colors.dim(waitingHint));
   }
 
-  agentIntentRecovered({ profileId, trustchainId }: AgentIntentRecovered): void {
+  agentIntentRecovered({ profileId, trustchainId, ledgerSyncAccess }: AgentIntentRecovered): void {
     writeStdout(
       `${colors.green("✔")} Agent Intent profile "${profileId}" recovered. Trustchain ID: ` +
-        `${trustchainId} (account access unchanged)`,
+        `${trustchainId} (${RECOVERED_ACCOUNT_ACCESS[ledgerSyncAccess]})`,
     );
+    if (ledgerSyncAccess === "removed") {
+      writeStdout(
+        `${colors.yellow("⚠")} To read your accounts again, choose "Restore account access" on this ` +
+          "agent's page in Agent Intent, then run `wallet-cli agent-intent sync`.",
+      );
+    }
   }
 
   agentIntentEnrolled({

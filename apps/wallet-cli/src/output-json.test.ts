@@ -633,9 +633,13 @@ describe("JsonCommandOutput", () => {
     });
   });
 
-  it("agentIntentRecovered emits recovered:true with the trustchain id", () => {
+  it("agentIntentRecovered emits recovered:true with the trustchain id and Ledger Sync access", () => {
     const out = createCommandOutput("json", { command: "agent-intent recover", network: "all" });
-    out.agentIntentRecovered({ profileId: "test-agent", trustchainId: "tc-1" });
+    out.agentIntentRecovered({
+      profileId: "test-agent",
+      trustchainId: "tc-1",
+      ledgerSyncAccess: "removed",
+    });
 
     const [line] = parseLines();
     expect(line).toMatchObject({
@@ -643,6 +647,7 @@ describe("JsonCommandOutput", () => {
       profileId: "test-agent",
       trustchainId: "tc-1",
       recovered: true,
+      ledgerSyncAccess: "removed",
     });
   });
 
