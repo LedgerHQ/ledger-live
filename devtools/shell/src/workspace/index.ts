@@ -4,6 +4,7 @@ export * from "./components/WorkspaceEmptyState";
 export * from "./components/ToolSearchDialog";
 export * from "./components/ToolPane";
 export * from "./components/ToolTabStrip";
+export * from "./components/SettingsPopover";
 export * from "./types";
 export * from "./hooks/usePinnedTools";
 export * from "./utils/sidebarGroups";
