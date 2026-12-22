@@ -64,10 +64,18 @@ describe("APDU logging", () => {
       tag: "[NodeWebUsbApduSender]",
       timestamp: 0,
     });
+    logger.log(LogLevel.Debug, "[exchange] <= 9000", {
+      tag: "[SpeculosTransport]",
+      timestamp: 0,
+    });
     logger.log(LogLevel.Debug, "Intent completed", { tag: "[DMK]", timestamp: 0 });
 
-    expect(write).toHaveBeenCalledTimes(1);
-    expect(write).toHaveBeenCalledWith("DMK[NodeWebUsbApduSender] [exchange] => e001000000\n");
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenNthCalledWith(
+      1,
+      "DMK[NodeWebUsbApduSender] [exchange] => e001000000\n",
+    );
+    expect(write).toHaveBeenNthCalledWith(2, "DMK[SpeculosTransport] [exchange] <= 9000\n");
     write.mockRestore();
   });
 });

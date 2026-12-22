@@ -15,6 +15,8 @@ globalFlags["apdu-logs"] = {
   argumentKind: "flag",
 };
 
+const apduTransportTags = new Set(["[NodeWebUsbApduSender]", "[SpeculosTransport]"]);
+
 let apduLoggingEnabled = false;
 
 export function configureApduLogging(argv: readonly string[]): void {
@@ -55,7 +57,7 @@ export class WalletCliApduLogger implements LoggerSubscriberService {
     if (
       !apduLoggingEnabled ||
       level !== LogLevel.Debug ||
-      options.tag !== "[NodeWebUsbApduSender]" ||
+      !apduTransportTags.has(options.tag) ||
       !message.includes("[exchange]")
     ) {
       return;
