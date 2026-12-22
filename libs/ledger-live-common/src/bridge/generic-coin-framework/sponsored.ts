@@ -22,6 +22,8 @@ export type RentDeliveryTerms = {
   orderedAt: number;
   expectedEnergy: bigint;
   rentalSeconds: number;
+  /** When the payment stops being valid on-chain, in ms since epoch. */
+  paymentExpiresAt: number;
   payment: { payCoin: RentPayCoin; payee: string; amount: bigint };
 };
 
@@ -62,7 +64,8 @@ export type RentDeliveryState = {
   delegationIds: string[];
 };
 
-/** Whether the account may rent again without risking to pay twice for the same energy. */
+/** Whether the account may rent again without risking to pay twice for the same energy.
+ * "paymentFailed" also covers a payment that never reached the chain: neither takes the funds. */
 export type RentSettlement = "open" | "settled" | "paymentFailed";
 
 /** The asset a sponsored fee is paid in, with the unit the Send flow displays it in: the framework's
@@ -112,6 +115,8 @@ export type SponsoredTransferToCheck = {
   approval: SponsoredTransferApproval;
   /** The account's pending operations, but the rent payment and this transfer. */
   otherPending: PendingDebit[];
+  /** When the rent was ordered, in ms since epoch: its top-up can only arrive after. */
+  orderedAt: number;
   /** When the caller stops waiting, in ms since epoch. */
   answerBy?: number;
 };

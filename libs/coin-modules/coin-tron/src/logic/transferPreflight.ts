@@ -3,6 +3,7 @@ import { delay } from "@ledgerhq/coin-module-framework/promises";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../config";
 import {
+  fetchTronAccountNativeTxsPage,
   findBlock,
   getCurrentBandwidthPrice,
   getDatedTrc20Balance,
@@ -30,6 +31,9 @@ const BALANCE_PROOF_INTERVAL_MS = 3_000;
 /** Bandwidth a TRC-20 transfer is taken to use until its bytes exist. */
 const TRC20_TRANSFER_SIZE = 350;
 
+/** Transfers read to find the top-up: it lands around the payment, a few blocks after the order. */
+const TOP_UP_SEARCH_LIMIT = 50;
+
 /** What the user approved on Review for the two transactions, against what the first one cost.
  * Amounts in sun, except the rents, in base units of `payCoin`. */
 export type SponsoredTransferApproval = {
@@ -54,6 +58,8 @@ export type SponsoredTransferToCheck = {
   approval: SponsoredTransferApproval;
   /** The account's pending operations, but the rent payment and this transfer. */
   otherPending: PendingDebit[];
+  /** When the rent was ordered, in ms since epoch: its top-up can only arrive after. */
+  orderedAt: number;
   /** When the caller stops waiting, in ms since epoch. */
   answerBy?: number;
 };
@@ -67,18 +73,59 @@ const max = (a: bigint, b: bigint): bigint => (a > b ? a : b);
 const min = (a: bigint, b: bigint): bigint => (a < b ? a : b);
 
 /** Whether the transfer's burn stays within what Review showed for both transactions. What the
- * payment cost above its share is already spent, so it never counts against the transfer. */
-export function isBurnApproved(burn: bigint, approval: SponsoredTransferApproval): boolean {
+ * payment cost above its share is already spent, so it never counts against the transfer. Only
+ * the top-up that arrived, in sun, pays a burn: the rest of it came from the user's own TRX. */
+export function isBurnApproved(
+  burn: bigint,
+  approval: SponsoredTransferApproval,
+  topUpArrived: bigint,
+): boolean {
   const { payCoin, rentApproved, rentPaid, networkFees, topUp, payment } = approval;
   if (payCoin === "TRX") {
     const unspent =
       max(0n, networkFees.rentPayment - payment.fee) + max(0n, rentApproved - rentPaid);
     return burn <= networkFees.transfer + unspent;
   }
-  const paymentBurn = max(0n, payment.fee - topUp.forPayment);
-  const topUpLeft = max(0n, topUp.total - min(payment.fee, topUp.forPayment));
+  const arrived = min(topUpArrived, topUp.total);
+  const paidByTopUp = min(payment.fee, min(topUp.forPayment, arrived));
+  const paymentBurn = payment.fee - paidByTopUp;
+  const topUpLeft = arrived - paidByTopUp;
   const transferBurn = max(0n, burn - topUpLeft);
   return transferBurn <= networkFees.transfer + max(0n, networkFees.rentPayment - paymentBurn);
+}
+
+/** The TRX that reached the sender since the order. Tronify names no transaction for its top-up,
+ * so any transfer in counts: isBurnApproved caps it at the top-up's total. */
+async function readTopUpArrived(
+  logger: Logger,
+  config: TronCoinConfig,
+  { sender, orderedAt }: SponsoredTransferToCheck,
+): Promise<bigint> {
+  const { txs } = await fetchTronAccountNativeTxsPage(logger, config, sender, {
+    limit: TOP_UP_SEARCH_LIMIT,
+    minTimestamp: orderedAt,
+    order: "asc",
+  });
+  return txs
+    .filter(tx => tx.type === "TransferContract" && tx.to === sender && !tx.hasFailed)
+    .reduce((sum, tx) => sum + BigInt(tx.value?.toFixed() ?? "0"), 0n);
+}
+
+/** Reads the arrived top-up only when the burn needs it. Undefined when it can't be read. */
+async function isTransferBurnApproved(
+  logger: Logger,
+  config: TronCoinConfig,
+  burn: bigint,
+  transfer: SponsoredTransferToCheck,
+): Promise<boolean | undefined> {
+  const { approval } = transfer;
+  if (isBurnApproved(burn, approval, 0n)) return true;
+  if (approval.payCoin === "TRX" || approval.topUp.total === 0n) return false;
+  const arrived = await readTopUpArrived(logger, config, transfer).catch(error => {
+    logger("tron/transferPreflight", "top-up unreadable", { error });
+    return undefined;
+  });
+  return arrived === undefined ? undefined : isBurnApproved(burn, approval, arrived);
 }
 
 function isApprovedTransfer(
@@ -197,7 +244,9 @@ export async function checkSponsoredTransfer(
   const size = rawDataHex === undefined ? TRC20_TRANSFER_SIZE : signedTxBandwidth(rawDataHex);
   const [covered] = coveredByBandwidth([size], networkInfo);
   const burn = covered ? 0n : BigInt(size) * BigInt(bandwidthPrice);
-  if (!isBurnApproved(burn, approval)) return { status: "blocked", reason: "fee" };
+  const burnApproved = await isTransferBurnApproved(logger, config, burn, transfer);
+  if (burnApproved === undefined) return { status: "blocked", reason: "unreadable" };
+  if (!burnApproved) return { status: "blocked", reason: "fee" };
 
   const { payCoin, rentPaid, payment } = approval;
   const rentTakesToken = payCoin === "USDT" && tokenAddress === TRONIFY_PAY_ASSET.assetReference;
