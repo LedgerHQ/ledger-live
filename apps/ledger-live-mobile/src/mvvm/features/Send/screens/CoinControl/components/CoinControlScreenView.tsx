@@ -81,7 +81,7 @@ export function CoinControlScreenView({
       <SendFlowLayout>
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={styles.fillContent}
+          contentContainerStyle={isKeyboardVisible ? styles.growContent : styles.fill}
           scrollEnabled={isKeyboardVisible}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"
@@ -140,6 +140,6 @@ export function CoinControlScreenView({
 const styles = StyleSheet.create({
   keyboardAvoider: { flex: 1 },
   fill: { flex: 1 },
-  fillContent: { flexGrow: 1 },
+  growContent: { flexGrow: 1 },
   formAtContentHeight: { flexGrow: 0, flexShrink: 0 },
 });

@@ -1,5 +1,7 @@
 import React from "react";
-import { Keyboard, Platform } from "react-native";
+import { Keyboard, Platform, StyleSheet } from "react-native";
+import BigNumber from "bignumber.js";
+import type { CoinControlDisplayData } from "@ledgerhq/live-common/bridge/descriptor/types";
 import { fireEvent, render, screen, within } from "@tests/test-renderer";
 import {
   KEYBOARD_HEIGHT,
@@ -36,10 +38,32 @@ jest.mock("../ChangeToReturn", () => ({
 
 const onReview = jest.fn();
 
-function renderScreen() {
+const COIN_COUNT = 40;
+
+const manyCoins: CoinControlDisplayData = {
+  pickingStrategyOptions: [{ value: 0, labelKey: "optimized" }],
+  pickingStrategyValue: 0,
+  totalExcludedUTXOS: 0,
+  totalSpent: new BigNumber(0),
+  utxoRows: Array.from({ length: COIN_COUNT }, (_, index) => ({
+    rowKey: `utxo-${index}`,
+    titleLabel: `bc1qcoin${index}…${index}`,
+    formattedValue: `0.00${index} BTC`,
+    excluded: false,
+    exclusionReason: undefined,
+    isUsedInTx: index === 0,
+    unconfirmed: false,
+    disabled: false,
+    confirmations: 6,
+  })),
+};
+
+function renderScreen({
+  utxoDisplayData = null,
+}: { utxoDisplayData?: CoinControlDisplayData | null } = {}) {
   render(
     <CoinControlScreenView
-      utxoDisplayData={null}
+      utxoDisplayData={utxoDisplayData}
       strategyOptionsWithLabels={[{ value: 0, label: "Optimized" }]}
       changeToReturn={{} as never}
       onSelectStrategy={jest.fn()}
@@ -183,5 +207,42 @@ describe("CoinControlScreenView network fees drawer", () => {
     await keyboard.hide();
 
     expect(screen.getByText("Network fees drawer")).toBeOnTheScreen();
+  });
+});
+
+describe("CoinControlScreenView with a coin list taller than the screen", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("bounds the form to the screen so the fee summary stays visible while the keyboard is closed", () => {
+    renderScreen({ utxoDisplayData: manyCoins });
+
+    const form = screen.getByTestId("coin-control-form");
+    const scroll = screen.getByTestId("coin-control-scroll");
+
+    expect(within(form).getAllByText(/^bc1qcoin/)).toHaveLength(COIN_COUNT);
+    expect(within(form).queryByTestId("coin-control-summary")).toBeNull();
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ flex: 1 });
+    expect(StyleSheet.flatten(form.props.style)).toMatchObject({ flex: 1 });
+    expect(form).toHaveProp("scrollEnabled", true);
+  });
+
+  it("lets the coins and the fee summary scroll together while the keyboard is up", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    const showKeyboard = mockKeyboardEvents();
+    renderScreen({ utxoDisplayData: manyCoins });
+
+    await showKeyboard();
+
+    const contentStyle = StyleSheet.flatten(
+      screen.getByTestId("coin-control-scroll").props.contentContainerStyle,
+    );
+    expect(contentStyle).toMatchObject({ flexGrow: 1 });
+    expect(contentStyle).not.toHaveProperty("flex");
+    expect(StyleSheet.flatten(screen.getByTestId("coin-control-form").props.style)).toMatchObject({
+      flexGrow: 0,
+      flexShrink: 0,
+    });
   });
 });
