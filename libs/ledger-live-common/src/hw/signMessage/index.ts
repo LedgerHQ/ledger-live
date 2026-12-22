@@ -12,18 +12,34 @@ import type { ConnectAppEvent, Input as ConnectAppInput } from "../connectApp";
 import { withDevice } from "../deviceAccess";
 import type { SignMessage, Result } from "./types";
 import { decodeAccountId } from "../../account";
+import { BinaryMessageNotSupported } from "../../errors";
+
+const isLosslessUtf8 = (hex: string): boolean => {
+  const bytes = Buffer.from(hex, "hex");
+  return Buffer.from(bytes.toString()).equals(bytes);
+};
 
 export const prepareMessageToSign = async (
   account: Account,
   message: string,
   path?: string,
 ): Promise<AnyMessage> => {
-  const utf8Message = Buffer.from(message, "hex").toString();
   const setup = await loadSetupForFamily(account.currency.family);
 
   if (!setup.messageSigner) {
     throw new Error("Crypto does not support signMessage");
   }
+
+  if (!isLosslessUtf8(message)) {
+    if (!setup.messageSigner.prepareBinaryMessageToSign) {
+      throw new BinaryMessageNotSupported(
+        `Message is not valid UTF-8 and is not supported by ${account.currency.family}`,
+      );
+    }
+    return setup.messageSigner.prepareBinaryMessageToSign({ account, messageHex: message });
+  }
+
+  const utf8Message = Buffer.from(message, "hex").toString();
 
   if (setup.messageSigner.prepareMessageToSign) {
     return setup.messageSigner.prepareMessageToSign({ account, message: utf8Message });
