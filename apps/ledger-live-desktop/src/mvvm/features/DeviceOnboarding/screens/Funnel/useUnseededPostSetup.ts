@@ -6,14 +6,14 @@ import {
   useRestoreDismissal,
   useUnseededFunnelTracking,
 } from "@features/flow-device-onboarding";
-import type { DeviceOnboardingFlowHostProps } from "../../components/DeviceOnboardingFlowHost";
-import { FUNNEL_PLATFORM } from "../../funnelPlatform";
-import { useRecoverNewSeedActions } from "../../hooks/useRecoverNewSeedActions";
-import { useRecoverNewSeedAvailable } from "../../hooks/useRecoverNewSeedAvailable";
-import { useRecoverRestoreAvailable } from "../../hooks/useRecoverRestoreAvailable";
-import { useUnseededLedgerSyncEligibility } from "../../hooks/useUnseededLedgerSyncEligibility";
-import { useUnseededDoneTracking } from "../../hooks/useUnseededDoneTracking";
-import { useUnseededSuccessFinish } from "../../hooks/useUnseededSuccessFinish";
+import type { DeviceOnboardingFlowHostProps } from "LLD/features/DeviceOnboarding/components/DeviceOnboardingFlowHost";
+import { FUNNEL_PLATFORM } from "LLD/features/DeviceOnboarding/funnelPlatform";
+import { useRecoverNewSeedActions } from "LLD/features/DeviceOnboarding/hooks/useRecoverNewSeedActions";
+import { useRecoverNewSeedAvailable } from "LLD/features/DeviceOnboarding/hooks/useRecoverNewSeedAvailable";
+import { useRecoverRestoreAvailable } from "LLD/features/DeviceOnboarding/hooks/useRecoverRestoreAvailable";
+import { useUnseededLedgerSyncEligibility } from "LLD/features/DeviceOnboarding/hooks/useUnseededLedgerSyncEligibility";
+import { useUnseededDoneTracking } from "LLD/features/DeviceOnboarding/hooks/useUnseededDoneTracking";
+import { useUnseededSuccessFinish } from "LLD/features/DeviceOnboarding/hooks/useUnseededSuccessFinish";
 import type { DeviceOnboardingFunnelProps } from "./DeviceOnboardingFunnel";
 import { useRunLedgerDevice } from "./useRunLedgerDevice";
 

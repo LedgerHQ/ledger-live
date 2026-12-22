@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, type Location } from "react-router";
 import { Flex, Text } from "@ledgerhq/react-ui";
 import { DeviceAlreadySetup } from "@ledgerhq/live-common/errors";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { withV3StyleProvider } from "~/renderer/styles/StyleProviderV3";
 import { getCurrentDevice } from "~/renderer/reducers/devices";
 import OnboardingNavHeader from "../Onboarding/OnboardingNavHeader";

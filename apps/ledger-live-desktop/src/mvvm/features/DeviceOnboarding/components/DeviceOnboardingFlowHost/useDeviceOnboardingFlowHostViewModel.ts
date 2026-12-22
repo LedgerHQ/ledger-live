@@ -35,18 +35,18 @@ import {
 import type { SyncOfferPhase } from "@features/flow-device-onboarding/web";
 import { urls } from "~/config/urls";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import { useDeviceLanguageStep } from "../../hooks/useDeviceLanguageStep";
-import { useLedgerSyncActivation } from "../../hooks/useLedgerSyncActivation";
-import { useSeededLedgerSyncOffer } from "../../hooks/useSeededLedgerSyncOffer";
-import { FUNNEL_PLATFORM } from "../../funnelPlatform";
-import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
-import { useRecoverRestoreContinue } from "../../hooks/useRecoverRestoreContinue";
+import { FUNNEL_PLATFORM } from "LLD/features/DeviceOnboarding/funnelPlatform";
+import { useDeviceLanguageStep } from "LLD/features/DeviceOnboarding/hooks/useDeviceLanguageStep";
+import { useLedgerSyncActivation } from "LLD/features/DeviceOnboarding/hooks/useLedgerSyncActivation";
+import { useRecoverRestoreContinue } from "LLD/features/DeviceOnboarding/hooks/useRecoverRestoreContinue";
+import { useSeededLedgerSyncOffer } from "LLD/features/DeviceOnboarding/hooks/useSeededLedgerSyncOffer";
+import { useUnseededLedgerSyncOffer } from "LLD/features/DeviceOnboarding/hooks/useUnseededLedgerSyncOffer";
 import {
   useDeviceOnboardingFunnelSheets,
   type FunnelSheets,
-} from "../../screens/Funnel/useDeviceOnboardingFunnelSheets";
-import { useFunnelQuit } from "../../screens/Funnel/useFunnelQuit";
+} from "LLD/features/DeviceOnboarding/screens/Funnel/useDeviceOnboardingFunnelSheets";
+import { useFunnelQuit } from "LLD/features/DeviceOnboarding/screens/Funnel/useFunnelQuit";
 import type {
   DeviceOnboardingFlowHostLiveDevice,
   DeviceOnboardingFlowHostProps,

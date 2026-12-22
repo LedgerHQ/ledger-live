@@ -12,14 +12,14 @@ import { useSelector } from "LLD/hooks/redux";
 import {
   useDeviceOnboardingRunHost,
   type DeviceOnboardingRunHost,
-} from "../../hooks/useDeviceOnboardingRunHost";
+} from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
-import { useCloseDeviceOnboarding } from "../../hooks/useCloseDeviceOnboarding";
-import { useDeviceOnboardingRunSetup } from "../../hooks/useDeviceOnboardingRunSetup";
-import { useFunnelExits } from "../../hooks/useFunnelExits";
-import { useOfferSync } from "../../hooks/useOfferSync";
-import { hasPreviousScreen } from "../../utils/hasPreviousScreen";
-import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "../../utils/routes";
+import { useCloseDeviceOnboarding } from "LLD/features/DeviceOnboarding/hooks/useCloseDeviceOnboarding";
+import { useDeviceOnboardingRunSetup } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunSetup";
+import { useFunnelExits } from "LLD/features/DeviceOnboarding/hooks/useFunnelExits";
+import { useOfferSync } from "LLD/features/DeviceOnboarding/hooks/useOfferSync";
+import { hasPreviousScreen } from "LLD/features/DeviceOnboarding/utils/hasPreviousScreen";
+import { DEVICE_ONBOARDING_SELECT_DEVICE_ROUTE } from "LLD/features/DeviceOnboarding/utils/routes";
 
 const openSessionIds = (dmk: ReturnType<typeof useDeviceOnboardingRunSetup>["dmk"]) =>
   new Set(dmk.listConnectedDevices().map(device => device.sessionId));
