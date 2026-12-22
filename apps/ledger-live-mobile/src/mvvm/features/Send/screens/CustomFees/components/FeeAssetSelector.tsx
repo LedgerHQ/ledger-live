@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo } from "react";
+import { Keyboard } from "react-native";
 import {
   Box,
   BottomSheet,
@@ -64,6 +65,7 @@ export function FeeAssetSelector({
   );
 
   const handleOpenSheet = useCallback(() => {
+    Keyboard.dismiss();
     bottomSheetRef.current?.present();
   }, [bottomSheetRef]);
 

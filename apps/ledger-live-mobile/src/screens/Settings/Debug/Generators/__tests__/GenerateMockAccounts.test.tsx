@@ -1,5 +1,7 @@
 import React from "react";
+import { Platform } from "react-native";
 import { render, screen } from "@tests/test-renderer";
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import GenerateMockAccountsButton from "../GenerateMockAccounts";
 import { GenerateMockAccountSelectScreen } from "../GenerateMockAccountsSelect";
 import { UUID_REGEX, setupAlertSpy } from "./generateMockAccounts.testUtils";
@@ -113,5 +115,24 @@ describe("GenerateMockAccountSelectScreen", () => {
     mockGenAccount.mock.calls.forEach((call: unknown[]) => {
       expect(String(call[0])).toMatch(UUID_REGEX);
     });
+  });
+});
+
+describe("GenerateMockAccountSelectScreen with the keyboard open", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("keeps Generate Accounts above the Android keyboard", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    const showKeyboard = mockKeyboardEvents();
+    render(<GenerateMockAccountSelectScreen />);
+
+    const keyboardLift = await keyboardLiftAround(
+      screen.getByText("Generate Accounts"),
+      showKeyboard,
+    );
+
+    expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
   });
 });

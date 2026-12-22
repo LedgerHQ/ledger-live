@@ -1,6 +1,6 @@
 import React from "react";
-import { Platform } from "react-native";
-import { render, screen, within } from "@tests/test-renderer";
+import { Keyboard, Platform } from "react-native";
+import { fireEvent, render, screen, within } from "@tests/test-renderer";
 import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { CustomFeesScreenView } from "../CustomFeesScreenView";
 
@@ -8,7 +8,12 @@ jest.mock("../../../../components/SendHeader", () => ({
   SendHeader: () => null,
 }));
 
-function renderScreen() {
+const celoFeeAssets = [
+  { id: "celo", ticker: "CELO", label: "CELO", unitLabel: "Gwei" },
+  { id: "cusd", ticker: "cUSD", label: "cUSD" },
+];
+
+function renderScreen({ hasCustomAssets = false } = {}) {
   render(
     <CustomFeesScreenView
       inputs={[
@@ -28,9 +33,9 @@ function renderScreen() {
       onInputChange={jest.fn()}
       onInputClear={jest.fn()}
       onConfirm={jest.fn()}
-      hasCustomAssets={false}
-      assetOptions={[]}
-      selectedAssetId=""
+      hasCustomAssets={hasCustomAssets}
+      assetOptions={hasCustomAssets ? celoFeeAssets : []}
+      selectedAssetId={hasCustomAssets ? "celo" : ""}
       onAssetChange={jest.fn()}
       confirmLabel="Confirm"
       suggestedLabel="Suggested"
@@ -64,5 +69,20 @@ describe("CustomFeesScreenView layout", () => {
     expect(fields.getByDisplayValue("12")).toBeVisible();
     expect(fields.queryByText("Confirm")).toBeNull();
     expect(screen.getByText("Confirm")).toBeVisible();
+  });
+});
+
+describe("CustomFeesScreenView fee asset drawer", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("closes the keyboard when the pay fees in drawer opens", () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    renderScreen({ hasCustomAssets: true });
+
+    fireEvent.press(screen.getByRole("button", { name: /CELO/ }));
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
   });
 });

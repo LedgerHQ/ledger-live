@@ -105,3 +105,30 @@ describe("CoinControlScreenView summary", () => {
     ).toBeVisible();
   });
 });
+
+describe("CoinControlScreenView with a long coin list and the keyboard open", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("keeps the keyboard open while the user drags the form towards the summary", () => {
+    renderScreen();
+
+    expect(screen.getByTestId("coin-control-form")).toHaveProp("keyboardDismissMode", "none");
+  });
+});
+
+describe("CoinControlScreenView strategy drawer", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("closes the keyboard when the strategy drawer opens", () => {
+    const dismiss = jest.spyOn(Keyboard, "dismiss");
+    renderScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: /Strategy/ }));
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+});

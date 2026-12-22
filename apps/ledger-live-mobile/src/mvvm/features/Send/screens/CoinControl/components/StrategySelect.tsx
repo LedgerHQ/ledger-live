@@ -13,6 +13,7 @@ import {
   useBottomSheetRef,
 } from "@ledgerhq/lumen-ui-rnative";
 import React, { useCallback, useMemo } from "react";
+import { Keyboard } from "react-native";
 
 type StrategyOptionWithLabel = Readonly<{ value: number; label: string }>;
 
@@ -42,6 +43,7 @@ export const StrategySelect = ({
   );
 
   const handleOpenSheet = useCallback(() => {
+    Keyboard.dismiss();
     bottomSheetRef.current?.present();
   }, [bottomSheetRef]);
 

@@ -1,6 +1,7 @@
 import React from "react";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import { act, fireEvent, render, screen } from "@tests/test-renderer";
+import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { MockAccountsByTypeToolScreen } from "./MockAccountsByTypeToolScreen";
 
 describe("MockAccountsByTypeToolScreen", () => {
@@ -23,5 +24,24 @@ describe("MockAccountsByTypeToolScreen", () => {
       { cancelable: true },
     );
     alertSpy.mockRestore();
+  });
+});
+
+describe("MockAccountsByTypeToolScreen with the keyboard open", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("keeps Generate accounts above the Android keyboard", async () => {
+    jest.replaceProperty(Platform, "OS", "android");
+    const showKeyboard = mockKeyboardEvents();
+    render(<MockAccountsByTypeToolScreen />);
+
+    const keyboardLift = await keyboardLiftAround(
+      screen.getByText("Generate accounts"),
+      showKeyboard,
+    );
+
+    expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
   });
 });

@@ -83,7 +83,7 @@ export function CoinControlScreenView({
         <ScrollView
           style={styles.form}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
+          keyboardDismissMode="none"
           showsVerticalScrollIndicator={false}
           testID="coin-control-form"
         >

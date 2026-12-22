@@ -19,6 +19,7 @@ import CurrencyIcon from "~/components/CurrencyIcon";
 import { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
 import { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 import TextInput from "~/components/TextInput";
+import KeyboardView from "~/components/KeyboardView";
 
 type ID = string;
 
@@ -85,49 +86,51 @@ export const GenerateMockAccountSelectScreen = () => {
 
   const insets = useSafeAreaInsets();
   return (
-    <Flex flex={1} px={2} pb={insets.bottom}>
-      <Flex p={3}>
-        <Flex pb={3}>
-          <Alert
-            type={"info"}
-            title={"Currencies will also have token balance for valid ids below."}
+    <KeyboardView>
+      <Flex flex={1} px={2} pb={insets.bottom}>
+        <Flex p={3}>
+          <Flex pb={3}>
+            <Alert
+              type={"info"}
+              title={"Currencies will also have token balance for valid ids below."}
+            />
+          </Flex>
+          <TextInput
+            value={tokens}
+            maxLength={100}
+            onChangeText={setTokens}
+            placeholder={"token1, token2"}
           />
         </Flex>
-        <TextInput
-          value={tokens}
-          maxLength={100}
-          onChangeText={setTokens}
-          placeholder={"token1, token2"}
-        />
+        <ScrollView>
+          {currencies.map(currency => {
+            const { id, name } = currency;
+            return (
+              <Flex p={2} key={id}>
+                <Checkbox
+                  onChange={() => handleItemPressed({ id })}
+                  checked={checkedCurrencies[id]}
+                  label={
+                    <Flex flexDirection="row" alignItems="center" pt={2}>
+                      <CurrencyIcon size={32} currency={currency} />
+                      <Text style={{ marginLeft: 5 }}>{name}</Text>
+                    </Flex>
+                  }
+                />
+              </Flex>
+            );
+          })}
+        </ScrollView>
+        <Button
+          disabled={!Object.values(checkedCurrencies).some(a => a)}
+          mx={4}
+          onPress={handlePressContinue}
+          type="main"
+        >
+          Generate Accounts
+        </Button>
       </Flex>
-      <ScrollView>
-        {currencies.map(currency => {
-          const { id, name } = currency;
-          return (
-            <Flex p={2} key={id}>
-              <Checkbox
-                onChange={() => handleItemPressed({ id })}
-                checked={checkedCurrencies[id]}
-                label={
-                  <Flex flexDirection="row" alignItems="center" pt={2}>
-                    <CurrencyIcon size={32} currency={currency} />
-                    <Text style={{ marginLeft: 5 }}>{name}</Text>
-                  </Flex>
-                }
-              />
-            </Flex>
-          );
-        })}
-      </ScrollView>
-      <Button
-        disabled={!Object.values(checkedCurrencies).some(a => a)}
-        mx={4}
-        onPress={handlePressContinue}
-        type="main"
-      >
-        Generate Accounts
-      </Button>
-    </Flex>
+    </KeyboardView>
   );
 };
 
