@@ -9,6 +9,12 @@ import {
 import type { AvatarColorId, AvatarIconId } from "@domain/entity-avatar";
 import { useBottomSheetFooterInset } from "@shared/ui-queued-bottom-sheet";
 import { AvatarOption } from "../AvatarOption/AvatarOption";
+import {
+  ColorSwatchesFrame,
+  IconGridFrame,
+  IconRowFrame,
+  OptionsFrame,
+} from "../CatalogueFrames/CatalogueFrames";
 import { CatalogueStatus } from "../CatalogueStatus/CatalogueStatus";
 import type { PickerContentProps } from "./PickerContent.types";
 
@@ -25,13 +31,9 @@ const IconGrid = memo(function IconGrid({
   selectedIcon,
 }: IconGridProps) {
   return (
-    <Box
-      lx={{ gap: "s24", alignSelf: "stretch", padding: "s12" }}
-      accessibilityLabel={iconsGroupLabel}
-      testID="avatar-picker-icons"
-    >
+    <IconGridFrame label={iconsGroupLabel} testID="avatar-picker-icons">
       {iconRows.map(row => (
-        <Box key={row[0].id} lx={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <IconRowFrame key={row[0].id}>
           {row.map(icon => (
             <AvatarOption
               key={icon.id}
@@ -41,9 +43,9 @@ const IconGrid = memo(function IconGrid({
               testID={`avatar-picker-icon-${icon.id}`}
             />
           ))}
-        </Box>
+        </IconRowFrame>
       ))}
-    </Box>
+    </IconGridFrame>
   );
 });
 
@@ -56,20 +58,7 @@ const ColorSwatches = memo(function ColorSwatches({
   selectedColor,
 }: ColorSwatchesProps) {
   return (
-    <Box
-      lx={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        alignSelf: "stretch",
-        paddingHorizontal: "s12",
-        paddingVertical: "s10",
-        borderRadius: "full",
-        backgroundColor: "muted",
-      }}
-      accessibilityLabel={colorsGroupLabel}
-      testID="avatar-picker-colors"
-    >
+    <ColorSwatchesFrame label={colorsGroupLabel} testID="avatar-picker-colors">
       {colors.map(color => (
         <AvatarOption
           key={color.id}
@@ -79,7 +68,7 @@ const ColorSwatches = memo(function ColorSwatches({
           testID={`avatar-picker-color-${color.id}`}
         />
       ))}
-    </Box>
+    </ColorSwatchesFrame>
   );
 });
 
@@ -117,7 +106,7 @@ export function PickerContent({
           testID="avatar-picker-preview"
         />
         {catalogueStatus.status === "ready" ? (
-          <Box lx={{ gap: "s8", alignSelf: "stretch" }}>
+          <OptionsFrame>
             <IconGrid
               iconRows={iconRows}
               iconsGroupLabel={iconsGroupLabel}
@@ -128,13 +117,15 @@ export function PickerContent({
               colorsGroupLabel={colorsGroupLabel}
               selectedColor={selected.color}
             />
-          </Box>
+          </OptionsFrame>
         ) : (
           <CatalogueStatus {...catalogueStatus} />
         )}
-        <Text typography="body3" lx={{ color: "muted", textAlign: "center" }}>
-          {caption}
-        </Text>
+        {catalogueStatus.status !== "error" && (
+          <Text typography="body3" lx={{ color: "muted", textAlign: "center" }}>
+            {caption}
+          </Text>
+        )}
       </Box>
     </BottomSheetScrollView>
   );
