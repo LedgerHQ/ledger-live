@@ -16,7 +16,7 @@ const IconGrid = memo(function IconGrid({
   return (
     <fieldset
       aria-label={iconsGroupLabel}
-      className="flex min-w-0 flex-col gap-16 self-stretch"
+      className="flex min-w-0 flex-col gap-24 self-stretch p-12"
       data-testid="avatar-picker-icons"
     >
       {iconRows.map(row => (
@@ -47,7 +47,7 @@ const ColorSwatches = memo(function ColorSwatches({
   return (
     <fieldset
       aria-label={colorsGroupLabel}
-      className="flex min-w-0 flex-row items-center justify-between self-stretch rounded-full bg-muted px-16 py-8"
+      className="flex min-w-0 flex-row items-center justify-between self-stretch rounded-full bg-muted px-12 py-10"
       data-testid="avatar-picker-colors"
     >
       {colors.map(color => (
@@ -83,16 +83,18 @@ export function PickerContent({
       <Avatar size="xl" src={previewUrl} alt={previewAlt} data-testid="avatar-picker-preview" />
       {status === "ready" ? (
         <>
-          <IconGrid
-            iconRows={iconRows}
-            iconsGroupLabel={iconsGroupLabel}
-            selectedIcon={selected.icon}
-          />
-          <ColorSwatches
-            colors={colors}
-            colorsGroupLabel={colorsGroupLabel}
-            selectedColor={selected.color}
-          />
+          <div className="flex flex-col gap-8 self-stretch">
+            <IconGrid
+              iconRows={iconRows}
+              iconsGroupLabel={iconsGroupLabel}
+              selectedIcon={selected.icon}
+            />
+            <ColorSwatches
+              colors={colors}
+              colorsGroupLabel={colorsGroupLabel}
+              selectedColor={selected.color}
+            />
+          </div>
         </>
       ) : (
         <CatalogueStatus

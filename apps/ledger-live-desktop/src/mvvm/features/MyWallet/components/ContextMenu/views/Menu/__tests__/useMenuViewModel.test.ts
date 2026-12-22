@@ -34,6 +34,7 @@ describe("useMenuViewModel", () => {
       direction: "forward",
       navigateTo: mockNavigateTo,
       goBack: jest.fn(),
+      openAvatarPicker: jest.fn(),
     });
     mockUseRecoverEntry.mockReturnValue({
       recoverFeature: null,
