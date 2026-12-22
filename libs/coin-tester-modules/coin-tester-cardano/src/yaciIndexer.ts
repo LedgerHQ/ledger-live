@@ -1,7 +1,7 @@
 // MSW handler set that serves coin-cardano's Strica `/v1/*` API from a live Yaci devnet, translating
 // each response via the pure reshapers in yaciAdapter.ts. Covers the send path (block, params,
-// transaction list, delegation read, submit) + a synthesized pool. Staking *signing* is out of scope
-// here — delegate/undelegate stay on the in-memory mock (indexer.ts) until multi-witness lands.
+// transaction list, delegation read, DRep list, submit) + a synthesized pool. Vote delegation runs on
+// the devnet; pool delegate/undelegate stay on the in-memory mock (indexer.ts).
 import {
   extractPaymentKeyFromAddress,
   extractStakeKeyFromAddress,
@@ -15,13 +15,19 @@ import { EPOCH_PARAMS, POOL_DETAIL, POOL_LIST_PAGE } from "./fixtures/ledgerPool
 import { sleep, storeGet, YACI_STORE_API } from "./yaci";
 import {
   toApiDelegation,
+  toApiDRep,
   toApiTransaction,
+  toCertificates,
   toLatestBlock,
   toProtocolParams,
+  type StakeHistory,
   type YaciAccount,
   type YaciBlock,
+  type YaciDelegationVote,
+  type YaciDRep,
   type YaciMetadatum,
   type YaciParams,
+  type YaciStakeEvent,
   type YaciTxMeta,
   type YaciTxUtxos,
 } from "./yaciAdapter";
@@ -32,24 +38,41 @@ const PAGE_LIMIT = 100;
 // so it registers each funded address and the adapter resolves Strica's key-hash queries to the
 // bech32 forms Yaci queries by.
 const addressByPaymentKey = new Map<string, string>();
-const stakeAddressByStakeKey = new Map<string, string>();
+const stakeAddressByStakeKey = new Map<string, { address: string; networkId: number }>();
+
+const keyCredential = (keyHex: string) => ({
+  hash: Buffer.from(keyHex, "hex"),
+  type: TyphonTypes.HashType.ADDRESS as const,
+});
 
 /** Record a funded address so /v1/transaction (by paymentKey) and /v1/delegation (by stakeKey) resolve. */
 export function registerAddress(address: string, networkId: number): void {
   addressByPaymentKey.set(extractPaymentKeyFromAddress(address), address);
   const stakeKey = extractStakeKeyFromAddress(address);
   if (stakeKey) {
-    const reward = new TyphonAddress.RewardAddress(networkId, {
-      hash: Buffer.from(stakeKey, "hex"),
-      type: TyphonTypes.HashType.ADDRESS,
-    });
-    stakeAddressByStakeKey.set(stakeKey, reward.getBech32());
+    const reward = new TyphonAddress.RewardAddress(networkId, keyCredential(stakeKey));
+    stakeAddressByStakeKey.set(stakeKey, { address: reward.getBech32(), networkId });
   }
 }
 
 export function resetRegisteredAddresses(): void {
   addressByPaymentKey.clear();
   stakeAddressByStakeKey.clear();
+}
+
+// The legacy sync queries every payment key it derives from the account xpub, change keys included.
+// They all share the registered address's stake key, so a key the tester never funded resolves to
+// that base address.
+function addressesForPaymentKey(paymentKey: string): string[] {
+  const known = addressByPaymentKey.get(paymentKey);
+  if (known) return [known];
+  return [...stakeAddressByStakeKey].map(([stakeKey, { networkId }]) =>
+    new TyphonAddress.BaseAddress(
+      networkId,
+      keyCredential(paymentKey),
+      keyCredential(stakeKey),
+    ).getBech32(),
+  );
 }
 
 async function yaciGet<T>(path: string): Promise<T | null> {
@@ -70,39 +93,96 @@ async function yaciGet<T>(path: string): Promise<T | null> {
   return (await res.json()) as T;
 }
 
-const PARAMS_ATTEMPTS = 5;
-const PARAMS_RETRY_DELAY_MS = 1_000;
+const STORE_READ_ATTEMPTS = 5;
+const STORE_RETRY_DELAY_MS = 1_000;
 
-// The store can briefly fail to serve the epoch parameters while a fresh devnet settles. A 502 from
-// /v1/network/info reaches coin-cardano as LedgerAPI5xx (CI saw it fail prepareTransaction), so retry
-// before giving up. storeGet bounds each read with a wall-clock deadline, body included: MSW's
-// passthrough drops the AbortSignal that yaciGet relies on.
-export async function latestParams(): Promise<YaciParams | null> {
+// The store can briefly fail to serve a read while a fresh devnet settles. A 502 from an endpoint
+// reaches coin-cardano as LedgerAPI5xx (CI saw it fail prepareTransaction), so retry before giving
+// up. storeGet bounds each read with a wall-clock deadline, body included: MSW's passthrough drops
+// the AbortSignal that yaciGet relies on.
+async function retryStoreGet<T>(path: string): Promise<T | undefined> {
   for (let attempt = 1; ; attempt++) {
-    const params = await storeGet<YaciParams>("/epochs/latest/parameters");
-    if (params) return params;
-    if (attempt >= PARAMS_ATTEMPTS) return null;
-    await sleep(PARAMS_RETRY_DELAY_MS);
+    const value = await storeGet<T>(path);
+    if (value !== undefined) return value;
+    if (attempt >= STORE_READ_ATTEMPTS) return undefined;
+    await sleep(STORE_RETRY_DELAY_MS);
   }
+}
+
+export async function latestParams(): Promise<YaciParams | null> {
+  return (await retryStoreGet<YaciParams>("/epochs/latest/parameters")) ?? null;
 }
 
 // A Yaci tx (Blockfrost-compatible /txs/{hash}) carries inputs/outputs + fees + block info in one call.
 type YaciTx = YaciTxUtxos & { fees?: string; block_height: number; block_time?: number };
 
-async function transactionsForAddress(
-  address: string,
-): Promise<ReturnType<typeof toApiTransaction>[]> {
+type YaciTxRead = { tx: YaciTx; meta: YaciTxMeta; metadata?: YaciMetadatum[] };
+
+async function transactionsForAddress(address: string): Promise<YaciTxRead[]> {
   const metas = (await yaciGet<YaciTxMeta[]>(`/addresses/${address}/transactions`)) ?? [];
-  const out: ReturnType<typeof toApiTransaction>[] = [];
+  const out: YaciTxRead[] = [];
   for (const meta of metas) {
     const tx = await yaciGet<YaciTx>(`/txs/${meta.tx_hash}`);
     if (!tx) continue;
     const metadata = (await yaciGet<YaciMetadatum[]>(`/txs/${meta.tx_hash}/metadata`)) ?? undefined;
-    out.push(
-      toApiTransaction(tx, { ...meta, block_height: tx.block_height }, tx.fees ?? "0", metadata),
-    );
+    out.push({ tx, meta, metadata });
   }
   return out;
+}
+
+const HISTORY_PAGE_SIZE = 100;
+
+/** Every page of a 1-based paged store list; undefined when a page stays unavailable. */
+async function readAllPages<T>(path: string): Promise<T[] | undefined> {
+  const entries: T[] = [];
+  const separator = path.includes("?") ? "&" : "?";
+  for (let page = 1; ; page++) {
+    const rows = await retryStoreGet<T[]>(
+      `${path}${separator}page=${page}&count=${HISTORY_PAGE_SIZE}`,
+    );
+    if (!rows) return undefined;
+    entries.push(...rows);
+    if (rows.length < HISTORY_PAGE_SIZE) return entries;
+  }
+}
+
+/** Every stake registration, deregistration and vote delegation; undefined when unreadable. */
+async function stakeHistory(): Promise<StakeHistory | undefined> {
+  const [registrations, deregistrations, votes] = await Promise.all([
+    readAllPages<YaciStakeEvent>("/stake/registrations"),
+    readAllPages<YaciStakeEvent>("/stake/deregistrations"),
+    readAllPages<YaciDelegationVote>("/governance/delegation-votes"),
+  ]);
+  if (!registrations || !deregistrations || !votes) return undefined;
+  return { registrations, deregistrations, votes };
+}
+
+/**
+ * The transactions of these payment keys, with their certificates; undefined when the stake history
+ * is unreadable, since a vote without its certificates would sync as a plain payment. The history is
+ * read after the transactions, so a block indexed between the two reads cannot add a transaction
+ * whose certificates the history misses.
+ */
+export async function listTransactions(
+  paymentKeys: string[],
+): Promise<ReturnType<typeof toApiTransaction>[] | undefined> {
+  const addresses = [...new Set(paymentKeys.flatMap(addressesForPaymentKey))];
+  const reads = (await Promise.all(addresses.map(transactionsForAddress))).flat();
+  const history = await stakeHistory();
+  if (!history) return undefined;
+  const byHash = new Map(
+    reads.map(({ tx, meta, metadata }) => [
+      tx.hash,
+      toApiTransaction(
+        tx,
+        { ...meta, block_height: tx.block_height, block_time: tx.block_time ?? meta.block_time },
+        tx.fees ?? "0",
+        metadata,
+        toCertificates(meta.tx_hash, history),
+      ),
+    ]),
+  );
+  return [...byHash.values()];
 }
 
 export function initYaciIndexer(): () => void {
@@ -120,24 +200,54 @@ export function initYaciIndexer(): () => void {
 
     http.post(`${MOCK_API}/v1/transaction`, async ({ request }) => {
       const body = (await request.json()) as { paymentKeys: string[]; pageNo: number };
-      if (body.pageNo > 1) return HttpResponse.json({ transactions: [], limit: PAGE_LIMIT });
-      const addresses = [
-        ...new Set(body.paymentKeys.map(pk => addressByPaymentKey.get(pk)).filter(Boolean)),
-      ];
-      const transactions = (
-        await Promise.all((addresses as string[]).map(transactionsForAddress))
-      ).flat();
-      return HttpResponse.json({ transactions, limit: PAGE_LIMIT });
+      const blockHeight = (await yaciGet<YaciBlock>("/blocks/latest"))?.height ?? 0;
+      if (body.pageNo > 1) {
+        return HttpResponse.json({ transactions: [], limit: PAGE_LIMIT, blockHeight });
+      }
+      const transactions = await listTransactions(body.paymentKeys);
+      if (!transactions)
+        return HttpResponse.json({ error: "stake history unavailable" }, { status: 502 });
+      return HttpResponse.json({ transactions, limit: PAGE_LIMIT, blockHeight });
     }),
 
     http.get(`${MOCK_API}/v1/delegation`, async ({ request }) => {
       const stakeKey = new URL(request.url).searchParams.get("stakeKey") ?? "";
-      const stakeAddress = stakeAddressByStakeKey.get(stakeKey);
-      if (!stakeAddress) return HttpResponse.json({ delegation: null });
-      const account = await yaciGet<YaciAccount>(`/accounts/${stakeAddress}`);
-      const params = await yaciGet<YaciParams>("/epochs/latest/parameters");
+      const stake = stakeAddressByStakeKey.get(stakeKey);
+      if (!stake) return HttpResponse.json({ delegation: null });
+      const [account, params, history] = await Promise.all([
+        retryStoreGet<YaciAccount>(`/accounts/${stake.address}`),
+        latestParams(),
+        stakeHistory(),
+      ]);
+      // A failed read must not pass for an unregistered key: the next vote would register it twice.
+      // The store answers /accounts for an unregistered stake address too, so a missing account is a
+      // failed read.
+      if (!account || !history)
+        return HttpResponse.json({ error: "stake state unavailable" }, { status: 502 });
       const keyDeposit = params ? String(params.key_deposit) : "2000000";
-      return HttpResponse.json({ delegation: toApiDelegation(account, stakeKey, keyDeposit) });
+      return HttpResponse.json({
+        delegation: toApiDelegation(account, stake.address, stakeKey, keyDeposit, history),
+      });
+    }),
+
+    // Only the canonical DRep ID or its hex narrows the list, as the sync's retirement lookup sends it.
+    http.get(`${MOCK_API}/v1/drep/list`, async ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const search = params.get("search") ?? "";
+      const pageNo = Number(params.get("pageNo") ?? "1");
+      const limit = Number(params.get("limit") ?? "50");
+      const dReps = await readAllPages<YaciDRep>("/governance-state/dreps");
+      if (!dReps) return HttpResponse.json({ error: "DRep list unavailable" }, { status: 502 });
+      const matches = dReps
+        .map(dRep => ({ id: dRep.drep_id, entry: toApiDRep(dRep) }))
+        .filter(({ id, entry }) => !search || search === id || search === entry.hex)
+        .map(({ entry }) => entry);
+      return HttpResponse.json({
+        count: matches.length,
+        pageNo,
+        limit,
+        dRepList: matches.slice((pageNo - 1) * limit, pageNo * limit),
+      });
     }),
 
     http.post(`${MOCK_API}/v1/transaction/submit`, async ({ request }) => {
