@@ -102,7 +102,8 @@ export const scenarioBitcoinAppBridgeSpeculos: Scenario<BitcoinGenericTransactio
     expect(account.xpub).toMatch(/^tpub/);
     expect(account.id).toBe(`js:2:bitcoin_regtest:${account.xpub}:native_segwit`);
     expect(account.accountModule).toBeDefined();
-    expect((account as { bitcoinResources?: unknown }).bitcoinResources).toBeUndefined();
+    // The coin control resources come from the module's outputs.
+    expect((account as { bitcoinResources?: unknown }).bitcoinResources).toBeDefined();
     expect(account.balance.toFixed()).toBe(
       new BigNumber(FUNDING_BTC * FUNDED_ADDRESSES * 1e8).toFixed(),
     );

@@ -23,13 +23,17 @@ export function postSync(initial: Account, synced: Account): Account {
   );
   const latestSequence = lastOperation?.transactionSequenceNumber ?? new BigNumber(-1);
 
+  // An account module account (bitcoin) has no sequence numbers: its pending rows outlive the check.
+  const unsequenced = synced.syncHash === "account-module";
+
   function isPending(account: AccountLike, op: Operation): boolean {
     return (
       // Operation is not confirmed
       !account.operations.some(o => o.hash === op.hash) &&
       // Operation is not outdated
-      op.transactionSequenceNumber !== undefined &&
-      op.transactionSequenceNumber.gt(latestSequence) &&
+      (op.transactionSequenceNumber !== undefined
+        ? op.transactionSequenceNumber.gt(latestSequence)
+        : unsequenced) &&
       // Operation is still optimistic. Checked against the parent, which owns the nonce space.
       shouldRetainPendingOperation(synced, op)
     );

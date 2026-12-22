@@ -202,6 +202,10 @@ export type GenericTransactionRaw = TransactionCommonRaw & {
   dstValAddress?: string;
   /** @see GenericTransaction.familySpecificData — carried verbatim, hence the identical type. */
   familySpecificData?: JsonSafeRecord;
+  /** The bitcoin fields, in the formats of the bitcoin family's raw transaction. */
+  utxoStrategy?: UtxoStrategy;
+  feePerByte?: string | null;
+  opReturnData?: Buffer;
   // `feeParameters` is deliberately absent: derived from the last fee estimation, so persisting it
   // is how a stale figure survives a restore; the next `prepareTransaction` recomputes it.
 };

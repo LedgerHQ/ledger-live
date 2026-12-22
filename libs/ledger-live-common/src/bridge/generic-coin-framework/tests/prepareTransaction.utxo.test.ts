@@ -122,6 +122,16 @@ describe("genericPrepareTransaction for a UTXO account", () => {
     });
   });
 
+  it("keeps the medium preset at its own rate when a dApp gives a rate", async () => {
+    const fromDapp = { ...transaction, feesStrategy: null, feePerByte: new BigNumber(9) };
+
+    const prepared = await genericPrepareTransaction("mainnet", "local")(account, fromDapp);
+
+    expect(
+      (prepared.networkInfo as any)?.feeItems.items.map((item: any) => item.feePerByte.toFixed()),
+    ).toEqual(["30", "12", "3"]);
+  });
+
   it("prices a speed at its own rate, whatever rate the transaction still holds", async () => {
     const prepared = await genericPrepareTransaction("mainnet", "local")(account, {
       ...transaction,

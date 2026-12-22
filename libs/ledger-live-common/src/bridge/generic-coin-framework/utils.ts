@@ -1279,6 +1279,18 @@ function toGenericTransactionRaw(transaction: GenericTransaction): GenericTransa
     raw.feesStrategy = transaction.feesStrategy;
   }
 
+  if ("utxoStrategy" in transaction) {
+    raw.utxoStrategy = transaction.utxoStrategy;
+  }
+
+  if ("feePerByte" in transaction) {
+    raw.feePerByte = transaction.feePerByte ? transaction.feePerByte.toString() : null;
+  }
+
+  if ("opReturnData" in transaction) {
+    raw.opReturnData = transaction.opReturnData;
+  }
+
   if ("mode" in transaction) {
     raw.mode = transaction.mode;
   }

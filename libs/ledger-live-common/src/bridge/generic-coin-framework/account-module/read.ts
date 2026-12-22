@@ -10,6 +10,7 @@ import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountModuleRecord } from "@ledgerhq/types-live";
 import { CurrencyRegionRestrictedError } from "../../../errors";
 import { buildContext } from "../api/context";
+import { boundByTransaction } from "../boundByTransaction";
 import { isRegionRestrictedFailure } from "../regionRestriction";
 import {
   exportModuleState,
@@ -84,7 +85,7 @@ export async function readAccountModule({
     const unblocked = upserted.filter(op => !isInBlock(op)).map(op => op.id);
     return {
       balances: read.value.balances ?? [],
-      operations: maxOperations === undefined ? written : written.slice(0, maxOperations),
+      operations: boundByTransaction(written, maxOperations),
       removedIds: [...removed, ...unblocked],
       full,
       record: await exportModuleState(data),

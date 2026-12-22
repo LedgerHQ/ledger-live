@@ -4,7 +4,7 @@ import { getCoinModuleApi } from "./api";
 import { buildContext } from "./api/context";
 import { decodeCrafted } from "@features/platform-coin-modules";
 import { bindAccountModule } from "./account-module/host";
-import { moduleOperationRef } from "./account-module/legacyHistory";
+import { moduleInputsOf, moduleOperationRef } from "./account-module/legacyHistory";
 import { getBridgeApi } from "./bridge";
 import { GenericTransaction } from "./types";
 
@@ -35,10 +35,12 @@ export const genericBroadcast: (
         .upserted.find(op => op.optimistic && op.hash === broadcasted.hash);
       if (!optimistic) return sent;
       const address = bound.data.descriptor.key;
+      const inputs = moduleInputsOf(optimistic);
       return {
         ...sent,
         extra: {
           ...(sent.extra as Record<string, unknown>),
+          ...(inputs ? { inputs } : {}),
           accountModule: moduleOperationRef(optimistic, address, sent.type),
         },
       };

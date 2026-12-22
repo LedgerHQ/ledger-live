@@ -212,7 +212,8 @@ export function genericPrepareTransaction(
       ? await utxoNetworkInfoOf(
           speed =>
             estimateFees({ ...customFeesParameters, feePerByte: undefined, feesStrategy: speed }),
-          { speed: transaction.feesStrategy, estimation: estimated },
+          // A custom rate's estimate is not any preset's.
+          { speed: customRate ? "custom" : transaction.feesStrategy, estimation: estimated },
         )
       : undefined;
 

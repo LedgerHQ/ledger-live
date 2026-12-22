@@ -28,6 +28,7 @@ import {
   getAccountData,
   getAccountModule,
   storedModuleDataOf,
+  syncedHeightOf,
   accountModuleContext,
   isUtxoAccount,
   underAccountLock,
@@ -48,7 +49,13 @@ async function readStoredHistory(
 ): Promise<AccountOperation[]> {
   const operations = firstPage.items.filter(isInBlock);
   let cursor = firstPage.next;
-  while (cursor && (maxOperations === undefined || operations.length < maxOperations)) {
+  // Past the bound, read on while the next page may hold more rows of the boundary transaction.
+  const needsMore = () =>
+    maxOperations === undefined ||
+    operations.length < maxOperations ||
+    (maxOperations > 0 &&
+      operations[operations.length - 1].hash === operations[maxOperations - 1].hash);
+  while (cursor && needsMore()) {
     const { value: page } = await module.listOperations(context, account as never, {
       cursor,
       limit: PAGE_SIZE,
@@ -56,7 +63,7 @@ async function readStoredHistory(
     operations.push(...page.items.filter(isInBlock));
     cursor = page.next;
   }
-  return maxOperations === undefined ? operations : operations.slice(0, maxOperations);
+  return boundByTransaction(operations, maxOperations);
 }
 
 const isNative = (balance: Balance) => balance.asset.type === "native";
@@ -233,7 +240,8 @@ export function accountModuleGetAccountShape(
       id: accountId,
       xpub: descriptor.key,
       ...(fresh ? { freshAddress: fresh.address, freshAddressPath: fresh.derivationPath } : {}),
-      blockHeight: operations[0]?.blockHeight ?? initialAccount?.blockHeight ?? 0,
+      blockHeight:
+        syncedHeightOf(record) ?? operations[0]?.blockHeight ?? initialAccount?.blockHeight ?? 0,
       balance: new BigNumber(nativeBalance.toString()),
       spendableBalance: new BigNumber((nativeBalance - nativeLocked).toString()),
       operations,

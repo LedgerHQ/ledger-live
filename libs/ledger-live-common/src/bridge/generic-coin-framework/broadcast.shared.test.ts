@@ -141,4 +141,43 @@ describe("genericBroadcast on the app's account module host", () => {
 
     expect(operation.extra).toEqual({ accountModule: { c: "#-OUT" } });
   });
+
+  it("keeps the spent outputs of the module's operation on the pending row", async () => {
+    const { host } = hostWith({
+      readBatch: jest.fn(async (_context, data) => {
+        await data.state.put({ version: 1, data: { synced: true } });
+        return {};
+      }) as never,
+      broadcast: jest.fn(async (_context, data) => {
+        const optimistic = {
+          id: "0xhash-OUT",
+          hash: "0xhash",
+          type: "OUT",
+          senders: [],
+          recipients: [],
+          block: null,
+          date: new Date(0),
+          optimistic: true,
+          details: { inputs: ["prev:0", "prev:1"], replaceable: true },
+        } as unknown as AccountOperation;
+        await data.history.upsert([optimistic]);
+        return optimistic;
+      }) as never,
+    });
+    setAccountModuleHost(host);
+
+    const operation = await genericBroadcast(
+      "bitcoin",
+      "local",
+    )({
+      account,
+      signedOperation: {
+        signature: "signed-psbt",
+        operation: { id: "optimistic", type: "OUT", extra: {} },
+        rawData: { accountModule: encodeCrafted(crafted) },
+      },
+    } as never);
+
+    expect(operation.extra).toMatchObject({ inputs: ["prev:0", "prev:1"] });
+  });
 });

@@ -8,6 +8,7 @@ import {
   isUtxoAccount,
   listAllOperations,
   storedModuleDataOf,
+  syncedHeightOf,
 } from "./host";
 
 // The master public key of BIP-32 test vector 1.
@@ -79,5 +80,17 @@ describe("exportModuleState", () => {
   it("writes no reservation field when there is none", async () => {
     const data = await getAccountData(descriptor, { state, operations: [] });
     expect(await exportModuleState(data)).toEqual({ state });
+  });
+});
+
+describe("syncedHeightOf", () => {
+  it("reads the height the module state was synced at", () => {
+    expect(syncedHeightOf({ state: { version: 1, data: { syncedHeight: 812 } } })).toBe(812);
+  });
+
+  it("is undefined for a state that records no height", () => {
+    expect(syncedHeightOf(undefined)).toBeUndefined();
+    expect(syncedHeightOf({ state: { version: 1, data: { syncedHeight: 0 } } })).toBeUndefined();
+    expect(syncedHeightOf({ state: { version: 1, data: ["x"] } })).toBeUndefined();
   });
 });

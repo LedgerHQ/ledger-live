@@ -238,6 +238,27 @@ describe("coin-framework utils", () => {
       memoValue: "a memo",
     } as unknown as GenericTransaction;
 
+    it("keeps the bitcoin fields in the operation's raw transaction", () => {
+      const utxoStrategy = { strategy: 0, excludeUTXOs: [{ hash: "h", outputIndex: 1 }] };
+      const op = buildOptimisticOperation(
+        account,
+        {
+          ...transaction,
+          utxoStrategy,
+          feePerByte: new BigNumber(12),
+          opReturnData: Buffer.from("data"),
+        } as unknown as GenericTransaction,
+        undefined,
+        () => undefined,
+      );
+
+      expect(op.transactionRaw).toMatchObject({
+        utxoStrategy,
+        feePerByte: "12",
+        opReturnData: Buffer.from("data"),
+      });
+    });
+
     it("carries the memo of a plain transfer", () => {
       const op = buildOptimisticOperation(account, transaction, undefined, () => undefined);
 

@@ -153,4 +153,28 @@ describe("postSync", () => {
 
     expect(postSync(initialAccount, synced).pendingOperations).toEqual([]);
   });
+
+  it("keeps an unconfirmed operation without a sequence number on an account module account", () => {
+    const initialAccount = account({
+      operations: [],
+      pendingOperations: [op("sent", undefined, "OUT"), op("mined", undefined, "OUT")],
+    });
+    const synced = account({
+      syncHash: "account-module",
+      operations: [op("mined", undefined, "OUT")],
+      pendingOperations: [],
+    });
+
+    expect(postSync(initialAccount, synced).pendingOperations.map(o => o.hash)).toEqual(["sent"]);
+  });
+
+  it("drops an operation without a sequence number on another account", () => {
+    const initialAccount = account({
+      operations: [],
+      pendingOperations: [op("sent", undefined, "OUT")],
+    });
+    const synced = account({ operations: [], pendingOperations: [] });
+
+    expect(postSync(initialAccount, synced).pendingOperations).toEqual([]);
+  });
 });

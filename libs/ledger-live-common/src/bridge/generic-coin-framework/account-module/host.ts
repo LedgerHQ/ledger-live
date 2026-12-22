@@ -236,6 +236,16 @@ export async function exportModuleState(data: ModuleAccountData): Promise<Accoun
   };
 }
 
+/** The chain height the module state was last synced at, when it records one. */
+export function syncedHeightOf(record: AccountModuleRecord | undefined): number | undefined {
+  const data = (record?.state as Versioned<JsonValue> | undefined)?.data;
+  const height =
+    data !== null && typeof data === "object" && !Array.isArray(data)
+      ? data.syncedHeight
+      : undefined;
+  return typeof height === "number" && height > 0 ? height : undefined;
+}
+
 /**
  * The unspent outputs the stored module state of a UTXO account holds, read without a network
  * call: an account loaded from storage shows them before its first sync.
