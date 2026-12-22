@@ -13,7 +13,7 @@ import BigNumber from "bignumber.js";
 import uniqBy from "lodash/uniqBy";
 import { APITransaction } from "./api/api-types";
 import { getDelegationInfo } from "./api/getDelegationInfo";
-import { withDRepRetirement } from "./logic/dReps";
+import { withDRepStatus } from "./logic/dReps";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
@@ -166,7 +166,7 @@ export const makeGetAccountShape =
         }).getBech32(),
       }));
     const getDelegation = async () =>
-      withDRepRetirement(config, await getDelegationInfo(config, stakeCredential.key));
+      withDRepStatus(config, await getDelegationInfo(config, stakeCredential.key));
     const [cardanoNetworkInfo, delegationInfo] = await Promise.all([
       fetchNetworkInfo(config),
       getDelegation(),

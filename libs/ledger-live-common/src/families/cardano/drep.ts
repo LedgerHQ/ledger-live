@@ -14,6 +14,10 @@ export {
   getCurrentVoteDelegation,
   type CurrentVoteDelegation,
 } from "@ledgerhq/coin-cardano/logic/currentVoteDelegation";
+export {
+  getVoteDelegationEffect,
+  type VoteDelegationEffect,
+} from "@ledgerhq/coin-cardano/logic/voteDelegationEffect";
 
 /**
  * One page of the DReps that can be chosen. A page can be empty and still have a `nextPageNo`: the
