@@ -116,7 +116,7 @@ describe("onJoinSucceeded", () => {
     const { context, operation, store, sequence, submitDigits } = setup();
     submitDigits.current = jest.fn();
 
-    expect(onJoinSucceeded(context, operation, tree)).toBe(true);
+    expect(onJoinSucceeded(context, operation, tree)).toEqual({ type: "joined" });
 
     expect(selectKeyRingTreeId(store.getState())).toBe("joined-root");
     expect(sequence).toEqual(["digits:null", "input:null", "onJoined"]);
@@ -141,7 +141,7 @@ describe("onJoinSucceeded", () => {
     const { context, operation, store, sequence } = setup();
     const treeIdBefore = selectKeyRingTreeId(store.getState());
 
-    expect(onJoinSucceeded(context, operation, null)).toBe(true);
+    expect(onJoinSucceeded(context, operation, null)).toEqual({ type: "joined" });
 
     await flushAnalytics();
     expect(selectKeyRingTreeId(store.getState())).toBe(treeIdBefore);
@@ -151,12 +151,12 @@ describe("onJoinSucceeded", () => {
 });
 
 describe("onJoinFailed", () => {
-  it("should return undefined when the app handles the failure", () => {
+  it("should return failed when the app handles the failure", () => {
     const onFailure = jest.fn(() => true);
     const { context, operation, options } = setup({ onFailure });
     const error = new KeyRingError("pairing-invalid-qr-code");
 
-    expect(onJoinFailed(context, operation, error)).toBeUndefined();
+    expect(onJoinFailed(context, operation, error)).toEqual({ type: "failed" });
     expect(options.onFailure).toHaveBeenCalledWith(error);
     expect(options.onJoined).not.toHaveBeenCalled();
   });
@@ -260,7 +260,7 @@ describe("startJoinPairing", () => {
 
     const outcome = await startJoinPairing(context, "url", selectKeyRingSession(store.getState()));
 
-    expect(outcome).toBe(true);
+    expect(outcome).toEqual({ type: "joined" });
     expect(latest.current.latestOperation).not.toBeNull();
     expect(options.onJoined).toHaveBeenCalledTimes(1);
     expect(requestMembership).toHaveBeenCalledWith(
@@ -269,7 +269,7 @@ describe("startJoinPairing", () => {
     );
   });
 
-  it("should hand a failure to the app and resolve undefined once it handled it", async () => {
+  it("should hand a failure to the app and resolve failed once it handled it", async () => {
     const failure = new KeyRingError("pairing-protocol");
     const { context, options, store } = setup({
       client: { requestMembership: jest.fn().mockRejectedValue(failure) } as never,
@@ -278,7 +278,7 @@ describe("startJoinPairing", () => {
 
     const outcome = await startJoinPairing(context, "url", selectKeyRingSession(store.getState()));
 
-    expect(outcome).toBeUndefined();
+    expect(outcome).toEqual({ type: "failed" });
     expect(options.onFailure).toHaveBeenCalledWith(failure);
   });
 });

@@ -260,6 +260,17 @@ export type LedgerSyncPairingDropped = Readonly<{ type: "dropped" }>;
 /** How a pairing ends that the hook replaced with a newer one: nothing done, the newer one runs. */
 export type LedgerSyncPairingSuperseded = Readonly<{ type: "superseded" }>;
 
+/** How a pairing join ends. */
+export type LedgerSyncPairingJoinOutcome =
+  /** The key tree was joined and stored; `onJoined` ran. */
+  | Readonly<{ type: "joined" }>
+  /** The pairing failed and `onFailure` handled it (returned true). */
+  | Readonly<{ type: "failed" }>
+  /** Ledger Sync was reset, or another key tree stored, while it ran; `onDropped` ran. */
+  | LedgerSyncPairingDropped
+  /** A newer `start` of the hook replaced it; no callback ran. */
+  | LedgerSyncPairingSuperseded;
+
 /** What `useLedgerSyncPairingJoin` returns. */
 export type LedgerSyncPairingJoin = Readonly<{
   /** How many digits the host shows, once the pairing asks for them. */
@@ -267,15 +278,13 @@ export type LedgerSyncPairingJoin = Readonly<{
   input: string | null;
   setInput: (input: string | null) => void;
   /**
-   * Joins the key tree of the scanned host. Resolves true on success, undefined on a failure
-   * `onFailure` handled, `{ type: "dropped" }` when Ledger Sync was reset or another key tree was
-   * stored since it started (`onDropped` ran), and `{ type: "superseded" }` when a newer `start`
-   * of this hook replaced it: no callback ran and the newer pairing goes on.
+   * Joins the key tree of the scanned host. Resolves `{ type: "joined" }` on success (`onJoined`
+   * ran), `{ type: "failed" }` on a failure `onFailure` handled, `{ type: "dropped" }` when Ledger
+   * Sync was reset or another key tree was stored since it started (`onDropped` ran), and
+   * `{ type: "superseded" }` when a newer `start` of this hook replaced it: no callback ran and the
+   * newer pairing goes on. A failure `onFailure` does not handle is thrown.
    */
-  start: (
-    scannedUrl: string,
-    session: KeyRingSession,
-  ) => Promise<true | LedgerSyncPairingDropped | LedgerSyncPairingSuperseded | undefined>;
+  start: (scannedUrl: string, session: KeyRingSession) => Promise<LedgerSyncPairingJoinOutcome>;
   /** Sends the typed digits to the pairing. */
   sendDigits: (input: string) => boolean;
 }>;
