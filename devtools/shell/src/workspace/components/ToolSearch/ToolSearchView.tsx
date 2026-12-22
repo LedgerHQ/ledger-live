@@ -7,16 +7,21 @@ import {
   SearchInput,
   Tag,
 } from "@ledgerhq/lumen-ui-react";
-import { KEYBINDINGS } from "../../keybindings";
+import { KEYBINDINGS, formatKeybinding } from "../../keybindings";
 import { KbdHint } from "../KbdHint";
 import { ToolSearchResultItem } from "./ToolSearchResultItem";
 import { optionIdOf, type ToolSearchViewModel } from "./useToolSearchViewModel";
 
 const TITLE = "Search tools";
-const SHORTCUT_HINTS = [
-  { keys: "Click", action: "Open" },
-  { keys: "⇧ Click", action: "Open in split" },
-] as const;
+/** Read at render, as the keys depend on the platform. */
+const shortcutHints = () => [
+  {
+    keys: `${formatKeybinding(KEYBINDINGS.selectPreviousResult)}${formatKeybinding(KEYBINDINGS.selectNextResult)}`,
+    action: "Navigate",
+  },
+  { keys: formatKeybinding(KEYBINDINGS.openSelectedResult), action: "Open" },
+  { keys: formatKeybinding(KEYBINDINGS.openSelectedResultInSplit), action: "Open in split" },
+];
 
 export function ToolSearchView({
   inputRef,
@@ -51,11 +56,12 @@ export function ToolSearchView({
             tabIndex={-1}
             aria-haspopup={undefined}
             aria-expanded={undefined}
-            className={cn(props.className, "relative min-w-[240px] max-w-[450px] flex-auto")}
+            className={cn(props.className, "relative w-[360px] min-w-[200px] shrink")}
           >
             <SearchInput
               ref={inputRef}
               appearance="transparent"
+              containerClassName="h-40"
               value={query}
               onKeyDown={onKeyDown}
               onChange={event => {
@@ -112,8 +118,8 @@ export function ToolSearchView({
           </div>
         </div>
         <Divider />
-        <div className="flex gap-16 pt-12">
-          {SHORTCUT_HINTS.map(({ keys, action }) => (
+        <div className="flex flex-wrap gap-x-16 gap-y-8 pt-12">
+          {shortcutHints().map(({ keys, action }) => (
             <span key={action} className="flex items-center gap-8 body-3 text-muted">
               <Tag label={keys} size="sm" appearance="gray" />
               {action}

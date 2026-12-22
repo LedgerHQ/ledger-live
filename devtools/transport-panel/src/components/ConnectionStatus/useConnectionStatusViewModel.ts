@@ -10,7 +10,7 @@ const STATUS_LABEL: Record<ConnectionStatus, string> = {
   connecting: "Connecting",
   open: "Connected",
   closed: "Disconnected",
-  error: "Error",
+  error: "Offline",
 };
 
 export function useConnectionStatusViewModel<M extends MessageMap>({

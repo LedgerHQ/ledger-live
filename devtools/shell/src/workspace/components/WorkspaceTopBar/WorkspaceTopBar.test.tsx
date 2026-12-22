@@ -54,4 +54,9 @@ describe("WorkspaceTopBar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Settings" }));
     expect(await screen.findByText("Host settings")).toBeVisible();
   });
+
+  it("has no settings button without host settings", () => {
+    renderBar({ settings: undefined });
+    expect(screen.queryByTestId("settings-popover-trigger")).not.toBeInTheDocument();
+  });
 });

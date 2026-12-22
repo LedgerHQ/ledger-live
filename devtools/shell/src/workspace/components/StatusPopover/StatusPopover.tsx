@@ -4,11 +4,20 @@ import { Popover, PopoverContent, PopoverTrigger } from "@ledgerhq/lumen-ui-reac
 type StatusPopoverProps = Readonly<{
   statusTrigger: ReactNode;
   status?: ReactNode;
-  openToolCount: number;
 }>;
 
-/** The popover of the top bar status button: the host draws the trigger and the details, the shell counts the open tools. */
-export function StatusPopover({ statusTrigger, status, openToolCount }: StatusPopoverProps) {
+const TRIGGER_CLASS =
+  "flex h-40 max-w-224 items-center rounded-full bg-muted-transparent px-16 body-2 text-base";
+
+/** The top bar status: the host draws the indicator, and the details it opens on, if any. */
+export function StatusPopover({ statusTrigger, status }: StatusPopoverProps) {
+  if (!status) {
+    return (
+      <span data-testid="status-indicator" className={TRIGGER_CLASS}>
+        {statusTrigger}
+      </span>
+    );
+  }
   return (
     <Popover>
       <PopoverTrigger
@@ -17,7 +26,7 @@ export function StatusPopover({ statusTrigger, status, openToolCount }: StatusPo
             {...props}
             type="button"
             aria-label="Status"
-            className="flex items-center rounded-full"
+            className={`${TRIGGER_CLASS} hover:bg-muted-transparent-hover active:bg-muted-transparent-pressed focus-visible:outline-2 focus-visible:outline-focus`}
             data-testid="status-popover-trigger"
           >
             {statusTrigger}
@@ -25,15 +34,8 @@ export function StatusPopover({ statusTrigger, status, openToolCount }: StatusPo
         )}
       />
       <PopoverContent align="end" data-testid="status-popover-content">
-        <div className="flex flex-col gap-12">
-          {status ? (
-            <div data-testid="status-popover-slot" className="flex flex-wrap items-center gap-8">
-              {status}
-            </div>
-          ) : null}
-          <p data-testid="status-popover-count" className="body-3 text-muted">
-            {openToolCount === 1 ? "1 tool open" : `${openToolCount} tools open`}
-          </p>
+        <div data-testid="status-popover-slot" className="flex max-w-320 flex-col gap-8 text-base">
+          {status}
         </div>
       </PopoverContent>
     </Popover>

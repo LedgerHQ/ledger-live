@@ -1,15 +1,11 @@
-import { useMemo, useSyncExternalStore, useState, type ComponentProps } from "react";
-import { Button, ThemeProvider } from "@ledgerhq/lumen-ui-react";
-import {
-  ToolPane,
-  WorkspaceEmptyState,
-  WorkspaceSidebar,
-  sidebarGroups,
-  usePinnedTools,
-  type SidebarTool,
-} from "@devtools/shell/workspace";
-
-type PaneTool = ComponentProps<typeof ToolPane>["tool"];
+import { useMemo, useSyncExternalStore } from "react";
+import { Divider, Tag, ThemeProvider } from "@ledgerhq/lumen-ui-react";
+import { useCryptoAssetsListToolProps, useWalletFeaturesToolProps } from "@devtools/bindings";
+import type { DevToolsConfig } from "@devtools/shell";
+import { WorkspaceLayout } from "@devtools/shell/workspace";
+import { ConnectionSettings, ConnectionStatus } from "@devtools/transport-panel";
+import { useConnectedDevices } from "../store/useConnectedDevices";
+import { useDevToolsPageConfig, wire } from "./dev-tools";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -24,92 +20,86 @@ const useSystemTheme = () =>
     window.matchMedia(DARK_QUERY).matches ? "dark" : "light",
   );
 
-const tool = (id: string, label: string): SidebarTool => ({ id, label });
+const BUILD_MODE = process.env.NODE_ENV === "production" ? "production" : "development";
 
-type CatalogCategories = Parameters<typeof sidebarGroups>[0];
+function EnvironmentSettings() {
+  return (
+    <div className="flex flex-col gap-8 p-16">
+      <span className="body-2-semi-bold text-base">Environment</span>
+      <div className="flex items-center justify-between gap-16">
+        <span className="body-3 text-muted">Build</span>
+        <Tag
+          label={BUILD_MODE}
+          appearance={BUILD_MODE === "production" ? "warning" : "gray"}
+          size="sm"
+        />
+      </div>
+      <div className="flex items-center justify-between gap-16">
+        <span className="body-3 text-muted">Host</span>
+        <span className="body-3 text-base">{window.location.host}</span>
+      </div>
+    </div>
+  );
+}
 
-const group = (
-  category: CatalogCategories[number]["category"],
-  tools: SidebarTool[],
-): CatalogCategories[number] => ({ category, tools });
+function RelayStatusDetails({ hubUrl }: Readonly<{ hubUrl: string }>) {
+  return (
+    <div className="flex flex-col gap-12 p-4">
+      <div className="flex flex-col gap-4">
+        <span className="body-2-semi-bold">DevTools relay</span>
+        <code className="body-3 text-muted">{hubUrl}</code>
+      </div>
+      <p className="body-3 text-muted">
+        Offline? Start the relay with <code>pnpm --filter @devtools/relay start</code>, or change
+        its URL in Settings.
+      </p>
+    </div>
+  );
+}
 
-const categories: CatalogCategories = [
-  group("Configuration", [
-    tool("feature-flags", "Feature flags"),
-    tool("env", "Env"),
-    tool("app-config", "App config"),
-  ]),
-  group("Features & flows", [
-    tool("trustchain", "Trustchain"),
-    tool("cloud-sync", "Cloud sync"),
-    tool("device-onboarding", "Device onboarding"),
-    tool("pay-card", "Pay card"),
-  ]),
-  group("Accounts", [
-    tool("mock-accounts", "Mock accounts"),
-    tool("account-data", "Account data"),
-    tool("account-name", "Account name"),
-    tool("account-portfolio", "Account portfolio"),
-    tool("account-balance", "Account balance"),
-    tool("account-balance-history", "Balance history"),
-    tool("account-operation", "Account operation"),
-    tool("receive", "Receive"),
-  ]),
-];
-
-const FakeToolBody = ({ label }: { label: string }) => (
-  <div className="p-16 body-2 text-muted">{label} tool body</div>
-);
-
-const toolOf = (id?: string): PaneTool | undefined => {
-  const entry = categories.find(c => c.tools.some(t => t.id === id));
-  const found = entry?.tools.find(t => t.id === id);
-  if (!entry || !found) return undefined;
-  return {
-    id: found.id,
-    label: found.label,
-    desc: `Playground stand-in for the ${found.label} tool.`,
-    category: entry.category,
-    kind: "tool",
-    component: () => <FakeToolBody label={found.label} />,
-  };
-};
-
-/** A manual test page for the workspace components, until web-tools switches to WorkspaceLayout. */
+/** A manual test page for WorkspaceLayout, with the tools of the DevTools page and two more. */
 export default function DevToolsPlayground() {
-  const [toolId, setToolId] = useState<string>();
   const theme = useSystemTheme();
-  const { pinnedToolIds } = usePinnedTools();
-  const groups = useMemo(() => sidebarGroups(categories, pinnedToolIds), [pinnedToolIds]);
-  const tool = useMemo(() => toolOf(toolId), [toolId]);
+  const devices = useConnectedDevices();
+  const wireState = useSyncExternalStore(wire.subscribe, wire.getState, wire.getState);
+  const pageConfig = useDevToolsPageConfig();
+  const walletFeaturesProps = useWalletFeaturesToolProps("lwdWallet40");
+  const cryptoAssetsListProps = useCryptoAssetsListToolProps();
+  const config: DevToolsConfig = useMemo(
+    () => [
+      ...pageConfig,
+      { id: "wallet-features", config: walletFeaturesProps },
+      { id: "crypto-assets-list", config: cryptoAssetsListProps },
+    ],
+    [pageConfig, walletFeaturesProps, cryptoAssetsListProps],
+  );
 
   return (
     <ThemeProvider colorScheme="system">
-      <div className="flex h-screen gap-16 bg-canvas p-16">
-        <WorkspaceSidebar
-          groups={groups}
+      <div className="flex h-screen bg-canvas">
+        <WorkspaceLayout
+          config={config}
           theme={theme}
-          focusedToolId={toolId}
-          onOpen={setToolId}
-          onOpenInSplit={setToolId}
+          settings={
+            <>
+              <EnvironmentSettings />
+              <Divider />
+              <ConnectionSettings
+                transport={wire.transport}
+                hubUrl={wireState.hubUrl}
+                setHubUrl={wire.setHubUrl}
+                role={wireState.role}
+                target={wireState.target}
+                setTarget={wire.setTarget}
+                devices={devices}
+              />
+            </>
+          }
+          status={{
+            trigger: <ConnectionStatus transport={wire.transport} target={wireState.target} />,
+            details: <RelayStatusDetails hubUrl={wireState.hubUrl} />,
+          }}
         />
-        <div className="flex min-w-0 flex-1 rounded-xl border border-muted">
-          {tool ? (
-            <ToolPane tool={tool} variant="main" />
-          ) : (
-            <WorkspaceEmptyState onSearch={() => window.alert("Search dialog (LIVE-44266)")} />
-          )}
-        </div>
-        {tool && (
-          <Button
-            className="self-start"
-            appearance="gray"
-            size="sm"
-            onClick={() => setToolId(undefined)}
-          >
-            Close tool
-          </Button>
-        )}
       </div>
     </ThemeProvider>
   );

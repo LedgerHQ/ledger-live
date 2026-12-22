@@ -49,9 +49,9 @@ function onConnectedDevicesChange(devices: Device[]) {
   wire.setTarget(pickPairingTarget(devices, wire.getState().target));
 }
 
-export default function DevToolsPage() {
+/** The tools of the DevTools page, wired to the web tools store. */
+export function useDevToolsPageConfig(): DevToolsConfig {
   const dispatch = useDispatch();
-  const devices = useConnectedDevices();
   const featureFlagsProps = useFeatureFlagsToolProps();
   const envProps = useEnvDevToolProps();
   const prodToggle = useProdToggle();
@@ -110,7 +110,7 @@ export default function DevToolsPage() {
     prodToggle.setUseProd,
   );
 
-  const config: DevToolsConfig = useMemo(
+  return useMemo(
     () => [
       { id: "feature-flags", config: featureFlagsProps },
       { id: "env", config: envProps },
@@ -119,6 +119,11 @@ export default function DevToolsPage() {
     ],
     [featureFlagsProps, envProps, trustchainProps, cloudSyncProps],
   );
+}
+
+export default function DevToolsPage() {
+  const devices = useConnectedDevices();
+  const config = useDevToolsPageConfig();
   const wireState = useSyncExternalStore(wire.subscribe, wire.getState, wire.getState);
 
   return (
