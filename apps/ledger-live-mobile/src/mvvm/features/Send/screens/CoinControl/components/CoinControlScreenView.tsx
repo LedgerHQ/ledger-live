@@ -66,7 +66,6 @@ export function CoinControlScreenView({
   const { isKeyboardVisible } = useKeyboardVisible({
     eventTiming: Platform.OS === "ios" ? "will" : "did",
   });
-  const summary = <CoinControlSummary changeToReturn={changeToReturn} networkFees={networkFees} />;
   const onReviewPress = reviewShowIcon ? onReview : onGetFunds;
   const handleReviewPress = useCallback(() => {
     Keyboard.dismiss();
@@ -81,37 +80,47 @@ export function CoinControlScreenView({
     >
       <SendFlowLayout>
         <ScrollView
-          style={styles.form}
+          style={styles.fill}
+          contentContainerStyle={styles.fillContent}
+          scrollEnabled={isKeyboardVisible}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="none"
           showsVerticalScrollIndicator={false}
-          testID="coin-control-form"
+          testID="coin-control-scroll"
         >
-          <Box lx={{ marginHorizontal: "-s8", gap: "s16" }}>
-            <StrategySelect
-              value={utxoDisplayData?.pickingStrategyValue?.toString() ?? ""}
-              options={strategyOptionsWithLabels}
-              onValueChange={onSelectStrategy}
-              strategyLabel={strategyLabel}
-            />
-            <AmountInput
-              onAmountChange={onAmountChange}
-              amount={amountValue}
-              errorMessage={amountError}
-              amountToSendLabel={amountToSendLabel}
-            />
-            <UtxoSelector
-              utxoDisplayData={utxoDisplayData}
-              coinToSendLabel={coinToSendLabel}
-              isCustomPickingStrategy={isCustomPickingStrategy}
-              onToggleUtxoExclusion={onToggleUtxoExclusion}
-              onInfoPress={onInfoPress}
-              hasAmount={hasAmount}
-            />
-          </Box>
-          {isKeyboardVisible ? summary : null}
+          <ScrollView
+            style={isKeyboardVisible ? styles.formAtContentHeight : styles.fill}
+            scrollEnabled={!isKeyboardVisible}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="none"
+            showsVerticalScrollIndicator={false}
+            testID="coin-control-form"
+          >
+            <Box lx={{ marginHorizontal: "-s8", gap: "s16" }}>
+              <StrategySelect
+                value={utxoDisplayData?.pickingStrategyValue?.toString() ?? ""}
+                options={strategyOptionsWithLabels}
+                onValueChange={onSelectStrategy}
+                strategyLabel={strategyLabel}
+              />
+              <AmountInput
+                onAmountChange={onAmountChange}
+                amount={amountValue}
+                errorMessage={amountError}
+                amountToSendLabel={amountToSendLabel}
+              />
+              <UtxoSelector
+                utxoDisplayData={utxoDisplayData}
+                coinToSendLabel={coinToSendLabel}
+                isCustomPickingStrategy={isCustomPickingStrategy}
+                onToggleUtxoExclusion={onToggleUtxoExclusion}
+                onInfoPress={onInfoPress}
+                hasAmount={hasAmount}
+              />
+            </Box>
+          </ScrollView>
+          <CoinControlSummary changeToReturn={changeToReturn} networkFees={networkFees} />
         </ScrollView>
-        {isKeyboardVisible ? null : summary}
         <Button
           appearance="base"
           size="lg"
@@ -130,5 +139,7 @@ export function CoinControlScreenView({
 
 const styles = StyleSheet.create({
   keyboardAvoider: { flex: 1 },
-  form: { flex: 1 },
+  fill: { flex: 1 },
+  fillContent: { flexGrow: 1 },
+  formAtContentHeight: { flexGrow: 0, flexShrink: 0 },
 });

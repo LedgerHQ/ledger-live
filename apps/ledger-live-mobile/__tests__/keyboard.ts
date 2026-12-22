@@ -15,7 +15,7 @@ const KEYBOARD_TOP = WINDOW_HEIGHT - KEYBOARD_HEIGHT;
 
 type KeyboardListener = (event: KeyboardEvent) => void;
 
-export function mockKeyboardEvents() {
+export function mockKeyboard() {
   const listeners = new Map<string, Set<KeyboardListener>>();
   jest.spyOn(Keyboard, "addListener").mockImplementation((eventName, listener) => {
     const eventListeners = listeners.get(eventName) ?? new Set<KeyboardListener>();
@@ -26,16 +26,28 @@ export function mockKeyboardEvents() {
     } as unknown as EmitterSubscription;
   });
 
-  return async function showKeyboard() {
-    const event = {
-      endCoordinates: { screenX: 0, screenY: KEYBOARD_TOP, width: 400, height: KEYBOARD_HEIGHT },
-    } as KeyboardEvent;
+  const emit = async (eventNames: readonly string[], event: KeyboardEvent) => {
     await act(async () => {
-      ["keyboardDidShow", "keyboardWillShow"].forEach(eventName =>
+      eventNames.forEach(eventName =>
         listeners.get(eventName)?.forEach(listener => listener(event)),
       );
     });
   };
+
+  return {
+    show: () =>
+      emit(["keyboardDidShow", "keyboardWillShow"], {
+        endCoordinates: { screenX: 0, screenY: KEYBOARD_TOP, width: 400, height: KEYBOARD_HEIGHT },
+      } as KeyboardEvent),
+    hide: () =>
+      emit(["keyboardDidHide", "keyboardWillHide"], {
+        endCoordinates: { screenX: 0, screenY: WINDOW_HEIGHT, width: 400, height: 0 },
+      } as KeyboardEvent),
+  };
+}
+
+export function mockKeyboardEvents() {
+  return mockKeyboard().show;
 }
 
 function findKeyboardAvoidingView(element: ReactTestInstance): ReactTestInstance {

@@ -1,16 +1,34 @@
 import React from "react";
 import { Keyboard, Platform } from "react-native";
 import { fireEvent, render, screen, within } from "@tests/test-renderer";
-import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
+import {
+  KEYBOARD_HEIGHT,
+  keyboardLiftAround,
+  mockKeyboard,
+  mockKeyboardEvents,
+} from "@tests/keyboard";
 import { CoinControlScreenView } from "../CoinControlScreenView";
 
 jest.mock("../../../../components/SendHeader", () => ({
   SendHeader: () => null,
 }));
 
-jest.mock("../../../../components/NetworkFeesRow", () => ({
-  NetworkFeesRow: () => null,
-}));
+jest.mock("../../../../components/NetworkFeesRow", () => {
+  const { useState } = jest.requireActual<typeof import("react")>("react");
+  const { Pressable, Text } = jest.requireActual<typeof import("react-native")>("react-native");
+  return {
+    NetworkFeesRow: () => {
+      const [isDrawerOpen, setDrawerOpen] = useState(false);
+      return isDrawerOpen ? (
+        <Text>Network fees drawer</Text>
+      ) : (
+        <Pressable onPress={() => setDrawerOpen(true)}>
+          <Text>Network fees</Text>
+        </Pressable>
+      );
+    },
+  };
+});
 
 jest.mock("../ChangeToReturn", () => ({
   ChangeToReturn: () => null,
@@ -90,6 +108,8 @@ describe("CoinControlScreenView summary", () => {
     expect(
       within(screen.getByTestId("coin-control-form")).queryByTestId("coin-control-summary"),
     ).toBeNull();
+    expect(screen.getByTestId("coin-control-form")).toHaveProp("scrollEnabled", true);
+    expect(screen.getByTestId("coin-control-scroll")).toHaveProp("scrollEnabled", false);
     expect(screen.getByTestId("coin-control-summary")).toBeVisible();
   });
 
@@ -100,9 +120,10 @@ describe("CoinControlScreenView summary", () => {
 
     await showKeyboard();
 
-    expect(
-      within(screen.getByTestId("coin-control-form")).getByTestId("coin-control-summary"),
-    ).toBeVisible();
+    const scroll = screen.getByTestId("coin-control-scroll");
+    expect(scroll).toHaveProp("scrollEnabled", true);
+    expect(within(scroll).getByTestId("coin-control-summary")).toBeVisible();
+    expect(screen.getByTestId("coin-control-form")).toHaveProp("scrollEnabled", false);
   });
 });
 
@@ -115,6 +136,7 @@ describe("CoinControlScreenView with a long coin list and the keyboard open", ()
     renderScreen();
 
     expect(screen.getByTestId("coin-control-form")).toHaveProp("keyboardDismissMode", "none");
+    expect(screen.getByTestId("coin-control-scroll")).toHaveProp("keyboardDismissMode", "none");
   });
 });
 
@@ -130,5 +152,36 @@ describe("CoinControlScreenView strategy drawer", () => {
     fireEvent.press(screen.getByRole("button", { name: /Strategy/ }));
 
     expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CoinControlScreenView network fees drawer", () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, "OS", "android");
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("keeps an open fee drawer open when the keyboard shows", async () => {
+    const keyboard = mockKeyboard();
+    renderScreen();
+
+    fireEvent.press(screen.getByText("Network fees"));
+    await keyboard.show();
+
+    expect(screen.getByText("Network fees drawer")).toBeOnTheScreen();
+  });
+
+  it("keeps an open fee drawer open when the keyboard hides", async () => {
+    const keyboard = mockKeyboard();
+    renderScreen();
+    await keyboard.show();
+
+    fireEvent.press(screen.getByText("Network fees"));
+    await keyboard.hide();
+
+    expect(screen.getByText("Network fees drawer")).toBeOnTheScreen();
   });
 });
