@@ -23,7 +23,10 @@ test.describe("Device onboarding funnel - seeded device", () => {
 
   test(
     "Quit confirmation - Leave goes back to the QA screen",
-    { tag: FUNNEL_TAGS },
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7338" },
+    },
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.connect();
@@ -39,7 +42,10 @@ test.describe("Device onboarding funnel - seeded device", () => {
 
   test(
     "Quit confirmation - Continue setup stays on the genuine check",
-    { tag: FUNNEL_TAGS },
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7339" },
+    },
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.connect();
@@ -65,7 +71,10 @@ test.describe("Device onboarding funnel - seeded device, OS update offered", () 
 
   test(
     "OS update offer - Update opens the firmware update drawer",
-    { tag: FUNNEL_TAGS },
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7340" },
+    },
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.connect();
@@ -81,7 +90,10 @@ test.describe("Device onboarding funnel - seeded device, OS update offered", () 
 
   test(
     "OS update offer - Skip completes the genuine check",
-    { tag: FUNNEL_TAGS },
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7341" },
+    },
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.connect();
@@ -112,7 +124,10 @@ test.describe("Device onboarding funnel - seeded device, exits applied", () => {
 
   test(
     "Funnel exit - completes the onboarding after the checks when the offer is off",
-    { tag: FUNNEL_TAGS },
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7342" },
+    },
     async ({ app, mockDevice }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.enableApplyExits();
@@ -129,7 +144,10 @@ test.describe("Device onboarding funnel - seeded device, exits applied", () => {
 
   test(
     "Funnel exit - closing after the genuine check completes the onboarding",
-    { tag: FUNNEL_TAGS },
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7343" },
+    },
     async ({ app, mockDevice }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.enableApplyExits();
@@ -155,7 +173,10 @@ test.describe("Device onboarding funnel - unseeded device", () => {
 
   test(
     "Unseeded device - leaves the funnel for the legacy onboarding",
-    { tag: FUNNEL_TAGS },
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7344" },
+    },
     async ({ app }) => {
       await app.deviceOnboardingQa.open();
       await app.deviceOnboardingQa.connect();
