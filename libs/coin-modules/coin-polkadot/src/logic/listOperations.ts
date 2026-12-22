@@ -1,6 +1,7 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { Operation } from "@ledgerhq/coin-module-framework/api/types";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
+import { encodeAddress } from "@polkadot/util-crypto";
 import { type PolkadotCoinConfig } from "../config";
 import network from "../network";
 import { PolkadotOperation } from "../types";
@@ -21,7 +22,7 @@ export async function listOperations(
     logger,
     config,
     fakeAccountId,
-    addr,
+    config.ss58Prefix === undefined ? addr : encodeAddress(addr, config.ss58Prefix),
     currency,
     startAt,
     limit,

@@ -198,7 +198,7 @@ export function craftIntentData(intent: PolkadotIntent): PolkadotTxData {
     return intent.data;
   }
   return {
-    type: "polkadot",
+    type: "unknown",
     mode: resolvePolkadotMode(intent),
   };
 }

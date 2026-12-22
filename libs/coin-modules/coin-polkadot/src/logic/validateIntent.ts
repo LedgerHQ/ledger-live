@@ -49,12 +49,7 @@ const POLKADOT_MODES: ReadonlySet<string> = new Set<PolkadotOperationMode>([
 ]);
 
 export function isPolkadotTxData(data: unknown): data is PolkadotTxData {
-  return (
-    typeof data === "object" &&
-    data !== null &&
-    "type" in data &&
-    (data as { type: unknown }).type === "polkadot"
-  );
+  return typeof data === "object" && data !== null && "type" in data && data.type === "unknown";
 }
 
 export function resolvePolkadotMode(

@@ -87,7 +87,7 @@ export function buildIntentData(transaction: Record<string, unknown>): PolkadotT
   const familySpecificData = getFamilySpecificData(transaction);
 
   return {
-    type: "polkadot",
+    type: "unknown",
     mode,
     ...(Array.isArray(familySpecificData?.validators)
       ? { validators: familySpecificData.validators }

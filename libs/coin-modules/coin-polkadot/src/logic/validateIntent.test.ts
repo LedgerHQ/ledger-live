@@ -42,14 +42,14 @@ const baseIntent = (
   recipient: RECIPIENT,
   amount: 20_000_000_000n,
   asset: { type: "native" },
-  data: { type: "polkadot" },
+  data: { type: "unknown" },
   ...overrides,
 });
 
 describe("resolvePolkadotMode", () => {
   it("prefers data.mode over intent.type", () => {
     expect(
-      resolvePolkadotMode(baseIntent({ type: "send", data: { type: "polkadot", mode: "rebond" } })),
+      resolvePolkadotMode(baseIntent({ type: "send", data: { type: "unknown", mode: "rebond" } })),
     ).toBe("rebond");
   });
 
@@ -212,7 +212,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "bond",
         amount: 500_000_000_000n,
-        data: { type: "polkadot", mode: "bond" },
+        data: { type: "unknown", mode: "bond" },
       }),
       richBalances,
       100n,
@@ -225,7 +225,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "unbond",
         amount: 100_000_000_000n,
-        data: { type: "polkadot", mode: "unbond" },
+        data: { type: "unknown", mode: "unbond" },
       }),
       richBalances,
       100n,
@@ -238,7 +238,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "rebond",
         amount: 50_000_000_000n,
-        data: { type: "polkadot", mode: "rebond" },
+        data: { type: "unknown", mode: "rebond" },
       }),
       richBalances,
       100n,
@@ -251,7 +251,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "nominate",
         amount: 0n,
-        data: { type: "polkadot", mode: "nominate", validators: [RECIPIENT] },
+        data: { type: "unknown", mode: "nominate", validators: [RECIPIENT] },
       }),
       richBalances,
       100n,
@@ -264,7 +264,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "chill",
         amount: 0n,
-        data: { type: "polkadot", mode: "chill" },
+        data: { type: "unknown", mode: "chill" },
       }),
       richBalances,
       100n,
@@ -277,7 +277,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "withdrawUnbonded",
         amount: 50_000_000_000n,
-        data: { type: "polkadot", mode: "withdrawUnbonded" },
+        data: { type: "unknown", mode: "withdrawUnbonded" },
       }),
       richBalances,
       100n,
@@ -290,7 +290,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "claimReward",
         amount: 0n,
-        data: { type: "polkadot", mode: "claimReward", era: "5", validators: [RECIPIENT] },
+        data: { type: "unknown", mode: "claimReward", era: "5", validators: [RECIPIENT] },
       }),
       richBalances,
       100n,
@@ -312,7 +312,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "chill",
         amount: 0n,
-        data: { type: "polkadot", mode: "chill" },
+        data: { type: "unknown", mode: "chill" },
       }),
       richBalances,
       100n,
@@ -330,7 +330,7 @@ describe("validateIntent", () => {
       baseIntent({
         type: "bond",
         amount: 1n,
-        data: { type: "polkadot", mode: "bond", isFirstBond: false },
+        data: { type: "unknown", mode: "bond", isFirstBond: false },
       }),
       richBalances,
       100n,
@@ -396,7 +396,7 @@ describe("validateIntent", () => {
       mode: NonNullable<PolkadotTxData["mode"]>,
       overrides: Partial<TransactionIntent<MemoNotSupported, PolkadotTxData>> = {},
       data: Partial<PolkadotTxData> = {},
-    ) => baseIntent({ type: mode, ...overrides, data: { type: "polkadot", mode, ...data } });
+    ) => baseIntent({ type: mode, ...overrides, data: { type: "unknown", mode, ...data } });
     const firstBond = {
       controller: null,
       stash: null,

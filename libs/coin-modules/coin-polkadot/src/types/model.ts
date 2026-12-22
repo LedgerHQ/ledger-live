@@ -75,7 +75,7 @@ export type CoreTransaction = {
 };
 
 export type PolkadotTxData = {
-  type: "polkadot";
+  type: "unknown";
   mode?: PolkadotOperationMode;
   validators?: string[];
   era?: string | null;
