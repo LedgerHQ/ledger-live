@@ -3,6 +3,7 @@ import { delay } from "@ledgerhq/coin-module-framework/promises";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../../config";
 import {
+  fetchTronAccountNativeTxsPage,
   findBlock,
   getCurrentBandwidthPrice,
   getDatedTrc20Balance,
@@ -14,6 +15,7 @@ import {
 } from "../../network";
 import { encode58Check } from "../../network/format";
 import type { BlockTransactionAPI, TransactionInfoTronAPI } from "../../network/types";
+import type { TrongridTxInfo } from "../../types";
 import {
   checkSponsoredTransfer,
   isBurnApproved,
@@ -23,6 +25,7 @@ import {
 
 jest.mock("../../network", () => ({
   ...jest.requireActual("../../network"),
+  fetchTronAccountNativeTxsPage: jest.fn(),
   findBlock: jest.fn(),
   getCurrentBandwidthPrice: jest.fn(),
   getDatedTrc20Balance: jest.fn(),
@@ -52,6 +55,7 @@ const AMOUNT = 1_000_000n;
 const PAYMENT_HEIGHT = 88_725_579;
 const PAYMENT_TIME = 1_796_851_335_000;
 const PREVIOUS_BLOCK_TIME = PAYMENT_TIME - 3000;
+const ORDER_TIME = PAYMENT_TIME - 27_000;
 
 // A USDT transfer broadcast on mainnet on 2026-06-05.
 const CRAFTED = {
@@ -135,8 +139,30 @@ describe("isBurnApproved", () => {
       350_000n,
     ],
   ])("approves up to, and no more than, %s", (_label, approval, limit) => {
-    expect(isBurnApproved(limit, approval)).toBe(true);
-    expect(isBurnApproved(limit + 1n, approval)).toBe(false);
+    expect(isBurnApproved(limit, approval, approval.topUp.total)).toBe(true);
+    expect(isBurnApproved(limit + 1n, approval, approval.topUp.total)).toBe(false);
+  });
+
+  it.each([
+    ["none of the top-up arrived", 0n, 0n],
+    ["only the payment's share arrived", 350_000n, 0n],
+    ["half the rest arrived", 575_000n, 225_000n],
+    ["more than promised arrived", 2_000_000n, 450_000n],
+  ])("counts only the top-up that arrived when %s", (_label, arrived, limit) => {
+    const approval = paidInUsdt();
+
+    expect(isBurnApproved(limit, approval, arrived)).toBe(true);
+    expect(isBurnApproved(limit + 1n, approval, arrived)).toBe(false);
+  });
+
+  it("takes from the user's TRX what the payment burned without the top-up", () => {
+    const approval = paidInUsdt({
+      networkFees: { rentPayment: 350_000n, transfer: 350_000n },
+      topUp: { total: 800_000n, forPayment: 350_000n },
+    });
+
+    expect(isBurnApproved(350_000n, approval, 0n)).toBe(true);
+    expect(isBurnApproved(350_001n, approval, 0n)).toBe(false);
   });
 });
 
@@ -152,6 +178,7 @@ describe("checkSponsoredTransfer", () => {
     amount: AMOUNT,
     approval: paidInTrx(),
     otherPending: [],
+    orderedAt: ORDER_TIME,
     ...overrides,
   });
   const check = (overrides?: Partial<SponsoredTransferToCheck>) =>
@@ -179,6 +206,18 @@ describe("checkSponsoredTransfer", () => {
     jest
       .mocked(getDatedTrc20Balance)
       .mockResolvedValue({ balance: new BigNumber(balance.toString()), asOf });
+  const transferIn = (value: bigint, overrides: Partial<TrongridTxInfo> = {}): TrongridTxInfo => ({
+    txID: "top-up",
+    date: new Date(PAYMENT_TIME),
+    type: "TransferContract",
+    from: OTHER_CONTRACT,
+    to: ACCOUNT,
+    value: new BigNumber(value.toString()),
+    hasFailed: false,
+    ...overrides,
+  });
+  const givenTransfersIn = (...txs: TrongridTxInfo[]) =>
+    jest.mocked(fetchTronAccountNativeTxsPage).mockResolvedValue({ rawTimestamps: [], txs });
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -199,6 +238,7 @@ describe("checkSponsoredTransfer", () => {
     givenResources();
     givenTrx(TRANSFER_BURN);
     givenToken(AMOUNT);
+    givenTransfersIn(transferIn(800_000n));
   });
 
   afterEach(() => clock.mockRestore());
@@ -464,6 +504,67 @@ describe("checkSponsoredTransfer", () => {
 
     await expect(check({ approval })).resolves.toMatchObject({ status: "ready" });
     expect(delay).toHaveBeenCalledTimes(5);
+  });
+
+  describe("paid in USDT, with a burn only the top-up covers", () => {
+    const approval = paidInUsdt();
+
+    it("is ready once the top-up arrived", async () => {
+      await expect(check({ approval })).resolves.toEqual({ status: "ready", burn: TRANSFER_BURN });
+      expect(fetchTronAccountNativeTxsPage).toHaveBeenCalledWith(logger, config, ACCOUNT, {
+        limit: 50,
+        minTimestamp: ORDER_TIME,
+        order: "asc",
+      });
+    });
+
+    it("is blocked on the fee while the top-up hasn't arrived", async () => {
+      givenTransfersIn();
+      givenTrx(1_000_000_000n);
+
+      await expect(check({ approval })).resolves.toEqual({ status: "blocked", reason: "fee" });
+    });
+
+    it.each([
+      ["a failed transfer", transferIn(800_000n, { hasFailed: true })],
+      ["a transfer out", transferIn(800_000n, { from: ACCOUNT, to: OTHER_CONTRACT })],
+      ["another contract", transferIn(800_000n, { type: "TriggerSmartContract" })],
+    ])("doesn't take %s for the top-up", async (_label, tx) => {
+      givenTransfersIn(tx);
+      givenTrx(1_000_000_000n);
+
+      await expect(check({ approval })).resolves.toEqual({ status: "blocked", reason: "fee" });
+    });
+
+    it("adds up a top-up that came in parts", async () => {
+      givenTransfersIn(transferIn(400_000n), transferIn(400_000n, { txID: "second" }));
+
+      await expect(check({ approval })).resolves.toMatchObject({ status: "ready" });
+    });
+
+    it("is blocked as unreadable when the transfers in can't be read", async () => {
+      jest.mocked(fetchTronAccountNativeTxsPage).mockRejectedValue(new Error("TronGrid down"));
+
+      await expect(check({ approval })).resolves.toEqual({
+        status: "blocked",
+        reason: "unreadable",
+      });
+    });
+
+    it("never reads the transfers in for a rent paid in TRX", async () => {
+      jest.mocked(getCurrentBandwidthPrice).mockResolvedValue(PRICE + 1);
+      givenTrx(1_000_000_000n);
+
+      await expect(check()).resolves.toEqual({ status: "blocked", reason: "fee" });
+      expect(fetchTronAccountNativeTxsPage).not.toHaveBeenCalled();
+    });
+
+    it("doesn't read the transfers in when the burn needs no top-up", async () => {
+      givenResources({ freeBandwidth: 350 });
+
+      await expect(check({ approval })).resolves.toEqual({ status: "ready", burn: 0n });
+      expect(fetchTronAccountNativeTxsPage).not.toHaveBeenCalled();
+    });
   });
 
   it("doesn't count a USDT rent against another token", async () => {

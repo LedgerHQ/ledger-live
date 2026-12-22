@@ -50,6 +50,7 @@ const PAID_AMOUNT = 1_535_000;
 const PAYMENT_HEIGHT = 88_725_579;
 const PAYMENT_TIME = 1_796_851_335_000;
 const ORDER_TIME = PAYMENT_TIME - 27_000;
+const PAYMENT_EXPIRES_AT = ORDER_TIME + 60_000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -65,6 +66,7 @@ const rentPaidIn = (
     orderedAt: ORDER_TIME,
     expectedEnergy: 15_000n,
     rentalSeconds: 600,
+    paymentExpiresAt: PAYMENT_EXPIRES_AT,
     payment: { payCoin, payee: PAYEE_HEX, amount: BigInt(PAID_AMOUNT) },
     ...terms,
   },
@@ -531,10 +533,48 @@ describe("readRentSettlement", () => {
     },
   );
 
-  it("never settles an unknown payment by time", async () => {
-    givenChain([]);
-    finalizedHeadAt(PAYMENT_TIME + 365 * DAY_MS);
+  describe("of a payment the chain doesn't show", () => {
+    const MINUTE_MS = 60_000;
 
-    await expect(settlement()).resolves.toBe("open");
+    beforeEach(() => {
+      givenChain([]);
+      givenOrder([], { orderStatus: "wait_deposit_send" });
+    });
+
+    it.each([
+      ["8 days", 600, 8 * DAY_MS],
+      ["the rental when it is longer", 30 * 86_400, 30 * DAY_MS],
+    ])("frees the account %s after its expiry", async (_label, rentalSeconds, lifetime) => {
+      const longRent = rentPaidIn("TRX", { rentalSeconds });
+
+      finalizedHeadAt(PAYMENT_EXPIRES_AT + lifetime - 1);
+      await expect(settlement([], longRent)).resolves.toBe("open");
+
+      finalizedHeadAt(PAYMENT_EXPIRES_AT + lifetime);
+      await expect(settlement([], longRent)).resolves.toBe("paymentFailed");
+    });
+
+    it("frees the account 10 minutes after its expiry once Tronify timed the order out", async () => {
+      givenOrder([], { orderStatus: "timeout" });
+
+      finalizedHeadAt(PAYMENT_EXPIRES_AT + 10 * MINUTE_MS - 1);
+      await expect(settlement()).resolves.toBe("open");
+
+      finalizedHeadAt(PAYMENT_EXPIRES_AT + 10 * MINUTE_MS);
+      await expect(settlement()).resolves.toBe("paymentFailed");
+    });
+
+    it("keeps the account held when Tronify can't be read", async () => {
+      mockTradeInfo.mockRejectedValue(new Error("Tronify down"));
+      finalizedHeadAt(PAYMENT_EXPIRES_AT + DAY_MS);
+
+      await expect(settlement()).resolves.toBe("open");
+    });
+
+    it("keeps the account held when the finalized head has no time", async () => {
+      jest.mocked(getLastBlock).mockResolvedValue({ height: 1, hash: "" });
+
+      await expect(settlement()).resolves.toBe("open");
+    });
   });
 });

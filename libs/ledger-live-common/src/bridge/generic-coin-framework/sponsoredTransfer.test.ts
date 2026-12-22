@@ -93,6 +93,7 @@ describe("admitRentedTransfer", () => {
       answerBy: expect.any(Number),
       approval: { ...approval, payment: { blockHeight: 101, blockTime: 1_003_000, fee: 345_000n } },
       otherPending: [],
+      orderedAt: RENT.terms.orderedAt,
     });
   });
 

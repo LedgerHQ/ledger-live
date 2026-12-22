@@ -533,6 +533,7 @@ describe("energyRent provider switch", () => {
           orderedAt: CHAIN_HEAD.time.getTime(),
           expectedEnergy: BigInt(ENERGY_OFFERED),
           rentalSeconds: 600,
+          paymentExpiresAt: expiration,
           payment: { payCoin: "USDT", payee: RECIPIENT_HEX, amount: 3_120_000n },
         },
       });
@@ -719,6 +720,7 @@ describe("energyRent provider switch", () => {
             orderedAt: CHAIN_HEAD.time.getTime(),
             expectedEnergy: 15_000n,
             rentalSeconds: 600,
+            paymentExpiresAt: TRX_EXPIRATION,
             payment: { payCoin: "TRX", payee: RECIPIENT_HEX, amount: 1_535_000n },
           },
         });
