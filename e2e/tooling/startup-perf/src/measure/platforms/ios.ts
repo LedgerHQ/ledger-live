@@ -105,7 +105,7 @@ export function createIos({ appId }: { appId: string }): Platform {
           "log",
           "show",
           "--last",
-          "3m",
+          "5m",
           "--style",
           "compact",
           "--predicate",

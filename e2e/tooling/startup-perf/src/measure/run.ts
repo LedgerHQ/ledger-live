@@ -213,10 +213,19 @@ async function installAndInject({
 }): Promise<void> {
   log(`installing ${side} on ${device} and injecting ${scenario}`);
   await P.install(device, APPS[side]);
+  const saveDiagnostics = (attempt: number) =>
+    P.diagnostics(
+      device,
+      path.join(DEBUG_DIR, `${scenario}-${side}-injection-${attempt}.log`),
+    ).catch(() => {});
   await inject({ device, storage, side }).catch(async (error: unknown) => {
     log(`  injection failed (${errorMessage(error)}); retrying once`);
+    await saveDiagnostics(1);
     await P.stop(device);
-    await inject({ device, storage, side });
+    await inject({ device, storage, side }).catch(async (retryError: unknown) => {
+      await saveDiagnostics(2);
+      throw retryError;
+    });
   });
 }
 

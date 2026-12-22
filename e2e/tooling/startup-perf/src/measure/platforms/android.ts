@@ -245,7 +245,7 @@ export function createAndroid({ appId }: { appId: string }): Platform {
         .join("\n");
     },
     async diagnostics(device, file) {
-      const { stdout } = await run("adb", ["-s", device, "logcat", "-d", "-t", "3000"], {
+      const { stdout } = await run("adb", ["-s", device, "logcat", "-d"], {
         allowFail: true,
       });
       await writeFile(file, stdout);
