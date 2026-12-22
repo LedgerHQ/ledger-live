@@ -1,5 +1,6 @@
 import { describe, it, expect } from "bun:test";
 import pkg from "../package.json" with { type: "json" };
+import { getPassthroughArgs } from "./shared/invocation-argv";
 import { runCli, type RunResult } from "./testing/cli-runner";
 
 // Help, version and command-lookup errors are printed by bunli straight to the process
@@ -105,6 +106,7 @@ describe("wallet-cli --help", () => {
       "destroy",
       "secrets",
       "get",
+      "exec",
     ]);
   });
 
@@ -166,5 +168,15 @@ describe("wallet-cli --llms", () => {
     for (const name of ["account discover", "ring encrypt", "session view", "swap quote"]) {
       expect(res.stdout).toContain(`## wallet-cli ${name}\n`);
     }
+  });
+});
+
+describe("arguments after --", () => {
+  it("are kept verbatim for the run that has them, and cleared by the next one", async () => {
+    await runCliCapturingBunli(["session", "--", "cmd", "--no-color", "--", "x"]);
+    expect(getPassthroughArgs()).toEqual(["cmd", "--no-color", "--", "x"]);
+
+    await runCliCapturingBunli(["session"]);
+    expect(getPassthroughArgs()).toBeUndefined();
   });
 });

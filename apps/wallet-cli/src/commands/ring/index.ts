@@ -6,6 +6,7 @@ import KeysCommand from "./keys";
 import DestroyCommand from "./destroy";
 import SecretsCommand from "./secrets";
 import GetCommand from "./get";
+import ExecCommand from "./exec";
 import { commandDescription } from "../registry";
 
 export default defineGroup({
@@ -19,5 +20,6 @@ export default defineGroup({
     DestroyCommand,
     SecretsCommand,
     GetCommand,
+    ExecCommand,
   ],
 });

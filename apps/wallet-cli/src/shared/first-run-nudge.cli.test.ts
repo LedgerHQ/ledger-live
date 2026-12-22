@@ -106,6 +106,22 @@ describe("first-run nudge", () => {
     expect(existsSync(markerPath(stateHome))).toBe(false);
   });
 
+  it.each([
+    [
+      "ignores --output json meant for the command after --",
+      ["--", "cmd", "--output", "json"],
+      true,
+    ],
+    ["honours --output json before --", ["--output", "json", "--", "cmd"], false],
+  ])("%s in ring exec", async (_name, args, shown) => {
+    const stateHome = await makeStateHome();
+
+    const res = await runCli(["ring", "exec", ...args], nudgeEnv(stateHome, { CLAUDECODE: "1" }));
+
+    expect(res.stderr.includes(TIP)).toBe(shown);
+    expect(existsSync(markerPath(stateHome))).toBe(shown);
+  });
+
   it("tailors the --agent flag for Claude Code", async () => {
     const stateHome = await makeStateHome();
     const res = await runCli(
