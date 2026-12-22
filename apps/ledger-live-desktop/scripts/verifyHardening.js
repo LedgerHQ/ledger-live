@@ -131,10 +131,16 @@ async function attack(exe, { name, args = [], env = {}, probe, requireBanner = t
   const running = run(exe, args, env);
   const hit = await pollFor(running, probe);
   await wait(POLL_MS);
+  const earlyExit = running.exit;
   running.stop();
   if (hit) return [`attack ${name} had an effect: ${hit}`];
   if (requireBanner && !APP_BANNER.test(running.output)) {
     return [`attack ${name} proves nothing: the app never started (${running.output.trim()})`];
+  }
+  if (requireBanner && earlyExit) {
+    return [
+      `attack ${name} proves nothing: the app exited early (${JSON.stringify(earlyExit)}): ${running.output.trim()}`,
+    ];
   }
   return [];
 }
@@ -173,7 +179,7 @@ async function main() {
       name: "ELECTRON_RUN_AS_NODE",
       args: ["-e", `console.log("RUN_AS_NODE_PWNED")`],
       env: { ELECTRON_RUN_AS_NODE: "1" },
-      probe: async out => (out.includes("RUN_AS_NODE_PWNED") ? "script executed as node" : null),
+      probe: async out => (/^RUN_AS_NODE_PWNED\r?$/m.test(out) ? "script executed as node" : null),
       requireBanner: false,
     })),
     ...(await attack(exe, {

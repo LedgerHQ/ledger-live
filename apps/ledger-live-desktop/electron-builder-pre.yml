@@ -60,6 +60,7 @@ win:
       filter: ["package.json", "*.node"]
   artifactName: ${name}-${version}-${os}-${arch}.${ext}
   icon: build-rc/windows/app.ico
+  signExts: [".node"]
   signtoolOptions:
     sign: scripts/sign-windows.js
   target:

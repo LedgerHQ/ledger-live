@@ -1,4 +1,4 @@
-import { enforceLaunchPolicy, findForbiddenEnvNames, findForbiddenSwitches } from "./launchPolicy";
+import { enforceLaunchPolicy, findForbiddenArgs, findForbiddenEnvNames } from "./launchPolicy";
 
 const run = (argv: string[], env: NodeJS.ProcessEnv) => {
   const exit = jest.fn();
@@ -7,9 +7,15 @@ const run = (argv: string[], env: NodeJS.ProcessEnv) => {
   return { exit, warn, env };
 };
 
-describe("findForbiddenSwitches", () => {
+describe("findForbiddenArgs", () => {
   it.each([
     "--remote-debugging-port=9222",
+    "/remote-debugging-port=9222",
+    "/inspect=9229",
+    "-e",
+    "/tmp/evil.js",
+    "ledgerlive:accounts",
+    "https://ledgerlive.com",
     "--remote-debugging-pipe",
     "--inspect=9229",
     "--ignore-certificate-errors",
@@ -19,13 +25,13 @@ describe("findForbiddenSwitches", () => {
     "--user-data-dir=/tmp/evil",
     "--no-sandbox",
   ])("should forbid %s", arg => {
-    expect(findForbiddenSwitches([arg])).toEqual([arg]);
+    expect(findForbiddenArgs([arg])).toEqual([arg]);
   });
 
-  it.each(["ledgerlive://accounts", "ledgerwallet://swap?x=1", "--", "-psn_0_12345"])(
+  it.each(["ledgerlive://accounts", "ledgerwallet://swap?x=1", "--", "--updated", "-psn_0_12345"])(
     "should allow %s",
     arg => {
-      expect(findForbiddenSwitches([arg])).toEqual([]);
+      expect(findForbiddenArgs([arg])).toEqual([]);
     },
   );
 });
@@ -70,6 +76,20 @@ describe("enforceLaunchPolicy", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("--remote-debugging-port"));
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("9222"));
     expect(env).toEqual({ MOCK: "1" });
+  });
+
+  it("should start when the Windows updater relaunches the app", () => {
+    const { exit, warn } = run(["C:\\Ledger Wallet.exe", "--updated"], {});
+
+    expect(exit).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("should exit when a switch uses the Windows slash prefix", () => {
+    const { exit, warn } = run(["app", "/remote-debugging-port=9222"], {});
+
+    expect(exit).toHaveBeenCalledWith(1);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("/remote-debugging-port"));
   });
 
   it("should remove forbidden variables and keep the allowed ones", () => {

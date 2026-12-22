@@ -12,6 +12,9 @@ const originalEnv = process.env;
 const setPlatform = (platform: NodeJS.Platform) =>
   Object.defineProperty(process, "platform", { value: platform });
 
+const setDefaultApp = (defaultApp: boolean | undefined) =>
+  Object.defineProperty(process, "defaultApp", { value: defaultApp, configurable: true });
+
 describe("applyLaunchPolicy", () => {
   beforeEach(() => {
     mockExit.mockClear();
@@ -24,6 +27,7 @@ describe("applyLaunchPolicy", () => {
   afterEach(() => {
     globals["__LOCKED_DOWN__"] = false;
     setPlatform(originalPlatform);
+    setDefaultApp(undefined);
     process.argv = originalArgv;
     process.env = originalEnv;
   });
@@ -53,6 +57,25 @@ describe("applyLaunchPolicy", () => {
 
   it("should exit on a launch switch a locked down build does not accept", () => {
     process.argv = ["app", "--remote-debugging-port=9222"];
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+
+    applyLaunchPolicy();
+
+    expect(mockExit).toHaveBeenCalledWith(1);
+  });
+
+  it("should start a production bundle passed to the stock Electron binary", () => {
+    setDefaultApp(true);
+    process.argv = ["electron", "./.webpack/main.bundle.js", "ledgerlive://accounts"];
+
+    applyLaunchPolicy();
+
+    expect(mockExit).not.toHaveBeenCalled();
+  });
+
+  it("should exit on a launch switch passed alongside a production bundle", () => {
+    setDefaultApp(true);
+    process.argv = ["electron", "./.webpack/main.bundle.js", "--remote-debugging-port=9222"];
     jest.spyOn(console, "error").mockImplementation(() => undefined);
 
     applyLaunchPolicy();

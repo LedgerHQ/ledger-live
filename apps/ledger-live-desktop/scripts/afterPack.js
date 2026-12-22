@@ -4,6 +4,8 @@ const { flipFuses, FuseVersion, FuseV1Options } = require("@electron/fuses");
 const { default: checkZcashBinaries } = require("./checkZcashBinaries");
 const { default: writeAppUpdateConfig } = require("./writeAppUpdateConfig");
 
+const NIGHTLY_APP_ID = "com.ledger.live.nightly";
+
 exports.default = async function (context) {
   const { appOutDir, electronPlatformName, packager } = context;
 
@@ -27,13 +29,14 @@ exports.default = async function (context) {
   if (!ext) return; // ASAR integrity check is only supported on mac and windows
 
   const electronBinaryPath = path.join(appOutDir, packager.appInfo.productFilename + ext);
+  const allowNodeDebugging = packager.appInfo.id === NIGHTLY_APP_ID;
 
   return flipFuses(electronBinaryPath, {
     version: FuseVersion.V1,
-    [FuseV1Options.RunAsNode]: false,
+    [FuseV1Options.RunAsNode]: allowNodeDebugging,
     [FuseV1Options.EnableCookieEncryption]: false,
-    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
-    [FuseV1Options.EnableNodeCliInspectArguments]: false,
+    [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: allowNodeDebugging,
+    [FuseV1Options.EnableNodeCliInspectArguments]: allowNodeDebugging,
     [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
     [FuseV1Options.OnlyLoadAppFromAsar]: true,
     [FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: false,

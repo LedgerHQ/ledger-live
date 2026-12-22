@@ -59,15 +59,20 @@ const ALLOWED_ENV_NAMES: ReadonlySet<string> = new Set([
 
 const ALLOWED_ENV_PREFIXES = ["LC_"];
 
-const ALLOWED_SWITCH = /^(--|-psn_\d+_\d+)$/;
+const ALLOWED_MARKERS: ReadonlySet<string> = new Set(["--", "--updated"]);
+const MACOS_PROCESS_SERIAL = /^-psn_\d+_\d+$/;
+const DEEP_LINK = /^(ledgerlive|ledgerwallet):\/\//;
 
 const isAllowedEnvName = (name: string): boolean => {
   const upper = name.toUpperCase();
   return ALLOWED_ENV_NAMES.has(upper) || ALLOWED_ENV_PREFIXES.some(p => upper.startsWith(p));
 };
 
-export const findForbiddenSwitches = (argv: readonly string[]): string[] =>
-  argv.filter(arg => arg.startsWith("-") && !ALLOWED_SWITCH.test(arg));
+const isAllowedArg = (arg: string): boolean =>
+  ALLOWED_MARKERS.has(arg) || MACOS_PROCESS_SERIAL.test(arg) || DEEP_LINK.test(arg);
+
+export const findForbiddenArgs = (argv: readonly string[]): string[] =>
+  argv.filter(arg => !isAllowedArg(arg));
 
 export const findForbiddenEnvNames = (env: NodeJS.ProcessEnv): string[] =>
   Object.keys(env).filter(name => !isAllowedEnvName(name));
@@ -80,11 +85,9 @@ type LaunchPolicyDeps = {
 };
 
 export function enforceLaunchPolicy({ argv, env, exit, warn }: LaunchPolicyDeps): void {
-  const switches = findForbiddenSwitches(argv.slice(1));
-  if (switches.length > 0) {
-    warn(
-      `Refusing to start with launch switches: ${switches.map(s => s.split("=")[0]).join(", ")}`,
-    );
+  const args = findForbiddenArgs(argv.slice(1));
+  if (args.length > 0) {
+    warn(`Refusing to start with launch arguments: ${args.map(a => a.split("=")[0]).join(", ")}`);
     exit(1);
     return;
   }
