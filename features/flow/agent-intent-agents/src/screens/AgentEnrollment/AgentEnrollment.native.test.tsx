@@ -54,6 +54,7 @@ function fakeSteps(overrides: Partial<AgentEnrollmentSteps> = {}) {
   return {
     connect: jest.fn().mockResolvedValue(undefined),
     runDeviceSteps: jest.fn(async ({ name }: { name: string }) => ({ name })),
+    fixedName: jest.fn((): string | undefined => undefined),
     saveProfile: jest.fn().mockResolvedValue(undefined),
     deliver: jest.fn().mockResolvedValue(undefined),
     reject: jest.fn().mockResolvedValue(undefined),
@@ -226,6 +227,7 @@ describe("AgentEnrollment (Native)", () => {
     const user = userEvent.setup();
     const steps = fakeSteps({
       runDeviceSteps: jest.fn().mockRejectedValue(new Error("response lost")),
+      fixedName: () => "Portfolio Bot",
     });
     renderEnrollment({ steps });
 
@@ -233,6 +235,39 @@ describe("AgentEnrollment (Native)", () => {
 
     expect(await screen.findByTestId("agent-intent-enrollment-failed")).toBeVisible();
     expect(screen.getByTestId("agent-intent-enrollment-edit-name")).toBeDisabled();
+  });
+
+  it("should let the name change after a device step failure that wrote nothing", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({
+      runDeviceSteps: jest.fn().mockRejectedValue(new Error("response lost")),
+    });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+
+    expect(await screen.findByTestId("agent-intent-enrollment-failed")).toBeVisible();
+    expect(screen.getByTestId("agent-intent-enrollment-edit-name")).toBeEnabled();
+  });
+
+  it("should keep the name the device saved when account access is refused after it", async () => {
+    const user = userEvent.setup();
+    const steps = fakeSteps({
+      runDeviceSteps: jest.fn().mockRejectedValue(refusedOnDevice()),
+      fixedName: () => "Earlier name",
+    });
+    renderEnrollment({ steps });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+    await user.clear(screen.getByTestId("agent-intent-enrollment-profile-input"));
+    await user.type(screen.getByTestId("agent-intent-enrollment-profile-input"), "Savings bot");
+    await user.press(screen.getByTestId("agent-intent-enrollment-profile-save"));
+    await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
+    await user.press(await screen.findByTestId("agent-intent-enrollment-declined-dismiss"));
+
+    expect(screen.getByTestId("agent-intent-enrollment-edit-name")).toBeDisabled();
+    expect(screen.getByText("Earlier name")).toBeVisible();
+    expect(screen.queryByText("Savings bot")).toBeNull();
   });
 
   it("should let the name change after a refusal on the device, which saved nothing", async () => {

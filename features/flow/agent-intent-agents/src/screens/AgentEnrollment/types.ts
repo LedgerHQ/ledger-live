@@ -49,6 +49,7 @@ export type AgentProfileSheet = Readonly<{
 export type AgentEnrollmentSteps = Readonly<{
   connect: () => Promise<void>;
   runDeviceSteps: (input: AgentDeviceStepsInput) => Promise<AgentDeviceStepsOutcome>;
+  fixedName: () => string | undefined;
   saveProfile: (options?: AgentProfileSaveOptions) => Promise<void>;
   deliver: () => Promise<void>;
   reject: () => Promise<void>;

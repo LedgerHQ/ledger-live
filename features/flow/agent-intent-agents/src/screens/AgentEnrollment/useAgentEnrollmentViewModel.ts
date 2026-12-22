@@ -73,12 +73,6 @@ function deviceStepProblem(error: unknown): EnrollmentProblem {
   return { kind: "failed", reason: "unknown" };
 }
 
-// These failures come before any device write, so the device can't hold the name yet.
-const isRefusedBeforeWrite = (problem: EnrollmentProblem) =>
-  problem.kind === "declined" ||
-  (problem.kind === "failed" &&
-    (problem.reason === "name" || problem.reason === "otherTrustchain"));
-
 function startedOrNone(
   start: () => AgentEnrollmentSteps | undefined,
 ): AgentEnrollmentSteps | undefined {
@@ -192,9 +186,13 @@ export function useAgentEnrollmentViewModel({
       try {
         outcome = await enrollment.runDeviceSteps({ name });
       } catch (error) {
-        const stepProblem = deviceStepProblem(error);
-        if (mounted.current && !isRefusedBeforeWrite(stepProblem)) setDeviceMayHoldName(true);
-        failApproval(stepProblem);
+        // Only the platform knows whether a step wrote the name: a refusal may follow a write.
+        const writtenName = enrollment.fixedName();
+        if (mounted.current && writtenName !== undefined) {
+          adoptDeviceName(writtenName);
+          setDeviceMayHoldName(true);
+        }
+        failApproval(deviceStepProblem(error));
         return false;
       }
       if (!mounted.current) return false;
