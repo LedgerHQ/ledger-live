@@ -9,8 +9,12 @@ export default function AnalyticsConsentOptInDevTool() {
       title="Analytics consent QA"
       desc="Policy bumps, consent state, drawer preview"
     >
-      <Button asChild size="sm" appearance="accent">
-        <Link to="/settings/developer/analytics-consent-opt-in-qa">Open</Link>
+      <Button
+        size="sm"
+        appearance="accent"
+        render={<Link to="/settings/developer/analytics-consent-opt-in-qa" />}
+      >
+        Open
       </Button>
     </SettingsSectionRow>
   );

@@ -105,11 +105,13 @@ export function RecipientCard({
               <div className="min-w-0">{addContactButton}</div>
             ) : (
               <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="flex min-w-0" onPointerDown={onUnsupportedNetwork}>
-                    {addContactButton}
-                  </span>
-                </TooltipTrigger>
+                <TooltipTrigger
+                  render={
+                    <span className="flex min-w-0" onPointerDown={onUnsupportedNetwork}>
+                      {addContactButton}
+                    </span>
+                  }
+                />
                 <TooltipContent side="bottom">{addressBookUnsupportedLabel}</TooltipContent>
               </Tooltip>
             ))}

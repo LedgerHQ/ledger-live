@@ -25,17 +25,19 @@ export function AccountRowActionCell({
     <div className="flex justify-end" onClick={e => e.stopPropagation()}>
       {isSyncing ? (
         <Tooltip>
-          <TooltipTrigger asChild>
-            <span>
-              <IconButton
-                appearance="transparent"
-                size="sm"
-                icon={icon}
-                aria-label={ariaLabel}
-                disabled
-              />
-            </span>
-          </TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <span>
+                <IconButton
+                  appearance="transparent"
+                  size="sm"
+                  icon={icon}
+                  aria-label={ariaLabel}
+                  disabled
+                />
+              </span>
+            }
+          />
           <TooltipContent side="bottom">
             {t("cryptoAddresses.editName.syncingTooltip")}
           </TooltipContent>

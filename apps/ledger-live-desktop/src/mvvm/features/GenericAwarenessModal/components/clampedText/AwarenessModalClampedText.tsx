@@ -56,19 +56,21 @@ export function AwarenessModalClampedText({
 
   return (
     <Tooltip open={open} onOpenChange={handleOpenChange}>
-      <TooltipTrigger asChild>
-        <span
-          ref={textRef}
-          data-testid="awareness-modal-clamped-text"
-          style={{
-            display: "block",
-            ...clampStyle,
-          }}
-          className={cn("min-w-0 max-w-full", maxLines === 1 && "truncate", className)}
-        >
-          {text}
-        </span>
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <span
+            ref={textRef}
+            data-testid="awareness-modal-clamped-text"
+            style={{
+              display: "block",
+              ...clampStyle,
+            }}
+            className={cn("min-w-0 max-w-full", maxLines === 1 && "truncate", className)}
+          >
+            {text}
+          </span>
+        }
+      />
       <TooltipContent>{text}</TooltipContent>
     </Tooltip>
   );

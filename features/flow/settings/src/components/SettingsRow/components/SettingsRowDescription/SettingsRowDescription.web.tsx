@@ -25,10 +25,22 @@ export function SettingsRowDescription({
         <ListItemDescription className="whitespace-normal">{description}</ListItemDescription>
       ) : null}
       {link ? (
-        <Link asChild size="sm" underline disabled={disabled} className="cursor-pointer">
-          <button type="button" onClick={onLinkClick} onKeyDown={onLinkKeyDown} disabled={disabled}>
-            {link.label}
-          </button>
+        <Link
+          size="sm"
+          underline
+          disabled={disabled}
+          className="cursor-pointer"
+          render={
+            <button
+              type="button"
+              aria-label={link.label}
+              onClick={onLinkClick}
+              onKeyDown={onLinkKeyDown}
+              disabled={disabled}
+            />
+          }
+        >
+          {link.label}
         </Link>
       ) : null}
     </>

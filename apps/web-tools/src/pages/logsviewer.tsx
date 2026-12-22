@@ -780,11 +780,18 @@ function LogsDashboard({
     <InspectorThemeContext.Provider value={inspectorTheme}>
       <div className="flex min-h-0 flex-1 flex-col gap-16">
         <div className="flex items-center gap-12">
-          <Button asChild appearance="accent" size="sm" className="shrink-0">
-            <label>
-              Load Logs
-              <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
-            </label>
+          <Button
+            appearance="accent"
+            size="sm"
+            className="shrink-0"
+            render={
+              <label>
+                Load Logs
+                <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
+              </label>
+            }
+          >
+            Load Logs
           </Button>
 
           <SegmentedControl
@@ -870,10 +877,13 @@ function LogsDashboard({
           {activeTab === "accounts" ? (
             <div className="flex flex-col gap-8">
               {accounts?.length ? (
-                <Button asChild appearance="gray" size="sm" className="self-start">
-                  <a download="app.json" href={appJsonHref}>
-                    Export app.json with these accounts
-                  </a>
+                <Button
+                  appearance="gray"
+                  size="sm"
+                  className="self-start"
+                  render={<a download="app.json" href={appJsonHref} />}
+                >
+                  Export app.json with these accounts
                 </Button>
               ) : null}
               {listAccounts.map(id => (
@@ -884,10 +894,13 @@ function LogsDashboard({
 
           {activeTab === "apdus" ? (
             <Section title={`APDUs (${apdusLogs.length})`}>
-              <Button asChild appearance="gray" size="sm" className="self-start">
-                <a download="apdus" href={apdusHref}>
-                  Download apdus
-                </a>
+              <Button
+                appearance="gray"
+                size="sm"
+                className="self-start"
+                render={<a download="apdus" href={apdusHref} />}
+              >
+                Download apdus
               </Button>
               <pre className="max-h-[60vh] overflow-auto rounded-lg border border-base bg-muted p-16 body-4 font-mono text-base">
                 <code>{apdus}</code>
@@ -941,11 +954,16 @@ function EmptyState({ onFiles }: { onFiles: (files: FileList) => void }) {
         <code className="font-mono">*.txt</code> log exported from Ledger Live (
         <code className="font-mono">Ctrl+E</code> / Export Logs).
       </p>
-      <Button asChild appearance="accent">
-        <label>
-          Load Logs
-          <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
-        </label>
+      <Button
+        appearance="accent"
+        render={
+          <label>
+            Load Logs
+            <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
+          </label>
+        }
+      >
+        Load Logs
       </Button>
     </div>
   );

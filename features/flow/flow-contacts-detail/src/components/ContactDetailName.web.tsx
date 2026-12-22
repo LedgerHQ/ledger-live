@@ -25,15 +25,17 @@ export function ContactDetailName({
 
   return (
     <Tooltip open={isTooltipOpen} onOpenChange={handleTooltipOpenChange}>
-      <TooltipTrigger asChild>
-        <h2
-          ref={nameRef}
-          className={`${size} min-w-0 max-w-full truncate text-base`}
-          data-testid="contacts-detail-name"
-        >
-          {name}
-        </h2>
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <h2
+            ref={nameRef}
+            className={`${size} min-w-0 max-w-full truncate text-base`}
+            data-testid="contacts-detail-name"
+          >
+            {name}
+          </h2>
+        }
+      />
       <TooltipContent>{name}</TooltipContent>
     </Tooltip>
   );

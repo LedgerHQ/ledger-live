@@ -9,9 +9,7 @@ type EmbeddedToolRowHintProps = Readonly<{
 export function EmbeddedToolRowHint({ hint, children }: EmbeddedToolRowHintProps) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="inline-flex">{children}</span>
-      </TooltipTrigger>
+      <TooltipTrigger render={<span className="inline-flex">{children}</span>} />
       <TooltipContent side="left">{hint}</TooltipContent>
     </Tooltip>
   );

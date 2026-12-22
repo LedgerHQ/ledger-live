@@ -31,14 +31,16 @@ export function TruncatedText({ text, className, as = "div" }: TruncatedTextProp
 
   return (
     <Tooltip open={open} onOpenChange={handleOpenChange}>
-      <TooltipTrigger asChild>
-        <Tag
-          ref={assignTextRef}
-          className={cn("min-w-0 max-w-full truncate", as === "span" && "block", className)}
-        >
-          {text}
-        </Tag>
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <Tag
+            ref={assignTextRef}
+            className={cn("min-w-0 max-w-full truncate", as === "span" && "block", className)}
+          >
+            {text}
+          </Tag>
+        }
+      />
       <TooltipContent>{text}</TooltipContent>
     </Tooltip>
   );

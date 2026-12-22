@@ -20,9 +20,9 @@ export const CellTitle = ({ cell, discreet }: Props) => {
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <TableCellContentTitle tabIndex={0}>{value}</TableCellContentTitle>
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={<TableCellContentTitle tabIndex={0}>{value}</TableCellContentTitle>}
+      />
       <TooltipContent>{tooltip}</TooltipContent>
     </Tooltip>
   );

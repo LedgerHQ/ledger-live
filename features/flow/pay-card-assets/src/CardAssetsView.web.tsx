@@ -125,17 +125,18 @@ export function CardAssetsView({
             <div className="flex items-center gap-4">
               <SubheaderTitle as="h2">{title}</SubheaderTitle>
               <Tooltip>
-                <TooltipTrigger asChild>
-                  <SubheaderInfo aria-label={infoLabel} />
-                </TooltipTrigger>
+                <TooltipTrigger render={<SubheaderInfo aria-label={infoLabel} />} />
                 <TooltipContent>{infoLabel}</TooltipContent>
               </Tooltip>
             </div>
             {status === "ready" ? (
-              <Link appearance="accent" underline={false} size="sm" asChild>
-                <button type="button" onClick={onManageAssets}>
-                  {manageLabel}
-                </button>
+              <Link
+                appearance="accent"
+                underline={false}
+                size="sm"
+                render={<button type="button" aria-label={manageLabel} onClick={onManageAssets} />}
+              >
+                {manageLabel}
               </Link>
             ) : null}
           </div>

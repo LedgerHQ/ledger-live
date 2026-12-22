@@ -61,16 +61,18 @@ export function ConsoleHeader({
           />
         </div>
         <Tooltip>
-          <TooltipTrigger asChild>
-            <IconButton
-              appearance="no-background"
-              size="xs"
-              icon={Trash}
-              aria-label={t("settings.debug.analyticsConsole.clearEvents")}
-              disabled={totalCount === 0}
-              onClick={onClearEvents}
-            />
-          </TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <IconButton
+                appearance="no-background"
+                size="xs"
+                icon={Trash}
+                aria-label={t("settings.debug.analyticsConsole.clearEvents")}
+                disabled={totalCount === 0}
+                onClick={onClearEvents}
+              />
+            }
+          />
           <TooltipContent>
             <p>{t("settings.debug.analyticsConsole.clearEvents")}</p>
           </TooltipContent>
@@ -124,15 +126,17 @@ export function ConsoleHeader({
             </label>
           </div>
           <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={t("settings.debug.analyticsConsole.hideSyncInfoAriaLabel")}
-                className="inline-flex cursor-pointer text-muted"
-              >
-                <Information size={16} />
-              </button>
-            </TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={t("settings.debug.analyticsConsole.hideSyncInfoAriaLabel")}
+                  className="inline-flex cursor-pointer text-muted"
+                >
+                  <Information size={16} />
+                </button>
+              }
+            />
             <TooltipContent>
               <p>{t("settings.debug.analyticsConsole.hideSyncTooltip")}</p>
             </TooltipContent>
