@@ -260,6 +260,7 @@ describe("createSponsoredSendApi with the TRX option", () => {
           orderedAt: ORDERED_AT,
           expectedEnergy: BigInt(ENERGY_USED),
           rentalSeconds: 600,
+          paymentExpiresAt: TRX_PAYMENT_EXPIRES_AT,
           payment: { payCoin: "TRX", payee: PAYEE, amount: 1_535_000n },
         },
       });
@@ -317,6 +318,7 @@ describe("createSponsoredSendApi ordering in USDT", () => {
             orderedAt: ORDERED_AT,
             expectedEnergy: BigInt(2 * ENERGY_USED),
             rentalSeconds: 600,
+            paymentExpiresAt: USDT_PAYMENT_EXPIRES_AT,
             payment: { payCoin: "USDT", payee: PAYEE, amount: 3_210_580n },
           },
         });

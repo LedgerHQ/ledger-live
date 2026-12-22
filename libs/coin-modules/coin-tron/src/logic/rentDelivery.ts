@@ -21,6 +21,11 @@ const ORDER_LIFETIME_MS = 8 * 24 * 60 * 60 * 1000;
 
 const CLOSED_ORDER_STATUSES = new Set(["complete", "refund_complete"]);
 
+const TIMED_OUT_ORDER_STATUS = "timeout";
+
+/** How long after its expiry a payment Tronify timed out still holds the account. */
+const TIMED_OUT_PAYMENT_GRACE_MS = 10 * 60 * 1000;
+
 /** What the chain is compared with to tell an order's delivery, fixed before its payment is signed. */
 export type RentDeliveryTerms = {
   /** The time of the chain's head before the order existed, in ms since epoch. */
@@ -28,6 +33,8 @@ export type RentDeliveryTerms = {
   /** All the energy the order delivers: paid in USDT, that includes what the payment itself uses. */
   expectedEnergy: bigint;
   rentalSeconds: number;
+  /** When the payment stops being valid on-chain, in ms since epoch. */
+  paymentExpiresAt: number;
   /** `payee` is a TRON hex address, `amount` is in base units of `payCoin`. */
   payment: { payCoin: RentPayCoin; payee: string; amount: bigint };
 };
@@ -53,7 +60,8 @@ export type RentDeliveryState = {
   delegationIds: string[];
 };
 
-/** Whether the account may rent again without risking to pay twice for the same energy. */
+/** Whether the account may rent again without risking to pay twice for the same energy.
+ * "paymentFailed" also covers a payment that never reached the chain: neither takes the funds. */
 export type RentSettlement = "open" | "settled" | "paymentFailed";
 
 function movedOrderedUsdt({ info }: IncludedTransaction, rent: RentToDeliver): boolean {
@@ -253,7 +261,7 @@ export async function readRentSettlement(
 ): Promise<RentSettlement> {
   const payment = await readPaymentAt(logger, config, rent, "finalized");
   if (payment.status === "failed") return "paymentFailed";
-  if (payment.status !== "paid") return "open";
+  if (payment.status === "unknown") return readUnpaidSettlement(logger, config, rent);
   if (await isProofFinalized(logger, config, rent, proofIds)) return "settled";
 
   const order = await readOrder(logger, config, rent);
@@ -262,6 +270,26 @@ export async function readRentSettlement(
   }
 
   const { time } = await getLastBlock(logger, config, "finalized");
-  const lifetime = Math.max(ORDER_LIFETIME_MS, rent.terms.rentalSeconds * 1000);
-  return time !== undefined && time.getTime() >= payment.blockTime + lifetime ? "settled" : "open";
+  return time !== undefined && time.getTime() >= payment.blockTime + orderLifetime(rent)
+    ? "settled"
+    : "open";
+}
+
+function orderLifetime(rent: RentToDeliver): number {
+  return Math.max(ORDER_LIFETIME_MS, rent.terms.rentalSeconds * 1000);
+}
+
+/** A lookup that finds no payment isn't proof it failed: only time past its expiry frees the account. */
+async function readUnpaidSettlement(
+  logger: Logger,
+  config: TronCoinConfig,
+  rent: RentToDeliver,
+): Promise<RentSettlement> {
+  const { time } = await getLastBlock(logger, config, "finalized");
+  if (time === undefined) return "open";
+  const sinceExpiry = time.getTime() - rent.terms.paymentExpiresAt;
+  if (sinceExpiry >= orderLifetime(rent)) return "paymentFailed";
+  if (sinceExpiry < TIMED_OUT_PAYMENT_GRACE_MS) return "open";
+  const order = await readOrder(logger, config, rent);
+  return order?.orderStatus === TIMED_OUT_ORDER_STATUS ? "paymentFailed" : "open";
 }

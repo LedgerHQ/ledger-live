@@ -933,6 +933,7 @@ test("happy path: craft -> RENT_SIGNING, startRentPayment -> TRANSFER", async ()
       payment: { blockHeight: 101, blockTime: 1_003_000, fee: 345_000n },
     },
     otherPending: [],
+    orderedAt: RENT_TERMS.orderedAt,
   });
   expect(result.current.state.energyDelivered).toBe(true);
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.TRANSFER);
