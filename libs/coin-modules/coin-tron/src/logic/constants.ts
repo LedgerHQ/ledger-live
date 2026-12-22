@@ -59,6 +59,9 @@ export type SponsoredFeeAsset = AssetInfo & { unit: Unit };
 /** What a Tronify rent can be paid in. */
 export type RentPayCoin = "USDT" | "TRX";
 
+// The smallest order Tronify sells: rented for the top-up when the account has the energy.
+export const TRONIFY_MIN_RENTED_ENERGY = 15_000n;
+
 // Rounded up from real payments: 345 bytes in USDT; in TRX 267, or 268 from about 2.1 TRX.
 export const RENT_PAYMENT_SIZE: Record<RentPayCoin, number> = { USDT: 350, TRX: 270 };
 

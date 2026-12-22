@@ -109,6 +109,7 @@ export type SponsoredState = Readonly<{
   payerAddress: string | null;
   receiverAddress: string | null;
   energyNeeded: bigint | null;
+  energyOrdered: bigint | null;
   paymentTxId: string | null;
   /** The order's delivery was proven once, whatever happened since. */
   energyDelivered: boolean;

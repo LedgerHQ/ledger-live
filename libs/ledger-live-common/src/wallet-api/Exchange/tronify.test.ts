@@ -634,12 +634,14 @@ describe("createTronifyRentRecord", () => {
       checkEligibility,
       listFeeOptions,
       buildEnergyRentRequest,
+      isEnergyDelivered,
       craftEnergyRentTransaction,
       classifyRentOrderError,
       getEnergyRentSignaturePayload,
       readRentDelivery,
       readRentSettlement,
     } as never);
+    isEnergyDelivered.mockResolvedValue(false);
     readRentDelivery.mockResolvedValue(RENT_PAID_ONLY);
     readRentSettlement.mockResolvedValue("open");
     checkEligibility.mockResolvedValue("allowed");
@@ -839,6 +841,19 @@ describe("createTronifyRentRecord", () => {
     });
     expect(listFeeOptions).toHaveBeenCalledWith(INTENT);
     expect(buildEnergyRentRequest).not.toHaveBeenCalled();
+    expectNoOrder();
+  });
+
+  it("refuses a transfer the account already has the energy for, before ordering", async () => {
+    isEnergyDelivered.mockResolvedValue(true);
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      cause: "TRONIFY_UNSUPPORTED_TRANSFER",
+    });
+    expect(isEnergyDelivered).toHaveBeenCalledWith({
+      receiverAddress: TRON_ADDRESS,
+      energyNeeded: REQUEST.energy,
+    });
     expectNoOrder();
   });
 
@@ -1180,6 +1195,7 @@ describe("uploadTronifyHash", () => {
         energy: ENERGY_NEEDED,
         durationSeconds: 3600,
       }),
+      isEnergyDelivered: async () => false,
       craftEnergyRentTransaction: async () => ({
         orderId,
         transaction: TRANSACTION,

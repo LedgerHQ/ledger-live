@@ -277,6 +277,7 @@ function makeSeam(payer: Account): SponsoredCoinApi {
       payerAddress: payer.freshAddress,
       receiverAddress: payer.freshAddress,
       energy: 65_000n,
+      rentedEnergy: 65_000n,
       durationSeconds: 3_600,
     }),
     craftEnergyRentTransaction: jest.fn(async (): Promise<EnergyRentOrder> => {
