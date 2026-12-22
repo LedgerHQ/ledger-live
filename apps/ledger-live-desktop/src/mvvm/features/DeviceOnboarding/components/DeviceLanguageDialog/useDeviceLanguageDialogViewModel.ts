@@ -15,6 +15,7 @@ const ANALYTICS_CONTEXT = "Page SyncOnboarding";
 export function useDeviceLanguageDialogViewModel({
   device,
   language,
+  onInstallStarted,
   onClose,
 }: DeviceLanguageDialogProps): DeviceLanguageDialogViewProps {
   const { t } = useTranslation();
@@ -29,7 +30,8 @@ export function useDeviceLanguageDialogViewModel({
   const onChange = useCallback(() => {
     track(`${ANALYTICS_CONTEXT} LanguageInstallTriggered`, { selectedLanguage: language });
     setStep("installing");
-  }, [language]);
+    onInstallStarted();
+  }, [language, onInstallStarted]);
 
   const onInstalled = useCallback(() => {
     track(`${ANALYTICS_CONTEXT} LanguageInstalled`, { selectedLanguage: language });

@@ -28,6 +28,7 @@ function renderDialog() {
   const props: DeviceLanguageDialogProps = {
     device,
     language: "french",
+    onInstallStarted: jest.fn(),
     onClose: jest.fn(),
   };
   render(<DeviceLanguageDialog {...props} />, {

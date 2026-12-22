@@ -21,15 +21,8 @@ import { t } from "~/renderer/i18n/init";
 import { openURL } from "~/renderer/linking";
 import { NEVER, of, throwError } from "rxjs";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import manager from "@ledgerhq/live-common/manager/index";
 import { deviceLanguageDialogTestIds } from "../../components/DeviceLanguageDialog";
-
-jest.mock("@ledgerhq/live-common/manager/useAvailableLanguagesForDevice", () => ({
-  useAvailableLanguagesForDevice: (deviceInfo?: unknown) => ({
-    availableLanguages: ["english", "french"],
-    loaded: !!deviceInfo,
-    error: null,
-  }),
-}));
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
@@ -173,6 +166,7 @@ describe("DeviceOnboardingFunnel", () => {
     jest
       .mocked(withDevice)
       .mockImplementation(() => () => throwError(() => new Error("device unreadable")));
+    jest.spyOn(manager, "getAvailableLanguagesDevice").mockResolvedValue(["english", "french"]);
   });
 
   describe("locked device", () => {
@@ -925,11 +919,33 @@ describe("DeviceOnboardingFunnel", () => {
       fireEvent.click(await screen.findByTestId(deviceLanguageDialogTestIds.dontChange));
       expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
 
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "awaitingSession" }} />);
       const nextRun = { ...run, actorRef: { current: {} } } as FakeRun;
       rerender(<DeviceOnboardingFunnel {...props} run={nextRun} />);
+      expect(await screen.findByTestId(deviceLanguageDialogTestIds.dialog)).toBeVisible();
       expect(withDevice).toHaveBeenCalledTimes(2);
-      expect(screen.getByTestId(deviceLanguageDialogTestIds.dialog)).toBeVisible();
       expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+    });
+
+    it("should show the intro, not the offer, when the device drops after the install started", async () => {
+      jest
+        .mocked(withDevice)
+        .mockReturnValueOnce((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+      fireEvent.click(await screen.findByTestId(deviceLanguageDialogTestIds.change));
+
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "awaitingSession" }} />);
+      rerender(<DeviceOnboardingFunnel {...props} />);
+      expect(screen.queryByTestId(deviceLanguageDialogTestIds.dialog)).toBeNull();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
     });
 
     it("offers French before the intro and does not ask again after unlock", async () => {

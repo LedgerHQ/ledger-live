@@ -313,6 +313,7 @@ function useUnseededIntro(
   }, [liveDevice]);
   const languageStep = useDeviceLanguageStep(
     introModelId && !run.error ? languageDevice : undefined,
+    run.actorRef?.current,
   );
   return { introModelId, languageStep };
 }
