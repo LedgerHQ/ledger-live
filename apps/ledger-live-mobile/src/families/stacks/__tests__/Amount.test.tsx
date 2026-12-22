@@ -133,7 +133,9 @@ describe("Stacks staking Amount", () => {
     >);
     fireEvent.press(screen.getByTestId("stacks-stake-amount-retry"));
 
-    await waitFor(() => expect(screen.queryByTestId("stacks-stake-amount-error")).toBeNull());
+    await waitFor(() =>
+      expect(screen.queryByTestId("stacks-stake-amount-error")).not.toBeOnTheScreen(),
+    );
     expect(continueButton()).toBeEnabled();
   });
 
