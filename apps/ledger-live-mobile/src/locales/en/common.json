@@ -1547,6 +1547,9 @@
     "CardanoStakeKeyDepositError": {
       "title": "Ensure that you have {{depositAmount}} ADA available for the deposit"
     },
+    "CardanoVoteDelegationUnchanged": {
+      "title": "This is already your current vote delegation"
+    },
     "CardanoFeeHigh": {
       "title": "Abnormally high network fees.",
       "description": "Network fees unusually high please double check your transaction."
@@ -8262,7 +8265,30 @@
       "howItWorks": "How vote delegation works",
       "openDRep": "View DRep on explorer",
       "abstainDescription": "Abstains on every governance action",
-      "noConfidenceDescription": "Votes No, except Yes on no-confidence"
+      "noConfidenceDescription": "Votes No, except Yes on no-confidence",
+      "abstainDetails": "Your ADA is counted as abstaining on every governance action. It supports neither side of a vote.",
+      "noConfidenceDetails": "Your ADA counts as a Yes vote on motions of no-confidence in the constitutional committee, and as a No vote on every other governance action.",
+      "start": "Start vote delegation",
+      "change": "Change vote delegation",
+      "current": "Current",
+      "flow": {
+        "target": {
+          "title": "Choose vote delegation"
+        },
+        "review": {
+          "title": "Review",
+          "account": "Account",
+          "voteDelegation": "Vote delegation",
+          "networkFee": "Network fee",
+          "deposit": "Refundable deposit",
+          "depositInfo": "This transaction registers your stake key. The network holds this deposit and returns it when the key is deregistered.",
+          "accountChanged": "Your account has changed. Check the details again."
+        },
+        "success": {
+          "title": "Vote delegation sent",
+          "description": "Your account shows the new vote delegation once the network confirms the transaction."
+        }
+      }
     },
     "info": {
       "balanceDoesNotIncludeRewards": {
@@ -10583,7 +10609,8 @@
       "vote": "On your device, please confirm to finalize the operation",
       "delegate": "On your device, please confirm to finalize the operation",
       "redelegate": "On your device, please confirm to finalize the operation",
-      "undelegate": "On your device, please confirm to finalize the operation"
+      "undelegate": "On your device, please confirm to finalize the operation",
+      "voteDelegate": "On your device, please confirm to finalize the operation"
     },
     "warning": "Make sure the address displayed on your Ledger matches the {{recipientWording}}'s address",
     "recipientWording": {
@@ -10594,6 +10621,7 @@
       "unfreeze": "Always verify that your device displays the address exactly as provided",
       "claimReward": "Always verify that your device displays the address exactly as provided",
       "vote": "Always verify that your device displays the address exactly as provided",
+      "voteDelegate": "Verify that your device shows the same vote delegation and fees before you sign.",
       "erc20": {
         "approve": "Verify the operation details on your device before sending it."
       },

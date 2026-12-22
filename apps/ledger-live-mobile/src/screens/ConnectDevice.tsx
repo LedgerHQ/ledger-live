@@ -143,6 +143,9 @@ type Props =
   | StackNavigatorProps<StacksStakingFlowParamList, ScreenName.StacksStakingConnectDevice>
   | StackNavigatorProps<StacksUnstakingFlowParamList, ScreenName.StacksUnstakingConnectDevice>;
 
+/** Route params of the device steps that a flow uses to add properties to their page events. */
+export type ScreenTrackingParams = { screenTrackingProperties?: Record<string, string> };
+
 export const navigateToSelectDevice = (navigation: Props["navigation"], route: Props["route"]) =>
   // Assumes that it will always navigate to a "SelectDevice"
   // type of component accepting mostly the same params as this one.
@@ -160,6 +163,8 @@ export default function ConnectDevice({ route, navigation }: Props) {
   const { account, parentAccount } = useAccountScreen(route);
   invariant(account, "account is required");
   const { appName, onSuccess, onError, analyticsPropertyFlow, transaction, status } = route.params;
+  const { screenTrackingProperties }: Props["route"]["params"] & ScreenTrackingParams =
+    route.params;
   const tokenCurrency = account.type === "TokenAccount" ? account.token : undefined;
   const handleTx = useSignedTxHandler({
     account,
@@ -203,7 +208,11 @@ export default function ConnectDevice({ route, navigation }: Props) {
             },
           ]}
         >
-          <TrackScreen category={route.name.replace("ConnectDevice", "")} name="ConnectDevice" />
+          <TrackScreen
+            category={route.name.replace("ConnectDevice", "")}
+            name="ConnectDevice"
+            {...screenTrackingProperties}
+          />
           <DeviceAction
             // @ts-expect-error what is going on with this
             action={action}

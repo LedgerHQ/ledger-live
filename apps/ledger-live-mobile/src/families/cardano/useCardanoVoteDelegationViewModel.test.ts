@@ -4,12 +4,20 @@ import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { track } from "@shared/analytics";
+import { NavigatorName, ScreenName } from "~/const";
 import { urls } from "~/utils/urls";
 import { useCardanoVoteDelegationViewModel } from "./useCardanoVoteDelegationViewModel";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
+}));
+
+const mockNavigate = jest.fn();
+
+jest.mock("@react-navigation/native", () => ({
+  ...jest.requireActual("@react-navigation/native"),
+  useNavigation: () => ({ navigate: mockNavigate }),
 }));
 
 const DREP_HEX = "2249731f2f975e2c22fe15c7235f8af94f0354d901079dd5327163747f";
@@ -45,14 +53,16 @@ describe("useCardanoVoteDelegationViewModel", () => {
     expect(render(accountWith({ dRepHex: DREP_HEX }), false)).toBeNull();
   });
 
-  it("should show the empty state without action when there is no vote delegation", () => {
+  it("should show the empty state with a start action when there is no vote delegation", () => {
     const props = render(accountWith(undefined));
 
     expect(props?.rows).toEqual([]);
     expect(props?.emptyState).toEqual({
       description: expect.any(String),
       learnMoreLabel: "How vote delegation works",
+      actionLabel: "Start vote delegation",
     });
+    expect(props?.headerActions).toEqual([]);
     expect(props?.onOpenValidator).toBeUndefined();
   });
 
@@ -69,7 +79,7 @@ describe("useCardanoVoteDelegationViewModel", () => {
   it("should open the DRep on the explorer from the row sheet", () => {
     const props = render(accountWith({ dRepHex: DREP_HEX }));
 
-    expect(props?.onOpenRow?.(DREP_ID)).toBe(false);
+    expect(props?.rows[0].details).toBe(DREP_ID);
     act(() => props?.onOpenValidator?.(DREP_ID));
 
     expect(openURL).toHaveBeenCalledWith(`https://cardanoscan.io/dRep/${DREP_ID}`);
@@ -98,6 +108,39 @@ describe("useCardanoVoteDelegationViewModel", () => {
 
     expect(props?.rows).toEqual([]);
     expect(props?.onOpenValidator).toBeUndefined();
+    expect(props?.emptyState?.actionLabel).toBe("Start vote delegation");
+    expect(props?.headerActions).toEqual([]);
+  });
+
+  it("should show the new target when the account syncs", () => {
+    let account = accountWith(undefined);
+    const { result, rerender } = renderHook(() => useCardanoVoteDelegationViewModel(account), {
+      overrideInitialState: withFlagOverrides({ cardanoVoteDelegation: { enabled: true } }),
+    });
+    expect(result.current?.rows).toEqual([]);
+
+    account = accountWith({ dRepHex: "2" });
+    rerender({});
+
+    expect(result.current?.rows[0].validator.name).toBe("Always Abstain");
+  });
+
+  it.each([
+    ["Start vote delegation", undefined, "onStartDelegating"],
+    ["Change vote delegation", { dRepHex: "2" }, "onSelectHeaderAction"],
+  ] as const)("should open the flow from %s", (button, delegation, handler) => {
+    const account = accountWith(delegation);
+
+    render(account)?.[handler]("change");
+
+    expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.CardanoVoteDelegationFlow, {
+      screen: ScreenName.CardanoVoteDelegationTarget,
+      params: { accountId: account.id },
+    });
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked2",
+      expect.objectContaining({ flow: "governance", button }),
+    );
   });
 
   it.each([
@@ -111,7 +154,7 @@ describe("useCardanoVoteDelegationViewModel", () => {
       expect(props?.rows).toHaveLength(1);
       expect(props?.rows[0].validator).toEqual({ name, description });
       expect(props?.onOpenValidator).toBeUndefined();
-      expect(props?.onOpenRow?.(props.rows[0].id)).toBe(true);
+      expect(props?.rows[0].details).toMatch(/^Your ADA/);
     },
   );
 

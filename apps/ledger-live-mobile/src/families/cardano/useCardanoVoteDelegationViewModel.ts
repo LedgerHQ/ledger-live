@@ -1,5 +1,7 @@
 import { useCallback } from "react";
 import { Linking } from "react-native";
+import { useNavigation, type NavigatorScreenParams } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { getDefaultExplorerView, getValidatorExplorer } from "@domain/entity-currency-crypto";
 import type { AccountDelegationsProps } from "@features/flow-account-detail-delegations";
 import { useFeature } from "@features/platform-feature-flags";
@@ -7,8 +9,15 @@ import { shortAddressPreview } from "@ledgerhq/live-common/account/index";
 import { getCurrentVoteDelegation } from "@ledgerhq/live-common/families/cardano/drep";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { track } from "@shared/analytics";
+import { NavigatorName, ScreenName } from "~/const";
 import { useTranslation } from "~/context/Locale";
 import { urls } from "~/utils/urls";
+import { VOTE_DELEGATION_TRACKING } from "./VoteDelegationFlow/analytics";
+import type { CardanoVoteDelegationFlowParamList } from "./VoteDelegationFlow/types";
+
+type FlowParamList = {
+  [NavigatorName.CardanoVoteDelegationFlow]: NavigatorScreenParams<CardanoVoteDelegationFlowParamList>;
+};
 
 const noop = () => {};
 
@@ -17,10 +26,9 @@ const DREP_ID_PREVIEW_LENGTH = 24;
 
 const trackButton = (button: string) =>
   track("button_clicked2", {
-    flow: "governance",
+    ...VOTE_DELEGATION_TRACKING,
     page: "Page Account",
     button,
-    currency: "ADA",
   });
 
 /** Props of the vote delegation block, or null when the block is not shown. */
@@ -28,6 +36,7 @@ export const useCardanoVoteDelegationViewModel = (
   account: CardanoAccount,
 ): AccountDelegationsProps | null => {
   const { t } = useTranslation();
+  const navigation = useNavigation<NativeStackNavigationProp<FlowParamList>>();
   const enabled = useFeature("cardanoVoteDelegation")?.enabled === true;
   const current = getCurrentVoteDelegation(account.cardanoResources.delegation);
   const explorerUrl =
@@ -45,6 +54,17 @@ export const useCardanoVoteDelegationViewModel = (
     trackButton("How vote delegation works");
     Linking.openURL(urls.cardanoStaking);
   }, []);
+
+  const openFlow = useCallback(
+    (button: string) => {
+      trackButton(button);
+      navigation.navigate(NavigatorName.CardanoVoteDelegationFlow, {
+        screen: ScreenName.CardanoVoteDelegationTarget,
+        params: { accountId: account.id },
+      });
+    },
+    [account.id, navigation],
+  );
 
   if (!enabled || current.type === "unsupported") return null;
 
@@ -65,6 +85,7 @@ export const useCardanoVoteDelegationViewModel = (
                   }
                 : { name: shortAddressPreview(current.dRepId, DREP_ID_PREVIEW_LENGTH) },
               cells: {},
+              details: current.dRepId,
               actions: [],
             }
           : {
@@ -74,6 +95,7 @@ export const useCardanoVoteDelegationViewModel = (
                 description: t(`cardano.voteDelegation.${current.type}Description`),
               },
               cells: {},
+              details: t(`cardano.voteDelegation.${current.type}Details`),
               actions: [],
             },
       ];
@@ -82,17 +104,17 @@ export const useCardanoVoteDelegationViewModel = (
     title: t("cardano.voteDelegation.title"),
     columns: [],
     rows,
+    headerActions: isNone ? [] : [{ id: "change", label: t("cardano.voteDelegation.change") }],
     emptyState: {
       description: t("cardano.voteDelegation.empty"),
       learnMoreLabel: t("cardano.voteDelegation.howItWorks"),
+      actionLabel: t("cardano.voteDelegation.start"),
     },
     openValidatorLabel: t("cardano.voteDelegation.openDRep"),
     onOpenValidator: canOpenExplorer ? onOpenValidator : undefined,
-    // Only a DRep has more to show than its row: the explorer entry of the row sheet.
-    onOpenRow: () => !canOpenExplorer,
     onSelectRowAction: noop,
-    onSelectHeaderAction: noop,
-    onStartDelegating: noop,
+    onSelectHeaderAction: () => openFlow("Change vote delegation"),
+    onStartDelegating: () => openFlow("Start vote delegation"),
     onLearnMore,
     testID: "account-detail-cardano-vote-delegation",
   };
