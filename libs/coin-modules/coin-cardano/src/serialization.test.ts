@@ -58,6 +58,7 @@ describe("cardano resources serialization", () => {
   it.each([
     ["a DRep name and a retired DRep", { dRepName: "Army of Spies", dRepRetired: true }],
     ["a not retired DRep", { dRepRetired: false }],
+    ["a DRep registration date", { dRepRegisteredAt: "2026-09-28T10:57:41.000Z" }],
   ])("restores %s after a raw round trip", (_name, dRep) => {
     const resources = {
       ...buildResources(),
@@ -70,7 +71,7 @@ describe("cardano resources serialization", () => {
     expect(fromCardanoResourceRaw(raw)).toEqual(resources);
   });
 
-  it("leaves the DRep name and the retirement out of the raw delegation when they are unknown", () => {
+  it("leaves the unknown DRep fields out of the raw delegation", () => {
     const raw = toCardanoResourceRaw({
       ...buildResources(),
       delegation: getDelegationFixture({ dRepHex: "3" }),
@@ -78,6 +79,7 @@ describe("cardano resources serialization", () => {
 
     expect(raw.delegation).not.toHaveProperty("dRepName");
     expect(raw.delegation).not.toHaveProperty("dRepRetired");
+    expect(raw.delegation).not.toHaveProperty("dRepRegisteredAt");
   });
 
   it("keeps the delegation undefined when the stake key is not delegated", () => {

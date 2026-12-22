@@ -39,6 +39,27 @@ describe("mergeRefetchedOperations", () => {
 
     expect(merged.map(({ id }) => id)).toEqual(["tx1-IN", "tx0-IN"]);
   });
+
+  it("returns the fetched operation when only its vote target differs", () => {
+    const stored = [{ ...op("tx1-DELEGATE", "tx1", 2), extra: {} }];
+    const fetched = [
+      { ...op("tx1-DELEGATE", "tx1", 2), extra: { voteTarget: { type: "noConfidence" } } },
+    ];
+
+    const merged = mergeRefetchedOperations(stored, fetched, ["tx1"]);
+
+    expect(merged).toEqual(fetched);
+  });
+
+  it("keeps the stored memo when a refetched operation only lacks it", () => {
+    const stored = [{ ...op("tx1-IN", "tx1", 2), extra: { memo: "hello" } }];
+    const fetched = [{ ...op("tx1-IN", "tx1", 2), extra: {} }];
+
+    const merged = mergeRefetchedOperations(stored, fetched, ["tx1"]);
+
+    expect(merged).toEqual(stored);
+  });
+
   it("returns the fetched sub operations when a refetched operation keeps its id and value", () => {
     const subOperation = (id: string, value: number) =>
       ({ id, value: new BigNumber(value) }) as Operation;

@@ -176,6 +176,7 @@ function toDelegationRaw({
   dRepHex,
   dRepName,
   dRepRetired,
+  dRepRegisteredAt,
   rewards,
 }: CardanoDelegation): CardanoDelegationRaw {
   return {
@@ -187,6 +188,7 @@ function toDelegationRaw({
     dRepHex,
     ...(dRepName !== undefined && { dRepName }),
     ...(dRepRetired !== undefined && { dRepRetired }),
+    ...(dRepRegisteredAt !== undefined && { dRepRegisteredAt }),
     rewards: rewards.toString(),
   };
 }
@@ -200,6 +202,7 @@ function fromDelegationRaw({
   dRepHex,
   dRepName,
   dRepRetired,
+  dRepRegisteredAt,
   rewards,
 }: CardanoDelegationRaw): CardanoDelegation {
   return {
@@ -211,6 +214,7 @@ function fromDelegationRaw({
     dRepHex,
     ...(dRepName !== undefined && { dRepName }),
     ...(dRepRetired !== undefined && { dRepRetired }),
+    ...(dRepRegisteredAt !== undefined && { dRepRegisteredAt }),
     rewards: new BigNumber(rewards),
   };
 }

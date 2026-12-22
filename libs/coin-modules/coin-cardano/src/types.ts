@@ -28,7 +28,7 @@ export enum NetworkId {
 
 // Bump to replay every account from block 0, e.g. once the explorer returns outputs[].index, or
 // when stored operations need reclassifying. Sends wait for the replay (see `isUtxoModelCurrent`).
-export const CARDANO_UTXO_MODEL_VERSION = 2;
+export const CARDANO_UTXO_MODEL_VERSION = 3;
 
 export type BipPath = {
   purpose: number;
@@ -146,6 +146,8 @@ export type CardanoDelegation = {
   dRepName?: string;
   /** Absent when retirement is unknown: no DRep, or the DRep lookup failed. */
   dRepRetired?: boolean;
+  /** ISO date of the delegated DRep's latest registration. Absent when unknown. */
+  dRepRegisteredAt?: string;
   rewards: BigNumber;
 };
 
@@ -158,6 +160,7 @@ export type CardanoDelegationRaw = {
   dRepHex: string | undefined;
   dRepName?: string;
   dRepRetired?: boolean;
+  dRepRegisteredAt?: string;
   rewards: string;
 };
 
@@ -225,6 +228,8 @@ export type CardanoLikeNetworkParameters = {
   shelleySlotsPerEpoch: number;
   addressPrefix: string;
   poolIdPrefix: string;
+  /** Until protocol 10, the network accepted a vote delegation to a DRep that was not registered. */
+  protocol10StartTime: number;
 };
 
 /**
