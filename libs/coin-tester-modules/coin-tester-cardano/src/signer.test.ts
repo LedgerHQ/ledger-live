@@ -153,6 +153,23 @@ describe("legacy cardano signer", () => {
     ).rejects.toThrow("auxiliary data");
   });
 
+  it("refuses an input without a key path", async () => {
+    const signer = await buildLegacySigner();
+    await expect(
+      signer.sign({
+        transaction: {
+          inputs: [{ txHashHex: "cd".repeat(32), outputIndex: 0, path: null }],
+          outputs: [],
+          certificates: [],
+          withdrawals: [],
+          fee: "0",
+          auxiliaryData: null,
+        },
+        networkParams: getNetworkParameters("cardano_testnet"),
+      }),
+    ).rejects.toThrow("input without a key path");
+  });
+
   it("reports an app version that shows CIP-129 DRep IDs", async () => {
     const version = await (await buildLegacySigner()).getAppVersion();
     expect([version.major, version.minor, version.patch]).toEqual([8, 0, 11]);

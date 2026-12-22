@@ -44,7 +44,7 @@ Measured on 2026-11-23 on `bloxbean/yaci-cli:0.12.0`, pinned by digest in `docke
 | Reset | 22 to 24 s; a stalled store adds yaci-devkit's 60 s wait for it |
 | Transaction CBOR | Not stored: `/txs/{hash}/cbor` answers 404, and `STORE_TRANSACTION_SAVE_CBOR` has no effect on the native store. The indexer reads a transaction's certificates from `/stake/registrations`, `/stake/deregistrations` and `/governance/delegation-votes`. These hold no pool delegation, so a transaction with a pool delegation and a vote delegation can appear as `DELEGATE_VOTE` |
 | Stake key state | `/accounts/{stake}` answers the same for a registered and an unregistered key. The indexer reads registration from the stake history |
-| History paging | `/stake/*` and `/governance-state/dreps` count pages from 1; page 0 repeats page 1. The indexer pages `/governance/delegation-votes` the same way (not measured) |
+| History paging | `/stake/*` and `/governance-state/dreps` count pages from 1; page 0 repeats page 1. `/governance/delegation-votes` serves its first rows on page 1: the vote scenario reads its votes there |
 | Genesis DRep | One active key-hash DRep, listed by `/governance-state/dreps` |
 
 To move to a newer protocol version, change the image tag and its digest in `docker-compose.yml`, then update the expected version in `src/devnet.test.ts`. Drop `nodeMode: companion` once the new image fixes yaci-devkit#184.

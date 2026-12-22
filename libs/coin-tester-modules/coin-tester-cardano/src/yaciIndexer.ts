@@ -100,7 +100,7 @@ const STORE_RETRY_DELAY_MS = 1_000;
 // reaches coin-cardano as LedgerAPI5xx (CI saw it fail prepareTransaction), so retry before giving
 // up. storeGet bounds each read with a wall-clock deadline, body included: MSW's passthrough drops
 // the AbortSignal that yaciGet relies on.
-async function retryStoreGet<T>(path: string): Promise<T | undefined> {
+export async function retryStoreGet<T>(path: string): Promise<T | undefined> {
   for (let attempt = 1; ; attempt++) {
     const value = await storeGet<T>(path);
     if (value !== undefined) return value;

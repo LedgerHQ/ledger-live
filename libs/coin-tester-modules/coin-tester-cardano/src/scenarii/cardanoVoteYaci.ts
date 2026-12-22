@@ -19,9 +19,14 @@ import {
 } from "../fixtures";
 import { getLegacyBridges, TESTNET } from "../helpers";
 import { buildSigner } from "../signer";
-import { resetDevnet, storeGet, topup } from "../yaci";
+import { resetDevnet, topup } from "../yaci";
 import type { YaciDRep } from "../yaciAdapter";
-import { initYaciIndexer, registerAddress, resetRegisteredAddresses } from "../yaciIndexer";
+import {
+  initYaciIndexer,
+  registerAddress,
+  resetRegisteredAddresses,
+  retryStoreGet,
+} from "../yaciIndexer";
 
 const FUNDING_ADA = 1_000;
 
@@ -31,8 +36,9 @@ const pendingOps: CardanoOperation[] = [];
 
 /** The genesis DRep the devnet registers, so a DRep vote has a live target. */
 async function activeDRep(): Promise<VoteTarget> {
-  const dReps = await storeGet<YaciDRep[]>("/governance-state/dreps?page=1&count=100");
-  const dRep = dReps?.find(d => d.status === "ACTIVE" && d.drep_type === "ADDR_KEYHASH");
+  const dReps = await retryStoreGet<YaciDRep[]>("/governance-state/dreps?page=1&count=100");
+  if (!dReps) throw new Error("The devnet store did not serve the DRep list");
+  const dRep = dReps.find(d => d.status === "ACTIVE" && d.drep_type === "ADDR_KEYHASH");
   if (!dRep) throw new Error("The devnet has no active key-hash DRep");
   return { type: "drep", dRepId: dRep.drep_id };
 }

@@ -124,12 +124,14 @@ export async function buildLegacySigner(): Promise<CardanoSigner> {
     getAppVersion: async () => APP_VERSION,
 
     sign: async ({ transaction, networkParams }: CardanoSignRequest) => {
+      // Before the rebuild, which needs every input's key path.
+      const paths = signingPaths(transaction);
       const bodyHash = rebuildBody(
         transaction,
         networkParams.networkId,
         keyCredential,
       ).getTransactionHash();
-      const witnesses = signingPaths(transaction).map(path => ({
+      const witnesses = paths.map(path => ({
         path: parsePath(path),
         witnessSignatureHex: derive(parsePath(path)).toPrivateKey().sign(bodyHash).toString("hex"),
       }));
