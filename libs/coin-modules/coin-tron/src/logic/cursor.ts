@@ -3,13 +3,32 @@ import type { TrongridTxInfo } from "../types";
 
 export type Order = "asc" | "desc";
 
-export function parseCursor(cursor: string | undefined): number | null {
+/**
+ * Marks a cursor after which only the internal-transactions endpoint has records left. Under a
+ * plain cursor, empty native and TRC20 pages are a TronGrid glitch and throw `TronEmptyPage`, so the
+ * page is retried rather than skipped; under this one they are expected (e.g. SELFDESTRUCT payouts).
+ * `listOperations` is stateless: the cursor is the only thing carried from one page to the next.
+ */
+const ONLY_INTERNAL_REMAINS_SUFFIX = "-internal";
+
+/** Where a page starts, and whether only the internal-transactions endpoint has records left. */
+export type Cursor = { timestamp: number; onlyInternalRemains: boolean };
+
+export function parseCursor(cursor: string | undefined): Cursor | null {
   if (!cursor) return null;
-  const timestamp = Number(cursor);
-  if (!/^\d+$/.test(cursor) || !Number.isSafeInteger(timestamp)) {
+  const onlyInternalRemains = cursor.endsWith(ONLY_INTERNAL_REMAINS_SUFFIX);
+  const digits = onlyInternalRemains
+    ? cursor.slice(0, -ONLY_INTERNAL_REMAINS_SUFFIX.length)
+    : cursor;
+  const timestamp = Number(digits);
+  if (!/^\d+$/.test(digits) || !Number.isSafeInteger(timestamp)) {
     throw new Error(`Invalid cursor format: ${cursor}`);
   }
-  return timestamp;
+  return { timestamp, onlyInternalRemains };
+}
+
+export function formatCursor({ timestamp, onlyInternalRemains }: Cursor): string {
+  return onlyInternalRemains ? `${timestamp}${ONLY_INTERNAL_REMAINS_SUFFIX}` : String(timestamp);
 }
 
 export function walksBefore(order: Order, a: number, b: number): boolean {
