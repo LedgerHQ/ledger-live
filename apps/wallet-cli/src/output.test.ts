@@ -727,6 +727,21 @@ describe("HumanCommandOutput", () => {
       expect(out).toContain(baseProfile.publicKey);
     });
 
+    it("agentIntentProfileShow and agentIntentProfiles print a saved name and description on one line, without control characters", () => {
+      const saved = {
+        ...baseProfile,
+        displayName: "Bot\nStatus:      revoked",
+        description: "Weekly \u001b]0;x\u0007rebalancer.\nAsks first.",
+      };
+      createCommandOutput("human", ctx).agentIntentProfileShow(saved);
+      createCommandOutput("human", ctx).agentIntentProfiles([saved]);
+      const out = writes.join("");
+      expect(out).not.toContain("\u001b");
+      expect(out).not.toContain("\nStatus:      revoked");
+      expect(out).toContain("Bot Status: revoked");
+      expect(out).toContain("Weekly ]0;xrebalancer. Asks first.");
+    });
+
     it("agentIntentProfileShow shows the profile's key store", () => {
       createCommandOutput("human", ctx).agentIntentProfileShow({
         ...baseProfile,

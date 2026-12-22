@@ -298,6 +298,9 @@ export interface CommandOutput {
   /** One intent from `agent-intent status` (human: labeled lines; json: envelope with the intent's
    * fields, `profileId` and `terminal`, `null` for a state this version doesn't know). */
   agentIntentStatus(result: AgentIntentStatusResult): void;
+  /** The profile the human saved for the agent, from `agent-intent profile` (human: labeled lines,
+   * or a line saying there is none; json: envelope with `savedProfile`, `null` when there is none). */
+  agentIntentOwnProfile(result: AgentIntentOwnProfileResult): void;
   /** The intent `agent-intent cancel` is about to cancel, before the prompt (both modes: stderr). */
   agentIntentCancelPreview(result: AgentIntentCancelPreview): void;
   /** Declined at the prompt (human: stderr line; json: `cancelled: false`, `declined: true`). */
@@ -316,6 +319,21 @@ export type AgentIntentStatusResult = {
   profileId: string;
   intent: IntentListEntry;
   terminal: boolean | null;
+};
+
+export type AgentIntentOwnProfileResult = {
+  profileId: string;
+  /** The name from the enrollment link, kept locally until a saved profile replaces it. */
+  localName: string;
+  savedProfile: {
+    name: string;
+    description: string;
+    source: string;
+    iconRef?: string;
+    updatedAt: string;
+  } | null;
+  /** The local name and description now match the saved profile. */
+  savedLocally: boolean;
 };
 
 export type AgentIntentCancelPreview = {
@@ -377,6 +395,11 @@ export type AgentIntentEnrolled = {
   accountAccessEnvironment?: string;
   keyStore: AgentIntentProfileMeta["keyStore"];
 };
+
+/** Text a human typed into the app, printed on one line without control characters. */
+function oneLine(value: string): string {
+  return stripControlChars(value.replace(/\s+/g, " "));
+}
 
 function formatAccountAccess(profile: AgentIntentProfileMeta): string {
   const access = profile.accountAccess;
@@ -856,7 +879,7 @@ class HumanCommandOutput implements CommandOutput {
     );
     for (const p of profiles) {
       writeStdout(
-        `${p.profileId.padEnd(w)}  ${p.displayName}  ${p.source}  ${p.environment}  ` +
+        `${p.profileId.padEnd(w)}  ${oneLine(p.displayName)}  ${p.source}  ${p.environment}  ` +
           `${agentIntentProfileStatus(p)}  ${p.keyStore}  ${formatAccountAccess(p)}`,
       );
     }
@@ -886,8 +909,8 @@ class HumanCommandOutput implements CommandOutput {
     writeStdout(
       [
         line("Profile", profile.profileId),
-        line("Name", profile.displayName),
-        line("Description", profile.description),
+        line("Name", oneLine(profile.displayName)),
+        line("Description", oneLine(profile.description)),
         line("Source", profile.source),
         line("Environment", profile.environment),
         line("Status", agentIntentProfileStatus(profile)),
@@ -1121,6 +1144,40 @@ class HumanCommandOutput implements CommandOutput {
 
   agentIntentStatus({ profileId, intent, terminal }: AgentIntentStatusResult): void {
     writeStdout(intentDetailLines(profileId, intent, terminal).join("\n"));
+  }
+
+  agentIntentOwnProfile({
+    profileId,
+    localName,
+    savedProfile,
+    savedLocally,
+  }: AgentIntentOwnProfileResult): void {
+    if (savedProfile === null) {
+      writeStdout(
+        `No profile is saved for "${profileId}" yet; its name is still "${oneLine(localName)}" ` +
+          "from the enrollment link.",
+      );
+      return;
+    }
+    const rows: Array<[string, string]> = [
+      ["Profile", profileId],
+      ["Name", savedProfile.name],
+      ["Description", savedProfile.description],
+      ["Source", savedProfile.source],
+      ...(savedProfile.iconRef === undefined
+        ? []
+        : [["Image", savedProfile.iconRef] as [string, string]]),
+      ["Updated", savedProfile.updatedAt],
+    ];
+    const labelWidth = Math.max(...rows.map(([label]) => label.length)) + 1;
+    writeStdout(
+      [
+        ...rows.map(([label, value]) => `${(label + ":").padEnd(labelWidth)} ${oneLine(value)}`),
+        ...(savedLocally
+          ? []
+          : [`Not kept locally: \`list\` and \`show\` still name it "${oneLine(localName)}".`]),
+      ].join("\n"),
+    );
   }
 
   agentIntentCancelPreview({ profileId, intent }: AgentIntentCancelPreview): void {
@@ -1707,6 +1764,14 @@ class JsonCommandOutput implements CommandOutput {
 
   agentIntentStatus({ profileId, intent, terminal }: AgentIntentStatusResult): void {
     this._writeNdjson(this._envelope({ profileId, terminal, intent }));
+  }
+
+  agentIntentOwnProfile({
+    profileId,
+    savedProfile,
+    savedLocally,
+  }: AgentIntentOwnProfileResult): void {
+    this._writeNdjson(this._envelope({ profileId, savedProfile, savedLocally }));
   }
 
   agentIntentCancelPreview({ profileId, intent }: AgentIntentCancelPreview): void {
