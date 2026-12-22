@@ -228,6 +228,15 @@ catalogs:
     '@jest/test-result':
       specifier: 30.5.2
       version: 30.5.2
+    '@ledgerhq/account-module-base':
+      specifier: 0.1.3
+      version: 0.1.3
+    '@ledgerhq/account-module-framework':
+      specifier: 0.1.3
+      version: 0.1.3
+    '@ledgerhq/account-module-holdings':
+      specifier: 0.1.2
+      version: 0.1.2
     '@ledgerhq/auth':
       specifier: 0.4.0
       version: 0.4.0
@@ -17540,6 +17549,15 @@ importers:
       '@domain/entity-derivation-path':
         specifier: workspace:*
         version: link:../../../domain/entity/derivation-path
+      '@ledgerhq/account-module-base':
+        specifier: 'catalog:'
+        version: 0.1.3
+      '@ledgerhq/account-module-framework':
+        specifier: 'catalog:'
+        version: 0.1.3
+      '@ledgerhq/account-module-holdings':
+        specifier: 'catalog:'
+        version: 0.1.2
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
@@ -34007,6 +34025,15 @@ packages:
 
   '@kwsites/promise-deferred@1.1.1':
     resolution: {integrity: sha512-GaHYm+c0O9MjZRu0ongGBRbinu8gVAMd2UZjji6jVmqKtZluZnptXGWhz1E8j8D2HJ3f/yMxKAUC0b+57wncIw==}
+
+  '@ledgerhq/account-module-base@0.1.3':
+    resolution: {integrity: sha512-UjWqAE8M/Fa96jONUBVHiNXm2sSG+JzmBhqsW4/fzXzXSwzuFkl1mlPDfLV6yNK9oV5WEfc6oTjfTZuQATNmsA==}
+
+  '@ledgerhq/account-module-framework@0.1.3':
+    resolution: {integrity: sha512-9DI8PF5VEBoUgOpywdKnMOjiotjnV5gZuPB7FWc1jOQiZMaQCJCkwz/9d43vbE7Y8LiNx46ZPiDgKsXs4PEBRA==}
+
+  '@ledgerhq/account-module-holdings@0.1.2':
+    resolution: {integrity: sha512-bDZ+Y9Au1ZUo8BOCg00lC+AJRhD73IG1HPV7Uc2NS9H9tvT3Gwr0tpSE/FohlVXFcBPQcmUbed60aOTKvkb0Nw==}
 
   '@ledgerhq/agent-intent-sdk@0.4.0':
     resolution: {integrity: sha512-NKgHA4wD4eVekOluVFjb1IDnDZAbjcOaizZEF3F3LTUyiKLduxJ4c+0LJ4EKYd+S38siDz6/eg2wlaRhaxeQ+Q==}
@@ -53786,6 +53813,20 @@ snapshots:
       debug: 4.4.3
 
   '@kwsites/promise-deferred@1.1.1': {}
+
+  '@ledgerhq/account-module-base@0.1.3':
+    dependencies:
+      '@ledgerhq/account-module-framework': 0.1.3
+      '@ledgerhq/coin-module-framework': 13.10.2
+
+  '@ledgerhq/account-module-framework@0.1.3':
+    dependencies:
+      '@ledgerhq/coin-module-framework': 13.10.2
+
+  '@ledgerhq/account-module-holdings@0.1.2':
+    dependencies:
+      '@ledgerhq/account-module-framework': 0.1.3
+      '@ledgerhq/coin-module-framework': 13.10.2
 
   '@ledgerhq/agent-intent-sdk@0.4.0':
     dependencies:
