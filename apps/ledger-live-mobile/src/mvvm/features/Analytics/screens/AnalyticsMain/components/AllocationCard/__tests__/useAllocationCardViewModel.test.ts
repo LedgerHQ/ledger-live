@@ -83,6 +83,22 @@ describe("useAllocationCardViewModel", () => {
     expect(segments[2].value).toBeCloseTo(0.0007, 6);
   });
 
+  it("keeps the legend to three lines by grouping the smallest assets under other", () => {
+    mockDistribution([
+      distributionRow(bitcoin, 0.5),
+      distributionRow(ethereum, 0.3),
+      distributionRow(cardano, 0.15),
+      distributionRow(litecoin, 0.05),
+    ]);
+
+    const { result } = renderViewModel();
+
+    const { segments } = result.current;
+    expect(segments.map(({ label }) => label)).toEqual(["BTC", "ETH", "Other"]);
+    expect(segments[2].value).toBeCloseTo(0.2, 6);
+    expect(result.current.assetsCount).toBe(4);
+  });
+
   it("counts every asset, including the grouped ones, at the center", () => {
     mockDistribution([
       distributionRow(bitcoin, 0.7),

@@ -6,6 +6,8 @@ import { useNonBlacklistedDistribution } from "~/hooks/useNonBlacklistedDistribu
 import { buildAllocationSegments } from "./utils/buildAllocationSegments";
 import type { AllocationCardViewModelResult } from "./types";
 
+const MAX_ASSETS_BEFORE_OTHER = 2;
+
 export function useAllocationCardViewModel(
   screenName: string,
   onPress: () => void,
@@ -18,7 +20,7 @@ export function useAllocationCardViewModel(
     () => buildAllocationSegments(distribution, surfaceColor),
     [distribution, surfaceColor],
   );
-  const { segments } = useGroupedDonutSeries(assetSegments);
+  const { segments } = useGroupedDonutSeries(assetSegments, MAX_ASSETS_BEFORE_OTHER);
 
   const goToAnalyticsAllocations = useCallback(() => {
     track("analytics_clicked", { analytics: "Allocations", page: screenName });
