@@ -15,10 +15,12 @@ import {
 } from "@features/platform-account-add";
 import { createCoinModuleSource } from "@features/platform-account-source-coin-module";
 import { countervaluesStateSelector } from "@features/platform-market-countervalues";
+import { selectFeature } from "@shared/feature-flags";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { addAccountsAction, sameAccountIdentity } from "@ledgerhq/live-common/account/addAccounts";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
 import { createCoinModuleHost } from "@ledgerhq/live-common/account-data/coin-module/createCoinModuleHost";
+import { setAccountModuleCurrencies } from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/config";
 import { syncDetached } from "@ledgerhq/live-common/account-data/full-sync/syncDetached";
 import {
   createFullSyncSource,
@@ -43,6 +45,10 @@ export function accountDataSources(
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
 ): readonly AccountDataSource[] {
+  setAccountModuleCurrencies(() => {
+    const flag = selectFeature(getState(), "accountModuleAccountSource");
+    return flag.enabled ? (flag.params?.currencies ?? []) : [];
+  });
   const blacklistedTokenIds = () => blacklistedTokenIdsSelector(getState());
   const countervalues: CountervaluesHost = {
     rates: () => countervaluesStateSelector(getState()),

@@ -2,14 +2,24 @@ import { configureStore } from "@reduxjs/toolkit";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
+import {
+  isListedAccountModuleCurrency,
+  setAccountModuleCurrencies,
+} from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/config";
 import type { Account } from "@ledgerhq/types-live";
+import { setOverride } from "@shared/feature-flags";
 import { AccountIdSchema, accountsSlice } from "@domain/entity-account";
 import reducers from "~/reducers";
 import { addOneAccount, deleteAccount, replaceAccounts } from "~/actions/accounts";
 import { accountsSelector } from "~/reducers/accounts";
 import { prepareCurrency } from "~/bridge/cache";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
-import { addDiscoveredAccounts, connectAccounts, legacyAccountsOf } from "./account-data-setup";
+import {
+  accountDataSources,
+  addDiscoveredAccounts,
+  connectAccounts,
+  legacyAccountsOf,
+} from "./account-data-setup";
 
 type SyncArgs = [unknown, unknown, unknown, unknown];
 const mockSyncDetached = jest.fn<Promise<Account>, SyncArgs>();
@@ -117,5 +127,30 @@ describe("addDiscoveredAccounts", () => {
     expect(accountsSelector(store.getState())).toEqual([
       expect.objectContaining({ id: bitcoin.id, operationsCount: 42 }),
     ]);
+  });
+});
+
+describe("account module currencies", () => {
+  const litecoin = getCryptoCurrencyById("litecoin");
+
+  afterEach(() => setAccountModuleCurrencies(() => []));
+
+  it("follow the accountModuleAccountSource flag", () => {
+    const store = setup();
+    accountDataSources(store.getState, store.dispatch);
+    const setFlag = (enabled: boolean) =>
+      store.dispatch(
+        setOverride({
+          key: "accountModuleAccountSource",
+          value: { enabled, params: { currencies: ["litecoin"] } },
+        }),
+      );
+    expect(isListedAccountModuleCurrency(litecoin)).toBe(false);
+
+    setFlag(true);
+    expect(isListedAccountModuleCurrency(litecoin)).toBe(true);
+
+    setFlag(false);
+    expect(isListedAccountModuleCurrency(litecoin)).toBe(false);
   });
 });
