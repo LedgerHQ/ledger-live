@@ -67,7 +67,7 @@ import { resolveQuotesInput } from "./quotes/resolveQuotesInput";
 import { fetchSpotPrices } from "./quotes/service/fetchSpotPrices";
 import {
   getTransactionStatus,
-  type GetTransactionStatusResponse,
+  type GetTransactionStatusWireResponse,
   type GetTransactionStatusWireArgs,
 } from "./transactionStatus";
 import type { ExchangeStartParamsUiRequest, ExchangeUiHooks } from "./uiRequests";
@@ -86,7 +86,7 @@ type Handlers = {
   "custom.exchange.swap": RPCHandler<SwapResult, ExchangeSwapParams>;
   "custom.exchange.getQuotes": RPCHandler<GetQuotesResponse, GetQuotesWireArgs>;
   "custom.exchange.getTransactionStatus": RPCHandler<
-    GetTransactionStatusResponse,
+    GetTransactionStatusWireResponse,
     GetTransactionStatusWireArgs
   >;
   [TRONIFY_GET_QUOTE_METHOD]: RPCHandler<GetTronifyQuoteResult, GetTronifyQuoteParams>;
@@ -449,13 +449,16 @@ export const handlers = ({
 
     "custom.exchange.getTransactionStatus": customWrapper<
       GetTransactionStatusWireArgs,
-      GetTransactionStatusResponse
-    >(async params => {
-      if (!params) {
-        throw new ServerError(createUnknownError({ message: "params is undefined" }));
-      }
-      return getTransactionStatus(params, { accounts });
-    }),
+      GetTransactionStatusWireResponse
+    >(
+      // @ts-expect-error FIXME LIVE-44807 string types harness
+      async params => {
+        if (!params) {
+          throw new ServerError(createUnknownError({ message: "params is undefined" }));
+        }
+        return getTransactionStatus(params, { accounts });
+      },
+    ),
 
     ...tronifyHandlers({ accounts, getFeature }),
   }) as const satisfies Handlers;

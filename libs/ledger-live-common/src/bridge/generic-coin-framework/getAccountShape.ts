@@ -70,6 +70,9 @@ import type {
   StakingResources,
   StakingUnbonding,
   TokenAccount,
+  AnyAccountId,
+  OperationId,
+  TokenCurrencyId,
 } from "@ledgerhq/types-live";
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
 import { CurrencyRegionRestrictedError } from "../../errors";
@@ -367,7 +370,7 @@ function nextHistoryRecheck(
  */
 function withoutRereadTransactions<T extends { id: string; hash: string }>(
   stored: T[],
-  read: readonly { id: string; hash: string }[],
+  read: readonly { id: OperationId; hash: string }[],
   stateDriven: boolean,
 ): T[] {
   if (!stateDriven || read.length === 0) return stored;
@@ -437,7 +440,7 @@ function isNonNativeFeeCarrier(op: OperationCommon): boolean {
 /** Emit one parent op per native op: FEES when fees-only, otherwise passthrough. */
 function parentOpsFromNativeOps(
   nativeOps: OperationCommon[],
-  accountId: string,
+  accountId: AnyAccountId,
   subOperations: OperationCommon[],
   internalOperations: OperationCommon[],
   feesPayerRule: FeesPayerRule | undefined,
@@ -507,7 +510,7 @@ function getParentRecipients(referenceOp: OperationCommon, keepsOptType: boolean
 /** One synthetic FEES or NONE parent when the tx has no native ops (e.g. token-only). */
 function syntheticParentForTokenOnlyTx(
   referenceOp: OperationCommon,
-  accountId: string,
+  accountId: AnyAccountId,
   address: string,
   subOperations: OperationCommon[],
   internalOperations: OperationCommon[],
@@ -552,7 +555,7 @@ function parentOpsForTxWithNonInternalOperations(
   transactionOps: OperationCommon[],
   internalOperations: OperationCommon[],
   subOperationIndex: SubOperationIndex,
-  accountId: string,
+  accountId: AnyAccountId,
   address: string,
   tokenOptParentRow: boolean,
   feesPayerRule: FeesPayerRule | undefined,
@@ -597,7 +600,7 @@ function parentOpsForTxWithOnlyInternalOperations(
   hash: string,
   internalOperations: OperationCommon[],
   subOperationIndex: SubOperationIndex,
-  accountId: string,
+  accountId: AnyAccountId,
 ): OperationCommon[] {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- framework type vs bridge type
   const subOperations = (subOperationIndex.get(hash) ?? []) as OperationCommon[];
@@ -639,7 +642,7 @@ function buildParentOperations(
   subOperationIndex: SubOperationIndex,
   newNonInternalOperations: OperationCommon[],
   newInternalOperations: OperationCommon[],
-  accountId: string,
+  accountId: AnyAccountId,
   address: string,
   tokenOptParentRow: boolean,
   feesPayerRule: FeesPayerRule | undefined,
@@ -712,7 +715,7 @@ async function resolveUnbalancedTokenAssets(
     exactAssetMatch,
   }: Pick<BridgeApi, "getTokenFromAsset" | "getAssetFromToken" | "exactAssetMatch">,
   address: string,
-  blacklistedTokenIds: string[],
+  blacklistedTokenIds: TokenCurrencyId[],
 ): Promise<AssetInfo[]> {
   if (!getTokenFromAsset || !getAssetFromToken) return [];
 

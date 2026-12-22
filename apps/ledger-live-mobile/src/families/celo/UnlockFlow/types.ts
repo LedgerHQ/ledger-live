@@ -1,23 +1,23 @@
 import { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/celo/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type CeloUnlockFlowParamList = {
   [ScreenName.CeloUnlockAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
   };
   [ScreenName.CeloUnlockSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction | null;
     status?: TransactionStatus;
   };
   [ScreenName.CeloUnlockConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -28,13 +28,13 @@ export type CeloUnlockFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CeloUnlockValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.CeloUnlockValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

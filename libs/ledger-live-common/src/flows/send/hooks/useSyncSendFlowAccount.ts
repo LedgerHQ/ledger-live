@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AccountId } from "@ledgerhq/types-live";
 import { useBridgeSync } from "../../../bridge/react/context";
 
 const SEND_FLOW_SYNC_PRIORITY = 100;
@@ -11,7 +11,10 @@ type UseSyncSendFlowAccountParams = Readonly<{
   onAccountRefreshed: (account: AccountLike, parentAccount: Account | null) => void;
 }>;
 
-function getMainAccountId(account: AccountLike, parentAccount: Account | null): string | undefined {
+function getMainAccountId(
+  account: AccountLike,
+  parentAccount: Account | null,
+): AccountId | undefined {
   return account.type === "Account" ? account.id : parentAccount?.id;
 }
 

@@ -1,23 +1,23 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/polkadot/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type PolkadotRebondFlowParamList = {
   [ScreenName.PolkadotRebondAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
   };
   [ScreenName.PolkadotRebondSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction | null;
     status?: TransactionStatus;
   };
   [ScreenName.PolkadotRebondConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -28,13 +28,13 @@ export type PolkadotRebondFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.PolkadotRebondValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.PolkadotRebondValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

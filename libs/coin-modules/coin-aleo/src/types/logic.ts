@@ -1,3 +1,4 @@
+import type { TokenAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import type {
   MemoNotSupported,
@@ -21,7 +22,7 @@ export interface AleoUnspentRecord extends AleoPrivateRecord {
 }
 
 export interface AleoPrivateTokenBalance {
-  id: string;
+  id: TokenAccountId;
   contractAddress: string;
   balance: BigNumber;
   unspentRecords: AleoUnspentRecord[];

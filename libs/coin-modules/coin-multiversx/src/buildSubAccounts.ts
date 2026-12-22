@@ -5,7 +5,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import { Account, SyncConfig, TokenAccount } from "@ledgerhq/types-live";
+import { Account, SyncConfig, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import { ESDT_CONTRACT_ADDRESS_HEX } from "@multiversx/sdk-core/out/constants";
 import BigNumber from "bignumber.js";
 import { getESDTOperations, getAccountESDTTokens } from "./network";
@@ -20,7 +20,7 @@ async function buildMultiversXESDTTokenAccount({
   token,
   balance,
 }: {
-  parentAccountId: string;
+  parentAccountId: AccountId;
   accountAddress: string;
   token: TokenCurrency;
   balance: BigNumber;
@@ -126,7 +126,7 @@ async function processESDT({
 }: {
   currencyId: string;
   esdt: ESDTToken;
-  accountId: string;
+  accountId: AccountId;
   accountAddress: string;
   existingAccountByTicker: Record<string, TokenAccount>;
   existingAccountTickers: string[];
@@ -178,7 +178,7 @@ async function MultiversXBuildESDTTokenAccounts({
   syncConfig,
 }: {
   currency: CryptoCurrency;
-  accountId: string;
+  accountId: AccountId;
   accountAddress: string;
   existingAccount: Account | null | undefined;
   syncConfig: SyncConfig;

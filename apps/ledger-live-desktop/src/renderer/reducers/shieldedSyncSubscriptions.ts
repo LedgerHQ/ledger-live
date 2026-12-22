@@ -1,7 +1,8 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import { Subscription } from "rxjs";
 
-export type ZcashSubscription = { accountId: string; subscription: Subscription };
+export type ZcashSubscription = { accountId: AnyAccountId; subscription: Subscription };
 export type ShieldedSyncSubscriptionsState = ZcashSubscription[];
 
 const initialState: ShieldedSyncSubscriptionsState = [];

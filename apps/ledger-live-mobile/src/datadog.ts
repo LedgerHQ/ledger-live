@@ -19,7 +19,7 @@ import {
   decodeTokenAccountIdSync,
   getAccountCurrency,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import type { Features } from "@shared/feature-flags";
 import { ScreenName } from "./const";
 import type {
@@ -390,7 +390,7 @@ export function transactionSettlementLogger(event: TransactionLogEvent): void {
 export const viewTrackingPredicate: ViewTrackingPredicate = ({ name }) =>
   name !== ScreenName.Portfolio;
 
-const currencyIdOfAccountId = (accountId: string): string =>
+const currencyIdOfAccountId = (accountId: AnyAccountId): string =>
   accountId.includes("+")
     ? decodeTokenAccountIdSync(accountId).tokenId
     : decodeAccountId(accountId).currencyId;

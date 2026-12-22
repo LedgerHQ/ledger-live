@@ -1,4 +1,5 @@
 import { defineConfig } from "oxlint";
+import { BRANDED_STRINGS_PLUGIN } from "@support/lint/plugins";
 import {
   BIGNUMBER_NAMED_IMPORT,
   CHALK,
@@ -35,8 +36,10 @@ export default defineConfig({
   settings: { react: { version: "19.0.0" } },
   categories: { correctness: "error", suspicious: "warn", pedantic: "off" },
   plugins: ["eslint", "import", "oxc", "unicorn", "typescript", "react", "jest", "jsx-a11y"],
+  jsPlugins: [BRANDED_STRINGS_PLUGIN],
   ignorePatterns: ["*.min.js", "src/families/*/types.js", "src/load/tokens/**"],
   rules: {
+    "branded-strings/no-plain-id": "error",
     "eslint/no-unused-vars": "warn",
     "eslint/no-empty-pattern": "warn",
     "eslint/no-constant-binary-expression": "warn",
@@ -88,6 +91,16 @@ export default defineConfig({
     "jsx-a11y/anchor-is-valid": ["error", { components: [] }],
   },
   overrides: [
+    {
+      // The A4 client names its own account keys "accountId".
+      files: [
+        "**/*.test.{ts,tsx}",
+        "**/__tests__/**",
+        "**/*mock*/**",
+        "src/bridge/generic-coin-framework/a4/**",
+      ],
+      rules: { "branded-strings/no-plain-id": "off" },
+    },
     {
       files: ["**/*.test.{ts,tsx}", "**/__tests__/**"],
       env: { jest: true },

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import Box from "~/renderer/components/Box";
 import LinkWithExternalIcon from "~/renderer/components/LinkWithExternalIcon";
 import FakeLink from "~/renderer/components/FakeLink";
@@ -14,7 +14,7 @@ export type AccountListProps = {
   accounts: Account[];
   checkedIds?: string[];
   editedNames?: {
-    [accountId: string]: string;
+    [accountId: AnyAccountId]: string;
   };
   setAccountName?: (b: Account, a: string) => void;
   onToggleAccount?: (a: Account) => void;

@@ -1,11 +1,11 @@
 import { groupAddAccounts } from "@ledgerhq/live-common/account/addAccounts";
-import { Account, DerivationMode } from "@ledgerhq/types-live";
+import { Account, DerivationMode, AccountId } from "@ledgerhq/types-live";
 
 type IsAccountEmpty = (account: Account) => boolean;
 
 export const getUnimportedAccounts = (scanned: Account[], existing: Account[]): Account[] => {
   const existingIds = new Set(existing.map(acc => acc.id));
-  const seen = new Set<string>();
+  const seen = new Set<AccountId>();
 
   return scanned.filter(acc => {
     if (existingIds.has(acc.id) || seen.has(acc.id)) {
@@ -19,7 +19,7 @@ export const getUnimportedAccounts = (scanned: Account[], existing: Account[]): 
 export const determineSelectedIds = (
   accounts: Account[],
   onlyNewAccounts: boolean,
-  currentSelectedIds: string[],
+  currentSelectedIds: AccountId[],
   isAccountEmpty: IsAccountEmpty,
 ) => {
   if (onlyNewAccounts) {
@@ -35,13 +35,13 @@ export const determineSelectedIds = (
 export const computeSelectedIdsFromScan = (
   scannedAccounts: Account[],
   existingAccounts: Account[],
-  currentSelectedIds: string[],
+  currentSelectedIds: AccountId[],
   isAccountEmpty: IsAccountEmpty,
 ): string[] => {
   const unimportedAccounts = getUnimportedAccounts(scannedAccounts, existingAccounts);
   const onlyNewAccounts = unimportedAccounts.every(isAccountEmpty);
 
-  const processedAccountIds = new Set<string>();
+  const processedAccountIds = new Set<AccountId>();
   const freshAccounts = unimportedAccounts.filter(acc => {
     if (processedAccountIds.has(acc.id)) {
       return false;

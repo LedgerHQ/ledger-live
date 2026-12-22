@@ -7935,6 +7935,9 @@ importers:
       '@shared/api-services':
         specifier: workspace:*
         version: link:../../../shared/api-services
+      '@shared/schema-primitives':
+        specifier: workspace:*
+        version: link:../../../shared/schema-primitives
       lodash:
         specifier: 4.18.1
         version: 4.18.1
@@ -8695,6 +8698,9 @@ importers:
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
+      '@shared/schema-primitives':
+        specifier: workspace:*
+        version: link:../../../shared/schema-primitives
       uuid:
         specifier: 'catalog:'
         version: 11.1.0
@@ -8962,6 +8968,9 @@ importers:
       '@domain/entity-network':
         specifier: workspace:*
         version: link:../network
+      '@shared/schema-primitives':
+        specifier: workspace:*
+        version: link:../../../shared/schema-primitives
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -11076,6 +11085,9 @@ importers:
       '@domain/api-aggregated-assets':
         specifier: workspace:*
         version: link:../../../domain/api/aggregated-assets
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
       '@domain/entity-aggregated-asset':
         specifier: workspace:*
         version: link:../../../domain/entity/aggregated-asset
@@ -11713,6 +11725,9 @@ importers:
 
   features/flow/account-detail-settings:
     dependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
       '@domain/entity-account-name':
         specifier: workspace:*
         version: link:../../../domain/entity/account-name
@@ -11728,6 +11743,9 @@ importers:
       '@shared/linking':
         specifier: workspace:*
         version: link:../../../shared/linking
+      '@shared/schema-primitives':
+        specifier: workspace:*
+        version: link:../../../shared/schema-primitives
       '@shared/ui-info-state':
         specifier: workspace:*
         version: link:../../../shared/ui-info-state
@@ -17216,6 +17234,9 @@ importers:
       '@domain/api-earn-positions':
         specifier: workspace:*
         version: link:../../../domain/api/earn-positions
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
       '@domain/entity-earn-position':
         specifier: workspace:*
         version: link:../../../domain/entity/earn-position
@@ -17352,6 +17373,10 @@ importers:
         version: 7.1.2
 
   features/platform/account-analytics:
+    dependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
     devDependencies:
       '@domain/entity-currency-crypto':
         specifier: workspace:^
@@ -18210,6 +18235,10 @@ importers:
         version: 7.1.2
 
   features/platform/coin-observability:
+    dependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
@@ -18274,6 +18303,9 @@ importers:
       '@shared/i18n':
         specifier: workspace:*
         version: link:../../../shared/i18n
+      '@shared/schema-primitives':
+        specifier: workspace:*
+        version: link:../../../shared/schema-primitives
       '@shared/ui-queued-bottom-sheet':
         specifier: workspace:^
         version: link:../../../shared/ui-queued-bottom-sheet
@@ -19605,6 +19637,9 @@ importers:
 
   features/platform/predictions:
     dependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
       '@features/platform-device-intent':
         specifier: workspace:^
         version: link:../device-intent
@@ -19893,6 +19928,9 @@ importers:
 
   features/platform/wallet-api-operation-details:
     dependencies:
+      '@domain/entity-account':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account
       '@ledgerhq/wallet-api-server':
         specifier: 'catalog:'
         version: 3.8.1(@ton/crypto@3.3.0)(encoding@0.1.13)
@@ -27847,6 +27885,9 @@ importers:
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*

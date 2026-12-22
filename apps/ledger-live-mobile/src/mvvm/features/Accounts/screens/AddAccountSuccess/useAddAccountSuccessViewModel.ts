@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { useNavigation } from "@react-navigation/core";
 import { useCallback } from "react";
@@ -27,7 +28,7 @@ export default function useAddAccountSuccessViewModel({ route }: Props) {
 
   const getReceiveRoute = useReceiveRoute();
   const goToAccounts = useCallback(
-    (accountId: string) => () => {
+    (accountId: AnyAccountId) => () => {
       if (context === AddAccountContexts.AddAccounts) {
         navigation.navigate(ScreenName.Account, {
           accountId,

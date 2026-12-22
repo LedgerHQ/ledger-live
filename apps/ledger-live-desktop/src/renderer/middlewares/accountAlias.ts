@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { Middleware } from "@reduxjs/toolkit";
 import { accountAliasSlice, registerAccountAliases } from "@domain/entity-account-alias";
 import { State } from "../reducers";
@@ -8,7 +9,7 @@ const allAccountIds = (accounts: State["accounts"] | undefined) =>
     ? accounts.flatMap(account => [account.id, ...(account.subAccounts ?? []).map(({ id }) => id)])
     : [];
 
-const sameIds = (a: string[], b: string[]) =>
+const sameIds = (a: AnyAccountId[], b: string[]) =>
   a.length === b.length && a.every((id, i) => id === b[i]);
 
 /**

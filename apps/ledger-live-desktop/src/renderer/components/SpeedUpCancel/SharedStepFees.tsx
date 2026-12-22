@@ -1,4 +1,4 @@
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import React, { Fragment, ReactNode } from "react";
 import { Transaction, TransactionStatus } from "@ledgerhq/live-common/generated/types";
 import Alert from "~/renderer/components/Alert";
@@ -7,7 +7,7 @@ import CurrencyDownStatusAlert from "~/renderer/components/CurrencyDownStatusAle
 import SendAmountFields from "~/renderer/modals/Send/SendAmountFields";
 
 type SharedStepFeesProps = {
-  accountId: string;
+  accountId: AnyAccountId;
   account: Account;
   parentAccount: Account | null | undefined;
   status: TransactionStatus;

@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { fromSignedOperationRaw, toSignedOperationRaw } from "../transaction";
 import { RawPlatformSignedTransaction } from "./rawTypes";
 import { PlatformSignedTransaction } from "./types";
@@ -17,7 +18,7 @@ export async function serializePlatformSignedTransaction(
 }
 export async function deserializePlatformSignedTransaction(
   rawSignedTransaction: RawPlatformSignedTransaction,
-  accountId: string,
+  accountId: AnyAccountId,
 ): Promise<PlatformSignedTransaction> {
   return await fromSignedOperationRaw(rawSignedTransaction, accountId);
 }

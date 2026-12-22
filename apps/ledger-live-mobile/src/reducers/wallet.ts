@@ -22,7 +22,7 @@ import {
 import type { State } from "./types";
 import { shallowEqual } from "react-redux";
 import { useSelector } from "~/context/hooks";
-import type { Account, AccountLike, AccountUserData } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AccountUserData, AnyAccountId } from "@ledgerhq/types-live";
 
 const walletReducer = combineReducers({
   accountNames: accountNamesSlice.reducer,
@@ -41,7 +41,7 @@ export type ExportedWalletState = {
   walletSyncState: WSState;
   nonImportedAccountInfos: NonImportedAccountInfo[];
   accountsData: {
-    accountNames: Array<[string, string]>;
+    accountNames: Array<[AnyAccountId, string]>;
   };
   contacts: ContactsState["contacts"];
   recentAddresses: RecentAddressesState;
@@ -99,7 +99,7 @@ export const importWalletState =
 
 // Positional-argument wrappers kept so existing call sites need no change.
 
-export const setAccountName = (accountId: string, name: string) =>
+export const setAccountName = (accountId: AnyAccountId, name: string) =>
   setAccountNameRTK({ accountId, name });
 
 export { updateRecentAddresses };

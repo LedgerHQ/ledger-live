@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import type { TransferFee } from "../../bridge/generic-coin-framework/types";
 import type { Transaction } from "./types";
 import type BigNumber from "bignumber.js";
@@ -38,11 +39,15 @@ export function withdrawTransaction(stakeAccAddr: string, amount: BigNumber) {
   };
 }
 
-export function optInTransaction(subAccountId: string) {
+export function optInTransaction(subAccountId: AnyAccountId) {
   return { mode: "opt-in" as const, subAccountId };
 }
 
-export function approveTransaction(subAccountId: string, delegate: string, amount?: BigNumber) {
+export function approveTransaction(
+  subAccountId: AnyAccountId,
+  delegate: string,
+  amount?: BigNumber,
+) {
   return {
     mode: "approve" as const,
     subAccountId,
@@ -51,7 +56,7 @@ export function approveTransaction(subAccountId: string, delegate: string, amoun
   };
 }
 
-export function revokeTransaction(subAccountId: string) {
+export function revokeTransaction(subAccountId: AnyAccountId) {
   return { mode: "revoke" as const, subAccountId };
 }
 

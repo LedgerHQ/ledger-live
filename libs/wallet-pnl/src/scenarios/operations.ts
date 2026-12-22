@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { Operation, OperationExtra, OperationType } from "@ledgerhq/types-live";
+import type { Operation, OperationExtra, OperationType, AnyAccountId } from "@ledgerhq/types-live";
 
 export type BNLike = BigNumber | number | string;
 
@@ -23,7 +23,7 @@ export type OpOverrides = {
   hasFailed?: boolean;
   senders?: string[];
   recipients?: string[];
-  accountId?: string;
+  accountId?: AnyAccountId;
   extra?: OperationExtra;
   internalOperations?: Operation[];
 };

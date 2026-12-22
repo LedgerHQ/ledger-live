@@ -14,7 +14,7 @@ import {
   NAVIGATOR_CLIPBOARD,
   WALLET_FRAMEWORK_CURRENCY_TYPES,
 } from "@support/lint/restricted-imports";
-import { SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
+import { BRANDED_STRINGS_PLUGIN, SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
 import { coinFamiliesLint } from "@support/lint/coin-families";
 import { legacyUiLint } from "@support/lint/legacy-ui";
 
@@ -106,7 +106,12 @@ export default defineConfig({
   globals: { __DEV__: "readonly", __REDUX_DEVTOOLS_EXTENSION__: "readonly" },
   categories: { correctness: "error", suspicious: "warn", pedantic: "off" },
   plugins: ["eslint", "import", "oxc", "unicorn", "typescript", "react", "jest", "jsx-a11y"],
-  jsPlugins: [SUFFIX_IMPORTS_PLUGIN, ...coinFamilies.jsPlugins, ...legacyUi.jsPlugins],
+  jsPlugins: [
+    BRANDED_STRINGS_PLUGIN,
+    SUFFIX_IMPORTS_PLUGIN,
+    ...coinFamilies.jsPlugins,
+    ...legacyUi.jsPlugins,
+  ],
   ignorePatterns: [
     "*.min.js",
     "node_modules",
@@ -117,6 +122,7 @@ export default defineConfig({
     "index.d.ts",
   ],
   rules: {
+    "branded-strings/no-plain-id": "error",
     "eslint/no-unused-vars": "warn",
     "eslint/no-empty-pattern": "warn",
     "eslint/no-constant-binary-expression": "warn",
@@ -172,6 +178,10 @@ export default defineConfig({
     "jsx-a11y/anchor-is-valid": ["error", { components: [] }],
   },
   overrides: [
+    {
+      files: ["**/*.test.{ts,tsx}", "**/__tests__/**", "**/__integrations__/**", "tests/**"],
+      rules: { "branded-strings/no-plain-id": "off" },
+    },
     {
       files: ["**/*.test.{ts,tsx}", "**/__tests__/**", "e2e/**/*.{ts,tsx}"],
       env: { jest: true },

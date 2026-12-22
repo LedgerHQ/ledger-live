@@ -28,7 +28,7 @@ import {
 } from "./domainCheckReport";
 import { WebviewAPI, WebviewState, WebviewTag } from "./types";
 import { useDappCurrentAccount } from "@ledgerhq/live-common/wallet-api/react/useDappCurrentAccount";
-import { AccountLike } from "@ledgerhq/types-live";
+import { AccountLike, NonAccountString } from "@ledgerhq/types-live";
 import { useDispatch } from "LLD/hooks/redux";
 import { setFlowValue, setSourceValue } from "~/renderer/reducers/modularDialog";
 import { useOpenAssetAndAccount } from "LLD/features/ModularDialog/hooks/useOpenAssetAndAccount";
@@ -45,7 +45,7 @@ export const initialWebviewState: WebviewState = {
 
 type UseWebviewStateParams = {
   manifest: LiveAppManifest;
-  inputs?: Record<string, string | boolean | undefined>;
+  inputs?: Record<string, NonAccountString | boolean | undefined>;
   /**
    * When true, the main process only lets the main frame load origins from manifest.domains,
    * and loadURL rejects other URLs (lldWebviewManifestDomainCheck)

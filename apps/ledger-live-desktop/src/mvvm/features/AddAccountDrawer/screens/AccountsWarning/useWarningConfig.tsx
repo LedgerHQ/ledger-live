@@ -1,7 +1,7 @@
 import { Icons } from "@ledgerhq/react-ui";
 import { FormattedAccountItem } from "../../components/FormattedAccountItem";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -33,7 +33,7 @@ export const useWarningConfig = (
   const formattedAccount = emptyAccount ? formatter(emptyAccount) : null;
 
   const handleAccountClick = useCallback(
-    (accountId: string) => {
+    (accountId: AnyAccountId) => {
       navigate(getAccountUrl(accountId));
       setDrawer();
     },

@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { AccountLike, Operation } from "@ledgerhq/types-live";
+import type { AccountLike, Operation, OperationId } from "@ledgerhq/types-live";
 import { flattenAccounts, getAccountCurrency } from "../../../account";
 import getCompleteSwapHistory from "../../../exchange/swap/getCompleteSwapHistory";
 import { swapProviderRequiresOperationId } from "../../../exchange/swap/providersRequiringOperationId";
@@ -139,9 +139,10 @@ function buildSwapStatusRequest({
 }: {
   provider: string;
   swapId: string;
-  senderOperation: { id: string; hash: string } | undefined;
+  senderOperation: { id: OperationId; hash: string } | undefined;
 }): SwapStatusRequest {
   const requiresOperationId = swapProviderRequiresOperationId(provider);
+  // @ts-expect-error FIXME LIVE-44806 string types harness
   return {
     provider,
     swapId,
