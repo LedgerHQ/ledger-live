@@ -18,6 +18,7 @@ export type SourceFlow =
   | "contacts"
   | "manage_assets"
   | "ledger_sync"
+  | "governance"
   | "debug";
 
 type ReservedDeviceIntentTrackingProperties = {

@@ -1,4 +1,5 @@
 import AccountBodyHeader from "./AccountBodyHeader";
+import AccountDialogs from "./AccountDialogs";
 import AccountDetailDelegations from "./AccountDetailDelegations";
 import AccountDetailBalanceSummary from "./AccountDetailBalanceSummary";
 import sendRecipientFields from "./SendRecipientFields";
@@ -12,6 +13,7 @@ const family: CardanoFamily = {
   operationDetails,
   AccountBodyHeader,
   AccountDetailDelegations,
+  AccountDialog: AccountDialogs,
   AccountDetailBalanceSummary,
   sendRecipientFields,
   AccountBalanceSummaryFooter,

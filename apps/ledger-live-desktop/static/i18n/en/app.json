@@ -3701,7 +3701,27 @@
       "empty": "Delegate your vote to a DRep to take part in Cardano governance. Your ADA stays in your account.",
       "howItWorks": "How vote delegation works",
       "abstainDescription": "Abstains on every governance action",
-      "noConfidenceDescription": "Votes No, except Yes on no-confidence"
+      "noConfidenceDescription": "Votes No, except Yes on no-confidence",
+      "start": "Start vote delegation",
+      "change": "Change vote delegation",
+      "flow": {
+        "select": {
+          "title": "Delegate your vote",
+          "current": "Current"
+        },
+        "review": {
+          "title": "Review vote delegation",
+          "target": "Vote delegation",
+          "networkFee": "Network fee",
+          "depositRefundable": "One-time deposit to register your stake key. It is refunded when the key is deregistered."
+        },
+        "success": {
+          "title": "Vote delegation sent",
+          "description": "Your account will show the new vote delegation when the network confirms the transaction.",
+          "viewDetails": "View details"
+        },
+        "broadcastError": "Your transaction may have been sent. Trying again sends the same transaction, so your vote is not delegated twice. If it keeps failing, check your history before you start over."
+      }
     },
     "account": {
       "stakingRewardsBanner": {
@@ -9276,6 +9296,9 @@
     },
     "CardanoNotEnoughFunds": {
       "title": "Please ensure you have enough funds to pay for fees"
+    },
+    "CardanoVoteDelegationUnchanged": {
+      "title": "This is already your current vote delegation"
     },
     "CardanoStakeKeyDepositError": {
       "title": "Ensure that you have {{depositAmount}} ADA available for the deposit"

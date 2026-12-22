@@ -38,13 +38,14 @@ describe("useCardanoVoteDelegationViewModel", () => {
     expect(render(accountWith({ dRepHex: DREP_HEX }), false)).toBeNull();
   });
 
-  it("should show the empty state without action when there is no vote delegation", () => {
+  it("should offer to start when there is no vote delegation", () => {
     const props = render(accountWith(undefined));
 
     expect(props?.rows).toEqual([]);
     expect(props?.emptyState).toEqual({
       description: expect.any(String),
       learnMoreLabel: "How vote delegation works",
+      actionLabel: "Start vote delegation",
     });
     expect(props?.onOpenValidator).toBeUndefined();
   });
@@ -57,7 +58,7 @@ describe("useCardanoVoteDelegationViewModel", () => {
       name: "Army of Spies",
       description: DREP_ID_PREVIEW,
     });
-    expect(props?.rows[0].actions).toEqual([]);
+    expect(props?.rows[0].actions).toEqual([{ id: "change", label: "Change vote delegation" }]);
   });
 
   it("should open the DRep on the explorer without the URL in analytics", () => {
@@ -116,6 +117,27 @@ describe("useCardanoVoteDelegationViewModel", () => {
       expect(props?.onOpenValidator).toBeUndefined();
     },
   );
+
+  it.each([
+    ["Start vote delegation", undefined, "onStartDelegating"],
+    ["Change vote delegation", { dRepHex: "2" }, "onSelectRowAction"],
+  ] as const)("should open the flow when %s is clicked", (button, delegation, handler) => {
+    const account = accountWith(delegation);
+    const { result, store } = renderHook(() => useCardanoVoteDelegationViewModel(account), {
+      initialState: withFlagOverrides({ cardanoVoteDelegation: { enabled: true } }),
+    });
+
+    act(() => result.current?.[handler]("abstain", "change"));
+
+    expect(store.getState().dialogsWithData.FAMILY_DIALOG).toEqual({
+      isOpen: true,
+      data: { accountId: account.id, params: { screen: "voteDelegation" } },
+    });
+    expect(track).toHaveBeenCalledWith(
+      "button_clicked2",
+      expect.objectContaining({ flow: "governance", page: "Page Account", button }),
+    );
+  });
 
   it("should show nothing when the vote delegation cannot be read", () => {
     expect(render(accountWith({ dRepHex: "ff" }))).toBeNull();
