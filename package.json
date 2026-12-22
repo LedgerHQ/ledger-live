@@ -225,7 +225,7 @@
     "@support/tsconfig": "workspace:*",
     "@ton/crypto": "3.3.0",
     "jest-sonar": "0.2.16",
-    "knip": "6.46.1",
+    "knip": "6.56.2",
     "nx": "catalog:",
     "nyc": "18.0.0",
     "oxfmt": "catalog:",
