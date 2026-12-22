@@ -5,6 +5,10 @@ import { WorkspaceEmptyState } from "../components/WorkspaceEmptyState";
 import { WorkspaceSidebar } from "../components/WorkspaceSidebar";
 import { WorkspaceTopBar } from "../components/WorkspaceTopBar";
 import type { WorkspaceLayoutViewModel } from "./useWorkspaceLayoutViewModel";
+import darkBackground from "../assets/workspace-background-dark.webp";
+import lightBackground from "../assets/workspace-background-light.webp";
+
+const BACKGROUND_SIZE = "460px 285px";
 
 export function WorkspaceLayoutView({
   theme,
@@ -24,7 +28,14 @@ export function WorkspaceLayoutView({
   const { active, split } = navigation;
 
   return (
-    <div data-testid="workspace-layout" className="flex size-full min-h-0 gap-32 p-32">
+    <div
+      data-testid="workspace-layout"
+      className="flex size-full min-h-0 gap-32 bg-top-left bg-no-repeat p-32"
+      style={{
+        backgroundImage: `url(${theme === "light" ? lightBackground : darkBackground})`,
+        backgroundSize: BACKGROUND_SIZE,
+      }}
+    >
       <WorkspaceSidebar
         groups={groups}
         theme={theme}
