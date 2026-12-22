@@ -44,6 +44,9 @@ export const DOTENV_FILE = getDotEnvFile();
 // Prereleases (--pre) also bundle with .env.production, only their version sets them apart.
 const PRODUCTION = DOTENV_FILE === ".env.production" && !PRERELEASE;
 
+// Signed release and prerelease bundles: no launch switch or environment variable can reach them.
+const LOCKED_DOWN = DOTENV_FILE === ".env.production";
+
 // Nightlies use staging services with the production Firebase project, like mobile nightlies.
 const FIREBASE_OVERRIDE_FILE = process.env.NIGHTLY ? ".env.production" : null;
 
@@ -126,6 +129,7 @@ export function buildMainEnv(
     // See: https://github.com/node-formidable/formidable/issues/337
     "global.GENTLY": JSON.stringify(false),
     __PRODUCTION__: JSON.stringify(PRODUCTION),
+    __LOCKED_DOWN__: JSON.stringify(LOCKED_DOWN),
     __PRERELEASE__: JSON.stringify(PRERELEASE),
     __CHANNEL__: JSON.stringify(CHANNEL),
     __UPDATE_CHECK_PUBKEY__: JSON.stringify(process.env.UPDATE_CHECK_PUBKEY || null),

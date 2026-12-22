@@ -64,3 +64,28 @@ function loadUtils(version: string, env: NodeJS.ProcessEnv) {
   });
   return utils;
 }
+
+describe("__LOCKED_DOWN__", () => {
+  afterEach(() => {
+    process.env = originalEnv;
+  });
+
+  it.each([
+    { build: "a release bundled for production", version: "4.27.0", env: {}, lockedDown: true },
+    {
+      build: "a prerelease bundled for production",
+      version: "4.27.0-next.1",
+      env: {},
+      lockedDown: true,
+    },
+    { build: "a staging release", version: "4.27.0", env: { STAGING: "1" }, lockedDown: false },
+    { build: "a testing release", version: "4.27.0", env: { TESTING: "1" }, lockedDown: false },
+    { build: "a nightly", version: "4.27.0", env: { NIGHTLY: "1" }, lockedDown: false },
+  ])("should be $lockedDown for $build", ({ version, env, lockedDown }) => {
+    const utils = loadUtils(version, env);
+
+    expect(utils.buildMainEnv("production")).toMatchObject({
+      __LOCKED_DOWN__: JSON.stringify(lockedDown),
+    });
+  });
+});

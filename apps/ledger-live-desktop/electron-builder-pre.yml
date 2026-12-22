@@ -70,7 +70,7 @@ win:
 nsis:
   oneClick: false
   perMachine: true
-  allowToChangeInstallationDirectory: true
+  allowToChangeInstallationDirectory: false
   installerIcon: build-rc/windows/installer.ico
   installerSidebar: build-rc/windows/installerSidebar.bmp
   uninstallerIcon: build-rc/windows/uninstaller.ico
