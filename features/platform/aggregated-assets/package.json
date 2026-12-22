@@ -44,7 +44,6 @@
     "@types/jest": "catalog:",
     "@types/lodash": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

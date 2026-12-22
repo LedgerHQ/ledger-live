@@ -60,7 +60,6 @@
     "yaml": "2.8.1",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "zx": "catalog:"
   },

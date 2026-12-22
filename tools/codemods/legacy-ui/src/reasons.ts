@@ -1,4 +1,4 @@
-import type ts from "typescript";
+import type * as ts from "typescript/ast";
 import { lineOf } from "./jsx.ts";
 import type { LeftInPlaceEntry, LeftInPlaceReason } from "./types.ts";
 

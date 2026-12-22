@@ -21,7 +21,6 @@
     "@swc/jest": "catalog:",
     "@swc/core": "catalog:",
     "typescript": "catalog:",
-    "@typescript/native": "catalog:",
     "rimraf": "catalog:",
     "oxlint": "catalog:"
   },

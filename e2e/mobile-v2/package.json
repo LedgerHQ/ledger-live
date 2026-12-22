@@ -15,7 +15,6 @@
     "@types/lodash": "catalog:",
     "@types/node": "catalog:",
     "@types/ws": "catalog:",
-    "@typescript/native": "catalog:",
     "@wdio/allure-reporter": "10.2.0",
     "@wdio/appium-service": "10.2.0",
     "@wdio/cli": "10.2.0",
