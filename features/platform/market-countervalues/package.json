@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-market-countervalues",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "private": true,
   "description": "Countervalues Redux glue: the slice, the middleware polling rates into it and the hooks reading it",
   "main": "src/index.ts",
@@ -42,7 +42,6 @@
     "@testing-library/react": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

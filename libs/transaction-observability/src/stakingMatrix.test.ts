@@ -115,7 +115,6 @@ const MATRIX: Record<string, Row[]> = {
       expected: "withdraw",
     },
   ],
-  algorand: [{ mode: "claimReward", operationType: null, expected: "claimReward" }],
 };
 
 const rows = Object.entries(MATRIX).flatMap(([family, familyRows]) =>
@@ -251,6 +250,10 @@ describe("a family the maps have never seen", () => {
       expect(deriveEarnTransactionType("newchain", mode)).toBeUndefined();
     },
   );
+
+  it("does not classify a Cardano vote delegation as staking", () => {
+    expect(deriveFromOperationType("cardano", "DELEGATE_VOTE")).toBeUndefined();
+  });
 
   it.each(["OUT", "IN", "NONE", "FEES", "OPT_IN"])(
     "still derives nothing for the generic operation type %s",

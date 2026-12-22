@@ -175,6 +175,14 @@ describe("useAccountOperationToolProps", () => {
     expect(reads.map(r => r.accountUUID).sort()).toEqual([ethereumUUID, bitcoinUUID].sort());
   });
 
+  it("reads one account only on read account", async () => {
+    const { result, reads } = setup();
+    act(() => result.current.onReadAccount(bitcoinUUID, { limit: 5 }));
+    await waitFor(() => expect(reads).toHaveLength(1));
+    expect(reads[0].accountUUID).toBe(bitcoinUUID);
+    expect(reads[0].query).toEqual({ limit: 5 });
+  });
+
   it("reads a window valued in the app's fiat, labelled by it, with each row's countervalue", async () => {
     const { result, reads } = setup();
     const query = { countervalue: FiatCurrencyTickerSchema.parse("USD") };

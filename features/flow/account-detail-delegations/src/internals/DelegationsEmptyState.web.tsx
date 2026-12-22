@@ -20,15 +20,17 @@ export const DelegationsEmptyState = ({
     appearance="info"
     description={description}
     primaryAction={
-      <Button
-        appearance="gray"
-        size="sm"
-        disabled={actionDisabled}
-        onClick={onStartDelegating}
-        data-testid={testID ? `${testID}-empty-action` : undefined}
-      >
-        {actionLabel}
-      </Button>
+      actionLabel ? (
+        <Button
+          appearance="gray"
+          size="sm"
+          disabled={actionDisabled}
+          onClick={onStartDelegating}
+          data-testid={testID ? `${testID}-empty-action` : undefined}
+        >
+          {actionLabel}
+        </Button>
+      ) : undefined
     }
     secondaryAction={
       learnMoreLabel && onLearnMore ? (

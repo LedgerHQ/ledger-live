@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-portfolio-services-entry-points",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "Portfolio services entry points (Perps, Borrow) shared across Ledger Wallet desktop and mobile",
   "main": "src/index.ts",
@@ -50,7 +50,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

@@ -6,7 +6,7 @@ import React from "react";
 import { act, render, screen, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useShouldShowDeferredModals } from "~/renderer/hooks/useShouldShowDeferredModals";
 import IsTermOfUseUpdated from "~/renderer/components/IsTermOfUseUpdated";
-import ModalsLayer from "~/renderer/ModalsLayer";
+import TermsOfUseUpdate from "LLD/features/TermsOfUseUpdate";
 import { setHasSeenQ2Tour } from "~/renderer/actions/settings";
 
 const baseSettings = {
@@ -54,8 +54,7 @@ function DeferredModalsLayout() {
 const AppWithModals = () => (
   <>
     <DeferredModalsLayout />
-    <div id="modals" />
-    <ModalsLayer />
+    <TermsOfUseUpdate />
   </>
 );
 

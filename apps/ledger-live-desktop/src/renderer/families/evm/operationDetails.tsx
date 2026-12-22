@@ -2,9 +2,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Trans } from "react-i18next";
 import BigNumber from "bignumber.js";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
-import { getDefaultExplorerView, getAddressExplorer } from "@domain/entity-currency-crypto";
 import {
-  getValidatorExplorerUrl,
+  getDefaultExplorerView,
+  getAddressExplorer,
+  getValidatorExplorer,
+} from "@domain/entity-currency-crypto";
+import {
   resolveRedelegationValidators,
   resolveStakingValidator,
 } from "@ledgerhq/live-common/families/evm/staking/logic";
@@ -35,7 +38,7 @@ function useValidatorLink(account: Account) {
   const explorerView = useMemo(() => getDefaultExplorerView(account.currency), [account.currency]);
   return (address: string) => {
     const url =
-      getValidatorExplorerUrl(account.currency.id, address) ||
+      getValidatorExplorer(explorerView, address) ||
       (explorerView && getAddressExplorer(explorerView, address));
     if (url) openURL(url, "OpenURL", {}, { sensitive: true });
   };

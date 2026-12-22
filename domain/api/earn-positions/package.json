@@ -1,6 +1,6 @@
 {
   "name": "@domain/api-earn-positions",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Earn positions API use case",
   "main": "src/index.ts",
@@ -38,7 +38,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "msw": "catalog:",

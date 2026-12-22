@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-account-data",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "description": "Account data registry, the open map of what an account can be asked for, and the status of its reads",
   "main": "src/index.ts",
@@ -29,7 +29,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

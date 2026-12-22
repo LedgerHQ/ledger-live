@@ -5,10 +5,14 @@ export function useSkipLedgerSyncDialogViewModel({
   isOpen,
   onClose,
   onClosePressed,
+  onGoBackPressed,
+  onActivate,
   onSkip,
+  declineAction = "goBack",
   trackingProps,
 }: SkipLedgerSyncDialogProps): SkipLedgerSyncDialogViewProps {
   const { t } = useTranslation();
+  const enablesSync = declineAction === "enableSync";
 
   return {
     isOpen,
@@ -17,12 +21,21 @@ export function useSkipLedgerSyncDialogViewModel({
     title: t("deviceOnboarding.skipLedgerSync.title"),
     description: t("deviceOnboarding.skipLedgerSync.description"),
     confirmLabel: t("deviceOnboarding.skipLedgerSync.confirm"),
-    goBackLabel: t("deviceOnboarding.skipLedgerSync.goBack"),
+    goBackLabel: t(
+      enablesSync
+        ? "deviceOnboarding.skipLedgerSync.enableSync"
+        : "deviceOnboarding.skipLedgerSync.goBack",
+    ),
     onDismiss: () => {
       onClosePressed();
       onClose();
     },
-    onGoBack: onClose,
+    onGoBack: enablesSync
+      ? onActivate
+      : () => {
+          onGoBackPressed?.();
+          onClose();
+        },
     onConfirmSkip: onSkip,
   };
 }

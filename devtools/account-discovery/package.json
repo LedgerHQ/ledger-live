@@ -1,6 +1,6 @@
 {
   "name": "@devtools/account-discovery",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "DevTools page scanning a currency on the device for accounts, as the discovery stream finds them",
   "main": "src/index.ts",
@@ -35,7 +35,6 @@
     "@testing-library/user-event": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

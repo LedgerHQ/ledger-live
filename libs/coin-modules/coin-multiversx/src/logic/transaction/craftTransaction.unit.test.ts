@@ -72,6 +72,28 @@ describe("craftTransaction", () => {
     expect(decoded.endsWith("@01f4")).toBe(true);
   });
 
+  it("serializes the same bytes as the legacy buildTransaction", async () => {
+    const result = await craftTransaction(
+      makeApi(1),
+      {
+        intentType: "transaction",
+        type: "send",
+        sender: SENDER,
+        recipient: "erd1qyu5wthldzr8wx5c9ucg8kjagg0jfs53s8nr3zpz3hypefsdd8ssycr6th",
+        amount: 1000000000000000000n,
+        asset: { type: "esdt", assetReference: "UTK-2f80e9" },
+      },
+      {
+        value: 1n,
+        parameters: { gasLimit: 50000000n },
+      },
+    );
+
+    expect(result.transaction).toBe(
+      `{"nonce":1,"value":"0","receiver":"erd1qyu5wthldzr8wx5c9ucg8kjagg0jfs53s8nr3zpz3hypefsdd8ssycr6th","sender":"${SENDER}","gasPrice":1000000000,"gasLimit":50000000,"data":"RVNEVFRyYW5zZmVyQDU1NTQ0YjJkMzI2NjM4MzA2NTM5QDBkZTBiNmIzYTc2NDAwMDA=","chainID":"1","version":2,"options":1}`,
+    );
+  });
+
   it("crafts a delegate staking transaction", async () => {
     const api = makeApi(1);
     const intent = {
@@ -88,6 +110,47 @@ describe("craftTransaction", () => {
     expect(Buffer.from(tx.data, "base64").toString()).toBe("delegate");
     expect(tx.value).toBe("1000000000000000000");
     expect(tx.receiver).toBe(RECIPIENT); // uses the given provider, not the pool default
+  });
+
+  it("estimates the delegate fee with the gas price modifier when no fee is given", async () => {
+    const intent = {
+      intentType: "staking",
+      type: "delegate",
+      sender: SENDER,
+      recipient: RECIPIENT,
+      amount: 1000000000000000000n,
+      asset: { type: "native" },
+    } as unknown as StakingTransactionIntent;
+
+    const result = await craftTransaction(makeApi(), intent);
+    expect(result.details).toEqual({ gasLimit: 75000000, estimatedFee: "811380000000000" });
+  });
+
+  it("reports the given fee instead of estimating one", async () => {
+    const result = await craftTransaction(makeApi(), nativeIntent(), {
+      value: 123n,
+      parameters: {},
+    });
+
+    expect(result.details?.estimatedFee).toBe("123");
+  });
+
+  it("crafts a custom gasLimit as given, even below the gas needed for the data", async () => {
+    const intent = {
+      intentType: "staking",
+      type: "delegate",
+      sender: SENDER,
+      recipient: RECIPIENT,
+      amount: 1000000000000000000n,
+      asset: { type: "native" },
+    } as unknown as StakingTransactionIntent;
+
+    const result = await craftTransaction(makeApi(), intent, {
+      value: 1n,
+      parameters: { gasLimit: 61999n },
+    });
+
+    expect(JSON.parse(result.transaction).gasLimit).toBe(61999);
   });
 
   it("requires an explicit recipient for delegate (no staking-pool default)", async () => {
@@ -172,6 +235,30 @@ describe("craftTransaction", () => {
     expect(tx.chainID).toBe("D");
   });
 
+  it("uses the intent sequence as nonce when the network nonce is stale", async () => {
+    const api = makeApi(7);
+    const result = await craftTransaction(api, { ...nativeIntent(), sequence: 9n });
+
+    expect(JSON.parse(result.transaction).nonce).toBe(9);
+    expect(api.getAccountNonce).not.toHaveBeenCalled();
+  });
+
+  it("rejects a sequence that does not fit a JS number exactly", async () => {
+    const api = makeApi(7);
+    const sequence = BigInt(Number.MAX_SAFE_INTEGER) + 1n;
+
+    await expect(craftTransaction(api, { ...nativeIntent(), sequence })).rejects.toThrow(
+      `Invalid sequence: ${sequence}`,
+    );
+  });
+
+  it("fetches the nonce from the network when the intent has no sequence", async () => {
+    const api = makeApi(7);
+    await craftTransaction(api, nativeIntent());
+
+    expect(api.getAccountNonce).toHaveBeenCalledWith(SENDER);
+  });
+
   it("defaults the withdraw receiver to the staking pool when no recipient is given", async () => {
     const api = makeApi(4);
     const intent = {
@@ -208,5 +295,12 @@ describe("craftTransaction", () => {
       asset: { type: "unknown-token" },
     } as unknown as TransactionIntent;
     await expect(craftTransaction(api, intent)).rejects.toThrow("Unsupported asset type");
+  });
+
+  it("throws for an ESDT asset without a token reference", async () => {
+    const api = makeApi();
+    const intent = { ...nativeIntent(), asset: { type: "esdt" } } as unknown as TransactionIntent;
+
+    await expect(craftTransaction(api, intent)).rejects.toThrow("Unsupported asset type: esdt");
   });
 });

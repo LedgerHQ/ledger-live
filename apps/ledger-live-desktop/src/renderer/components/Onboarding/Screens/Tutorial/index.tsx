@@ -5,7 +5,8 @@ import { Direction } from "@ledgerhq/react-ui/components/layout/Drawer/index";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { Route, Routes, useNavigate, useLocation } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
+import { useOnboardingNavigate } from "../../useOnboardingNavigate";
 import styled from "styled-components";
 import {
   saveSettings,
@@ -56,7 +57,7 @@ import { useOpenAssetFlow } from "LLD/features/ModularDialog/hooks/useOpenAssetF
 import { ModularDrawerLocation } from "@ledgerhq/live-common/modularDrawer/enums";
 import { DeviceModelId } from "@ledgerhq/devices";
 import { EnableSync } from "~/renderer/components/Onboarding/Screens/Tutorial/screens/EnableSync";
-import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import useLedgerSyncEntryPointViewModel from "LLD/features/LedgerSyncEntryPoints/useLedgerSyncEntryPointViewModel";
 import { EntryPoint } from "LLD/features/LedgerSyncEntryPoints/types";
 import { walletSyncDrawerVisibilitySelector } from "~/renderer/reducers/walletSync";
@@ -273,15 +274,14 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
       flow: "Onboarding",
     };
   }, [deviceModelId, useCase]);
-  const navigate = useNavigate();
+  const navigate = useOnboardingNavigate();
   const location = useLocation();
   const [quizzOpen, setQuizOpen] = useState(false);
   const syncDrawerOpen = useSelector(walletSyncDrawerVisibilitySelector);
   const isOnboardingReceiveFlow = useSelector(onboardingReceiveFlowSelector);
   const isOnboardingSyncFlow = useSelector(onboardingIsSyncFlowSelector);
   const isOnboardingReceiveSuccess = useSelector(onboardingReceiveSuccessSelector);
-  const trustchain = useSelector(trustchainSelector);
-  const isLedgerSyncActive = Boolean(trustchain?.rootId);
+  const isLedgerSyncActive = useSelector(selectIsLedgerSyncActive);
   const nanoOnboardingEnableSyncFeature = useFeature("lldOnboardingEnableSync")?.params?.nanos;
   const initialIsLedgerSyncActive = useRef(isLedgerSyncActive);
   const hasSyncStep = nanoOnboardingEnableSyncFeature && !initialIsLedgerSyncActive.current;

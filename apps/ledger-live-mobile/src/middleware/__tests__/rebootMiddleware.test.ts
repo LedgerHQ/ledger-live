@@ -39,4 +39,21 @@ describe("rebootMiddleware", () => {
 
     expect(dispatched).not.toContain(wipeCountervalues.type);
   });
+
+  it("lets an error of a later middleware reach the caller of dispatch", () => {
+    const failure = new Error("write refused");
+    const refusing: Middleware = () => () => () => {
+      throw failure;
+    };
+    const store = configureStore({
+      reducer: (state = {}) => state,
+      middleware: getDefault =>
+        getDefault({ serializableCheck: false, immutableCheck: false }).concat(
+          rebootMiddleware as Middleware,
+          refusing,
+        ),
+    });
+
+    expect(() => store.dispatch({ type: "any" })).toThrow(failure);
+  });
 });

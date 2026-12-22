@@ -1,5 +1,6 @@
 import { render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import React from "react";
+import type { ReactTestInstance } from "react-test-renderer";
 import type { State } from "~/reducers/types";
 import AuthSecurityToggle from "~/screens/Settings/General/AuthSecurityToggle";
 
@@ -24,12 +25,44 @@ const revamped = (protection: Partial<State["appLock"]> = {}) =>
     appLock: { ...state.appLock, isHydrated: true, hasPassword: false, ...protection },
   }));
 
+const legacy = () => (state: State) => ({
+  ...state,
+  appLock: { ...state.appLock, isHydrated: true, hasPassword: false, biometricsEnabled: false },
+});
+
+// iOS exposes an accessible element as one node, so VoiceOver and XCUITest never reach its children.
+const isInsideAccessibleElement = (element: ReactTestInstance) => {
+  for (let node = element.parent; node; node = node.parent) {
+    if (node.props.accessible === true) return true;
+  }
+  return false;
+};
+
 beforeEach(() => {
   jest.clearAllMocks();
   getBiometricsAvailability.mockResolvedValue({ status: "available", kind: "FaceID" });
 });
 
 describe("the protection rows in Settings", () => {
+  it("keeps the legacy password switch reachable and named for VoiceOver", async () => {
+    render(<AuthSecurityToggle />, { overrideInitialState: legacy() });
+
+    const passwordSwitch = await screen.findByTestId(PASSWORD_SWITCH);
+    expect(isInsideAccessibleElement(passwordSwitch)).toBe(false);
+    expect(passwordSwitch).toHaveAccessibleName("App lock");
+  });
+
+  it("keeps the revamped switches reachable and named for VoiceOver", async () => {
+    render(<AuthSecurityToggle />, { overrideInitialState: revamped() });
+
+    const passwordSwitch = await screen.findByTestId(PASSWORD_SWITCH);
+    const biometricsSwitch = await screen.findByTestId(BIOMETRICS_SWITCH);
+    expect(isInsideAccessibleElement(passwordSwitch)).toBe(false);
+    expect(isInsideAccessibleElement(biometricsSwitch)).toBe(false);
+    expect(passwordSwitch).toHaveAccessibleName("App lock");
+    expect(biometricsSwitch).toHaveAccessibleName("FaceID");
+  });
+
   it("offers biometrics with no password set", async () => {
     render(<AuthSecurityToggle />, { overrideInitialState: revamped({ hasPassword: false }) });
 

@@ -6,7 +6,10 @@ import type { StakePositionState } from "../../types";
 import { StakePositionDetails } from "./StakePositionDetails";
 import type { StakePositionDetailsProps } from "./StakePositionDetails.types";
 
-type DataProps = Omit<StakePositionDetailsProps, "onEarnMore" | "onSelectExitAction">;
+type DataProps = Omit<
+  StakePositionDetailsProps,
+  "onEarnMore" | "onReactivate" | "onSelectExitAction"
+>;
 
 const PROPS: DataProps = {
   ticker: "SOL",
@@ -23,22 +26,28 @@ const PROPS: DataProps = {
   isExitActionPending: false,
   notice: null,
   showEarnMore: true,
+  showReactivate: false,
 };
 
-function renderDetails(overrides: Partial<DataProps> = {}) {
+function renderDetails(
+  overrides: Partial<DataProps> = {},
+  { hasReactivateFlow = false }: Readonly<{ hasReactivateFlow?: boolean }> = {},
+) {
   const onEarnMore = jest.fn();
+  const onReactivate = jest.fn();
   const onSelectExitAction = jest.fn();
   render(
     <StakePositionDetails
       {...PROPS}
       {...overrides}
       onEarnMore={onEarnMore}
+      onReactivate={hasReactivateFlow ? onReactivate : undefined}
       onSelectExitAction={onSelectExitAction}
       testID="stake-position-details"
     />,
     { wrapper: I18nWrapper },
   );
-  return { onEarnMore, onSelectExitAction, user: userEvent.setup() };
+  return { onEarnMore, onReactivate, onSelectExitAction, user: userEvent.setup() };
 }
 
 const button = (name: string) => screen.getByRole("button", { name });
@@ -207,17 +216,14 @@ describe("StakePositionDetails (web)", () => {
     expect(queryButton("Earn more")).not.toBeInTheDocument();
   });
 
-  it("should offer no exit and no Earn more on a deactivating position", () => {
-    renderDetails({
-      status: "deactivating",
-      exitAction: null,
-      notice: "deactivating",
-      showEarnMore: false,
-    });
+  it("should show a disabled Deactivation ongoing button, and no exit, on a deactivating position", () => {
+    renderDetails({ status: "deactivating", exitAction: null, notice: null, showEarnMore: false });
 
+    expect(button("Deactivation ongoing")).toBeDisabled();
     expect(queryButton("Deactivate")).not.toBeInTheDocument();
     expect(queryButton("Withdraw")).not.toBeInTheDocument();
     expect(queryButton("Earn more")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Deactivation in progress/)).not.toBeInTheDocument();
   });
 
   it("should disable the exit, but not Earn more, while the exit waits", () => {
@@ -239,6 +245,45 @@ describe("StakePositionDetails (web)", () => {
     expect(onEarnMore).not.toHaveBeenCalled();
   });
 
+  describe("Reactivate", () => {
+    const deactivated = {
+      status: "inactive",
+      exitAction: "withdraw",
+      showEarnMore: false,
+      showReactivate: true,
+    } as const;
+
+    it("should offer to reactivate a deactivated position next to Withdraw", () => {
+      renderDetails(deactivated, { hasReactivateFlow: true });
+
+      expect(button("Reactivate")).toBeEnabled();
+      expect(button("Withdraw")).toBeEnabled();
+    });
+
+    it("should hand Reactivate to the app", async () => {
+      const { onReactivate, onSelectExitAction, user } = renderDetails(deactivated, {
+        hasReactivateFlow: true,
+      });
+
+      await user.click(button("Reactivate"));
+
+      expect(onReactivate).toHaveBeenCalledTimes(1);
+      expect(onSelectExitAction).not.toHaveBeenCalled();
+    });
+
+    it("should not offer it when the app has no flow to reactivate", () => {
+      renderDetails(deactivated);
+
+      expect(queryButton("Reactivate")).not.toBeInTheDocument();
+    });
+
+    it("should not offer it on a position that is not deactivated", () => {
+      renderDetails({ showReactivate: false }, { hasReactivateFlow: true });
+
+      expect(queryButton("Reactivate")).not.toBeInTheDocument();
+    });
+  });
+
   it("should hand Earn more to the app", async () => {
     const { onSelectExitAction, onEarnMore, user } = renderDetails();
 
@@ -249,7 +294,6 @@ describe("StakePositionDetails (web)", () => {
   });
 
   it.each([
-    ["deactivating", "Deactivation in progress. You can withdraw your SOL once it is complete."],
     [
       "missingAuthority",
       "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",

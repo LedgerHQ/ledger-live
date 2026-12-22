@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-account-source-coin-module",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "description": "The account data source that reads coin modules directly, without the generic coin framework layer",
   "main": "src/index.ts",
@@ -42,7 +42,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

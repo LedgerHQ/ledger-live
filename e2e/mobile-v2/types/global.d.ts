@@ -1,4 +1,5 @@
-import { Webview } from "@e2e-mobile/components/SwitchToWebview";
+import type { PartialFeatures } from "@shared/feature-flags";
+import { Webview } from "@e2e-mobile/context/SwitchToWebview";
 
 declare global {
   namespace WebdriverIO {
@@ -11,8 +12,14 @@ declare global {
         websocketPort: number;
         wsToken: string;
       };
+      "custom:data"?: {
+        isLastRetry: boolean;
+        captureBridgeEnv: boolean;
+      };
       "custom:state": {
         switchedWebview: Webview | undefined;
+        /** The app's resolved flags as of the last `setFeatureFlags()`, read through `utils/featureFlags`. */
+        featureFlags?: PartialFeatures;
       };
     }
     interface Browser {

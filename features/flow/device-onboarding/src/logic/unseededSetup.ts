@@ -3,6 +3,8 @@ import {
   isFirmwareCheckFailed,
   OnboardingStep,
   SeedPath,
+  updateWaitsForSeed,
+  type FirmwareVersionInput,
 } from "@features/platform-device-onboarding";
 import type { SetupChecksProps, SetupScreenStage } from "../screens/Setup/types";
 import { toChecksHandlers, type ChecksEvent } from "./checksHandlers";
@@ -21,6 +23,35 @@ const setupExitState = "setupExit";
 const statesThatKeepTheStage = new Set([deviceLockedState, "readingState", droppedState]);
 /** The device reboots after the held-back OS update: the OS check stays the shown step. */
 const statesAfterHeldBackUpdate = new Set(["awaitingSessionAfterFirmwareUpdate", "routing"]);
+const interactiveChecksStates = new Set([
+  "checks.checksIdle",
+  "checks.genuineFailed",
+  "checks.notGenuineSupport",
+  "checks.firmwareCheckFailed",
+  "checks.firmwareUpdateOffered",
+]);
+
+/** An unseeded Nano whose OS update waits for the seed, or an update already flagged to wait. */
+export function holdsUpdateUntilSetup(
+  context:
+    | Readonly<{
+        updateAfterSetup?: boolean;
+        firmwareVersion: string | null;
+        onboardedOnEntry: boolean | null;
+        deviceModelId: FirmwareVersionInput["deviceModelId"];
+      }>
+    | null
+    | undefined,
+): boolean {
+  if (!context) return false;
+  if (context.updateAfterSetup) return true;
+  if (context.firmwareVersion === null || context.onboardedOnEntry !== false) return false;
+  return updateWaitsForSeed({
+    currentVersion: context.firmwareVersion,
+    deviceModelId: context.deviceModelId,
+    isOnboarded: false,
+  });
+}
 
 /** The seeded Nano checks the OS update it held back: the setup screen shows it as the last step. */
 export function isOsCheckAfterSetup(
@@ -57,6 +88,38 @@ export function holdsPreviousStage(
   );
 }
 
+/** Keeps the previous setup stage during silent reconnect checks and firmware reboots. */
+export function holdsStageAfterSetup(
+  machineState: string | null,
+  hasSetupProgress: boolean,
+  osCheck: boolean,
+): boolean {
+  if (!hasSetupProgress || osCheck || machineState === null) return false;
+  const checksState = asChecksState(machineState);
+  if (checksState?.startsWith("checks.")) {
+    return !interactiveChecksStates.has(checksState);
+  }
+  return machineState === "routing" || machineState === "awaitingSessionAfterFirmwareUpdate";
+}
+
+/** Whether the setup screen keeps its previous stage on screen for this machine state. */
+export function holdsUnseededStage(
+  machineState: string | null,
+  options: Readonly<{
+    currentStep: string | null;
+    seeded: boolean;
+    hasSetupProgress: boolean;
+    updateAfterSetup: boolean;
+    osCheck: boolean;
+  }>,
+): boolean {
+  return (
+    waitsForUpdatedDevice(machineState, options.seeded, options.updateAfterSetup) ||
+    holdsStageAfterSetup(machineState, options.hasSetupProgress, options.osCheck) ||
+    holdsPreviousStage(machineState, options.currentStep)
+  );
+}
+
 /** Setup reconnects a dropped session itself, unless the funnel already recovers the device. */
 export function setupRecoversDrop(
   liveMachineState: string | null,
@@ -73,9 +136,12 @@ export function toUnseededStage(
     reportsRecoveryKey: boolean;
     updateAfterSetup: boolean;
     osCheck: boolean;
+    /** The setup started on this session or an earlier one: a reconnect keeps its stage. */
+    hasSetupProgress: boolean;
   }>,
 ): SetupScreenStage | null {
   if (!device || !machineState) return null;
+  if (holdsStageAfterSetup(machineState, options.hasSetupProgress, options.osCheck)) return null;
   const stage = toSetupStage({
     machineState,
     modelId: device.modelId,

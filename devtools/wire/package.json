@@ -1,6 +1,6 @@
 {
   "name": "@devtools/wire",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "description": "Store-aware protocol builders and transport assembly for DevTools host ⇄ tool communication",
   "main": "src/index.ts",
@@ -23,7 +23,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

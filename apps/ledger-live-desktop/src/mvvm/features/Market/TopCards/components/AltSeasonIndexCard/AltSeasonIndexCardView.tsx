@@ -10,7 +10,7 @@ import {
 } from "@ledgerhq/lumen-ui-react";
 import { useTranslation } from "react-i18next";
 import { ArcGaugeIndicator } from "LLD/components/ArcGaugeIndicator";
-import { AltSeasonIndexDialog } from "./AltSeasonIndexDialog";
+import { MarketCardInfoDialog } from "../MarketCardInfoDialog";
 
 const BITCOIN_COLOR = "#FF9416";
 const ALTCOIN_COLOR = "#3F51B5";
@@ -25,7 +25,14 @@ export const AltSeasonIndexCardView = ({ value, label, onClick }: AltSeasonIndex
   const { t } = useTranslation();
 
   return (
-    <AltSeasonIndexDialog>
+    <MarketCardInfoDialog
+      title={t("altSeasonCard.dialog.title")}
+      content={t("altSeasonCard.dialog.content")}
+      disclaimer={t("altSeasonCard.dialog.disclaimer")}
+      ctaLabel={t("altSeasonCard.dialog.cta")}
+      contentTestId="alt-season-index-dialog-content"
+      ctaTestId="alt-season-index-dialog-cta"
+    >
       <Card type="interactive" onClick={onClick} data-testid="alt-season-index-card">
         <CardHeader>
           <CardLeading>
@@ -43,6 +50,6 @@ export const AltSeasonIndexCardView = ({ value, label, onClick }: AltSeasonIndex
           </CardTrailing>
         </CardHeader>
       </Card>
-    </AltSeasonIndexDialog>
+    </MarketCardInfoDialog>
   );
 };

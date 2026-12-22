@@ -209,7 +209,7 @@ function DesktopDebugSectionBody({
     return (
       <div
         data-scrollable-menu
-        className="flex min-h-0 flex-1 flex-col pb-32"
+        className="flex min-h-0 flex-1 flex-col"
         data-testid="settings-debug-devtools"
       >
         <Suspense fallback={null}>

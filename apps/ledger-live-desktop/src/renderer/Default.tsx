@@ -11,7 +11,7 @@ import { cn } from "LLD/utils/cn";
 import { useListenToHidDevices } from "./hooks/useListenToHidDevices";
 import ExportLogsButton from "~/renderer/components/ExportLogsButton";
 import Idler from "~/renderer/components/Idler";
-import IsUnlocked from "~/renderer/components/IsUnlocked";
+import { AppLockGate } from "LLD/features/AppLock";
 import AppRegionDrag from "~/renderer/components/AppRegionDrag";
 import IsNewVersion from "~/renderer/components/IsNewVersion";
 import IsSystemLanguageAvailable from "~/renderer/components/IsSystemLanguageAvailable";
@@ -22,6 +22,7 @@ import TriggerAppReady from "~/renderer/components/TriggerAppReady";
 import ContextMenuWrapper from "~/renderer/components/ContextMenu/ContextMenuWrapper";
 import DebugUpdater from "~/renderer/components/debug/DebugUpdater";
 import { isRouteAllowedBeforeOnboarding } from "LLD/utils/isRouteAllowedBeforeOnboarding";
+import { useOpensDeviceOnboarding } from "LLD/features/DeviceOnboarding/entry";
 import DebugFirmwareUpdater from "~/renderer/components/debug/DebugFirmwareUpdater";
 import Page from "LLD/components/Page";
 import NightlyLayer from "LLD/components/NightlyLayer";
@@ -29,10 +30,10 @@ import { isFullscreenOverlayRoute, isWallet40Page } from "LLD/components/Page/ut
 import { useIsAccountDetailPage } from "LLD/features/AccountDetail/hooks/useIsAccountDetailPage";
 import { useIsNewSettingsPage } from "LLD/features/Settings/hooks/useIsNewSettingsPage";
 import { useNewSettingsIdentify } from "LLD/features/Settings/hooks/useNewSettingsIdentify";
-import AnalyticsConsole from "LLD/components/AnalyticsConsole";
+import { AnalyticsConsole } from "@features/flow-settings-debug";
+import { webview } from "~/renderer/bridge";
 import ThemeConsole from "~/renderer/components/ThemeConsole";
 import DebugMock from "~/renderer/components/debug/DebugMock";
-import DebugSkeletons from "~/renderer/components/debug/DebugSkeletons";
 import { DisableTransactionBroadcastWarning } from "~/renderer/components/debug/DisableTransactionBroadcastWarning";
 import { DebugWrapper } from "~/renderer/components/debug/shared";
 import useDeeplink from "~/renderer/hooks/useDeeplinking";
@@ -111,7 +112,8 @@ const SyncOnboarding = lazy(() => import("./components/SyncOnboarding"));
 const RecoverPlayer = lazy(() => import("~/renderer/screens/recover/Player"));
 
 const RecoverRestore = lazy(() => import("~/renderer/components/RecoverRestore"));
-const Onboarding = lazy(() => import("~/renderer/components/Onboarding"));
+const loadOnboarding = () => import("~/renderer/components/Onboarding");
+const Onboarding = lazy(loadOnboarding);
 const PostOnboardingScreen = lazy(() => import("~/renderer/components/PostOnboardingScreen"));
 const USBTroubleshooting = lazy(() => import("~/renderer/screens/USBTroubleshooting"));
 const AssetDetails = lazy(() => import("LLD/features/AssetDetail"));
@@ -132,6 +134,8 @@ const LoaderWrapper = styled.div`
   justify-content: center;
   margin: auto;
 `;
+
+const OnboardingFallback = () => <div className="size-full bg-canvas" />;
 
 const Fallback = () => (
   <LoaderWrapper>
@@ -356,6 +360,11 @@ export default function Default() {
   useSuppressQ3TourForNewUsers();
   useClearOsUpdatesOnDeviceChange();
 
+  const opensDeviceOnboarding = useOpensDeviceOnboarding();
+  useEffect(() => {
+    if (opensDeviceOnboarding) void loadOnboarding();
+  }, [opensDeviceOnboarding]);
+
   useEffect(() => {
     if (typeof ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled === "boolean") {
       setSolanaTxcEnabled(ldmkSolanaSignerIsTxcActiveFeatureFlag?.enabled);
@@ -427,7 +436,7 @@ export default function Default() {
       {process.platform === "darwin" ? <AppRegionDrag /> : null}
       <AppAvailability>
         <AppVersionBlocker>
-          <IsUnlocked>
+          <AppLockGate>
             <BridgeSyncProvider>
               <WalletSyncProvider>
                 <ContextMenuWrapper>
@@ -435,7 +444,6 @@ export default function Default() {
                   <DebugWrapper>
                     {process.env.MOCK ? <DebugMock /> : null}
                     {process.env.DEBUG_UPDATE ? <DebugUpdater /> : null}
-                    {process.env.DEBUG_SKELETONS ? <DebugSkeletons /> : null}
                     {process.env.DEBUG_FIRMWARE_UPDATE ? <DebugFirmwareUpdater /> : null}
                   </DebugWrapper>
                   {process.env.DISABLE_TRANSACTION_BROADCAST ? (
@@ -452,7 +460,9 @@ export default function Default() {
                       path="/onboarding/*"
                       element={
                         <>
-                          <Suspense fallback={<Fallback />}>
+                          <Suspense
+                            fallback={opensDeviceOnboarding ? <OnboardingFallback /> : <Fallback />}
+                          >
                             <Onboarding />
                           </Suspense>
                           <Drawer />
@@ -500,11 +510,13 @@ export default function Default() {
                 </ContextMenuWrapper>
               </WalletSyncProvider>
             </BridgeSyncProvider>
-          </IsUnlocked>
+          </AppLockGate>
         </AppVersionBlocker>
       </AppAvailability>
 
-      {analyticsConsoleActive ? <AnalyticsConsole /> : null}
+      {analyticsConsoleActive ? (
+        <AnalyticsConsole subscribeWalletAppEvents={webview.onAnalyticsEvent} />
+      ) : null}
       {themeConsoleActive || process.env.DEBUG_THEME ? <ThemeConsole /> : null}
     </>
   );

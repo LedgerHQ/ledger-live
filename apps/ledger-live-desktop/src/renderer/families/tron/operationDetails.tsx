@@ -53,9 +53,9 @@ export const OperationDetailsVotes = ({
   account,
   isTransactionField,
 }: OperationsDetailsVotesProps) => {
-  const sp = useTronSuperRepresentatives();
+  const sp = useTronSuperRepresentatives(account.currency.id);
   // A just-submitted vote reaches the operation without a name; a synced one is returned untouched.
-  const namedVotes = useVoteNames(votes);
+  const namedVotes = useVoteNames(account.currency.id, votes);
   const formattedVotes = formatVotes(namedVotes, sp);
   const redirectAddress = useCallback(
     (address: string) => {

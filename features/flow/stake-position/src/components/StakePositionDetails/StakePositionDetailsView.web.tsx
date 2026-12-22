@@ -69,6 +69,7 @@ export function StakePositionDetailsView({
   notice,
   showEarnMore,
   onEarnMore,
+  onReactivate,
   onSelectExitAction,
   testID,
 }: StakePositionDetailsViewProps) {
@@ -94,7 +95,7 @@ export function StakePositionDetailsView({
                       appearance="gray"
                       size="sm"
                       loading={exitAction.isPending}
-                      disabled={exitAction.isPending}
+                      disabled={exitAction.isDisabled}
                       onClick={onSelectExitAction}
                     >
                       {exitAction.label}
@@ -152,6 +153,13 @@ export function StakePositionDetailsView({
         <DialogFooter>
           <Button appearance="base" size="lg" isFull onClick={onEarnMore}>
             {labels.earnMore}
+          </Button>
+        </DialogFooter>
+      ) : null}
+      {onReactivate ? (
+        <DialogFooter>
+          <Button appearance="base" size="lg" isFull onClick={onReactivate}>
+            {labels.reactivate}
           </Button>
         </DialogFooter>
       ) : null}

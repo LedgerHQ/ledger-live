@@ -15,7 +15,7 @@ import { VersionedTransaction } from "@solana/web3.js";
 export type SolanaSigner = {
   getAddress: (
     path: string,
-    verify?: boolean | { verify?: boolean; derivationMode?: string },
+    verify?: boolean | { verify?: boolean },
   ) => Promise<{ address: Buffer; publicKey: string }>;
   signTransaction: (path: string, txBase64: string, resolution?: Resolution) => Promise<string>;
 };

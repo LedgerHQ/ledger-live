@@ -108,8 +108,6 @@ export type CurrencyFeatures = {
   currencyTelosEvm: DefaultFeature;
   currencyCoreum: DefaultFeature;
   currencyPolygonAmoy: DefaultFeature;
-  currencyPolygonZkEvm: DefaultFeature;
-  currencyPolygonZkEvmTestnet: DefaultFeature;
   currencyBase: DefaultFeature;
   currencyBaseSepolia: DefaultFeature;
   currencyBitlayer: DefaultFeature;
@@ -117,14 +115,12 @@ export type CurrencyFeatures = {
   currencyKlaytnBaobab: DefaultFeature;
   currencyVechain: DefaultFeature;
   currencyCasper: DefaultFeature;
-  currencyNeonEvm: DefaultFeature;
   currencyLukso: DefaultFeature;
   currencyLinea: DefaultFeature;
   currencyLineaSepolia: DefaultFeature;
   currencyScroll: DefaultFeature;
   currencyShape: DefaultFeature;
   currencyStory: DefaultFeature;
-  currencyIcon: DefaultFeature;
   currencyTon: DefaultFeature;
   currencyEtherlink: DefaultFeature;
   currencyZkSync: DefaultFeature;
@@ -249,7 +245,6 @@ export type Features = CurrencyFeatures & {
   lldWebviewManifestDomainCheck: DefaultFeature;
   llmWebviewManifestDomainCheck: DefaultFeature;
   llmModularDrawer: Feature_ModularDrawer;
-  llNftEntryPoint: Feature_LlNftEntryPoint;
   ldmkSolanaSignerIsTxcActive: DefaultFeature;
   ldmkCosmosSigner: DefaultFeature;
   ldmkPolkadotSigner: DefaultFeature;
@@ -707,13 +702,6 @@ export type Feature_LldLedgerSyncEntryPoints = Feature<{
   settings: boolean;
   onboarding: boolean;
   postOnboarding: boolean;
-}>;
-
-/** @deprecated Moved to `@shared/feature-flags`. Use `Features["llNftEntryPoint"]` from `@shared/feature-flags` instead. */
-export type Feature_LlNftEntryPoint = Feature<{
-  magiceden: boolean;
-  opensea: boolean;
-  chains: string[];
 }>;
 
 /** @deprecated Moved to `@shared/feature-flags`. Use `Features["llCounterValueGranularitiesRates"]` from `@shared/feature-flags` instead. */

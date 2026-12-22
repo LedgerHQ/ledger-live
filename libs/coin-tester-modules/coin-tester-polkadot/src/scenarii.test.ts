@@ -6,20 +6,23 @@ import { PolkadotScenario } from "./scenarii/Polkadot";
 global.console = console;
 jest.setTimeout(600_000);
 
-describe("Polkadot Deterministic Tester", () => {
-  it("scenario AssetHub", async () => {
-    try {
-      await executeScenario(AssetHubScenario);
-    } catch (e) {
-      if (e != "done") throw e;
-    }
-  });
+describe.each([["legacy"], ["generic-adapter"]] as const)(
+  "Polkadot Deterministic Tester (%s strategy)",
+  strategy => {
+    it("scenario AssetHub", async () => {
+      try {
+        await executeScenario(AssetHubScenario, strategy);
+      } catch (e) {
+        if (e != "done") throw e;
+      }
+    });
 
-  it("scenario Polkadot", async () => {
-    try {
-      await executeScenario(PolkadotScenario);
-    } catch (e) {
-      if (e != "done") throw e;
-    }
-  });
-});
+    it("scenario Polkadot", async () => {
+      try {
+        await executeScenario(PolkadotScenario, strategy);
+      } catch (e) {
+        if (e != "done") throw e;
+      }
+    });
+  },
+);

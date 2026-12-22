@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-device-intent-session",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Session hook that mounts the app Device Intent Executor for one feature intent",
   "main": "src/index.ts",
@@ -33,7 +33,6 @@
     "@testing-library/react": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

@@ -503,7 +503,7 @@ export const broadcastHexTron = async (
   );
 
   if (!result.result) {
-    throw Error(`Broadcast failed due to ${result.code}`);
+    throw Error(`Broadcast failed due to ${result.code}: ${result.message}`);
   }
 
   return result.txid;
@@ -1158,6 +1158,9 @@ export const getTronAccountNetwork = async (
   };
 };
 
+const accountNameKey = (config: TronCoinConfig, addr: string): string =>
+  `${config.explorer.url}:${addr}`;
+
 // cache for account names (name is unchanged over time)
 export const accountNamesCache = makeLRUCache(
   async (
@@ -1165,7 +1168,7 @@ export const accountNamesCache = makeLRUCache(
     config: TronCoinConfig,
     addr: string,
   ): Promise<string | null | undefined> => getAccountName(logger, config, addr),
-  (_logger: Logger, _config: TronCoinConfig, addr: string) => addr,
+  (_logger: Logger, config: TronCoinConfig, addr: string) => accountNameKey(config, addr),
   hours(3, 300),
 );
 
@@ -1178,7 +1181,7 @@ export const getAccountName = async (
   const acc = tronAcc[0];
   const accountName: string | null | undefined =
     acc && acc.account_name ? hexToAscii(acc.account_name) : undefined;
-  accountNamesCache.hydrate(addr, accountName); // put it in cache
+  accountNamesCache.hydrate(accountNameKey(config, addr), accountName); // put it in cache
 
   return accountName;
 };
@@ -1192,7 +1195,7 @@ const superRepresentativesCache = makeLRUCache(
     );
     return superRepresentatives;
   },
-  (_logger: Logger, _config: TronCoinConfig) => "",
+  (_logger: Logger, config: TronCoinConfig) => config.explorer.url,
   hours(1, 300),
 );
 
@@ -1203,9 +1206,13 @@ export const getTronSuperRepresentatives = async (
   return await superRepresentativesCache(logger, config);
 };
 
-export const hydrateSuperRepresentatives = (logger: Logger, list: SuperRepresentative[]) => {
+export const hydrateSuperRepresentatives = (
+  logger: Logger,
+  config: TronCoinConfig,
+  list: SuperRepresentative[],
+) => {
   logger("tron/superRepresentatives", "hydrate " + list.length + " super representatives");
-  superRepresentativesCache.hydrate("", list);
+  superRepresentativesCache.hydrate(config.explorer.url, list);
 };
 
 const fetchSuperRepresentatives = async (
@@ -1224,7 +1231,7 @@ const fetchSuperRepresentatives = async (
     voteCount: w.voteCount || 0,
     isJobs: w.isJobs || false,
   }));
-  hydrateSuperRepresentatives(logger, superRepresentatives); // put it in cache
+  hydrateSuperRepresentatives(logger, config, superRepresentatives); // put it in cache
 
   return superRepresentatives;
 };

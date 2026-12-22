@@ -43,6 +43,12 @@ describe("AssetDetailAboutView (Native)", () => {
 
     await userEvent.setup().press(screen.getByText("White paper"));
 
-    expect(onOpenLink).toHaveBeenCalledWith("https://bitcoin.org/bitcoin.pdf");
+    expect(onOpenLink).toHaveBeenCalledWith("whitepaper", "https://bitcoin.org/bitcoin.pdf");
+  });
+
+  it("lets the links scroll edge to edge of the screen", () => {
+    renderView();
+
+    expect(screen.getByTestId("asset-detail-about-links")).toHaveStyle({ marginHorizontal: -16 });
   });
 });

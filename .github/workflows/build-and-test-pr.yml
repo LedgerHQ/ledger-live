@@ -10,16 +10,16 @@ permissions:
   contents: read
 
 jobs:
-  # Syncs Renovate branches before anything else runs; must not be skipped (actions/runner#491).
+  # Skipped outside Renovate branches: dependents must not rely on success() (actions/runner#491).
   determine-renovate-dirty:
     name: "Renovate Sync"
     permissions:
       contents: read
       id-token: write
-    if: ${{!github.event.pull_request.head.repo.fork}}
+    if: ${{ !github.event.pull_request.head.repo.fork && startsWith(github.head_ref, 'renovate/') }}
     uses: LedgerHQ/ledger-wallet-actions/.github/workflows/renovate-sync-reusable.yml@main
     with:
-      runs-on: ledger-wallet-2cpu-aws-public
+      runs-on: ledger-wallet-2cpu-aws-public-cached
       minor-packages: |
         ledger-live-desktop
         live-mobile
@@ -39,7 +39,7 @@ jobs:
       contents: read
       id-token: write
     needs: determine-renovate-dirty
-    if: ${{ !github.event.pull_request.head.repo.fork && needs.determine-renovate-dirty.outputs.dirty != 'true' }}
+    if: ${{ !cancelled() && !github.event.pull_request.head.repo.fork && contains(fromJSON('["success","skipped"]'), needs.determine-renovate-dirty.result) && needs.determine-renovate-dirty.outputs.dirty != 'true' }}
     uses: LedgerHQ/ledger-live/.github/workflows/nx-affected-reusable.yml@develop
     with:
       head_branch: ${{ github.event.pull_request.head.ref }}
@@ -66,7 +66,7 @@ jobs:
       id-token: write
       contents: read
     needs: [determine-affected]
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-desktop') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-desktop') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/build-desktop-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -86,7 +86,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-desktop') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-desktop') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-desktop-reusable.yml@develop
     secrets:
       ALLURE_LEDGER_LIVE_PASSWORD: ${{ secrets.ALLURE_LEDGER_LIVE_PASSWORD }}
@@ -110,7 +110,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-desktop') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-desktop') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-desktop-codechecks-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -127,7 +127,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-mobile') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-mobile') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -143,7 +143,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-mobile') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-mobile') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-e2e-reusable.yml@develop
     secrets:
       ALLURE_LEDGER_LIVE_PASSWORD: ${{ secrets.ALLURE_LEDGER_LIVE_PASSWORD }}
@@ -188,7 +188,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'libs') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'libs') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-libs-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -206,7 +206,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'features') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'features') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-features-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -222,7 +222,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'shared') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'shared') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-shared-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -238,7 +238,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'domain') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'domain') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-domain-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -254,7 +254,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'devtools') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'devtools') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-devtools-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -270,7 +270,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'support') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'support') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-support-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -286,7 +286,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{ !github.event.pull_request.head.repo.fork && github.event.pull_request.base.ref == 'develop' }}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && !github.event.pull_request.head.repo.fork && github.event.pull_request.base.ref == 'develop' }}
     uses: LedgerHQ/ledger-live/.github/workflows/test-boundaries-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -302,7 +302,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'libs/ui') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'libs/ui') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-design-system-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -319,7 +319,7 @@ jobs:
       contents: read
       pull-requests: write
     needs: determine-affected
-    if: ${{!github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/build-web-tools-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -340,7 +340,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/cli') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/cli') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-cli-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -356,7 +356,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/wallet-cli') && !github.event.pull_request.head.repo.fork}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/wallet-cli') && !github.event.pull_request.head.repo.fork}}
     uses: LedgerHQ/ledger-live/.github/workflows/build-wallet-cli-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -369,7 +369,7 @@ jobs:
   test-additional:
     name: "Test Additional"
     needs: determine-renovate-dirty
-    if: ${{ !github.event.pull_request.head.repo.fork && needs.determine-renovate-dirty.outputs.dirty != 'true' }}
+    if: ${{ !cancelled() && !github.event.pull_request.head.repo.fork && contains(fromJSON('["success","skipped"]'), needs.determine-renovate-dirty.result) && needs.determine-renovate-dirty.outputs.dirty != 'true' }}
     uses: LedgerHQ/ledger-live/.github/workflows/test-additional.yml@develop
     permissions:
       security-events: write
@@ -382,7 +382,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{!github.event.pull_request.head.repo.fork && (contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/mobile') || contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-mobile'))}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && !github.event.pull_request.head.repo.fork && (contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/mobile') || contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-mobile'))}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-e2e-lint-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -398,10 +398,10 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{!github.event.pull_request.head.repo.fork && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/mobile-v2')}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && !github.event.pull_request.head.repo.fork && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/mobile-v2')}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-e2e-lint-reusable.yml@develop
     with:
-      project: ledger-live-mobile-e2e-tests-v2
+      project: lwm-e2e-tests
       check-test-names: false
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -417,28 +417,8 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{!github.event.pull_request.head.repo.fork && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/desktop')}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && !github.event.pull_request.head.repo.fork && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/desktop')}}
     uses: LedgerHQ/ledger-live/.github/workflows/test-desktop-e2e-lint-reusable.yml@develop
-    secrets:
-      AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
-      AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
-      AWS_CACHE_OIDC_ROLE_ARN_DEVELOP: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_DEVELOP }}
-      AWS_CACHE_REGION: ${{ secrets.AWS_CACHE_REGION }}
-      AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
-      NX_KEY: ${{ secrets.NX_KEY }}
-
-  # Intentionally absent from ok's needs: a bundle report must not block a merge.
-  rsdoctor:
-    name: "Rsdoctor"
-    permissions:
-      id-token: write
-      contents: read
-      pull-requests: write
-      issues: read
-      actions: read
-    needs: determine-affected
-    if: ${{ (contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-desktop') || contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'apps/ledger-live-mobile')) && !github.event.pull_request.head.repo.fork }}
-    uses: LedgerHQ/ledger-live/.github/workflows/rsdoctor-reusable.yml@develop
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
       AWS_CACHE_OIDC_ROLE_ARN_BRANCH: ${{ secrets.AWS_CACHE_OIDC_ROLE_ARN_BRANCH }}
@@ -453,7 +433,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{!github.event.pull_request.head.repo.fork && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/tooling')}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && !github.event.pull_request.head.repo.fork && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/tooling')}}
     uses: ./.github/workflows/test-e2e-tooling-reusable.yml
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -469,7 +449,7 @@ jobs:
       id-token: write
       contents: read
     needs: determine-affected
-    if: ${{!github.event.pull_request.head.repo.fork && github.event.pull_request.base.ref == 'develop' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'tools/nx-plugins/generators')}}
+    if: ${{ !cancelled() && needs.determine-affected.result == 'success' && !github.event.pull_request.head.repo.fork && github.event.pull_request.base.ref == 'develop' && contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'tools/nx-plugins/generators')}}
     uses: ./.github/workflows/test-nx-generators-reusable.yml
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}

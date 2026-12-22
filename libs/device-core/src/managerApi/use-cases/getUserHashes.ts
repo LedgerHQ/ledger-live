@@ -1,7 +1,8 @@
-import { sha256 as nobleSha256 } from "@noble/hashes/sha256";
+import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
+import { utf8ToBytes } from "@noble/hashes/utils.js";
 
-function sha256(buffer: Buffer | string) {
-  return Buffer.from(nobleSha256(buffer));
+function sha256(input: string) {
+  return Buffer.from(nobleSha256(utf8ToBytes(input)));
 }
 
 function userHashesPerUserId(userId: string) {

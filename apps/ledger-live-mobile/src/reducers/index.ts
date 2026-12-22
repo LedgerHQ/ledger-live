@@ -37,11 +37,14 @@ import ratings from "./ratings";
 import settings, { initialSettingsLanguageState } from "./settings";
 import sendFlow from "./sendFlow";
 import toasts from "./toast";
-import trustchain from "./trustchain";
+import trustchain from "@domain/entity-key-ring";
 import type { State } from "./types";
 import wallet from "./wallet";
 import walletconnect from "./walletconnect";
 import deviceOsUpdate from "@domain/entity-device-os-update";
+import agentIntentIdentity, {
+  AGENT_INTENT_IDENTITY_KEY,
+} from "@domain/entity-agent-intent-identity";
 import walletSync from "./walletSync";
 import portfolioRefresh from "./portfolioRefresh";
 import portfolioBalanceDisplay from "./portfolioBalanceDisplay";
@@ -64,6 +67,7 @@ import { payCardAuthSlice, payCardLoginIntroSlice } from "@features/flow-pay-car
 import { payCardOnboardingWidgetSlice } from "@features/flow-pay-card-widget/state";
 import { accountAnalyticsIntroductionSlice } from "@features/flow-account-detail-analytics-notice/state";
 import { mockServerOverlaySlice } from "@features/flow-device-mock-server/state";
+import { avatarSlice } from "@domain/entity-avatar";
 import { contactsSlice } from "@domain/entity-contact";
 import { accountDataSlice } from "@domain/entity-account-data";
 import { accountReceivesSlice } from "@domain/entity-account-receive";
@@ -138,6 +142,7 @@ const appReducer = combineReducers({
   accountAnalyticsIntroduction: accountAnalyticsIntroductionSlice.reducer,
   toasts,
   trustchain,
+  [AGENT_INTENT_IDENTITY_KEY]: agentIntentIdentity,
   wallet,
   walletconnect,
   walletSync,
@@ -147,6 +152,7 @@ const appReducer = combineReducers({
   liveAppModal,
   supportedFiats: supportedFiatsSlice.reducer,
   contacts: contactsSlice.reducer,
+  avatar: avatarSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,
   accountStaking: accountStakingSlice.reducer,

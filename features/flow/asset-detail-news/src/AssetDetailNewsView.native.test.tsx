@@ -20,7 +20,15 @@ const CARDS = [
 
 describe("AssetDetailNewsView (Native)", () => {
   it("renders the title and a card per news", () => {
-    render(<AssetDetailNewsView title="News" cards={CARDS} onOpenNews={jest.fn()} />);
+    render(
+      <AssetDetailNewsView
+        title="News"
+        cards={CARDS}
+        onOpenNews={jest.fn()}
+        onPreviousNews={jest.fn()}
+        onNextNews={jest.fn()}
+      />,
+    );
 
     expect(screen.getByText("News")).toBeOnTheScreen();
     expect(screen.getAllByTestId("asset-detail-news-card")).toHaveLength(2);
@@ -28,17 +36,47 @@ describe("AssetDetailNewsView (Native)", () => {
   });
 
   it("renders nothing without news", () => {
-    render(<AssetDetailNewsView title="News" cards={[]} onOpenNews={jest.fn()} />);
+    render(
+      <AssetDetailNewsView
+        title="News"
+        cards={[]}
+        onOpenNews={jest.fn()}
+        onPreviousNews={jest.fn()}
+        onNextNews={jest.fn()}
+      />,
+    );
 
     expect(screen.queryByTestId("asset-detail-news")).not.toBeOnTheScreen();
   });
 
   it("opens the pressed news", async () => {
     const onOpenNews = jest.fn();
-    render(<AssetDetailNewsView title="News" cards={CARDS} onOpenNews={onOpenNews} />);
+    render(
+      <AssetDetailNewsView
+        title="News"
+        cards={CARDS}
+        onOpenNews={onOpenNews}
+        onPreviousNews={jest.fn()}
+        onNextNews={jest.fn()}
+      />,
+    );
 
     await userEvent.setup().press(screen.getByText("Network upgrade scheduled"));
 
-    expect(onOpenNews).toHaveBeenCalledWith("https://www.coindesk.com/");
+    expect(onOpenNews).toHaveBeenCalledWith("https://www.coindesk.com/", 2);
+  });
+
+  it("lets the cards scroll edge to edge of the screen", () => {
+    render(
+      <AssetDetailNewsView
+        title="News"
+        cards={CARDS}
+        onOpenNews={jest.fn()}
+        onPreviousNews={jest.fn()}
+        onNextNews={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("asset-detail-news-cards")).toHaveStyle({ marginHorizontal: -16 });
   });
 });

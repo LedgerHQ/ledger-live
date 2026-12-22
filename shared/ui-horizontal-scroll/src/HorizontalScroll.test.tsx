@@ -67,11 +67,40 @@ describe("HorizontalScroll", () => {
     expect(mockScrollRight).toHaveBeenCalledTimes(1);
   });
 
+  it("notifies the edge that was clicked, once", async () => {
+    mockUseHorizontalScroll.mockReturnValue({ ...AT_START, isAtStart: false });
+    const onScrollLeft = jest.fn();
+    const onScrollRight = jest.fn();
+    render(
+      <HorizontalScroll onScrollLeft={onScrollLeft} onScrollRight={onScrollRight}>
+        <div>content</div>
+      </HorizontalScroll>,
+    );
+
+    await userEvent.click(screen.getByLabelText("common.scrollRight"));
+
+    expect(onScrollRight).toHaveBeenCalledTimes(1);
+    expect(onScrollLeft).not.toHaveBeenCalled();
+    expect(mockScrollRight).toHaveBeenCalledTimes(1);
+  });
+
   it("reveals an edge arrow for keyboard focus, not only on hover", () => {
     renderScroll();
 
     const arrowWrapper = screen.getByLabelText("common.scrollRight").parentElement;
 
-    expect(arrowWrapper).toHaveClass("focus-within:opacity-100", "group-hover:opacity-100");
+    expect(arrowWrapper).toHaveClass(
+      "focus-within:opacity-100",
+      "group-hover/horizontal-scroll:opacity-100",
+    );
+  });
+
+  it("scopes its hover group so the cards it contains keep their own hover state", () => {
+    renderScroll();
+
+    const root = screen.getByTestId("carousel");
+
+    expect(root).toHaveClass("group/horizontal-scroll");
+    expect(root).not.toHaveClass("group");
   });
 });

@@ -24,7 +24,6 @@ export function ContactsListHeader({
       {me ? (
         <ContactsMeListItem
           contact={me}
-
           addressCountLabel={labels.formatAddressCount(me.addressCount)}
           onOpen={onOpenContact}
         />

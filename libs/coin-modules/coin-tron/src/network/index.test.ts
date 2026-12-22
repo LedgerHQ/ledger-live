@@ -530,11 +530,13 @@ describe("broadcastHexTron", () => {
     await expect(broadcastHexTron(mockLogger, mockConfig, "raw")).resolves.toBe("hex-tx");
   });
 
-  it("throws when broadcast fails", async () => {
+  it("reports the code and the reason the node gives when it rejects the transaction", async () => {
     mockedNetwork.mockResolvedValueOnce(
-      mockResponse({ result: false, txid: "hex-tx", code: "BAD" }),
+      mockResponse({ result: false, txid: "hex-tx", code: "BAD", message: "balance too low" }),
     );
-    await expect(broadcastHexTron(mockLogger, mockConfig, "raw")).rejects.toThrow(/BAD/);
+    await expect(broadcastHexTron(mockLogger, mockConfig, "raw")).rejects.toThrow(
+      "Broadcast failed due to BAD: balance too low",
+    );
   });
 });
 
@@ -1361,12 +1363,51 @@ describe("super representatives", () => {
     });
   });
 
+  it("accountNamesCache keeps the names of each network apart", async () => {
+    await jest.isolateModulesAsync(async () => {
+      const mod = require(".") as typeof import(".");
+      const nileConfig = { ...mockConfig, explorer: { url: "https://nile.trongrid.io" } };
+      mockedNetwork.mockResolvedValueOnce(
+        mockResponse({
+          data: [{ address: senderHex, account_name: Buffer.from("MainnetName").toString("hex") }],
+        }),
+      );
+      mockedNetwork.mockResolvedValueOnce(
+        mockResponse({
+          data: [{ address: senderHex, account_name: Buffer.from("NileName").toString("hex") }],
+        }),
+      );
+
+      const mainnetName = await mod.accountNamesCache(mockLogger, mockConfig, senderBase58);
+      const nileName = await mod.accountNamesCache(mockLogger, nileConfig, senderBase58);
+
+      expect(mainnetName).toBe("MainnetName");
+      expect(nileName).toBe("NileName");
+    });
+  });
+
   it("hydrate + getTronSuperRepresentatives returns the cached list", async () => {
-    hydrateSuperRepresentatives(mockLogger, [
+    hydrateSuperRepresentatives(mockLogger, mockConfig, [
       { address: senderBase58, voteCount: 100, isJobs: false } as never,
     ]);
     const list = await getTronSuperRepresentatives(mockLogger, mockConfig);
     expect(list.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the cached super representatives of each network apart", async () => {
+    const nileConfig = { ...mockConfig, explorer: { url: "https://nile.trongrid.io" } };
+    hydrateSuperRepresentatives(mockLogger, mockConfig, [
+      { address: senderBase58, voteCount: 100, isJobs: false } as never,
+    ]);
+    hydrateSuperRepresentatives(mockLogger, nileConfig, [
+      { address: recipientBase58, voteCount: 50, isJobs: false } as never,
+    ]);
+
+    const mainnetList = await getTronSuperRepresentatives(mockLogger, mockConfig);
+    const nileList = await getTronSuperRepresentatives(mockLogger, nileConfig);
+
+    expect(mainnetList.map(w => w.address)).toEqual([senderBase58]);
+    expect(nileList.map(w => w.address)).toEqual([recipientBase58]);
   });
 
   it("getNextVotingDate returns a Date built from the API's num", async () => {
@@ -1377,7 +1418,7 @@ describe("super representatives", () => {
   });
 
   it("getTronSuperRepresentativeData applies max and computes totalVotes", async () => {
-    hydrateSuperRepresentatives(mockLogger, [
+    hydrateSuperRepresentatives(mockLogger, mockConfig, [
       { address: senderBase58, voteCount: 100, isJobs: false } as never,
       { address: recipientBase58, voteCount: 50, isJobs: false } as never,
     ]);
@@ -1388,7 +1429,7 @@ describe("super representatives", () => {
   });
 
   it("getTronSuperRepresentativeData returns the full list when max is null", async () => {
-    hydrateSuperRepresentatives(mockLogger, [
+    hydrateSuperRepresentatives(mockLogger, mockConfig, [
       { address: senderBase58, voteCount: 100, isJobs: false } as never,
       { address: recipientBase58, voteCount: 50, isJobs: false } as never,
     ]);

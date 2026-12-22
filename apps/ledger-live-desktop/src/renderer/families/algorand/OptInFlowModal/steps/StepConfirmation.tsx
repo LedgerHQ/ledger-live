@@ -14,6 +14,7 @@ import { setDrawer } from "~/renderer/drawers/Provider";
 import { StepProps } from "../types";
 import invariant from "invariant";
 import { useTokenById } from "@features/platform-currencies";
+import { addPrefixToken } from "@ledgerhq/live-common/families/algorand/tokens";
 
 const Container = styled(Box).attrs(() => ({
   alignItems: "center",
@@ -28,12 +29,14 @@ const Container = styled(Box).attrs(() => ({
 function StepConfirmation({ optimisticOperation, error, signed, transaction }: StepProps) {
   invariant(transaction, "Transaction should be present");
 
-  const { data: token, isLoading: loading } = useTokenById(transaction.assetId!);
+  const { data: token, isLoading: loading } = useTokenById(
+    transaction.assetReference ? addPrefixToken(transaction.assetReference) : undefined,
+  );
 
   if (optimisticOperation) {
     return (
       <Container>
-        <TrackScreen category="ClaimRewards Algorand Flow" name="Step Confirmed" />
+        <TrackScreen category="OptIn Flow" name="Step Confirmed" />
         <SyncOneAccountOnMount
           reason="transaction-flow-confirmation"
           priority={10}
@@ -69,7 +72,7 @@ function StepConfirmation({ optimisticOperation, error, signed, transaction }: S
   if (error) {
     return (
       <Container shouldSpace={signed}>
-        <TrackScreen category="ClaimRewards Algorand Flow" name="Step Confirmation Error" />
+        <TrackScreen category="OptIn Flow" name="Step Confirmation Error" />
         {signed ? (
           <BroadcastErrorDisclaimer
             title={<Trans i18nKey="algorand.optIn.flow.steps.confirmation.broadcastError" />}
@@ -103,7 +106,7 @@ export function StepConfirmationFooter({
         <Button
           primary
           ml={2}
-          event="ClaimRewards Algorand Flow Step 3 View OpD Clicked"
+          event="OptIn Flow Step 3 View OpD Clicked"
           onClick={() => {
             onClose();
             if (account && concernedOperation) {

@@ -7,6 +7,7 @@ import {
   featureFlagSourceCopy,
   headerCopy,
   logCopy,
+  devicesCopy,
   overrideCopy,
 } from "./configCopy";
 import DeviceOnboarding from "./DeviceOnboarding";
@@ -96,6 +97,16 @@ describe("DeviceOnboarding", () => {
 
     expect(connect).toHaveBeenCalledTimes(1);
     expect(reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("forgets the app devices from the config tab", () => {
+    const forgetDevices = jest.fn();
+    render(<DeviceOnboarding {...buildProps({ forgetDevices })} />);
+
+    fireEvent.press(screen.getByText(headerCopy.config));
+    fireEvent.press(screen.getByText(devicesCopy.reset));
+
+    expect(forgetDevices).toHaveBeenCalledTimes(1);
   });
 
   it("toggles a feature flag param and keeps the rest of the flag", () => {

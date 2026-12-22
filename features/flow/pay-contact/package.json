@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-pay-contact",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "private": true,
   "description": "Pay tab contact flow for Ledger Wallet",
   "main": "src/index.ts",
@@ -27,6 +27,7 @@
     "@domain/entity-contact": "workspace:*",
     "@features/flow-contacts-detail": "workspace:^",
     "@features/flow-contacts-add-contact": "workspace:^",
+    "@features/platform-avatar": "workspace:^",
     "@features/platform-contacts": "workspace:^",
     "@shared/i18n": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*",
@@ -51,7 +52,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

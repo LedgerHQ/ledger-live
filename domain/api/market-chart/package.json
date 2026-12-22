@@ -1,6 +1,6 @@
 {
   "name": "@domain/api-market-chart",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Market chart RTK Query endpoints on countervaluesApi",
   "main": "src/index.ts",
@@ -26,7 +26,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "msw": "catalog:",
     "oxfmt": "catalog:",

@@ -1,6 +1,7 @@
 import fs from "fs";
 import { createRequire } from "module";
 import path from "path";
+import { datadogRspackPlugin } from "@datadog/rspack-plugin";
 import { rspack, type RspackOptions } from "@rspack/core";
 import { ReactRefreshRspackPlugin } from "@rspack/plugin-react-refresh";
 import ProcessReadGuard from "./processReadGuard.cjs";
@@ -15,6 +16,9 @@ import {
 } from "./utils.mts";
 
 const require = createRequire(import.meta.url);
+
+// Any other value makes the Datadog build plugin report each build to Datadog.
+process.env.BUILD_PLUGINS_ENV = "development";
 
 const rendererCrashHandler = path.resolve(rootFolder, "src", "renderer", "pre.ts");
 const rendererProcessShim = path.resolve(rootFolder, "src", "renderer", "bootstrap", "process.ts");
@@ -261,7 +265,7 @@ export function createRendererConfig(
         {
           test: /\.js$/,
           include:
-            /[\\/]node_modules[\\/](assert|vfile|path-browserify|randombytes|randomfill|eventsource|icon-sdk-js|util)[\\/]/,
+            /[\\/]node_modules[\\/](assert|vfile|path-browserify|randombytes|randomfill|eventsource|util)[\\/]/,
           use: [path.resolve(import.meta.dirname, "processShimLoader.cjs")],
         },
       ],
@@ -294,6 +298,10 @@ export function createRendererConfig(
       // React Fast Refresh for development
       ...(useDevServer ? [new ReactRefreshRspackPlugin()] : []),
       ...(devtool === "source-map" ? [new ProcessReadGuard()] : []),
+      // Profiles keep raw file:// script URLs: Datadog matches their source maps by debug ID only.
+      ...(devtool === "source-map"
+        ? [datadogRspackPlugin({ sourcemaps: { debugId: true }, enableGit: false })]
+        : []),
     ],
     optimization: {
       minimize: !isDev,

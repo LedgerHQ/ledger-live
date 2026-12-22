@@ -3,14 +3,14 @@ import {
   isExitDeferredToHost,
   useDeviceOnboardingRun,
   type DeviceOnboardingLeave,
+  type MachineInputKey,
+  type MachineInputs,
   type OnboardingDevice,
 } from "@features/platform-device-onboarding";
 import { useDeviceOnboardingQaToolLabels } from "../../copy/useDeviceOnboardingQaToolLabels";
 import type {
   DeviceOnboardingQaFunnelProps,
   DeviceOnboardingQaToolProps,
-  MachineInputKey,
-  MachineInputs,
   QaExit,
 } from "./DeviceOnboardingQaTool.types";
 import type { DeviceOnboardingQaToolViewProps } from "./DeviceOnboardingQaToolView.types";
@@ -21,17 +21,21 @@ const MACHINE_INPUT_KEYS = [
   "connectUnseededDevice",
 ] as const satisfies readonly MachineInputKey[];
 
-export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDevice>({
+export function useDeviceOnboardingQaToolViewModel<
+  TDevice extends OnboardingDevice,
+  THostState = void,
+>({
   port,
   renderFunnel,
   onOpenPreview,
   onBack,
   testID,
-}: DeviceOnboardingQaToolProps<TDevice>): DeviceOnboardingQaToolViewProps {
+}: DeviceOnboardingQaToolProps<TDevice, THostState>): DeviceOnboardingQaToolViewProps {
   const {
     dmk,
     connector,
     createPorts,
+    releaseRejectedConnection,
     initialMachineInputs,
     isReadOnly,
     useRunHost,
@@ -49,7 +53,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
 
   const reportExit = useCallback<DeviceOnboardingLeave>((reason, context) => {
     setExit({ reason, deviceModelId: context.deviceModelId, sessionId: context.sessionId });
-    if (!isExitDeferredToHost(reason, context)) {
+    if (!isExitDeferredToHost(reason, context, { defersSyncOffer: true })) {
       setIsFunnelOpen(false);
     }
   }, []);
@@ -65,11 +69,19 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     dmk,
     connector,
     createPorts,
+    releaseRejectedConnection,
     leaveOnboarding,
     flags: machineInputs,
+    defersSyncOffer: true,
   });
-  const runHost = useRunHost(run);
-  const closeFirmwareHandover = runHost ? runHost.closeFirmwareHandover : undefined;
+  const host = useRunHost(run, connector);
+  const closeFirmwareHandover =
+    typeof host === "object" &&
+    host !== null &&
+    "closeFirmwareHandover" in host &&
+    typeof host.closeFirmwareHandover === "function"
+      ? (host.closeFirmwareHandover as () => void)
+      : undefined;
   const {
     connect,
     reset,
@@ -82,6 +94,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
     state,
     context,
     snapshot,
+    device,
     liveDevice,
   } = run;
 
@@ -151,9 +164,11 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
               state,
               context,
               snapshot,
+              device,
               liveDevice,
               status,
               error,
+              actorRef,
               send,
               connect,
               abortFirmwareReconnect,
@@ -175,7 +190,9 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
       state,
       context,
       snapshot,
+      device,
       liveDevice,
+      actorRef,
       send,
       connect,
       abortFirmwareReconnect,
@@ -215,7 +232,7 @@ export function useDeviceOnboardingQaToolViewModel<TDevice extends OnboardingDev
       sessionLabel: labels.exit.session,
     },
     funnel,
-    renderFunnel,
+    renderFunnel: funnelProps => renderFunnel(funnelProps, host),
     ...(onOpenPreview ? { preview: { label: labels.preview, onOpen: onOpenPreview } } : {}),
     onStart,
     testID,

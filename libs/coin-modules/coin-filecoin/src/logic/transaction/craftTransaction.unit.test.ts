@@ -1,16 +1,25 @@
 import { fetchEstimatedFees } from "../../network/api";
 import { craftTransaction } from "./craftTransaction";
+import { FILECOIN_GAS_LIMIT_PARAMETER } from "./estimateFees";
 import { combine } from "./combine";
 
 jest.mock("../../network/api");
 jest.mock("@ledgerhq/logs");
 // Mock the iso-filecoin-backed validator so synthetic test addresses pass.
-jest.mock("../../network/addresses", () => ({
-  validateAddress: (input: string) => ({
-    isValid: input !== "INVALID",
-    parsedAddress: { toString: () => input },
-  }),
-}));
+jest.mock("../../network/addresses", () => {
+  const actual = jest.requireActual("../../network/addresses");
+  return {
+    ...actual,
+    validateAddress: (input: string) => {
+      const real = actual.validateAddress(input);
+      if (real.isValid) return real;
+      return {
+        isValid: input !== "INVALID",
+        parsedAddress: { toString: () => input },
+      };
+    },
+  };
+});
 jest.mock("../../erc20/tokenAccounts", () => ({
   abiEncodeTransferParams: (_recipient: string, _amount: string) => "0xencoded",
   encodeTxnParams: (_data: string) => "encoded-params",
@@ -86,6 +95,48 @@ describe("craftTransaction", () => {
     expect(parsed.message.method).toBe(0);
   });
 
+  describe("native method choice", () => {
+    const F4_RECIPIENT = "f410fncojwmrseefktoco6rcnb3zv2eiqfli7muhvqma";
+    const ETH_RECIPIENT = "0x689c9b3232210aa9b84ef444d0ef35d11102ad1f";
+    const INVOKE_EVM = 3844450837;
+
+    const nativeIntentTo = (recipient: string) => ({
+      intentType: "transaction" as const,
+      type: "send" as const,
+      sender: "f1abjxfbp274xpdqcpuaykwkfb43omjotacm2p3za",
+      recipient,
+      amount: 1_000n,
+      asset: { type: "native" as const },
+      useAllAmount: false,
+    });
+
+    const craftedMessage = async (recipient: string) =>
+      JSON.parse((await craftTransaction(nativeIntentTo(recipient))).transaction).message;
+
+    it.each([
+      ["f1", "f1z4nykg7q6q5qnxs7h4zknhlqbqhq5jxcqm5qw4y", 0],
+      ["f410", F4_RECIPIENT, INVOKE_EVM],
+      ["0x", ETH_RECIPIENT, INVOKE_EVM],
+    ])(
+      "crafts and estimates a send to an %s recipient with method %s",
+      async (_kind, recipient, method) => {
+        const message = await craftedMessage(recipient);
+
+        expect(message.method).toBe(method);
+        expect(message.params).toBe("");
+        expect(mockedFetch).toHaveBeenLastCalledWith(
+          expect.objectContaining({ methodNum: method }),
+        );
+      },
+    );
+
+    it("targets the f410 form of a 0x recipient", async () => {
+      const message = await craftedMessage(ETH_RECIPIENT);
+
+      expect(message.to).toBe(F4_RECIPIENT);
+    });
+  });
+
   it("throws on unknown asset type (no silent native fallback)", async () => {
     const intent = {
       intentType: "transaction" as const,
@@ -100,7 +151,7 @@ describe("craftTransaction", () => {
     await expect(craftTransaction(intent)).rejects.toThrow(/Unsupported asset type/);
   });
 
-  it("fetches nonce at craft time (via fetchEstimatedFees)", async () => {
+  it("fetches the nonce when the intent has no sequence", async () => {
     const intent = {
       intentType: "transaction" as const,
       type: "send" as const,
@@ -112,8 +163,8 @@ describe("craftTransaction", () => {
     };
 
     await craftTransaction(intent);
-    // fetchEstimatedFees is called at least once: once for getNextSequence, once for gas
     expect(mockedFetch).toHaveBeenCalledTimes(2);
+    expect(mockedFetch).toHaveBeenNthCalledWith(1, { from: intent.sender, to: intent.sender });
   });
 
   it("uses custom fees when provided (skips fetchEstimatedFees for gas)", async () => {
@@ -128,7 +179,11 @@ describe("craftTransaction", () => {
     };
     const customFees = {
       value: 100n,
-      parameters: { gasFeeCap: "200", gasLimit: "500000", gasPremium: "100" },
+      parameters: {
+        gasFeeCap: "200",
+        [FILECOIN_GAS_LIMIT_PARAMETER]: "500000",
+        gasPremium: "100",
+      },
     };
 
     const crafted = await craftTransaction(intent, customFees);
@@ -172,6 +227,30 @@ describe("craftTransaction", () => {
     await expect(craftTransaction(intent)).rejects.toThrow(/Invalid sender address/);
   });
 
+  describe("nonce", () => {
+    const intent = {
+      intentType: "transaction" as const,
+      type: "send" as const,
+      sender: "f1sender",
+      recipient: "f1recipient",
+      amount: 1_000n,
+      asset: { type: "native" as const },
+      useAllAmount: false,
+    };
+
+    it.each([7n, 0n])("uses the intent sequence %s without reading the network", async sequence => {
+      const crafted = await craftTransaction({ ...intent, sequence });
+      expect(JSON.parse(crafted.transaction).message.nonce).toBe(Number(sequence));
+      expect(mockedFetch).toHaveBeenCalledTimes(1);
+      expect(mockedFetch).not.toHaveBeenCalledWith({ from: "f1sender", to: "f1sender" });
+    });
+
+    it("reads the network nonce when the sequence is undefined", async () => {
+      const crafted = await craftTransaction({ ...intent, sequence: undefined });
+      expect(JSON.parse(crafted.transaction).message.nonce).toBe(5);
+    });
+  });
+
   describe("gas fee parameters", () => {
     const intent = {
       intentType: "transaction" as const,
@@ -204,7 +283,7 @@ describe("craftTransaction", () => {
     it("estimates the gas for a partial set instead of crafting with a zero fee cap", async () => {
       const crafted = await craftTransaction(intent, {
         value: 0n,
-        parameters: { gasLimit: 700_000n },
+        parameters: { gasFeeCap: 200n, gasPremium: 100n },
       });
       const parsed = JSON.parse(crafted.transaction);
       expect(parsed.message.gasFeeCap).toBe("150000");
@@ -215,13 +294,58 @@ describe("craftTransaction", () => {
     it("uses a complete set of bigint values without estimating the gas", async () => {
       const crafted = await craftTransaction(intent, {
         value: 0n,
-        parameters: { gasFeeCap: 200n, gasLimit: 500_000n, gasPremium: 100n },
+        parameters: {
+          gasFeeCap: 200n,
+          [FILECOIN_GAS_LIMIT_PARAMETER]: 500_000n,
+          gasPremium: 100n,
+        },
       });
       const parsed = JSON.parse(crafted.transaction);
       expect(parsed.message.gasFeeCap).toBe("200");
       expect(parsed.message.gasLimit).toBe(500_000);
       expect(parsed.message.gasPremium).toBe("100");
       expect(mockedFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("estimates the gas when the set holds only the framework gasLimit", async () => {
+      const crafted = await craftTransaction(intent, {
+        value: 0n,
+        parameters: { gasFeeCap: 200n, gasLimit: 500_000n, gasPremium: 100n },
+      });
+      const parsed = JSON.parse(crafted.transaction);
+      expect(parsed.message.gasLimit).toBe(1_000_000);
+      expect(parsed.message.gasFeeCap).toBe("150000");
+      expect(mockedFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("estimates the gas when the set is complete except filecoinGasLimit", async () => {
+      await craftTransaction(intent, {
+        value: 0n,
+        parameters: { gasFeeCap: 200n, gasPremium: 100n },
+      });
+      expect(mockedFetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("signs the gas it is given and estimates nothing for the transfer", async () => {
+      const crafted = await craftTransaction(
+        { ...intent, sequence: 7n },
+        {
+          value: 0n,
+          parameters: {
+            gasFeeCap: "101",
+            [FILECOIN_GAS_LIMIT_PARAMETER]: "202",
+            gasPremium: "3",
+          },
+        },
+      );
+      const { message } = JSON.parse(crafted.transaction);
+      expect([message.gasFeeCap, message.gasLimit, message.gasPremium, message.nonce]).toEqual([
+        "101",
+        202,
+        "3",
+        7,
+      ]);
+      expect(mockedFetch).not.toHaveBeenCalled();
     });
 
     it("estimates the gas when customFees is absent", async () => {

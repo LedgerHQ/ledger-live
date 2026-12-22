@@ -46,7 +46,11 @@ export type RemovalEvent = {
   data: { action: { type: string } };
 };
 export const listeners = new Map<string, (event: RemovalEvent) => void>();
-let mockRouteParams: { pairedDeviceId?: string; wasReadOnlyAtEntry: boolean } = {
+let mockRouteParams: {
+  pairedDeviceId?: string;
+  wasReadOnlyAtEntry: boolean;
+  lockedAtStartup?: true;
+} = {
   wasReadOnlyAtEntry: true,
 };
 
@@ -104,7 +108,7 @@ jest.mock("LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter"
 export const closeFirmwareHandover = jest.fn();
 export const firmwareUpdateHandover = jest.fn();
 export const useSession = jest.mocked(useDeviceOnboardingSession);
-export const send = jest.fn();
+export const send = jest.fn((_event: { type: string }) => true);
 
 export const device = {
   deviceId: "device-id",
@@ -116,6 +120,12 @@ export const device = {
 export function doneWithSeed(seedPath: string): DeviceOnboardingSession {
   return session({
     state: "done",
+    device: {
+      sessionId: "s1",
+      name: device.deviceName,
+      modelId: device.modelId,
+      wired: device.wired,
+    },
     context: {
       onboardedOnEntry: false,
       checksPaused: false,

@@ -24,9 +24,10 @@ export const STAKE_POSITION_COPY = {
     earnMore: "Earn more",
     deactivate: "Deactivate",
     withdraw: "Withdraw",
+    deactivationOngoing: "Deactivation ongoing",
+    reactivate: "Reactivate",
   },
   notice: {
-    deactivating: "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
     missingAuthority:
       "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
     updating: "This position is updating. Some details may be out of date.",

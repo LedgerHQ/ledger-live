@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-interest-rate",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Domain entity for asset interest rates: the canonical rate shape and its APY type",
   "main": "src/index.ts",
@@ -31,7 +31,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

@@ -14,14 +14,20 @@ import { urls } from "~/config/urls";
 import { useAnalyticsOptInPrompt } from "LLD/features/AnalyticsOptInPrompt/hooks/useCommonLogic";
 import { EntryPoint } from "LLD/features/AnalyticsOptInPrompt/types/AnalyticsOptInPromptNavigator";
 import { useActivationDrawer } from "LLD/features/LedgerSyncEntryPoints/hooks/useActivationDrawer";
-import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { useWalletFeaturesConfig } from "@features/platform-feature-flags";
+import {
+  useDeviceOnboardingEntryRoute,
+  useOpensDeviceOnboarding,
+} from "LLD/features/DeviceOnboarding/entry";
 
 export function useWelcomeViewModel() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { shouldUseLazyOnboarding } = useWalletFeaturesConfig("desktop");
+  const deviceEntryRoute = useDeviceOnboardingEntryRoute();
+  const opensDeviceOnboarding = useOpensDeviceOnboarding();
 
   // URLs
   const urlReborn = useLocalizedUrl(urls.reborn);
@@ -36,18 +42,19 @@ export function useWelcomeViewModel() {
   // Redux selectors
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   const hasOnboardedDevice = useSelector(hasOnboardedDeviceSelector);
-  const trustchain = useSelector(trustchainSelector);
-  const shouldInitiallySelectDevice = useRef(hasCompletedOnboarding && !trustchain);
+  const isKeyRingMember = useSelector(selectIsKeyRingMember);
+  // Read once: the redirect must not run again when the settings change.
+  const [isRedirecting] = useState(hasCompletedOnboarding && !isKeyRingMember);
 
   // Navigation effect
   useEffect(() => {
-    if (!shouldInitiallySelectDevice.current) return;
+    if (!isRedirecting) return;
     if (shouldUseLazyOnboarding && !hasOnboardedDevice) {
-      navigate("/");
+      navigate("/", { replace: true });
     } else {
-      navigate("/onboarding/select-device");
+      navigate(deviceEntryRoute, { replace: true });
     }
-  }, [navigate, shouldUseLazyOnboarding, hasOnboardedDevice]);
+  }, [isRedirecting, navigate, shouldUseLazyOnboarding, hasOnboardedDevice, deviceEntryRoute]);
 
   // Feature flags easter egg state
   const countRef1 = useRef(0);
@@ -99,12 +106,12 @@ export function useWelcomeViewModel() {
   const handleAcceptTermsAndGetStarted = useCallback(() => {
     acceptTerms();
 
-    if (shouldUseLazyOnboarding) {
+    if (shouldUseLazyOnboarding && !opensDeviceOnboarding) {
       skipOnboarding();
     } else {
-      navigate("/onboarding/select-device");
+      navigate(deviceEntryRoute);
     }
-  }, [navigate, shouldUseLazyOnboarding, skipOnboarding]);
+  }, [navigate, deviceEntryRoute, shouldUseLazyOnboarding, opensDeviceOnboarding, skipOnboarding]);
 
   // Analytics opt-in prompt
   const {
@@ -164,6 +171,8 @@ export function useWelcomeViewModel() {
   return {
     // Translations
     t,
+
+    isRedirecting,
 
     // Navigation
     accessSettings,

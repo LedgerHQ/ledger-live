@@ -25,6 +25,7 @@ import {
 import { StepProps as SendStepProps } from "../modals/Send/types";
 import { StepProps as ReceiveStepProps } from "../modals/Receive/Body";
 import { ModularDrawerAddAccountFlowManagerProps } from "LLD/features/AddAccountDrawer/ModularDrawerAddAccountFlowManager";
+import type { AddAccountFamilyFlow } from "LLD/features/AddAccountDrawer/domain";
 import type { Features } from "@shared/feature-flags";
 import type { GetReceiveFamilyConfig } from "@features/flow-receive";
 import type { StakePositionDialogContentProps } from "LLD/features/StakePosition/types";
@@ -691,6 +692,11 @@ export type LLDCoinFamily<
   NoAssociatedAccounts?: React.ComponentType<{ t: TFunction }>;
 
   /**
+   * The family's legacy scan opens its own onboarding modal, so Add Account stays on the legacy flow
+   */
+  legacyAddAccountOnly?: boolean;
+
+  /**
    * Component banner before Account body header
    */
   StakeBanner?: React.ComponentType<{
@@ -734,6 +740,11 @@ export type LLDCoinFamily<
    * Component allowing to fully customize the add account flow in the drawer
    */
   ModularDrawerAddAccountFlowManager?: React.ComponentType<ModularDrawerAddAccountFlowManagerProps>;
+
+  /**
+   * The family's part of Add Account on the Device Intent executor, when it runs there.
+   */
+  addAccountFlow?: AddAccountFamilyFlow;
 
   /**
    * Modal opened by the `delegate` deeplink. A family without it ignores that deeplink.

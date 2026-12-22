@@ -1,27 +1,83 @@
 import React from "react";
+import { NEVER } from "rxjs";
+import {
+  CommandResultFactory,
+  DeviceModelId as DmkDeviceModelId,
+  GetAppAndVersionCommand,
+} from "@ledgerhq/device-management-kit";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { DeviceModelInfo } from "@ledgerhq/types-live";
+import { DeviceManagementKitTransport } from "@ledgerhq/live-dmk-desktop";
 import { render, screen, waitFor, withFlagOverrides, within } from "tests/testSetup";
 import { DeviceOnboardingQa } from "..";
-import { COPY } from "../screens/DeviceOnboardingQa/copy";
 import { PREVIEW_COPY } from "../screens/DeviceOnboardingQa/SetupPreview/copy";
 import { PREVIEW_MACHINE_STATES } from "../screens/DeviceOnboardingQa/SetupPreview/machineStates";
 import { PREVIEW_MODELS } from "../screens/DeviceOnboardingQa/SetupPreview/previewPorts";
 import { t } from "~/renderer/i18n/init";
 
+const mockTransportOpen = jest.fn<Promise<unknown>, []>(() => new Promise(() => undefined));
+const mockDmk = {
+  listConnectedDevices: jest.fn(() => []),
+  getConnectedDevice: jest.fn(({ sessionId }: { sessionId: string }) => ({
+    id: "nano-x-1",
+    name: "Ledger Nano X",
+    modelId: DmkDeviceModelId.NANO_X,
+    sessionId,
+    transport: "web-hid",
+  })),
+  getDeviceSessionState: jest.fn(() => NEVER),
+  disconnect: jest.fn(async () => undefined),
+  sendCommand: jest.fn(({ command }: { command: unknown }) => {
+    if (command instanceof GetAppAndVersionCommand) {
+      return Promise.resolve(CommandResultFactory({ data: { name: "BOLOS", version: "1.0.0" } }));
+    }
+    return Promise.resolve(
+      CommandResultFactory({
+        data: {
+          isBootloader: false,
+          isOsu: false,
+          seVersion: "2.2.3",
+          recoveryKeyStatus: null,
+          secureElementFlags: {
+            isOnboarded: true,
+            isInRecoveryMode: false,
+            isSecureConnectionAllowed: false,
+          },
+        },
+      }),
+    );
+  }),
+  executeDeviceAction: jest.fn(() => ({ observable: NEVER, cancel: jest.fn() })),
+};
+
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
+  ...jest.requireActual("@ledgerhq/live-dmk-desktop"),
   ConnectDeviceUIStateTypes: {},
-  DeviceManagementKitTransport: {
-    open: () => new Promise(() => undefined),
+  DeviceManagementKitTransport: class {
+    static open() {
+      return mockTransportOpen();
+    }
+    constructor(
+      readonly dmk: typeof mockDmk,
+      readonly sessionId: string,
+    ) {}
   },
   connectDevice: () => ({ subscribe: () => ({ unsubscribe: () => undefined }) }),
-  getDeviceManagementKit: () => ({ listConnectedDevices: () => [] }),
+  getDeviceManagementKit: () => mockDmk,
   webHidTransportIdentifier: "web-hid",
 }));
 
 jest.mock("@shared/lottie/web", () => ({
   Lottie: () => <div data-testid="lottie" />,
 }));
+
+function connectMockSeededDevice(sessionId: string) {
+  const Transport = DeviceManagementKitTransport as unknown as new (
+    dmk: typeof mockDmk,
+    sessionId: string,
+  ) => unknown;
+  mockTransportOpen.mockResolvedValueOnce(new Transport(mockDmk, sessionId));
+}
 
 function previewStateLabel(value: string) {
   const state = PREVIEW_MACHINE_STATES.find(option => option.value === value);
@@ -46,6 +102,11 @@ function renderQa(options: Parameters<typeof render>[1] = {}) {
 }
 
 describe("DeviceOnboardingQa", () => {
+  beforeEach(() => {
+    mockTransportOpen.mockReset();
+    mockTransportOpen.mockImplementation(() => new Promise(() => undefined));
+  });
+
   it("should show the machine input switches off when the flag params are off", () => {
     renderQa();
 
@@ -103,25 +164,22 @@ describe("DeviceOnboardingQa", () => {
     expect(preview.getByText(copy.pinDescription)).toBeVisible();
   });
 
-  it("should start the funnel as read-only when no device was onboarded", async () => {
+  it("should mount the funnel host when Connect is clicked", async () => {
     const { user } = renderQa();
 
     await user.click(screen.getByRole("button", { name: copy.connect }));
 
-    expect(await screen.findByText(`${COPY.readOnlyAtEntry}: ${COPY.yes}`)).toBeVisible();
-  });
-
-  it("should show the funnel run status while the device connection is pending", async () => {
-    const { user } = renderQa();
-
-    await user.click(screen.getByRole("button", { name: copy.connect }));
-
-    expect(await screen.findByTestId("device-onboarding-qa-status")).toHaveTextContent(
-      `${COPY.status}: connecting`,
+    expect(await screen.findByTestId("device-onboarding-flow-host")).toBeVisible();
+    expect(screen.getByTestId("device-onboarding-qa-status")).toHaveTextContent(
+      "Status: connecting",
     );
+    expect(screen.getByTestId("device-onboarding-qa-read-only")).toHaveTextContent(
+      "Read-only: yes",
+    );
+    expect(screen.getByText(t("deviceOnboarding.connection.connecting"))).toBeVisible();
   });
 
-  it("should start the funnel as not read-only when a device was onboarded", async () => {
+  it("should mount the funnel host when a device was already onboarded", async () => {
     const { user } = renderQa({
       initialState: {
         settings: {
@@ -132,17 +190,63 @@ describe("DeviceOnboardingQa", () => {
 
     await user.click(screen.getByRole("button", { name: copy.connect }));
 
-    expect(await screen.findByText(`${COPY.readOnlyAtEntry}: ${COPY.no}`)).toBeVisible();
+    expect(await screen.findByTestId("device-onboarding-flow-host")).toBeVisible();
   });
 
   it("should return to the QA panel when the funnel is closed before a device connects", async () => {
     const { user } = renderQa();
     await user.click(screen.getByRole("button", { name: copy.connect }));
-    await screen.findByText(new RegExp(COPY.readOnlyAtEntry));
+    await screen.findByTestId("device-onboarding-flow-host");
 
-    await user.click(screen.getByRole("button", { name: COPY.close }));
+    await user.click(screen.getByRole("button", { name: t("common.close") }));
 
     await waitFor(() => expect(screen.getByRole("button", { name: copy.connect })).toBeVisible());
     expect(screen.getByTestId("device-onboarding-qa-exit")).toHaveTextContent("No exit yet");
+  });
+
+  it("should leave the funnel and show the exit in the QA panel when quitting a seeded device", async () => {
+    connectMockSeededDevice("session-9");
+    const { user } = renderQa({
+      initialState: withFlagOverrides({
+        deviceOnboarding: { params: { connectSeededDevice: true } },
+      }),
+    });
+    await user.click(screen.getByRole("button", { name: copy.connect }));
+    await screen.findByTestId("device-onboarding-checks");
+
+    await user.click(screen.getByRole("button", { name: t("common.close") }));
+    await user.click(
+      await screen.findByRole("button", { name: t("deviceOnboarding.quitConfirmation.leave") }),
+    );
+
+    await waitFor(() => expect(screen.getByRole("button", { name: copy.connect })).toBeVisible());
+    expect(screen.queryByTestId("device-onboarding-flow-host")).toBeNull();
+    const exit = screen.getByTestId("device-onboarding-qa-exit");
+    expect(exit).toHaveTextContent("Reason: userQuit");
+    expect(exit).toHaveTextContent("Model: nanoX");
+    expect(exit).toHaveTextContent("Session: session-9");
+  });
+
+  it("should still report the exit in the QA panel when Apply exits is on", async () => {
+    connectMockSeededDevice("session-10");
+    const { user } = renderQa({
+      initialState: withFlagOverrides({
+        deviceOnboarding: { params: { connectSeededDevice: true } },
+      }),
+    });
+    await user.click(screen.getByRole("switch", { name: copy.applyExits }));
+    await user.click(screen.getByRole("button", { name: copy.connect }));
+    await screen.findByTestId("device-onboarding-checks");
+
+    await user.click(screen.getByRole("button", { name: t("common.close") }));
+    await user.click(
+      await screen.findByRole("button", { name: t("deviceOnboarding.quitConfirmation.leave") }),
+    );
+
+    await waitFor(() => expect(screen.getByRole("button", { name: copy.connect })).toBeVisible());
+    expect(screen.getByTestId("device-onboarding-qa-exit")).toHaveTextContent("Reason: userQuit");
+    expect(screen.getByTestId("device-onboarding-qa-exit")).toHaveTextContent(
+      "Session: session-10",
+    );
   });
 });

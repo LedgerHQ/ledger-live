@@ -1,14 +1,23 @@
 /**
  * @jest-environment jsdom
  */
-import { CommandResultFactory, DeviceModelId } from "@ledgerhq/device-management-kit";
+import { CommandResultFactory, DeviceModelId, DeviceStatus } from "@ledgerhq/device-management-kit";
 import { act, renderHook } from "@testing-library/react";
-import { NEVER, Subject } from "rxjs";
+import { Subject } from "rxjs";
 import { settle } from "./__tests__/actorHarness";
-import { handoverScript, os, unseeded } from "./__tests__/machineHarness";
+import {
+  handoverScript,
+  os,
+  passingChecks,
+  seeded,
+  stepChanged,
+  unseeded,
+} from "./__tests__/machineHarness";
 import type { DeviceOnboardingPorts } from "./ports";
 import { createFakeOnboardingDmk, type OnboardingDmkScript } from "./tests/fakeDmk";
 import { createOsVersionResponse } from "./tests/osVersionResponse";
+import { createSessionStream } from "./tests/testStream";
+import { OnboardingStep } from "./types";
 import type {
   DeviceOnboardingConnection,
   DeviceOnboardingConnectionEvent,
@@ -38,13 +47,21 @@ const welcomeScript: OnboardingDmkScript = {
 
 type HarnessOptions = {
   script?: OnboardingDmkScript;
+  offerSync?: boolean;
+  defersSyncOffer?: boolean;
   openSession?: () => Promise<void>;
 };
 
-function createHarness({ script = welcomeScript, openSession }: HarnessOptions = {}) {
+function createHarness({
+  script = welcomeScript,
+  openSession,
+  offerSync = false,
+  defersSyncOffer,
+}: HarnessOptions = {}) {
   const fake = createFakeOnboardingDmk(script);
   const disconnect = jest.fn(async () => undefined);
-  Object.assign(fake.dmk, { getDeviceSessionState: () => NEVER, disconnect });
+  const session = createSessionStream();
+  Object.assign(fake.dmk, { getDeviceSessionState: () => session.events, disconnect });
 
   const connectionEvents = new Subject<DeviceOnboardingConnectionEvent>();
   const requests: DeviceOnboardingConnectRequest[] = [];
@@ -67,6 +84,7 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
     currentSessionId: () => connection.sessionId,
     closeSession,
   });
+  const releaseRejected = jest.fn(async (_connection: DeviceOnboardingConnection) => undefined);
   const leaveOnboarding = jest.fn();
   const connection: DeviceOnboardingConnection = {
     dmk: fake.dmk,
@@ -80,8 +98,10 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
       dmk: fake.dmk,
       connector,
       createPorts,
+      releaseRejectedConnection: releaseRejected,
       leaveOnboarding,
-      flags: { offerSync: false, connectUnseededDevice: true, connectSeededDevice: false },
+      flags: { offerSync, connectUnseededDevice: true, connectSeededDevice: offerSync },
+      defersSyncOffer,
     }),
   );
   const emit = async (event: DeviceOnboardingConnectionEvent) => {
@@ -100,10 +120,12 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
     connection,
     connectionTo,
     connectionEvents,
+    session,
     requests,
     emit,
     closeSession,
     disconnect,
+    releaseRejected,
     leaveOnboarding,
     fake,
   };
@@ -215,6 +237,7 @@ describe("useDeviceOnboardingRun", () => {
           currentSessionId: () => "session-1",
           closeSession: jest.fn(),
         }),
+        releaseRejectedConnection: jest.fn(async () => undefined),
         leaveOnboarding: jest.fn(),
         flags: { offerSync: false, connectUnseededDevice: true, connectSeededDevice: false },
       }),
@@ -344,8 +367,75 @@ describe("useDeviceOnboardingRun", () => {
     expect(result.current.device?.sessionId).toBe("session-2");
   });
 
+  it("should clear the device when it disconnects during a deferred unseeded exit", async () => {
+    const { result, connection, emit, connectionEvents, session, leaveOnboarding } = createHarness({
+      script: { ...welcomeScript, ...passingChecks },
+    });
+    act(() => result.current.connect());
+    await emit({ type: "connected", connection });
+    act(() => {
+      result.current.send({ type: "CONTINUE" });
+    });
+    await act(() => settle());
+    act(() => {
+      result.current.send({ type: "CONTINUE" });
+      result.current.send(stepChanged(OnboardingStep.NewDevice));
+      result.current.send(stepChanged(OnboardingStep.Ready, { isOnboarded: true }));
+    });
+    await act(() => settle());
+    expect(result.current.state).toBe("done");
+    expect(result.current.device?.sessionId).toBe(connection.sessionId);
+    expect(connectionEvents.observed).toBe(false);
+
+    act(() => session.set(DeviceStatus.NOT_CONNECTED));
+
+    expect(result.current.device).toBeNull();
+    expect(session.watched).toBe(false);
+    expect(result.current.status).toBe("running");
+    expect(result.current.exit?.reason).toBe("completed");
+    expect(leaveOnboarding).toHaveBeenCalledTimes(1);
+  });
+
+  describe("with a seeded device that offers Ledger Sync", () => {
+    async function reachSyncOffer(defersSyncOffer: boolean) {
+      const harness = createHarness({
+        script: { osVersion: [os(seeded)], ...passingChecks },
+        offerSync: true,
+        defersSyncOffer,
+      });
+      act(() => harness.result.current.adopt(harness.connection));
+      await act(() => settle());
+      act(() => {
+        harness.result.current.send({ type: "CONTINUE" });
+      });
+      await act(() => settle());
+      act(() => {
+        harness.result.current.send({ type: "CONTINUE" });
+      });
+      await act(() => settle());
+      return harness;
+    }
+
+    it("keeps the run open for the host when the host shows the offer", async () => {
+      const { result, leaveOnboarding, session } = await reachSyncOffer(true);
+
+      expect(leaveOnboarding).toHaveBeenCalledWith("offerLedgerSync", expect.anything());
+      expect(result.current.state).toBe("syncOffer");
+      expect(result.current.status).toBe("running");
+      expect(session.watched).toBe(true);
+    });
+
+    it("exits the run when the app takes the offer itself", async () => {
+      const { result, leaveOnboarding, session } = await reachSyncOffer(false);
+
+      expect(leaveOnboarding).toHaveBeenCalledWith("offerLedgerSync", expect.anything());
+      expect(result.current.status).toBe("exited");
+      expect(session.watched).toBe(false);
+    });
+  });
+
   it("leaves through the host when the user quits, and reports the exit", async () => {
-    const { result, connection, leaveOnboarding } = createHarness();
+    const { result, connection, leaveOnboarding, session } = createHarness();
     act(() => result.current.adopt(connection));
     await act(() => settle());
 
@@ -357,6 +447,7 @@ describe("useDeviceOnboardingRun", () => {
     expect(leaveOnboarding).toHaveBeenCalledWith("userQuit", expect.objectContaining({}));
     expect(result.current.status).toBe("exited");
     expect(result.current.exit?.reason).toBe("userQuit");
+    expect(session.watched).toBe(false);
   });
 
   it("closes the session and goes back to idle when it is reset", async () => {
@@ -428,8 +519,8 @@ describe("useDeviceOnboardingRun", () => {
       expect(result.current.state).toBe("awaitingSessionAfterFirmwareUpdate");
     });
 
-    it("refuses another device", async () => {
-      const { result, emit, connectionTo, disconnect } = await handedOver();
+    it("refuses another device and releases it through the host", async () => {
+      const { result, emit, connectionTo, releaseRejected, fake } = await handedOver();
       act(() => result.current.reconnectAfterUpdate());
       await act(() => settle());
 
@@ -444,7 +535,10 @@ describe("useDeviceOnboardingRun", () => {
       });
 
       expect(result.current.error).toBe("Unable to reconnect to the device");
-      expect(disconnect).toHaveBeenCalledWith({ sessionId: "session-2" });
+      expect(releaseRejected).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "session-2" }),
+      );
+      expect(fake.dmk.disconnect).not.toHaveBeenCalledWith({ sessionId: "session-2" });
     });
 
     it("drops the run when the user leaves while the update reconnection is pending", async () => {
@@ -458,6 +552,31 @@ describe("useDeviceOnboardingRun", () => {
       expect(result.current.status).toBe("idle");
       expect(result.current.state).toBeNull();
       expect(result.current.liveDevice).toBeNull();
+    });
+
+    it("does not throw while replacing a ready connection during an async closeSession", async () => {
+      const { result, emit, connectionTo, closeSession } = await handedOver();
+      const rebooted = { ...stax, deviceId: "new-ble", deviceName: "1A2B" };
+      act(() => result.current.reconnectAfterUpdate());
+      await act(() => settle());
+      await emit({ type: "connected", connection: connectionTo("session-2", rebooted) });
+
+      let finishClose: () => void = () => undefined;
+      closeSession.mockImplementationOnce(
+        () =>
+          new Promise<undefined>(resolve => {
+            finishClose = () => resolve(undefined);
+          }),
+      );
+
+      act(() => result.current.adopt(connectionTo("session-3", rebooted)));
+      expect(() => result.current.sendableEvents).not.toThrow();
+
+      await act(async () => {
+        finishClose();
+        await settle();
+      });
+      expect(result.current.device?.sessionId).toBe("session-3");
     });
   });
 });

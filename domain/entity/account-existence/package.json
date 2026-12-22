@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-account-existence",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Account existence entity: whether an account was ever used",
   "main": "src/index.ts",
@@ -34,7 +34,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

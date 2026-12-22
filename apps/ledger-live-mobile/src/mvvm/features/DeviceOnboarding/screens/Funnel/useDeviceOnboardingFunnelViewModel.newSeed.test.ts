@@ -139,20 +139,46 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(resetNavigation).not.toHaveBeenCalled();
   });
 
-  it("should offer Ledger Sync before the success karaoke of a new seed, after Recover is skipped", () => {
-    useSession.mockReturnValue(doneWithSeed("newSeed"));
-    const { result, store } = renderFunnelWithSyncOffer(recoverEnabled);
+  const recoverExits = ["onSkip", "onRemindLater"] as const;
 
-    expect(navigate).not.toHaveBeenCalled();
-    expect(result.current.status).toBe("recoverNewSeed");
+  it.each(recoverExits)(
+    "should offer Ledger Sync once after Recover %s when the device stays connected",
+    exit => {
+      useSession.mockReturnValue(doneWithSeed("newSeed"));
+      const { result, store, rerender } = renderFunnelWithSyncOffer(recoverEnabled);
 
-    act(() => recoverOf(result.current).onSkip());
+      expect(navigate).not.toHaveBeenCalled();
+      act(() => recoverOf(result.current)[exit]());
 
-    expect(navigate).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith(ScreenName.DeviceOnboardingSyncOffer, syncOfferParams);
-    expect(result.current.status).toBe("success");
-    expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
-  });
+      expect(navigate).toHaveBeenCalledWith(ScreenName.DeviceOnboardingSyncOffer, syncOfferParams);
+      expect(result.current.status).toBe("success");
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+
+      rerender(undefined);
+      expect(navigate).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(recoverExits)(
+    "should skip Ledger Sync after Recover %s when the device disconnects during Recover",
+    exit => {
+      const connected = doneWithSeed("newSeed");
+      useSession.mockReturnValue(connected);
+      const { result, rerender } = renderFunnelWithSyncOffer(recoverEnabled);
+      expect(result.current.status).toBe("recoverNewSeed");
+
+      useSession.mockReturnValue({ ...connected, device: null });
+      rerender(undefined);
+      act(() => recoverOf(result.current)[exit]());
+
+      expect(result.current.status).toBe("success");
+      expect(navigate).not.toHaveBeenCalled();
+
+      useSession.mockReturnValue(connected);
+      rerender(undefined);
+      expect(navigate).not.toHaveBeenCalled();
+    },
+  );
 
   it("should complete a new seed on the success tap after Ledger Sync", () => {
     useSession.mockReturnValue(doneWithSeed("newSeed"));
@@ -518,7 +544,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     const { result } = renderFunnel();
     const preventDefault = jest.fn();
 
-    act(() => setupOf(result.current).onQuit());
+    act(() => setupOf(result.current).onQuit?.());
     expect(result.current.quitConfirmation?.isOpen).toBe(true);
 
     act(() => {
@@ -569,7 +595,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(send).toHaveBeenCalledWith({ type: "QUIT" });
   });
 
-  it("should show the restore step on Setup when the deviceOnboarding flag hides Recover", () => {
+  it("should still show Recover restore when the deviceOnboarding flag hides the Recover pitch", () => {
     useSession.mockReturnValue(
       session({
         state: "deviceSetup.restoreRecover",
@@ -583,7 +609,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       }),
     });
 
-    expect(result.current.status).toBe("setup");
+    expect(result.current.status).toBe("recoverRestore");
     expect(send).not.toHaveBeenCalledWith({ type: "PAUSE_POLLING" });
   });
 

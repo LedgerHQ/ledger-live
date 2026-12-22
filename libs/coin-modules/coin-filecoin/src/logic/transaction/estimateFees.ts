@@ -1,7 +1,7 @@
 import type { FeeEstimation, TransactionIntent } from "@ledgerhq/coin-module-framework/api/index";
 import { log } from "@ledgerhq/logs";
 import { abiEncodeTransferParams, encodeTxnParams } from "../../erc20/tokenAccounts";
-import { convertAddressFilToEth, validateAddress } from "../../network/addresses";
+import { convertAddressFilToEth, isFilEthAddress, validateAddress } from "../../network/addresses";
 import { BroadcastBlockIncl } from "../../types";
 import { fetchEstimatedFees } from "../../network/api";
 
@@ -10,15 +10,17 @@ import { fetchEstimatedFees } from "../../network/api";
 const METHOD_TRANSFER = 0;
 const METHOD_INVOKE_EVM = 3844450837;
 
-// Default fallback fee used when token simulation fails due to zero native balance.
-// This is a best-effort estimate; the actual fee will be validated at sign time.
+// Not `gasLimit`: the generic framework overwrites that key before crafting.
+export const FILECOIN_GAS_LIMIT_PARAMETER = "filecoinGasLimit";
+
+// Marks the fallback below, which validateIntent rejects so that no one confirms or signs it.
+export const FILECOIN_ESTIMATION_FAILED_PARAMETER = "filecoinEstimationFailed";
+
+// Default fallback fee used when token simulation fails due to zero native balance. It carries no
+// gas set, so craftTransaction never signs it.
 const DEFAULT_FEE_FALLBACK: FeeEstimation = {
   value: 100_000_000_000n,
-  parameters: {
-    gasFeeCap: "100000",
-    gasLimit: "1000000",
-    gasPremium: "1000",
-  },
+  parameters: { [FILECOIN_ESTIMATION_FAILED_PARAMETER]: true },
 };
 
 type FeeRequestParams = {
@@ -71,7 +73,10 @@ function buildNativeFeeRequest(intent: TransactionIntent): FeeRequestParams {
   const recipientValidation = validateAddress(intent.recipient ?? "");
   return {
     to: recipientValidation.isValid ? recipientValidation.parsedAddress.toString() : undefined,
-    methodNum: METHOD_TRANSFER,
+    methodNum:
+      recipientValidation.isValid && isFilEthAddress(recipientValidation.parsedAddress)
+        ? METHOD_INVOKE_EVM
+        : METHOD_TRANSFER,
     value: intent.amount.toString(),
   };
 }
@@ -119,7 +124,7 @@ export async function estimateFees(
       value: gasFeeCap * gasLimit,
       parameters: {
         gasFeeCap: fees.gas_fee_cap,
-        gasLimit: String(fees.gas_limit),
+        [FILECOIN_GAS_LIMIT_PARAMETER]: String(fees.gas_limit),
         gasPremium: fees.gas_premium,
       },
     };

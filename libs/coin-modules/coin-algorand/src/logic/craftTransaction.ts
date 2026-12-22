@@ -12,13 +12,15 @@ import {
   makePaymentTxnWithSuggestedParamsFromObject,
 } from "algosdk";
 import type { AlgorandContext, AlgorandCoinConfig } from "../config";
+import { AlgorandAssetIdNotSet } from "../errors";
 import { getTransactionParams } from "../network";
-import type { AlgorandMemo } from "../types";
-import { estimateFees } from "./estimateFees";
+import type { AlgorandMemo, AlgorandOperationMode } from "../types";
+import { isAsaAsset } from "./common";
 
 export type CraftedAlgorandTransaction = {
   serializedTransaction: string;
   txPayload: Record<string, unknown>;
+  fees: bigint;
 };
 
 /**
@@ -59,7 +61,7 @@ export async function craftTransaction(
     ? makeAssetTransferTxnWithSuggestedParamsFromObject({
         sender,
         receiver: recipient,
-        amount: Number(amount),
+        amount,
         assetIndex: Number(assetId),
         suggestedParams,
         ...(note ? { note } : {}),
@@ -67,7 +69,7 @@ export async function craftTransaction(
     : makePaymentTxnWithSuggestedParamsFromObject({
         sender,
         receiver: recipient,
-        amount: Number(amount),
+        amount,
         suggestedParams,
         ...(note ? { note } : {}),
       });
@@ -78,6 +80,7 @@ export async function craftTransaction(
   return {
     serializedTransaction,
     txPayload: algoTxn as unknown as Record<string, unknown>,
+    fees: algoTxn.fee,
   };
 }
 
@@ -86,6 +89,7 @@ export async function craftTransaction(
  * @param sender - The sender address (also recipient for opt-in)
  * @param assetId - The ASA token ID to opt into
  * @param fees - Optional fee override
+ * @param memo - Optional note
  * @returns Serialized unsigned transaction
  */
 export async function craftOptInTransaction(
@@ -93,14 +97,59 @@ export async function craftOptInTransaction(
   sender: string,
   assetId: string,
   fees?: bigint,
+  memo?: string,
 ): Promise<CraftedAlgorandTransaction> {
   return craftTransaction(config, {
     sender,
     recipient: sender, // Opt-in sends to self
     amount: 0n,
+    memo,
     assetId,
     fees,
   });
+}
+
+export async function craftIntent(
+  config: AlgorandCoinConfig,
+  transactionIntent: TransactionIntent<AlgorandMemo>,
+  fees?: bigint,
+): Promise<CraftedAlgorandTransaction> {
+  if (!isSendTransactionIntent(transactionIntent)) {
+    throw new Error("Only transaction intents are supported");
+  }
+
+  const memo = transactionIntent.memo?.type === "string" ? transactionIntent.memo.value : undefined;
+
+  const assetId = isAsaAsset(transactionIntent.asset)
+    ? transactionIntent.asset.assetReference
+    : undefined;
+
+  const mode = (transactionIntent.type || "send") as AlgorandOperationMode;
+
+  switch (mode) {
+    case "send":
+      if (transactionIntent.asset.type !== "native" && !assetId) {
+        throw new AlgorandAssetIdNotSet();
+      }
+
+      return craftTransaction(config, {
+        sender: transactionIntent.sender,
+        recipient: transactionIntent.recipient,
+        amount: transactionIntent.amount,
+        memo,
+        assetId,
+        fees,
+      });
+    case "optIn":
+      if (!assetId) {
+        throw new AlgorandAssetIdNotSet();
+      }
+      return craftOptInTransaction(config, transactionIntent.sender, assetId, fees, memo);
+    default: {
+      const unsupportedMode: never = mode;
+      throw new Error(`Unsupported Algorand intent type: ${String(unsupportedMode)}`);
+    }
+  }
 }
 
 export async function craftApiTransaction(
@@ -108,26 +157,7 @@ export async function craftApiTransaction(
   transactionIntent: TransactionIntent<AlgorandMemo>,
   customFees?: FeeEstimation,
 ): Promise<CraftedTransaction> {
-  if (!isSendTransactionIntent(transactionIntent)) {
-    throw new Error("Only send transaction intent is supported");
-  }
-
-  const config = await context.config();
-  const fees = customFees?.value ?? (await estimateFees(context)).value;
-
-  const memo = transactionIntent.memo?.type === "string" ? transactionIntent.memo.value : undefined;
-
-  const assetId =
-    transactionIntent.asset.type === "asa" ? transactionIntent.asset.assetReference : undefined;
-
-  const result = await craftTransaction(config, {
-    sender: transactionIntent.sender,
-    recipient: transactionIntent.recipient,
-    amount: transactionIntent.amount,
-    memo,
-    assetId,
-    fees,
-  });
+  const result = await craftIntent(await context.config(), transactionIntent, customFees?.value);
 
   return {
     transaction: result.serializedTransaction,

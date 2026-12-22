@@ -4,7 +4,7 @@ import type {
   Page,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { fetchTxs, fetchERC20Transactions } from "../../network/api";
-import { convertAddressFilToEth } from "../../network/addresses";
+import { getTokenQueryAddress } from "../tokenQueryAddress";
 import { TxStatus, type TransactionResponse, type ERC20Transfer } from "../../types";
 
 // Cursor encodes pagination state for both native and ERC-20 streams separately.
@@ -17,14 +17,23 @@ type FilecoinCursor = {
 
 const PAGE_LIMIT = 50;
 
+// The native and ERC-20 histories are indexed separately, so an operation can show up after a newer
+// one of the other stream. An incremental read starts this many blocks below `minHeight` to pick it
+// up, the same window the legacy sync replays.
+export const REPLAY_WINDOW_BLOCKS = 1200;
+
+function startHeight(minHeight: number): number {
+  return minHeight > 0 ? Math.max(0, minHeight - REPLAY_WINDOW_BLOCKS) : 0;
+}
+
 function parseCursor(cursor: string | undefined, minHeight: number): FilecoinCursor {
   if (!cursor) {
-    return { nativeOffset: 0, tokenOffset: 0, fromHeight: minHeight };
+    return { nativeOffset: 0, tokenOffset: 0, fromHeight: startHeight(minHeight) };
   }
   try {
     return JSON.parse(cursor) as FilecoinCursor;
   } catch {
-    return { nativeOffset: 0, tokenOffset: 0, fromHeight: minHeight };
+    return { nativeOffset: 0, tokenOffset: 0, fromHeight: startHeight(minHeight) };
   }
 }
 
@@ -79,17 +88,18 @@ function mapNativeOperations(
   return items;
 }
 
-// Maps ERC-20 transactions into operations. ERC-20 records use ETH-format (0x)
-// addresses, so we compare against ethAddr (the address used to query the endpoint).
+// Maps ERC-20 transactions into operations. The indexer names the parties in the
+// form it was queried with, so they are matched against the FIL and the 0x forms.
 function mapTokenOperations(
   address: string,
-  ethAddr: string,
+  ethAddr: string | null,
   txs: ERC20Transfer[],
   startIndex: number,
 ): Operation[] {
   const items: Operation[] = [];
   let opIndex = startIndex;
-  const ethAddrLower = ethAddr.toLowerCase();
+  const own = new Set([address.toLowerCase()]);
+  if (ethAddr) own.add(ethAddr.toLowerCase());
 
   for (const tx of txs) {
     const { to, from, tx_hash, tx_cid, amount, height, timestamp, status, contract_address } = tx;
@@ -97,10 +107,20 @@ function mapTokenOperations(
     const date = new Date(timestamp * 1000);
     const value = BigInt(amount);
     const failed = status !== TxStatus.Ok;
-    const asset = { type: "erc20" as const, assetReference: contract_address.toLowerCase() };
+    const asset = {
+      type: "erc20" as const,
+      assetReference: contract_address.toLowerCase(),
+      assetOwner: address,
+    };
     const block = { height, hash: "", time: date };
+    const detailsFor = (ledgerOpType: "IN" | "OUT") => ({
+      ledgerOpType,
+      assetAmount: value.toString(),
+      assetSenders: [from],
+      assetRecipients: [to],
+    });
 
-    if (ethAddrLower === from.toLowerCase()) {
+    if (own.has(from.toLowerCase())) {
       items.push({
         id: `${address}-${hash}-OUT-${opIndex}`,
         type: "OUT",
@@ -108,12 +128,13 @@ function mapTokenOperations(
         recipients: [to],
         value,
         asset,
+        details: detailsFor("OUT"),
         tx: { hash, block, fees: 0n, feesAsset: { type: "native" }, date, failed },
       });
       opIndex++;
     }
 
-    if (ethAddrLower === to.toLowerCase()) {
+    if (own.has(to.toLowerCase())) {
       items.push({
         id: `${address}-${hash}-IN-${opIndex}`,
         type: "IN",
@@ -121,6 +142,7 @@ function mapTokenOperations(
         recipients: [to],
         value,
         asset,
+        details: detailsFor("IN"),
         tx: { hash, block, fees: 0n, feesAsset: { type: "native" }, date, failed },
       });
       opIndex++;
@@ -141,24 +163,13 @@ export async function listOperations(
   const nativeResp = await fetchTxs(address, cur.fromHeight, cur.nativeOffset, limit);
   const nativeTxs = nativeResp.txs ?? [];
 
-  // Fetch ERC-20 transactions — convert FIL address to Ethereum-compatible address first.
-  // address may not be convertible (e.g. f1/f3 secp256k1 without delegated counterpart).
-  let ethAddr: string | null = null;
-  try {
-    ethAddr = convertAddressFilToEth(address);
-  } catch {
-    ethAddr = null;
-  }
-
-  const tokenTxs = ethAddr
-    ? ((await fetchERC20Transactions(ethAddr, cur.fromHeight, cur.tokenOffset, limit)).txs ?? [])
-    : [];
+  const { query, ethAddr } = getTokenQueryAddress(address);
+  const tokenResp = await fetchERC20Transactions(query, cur.fromHeight, cur.tokenOffset, limit);
+  const tokenTxs = tokenResp.txs ?? [];
 
   // tokenOpIndex continues from the native op count to avoid ID collisions
   const nativeItems = mapNativeOperations(address, nativeTxs, 0);
-  const tokenItems = ethAddr
-    ? mapTokenOperations(address, ethAddr, tokenTxs, nativeItems.length)
-    : [];
+  const tokenItems = mapTokenOperations(address, ethAddr, tokenTxs, nativeItems.length);
 
   // Merge and sort descending by date
   const items = [...nativeItems, ...tokenItems];

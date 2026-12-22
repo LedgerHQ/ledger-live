@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-polkadot",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "private": true,
   "sideEffects": false,
   "description": "Ledger Hardware Wallet Polkadot Application API",
@@ -50,7 +50,6 @@
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "rimraf": "4.4.1",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "oxlint": "catalog:"
   },

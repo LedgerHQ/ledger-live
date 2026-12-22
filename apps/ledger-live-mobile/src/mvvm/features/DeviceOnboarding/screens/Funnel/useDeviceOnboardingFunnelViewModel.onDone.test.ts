@@ -159,7 +159,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     const screen = result.current;
     if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
 
-    act(() => screen.unseededIntroKaraoke.onClose());
+    act(() => screen.unseededIntroKaraoke.onClose?.());
 
     expect(send).not.toHaveBeenCalled();
     expect(result.current.quitConfirmation?.isOpen).toBe(true);
@@ -240,7 +240,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
     expect(screen.unseededIntroKaraoke.suspendSheets).toBe(false);
 
-    act(() => screen.unseededIntroKaraoke.onClose());
+    act(() => screen.unseededIntroKaraoke.onClose?.());
 
     const confirming = result.current;
     if (confirming.status !== "unseededIntroKaraoke") throw new Error(confirming.status);
@@ -260,7 +260,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     const screen = result.current;
     if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
 
-    act(() => screen.unseededIntroKaraoke.onClose());
+    act(() => screen.unseededIntroKaraoke.onClose?.());
     expect(result.current.quitConfirmation?.isOpen).toBe(true);
 
     useSession.mockReturnValue(
@@ -435,7 +435,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     );
     const { result } = renderHook(() => useDeviceOnboardingFunnelViewModel());
 
-    act(() => setupOf(result.current).onQuit());
+    act(() => setupOf(result.current).onQuit?.());
 
     expect(send).not.toHaveBeenCalled();
     expect(result.current.quitConfirmation?.isOpen).toBe(true);
@@ -645,7 +645,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     const screen = result.current;
     if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
 
-    act(() => screen.unseededIntroKaraoke.onClose());
+    act(() => screen.unseededIntroKaraoke.onClose?.());
     act(() => result.current.quitConfirmation?.onContinue());
 
     expect(send).not.toHaveBeenCalled();
@@ -666,7 +666,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     const screen = result.current;
     if (screen.status !== "unseededIntroKaraoke") throw new Error(screen.status);
 
-    act(() => screen.unseededIntroKaraoke.onClose());
+    act(() => screen.unseededIntroKaraoke.onClose?.());
     act(() => {
       result.current.quitConfirmation?.onLeave();
       result.current.quitConfirmation?.onLeave();

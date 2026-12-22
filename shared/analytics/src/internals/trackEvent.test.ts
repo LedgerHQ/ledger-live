@@ -5,6 +5,7 @@ import {
   setPropsFilter,
 } from "../registry";
 import type { Analytics, LoggableEvent, Props } from "../types";
+import { overrideExtraProps } from "../overrideExtraProps";
 import { analyticsEvents$ } from "./eventLog";
 import { trackEvent } from "./trackEvent";
 
@@ -102,6 +103,50 @@ describe("trackEvent", () => {
       expect(analyticsClient.track).toHaveBeenCalledWith("Collision", {
         platform: "desktop",
       });
+    });
+
+    it("lets the props an event names win over the extras, and does not send the reserved prop", async () => {
+      const analyticsClient = createAnalyticsClient();
+      setAnalytics(analyticsClient);
+      setExtraPropsFn(() => ({ platform: "desktop", appVersion: "1.2.3" }));
+
+      await trackEvent({
+        kind: "track",
+        eventName: "Override",
+        props: overrideExtraProps({ platform: "lld", appVersion: "caller" }, ["platform"]),
+      });
+
+      expect(analyticsClient.track).toHaveBeenCalledWith("Override", {
+        platform: "lld",
+        appVersion: "1.2.3",
+      });
+    });
+
+    it("keeps an overridden prop in the event properties without the extras", async () => {
+      setAnalytics(createAnalyticsClient());
+      setExtraPropsFn(() => ({ platform: "desktop" }));
+
+      await trackEvent({
+        kind: "track",
+        eventName: "Override",
+        props: overrideExtraProps({ platform: "lld" }, ["platform"]),
+      });
+
+      expect(events[0]?.eventPropertiesWithoutExtra).toEqual({ platform: "lld" });
+    });
+
+    it("ignores a named prop that the event does not carry", async () => {
+      const analyticsClient = createAnalyticsClient();
+      setAnalytics(analyticsClient);
+      setExtraPropsFn(() => ({ platform: "desktop" }));
+
+      await trackEvent({
+        kind: "track",
+        eventName: "Override",
+        props: { overrideExtraProps: "platform" },
+      });
+
+      expect(analyticsClient.track).toHaveBeenCalledWith("Override", { platform: "desktop" });
     });
 
     it("uses mandatory extra props for mandatory events", async () => {

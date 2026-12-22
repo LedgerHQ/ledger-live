@@ -1,46 +1,43 @@
-import {
-  memberCredentialsSelector,
-  trustchainSelector,
-} from "@ledgerhq/ledger-key-ring-protocol/store";
+import { selectKeyRingSession } from "@features/platform-key-ring";
+import { selectHasKeyRingMemberKey, selectIsKeyRingMember } from "@domain/entity-key-ring";
 import { useSelector } from "~/context/hooks";
-import { useTrustchainSdk } from "./useTrustchainSdk";
+import { useKeyRingClient } from "./useKeyRingClient";
+import { useLedgerSyncBackends } from "./useLedgerSyncBackends";
 import { useQuery } from "@tanstack/react-query";
-import { QueryKey } from "./type.hooks";
+import { ErrorType, QueryKey } from "./type.hooks";
 import { useLifeCycle } from "./useLifeCycle";
-import { useEffect } from "react";
-import { TrustchainNotFound } from "@ledgerhq/ledger-key-ring-protocol/errors";
+import { useEffect, useMemo } from "react";
 
 export function useGetMembers() {
-  const sdk = useTrustchainSdk();
-  const trustchain = useSelector(trustchainSelector);
-  const memberCredentials = useSelector(memberCredentialsSelector);
+  const client = useKeyRingClient();
+  const session = useSelector(selectKeyRingSession);
+  const isMember = useSelector(selectIsKeyRingMember);
+  const hasMemberKey = useSelector(selectHasKeyRingMemberKey);
+  const { keyRingApiBaseUrl } = useLedgerSyncBackends();
+  // Changes with the key of the key tree, so a rotation refetches the members.
+  const streamRef = useMemo(() => client.getStream(session)?.ref ?? null, [client, session]);
 
   const { handleError } = useLifeCycle();
 
   function getMembers() {
-    if (!memberCredentials) {
+    if (!hasMemberKey) {
+      // No member key and no key tree: useLifeCycle resets Ledger Sync on this message.
+      if (!isMember) throw new Error(ErrorType.NULL);
       return;
     }
 
-    if (!trustchain) {
-      throw new TrustchainNotFound();
-    }
-
-    try {
-      return sdk.getMembers(trustchain, memberCredentials);
-    } catch (e) {
-      throw e as Error;
-    }
+    return client.listMembers(session);
   }
 
   const memberHook = useQuery({
-    queryKey: [QueryKey.getMembers, trustchain],
+    // The backend is part of the key: a flag environment change rebuilds the client.
+    queryKey: [QueryKey.getMembers, keyRingApiBaseUrl, streamRef],
     queryFn: () => getMembers(),
     refetchOnMount: true,
     refetchOnReconnect: true,
     refetchOnWindowFocus: true,
     retry: false,
-    enabled: !!trustchain && !!memberCredentials,
+    enabled: isMember && hasMemberKey,
   });
 
   useEffect(() => {

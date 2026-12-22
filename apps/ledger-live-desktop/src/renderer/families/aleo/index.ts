@@ -1,6 +1,7 @@
 import AccountBalanceSummaryFooter from "./AccountBalanceSummaryFooter";
 import AccountBodyHeader from "./AccountBodyHeader";
 import ModularDrawerAddAccountFlowManager from "./ModularDrawerAddAccountFlowManager";
+import { ViewKeyWarning } from "./AddAccountDrawer/ViewKeyWarning";
 import accountHeaderManageActions from "./AccountHeaderManageActions";
 import createSendSteps from "./createSendSteps";
 import SendBalanceTypeSync from "./SendBalanceTypeSync/SendBalanceTypeSync";
@@ -17,6 +18,10 @@ const family: AleoFamily = {
   AccountBalanceSummaryFooter,
   AccountBodyHeader,
   ModularDrawerAddAccountFlowManager,
+  addAccountFlow: {
+    ConnectedIntro: ViewKeyWarning,
+    continueVariant: "share-view-key",
+  },
   accountHeaderManageActions,
   createSendSteps,
   operationDetails,

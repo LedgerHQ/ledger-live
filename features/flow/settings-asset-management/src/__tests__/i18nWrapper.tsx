@@ -12,8 +12,7 @@ const resources = {
           },
           filterTokenOperationsZeroAmount: {
             title: "Hide transactions if value is 0",
-            description:
-              "Hiding transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron...",
+            description: "Hiding transactions can prevent address poisoning attacks.",
           },
           hiddenTokens: {
             title: "Hidden assets",
@@ -21,28 +20,19 @@ const resources = {
               "You can select an asset, click on the three vertical dots and select 'Hide from portfolio'.",
             manage: "Manage",
             sheetTitle: "Hidden assets",
-            sheetDescription: "Remove an asset to display it in Ledger Wallet.",
+            sheetDescription: "Unhide an asset to display it in Ledger Wallet.",
             empty: "You have no hidden assets.",
             showToken: "Show {{token}}",
           },
-          cryptoAssets: {
-            title: "Crypto assets",
-            description: "Select a crypto asset to edit its settings.",
-            placeholder: "Select crypto asset",
-            searchPlaceholder: "Search crypto assets",
-            empty: "No crypto asset found",
-            noSettings: "No settings for this asset",
-          },
-          cryptoAssetConfirmations: {
-            title: "Number of confirmations",
-            description:
-              "Set the number of network confirmations for a transaction to be marked as confirmed.",
-            decrease: "Decrease the number of confirmations",
-            increase: "Increase the number of confirmations",
-          },
-          cryptoAssetUnit: {
-            title: "Unit",
-            description: "Choose the unit to be used",
+          assetSettings: {
+            title: "Asset settings",
+            description: "Manage units and number of network confirmations.",
+            listDescription: "Select an asset to manage its settings",
+            sheetTitle: "{{asset}} settings",
+            confirmations: "Number of confirmation",
+            confirmationsHint: "Enter a whole number between {{min}} and {{max}}.",
+            unit: "Unit",
+            confirm: "Confirm",
           },
         },
       },

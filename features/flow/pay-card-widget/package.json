@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-pay-card-widget",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "description": "Card widget flow for Pay tab in Ledger Wallet",
   "main": "src/index.ts",
@@ -52,7 +52,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

@@ -1,22 +1,29 @@
 import { useSyncExternalStore } from "react";
-import { buildTransport, buildCopyStoreProtocol, combineProtocols } from "@devtools/wire";
 import { store } from "~/state-manager/configureStore";
-import { sleepingListener } from "~/state-manager/sleepingListener";
+import { startDevToolsRelay, type DevToolsRelay } from "./startDevToolsRelay";
 
-const HUB_URL = "ws://127.0.0.1:9090";
-const ROLE = "host" as const;
+/** The open relay and its connection state, shown by the DevTools transport panel. */
+export type DevToolsRelayConnection = {
+  wire: DevToolsRelay;
+  wireState: ReturnType<DevToolsRelay["getState"]>;
+};
 
-function buildRelay() {
-  return buildTransport(
-    { hubUrl: HUB_URL, role: ROLE, id: "lwm" },
-    combineProtocols(buildCopyStoreProtocol(store, sleepingListener, ROLE)),
+/** The relay started at boot, or started now if the app has not started it yet. */
+export function useDevToolsRelay(): DevToolsRelayConnection | undefined {
+  const relay = startDevToolsRelay(store);
+  const getState = relay?.getState ?? getNoState;
+  const wireState = useSyncExternalStore(
+    relay?.subscribe ?? subscribeToNothing,
+    getState,
+    getState,
   );
+  return relay && wireState ? { wire: relay, wireState } : undefined;
 }
 
-let relay: ReturnType<typeof buildRelay> | undefined;
+function subscribeToNothing() {
+  return () => {};
+}
 
-export function useDevToolsRelay() {
-  if (!relay) relay = buildRelay();
-  const wireState = useSyncExternalStore(relay.subscribe, relay.getState, relay.getState);
-  return { wire: relay, wireState };
+function getNoState() {
+  return undefined;
 }

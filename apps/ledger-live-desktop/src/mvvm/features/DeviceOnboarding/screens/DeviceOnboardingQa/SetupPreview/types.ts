@@ -1,8 +1,12 @@
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type {
   SetupScreenProps,
-  UnseededIntroWebScreenProps,
+  SuccessScreenProps,
+  SyncOfferPhase,
+  UnseededIntroScreenProps,
+  UnseededSuccessScreenProps,
 } from "@features/flow-device-onboarding";
+import type { RecoverNewSeedWebScreenProps } from "@features/flow-device-onboarding/web";
 
 export type SetupPreviewProps = Readonly<{
   onClose: () => void;
@@ -22,7 +26,25 @@ export type PreviewCheck =
 
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
 
-export type SetupPreviewScreen = "intro" | "setup";
+export type SetupPreviewScreen =
+  | "intro"
+  | "setup"
+  | "recover"
+  | "syncOffer"
+  | "success"
+  | "unseededSuccess";
+
+export type PreviewSyncDevice = "unseeded" | "seeded";
+
+export type PreviewSyncOffer = Readonly<{
+  phase: SyncOfferPhase;
+  device: PreviewSyncDevice;
+  lastAction: string | null;
+  onActivate: () => void;
+  onSkip: () => void;
+  onQuit: () => void;
+  onContinue: () => void;
+}>;
 
 export type SetupPreviewViewProps = Readonly<{
   screens: readonly SetupPreviewOption<SetupPreviewScreen>[];
@@ -43,6 +65,20 @@ export type SetupPreviewViewProps = Readonly<{
   onRecoveryKeySupportChange: (support: PreviewToggle) => void;
   counterfeitWarning: PreviewToggle;
   onCounterfeitWarningChange: (value: PreviewToggle) => void;
-  intro: UnseededIntroWebScreenProps;
+  syncPhases: readonly SetupPreviewOption<SyncOfferPhase>[];
+  onSyncPhaseChange: (phase: SyncOfferPhase) => void;
+  syncDevices: readonly SetupPreviewOption<PreviewSyncDevice>[];
+  onSyncDeviceChange: (device: PreviewSyncDevice) => void;
+  intro: UnseededIntroScreenProps;
+  recoverDetail: PreviewToggle;
+  onRecoverDetailChange: (value: PreviewToggle) => void;
+  recover: RecoverNewSeedWebScreenProps;
+  recoverLastAction: string | null;
+  onRecoverReplay: () => void;
+  success: SuccessScreenProps;
+  unseededSuccess: UnseededSuccessScreenProps;
+  finishLastAction: string | null;
+  onFinishReplay: () => void;
   setup: SetupScreenProps | null;
+  syncOffer: PreviewSyncOffer;
 }>;

@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-internet_computer",
-  "version": "5.0.0",
+  "version": "5.1.0",
   "description": "Ledger Internet Computer integration",
   "keywords": [
     "Ledger",
@@ -112,7 +112,6 @@
     "@types/jest": "catalog:",
     "@types/lodash": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "jest": "catalog:",
     "msw": "catalog:",

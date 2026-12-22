@@ -1,8 +1,10 @@
+import { TransactionStage } from "./logEvent";
+
 /**
  * Normalized, countable error categories spanning the sign and broadcast stages.
  *
  * Shared taxonomy with the Earn live app's classifier (LIVE-34203). Ledger Wallet can only
- * classify what it observes (device / user / gas / blockchain); `validation`, `partner` and
+ * classify what it observes (device / user / gas / blockchain / Ledger backend / no response); `validation`, `partner` and
  * `geolocation` originate in the app and are classified app-side using the same values.
  *
  * `Unknown` is a measurement of this list, not a resting place: a rising `unknown` share means
@@ -11,6 +13,8 @@
 export enum ErrorCategory {
   DeviceDisconnected = "device_disconnected",
   DeviceWrongAccount = "device_wrong_account",
+  DeviceSettingRequired = "device_setting_required",
+  DeviceAppError = "device_app_error",
   UserModalDismissed = "user_modal_dismissed",
   UserDeviceRefused = "user_device_refused",
   GasInsufficientBalance = "gas_insufficient_balance",
@@ -18,6 +22,11 @@ export enum ErrorCategory {
   Geolocation = "geolocation",
   Partner = "partner",
   Blockchain = "blockchain",
+  LedgerBackend = "ledger_backend",
+  /** No HTTP response from a Ledger host: the user's connection or an unavailable server. */
+  LedgerNoResponse = "ledger_no_response",
+  /** No HTTP response from another host, or from a host that is not known. */
+  BlockchainNoResponse = "blockchain_no_response",
   /** Pre-sign checks (mostly app-side). */
   Validation = "validation",
   Unknown = "unknown",
@@ -118,20 +127,114 @@ export function toError(err: unknown): Error {
   }
 }
 
+type FailureStage = TransactionStage.Sign | TransactionStage.Broadcast;
+
+const LEDGER_DOMAIN = "ledger.com";
+const CARDANO_ERROR_NAME = "DeviceStatusError";
+const DEVICE_REFUSAL_STATUS = new Set([0x6985, 0x5501]);
+const CARDANO_REFUSAL_STATUS = new Set([0x6985, 0x6e09]);
+const ZONDAX_TRANSACTION_REJECTED = 0x6986;
+
+type HttpFailureFields = {
+  status?: unknown;
+  url?: unknown;
+  response?: { status?: unknown };
+  config?: { url?: unknown; baseURL?: unknown };
+};
+
+function httpStatusOf(fields: HttpFailureFields): number | undefined {
+  const status = fields.status ?? fields.response?.status;
+  return typeof status === "number" ? status : undefined;
+}
+
+function isLedgerHost(fields: HttpFailureFields): boolean {
+  const url = fields.url ?? fields.config?.url;
+  const baseURL = fields.config?.baseURL;
+  try {
+    const { hostname } = new URL(
+      typeof url === "string" ? url : "",
+      typeof baseURL === "string" ? baseURL : undefined,
+    );
+    const host = hostname.endsWith(".") ? hostname.slice(0, -1) : hostname;
+    return host === LEDGER_DOMAIN || host.endsWith(`.${LEDGER_DOMAIN}`);
+  } catch {
+    return false;
+  }
+}
+
+/** ADR rule D2: an HTTP failure is a Ledger backend failure only when a Ledger host answers. */
+function classifyHttpFailure(error: Error, stage: FailureStage | undefined): ErrorCategory {
+  const fields = error as HttpFailureFields;
+  const status = httpStatusOf(fields);
+  if (status === undefined) {
+    return isLedgerHost(fields)
+      ? ErrorCategory.LedgerNoResponse
+      : ErrorCategory.BlockchainNoResponse;
+  }
+  const isRequestRefused = status >= 400 && status < 500 && status !== 429;
+  // A 4xx outside the sign stage is the node that refuses the transaction.
+  if (isRequestRefused && stage !== TransactionStage.Sign) return ErrorCategory.Blockchain;
+  return isLedgerHost(fields) ? ErrorCategory.LedgerBackend : ErrorCategory.Blockchain;
+}
+
+const isApduErrorStatus = (code: unknown): code is number =>
+  typeof code === "number" && Number.isInteger(code) && code >= 0x5000 && code <= 0x6fff;
+
+/** The Cardano app error keeps its status word in `code`, and desktop builds minify its name. */
+function cardanoDeviceStatusOf(error: Error): number | undefined {
+  const { code, statusCode } = error as { code?: unknown; statusCode?: unknown };
+  return statusCode === undefined && isApduErrorStatus(code) ? code : undefined;
+}
+
+/** Gives the minified Cardano device error a stable name to report. The input does not change. */
+export function withReadableName(error: Error): Error {
+  if (error.name === CARDANO_ERROR_NAME) return error;
+  const code = cardanoDeviceStatusOf(error);
+  return code === undefined
+    ? error
+    : Object.assign(namedError(CARDANO_ERROR_NAME, error.message), { code });
+}
+
+function classifyByMessage(error: Error): ErrorCategory | undefined {
+  const message = (error.message ?? "").toUpperCase();
+  if (message.includes("SIGNATURE INTERRUPTED BY USER") || message.includes("CANCELED BY USER"))
+    return ErrorCategory.UserModalDismissed;
+  if (message.includes("INSUFFICIENT_FUNDS")) return ErrorCategory.GasInsufficientBalance;
+  if (message.includes("REPLACEMENT_UNDERPRICED") || message.includes("TRANSACTION_UNDERPRICED"))
+    return ErrorCategory.GasFeeTooLow;
+  if (
+    message.includes("NONCE_EXPIRED") ||
+    message.includes("NONCE TOO LOW") ||
+    message.includes("UNPREDICTABLE_GAS_LIMIT")
+  )
+    return ErrorCategory.Blockchain;
+  return undefined;
+}
+
 /**
  * Maps an arbitrary sign/broadcast error to a normalized {@link ErrorCategory}.
  *
- * Pure string-matching (no coin-module imports): stable error `name`s first (Ledger custom
- * errors plus device/transport errors), then stable substrings in `error.message`. App-only
+ * No coin-module imports: stable error `name`s first, then device status fields, then stable
+ * substrings in `error.message`. HTTP failures also use the stage and the host. App-only
  * categories fall through to `Unknown` here and are classified app-side.
  */
-export function classifyTransactionError(error: Error): ErrorCategory {
+export function classifyTransactionError(error: Error, stage?: FailureStage): ErrorCategory {
   const name = error.name ?? "";
-  const message = (error.message ?? "").toUpperCase();
 
   switch (name) {
     case "WrongDeviceForAccount":
       return ErrorCategory.DeviceWrongAccount;
+    case "ExpertModeRequired":
+    case "EthAppPleaseEnableContractData":
+    case "CeloAppPleaseEnableContractData":
+      return ErrorCategory.DeviceSettingRequired;
+    case "EthAppTransactionSigningFailed":
+    case "CeloAppTransactionSigningFailed":
+      return ErrorCategory.DeviceAppError;
+    case "LockedDeviceError":
+      return ErrorCategory.DeviceDisconnected;
+    case "FeeNotLoaded":
+      return ErrorCategory.Validation;
     case "UserRefusedOnDevice":
     case "UserRefusedAllowManager":
     case "TransactionRefusedOnDevice":
@@ -149,17 +252,39 @@ export function classifyTransactionError(error: Error): ErrorCategory {
     case "SolanaTxBlockhashExpired":
     case "UnsupportedRpcMethodError":
     case "NetworkError":
-    case "NetworkDown":
     case "SendTransactionError":
+    case "HTTPError":
+    case "HttpResponseError":
+    case "RpcError":
+    case "InvalidInputRpcError":
+    case "TransactionRejectedRpcError":
+    case "RpcRequestError":
+    case "SolanaTxConfirmationTimeout":
       return ErrorCategory.Blockchain;
+    case "LedgerAPI4xx":
+    case "LedgerAPI5xx":
+    case "AxiosError":
+    case "NetworkDown":
+      return classifyByMessage(error) ?? classifyHttpFailure(error, stage);
+    case "ResponseReturnCode":
+      return (error as { returnCode?: unknown }).returnCode === ZONDAX_TRANSACTION_REJECTED
+        ? ErrorCategory.UserDeviceRefused
+        : ErrorCategory.DeviceDisconnected;
   }
+
+  const cardanoStatus = cardanoDeviceStatusOf(error);
+  if (cardanoStatus !== undefined)
+    return CARDANO_REFUSAL_STATUS.has(cardanoStatus)
+      ? ErrorCategory.UserDeviceRefused
+      : ErrorCategory.DeviceDisconnected;
 
   // The status code distinguishes a user decline (CONDITIONS_OF_USE_NOT_SATISFIED) from
   // other device faults.
   if (name === "DeviceStatusError" || name === "TransportStatusError") {
-    const statusCode = (error as { statusCode?: number }).statusCode;
-    if (statusCode === 0x6985 || statusCode === 0x5501) return ErrorCategory.UserDeviceRefused;
-    return ErrorCategory.DeviceDisconnected;
+    const { statusCode } = error as { statusCode?: unknown };
+    return typeof statusCode === "number" && DEVICE_REFUSAL_STATUS.has(statusCode)
+      ? ErrorCategory.UserDeviceRefused
+      : ErrorCategory.DeviceDisconnected;
   }
   if (
     name.startsWith("DisconnectedDevice") ||
@@ -170,17 +295,5 @@ export function classifyTransactionError(error: Error): ErrorCategory {
     return ErrorCategory.DeviceDisconnected;
   }
 
-  if (message.includes("SIGNATURE INTERRUPTED BY USER") || message.includes("CANCELED BY USER"))
-    return ErrorCategory.UserModalDismissed;
-  if (message.includes("INSUFFICIENT_FUNDS")) return ErrorCategory.GasInsufficientBalance;
-  if (message.includes("REPLACEMENT_UNDERPRICED") || message.includes("TRANSACTION_UNDERPRICED"))
-    return ErrorCategory.GasFeeTooLow;
-  if (
-    message.includes("NONCE_EXPIRED") ||
-    message.includes("NONCE TOO LOW") ||
-    message.includes("UNPREDICTABLE_GAS_LIMIT")
-  )
-    return ErrorCategory.Blockchain;
-
-  return ErrorCategory.Unknown;
+  return classifyByMessage(error) ?? ErrorCategory.Unknown;
 }

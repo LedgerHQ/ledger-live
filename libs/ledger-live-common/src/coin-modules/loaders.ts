@@ -22,11 +22,20 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     accountDescriptorType: "address",
     loadSetup: () => import("../families/algorand/setup"),
     loadAssetGate: () => import("../families/algorand/assetGate").then(m => m.default),
+    loadLocalApi: () =>
+      import("../families/algorand/coinModuleApi").then(m => m.createLocalAlgorandApi),
     loadTransaction: () => import("@ledgerhq/coin-algorand/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-algorand/deviceTransactionConfig").then(m => m.default),
     loadMockBridge: () => import("../families/algorand/bridge/mock").then(m => m.default),
     loadMockAccount: () => import("@ledgerhq/coin-algorand/mock").then(m => m.default),
+    localApiServesAccountData: false,
+    loadSigner: () => import("../families/algorand/signer").then(m => m.default),
+    loadBridgeApi: () => import("../families/algorand/bridge/api").then(m => m.default),
+    loadAccountRawAssign: () =>
+      import("../families/algorand/accountRawAssign").then(m => m.default),
+    loadBridgeExtensions: () =>
+      import("../families/algorand/bridgeExtensions").then(m => m.default),
   },
   {
     family: "aptos",
@@ -105,9 +114,9 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadSetup: () => import("../families/casper/setup"),
     loadLocalApi: () =>
       import("../families/casper/coinModuleApi").then(m => m.createLocalCasperApi),
-    loadTransaction: () => import("@ledgerhq/coin-casper/transaction").then(m => m.default),
+    loadTransaction: () => import("../families/casper/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-casper/deviceTransactionConfig").then(m => m.default),
+      import("../families/casper/deviceTransactionConfig").then(m => m.default),
     loadMockBridge: () => import("../families/casper/bridge/mock").then(m => m.default),
     loadSigner: () => import("../families/casper/signer").then(m => m.default),
     loadBridgeExtensions: () => import("../families/casper/bridgeExtensions").then(m => m.default),
@@ -203,8 +212,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       "bitlayer",
       "klaytn",
       "klaytn_baobab",
-      "polygon_zk_evm",
-      "polygon_zk_evm_testnet",
       "base",
       "base_sepolia",
       "telos_evm",
@@ -215,7 +222,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       "arc_testnet",
       "robinhood",
       "robinhood_testnet",
-      "neon_evm",
       "lukso",
       "linea",
       "linea_sepolia",
@@ -255,13 +261,17 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["filecoin"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/filecoin/setup"),
-    loadTransaction: () => import("@ledgerhq/coin-filecoin/transaction").then(m => m.default),
+    loadTransaction: () => import("../families/filecoin/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-filecoin/deviceTransactionConfig").then(m => m.default),
+      import("../families/filecoin/deviceTransactionConfig").then(m => m.default),
+    loadSigner: () => import("../families/filecoin/signer").then(m => m.default),
+    loadBridgeExtensions: () =>
+      import("../families/filecoin/bridgeExtensions").then(m => m.default),
     loadLocalApi: () =>
       import("../families/filecoin/coinModuleApi").then(m => m.createLocalFilecoinApi),
-    // Its getBalance returns FIL only: the ERC-20 balances FullSync reads would go missing.
-    localApiServesAccountData: false,
+    loadBridgeApi: () => import("../families/filecoin/bridge/api").then(m => m.default),
+    // Applies to both bridges: the LiveConfig key does not roll it back.
+    localApiServesAccountData: true,
   },
   {
     family: "hedera",
@@ -299,17 +309,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       import("../families/hypercore/coinModuleApi").then(m => m.createLocalHypercoreApi),
     loadTransaction: () => import("../families/hypercore/transaction").then(m => m.default),
     loadSigner: () => import("../families/hypercore/signer").then(m => m.default),
-  },
-  {
-    family: "icon",
-    supportedCoins: ["icon", "icon_berlin_testnet"],
-    accountDescriptorType: "address",
-    loadSetup: () => import("../families/icon/setup"),
-    loadTransaction: () => import("@ledgerhq/coin-icon/transaction").then(m => m.default),
-    loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-icon/deviceTransactionConfig").then(m => m.default),
-    loadAccount: () => import("@ledgerhq/coin-icon/account").then(m => m.default),
-    loadMockBridge: () => import("../families/icon/bridge/mock").then(m => m.default),
   },
   {
     family: "internet_computer",
@@ -354,6 +353,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-multiversx/deviceTransactionConfig").then(m => m.default),
     loadMockBridge: () => import("../families/multiversx/bridge/mock").then(m => m.default),
+    loadSigner: () => import("../families/multiversx/signer").then(m => m.default),
     loadBridgeApi: () => import("../families/multiversx/bridge/api").then(m => m.default),
   },
   {
@@ -377,6 +377,13 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["polkadot", "westend", "assethub_westend", "assethub_polkadot"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/polkadot/setup"),
+    localApiServesAccountData: false,
+    loadLocalApi: () =>
+      import("../families/polkadot/coinModuleApi").then(m => m.createLocalPolkadotApi),
+    loadBridgeApi: () => import("../families/polkadot/bridge/api").then(m => m.default),
+    loadSigner: () => import("../families/polkadot/signer").then(m => m.default),
+    loadAccountRawAssign: () =>
+      import("../families/polkadot/accountRawAssign").then(m => m.default),
     loadTransaction: () => import("@ledgerhq/coin-polkadot/transaction").then(m => m.default),
     loadDeviceTxConfig: () =>
       import("@ledgerhq/coin-polkadot/deviceTransactionConfig").then(m => m.default),
@@ -384,6 +391,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       import("../families/polkadot/walletApiAdapter").then(m => m.default),
     loadPlatformAdapter: () => import("../families/polkadot/platformAdapter").then(m => m.default),
     loadMockBridge: () => import("../families/polkadot/bridge/mock").then(m => m.default),
+    loadBridgeExtensions: () =>
+      import("../families/polkadot/bridgeExtensions").then(m => m.default),
   },
   {
     family: "solana",
@@ -472,7 +481,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
   },
   {
     family: "tron",
-    supportedCoins: ["tron"],
+    supportedCoins: ["tron", "tron_testnet"],
     accountDescriptorType: "address",
     loadSetup: () => import("../families/tron/setup"),
     loadLocalApi: () => import("../families/tron/coinModuleApi").then(m => m.createLocalTronApi),
@@ -529,6 +538,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     supportedCoins: ["zcash", "zcash_testnet"],
     accountDescriptorType: "utxo",
     loadSetup: () => import("../families/zcash/setup"),
+    loadAccount: () => import("@ledgerhq/coin-zcash/account").then(m => m.default),
     loadAccountReceive: () => import("../families/zcash/accountReceive").then(m => m.default),
     loadWalletApiAdapter: () => import("../families/zcash/walletApiAdapter").then(m => m.default),
     loadPlatformAdapter: () => import("../families/zcash/platformAdapter").then(m => m.default),

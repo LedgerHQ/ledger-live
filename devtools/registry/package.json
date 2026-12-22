@@ -1,6 +1,6 @@
 {
   "name": "@devtools/registry",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "private": true,
   "description": "Static registry of lazy-loaded DevTools modules",
   "main": "src/index.ts",
@@ -23,6 +23,7 @@
     "@devtools/trustchain": "workspace:*",
     "@devtools/cloud-sync": "workspace:*",
     "@devtools/device-onboarding": "workspace:*",
+    "@devtools/account": "workspace:*",
     "@devtools/account-balance": "workspace:*",
     "@devtools/account-staking": "workspace:*",
     "@devtools/account-operation": "workspace:*",
@@ -55,7 +56,6 @@
   },
   "devDependencies": {
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "nx": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

@@ -47,7 +47,6 @@ export type MockAccountsResultViewProps = Readonly<{
 }>;
 
 export type MockAccountsToolViewProps = Readonly<{
-  header?: Readonly<{ title: string; backLabel: string; onBack: () => void }>;
   description: string;
   result?: MockAccountsResultViewProps;
   groups: readonly MockAccountsToolGroupViewProps[];

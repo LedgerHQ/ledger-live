@@ -133,7 +133,7 @@ const handleFilteredCurrencyIds = (currencyIds: string[]) => {
   return HttpResponse.json(res);
 };
 
-const handler = ({ request }: { request: Request }) => {
+export const assetsHandler = ({ request }: { request: Request }) => {
   const searchParams = new URL(request.url).searchParams;
   const categories = searchParams.get("categories");
 
@@ -172,8 +172,8 @@ const handler = ({ request }: { request: Request }) => {
 };
 
 const handlers = [
-  http.get("https://dada.api.ledger-test.com/v1/assets", handler),
-  http.get("https://dada.api.ledger.com/v1/assets", handler),
+  http.get("https://dada.api.ledger-test.com/v1/assets", assetsHandler),
+  http.get("https://dada.api.ledger.com/v1/assets", assetsHandler),
 ];
 
 export default handlers;

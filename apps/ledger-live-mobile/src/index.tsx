@@ -38,7 +38,9 @@ import { useSelector, useDispatch } from "~/context/hooks";
 import { store } from "~/state-manager/configureStore";
 import LoadingApp from "~/components/LoadingApp";
 import StyledStatusBar from "~/components/StyledStatusBar";
-import AnalyticsConsole from "~/components/AnalyticsConsole";
+import { AnalyticsConsole } from "@features/flow-settings-debug";
+import { getIsTracking } from "~/analytics";
+import { subscribeWebviewAnalyticsEvents } from "~/analytics/webviewAnalyticsCapture";
 import DebugTheme from "~/components/DebugTheme";
 import SyncNewAccounts from "~/bridge/SyncNewAccounts";
 import SegmentSetup from "~/analytics/SegmentSetup";
@@ -206,6 +208,7 @@ function App() {
       rumConfiguration: {
         trackErrors: datadogFF?.params?.trackErrors ?? false,
         trackInteractions: datadogFF?.params?.trackInteractions ?? false,
+        useAccessibilityLabel: datadogFF?.params?.useAccessibilityLabel ?? false,
         trackResources: datadogFF?.params?.trackResources ?? false,
         errorEventMapper: customErrorEventMapper(!automaticBugReportingEnabled),
         actionEventMapper: customActionEventMapper,
@@ -340,13 +343,33 @@ function App() {
         <AppView />
       )}
 
-      <AnalyticsConsole />
+      <AnalyticsConsoleHost />
       <MockServerOverlay />
 
       <DebugTheme />
       <JsThreadMonitor />
       <Modals />
     </>
+  );
+}
+
+function AnalyticsConsoleHost() {
+  const analyticsConsoleActive = useEnv("ANALYTICS_CONSOLE");
+  // Select primitives: getIsTracking returns a new object on every call.
+  const trackingEnabled = useSelector(state => getIsTracking(state).enabled);
+  const trackingDisabledReason = useSelector(state => {
+    const status = getIsTracking(state);
+    return status.enabled ? undefined : status.reason;
+  });
+
+  if (!analyticsConsoleActive) return null;
+
+  return (
+    <AnalyticsConsole
+      subscribeWalletAppEvents={subscribeWebviewAnalyticsEvents}
+      trackingEnabled={trackingEnabled}
+      trackingDisabledReason={trackingDisabledReason}
+    />
   );
 }
 

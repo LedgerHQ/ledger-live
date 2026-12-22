@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useDispatch } from "LLD/hooks/redux";
-import { openModal } from "~/renderer/actions/modals";
-import { isAcceptedTerms, acceptTerms } from "~/renderer/terms";
+import { openTermsOfUseUpdateDialog } from "LLD/features/TermsOfUseUpdate/termsOfUseUpdateDialog";
+import { isAcceptedTerms } from "~/renderer/terms";
 
 const IsTermOfUseUpdated = () => {
   const dispatch = useDispatch();
@@ -9,7 +9,7 @@ const IsTermOfUseUpdated = () => {
 
   useEffect(() => {
     if (shouldOpenModal) {
-      dispatch(openModal("MODAL_TERM_OF_USE_UPDATE", { acceptTerms }));
+      dispatch(openTermsOfUseUpdateDialog());
     }
   }, [shouldOpenModal, dispatch]);
 

@@ -13,7 +13,14 @@ describe("ContactsMeListItem", () => {
 
     render(
       <ContactsMeListItem
-        contact={{ contactId, name: "Me", isMe: true, initial: "M", addressCount: 1 }}
+        contact={{
+          contactId,
+          name: "Me",
+          isMe: true,
+          initial: "M",
+          addressCount: 1,
+          avatarUrl: undefined,
+        }}
         addressCountLabel="1 address"
         onOpen={jest.fn()}
       />,
@@ -28,6 +35,27 @@ describe("ContactsMeListItem", () => {
     expect(avatar.props.alt).toBe("My addresses (Me)");
   });
 
+  it("should render the Me avatar from the given url", () => {
+    const contactId = ContactIdSchema.parse("contact-me");
+
+    render(
+      <ContactsMeListItem
+        contact={{
+          contactId,
+          name: "Me",
+          isMe: true,
+          initial: "M",
+          addressCount: 1,
+          avatarUrl: "https://cdn.test/chosen.png",
+        }}
+        addressCountLabel="1 address"
+        onOpen={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("contacts-me-avatar").props.src).toBe("https://cdn.test/chosen.png");
+  });
+
   it("should open Me when its row is pressed", async () => {
     const contactId = ContactIdSchema.parse("contact-me");
     const onOpen = jest.fn();
@@ -35,7 +63,14 @@ describe("ContactsMeListItem", () => {
 
     render(
       <ContactsMeListItem
-        contact={{ contactId, name: "Me", isMe: true, initial: "M", addressCount: 1 }}
+        contact={{
+          contactId,
+          name: "Me",
+          isMe: true,
+          initial: "M",
+          addressCount: 1,
+          avatarUrl: undefined,
+        }}
         addressCountLabel="1 address"
         onOpen={onOpen}
       />,

@@ -4,6 +4,8 @@ import { APIGetPoolList, StakePool } from "@ledgerhq/coin-cardano/api/api-types"
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { CardanoCoinConfig } from "@ledgerhq/coin-cardano/config";
 import { getCurrencyConfiguration } from "../../config";
+import { log } from "@ledgerhq/logs";
+import { getDRep } from "./drep";
 import { getPoolPageSize } from "./staking";
 
 export function useCardanoFamilyPools(currency: CryptoCurrency): {
@@ -82,4 +84,33 @@ export function useCardanoFamilyPools(currency: CryptoCurrency): {
     isSearching,
     isPaginating,
   };
+}
+
+/**
+ * The registered name of a DRep, once looked up. It is undefined while the lookup runs, when the
+ * DRep has no name and when the lookup fails.
+ */
+export function useDRepName(
+  currency: CryptoCurrency,
+  dRepId: string | undefined,
+): string | undefined {
+  const [found, setFound] = useState<{ currencyId: string; dRepId: string; name?: string }>();
+
+  useEffect(() => {
+    if (!dRepId) return;
+    let cancelled = false;
+    getDRep(currency, dRepId)
+      .then(dRep => {
+        if (!cancelled) setFound({ currencyId: currency.id, dRepId, name: dRep?.name });
+      })
+      .catch(error => {
+        if (!cancelled) setFound(undefined);
+        log("cardano", `DRep name lookup failed: ${String(error)}`);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currency, dRepId]);
+
+  return found?.currencyId === currency.id && found.dRepId === dRepId ? found.name : undefined;
 }

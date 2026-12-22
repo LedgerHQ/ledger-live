@@ -100,6 +100,9 @@ to `/v1/tx/lifecycle`; it never forwards raw errors, signatures, addresses, amou
 or user/device/session identifiers. Its independent rollout switch is
 `earnTxLifecycleMonitoring`.
 
+Every lifecycle POST includes `manifest_id`: the originating webview's manifest ID, or `null`
+for native staking. Redirect placeholders and abandoned terminals carry the same ID as the attempt.
+
 The lifecycle transport keeps one native attempt per platform and one webview attempt (`dapp`,
 `earn` or `borrow`) per platform and manifest. It suppresses unpaired or duplicate terminals,
 deduplicates equivalent sign resubscriptions, and closes an unfinished webview attempt as

@@ -34,6 +34,10 @@ TRUSTD_START_MARKER="Opening db with version"
 # The runner image leaves one simulator without trustd's AutoAsset.plist, so its first trustd exits
 # ~15 s after boot and the next one skips the update check as too recent, yet often updates anyway.
 SKIPPED_CHECK_MARKER="PKITrustSupplementals too recent, skipping check"
+# trustd logs one of these once it is done with the trust asset: the iOS 26.4 runtime purges it,
+# a 26.5 one says it already has it. With no START_MARKER before, there is no update to apply.
+PURGED_ASSET_MARKER="Got the purge asset reply for com.apple.MobileAsset.PKITrustSupplementals"
+CURRENT_ASSET_MARKER="because we already have _ContentVersion"
 
 if ((N < 1)); then
   echo "ℹ️ No simulators to wait for"
@@ -74,7 +78,7 @@ trust_logs() {
   ((timeout < LOG_SHOW_TIMEOUT)) || timeout=$LOG_SHOW_TIMEOUT
   ((timeout > 0)) || return 1
   with_timeout "$timeout" "$SIMCTL" spawn "$1" log show --last 60m --style compact \
-    --predicate "(process == \"trustd\" AND (eventMessage CONTAINS \"$TRUSTD_START_MARKER\" OR eventMessage CONTAINS \"$START_MARKER\" OR eventMessage CONTAINS \"$FAILED_UPDATE_MARKER\" OR eventMessage CONTAINS \"$SKIPPED_CHECK_MARKER\")) OR eventMessage CONTAINS \"$ANSWERED_MARKER\"" \
+    --predicate "(process == \"trustd\" AND (eventMessage CONTAINS \"$TRUSTD_START_MARKER\" OR eventMessage CONTAINS \"$START_MARKER\" OR eventMessage CONTAINS \"$FAILED_UPDATE_MARKER\" OR eventMessage CONTAINS \"$SKIPPED_CHECK_MARKER\" OR eventMessage CONTAINS \"$PURGED_ASSET_MARKER\" OR eventMessage CONTAINS \"$CURRENT_ASSET_MARKER\")) OR eventMessage CONTAINS \"$ANSWERED_MARKER\"" \
     >"$LOGS_FILE" 2>/dev/null
   status=$?
   grep -E "^[0-9]{4}-" "$LOGS_FILE"
@@ -94,6 +98,7 @@ last_version() {
 # Prints the state, then its detail:
 #   finished <seconds from trustd start to update start, or nothing when unknown>
 #   up-to-date <version>     trustd restarted on the version an earlier update moved to
+#   checked                  trustd is done with the trust asset and started no update
 #   pending update           an update is under way
 #   skipped                  trustd skipped its update check SKIP_GRACE ago and started no update
 #   pending | not-started | query-failed
@@ -129,6 +134,11 @@ update_state() {
   target="$(last_version "$START_MARKER" <<<"$logs")"
   if [[ -n "$opened" && -n "$target" ]] && ((opened >= target)); then
     echo "up-to-date $opened"
+    return
+  fi
+
+  if grep -qE "$PURGED_ASSET_MARKER|$CURRENT_ASSET_MARKER" <<<"$since_trustd_start"; then
+    echo checked
     return
   fi
 
@@ -193,6 +203,9 @@ while ((${#pending[@]} > 0)); do
         ;;
       up-to-date)
         echo "✅ $name's trust store is already at version $detail (waited ${waited}s)"
+        ;;
+      checked)
+        echo "✅ $name's trustd checked the trust asset and found no update to apply (waited ${waited}s)"
         ;;
       skipped)
         echo "✅ $name's trustd skipped its trust store update check and started none within ${SKIP_GRACE}s (waited ${waited}s)"

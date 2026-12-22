@@ -1,6 +1,14 @@
-import { FIRMWARE_RECOVERY_PATH, FirmwareRecovery } from "LLD/features/DeviceOnboarding";
-import React, { useEffect, useState, useRef } from "react";
-import { Routes, Route } from "react-router";
+import {
+  DEVICE_ONBOARDING_CONNECT_PATH,
+  DeviceOnboardingConnect,
+  DeviceOnboardingSelectDevice,
+  DEVICE_ONBOARDING_SELECT_DEVICE_PATH,
+  FIRMWARE_RECOVERY_PATH,
+  FirmwareRecovery,
+  hasBlackCanvas,
+} from "LLD/features/DeviceOnboarding";
+import React, { useEffect, useMemo, useState, useRef } from "react";
+import { Routes, Route, useLocation } from "react-router";
 import { CSSTransition } from "react-transition-group";
 import { Flex } from "@ledgerhq/react-ui";
 
@@ -55,10 +63,13 @@ export function Onboarding() {
     preloadAssets();
   }, []);
 
+  const contextValue = useMemo(() => ({ deviceModelId, setDeviceModelId }), [deviceModelId]);
+
   const nodeRef = useRef(null);
+  const { pathname } = useLocation();
 
   return (
-    <OnboardingContext.Provider value={{ deviceModelId, setDeviceModelId }}>
+    <OnboardingContext.Provider value={contextValue}>
       <Pedagogy
         isOpen={openedPedagogyModal}
         onClose={() => {
@@ -79,7 +90,7 @@ export function Onboarding() {
           <RecoveryWarning />
         </Box>
       </SideDrawer>
-      <OnboardingContainer>
+      <OnboardingContainer className={hasBlackCanvas(pathname) ? "bg-canvas" : undefined}>
         <CSSTransition
           in
           appear
@@ -93,6 +104,11 @@ export function Onboarding() {
               <Route index element={<Welcome />} />
               <Route path="welcome" element={<Welcome />} />
               <Route path="select-device" element={<SelectDevice />} />
+              <Route path={DEVICE_ONBOARDING_CONNECT_PATH} element={<DeviceOnboardingConnect />} />
+              <Route
+                path={DEVICE_ONBOARDING_SELECT_DEVICE_PATH}
+                element={<DeviceOnboardingSelectDevice />}
+              />
               <Route path="sync/*" element={<SyncOnboarding />} />
               <Route path={FIRMWARE_RECOVERY_PATH} element={<FirmwareRecovery />} />
               <Route

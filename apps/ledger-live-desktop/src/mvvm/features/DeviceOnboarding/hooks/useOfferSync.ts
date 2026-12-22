@@ -1,17 +1,22 @@
-import { trustchainSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import { useFeature } from "@features/platform-feature-flags";
 import { useSelector } from "LLD/hooks/redux";
 
+type UseOfferSyncOptions = Readonly<{
+  /** The seeded funnel also needs `lldWalletSync`; an unseeded device does not. */
+  requiresWalletSync?: boolean;
+}>;
+
 /** The machine's `offerSync` input: the Ledger Sync offer is possible on this install. */
-export function useOfferSync(): boolean {
+export function useOfferSync({ requiresWalletSync = true }: UseOfferSyncOptions = {}): boolean {
   const deviceOnboarding = useFeature("deviceOnboarding");
   const walletSync = useFeature("lldWalletSync");
-  const hasTrustchain = Boolean(useSelector(trustchainSelector)?.rootId);
+  const isLedgerSyncActive = useSelector(selectIsLedgerSyncActive);
 
   return Boolean(
     deviceOnboarding?.enabled &&
     deviceOnboarding.params?.offerLedgerSync &&
-    walletSync?.enabled &&
-    !hasTrustchain,
+    (!requiresWalletSync || walletSync?.enabled) &&
+    !isLedgerSyncActive,
   );
 }

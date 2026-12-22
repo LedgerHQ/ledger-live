@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
-import { blockBack, quitOrLeaveSession } from "@features/flow-device-onboarding";
-import { isFirmwareUpdateDelegated, type SeedPath } from "@features/platform-device-onboarding";
+import {
+  awaitingSessionAfterFirmwareUpdateState,
+  blockBack,
+  quitOrLeaveSession,
+  useFunnelQuitCore,
+} from "@features/flow-device-onboarding";
+import type { SeedPath } from "@features/platform-device-onboarding";
 import { resetToPortfolio } from "LLM/features/DeviceOnboarding/utils/exitActions";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 
@@ -28,9 +33,6 @@ export function useFunnelLeave({
   closeFirmwareHandover,
 }: Input) {
   const allowLeave = useRef(false);
-  const quitSent = useRef(false);
-  const [quitConfirmationOpen, setQuitConfirmationOpen] = useState(false);
-  const send = onboarding.send;
 
   const leave = useCallback(() => {
     allowLeave.current = true;
@@ -49,39 +51,28 @@ export function useFunnelLeave({
     onboarding.abortFirmwareReconnect();
   }, [onboarding]);
 
-  const quitMachine = useCallback(() => {
-    send({ type: "QUIT" });
-  }, [send]);
+  const isRebootingAfterFirmwareUpdate =
+    onboarding.state === awaitingSessionAfterFirmwareUpdateState;
+  const canSendQuit = onboarding.liveDevice !== null || isRebootingAfterFirmwareUpdate;
+  const sendQuit = useCallback(
+    (event: { type: "QUIT" }) => canSendQuit && onboarding.send(event),
+    [canSendQuit, onboarding],
+  );
 
-  const requestQuit = useCallback(() => {
-    setQuitConfirmationOpen(true);
-  }, []);
-
-  const continueSetup = useCallback(() => {
-    setQuitConfirmationOpen(false);
-  }, []);
-
-  const leaveWithoutSaving = useCallback(() => {
-    if (quitSent.current) return;
-    quitSent.current = true;
-    setQuitConfirmationOpen(false);
-    // The machine is already final here: QUIT has nowhere to go, and completed did not navigate.
-    if (onboarding.state === "done") {
-      allowLeave.current = true;
-      resetToPortfolio(navigation);
-      return;
-    }
-    if (isFirmwareUpdateDelegated(onboarding.state)) closeFirmwareHandover();
-    send({ type: "QUIT" });
-  }, [closeFirmwareHandover, navigation, onboarding.state, send]);
-
-  if (!confirmsQuit && quitConfirmationOpen) setQuitConfirmationOpen(false);
+  const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
+    useFunnelQuitCore({
+      state: onboarding.state,
+      confirmsQuit,
+      send: sendQuit,
+      closeFirmwareHandover,
+      onLeaveFinished: leaveFinishedSetup,
+      onFallbackLeave: leave,
+    });
 
   const quitOrLeave = useCallback(() => {
     quitOrLeaveSession({
       allowLeave: allowLeave.current,
       state: onboarding.state,
-      status: onboarding.status,
       unseeded,
       seedPath,
       confirmsQuit,
@@ -103,7 +94,6 @@ export function useFunnelLeave({
     leaveFinishedSetup,
     leaveFirmwareReconnect,
     onboarding.state,
-    onboarding.status,
     quitConfirmationOpen,
     quitMachine,
     requestQuit,
@@ -118,7 +108,6 @@ export function useFunnelLeave({
         blockBack(event, {
           allowLeave: allowLeave.current,
           state: onboarding.state,
-          status: onboarding.status,
           unseeded,
           seedPath,
           confirmsQuit,
@@ -142,7 +131,6 @@ export function useFunnelLeave({
       leaveFirmwareReconnect,
       navigation,
       onboarding.state,
-      onboarding.status,
       quitConfirmationOpen,
       quitMachine,
       requestQuit,

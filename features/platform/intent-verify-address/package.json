@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-intent-verify-address",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Cross-platform Device Intent that verifies a receive address on the device Secure Screen",
   "main": "src/index.ts",
@@ -31,7 +31,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

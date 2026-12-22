@@ -32,6 +32,7 @@ export type PreChecksStateMachineContext = PreChecksStateMachineInput & {
   hasUnexplainedRecovery: boolean;
   batteryPercentage: number;
   osVersion: GetOsVersionResponse | null;
+  deprecatedApps: string[];
   error: unknown;
   nextAction: PreChecksNextAction | null;
   send: (params: PreChecksStateMachineEvent) => void;
@@ -39,18 +40,30 @@ export type PreChecksStateMachineContext = PreChecksStateMachineInput & {
 
 export enum PreChecksStateMachineEventType {
   CANCEL = "CANCEL",
+  RETRY = "RETRY",
+  CONTINUE = "CONTINUE",
 }
 
 export type PreChecksStateMachineEvent =
   | {
       type: PreChecksStateMachineEventType.CANCEL;
     }
+  | {
+      type: PreChecksStateMachineEventType.RETRY;
+    }
+  | {
+      type: PreChecksStateMachineEventType.CONTINUE;
+    }
   | DeviceSituationEvent;
 
-export type PreChecksStateMachineOutput = PreChecksNextAction;
+export type PreChecksStateMachineOutput = {
+  nextAction: PreChecksNextAction;
+  deprecatedApps: string[];
+};
 
 export enum PreChecksStateMachineLastAction {
   GetOsVersion = "getOsVersion",
+  GetDeprecatedApps = "getDeprecatedApps",
   GetBatteryStatus = "getBatteryStatus",
 }
 

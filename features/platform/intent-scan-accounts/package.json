@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-intent-scan-accounts",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Cross-platform Device Intent that scans accounts on the open device session",
   "main": "src/index.ts",
@@ -28,7 +28,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

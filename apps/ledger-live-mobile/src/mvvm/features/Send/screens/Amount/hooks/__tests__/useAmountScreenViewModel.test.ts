@@ -7,8 +7,9 @@ import { FeeTooHigh } from "@ledgerhq/ledger-wallet-framework/errors";
 import { DustLimit } from "@ledgerhq/coin-bitcoin/errors";
 import { useAmountScreenViewModel } from "../useAmountScreenViewModel";
 
+const mockT = jest.fn((key: string, _params?: Record<string, unknown>) => key);
 jest.mock("~/context/Locale", () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: mockT }),
 }));
 
 jest.mock("@ledgerhq/live-common/flows/send/hooks/useSendFlowAmountReviewCore", () => ({
@@ -45,6 +46,16 @@ const { useAmountInputController } = jest.requireMock("../useAmountInputControll
 const { useSponsoredSend } = jest.requireMock("../../../../context/SponsoredSendContext");
 
 const SPONSORED_FEE = { value: "€2.80", secondaryValue: "3.2 USDT", originalValue: "€3.60" };
+const USDT_OFFER = {
+  id: "tronify",
+  state: "live",
+  feeAsset: { type: "trc20", unit: { code: "USDT" } },
+};
+const TRX_OFFER = {
+  id: "tronify-trx",
+  state: "live",
+  feeAsset: { type: "native", unit: { code: "TRX" } },
+};
 
 function mockSponsored({
   waivesNativeFee = false,
@@ -52,8 +63,12 @@ function mockSponsored({
   available = false,
   selected = false,
   savingsFiatFormatted = null as string | null,
+  offers = [USDT_OFFER] as Record<string, unknown>[],
+  nudgeOfferId = null as string | null,
+  nudgeSavingsFiatFormatted = null as string | null,
   sponsoredFeeAmounts = null as { sponsored: typeof SPONSORED_FEE } | null,
   sponsoredUnaffordable = false,
+  sponsoredQuoteUnavailable = false,
   sponsoredCommitted = false,
   committedRentFee = null as string | null,
   rentArriving = false,
@@ -68,10 +83,14 @@ function mockSponsored({
     eligibilityPending,
     sponsoredSelected: selected,
     providerName: "Provider",
-    feeCurrencyTicker: "USDT",
+    feeCurrencyTicker: selected ? "USDT" : "",
+    offers,
+    nudgeOfferId,
+    nudgeSavingsFiatFormatted,
     savingsFiatFormatted,
     sponsoredFeeAmounts,
     sponsoredUnaffordable,
+    sponsoredQuoteUnavailable,
     sponsoredCommitted,
     committedRentFee,
     rentArriving,
@@ -252,8 +271,13 @@ describe("useAmountScreenViewModel", () => {
         expect(renderReady().sponsoredFee).toMatchObject({ locked: true, pending: false });
       });
 
-      it("nudges toward the saving while the standard fee is picked", () => {
-        mockSponsored({ available: true, savingsFiatFormatted: "€0.80" });
+      it("nudges toward the cheapest offer's saving while the standard fee is picked", () => {
+        mockSponsored({
+          available: true,
+          offers: [USDT_OFFER, TRX_OFFER],
+          nudgeOfferId: "tronify-trx",
+          nudgeSavingsFiatFormatted: "€2.94",
+        });
 
         expect(renderReady().sponsoredFee).toEqual({
           label: "send.newSendFlow.feePayment.nudge",
@@ -264,12 +288,42 @@ describe("useAmountScreenViewModel", () => {
           infoDescription: null,
           error: null,
         });
+        expect(mockT).toHaveBeenCalledWith("send.newSendFlow.feePayment.nudge", {
+          amount: "€2.94",
+          provider: "Provider",
+        });
       });
 
-      it("offers paying in the fee token when there is no saving", () => {
-        mockSponsored({ available: true });
+      it.each([
+        ["the only offer's", [USDT_OFFER], null, "USDT"],
+        ["the nudged offer's", [USDT_OFFER, TRX_OFFER], "tronify-trx", "TRX"],
+        [
+          "the first offer still listed",
+          [{ ...USDT_OFFER, state: "withdrawn" }, TRX_OFFER],
+          null,
+          "TRX",
+        ],
+      ])(
+        "offers paying in %s fee asset when there is no saving",
+        (_, offers, nudgeOfferId, feeCurrency) => {
+          mockSponsored({ available: true, offers, nudgeOfferId });
 
-        expect(renderReady().sponsoredFee?.label).toBe("send.newSendFlow.feePayment.payIn");
+          expect(renderReady().sponsoredFee?.label).toBe("send.newSendFlow.feePayment.payIn");
+          expect(mockT).toHaveBeenCalledWith("send.newSendFlow.feePayment.payIn", { feeCurrency });
+        },
+      );
+
+      it("claims no saving for a committed offer dearer than Regular while another one is cheaper", () => {
+        mockSponsored({
+          available: true,
+          selected: true,
+          offers: [USDT_OFFER, TRX_OFFER],
+          savingsFiatFormatted: null,
+          nudgeOfferId: "tronify-trx",
+          nudgeSavingsFiatFormatted: "€2.94",
+        });
+
+        expect(renderReady().sponsoredFee?.label).toBeNull();
       });
 
       it("shows the sponsored fee, the saved badge and the disclaimer once picked", () => {
@@ -327,6 +381,50 @@ describe("useAmountScreenViewModel", () => {
         expect(viewModel.sponsoredFee?.error).toBe("send.newSendFlow.feePayment.insufficientFunds");
         expect(viewModel.reviewButton.disabled).toBe(true);
         expect(viewModel.reviewButton.loading).toBe(false);
+      });
+
+      it("says the picked option has no price, with Review disabled and no longer loading", () => {
+        mockSponsored({
+          available: true,
+          selected: true,
+          reviewReady: false,
+          sponsoredQuoteUnavailable: true,
+        });
+
+        const viewModel = renderReady();
+
+        expect(viewModel.sponsoredFee?.error).toBe("send.newSendFlow.feePayment.quoteUnavailable");
+        expect(viewModel.reviewButton.disabled).toBe(true);
+        expect(viewModel.reviewButton.loading).toBe(false);
+      });
+
+      it("says it has no price rather than judge the funds against the old one", () => {
+        mockSponsored({
+          available: true,
+          selected: true,
+          reviewReady: false,
+          sponsoredQuoteUnavailable: true,
+          sponsoredUnaffordable: true,
+        });
+
+        expect(renderReady().sponsoredFee?.error).toBe(
+          "send.newSendFlow.feePayment.quoteUnavailable",
+        );
+      });
+
+      it("says nothing of the price while the amount itself exceeds the balance", () => {
+        mockSponsored({
+          available: true,
+          selected: true,
+          reviewReady: false,
+          sponsoredQuoteUnavailable: true,
+        });
+        (useSendFlowAmountReviewCore as jest.Mock).mockReturnValue({
+          ...(useSendFlowAmountReviewCore as jest.Mock)(),
+          hasInsufficientFundsError: true,
+        });
+
+        expect(renderReady().sponsoredFee?.error).toBeNull();
       });
 
       it("keeps Get funds pressable when the amount itself exceeds the balance", () => {

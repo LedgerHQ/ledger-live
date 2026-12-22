@@ -1,6 +1,6 @@
 {
   "name": "@domain/api-account-portfolio",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "Domain API client for the Portfolio service: RTK Query endpoints (portfolio, registrations, balance, updates) with zod wire schemas",
   "main": "src/index.ts",
@@ -32,7 +32,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

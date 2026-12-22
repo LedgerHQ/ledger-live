@@ -40,6 +40,17 @@ jest.mock("LLD/features/LedgerSyncEntryPoints/hooks/useActivationDrawer", () => 
   })),
 }));
 
+const renderWithDeviceOnboarding = (params: Record<string, boolean>, lazyOnboarding = false) =>
+  renderHook(() => useWelcomeViewModel(), {
+    initialState: {
+      settings: { ...INITIAL_STATE, hasCompletedOnboarding: false },
+      ...withFlagOverrides({
+        lwdWallet40: { enabled: true, params: { lazyOnboarding } },
+        deviceOnboarding: { enabled: true, params },
+      }),
+    },
+  });
+
 const mockedUseNavigate = useNavigate as jest.MockedFunction<typeof useNavigate>;
 
 describe("useWelcomeViewModel", () => {
@@ -65,7 +76,7 @@ describe("useWelcomeViewModel", () => {
         },
       });
 
-      expect(mockNavigate).toHaveBeenCalledWith("/");
+      expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
     });
 
     it('should navigate to "/onboarding/select-device" when lazy onboarding but user has a seen device', () => {
@@ -85,7 +96,7 @@ describe("useWelcomeViewModel", () => {
         },
       });
 
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { replace: true });
     });
 
     it('should navigate to "/onboarding/select-device" when shouldUseLazyOnboarding is false and onboarding completed', () => {
@@ -101,7 +112,28 @@ describe("useWelcomeViewModel", () => {
         },
       });
 
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { replace: true });
+    });
+
+    it("should open the connect screen without showing the welcome screen when the new device onboarding is on", () => {
+      const { result } = renderHook(() => useWelcomeViewModel(), {
+        initialState: {
+          settings: { ...INITIAL_STATE, hasCompletedOnboarding: true },
+          ...withFlagOverrides({
+            lwdWallet40: { enabled: true, params: { lazyOnboarding: false } },
+            deviceOnboarding: { enabled: true, params: { connectSeededDevice: true } },
+          }),
+        },
+      });
+
+      expect(result.current.isRedirecting).toBe(true);
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding", { replace: true });
+    });
+
+    it("should show the welcome screen when the onboarding is not done", () => {
+      const { result } = renderWithDeviceOnboarding({ connectSeededDevice: true });
+
+      expect(result.current.isRedirecting).toBe(false);
     });
   });
 
@@ -142,6 +174,49 @@ describe("useWelcomeViewModel", () => {
           }),
         },
       });
+
+      act(() => {
+        result.current.handleGetStarted();
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+    });
+  });
+
+  describe("handleGetStarted with the new device onboarding", () => {
+    it("should open the connect screen when connectSeededDevice is on", () => {
+      const { result } = renderWithDeviceOnboarding({ connectSeededDevice: true });
+
+      act(() => {
+        result.current.handleGetStarted();
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding");
+    });
+
+    it("should open the connect screen when only connectUnseededDevice is on", () => {
+      const { result } = renderWithDeviceOnboarding({ connectUnseededDevice: true });
+
+      act(() => {
+        result.current.handleGetStarted();
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding");
+    });
+
+    it("should open the connect screen instead of skipping the onboarding with lazy onboarding", () => {
+      const { result, store } = renderWithDeviceOnboarding({ connectSeededDevice: true }, true);
+
+      act(() => {
+        result.current.handleGetStarted();
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding");
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+    });
+
+    it("should keep the device selection when no device can enter the new onboarding", () => {
+      const { result } = renderWithDeviceOnboarding({});
 
       act(() => {
         result.current.handleGetStarted();

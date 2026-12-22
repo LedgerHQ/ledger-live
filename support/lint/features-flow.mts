@@ -7,6 +7,7 @@ import {
   ACCOUNT_DESCRIPTOR_EDGES,
   BIGNUMBER_NAMED_IMPORT,
   CHALK,
+  DERIVATION_MODE,
   GLOB,
   EXPO_CLIPBOARD,
   LIVE_COMMON_LIB,
@@ -71,7 +72,7 @@ export default defineConfig({
         patterns: [LIVE_COMMON_LIB],
       },
     ],
-    "eslint/no-restricted-properties": ["error", NAVIGATOR_CLIPBOARD],
+    "eslint/no-restricted-properties": ["error", NAVIGATOR_CLIPBOARD, DERIVATION_MODE],
     "react-hooks/exhaustive-deps": [
       "error",
       {

@@ -10,7 +10,7 @@ import { useAssetTrackingCategory } from "@features/platform-aggregated-assets";
 import { FearAndGreed, isMoodIndexAvailable } from "@features/flow-fear-and-greed";
 import { ArcGaugeIndicator } from "LLD/components/ArcGaugeIndicator";
 import { getParsedSystemDeviceLocale } from "~/helpers/systemLocale";
-import { HorizontalScroll } from "LLD/components/HorizontalScroll";
+import { HorizontalScroll } from "@shared/ui-horizontal-scroll/web";
 import {
   PORTFOLIO_MARKET_BANNER_TRACKING_FLOW,
   PORTFOLIO_TRACKING_PAGE_NAME,

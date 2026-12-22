@@ -3,14 +3,10 @@ import type {
   Operation,
   Page,
 } from "@ledgerhq/coin-module-framework/api/index";
-import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { log } from "@ledgerhq/logs";
-import BigNumber from "bignumber.js";
 import { fetchTxsPage } from "../network/api";
 import { ITxnHistoryData, TransferArgs } from "../types/network";
-import { CasperOperation } from "../types";
-import type { CasperContext } from "../types/config";
-import { getEstimatedFees } from "./estimateFees";
+import type { CasperContext } from "../config";
 import { casperAccountHashFromPublicKey } from "./validateAddress";
 
 type NativeTransfer = ITxnHistoryData & { args: TransferArgs };
@@ -116,44 +112,4 @@ export async function listOperations(
     // asserts it daily against mainnet.
     if (data.every(tx => tx.block_height < minHeight)) return { items };
   }
-}
-
-export function mapTxToOps(
-  accountId: string,
-  accountHash: string,
-  fees = getEstimatedFees(),
-): (tx: ITxnHistoryData) => CasperOperation[] {
-  return (tx: ITxnHistoryData): CasperOperation[] => {
-    if (!isNativeTransfer(tx)) return [];
-
-    const parties = resolveParties(tx);
-    if (!parties) return [];
-
-    const { fromAccount, toAccount } = parties;
-    const { timestamp, deploy_hash, error_message } = tx;
-    const date = new Date(timestamp);
-    const value = new BigNumber(tx.args.amount.parsed);
-    const transferId = getTransferId(tx);
-
-    const buildOperation = (type: "OUT" | "IN"): CasperOperation => ({
-      id: encodeOperationId(accountId, deploy_hash, type),
-      hash: deploy_hash,
-      type,
-      value: type === "OUT" ? value.plus(fees) : value,
-      fee: fees,
-      blockHeight: 1,
-      blockHash: null,
-      hasFailed: Boolean(error_message),
-      accountId,
-      senders: [fromAccount],
-      recipients: [toAccount],
-      date,
-      extra: { ...(transferId !== undefined && { transferId }) },
-    });
-
-    const ops: CasperOperation[] = [];
-    if (accountHash === fromAccount) ops.push(buildOperation("OUT"));
-    if (accountHash === toAccount) ops.push(buildOperation("IN"));
-    return ops;
-  };
 }

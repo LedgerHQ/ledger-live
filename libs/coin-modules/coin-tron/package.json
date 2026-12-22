@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tron",
-  "version": "10.7.0",
+  "version": "10.8.0",
   "description": "Ledger Tron Coin integration",
   "keywords": [
     "Ledger",
@@ -71,7 +71,6 @@
     "@types/jest": "catalog:",
     "@types/lodash": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "dotenv": "16.4.7",
     "jest": "catalog:",
     "oxfmt": "catalog:",

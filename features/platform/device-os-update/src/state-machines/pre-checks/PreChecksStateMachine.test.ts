@@ -7,6 +7,7 @@ import {
   DeviceStatus,
   DmkResultStatus,
   GlobalCommandError,
+  RefusedByUserDAError,
   UnknownDAError,
   UserInteractionRequired,
   type ConnectedDevice,
@@ -45,7 +46,8 @@ const CONNECTED_DEVICE: ConnectedDevice = {
 const DASHBOARD_APP = { name: "BOLOS", version: "2.2.3" };
 const ETHEREUM_APP = { name: "Ethereum", version: "1.10.4" };
 
-const AN_OS_UPDATE = {} as OsUpdate;
+const TARGET_OS_VERSION = "2.4.0";
+const AN_OS_UPDATE = { finalFirmware: { version: TARGET_OS_VERSION } } as OsUpdate;
 const A_BACKUP = {} as Backup;
 
 /** DMK does not export its `ChargingMode` enum: `NONE` is `0` and `USB` is `1`. */
@@ -69,6 +71,7 @@ const batteryFlags = (charging: number) => ({
 });
 
 type DeviceActionRun = {
+  deviceAction: { input: unknown };
   states: Subject<unknown>;
   cancel: jest.Mock;
 };
@@ -244,8 +247,9 @@ describe("PreChecksStateMachine", () => {
     parentActor.start();
     parentRef = parentActor as unknown as OsUpdatesOrchestratorStateMachineActorRef;
     dmk = {
-      executeDeviceAction: jest.fn(() => {
+      executeDeviceAction: jest.fn(({ deviceAction }: { deviceAction: { input: unknown } }) => {
         const run: DeviceActionRun = {
+          deviceAction,
           states: new Subject(),
           cancel: jest.fn(),
         };
@@ -273,9 +277,10 @@ describe("PreChecksStateMachine", () => {
       await start();
 
       await completeDeviceAction(DASHBOARD_APP);
+      await completeDeviceAction([]);
 
       expect(actor.getSnapshot().status).toBe("done");
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
     });
 
     it("should go through GoToDashboard and back to WaitForAppAndVersion when the running app is not the dashboard", async () => {
@@ -288,7 +293,8 @@ describe("PreChecksStateMachine", () => {
       expect(actor.getSnapshot().value).toBe("WaitingForAppAndVersion");
 
       await completeDeviceAction(DASHBOARD_APP);
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      await completeDeviceAction([]);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
     });
 
     it.each([
@@ -314,7 +320,8 @@ describe("PreChecksStateMachine", () => {
         expect(actor.getSnapshot().value).toBe("WaitingForAppAndVersion");
 
         await completeDeviceAction(DASHBOARD_APP);
-        expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+        await completeDeviceAction([]);
+        expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
         expect(getDeviceSessionState).not.toHaveBeenCalled();
       },
     );
@@ -352,7 +359,7 @@ describe("PreChecksStateMachine", () => {
 
       await start({ osUpdates: [] });
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.PerformOsUpdates);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.PerformOsUpdates);
       expect(getBackup).not.toHaveBeenCalled();
     });
 
@@ -361,7 +368,7 @@ describe("PreChecksStateMachine", () => {
 
       await start({ osUpdates: [] });
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.PerformOsUpdates);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.PerformOsUpdates);
       expect(getBackup).not.toHaveBeenCalled();
     });
 
@@ -371,8 +378,9 @@ describe("PreChecksStateMachine", () => {
       });
 
       await completeDeviceAction(DASHBOARD_APP);
+      await completeDeviceAction([]);
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
       expect(batteryCommandCalls()).toHaveLength(0);
     });
 
@@ -382,7 +390,7 @@ describe("PreChecksStateMachine", () => {
 
       await completeDeviceAction(DASHBOARD_APP);
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.RestoreBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.RestoreBackup);
       expect(getBackup).toHaveBeenCalledWith(DeviceModelId.STAX);
     });
 
@@ -391,7 +399,7 @@ describe("PreChecksStateMachine", () => {
 
       await completeDeviceAction(DASHBOARD_APP);
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.Completed);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.Completed);
     });
 
     it("should emit DEVICE_LOCKED only once while consecutive snapshots require unlocking", async () => {
@@ -425,6 +433,7 @@ describe("PreChecksStateMachine", () => {
       };
       await start();
       await completeDeviceAction(DASHBOARD_APP);
+      await completeDeviceAction([]);
 
       isBackendDown = false;
       await jest.advanceTimersByTimeAsync(SESSION_SETTLE_TIMEOUT_MS);
@@ -449,6 +458,7 @@ describe("PreChecksStateMachine", () => {
         );
       await start();
       await completeDeviceAction(DASHBOARD_APP);
+      await completeDeviceAction([]);
 
       await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
       await settle();
@@ -469,6 +479,7 @@ describe("PreChecksStateMachine", () => {
         );
       await start();
       await completeDeviceAction(DASHBOARD_APP);
+      await completeDeviceAction([]);
 
       percentage = 15;
       await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
@@ -487,13 +498,14 @@ describe("PreChecksStateMachine", () => {
         success(statusType === BatteryStatusType.BATTERY_PERCENTAGE ? 10 : batteryFlags(charging));
       await start();
       await completeDeviceAction(DASHBOARD_APP);
+      await completeDeviceAction([]);
       expect(actor.getSnapshot().value).toBe("AwaitingChargingMode");
 
       charging = CHARGING_OVER_USB;
       await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
       await settle();
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
     });
 
     it("should send STOP to the parent when cancel is called on the BATTERY_TOO_LOW state", async () => {
@@ -503,6 +515,7 @@ describe("PreChecksStateMachine", () => {
         );
       await start();
       await completeDeviceAction(DASHBOARD_APP);
+      await completeDeviceAction([]);
 
       sentStatesOfType(PreChecksStateType.BATTERY_TOO_LOW)[0].cancel();
       await settle();
@@ -511,6 +524,160 @@ describe("PreChecksStateMachine", () => {
         type: OsUpdatesOrchestratorStateMachineEventType.STOP,
       });
       expect(actor.getSnapshot().value).toBe("Canceled");
+    });
+  });
+
+  describe("deprecated apps", () => {
+    const reachDeprecatedAppsCheck = async (
+      overrides: Partial<PreChecksStateMachineInput> = {},
+    ) => {
+      await start(overrides);
+      await completeDeviceAction(DASHBOARD_APP);
+    };
+
+    it("should run the device action with the OS version reached at the end of the update path", async () => {
+      await reachDeprecatedAppsCheck({
+        osUpdates: [
+          { finalFirmware: { version: "1.5.0", name: "1.5.0" } },
+          { finalFirmware: { version: "1.8.0", name: "1.8.0-rc" } },
+        ] as OsUpdate[],
+      });
+
+      expect(actor.getSnapshot().value).toBe("GetDeprecatedApps");
+      expect(deviceActionRuns).toHaveLength(2);
+      expect(latestRun().deviceAction.input).toEqual({
+        unlockTimeout: 0,
+        targetOsVersion: "1.8.0-rc",
+      });
+    });
+
+    it("should not run the device action when there is no update to perform", async () => {
+      await start({ osUpdates: [] });
+      await completeDeviceAction(DASHBOARD_APP);
+
+      expect(deviceActionRuns).toHaveLength(1);
+    });
+
+    it("should carry on to the battery check without a warning when no app is deprecated", async () => {
+      await reachDeprecatedAppsCheck();
+
+      await completeDeviceAction([]);
+
+      expect(sentStateTypes()).not.toContain(PreChecksStateType.DEPRECATED_APPS_WARNING);
+      expect(actor.getSnapshot().output).toEqual({
+        nextAction: PreChecksNextAction.CreateBackup,
+        deprecatedApps: [],
+      });
+    });
+
+    it("should emit AWAITING_ALLOW_SECURE_CONNECTION while the device asks for the secure connection", async () => {
+      await reachDeprecatedAppsCheck();
+
+      await emitPending(UserInteractionRequired.AllowSecureConnection);
+
+      expect(lastSentStateType()).toBe(PreChecksStateType.AWAITING_ALLOW_SECURE_CONNECTION);
+    });
+
+    it("should emit DEVICE_LOCKED while the device must be unlocked", async () => {
+      await reachDeprecatedAppsCheck();
+
+      await emitPending(UserInteractionRequired.UnlockDevice);
+
+      expect(lastSentStateType()).toBe(PreChecksStateType.DEVICE_LOCKED);
+    });
+
+    it("should emit DEPRECATED_APPS_WARNING with the app names when some apps are deprecated", async () => {
+      await reachDeprecatedAppsCheck();
+
+      await completeDeviceAction(["Bitcoin Cash", "Zcash"]);
+
+      expect(lastSentStateType()).toBe(PreChecksStateType.DEPRECATED_APPS_WARNING);
+      expect(sentStatesOfType(PreChecksStateType.DEPRECATED_APPS_WARNING)[0].appNames).toEqual([
+        "Bitcoin Cash",
+        "Zcash",
+      ]);
+      expect(actor.getSnapshot().status).toBe("active");
+    });
+
+    it("should resolve CreateBackup with the deprecated apps once the user continues despite them", async () => {
+      await reachDeprecatedAppsCheck();
+      await completeDeviceAction(["Zcash"]);
+
+      sentStatesOfType(PreChecksStateType.DEPRECATED_APPS_WARNING)[0].continue();
+      await settle();
+
+      expect(actor.getSnapshot().output).toEqual({
+        nextAction: PreChecksNextAction.CreateBackup,
+        deprecatedApps: ["Zcash"],
+      });
+    });
+
+    it("should emit LOADING once the user continues, while the battery is read", async () => {
+      responders.getBatteryStatus = () => new Promise(() => undefined);
+      await reachDeprecatedAppsCheck();
+      await completeDeviceAction(["Zcash"]);
+
+      sentStatesOfType(PreChecksStateType.DEPRECATED_APPS_WARNING)[0].continue();
+      await settle();
+
+      expect(actor.getSnapshot().value).toBe("GetBatteryStatus");
+      expect(lastSentStateType()).toBe(PreChecksStateType.LOADING);
+    });
+
+    it("should send STOP to the parent when the user cancels on the deprecated apps warning", async () => {
+      await reachDeprecatedAppsCheck();
+      await completeDeviceAction(["Zcash"]);
+
+      sentStatesOfType(PreChecksStateType.DEPRECATED_APPS_WARNING)[0].cancel();
+      await settle();
+
+      expect(parentEvents).toContainEqual({
+        type: OsUpdatesOrchestratorStateMachineEventType.STOP,
+      });
+    });
+
+    describe("when the secure connection is refused", () => {
+      const refuse = () => failDeviceAction(new RefusedByUserDAError());
+
+      it("should emit ALLOW_SECURE_CONNECTION_REFUSED", async () => {
+        await reachDeprecatedAppsCheck();
+
+        await refuse();
+
+        expect(actor.getSnapshot().value).toBe("AllowSecureConnectionRefused");
+        expect(lastSentStateType()).toBe(PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED);
+      });
+
+      it("should run the device action again on retry", async () => {
+        await reachDeprecatedAppsCheck();
+        await refuse();
+
+        sentStatesOfType(PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED)[0].retry();
+        await settle();
+
+        expect(actor.getSnapshot().value).toBe("GetDeprecatedApps");
+        expect(deviceActionRuns).toHaveLength(3);
+      });
+
+      it("should send STOP to the parent on cancel", async () => {
+        await reachDeprecatedAppsCheck();
+        await refuse();
+
+        sentStatesOfType(PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED)[0].cancel();
+        await settle();
+
+        expect(parentEvents).toContainEqual({
+          type: OsUpdatesOrchestratorStateMachineEventType.STOP,
+        });
+      });
+    });
+
+    it("should hand over to CheckErrorCause when the device action fails with another error", async () => {
+      await reachDeprecatedAppsCheck();
+
+      await failDeviceAction(new UnknownDAError("boom"));
+
+      expect(actor.getSnapshot().value).toBe("CheckErrorCause");
     });
   });
 
@@ -544,6 +711,7 @@ describe("PreChecksStateMachine", () => {
       responders.getAppAndVersion = () => failure(new DeviceLockedError());
       await start();
       await completeDeviceAction(DASHBOARD_APP);
+      await completeDeviceAction([]);
       expect(actor.getSnapshot().value).toBe("CheckErrorCause");
 
       responders.getAppAndVersion = () => success(DASHBOARD_APP);
@@ -554,8 +722,8 @@ describe("PreChecksStateMachine", () => {
       await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
       await settle();
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
-      expect(deviceActionRuns).toHaveLength(1);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
+      expect(deviceActionRuns).toHaveLength(2);
     });
 
     it("should emit UNEXPECTED_ERROR when a command fails with a generic error that is neither lock nor disconnect", async () => {

@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-pay-feature-tour",
-  "version": "0.11.2",
+  "version": "0.11.3",
   "private": true,
   "description": "First-time Pay tab feature tour for Ledger Wallet (native bottom sheet, web dialog)",
   "main": "src/index.ts",
@@ -50,7 +50,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

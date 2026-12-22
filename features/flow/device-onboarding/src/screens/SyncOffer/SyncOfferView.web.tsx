@@ -1,14 +1,13 @@
 import React from "react";
-import { Button, IconButton, useTheme } from "@ledgerhq/lumen-ui-react";
-import { Close } from "@ledgerhq/lumen-ui-react/symbols";
+import { Button, useTheme } from "@ledgerhq/lumen-ui-react";
 import { TrackScreen } from "@shared/analytics-react";
 import { Lottie } from "@shared/lottie/web";
+import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { TopGlow } from "../../components/TopGlow/TopGlow";
 import { syncOfferTestIds } from "../../testIds";
 import type { SyncOfferPhase, SyncOfferViewProps } from "./types";
 import { syncOfferAnimations } from "./syncOfferAnimations";
-
-const illustrationSize = 96;
+import { illustrationBoxSize, illustrationSize } from "./illustrationSize";
 
 type SyncOfferLayoutProps = Readonly<{
   phase: SyncOfferPhase;
@@ -40,23 +39,24 @@ function SyncOfferLayout({
       data-testid={syncOfferTestIds.screen}
     >
       {showGlow ? <TopGlow testID={syncOfferTestIds.glow} /> : null}
-      <div className="flex justify-end p-16">
-        <IconButton
-          appearance="transparent"
-          size="md"
-          icon={Close}
-          aria-label={closeLabel}
-          onClick={onQuit}
-          data-testid={syncOfferTestIds.quit}
-        />
-      </div>
+      <DeviceOnboardingCloseBar
+        label={closeLabel}
+        testID={syncOfferTestIds.quit}
+        onPress={onQuit}
+      />
+      <div aria-hidden className="h-[80px] shrink-0" />
       <div className="flex flex-1 flex-col items-center justify-center gap-24 px-16">
-        <Lottie
-          key={`${colorScheme}-${phase}`}
-          source={animation}
-          loop={phase !== "success"}
-          style={{ width: illustrationSize, height: illustrationSize }}
-        />
+        <div
+          className="flex items-center justify-center"
+          style={{ width: illustrationBoxSize, height: illustrationBoxSize }}
+        >
+          <Lottie
+            key={`${colorScheme}-${phase}`}
+            source={animation}
+            loop={phase !== "success"}
+            style={{ width: illustrationSize(phase), height: illustrationSize(phase) }}
+          />
+        </div>
         <div className="flex max-w-400 flex-col items-center gap-8 text-center">
           <h1 className="heading-3-semi-bold text-base">{title}</h1>
           {body}
@@ -66,6 +66,17 @@ function SyncOfferLayout({
         <div className="mx-auto flex w-full max-w-400 flex-col gap-16 p-16 pb-24">{footer}</div>
       ) : null}
       {trailing}
+    </div>
+  );
+}
+
+/** Takes the room of the Continue button, so the title keeps its height. */
+function FooterSpace() {
+  return (
+    <div aria-hidden className="invisible">
+      <Button appearance="base" size="lg" isFull tabIndex={-1}>
+        {"\u00a0"}
+      </Button>
     </div>
   );
 }
@@ -80,6 +91,7 @@ export function SyncOfferView(props: SyncOfferViewProps) {
           title={props.title}
           closeLabel={props.closeLabel}
           onQuit={props.onQuit}
+          footer={<FooterSpace />}
         />
       );
     case "success":

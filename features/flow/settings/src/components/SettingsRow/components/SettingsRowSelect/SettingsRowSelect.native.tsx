@@ -8,7 +8,12 @@ import type { SettingsRowSelectProps } from "./SettingsRowSelect.types";
 import { useSettingsRowSelectSheet } from "./useSettingsRowSelectSheet";
 
 /** The current value opens a sheet listing the options, like the web select opens its list. */
-export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowSelectProps) {
+export function SettingsRowSelect({
+  trailing,
+  rowTitle,
+  disabled,
+  testID,
+}: SettingsRowSelectProps) {
   const { isOpen, open, close, items, onValueChange, selectedLabel, selectedLeading } =
     useSettingsRowSelectSheet(trailing);
 
@@ -39,6 +44,7 @@ export function SettingsRowSelect({ trailing, rowTitle, disabled }: SettingsRowS
             options={items}
             search={trailing.search}
             onValueChange={onValueChange}
+            testID={testID && `${testID}-sheet`}
           />
         ) : null}
       </QueuedBottomSheet>

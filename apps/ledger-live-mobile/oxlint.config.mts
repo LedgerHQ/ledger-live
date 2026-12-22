@@ -29,7 +29,32 @@ const MVVM_ALIAS = {
   message: "Use 'LLM' alias instead of '~/mvvm'. Replace '~/mvvm' with 'LLM' in your imports.",
 };
 
+// Ledger Sync trust goes through @features/platform-key-ring: the v1 protocol stays behind it.
+const KEY_RING_PATTERNS = [
+  {
+    group: ["@ledgerhq/ledger-key-ring-protocol", "@ledgerhq/ledger-key-ring-protocol/*"],
+    message:
+      "Use @features/platform-key-ring (KeyRingClient, session, state actions, intents, identity provider) and @domain/entity-key-ring (slice, selectors).",
+  },
+  {
+    group: ["@ledgerhq/hw-ledger-key-ring-protocol", "@ledgerhq/hw-ledger-key-ring-protocol/*"],
+    message: "Use getKeyRingDeviceRequirement from @features/platform-key-ring.",
+  },
+  {
+    group: ["@features/platform-intent-wallet-sync"],
+    message: "The Ledger Sync device intents moved to @features/platform-key-ring.",
+  },
+];
+
+// Apps never read the secrets slice: only the trust package does.
+const KEY_RING_SECRETS = {
+  name: "@domain/entity-key-ring",
+  importNames: ["selectKeyRingSecrets"],
+  message: "Apps do not read the key ring secrets: @features/platform-key-ring does.",
+};
+
 const RESTRICTED_PATHS = [
+  KEY_RING_SECRETS,
   LODASH,
   CHALK,
   GLOB,
@@ -68,6 +93,7 @@ const APP_INSTANCE_PATHS = [
 ];
 
 const RESTRICTED_PATTERNS = [
+  ...KEY_RING_PATTERNS,
   LIVE_COMMON_LIB,
   MVVM_ALIAS,
   LIVE_COMMON_FEATURE_FLAGS,
@@ -157,7 +183,6 @@ export default defineConfig({
         "src/**/*.test.{ts,tsx}",
         "src/screens/Settings/Debug/**/*",
         "src/screens/FeatureFlagsSettings/**/*",
-        "src/components/AnalyticsConsole/**/*",
         "src/mvvm/features/Settings/screens/Experimental/**/*",
         "src/components/PerformanceConsole/**/*",
         "src/components/CustomImage/TestImage.tsx",
@@ -184,7 +209,13 @@ export default defineConfig({
     {
       files: ACCOUNT_DATA_SETUP_FILES,
       rules: {
-        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, KEY_RING_SECRETS],
+            patterns: KEY_RING_PATTERNS,
+          },
+        ],
       },
     },
     {

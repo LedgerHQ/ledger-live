@@ -72,7 +72,8 @@ function buildAccountBridge(
     formatAccountSpecifics: formatters.formatAccountSpecifics,
     formatOperationSpecifics: formatters.formatOperationSpecifics,
     getSerializedAddressParameters,
-    validateAddress,
+    validateAddress: async (address, parameters) =>
+      validateAddress(await context.config(parameters.currencyId), address),
     getEstimationRecipient: () => POLKADOT_NULL_ADDRESS,
   };
 }

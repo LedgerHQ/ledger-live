@@ -26,7 +26,7 @@ const toAtomic = (account: AccountLike, amount: BigNumber): BigNumber =>
 /**
  * The HyperCore account has no operation for a withdraw, so the swap history entry is kept on the
  * destination account instead. It has no operation id until the swap status returns the payout tx
- * hash, and stays out of the swap history until then.
+ * hash, and is dated by `createdAt` until then.
  */
 export function createPerpsWithdrawSwapOperation({
   swapId,

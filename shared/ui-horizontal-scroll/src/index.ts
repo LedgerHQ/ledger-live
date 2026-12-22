@@ -1,1 +1,1 @@
-export * from "./HorizontalScroll";
+export type * from "./HorizontalScroll.types";

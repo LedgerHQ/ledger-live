@@ -1,6 +1,7 @@
 import { getTransactions } from "./getTransactions";
 import { getAllTransactionsByKeys } from "./fetchTransactions";
-import { CardanoAccount } from "../types";
+import { getBipPath, getCredentialKey, getExtendedPublicKeyFromHex } from "../logic";
+import { CardanoAccount, PaymentChain, PaymentCredential } from "../types";
 import { cardanoCoinConfig as config } from "../fixtures/config";
 
 jest.mock("./fetchTransactions");
@@ -64,5 +65,116 @@ describe("getTransactions — a failed history fetch", () => {
     jest.mocked(getAllTransactionsByKeys).mockRejectedValue(error);
 
     await expect(getTransactions(config, xpub, 0, undefined, 0)).rejects.toBe(error);
+  });
+});
+
+const externalCredentialAt = (index: number): PaymentCredential => {
+  const { key, path } = getCredentialKey(
+    getExtendedPublicKeyFromHex(xpub),
+    getBipPath({ account: 0, chain: PaymentChain.external, index }),
+  );
+  return { isUsed: false, key, path };
+};
+
+const transactionPaying = (paymentKey: string) => ({
+  fees: "0",
+  hash: "tx",
+  timestamp: "2024-01-01T00:00:00.000Z",
+  blockHeight: 1,
+  inputs: [],
+  outputs: [{ address: "addr", value: "5", paymentKey, tokens: [] }],
+  certificate: { stakeRegistrations: [], stakeDeRegistrations: [], stakeDelegations: [] },
+});
+
+const requestedKeys = () =>
+  jest.mocked(getAllTransactionsByKeys).mock.calls.map(([, keys]) => keys);
+
+describe("getTransactions — scan range", () => {
+  beforeEach(() => {
+    jest.mocked(getAllTransactionsByKeys).mockReset();
+  });
+
+  it("extends the scan past the first address when it is used", async () => {
+    const firstKey = externalCredentialAt(0).key;
+    jest.mocked(getAllTransactionsByKeys).mockImplementation(async (_config, keys) => ({
+      transactions: keys.includes(firstKey) ? [transactionPaying(firstKey) as any] : [],
+      blockHeight: 1,
+    }));
+
+    const result = await getTransactions(config, xpub, 0, undefined, 0);
+
+    expect(requestedKeys().filter(keys => keys.length === 1)).toEqual([
+      [externalCredentialAt(20).key],
+    ]);
+    expect(result.externalCredentials).toHaveLength(21);
+    expect(result.externalCredentials[0].isUsed).toBe(true);
+  });
+
+  it("does not send an empty request when the stored addresses go past the range", async () => {
+    jest
+      .mocked(getAllTransactionsByKeys)
+      .mockResolvedValue({ transactions: [], blockHeight: 1 } as any);
+    const storedCredentials = Array.from({ length: 25 }, (_, index) => externalCredentialAt(index));
+    const initialAccount = {
+      cardanoResources: { externalCredentials: storedCredentials, internalCredentials: [] },
+    } as unknown as CardanoAccount;
+
+    const result = await getTransactions(config, xpub, 0, initialAccount, 0);
+
+    expect(requestedKeys().every(keys => keys.length > 0)).toBe(true);
+    expect(result.externalCredentials).toHaveLength(25);
+  });
+
+  it("scans the range set in the config", async () => {
+    jest
+      .mocked(getAllTransactionsByKeys)
+      .mockResolvedValue({ transactions: [], blockHeight: 1 } as any);
+
+    const result = await getTransactions(
+      { ...config, keychainObservableRange: 30 },
+      xpub,
+      0,
+      undefined,
+      0,
+    );
+
+    expect(result.externalCredentials).toHaveLength(30);
+  });
+
+  it("scans a full range past the last stored address that is used", async () => {
+    jest
+      .mocked(getAllTransactionsByKeys)
+      .mockResolvedValue({ transactions: [], blockHeight: 1 } as any);
+    const storedCredentials = Array.from({ length: 3 }, (_, index) => ({
+      ...externalCredentialAt(index),
+      isUsed: index === 2,
+    }));
+    const initialAccount = {
+      cardanoResources: { externalCredentials: storedCredentials, internalCredentials: [] },
+    } as unknown as CardanoAccount;
+
+    const result = await getTransactions(config, xpub, 0, initialAccount, 0);
+
+    expect(result.externalCredentials).toHaveLength(23);
+  });
+  it("moves the scan boundary with an address cached as unused that the refetch finds used", async () => {
+    const storedCredentials = Array.from({ length: 6 }, (_, index) => externalCredentialAt(index));
+    const initialAccount = {
+      cardanoResources: { externalCredentials: storedCredentials, internalCredentials: [] },
+    } as unknown as CardanoAccount;
+    const lateKey = externalCredentialAt(3).key;
+    const farKey = externalCredentialAt(22).key;
+    jest.mocked(getAllTransactionsByKeys).mockImplementation(async (_config, keys) => ({
+      transactions: [lateKey, farKey]
+        .filter(key => keys.includes(key))
+        .map(key => transactionPaying(key) as any),
+      blockHeight: 1,
+    }));
+
+    const result = await getTransactions(config, xpub, 0, initialAccount, 0);
+
+    expect(requestedKeys().flat()).toContain(farKey);
+    expect(result.externalCredentials.find(c => c.key === farKey)?.isUsed).toBe(true);
+    expect(result.externalCredentials).toHaveLength(43);
   });
 });

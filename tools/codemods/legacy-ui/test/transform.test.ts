@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { applyEdits } from "../src/edits.ts";
+import { parse, syntaxDiagnostics } from "../src/parse.ts";
 import { OverlappingEditsError } from "../src/errors.ts";
 import {
   collectNativeUiImports,
@@ -57,13 +58,7 @@ describe("fixtures", () => {
 
   it.each(cases)("$label exports Fixture from both modules", ({ dir }) => {
     for (const file of ["input.tsx", "expected.tsx"]) {
-      const sourceFile = ts.createSourceFile(
-        file,
-        fs.readFileSync(path.join(dir, file), "utf8"),
-        ts.ScriptTarget.Latest,
-        true,
-        ts.ScriptKind.TSX,
-      );
+      const sourceFile = parse(file, fs.readFileSync(path.join(dir, file), "utf8"));
       const exportsFixture = sourceFile.statements.some(
         statement =>
           ts.isVariableStatement(statement) &&
@@ -78,12 +73,7 @@ describe("fixtures", () => {
 
   it.each(cases)("$label: expected.tsx has no syntax error", ({ dir }) => {
     const expected = fs.readFileSync(path.join(dir, "expected.tsx"), "utf8");
-    const { diagnostics } = ts.transpileModule(expected, {
-      fileName: "expected.tsx",
-      reportDiagnostics: true,
-      compilerOptions: { jsx: ts.JsxEmit.Preserve },
-    });
-    expect(diagnostics ?? []).toEqual([]);
+    expect(syntaxDiagnostics(expected, "expected.tsx")).toEqual([]);
   });
 
   function reportsOf(recipe: RecipeId): FileReport[] {
@@ -250,12 +240,7 @@ describe("space props removal next to comments", () => {
   ])("%s", (attributes, converted) => {
     const code = convert(attributes);
     expect(code).toContain(`<Animated.ScrollView ${converted}`);
-    const { diagnostics } = ts.transpileModule(code, {
-      fileName: "input.tsx",
-      reportDiagnostics: true,
-      compilerOptions: { jsx: ts.JsxEmit.Preserve },
-    });
-    expect(diagnostics ?? []).toEqual([]);
+    expect(syntaxDiagnostics(code, "input.tsx")).toEqual([]);
   });
 });
 
@@ -311,13 +296,7 @@ describe("deep path imports", () => {
   ].join("\n");
 
   it("reads a named value import as a component and a Props name as a props type", () => {
-    const sourceFile = ts.createSourceFile(
-      "input.tsx",
-      source,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX,
-    );
+    const sourceFile = parse("input.tsx", source);
     const { components, typeImports } = collectNativeUiImports(sourceFile);
     expect(components.map(binding => binding.component)).toEqual(["ScrollContainer", "Slides"]);
     expect(typeImports.map(typeImport => typeImport.name)).toEqual(["FlexBoxProps"]);
@@ -333,13 +312,7 @@ describe("deep path imports", () => {
 
 describe("import plan", () => {
   const source = 'import { Box } from "@ledgerhq/native-ui";\nexport const Fixture = Box;\n';
-  const sourceFile = ts.createSourceFile(
-    "input.tsx",
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
+  const sourceFile = parse("input.tsx", source);
   const imports = collectNativeUiImports(sourceFile);
   const references = collectReferences(sourceFile, new Set(["Box"]));
 
@@ -360,13 +333,7 @@ describe("import plan", () => {
 });
 
 function exclude(source: string, handled: string[]) {
-  const sourceFile = ts.createSourceFile(
-    "input.tsx",
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
+  const sourceFile = parse("input.tsx", source);
   const imports = collectNativeUiImports(sourceFile);
   const references = collectReferences(
     sourceFile,

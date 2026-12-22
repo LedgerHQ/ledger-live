@@ -25,10 +25,7 @@ export const DEBUG_ENTRIES: readonly DebugEntryNode[] = DEBUG_NODES.filter(
   (node): node is DebugEntryNode => node.kind === "entry",
 );
 
-export const LEGACY_MENU_ENTRIES: ReadonlySet<string> = new Set<DebugEntryId>([
-  "moreFeatures",
-  "moreConfiguration",
-]);
+export const LEGACY_MENU_ENTRIES: ReadonlySet<string> = new Set<DebugEntryId>(["moreFeatures"]);
 
 const MOBILE_ONLY = ["mobile"] as const satisfies readonly DebugPlatform[];
 const DESKTOP_ONLY = ["desktop"] as const satisfies readonly DebugPlatform[];

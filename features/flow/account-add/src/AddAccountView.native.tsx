@@ -1,14 +1,9 @@
 import React from "react";
 import { ScrollView } from "react-native";
-import {
-  Box,
-  Button,
-  ListItem,
-  ListItemContent,
-  ListItemDescription,
-  ListItemLeading,
-  ListItemTitle,
-} from "@ledgerhq/lumen-ui-rnative";
+import { Box } from "@ledgerhq/lumen-ui-rnative";
+import { AddAccountActions } from "./AddAccountActions";
+import { AddAccountHeader } from "./AddAccountHeader";
+import { AddAccountItem } from "./AddAccountItem";
 import type { AddAccountViewProps } from "./AddAccountView.types";
 
 export function AddAccountView({
@@ -28,36 +23,25 @@ export function AddAccountView({
 }: AddAccountViewProps) {
   if (!visible) return null;
   return (
-    <Box testID="add-account-selection" style={{ flexShrink: 1 }}>
-      <ListItemTitle>{title}</ListItemTitle>
-      {notice ? <ListItemDescription>{notice}</ListItemDescription> : null}
-      <ScrollView style={{ flexShrink: 1 }} testID="add-account-rows">
-        {rows.map(row => (
-          <ListItem
-            key={row.accountUUID}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: row.selected }}
-            onPress={() => onToggle(row.accountUUID)}
-            testID={`add-account-row-${row.accountUUID}`}
-          >
-            <ListItemLeading>
-              <ListItemContent>
-                <ListItemTitle>{row.title}</ListItemTitle>
-                <ListItemDescription>{row.detail}</ListItemDescription>
-              </ListItemContent>
-            </ListItemLeading>
-          </ListItem>
-        ))}
+    <Box lx={{ flex: 1 }} testID="add-account-selection">
+      <AddAccountHeader title={title} notice={notice} />
+      <ScrollView style={{ flex: 1 }} testID="add-account-rows">
+        <Box lx={{ paddingHorizontal: "s16" }}>
+          {rows.map(row => (
+            <AddAccountItem key={row.accountUUID} row={row} onToggle={onToggle} />
+          ))}
+        </Box>
       </ScrollView>
-      <Button onPress={onContinue} disabled={!canContinue || busy} testID="add-account-continue">
-        {continueLabel}
-      </Button>
-      <Button appearance="gray" onPress={onRescan} disabled={busy} testID="add-account-rescan">
-        {rescanLabel}
-      </Button>
-      <Button appearance="gray" onPress={onBack} disabled={busy} testID="add-account-back">
-        {backLabel}
-      </Button>
+      <AddAccountActions
+        continueLabel={continueLabel}
+        rescanLabel={rescanLabel}
+        backLabel={backLabel}
+        canContinue={canContinue}
+        busy={busy}
+        onContinue={onContinue}
+        onRescan={onRescan}
+        onBack={onBack}
+      />
     </Box>
   );
 }

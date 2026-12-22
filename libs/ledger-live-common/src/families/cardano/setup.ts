@@ -14,6 +14,7 @@ import type {
 } from "@ledgerhq/coin-cardano/types";
 import type {
   CardanoAddress,
+  CardanoAppVersion,
   CardanoExtendedPublicKey,
   CardanoSignRequest,
   CardanoSignature,
@@ -73,6 +74,10 @@ const createSigner: CreateSigner<CardanoSigner> = (transport: Transport) => {
       return ada.getExtendedPublicKey({
         path: str_to_path(accountPath),
       });
+    },
+    getAppVersion: async (): Promise<CardanoAppVersion> => {
+      const { version } = await ada.getVersion();
+      return { major: version.major, minor: version.minor, patch: version.patch };
     },
     sign: async ({ transaction, networkParams }: CardanoSignRequest): Promise<CardanoSignature> => {
       const network = findNetwork(networkParams);

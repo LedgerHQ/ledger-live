@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-account-balance-history",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "Account balance history entity: the balance of each asset of an account over a range",
   "main": "src/index.ts",
@@ -37,7 +37,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

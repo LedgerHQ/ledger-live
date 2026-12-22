@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/wallet-analytics",
-  "version": "0.5.9",
+  "version": "0.5.10",
   "private": true,
   "description": "Shared Analytics chart utilities for Ledger Wallet",
   "keywords": [
@@ -29,7 +29,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "bignumber.js": "9.1.2",
     "jest": "catalog:",

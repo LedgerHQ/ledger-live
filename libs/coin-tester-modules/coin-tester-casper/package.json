@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-casper",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "Ledger Casper Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -36,6 +36,7 @@
     "@ledgerhq/coin-casper": "workspace:^",
     "@ledgerhq/coin-tester": "workspace:^",
     "@ledgerhq/ledger-wallet-framework": "workspace:^",
+    "@ledgerhq/live-common": "workspace:^",
     "@ledgerhq/live-config": "catalog:",
     "@ledgerhq/types-live": "workspace:^",
     "bignumber.js": "^9.1.2",
@@ -51,7 +52,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

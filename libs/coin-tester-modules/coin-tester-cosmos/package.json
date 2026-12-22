@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-cosmos",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "private": true,
   "description": "Ledger Cosmos Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -55,7 +55,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

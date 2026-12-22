@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Box } from "@ledgerhq/lumen-ui-rnative";
 import type { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
 import type { DistributionItem } from "@ledgerhq/types-live";
+import type { AssetDetailAboutContent } from "@features/flow-asset-detail-about";
+import type { AssetDetailNewsContent } from "@features/flow-asset-detail-news";
 import type { AssetDetailCurrencyProps } from "LLM/features/AssetDetail/types";
 import { TransferDrawer } from "LLM/features/QuickActions";
 import { AssetDetailBorrowCta } from "LLM/features/Borrow/components/AssetDetailBorrowCta";
@@ -18,6 +20,7 @@ import { FallbackBanner } from "./components/FallbackBanner";
 import { StockDisclaimerBanner } from "./components/StockDisclaimerBanner";
 import { HiddenAssetBanner } from "./components/HiddenAssetBanner";
 import { MarketData } from "./components/MarketData";
+import { AssetInfoSections } from "./components/AssetInfoSections";
 import { AssetDetailPerpsCta } from "./components/AssetDetailPerpsCta";
 import { CTAS_HEIGHT } from "./utils/constants";
 import { AssetCoinOptionsSheetView } from "./components/CoinOptions/AssetCoinOptionsSheetView";
@@ -41,6 +44,9 @@ type Props = Readonly<{
   coinOptions: AssetCoinOptionsViewModel;
   isLoading: boolean;
   ledgerIds: string[];
+  newsPageProperties?: Record<string, boolean | number>;
+  onNewsContentChange: (content: AssetDetailNewsContent) => void;
+  onAboutContentChange: (content: AssetDetailAboutContent) => void;
 }>;
 
 export function AssetDetailView({
@@ -61,6 +67,9 @@ export function AssetDetailView({
   coinOptions,
   isLoading,
   ledgerIds,
+  newsPageProperties,
+  onNewsContentChange,
+  onAboutContentChange,
 }: Props) {
   const { bottom } = useSafeAreaInsets();
   const scrollPaddingBottom = useMemo(
@@ -70,12 +79,13 @@ export function AssetDetailView({
 
   return (
     <Box testID={ASSET_DETAIL_TEST_IDS.screen} lx={screenStyle}>
-      {!isLoading && (
+      {!isLoading && newsPageProperties !== undefined && (
         <TrackScreen
           category="Asset"
           currency={currency?.name}
           source={source}
           assetWithFunds={hasPositiveBalance}
+          {...newsPageProperties}
         />
       )}
       <ScrollView
@@ -120,6 +130,14 @@ export function AssetDetailView({
             currency={currency}
             distributionItem={distributionItem}
             isLoading={isLoading}
+          />
+          <AssetInfoSections
+            key={[marketApiId, knownMarketId, ...(knownLedgerIds ?? [])].join("|")}
+            marketApiId={marketApiId}
+            knownLedgerIds={knownLedgerIds}
+            knownMarketId={knownMarketId}
+            onNewsContentChange={onNewsContentChange}
+            onAboutContentChange={onAboutContentChange}
           />
           <FallbackBanner show={showFallbackBanner} />
         </Box>

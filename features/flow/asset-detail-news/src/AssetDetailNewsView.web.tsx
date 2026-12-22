@@ -7,19 +7,25 @@ import {
   SubheaderRow,
   SubheaderTitle,
 } from "@ledgerhq/lumen-ui-react";
-import { HorizontalScroll } from "@shared/ui-horizontal-scroll";
+import { HorizontalScroll } from "@shared/ui-horizontal-scroll/web";
 import type { AssetDetailNewsViewProps } from "./AssetDetailNewsView.types";
 
-export function AssetDetailNewsView({ title, cards, onOpenNews }: AssetDetailNewsViewProps) {
+export function AssetDetailNewsView({
+  title,
+  cards,
+  onOpenNews,
+  onPreviousNews,
+  onNextNews,
+}: AssetDetailNewsViewProps) {
   if (cards.length === 0) return null;
 
   const list = (
     <div className="flex w-max gap-8">
-      {cards.map(card => (
+      {cards.map((card, index) => (
         <MediaBanner
           key={card.url}
           imageUrl={card.imageUrl ?? ""}
-          onClick={() => onOpenNews(card.url)}
+          onClick={() => onOpenNews(card.url, index + 1)}
           className="w-[343px] shrink-0 cursor-pointer"
           data-testid="asset-detail-news-card"
         >
@@ -37,7 +43,9 @@ export function AssetDetailNewsView({ title, cards, onOpenNews }: AssetDetailNew
           <SubheaderTitle>{title}</SubheaderTitle>
         </SubheaderRow>
       </Subheader>
-      <HorizontalScroll>{list}</HorizontalScroll>
+      <HorizontalScroll onScrollLeft={onPreviousNews} onScrollRight={onNextNews}>
+        {list}
+      </HorizontalScroll>
     </section>
   );
 }

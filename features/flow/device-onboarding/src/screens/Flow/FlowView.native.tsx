@@ -51,9 +51,11 @@ function Connection({ model }: Readonly<{ model: FlowModel }>) {
           {model.retryLabel}
         </Button>
       ) : null}
-      <Button appearance="transparent" size="lg" isFull onPress={model.onQuit}>
-        {model.closeLabel}
-      </Button>
+      {model.onQuit ? (
+        <Button appearance="transparent" size="lg" isFull onPress={model.onQuit}>
+          {model.closeLabel}
+        </Button>
+      ) : null}
     </Box>
   );
 }
@@ -123,6 +125,13 @@ function Body({
       );
     case "success":
       return <SuccessScreen {...model.success} />;
+    case "connecting":
+      return (
+        <>
+          <Connection model={model} />
+          <OverScreenSheets model={model} {...sheets} />
+        </>
+      );
     default:
       return <Connection model={model} />;
   }

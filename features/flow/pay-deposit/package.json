@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-pay-deposit",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Pay deposit options flow for Ledger Wallet",
   "main": "src/index.ts",
@@ -48,7 +48,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

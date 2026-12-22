@@ -38,6 +38,7 @@ import invariant from "invariant";
 import type * as Redux from "redux";
 import { v4 as uuid } from "uuid";
 import { userIdSelector } from "@domain/entity-client-identity";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import { getParsedSystemLocale } from "~/helpers/systemLocale";
 import { getDistributionChannel } from "~/helpers/distributionChannel";
 import { osRelease as getOsRelease, osType as getOsType } from "~/system";
@@ -115,7 +116,7 @@ const getLedgerSyncAttributes = (state: State) => {
 
   return {
     hasLedgerSync: !!walletSync?.enabled,
-    ledgerSyncActivated: !!state.trustchain.trustchain?.rootId,
+    ledgerSyncActivated: selectIsLedgerSyncActive(state),
     ledger_sync_revamp: !!ledgerSyncOptimisation?.enabled,
     ledger_sync_die: !!ledgerSyncDie?.enabled,
   };
@@ -158,6 +159,15 @@ const getBackupHubAttributes = () => {
 
   return {
     lwdBackupHub: !!backupHub?.enabled,
+  };
+};
+
+const getRecoverDetailedDrawerOnboardingAttributes = () => {
+  if (!analyticsFeatureFlagMethod) return {};
+  const recoverDetailedDrawer = analyticsFeatureFlagMethod("recoverDetailedDrawerOnboarding");
+
+  return {
+    recoverDetailedDrawerOnboarding: !!recoverDetailedDrawer?.enabled,
   };
 };
 
@@ -310,6 +320,7 @@ const extraProperties = (store: ReduxStore) => {
   const mevProtectionAttributes = getMEVAttributes(state);
   const madAttributes = getMADAttributes();
   const backupHubAttributes = getBackupHubAttributes();
+  const recoverDetailedDrawerOnboardingAttributes = getRecoverDetailedDrawerOnboardingAttributes();
   const productTourAttributes = getProductTourAttributes();
   const largeScreenUpsellAttributes = getLargeScreenUpsellAttributes();
 
@@ -395,6 +406,7 @@ const extraProperties = (store: ReduxStore) => {
     ...ledgerSyncAttributes,
     ...mevProtectionAttributes,
     ...backupHubAttributes,
+    ...recoverDetailedDrawerOnboardingAttributes,
     ...productTourAttributes,
     largeScreenUpsellAttributes,
     madAttributes,
@@ -419,6 +431,8 @@ const extraProperties = (store: ReduxStore) => {
     newSendFlow,
     recoverV2,
     entryPointsServices,
+    assetNewsFf: { enabled: analyticsFeatureFlagMethod?.("assetNews")?.enabled ?? false },
+    avatarFf: { enabled: analyticsFeatureFlagMethod?.("avatar")?.enabled ?? false },
     agentIntent,
     newReceive,
     accountDetail,

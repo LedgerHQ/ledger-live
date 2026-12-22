@@ -4,6 +4,7 @@ import type { DeviceConnectionParams } from "@features/platform-device-intent";
 import { useDeviceIntentSession } from "@features/platform-device-intent-session";
 import { useAddAccountLabels } from "../copy/useAddAccountLabels";
 import type { ScanIntent } from "./createScanIntent";
+import type { ScanGate } from "./scanGate";
 
 export function ScanSession<SetupInput, Flow extends string>({
   sourceFlow,
@@ -11,6 +12,7 @@ export function ScanSession<SetupInput, Flow extends string>({
   intent,
   Executor,
   deviceConnectionParams,
+  gate,
   onStop,
   onUserCancel,
   onSetupFailed,
@@ -20,6 +22,7 @@ export function ScanSession<SetupInput, Flow extends string>({
   readonly intent: ScanIntent;
   readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly deviceConnectionParams?: DeviceConnectionParams;
+  readonly gate?: ScanGate;
   readonly onStop: () => void;
   readonly onUserCancel: () => void;
   readonly onSetupFailed: () => void;
@@ -33,6 +36,8 @@ export function ScanSession<SetupInput, Flow extends string>({
       foundLabel: labels.found,
       stopLabel: labels.stop,
       onStop,
+      gate,
+      onGateCancel: onUserCancel,
     },
     deviceConnectionParams,
     outcomes: {

@@ -38,7 +38,7 @@ export type LedgerSyncOpts = {
 };
 
 export type LiveDataOpts = {
-  currency?: string;
+  currency: string;
   index?: number;
   scheme?: string;
   appjson?: string;
@@ -46,11 +46,9 @@ export type LiveDataOpts = {
 };
 
 export type GetAddressOpts = {
-  currency?: string;
-  device?: string;
-  path?: string;
+  currency: string;
+  path: string;
   derivationMode?: string;
-  verify?: boolean;
 };
 
 export type TokenApprovalOpts = {
@@ -230,7 +228,7 @@ export async function runCliCommandWithRetry(
 
 export function runCliLiveData(opts: LiveDataOpts): Promise<string> {
   const cliOpts = ["liveData"];
-  if (opts.currency) cliOpts.push(`--currency+${opts.currency}`);
+  cliOpts.push(`--currency+${opts.currency}`);
   if (opts.index !== undefined) cliOpts.push(`--index+${opts.index}`);
   if (opts.appjson) cliOpts.push(`--appjson+${opts.appjson}`);
   // An empty scheme is meaningful: the CLI then scans only the legacy (BIP44) derivation.
@@ -241,11 +239,9 @@ export function runCliLiveData(opts: LiveDataOpts): Promise<string> {
 
 export async function runCliGetAddress(opts: GetAddressOpts): Promise<GetAddressResult> {
   const cliOpts = ["getAddress"];
-  if (opts.currency) cliOpts.push(`--currency+${opts.currency}`);
-  if (opts.device) cliOpts.push(`--device+${opts.device}`);
-  if (opts.path) cliOpts.push(`--path+${opts.path}`);
+  cliOpts.push(`--currency+${opts.currency}`);
+  cliOpts.push(`--path+${opts.path}`);
   if (opts.derivationMode) cliOpts.push(`--derivationMode+${opts.derivationMode}`);
-  if (opts.verify) cliOpts.push("--verify");
   const output = await runCliCommandWithRetry(cliOpts.join("+"));
   return parseGetAddressCliOutput(output);
 }

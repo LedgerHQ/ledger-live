@@ -1,6 +1,6 @@
 {
   "name": "@devtools/shell",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "description": "Ledger Live DevTools — cross-platform debug component",
   "main": "src/index.ts",
@@ -11,6 +11,7 @@
       "react-native": "./src/index.native.ts",
       "default": "./src/index.ts"
     },
+    "./workspace": "./src/workspace/index.ts",
     "./package.json": "./package.json"
   },
   "sideEffects": false,
@@ -28,7 +29,9 @@
     "lint": "oxlint src"
   },
   "dependencies": {
-    "@devtools/registry": "workspace:*"
+    "@devtools/registry": "workspace:*",
+    "@reduxjs/toolkit": "catalog:",
+    "@shared/ui-animated-logo": "workspace:*"
   },
   "peerDependencies": {
     "@ledgerhq/lumen-design-core": "catalog:",
@@ -131,7 +134,6 @@
     "react-test-renderer": "catalog:",
     "typescript": "catalog:",
     "jest-sonar": "0.2.16",
-    "@typescript/native": "catalog:",
     "oxlint": "catalog:",
     "oxfmt": "catalog:"
   }

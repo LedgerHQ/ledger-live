@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-settings-notifications",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Notifications values of the settings: which push notifications the user allows",
   "main": "src/index.ts",
@@ -26,7 +26,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

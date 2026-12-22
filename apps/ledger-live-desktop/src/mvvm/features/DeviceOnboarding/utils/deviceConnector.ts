@@ -13,12 +13,23 @@ import {
   webHidTransportIdentifier,
   type ConnectDeviceUIState,
 } from "@ledgerhq/live-dmk-desktop";
-import { dmkToLedgerDeviceIdMap, type KnownDevice } from "@ledgerhq/live-dmk-shared";
+import {
+  dmkToLedgerDeviceIdMap,
+  type DeviceConnectionResult,
+  type KnownDevice,
+} from "@ledgerhq/live-dmk-shared";
 import { Observable } from "rxjs";
 import { markHostCreatedSession, markHostCreatedTransport, releaseTransport } from "./ports";
 
 type CreateDeviceConnectorInput = {
   isMockServerEnabled: boolean;
+};
+
+export type DesktopDeviceOnboardingConnector = DeviceOnboardingConnector<Device> & {
+  adopt(
+    result: DeviceConnectionResult,
+    options: { isNewSession: boolean },
+  ): DeviceOnboardingConnection<Device>;
 };
 
 type TransportIdentifier = ConnectedDevice["transport"];
@@ -75,7 +86,7 @@ function toKnownDevice(expected: Device, transport: TransportIdentifier): KnownD
 
 export function createDeviceOnboardingConnector({
   isMockServerEnabled,
-}: CreateDeviceConnectorInput): DeviceOnboardingConnector<Device> {
+}: CreateDeviceConnectorInput): DesktopDeviceOnboardingConnector {
   // Transport each device connected through, so a reconnection targets the same transport.
   const transportByDeviceId = new Map<string, TransportIdentifier>();
   // The Ledger each device was connected as, so a reconnection can target it by id alone.
@@ -94,12 +105,14 @@ export function createDeviceOnboardingConnector({
       DeviceManagementKitTransport.open()
         .then(async transport => {
           // open() reuses a session that is already connected: that one is not ours to close.
-          if (!sessionsBefore.has(transport.sessionId)) markHostCreatedTransport(transport);
+          const isHostCreated = !sessionsBefore.has(transport.sessionId);
+          if (isHostCreated) markHostCreatedTransport(transport);
           if (cancelled) {
             // The user left before the discovery finished: do not keep a session nobody owns.
             await releaseTransport(transport);
             return;
           }
+          if (isHostCreated) markHostCreatedSession(transport.sessionId);
           const dmk = getDeviceManagementKit();
           const device = dmk.getConnectedDevice({ sessionId: transport.sessionId });
           remember(device);
@@ -137,6 +150,10 @@ export function createDeviceOnboardingConnector({
         dmk: getDeviceManagementKit(),
         knownDevices: [toKnownDevice(expected, transport)],
         isMockServerEnabled,
+        // Only the expected model may be taken from a session already connected. Another device is
+        // left to discovery, which only offers the expected device.
+        canReuseConnectedSession: session =>
+          dmkToLedgerDeviceIdMap[session.modelId] === expected.modelId,
         onConnected: result => {
           const sameModel =
             dmkToLedgerDeviceIdMap[result.connectedDevice.modelId] === expected.modelId;
@@ -204,6 +221,11 @@ export function createDeviceOnboardingConnector({
   }
 
   return {
+    adopt({ dmk, sessionId, connectedDevice }, { isNewSession }) {
+      if (isNewSession) markHostCreatedSession(sessionId);
+      remember(connectedDevice);
+      return toConnection(dmk, sessionId, connectedDevice);
+    },
     connect({ expectedDevice, pairedDeviceId }) {
       if (expectedDevice) {
         return reconnect(expectedDevice, { sameDeviceOnly: false });

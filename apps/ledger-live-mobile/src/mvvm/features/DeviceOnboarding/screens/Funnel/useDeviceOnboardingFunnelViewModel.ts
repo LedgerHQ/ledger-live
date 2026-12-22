@@ -12,7 +12,7 @@ import {
   type ChecksTracking,
   checksScreenForPhase,
   deviceLockedState,
-  isDeviceOffDuringChecks,
+  isDeviceOffWhileHeld,
   lastSavedStepName,
   phaseOf,
   unseededChecksTracking,
@@ -27,10 +27,10 @@ import {
   nextHeldState,
   awaitingSessionAfterFirmwareUpdateState,
   useRestoreDismissal,
+  holdsUpdateUntilSetup,
 } from "@features/flow-device-onboarding";
 import {
   deviceReportsRecoveryKey,
-  updateWaitsForSeed,
   type DeviceOnboardingContext,
   type DeviceOnboardingExitReason,
 } from "@features/platform-device-onboarding";
@@ -44,7 +44,6 @@ import {
   useDeviceOnboardingHost,
   useDeviceOnboardingSession,
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { type DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import { useFirmwareUpdateHandoverAdapter } from "LLM/features/DeviceOnboarding/hooks/useFirmwareUpdateHandoverAdapter";
 import { useOfferSync } from "LLM/features/DeviceOnboarding/hooks/useOfferSync";
 import { onboardingButtons } from "@features/platform-device-onboarding-analytics";
@@ -87,7 +86,7 @@ function connectWhenIdle(
 export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelModel {
   const dmk = useDeviceManagementKit();
   const allKnownDevices = useSelector(knownDevicesSelector);
-  const { pairedDeviceId, wasReadOnlyAtEntry } = useRoute<FunnelRoute>().params;
+  const { pairedDeviceId, wasReadOnlyAtEntry, lockedAtStartup } = useRoute<FunnelRoute>().params;
   const knownDevices = useMemo(
     () => selectPairedKnownDevices(allKnownDevices, pairedDeviceId),
     [allKnownDevices, pairedDeviceId],
@@ -99,7 +98,9 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const onboarding = useDeviceOnboardingSession();
   const started = useRef(false);
   const dismissRestoreRef = useRef<(() => void) | null>(null);
-  const [heldState, setHeldState] = useState<HeldState | null>(null);
+  const [heldState, setHeldState] = useState<HeldState | null>(
+    lockedAtStartup ? { state: deviceLockedState, afterLock: true } : null,
+  );
   const dismissRestore = useCallback(() => {
     const dismiss = dismissRestoreRef.current;
     if (!dismiss) return false;
@@ -116,9 +117,9 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const locked = machineState === deviceLockedState;
   const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
   const returningFromFirmwareUpdate = onboarding.context?.returningFromFirmwareUpdate === true;
-  const deviceOffDuringChecks = isDeviceOffDuringChecks({
+  const deviceOffDuringChecks = isDeviceOffWhileHeld({
     machineState,
-    heldMachineState: heldState?.state ?? null,
+    held: heldState,
     onboardedOnEntry,
     hasLiveDevice: onboarding.liveDevice !== null,
     returningFromFirmwareUpdate,
@@ -134,11 +135,12 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const { trackClick, trackAbort, trackExit } = seededTracking;
   const focused = useIsFocused();
   const recoverInOnboarding = useFeature("deviceOnboarding")?.params?.recover ?? true;
-  const restoreDismissal = useRestoreDismissal(shownState, recoverInOnboarding);
+  const restoreDismissal = useRestoreDismissal(shownState);
   const unseededFunnel = useUnseededFunnelTracking({
     focused,
     machineState: restoreDismissal.visibleState,
     machineContext: onboarding.snapshot?.context ?? null,
+    actorRef: onboarding.actorRef,
   });
   const trackUnseededDone = useUnseededDoneTracking({
     funnel: unseededFunnel,
@@ -291,6 +293,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     seeded: onboarding.snapshot?.context.isOnboarded === true,
     funnelRecoversDrop: deviceOffDuringChecks,
     currentStep: onboarding.context?.currentOnboardingStep ?? null,
+    currentSetupStep: onboarding.context?.currentSetupStep ?? null,
     seedPath,
     pastRecover,
     recoverAvailable,
@@ -405,20 +408,6 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
       waitingForUpdatedDevice ? leaveFirmwareReconnect : leaveFromHeader,
     ),
     onRetry: reconnectFailed ? retryAfterFailure : null,
-  });
-}
-
-/** An unseeded Nano whose OS can only update once it is seeded. */
-function holdsUpdateUntilSetup(
-  context: NonNullable<DeviceOnboardingSession["snapshot"]>["context"] | undefined,
-): boolean {
-  if (!context) return false;
-  if (context.updateAfterSetup) return true;
-  if (context.firmwareVersion === null || context.onboardedOnEntry !== false) return false;
-  return updateWaitsForSeed({
-    currentVersion: context.firmwareVersion,
-    deviceModelId: context.deviceModelId,
-    isOnboarded: false,
   });
 }
 

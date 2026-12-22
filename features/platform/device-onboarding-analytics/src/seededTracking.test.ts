@@ -17,6 +17,7 @@ import {
 } from "./seededTracking";
 
 jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
   trackPage: jest.fn(),
   getPreviousTrackingPage: jest.fn(() => "Pairing"),
@@ -66,6 +67,11 @@ const context = (overrides: Partial<DeviceOnboardingContext>) =>
 describe("toSeededResult", () => {
   it("should be null when the device was not seeded on entry", () => {
     expect(toSeededResult(context({ onboardedOnEntry: false }), false)).toBeNull();
+  });
+
+  it("should carry the platform of the host, and none by default", () => {
+    expect(toSeededResult(context({}), false, "lld")).toHaveProperty("platform", "lld");
+    expect(toSeededResult(context({}), false)).not.toHaveProperty("platform");
   });
 
   it("should report an unknown update availability when the OS check has not answered", () => {

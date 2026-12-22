@@ -1,9 +1,13 @@
 import React from "react";
-import { Text } from "react-native";
-import { track } from "@shared/analytics";
+import { Pressable, Text } from "react-native";
+import { track, trackPage } from "@shared/analytics";
 import type { CurrencyResult } from "@features/platform-currencies";
+import { useNavigation } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import type { JsonBodyType } from "msw";
+import { http, HttpResponse, server } from "@tests/server";
 import {
+  act,
   render,
   renderWithReactQuery,
   screen,
@@ -37,6 +41,7 @@ type TokenCurrency = Extract<NonNullable<CurrencyResult["currency"]>, { type: "T
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
+  trackPage: jest.fn(),
 }));
 
 jest.mock("@ledgerhq/live-common/platform/providers/RampCatalogProvider/useRampCatalog", () => ({
@@ -848,6 +853,377 @@ describe("AssetDetail screen layout", () => {
 
       expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.screen)).toBeVisible();
       expect(screen.queryByTestId(MARKET_SCREEN_TEST_IDS.screen)).toBeNull();
+    });
+  });
+});
+
+const renderBitcoinPage = (options?: Parameters<typeof render>[1]) =>
+  render(
+    <AssetDetailTestNavigator
+      params={{ currencyId: "bitcoin", marketState: { id: "bitcoin", ledgerIds: ["bitcoin"] } }}
+    />,
+    options,
+  );
+
+const SOLANA_PARAMS: NavigatorParams = {
+  currencyId: "solana",
+  marketState: { id: "solana", ledgerIds: ["solana"] },
+};
+
+function AssetSwitchHost() {
+  const navigation = useNavigation();
+  return (
+    <>
+      <Pressable
+        testID="switch-to-solana"
+        onPress={() =>
+          navigation.setParams({ screen: ScreenName.AssetDetail, params: SOLANA_PARAMS } as never)
+        }
+      >
+        <Text>switch</Text>
+      </Pressable>
+      <AssetDetailNavigator />
+    </>
+  );
+}
+
+function SwitchableAssetDetailTestNavigator() {
+  return (
+    <NotificationsPromptProvider>
+      <Stack.Navigator id={BASE_NAVIGATOR_ID}>
+        <Stack.Screen
+          name={NavigatorName.AssetDetail}
+          component={AssetSwitchHost}
+          initialParams={{
+            screen: ScreenName.AssetDetail,
+            params: {
+              currencyId: "bitcoin",
+              marketState: { id: "bitcoin", ledgerIds: ["bitcoin"] },
+            },
+          }}
+          options={{ headerShown: false }}
+        />
+      </Stack.Navigator>
+    </NotificationsPromptProvider>
+  );
+}
+
+const serveSolanaMarkets = (reply: "pending" | "failing") => {
+  let open = () => {};
+  const gate = new Promise<void>(resolve => {
+    open = resolve;
+  });
+  server.use(
+    http.get("https://countervalues.live.ledger.com/v3/markets", async ({ request }) => {
+      const params = new URL(request.url).searchParams;
+      const requestedIds = [params.get("ledgerIds"), params.get("ids")].join(",").split(",");
+      if (!requestedIds.includes("solana")) return undefined;
+      if (reply === "failing") return HttpResponse.json({ error: "failed" }, { status: 500 });
+      await gate;
+      return undefined;
+    }),
+  );
+  return open;
+};
+
+describe("AssetDetail news and about sections", () => {
+  const CVS = "https://countervalues.live.ledger.com/v3";
+  const NEWS_ID = "asset-detail-news";
+  const ABOUT_ID = "asset-detail-about";
+  const BITCOIN_ABOUT = "Bitcoin is a currency.";
+  const SOLANA_ABOUT = "Solana is a high-throughput blockchain.";
+  const BITCOIN_NEWS = "Spot ETF inflows hit a monthly high";
+  const SOLANA_NEWS = "Validators approve the new client release";
+  const assetNewsEnabled = {
+    overrideInitialState: withFlagOverrides({ assetNews: { enabled: true } }),
+  };
+
+  type Reply = { body: JsonBodyType; status?: number; gate?: Promise<void> };
+  const requested = { about: [] as string[], news: [] as string[] };
+
+  const aboutOf = (description: string): Reply => ({
+    body: { description, links: { website: ["https://example.org"] } },
+  });
+  const newsOf = (title: string): Reply => ({
+    body: [
+      {
+        title,
+        url: "https://www.theblock.co/",
+        source: "The Block",
+        publishedAt: new Date().toISOString(),
+        imageUrl: "https://picsum.photos/seed/ll-news-1/160/160",
+      },
+    ],
+  });
+  const failure: Reply = { body: { error: "failed" }, status: 500 };
+
+  const serveAssetInfo = ({
+    about,
+    news,
+  }: {
+    about: Record<string, Reply>;
+    news: Record<string, Reply>;
+  }) => {
+    const answer = async (replies: Record<string, Reply>, id: string) => {
+      const reply = replies[id] ?? failure;
+      await reply.gate;
+      return HttpResponse.json(reply.body, { status: reply.status ?? 200 });
+    };
+    server.use(
+      http.get(`${CVS}/currencies`, ({ request }) => {
+        const id = new URL(request.url).searchParams.get("id") ?? "";
+        requested.about.push(id);
+        return answer(about, id);
+      }),
+      http.get(`${CVS}/markets/news/:id`, ({ params }) => {
+        const id = String(params.id);
+        requested.news.push(id);
+        return answer(news, id);
+      }),
+    );
+  };
+
+  const withGate = (reply: Reply) => {
+    let open = () => {};
+    const gate = new Promise<void>(resolve => {
+      open = resolve;
+    });
+    return { reply: { ...reply, gate }, open };
+  };
+
+  const settle = async () => {
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100);
+    });
+  };
+
+  const waitForRequests = (assetId: string) =>
+    waitFor(() => {
+      expect(requested.about).toContain(assetId);
+      expect(requested.news).toContain(assetId);
+    });
+
+  beforeEach(() => {
+    jest.mocked(trackPage).mockClear();
+    requested.about = [];
+    requested.news = [];
+    mockUseCurrencyById.mockReset();
+    mockUseCurrencyById.mockImplementation((id: string) => ({
+      currency: findCryptoCurrencyById(id),
+      loading: false,
+      error: undefined,
+    }));
+    mockIsCurrencyAvailable.mockReturnValue(false);
+    mockIsAcceptedCurrency.mockReturnValue(false);
+    setAvailability();
+    mockedUseReceiveNetworkLedgerIds.mockImplementation(
+      ({ fallbackLedgerIds }) => fallbackLedgerIds ?? [],
+    );
+  });
+
+  it("shows both sections when the flag is on and the data is available", async () => {
+    serveAssetInfo({
+      about: { bitcoin: aboutOf(BITCOIN_ABOUT) },
+      news: { bitcoin: newsOf(BITCOIN_NEWS) },
+    });
+
+    renderBitcoinPage(assetNewsEnabled);
+
+    expect(await screen.findByTestId(ABOUT_ID)).toBeVisible();
+    expect(await screen.findByTestId(NEWS_ID)).toBeVisible();
+    expect(screen.getByText(new RegExp(BITCOIN_ABOUT))).toBeVisible();
+    expect(screen.getByText(BITCOIN_NEWS)).toBeVisible();
+  });
+
+  it("sends Page Asset once with the news and about properties", async () => {
+    serveAssetInfo({
+      about: { bitcoin: aboutOf(BITCOIN_ABOUT) },
+      news: { bitcoin: newsOf(BITCOIN_NEWS) },
+    });
+
+    renderBitcoinPage(assetNewsEnabled);
+    expect(await screen.findByTestId(NEWS_ID)).toBeVisible();
+    await settle();
+
+    const assetPageViews = jest
+      .mocked(trackPage)
+      .mock.calls.filter(([page]) => page.category === "Asset");
+    expect(assetPageViews).toHaveLength(1);
+    expect(assetPageViews[0][0].props).toMatchObject({
+      newsCount: 1,
+      hasDescription: true,
+      hasLinks: true,
+    });
+  });
+
+  it("sends Page Asset with no news property when the flag is off", async () => {
+    renderBitcoinPage();
+    await waitFor(() => expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.screen)).toBeVisible());
+    await settle();
+
+    const assetPageViews = jest
+      .mocked(trackPage)
+      .mock.calls.filter(([page]) => page.category === "Asset");
+    expect(assetPageViews).toHaveLength(1);
+    expect(assetPageViews[0][0].props).not.toHaveProperty("newsCount");
+  });
+
+  it("shows neither section nor requests them when the flag is off", async () => {
+    serveAssetInfo({
+      about: { bitcoin: aboutOf(BITCOIN_ABOUT) },
+      news: { bitcoin: newsOf(BITCOIN_NEWS) },
+    });
+
+    renderBitcoinPage();
+
+    await waitFor(() => expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.screen)).toBeVisible());
+    await settle();
+    expect(screen.queryByTestId(ABOUT_ID)).toBeNull();
+    expect(screen.queryByTestId(NEWS_ID)).toBeNull();
+    expect(requested).toEqual({ about: [], news: [] });
+  });
+
+  it("hides the news only when the news request returns a 404", async () => {
+    serveAssetInfo({
+      about: { bitcoin: aboutOf(BITCOIN_ABOUT) },
+      news: { bitcoin: { body: { error: "not found" }, status: 404 } },
+    });
+
+    renderBitcoinPage(assetNewsEnabled);
+
+    expect(await screen.findByTestId(ABOUT_ID)).toBeVisible();
+    await waitForRequests("bitcoin");
+    await settle();
+    expect(screen.queryByTestId(NEWS_ID)).toBeNull();
+  });
+
+  it("shows neither section when both requests fail", async () => {
+    serveAssetInfo({ about: { bitcoin: failure }, news: { bitcoin: failure } });
+
+    renderBitcoinPage(assetNewsEnabled);
+    await waitForRequests("bitcoin");
+    await settle();
+
+    expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.screen)).toBeVisible();
+    expect(screen.queryByTestId(ABOUT_ID)).toBeNull();
+    expect(screen.queryByTestId(NEWS_ID)).toBeNull();
+  });
+
+  it("hides about when the asset has no description and no link", async () => {
+    serveAssetInfo({
+      about: { bitcoin: { body: { id: "bitcoin" } } },
+      news: { bitcoin: newsOf(BITCOIN_NEWS) },
+    });
+
+    renderBitcoinPage(assetNewsEnabled);
+
+    expect(await screen.findByTestId(NEWS_ID)).toBeVisible();
+    await waitForRequests("bitcoin");
+    await settle();
+    expect(screen.queryByTestId(ABOUT_ID)).toBeNull();
+  });
+
+  it("hides about when its only link is not https", async () => {
+    serveAssetInfo({
+      about: { bitcoin: { body: { links: { website: ["http://stacks.co/"] } } } },
+      news: { bitcoin: { body: [] } },
+    });
+
+    renderBitcoinPage(assetNewsEnabled);
+    await waitForRequests("bitcoin");
+    await settle();
+
+    expect(screen.queryByTestId(ABOUT_ID)).toBeNull();
+    expect(screen.queryByTestId(NEWS_ID)).toBeNull();
+  });
+
+  describe("when the displayed asset changes on the mounted screen", () => {
+    const renderSwitchableBitcoinPage = async () => {
+      const view = render(<SwitchableAssetDetailTestNavigator />, assetNewsEnabled);
+      expect(await screen.findByText(BITCOIN_NEWS)).toBeVisible();
+      return view;
+    };
+
+    it("removes the previous asset sections while the new asset loads, then shows the new ones", async () => {
+      const solanaAbout = withGate(aboutOf(SOLANA_ABOUT));
+      const solanaNews = withGate(newsOf(SOLANA_NEWS));
+      serveAssetInfo({
+        about: { bitcoin: aboutOf(BITCOIN_ABOUT), solana: solanaAbout.reply },
+        news: { bitcoin: newsOf(BITCOIN_NEWS), solana: solanaNews.reply },
+      });
+      const { user } = await renderSwitchableBitcoinPage();
+
+      await user.press(screen.getByTestId("switch-to-solana"));
+      await waitForRequests("solana");
+      await settle();
+
+      expect(screen.queryByText(new RegExp(BITCOIN_ABOUT))).toBeNull();
+      expect(screen.queryByText(BITCOIN_NEWS)).toBeNull();
+      expect(screen.queryByTestId(ABOUT_ID)).toBeNull();
+      expect(screen.queryByTestId(NEWS_ID)).toBeNull();
+
+      solanaAbout.open();
+      solanaNews.open();
+
+      expect(await screen.findByText(new RegExp(SOLANA_ABOUT))).toBeVisible();
+      expect(await screen.findByText(SOLANA_NEWS)).toBeVisible();
+      expect(screen.queryByText(new RegExp(BITCOIN_ABOUT))).toBeNull();
+      expect(screen.queryByText(BITCOIN_NEWS)).toBeNull();
+    });
+
+    it("does not keep the previous asset sections while the market request of the new asset is pending", async () => {
+      serveAssetInfo({
+        about: { bitcoin: aboutOf(BITCOIN_ABOUT), solana: aboutOf(SOLANA_ABOUT) },
+        news: { bitcoin: newsOf(BITCOIN_NEWS), solana: newsOf(SOLANA_NEWS) },
+      });
+      const { user } = await renderSwitchableBitcoinPage();
+      const openSolanaMarkets = serveSolanaMarkets("pending");
+
+      await user.press(screen.getByTestId("switch-to-solana"));
+      await settle();
+
+      expect(screen.queryByText(new RegExp(BITCOIN_ABOUT))).toBeNull();
+      expect(screen.queryByText(BITCOIN_NEWS)).toBeNull();
+
+      openSolanaMarkets();
+      await settle();
+
+      expect(screen.queryByText(new RegExp(BITCOIN_ABOUT))).toBeNull();
+      expect(screen.queryByText(BITCOIN_NEWS)).toBeNull();
+    });
+
+    it("does not keep the previous asset sections when the market request of the new asset fails", async () => {
+      serveAssetInfo({
+        about: { bitcoin: aboutOf(BITCOIN_ABOUT), solana: aboutOf(SOLANA_ABOUT) },
+        news: { bitcoin: newsOf(BITCOIN_NEWS), solana: newsOf(SOLANA_NEWS) },
+      });
+      const { user } = await renderSwitchableBitcoinPage();
+      serveSolanaMarkets("failing");
+
+      await user.press(screen.getByTestId("switch-to-solana"));
+      await settle();
+
+      expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.screen)).toBeVisible();
+      expect(screen.queryByText(new RegExp(BITCOIN_ABOUT))).toBeNull();
+      expect(screen.queryByText(BITCOIN_NEWS)).toBeNull();
+    });
+
+    it("hides both sections when the requests of the new asset fail after the previous asset succeeded", async () => {
+      serveAssetInfo({
+        about: { bitcoin: aboutOf(BITCOIN_ABOUT), solana: failure },
+        news: { bitcoin: newsOf(BITCOIN_NEWS), solana: failure },
+      });
+      const { user } = await renderSwitchableBitcoinPage();
+
+      await user.press(screen.getByTestId("switch-to-solana"));
+      await waitForRequests("solana");
+      await settle();
+
+      expect(screen.getByTestId(ASSET_DETAIL_TEST_IDS.screen)).toBeVisible();
+      expect(screen.queryByText(new RegExp(BITCOIN_ABOUT))).toBeNull();
+      expect(screen.queryByText(BITCOIN_NEWS)).toBeNull();
+      expect(screen.queryByTestId(ABOUT_ID)).toBeNull();
+      expect(screen.queryByTestId(NEWS_ID)).toBeNull();
     });
   });
 });

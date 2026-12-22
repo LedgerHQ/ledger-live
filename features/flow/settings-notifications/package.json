@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-settings-notifications",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Notifications section of the new Settings of Ledger Wallet mobile (Settings 4.0)",
   "main": "src/index.ts",
@@ -35,7 +35,6 @@
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

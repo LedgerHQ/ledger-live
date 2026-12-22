@@ -8,13 +8,15 @@
       "scanning": "Looking for accounts…",
       "selecting": "Select accounts",
       "found": "{{count}} accounts",
+      "found_one": "{{count}} account",
       "continue": "Continue",
+      "continueShareViewKey_one": "Share view key",
+      "continueShareViewKey_other": "Share view keys",
       "rescan": "Scan again",
       "back": "Back",
       "stop": "Stop",
       "used": "Used",
       "new": "New",
-      "selected": "Selected",
       "nothingToAdd": "No accounts to add",
       "alreadyEmpty": "This account is already in your wallet",
       "regionRestricted": "This asset is not available in your region",
@@ -451,6 +453,9 @@
     },
     "ZcashV7FundsNotSpendable": {
       "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
+    },
+    "ZcashEngineUnavailable": {
+      "title": "Private Zcash is not available in this version of the app"
     },
     "ReplacementTransactionUnderpriced": {
       "title": "Replacement transaction underpriced",
@@ -1140,10 +1145,6 @@
         "deposit": "Deposit"
       }
     },
-    "NotEnoughBalanceSwap": {
-      "title": "Sorry, insufficient balance including network fees. Adjust amount or verify balance.",
-      "description": "Please make sure the account has enough funds."
-    },
     "NoSuchAppOnProvider": {
       "title": "The {{appName}} app cannot be found for your specific configuration.",
       "description": "Try reinstalling the app from My Ledger"
@@ -1156,9 +1157,6 @@
     "NotEnoughGas": {
       "title": "You need {{fees}} {{ticker}} in your account to pay for transaction fees on the {{cryptoName}} network.  <link0>Buy {{ticker}}</link0> or deposit more into your account.",
       "description": "Please send some coins to your account to pay for token transactions."
-    },
-    "NotEnoughGasSwap": {
-      "title": "You need {{fees}} {{ticker}} for network fees to swap as you are on {{cryptoName}} network. <link0>Buy {{ticker}}</link0>"
     },
     "NotEnoughBalanceToDelegate": {
       "title": "Insufficient balance to delegate"
@@ -2459,10 +2457,6 @@
         "title": "Swap crypto",
         "description": "Swap 100+ cryptos with full custody with our partners",
         "cta": "Swap now"
-      },
-      "algorand": {
-        "title": "Algorand",
-        "description": "Earn ALGO rewards with each transaction."
       },
       "sell": {
         "title": "Sell crypto",
@@ -4241,6 +4235,7 @@
       "CREATE": "Created",
       "REVEAL": "Revealed",
       "DELEGATE": "Delegated",
+      "DELEGATE_VOTE": "Vote delegated",
       "UNDELEGATE": "Undelegated",
       "REDELEGATE": "Redelegated",
       "VOTE": "Voted",
@@ -4371,6 +4366,7 @@
       "delegatedTo": "Delegated to",
       "delegatedAmount": "Delegated amount",
       "deposit": "Deposit",
+      "voteDelegatedTo": "Vote delegated to",
       "redelegated": "Redelegated ({{amount}})",
       "redelegatedFrom": "Redelegated from",
       "redelegatedTo": "Redelegated to",
@@ -4721,34 +4717,26 @@
       },
       "filterTokenOperationsZeroAmount": {
         "title": "Hide transactions if value is 0",
-        "description": "Hiding transactions without value can prevent some potential address poisoning attacks on Eth, Polygon, BSC, Tron..."
+        "description": "Hiding transactions can prevent address poisoning attacks."
       },
       "hiddenTokens": {
         "title": "Hidden assets",
-        "description": "You can hide assets by going to the accounts list then long-pressing on the asset and selecting 'Hide token'.",
+        "description": "Manage hidden assets",
         "manage": "Manage",
         "sheetTitle": "Hidden assets",
-        "sheetDescription": "Remove an asset to display it in Ledger Wallet.",
+        "sheetDescription": "You can hide assets by going to the parent account then right-clicking on the token and selecting 'Hide asset'.",
         "empty": "You have no hidden assets.",
         "showToken": "Show {{token}}"
       },
-      "cryptoAssets": {
-        "title": "Crypto assets",
-        "description": "Select a crypto asset to edit its settings.",
-        "placeholder": "Select crypto asset",
-        "searchPlaceholder": "Search crypto assets",
-        "empty": "No crypto asset found",
-        "noSettings": "No settings for this asset"
-      },
-      "cryptoAssetConfirmations": {
-        "title": "Number of confirmations",
-        "description": "Set the number of network confirmations for a transaction to be marked as confirmed.",
-        "decrease": "Decrease the number of confirmations",
-        "increase": "Increase the number of confirmations"
-      },
-      "cryptoAssetUnit": {
-        "title": "Unit",
-        "description": "Choose the unit to be used"
+      "assetSettings": {
+        "title": "Asset settings",
+        "description": "Manage units and number of network confirmations.",
+        "listDescription": "Select an asset to manage its settings",
+        "sheetTitle": "{{asset}} settings",
+        "confirmations": "Number of confirmation",
+        "confirmationsHint": "Enter a whole number between {{min}} and {{max}}.",
+        "unit": "Unit",
+        "confirm": "Confirm"
       }
     },
     "security": {
@@ -5277,7 +5265,48 @@
       },
       "analyticsConsole": {
         "title": "Allow analytics console",
-        "description": "Display and allow opening analytics console."
+        "description": "Display and allow opening analytics console.",
+        "headerTitle": "Analytics",
+        "searchPlaceholder": "Search events or properties...",
+        "clearEvents": "Clear events",
+        "closeConsole": "Close console",
+        "extraProps": "Extra props",
+        "extraPropsAriaLabel": "Show extra properties",
+        "hideSync": "Hide Sync",
+        "hideSyncAriaLabel": "Hide Sync events",
+        "hideSyncInfoAriaLabel": "About Hide Sync",
+        "hideSyncTooltip": "Hides Sync events (names starting with \"Sync\") to keep the feed focused on user actions.",
+        "sourceFilterAriaLabel": "Filter events by source",
+        "sources": {
+          "all": "All",
+          "wallet": "Wallet",
+          "walletApps": "Apps"
+        },
+        "empty": {
+          "noEventsTitle": "No events yet",
+          "noEventsDescription": "Interact with the app to see analytics events here.",
+          "noMatchingTitle": "No matching events"
+        },
+        "actions": {
+          "togglePosition": "Move console to opposite side",
+          "toggleVisibility": "Toggle analytics console"
+        },
+        "trackingStatus": {
+          "label": "Tracking:",
+          "enabled": "Enabled",
+          "disabled": "Disabled",
+          "disabledWithReason": "Disabled ({{reason}})"
+        },
+        "visibility": {
+          "pill": "Analytics console: {{mode}}",
+          "hidden": "Hidden",
+          "opaque": "Opaque",
+          "transparent": "Transparent"
+        },
+        "event": {
+          "copy": "Copy event",
+          "copied": "Event copied"
+        }
       },
       "themeToggle": {
         "title": "Theme toggle",
@@ -5401,6 +5430,71 @@
           "description": "All accounts will be erased. There is no coming back from this.",
           "confirm": "Remove",
           "cancel": "Cancel"
+        }
+      },
+      "mockAccounts": {
+        "description": "Choose currencies or use a preset. Generating mock accounts replaces the accounts in this wallet.",
+        "groups": {
+          "custom": "Custom generation",
+          "presets": "Presets"
+        },
+        "currencies": {
+          "title": "Currencies",
+          "description": "Create one account per selected currency.",
+          "placeholder": "Choose currencies...",
+          "selectedCount_one": "{{count}} currency selected",
+          "selectedCount_other": "{{count}} currencies selected"
+        },
+        "tokenIds": {
+          "title": "Token IDs (optional)",
+          "description": "Separate token IDs with commas to include them in each account.",
+          "placeholder": "token1, token2, token3",
+          "generate_one": "Generate {{count}} account",
+          "generate_other": "Generate {{count}} accounts"
+        },
+        "presets": {
+          "random": {
+            "title": "Random currencies",
+            "description": "Create {{accounts}} accounts using randomly selected currencies.",
+            "button_one": "Generate {{count}} account",
+            "button_other": "Generate {{count}} accounts"
+          },
+          "empty": {
+            "title": "Empty account",
+            "description": "One Ethereum account with a zero balance and no transactions.",
+            "button": "Generate empty account"
+          },
+          "stablecoins": {
+            "title": "Stablecoins",
+            "description": "Up to five stablecoins per network on Ethereum, Arbitrum, Optimism, Base, Solana, Tron and Algorand.",
+            "button_one": "Generate {{count}} stablecoin account",
+            "button_other": "Generate {{count}} stablecoin accounts"
+          },
+          "stocks": {
+            "title": "Tokenized stocks",
+            "description": "One account per network, with its top tokenized stocks as subaccounts.",
+            "button_one": "Generate {{count}} stock account",
+            "button_other": "Generate {{count}} stock accounts",
+            "loading": "Loading stock data…"
+          }
+        },
+        "picker": {
+          "title": "Choose currencies",
+          "searchPlaceholder": "Search currencies",
+          "empty": "No currencies found",
+          "done": "Done"
+        },
+        "confirm": {
+          "title": "Replace your accounts?",
+          "description": "Existing accounts will be erased and replaced by the generated mock accounts.",
+          "confirm": "Generate",
+          "cancel": "Cancel"
+        },
+        "result": {
+          "success_one": "Generated {{count}} mock account.",
+          "success_other": "Generated {{count}} mock accounts.",
+          "error": "Failed to generate mock accounts. Please try again.",
+          "close": "Close"
         }
       },
       "back": "Back",
@@ -5572,6 +5666,7 @@
         "contentCards": "Braze content cards",
         "genericAwarenessModal": "Generic awareness modal",
         "analyticsConsentQa": "Analytics consent QA",
+        "addAccount": "Add account",
         "notificationsPromptQa": "Notifications prompt QA",
         "playground": "Playground",
         "moreFeatures": "More features",
@@ -5579,7 +5674,6 @@
         "appToggles": "App toggles",
         "env": "Environment variables",
         "coinConfig": "Coin config",
-        "moreConfiguration": "More configuration",
         "mockServer": "Mock server",
         "httpTransport": "HTTP transport",
         "logs": "Logs",
@@ -5590,8 +5684,7 @@
         "bluetoothAndLocation": "Bluetooth and location",
         "cameraPermission": "Camera permission",
         "startupPerformance": "Startup performance",
-        "mockAccounts": "Generate mock accounts",
-        "mockAccountsByType": "Mock accounts by type"
+        "mockAccounts": "Generate mock accounts"
       },
       "featureFlagsTitle": "Defined feature flags used in Ledger Wallet",
       "featureFlagsDesc": "Overridden values will be reset if the app is relaunched. Only valid JSON strings will be accepted.",
@@ -6634,7 +6727,8 @@
         "rentArriving": "Your energy rental is still on its way. Network fees will update once it arrives.",
         "confirm": "Confirm",
         "disclaimer": "With {{provider}}, a third-party energy provider, fees are paid in {{feeCurrency}}.",
-        "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee."
+        "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee.",
+        "quoteUnavailable": "We can't get a price for this fee option right now. Choose another one to continue."
       },
       "sponsoredRentSignature": {
         "title": "Approve network fees sponsoring",
@@ -7155,6 +7249,7 @@
     },
     "actions": {
       "cancelOsUpdate": "Cancel OS update",
+      "continueOsUpdate": "Continue OS update",
       "close": "Close",
       "finish": "Finish"
     },
@@ -7234,6 +7329,11 @@
       "description": "Secure connection is mandatory to continue updating your {{productName}}.",
       "retry": "Retry secure connection",
       "cancel": "Cancel secure connection"
+    },
+    "deprecatedApps": {
+      "title": "Some apps will be removed",
+      "description": "These apps are no longer <bold>maintained</bold>, so they won’t be <bold>accessible</bold> from your {{productName}} after this update:",
+      "confirmation": "Before you continue, make sure you’ll still be able to access these apps another way."
     },
     "installFirmwareRefused": {
       "title": "OS update installation cancelled on {{productName}}",
@@ -8121,43 +8221,6 @@
   },
   "algorand": {
     "token": "ASA (Assets)",
-    "claimRewards": {
-      "title": "Rewards",
-      "button": "Claim",
-      "stepperHeader": {
-        "info": "Earn rewards",
-        "starter": "Rewards",
-        "connectDevice": "Connect device",
-        "verification": "Verification",
-        "stepRange": "Step {{currentStep}} of {{totalSteps}}"
-      },
-      "flow": {
-        "steps": {
-          "info": {
-            "description": "Delegate your Algo to earn rewards while keeping full security and control on your assets.",
-            "steps": {
-              "0": "A minimum balance of 1 Algo is required to receive rewards.",
-              "1": "Increase the account’s balance to increase rewards.",
-              "2": "Perform a transaction to or from the account to claim rewards."
-            },
-            "howItWorks": "How rewards work",
-            "cta": "Receive Algo"
-          },
-          "starter": {
-            "title": "Congratulations! You earned {{amount}}. Continue to claim your rewards.",
-            "howItWorks": "How rewards work",
-            "warning": "You will be prompted to generate an empty transaction to your account. This will add your current rewards to your balance at the minimal cost of the transaction fees.",
-            "cta": "Continue"
-          },
-          "confirmation": {
-            "success": {
-              "title": "Rewards successfully claimed!",
-              "text": "Your rewards were added to your available balance."
-            }
-          }
-        }
-      }
-    },
     "optIn": {
       "stepperHeader": {
         "selectToken": "Add ASA (Asset)",
@@ -8189,6 +8252,18 @@
     }
   },
   "cardano": {
+    "voteTarget": {
+      "abstain": "Always Abstain",
+      "noConfidence": "Always No Confidence"
+    },
+    "voteDelegation": {
+      "title": "Vote delegation",
+      "empty": "Delegate your vote to a DRep to take part in Cardano governance. Your ADA stays in your account.",
+      "howItWorks": "How vote delegation works",
+      "openDRep": "View DRep on explorer",
+      "abstainDescription": "Abstains on every governance action",
+      "noConfidenceDescription": "Votes No, except Yes on no-confidence"
+    },
     "info": {
       "balanceDoesNotIncludeRewards": {
         "title": "Total balance doesn't include staking rewards"
@@ -12165,13 +12240,6 @@
       "button": "Got it!"
     }
   },
-  "nftEntryPoint": {
-    "title": "Your NFTs",
-    "entry": {
-      "magiceden": "Magic Eden",
-      "opensea": "OpenSea"
-    }
-  },
   "geoBlocking": {
     "title": "Location unavailable",
     "description": "Ledger Wallet is not available in this location.",
@@ -12253,7 +12321,9 @@
     "title": "Fund Perpetuals",
     "withdrawTitle": "Withdraw",
     "currencies": "{{sendTicker}} → {{receiveTicker}}",
-    "returnToPerps": "Return to Perps"
+    "returnToPerps": "Return to Perps",
+    "withdrawRefunded": "Your withdrawal couldn't be completed. The funds are back in your Perps balance.",
+    "withdrawExpired": "Your withdrawal expired before it was processed. The funds are still in your Perps balance."
   },
   "perpsDeposit": {
     "title": "Deposit",
@@ -13063,6 +13133,20 @@
       "description": "Something went wrong during installation. Please try again."
     }
   },
+  "avatar": {
+    "editLabel": "Edit your avatar",
+    "picker": {
+      "title": "Choose your icon",
+      "caption": "Icons designed by Susan Kare for Ledger",
+      "apply": "Apply",
+      "previewAlt": "Avatar preview",
+      "iconsLabel": "Avatar icons",
+      "colorsLabel": "Avatar colours",
+      "loading": "Loading the icons…",
+      "error": "The icons could not be loaded",
+      "retry": "Try again"
+    }
+  },
   "myWallet": {
     "quickActions": {
       "recover": "[L] Recover",
@@ -13737,10 +13821,11 @@
     "actions": {
       "earnMore": "Earn more",
       "deactivate": "Deactivate",
-      "withdraw": "Withdraw"
+      "withdraw": "Withdraw",
+      "deactivationOngoing": "Deactivation ongoing",
+      "reactivate": "Reactivate"
     },
     "notice": {
-      "deactivating": "Deactivation in progress. You can withdraw your {{ticker}} once it is complete.",
       "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",
       "updating": "This position is updating. Some details may be out of date."
     },

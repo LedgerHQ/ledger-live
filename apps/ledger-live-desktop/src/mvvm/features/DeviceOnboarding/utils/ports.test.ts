@@ -1,7 +1,13 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { DeviceManagementKitTransport } from "@ledgerhq/live-dmk-desktop";
 import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
-import { createDeviceOnboardingPorts, markHostCreatedSession, releaseTransport } from "./ports";
+import { createDeviceOnboardingConnector } from "./deviceConnector";
+import {
+  createDeviceOnboardingPorts,
+  markHostCreatedSession,
+  releaseTransport,
+  releaseUnopenedConnection,
+} from "./ports";
 
 const transportConstructor = jest.fn();
 const dmkDisconnect = jest.fn();
@@ -45,6 +51,35 @@ beforeEach(() => {
 });
 
 describe("createDeviceOnboardingPorts", () => {
+  it.each([
+    { isNewSession: true, disconnects: true },
+    { isNewSession: false, disconnects: false },
+  ])(
+    "should disconnect an adopted session on close only when it is new: $isNewSession",
+    async ({ isNewSession, disconnects }) => {
+      const sessionId = `adopted-${isNewSession}`;
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+      const adopted = connector.adopt(
+        {
+          dmk: dmk as never,
+          sessionId,
+          connectedDevice: { id: "nano-x-id", modelId: "nanoX", name: "Nano X 1A2B" } as never,
+          compatDeviceId: "nano-x-id",
+          compatDeviceName: "Nano X 1A2B",
+          compatDeviceWired: true,
+        },
+        { isNewSession },
+      );
+      const ports = createDeviceOnboardingPorts(adopted);
+
+      await ports.openSession();
+      await ports.closeSession();
+
+      if (disconnects) expect(dmkDisconnect).toHaveBeenCalledWith({ sessionId });
+      else expect(dmkDisconnect).not.toHaveBeenCalled();
+    },
+  );
+
   it("should publish a new transport for the connection when no session is active", async () => {
     const ports = createDeviceOnboardingPorts(connection);
 
@@ -162,10 +197,60 @@ describe("createDeviceOnboardingPorts", () => {
     expect(dmkDisconnect).toHaveBeenCalledWith({ sessionId: "session-1" });
   });
 
+  it("should consume the host-created session marker when reusing a published transport", async () => {
+    markHostCreatedSession("session-1");
+    const published = new DeviceManagementKitTransport(dmk as never, "session-1");
+    activeDeviceSessionSubject.next({ sessionId: "session-1", transport: published as never });
+    const ports = createDeviceOnboardingPorts(connection);
+
+    await ports.openSession();
+    await releaseUnopenedConnection(connection);
+
+    expect(dmkDisconnect).not.toHaveBeenCalled();
+    expect(activeDeviceSessionSubject.value?.transport).toBe(published);
+
+    await ports.closeSession();
+
+    expect(dmkDisconnect).toHaveBeenCalledWith({ sessionId: "session-1" });
+    expect(activeDeviceSessionSubject.value).toBeNull();
+  });
+
   it("should do nothing when closing a session that was never opened", async () => {
     const ports = createDeviceOnboardingPorts(connection);
 
     await ports.closeSession();
+
+    expect(dmkDisconnect).not.toHaveBeenCalled();
+  });
+});
+
+describe("releaseUnopenedConnection", () => {
+  it("should disconnect a host-created session rejected or stale before opening", async () => {
+    markHostCreatedSession("session-1");
+
+    await releaseUnopenedConnection(connection);
+
+    expect(dmkDisconnect).toHaveBeenCalledWith({ sessionId: "session-1" });
+
+    // A second release is a no-op once the session marker has been consumed.
+    await releaseUnopenedConnection(connection);
+
+    expect(dmkDisconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("should unpublish a matching published transport when releasing a host-created session", async () => {
+    markHostCreatedSession("session-1");
+    const published = new DeviceManagementKitTransport(dmk as never, "session-1");
+    activeDeviceSessionSubject.next({ sessionId: "session-1", transport: published as never });
+
+    await releaseUnopenedConnection(connection);
+
+    expect(activeDeviceSessionSubject.value).toBeNull();
+    expect(dmkDisconnect).toHaveBeenCalledWith({ sessionId: "session-1" });
+  });
+
+  it("should leave a reused session connected when released before opening", async () => {
+    await releaseUnopenedConnection(connection);
 
     expect(dmkDisconnect).not.toHaveBeenCalled();
   });

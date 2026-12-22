@@ -1,6 +1,6 @@
 {
   "name": "@shared/feature-flags",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "private": true,
   "description": "Shared feature flags: Zod-first flag registry, RTK slice, selectors",
   "main": "src/index.ts",
@@ -32,7 +32,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/semver": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

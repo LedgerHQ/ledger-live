@@ -124,6 +124,12 @@ features/flow/flow-contacts-detail/                       @ledgerhq/wallet-xp
 features/flow/flow-contacts-introduction/                @ledgerhq/wallet-xp
 features/flow/flow-contacts-list/                         @ledgerhq/wallet-xp
 
+# Wallet — Avatar
+domain/api/avatar/                                       @ledgerhq/wallet-xp
+domain/entity/avatar/                                    @ledgerhq/wallet-xp
+features/platform/avatar/                                @ledgerhq/wallet-xp
+features/flow/avatar-picker/                             @ledgerhq/wallet-xp
+
 # Wallet — Pay Card
 features/flow/pay-card/                                  @ledgerhq/wallet-xp
 features/flow/pay-balance/                               @ledgerhq/wallet-xp
@@ -205,6 +211,8 @@ domain/api/ofac/                                         @ledgerhq/wallet-xp
 /shared/ui-info-state/                                   @ledgerhq/wallet-xp
 /shared/ui-queued-bottom-sheet/                          @ledgerhq/wallet-xp
 /shared/ui-app-unavailable/                              @ledgerhq/wallet-xp
+/shared/ui-floating-button/                              @ledgerhq/wallet-xp
+/shared/ui-animated-logo/                                @ledgerhq/wallet-xp
 /shared/trend/                                           @ledgerhq/wallet-xp
 
 # Wallet — devtools
@@ -230,7 +238,7 @@ apps/ledger-live-desktop/src/renderer/screens/settings/sections/Developer/Featur
 features/flow/app-availability/                          @ledgerhq/platform
 apps/ledger-live-mobile/src/mvvm/contexts/__integrations__/WaitForAppReady.integration.test.tsx @ledgerhq/platform
 
-# Coin integration: ledgerjs (PTX re-owns hw-app-exchange below)
+# Coin integration: ledgerjs (Trading re-owns hw-app-exchange below)
 /libs/ledgerjs/                                          @ledgerhq/coin-integration
 
 # Coin integration team
@@ -341,7 +349,6 @@ devtools/account-source-portfolio/                       @ledgerhq/wallet-xp
 /shared/api-services/src/services/portfolio/             @ledgerhq/wallet-xp
 /shared/clipboard/                                       @ledgerhq/wallet-xp
 /shared/network-status/                                  @ledgerhq/wallet-xp
-/shared/ui-list-reorder/                                 @ledgerhq/wallet-xp
 /shared/ui-qr-code/                                      @ledgerhq/wallet-xp
 
 libs/ethereum-provider/                                  @ledgerhq/coin-integration
@@ -362,7 +369,6 @@ libs/coin-modules/coin-module-boilerplate/                               @ledger
 libs/coin-modules/coin-bitcoin/                                          @ledgerhq/coin-integration
 libs/coin-modules/coin-cosmos/                                           @ledgerhq/coin-integration
 libs/coin-modules/coin-polkadot/                                         @ledgerhq/coin-integration
-libs/coin-modules/coin-solana/                                           @ledgerhq/coin-integration
 libs/coin-modules/coin-tron/                                             @ledgerhq/coin-integration
 libs/live-signer-cosmos/                                                 @ledgerhq/coin-integration
 libs/live-signer-polkadot/                                               @ledgerhq/coin-integration
@@ -383,7 +389,6 @@ libs/live-signer-zcash/                                                  @ledger
 libs/coin-modules/coin-hedera/                                           @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-aleo/                                             @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-algorand/                                         @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
-libs/coin-modules/coin-icon/                                             @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-multiversx/                                       @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-casper/                                           @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/live-signer-aleo/                                                   @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
@@ -402,84 +407,101 @@ libs/live-signer-celo/                                                   @ledger
 libs/live-signer-concordium/                                             @ledgerhq/ledger-partner-hoodies @ledgerhq/ledger-third-party-leads
 libs/live-signer-icp/                                                    @ledgerhq/ledger-partner-hoodies @ledgerhq/ledger-third-party-leads
 
-# PTX team
-libs/transaction-observability/                                           @ledgerhq/ptx
-features/flow/pay-card-auth/                                             @ledgerhq/ptx
-features/flow/predictions/                                               @ledgerhq/ptx
-features/flow/stake-position/                                            @ledgerhq/ptx
-domain/entity/earn-position/                                             @ledgerhq/ptx
-domain/api/earn-positions/                                               @ledgerhq/ptx
-features/platform/card/                                                  @ledgerhq/ptx
-features/platform/intent-hyperliquid-sign/                               @ledgerhq/ptx
-libs/live-signer-hyperliquid/                                            @ledgerhq/ptx
-features/platform/predictions/                                           @ledgerhq/ptx
-features/platform/borrow/                                                @ledgerhq/ptx
-features/flow/borrow-asset-cta/                                          @ledgerhq/ptx
-features/platform/wallet-api-operation-details/                          @ledgerhq/ptx
-domain/entity/predictions/                                               @ledgerhq/ptx
-devtools/predictions/                                                    @ledgerhq/ptx
-domain/api/card-management/                                              @ledgerhq/ptx
-/domain/api/swap-quotes/                                 @ledgerhq/ptx
-/shared/api-services/src/services/card/                                  @ledgerhq/ptx
-/shared/api-services/src/services/earn/                                  @ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/components/ProviderIcon/       					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/components/WebPTXPlayer/       					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/modals/Platform/               					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/modals/StartStake/             					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/reducers/actionDialog.ts       					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/screens/earn/                  					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/screens/exchange/              					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/screens/stake/                 					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/screens/swapWeb/               					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/families/evm/StakeFlowModal					    @ledgerhq/ptx
-apps/ledger-live-mobile/src/families/evm/StakingDrawer/              					@ledgerhq/ptx
-apps/ledger-live-mobile/src/actions/earn.ts                          					@ledgerhq/ptx
-apps/ledger-live-mobile/src/components/Stake/                        					@ledgerhq/ptx
-apps/ledger-live-mobile/src/components/WebPTXPlayer/                 					@ledgerhq/ptx
-apps/ledger-live-mobile/src/reducers/earn.ts                         					@ledgerhq/ptx
-apps/ledger-live-mobile/src/reducers/swapTransactionStatusDrawer.ts           @ledgerhq/ptx
-apps/ledger-live-mobile/src/screens/PTX/                             					@ledgerhq/ptx
-apps/ledger-live-mobile/src/screens/Swap/                            					@ledgerhq/ptx
-libs/ledger-live-common/src/exchange/                                					@ledgerhq/ptx
-libs/exchange-module/                                                					@ledgerhq/ptx
-/tests/dummy-ptx-app/                                                					@ledgerhq/ptx
-libs/ledgerjs/packages/hw-app-exchange/                              					@ledgerhq/ptx
-libs/ledger-services/cal/src/partners/                                 					@ledgerhq/ptx
-libs/types-live/src/swap.ts                        					@ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/buy.handler.ts      @ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/earn.handler.ts     @ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/swap.handler.ts     @ledgerhq/ptx
-apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/borrow.handler.ts   @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/Card/                                         @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/Card/                                        @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/Predictions/                                  @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/Predictions/                                 @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/Swap/                                         @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/Stake/                                        @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/PtxInfoDialog/                                @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/ActionConfirmationDialog/                     @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/LiveAppModal/                                 @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/                  @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/StakePosition/                                @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/                         @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/LiveAppModal/                                  @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/Borrow/                                       @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/StakePosition/                                 @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/WalletAssets/views/BorrowSection/             @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/Borrow/							            @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/Portfolio/components/BorrowEntryPoint/       @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/Perps/                                       @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/Perps/                                        @ledgerhq/ptx
-apps/ledger-live-desktop/src/mvvm/features/Portfolio/components/PerpsEntryPoint/        @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/Portfolio/components/PortfolioPerpsEntryPoint/ @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/features/WalletApiExchange/                            @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/components/InlineTextLink/                             @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/utils/getSwapTermsCopy.ts                              @ledgerhq/ptx
-apps/ledger-live-mobile/src/mvvm/utils/__tests__/getSwapTermsCopy.test.ts               @ledgerhq/ptx
+# Trading team
+devtools/registry/src/metadata/trading/                                      @ledgerhq/platform @ledgerhq/trading
+libs/transaction-observability/                                              @ledgerhq/trading @ledgerhq/earn
+features/flow/pay-card-auth/                                                 @ledgerhq/trading
+features/flow/predictions/                                                   @ledgerhq/trading
+features/platform/card/                                                      @ledgerhq/trading
+features/platform/intent-hyperliquid-sign/                                   @ledgerhq/trading
+libs/live-signer-hyperliquid/                                                @ledgerhq/trading
+features/platform/predictions/                                               @ledgerhq/trading
+features/platform/wallet-api-operation-details/                              @ledgerhq/trading @ledgerhq/earn
+domain/entity/predictions/                                                   @ledgerhq/trading
+devtools/predictions/                                                        @ledgerhq/trading
+domain/api/card-management/                                                  @ledgerhq/trading
+/domain/api/swap/                                                            @ledgerhq/trading
+/shared/api-services/src/services/card/                                      @ledgerhq/trading
+apps/ledger-live-desktop/src/renderer/components/ProviderIcon/               @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/components/WebPTXPlayer/               @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/modals/Platform/                       @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/reducers/actionDialog.ts               @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/screens/exchange/                      @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/screens/swapWeb/                       @ledgerhq/trading
+apps/ledger-live-mobile/src/components/WebPTXPlayer/                         @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/reducers/swapTransactionStatusDrawer.ts          @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/screens/PTX/                                     @ledgerhq/trading
+apps/ledger-live-mobile/src/screens/Swap/                                    @ledgerhq/trading @ledgerhq/earn
+libs/ledger-live-common/src/exchange/                                        @ledgerhq/trading @ledgerhq/earn
+libs/exchange-module/                                                        @ledgerhq/trading @ledgerhq/earn
+/tests/dummy-ptx-app/                                                        @ledgerhq/trading
+libs/ledgerjs/packages/hw-app-exchange/                                      @ledgerhq/trading
+libs/ledger-services/cal/src/partners/                                       @ledgerhq/trading
+libs/types-live/src/swap.ts                                                  @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/buy.handler.ts @ledgerhq/trading
+apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/swap.handler.ts @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/Card/                              @ledgerhq/trading
+apps/ledger-live-desktop/src/mvvm/features/Card/                             @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/features/Predictions/                       @ledgerhq/trading
+apps/ledger-live-desktop/src/mvvm/features/Predictions/                      @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/features/Swap/                              @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/PtxInfoDialog/                    @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/ActionConfirmationDialog/         @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/LiveAppModal/                     @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/      @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/             @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/features/LiveAppModal/                      @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/Perps/                            @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/features/Perps/                             @ledgerhq/trading
+apps/ledger-live-desktop/src/mvvm/features/Portfolio/components/PerpsEntryPoint/ @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/features/Portfolio/components/PortfolioPerpsEntryPoint/ @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/features/WalletApiExchange/                 @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/components/InlineTextLink/                  @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/utils/getSwapTermsCopy.ts                   @ledgerhq/trading
+apps/ledger-live-mobile/src/mvvm/utils/__tests__/getSwapTermsCopy.test.ts    @ledgerhq/trading
+
+# Earn team
+features/flow/stake-position/                                                @ledgerhq/earn
+domain/entity/earn-position/                                                 @ledgerhq/earn
+domain/api/earn-positions/                                                   @ledgerhq/earn
+features/platform/borrow/                                                    @ledgerhq/earn
+features/flow/borrow-asset-cta/                                              @ledgerhq/earn
+/shared/api-services/src/services/earn/                                      @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/modals/StartStake/                     @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/screens/earn/                          @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/screens/stake/                         @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/families/evm/StakeFlowModal            @ledgerhq/earn
+apps/ledger-live-mobile/src/families/evm/StakingDrawer/                      @ledgerhq/earn
+apps/ledger-live-mobile/src/actions/earn.ts                                  @ledgerhq/earn
+apps/ledger-live-mobile/src/components/Stake/                                @ledgerhq/earn
+apps/ledger-live-mobile/src/reducers/earn.ts                                 @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/earn.handler.ts @ledgerhq/earn
+apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/borrow.handler.ts @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/Stake/                             @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/StakePosition/                    @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/Borrow/                            @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/StakePosition/                     @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/WalletAssets/views/BorrowSection/  @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/Borrow/                           @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/Portfolio/components/BorrowEntryPoint/ @ledgerhq/earn
+libs/transaction-observability/src/earn*                                     @ledgerhq/earn
+libs/transaction-observability/src/borrow*                                   @ledgerhq/earn
+libs/transaction-observability/src/staking*                                  @ledgerhq/earn
+libs/transaction-observability/src/txLifecycle*                              @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/components/EarnBanner/ @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/hooks/useEarnBannerViewModel.ts @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/__tests__/useEarnBannerViewModel.test.ts @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/components/EarnBanner/ @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/hooks/useEarnBannerViewModel.ts @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/__tests__/useEarnBannerViewModel.test.ts @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/components/SwapTransactionStatusView.tsx @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/mvvm/features/SwapTransactionStatus/components/SwapTransactionStatusView.tsx @ledgerhq/trading @ledgerhq/earn
+apps/ledger-live-mobile/src/screens/PTX/Earn/                                @ledgerhq/earn
+apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/swapTransactionStatusDialog.ts @ledgerhq/trading @ledgerhq/earn
 
 # wallet-cli
 apps/wallet-cli/                                                              @ledgerhq/agentic-core
-apps/wallet-cli/src/commands/swap/                                            @ledgerhq/ptx @ledgerhq/agentic-core
+apps/wallet-cli/src/commands/swap/                                            @ledgerhq/trading @ledgerhq/agentic-core
 
 # Agent Intent
 domain/api/agent-intent/                                                      @ledgerhq/agentic-core
@@ -560,6 +582,7 @@ apps/ledger-live-desktop/src/mvvm/features/Settings/sections/connectNewDeviceToo
 apps/ledger-live-mobile/src/screens/MyLedger*/             	       @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/FirmwareUpdate/       @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/OsUpdate/             @ledgerhq/live-devices
+apps/ledger-live-desktop/src/mvvm/features/OsUpdate/            @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/MyWallet/views/MyWalletDeviceList/ @ledgerhq/live-devices
 apps/ledger-live-mobile/src/mvvm/features/MyWallet/__integrations__/MyWalletDeviceList.integration.test.tsx @ledgerhq/live-devices
 apps/ledger-live-mobile/ios/BluetoothHelperModule.swift            @ledgerhq/live-devices
@@ -601,16 +624,16 @@ apps/ledger-live-mobile/src/mvvm/features/MockServer/          @ledgerhq/live-de
 **/EnableMockServerTransportToggle*                                @ledgerhq/live-devices
 
 # Recover team
-apps/ledger-live-desktop/src/renderer/components/RecoverBanner/                                @ledgerhq/recover-software
-apps/ledger-live-desktop/src/renderer/components/RecoverRestore/                               @ledgerhq/recover-software
-apps/ledger-live-desktop/src/renderer/components/WebRecoverPlayer/                             @ledgerhq/recover-software
-apps/ledger-live-desktop/src/renderer/modals/ProtectDiscover/                                  @ledgerhq/recover-software
-apps/ledger-live-desktop/src/renderer/screens/recover/                                         @ledgerhq/recover-software
-apps/ledger-live-mobile/src/mvvm/features/Portfolio/components/RecoverBanner/                  @ledgerhq/recover-software
-apps/ledger-live-mobile/src/components/WebRecoverPlayer/                                       @ledgerhq/recover-software
-apps/ledger-live-mobile/src/screens/Protect/                                                   @ledgerhq/recover-software
-libs/ledger-live-common/src/hooks/recoverFeatureFlag.ts                                        @ledgerhq/recover-software
-apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/recover.handler.ts        @ledgerhq/recover-software
+apps/ledger-live-desktop/src/renderer/components/RecoverBanner/                                @ledgerhq/recover
+apps/ledger-live-desktop/src/renderer/components/RecoverRestore/                               @ledgerhq/recover
+apps/ledger-live-desktop/src/renderer/components/WebRecoverPlayer/                             @ledgerhq/recover
+apps/ledger-live-desktop/src/renderer/modals/ProtectDiscover/                                  @ledgerhq/recover
+apps/ledger-live-desktop/src/renderer/screens/recover/                                         @ledgerhq/recover
+apps/ledger-live-mobile/src/mvvm/features/Portfolio/components/RecoverBanner/                  @ledgerhq/recover
+apps/ledger-live-mobile/src/components/WebRecoverPlayer/                                       @ledgerhq/recover
+apps/ledger-live-mobile/src/screens/Protect/                                                   @ledgerhq/recover
+libs/ledger-live-common/src/hooks/recoverFeatureFlag.ts                                        @ledgerhq/recover
+apps/ledger-live-desktop/src/renderer/hooks/useDeeplinking/handlers/recover.handler.ts        @ledgerhq/recover
 
 # Engagement team
 
@@ -679,8 +702,8 @@ apps/ledger-live-mobile/src/analytics/                                          
 apps/ledger-live-mobile/src/screens/Onboarding/                                                @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/PostOnboarding/                                            @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/SyncOnboarding/                                            @ledgerhq/engagement
-apps/ledger-live-mobile/src/screens/Settings/Debug/AnalyticsConsentQA/                         @ledgerhq/engagement
-apps/ledger-live-mobile/src/screens/Settings/Debug/ContentCards/                               @ledgerhq/engagement
+apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/AnalyticsConsentQaTool/             @ledgerhq/engagement
+apps/ledger-live-mobile/src/mvvm/features/Settings/sections/debug/ContentCardsTool/                   @ledgerhq/engagement
 apps/ledger-live-mobile/src/screens/Settings/Notifications                                     @ledgerhq/engagement
 apps/ledger-live-mobile/src/logic/postOnboarding/                                              @ledgerhq/engagement
 apps/ledger-live-mobile/src/contentCards/                                                      @ledgerhq/engagement
@@ -767,9 +790,13 @@ apps/ledger-live-mobile/e2e/                                                @led
 **/team-blockchain-support/       @ledgerhq/blockchain-support @ledgerhq/ledger-third-party-leads
 **/team-ledger-partner-hoodies/   @ledgerhq/ledger-partner-hoodies @ledgerhq/ledger-third-party-leads
 **/team-ledger-partner-blockydevs/ @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
-**/team-ptx/                      @ledgerhq/ptx
+**/team-trading/                  @ledgerhq/trading
+shared/feature-flags/src/flags/team-trading/lldWalletApiDeviceIntentSign.ts  @ledgerhq/trading @ledgerhq/earn
+shared/feature-flags/src/flags/team-trading/llmWalletApiDeviceIntentSign.ts  @ledgerhq/trading @ledgerhq/earn
+shared/feature-flags/src/flags/team-trading/llmWalletApiDeviceIntentExchange.ts @ledgerhq/trading @ledgerhq/earn
+**/team-earn/                     @ledgerhq/earn
 **/team-live-devices/             @ledgerhq/live-devices
-**/team-recover-software/         @ledgerhq/recover-software
+**/team-recover/                  @ledgerhq/recover
 **/team-engagement/               @ledgerhq/engagement
 
 # Platform — monorepo / toolchain (before cross-team opt-out so opt-out patterns win on overlapping paths)
