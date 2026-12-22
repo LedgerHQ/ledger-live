@@ -115,7 +115,6 @@ export type CurrencyFeatures = {
   currencyKlaytnBaobab: DefaultFeature;
   currencyVechain: DefaultFeature;
   currencyCasper: DefaultFeature;
-  currencyNeonEvm: DefaultFeature;
   currencyLukso: DefaultFeature;
   currencyLinea: DefaultFeature;
   currencyLineaSepolia: DefaultFeature;

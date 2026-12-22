@@ -447,7 +447,6 @@
       "avalanche_c_chain/erc20/wrapped_btc_(bridged)",
       "ethereum/erc20/wrapped_bitcoin",
       "astar/erc20/wrapped_btc",
-      "neon_evm/erc20/wrapped_bitcoin",
       "arbitrum/erc20/wrapped_btc",
       "syscoin/erc20/wrapped_bitcoin_(multichain)",
       "cronos/erc20/wrapped_btc"

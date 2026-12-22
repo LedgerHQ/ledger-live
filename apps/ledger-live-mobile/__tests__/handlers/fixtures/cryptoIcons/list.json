@@ -134,9 +134,6 @@
   "linea/erc20/tether_usd": {
     "icon": "USDT.png"
   },
-  "neon_evm/erc20/usdt": {
-    "icon": "USDT.png"
-  },
   "optimism/erc20/tether_usd": {
     "icon": "USDT.png"
   },
@@ -300,9 +297,6 @@
     "icon": "WBTC.png"
   },
   "linea/erc20/wrapped_btc": {
-    "icon": "WBTC.png"
-  },
-  "neon_evm/erc20/wrapped_bitcoin": {
     "icon": "WBTC.png"
   },
   "optimism/erc20/wrapped_btc": {
@@ -588,9 +582,6 @@
     "icon": "WETH.png"
   },
   "bsc/bep20/binance-peg_ethereum_token": {
-    "icon": "WETH.png"
-  },
-  "neon_evm/erc20/wrapped_eth": {
     "icon": "WETH.png"
   },
   "polygon/erc20/wrapped_ether": {

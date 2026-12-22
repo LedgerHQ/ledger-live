@@ -110,7 +110,6 @@ export * from "./nano";
 export * from "./near";
 export * from "./nem";
 export * from "./neo";
-export * from "./neon_evm";
 export * from "./nervos";
 export * from "./nimiq";
 export * from "./nix";

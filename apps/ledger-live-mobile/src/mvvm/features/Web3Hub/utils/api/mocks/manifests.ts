@@ -133,7 +133,6 @@ export const mocks: AppManifest[] = [
       "robinhood_testnet",
       "coreum",
       "injective",
-      "neon_evm",
       "lukso",
       "linea",
       "linea_goerli",
