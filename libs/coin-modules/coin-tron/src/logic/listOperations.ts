@@ -4,26 +4,25 @@ import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../config";
 import {
+  fetchTronAccountTxsEndpointFirstPage,
   fetchTronAccountTxsEndpointPage,
   fetchTronAccountTxsPage,
   getBlock,
   getTransactionInfoById,
 } from "../network";
-import type { InternalTransferTx, TxEndpoint, TxEndpointPage } from "../network";
+import type {
+  FetchTxsPageParams,
+  InternalTransferTx,
+  TxEndpoint,
+  TxEndpointPage,
+} from "../network";
 import {
   fromTrongridTxInfoToOperation,
   hasUnresolvedTokenReference,
 } from "../network/trongrid/trongrid-adapters";
 import type { Block } from "../network/types";
 import type { TrongridTxInfo } from "../types";
-import {
-  compareTxsByTimestamp,
-  formatCursor,
-  pageBoundary,
-  parseCursor,
-  stepPast,
-  walksBefore,
-} from "./cursor";
+import { compareTxsByTimestamp, pageBoundary, parseCursor, stepPast, walksBefore } from "./cursor";
 import type { Order } from "./cursor";
 import { TronEmptyPage, TronMissingReceipt, TronPageServedTwice } from "../types/errors";
 import { aggregateTrc20Transfers } from "./aggregateTrc20Transfers";
@@ -53,26 +52,20 @@ export async function listOperations(
   const { limit, order, cursor } = options;
   const start = parseCursor(cursor);
 
-  const firstPages = await fetchTronAccountTxsPage(logger, config, address, {
+  const params: FetchTxsPageParams = {
     limit,
-    minTimestamp:
-      order === "asc" ? (start?.timestamp ?? options.minTimestamp) : options.minTimestamp,
-    maxTimestamp: order === "asc" ? undefined : start?.timestamp,
+    minTimestamp: order === "asc" ? (start ?? options.minTimestamp) : options.minTimestamp,
+    maxTimestamp: order === "asc" ? undefined : (start ?? undefined),
     order,
-  });
-  const pages = await mapEndpoints(endpoint =>
+  };
+  const firstPages = await fetchTronAccountTxsPage(logger, config, address, params);
+  const fetchedPages = await mapEndpoints(endpoint =>
     skipEmptyLinkedPages(logger, config, endpoint, firstPages[endpoint], new Set()),
   );
-
-  const endpointsWithRecordsLeft = start?.onlyInternalRemains ? TX_ENDPOINTS : ACCOUNT_TX_ENDPOINTS;
-  const cursorPageIsEmpty =
-    start !== null &&
-    endpointsWithRecordsLeft.every(endpoint => pages[endpoint].rawTimestamps.length === 0);
-  if (cursorPageIsEmpty) {
-    throw new TronEmptyPage(
-      `TronGrid returned empty page for cursor ${cursor} — transient failure, retry required`,
-    );
-  }
+  const pages =
+    start === null
+      ? fetchedPages
+      : await checkCursorPages(logger, config, address, params, fetchedPages, cursor);
 
   const { txs, internalTransferTxs, next } = await cutPage(logger, config, address, order, pages);
   const summedTxs = aggregateTrc20Transfers(txs, address);
@@ -86,6 +79,40 @@ export async function listOperations(
   // A stable sort: a transaction's internal transfers follow the operations of its timestamp.
   const pageTxs = [...summedTxs, ...internalTxs].sort(compareTxsByTimestamp(order));
   return { items: await toOperations(logger, config, address, pageTxs), next };
+}
+
+/**
+ * TronGrid sometimes answers an empty page by mistake. Under a cursor, empty native and TRC20 pages
+ * are read once more when internal records remain: still empty, the stretch is internal-only.
+ */
+async function checkCursorPages(
+  logger: Logger,
+  config: TronCoinConfig,
+  address: string,
+  params: FetchTxsPageParams,
+  pages: Record<TxEndpoint, TxEndpointPage>,
+  cursor: string | undefined,
+): Promise<Record<TxEndpoint, TxEndpointPage>> {
+  const isEmpty = (endpoint: TxEndpoint) => pages[endpoint].rawTimestamps.length === 0;
+  if (!ACCOUNT_TX_ENDPOINTS.every(isEmpty)) return pages;
+  if (isEmpty("internal")) {
+    throw new TronEmptyPage(
+      `TronGrid returned empty page for cursor ${cursor} — transient failure, retry required`,
+    );
+  }
+  const [native, trc20] = await Promise.all(
+    ACCOUNT_TX_ENDPOINTS.map(async endpoint => {
+      const page = await fetchTronAccountTxsEndpointFirstPage(
+        logger,
+        config,
+        address,
+        endpoint,
+        params,
+      );
+      return skipEmptyLinkedPages(logger, config, endpoint, page, new Set());
+    }),
+  );
+  return { ...pages, native, trc20 };
 }
 
 async function mapEndpoints<T>(
@@ -207,9 +234,6 @@ async function cutPage(
       internal: pageContent(pages.internal, keep),
     });
 
-  const onlyInternalRemains = (hasRecordsLeft: (endpoint: TxEndpoint) => boolean) =>
-    !ACCOUNT_TX_ENDPOINTS.some(hasRecordsLeft);
-
   const boundary = pageBoundary(
     order,
     TX_ENDPOINTS.map(endpoint => pages[endpoint]),
@@ -220,16 +244,7 @@ async function cutPage(
 
   const isBeforeBoundary = (ts: number) => walksBefore(order, ts, boundary);
   if (TX_ENDPOINTS.some(endpoint => pages[endpoint].rawTimestamps.some(isBeforeBoundary))) {
-    const hasRecordsLeft = (endpoint: TxEndpoint) =>
-      pages[endpoint].next !== undefined ||
-      pages[endpoint].rawTimestamps.some(ts => !isBeforeBoundary(ts));
-    return {
-      ...cut(isBeforeBoundary),
-      next: formatCursor({
-        timestamp: boundary,
-        onlyInternalRemains: onlyInternalRemains(hasRecordsLeft),
-      }),
-    };
+    return { ...cut(isBeforeBoundary), next: String(boundary) };
   }
 
   const groups = await mapEndpoints(endpoint =>
@@ -238,12 +253,7 @@ async function cutPage(
   const hasMore = TX_ENDPOINTS.some(endpoint => groups[endpoint].hasMore);
   return {
     ...merge(groups),
-    next: hasMore
-      ? formatCursor({
-          timestamp: stepPast(order, boundary),
-          onlyInternalRemains: onlyInternalRemains(endpoint => groups[endpoint].hasMore),
-        })
-      : undefined,
+    next: hasMore ? String(stepPast(order, boundary)) : undefined,
   };
 }
 

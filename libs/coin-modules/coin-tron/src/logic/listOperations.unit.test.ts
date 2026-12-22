@@ -2,6 +2,7 @@ import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../config";
 import {
+  fetchTronAccountTxsEndpointFirstPage,
   fetchTronAccountTxsEndpointPage,
   fetchTronAccountTxsPage,
   FetchTxsPageParams,
@@ -18,6 +19,7 @@ import { listOperations, ListOperationsOptions } from "./listOperations";
 jest.mock("../network", () => ({
   fetchTronAccountTxsPage: jest.fn(),
   fetchTronAccountTxsEndpointPage: jest.fn(),
+  fetchTronAccountTxsEndpointFirstPage: jest.fn(),
   getBlock: jest.fn(),
   getTransactionInfoById: jest.fn(),
 }));
@@ -93,6 +95,10 @@ function fakeTronGrid(records: FakeRecord[]) {
       trc20: pageOf({ ...params, endpoint: "trc20", offset: 0 }),
       internal: pageOf({ ...params, endpoint: "internal", offset: 0 }),
     }),
+  );
+  (fetchTronAccountTxsEndpointFirstPage as jest.Mock).mockImplementation(
+    async (_logger, _config, _address, endpoint: TxEndpoint, params: FetchTxsPageParams) =>
+      pageOf({ ...params, endpoint, offset: 0 }),
   );
   (fetchTronAccountTxsEndpointPage as jest.Mock).mockImplementation(
     async (_logger, _config, endpoint: TxEndpoint, url: string) => {
@@ -485,33 +491,39 @@ describe("listOperations", () => {
     ).rejects.toThrow(TronEmptyPage);
   });
 
-  it("throws TronEmptyPage when the native and TRC20 endpoints return nothing for a cursor that expects them, even with internal records", async () => {
-    fakeTronGrid([internal("i4", 4000)]);
+  it("reads the native and TRC20 endpoints once more when only internal records come back for a cursor", async () => {
+    (fetchTronAccountTxsPage as jest.Mock).mockResolvedValue({
+      native: emptyPage,
+      trc20: emptyPage,
+      internal: {
+        rawTimestamps: [4000],
+        txs: [],
+        internalTransferTxs: [{ txID: "i4", date: new Date(4000) }],
+      },
+    });
+    (fetchTronAccountTxsEndpointFirstPage as jest.Mock).mockImplementation(
+      async (_logger, _config, _address, endpoint: TxEndpoint) =>
+        endpoint === "native"
+          ? { rawTimestamps: [4500], txs: [toTxInfo(native("n45", 4500))] }
+          : emptyPage,
+    );
 
-    await expect(
-      listOperations(logger, config, address, {
-        limit: 3,
-        minTimestamp: 0,
-        order: "desc",
-        cursor: "5000",
-      }),
-    ).rejects.toThrow(TronEmptyPage);
+    const result = await listOperations(logger, config, address, {
+      limit: 3,
+      minTimestamp: 0,
+      order: "desc",
+      cursor: "5000",
+    });
+
+    expect(result.items.map(op => op.id)).toEqual(["n45", "i4:internal"]);
+    expect(
+      (fetchTronAccountTxsEndpointFirstPage as jest.Mock).mock.calls.map(
+        ([, , , endpoint]) => endpoint,
+      ),
+    ).toEqual(["native", "trc20"]);
   });
 
-  it("throws TronEmptyPage when no endpoint returns a record for a cursor where only internal records remain", async () => {
-    fakeTronGrid([]);
-
-    await expect(
-      listOperations(logger, config, address, {
-        limit: 3,
-        minTimestamp: 0,
-        order: "desc",
-        cursor: "5000-internal",
-      }),
-    ).rejects.toThrow(TronEmptyPage);
-  });
-
-  it("walks a stretch only the internal-transactions endpoint lists with cursors that say so", async () => {
+  it("walks a stretch only the internal-transactions endpoint lists, reading native and TRC20 twice per page there", async () => {
     fakeTronGrid([
       native("n9", 9000),
       native("n8", 8000),
@@ -536,7 +548,9 @@ describe("listOperations", () => {
     } while (cursor);
 
     expect(ids).toEqual(["n9", "n8", "i7:internal", "i6:internal", "i5:internal", "i4:internal"]);
-    expect(cursors).toEqual(["8000", "6000-internal", "5000-internal", "4000-internal"]);
+    expect(cursors).toEqual(["8000", "6000", "5000", "4000"]);
+    const internalOnlyPages = 3;
+    expect(fetchTronAccountTxsEndpointFirstPage).toHaveBeenCalledTimes(2 * internalOnlyPages);
   });
 
   it("throws TronPageServedTwice when a next link leads back to an already read page", async () => {

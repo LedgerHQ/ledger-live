@@ -929,38 +929,39 @@ function toInternalPage(
   };
 }
 
+const ENDPOINT_PATHS: Record<TxEndpoint, string> = {
+  native: "transactions",
+  trc20: "transactions/trc20",
+  internal: "internal-transactions",
+};
+
+/** The first page of one of the account's endpoints for these query parameters. */
+export function fetchTronAccountTxsEndpointFirstPage(
+  logger: Logger,
+  config: TronCoinConfig,
+  addr: string,
+  endpoint: TxEndpoint,
+  params: FetchTxsPageParams,
+): Promise<TxEndpointPage> {
+  const maxTimestampParam =
+    params.maxTimestamp !== undefined ? `&max_timestamp=${params.maxTimestamp}` : "";
+  const detailParam = endpoint === "trc20" ? "&get_detail=true" : "";
+  const queryParams = `limit=${params.limit}&min_timestamp=${params.minTimestamp}${maxTimestampParam}&order_by=block_timestamp,${params.order}${detailParam}`;
+  const url = `${getBaseApiUrl(config)}/v1/accounts/${addr}/${ENDPOINT_PATHS[endpoint]}?${queryParams}`;
+  return fetchTronAccountTxsEndpointPage(logger, config, endpoint, url);
+}
+
 export async function fetchTronAccountTxsPage(
   logger: Logger,
   config: TronCoinConfig,
   addr: string,
   params: FetchTxsPageParams,
 ): Promise<FetchTxsPageResult> {
-  const maxTimestampParam =
-    params.maxTimestamp !== undefined ? `&max_timestamp=${params.maxTimestamp}` : "";
-  const queryParams = `limit=${params.limit}&min_timestamp=${params.minTimestamp}${maxTimestampParam}&order_by=block_timestamp,${params.order}`;
-
-  const accountUrl = `${getBaseApiUrl(config)}/v1/accounts/${addr}`;
-
-  const [native, trc20, internal] = await Promise.all([
-    fetchTronAccountTxsEndpointPage(
-      logger,
-      config,
-      "native",
-      `${accountUrl}/transactions?${queryParams}`,
+  const [native, trc20, internal] = await Promise.all(
+    (["native", "trc20", "internal"] as const).map(endpoint =>
+      fetchTronAccountTxsEndpointFirstPage(logger, config, addr, endpoint, params),
     ),
-    fetchTronAccountTxsEndpointPage(
-      logger,
-      config,
-      "trc20",
-      `${accountUrl}/transactions/trc20?${queryParams}&get_detail=true`,
-    ),
-    fetchTronAccountTxsEndpointPage(
-      logger,
-      config,
-      "internal",
-      `${accountUrl}/internal-transactions?${queryParams}`,
-    ),
-  ]);
+  );
   return { native, trc20, internal };
 }
 
