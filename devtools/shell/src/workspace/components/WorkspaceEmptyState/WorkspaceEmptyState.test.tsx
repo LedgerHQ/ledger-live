@@ -3,12 +3,15 @@ import { render, screen } from "@support/jest/devtools/web";
 import { WorkspaceEmptyState } from "./WorkspaceEmptyState";
 
 describe("WorkspaceEmptyState", () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it("says no tool is open", () => {
     render(<WorkspaceEmptyState onSearch={jest.fn()} />);
     expect(screen.getByRole("heading", { name: "No tool open" })).toBeVisible();
   });
 
   it("hints at the sidebar and the search shortcut", () => {
+    jest.spyOn(window.navigator, "platform", "get").mockReturnValue("MacIntel");
     render(<WorkspaceEmptyState onSearch={jest.fn()} />);
     expect(screen.getByText(/sidebar/)).toHaveTextContent("⌘K");
   });
