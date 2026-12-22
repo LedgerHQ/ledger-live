@@ -1,7 +1,10 @@
 import { act, renderHook } from "tests/testSetup";
 import { useHardReset } from "~/renderer/reset";
+import { restoreSponsoredRents } from "~/renderer/sponsoredRents";
 import { hasBeenDecrypted, isEncryptionKeyCorrect, setEncryptionKey } from "~/renderer/storage";
 import { useUnlockScreenViewModel } from "./useUnlockScreenViewModel";
+
+jest.mock("~/renderer/sponsoredRents", () => ({ restoreSponsoredRents: jest.fn() }));
 
 jest.mock("~/renderer/storage", () => ({
   ...jest.requireActual("~/renderer/storage"),
@@ -82,5 +85,28 @@ describe("useUnlockScreenViewModel", () => {
     expect(result.current.hasWrongPassword).toBe(true);
     expect(result.current.password).toBe("");
     expect(setEncryptionKey).not.toHaveBeenCalled();
+    expect(restoreSponsoredRents).not.toHaveBeenCalled();
+  });
+
+  it("restores the saved Tronify rents once the password decrypts the app data", async () => {
+    jest.mocked(hasBeenDecrypted).mockResolvedValue(false);
+    jest.mocked(setEncryptionKey).mockResolvedValue();
+
+    const { result } = renderHook(() => useUnlockScreenViewModel(), {
+      initialState: { application: { isLocked: true } },
+    });
+
+    act(() => {
+      result.current.onPasswordChange("secret");
+    });
+
+    await act(async () => {
+      await result.current.onSubmit({
+        preventDefault: jest.fn(),
+      } as unknown as React.FormEvent<HTMLFormElement>);
+    });
+
+    expect(setEncryptionKey).toHaveBeenCalledWith("secret");
+    expect(restoreSponsoredRents).toHaveBeenCalledTimes(1);
   });
 });
