@@ -5,6 +5,7 @@ import { Session, withSessionLock, type AgentIntentProfileMeta } from "../../ses
 import { loadProfileIdentity } from "../../agent-intent/profile-identity";
 import { createAgentLedgerSyncSdk } from "../../key-ring/lkrp-sdk";
 import { APP_16_PATH_RE } from "../../agent-intent/completion-auth";
+import { isTrustchainEjected } from "../../agent-intent/ledger-sync-access";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
 import {
   pullSyncedAccounts,
@@ -56,7 +57,7 @@ async function requireAgentCredentials(profile: EnrolledProfile): Promise<Member
 }
 
 function toEjectedError(profile: EnrolledProfile, e: unknown): unknown {
-  if ((e as { name?: string })?.name !== "TrustchainEjected") return e;
+  if (!isTrustchainEjected(e)) return e;
   return new Error(
     `Agent "${profile.profileId}" no longer has Ledger Sync access (it was removed from the ` +
       "Ledger Sync group). Nothing was changed.",

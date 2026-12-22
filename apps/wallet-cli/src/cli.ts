@@ -11,6 +11,7 @@ import { withCommandLifecycleAnalytics } from "./analytics/lifecycle-analytics";
 import { loadCommands } from "./commands/registry";
 import { disposeWalletCliDmkTransportFully } from "./device/register-dmk-transport";
 import { getActiveSpeculosTarget } from "./device/speculos-target";
+import { hasAbandonedRequests } from "./shared/abandoned-requests";
 import { setupWalletCliStore } from "./state-manager/configureStore";
 
 emitTestingBuildBannerIfNeeded();
@@ -56,7 +57,7 @@ if (import.meta.main) {
     await disposeWalletCliDmkTransportFully();
     await disposeAnalytics();
   }
-  // The Speculos transport cannot abort its HTTP calls, so one left pending after a timeout would
-  // hold the process open until Bun's 5-minute fetch timeout.
-  if (getActiveSpeculosTarget()) process.exit();
+  // The Speculos transport and Ledger Sync cannot abort their HTTP calls, so one left pending after a
+  // timeout would hold the process open until Bun's 5-minute fetch timeout, or forever.
+  if (getActiveSpeculosTarget() || hasAbandonedRequests()) process.exit();
 }

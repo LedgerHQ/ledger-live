@@ -10,6 +10,7 @@ import {
 import { Session, withSessionLock, type AgentIntentProfileMeta } from "../../session/session-store";
 import { loadProfileIdentity } from "../../agent-intent/profile-identity";
 import { authenticateRecoveryCompletion } from "../../agent-intent/completion-auth";
+import { checkLedgerSyncAccess } from "../../agent-intent/ledger-sync-access";
 import { outputOption, resolveOutputFormat } from "../inputs";
 import { PROFILE_ID_RE, PROFILE_ID_MESSAGE } from "../../agent-intent/profile-format";
 import {
@@ -20,7 +21,7 @@ import {
   parseDurationMs,
   waitForRelayCompletion,
 } from "../../agent-intent/relay";
-import { createCommandOutput } from "../../output";
+import { createCommandOutput, type AgentIntentRecovered } from "../../output";
 
 type EnrolledProfile = AgentIntentProfileMeta & {
   trustchainId: string;
@@ -105,6 +106,7 @@ export default defineCommand({
       const expiresAt = new Date(Date.now() + expiresInMs).toISOString();
 
       const host = createRelayHost(environment, expiresInMs);
+      let trustchainId: string;
       try {
         const request = createAgentRecoveryRequest(identity, {
           name: profile.displayName,
@@ -141,7 +143,7 @@ export default defineCommand({
           expiresAt,
         });
 
-        const completion = await waitForRelayCompletion(
+        ({ trustchainId } = await waitForRelayCompletion(
           host,
           {
             request,
@@ -181,12 +183,22 @@ export default defineCommand({
               "again to retry.",
             { cause: e },
           );
-        });
-
-        out.agentIntentRecovered({ profileId, trustchainId: completion.trustchainId });
+        }));
       } finally {
         host.close();
       }
+
+      // Only once the recovery is saved: the check can't undo it.
+      let ledgerSyncAccess: AgentIntentRecovered["ledgerSyncAccess"] = "none";
+      if (profile.accountAccess !== undefined) {
+        const spin = out.spin("Checking Ledger Sync account access…");
+        ledgerSyncAccess = await checkLedgerSyncAccess(profile.accountAccess, {
+          pubkey: profile.publicKey,
+          privatekey: identity.exportSecretKey(),
+        });
+        spin?.stop();
+      }
+      out.agentIntentRecovered({ profileId, trustchainId, ledgerSyncAccess });
     });
   },
 });
