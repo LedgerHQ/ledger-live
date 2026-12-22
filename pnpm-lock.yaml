@@ -301,8 +301,8 @@ catalogs:
       specifier: 0.4.0
       version: 0.4.0
     '@ledgerhq/device-signer-kit-zcash':
-      specifier: 0.12.0
-      version: 0.12.0
+      specifier: 0.13.0
+      version: 0.13.0
     '@ledgerhq/device-transport-kit-mockserver':
       specifier: 1.1.3
       version: 1.1.3
@@ -22332,7 +22332,7 @@ importers:
         version: 13.10.0
       '@ledgerhq/device-signer-kit-zcash':
         specifier: 'catalog:'
-        version: 0.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
+        version: 0.13.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       '@ledgerhq/devices':
         specifier: 8.19.1
         version: 8.19.1
@@ -27565,7 +27565,7 @@ importers:
         version: 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/device-signer-kit-zcash':
         specifier: 'catalog:'
-        version: 0.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
+        version: 0.13.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
       rxjs:
         specifier: 'catalog:'
         version: 7.8.2
@@ -34158,8 +34158,8 @@ packages:
       '@ledgerhq/context-module': 2.12.0
       '@ledgerhq/device-management-kit': ^1.13.0
 
-  '@ledgerhq/device-signer-kit-zcash@0.12.0':
-    resolution: {integrity: sha512-ZfxqN5YGOnCNOnVZ/axc/okL7x7Tm0DMXRi07ZbvNXoPgwYdXps18dBMm55FYSZQrFrTRvzcgqKdrQAOITJLWg==}
+  '@ledgerhq/device-signer-kit-zcash@0.13.0':
+    resolution: {integrity: sha512-l1ObuOEbMxpE8bSc5c9mlzvRafF6fJcBRbYKFbu7hwa+u+ry8Pk7JbvFtdvfUj2MVUy2RrS1g2pKTbh++wgzRg==}
     peerDependencies:
       '@ledgerhq/device-management-kit': ^1.14.0
 
@@ -53888,7 +53888,7 @@ snapshots:
       reflect-metadata: 0.2.2
       xstate: 5.19.2
 
-  '@ledgerhq/device-signer-kit-zcash@0.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
+  '@ledgerhq/device-signer-kit-zcash@0.13.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))':
     dependencies:
       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
       '@ledgerhq/signer-utils': 1.3.1(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))
