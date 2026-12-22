@@ -114,7 +114,9 @@ export function getRentHold(mainAccountId: string): SponsoredRent | null {
 
 /** The account's newest rent, settled or not. */
 export function getLatestRent(mainAccountId: string): SponsoredRent | null {
-  return [...rents.values()].filter(rent => rent.mainAccountId === mainAccountId).at(-1) ?? null;
+  let latest: SponsoredRent | null = null;
+  for (const rent of rents.values()) if (rent.mainAccountId === mainAccountId) latest = rent;
+  return latest;
 }
 
 function delegationsClaimedElsewhere(paymentTxId: string): string[] {
