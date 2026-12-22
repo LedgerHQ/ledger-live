@@ -12,6 +12,9 @@ import {
   RSPACK_LINE,
   setsE2e,
   startsBridgeOnlyWithDetox,
+  storeVersions,
+  withShortVersion,
+  withVersionName,
 } from "./prepare-build.mts";
 import { linesOf, textOf } from "./step.mts";
 
@@ -133,5 +136,50 @@ describe("startsBridgeOnlyWithDetox", () => {
     assert.equal(startsBridgeOnlyWithDetox(index(DETOX_BRIDGE_BLOCK, [])), false);
     assert.equal(startsBridgeOnlyWithDetox(index(bridgeBlock("Config.E2E"))), false);
     assert.equal(startsBridgeOnlyWithDetox(index(bridgeBlock("Config.E2E || Config.MOCK"))), false);
+  });
+});
+
+describe("storeVersions", () => {
+  it("takes package.json's version, without a pre-release suffix on iOS", () => {
+    assert.deepEqual(storeVersions('{"version": "4.33.0"}'), { android: "4.33.0", ios: "4.33.0" });
+    assert.deepEqual(storeVersions('{"version": "4.34.0-next.2"}'), {
+      android: "4.34.0-next.2",
+      ios: "4.34.0",
+    });
+  });
+
+  it("refuses a package.json without an X.Y.Z version", () => {
+    assert.throws(() => storeVersions("{}"), /no X\.Y\.Z version/);
+    assert.throws(() => storeVersions('{"version": "next"}'), /no X\.Y\.Z version/);
+  });
+});
+
+describe("withVersionName", () => {
+  it("replaces the versionName of build.gradle only", () => {
+    const gradle = '        versionCode 36176158\n        versionName "3.100.1"\n';
+    assert.equal(
+      withVersionName(gradle, "4.33.0"),
+      '        versionCode 36176158\n        versionName "4.33.0"\n',
+    );
+  });
+});
+
+describe("withShortVersion", () => {
+  it("replaces the CFBundleShortVersionString string only", () => {
+    const plist = [
+      "\t<key>CFBundleShortVersionString</key>",
+      "\t<string>3.98.0</string>",
+      "\t<key>CFBundleVersion</key>",
+      "\t<string>381</string>",
+    ].join("\n");
+    assert.equal(
+      withShortVersion(plist, "4.33.0"),
+      textOf([
+        "\t<key>CFBundleShortVersionString</key>",
+        "\t<string>4.33.0</string>",
+        "\t<key>CFBundleVersion</key>",
+        "\t<string>381</string>",
+      ]),
+    );
   });
 });

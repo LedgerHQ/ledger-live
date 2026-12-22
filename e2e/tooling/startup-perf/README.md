@@ -141,6 +141,9 @@ Android, Release simulator app on iOS, with the JS bundled in the binary. `prepa
 - keeps the real blur, which rspack aliases to the E2E mock for any "mock" env file;
 - bundles without `DETOX=1`, which `e2e:build` sets from ef2aed228e8 on (blur mock, and
   `collapsable={false}` on every view);
+- sets the native version (Android `versionName`, iOS `CFBundleShortVersionString`) to the app's
+  `package.json` version, as a store build has: the repo's are 3.x, and the app compares its native
+  version with the production `config_ll_min_version`, whose update screen blocks an older one;
 - for `known-regression`'s B, drops the trustchain's `saveAtStart` (LIVE-36190, above).
 
 It checks every anchor before editing, including the app's own `Before js imports` startup event,

@@ -27,6 +27,8 @@ const PREPARED_FILES = [
   "src/mvvm/utils/logStartup/beforeJSImports.ts",
   "src/mvvm/utils/logLastStartupEvents.ts",
   "src/components/DBSave.ts",
+  "android/app/build.gradle",
+  "ios/ledgerlivemobile/Info.plist",
 ];
 const TRUSTCHAIN_SAVED_AT_START = /lense: selectPersistedKeyRingState,\n\s*saveAtStart: true,/;
 
