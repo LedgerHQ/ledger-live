@@ -3695,6 +3695,14 @@
       "abstain": "Always Abstain",
       "noConfidence": "Always No Confidence"
     },
+    "voteDelegation": {
+      "title": "Vote delegation",
+      "dRep": "DRep",
+      "empty": "Delegate your vote to a DRep to take part in Cardano governance. Your ADA stays in your account.",
+      "howItWorks": "How vote delegation works",
+      "abstainDescription": "Abstains on every governance action",
+      "noConfidenceDescription": "Votes No, except Yes on no-confidence"
+    },
     "account": {
       "stakingRewardsBanner": {
         "cardTitle": "Total balance doesn't include staking rewards"
