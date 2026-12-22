@@ -13,7 +13,7 @@ export function ToolTabStripView({
   onSelect,
   onClose,
   refreshScrollArrows,
-}: ToolTabStripViewModel) {
+}: Readonly<ToolTabStripViewModel>) {
   return (
     <fieldset
       ref={containerRef}

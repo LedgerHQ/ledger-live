@@ -20,7 +20,7 @@ export function WorkspaceLayoutView({
   openSearch,
   canSplit,
   navigation,
-}: WorkspaceLayoutViewModel) {
+}: Readonly<WorkspaceLayoutViewModel>) {
   const { active, split } = navigation;
 
   return (

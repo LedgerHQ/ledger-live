@@ -12,7 +12,7 @@ export function ToolTabSegmentView({
   tabIndex,
   onKeyDown,
   onClose,
-}: ToolTabSegmentViewModel) {
+}: Readonly<ToolTabSegmentViewModel>) {
   return (
     <SegmentedControlButton
       value={value}

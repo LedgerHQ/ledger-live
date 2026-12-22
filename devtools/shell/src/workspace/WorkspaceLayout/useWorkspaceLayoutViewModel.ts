@@ -19,16 +19,20 @@ export type WorkspaceLayoutProps = Readonly<{
   defaultNavigation?: WorkspaceNavigationState;
 }>;
 
-/** Drops the ids the catalog does not hold, so the panes and the split toggle never point at a missing tool. */
+/**
+ * Drops the ids the catalog does not hold, so the panes and the split toggle never point at a
+ * missing tool. A dropped active tool hands the main pane to a remaining tab.
+ */
 export function navigationInCatalog(
   navigation: WorkspaceNavigationState,
   findTool: (id: ToolId) => Tool | undefined,
 ): WorkspaceNavigationState {
-  const known = (id?: ToolId) => (id && findTool(id) ? id : undefined);
-  const tabs = navigation.tabs.filter(id => known(id));
-  const active = known(navigation.active);
-  const split = active ? known(navigation.split) : undefined;
-  return { tabs, ...(active && { active }), ...(split && split !== active && { split }) };
+  const tabs = navigation.tabs.filter(id => findTool(id));
+  const open = (id?: ToolId) => (id && tabs.includes(id) ? id : undefined);
+  const keptSplit = open(navigation.split);
+  const active = open(navigation.active) ?? tabs.find(id => id !== keptSplit) ?? keptSplit;
+  const split = keptSplit === active ? undefined : keptSplit;
+  return { tabs, ...(active && { active }), ...(split && { split }) };
 }
 
 export function useWorkspaceLayoutViewModel({

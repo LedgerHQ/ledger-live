@@ -9,7 +9,7 @@ function actionIcon(action: ToolPaneAction) {
   return action.isPinned ? PinFill : Pin;
 }
 
-export function ToolPaneView({ tool, action, isCompact }: ToolPaneViewModel) {
+export function ToolPaneView({ tool, action, isCompact }: Readonly<ToolPaneViewModel>) {
   return (
     <section
       aria-label={tool.label}
