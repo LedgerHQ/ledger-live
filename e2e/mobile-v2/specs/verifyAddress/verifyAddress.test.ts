@@ -44,7 +44,7 @@ export function runVerifyAddressTest(options: VerifyAddressTestOptions) {
       await pages.account.goToAccountByName(account.accountName);
       await pages.account.tapReceive();
 
-      if (pages.receive.usesNewFlow()) {
+      if (pages.receive.usesNewFlow(account.currency.id)) {
         await verifyAddressOnNewReceiveFlow(account);
         return;
       }

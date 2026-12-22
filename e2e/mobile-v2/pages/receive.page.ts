@@ -1,5 +1,5 @@
 import { byId } from "@e2e-mobile/components/ElementHandle";
-import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
+import { getAppliedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
 import { step } from "@wdio/allure-reporter";
 
 type ReceivePageHeaderOptions = {
@@ -25,8 +25,10 @@ export class ReceivePage {
   private readonly qrCodeContainer = (accountName: string) =>
     byId(`receive-qr-code-container-${accountName}`);
 
-  usesNewFlow(): boolean {
-    return isFeatureEnabled("newReceiveFlow");
+  usesNewFlow(currencyId: string): boolean {
+    const flag = getAppliedFeatureFlags()?.newReceiveFlow;
+    const isExcluded = flag?.params?.excludedCurrencyIds?.includes(currencyId) ?? false;
+    return flag?.enabled === true && !isExcluded;
   }
 
   async expectAddressScreenDisplayed(): Promise<void> {
