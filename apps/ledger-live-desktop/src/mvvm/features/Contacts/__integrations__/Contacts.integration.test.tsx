@@ -1,3 +1,5 @@
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import React from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import type { ContactId } from "@domain/entity-contact";
@@ -445,6 +447,42 @@ describe("Contacts integration", () => {
     ).toBeVisible();
     expect(screen.queryByTestId("contacts-detail-empty-state")).not.toBeInTheDocument();
   });
+
+  it.each([
+    ["on", true, CHOSEN_AVATAR_TEST_URL],
+    ["off", false, DEFAULT_AVATAR_TEST_URL],
+  ])(
+    "should show the avatar of the user for Me when the avatar flag is %s",
+    (_flag, isEnabled, url) => {
+      render(
+        <MemoryRouter initialEntries={["/contacts"]}>
+          <Routes>
+            <Route path="/contacts" element={<ContactsScreen />} />
+          </Routes>
+        </MemoryRouter>,
+        {
+          skipRouter: true,
+          initialState: {
+            ...withFlagOverrides({
+              lwdContacts: { enabled: true, params: { newBadge: false } },
+              avatar: { enabled: isEnabled },
+            }),
+            settings: { hasDismissedContactsFeatureIntroduction: true },
+            avatar: mockAvatar(),
+          },
+        },
+      );
+
+      expect(screen.getByTestId("contacts-me-avatar").querySelector("img")).toHaveAttribute(
+        "src",
+        url,
+      );
+      expect(screen.getByTestId("contacts-detail-me-avatar").querySelector("img")).toHaveAttribute(
+        "src",
+        url,
+      );
+    },
+  );
 
   it("should render the default Me detail state on load", () => {
     renderContactsScreen();

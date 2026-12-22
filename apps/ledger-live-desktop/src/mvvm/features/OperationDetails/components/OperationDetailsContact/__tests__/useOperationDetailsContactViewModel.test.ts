@@ -1,4 +1,6 @@
 import { act, renderHook, withFlagOverrides } from "tests/testSetup";
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import { addContact } from "@domain/entity-contact";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
@@ -113,5 +115,32 @@ describe("useOperationDetailsContactViewModel", () => {
     const { result } = renderViewModel(contactAddress, ethereum.id, true, [ben, me], ["ethereum"]);
 
     expect(result.current).toBeUndefined();
+  });
+
+  describe("meAvatarUrl", () => {
+    const meAddress = "0xdd3f8f1234567890123456789012345678901234";
+    const renderWithAvatarFlag = (isEnabled: boolean) =>
+      renderHook(() => useOperationDetailsContactViewModel(meAddress, ethereum.id), {
+        initialState: {
+          contacts: { contacts: [me] },
+          avatar: mockAvatar(),
+          ...withFlagOverrides({
+            lwdContacts: { enabled: true, params: { newBadge: false, excludedCurrencyIds: [] } },
+            avatar: { enabled: isEnabled },
+          }),
+        },
+      });
+
+    it("should carry the chosen avatar url when the avatar flag is on", () => {
+      const { result } = renderWithAvatarFlag(true);
+
+      expect(result.current?.meAvatarUrl).toBe(CHOSEN_AVATAR_TEST_URL);
+    });
+
+    it("should carry the default avatar url when the avatar flag is off", () => {
+      const { result } = renderWithAvatarFlag(false);
+
+      expect(result.current?.meAvatarUrl).toBe(DEFAULT_AVATAR_TEST_URL);
+    });
   });
 });
