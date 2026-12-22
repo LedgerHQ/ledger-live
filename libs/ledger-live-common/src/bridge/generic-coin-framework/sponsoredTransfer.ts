@@ -89,6 +89,7 @@ export async function checkRentedTransfer(
     ...(answerBy === undefined ? {} : { answerBy }),
     approval: { ...approval, payment: { blockHeight, blockTime, fee } },
     otherPending: otherPendingDebits(account, transfer.tokenAddress, ownTxIds),
+    orderedAt: rent.rent.terms.orderedAt,
   });
 }
 

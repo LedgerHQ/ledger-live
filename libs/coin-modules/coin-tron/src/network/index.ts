@@ -906,23 +906,36 @@ async function toTrc20Page(
   };
 }
 
+function txsPageQuery(params: FetchTxsPageParams): string {
+  const maxTimestampParam =
+    params.maxTimestamp !== undefined ? `&max_timestamp=${params.maxTimestamp}` : "";
+  return `limit=${params.limit}&min_timestamp=${params.minTimestamp}${maxTimestampParam}&order_by=block_timestamp,${params.order}`;
+}
+
+export function fetchTronAccountNativeTxsPage(
+  logger: Logger,
+  config: TronCoinConfig,
+  addr: string,
+  params: FetchTxsPageParams,
+): Promise<TxEndpointPage> {
+  return fetchTronAccountTxsEndpointPage(
+    logger,
+    config,
+    "native",
+    `${getBaseApiUrl(config)}/v1/accounts/${addr}/transactions?${txsPageQuery(params)}`,
+  );
+}
+
 export async function fetchTronAccountTxsPage(
   logger: Logger,
   config: TronCoinConfig,
   addr: string,
   params: FetchTxsPageParams,
 ): Promise<FetchTxsPageResult> {
-  const maxTimestampParam =
-    params.maxTimestamp !== undefined ? `&max_timestamp=${params.maxTimestamp}` : "";
-  const queryParams = `limit=${params.limit}&min_timestamp=${params.minTimestamp}${maxTimestampParam}&order_by=block_timestamp,${params.order}`;
+  const queryParams = txsPageQuery(params);
 
   const [native, trc20] = await Promise.all([
-    fetchTronAccountTxsEndpointPage(
-      logger,
-      config,
-      "native",
-      `${getBaseApiUrl(config)}/v1/accounts/${addr}/transactions?${queryParams}`,
-    ),
+    fetchTronAccountNativeTxsPage(logger, config, addr, params),
     fetchTronAccountTxsEndpointPage(
       logger,
       config,

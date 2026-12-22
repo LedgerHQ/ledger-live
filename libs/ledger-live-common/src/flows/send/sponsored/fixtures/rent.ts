@@ -8,6 +8,7 @@ export const RENT_TERMS: RentDeliveryTerms = {
   orderedAt: 1_000_000,
   expectedEnergy: 65_000n,
   rentalSeconds: 3_600,
+  paymentExpiresAt: 1_060_000,
   payment: { payCoin: "USDT", payee: "TPayee", amount: 3_200_000n },
 };
 
