@@ -1,16 +1,33 @@
 import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
-import { byId } from "@e2e-mobile/components/ElementHandle";
+import escapeRegExp from "lodash/escapeRegExp";
+import { byId, byText, type ElementHandle } from "@e2e-mobile/components/ElementHandle";
 import { AppLockPage } from "@e2e-mobile/pages/app-lock.page";
 import { sendToHomeAndBack } from "@e2e-mobile/utils/DeviceUtils";
 import { step } from "@wdio/allure-reporter";
 
 const REVAMPED_LOCK_GRACE_MS = INTERVAL.long;
 
+export type TranslatedRow = "language" | "currency" | "dateFormat";
+
+type TranslatedRowOptions = {
+  row: TranslatedRow;
+  expectedText: string;
+};
+
 export class SettingsGeneralPage {
   private readonly appLock = new AppLockPage();
   private readonly passwordSettingsSwitch = byId("password-settings-switch");
   private readonly passwordTextInput = byId("password-text-input");
+  private readonly enterLanguageMenuButton = byId("language-button");
   private readonly countervalueSettingsRow = byId("countervalue-settings-row");
+  private readonly languageScrollView = byId("scrollView-language-change");
+  private readonly languageOption = (locale: string) => byId(`language-option-${locale}`);
+  private readonly translatedRows: Record<TranslatedRow, ElementHandle> = {
+    language: this.enterLanguageMenuButton,
+    currency: this.countervalueSettingsRow,
+    dateFormat: byId("data-format-button"),
+  };
+  private readonly localizedText = (text: string) => byText(text);
 
   async togglePassword() {
     await step("Toggle password", async () => {
@@ -32,9 +49,43 @@ export class SettingsGeneralPage {
     });
   }
 
+  async navigateToLanguageSelect() {
+    await step("Navigate to language select", async () => {
+      await this.enterLanguageMenuButton.tap();
+    });
+  }
+
+  async selectLanguage(locale: string) {
+    await step(`Select language ${locale}`, async () => {
+      await this.languageOption(locale).scrollTo(this.languageScrollView);
+      await this.languageOption(locale).tap();
+    });
+  }
+
   async expectPreferredCurrencyButton() {
     await step("Expect preferred currency button", async () => {
       await this.countervalueSettingsRow.expectVisible();
+    });
+  }
+
+  async expectLocalizedText(text: string) {
+    await step(`Expect localized text ${text}`, async () => {
+      await this.localizedText(text).expectVisible();
+    });
+  }
+
+  async expectCharacterSet(row: TranslatedRow, pattern: RegExp) {
+    await step(`Expect character set ${pattern} in ${row}`, async () => {
+      await this.translatedRows[row].expectAccessibilityLabel(pattern);
+    });
+  }
+
+  async expectTranslatedRow(options: TranslatedRowOptions) {
+    const { row, expectedText } = options;
+    await step(`Expect translated row ${row} to be ${expectedText}`, async () => {
+      await this.translatedRows[row].expectAccessibilityLabel(
+        new RegExp(escapeRegExp(expectedText), "i"),
+      );
     });
   }
 
