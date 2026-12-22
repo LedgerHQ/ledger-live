@@ -550,6 +550,7 @@ jobs:
           REMOTE_SPECULOS: "true"
           E2E_MOBILE_FEATURE_FLAGS: ${{ inputs.feature_flags }}
           E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
+          INPUTS_TEST_FILTER: ${{ inputs.test_filter }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:android-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
@@ -711,6 +712,7 @@ jobs:
           REMOTE_SPECULOS: "true"
           E2E_MOBILE_FEATURE_FLAGS: ${{ inputs.feature_flags }}
           E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
+          INPUTS_TEST_FILTER: ${{ inputs.test_filter }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:ios-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
