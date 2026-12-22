@@ -31,10 +31,10 @@ async function resolveCraft(
   currencyId: string,
   plan: CraftPlan,
 ): Promise<{ client: ZCashClient; args: Omit<BuildTransactionArgs, "requestId"> }> {
-  const { zaino, nu8 } = await context.config(currencyId);
+  const { zaino } = await context.config(currencyId);
   const endpoint = zainoEndpoint(zaino.url, currencyId);
   const { grpcUrl, network } = endpoint;
-  const nu8ActivationHeight = nu8ActivationHeightOf(nu8);
+  const nu8ActivationHeight = nu8ActivationHeightOf(currencyId);
   const client = await getZCashClient(endpoint);
 
   return {
