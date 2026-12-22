@@ -202,39 +202,6 @@ export class ElementHandle {
     );
   }
 
-  async waitFullyVisible(timeout = getTimeOut()) {
-    let previousRect: Awaited<ReturnType<typeof driver.getElementRect>> | undefined;
-
-    await this.pollUntil(
-      async () => {
-        const previous = previousRect;
-        previousRect = undefined;
-
-        if (!(await this.isVisible())) return false;
-
-        const element = await this.wdioElement;
-        const [rect, viewport] = await Promise.all([
-          driver.getElementRect(element.elementId),
-          driver.getWindowRect(),
-        ]);
-
-        previousRect = rect;
-
-        return (
-          rect.width > 0 &&
-          rect.height > 0 &&
-          rect.x >= viewport.x &&
-          rect.y >= viewport.y &&
-          rect.x + rect.width <= viewport.x + viewport.width &&
-          rect.y + rect.height <= viewport.y + viewport.height &&
-          isDeepStrictEqual(previous, rect)
-        );
-      },
-      timeout,
-      `'${this.selector}' not fully visible and stationary after ${timeout}ms`,
-    );
-  }
-
   async waitNotVisible(timeout = getTimeOut()) {
     await this.pollUntil(
       async () => !(await this.isVisible()),
@@ -411,10 +378,8 @@ export class ElementHandle {
   }
 
   async expectEnabled({ timeout = getTimeOut() }: ExpectOptions = {}) {
-    const deadline = Date.now() + timeout;
-    await this.waitVisible(timeout);
-    const { element } = await this.getElement({ wait: "none" });
-    await expect(element).toBeEnabled({ wait: Math.max(0, deadline - Date.now()) });
+    const { element, remaining } = await this.getElement({ timeout });
+    await expect(element).toBeEnabled({ wait: remaining });
   }
 
   async expectExist({ timeout = getTimeOut() }: ExpectOptions = {}) {

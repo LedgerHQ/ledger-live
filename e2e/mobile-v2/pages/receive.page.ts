@@ -1,5 +1,5 @@
 import { byId } from "@e2e-mobile/components/ElementHandle";
-import { getAppliedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
+import { isFeatureEnabledForCurrency } from "@e2e-mobile/utils/featureFlags";
 import { step } from "@wdio/allure-reporter";
 
 type ReceivePageHeaderOptions = {
@@ -26,9 +26,7 @@ export class ReceivePage {
     byId(`receive-qr-code-container-${accountName}`);
 
   usesNewFlow(currencyId: string): boolean {
-    const flag = getAppliedFeatureFlags()?.newReceiveFlow;
-    const isExcluded = flag?.params?.excludedCurrencyIds?.includes(currencyId) ?? false;
-    return flag?.enabled === true && !isExcluded;
+    return isFeatureEnabledForCurrency("newReceiveFlow", currencyId);
   }
 
   async expectAddressScreenDisplayed(): Promise<void> {
@@ -113,7 +111,6 @@ export class ReceivePage {
 
     await step(`Expect receive page header ${tickerName} for ${accountName}`, async () => {
       await this.accountAddress.waitVisible();
-      await this.confirmationTitle(tickerName).waitVisible();
       await this.confirmationTitle(tickerName).expectVisible();
       await this.accountName(accountName).expectVisible();
     });

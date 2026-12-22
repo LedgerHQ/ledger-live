@@ -64,8 +64,3 @@
 - **Workaround:** `scrollTo` waits for the container, swipes the middle half of it, looks it up again before each swipe, and stops when the element's rect is inside the container's. `tap({ scrollIn: container })` scrolls the same way, then drags 200 px further if the element is within 200 px of the container's bottom, so a floating tab bar or footer cannot take the tap.
 - **Decision:** The container is required. Without one, `swipe()` falls back to WDIO's default scrollable element, which many screens lack, and there is no rect to check against. If a spec needs a container-less scroll, default to the window rect (`driver.getWindowRect()`), not WDIO's default.
 - **Decision:** A tap names its container in `scrollIn` instead of `tap()` looking for one. A virtualized list has not rendered an off-screen row yet, so there is nothing to start the search from.
-
-## Sliding drawers (`waitFullyVisible`)
-
-- Appium can report a drawer as displayed while it is still sliding. WDIO's `waitForStable` only supports browsers.
-- **Workaround** — `waitFullyVisible` waits for the visible container to have the same nonempty bounds inside the window on two consecutive polls.

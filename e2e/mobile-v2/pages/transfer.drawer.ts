@@ -5,13 +5,9 @@ export class TransferDrawer {
   private readonly drawer = byId("transfer-drawer");
   private readonly receiveButton = byId("transfer-action-receive");
 
-  async waitSettled() {
-    await this.drawer.waitFullyVisible();
-  }
-
   async tapReceive() {
     await step("Tap on transfer drawer receive action", async () => {
-      await this.waitSettled();
+      await this.drawer.waitVisible();
       await this.receiveButton.tap();
     });
   }

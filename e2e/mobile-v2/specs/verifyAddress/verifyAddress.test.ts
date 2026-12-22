@@ -40,11 +40,12 @@ export function runVerifyAddressTest(options: VerifyAddressTestOptions) {
       await addTmsLinks(tmsLinks);
       await addTestTags(tags);
 
+      const mainAccount = account.parentAccount ?? account;
       await pages.account.openViaDeeplink();
       await pages.account.goToAccountByName(account.accountName);
-      await pages.account.tapReceive();
+      await pages.account.tapReceive(mainAccount.currency.id);
 
-      if (pages.receive.usesNewFlow(account.currency.id)) {
+      if (pages.receive.usesNewFlow(mainAccount.currency.id)) {
         await verifyAddressOnNewReceiveFlow(account);
         return;
       }
