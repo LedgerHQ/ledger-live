@@ -133,3 +133,36 @@ describe("coin control of an account served by the UTXO account module", () => {
     });
   });
 });
+
+describe("mempool transactions of an account served by the UTXO account module", () => {
+  const operation = (hash: string, optimistic: boolean) => ({
+    id: `${hash}-OUT`,
+    hash,
+    type: "OUT",
+    value: 1_000n,
+    fee: 100n,
+    asset: { type: "native" },
+    senders: ["bc1qreceive0"],
+    recipients: ["bc1qother"],
+    block: null,
+    date: new Date(0),
+    failed: false,
+    ...(optimistic ? { optimistic: true } : {}),
+  });
+
+  it("lists a transaction the network holds as an operation with no block", async () => {
+    readBatch.mockImplementationOnce(async () => ({
+      value: {
+        balances: [{ asset: { type: "native" }, value: 152_000n, locked: 0n }],
+        operations: { items: [] },
+        pendingOperations: [operation("seen", false), operation("sent", true)] as never,
+        utxos,
+      },
+    }));
+
+    const account = await syncedAccount();
+
+    expect(account.operations.map(op => [op.hash, op.blockHeight])).toEqual([["seen", null]]);
+    expect(account.pendingOperations.map(op => op.hash)).toEqual(["sent"]);
+  });
+});

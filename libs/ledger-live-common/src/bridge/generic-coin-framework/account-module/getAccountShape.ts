@@ -68,6 +68,13 @@ async function readStoredHistory(
 
 const isNative = (balance: Balance) => balance.asset.type === "native";
 
+function partition<T>(items: T[], test: (item: T) => boolean): [T[], T[]] {
+  const passed: T[] = [];
+  const failed: T[] = [];
+  for (const item of items) (test(item) ? passed : failed).push(item);
+  return [passed, failed];
+}
+
 type AccountShapeInfo = Parameters<GetAccountShape>[0];
 
 /**
@@ -193,8 +200,20 @@ export function accountModuleGetAccountShape(
       op =>
         toLiveOperation(accountId, op, fromOperationExtraRaw, descriptor.key) as OperationCommon,
     );
-    const pendingOperations: Operation[] = (batch.pendingOperations ?? []).map(op =>
+    // As on the bitcoin family: a transaction the network holds in its mempool is an operation with
+    // no block, and only what this app sent and the network has not seen yet is pending.
+    const [mempool, sent] = partition(
+      batch.pendingOperations ?? [],
+      op => isUtxo && op.optimistic !== true,
+    );
+    const pendingOperations: Operation[] = sent.map(op =>
       toLiveOperation(accountId, op, fromOperationExtraRaw, descriptor.key),
+    );
+    liveOperations.push(
+      ...mempool.map(
+        op =>
+          toLiveOperation(accountId, op, fromOperationExtraRaw, descriptor.key) as OperationCommon,
+      ),
     );
 
     const balances = batch.balances ?? [];
