@@ -5,6 +5,7 @@ import Config from "react-native-config";
 import { AppState, Linking, Platform, type NativeEventSubscription } from "react-native";
 import { createClient, SegmentClient, UserTraits } from "@segment/analytics-react-native";
 import { appVersion as nativeAppVersion, buildVersion } from "LLM/utils/appVersion";
+import { setOnReadOnlyModeExitedIdentify } from "~/middleware/readOnlyModeAnalyticsMiddleware";
 import { getDeviceLanguageTag } from "@shared/device-locale";
 import {
   getFocusedRouteNameFromRoute,
@@ -622,6 +623,7 @@ export const start = async (store: AppStore): Promise<SegmentClient | undefined>
   setEnabledFn(() => trackingEnabledSelector(store.getState()));
   setExtraPropsFn(() => extraProperties(store));
   setMandatoryExtraPropsFn(() => getMandatoryProperties(store));
+  setOnReadOnlyModeExitedIdentify(updateIdentify);
 
   // Prime the OS notification permission cache and keep it fresh on every foreground, so that
   // `hasEnabledOsNotifications` reflects changes the user made in the phone settings.

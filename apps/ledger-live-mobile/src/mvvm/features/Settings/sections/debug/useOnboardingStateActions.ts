@@ -7,7 +7,7 @@ import {
   setHasOrderedNano,
   setIsReborn,
   setOnboardingHasDevice,
-  setReadOnlyMode,
+  forceSetReadOnlyMode,
 } from "~/actions/settings";
 import { reboot } from "~/actions/appstate";
 import { removeKnownBleDevices } from "~/actions/ble";
@@ -34,7 +34,7 @@ export function useOnboardingStateActions(): OnboardingStateActions {
   }, [dispatch]);
 
   const resetOnboardingState = useCallback(() => {
-    dispatch(setReadOnlyMode(true));
+    dispatch(forceSetReadOnlyMode(true));
     dispatch(setHasOrderedNano(false));
     dispatch(completeOnboarding(false));
     dispatch(removeKnownBleDevices(knownBleDevices.map(d => d.id)));
@@ -48,7 +48,7 @@ export function useOnboardingStateActions(): OnboardingStateActions {
   }, [dispatch, knownBleDevices, knownDevices, unacceptGeneralTerms, rebootOnNextFrame]);
 
   const skipOnboarding = useCallback(() => {
-    dispatch(setReadOnlyMode(false));
+    dispatch(forceSetReadOnlyMode(false));
     dispatch(setHasOrderedNano(false));
     dispatch(completeOnboarding(true));
     acceptGeneralTerms();

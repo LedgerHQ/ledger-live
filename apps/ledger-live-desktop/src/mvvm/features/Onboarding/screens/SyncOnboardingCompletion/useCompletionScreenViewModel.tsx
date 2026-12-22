@@ -45,7 +45,7 @@ export function useCompletionScreenViewModel(): ViewProps {
     const onboardedDevice: Device | null =
       currentDevice ??
       (lastSeenDevice ? { deviceId: "", modelId: lastSeenDevice.modelId, wired: false } : null);
-    dispatch(setLastOnboardedDevice(onboardedDevice));
+    dispatch(setLastOnboardedDevice(onboardedDevice, "sync_onboarding"));
     const timeout = setTimeout(() => {
       redirectToPostOnboarding();
     }, COMPLETION_SCREEN_TIMEOUT);

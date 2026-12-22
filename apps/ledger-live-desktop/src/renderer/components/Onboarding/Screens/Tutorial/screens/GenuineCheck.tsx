@@ -72,6 +72,7 @@ export function GenuineCheck({
           action={action}
           request={null}
           onResult={onResult}
+          readOnlyModeExitSource="seeded_onboarding"
         />
       </OsUpdateRecoveryHost>
     )

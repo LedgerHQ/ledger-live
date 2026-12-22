@@ -1,6 +1,6 @@
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
 import { act, renderHook } from "@tests/test-renderer";
-import { setReadOnlyMode } from "~/actions/settings";
+import { forceSetReadOnlyMode, setReadOnlyMode } from "~/actions/settings";
 import { NavigatorName, ScreenName } from "~/const";
 import { XRP_ACCOUNT_WITH_TOKEN } from "~/families/xrp/__mocks__/account.mock";
 import { useAccountDetailViewModel } from "../useAccountDetailViewModel";
@@ -80,7 +80,7 @@ describe("useAccountDetailViewModel manage assets", () => {
     expect(result.current.onManageAssets).toBeDefined();
 
     act(() => {
-      store.dispatch(setReadOnlyMode(true));
+      store.dispatch(forceSetReadOnlyMode(true));
     });
 
     expect(result.current.onManageAssets).toBeUndefined();

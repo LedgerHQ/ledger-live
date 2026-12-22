@@ -8,7 +8,7 @@ import {
   setHasBeenUpsoldProtect,
   setIsReborn,
   setOnboardingHasDevice,
-  setReadOnlyMode,
+  exitReadOnlyMode,
 } from "~/actions/settings";
 import { StackActions } from "@react-navigation/native";
 import { NavigatorName, ScreenName } from "~/const";
@@ -68,7 +68,7 @@ describe("exitActions", () => {
       setIsReborn(false),
       setOnboardingHasDevice(true),
       completeOnboarding(),
-      setReadOnlyMode(false),
+      exitReadOnlyMode("seeded_onboarding"),
       setHasBeenUpsoldProtect(false),
       setHasBeenRedirectedToPostOnboarding(false),
     ]);
@@ -104,7 +104,7 @@ describe("exitActions", () => {
     expect(dispatched).toEqual([
       setIsReborn(false),
       completeOnboarding(),
-      setReadOnlyMode(false),
+      exitReadOnlyMode("seeded_onboarding"),
       setHasBeenUpsoldProtect(false),
     ]);
   });
@@ -155,7 +155,7 @@ describe("exitActions", () => {
       setIsReborn(false),
       setOnboardingHasDevice(true),
       completeOnboarding(),
-      setReadOnlyMode(false),
+      exitReadOnlyMode("seeded_onboarding"),
       setHasBeenUpsoldProtect(false),
       setHasBeenRedirectedToPostOnboarding(false),
     ]);
@@ -282,7 +282,7 @@ describe("exitActions", () => {
       setIsReborn(false),
       setOnboardingHasDevice(true),
       completeOnboarding(),
-      setReadOnlyMode(false),
+      exitReadOnlyMode("seeded_onboarding"),
       setHasBeenUpsoldProtect(false),
     ]);
   });

@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
 import { setCounterValue as setCounterValueAction } from "@features/platform-settings-currency";
 import {
   setLanguage as setLanguageAction,
@@ -220,15 +221,18 @@ export const setPreferredDeviceModel = (preferredDeviceModel: DeviceModelId) =>
 export const setLastSeenDeviceInfo = ({
   lastSeenDevice,
   latestFirmware,
+  source,
 }: {
   lastSeenDevice: DeviceModelInfo;
   latestFirmware: unknown;
+  source?: ReadOnlyModeExitSource;
 }) => ({
   type: "LAST_SEEN_DEVICE_INFO",
   payload: {
     lastSeenDevice,
     latestFirmware,
   },
+  ...(source ? { meta: { readOnlyExitSource: source } } : {}),
 });
 export const setLastSeenDevice = ({ deviceInfo }: { deviceInfo: DeviceInfo }) => ({
   type: "LAST_SEEN_DEVICE",
@@ -290,9 +294,13 @@ export const setHasRedirectedToPostOnboarding = (payload: boolean) => ({
   payload,
 });
 
-export const setLastOnboardedDevice = (payload: Device | null) => ({
+export const setLastOnboardedDevice = (
+  payload: Device | null,
+  source?: ReadOnlyModeExitSource,
+) => ({
   type: "SET_LAST_ONBOARDED_DEVICE",
   payload,
+  ...(source ? { meta: { readOnlyExitSource: source } } : {}),
 });
 
 export const toggleShouldDisplayMemoTagInfo = (payload: boolean) => {

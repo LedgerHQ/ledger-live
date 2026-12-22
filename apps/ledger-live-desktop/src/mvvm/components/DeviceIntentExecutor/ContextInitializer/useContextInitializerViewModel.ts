@@ -55,7 +55,7 @@ export function useContextInitializerViewModel({
   const completedRef = useRef(false);
   const onContextInitializedRef = useRef(onContextInitialized);
   const onDeviceDisconnectedRef = useRef(onDeviceDisconnected);
-  const { reportFailure } = useDeviceIntentTracking();
+  const { reportFailure, sourceFlow } = useDeviceIntentTracking();
 
   useEffect(() => {
     onContextInitializedRef.current = onContextInitialized;
@@ -78,12 +78,13 @@ export function useContextInitializerViewModel({
               apps,
             },
             latestFirmware,
+            source: sourceFlow === "ledger_sync" ? "wallet_sync" : "device_connection",
           }),
         );
         dispatch(addNewDeviceModel({ deviceModelId: modelId }));
       },
     }),
-    [dispatch],
+    [dispatch, sourceFlow],
   );
 
   useEffect(() => {

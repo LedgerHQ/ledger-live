@@ -17,7 +17,7 @@ import {
   completeOnboarding,
   setIsReborn,
   setOnboardingHasDevice,
-  setReadOnlyMode,
+  exitReadOnlyMode,
 } from "~/actions/settings";
 import PreventNativeBack from "~/components/PreventNativeBack";
 import { OnboardingType } from "~/reducers/types";
@@ -46,7 +46,7 @@ export function ActivationLoading({ route }: Props) {
     }
     dispatch(setOnboardingHasDevice(true));
     dispatch(setIsReborn(false));
-    dispatch(setReadOnlyMode(false));
+    dispatch(exitReadOnlyMode("wallet_sync"));
     dispatch(updateMainNavigatorVisibility(true));
   }, [dispatch, hasCompletedOnboarding, onboardingType]);
 
