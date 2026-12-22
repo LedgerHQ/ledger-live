@@ -4,9 +4,6 @@ import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/Allure
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
 import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
 import { newSettingsLabels } from "@e2e-mobile/utils/NewSettingsUtils";
-import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
-import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
-import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { isSmokeRun } from "@e2e-mobile/utils/TestFilter";
 
@@ -60,10 +57,7 @@ const langButtonText: LanguageCase[] = [
 
 describe("Settings", () => {
   before(async () => {
-    await InitializationManager.initialize({
-      speculosApp: AppInfos.ETHEREUM,
-      cliCommands: [liveDataCommand(Account.ETH_1)],
-    });
+    await InitializationManager.initialize({});
     await pages.mainNavigation.waitForWallet40Ready();
     await pages.mainNavigation.navigateToSettings();
     await pages.settings.navigateToGeneralSettings();
