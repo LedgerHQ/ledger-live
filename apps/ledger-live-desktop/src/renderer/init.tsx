@@ -24,6 +24,7 @@ import { db, deeplink } from "~/renderer/bridge";
 import { startDomainCheckViolationReporting } from "~/renderer/components/Web3AppWebview/domainCheckReport";
 import each from "lodash/each";
 import { reload, getKey, flushPendingWrites } from "~/renderer/storage";
+import { restoreSponsoredRents } from "~/renderer/sponsoredRents";
 import "~/renderer/styles/global";
 import { registerTransportModules } from "~/renderer/live-common-setup";
 import { bootstrapMockServerTransport } from "~/renderer/mockServerTransport";
@@ -339,6 +340,7 @@ async function init() {
   ]);
   if (accountData) {
     dispatch(initAccounts(accountData, walletData));
+    restoreSponsoredRents();
   } else {
     // if accountData is falsy, it's a lock case, we need to globally decrypted the app data, we use app.accounts as general safe guard for possible other app.* encrypted fields
     store.dispatch(lock());

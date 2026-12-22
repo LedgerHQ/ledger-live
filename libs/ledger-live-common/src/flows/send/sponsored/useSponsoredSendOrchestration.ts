@@ -17,6 +17,7 @@ import {
   PAYMENT_EXPIRY_MARGIN_MS,
   getRent,
   getRentHold,
+  whenRentsRestored,
   holdRent,
   markRentSubmitted,
   settleRent,
@@ -484,6 +485,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       let seam: SponsoredCoinApi | null = null;
       let approvedAsset: SponsoredFeeAsset | null = null;
       try {
+        await whenRentsRestored();
         if (isRentHeld()) throw new SponsoredRentPendingError();
         const binding = bind(generation, approvedOffer);
         const { offer } = binding;
@@ -639,6 +641,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         let signedTransaction: unknown;
         try {
           seam = await getSeam();
+          await whenRentsRestored();
           // Checked before the irreversible submit, not after.
           if (isStale()) return;
           if (!seam) throw new SponsoredSendUnavailableError();

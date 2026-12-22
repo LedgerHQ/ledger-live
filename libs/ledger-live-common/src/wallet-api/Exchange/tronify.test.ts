@@ -12,6 +12,7 @@ import {
   getRentHold,
   holdRent,
   markRentSubmitted,
+  persistRents,
   resetRentsForTests,
   settleRent,
 } from "../../bridge/generic-coin-framework/sponsoredRents";
@@ -156,17 +157,18 @@ describe("isTronifyEnergyDelivered", () => {
 
   it.each([
     ["is still held", () => {}],
-    ["is settled by then", () => settleRent("cd34")],
+    ["is settled by then", () => settleRent("ef56")],
   ])(
     "reports no delivery when another rent is paid while it reads and %s",
     async (_label, then) => {
+      payRent();
       let resolveRead: (delivered: boolean) => void = () => {};
       isEnergyDelivered.mockImplementationOnce(
         () => new Promise(resolve => (resolveRead = resolve)),
       );
       const read = check(deliveredParams);
       await new Promise(setImmediate);
-      payRent();
+      payRent("ef56");
       then();
 
       resolveRead(true);
@@ -175,7 +177,38 @@ describe("isTronifyEnergyDelivered", () => {
     },
   );
 
+  it("tells the rent is pending while the saved rents can't be read", async () => {
+    await expect(
+      persistRents({ read: async () => "ciphertext", write: jest.fn() }),
+    ).rejects.toThrow("The saved rents can't be read");
+
+    await expect(check(deliveredParams)).rejects.toMatchObject({ cause: "TRONIFY_RENT_PENDING" });
+    expect(isEnergyDelivered).not.toHaveBeenCalled();
+  });
+
+  it("reports no delivery without a rent, whatever energy the account has", async () => {
+    await expect(check(deliveredParams)).resolves.toEqual({ delivered: false });
+
+    expect(isEnergyDelivered).not.toHaveBeenCalled();
+  });
+
+  it("reads a settled rent's own delivery, not just the account's energy", async () => {
+    payRent();
+    settleRent("cd34");
+    readRentDelivery.mockResolvedValue(RENT_PAID_ONLY);
+
+    await expect(check(deliveredParams)).resolves.toEqual({ delivered: false });
+  });
+
+  it("reports a settled rent's delivery once its energy is there", async () => {
+    payRent();
+    settleRent("cd34");
+
+    await expect(check(deliveredParams)).resolves.toEqual({ delivered: true });
+  });
+
   it("reads the energy on the TRON account behind a TRC-20 token account", async () => {
+    payRent();
     await expect(
       check({ fromAccountId: walletId(usdtAccount), energyNeeded: "31895" }),
     ).resolves.toEqual({
@@ -190,6 +223,7 @@ describe("isTronifyEnergyDelivered", () => {
   });
 
   it("reports energy that has not arrived yet", async () => {
+    payRent();
     isEnergyDelivered.mockResolvedValue(false);
 
     await expect(
@@ -282,6 +316,7 @@ describe("isTronifyEnergyDelivered", () => {
   });
 
   it("propagates an on-chain read failure instead of reporting no delivery", async () => {
+    payRent();
     isEnergyDelivered.mockRejectedValue(new Error("TronGrid down"));
 
     await expect(
