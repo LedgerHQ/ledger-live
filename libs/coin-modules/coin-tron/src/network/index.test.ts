@@ -529,11 +529,13 @@ describe("broadcastHexTron", () => {
     await expect(broadcastHexTron(mockLogger, mockConfig, "raw")).resolves.toBe("hex-tx");
   });
 
-  it("throws when broadcast fails", async () => {
+  it("reports the code and the reason the node gives when it rejects the transaction", async () => {
     mockedNetwork.mockResolvedValueOnce(
-      mockResponse({ result: false, txid: "hex-tx", code: "BAD" }),
+      mockResponse({ result: false, txid: "hex-tx", code: "BAD", message: "balance too low" }),
     );
-    await expect(broadcastHexTron(mockLogger, mockConfig, "raw")).rejects.toThrow(/BAD/);
+    await expect(broadcastHexTron(mockLogger, mockConfig, "raw")).rejects.toThrow(
+      "Broadcast failed due to BAD: balance too low",
+    );
   });
 });
 

@@ -499,7 +499,7 @@ export const broadcastHexTron = async (
   );
 
   if (!result.result) {
-    throw Error(`Broadcast failed due to ${result.code}`);
+    throw Error(`Broadcast failed due to ${result.code}: ${result.message}`);
   }
 
   return result.txid;
