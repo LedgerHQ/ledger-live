@@ -15,6 +15,7 @@ import {
   holdsUpdateUntilSetup,
   unseededChecksTracking,
   isOsCheckAfterSetup,
+  isResumingSetupChecks,
   leaveRules,
   phaseOf,
   restoreRecoverState,
@@ -201,6 +202,7 @@ function useUnseededSetup(
   liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
   funnelRecoversDrop: boolean,
   visibleMachineState: string | null,
+  resumingSetupChecks: boolean,
 ) {
   const isUnseeded = run.context?.onboardedOnEntry === false;
   const currentStep = run.context?.currentOnboardingStep ?? null;
@@ -216,6 +218,7 @@ function useUnseededSetup(
     device: liveDevice,
     machineState: run.state,
     visibleState: visibleMachineState,
+    resumingSetupChecks,
     currentStep,
     seeded: isSeeded,
     hasSetupProgress,
@@ -338,6 +341,15 @@ export function useDeviceOnboardingFlowHostViewModel({
   updateHost,
 }: DeviceOnboardingFlowHostProps): DeviceOnboardingFlowHostViewProps {
   const { t } = useTranslation();
+  const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
+  const onboardedOnEntry = run.context?.onboardedOnEntry ?? null;
+  const returningFromFirmwareUpdate = run.context?.returningFromFirmwareUpdate === true;
+  const resumingSetupChecks = isResumingSetupChecks({
+    machineState: run.state,
+    onboardedOnEntry,
+    returningFromFirmwareUpdate,
+    heldBackUpdatePending,
+  });
 
   const {
     device: sheetDevice,
@@ -346,7 +358,7 @@ export function useDeviceOnboardingFlowHostViewModel({
     reconnect,
     deviceOffDuringChecks,
     suspendSheets: holdingLockedScreen,
-  } = useDeviceOnboardingFunnelSheets({ run });
+  } = useDeviceOnboardingFunnelSheets({ run, heldBackUpdatePending, resumingSetupChecks });
 
   const seeded = useFunnelTracking(run);
   // A seeded device keeps the seeded funnel; an unseeded one takes the unseeded funnel instead.
@@ -357,10 +369,10 @@ export function useDeviceOnboardingFlowHostViewModel({
   );
   const funnelProps = unseededFunnelProps ?? seeded.funnelProps;
 
-  const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
-  const isSeeded = run.context?.onboardedOnEntry === true;
+  const isSeeded = onboardedOnEntry === true;
   const { onQuit, quitConfirmation, quitRequested } = useFunnelQuit({
     run,
+    resumingSetupChecks,
     applyExits,
     holdingLockedScreen,
     closeFirmwareHandover,
@@ -395,8 +407,8 @@ export function useDeviceOnboardingFlowHostViewModel({
 
   const phase = phaseOf(
     run.state,
-    run.context?.onboardedOnEntry ?? null,
-    run.context?.returningFromFirmwareUpdate === true,
+    onboardedOnEntry,
+    returningFromFirmwareUpdate,
     heldBackUpdatePending,
   );
   const screenState = checksScreenForPhase(
@@ -427,6 +439,7 @@ export function useDeviceOnboardingFlowHostViewModel({
     liveDevice,
     deviceOffDuringChecks,
     restoreDismissal.visibleState,
+    resumingSetupChecks,
   );
 
   const activation = useLedgerSyncActivation();

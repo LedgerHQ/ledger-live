@@ -7,7 +7,13 @@ import {
   type DeviceOnboardingHost,
   useDeviceOnboardingSession,
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { checksTestIds, funnelTestIds } from "@features/flow-device-onboarding/testing";
+import {
+  checksTestIds,
+  funnelTestIds,
+  quitConfirmationTestIds,
+  reconnectSheetTestIds,
+  stageTitleTestId,
+} from "@features/flow-device-onboarding/testing";
 import { powerOnAfterUpdateDelayMs } from "LLM/features/DeviceOnboarding/utils/deviceOff";
 import { DeviceOnboardingFunnel } from "./index";
 
@@ -195,6 +201,44 @@ describe("DeviceOnboardingFunnel", () => {
     await user.press(screen.getByTestId("device-onboarding-reconnect-failed-sheet-header-close"));
 
     expect(abortFirmwareReconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("should let the user retry after closing a failed reconnect during unseeded OS update recovery", async () => {
+    const reading = {
+      ...session("readingState"),
+      context: {
+        checksPaused: false,
+        onboardedOnEntry: false,
+        returningFromFirmwareUpdate: true,
+        currentSetupStep: null,
+      } as DeviceOnboardingSession["context"],
+    };
+    useSession.mockReturnValue(reading);
+    const { user, rerender } = render(<DeviceOnboardingFunnel />);
+
+    useSession.mockReturnValue({
+      ...reading,
+      state: "awaitingSession",
+      error: "Unable to reconnect to the device",
+    });
+    rerender(<DeviceOnboardingFunnel />);
+    expect(reading.connect).toHaveBeenCalledTimes(1);
+    await user.press(screen.getByTestId(`${reconnectSheetTestIds.failed}-header-close`));
+
+    expect(screen.getByTestId(quitConfirmationTestIds.sheet)).toHaveProp("accessibilityState", {
+      expanded: true,
+    });
+    expect(screen.getByText(/restart from Genuine & OS check/)).toBeVisible();
+    await user.press(screen.getByRole("button", { name: "Continue setup" }));
+
+    expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+    expect(screen.getByTestId(reconnectSheetTestIds.failed)).toHaveProp("accessibilityState", {
+      expanded: true,
+    });
+    await user.press(screen.getByTestId(reconnectSheetTestIds.retry));
+    expect(reading.connect).toHaveBeenCalledTimes(2);
+    expect(reading.connect).toHaveBeenLastCalledWith(reading.liveDevice?.deviceId);
+    expect(reading.send).not.toHaveBeenCalledWith({ type: "QUIT" });
   });
 
   describe("when the device switches off during checks", () => {

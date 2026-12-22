@@ -48,25 +48,17 @@ export function useFunnelLeave({
     resetToPortfolio(navigation);
   }, [navigation]);
 
-  const abortFirmwareReconnect = useCallback(() => {
+  const leaveFirmwareReconnect = useCallback(() => {
     allowLeave.current = true;
     onboarding.abortFirmwareReconnect();
   }, [onboarding]);
 
   const isRebootingAfterFirmwareUpdate =
     onboarding.state === awaitingSessionAfterFirmwareUpdateState;
-  const confirmReconnectExit =
-    isRebootingAfterFirmwareUpdate && resumingSetupChecks && confirmsQuit;
   const canSendQuit = onboarding.liveDevice !== null || isRebootingAfterFirmwareUpdate;
   const sendQuit = useCallback(
-    (event: { type: "QUIT" }) => {
-      if (confirmReconnectExit) {
-        abortFirmwareReconnect();
-        return true;
-      }
-      return canSendQuit && onboarding.send(event);
-    },
-    [abortFirmwareReconnect, canSendQuit, confirmReconnectExit, onboarding],
+    (event: { type: "QUIT" }) => canSendQuit && onboarding.send(event),
+    [canSendQuit, onboarding],
   );
 
   const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
@@ -74,15 +66,11 @@ export function useFunnelLeave({
       state: onboarding.state,
       confirmsQuit,
       send: sendQuit,
+      leaveFirmwareReconnect,
       closeFirmwareHandover,
       onLeaveFinished: leaveFinishedSetup,
       onFallbackLeave: leave,
     });
-
-  const toggleQuitConfirmation = quitConfirmationOpen ? continueSetup : requestQuit;
-  const leaveFirmwareReconnect = confirmReconnectExit
-    ? toggleQuitConfirmation
-    : abortFirmwareReconnect;
 
   const quitOrLeave = useCallback(() => {
     quitOrLeaveSession({
@@ -124,6 +112,7 @@ export function useFunnelLeave({
           allowLeave: allowLeave.current,
           state: onboarding.state,
           unseeded,
+          resumingSetupChecks,
           seedPath,
           confirmsQuit,
           quitConfirmationOpen,
@@ -146,6 +135,7 @@ export function useFunnelLeave({
       leaveFirmwareReconnect,
       navigation,
       onboarding.state,
+      resumingSetupChecks,
       quitConfirmationOpen,
       quitMachine,
       requestQuit,
