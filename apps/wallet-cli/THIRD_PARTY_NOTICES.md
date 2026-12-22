@@ -19,6 +19,7 @@ The wallet-cli source code itself is licensed under Apache License 2.0; see the 
 | fetch-cookie | 3.2.0 | Unlicense | Val (https://val.codejam.info) |
 | purify-ts | 2.1.0 | ISC | Copyright (c) 2018, Stanislav Iliev |
 | react-redux | 9.2.0 | MIT | Copyright (c) 2015-present Dan Abramov |
+| ripple-binary-codec | 2.11.0 | ISC | Copyright (c) 2015 Ripple Labs Inc. |
 | rxjs | 7.8.2 | Apache-2.0 | Copyright (c) 2015-2018 Google, Inc., Netflix, Inc., Microsoft Corp. and contributors |
 | usb | 3.3.1 | MIT | Copyright (c) 2026 Rob Moran |
 | yocto-spinner | 0.2.0 | MIT | Copyright (c) Sindre Sorhus |

@@ -137,6 +137,21 @@ export class MockDeviceManagementKit {
       return this._completedAction<Output, Error, IntermediateValue>(result as Output);
     }
 
+    if (input.appName === "XRP" && input.command && this._appResults.XRP) {
+      const { address, publicKey } = this._appResults.XRP;
+      return this._completedAction<Output, Error, IntermediateValue>({
+        address,
+        publicKey,
+      } as Output);
+    }
+
+    const signature = this._appResults.XRP?.signature;
+    if (input.transaction instanceof Uint8Array && typeof signature === "string") {
+      return this._completedAction<Output, Error, IntermediateValue>(
+        Buffer.from(signature, "hex") as Output,
+      );
+    }
+
     // Fallback: Completed with empty output
     return this._completedAction<Output, Error, IntermediateValue>({} as Output);
   }
