@@ -1,5 +1,6 @@
 import React from "react";
-import { screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import { Keyboard } from "react-native";
 import { http, HttpResponse } from "msw";
 import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
 import {
@@ -503,6 +504,44 @@ describe("AgentEnrollment (Native)", () => {
       expect(formatAgentIconRef(generated)).not.toBe(formatAgentIconRef(suggested));
     } finally {
       firstCandidate.mockRestore();
+    }
+  });
+
+  it("should hide the image while the name is typed, so the field stays above Save", async () => {
+    const user = userEvent.setup();
+    renderEnrollment({ steps: fakeSteps() });
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+    const input = screen.getByTestId("agent-intent-enrollment-profile-input");
+    expect(screen.getByRole("button", { name: "Generate another image" })).toBeVisible();
+
+    fireEvent(input, "focus");
+    expect(screen.queryByRole("button", { name: "Generate another image" })).toBeNull();
+
+    fireEvent(input, "blur");
+    expect(screen.getByRole("button", { name: "Generate another image" })).toBeVisible();
+  });
+
+  it("should show the image again when the keyboard closes without the field losing focus", async () => {
+    const keyboardHidden: Array<() => void> = [];
+    const addListener = jest
+      .spyOn(Keyboard, "addListener")
+      .mockImplementation((event, listener) => {
+        if (event === "keyboardDidHide") keyboardHidden.push(() => listener(undefined as never));
+        return { remove: jest.fn() } as unknown as ReturnType<typeof Keyboard.addListener>;
+      });
+    try {
+      const user = userEvent.setup();
+      renderEnrollment({ steps: fakeSteps() });
+      await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+      fireEvent(screen.getByTestId("agent-intent-enrollment-profile-input"), "focus");
+      expect(screen.queryByRole("button", { name: "Generate another image" })).toBeNull();
+
+      act(() => keyboardHidden.forEach(hide => hide()));
+
+      expect(screen.getByRole("button", { name: "Generate another image" })).toBeVisible();
+    } finally {
+      addListener.mockRestore();
     }
   });
 

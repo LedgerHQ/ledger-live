@@ -1,5 +1,5 @@
-import React, { type ReactNode, useRef } from "react";
-import { Platform, View, type TextInput as NativeTextInput } from "react-native";
+import React, { type ReactNode, useEffect, useRef, useState } from "react";
+import { Keyboard, Platform, View, type TextInput as NativeTextInput } from "react-native";
 import {
   Banner,
   BottomSheetHeader,
@@ -264,6 +264,16 @@ function AgentProfileForm({
   const footerInset = useBottomSheetFooterInset();
   const inputRef = useRef<NativeTextInput>(null);
   const keyboardAwareProps = useBottomSheetKeyboardAwareInput(inputRef);
+  // Save rises with the keyboard in this fixed-height sheet and would cover a field below the image.
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  useEffect(() => {
+    // Android's back button closes the keyboard but leaves the field focused.
+    const subscription = Keyboard.addListener("keyboardDidHide", () => {
+      inputRef.current?.blur();
+      setIsInputFocused(false);
+    });
+    return () => subscription.remove();
+  }, []);
   const isDescription = sheet.field === "description";
   const label = t(
     isDescription
@@ -278,7 +288,7 @@ function AgentProfileForm({
       testID="agent-intent-enrollment-profile-form"
     >
       <BottomSheetHeader density="expanded" title={title} />
-      {sheet.image ? (
+      {sheet.image && !isInputFocused ? (
         <Box lx={{ alignItems: "center", gap: "s16", paddingBottom: "s24" }}>
           <AgentAvatar avatar={sheet.image.avatar} size={96} />
           <Button
@@ -304,7 +314,14 @@ function AgentProfileForm({
           // The keyboard would cover the image the user came to change.
           autoFocus={!sheet.image}
           testID="agent-intent-enrollment-profile-input"
-          {...keyboardAwareProps}
+          onFocus={event => {
+            setIsInputFocused(true);
+            keyboardAwareProps.onFocus(event);
+          }}
+          onBlur={event => {
+            setIsInputFocused(false);
+            keyboardAwareProps.onBlur(event);
+          }}
         />
         {isDescription ? null : (
           <Text typography="body3" lx={{ color: "mutedSubtle" }}>
