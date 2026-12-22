@@ -10,6 +10,7 @@ import BigNumber from "bignumber.js";
 
 import { APINetworkInfo, APITransaction } from "./api/api-types";
 import { getDelegationInfo } from "./api/getDelegationInfo";
+import { fetchDRepList } from "./api/getDReps";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
@@ -33,6 +34,7 @@ jest.mock("./buildSubAccounts");
 jest.mock("./api/getTransactions");
 jest.mock("./api/getNetworkInfo");
 jest.mock("./api/getDelegationInfo");
+jest.mock("./api/getDReps");
 
 const makeTx = (fields: Partial<APITransaction>): APITransaction => ({
   hash: "tx",
@@ -242,6 +244,58 @@ describe("makeGetAccountShape", () => {
       const result = await shape(accountShapeInfo, { paginationConfig: {} });
       expect(result.cardanoResources?.delegation?.dRepHex).toEqual("dRepHex");
       expect(result.cardanoResources?.delegation?.rewards).toEqual(new BigNumber(10));
+    });
+
+    describe("delegation to a DRep", () => {
+      const dRepHex = "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab";
+      const dRepEntry = (retired: string | null) => ({
+        hex: dRepHex,
+        deposit: "500000000",
+        eActive: 674,
+        active: null,
+        retired,
+        registered: null,
+        meta: null,
+      });
+
+      beforeEach(() => {
+        getTransactionsMock.mockResolvedValue({
+          blockHeight: 0,
+          transactions: [],
+          externalCredentials: [{ isUsed: false, key: "0", path: {} } as PaymentCredential],
+          internalCredentials: [],
+        });
+        getDelegationInfoMock.mockResolvedValue({
+          rewards: new BigNumber(0),
+          dRepHex,
+          dRepName: "Army of Spies",
+        } as CardanoDelegation);
+      });
+
+      it("stores the name from the delegation and the retirement from the DRep lookup", async () => {
+        jest.mocked(fetchDRepList).mockResolvedValue({
+          count: 1,
+          pageNo: 1,
+          limit: 50,
+          dRepList: [dRepEntry("2025-08-19T02:26:43.000Z")],
+        });
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(result.cardanoResources?.delegation).toMatchObject({
+          dRepName: "Army of Spies",
+          dRepRetired: true,
+        });
+      });
+
+      it("completes the sync with the retirement unknown when the DRep lookup fails", async () => {
+        jest.mocked(fetchDRepList).mockRejectedValue(new Error("boom"));
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(result.cardanoResources?.delegation).toMatchObject({ dRepName: "Army of Spies" });
+        expect(result.cardanoResources?.delegation).not.toHaveProperty("dRepRetired");
+      });
     });
   });
 
