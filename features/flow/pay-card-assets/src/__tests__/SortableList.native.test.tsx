@@ -118,6 +118,16 @@ describe("SortableList", () => {
 
     expect(onReorder).not.toHaveBeenCalled();
   });
+
+  it("reports nothing when the library ends a drag after the list is unmounted", () => {
+    const { grid, onReorder } = renderList();
+    const lateDragEnd = grid.props.onDragEnd;
+
+    screen.unmount();
+    lateDragEnd({ key: "btc", fromIndex: 0, toIndex: 2 });
+
+    expect(onReorder).not.toHaveBeenCalled();
+  });
 });
 
 function MountTracker({ id, mounts }: Readonly<{ id: string; mounts: Map<string, number> }>) {

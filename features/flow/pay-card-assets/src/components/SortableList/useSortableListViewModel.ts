@@ -26,10 +26,18 @@ export function useSortableListViewModel<T>({
   const dataKeys = useMemo(() => data.map(keyExtractor).join(KEY_SEPARATOR), [data, keyExtractor]);
   const latestDataKeysRef = useRef(dataKeys);
   const currentGridGenerationRef = useRef(gridGeneration);
+  const isMountedRef = useRef(false);
 
   useLayoutEffect(() => {
     latestDataKeysRef.current = dataKeys;
   }, [dataKeys]);
+
+  useLayoutEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const hasAnyMoveReachedData = pendingMoves.some(move => move.keysAtMove !== dataKeys);
   if (hasAnyMoveReachedData) {
@@ -44,7 +52,7 @@ export function useSortableListViewModel<T>({
   }, []);
 
   const isFromUnmountedGrid = useCallback(
-    () => gridGeneration !== currentGridGenerationRef.current,
+    () => !isMountedRef.current || gridGeneration !== currentGridGenerationRef.current,
     [gridGeneration],
   );
 
