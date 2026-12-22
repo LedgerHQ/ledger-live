@@ -11,26 +11,55 @@ const globalFlags = GLOBAL_FLAGS as Record<string, unknown>;
 
 globalFlags["apdu-logs"] = {
   schema: z.boolean().default(false),
-  description: "Print DMK APDU debug logs to stderr (may contain sensitive data)",
+  description: "Print APDU exchanges to stderr (may contain sensitive data)",
   argumentKind: "flag",
 };
 
 let apduLoggingEnabled = false;
 
 export function configureApduLogging(argv: readonly string[]): void {
-  apduLoggingEnabled = argv.some(arg => arg === "--apdu-logs" || arg === "--apdu-logs=true");
+  apduLoggingEnabled = false;
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    if (arg === "--") return;
+    if (arg === "--apdu-logs" && (argv[index + 1] === "true" || argv[index + 1] === "false")) {
+      apduLoggingEnabled = argv[++index] === "true";
+    } else if (arg === "--apdu-logs") {
+      apduLoggingEnabled = true;
+    } else if (arg === "--apdu-logs=true") {
+      apduLoggingEnabled = true;
+    } else if (arg === "--apdu-logs=false" || arg === "--no-apdu-logs") {
+      apduLoggingEnabled = false;
+    }
+  }
 }
 
 export function getDmkLogLevel(): LogLevel {
   return apduLoggingEnabled ? LogLevel.Debug : LogLevel.Warning;
 }
 
-export class WalletCliDmkLogger implements LoggerSubscriberService {
-  constructor(private readonly maxLevel: LogLevel = LogLevel.Warning) {}
+function writeDmkLog(message: string, options: LogSubscriberOptions): void {
+  const data = options.data === undefined ? "" : ` ${inspect(options.data)}`;
+  process.stderr.write(`DMK${options.tag} ${message}${data}\n`);
+}
 
+export class WalletCliDmkLogger implements LoggerSubscriberService {
   log(level: LogLevel | null, message: string, options: LogSubscriberOptions): void {
-    if (level !== LogLevel.Debug || level > this.maxLevel) return;
-    const data = options.data === undefined ? "" : ` ${inspect(options.data)}`;
-    process.stderr.write(`DMK${options.tag} ${message}${data}\n`);
+    if (level !== null && level > LogLevel.Warning) return;
+    writeDmkLog(message, options);
+  }
+}
+
+export class WalletCliApduLogger implements LoggerSubscriberService {
+  log(level: LogLevel | null, message: string, options: LogSubscriberOptions): void {
+    if (
+      !apduLoggingEnabled ||
+      level !== LogLevel.Debug ||
+      options.tag !== "[NodeWebUsbApduSender]" ||
+      !message.includes("[exchange]")
+    ) {
+      return;
+    }
+    writeDmkLog(message, options);
   }
 }

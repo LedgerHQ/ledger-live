@@ -10,7 +10,7 @@ import {
   type SpeculosTarget,
 } from "@ledgerhq/live-dmk-shared/transport/speculosTarget";
 import { getEnv } from "@shared/env";
-import { getDmkLogLevel, WalletCliDmkLogger } from "./apdu-logging";
+import { WalletCliApduLogger, WalletCliDmkLogger } from "./apdu-logging";
 
 export type WalletCliDmk = {
   dmk: DeviceManagementKit;
@@ -36,7 +36,8 @@ export function createDeviceManagementKit(speculos: SpeculosTarget | null): Wall
 
   const dmk = new DeviceManagementKitBuilder()
     .addTransport(speculos ? speculosTargetTransportFactory(speculos) : captureTransportFactory)
-    .addLogger(new WalletCliDmkLogger(getDmkLogLevel()))
+    .addLogger(new WalletCliDmkLogger())
+    .addLogger(new WalletCliApduLogger())
     .addConfig({ firmwareDistributionSalt })
     .build();
 
