@@ -372,6 +372,16 @@ export class ElementHandle {
     await expect(element).toHaveAttribute(attribute, expected, { wait: remaining });
   }
 
+  /** What VoiceOver and TalkBack read: Android's `content-desc`, iOS's `label`. */
+  async expectAccessibilityLabel(pattern: RegExp, { timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ timeout });
+    const start = Date.now();
+    await expect(element).toBeDisplayed({ wait: remaining });
+    const attribute = driver.isAndroid ? "content-desc" : "label";
+    const left = Math.max(0, remaining - (Date.now() - start));
+    await expect(element).toHaveAttribute(attribute, pattern, { wait: left });
+  }
+
   async expectDisabled({ timeout = getTimeOut() }: ExpectOptions = {}) {
     const { element, remaining } = await this.getElement({ timeout });
     await expect(element).toBeDisabled({ wait: remaining });

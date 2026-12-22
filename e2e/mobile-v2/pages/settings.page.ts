@@ -7,6 +7,12 @@ export class SettingsPage {
   private readonly helpSettingsButton = byId("help-settings-card-title");
 
   // steps
+  async navigateToGeneralSettings() {
+    await step("Go to General Settings", async () => {
+      await this.generalSettingsButton.tap();
+    });
+  }
+
   async navigateToSecuritySettings() {
     await step("Go to Security Settings", async () => {
       await this.generalSettingsButton.tap();
