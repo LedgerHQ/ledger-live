@@ -10,14 +10,22 @@ import {
 
 type SettingsSelectSheetOptionsProps = Readonly<{
   leadingByValue: ReadonlyMap<string, ReactNode>;
+  testID?: string;
 }>;
 
 /** The options of the enclosing `SelectList`, each with its optional visual and description. */
-export function SettingsSelectSheetOptions({ leadingByValue }: SettingsSelectSheetOptionsProps) {
+export function SettingsSelectSheetOptions({
+  leadingByValue,
+  testID,
+}: SettingsSelectSheetOptionsProps) {
   return (
     <SelectListContent
       renderItem={item => (
-        <SelectListItem key={item.value} value={item.value}>
+        <SelectListItem
+          key={item.value}
+          value={item.value}
+          testID={testID && `${testID}-${item.value}`}
+        >
           {leadingByValue.get(item.value) ? (
             <SelectListItemLeading>{leadingByValue.get(item.value)}</SelectListItemLeading>
           ) : null}

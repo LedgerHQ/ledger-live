@@ -1,5 +1,9 @@
 import React from "react";
-import { BottomSheetScrollView, SelectListSearch } from "@ledgerhq/lumen-ui-rnative";
+import {
+  BottomSheetScrollView,
+  SelectListContent,
+  SelectListSearch,
+} from "@ledgerhq/lumen-ui-rnative";
 import { render, screen } from "@testing-library/react-native";
 import { SettingsSelectSheetContent } from "./SettingsSelectSheetContent";
 
@@ -51,6 +55,13 @@ describe("SettingsSelectSheetContent", () => {
     expect(screen.getByTestId("sheet-header")).toBeVisible();
     expect(screen.getByTestId("sheet-search")).toBeVisible();
     expect(screen.getByTestId("sheet-options")).toBeVisible();
+  });
+
+  it("names each option after the testID and its value", () => {
+    renderContent(SEARCH, "sheet");
+
+    const { renderItem } = screen.UNSAFE_getByType(SelectListContent).props;
+    expect(renderItem(OPTIONS[1]).props.testID).toBe("sheet-option-fr");
   });
 
   it("leaves the parts unnamed without a testID", () => {
