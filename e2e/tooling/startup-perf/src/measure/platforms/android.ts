@@ -258,10 +258,13 @@ export function createAndroid({ appId }: { appId: string }): Platform {
           allowFail: true,
           timeoutMs: DEVICE_QUERY_TIMEOUT_MS,
         });
-      await adb(["shell", "screencap", "-p", SCREEN_PNG]);
-      await adb(["pull", SCREEN_PNG, file]);
-      await adb(["shell", "uiautomator", "dump", SCREEN_XML]);
-      await adb(["pull", SCREEN_XML, file.replace(/\.png$/, ".xml")]);
+      await adb(["shell", "rm", "-f", SCREEN_PNG, SCREEN_XML]);
+      if (!(await adb(["shell", "screencap", "-p", SCREEN_PNG])).failed) {
+        await adb(["pull", SCREEN_PNG, file]);
+      }
+      if (!(await adb(["shell", "uiautomator", "dump", SCREEN_XML])).failed) {
+        await adb(["pull", SCREEN_XML, file.replace(/\.png$/, ".xml")]);
+      }
     },
   };
 }
