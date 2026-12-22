@@ -955,6 +955,51 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     if (chainSpecificValidation) {
       chainSpecificValidation.getAccountShape(address);
     }
+    const accountId = encodeAccountId({
+      type: "js",
+      version: "2",
+      currencyId: currency.id,
+      derivationMode,
+      ...(bridgeApi.accountIdFromPublicKey
+        ? publicKeyAccountIdBasis(initialAccount, rest?.publicKey, address)
+        : { xpubOrAddress: address }),
+    });
+
+    const readinessPromise: Promise<AccountReadiness | undefined> = bridgeApi.getAccountReadiness
+      ? bridgeApi.getAccountReadiness(currency, address).catch(e => {
+          log("generic-coin-framework", "getAccountReadiness failed, leaving readiness undefined", {
+            error: e instanceof Error ? e.message : String(e),
+          });
+          return undefined;
+        })
+      : Promise.resolve(undefined);
+
+    const hasSyncedBefore = (initialAccount?.lastSyncDate?.getTime() ?? 0) > 0;
+    const hasStoredData =
+      initialAccount !== undefined &&
+      ((initialAccount.blockHeight ?? 0) > 0 ||
+        (initialAccount.operations?.length ?? 0) > 0 ||
+        hasSyncedBefore);
+    if (
+      bridgeApi.skipsReadsWhenRestricted === true &&
+      bridgeApi.getAccountReadiness &&
+      hasStoredData
+    ) {
+      const earlyReadiness = await readinessPromise;
+      if (earlyReadiness?.ready === false && earlyReadiness.reason === "geoRestricted") {
+        log("generic-coin-framework", "restricted region, keeping the stored account", {
+          currencyId: currency.id,
+        });
+        return {
+          id: accountId,
+          readiness: earlyReadiness,
+          balance: initialAccount.balance,
+          spendableBalance: initialAccount.spendableBalance,
+          operations: initialAccount.operations,
+          operationsCount: initialAccount.operationsCount,
+        };
+      }
+    }
     // `getAccountInfo` (ADR-045) is fetched only when a family declares a mapper: coin-tezos
     // implements the fetch without one, so an unconditional call would add a request to every tezos
     // sync for a result nothing reads.
@@ -977,16 +1022,6 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // the case where `getSyncHash` itself rejects and that `Promise.all` is never reached. The
     // rejection still fails the sync through the `Promise.all`.
     chainSpecificShapePromise.catch(() => undefined);
-    const accountId = encodeAccountId({
-      type: "js",
-      version: "2",
-      currencyId: currency.id,
-      derivationMode,
-      ...(bridgeApi.accountIdFromPublicKey
-        ? publicKeyAccountIdBasis(initialAccount, rest?.publicKey, address)
-        : { xpubOrAddress: address }),
-    });
-
     void registerWithA4(currency.id, address);
     const validatorsPromise = bridgeApi.stakingSupported
       ? coinModuleApi
@@ -1003,15 +1038,6 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
           )
           .catch(() => [])
       : Promise.resolve([]);
-
-    const readinessPromise: Promise<AccountReadiness | undefined> = bridgeApi.getAccountReadiness
-      ? bridgeApi.getAccountReadiness(currency, address).catch(e => {
-          log("generic-coin-framework", "getAccountReadiness failed, leaving readiness undefined", {
-            error: e instanceof Error ? e.message : String(e),
-          });
-          return undefined;
-        })
-      : Promise.resolve(undefined);
 
     const sequencePromise: Promise<number | undefined> = bridgeApi.accountSequenceSupported
       ? coinModuleApi.getNextSequence(context, address).then(Number)
