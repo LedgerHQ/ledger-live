@@ -161,8 +161,7 @@ catalog:
   "@testing-library/user-event": 14.6.1
   "@types/jest": 30.0.0
   "@types/lodash": ^4.17.21
-  typescript: "npm:@typescript/typescript6@^6.0.2"
-  "@typescript/native": "npm:typescript@^7.0.2"
+  typescript: 7.1.2
   "@types/node": 24.12.4
   "@gorhom/bottom-sheet": 5.2.9
   axios: 1.22.0

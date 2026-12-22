@@ -127,7 +127,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@types/semver": "catalog:",
-    "@typescript/native": "catalog:",
     "autoprefixer": "10.4.22",
     "concurrently": "8.2.2",
     "jest": "catalog:",

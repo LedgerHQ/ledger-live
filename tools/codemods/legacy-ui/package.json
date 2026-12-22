@@ -36,7 +36,7 @@
   },
   "scripts": {
     "codemod": "node src/cli.ts",
-    "test": "jest && jest -c jest.equivalence.config.ts",
+    "test": "NODE_OPTIONS=\"$NODE_OPTIONS --experimental-vm-modules\" jest && jest -c jest.equivalence.config.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.lumen.json && tsc --noEmit -p tsconfig.equivalence.json",
     "lint": "oxlint src test/*.test.ts harness test/equivalence __mocks__ jest.equivalence.config.ts babel.config.cjs",
     "format": "oxfmt src test jest.config.ts harness __mocks__ jest.equivalence.config.ts babel.config.cjs",
@@ -62,7 +62,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-test-renderer": "19.0.0",
-    "@typescript/native": "catalog:",
     "babel-jest": "catalog:",
     "expo": "catalog:",
     "expo-clipboard": "catalog:",

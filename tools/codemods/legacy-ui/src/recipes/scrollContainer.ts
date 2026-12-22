@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { Edit } from "../edits.ts";
 import type { ComponentBinding } from "../imports.ts";
 import type { JsxElementNode } from "../jsx.ts";

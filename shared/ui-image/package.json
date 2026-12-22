@@ -39,7 +39,6 @@
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "expo-image": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
