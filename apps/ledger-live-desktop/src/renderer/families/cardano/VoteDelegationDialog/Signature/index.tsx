@@ -34,8 +34,6 @@ export function VoteDelegationSignature({ signature, onClose }: Props) {
   );
 
   switch (signature.phase) {
-    case "review":
-      return null;
     case "sign":
       return (
         <DeviceIntentExecutor<
@@ -115,5 +113,7 @@ export function VoteDelegationSignature({ signature, onClose }: Props) {
         </StepScreen>
       );
     }
+    default:
+      return null;
   }
 }
