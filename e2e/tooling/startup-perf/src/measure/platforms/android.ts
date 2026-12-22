@@ -7,6 +7,8 @@ import type { Platform } from "../types.ts";
 const EMULATOR_PAUSE_TIMEOUT_MS = 30_000;
 // Where adb pushes and pulls the storage files: the shell user can read and write it, root copies.
 const DEVICE_TMP_DIR = "/data/local/tmp/startup-perf-storage";
+const SCREEN_PNG = "/data/local/tmp/startup-perf-screen.png";
+const SCREEN_XML = "/data/local/tmp/startup-perf-screen.xml";
 const SHELL_SAFE = /^[\w.-]+$/;
 // Before the screen state is read again after a wake key.
 const WAKE_SETTLE_MS = 1000;
@@ -249,6 +251,17 @@ export function createAndroid({ appId }: { appId: string }): Platform {
         allowFail: true,
       });
       await writeFile(file, stdout);
+    },
+    async screenshot(device, file) {
+      const adb = (args: string[]) =>
+        run("adb", ["-s", device, ...args], {
+          allowFail: true,
+          timeoutMs: DEVICE_QUERY_TIMEOUT_MS,
+        });
+      await adb(["shell", "screencap", "-p", SCREEN_PNG]);
+      await adb(["pull", SCREEN_PNG, file]);
+      await adb(["shell", "uiautomator", "dump", SCREEN_XML]);
+      await adb(["pull", SCREEN_XML, file.replace(/\.png$/, ".xml")]);
     },
   };
 }
