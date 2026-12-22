@@ -5,6 +5,7 @@ import IntentsCommand from "./intents";
 import ListCommand from "./list";
 import RecoverCommand from "./recover";
 import ShowCommand from "./show";
+import ProfileCommand from "./profile";
 import StatusCommand from "./status";
 import SendCommand from "./send";
 import SwapCommand from "./swap";
@@ -21,6 +22,7 @@ export default defineGroup({
     RecoverCommand,
     ListCommand,
     ShowCommand,
+    ProfileCommand,
     SendCommand,
     SwapCommand,
     IntentsCommand,
