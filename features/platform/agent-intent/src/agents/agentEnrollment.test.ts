@@ -948,6 +948,7 @@ describe("createAgentEnrollment", () => {
       await expect(enrollment.runDeviceSteps(session, { ...steps, name: "First" })).rejects.toThrow(
         "response lost",
       );
+      expect(enrollment.fixedName()).toBe("First");
 
       await enrollment.runDeviceSteps(session, { ...steps, name: "Second" });
 
@@ -960,11 +961,63 @@ describe("createAgentEnrollment", () => {
       await expect(
         enrollment.runDeviceSteps(session, { ...steps, name: "First" }),
       ).rejects.toMatchObject({ name: "UserRefusedOnDevice" });
+      expect(enrollment.fixedName()).toBeUndefined();
 
       const result = await enrollment.runDeviceSteps(session, { ...steps, name: "Second" });
 
       expect(result.name).toBe("Second");
       expect(writtenNames(sdk).app18).toEqual(["First", "Second"]);
+    });
+
+    it("should keep the name App-18 wrote when account access is refused after it", async () => {
+      const { enrollment, session, steps, sdk } = setup();
+      sdk.addMemberToApplicationWithDevice.mockRejectedValueOnce(namedError("UserRefusedOnDevice"));
+      await expect(
+        enrollment.runDeviceSteps(session, { ...steps, ledgerSync, name: "First" }),
+      ).rejects.toMatchObject({ name: "UserRefusedOnDevice" });
+      expect(enrollment.fixedName()).toBe("First");
+
+      const result = await enrollment.runDeviceSteps(session, {
+        ...steps,
+        ledgerSync,
+        name: "Second",
+      });
+
+      expect(result.name).toBe("First");
+      expect(writtenNames(sdk)).toEqual({ app18: ["First"], app16: ["First", "First"] });
+    });
+
+    it("should keep the name a grant may have written when App-18 already held the agent", async () => {
+      const { enrollment, session, steps, sdk, reopen } = setup();
+      await enrollment.runDeviceSteps(session, { ...steps, name: "First" });
+      const reopened = await reopen(enrollment);
+      sdk.addMemberToApplicationWithDevice.mockRejectedValueOnce(new Error("response lost"));
+      await expect(
+        reopened.runDeviceSteps(session, { ...steps, ledgerSync, name: "Second" }),
+      ).rejects.toThrow("response lost");
+      expect(reopened.fixedName()).toBe("Second");
+
+      const result = await reopened.runDeviceSteps(session, {
+        ...steps,
+        ledgerSync,
+        name: "Third",
+      });
+
+      expect(result.name).toBe("Second");
+      expect(writtenNames(sdk)).toEqual({ app18: ["First"], app16: ["Second", "Second"] });
+    });
+
+    it("should go back to the link's name on a run without one, after a refused run with another", async () => {
+      const { enrollment, session, steps, sdk, request } = setup();
+      sdk.createStreamWithDevice.mockRejectedValueOnce(namedError("UserRefusedOnDevice"));
+      await expect(
+        enrollment.runDeviceSteps(session, { ...steps, name: "Edited" }),
+      ).rejects.toMatchObject({ name: "UserRefusedOnDevice" });
+
+      const result = await enrollment.runDeviceSteps(session, steps);
+
+      expect(result.name).toBe(request.name);
+      expect(writtenNames(sdk).app18).toEqual(["Edited", request.name]);
     });
 
     it("should take a new name when App-18 already held the agent and account access was refused", async () => {
@@ -975,6 +1028,7 @@ describe("createAgentEnrollment", () => {
       await expect(
         reopened.runDeviceSteps(session, { ...steps, ledgerSync, name: "Second" }),
       ).rejects.toMatchObject({ name: "UserRefusedOnDevice" });
+      expect(reopened.fixedName()).toBeUndefined();
 
       await reopened.runDeviceSteps(session, { ...steps, ledgerSync, name: "Third" });
 

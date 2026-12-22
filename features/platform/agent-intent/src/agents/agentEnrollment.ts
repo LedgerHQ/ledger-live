@@ -89,6 +89,11 @@ export type AgentEnrollment = {
     session: AgentDeviceSession,
     input: AgentDeviceStepsInput,
   ): Promise<AgentDeviceStepsResult>;
+  /**
+   * Once a run settled, also a failed one, the name a device step of this enrollment may have
+   * written, which later runs keep. A new enrollment of the same link starts without it.
+   */
+  fixedName(): string | undefined;
   saveProfile(options?: AgentProfileOptions): Promise<void>;
   deliver(): Promise<void>;
   /** The agent's accesses as the agents list knows them: a rejection needs both missing. */
@@ -168,6 +173,7 @@ function startAgentEnrollment(
   // What this instance knows may have committed, in case the store dropped or never kept a record.
   let deviceWriteMayHaveCommitted = false;
   let grantMayHaveCommittedHere = false;
+  const nameMayBeWritten = () => deviceWriteMayHaveCommitted || grantMayHaveCommittedHere;
   // The agents list's status at the last device steps: delivering without access needs `missing`.
   let knownAccountAccess: AgentAccessStatus | undefined;
   let running: Promise<AgentDeviceStepsResult> | undefined;
@@ -342,12 +348,11 @@ function startAgentEnrollment(
   ): Promise<AgentDeviceStepsResult> => {
     // The agent checks the environment of the access it gets against the one it signed.
     if (environment !== request.channel.environment) throw new AgentEnvironmentMismatchError();
-    if (name !== undefined) {
-      const problem = agentNameProblem(name);
-      if (problem !== undefined) throw new AgentNameUnsupportedError(problem);
-      // A reused App-18 stream wrote nothing, so only a possible write fixes the name.
-      if (!deviceWriteMayHaveCommitted && !grantMayHaveCommittedHere) agent.name = name;
-    }
+    const confirmedName = name ?? request.name;
+    const problem = agentNameProblem(confirmedName);
+    if (problem !== undefined) throw new AgentNameUnsupportedError(problem);
+    // A reused App-18 stream wrote nothing, so only a possible write fixes the name.
+    if (!nameMayBeWritten()) agent.name = confirmedName;
     knownAccountAccess = app16;
     const rootId = app18?.trustchainId ?? identity.trustchain.rootId;
     const sharing = !recovery && ledgerSync !== undefined && accountAccess === undefined;
@@ -489,6 +494,8 @@ function startAgentEnrollment(
       });
       return running;
     },
+
+    fixedName: () => (nameMayBeWritten() ? agent.name : undefined),
 
     saveProfile(options = {}) {
       if (closed) return Promise.reject(new AgentEnrollmentClosedError());

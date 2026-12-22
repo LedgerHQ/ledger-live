@@ -84,8 +84,9 @@ encrypted relay. With the identity `ready`:
      `AgentNameUnsupportedError`) before any device step: the device saves it as the agent's
      App-18 and App-16 member name, and the profile takes it too, while the signed link keeps its
      own name for the agent's channel. Within this enrollment, once a device step may have written
-     a name, later runs keep it; the result's `name` is the one the steps used. An agent App-18
-     already holds keeps its member name, since the device is not asked again;
+     a name, later runs keep it and `fixedName()` returns it, also after a failed run, so the app
+     can lock the name; the result's `name` is the one the steps used. An agent App-18 or Ledger
+     Sync already holds keeps its member name there, since it is not added again;
    - `saveProfile({ iconRef, description })`, once the device steps succeeded
      (`AgentDeviceStepsMissingError` before, `AgentDeviceStepsRunningError` while they run,
      `AgentEnrollmentRejectedError` after a rejection, `AgentDescriptionUnsupportedError` for a
