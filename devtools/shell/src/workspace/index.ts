@@ -8,3 +8,4 @@ export * from "./components/SettingsPopover";
 export * from "./types";
 export * from "./hooks/usePinnedTools";
 export * from "./utils/sidebarGroups";
+export * from "./components/WorkspaceTopBar";

@@ -1,5 +1,13 @@
 import type { ReactNode } from "react";
-import { IconButton, Popover, PopoverContent, PopoverTrigger } from "@ledgerhq/lumen-ui-react";
+import {
+  IconButton,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@ledgerhq/lumen-ui-react";
 import { Settings } from "@ledgerhq/lumen-ui-react/symbols";
 
 type SettingsPopoverProps = Readonly<{
@@ -12,14 +20,19 @@ export function SettingsPopover({ settings }: SettingsPopoverProps) {
     <Popover>
       <PopoverTrigger
         render={props => (
-          <IconButton
-            {...props}
-            appearance="transparent"
-            size="md"
-            icon={Settings}
-            aria-label="Settings"
-            data-testid="settings-popover-trigger"
-          />
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <IconButton
+                {...props}
+                appearance="transparent"
+                size="md"
+                icon={Settings}
+                aria-label="Settings"
+                data-testid="settings-popover-trigger"
+              />
+            </TooltipTrigger>
+            <TooltipContent side="bottom">Settings</TooltipContent>
+          </Tooltip>
         )}
       />
       <PopoverContent align="end" data-testid="settings-popover-content">
