@@ -24,7 +24,7 @@ import { buildEstimateMaxSpendable } from "./estimateMaxSpendable";
 import { buildGetTransactionStatus } from "./getTransactionStatus";
 import { buildPrepareTransaction } from "./prepareTransaction";
 import { buildSignOperation } from "./signOperation";
-import { makeGetAccountShape, postSync } from "./sync";
+import { makeGetAccountShape, makePostSync } from "./sync";
 import { makeZcashAccountBalances } from "./accountBalances";
 import { updateTransaction } from "./updateTransaction";
 import { assignToAccountRaw, makeAssignFromAccountRaw } from "./serialization";
@@ -107,11 +107,14 @@ export function createBridges(
   const getShieldedAddressFn = getShieldedAddressResolver(signerContext);
   const getAccountShape = makeGetAccountShape(signerContext, context, isShieldedEnabled);
 
+  const postSyncForSendMode = makePostSync(isShieldedSendEnabled);
+  const getAccountBalances = makeZcashAccountBalances(isShieldedEnabled, isShieldedSendEnabled);
+
   const scanAccounts = makeScanAccounts<ZcashAccount>({
     getAccountShape,
     getAddressFn: getAddressWrapper(getAddressFn),
-    postSync,
-    getAccountBalances: makeZcashAccountBalances(isShieldedEnabled),
+    postSync: postSyncForSendMode,
+    getAccountBalances,
   });
 
   const currencyBridge: CurrencyBridge = {
@@ -120,9 +123,9 @@ export function createBridges(
 
   const sync = makeSync<Transaction, ZcashAccount, TransactionStatus>({
     getAccountShape,
-    postSync,
+    postSync: postSyncForSendMode,
     shouldMergeOps: false,
-    getAccountBalances: makeZcashAccountBalances(isShieldedEnabled),
+    getAccountBalances,
   });
 
   const receive = makeAccountBridgeReceive<ZcashAccount>(getAddressWrapper(getAddressFn));

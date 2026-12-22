@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
-import { reduceShieldedSyncResult, postSync, reconcileLegOperations } from "./sync";
+import { reduceShieldedSyncResult, postSync, makePostSync, reconcileLegOperations } from "./sync";
 import {
   reserveNotes,
   getSessionReservedNullifiers,
@@ -772,5 +772,32 @@ describe("reconcileLegOperations", () => {
     expect(operations.find(o => o.type === "SHIELDED_TX_IRONWOOD_OUT")?.extra).toEqual({
       memo: "to myself",
     });
+  });
+});
+
+describe("makePostSync", () => {
+  const account = (spendableBalance: number): ZcashAccount =>
+    ({
+      id: "acc-1",
+      operations: [],
+      pendingOperations: [],
+      balance: new BigNumber(1000),
+      spendableBalance: new BigNumber(spendableBalance),
+      bitcoinResources: {
+        utxos: [{ value: new BigNumber(100) }, { value: new BigNumber(50) }],
+      },
+    }) as unknown as ZcashAccount;
+
+  it("should limit spendableBalance to transparent funds when shielded sends are disabled", () => {
+    const synced = makePostSync(() => false)(account(0), account(1000));
+
+    expect(synced.spendableBalance).toEqual(new BigNumber(150));
+    expect(synced.balance).toEqual(new BigNumber(1000));
+  });
+
+  it("should keep spendableBalance when shielded sends are enabled", () => {
+    const synced = makePostSync(() => true)(account(0), account(1000));
+
+    expect(synced.spendableBalance).toEqual(new BigNumber(1000));
   });
 });
