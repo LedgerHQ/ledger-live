@@ -19,9 +19,9 @@ export function CardAssetsInfoTooltip({
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <SubheaderInfo accessibilityLabel={description} testID="card-assets-info" />
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={<SubheaderInfo accessibilityLabel={description} testID="card-assets-info" />}
+      />
       <TooltipContent
         title={title}
         content={

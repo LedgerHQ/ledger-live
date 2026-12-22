@@ -29,16 +29,18 @@ export function DetailRow({ row }: DetailRowProps) {
           )}
           {row.infoLabel ? (
             <Tooltip>
-              <TooltipTrigger asChild>
-                <InteractiveIcon
-                  iconType="filled"
-                  size={16}
-                  icon={Information}
-                  aria-label={row.infoLabel}
-                  data-testid={`card-transaction-detail-info-${row.id}`}
-                  appearance="base"
-                />
-              </TooltipTrigger>
+              <TooltipTrigger
+                render={
+                  <InteractiveIcon
+                    iconType="filled"
+                    size={16}
+                    icon={Information}
+                    aria-label={row.infoLabel}
+                    data-testid={`card-transaction-detail-info-${row.id}`}
+                    appearance="base"
+                  />
+                }
+              />
               <TooltipContent>{row.infoLabel}</TooltipContent>
             </Tooltip>
           ) : null}

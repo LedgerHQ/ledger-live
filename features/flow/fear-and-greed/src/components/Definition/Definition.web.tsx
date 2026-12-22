@@ -1,4 +1,4 @@
-import React, { useState, type ReactNode } from "react";
+import React, { useState, type ReactElement } from "react";
 import {
   Button,
   Dialog,
@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "@shared/i18n";
 
 type DefinitionProps = Readonly<{
-  children: ReactNode;
+  children: ReactElement;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }>;
@@ -31,7 +31,7 @@ export function Definition({ children, open, onOpenChange }: DefinitionProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogTrigger render={children} />
       <DialogContent data-testid="fear-and-greed-dialog-content">
         <DialogHeader
           density="expanded"

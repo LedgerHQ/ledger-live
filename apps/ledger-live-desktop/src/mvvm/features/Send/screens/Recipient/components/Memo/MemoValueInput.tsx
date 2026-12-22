@@ -58,9 +58,7 @@ function MemoValueInputComponent({
       inputMode={isTagType ? "numeric" : "text"}
       suffix={
         <Tooltip>
-          <TooltipTrigger asChild>
-            <Information size={20} />
-          </TooltipTrigger>
+          <TooltipTrigger render={<Information size={20} />} />
           <TooltipContent>
             <div className="max-h-[160px] max-w-256 text-center">
               {t([`families.${currencyId}.memoTooltip`, "newSendFlow.tagHelp.description"], {

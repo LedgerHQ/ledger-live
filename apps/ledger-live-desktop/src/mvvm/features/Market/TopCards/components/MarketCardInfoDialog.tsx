@@ -1,4 +1,4 @@
-import React, { ReactNode, useState } from "react";
+import React, { type ReactElement, useState } from "react";
 import {
   Dialog,
   DialogTrigger,
@@ -10,7 +10,7 @@ import {
 } from "@ledgerhq/lumen-ui-react";
 
 type MarketCardInfoDialogProps = {
-  children: ReactNode;
+  children: ReactElement;
   title: string;
   content: string;
   disclaimer: string;
@@ -32,7 +32,7 @@ export const MarketCardInfoDialog = ({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogTrigger render={children} />
 
       <DialogContent data-testid={contentTestId}>
         <DialogHeader density="expanded" title={title} onClose={() => setOpen(false)} />

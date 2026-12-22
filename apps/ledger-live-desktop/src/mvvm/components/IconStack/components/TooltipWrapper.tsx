@@ -13,7 +13,7 @@ export function TooltipWrapper({ tooltipContent, children }: TooltipWrapperProps
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger render={children} />
       <TooltipContent>{tooltipContent}</TooltipContent>
     </Tooltip>
   );

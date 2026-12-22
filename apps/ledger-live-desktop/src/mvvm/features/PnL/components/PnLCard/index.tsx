@@ -55,11 +55,13 @@ export const PnLCard = (props: PnLCardProps) => {
               </CardContentTitle>
               {type === "info" && (
                 <Tooltip onOpenChange={props.onTooltipOpenChange}>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex cursor-help">
-                      <Information size={16} />
-                    </span>
-                  </TooltipTrigger>
+                  <TooltipTrigger
+                    render={
+                      <span className="inline-flex cursor-help">
+                        <Information size={16} />
+                      </span>
+                    }
+                  />
                   <TooltipContent>{props.tooltipContent}</TooltipContent>
                 </Tooltip>
               )}

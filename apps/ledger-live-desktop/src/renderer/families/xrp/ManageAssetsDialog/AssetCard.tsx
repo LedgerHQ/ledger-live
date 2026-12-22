@@ -256,9 +256,7 @@ export function AssetCard({ account, tokenAccount, onEdit, onDelete }: AssetCard
           ) : null}
           {removeAvailability.tooltip ? (
             <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="flex w-full">{deleteButton}</span>
-              </TooltipTrigger>
+              <TooltipTrigger render={<span className="flex w-full">{deleteButton}</span>} />
               <TooltipContent>{removeAvailability.tooltip}</TooltipContent>
             </Tooltip>
           ) : (

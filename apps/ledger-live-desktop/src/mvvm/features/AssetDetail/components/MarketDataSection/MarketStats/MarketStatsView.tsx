@@ -32,11 +32,13 @@ export function MarketStatsView({
             <div className="flex min-w-0 items-center gap-4">
               <SubheaderTitle>{sectionTitle}</SubheaderTitle>
               <Tooltip onOpenChange={open => onTooltipOpen("market_stats", open)}>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex cursor-help">
-                    <Information size={16} />
-                  </span>
-                </TooltipTrigger>
+                <TooltipTrigger
+                  render={
+                    <span className="inline-flex cursor-help">
+                      <Information size={16} />
+                    </span>
+                  }
+                />
                 <TooltipContent>{sectionTooltip}</TooltipContent>
               </Tooltip>
             </div>

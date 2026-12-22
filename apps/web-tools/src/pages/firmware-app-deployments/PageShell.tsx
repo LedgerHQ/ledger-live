@@ -39,11 +39,13 @@ export function PageShell({
         <div className="mx-auto flex w-full min-w-0 max-w-[1280px] flex-col gap-16">
           <header className="flex flex-wrap items-center justify-between gap-x-16 gap-y-8">
             <div className="flex flex-wrap items-center gap-8">
-              <Link asChild appearance="accent" size="sm">
-                <RouterLink to="/" className="inline-flex items-center gap-4">
-                  <ArrowLeft size={16} />
-                  Back to tools
-                </RouterLink>
+              <Link
+                appearance="accent"
+                size="sm"
+                render={<RouterLink to="/" className="inline-flex items-center gap-4" />}
+              >
+                <ArrowLeft size={16} />
+                Back to tools
               </Link>
               <span className="text-muted-subtle" aria-hidden="true">
                 ·
