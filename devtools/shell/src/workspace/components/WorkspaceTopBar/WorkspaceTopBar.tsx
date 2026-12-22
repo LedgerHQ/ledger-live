@@ -1,28 +1,19 @@
 import type { ReactNode } from "react";
-import {
-  Button,
-  IconButton,
-  Tag,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@ledgerhq/lumen-ui-react";
-import { Search, Windows } from "@ledgerhq/lumen-ui-react/symbols";
+import { IconButton, Tooltip, TooltipContent, TooltipTrigger } from "@ledgerhq/lumen-ui-react";
+import { Windows } from "@ledgerhq/lumen-ui-react/symbols";
 import { SettingsPopover } from "../SettingsPopover";
 
 type WorkspaceTopBarProps = Readonly<{
-  onSearch: () => void;
+  search: ReactNode;
   isSplitOpen: boolean;
   canSplit: boolean;
   onToggleSplit: () => void;
   settings: ReactNode;
 }>;
 
-const SEARCH_LABEL = "Search tools";
-
 /** The bar above the tabs: the search trigger, the split toggle and the settings. */
 export function WorkspaceTopBar({
-  onSearch,
+  search,
   isSplitOpen,
   canSplit,
   onToggleSplit,
@@ -32,22 +23,13 @@ export function WorkspaceTopBar({
 
   return (
     <div data-testid="workspace-top-bar" className="flex items-center gap-8 px-16 py-8">
-      <Button
-        appearance="gray"
-        size="md"
-        icon={Search}
-        onClick={onSearch}
-        data-testid="workspace-top-bar-search"
-      >
-        {SEARCH_LABEL}
-        <Tag label="⌘K" size="sm" appearance="gray" />
-      </Button>
+      {search}
       <div className="ml-auto flex items-center gap-4">
         <Tooltip>
           <TooltipTrigger asChild>
             <IconButton
               appearance="transparent"
-              size="md"
+              size="sm"
               icon={Windows}
               aria-label={splitLabel}
               aria-pressed={isSplitOpen}

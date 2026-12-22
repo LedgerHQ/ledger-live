@@ -25,7 +25,7 @@ export function SettingsPopover({ settings }: SettingsPopoverProps) {
               <IconButton
                 {...props}
                 appearance="transparent"
-                size="md"
+                size="sm"
                 icon={Settings}
                 aria-label="Settings"
                 data-testid="settings-popover-trigger"

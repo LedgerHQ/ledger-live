@@ -1,5 +1,6 @@
 import { Button, Spot } from "@ledgerhq/lumen-ui-react";
 import { Search } from "@ledgerhq/lumen-ui-react/symbols";
+import { KEYBINDINGS, formatKeybinding } from "../../keybindings";
 
 type WorkspaceEmptyStateProps = Readonly<{
   onSearch: () => void;
@@ -16,7 +17,8 @@ export function WorkspaceEmptyState({ onSearch }: WorkspaceEmptyStateProps) {
       <div className="flex flex-col gap-4">
         <h2 className="heading-4-semi-bold text-base">No tool open</h2>
         <p className="body-2 text-muted">
-          Pick a tool from the sidebar, or press <kbd>⌘K</kbd> to search.
+          Pick a tool from the sidebar, or press{" "}
+          <kbd>{formatKeybinding(KEYBINDINGS.openSearch)}</kbd> to search.
         </p>
       </div>
       <Button appearance="base" size="md" onClick={onSearch}>

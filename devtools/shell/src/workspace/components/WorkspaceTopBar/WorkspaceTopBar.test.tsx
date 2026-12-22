@@ -3,9 +3,10 @@ import { render, screen } from "@support/jest/devtools/web";
 import { WorkspaceTopBar } from "./WorkspaceTopBar";
 
 const renderBar = (props: Partial<Parameters<typeof WorkspaceTopBar>[0]> = {}) => {
-  const handlers = { onSearch: jest.fn(), onToggleSplit: jest.fn() };
+  const handlers = { onToggleSplit: jest.fn() };
   render(
     <WorkspaceTopBar
+      search={<p>Search slot</p>}
       isSplitOpen={false}
       canSplit
       settings={<p>Host settings</p>}
@@ -17,15 +18,9 @@ const renderBar = (props: Partial<Parameters<typeof WorkspaceTopBar>[0]> = {}) =
 };
 
 describe("WorkspaceTopBar", () => {
-  it("opens the search when the trigger is clicked", async () => {
-    const { onSearch } = renderBar();
-    await userEvent.click(screen.getByRole("button", { name: /Search tools/ }));
-    expect(onSearch).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the search shortcut on the trigger", () => {
+  it("shows the search slot", () => {
     renderBar();
-    expect(screen.getByRole("button", { name: /Search tools/ })).toHaveTextContent("⌘K");
+    expect(screen.getByText("Search slot")).toBeVisible();
   });
 
   it("opens a split when none is open", async () => {
