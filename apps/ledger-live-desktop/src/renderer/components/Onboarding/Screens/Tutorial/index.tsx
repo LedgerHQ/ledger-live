@@ -41,7 +41,6 @@ import { UseRecoverySheet } from "~/renderer/components/Onboarding/Screens/Tutor
 import { QuizzPopin } from "~/renderer/modals/OnboardingQuizz/OnboardingQuizzModal";
 import RecoveryWarning from "../../Help/RecoveryWarning";
 import { OnboardingUseCase } from "../../OnboardingUseCase";
-import { useRecoverRestoreOnboarding } from "~/renderer/hooks/useRecoverRestoreOnboarding";
 import { useRedirectToPostOnboardingCallback } from "~/renderer/hooks/useAutoRedirectToPostOnboarding";
 import { SecureYourCrypto } from "~/renderer/components/Onboarding/Screens/Tutorial/screens/SecureYourCrypto";
 import { WelcomeToWalletWithFunds } from "~/renderer/components/Onboarding/Screens/Tutorial/screens/WelcomeToWalletWithFunds";
@@ -842,8 +841,6 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
     [navigate],
   );
 
-  const { confirmRecoverOnboardingStatus } = useRecoverRestoreOnboarding();
-
   const handleNextPin = useCallback(() => {
     let targetPath: string | object = `${path}/${ScreenId.existingRecoveryPhrase}`;
 
@@ -854,8 +851,6 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
         search: search ? `?${search}` : undefined,
         state: { deviceId: connectedDevice?.deviceId },
       };
-
-      confirmRecoverOnboardingStatus();
     }
 
     if (useCase === OnboardingUseCase.setupDevice) {
@@ -863,14 +858,7 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
     }
 
     handleNextInDrawer(setHelpPinCode, targetPath);
-  }, [
-    confirmRecoverOnboardingStatus,
-    connectedDevice?.deviceId,
-    handleNextInDrawer,
-    path,
-    recoverRestorePath,
-    useCase,
-  ]);
+  }, [connectedDevice?.deviceId, handleNextInDrawer, path, recoverRestorePath, useCase]);
 
   useEffect(() => {
     if (!isOnboardingReceiveFlow && isOnboardingReceiveSuccess) {

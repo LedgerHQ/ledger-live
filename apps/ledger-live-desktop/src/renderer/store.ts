@@ -1,4 +1,5 @@
 import isEmpty from "lodash/isEmpty";
+import { defer, filter, map, Subject, type Observable } from "rxjs";
 import { log } from "@ledgerhq/logs";
 import { liveAppStorageKey } from "@ledgerhq/live-common/wallet-api/storageKey";
 import { bootstrap, store as storeBridge } from "~/renderer/bridge";
@@ -13,6 +14,19 @@ let persisted: StoreObject = bootstrap.liveAppStore;
 let queue: Mutation[] = [];
 // Synchronous on purpose: the Recover funnel reads it on first render.
 let cache: StoreObject = persisted;
+let lastStartedWrite = 0;
+const writes = new Subject<{ id: number; storageKey: string; value: string }>();
+
+export function observeStoreWrites(key: string, storeId: string): Observable<string> {
+  const storageKey = liveAppStorageKey(storeId, key);
+  return defer(() => {
+    const subscribedAfter = lastStartedWrite;
+    return writes.pipe(
+      filter(write => write.id > subscribedAfter && write.storageKey === storageKey),
+      map(write => write.value),
+    );
+  });
+}
 
 export function getStoreValue<T>(key: string, storeId: string): T | undefined {
   const storageKey = liveAppStorageKey(storeId, key);
@@ -46,10 +60,12 @@ async function commit(mutate: Mutate, persist: () => Promise<void>): Promise<voi
 
 export async function setStoreValue(key: string, value: string, storeId: string): Promise<void> {
   const storageKey = liveAppStorageKey(storeId, key);
+  const id = ++lastStartedWrite;
   await commit(
     state => ({ ...state, [storageKey]: value }),
     () => storeBridge.set(storageKey, value),
   );
+  writes.next({ id, storageKey, value });
 }
 
 export async function resetStore(): Promise<void> {

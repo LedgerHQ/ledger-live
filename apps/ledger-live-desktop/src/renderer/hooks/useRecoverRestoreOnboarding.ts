@@ -1,51 +1,44 @@
-import { useCallback, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useMatch } from "react-router";
+import { filter, merge, take } from "rxjs";
 import { userIdSelector } from "@domain/entity-client-identity";
-import { getStoreValue } from "~/renderer/store";
+import { observeStoreWrites } from "~/renderer/store";
 import { useFeature } from "@features/platform-feature-flags";
 import { saveSettings } from "~/renderer/actions/settings";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-
-import { useLocation } from "react-router";
 import { isLocked as isLockedSelector } from "~/renderer/reducers/application";
 import { hasCompletedOnboardingSelector } from "~/renderer/reducers/settings";
-import { SeedPathStatus } from "LLD/features/Onboarding/screens/SyncOnboardingCompanion/types";
 
-const ONBOARDED_VIA_RECOVER_RESTORE_USER_PREFIX = "ONBOARDED_VIA_RECOVER_RESTORE_USER_";
+const RESTORE_STATUS_PREFIX = "ONBOARDED_VIA_RECOVER_RESTORE_USER";
 
-export const useRecoverRestoreOnboarding = (seedPathStatus?: SeedPathStatus) => {
-  const { pathname } = useLocation();
+export function useRecoverRestoreOnboarding(): boolean {
+  const appId = useMatch("/recover/:appId")?.params.appId;
   const dispatch = useDispatch();
   const isLocked = useSelector(isLockedSelector);
   const recoverServices = useFeature("protectServicesDesktop");
-  const recoverStoreId = recoverServices?.params?.protectId ?? "";
+  const recoverStoreId = recoverServices?.params?.protectId || "protect-prod";
   const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   const userId = useSelector(userIdSelector);
+  const [player, setPlayer] = useState({ appId, standalone: !hasCompletedOnboarding });
 
-  const confirmRecoverOnboardingStatus = useCallback(() => {
-    if (isLocked || hasCompletedOnboarding) return;
-
-    const id = userId.exportUserIdForRecover();
-    const status = getStoreValue<string>(
-      `${ONBOARDED_VIA_RECOVER_RESTORE_USER_PREFIX}${id}`,
-      recoverStoreId,
-    );
-    if (status === "true") {
-      dispatch(saveSettings({ hasCompletedOnboarding: true }));
-    }
-  }, [dispatch, hasCompletedOnboarding, isLocked, recoverStoreId, userId]);
+  if (player.appId !== appId) {
+    setPlayer({ appId, standalone: !hasCompletedOnboarding });
+  }
 
   useEffect(() => {
-    const userIsOnboardingOrSettingUp =
-      pathname.includes("onboarding") || pathname.includes("settings");
+    if (isLocked || hasCompletedOnboarding || appId !== recoverStoreId) return;
 
-    const syncOnboardingFromRestoreStax = seedPathStatus === "recover_seed";
+    const id = userId.exportUserIdForRecover();
+    const recoverStatus = observeStoreWrites(`${RESTORE_STATUS_PREFIX}__${id}`, recoverStoreId);
+    const legacyStatus = observeStoreWrites(`${RESTORE_STATUS_PREFIX}_${id}`, recoverStoreId);
+    const subscription = merge(recoverStatus, legacyStatus)
+      .pipe(
+        filter(status => status === "true"),
+        take(1),
+      )
+      .subscribe(() => dispatch(saveSettings({ hasCompletedOnboarding: true })));
+    return () => subscription.unsubscribe();
+  }, [appId, dispatch, hasCompletedOnboarding, isLocked, recoverStoreId, userId]);
 
-    if (!userIsOnboardingOrSettingUp || syncOnboardingFromRestoreStax) {
-      confirmRecoverOnboardingStatus();
-    }
-  });
-
-  return {
-    confirmRecoverOnboardingStatus,
-  };
-};
+  return !!appId && player.standalone;
+}

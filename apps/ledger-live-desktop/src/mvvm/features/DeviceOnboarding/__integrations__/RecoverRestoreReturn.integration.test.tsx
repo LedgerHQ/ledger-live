@@ -1,9 +1,10 @@
 import React from "react";
-import { createMemoryRouter, RouterProvider } from "react-router";
-import { NEVER } from "rxjs";
+import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
+import { NEVER, of } from "rxjs";
 import {
   CommandResultFactory,
   DeviceModelId as DmkDeviceModelId,
+  GetOsVersionCommand,
   type ConnectedDevice,
 } from "@ledgerhq/device-management-kit";
 import {
@@ -27,6 +28,7 @@ import { act, render, screen, withFlagOverrides } from "tests/testSetup";
 import { RecoverRouteGuard } from "LLD/features/LargeScreenUpsell/RecoverTriggerModal/RecoverRouteGuard";
 import RecoverRestore from "~/renderer/components/RecoverRestore";
 import { useDeepLinkHandler } from "~/renderer/hooks/useDeeplinking/useDeepLinkHandler";
+import { useRecoverRestoreOnboarding } from "~/renderer/hooks/useRecoverRestoreOnboarding";
 import { resetStore, setStoreValue } from "~/renderer/store";
 import { t } from "~/renderer/i18n/init";
 import DeviceOnboardingConnect from "../screens/Connect";
@@ -61,6 +63,7 @@ type StaxOptions = {
   deviceId?: string;
   transportId?: string;
   isGenuine?: boolean;
+  isOnboarded?: boolean;
 };
 
 function connectStax({
@@ -68,6 +71,7 @@ function connectStax({
   deviceId = "stax-id",
   transportId = "stax-id",
   isGenuine = true,
+  isOnboarded = false,
 }: StaxOptions) {
   const connectedDevice: ConnectedDevice = {
     id: deviceId,
@@ -77,27 +81,39 @@ function connectStax({
     type: "USB",
     transport: webHidTransportIdentifier,
   };
-  const data = createOsVersionResponse({
-    onboardingState: step,
-    numberOfWords: 24,
-    currentWordIndex: 0,
-  });
+  const data = {
+    ...createOsVersionResponse({
+      isOnboarded,
+      onboardingState: step,
+      numberOfWords: 24,
+      currentWordIndex: 0,
+    }),
+    seFlags: Buffer.from(isOnboarded ? [4, 0, 0, 0x0b] : [0, 0, 0, 0x0d]),
+  };
   const fake = createFakeOnboardingDmk({
     osVersion: [CommandResultFactory({ data })],
     genuineCheck: [{ completes: { isGenuine } }],
     firmwareCheck: [{ completes: [] }],
   });
+  const active = { ...connectedDevice, id: transportId, sessionId: "recover-session" };
+  const connected = [active];
+  const available: { id: string }[] = [];
+  const connect = jest.fn(async () => connectedDevice.sessionId);
+  const disconnect = jest.fn(async () => undefined);
   const dmk = Object.assign(fake.dmk, {
-    listConnectedDevices: () => [],
+    listConnectedDevices: () => connected,
+    listenToAvailableDevices: () => of(available),
+    connect,
     getConnectedDevice: ({ sessionId }: { sessionId: string }) =>
-      sessionId === "recover-session" ? { ...connectedDevice, id: transportId } : connectedDevice,
+      sessionId === active.sessionId ? active : connectedDevice,
     getDeviceSessionState: () => NEVER,
-    disconnect: async () => undefined,
+    disconnect,
   });
   mockTransport = new DeviceManagementKitTransport(dmk, "recover-session");
   jest.mocked(getDeviceManagementKit).mockReturnValue(dmk);
   jest.mocked(useDeviceManagementKit).mockReturnValue(dmk);
   jest.mocked(connectNewDevice).mockImplementation(({ onConnected }) => {
+    connected.push(connectedDevice);
     onConnected({
       dmk,
       connectedDevice,
@@ -108,13 +124,12 @@ function connectStax({
     });
     return NEVER;
   });
-  return fake;
+  return { ...fake, available, connect, disconnect, data };
 }
 
 type EntryOptions = StaxOptions & {
   enabled?: boolean;
   connectUnseededDevice?: boolean;
-  isOnboarded?: boolean;
   fromRecover?: boolean;
   hasCompletedOnboarding?: boolean;
   isLocked?: boolean;
@@ -125,6 +140,18 @@ type EntryOptions = StaxOptions & {
 
 const restoreState = { deviceId: "stax-id", restoreDeviceModelId: DeviceModelId.stax };
 const restoreStatusKey = `ONBOARDED_VIA_RECOVER_RESTORE_USER_${DUMMY_ID_STR}`;
+const recoverAppStatusKey = `ONBOARDED_VIA_RECOVER_RESTORE_USER__${DUMMY_ID_STR}`;
+
+function OnboardingSync() {
+  const showStandaloneRecover = useRecoverRestoreOnboarding();
+  return showStandaloneRecover ? (
+    <Outlet />
+  ) : (
+    <main>
+      <Outlet />
+    </main>
+  );
+}
 
 function RecoverLinks() {
   const { handler } = useDeepLinkHandler();
@@ -152,24 +179,27 @@ async function renderEntry({
   hasRestoreContext = true,
   ...stax
 }: EntryOptions = {}) {
-  const fake = connectStax(stax);
-  const restoreStep = Buffer.from([0, 0, 0, 0x0d]);
-  const ready = Buffer.from([0x04, 0, 0, 0x0b]);
-  mockGetVersion.mockResolvedValue({ flags: isOnboarded ? ready : restoreStep });
+  const fake = connectStax({ ...stax, isOnboarded });
+  mockGetVersion.mockResolvedValue({ flags: fake.data.seFlags });
   const router = createMemoryRouter(
     [
-      { path: "/start", element: <p>Before Recover</p> },
       {
-        path: "/recover/:appId",
-        element: (
-          <RecoverRouteGuard>
-            <RecoverLinks />
-          </RecoverRouteGuard>
-        ),
+        element: <OnboardingSync />,
+        children: [
+          { path: "/start", element: <p>Before Recover</p> },
+          {
+            path: "/recover/:appId",
+            element: (
+              <RecoverRouteGuard>
+                <RecoverLinks />
+              </RecoverRouteGuard>
+            ),
+          },
+          { path: "/recover-restore", element: <RecoverRestore /> },
+          { path: DEVICE_ONBOARDING_CONNECT_ROUTE, element: <DeviceOnboardingConnect /> },
+          { path: "/onboarding/sync/stax", element: <p>Legacy setup</p> },
+        ],
       },
-      { path: "/recover-restore", element: <RecoverRestore /> },
-      { path: DEVICE_ONBOARDING_CONNECT_ROUTE, element: <DeviceOnboardingConnect /> },
-      { path: "/onboarding/sync/stax", element: <p>Legacy setup</p> },
     ],
     {
       initialEntries: [
@@ -275,20 +305,71 @@ describe("Recover restore return", () => {
     ]);
   });
 
-  it.each([
-    { status: "true", isLocked: false, expected: true },
-    { status: "false", isLocked: false, expected: false },
-    { status: "true", isLocked: true, expected: false },
-  ])(
-    "should apply Recover status $status on Continue (locked: $isLocked)",
-    async ({ status, isLocked, expected }) => {
-      const { store, user } = await renderEntry({ isLocked });
+  it.each([restoreStatusKey, recoverAppStatusKey])(
+    "should ignore an earlier success in %s on Continue and cancellation",
+    async key => {
+      const { store, user } = await renderEntry();
       const button = await screen.findByTestId(recoverRestoreTestIds.continue);
-      await setStoreValue(restoreStatusKey, status, "protect-prod");
+      await setStoreValue(key, "true", "protect-prod");
       await user.click(button);
-      expect(store.getState().settings.hasCompletedOnboarding).toBe(expected);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      await user.click(screen.getByRole("button", { name: "Email link" }));
+      await user.click(screen.getByRole("button", { name: "Cancel restore" }));
+      expect(await screen.findByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+      await act(() => setStoreValue(key, "true", "protect-prod"));
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
     },
   );
+
+  it("should accept a new success from the legacy Recover player without a funnel state", async () => {
+    const { router, store } = await renderEntry({ hasRestoreContext: false });
+    await act(() => router.navigate("/recover/protect-prod?redirectTo=restore"));
+    await act(() => setStoreValue(recoverAppStatusKey, "true", "protect-prod"));
+    expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+  });
+
+  it("should keep the first player mounted on success and use the main layout for the next visit", async () => {
+    const { router, store, user } = await renderEntry();
+    await user.click(await screen.findByTestId(recoverRestoreTestIds.continue));
+    await user.click(screen.getByRole("button", { name: "Email link" }));
+    const playerButton = screen.getByRole("button", { name: "Cancel restore" });
+    expect(screen.queryByRole("main")).toBeNull();
+    await act(() => setStoreValue(recoverAppStatusKey, "true", "protect-prod"));
+    expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+    expect(screen.getByRole("button", { name: "Cancel restore" })).toBe(playerButton);
+    await act(() => router.navigate("/start"));
+    const main = screen.getByRole("main");
+    await act(() => router.navigate("/recover/protect-prod?redirectTo=upsell"));
+    expect(main).toContainElement(screen.getByRole("button", { name: "Email link" }));
+  });
+
+  it.each([restoreStatusKey, recoverAppStatusKey])(
+    "should complete onboarding on a new success for %s even if the stored value was already true",
+    async key => {
+      const { store, user } = await renderEntry();
+      const button = await screen.findByTestId(recoverRestoreTestIds.continue);
+      await setStoreValue(key, "true", "protect-prod");
+      await user.click(button);
+      await user.click(screen.getByRole("button", { name: "Email link" }));
+      await act(() => setStoreValue(key, "true", "other-app"));
+      await act(() => setStoreValue(`${key}-other`, "true", "protect-prod"));
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      await act(() => setStoreValue(key, "true", "protect-prod"));
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+    },
+  );
+
+  it.each([
+    { status: "false", isLocked: false },
+    { status: "true", isLocked: true },
+  ])("should ignore status $status when locked=$isLocked", async ({ status, isLocked }) => {
+    const { store, user } = await renderEntry({ isLocked });
+    const button = await screen.findByTestId(recoverRestoreTestIds.continue);
+    await setStoreValue(recoverAppStatusKey, status, "protect-prod");
+    await user.click(button);
+    await act(() => setStoreValue(recoverAppStatusKey, status, "protect-prod"));
+    expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+  });
 
   it("should show the restore choice without navigating or confirming on Close", async () => {
     const { router, store, user } = await renderEntry();
@@ -318,8 +399,16 @@ describe("Recover restore return", () => {
   });
 
   it("should prefer the original Stax over the last discovered Stax", async () => {
-    await renderEntry({ currentDeviceId: "another-stax", otherDeviceIds: ["stax-id"] });
+    const { fake } = await renderEntry({
+      currentDeviceId: "another-stax",
+      otherDeviceIds: ["stax-id"],
+    });
     expect(await screen.findByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+    expect(fake.sendCommand).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ sessionId: "recover-session" }),
+    );
+    expect(fake.disconnect).not.toHaveBeenCalled();
   });
 
   it("should allow manual setup without auto-resuming if the USB id changed before returning", async () => {
@@ -332,12 +421,63 @@ describe("Recover restore return", () => {
     expect(fake.genuineCheckRuns()).toBe(0);
   });
 
-  it("should not read another device when the active DMK session belongs to it", async () => {
-    await renderEntry({ transportId: "another-stax" });
+  it("should rediscover the requested device on Retry without reading or closing the other Stax", async () => {
+    const { fake, user } = await renderEntry({ transportId: "another-stax" });
     expect(await screen.findByText(/sorry, connection failed/i)).toBeVisible();
     expect(mockGetVersion).not.toHaveBeenCalled();
+    expect(fake.sendCommand).not.toHaveBeenCalled();
     expect(connectNewDevice).not.toHaveBeenCalled();
+    fake.available.push({ id: "another-stax" }, { id: "stax-id" });
+    await user.click(screen.getByRole("button", { name: t("common.retry") }));
+    expect(await screen.findByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+    expect(fake.connect).toHaveBeenCalledWith(
+      expect.objectContaining({ device: { id: "stax-id" } }),
+    );
+    expect(fake.sendCommand).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ sessionId: "stax-session" }),
+    );
+    expect(fake.disconnect).toHaveBeenCalledTimes(1);
+    expect(fake.disconnect).toHaveBeenCalledWith({ sessionId: "stax-session" });
   });
+
+  it.each([
+    ["empty flags", { seFlags: Buffer.alloc(0) }],
+    ["truncated flags", { seFlags: Buffer.from([4]) }],
+    ["unknown step", { seFlags: Buffer.from([0, 0, 0, 0xff]) }],
+    ["bootloader", { isBootloader: true }],
+    ["OS update", { isOsu: true }],
+  ] as const)(
+    "should allow a retry instead of inferring setup status for %s",
+    async (_, response) => {
+      const { fake, router, user } = await renderEntry();
+      await user.click(await screen.findByTestId(recoverRestoreTestIds.continue));
+      fake.sendCommand.mockResolvedValueOnce(
+        CommandResultFactory({ data: { ...fake.data, ...response } }),
+      );
+      await user.click(screen.getByRole("button", { name: "Cancel restore" }));
+      const retry = await screen.findByRole("button", { name: t("common.retry") });
+      expect(router.state.location.pathname).toBe("/recover-restore");
+      await user.click(retry);
+      expect(await screen.findByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+    },
+  );
+
+  it.each([0x06, 0x07])(
+    "should recognize an unseeded device reporting status 0x6d0%i",
+    async code => {
+      const { fake, user } = await renderEntry();
+      await user.click(await screen.findByTestId(recoverRestoreTestIds.continue));
+      fake.sendCommand.mockResolvedValueOnce(
+        new GetOsVersionCommand().parseResponse(
+          { statusCode: Uint8Array.from([0x6d, code]), data: new Uint8Array() },
+          DmkDeviceModelId.STAX,
+        ),
+      );
+      await user.click(screen.getByRole("button", { name: "Cancel restore" }));
+      expect(await screen.findByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+    },
+  );
 
   it("should block the return to Recover when the device is not genuine", async () => {
     const { fake } = await renderEntry({ isGenuine: false });

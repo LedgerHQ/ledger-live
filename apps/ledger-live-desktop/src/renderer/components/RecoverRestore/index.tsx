@@ -5,8 +5,6 @@ import { useSelector } from "LLD/hooks/redux";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, type Location } from "react-router";
 import { Flex, Text } from "@ledgerhq/react-ui";
-import { CantOpenDevice } from "@ledgerhq/hw-transport/errors";
-import { DeviceManagementKitTransport } from "@ledgerhq/live-dmk-desktop";
 import { DeviceAlreadySetup } from "@ledgerhq/live-common/errors";
 import { withV3StyleProvider } from "~/renderer/styles/StyleProviderV3";
 import { getCurrentDevice } from "~/renderer/reducers/devices";
@@ -26,6 +24,7 @@ import { urls } from "~/config/urls";
 import { isDeviceNotOnboardedError } from "../DeviceAction/utils";
 import connectDeviceImage from "~/renderer/images/connect-device.svg";
 import Image from "../Image";
+import { readRestoreDevice } from "./readRestoreDevice";
 
 const RecoverRestore = () => {
   const { t } = useTranslation();
@@ -54,17 +53,16 @@ const RecoverRestore = () => {
   useEffect(() => {
     if (!currentDevice || state) return;
     const device = currentDevice;
-    const deviceId = device.deviceId || restoreDeviceId || "";
-    const request = withDevice(deviceId)(transport =>
-      defer(async () => {
-        if (restoreDeviceId && transport instanceof DeviceManagementKitTransport) {
-          const connected = transport.dmk.getConnectedDevice({ sessionId: transport.sessionId });
-          if (connected.id !== deviceId) throw new CantOpenDevice();
-        }
-        const firmware = await getVersion(transport);
-        return extractOnboardingState(firmware.flags).isOnboarded;
-      }),
-    );
+    const controller = new AbortController();
+    const request =
+      restoreDeviceId && device.deviceId
+        ? defer(() => readRestoreDevice(device.deviceId, controller.signal))
+        : withDevice(device.deviceId || restoreDeviceId || "")(transport =>
+            defer(async () => {
+              const firmware = await getVersion(transport);
+              return extractOnboardingState(firmware.flags).isOnboarded;
+            }),
+          );
     const subscription = request.pipe(first()).subscribe({
       next: isOnboarded => setResult({ device, isOnboarded }),
       error: (error: Error) =>
@@ -72,7 +70,10 @@ const RecoverRestore = () => {
           isDeviceNotOnboardedError(error) ? { device, isOnboarded: false } : { device, error },
         ),
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      controller.abort();
+    };
   }, [currentDevice, restoreDeviceId, state]);
 
   useEffect(() => {

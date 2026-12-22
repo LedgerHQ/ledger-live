@@ -10,7 +10,7 @@ export const PREVIEW_COPY = {
   finishDone: "Explore now: onboarding completed, landing",
   restoreScreen: "Recover restore",
   restoreClose: "Close: the Setup screen shows the restore choice",
-  restoreContinue: "Continue: onboarding status confirmed, Recover restore page with the deviceId",
+  restoreContinue: "Continue: open Recover restore with the connected device",
   restoreReplay: "Show the Recover restore screen again",
   recoverDetail: "Recover detail dialog",
   recoverLastAction: "Last action",

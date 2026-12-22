@@ -2,6 +2,7 @@ import React from "react";
 import { keyRingTreeSet } from "@domain/entity-key-ring";
 import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { createFakeOnboardingDmk } from "@features/platform-device-onboarding/testing";
 import { act, fireEvent, render, screen, withFlagOverrides, within } from "tests/testSetup";
 import { track, trackPage } from "@shared/analytics";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
@@ -44,13 +45,6 @@ const mockNavigate = jest.fn();
 jest.mock("react-router", () => ({
   ...jest.requireActual("react-router"),
   useNavigate: () => mockNavigate,
-}));
-
-const mockConfirmRecoverOnboardingStatus = jest.fn();
-jest.mock("~/renderer/hooks/useRecoverRestoreOnboarding", () => ({
-  useRecoverRestoreOnboarding: () => ({
-    confirmRecoverOnboardingStatus: mockConfirmRecoverOnboardingStatus,
-  }),
 }));
 
 jest.mock("~/renderer/linking", () => ({
@@ -1663,6 +1657,12 @@ describe("DeviceOnboardingFunnel", () => {
       protectServicesDesktop: { enabled: true, params: { protectId: "protect-prod" } },
     });
     const restoreRun = (overrides: Partial<FakeRun> = {}) => {
+      const dmk = Object.assign(createFakeOnboardingDmk().dmk, {
+        listConnectedDevices: () => [
+          { sessionId: "other-session", id: "other-id", modelId: DeviceModelId.NANO_X },
+          { sessionId: nanoSession.sessionId, id: "replugged-id", modelId: DeviceModelId.NANO_X },
+        ],
+      });
       const context = {
         ...restoreContext,
         currentSetupStep:
@@ -1674,7 +1674,13 @@ describe("DeviceOnboardingFunnel", () => {
         state: "deviceSetup.restoreRecover",
         context: context as FakeRun["context"],
         snapshot: {
-          context: { ...context, seedPath: SeedPath.Recover, lastDeviceState: null },
+          context: {
+            ...context,
+            dmk,
+            sessionId: nanoSession.sessionId,
+            seedPath: SeedPath.Recover,
+            lastDeviceState: null,
+          },
         } as FakeRun["snapshot"],
         device: nanoSession,
         ...overrides,
@@ -1682,7 +1688,6 @@ describe("DeviceOnboardingFunnel", () => {
     };
 
     beforeEach(() => {
-      mockConfirmRecoverOnboardingStatus.mockClear();
       jest.mocked(trackPage).mockClear();
     });
 
@@ -1693,19 +1698,18 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.queryByTestId(setupTestIds.screen)).toBeNull();
     });
 
-    it("should confirm the status and open the Recover restore page with the device on Continue", () => {
+    it("should open Recover with the current USB id after replug", () => {
       renderFunnel(restoreRun(), { applyExits: true }, recoverEnabled);
 
       fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
 
-      expect(mockConfirmRecoverOnboardingStatus).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringMatching(/^\/recover\/protect-prod\?/),
-        { state: { deviceId: nanoX.deviceId, restoreDeviceModelId: nanoX.modelId } },
+        { state: { deviceId: "replugged-id", restoreDeviceModelId: nanoX.modelId } },
       );
     });
 
-    it("should dismiss the QA funnel without confirming or navigating when applyExits is off", () => {
+    it("should dismiss the QA funnel without navigating when applyExits is off", () => {
       const onDismissFunnel = jest.fn();
       const { props } = renderFunnel(
         restoreRun(),
@@ -1717,7 +1721,6 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(onDismissFunnel).toHaveBeenCalledTimes(1);
       expect(props.onClose).not.toHaveBeenCalled();
-      expect(mockConfirmRecoverOnboardingStatus).not.toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
@@ -1727,7 +1730,6 @@ describe("DeviceOnboardingFunnel", () => {
       fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
 
       expect(props.onClose).toHaveBeenCalledTimes(1);
-      expect(mockConfirmRecoverOnboardingStatus).not.toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
@@ -1737,7 +1739,6 @@ describe("DeviceOnboardingFunnel", () => {
 
       fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
 
-      expect(mockConfirmRecoverOnboardingStatus).not.toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
     });
 
