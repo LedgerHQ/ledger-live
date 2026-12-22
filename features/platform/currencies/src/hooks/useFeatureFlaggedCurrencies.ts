@@ -65,7 +65,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
   const injective = useFeature("currencyInjective");
   const vechain = useFeature("currencyVechain");
   const casper = useFeature("currencyCasper");
-  const neonEvm = useFeature("currencyNeonEvm");
   const lukso = useFeature("currencyLukso");
   const linea = useFeature("currencyLinea");
   const lineaSepolia = useFeature("currencyLineaSepolia");
@@ -157,7 +156,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
       injective,
       vechain,
       casper,
-      neon_evm: neonEvm,
       lukso,
       linea,
       ton,
@@ -244,7 +242,6 @@ export function useFeatureFlaggedCurrencies(mock = false): FeatureFlaggedCurrenc
       injective,
       vechain,
       casper,
-      neonEvm,
       lukso,
       linea,
       ton,

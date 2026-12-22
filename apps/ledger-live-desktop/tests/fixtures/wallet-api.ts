@@ -863,15 +863,6 @@ export const expectedCurrencyList = [
   },
   {
     type: "CryptoCurrency",
-    id: "neon_evm",
-    ticker: "NEON",
-    name: "Neon EVM",
-    family: "ethereum",
-    color: "#D13BB7",
-    decimals: 18,
-  },
-  {
-    type: "CryptoCurrency",
     id: "lukso",
     ticker: "LYX",
     name: "Lukso",

@@ -222,7 +222,6 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       "arc_testnet",
       "robinhood",
       "robinhood_testnet",
-      "neon_evm",
       "lukso",
       "linea",
       "linea_sepolia",

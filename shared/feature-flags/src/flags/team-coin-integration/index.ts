@@ -57,7 +57,6 @@ export * from "./currencyMetis";
 export * from "./currencyMina";
 export * from "./currencyMonad";
 export * from "./currencyMonadTestnet";
-export * from "./currencyNeonEvm";
 export * from "./currencyOptimism";
 export * from "./currencyOptimismSepolia";
 export * from "./currencyPersistence";
