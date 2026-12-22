@@ -847,20 +847,31 @@ describe("HumanCommandOutput", () => {
       expect(out).toContain("https://example.com/agents/new?recovery=true");
       expect(out).toContain("Ez4f ubY2 TD8k Ve");
       expect(out).toContain("keep this process running");
-      expect(out).toContain("account access is unchanged");
-      expect(out).not.toContain("Ledger Sync access");
+      expect(out).toContain("Ledger Sync account access is not re-shared");
     });
 
-    it("agentIntentRecovered confirms the profile and trustchain id", () => {
+    it("agentIntentRecovered confirms the profile, trustchain id and Ledger Sync access", () => {
       createCommandOutput("human", ctx).agentIntentRecovered({
         profileId: "test-agent",
         trustchainId: "tc-1",
+        ledgerSyncAccess: "present",
       });
       const out = writes.join("");
       expect(out).toContain('"test-agent" recovered');
       expect(out).toContain("tc-1");
-      expect(out).toContain("(account access unchanged)");
-      expect(out).not.toContain("Ledger Sync access");
+      expect(out).toContain("(Ledger Sync account access still works)");
+      expect(out).not.toContain("Restore account access");
+    });
+
+    it("agentIntentRecovered points the human to restore removed Ledger Sync access", () => {
+      createCommandOutput("human", ctx).agentIntentRecovered({
+        profileId: "test-agent",
+        trustchainId: "tc-1",
+        ledgerSyncAccess: "removed",
+      });
+      const out = writes.join("");
+      expect(out).toContain("(Ledger Sync account access was removed)");
+      expect(out).toContain('"Restore account access"');
     });
 
     it("agentIntentSync reports imported, unchanged, skipped, and invalid entries", () => {

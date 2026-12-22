@@ -49,6 +49,10 @@ let waitStarted: () => void;
 let authenticateOverride: ((input: Record<string, unknown>) => Promise<void>) | undefined;
 let authenticateInputs: Array<Record<string, unknown>>;
 let profileDuringWait: Profile | undefined;
+let restoreTrustchainImpl: () => unknown;
+let restoreInputs: Array<{ environment: string; trustchain: unknown; credentials: unknown }>;
+let profileAtCheck: Profile | undefined;
+let hostClosedAtCheck: boolean | undefined;
 
 function makeProfile(overrides: Profile = {}): Profile {
   return {
@@ -155,6 +159,16 @@ beforeAll(() =>
         return authenticateOverride;
       },
     },
+    lkrpSdk: {
+      createAgentLedgerSyncSdk: (environment: string) => ({
+        restoreTrustchain: async (trustchain: unknown, credentials: unknown) => {
+          restoreInputs.push({ environment, trustchain, credentials });
+          profileAtCheck = storedProfile;
+          hostClosedAtCheck = hostClosed;
+          return restoreTrustchainImpl();
+        },
+      }),
+    },
   }),
 );
 afterAll(() => deactivateAgentIntentMocks());
@@ -199,6 +213,10 @@ describe("agent-intent recover", () => {
       return Promise.resolve();
     };
     profileDuringWait = undefined;
+    restoreTrustchainImpl = () => ({ rootId: ACCOUNT_ACCESS.trustchainId });
+    restoreInputs = [];
+    profileAtCheck = undefined;
+    hostClosedAtCheck = undefined;
     stdout = [];
     restore = installOutputCapture({ stdout: s => stdout.push(s), stderr: () => {} });
   });
@@ -467,6 +485,70 @@ describe("agent-intent recover", () => {
 
       await expect(runRecover()).rejects.toThrow(/was removed or changed while waiting/);
       expect(storedProfile?.pendingRecovery).toEqual(newerMarker);
+    });
+
+    describe("Ledger Sync account access, which recovery leaves alone", () => {
+      function recoveredLine(): Record<string, unknown> {
+        return JSON.parse(stdout.join("").trim().split("\n").at(-1) ?? "{}");
+      }
+
+      it("reports it still works once the agent key restores it, checked after the recovery is saved", async () => {
+        await runRecover({ output: "json" });
+
+        expect(recoveredLine()).toMatchObject({ recovered: true, ledgerSyncAccess: "present" });
+        expect(profileAtCheck).toMatchObject({ trustchainId: "app18-root" });
+        expect(profileAtCheck?.pendingRecovery).toBeUndefined();
+        expect(hostClosedAtCheck).toBe(true);
+        expect(restoreInputs).toEqual([
+          {
+            environment: "production",
+            trustchain: {
+              rootId: "app16-root",
+              applicationPath: "m/0'/16'/0'",
+              walletSyncEncryptionKey: "",
+            },
+            credentials: { pubkey: AGENT_PUBLIC_KEY, privatekey: SECRET_KEY },
+          },
+        ]);
+      });
+
+      it("reports it removed, and points the human to restore it, when Ledger Sync ejected the agent", async () => {
+        restoreTrustchainImpl = () => {
+          const err = new Error("ejected");
+          err.name = "TrustchainEjected";
+          throw err;
+        };
+
+        await runRecover({ output: "json" });
+        expect(recoveredLine()).toMatchObject({ recovered: true, ledgerSyncAccess: "removed" });
+
+        stdout = [];
+        await runRecover();
+        const text = stdout.join("");
+        expect(text).toContain("Ledger Sync account access was removed");
+        expect(text).toContain('"Restore account access"');
+        expect(storedProfile?.accountAccess).toEqual(ACCOUNT_ACCESS);
+      });
+
+      it("still reports the recovery when the check itself fails", async () => {
+        restoreTrustchainImpl = () => {
+          throw new Error("connect ECONNREFUSED");
+        };
+
+        await runRecover({ output: "json" });
+
+        expect(recoveredLine()).toMatchObject({ recovered: true, ledgerSyncAccess: "unchecked" });
+        expect(storedProfile?.pendingRecovery).toBeUndefined();
+      });
+
+      it("doesn't check a profile that never shared account access", async () => {
+        storedProfile = makeProfile({ accountAccess: undefined });
+
+        await runRecover({ output: "json" });
+
+        expect(recoveredLine()).toMatchObject({ recovered: true, ledgerSyncAccess: "none" });
+        expect(restoreInputs).toEqual([]);
+      });
     });
 
     it("reports recovered when the completion was persisted but the relay acknowledgement failed", async () => {
