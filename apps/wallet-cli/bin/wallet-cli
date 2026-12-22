@@ -31,6 +31,11 @@ try {
   process.exit(1);
 }
 
+// A parent process would die on a signal and orphan the binary; forwarding would deliver Ctrl-C twice.
+if (process.platform !== "win32" && typeof process.execve === "function") {
+  process.execve(executable, [executable, ...process.argv.slice(2)], process.env);
+}
+
 const result = spawnSync(executable, process.argv.slice(2), {
   stdio: "inherit",
   windowsHide: false,
