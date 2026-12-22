@@ -94,6 +94,7 @@ type DatabaseValues = {
   payCard: PayCard;
   receiveVerifyHint: ReceiveVerifyHintState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
+  sponsoredRents: unknown[];
 };
 
 // Infers the type seen from the user side (non-raw).
