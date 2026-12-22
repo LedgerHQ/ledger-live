@@ -6,6 +6,7 @@ import type { AddContactDialogViewModel } from "@features/flow-contacts-add-cont
 import type { Contact } from "@domain/entity-contact";
 import type { ContactsTableLabels, EmptyStateProps } from "../../types";
 import type { ContactsProps } from "./Contacts";
+import type { ContactAvatarProps } from "@features/platform-contacts";
 
 export type ContactRowViewModel = Readonly<{
   contact: Contact;
@@ -21,6 +22,7 @@ export type ContactsViewProps = Pick<
     labels: ContactsTableLabels;
     isEmpty: boolean;
     rows: readonly ContactRowViewModel[];
+    meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
     emptyState: EmptyStateProps;
     addContactDialog: AddContactDialogViewModel;
   }>;

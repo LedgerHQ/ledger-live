@@ -14118,6 +14118,9 @@ importers:
       '@domain/entity-contact':
         specifier: workspace:*
         version: link:../../../domain/entity/contact
+      '@features/platform-avatar':
+        specifier: workspace:^
+        version: link:../../platform/avatar
       '@features/platform-contacts':
         specifier: workspace:^
         version: link:../../platform/contacts
@@ -15489,6 +15492,9 @@ importers:
       '@features/flow-contacts-detail':
         specifier: workspace:^
         version: link:../flow-contacts-detail
+      '@features/platform-avatar':
+        specifier: workspace:^
+        version: link:../../platform/avatar
       '@features/platform-contacts':
         specifier: workspace:^
         version: link:../../platform/contacts

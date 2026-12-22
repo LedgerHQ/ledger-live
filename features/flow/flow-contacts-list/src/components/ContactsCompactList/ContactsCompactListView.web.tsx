@@ -7,26 +7,21 @@ import {
   ListItemTitle,
 } from "@ledgerhq/lumen-ui-react";
 import { ContactAvatar, useContactDisplayName } from "@features/platform-contacts";
-import { useContactsCompactListCopy } from "../../copy/useContactsCompactListCopy";
-import type { ContactsCompactListProps } from "./ContactsCompactList.types";
-import {
-  getCompactContactAddressDescription,
-  getDisplayedCompactContacts,
-} from "./utils/ContactsCompactList.utils";
+import type { ContactsCompactListViewProps } from "./ContactsCompactListView.types";
+import { getCompactContactAddressDescription } from "./utils/ContactsCompactList.utils";
 
-export function ContactsCompactList({
+export function ContactsCompactListView({
   contacts,
-  maxContacts,
+  labels,
+  meAvatarUrl,
   onSelectContact,
   testID = "contacts-compact-list",
-}: ContactsCompactListProps): React.JSX.Element {
-  const labels = useContactsCompactListCopy();
-  const displayedContacts = getDisplayedCompactContacts(contacts, maxContacts);
+}: ContactsCompactListViewProps): React.JSX.Element {
   const getDisplayName = useContactDisplayName();
 
   return (
     <div className="flex flex-col" data-testid={testID}>
-      {displayedContacts.map(contact => (
+      {contacts.map(contact => (
         <ListItem
           key={contact.id}
           onClick={() => onSelectContact(contact)}
@@ -37,6 +32,7 @@ export function ContactsCompactList({
               contactId={contact.id}
               name={contact.name}
               isMe={contact.isMe}
+              meAvatarUrl={meAvatarUrl}
               size="md"
               ariaHidden
             />

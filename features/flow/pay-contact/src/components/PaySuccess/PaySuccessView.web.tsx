@@ -1,29 +1,21 @@
 import React from "react";
 import { Button, DialogBody, DialogFooter } from "@ledgerhq/lumen-ui-react";
 import { useTranslation } from "@shared/i18n";
-import type { PaySuccessProps } from "./PaySuccess.types";
 import { PaySuccessHero } from "./PaySuccessHero";
 import { PaySuccessSummary } from "./PaySuccessSummary";
-import { usePaySuccessSummaryRows } from "./usePaySuccessSummaryRows";
+import type { PaySuccessViewProps } from "./PaySuccessView.types";
 
-export function PaySuccess({
+export function PaySuccessView({
   recipient,
   recipientLabel,
   amountFormatted,
-  fromAccountName,
-  networkIcon,
-  estimatedTime,
+  rows,
+  meAvatarUrl,
   canViewTransaction,
   onViewTransaction,
   onClose,
-}: PaySuccessProps) {
+}: PaySuccessViewProps) {
   const { t } = useTranslation();
-  const rows = usePaySuccessSummaryRows({
-    amountFormatted,
-    estimatedTime,
-    fromAccountName,
-    networkIcon,
-  });
 
   return (
     <>
@@ -32,6 +24,7 @@ export function PaySuccess({
           recipient={recipient}
           recipientLabel={recipientLabel}
           amountFormatted={amountFormatted}
+          meAvatarUrl={meAvatarUrl}
         />
 
         {rows.length > 0 ? (

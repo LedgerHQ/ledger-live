@@ -33,6 +33,7 @@ export function ContactsMeListItem({
           contactId={contact.contactId}
           name={contact.name}
           isMe={contact.isMe}
+          meAvatarUrl={contact.avatarUrl}
           size="md"
           ariaHidden
           testID="contacts-me-avatar"
