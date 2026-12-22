@@ -18,6 +18,11 @@ export type ToolTabStripProps = Readonly<{
 const refreshScrollArrows = (event: TransitionEvent<HTMLElement>) =>
   event.currentTarget.firstElementChild?.dispatchEvent(new Event("scroll"));
 
+const paneSideOf = (id: ToolId, activeId: ToolId | undefined, splitId: ToolId) => {
+  if (id === splitId) return "right" as const;
+  return id === activeId ? ("left" as const) : undefined;
+};
+
 const CHECKED_SEGMENT = '[role="radio"][aria-checked="true"]';
 
 /** Lumen centres the selection once, on mount, so a tool opened later is revealed here. */
@@ -43,6 +48,7 @@ export function useToolTabStripViewModel({
         id,
         label,
         isInSplit: id === splitId,
+        side: splitId === undefined ? undefined : paneSideOf(id, activeId, splitId),
         isTabStop: activeId === undefined ? index === 0 : id === activeId,
       })),
     [tabs, splitId, activeId],

@@ -6,6 +6,7 @@ import { makeTool } from "jest/fixtures";
 import { filterToolsByQuery, groupToolsByCategory } from "../../../utils";
 import { STORAGE_KEY, readDevToolsState, serialize } from "../../../utils/devToolsStorageUtils";
 import { recentToolIdsStore } from "../../../utils/storedToolIds";
+import { KEYBINDINGS, formatKeybinding } from "../../keybindings";
 import { ToolSearch } from "./ToolSearch";
 
 const tools = [
@@ -247,10 +248,14 @@ describe("ToolSearch", () => {
     });
   });
 
-  it("shows how to open a tool, and how to open it in split", () => {
+  it("shows the keys to navigate the results, open one, and open it in split", () => {
     renderSearch();
-    expect(screen.getByText("Click")).toBeInTheDocument();
-    expect(screen.getByText("⇧ Click")).toBeInTheDocument();
+    expect(screen.getByText("↑↓")).toBeInTheDocument();
+    expect(screen.getByText("Navigate")).toBeInTheDocument();
+    expect(screen.getByText(formatKeybinding(KEYBINDINGS.openSelectedResult))).toBeInTheDocument();
+    expect(
+      screen.getByText(formatKeybinding(KEYBINDINGS.openSelectedResultInSplit)),
+    ).toBeInTheDocument();
     expect(screen.getByText("Open in split")).toBeInTheDocument();
   });
 

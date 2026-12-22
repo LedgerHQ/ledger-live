@@ -9,16 +9,27 @@ function actionIcon(action: ToolPaneAction) {
   return action.isPinned ? PinFill : Pin;
 }
 
-export function ToolPaneView({ tool, action }: ToolPaneViewModel) {
+export function ToolPaneView({ tool, action, isCompact }: ToolPaneViewModel) {
   return (
     <section
       aria-label={tool.label}
       data-testid="tool-pane"
-      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface"
     >
-      <header className="flex shrink-0 flex-col gap-4 px-16 pt-12 pb-8">
+      <header
+        className={
+          isCompact
+            ? "flex shrink-0 flex-col px-16 py-8"
+            : "flex shrink-0 flex-col gap-4 px-16 pt-12 pb-8"
+        }
+      >
         <div className="flex items-center gap-8">
-          <h2 className="min-w-0 truncate heading-4-semi-bold text-base">{tool.label}</h2>
+          <h2
+            title={isCompact ? tool.desc : undefined}
+            className="min-w-0 truncate heading-4-semi-bold text-base"
+          >
+            {tool.label}
+          </h2>
           <ToolTags kind={tool.kind} className="shrink-0" />
           <IconButton
             className="ms-auto shrink-0"
@@ -31,7 +42,7 @@ export function ToolPaneView({ tool, action }: ToolPaneViewModel) {
             onClick={action.onPress}
           />
         </div>
-        {tool.desc && <p className="body-2 text-muted">{tool.desc}</p>}
+        {tool.desc && !isCompact && <p className="body-2 text-muted">{tool.desc}</p>}
       </header>
       <ToolShell tool={tool} />
     </section>
