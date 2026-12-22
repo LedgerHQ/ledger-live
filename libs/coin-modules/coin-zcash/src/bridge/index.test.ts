@@ -5,8 +5,14 @@
  * live-common default throws).
  */
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
+import BigNumber from "bignumber.js";
+import { makeScanAccounts, makeSync } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { createBridges } from "./index";
-import { ZCASH_ESTIMATION_RECIPIENT, zainoEndpoint } from "../constants";
+import {
+  ZCASH_ESTIMATION_RECIPIENT,
+  ZCASH_SHIELDED_SPENDABILITY_DELAY_BLOCKS,
+  zainoEndpoint,
+} from "../constants";
 import type { SignerContext } from "../types/signer";
 import type { ZcashAccount } from "../types/bridge";
 import { firstValueFrom, of } from "rxjs";
@@ -25,11 +31,38 @@ jest.mock("../logic/engineClient", () => ({ getZCashClient: jest.fn() }));
 const shieldedSign = jest.fn(() => of({ type: "shielded" } as unknown as SignOperationEvent));
 const legacySign = jest.fn(() => of({ type: "legacy" } as unknown as SignOperationEvent));
 const nanoSSign = jest.fn(() => of({ type: "nanoS" } as unknown as SignOperationEvent));
+const shieldedPrepare = jest.fn();
+const legacyPrepare = jest.fn();
+const shieldedStatus = jest.fn();
+const legacyStatus = jest.fn();
+const shieldedEstimate = jest.fn();
+const legacyEstimate = jest.fn();
+const shieldedBroadcast = jest.fn();
+const legacyBroadcast = jest.fn();
 jest.mock("./signOperation", () => ({ buildSignOperation: jest.fn(() => shieldedSign) }));
+jest.mock("./prepareTransaction", () => ({
+  buildPrepareTransaction: jest.fn(() => shieldedPrepare),
+}));
+jest.mock("./getTransactionStatus", () => ({
+  buildGetTransactionStatus: jest.fn(() => shieldedStatus),
+}));
+jest.mock("./estimateMaxSpendable", () => ({
+  buildEstimateMaxSpendable: jest.fn(() => shieldedEstimate),
+}));
+jest.mock("./broadcast", () => ({ buildBroadcast: jest.fn(() => shieldedBroadcast) }));
 jest.mock("../legacy", () => ({
   ...jest.requireActual("../legacy"),
   buildLegacySignOperation: jest.fn(() => legacySign),
   buildPreparedLegacySignOperation: jest.fn(() => nanoSSign),
+  buildLegacyPrepareTransaction: jest.fn(() => legacyPrepare),
+  buildLegacyGetTransactionStatus: jest.fn(() => legacyStatus),
+  buildLegacyEstimateMaxSpendable: jest.fn(() => legacyEstimate),
+  buildLegacyBroadcast: jest.fn(() => legacyBroadcast),
+}));
+jest.mock("@ledgerhq/ledger-wallet-framework/bridge/jsHelpers", () => ({
+  ...jest.requireActual("@ledgerhq/ledger-wallet-framework/bridge/jsHelpers"),
+  makeSync: jest.fn(() => jest.fn()),
+  makeScanAccounts: jest.fn(() => jest.fn()),
 }));
 const mockedGetZCashClient = jest.mocked(getZCashClient);
 
@@ -226,4 +259,188 @@ describe("signOperation routing", () => {
       expect(shieldedSign).not.toHaveBeenCalled();
     },
   );
+});
+
+const bridgesWith = (shieldedEngine: boolean, shieldedSends: boolean) =>
+  createBridges(makeSignerContext(jest.fn()), testContext, {
+    isShieldedEnabled: () => shieldedEngine,
+    isShieldedSendEnabled: () => shieldedSends,
+  });
+
+const utxo = (hash: string, value: number) => ({
+  hash,
+  outputIndex: 0,
+  value: new BigNumber(value),
+  blockHeight: 1,
+  address: "t1",
+  rbf: false,
+  isChange: false,
+});
+const wiringOf = (builder: unknown, shieldedSends: boolean) => {
+  jest.mocked(makeSync).mockClear();
+  jest.mocked(makeScanAccounts).mockClear();
+  bridgesWith(true, shieldedSends);
+  const [options] = jest.mocked(builder as typeof makeSync).mock.calls[0] as unknown as [
+    {
+      postSync: (initial: ZcashAccount, synced: ZcashAccount) => ZcashAccount;
+      getAccountBalances: (account: ZcashAccount) => {
+        account?: { pool?: string; value: BigNumber; locked: BigNumber }[];
+      };
+    },
+  ];
+  return options;
+};
+
+const ironwoodRow = (rows: ReturnType<ReturnType<typeof wiringOf>["getAccountBalances"]>) =>
+  rows.account?.find(row => row.pool === "ironwood");
+
+describe("send mode routing", () => {
+  const methods = [
+    { name: "prepareTransaction", shielded: shieldedPrepare, legacy: legacyPrepare },
+    { name: "getTransactionStatus", shielded: shieldedStatus, legacy: legacyStatus },
+    { name: "estimateMaxSpendable", shielded: shieldedEstimate, legacy: legacyEstimate },
+    { name: "broadcast", shielded: shieldedBroadcast, legacy: legacyBroadcast },
+  ] as const;
+
+  const allBuilders = methods.flatMap(({ shielded, legacy }) => [shielded, legacy]);
+
+  beforeEach(() => {
+    allBuilders.forEach(builder => builder.mockClear());
+  });
+
+  it.each(methods)(
+    "should call the legacy $name when the engine is on but sends are not shielded",
+    ({ name, shielded, legacy }) => {
+      const { accountBridge } = bridgesWith(true, false);
+
+      accountBridge[name]({} as never, {} as never, {} as never);
+
+      expect(legacy).toHaveBeenCalledTimes(1);
+      expect(shielded).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(methods)(
+    "should call the shielded $name when both the engine and sends are shielded",
+    ({ name, shielded, legacy }) => {
+      const { accountBridge } = bridgesWith(true, true);
+
+      accountBridge[name]({} as never, {} as never, {} as never);
+
+      expect(shielded).toHaveBeenCalledTimes(1);
+      expect(legacy).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(methods)(
+    "should follow the engine switch for $name when no send switch is given",
+    ({ name, shielded, legacy }) => {
+      const { accountBridge } = createBridges(makeSignerContext(jest.fn()), testContext, {
+        isShieldedEnabled: () => true,
+      });
+
+      accountBridge[name]({} as never, {} as never, {} as never);
+
+      expect(shielded).toHaveBeenCalledTimes(1);
+      expect(legacy).not.toHaveBeenCalled();
+    },
+  );
+
+  describe("sync wiring", () => {
+    const MATURE_HEIGHT = 3_450_000 - ZCASH_SHIELDED_SPENDABILITY_DELAY_BLOCKS;
+    const syncedAccount = {
+      id: "zcash-account",
+      blockHeight: 3_450_000,
+      balance: new BigNumber(450),
+      spendableBalance: new BigNumber(450),
+      operations: [],
+      pendingOperations: [],
+      bitcoinResources: { utxos: [utxo("a", 100), utxo("b", 50)] },
+      privateInfo: {
+        lastProcessedBlock: 3_450_000,
+        transactions: [
+          {
+            id: "tx-0",
+            hex: "00",
+            blockHeight: MATURE_HEIGHT,
+            blockHash: "cc".repeat(32),
+            timestamp: 1_700_000_000,
+            fee: new BigNumber(0),
+            decryptedData: {
+              orchard_outputs: [],
+              sapling_outputs: [],
+              ironwood_outputs: [
+                {
+                  amount: new BigNumber(300),
+                  transfer_type: "incoming",
+                  memo: "",
+                  nullifier: "00".repeat(32),
+                  rho: "ee".repeat(32),
+                  rseed: "ff".repeat(32),
+                  cmx: "11".repeat(32),
+                  position: "0",
+                  recipient: "22".repeat(43),
+                  isSpent: false,
+                },
+              ],
+            },
+          },
+        ],
+      },
+    } as unknown as ZcashAccount;
+
+    it.each([
+      ["sync", makeSync],
+      ["scanAccounts", makeScanAccounts],
+    ])(
+      "should limit the %s spendable balance to the transparent UTXOs when sends are not shielded",
+      (_name, builder) => {
+        const { postSync } = wiringOf(builder, false);
+
+        expect(postSync(syncedAccount, syncedAccount).spendableBalance).toEqual(new BigNumber(150));
+      },
+    );
+
+    it.each([
+      ["sync", makeSync],
+      ["scanAccounts", makeScanAccounts],
+    ])(
+      "should keep the %s spendable balance untouched when sends are shielded",
+      (_name, builder) => {
+        const { postSync } = wiringOf(builder, true);
+
+        expect(postSync(syncedAccount, syncedAccount).spendableBalance).toEqual(new BigNumber(450));
+      },
+    );
+
+    it.each([
+      ["sync", makeSync],
+      ["scanAccounts", makeScanAccounts],
+    ])(
+      "should fully lock the %s Ironwood balance row when sends are not shielded",
+      (_name, builder) => {
+        const { getAccountBalances } = wiringOf(builder, false);
+
+        const row = ironwoodRow(getAccountBalances(syncedAccount));
+
+        expect(row?.value).toEqual(new BigNumber(300));
+        expect(row?.locked).toEqual(new BigNumber(300));
+      },
+    );
+
+    it.each([
+      ["sync", makeSync],
+      ["scanAccounts", makeScanAccounts],
+    ])(
+      "should leave the %s Ironwood balance row unlocked when sends are shielded",
+      (_name, builder) => {
+        const { getAccountBalances } = wiringOf(builder, true);
+
+        const row = ironwoodRow(getAccountBalances(syncedAccount));
+
+        expect(row?.value).toEqual(new BigNumber(300));
+        expect(row?.locked).toEqual(new BigNumber(0));
+      },
+    );
+  });
 });
