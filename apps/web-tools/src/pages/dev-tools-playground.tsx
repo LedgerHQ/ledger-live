@@ -1,14 +1,15 @@
-import { useSyncExternalStore, useState } from "react";
+import { useMemo, useSyncExternalStore, useState, type ComponentProps } from "react";
 import { Button, ThemeProvider } from "@ledgerhq/lumen-ui-react";
-import { cn } from "@ledgerhq/lumen-design-core/cn";
 import {
+  ToolPane,
   WorkspaceEmptyState,
   WorkspaceSidebar,
-  type SidebarGroupEntry,
+  sidebarGroups,
+  usePinnedTools,
   type SidebarTool,
 } from "@devtools/shell/workspace";
 
-type Pane = "main" | "split";
+type PaneTool = ComponentProps<typeof ToolPane>["tool"];
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
@@ -25,13 +26,14 @@ const useSystemTheme = () =>
 
 const tool = (id: string, label: string): SidebarTool => ({ id, label });
 
-const group = (category: string, tools: SidebarTool[]): SidebarGroupEntry => ({
-  key: category,
-  title: category,
-  tools,
-});
+type CatalogCategories = Parameters<typeof sidebarGroups>[0];
 
-const groups: SidebarGroupEntry[] = [
+const group = (
+  category: CatalogCategories[number]["category"],
+  tools: SidebarTool[],
+): CatalogCategories[number] => ({ category, tools });
+
+const categories: CatalogCategories = [
   group("Configuration", [
     tool("feature-flags", "Feature flags"),
     tool("env", "Env"),
@@ -55,29 +57,31 @@ const groups: SidebarGroupEntry[] = [
   ]),
 ];
 
-const labelOf = (id?: string) =>
-  groups.flatMap(g => g.tools).find(t => t.id === id)?.label ?? "No tool";
+const FakeToolBody = ({ label }: { label: string }) => (
+  <div className="p-16 body-2 text-muted">{label} tool body</div>
+);
+
+const toolOf = (id?: string): PaneTool | undefined => {
+  const entry = categories.find(c => c.tools.some(t => t.id === id));
+  const found = entry?.tools.find(t => t.id === id);
+  if (!entry || !found) return undefined;
+  return {
+    id: found.id,
+    label: found.label,
+    desc: `Playground stand-in for the ${found.label} tool.`,
+    category: entry.category,
+    kind: "tool",
+    component: () => <FakeToolBody label={found.label} />,
+  };
+};
 
 /** A manual test page for the workspace components, until web-tools switches to WorkspaceLayout. */
 export default function DevToolsPlayground() {
-  const [tools, setTools] = useState<Record<Pane, string | undefined>>({
-    main: undefined,
-    split: undefined,
-  });
-  const [focused, setFocused] = useState<Pane>("main");
+  const [toolId, setToolId] = useState<string>();
   const theme = useSystemTheme();
-  const other: Pane = focused === "main" ? "split" : "main";
-
-  const open = (id: string) => setTools(current => ({ ...current, [focused]: id }));
-  const openInSplit = (id: string) => {
-    setTools(current => ({ ...current, split: id }));
-    setFocused("split");
-  };
-  const closeFocusedTool = () => setTools(current => ({ ...current, [focused]: undefined }));
-  const closeSplit = () => {
-    setTools(current => ({ ...current, split: undefined }));
-    setFocused("main");
-  };
+  const { pinnedToolIds } = usePinnedTools();
+  const groups = useMemo(() => sidebarGroups(categories, pinnedToolIds), [pinnedToolIds]);
+  const tool = useMemo(() => toolOf(toolId), [toolId]);
 
   return (
     <ThemeProvider colorScheme="system">
@@ -85,57 +89,27 @@ export default function DevToolsPlayground() {
         <WorkspaceSidebar
           groups={groups}
           theme={theme}
-          focusedToolId={tools[focused]}
-          otherPaneToolId={tools[other]}
-          onOpen={open}
-          onOpenInSplit={openInSplit}
+          focusedToolId={toolId}
+          onOpen={setToolId}
+          onOpenInSplit={setToolId}
         />
-        <div className="flex flex-1 gap-16">
-          {(["main", "split"] as const)
-            .filter(pane => pane === "main" || tools.split)
-            .map(pane =>
-              tools[pane] ? (
-                <button
-                  key={pane}
-                  type="button"
-                  onClick={() => setFocused(pane)}
-                  className={cn(
-                    "flex flex-1 flex-col items-center justify-center gap-8 rounded-xl border text-base",
-                    focused === pane ? "border-active bg-muted" : "border-muted",
-                  )}
-                >
-                  <span className="body-2 text-muted">
-                    {pane === focused ? `${pane} (focused)` : pane}
-                  </span>
-                  <span className="heading-4">{labelOf(tools[pane])}</span>
-                </button>
-              ) : (
-                <div
-                  key={pane}
-                  className={cn(
-                    "flex flex-1 rounded-xl border",
-                    focused === pane ? "border-active bg-muted" : "border-muted",
-                  )}
-                >
-                  <WorkspaceEmptyState
-                    onSearch={() => window.alert("Search dialog (LIVE-44266)")}
-                  />
-                </div>
-              ),
-            )}
-        </div>
-        <div className="flex flex-col gap-8 self-start">
-          {tools[focused] && (
-            <Button appearance="gray" size="sm" onClick={closeFocusedTool}>
-              Close tool
-            </Button>
-          )}
-          {tools.split && (
-            <Button appearance="gray" size="sm" onClick={closeSplit}>
-              Close split
-            </Button>
+        <div className="flex min-w-0 flex-1 rounded-xl border border-muted">
+          {tool ? (
+            <ToolPane tool={tool} variant="main" />
+          ) : (
+            <WorkspaceEmptyState onSearch={() => window.alert("Search dialog (LIVE-44266)")} />
           )}
         </div>
+        {tool && (
+          <Button
+            className="self-start"
+            appearance="gray"
+            size="sm"
+            onClick={() => setToolId(undefined)}
+          >
+            Close tool
+          </Button>
+        )}
       </div>
     </ThemeProvider>
   );
