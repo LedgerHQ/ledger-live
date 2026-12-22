@@ -1,5 +1,4 @@
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
-import escapeRegExp from "lodash/escapeRegExp";
 import { byId, byText } from "@e2e-mobile/components/ElementHandle";
 import { step } from "@wdio/allure-reporter";
 
@@ -39,7 +38,7 @@ export class NewSettingsPage {
 
   async expectGeneralOption(row: GeneralSelectRow, value: string) {
     await step(`Expect General row ${row} to show ${value}`, async () => {
-      await this.generalRow(row).expectAccessibilityLabel(new RegExp(escapeRegExp(value), "i"));
+      await this.generalRow(row).expectAccessibilityLabel(value);
     });
   }
 

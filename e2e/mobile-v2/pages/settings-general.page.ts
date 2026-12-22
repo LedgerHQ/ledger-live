@@ -1,5 +1,4 @@
 import { INTERVAL, TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
-import escapeRegExp from "lodash/escapeRegExp";
 import { byId, byText, type ElementHandle } from "@e2e-mobile/components/ElementHandle";
 import { AppLockPage } from "@e2e-mobile/pages/app-lock.page";
 import { NewSettingsPage } from "@e2e-mobile/pages/new-settings.page";
@@ -105,9 +104,7 @@ export class SettingsGeneralPage {
   async expectTranslatedRow(options: TranslatedRowOptions) {
     const { row, expectedText } = options;
     await step(`Expect translated row ${row} to be ${expectedText}`, async () => {
-      await this.translatedRows[row].expectAccessibilityLabel(
-        new RegExp(escapeRegExp(expectedText), "i"),
-      );
+      await this.translatedRows[row].expectAccessibilityLabel(expectedText);
     });
   }
 
