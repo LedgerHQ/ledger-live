@@ -780,18 +780,9 @@ function LogsDashboard({
     <InspectorThemeContext.Provider value={inspectorTheme}>
       <div className="flex min-h-0 flex-1 flex-col gap-16">
         <div className="flex items-center gap-12">
-          <Button
-            appearance="accent"
-            size="sm"
-            className="shrink-0"
-            render={
-              <label>
-                Load Logs
-                <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
-              </label>
-            }
-          >
+          <Button appearance="accent" size="sm" className="shrink-0" render={<label />}>
             Load Logs
+            <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
           </Button>
 
           <SegmentedControl
@@ -954,16 +945,9 @@ function EmptyState({ onFiles }: { onFiles: (files: FileList) => void }) {
         <code className="font-mono">*.txt</code> log exported from Ledger Live (
         <code className="font-mono">Ctrl+E</code> / Export Logs).
       </p>
-      <Button
-        appearance="accent"
-        render={
-          <label>
-            Load Logs
-            <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
-          </label>
-        }
-      >
+      <Button appearance="accent" render={<label />}>
         Load Logs
+        <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
       </Button>
     </div>
   );
