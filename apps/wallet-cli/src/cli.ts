@@ -5,10 +5,11 @@ import { createCLI } from "@bunli/core";
 import "./live-common-setup";
 import { emitTestingBuildBannerIfNeeded } from "./shared/testing-build-banner";
 import { maybeShowFirstRunNudge } from "./shared/first-run-nudge";
+import { normalizeNegatedFlags, setPassthroughArgs, splitArgv } from "./shared/invocation-argv";
 import bunliConfig from "../bunli.config";
 import { disposeAnalytics, startAnalytics } from "./analytics/segment";
 import { withCommandLifecycleAnalytics } from "./analytics/lifecycle-analytics";
-import { loadCommands } from "./commands/registry";
+import { invokesSubcommand, loadCommands } from "./commands/registry";
 import { disposeWalletCliDmkTransportFully } from "./device/register-dmk-transport";
 import { getActiveSpeculosTarget } from "./device/speculos-target";
 import { setupWalletCliStore } from "./state-manager/configureStore";
@@ -26,14 +27,13 @@ export async function runMain(argv: string[] = process.argv.slice(2)): Promise<n
   setupWalletCliStore();
   const cli = await createCLI(bunliConfig as unknown as Parameters<typeof createCLI>[0]);
   for (const command of await loadCommands(argv)) cli.command(command);
-  maybeShowFirstRunNudge(argv);
-  const code = await cli.run(normalizeNegatedFlags(argv), { noExit: true });
+  const { own, passthrough } = splitArgv(argv);
+  setPassthroughArgs(passthrough);
+  // bunli parses what follows `--` as options of the command, but here it belongs to the child.
+  const bunliArgv = invokesSubcommand(argv, "ring", "exec") ? own : argv;
+  maybeShowFirstRunNudge(bunliArgv);
+  const code = await cli.run(normalizeNegatedFlags(bunliArgv), { noExit: true });
   return code ?? 0;
-}
-
-// bunli silently drops unknown --no-foo flags; rewrite to --foo=false for GNU-style negation.
-function normalizeNegatedFlags(argv: string[]): string[] {
-  return argv.map(arg => (arg.startsWith("--no-") ? `--${arg.slice(5)}=false` : arg));
 }
 
 if (import.meta.main) {

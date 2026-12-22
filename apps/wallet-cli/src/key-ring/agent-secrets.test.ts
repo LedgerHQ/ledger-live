@@ -3,7 +3,9 @@ import { crypto } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import { resetTestSeams } from "../shared/test-seam";
 import {
   AgentSecretsFixture,
+  apiKeyPayload,
   cloudSyncDocument,
+  loginPayload,
   PROFILE_ID,
   SECRET_VALUE,
   sectionPath,
@@ -11,7 +13,13 @@ import {
 import { redirectHttpTo } from "../testing/cli-runner";
 import { InMemoryKeychain } from "../testing/in-memory-keychain";
 import { pointStateHomeAt } from "../testing/state-home";
-import { discoverSections, listAgentSecrets, readSectionKey } from "./agent-secrets";
+import {
+  _setTestResolveAgentSecret,
+  discoverSections,
+  listAgentSecrets,
+  readSectionKey,
+  resolveAgentSecret,
+} from "./agent-secrets";
 import { _setTestKeychain } from "./keychain-entry";
 
 let fixture: AgentSecretsFixture;
@@ -151,5 +159,50 @@ describe("reading secrets", () => {
     expect(Bun.inspect(error)).toContain("could not be read");
     expect(Bun.inspect(error)).not.toContain(SECRET_VALUE);
     expect((error as Error).cause).toBeUndefined();
+  });
+
+  const failure = (name: string, profileId = PROFILE_ID) =>
+    expect(resolveAgentSecret(profileId, name)).rejects;
+
+  it("explains why a secret cannot be used", async () => {
+    await fixture.grant("1", loginPayload("1", "GitHub"));
+    await fixture.grant("2", loginPayload("2", "GitHub"));
+    await fixture.grant("3", loginPayload("3", "Note", { type: "note" }));
+    await failure("github").toThrow(/named "github"\.$/);
+
+    await fixture.grant("4");
+    await fixture.grant("5", loginPayload("5", ""));
+
+    await failure("GitHub").toThrow(/ids: 1, 2/);
+    await failure("Note").toThrow(/type "note"/);
+    await failure("github").toThrow(/named "github".*ids: 4, 5/);
+    await failure("GitHub", "nobody").toThrow(/named "nobody"/);
+  });
+
+  it("strips control characters from an unsupported type", async () => {
+    await fixture.grant("1", loginPayload("1", "Card", { type: "ca\u001b[2Jrd" }));
+
+    await failure("Card").toThrow('type "ca[2Jrd"');
+  });
+
+  it("resolves the password or value bytes of the named secret", async () => {
+    await fixture.grant("1", loginPayload("1", "GitHub"));
+    await fixture.grant("2", apiKeyPayload("2", "Stripe", { data: { keyName: "", value: "v2" } }));
+
+    expect(await resolveAgentSecret(PROFILE_ID, "GitHub")).toEqual(
+      new TextEncoder().encode(SECRET_VALUE),
+    );
+    expect(await resolveAgentSecret(PROFILE_ID, "Stripe")).toEqual(new TextEncoder().encode("v2"));
+  });
+
+  it("lets a test replace the resolver", async () => {
+    _setTestResolveAgentSecret(async (profileId, name) =>
+      new TextEncoder().encode(`${profileId}/${name}`),
+    );
+    try {
+      expect(await resolveAgentSecret("p", "n")).toEqual(new TextEncoder().encode("p/n"));
+    } finally {
+      _setTestResolveAgentSecret(null);
+    }
   });
 });

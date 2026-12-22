@@ -23,6 +23,8 @@ import {
 } from "../agent-intent/enrolled-profile";
 import { loadProfileIdentity } from "../agent-intent/profile-identity";
 import { Session } from "../session/session-store";
+import { createTestSeam } from "../shared/test-seam";
+import { stripControlChars } from "../shared/ui";
 import {
   AGENT_INTENT_TRUSTCHAIN_URLS,
   CLOUD_SYNC_API_URLS,
@@ -45,6 +47,7 @@ type AvailableSecret = {
 type UnavailableSecret = { id: string; status: "missing" | "unreadable" };
 
 export type AgentSecretSummary = AvailableSecret | UnavailableSecret;
+type AgentSecret = (AvailableSecret & { value?: string }) | UnavailableSecret;
 type GrantedSection = { id: string; key: CloudSyncKey };
 type AgentContext = {
   profile: EnrolledAgentIntentProfile;
@@ -55,6 +58,9 @@ type ReadBlobs = (
   context: AgentContext,
   sections: readonly GrantedSection[],
 ) => Promise<(string | undefined)[]>;
+
+export type AgentSecretSelector = { name: string } | { id: string };
+export type OpenedAgentSecret = { value: Uint8Array; expiresOn?: string };
 
 const envelopeSchema = z.object({
   schemaVersion: z.literal(1),
@@ -239,16 +245,15 @@ function selectBlobReader(): ReadBlobs {
   return BLOB_READERS[storage];
 }
 
-function parseSecret(id: string, payload: unknown): AgentSecretSummary {
+function parseSecret(id: string, payload: unknown): AgentSecret {
   const { type, name, data } = envelopeSchema.extend({ id: z.literal(id) }).parse(payload);
   const summary = { id, status: "available", type, name } as const;
   if (type === "login") {
-    const { username } = loginSchema.parse(data);
-    return { ...summary, username };
+    const { username, password } = loginSchema.parse(data);
+    return { ...summary, username, value: password };
   }
   if (type === "api_key") {
-    const { keyName, expiresOn } = apiKeySchema.parse(data);
-    return { ...summary, keyName, expiresOn };
+    return { ...summary, ...apiKeySchema.parse(data) };
   }
   return summary;
 }
@@ -256,7 +261,7 @@ function parseSecret(id: string, payload: unknown): AgentSecretSummary {
 async function decodeSecret(
   { id, key }: GrantedSection,
   blob: string | undefined,
-): Promise<AgentSecretSummary> {
+): Promise<AgentSecret> {
   if (blob === undefined) return { id, status: "missing" };
   try {
     return parseSecret(id, await makeCipher(key).decrypt(blob));
@@ -290,7 +295,10 @@ function toAccessError(profileId: string, e: unknown): unknown {
   return e;
 }
 
-export async function listAgentSecrets(profileId: string): Promise<AgentSecretSummary[]> {
+async function loadAgentSecrets(
+  profileId: string,
+  onlyIds?: ReadonlySet<string>,
+): Promise<AgentSecret[]> {
   const readBlobs = selectBlobReader();
   const profile = requireEnrolledProfile(await Session.read(), profileId);
   const identity = await loadProfileIdentity(profile);
@@ -310,10 +318,83 @@ export async function listAgentSecrets(profileId: string): Promise<AgentSecretSu
       profile.trustchainId,
       credentials,
     );
-    const blobs = granted.length ? await readBlobs({ profile, credentials, sdk }, granted) : [];
-    const secrets = await Promise.all(granted.map((section, i) => decodeSecret(section, blobs[i])));
+    const wanted = onlyIds ? granted.filter(({ id }) => onlyIds.has(id)) : granted;
+    const blobs = wanted.length ? await readBlobs({ profile, credentials, sdk }, wanted) : [];
+    const secrets = await Promise.all(wanted.map((section, i) => decodeSecret(section, blobs[i])));
     return [...secrets, ...brokenIds.map(id => ({ id, status: "unreadable" }) as const)];
   } catch (e) {
     throw toAccessError(profileId, e);
   }
 }
+
+function noMatchError(secrets: readonly AgentSecret[], selector: AgentSecretSelector): Error {
+  if ("id" in selector) return new Error(`No granted secret has the id "${selector.id}".`);
+  const unnamed = secrets.filter(secret => secret.status !== "available");
+  const hint = unnamed.length
+    ? ` The names of ${unnamed.length} granted secret(s) are unknown because they are missing or ` +
+      `unreadable (ids: ${unnamed.map(({ id }) => id).join(", ")}).`
+    : "";
+  return new Error(`No granted secret is named "${selector.name}".${hint}`);
+}
+
+function selectSecret(secrets: readonly AgentSecret[], selector: AgentSecretSelector): AgentSecret {
+  const matches = secrets.filter(secret =>
+    "id" in selector
+      ? secret.id === selector.id
+      : secret.status === "available" && secret.name === selector.name,
+  );
+  if (matches.length > 1) {
+    throw new Error(
+      `Several granted secrets match (ids: ${matches.map(({ id }) => id).join(", ")}). ` +
+        "Pass --id instead of --secret to choose one.",
+    );
+  }
+  const [match] = matches;
+  if (!match) throw noMatchError(secrets, selector);
+  return match;
+}
+
+function openSecret(secret: AgentSecret): OpenedAgentSecret {
+  if (secret.status !== "available") {
+    const reason =
+      secret.status === "missing"
+        ? "it was granted but nothing is stored for it"
+        : "its key or stored data is corrupt or invalid";
+    throw new Error(`Secret ${secret.id} is ${secret.status}: ${reason}.`);
+  }
+  if (secret.value === undefined) {
+    throw new Error(
+      `Secret ${secret.id} has the unsupported type "${stripControlChars(secret.type)}".`,
+    );
+  }
+  return { value: new TextEncoder().encode(secret.value), expiresOn: secret.expiresOn };
+}
+
+export async function listAgentSecrets(profileId: string): Promise<AgentSecretSummary[]> {
+  const secrets = await loadAgentSecrets(profileId);
+  return secrets.map(secret => {
+    if (secret.status !== "available") return secret;
+    const { value: _value, ...summary } = secret;
+    return summary;
+  });
+}
+
+async function readAgentSecret(
+  profileId: string,
+  selector: AgentSecretSelector,
+): Promise<OpenedAgentSecret> {
+  const onlyIds = "id" in selector ? new Set([selector.id]) : undefined;
+  return openSecret(selectSecret(await loadAgentSecrets(profileId, onlyIds), selector));
+}
+
+type ResolveAgentSecret = (profileId: string, name: string) => Promise<Uint8Array>;
+
+const resolver = createTestSeam<ResolveAgentSecret>(
+  async (profileId, name) => (await readAgentSecret(profileId, { name })).value,
+);
+
+/** @internal Test seam: replaces `resolveAgentSecret`; `null` restores the real one. */
+export const _setTestResolveAgentSecret = resolver.set;
+
+export const resolveAgentSecret: ResolveAgentSecret = (profileId, name) =>
+  resolver.get()(profileId, name);
