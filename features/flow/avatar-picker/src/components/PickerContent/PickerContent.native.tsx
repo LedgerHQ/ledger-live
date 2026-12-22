@@ -13,6 +13,8 @@ import { CatalogueStatus } from "../CatalogueStatus/CatalogueStatus";
 import type { PickerContentProps } from "./PickerContent.types";
 
 const SHEET_BOTTOM_SPACE = 24;
+const CAPTION_TO_FOOTER_BUTTON = 16;
+const FOOTER_PADDING_TOP = 12;
 
 type IconGridProps = Pick<PickerContentProps, "iconRows" | "iconsGroupLabel"> &
   Readonly<{ selectedIcon: AvatarIconId }>;
@@ -24,7 +26,7 @@ const IconGrid = memo(function IconGrid({
 }: IconGridProps) {
   return (
     <Box
-      lx={{ gap: "s16", alignSelf: "stretch" }}
+      lx={{ gap: "s24", alignSelf: "stretch", padding: "s12" }}
       accessibilityLabel={iconsGroupLabel}
       testID="avatar-picker-icons"
     >
@@ -60,8 +62,8 @@ const ColorSwatches = memo(function ColorSwatches({
         justifyContent: "space-between",
         alignItems: "center",
         alignSelf: "stretch",
-        paddingHorizontal: "s16",
-        paddingVertical: "s8",
+        paddingHorizontal: "s12",
+        paddingVertical: "s10",
         borderRadius: "full",
         backgroundColor: "muted",
       }}
@@ -98,10 +100,16 @@ export function PickerContent({
   return (
     <BottomSheetScrollView
       alwaysBounceVertical={false}
-      contentContainerStyle={{ paddingBottom: footerInset > 0 ? footerInset : SHEET_BOTTOM_SPACE }}
+      style={{ paddingHorizontal: 0 }}
+      contentContainerStyle={{
+        paddingBottom:
+          footerInset > 0
+            ? footerInset + CAPTION_TO_FOOTER_BUTTON - FOOTER_PADDING_TOP
+            : SHEET_BOTTOM_SPACE,
+      }}
     >
       <BottomSheetHeader sticky density="compact" title={title} />
-      <Box lx={{ alignItems: "center", gap: "s24", paddingHorizontal: "s16", paddingTop: "s8" }}>
+      <Box lx={{ alignItems: "center", gap: "s24", paddingHorizontal: "s16", paddingTop: "s4" }}>
         <Avatar
           size="xl"
           src={previewUrl}
@@ -109,7 +117,7 @@ export function PickerContent({
           testID="avatar-picker-preview"
         />
         {catalogueStatus.status === "ready" ? (
-          <>
+          <Box lx={{ gap: "s8", alignSelf: "stretch" }}>
             <IconGrid
               iconRows={iconRows}
               iconsGroupLabel={iconsGroupLabel}
@@ -120,7 +128,7 @@ export function PickerContent({
               colorsGroupLabel={colorsGroupLabel}
               selectedColor={selected.color}
             />
-          </>
+          </Box>
         ) : (
           <CatalogueStatus {...catalogueStatus} />
         )}
