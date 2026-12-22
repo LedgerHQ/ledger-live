@@ -79,6 +79,11 @@ export const DelegationDetailsSheet = ({
                 ) : null}
               </Box>
             ) : null}
+            {row.details ? (
+              <Text typography="body2" lx={{ color: "muted" }} selectable>
+                {row.details}
+              </Text>
+            ) : null}
             {columns.map(({ id, label }) => {
               const cell = row.cells[id];
               if (!cell) return null;
