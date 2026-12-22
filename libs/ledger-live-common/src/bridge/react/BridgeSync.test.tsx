@@ -619,7 +619,7 @@ describe("BridgeSync", () => {
     expect(updated.operations).toEqual(account.operations);
 
     await waitFor(() => expect(syncStateRef[account.id]?.pending).toBe(false));
-    expect(syncStateRef[account.id]?.error).toBeNull();
+    expect(syncStateRef![account.id]?.error).toBeNull();
     expect(trackAnalytics).toHaveBeenCalledWith(
       "SyncSuccess",
       expect.objectContaining({ reason: "manual" }),
