@@ -97,9 +97,10 @@ export function PickerContent({
 
   return (
     <BottomSheetScrollView
+      alwaysBounceVertical={false}
       contentContainerStyle={{ paddingBottom: footerInset > 0 ? footerInset : SHEET_BOTTOM_SPACE }}
     >
-      <BottomSheetHeader density="compact" title={title} />
+      <BottomSheetHeader sticky density="compact" title={title} />
       <Box lx={{ alignItems: "center", gap: "s24", paddingHorizontal: "s16", paddingTop: "s8" }}>
         <Avatar
           size="xl"

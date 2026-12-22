@@ -24,6 +24,7 @@ export function AvatarPickerView({
       onOpened={onOpened}
       onModalHide={onModalHide}
       enableDynamicSizing
+      maxDynamicContentSize="fullWithOffset"
       enablePanDownToClose
       footer={
         <Button
