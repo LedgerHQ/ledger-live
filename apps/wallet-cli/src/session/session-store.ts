@@ -64,10 +64,13 @@ const AgentIntentAccountAccessSchema = z.object({
 // is stored in the OS keychain, keyed by `profileId` (see `key-ring/agent-intent-keychain.ts`), or,
 // for a profile enrolled with `--allow-plaintext-key` on a host without a usable OS keychain, in an
 // unencrypted 0600 file (see `key-ring/agent-intent-key-file.ts`). `keyStore` records which.
+export const AgentIntentDisplayNameSchema = z.string().min(1).max(80);
+export const AgentIntentDescriptionSchema = z.string().min(1).max(280);
+
 const AgentIntentProfileSchema = z.object({
   profileId: z.string().regex(PROFILE_ID_RE, PROFILE_ID_MESSAGE),
-  displayName: z.string().min(1).max(80),
-  description: z.string().min(1).max(280),
+  displayName: AgentIntentDisplayNameSchema,
+  description: AgentIntentDescriptionSchema,
   source: z.enum(SUPPORTED_AGENT_SOURCES),
   environment: z.enum(AGENT_INTENT_ENVIRONMENTS),
   bffBaseUrl: z.string(),
