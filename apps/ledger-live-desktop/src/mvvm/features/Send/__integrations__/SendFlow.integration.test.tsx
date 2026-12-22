@@ -1605,7 +1605,7 @@ describe("Send Flow Integration", () => {
       expect(await screen.findByTestId("send-sponsored-failure")).toBeVisible();
       expect(screen.getByTestId("send-sponsored-failure-retry")).toBeVisible();
       expect(screen.getByTestId("send-sponsored-failure-cancel")).toBeVisible();
-      expect(screen.getByText(/We couldn't confirm that the energy arrived/i)).toBeVisible();
+      expect(screen.getByText(/We couldn't confirm that the energy arrived/)).toBeVisible();
 
       expect(sponsoredEvents().at(-1)).toEqual({
         event: "gas_sponsorship_send_failed",

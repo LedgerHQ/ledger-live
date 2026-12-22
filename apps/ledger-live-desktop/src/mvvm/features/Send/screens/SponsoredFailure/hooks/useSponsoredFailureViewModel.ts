@@ -9,6 +9,7 @@ import {
   getSponsoredFailureFeeTicker,
   getSponsoredFailureMessage,
   getSponsoredFailureTxId,
+  getSponsoredRentPaymentTxId,
   getSponsoredRetry,
   getSponsoredRetryShortfall,
   type SponsoredFailureShortfall,
@@ -89,6 +90,7 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
 
   const failureMessage = getSponsoredFailureMessage(state);
   const txId = getSponsoredFailureTxId(state);
+  const paymentTxId = getSponsoredRentPaymentTxId(state);
   let message: string | null = null;
   if (failureMessage === SPONSORED_FAILURE_MESSAGE.INSUFFICIENT_FUNDS) {
     message = shortfallText(getRefusedOrderShortfall(state));
@@ -96,6 +98,7 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
     message = t(`newSendFlow.sponsoredFailure.${failureMessage}`, {
       provider: providerName,
       txidSuffix: txId ? ` (${txId})` : "",
+      paymentTxidSuffix: paymentTxId ? ` (${paymentTxId})` : "",
       fee: formatSponsoredOfferedFee(state, locale),
       currency: flowState.account.currency?.ticker,
       nativeCurrency: mainAccount?.currency.ticker,
