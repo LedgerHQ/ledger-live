@@ -14,24 +14,13 @@ import {
   Tag,
   TextInput,
 } from "@ledgerhq/lumen-ui-react";
-import type { ConnectionStatus, MessageMap } from "@devtools/transport";
+import type { MessageMap } from "@devtools/transport";
 import { useTransportState } from "../../hooks";
 import type { TransportPanelProps } from "../../types";
+import { APP_LABELS } from "../../utils/appLabels";
+import { STATUS_APPEARANCE } from "../../utils/statusAppearance";
 
 const LATEST_MESSAGES_COUNT = 5;
-
-const APP_LABELS: Record<string, string> = {
-  lld: "lld · Desktop",
-  lwm: "lwm · Mobile",
-};
-
-const STATUS_APPEARANCE: Record<ConnectionStatus, "gray" | "warning" | "success" | "error"> = {
-  idle: "gray",
-  connecting: "warning",
-  open: "success",
-  closed: "gray",
-  error: "error",
-};
 
 export function ConnectionSettings<M extends MessageMap>({
   transport,
