@@ -4,4 +4,4 @@
 "@features/flow-settings": minor
 ---
 
-Expose each SelectableList option to VoiceOver on iOS as its own radio with a checked state: the list no longer groups its options into one element, so every language can be picked one by one; Settings select sheet options get a testID named after their value
+Expose each SelectableList option to VoiceOver as its own radio and give Settings select sheet options a testID per value
