@@ -66,12 +66,16 @@ function ConnectedLanguageAction({
 }>) {
   const status = action.useHook(device, props.request);
   useKeepScreenAwake(true);
-  const busy =
-    status.device && !status.error && !status.languageInstalled && !status.requestQuitApp;
+  const isBusy =
+    status.device &&
+    !status.error &&
+    !status.unresponsive &&
+    !status.requestQuitApp &&
+    !status.languageInstalled;
 
   return (
     <>
-      {busy ? <DeviceBlocker /> : null}
+      {isBusy ? <DeviceBlocker /> : null}
       <DeviceActionDefaultRendering status={status} payload={action.mapResult(status)} {...props} />
     </>
   );
@@ -79,12 +83,14 @@ function ConnectedLanguageAction({
 
 const ChangeDeviceLanguageAction: React.FC<Props> = ({ device, language, onError, onSuccess }) => {
   const request = useMemo(() => ({ language }), [language]);
+  const props = {
+    request,
+    inlineRetry: false,
+    onResult: onSuccess,
+    Result: () => <DeviceLanguageInstalled language={language} />,
+    onError,
+  };
 
-  const Result = React.useCallback(
-    () => <DeviceLanguageInstalled language={language} />,
-    [language],
-  );
-  const props = { request, Result, inlineRetry: false, onResult: onSuccess, onError };
   return device ? (
     <ConnectedLanguageAction device={device} {...props} />
   ) : (

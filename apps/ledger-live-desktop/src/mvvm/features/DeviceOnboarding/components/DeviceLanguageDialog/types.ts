@@ -1,14 +1,13 @@
-import type { ChangeLanguageDialogProps } from "~/renderer/components/SyncOnboarding/Manual/EarlySecurityChecks/useChangeLanguagePrompt";
-import type { Language as DeviceLanguage } from "@ledgerhq/types-live";
+import type { DeviceLanguageOffer } from "../../hooks/useDeviceLanguageStep";
 
-export type DeviceLanguageDialogProps = ChangeLanguageDialogProps;
+export type DeviceLanguageDialogProps = DeviceLanguageOffer;
 
 export type DeviceLanguageDialogStep = "offer" | "installing" | "installed";
 
 export type DeviceLanguageDialogViewProps = Readonly<{
   device: DeviceLanguageDialogProps["device"];
   step: DeviceLanguageDialogStep;
-  deviceLanguage: DeviceLanguage;
+  language: DeviceLanguageDialogProps["language"];
   canDismiss: boolean;
   title: string;
   description: string;

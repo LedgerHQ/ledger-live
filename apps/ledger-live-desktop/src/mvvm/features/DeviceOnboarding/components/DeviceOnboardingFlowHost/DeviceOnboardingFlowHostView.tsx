@@ -11,7 +11,7 @@ export function DeviceOnboardingFlowHostView({
   model,
   syncOffer,
   updateDialogs,
-  languageDialog,
+  languageOffer,
 }: DeviceOnboardingFlowHostViewProps) {
   return (
     <div className="size-full" data-testid="device-onboarding-flow-host">
@@ -24,7 +24,7 @@ export function DeviceOnboardingFlowHostView({
         ) : (
           <FlowScreen model={model} />
         )}
-        {languageDialog ? <DeviceLanguageDialog {...languageDialog} /> : null}
+        {languageOffer ? <DeviceLanguageDialog {...languageOffer} /> : null}
         {updateDialogs ? (
           <DeviceOnboardingUpdateDialogs
             sessionDevice={updateDialogs.sessionDevice}

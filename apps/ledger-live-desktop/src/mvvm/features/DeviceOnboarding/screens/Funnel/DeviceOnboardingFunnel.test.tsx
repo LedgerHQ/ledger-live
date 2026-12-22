@@ -24,9 +24,9 @@ import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import { deviceLanguageDialogTestIds } from "../../components/DeviceLanguageDialog";
 
 jest.mock("@ledgerhq/live-common/manager/useAvailableLanguagesForDevice", () => ({
-  useAvailableLanguagesForDevice: () => ({
+  useAvailableLanguagesForDevice: (deviceInfo?: unknown) => ({
     availableLanguages: ["english", "french"],
-    loaded: true,
+    loaded: !!deviceInfo,
     error: null,
   }),
 }));

@@ -3,9 +3,8 @@ import { Subject } from "rxjs";
 import { DeviceModelId } from "@ledgerhq/devices";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { InstallLanguageEvent } from "@ledgerhq/live-common/hw/installLanguage";
-import type { DeviceInfo } from "@ledgerhq/types-live";
+import { track } from "@shared/analytics";
 import { act, fireEvent, render, screen, waitFor } from "tests/testSetup";
-import { CONNECTION_TYPES } from "~/renderer/analytics/hooks/variables";
 import { DeviceLanguageDialog, deviceLanguageDialogTestIds } from ".";
 import type { DeviceLanguageDialogProps } from "./types";
 
@@ -18,15 +17,17 @@ jest.mock("@ledgerhq/live-common/hw/installLanguage", () => ({
   default: () => installEvents.asObservable(),
 }));
 
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
+}));
+
 const device: Device = { deviceId: "device-id", modelId: DeviceModelId.stax, wired: true };
 
 function renderDialog() {
   const props: DeviceLanguageDialogProps = {
     device,
-    deviceModelInfo: { modelId: DeviceModelId.stax, deviceInfo: {} as DeviceInfo, apps: [] },
-    currentLanguage: "fr",
-    analyticsContext: "Page SyncOnboarding",
-    analyticsPayload: { deviceType: DeviceModelId.stax, connectionType: CONNECTION_TYPES.USB },
+    language: "french",
     onClose: jest.fn(),
   };
   render(<DeviceLanguageDialog {...props} />, {
@@ -46,6 +47,7 @@ function emit(event: InstallLanguageEvent) {
 describe("DeviceLanguageDialog", () => {
   beforeEach(() => {
     installEvents = new Subject();
+    jest.mocked(track).mockClear();
   });
 
   it("should offer to change the device to the app language", () => {
@@ -106,5 +108,37 @@ describe("DeviceLanguageDialog", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toBeVisible());
     pressEscape();
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("should allow Escape when the device does not answer", async () => {
+    const { onClose } = renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Change language" }));
+    await waitFor(() => expect(installEvents.observed).toBe(true));
+    emit({ type: "unresponsiveDevice" });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Close" })).toBeVisible());
+
+    pressEscape();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["LanguageInstallRefusedOnDevice", 1],
+    ["DisconnectedDevice", 0],
+  ])("should track %s as a user refusal %i time(s)", async (name, refusals) => {
+    renderDialog();
+    fireEvent.click(screen.getByRole("button", { name: "Change language" }));
+    await waitFor(() => expect(installEvents.observed).toBe(true));
+    act(() => installEvents.error(Object.assign(new Error(name), { name })));
+    await waitFor(() =>
+      expect(track).toHaveBeenCalledWith(
+        "Page SyncOnboarding LanguageInstallError",
+        expect.anything(),
+      ),
+    );
+
+    const refused = jest
+      .mocked(track)
+      .mock.calls.filter(([event]) => event === "User refused languageInstall on device");
+    expect(refused).toHaveLength(refusals);
   });
 });

@@ -3,58 +3,57 @@ import { useTranslation } from "react-i18next";
 import { getDeviceModel } from "@ledgerhq/devices";
 import { track } from "@shared/analytics";
 import { useDeviceBlocked } from "~/renderer/components/DeviceAction/DeviceBlocker";
-import { DEFAULT_LANGUAGE, Languages } from "~/config/languages";
+import { CONNECTION_TYPES } from "~/renderer/analytics/hooks/variables";
 import type {
   DeviceLanguageDialogProps,
   DeviceLanguageDialogStep,
   DeviceLanguageDialogViewProps,
 } from "./types";
 
+const ANALYTICS_CONTEXT = "Page SyncOnboarding";
+
 export function useDeviceLanguageDialogViewModel({
   device,
-  deviceModelInfo,
-  currentLanguage,
-  analyticsContext,
-  analyticsPayload,
+  language,
   onClose,
 }: DeviceLanguageDialogProps): DeviceLanguageDialogViewProps {
   const { t } = useTranslation();
   const isDeviceBlocked = useDeviceBlocked();
   const [step, setStep] = useState<DeviceLanguageDialogStep>("offer");
 
-  const deviceLanguage =
-    Languages[currentLanguage].deviceSupport?.label ?? DEFAULT_LANGUAGE.deviceSupport.label;
   const textValues = {
-    deviceName: getDeviceModel(deviceModelInfo.modelId).productName,
-    language: t(`deviceLocalization.languages.${deviceLanguage}`),
+    deviceName: getDeviceModel(device.modelId).productName,
+    language: t(`deviceLocalization.languages.${language}`),
   };
 
   const onChange = useCallback(() => {
-    track(`${analyticsContext} LanguageInstallTriggered`, { selectedLanguage: deviceLanguage });
+    track(`${ANALYTICS_CONTEXT} LanguageInstallTriggered`, { selectedLanguage: language });
     setStep("installing");
-  }, [analyticsContext, deviceLanguage]);
+  }, [language]);
 
   const onInstalled = useCallback(() => {
-    track(`${analyticsContext} LanguageInstalled`, { selectedLanguage: deviceLanguage });
+    track(`${ANALYTICS_CONTEXT} LanguageInstalled`, { selectedLanguage: language });
     setStep("installed");
-  }, [analyticsContext, deviceLanguage]);
+  }, [language]);
 
   const onInstallError = useCallback(
     (error: Error) => {
-      track(`${analyticsContext} LanguageInstallError`, { error });
+      track(`${ANALYTICS_CONTEXT} LanguageInstallError`, { error });
+      if (error.name !== "LanguageInstallRefusedOnDevice") return;
       track("User refused languageInstall on device", {
-        ...analyticsPayload,
+        deviceType: device.modelId,
+        connectionType: device.wired ? CONNECTION_TYPES.USB : CONNECTION_TYPES.BLE,
         platform: "LLD",
         flow: "SyncOnboarding",
       });
     },
-    [analyticsContext, analyticsPayload],
+    [device],
   );
 
   return {
     device,
     step,
-    deviceLanguage,
+    language,
     canDismiss: !isDeviceBlocked,
     title: t("deviceLocalization.changeDeviceLanguagePrompt.title", textValues),
     description: t("deviceLocalization.changeDeviceLanguagePrompt.description", textValues),

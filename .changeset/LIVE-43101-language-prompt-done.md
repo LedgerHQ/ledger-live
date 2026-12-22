@@ -2,4 +2,4 @@
 "ledger-live-desktop": minor
 ---
 
-The device language prompt can tell its caller when it is done, and can show as a dialog for the new device setup.
+The new device setup offers to change the device language before the intro.
