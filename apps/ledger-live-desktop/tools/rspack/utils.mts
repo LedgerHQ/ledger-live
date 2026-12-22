@@ -44,7 +44,7 @@ export const DOTENV_FILE = getDotEnvFile();
 // Prereleases (--pre) also bundle with .env.production, only their version sets them apart.
 const PRODUCTION = DOTENV_FILE === ".env.production" && !PRERELEASE;
 
-const LOCKED_DOWN = DOTENV_FILE === ".env.production";
+const LOCKED_DOWN = DOTENV_FILE === ".env.production" && process.env.LOCK_DOWN_LAUNCH === "1";
 
 // Nightlies use staging services with the production Firebase project, like mobile nightlies.
 const FIREBASE_OVERRIDE_FILE = process.env.NIGHTLY ? ".env.production" : null;

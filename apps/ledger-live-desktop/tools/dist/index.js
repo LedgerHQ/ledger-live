@@ -102,6 +102,7 @@ const compileAssetsTask = args => ({
           DATADOG_CLIENT_TOKEN: process.env.DATADOG_CLIENT_TOKEN,
           DATADOG_SITE: process.env.DATADOG_SITE || defaultDatadogSite,
           DATADOG_ENV: "production",
+          LOCK_DOWN_LAUNCH: "1",
         }
       : args.pre
         ? {
@@ -109,6 +110,7 @@ const compileAssetsTask = args => ({
             DATADOG_CLIENT_TOKEN: process.env.DATADOG_CLIENT_TOKEN,
             DATADOG_SITE: process.env.DATADOG_SITE || defaultDatadogSite,
             DATADOG_ENV: "staging",
+            LOCK_DOWN_LAUNCH: "1",
           }
         : args.nightly
           ? {
