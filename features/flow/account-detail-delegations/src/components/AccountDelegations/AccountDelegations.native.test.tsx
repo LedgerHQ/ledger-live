@@ -247,6 +247,17 @@ describe("AccountDelegations (Native)", () => {
     expect(onStartDelegating).not.toHaveBeenCalled();
   });
 
+  it("shows the empty state without an action when there is no label", () => {
+    renderDelegations({
+      rows: [],
+      emptyState: { description: "Vote", learnMoreLabel: "Learn more" },
+    });
+
+    expect(screen.getByTestId("delegations-empty")).toBeVisible();
+    expect(screen.queryByTestId("delegations-empty-action")).toBeNull();
+    expect(screen.getByText("Learn more")).toBeVisible();
+  });
+
   it("shows nothing for an empty list without empty state", () => {
     renderDelegations({ rows: [], emptyState: undefined });
 

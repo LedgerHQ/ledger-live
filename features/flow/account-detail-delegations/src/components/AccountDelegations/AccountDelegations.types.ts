@@ -50,7 +50,8 @@ export type DelegationHeaderAction = Readonly<{
 export type DelegationEmptyState = Readonly<{
   description: string;
   learnMoreLabel?: string;
-  actionLabel: string;
+  /** The action is shown only when this label is set. */
+  actionLabel?: string;
   actionDisabled?: boolean;
 }>;
 
