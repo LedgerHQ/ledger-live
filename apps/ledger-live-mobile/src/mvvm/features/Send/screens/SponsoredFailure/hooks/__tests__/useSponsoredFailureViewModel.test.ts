@@ -122,32 +122,59 @@ describe("useSponsoredFailureViewModel", () => {
   });
 
   it.each([
-    [SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED, {}, "paymentUnconfirmed", "txA"],
-    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, {}, "deliveryFailed", "txA"],
-    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, { transferBlock: "energy" }, "blockedEnergy", "txA"],
-    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, { transferBlock: "fee" }, "blockedFee", "txA"],
-    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, { transferBlock: "trx" }, "blockedTrx", "txA"],
-    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, { transferBlock: "token" }, "blockedToken", "txA"],
+    [SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED, {}, "paymentUnconfirmed", "txA", ""],
+    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, {}, "deliveryFailed", "txA", " (txA)"],
+    [
+      SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+      { transferBlock: "energy" },
+      "blockedEnergy",
+      "txA",
+      " (txA)",
+    ],
+    [
+      SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+      { transferBlock: "fee" },
+      "blockedFee",
+      "txA",
+      " (txA)",
+    ],
+    [
+      SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+      { transferBlock: "trx" },
+      "blockedTrx",
+      "txA",
+      " (txA)",
+    ],
+    [
+      SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
+      { transferBlock: "token" },
+      "blockedToken",
+      "txA",
+      " (txA)",
+    ],
     [
       SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED,
       { transferBlock: "unreadable" },
       "blockedUnreadable",
       "txA",
+      " (txA)",
     ],
     [
       SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED,
       { unresolvedTransfer: { txId: "txC", signedOperation: {}, sent: null } },
       "transferUnconfirmed",
       "txC",
+      " (txA)",
     ],
   ])(
-    "offers to check a %s failure again, %j, naming the transaction it is about",
-    (failureKind, overrides, message, txId) => {
+    "offers to check a %s failure again, %j, naming the transaction it is about and the rent payment to refund",
+    (failureKind, overrides, message, txId, paymentTxidSuffix) => {
       mockSponsoredState = failed(failureKind, { paymentTxId: "txA", ...overrides });
       const { result } = renderHook(() => useSponsoredFailureViewModel());
 
       expect(result.current.message).toContain(`send.newSendFlow.sponsoredFailure.${message} `);
       expect(result.current.message).toContain(`"txidSuffix":" (${txId})"`);
+      expect(result.current.message).toContain(`"paymentTxidSuffix":"${paymentTxidSuffix}"`);
       expect(result.current.message).toContain('"provider":"Provider"');
       expect(result.current.message).toContain('"currency":"USDT","nativeCurrency":"TRX"');
       expect(result.current.retryLabel).toBe("send.newSendFlow.sponsoredFailure.checkAgain");
