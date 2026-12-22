@@ -130,6 +130,7 @@ const RESOURCES = {
           editDescription: "Edit role description",
           editProfile: {
             nameTitle: "Agent name",
+            nameLabel: "Name",
             imageOrNameTitle: "Edit image or name",
             generateImage: "Generate another image",
             descriptionTitle: "Role description",

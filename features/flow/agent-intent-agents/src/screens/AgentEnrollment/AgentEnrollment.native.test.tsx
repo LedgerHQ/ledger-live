@@ -1,6 +1,7 @@
 import React from "react";
 import { act, fireEvent, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { Keyboard } from "react-native";
+import { Refresh } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { http, HttpResponse } from "msw";
 import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
 import {
@@ -298,6 +299,17 @@ describe("AgentEnrollment (Native)", () => {
     expect(screen.getByTestId("agent-intent-enrollment-edit-description")).toBeEnabled();
   });
 
+  it("should label the name field Name, with a refresh icon to draw another image", async () => {
+    const user = userEvent.setup();
+    renderEnrollment();
+
+    await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
+
+    expect(screen.UNSAFE_getByProps({ title: "Edit image or name" })).toBeTruthy();
+    expect(screen.getByTestId("agent-intent-enrollment-profile-input").props.label).toBe("Name");
+    expect(screen.getByTestId("agent-intent-enrollment-generate-image").props.icon).toBe(Refresh);
+  });
+
   it("should say under the name, not the description, that the name is fixed once added", async () => {
     const user = userEvent.setup();
     renderEnrollment();
@@ -590,6 +602,8 @@ describe("AgentEnrollment (Native)", () => {
 
     await user.press(await screen.findByTestId("agent-intent-enrollment-edit-name"));
     expect(screen.queryByRole("button", { name: "Generate another image" })).toBeNull();
+    expect(screen.UNSAFE_getByProps({ title: "Agent name" })).toBeTruthy();
+    expect(screen.getByTestId("agent-intent-enrollment-profile-input").props.label).toBe("Name");
     await user.press(screen.getByTestId("agent-intent-enrollment-profile-sheet-dismiss"));
     await user.press(screen.getByTestId("agent-intent-enrollment-approve"));
 

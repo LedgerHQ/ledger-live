@@ -24,6 +24,7 @@ import {
   DeleteCircle,
   Information,
   LedgerLogo,
+  Refresh,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
 import {
   QueuedBottomSheet,
@@ -278,9 +279,14 @@ function AgentProfileForm({
   const label = t(
     isDescription
       ? "agentIntent.enrollment.editProfile.descriptionTitle"
-      : "agentIntent.enrollment.editProfile.nameTitle",
+      : "agentIntent.enrollment.editProfile.nameLabel",
   );
-  const title = sheet.image ? t("agentIntent.enrollment.editProfile.imageOrNameTitle") : label;
+  const fieldTitleKey = isDescription
+    ? "agentIntent.enrollment.editProfile.descriptionTitle"
+    : "agentIntent.enrollment.editProfile.nameTitle";
+  const title = t(
+    sheet.image ? "agentIntent.enrollment.editProfile.imageOrNameTitle" : fieldTitleKey,
+  );
   return (
     <BottomSheetScrollView
       contentContainerStyle={{ paddingBottom: footerInset + SHEET_BOTTOM_SPACING }}
@@ -294,6 +300,7 @@ function AgentProfileForm({
           <Button
             appearance="gray"
             size="md"
+            icon={Refresh}
             onPress={sheet.image.onGenerate}
             testID="agent-intent-enrollment-generate-image"
           >
