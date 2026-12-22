@@ -156,6 +156,13 @@ jest.mock("LLM/components/DeviceIntentExecutor", () => {
   };
 });
 
+const mockSafeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context"),
+  useSafeAreaInsets: () => mockSafeAreaInsets,
+}));
+
 jest.mock("expo-keep-awake", () => ({
   activateKeepAwakeAsync: jest.fn().mockResolvedValue(undefined),
   deactivateKeepAwake: jest.fn(),
@@ -247,6 +254,7 @@ describe("Send flow integration tests", () => {
   describe("with the keyboard open", () => {
     afterEach(() => {
       jest.restoreAllMocks();
+      mockSafeAreaInsets.bottom = 0;
     });
 
     it("lifts the whole recipient step above the Android keyboard", async () => {
@@ -260,6 +268,22 @@ describe("Send flow integration tests", () => {
       );
 
       expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
+    });
+
+    it("lifts the recipient step above the keyboard on a screen that starts below the status bar", async () => {
+      const homeIndicatorInset = 34;
+      jest.replaceProperty(Platform, "OS", "android");
+      mockSafeAreaInsets.bottom = homeIndicatorInset;
+      const showKeyboard = mockKeyboardEvents();
+      renderForAccount(accountEthereum);
+
+      const keyboardLift = await keyboardLiftAround(
+        await screen.findByPlaceholderText(/^Enter address( or ENS)?$/),
+        showKeyboard,
+        { windowTop: 100 },
+      );
+
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT - homeIndicatorInset);
     });
   });
 

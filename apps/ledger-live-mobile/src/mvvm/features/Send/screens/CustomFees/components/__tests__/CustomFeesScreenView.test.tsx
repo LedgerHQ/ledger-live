@@ -4,6 +4,18 @@ import { fireEvent, render, screen, within } from "@tests/test-renderer";
 import { KEYBOARD_HEIGHT, keyboardLiftAround, mockKeyboardEvents } from "@tests/keyboard";
 import { CustomFeesScreenView } from "../CustomFeesScreenView";
 
+const mockSafeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context"),
+  useSafeAreaInsets: () => mockSafeAreaInsets,
+}));
+
+jest.mock("LLM/features/Settings/components/ExperimentalHeader", () => ({
+  ...jest.requireActual("LLM/features/Settings/components/ExperimentalHeader"),
+  useIsExperimentalHeaderVisible: () => false,
+}));
+
 jest.mock("../../../../components/SendHeader", () => ({
   SendHeader: () => null,
 }));
@@ -47,6 +59,7 @@ function renderScreen({ hasCustomAssets = false } = {}) {
 describe("CustomFeesScreenView with the keyboard open", () => {
   afterEach(() => {
     jest.restoreAllMocks();
+    mockSafeAreaInsets.bottom = 0;
   });
 
   it("keeps Confirm above the Android keyboard", async () => {
@@ -58,6 +71,23 @@ describe("CustomFeesScreenView with the keyboard open", () => {
 
     expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
   });
+
+  it.each(["android", "ios"] as const)(
+    "lifts Confirm above the %s keyboard on a screen that starts below the status bar",
+    async platform => {
+      const homeIndicatorInset = 34;
+      jest.replaceProperty(Platform, "OS", platform);
+      mockSafeAreaInsets.bottom = homeIndicatorInset;
+      const showKeyboard = mockKeyboardEvents();
+      renderScreen();
+
+      const keyboardLift = await keyboardLiftAround(screen.getByText("Confirm"), showKeyboard, {
+        windowTop: 100,
+      });
+
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT - homeIndicatorInset);
+    },
+  );
 });
 
 describe("CustomFeesScreenView layout", () => {

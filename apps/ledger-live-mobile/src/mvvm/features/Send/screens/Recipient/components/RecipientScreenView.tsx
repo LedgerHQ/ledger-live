@@ -3,7 +3,8 @@ import { ContactsFeatureIntroductionSheet } from "LLM/features/Contacts/screens/
 import { SendFlowLayout } from "LLM/features/Send/components/SendFlowLayout";
 import { MemoControls } from "LLM/features/Send/components/Memo/MemoControls";
 import React from "react";
-import { KeyboardAvoidingView, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
+import KeyboardView from "~/components/KeyboardView";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { RecipientScreenContentViewModel } from "../hooks/useRecipientScreenContentViewModel";
 import { AddressMatchedSection } from "./AddressMatchedSection";
@@ -57,11 +58,7 @@ export const RecipientScreenView = ({ viewModel }: RecipientScreenViewProps) => 
   const { bottom: bottomInset } = useSafeAreaInsets();
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={keyboardBehavior}
-      keyboardVerticalOffset={-bottomInset}
-    >
+    <KeyboardView behavior={keyboardBehavior} bottomInset={bottomInset}>
       <SendFlowLayout>
         <ContactsFeatureIntroductionSheet {...featureIntroduction} />
 
@@ -132,6 +129,6 @@ export const RecipientScreenView = ({ viewModel }: RecipientScreenViewProps) => 
         </ScrollView>
         <ContactAddressPicker {...contactAddressPicker} />
       </SendFlowLayout>
-    </KeyboardAvoidingView>
+    </KeyboardView>
   );
 };
