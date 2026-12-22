@@ -4,14 +4,6 @@ import { coinModuleLoaders } from "../coin-modules/loaders";
 import { registerCoinModules, resetCoinModulesForTests } from "../coin-modules/registry";
 import { clearBridgeCache, getAccountBridgeByFamily } from ".";
 
-// The shipped family list does not hold Algorand yet, so this file lists it.
-jest.mock("./generic-coin-framework/genericCoinFrameworkFamilies", () => {
-  return {
-    ...jest.requireActual("./generic-coin-framework/genericCoinFrameworkFamilies"),
-    isGenericCoinFrameworkFamily: (family: string) => family === "algorand",
-  };
-});
-
 const KEY = "config_algorand_generic_bridge";
 
 // Only the generic account bridge carries the token sub-account raw hooks.

@@ -15,7 +15,8 @@ import {
   recordPendingRent,
   resetPendingRentsForTests,
 } from "./pendingRents";
-import { SPONSORED_FAILURE_KIND, SPONSORED_PHASE } from "./types";
+import { SPONSORED_FAILURE_KIND, SPONSORED_PHASE, type ApprovedSponsoredOffer } from "./types";
+import { TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
 
 jest.mock("../../../bridge/generic-coin-framework/sponsored", () => ({
@@ -78,7 +79,25 @@ const makeSeam = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const sendIntent = { type: "send", asset: { type: "trc20" }, recipient: "TReceiver" };
+const sendIntent = {
+  type: "send",
+  sender: "TPayer",
+  recipient: "TReceiver",
+  asset: { type: "trc20", assetReference: USDT_ASSET.assetReference },
+  amount: 1_000_000n,
+};
+
+const REVIEW_OFFER: ApprovedSponsoredOffer = {
+  ...USDT_APPROVED_OFFER,
+  asset: USDT_ASSET,
+  rent: REVIEW_FEE,
+  transfer: {
+    sender: sendIntent.sender,
+    recipient: sendIntent.recipient,
+    asset: sendIntent.asset,
+    amount: sendIntent.amount,
+  },
+};
 
 const defaultParams = {
   network: "tron",
@@ -110,7 +129,7 @@ test("craft failure sets phase FAILED / failureKind RENT_PAYMENT and logs the er
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
@@ -132,7 +151,7 @@ test("a craft failure the seam explains keeps its reason", async () => {
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   expect(seam.classifyRentOrderError).toHaveBeenCalledWith(error);
@@ -161,7 +180,7 @@ describe("an order priced above the approved fee", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
     expect(result.current.state.rentOrderRejection).toEqual(priceRose);
 
@@ -170,11 +189,65 @@ describe("an order priced above the approved fee", () => {
     });
     expect(result.current.state.rentOrderRejection).toBeNull();
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
-    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, OFFERED);
+    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, OFFERED, "tronify");
     expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
+    expect(result.current.state.boundOffer?.rent).toBe(OFFERED);
+  });
+
+  test("accepting the price fixes a new ceiling from the next request", async () => {
+    const capped = (amount: string) => ({
+      ...rentRequest,
+      maxPayCoinAmt: amount,
+      maxPayCoinCode: "USDT",
+    });
+    const seam = makeSeam({
+      buildEnergyRentRequest: jest
+        .fn()
+        .mockResolvedValueOnce(capped("3.52"))
+        .mockResolvedValue(capped("3.85")),
+      craftEnergyRentTransaction: jest
+        .fn()
+        .mockRejectedValueOnce(tooDear)
+        .mockResolvedValue(rentOrder()),
+      classifyRentOrderError: jest.fn((error: unknown) => (error === tooDear ? priceRose : null)),
+    });
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
+    await act(async () => {
+      await result.current.actions.craftRent(REVIEW_OFFER);
+    });
+
+    act(() => {
+      result.current.actions.retry();
+    });
+    await act(async () => {
+      await result.current.actions.craftRent(REVIEW_OFFER);
+    });
+
+    expect(seam.craftEnergyRentTransaction).toHaveBeenLastCalledWith(capped("3.85"), "tronify");
+  });
+
+  test("a price rise in another asset fails as a plain rent failure", async () => {
+    const otherAsset: RentOrderRejection = {
+      reason: "priceAboveApproved",
+      offered: { asset: TRX_FEE_ASSET, amount: OFFERED },
+    };
+    const seam = makeSeam({
+      craftEnergyRentTransaction: jest.fn().mockRejectedValue(tooDear),
+      classifyRentOrderError: jest.fn().mockReturnValue(otherAsset),
+    });
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
+
+    await act(async () => {
+      await result.current.actions.craftRent(REVIEW_OFFER);
+    });
+
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.RENT_PAYMENT);
+    expect(result.current.state.rentOrderRejection).toBeNull();
   });
 
   test("a reset drops the offered price: the next cycle binds the fee approved for it", async () => {
@@ -182,17 +255,17 @@ describe("an order priced above the approved fee", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     act(() => {
       result.current.actions.reset();
     });
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
-    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE);
+    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE, "tronify");
   });
 
   test("a price that can't be shown fails as a plain rent failure, and Retry keeps the fee", async () => {
@@ -207,7 +280,7 @@ describe("an order priced above the approved fee", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
     expect(result.current.state.rentOrderRejection).toBeNull();
 
@@ -215,10 +288,10 @@ describe("an order priced above the approved fee", () => {
       result.current.actions.retry();
     });
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
-    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE);
+    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE, "tronify");
   });
 });
 
@@ -234,7 +307,7 @@ test.each([
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
@@ -256,7 +329,7 @@ test("a rentPayment that throws fails the craft as RENT_PAYMENT and keeps the or
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   expect(seam.rentPayment).toHaveBeenCalledTimes(1);
@@ -273,14 +346,14 @@ test("craftRent binds the rent request to the fee approved on Review", async () 
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
-  expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(sendIntent, REVIEW_FEE);
+  expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(sendIntent, REVIEW_FEE, "tronify");
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
 });
 
-test("craftRent without an approved fee fails as RENT_PAYMENT without ordering", async () => {
+test("craftRent without an approved offer fails as RENT_PAYMENT without ordering", async () => {
   const seam = makeSeam();
   mockGetSponsoredCoinApi.mockResolvedValue(seam);
 
@@ -297,10 +370,10 @@ test("craftRent without an approved fee fails as RENT_PAYMENT without ordering",
   expect(result.current.state.failureError?.name).toBe("SponsoredFeeNotApprovedError");
 });
 
-test.each([
-  ["a newer quote", 4_000_000n],
-  ["no live quote", null],
-])("a retry keeps the fee the cycle was approved at over %s", async (_label, liveFee) => {
+test.each<[string, ApprovedSponsoredOffer | null]>([
+  ["a newer approval", { ...REVIEW_OFFER, rent: 4_000_000n }],
+  ["no live approval", null],
+])("a retry keeps the offer the cycle was approved at over %s", async (_label, live) => {
   const seam = makeSeam({
     craftEnergyRentTransaction: jest
       .fn()
@@ -310,36 +383,242 @@ test.each([
   mockGetSponsoredCoinApi.mockResolvedValue(seam);
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   act(() => {
     result.current.actions.retry();
   });
   await act(async () => {
-    await result.current.actions.craftRent(liveFee);
+    await result.current.actions.craftRent(live);
   });
 
-  expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE);
+  expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, REVIEW_FEE, "tronify");
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
+  expect(result.current.state.boundOffer).toBe(REVIEW_OFFER);
 });
 
-test("a reset lets the next cycle bind the fee approved for it", async () => {
+test("a reset lets the next cycle bind the offer approved for it", async () => {
   const seam = makeSeam();
   mockGetSponsoredCoinApi.mockResolvedValue(seam);
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   act(() => {
     result.current.actions.reset();
   });
+  expect(result.current.state.boundOffer).toBeNull();
   await act(async () => {
-    await result.current.actions.craftRent(4_000_000n);
+    await result.current.actions.craftRent({ ...REVIEW_OFFER, rent: 4_000_000n });
   });
 
-  expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, 4_000_000n);
+  expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(sendIntent, 4_000_000n, "tronify");
+});
+
+test("keeps the offer approved on Review until a newer press or a reset", () => {
+  const newer = { ...REVIEW_OFFER, rent: 4_000_000n };
+  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
+
+  act(() => result.current.actions.approveOffer(REVIEW_OFFER));
+  expect(result.current.state.reviewedOffer).toBe(REVIEW_OFFER);
+
+  act(() => result.current.actions.approveOffer(newer));
+  expect(result.current.state.reviewedOffer).toBe(newer);
+
+  act(() => result.current.actions.reset());
+  expect(result.current.state.reviewedOffer).toBeNull();
+});
+
+describe("the approved offer", () => {
+  const TRX_PAYMENT: RentPayment = { asset: TRX_FEE_ASSET, amount: 2_000_000n };
+  const TRX_OFFER: ApprovedSponsoredOffer = {
+    ...REVIEW_OFFER,
+    feeOptionId: "tronify-trx",
+    asset: TRX_FEE_ASSET,
+    rent: 2_000_000n,
+  };
+
+  const craftOnce = async (seam: ReturnType<typeof makeSeam>, offer = REVIEW_OFFER) => {
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const rendered = renderHook(
+      ({ intent }) => useSponsoredSendOrchestration({ ...defaultParams, intent }),
+      { initialProps: { intent: sendIntent } },
+    );
+    await act(async () => {
+      await rendered.result.current.actions.craftRent(offer);
+    });
+    return rendered;
+  };
+
+  const retryWith = async (
+    { result }: Awaited<ReturnType<typeof craftOnce>>,
+    offer: ApprovedSponsoredOffer | null = REVIEW_OFFER,
+  ) => {
+    act(() => {
+      result.current.actions.retry();
+    });
+    await act(async () => {
+      await result.current.actions.craftRent(offer);
+    });
+  };
+
+  const failingOnce = (overrides: Record<string, unknown> = {}) =>
+    makeSeam({
+      craftEnergyRentTransaction: jest
+        .fn()
+        .mockRejectedValueOnce(new Error("craft boom"))
+        .mockResolvedValue(rentOrder()),
+      ...overrides,
+    });
+
+  it("passes its option to every option-aware seam call", async () => {
+    const seam = makeSeam({ rentPayment: jest.fn().mockReturnValue(TRX_PAYMENT) });
+
+    const { result } = await craftOnce(seam, TRX_OFFER);
+
+    expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(sendIntent, 2_000_000n, "tronify-trx");
+    expect(seam.craftEnergyRentTransaction).toHaveBeenCalledWith(rentRequest, "tronify-trx");
+    expect(seam.rentPayment).toHaveBeenCalledWith(result.current.state.order, "tronify-trx");
+    expect(result.current.state.rentPayment).toEqual(TRX_PAYMENT);
+    expect(result.current.state.boundOffer).toBe(TRX_OFFER);
+  });
+
+  it("refuses an order paid in another asset than the approved one", async () => {
+    const seam = makeSeam({ rentPayment: jest.fn().mockReturnValue(TRX_PAYMENT) });
+
+    const { result } = await craftOnce(seam);
+
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
+    expect(result.current.state.failureError?.name).toBe("SponsoredPayAssetMismatchError");
+    expect(result.current.state.order).toBeNull();
+  });
+
+  it("refuses an approval given for another transfer", async () => {
+    const seam = makeSeam();
+
+    const { result } = await craftOnce(seam, {
+      ...REVIEW_OFFER,
+      transfer: { ...REVIEW_OFFER.transfer, amount: 2_000_000n },
+    });
+
+    expect(seam.buildEnergyRentRequest).not.toHaveBeenCalled();
+    expect(result.current.state.failureError?.name).toBe("SponsoredTransferChangedError");
+  });
+
+  it.each([
+    ["the recipient", { recipient: "TOther" }],
+    ["the amount", { amount: 2_000_000n }],
+  ])("refuses a retry once %s alone changed", async (_label, change) => {
+    const seam = failingOnce();
+    const rendered = await craftOnce(seam);
+
+    rendered.rerender({ intent: { ...sendIntent, ...change } });
+    await retryWith(rendered);
+
+    expect(seam.buildEnergyRentRequest).toHaveBeenCalledTimes(1);
+    expect(rendered.result.current.state.failureError?.name).toBe("SponsoredTransferChangedError");
+  });
+
+  describe("its rent ceiling", () => {
+    const requestCapped = (amount: string, code = "USDT") => ({
+      ...rentRequest,
+      maxPayCoinAmt: amount,
+      maxPayCoinCode: code,
+    });
+
+    it("orders within the first request's ceiling", async () => {
+      const seam = makeSeam({
+        buildEnergyRentRequest: jest.fn().mockResolvedValue(requestCapped("3.52")),
+      });
+
+      const { result } = await craftOnce(seam);
+
+      expect(seam.craftEnergyRentTransaction).toHaveBeenCalledWith(
+        requestCapped("3.52"),
+        "tronify",
+      );
+      expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
+    });
+
+    it("holds a retry to the first request's ceiling when the margin was raised since", async () => {
+      const seam = failingOnce({
+        buildEnergyRentRequest: jest
+          .fn()
+          .mockResolvedValueOnce(requestCapped("3.52"))
+          .mockResolvedValue(requestCapped("3.84")),
+      });
+      const rendered = await craftOnce(seam);
+
+      await retryWith(rendered);
+
+      expect(seam.craftEnergyRentTransaction).toHaveBeenLastCalledWith(
+        requestCapped("3.52"),
+        "tronify",
+      );
+    });
+
+    it("keeps a stricter ceiling a retry's request brings", async () => {
+      const seam = failingOnce({
+        buildEnergyRentRequest: jest
+          .fn()
+          .mockResolvedValueOnce(requestCapped("3.52"))
+          .mockResolvedValue(requestCapped("3.40")),
+      });
+      const rendered = await craftOnce(seam);
+
+      await retryWith(rendered);
+
+      expect(seam.craftEnergyRentTransaction).toHaveBeenLastCalledWith(
+        requestCapped("3.40"),
+        "tronify",
+      );
+    });
+
+    it("fixes the ceiling at the retry's request when the first build failed", async () => {
+      const seam = makeSeam({
+        buildEnergyRentRequest: jest
+          .fn()
+          .mockRejectedValueOnce(new Error("energy sim boom"))
+          .mockResolvedValueOnce(requestCapped("3.84"))
+          .mockResolvedValue(requestCapped("4.20")),
+        craftEnergyRentTransaction: jest
+          .fn()
+          .mockRejectedValueOnce(new Error("craft boom"))
+          .mockResolvedValue(rentOrder()),
+      });
+      const rendered = await craftOnce(seam);
+
+      await retryWith(rendered);
+      expect(seam.craftEnergyRentTransaction).toHaveBeenLastCalledWith(
+        requestCapped("3.84"),
+        "tronify",
+      );
+      await retryWith(rendered);
+
+      expect(seam.craftEnergyRentTransaction).toHaveBeenLastCalledWith(
+        requestCapped("3.84"),
+        "tronify",
+      );
+    });
+
+    it("refuses a retry's request capped in another asset", async () => {
+      const seam = failingOnce({
+        buildEnergyRentRequest: jest
+          .fn()
+          .mockResolvedValueOnce(requestCapped("3.52"))
+          .mockResolvedValue(requestCapped("3.52", "TRX")),
+      });
+      const rendered = await craftOnce(seam);
+
+      await retryWith(rendered);
+
+      expect(rendered.result.current.state.failureError?.name).toBe(
+        "SponsoredPayAssetMismatchError",
+      );
+    });
+  });
 });
 
 test("buildEnergyRentRequest failure sets phase FAILED / failureKind RENT_PAYMENT", async () => {
@@ -351,7 +630,7 @@ test("buildEnergyRentRequest failure sets phase FAILED / failureKind RENT_PAYMEN
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   expect(seam.craftEnergyRentTransaction).not.toHaveBeenCalled();
@@ -370,7 +649,7 @@ test("submit failure the provider reports failed -> RENT_PAYMENT, Retry locked u
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
 
@@ -403,7 +682,7 @@ test("a payment signed too close to its expiry is never sent, and Retry stays op
     useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
   );
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   const clock = jest
@@ -431,7 +710,7 @@ test("a payment signed just inside its window is sent", async () => {
   mockGetSponsoredCoinApi.mockResolvedValue(seam);
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   const clock = jest
@@ -456,7 +735,7 @@ test("reset while seam resolution is pending skips the irreversible payment subm
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
 
@@ -477,7 +756,7 @@ test("closing the dialog (unmount) while seam resolution is pending skips the pa
   const { result, unmount } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
 
@@ -508,7 +787,7 @@ test("closing the dialog (unmount) during polling aborts the delivery poll", asy
   const { result, unmount } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   await act(async () => {
@@ -536,7 +815,7 @@ test.each([["paid"], ["pending"], ["unknown"]])(
     const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
     await act(async () => {
       await result.current.actions.startRentPayment("sig", "txA");
@@ -558,7 +837,7 @@ test("submit failure the provider reports delivered AND the chain confirms -> pr
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -583,7 +862,7 @@ test("submit failure the provider reports delivered but the chain does NOT confi
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -605,7 +884,7 @@ test("submit failure, provider still reports paid but the chain confirms -> proc
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -629,7 +908,7 @@ test("submit-path DELIVERY_FAILED carries the caller's paymentTxId for the suppo
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -649,7 +928,7 @@ test("submit failure whose reconciliation also fails -> DELIVERY_FAILED (avoid d
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -672,7 +951,7 @@ test("delivery timeout the chain then confirms delivered -> proceeds to TRANSFER
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -700,7 +979,7 @@ test("delivery timeout the chain does NOT confirm -> DELIVERY_FAILED (provider s
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -718,12 +997,12 @@ test("happy path: craft -> RENT_SIGNING, startRentPayment -> TRANSFER", async ()
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
   expect(result.current.state.order).toEqual(rentOrder());
   expect(result.current.state.rentPayment).toEqual(RENT_PAYMENT);
-  expect(seam.rentPayment).toHaveBeenCalledWith(result.current.state.order);
+  expect(seam.rentPayment).toHaveBeenCalledWith(result.current.state.order, "tronify");
 
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -748,7 +1027,7 @@ test("a stale signature callback after the flow advanced past RENT_SIGNING does 
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -772,7 +1051,7 @@ test("a RETAINED startRentPayment closure re-fired after the flow advanced does 
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
 
@@ -802,7 +1081,7 @@ test("a signature for a reset-and-recrafted cycle's prior order is dropped, not 
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.paymentTxId).toBe("txA");
 
@@ -810,7 +1089,7 @@ test("a signature for a reset-and-recrafted cycle's prior order is dropped, not 
     result.current.actions.reset();
   });
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.paymentTxId).toBe("txB");
 
@@ -839,7 +1118,7 @@ test("awaitEnergyDelivery timeout -> FAILED / DELIVERY_FAILED, carries paymentTx
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -862,7 +1141,7 @@ test("awaitEnergyDelivery order failure -> FAILED / DELIVERY_FAILED (payment alr
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -883,7 +1162,7 @@ test("an order failure the chain then confirms delivered -> proceeds to TRANSFER
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -907,7 +1186,7 @@ test("a poll aborted by reset reports nothing and reads nothing more", async () 
 
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   let payPromise!: Promise<void>;
   await act(async () => {
@@ -936,7 +1215,7 @@ test("onTransferError sets phase FAILED / failureKind TRANSFER", async () => {
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -959,7 +1238,7 @@ test("retry from DELIVERY_FAILED -> RENT_SIGNING once the payment expired; retry
 
   const timeoutHook = renderHook(() => useSponsoredSendOrchestration(defaultParams));
   await act(async () => {
-    await timeoutHook.result.current.actions.craftRent(REVIEW_FEE);
+    await timeoutHook.result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await timeoutHook.result.current.actions.startRentPayment("sig", "txA");
@@ -982,7 +1261,7 @@ test("retry from DELIVERY_FAILED -> RENT_SIGNING once the payment expired; retry
 
   const transferHook = renderHook(() => useSponsoredSendOrchestration(defaultParams));
   await act(async () => {
-    await transferHook.result.current.actions.craftRent(REVIEW_FEE);
+    await transferHook.result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await transferHook.result.current.actions.startRentPayment("sig", "txA");
@@ -1009,7 +1288,7 @@ test("onTransferSuccess sets phase DONE", async () => {
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -1031,7 +1310,7 @@ test("a stale transfer callback outside the TRANSFER phase is ignored (does not 
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
 
@@ -1058,13 +1337,13 @@ test("a transfer outcome for a reset cycle's prior order is ignored once a new c
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   act(() => {
     result.current.actions.reset();
   });
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sigB", "txB");
@@ -1092,7 +1371,7 @@ test("a callback bound to no payment id (null) never matches the current cycle",
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -1117,7 +1396,7 @@ test("awaitEnergyDelivery gets the craft-derived paymentTxId; a timeout's own id
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -1144,7 +1423,7 @@ test("a retried craft clears the prior cycle's paymentTxId", async () => {
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -1156,7 +1435,7 @@ test("a retried craft clears the prior cycle's paymentTxId", async () => {
   expect(result.current.state.paymentTxId).toBeNull();
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.paymentTxId).toBe("txA");
 });
@@ -1167,7 +1446,7 @@ test("a getSeam rejection in craftRent lands in FAILED / RENT_PAYMENT, not an un
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
@@ -1180,7 +1459,7 @@ test("seam null -> craftRent fails the flow instead of silently no-op'ing", asyn
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
@@ -1214,7 +1493,7 @@ test("a craft that resolves after reset() is dropped, not committed as a stale o
 
   let craftPromise!: Promise<void>;
   await act(async () => {
-    craftPromise = result.current.actions.craftRent(REVIEW_FEE);
+    craftPromise = result.current.actions.craftRent(REVIEW_OFFER);
     await craftCalled.promise;
   });
 
@@ -1255,11 +1534,11 @@ test("overlapping craftRent calls: an older order resolving last doesn't replace
 
   let olderCraft!: Promise<void>;
   await act(async () => {
-    olderCraft = result.current.actions.craftRent(REVIEW_FEE);
+    olderCraft = result.current.actions.craftRent(REVIEW_OFFER);
     await olderCalled.promise;
   });
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     olderGate.resolve();
@@ -1284,7 +1563,7 @@ test("a delivery that resolves after reset() is dropped, not committed as DELIVE
   const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams));
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
 
@@ -1328,7 +1607,7 @@ test("onRentPaymentBroadcast fires on the happy submit path with the payer, amou
   );
 
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -1352,7 +1631,7 @@ test.each([["paid"], ["pending"], ["unknown"]])(
       useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
     );
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
     await act(async () => {
       await result.current.actions.startRentPayment("sig", "txA");
@@ -1376,7 +1655,7 @@ test("onRentPaymentBroadcast fires when a submit reject reconciles to delivered"
     useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
   );
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -1398,7 +1677,7 @@ test("onRentPaymentBroadcast marks a payment the provider reports failed, so not
     useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
   );
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   await act(async () => {
     await result.current.actions.startRentPayment("sig", "txA");
@@ -1426,7 +1705,7 @@ test("should report a payment the provider reports failed when Send closed durin
     useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
   );
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
   let payPromise!: Promise<void>;
   await act(async () => {
@@ -1471,7 +1750,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     const { result } = renderHeld();
 
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     expect(seam.buildEnergyRentRequest).not.toHaveBeenCalled();
@@ -1480,13 +1759,34 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     expect(result.current.state.failureError?.name).toBe("SponsoredRentPendingError");
   });
 
+  it("should keep the reviewed offer, so Retry orders once the other Send's rent has landed", async () => {
+    const seam = makeSeam();
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    holdRent("txOld");
+    const { result } = renderHeld();
+    act(() => result.current.actions.approveOffer(REVIEW_OFFER));
+    await act(async () => {
+      await result.current.actions.craftRent(result.current.state.reviewedOffer);
+    });
+    resetPendingRentsForTests();
+
+    act(() => result.current.actions.retry());
+    await act(async () => {
+      await result.current.actions.craftRent(result.current.state.reviewedOffer);
+    });
+
+    expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.RENT_SIGNING);
+    expect(result.current.state.boundOffer).toBe(REVIEW_OFFER);
+  });
+
   it("should refuse the payment when the pending rent is recorded after the order", async () => {
     const seam = makeSeam();
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const onRentPaymentBroadcast = jest.fn();
     const { result } = renderHeld(onRentPaymentBroadcast);
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
     holdRent("txOld");
 
@@ -1509,7 +1809,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const { result } = renderHeld();
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
     await act(async () => {
       await result.current.actions.startRentPayment("sig", "txA");
@@ -1519,7 +1819,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
 
     act(() => withClockAt(RETRY_UNLOCKS_AT, () => result.current.actions.retry()));
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(2);
@@ -1531,7 +1831,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const { result } = renderHeld();
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
     await act(async () => {
       await result.current.actions.startRentPayment("sig", "txA");
@@ -1540,7 +1840,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
 
     act(() => result.current.actions.reset());
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
@@ -1559,7 +1859,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const closed = renderHeld();
     await act(async () => {
-      await closed.result.current.actions.craftRent(REVIEW_FEE);
+      await closed.result.current.actions.craftRent(REVIEW_OFFER);
     });
     let payPromise!: Promise<void>;
     await act(async () => {
@@ -1570,7 +1870,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
 
     const reopened = renderHeld();
     await act(async () => {
-      await reopened.result.current.actions.craftRent(REVIEW_FEE);
+      await reopened.result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     expect(seam.craftEnergyRentTransaction).toHaveBeenCalledTimes(1);
@@ -1599,10 +1899,10 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     const first = renderHeld();
     const second = renderHeld();
     await act(async () => {
-      await first.result.current.actions.craftRent(REVIEW_FEE);
+      await first.result.current.actions.craftRent(REVIEW_OFFER);
     });
     await act(async () => {
-      await second.result.current.actions.craftRent(REVIEW_FEE);
+      await second.result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     await act(async () => {
@@ -1628,7 +1928,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const { result } = renderHeld();
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     await act(async () => {
@@ -1646,7 +1946,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(makeSeam());
     const { result } = renderHeld();
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     const clock = jest
@@ -1669,7 +1969,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const { result } = renderHeld();
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     await act(async () => {
@@ -1691,7 +1991,7 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     mockGetSponsoredCoinApi.mockResolvedValue(seam);
     const { result } = renderHeld();
     await act(async () => {
-      await result.current.actions.craftRent(REVIEW_FEE);
+      await result.current.actions.craftRent(REVIEW_OFFER);
     });
 
     await act(async () => {
@@ -1720,7 +2020,7 @@ test("onRentPaymentBroadcast still fires when reset() abandons the flow mid-subm
     useSponsoredSendOrchestration({ ...defaultParams, onRentPaymentBroadcast }),
   );
   await act(async () => {
-    await result.current.actions.craftRent(REVIEW_FEE);
+    await result.current.actions.craftRent(REVIEW_OFFER);
   });
 
   let payPromise!: Promise<void>;

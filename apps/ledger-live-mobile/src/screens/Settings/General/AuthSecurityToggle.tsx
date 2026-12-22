@@ -18,13 +18,16 @@ function LegacyAuthSecurityToggle() {
       ? t("settings.display.passwordDescBioCompat", { biometricsType: privacy.biometricsType })
       : t("settings.display.passwordDesc");
 
+  const title = t("settings.display.password");
+
   return (
-    <SettingsRow
-      event="AuthSecurityToggle"
-      title={t("settings.display.password")}
-      desc={getPasswordDesc()}
-    >
-      <Switch checked={isOn} onChange={onValueChange} testID="password-settings-switch" />
+    <SettingsRow event="AuthSecurityToggle" title={title} desc={getPasswordDesc()}>
+      <Switch
+        accessibilityLabel={title}
+        checked={isOn}
+        onChange={onValueChange}
+        testID="password-settings-switch"
+      />
     </SettingsRow>
   );
 }

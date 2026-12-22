@@ -19,11 +19,20 @@ import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 import { urls } from "~/config/urls";
 import { t } from "~/renderer/i18n/init";
 import { openURL } from "~/renderer/linking";
+import { NEVER, of, throwError } from "rxjs";
+import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import manager from "@ledgerhq/live-common/manager/index";
+import { deviceLanguageDialogTestIds } from "../../components/DeviceLanguageDialog";
 
 jest.mock("@shared/analytics", () => ({
   ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
   trackPage: jest.fn(),
+}));
+
+jest.mock("@ledgerhq/live-common/hw/deviceAccess", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/hw/deviceAccess"),
+  withDevice: jest.fn(),
 }));
 
 const mockNavigate = jest.fn();
@@ -154,6 +163,10 @@ describe("DeviceOnboardingFunnel", () => {
   beforeEach(() => {
     jest.mocked(openURL).mockClear();
     mockNavigate.mockClear();
+    jest
+      .mocked(withDevice)
+      .mockImplementation(() => () => throwError(() => new Error("device unreadable")));
+    jest.spyOn(manager, "getAvailableLanguagesDevice").mockResolvedValue(["english", "french"]);
   });
 
   describe("locked device", () => {
@@ -801,6 +814,52 @@ describe("DeviceOnboardingFunnel", () => {
     });
   });
 
+  describe("unseeded reconnect during the setup (LIVE-44144)", () => {
+    const setupContext = {
+      onboardedOnEntry: false,
+      deviceModelId: DeviceModelId.NANO_X,
+      firmwareVersion: "2.8.2",
+      currentSetupStep: OnboardingStep.NewDevice,
+      lastDeviceState: null,
+      recoveryKeyBackupOpen: false,
+    } as unknown as FakeRun["context"];
+    const setupSnapshot = (isOnboarded: boolean) =>
+      ({
+        context: {
+          onboardedOnEntry: false,
+          deviceModelId: DeviceModelId.NANO_X,
+          firmwareVersion: "2.8.2",
+          isOnboarded,
+          genuineVerdict: null,
+          firmware: null,
+        },
+      }) as unknown as FakeRun["snapshot"];
+
+    it("should keep the security step while a reconnect after setup re-runs the checks", () => {
+      const { rerenderWith } = renderFunnel(
+        fakeRun({
+          state: "deviceSetup.newSeed",
+          context: setupContext,
+          snapshot: setupSnapshot(false),
+        }),
+      );
+      expect(screen.getByText("Security setup")).toBeInTheDocument();
+
+      for (const state of [
+        "awaitingSession",
+        "readingState",
+        "routing",
+        "checks.genuineCheck.running",
+        "checks.checksSucceeded",
+        "deviceSetup.waiting",
+      ]) {
+        rerenderWith(fakeRun({ state, context: setupContext, snapshot: setupSnapshot(true) }));
+        expect(screen.getByText("Security setup")).toBeInTheDocument();
+        expect(screen.queryByText("Ledger Genuine Check")).toBeNull();
+      }
+    });
+  });
+
   describe("unseeded device", () => {
     const unseededContext = { onboardedOnEntry: false } as FakeRun["context"];
 
@@ -809,6 +868,109 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it.each(["nanoX", "nanoSP"])("should skip the language check for %s", modelId => {
+      jest.mocked(withDevice).mockClear();
+      renderFunnel(
+        fakeRun({
+          state: "awaitingStart",
+          context: unseededContext,
+          liveDevice: { ...nanoX, modelId },
+        }),
+      );
+
+      expect(withDevice).not.toHaveBeenCalled();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+    });
+
+    it.each(["stax", "europa", "apex"])(
+      "should hold the intro during the language check for %s",
+      modelId => {
+        jest.mocked(withDevice).mockImplementation(() => () => NEVER);
+
+        renderFunnel(
+          fakeRun({
+            state: "awaitingStart",
+            context: unseededContext,
+            liveDevice: { deviceId: "usb-id", modelId, wired: true },
+          }),
+        );
+
+        expect(withDevice).toHaveBeenCalledWith("usb-id");
+        expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+      },
+    );
+
+    it("checks the language again for a new actor on the same USB port", async () => {
+      jest
+        .mocked(withDevice)
+        .mockClear()
+        .mockReturnValue((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+      fireEvent.click(await screen.findByTestId(deviceLanguageDialogTestIds.dontChange));
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "awaitingSession" }} />);
+      const nextRun = { ...run, actorRef: { current: {} } } as FakeRun;
+      rerender(<DeviceOnboardingFunnel {...props} run={nextRun} />);
+      expect(await screen.findByTestId(deviceLanguageDialogTestIds.dialog)).toBeVisible();
+      expect(withDevice).toHaveBeenCalledTimes(2);
+      expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+    });
+
+    it("should show the intro, not the offer, when the device drops after the install started", async () => {
+      jest
+        .mocked(withDevice)
+        .mockReturnValueOnce((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+      fireEvent.click(await screen.findByTestId(deviceLanguageDialogTestIds.change));
+
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "awaitingSession" }} />);
+      rerender(<DeviceOnboardingFunnel {...props} />);
+      expect(screen.queryByTestId(deviceLanguageDialogTestIds.dialog)).toBeNull();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+    });
+
+    it("offers French before the intro and does not ask again after unlock", async () => {
+      jest
+        .mocked(withDevice)
+        .mockReturnValueOnce((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+
+      const skip = await screen.findByTestId(deviceLanguageDialogTestIds.dontChange);
+      expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+      fireEvent.click(skip);
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "deviceLocked" }} />);
+      rerender(<DeviceOnboardingFunnel {...props} />);
+      expect(screen.queryByTestId(deviceLanguageDialogTestIds.dialog)).toBeNull();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
     });
 
     it("should offer Retry instead of the retained intro when the device drops during the intro", () => {

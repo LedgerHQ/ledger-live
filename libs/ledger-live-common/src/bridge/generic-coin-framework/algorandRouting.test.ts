@@ -6,8 +6,18 @@ import { getCoinModuleApi } from "./api";
 import { buildContext } from "./api/context";
 import { getCoinFrameworkCurrencyBridge } from "./currencyBridge";
 import { isGenericCoinFrameworkFamily } from "./genericCoinFrameworkFamilies";
+import { coinModuleLoaders } from "../../coin-modules/loaders";
 
 describe("Algorand coin framework layer", () => {
+  const loader = coinModuleLoaders.find(({ family }) => family === "algorand");
+
+  it.each(["loadLocalApi", "loadSigner", "loadBridgeApi", "loadAccountRawAssign"] as const)(
+    "registers %s",
+    key => {
+      expect(loader?.[key]).toEqual(expect.any(Function));
+    },
+  );
+
   it("builds the account and currency bridges", async () => {
     await expect(getCoinFrameworkAccountBridge("algorand", "local")).resolves.toBeDefined();
     await expect(getCoinFrameworkCurrencyBridge("algorand", "local")).resolves.toBeDefined();
@@ -26,8 +36,8 @@ describe("Algorand coin framework layer", () => {
     });
   });
 
-  it("stays off the generic coin framework", () => {
-    expect(isGenericCoinFrameworkFamily("algorand")).toBe(false);
+  it("runs on the generic coin framework", () => {
+    expect(isGenericCoinFrameworkFamily("algorand")).toBe(true);
   });
 
   it("serves its coin module api from the local module, not the remote coin service", async () => {
@@ -36,5 +46,12 @@ describe("Algorand coin framework layer", () => {
     expect(() => api.getNextSequence(buildContext("algorand"), "ADDRESS")).toThrow(
       "getNextSequence is not supported",
     );
+  });
+
+  it("keeps a legacy bridge that still constructs", async () => {
+    const setup = await import("../../families/algorand/setup");
+
+    expect(setup.bridge.currencyBridge.scanAccounts).toEqual(expect.any(Function));
+    expect(setup.bridge.accountBridge.signOperation).toEqual(expect.any(Function));
   });
 });

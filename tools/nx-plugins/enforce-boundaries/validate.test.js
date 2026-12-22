@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const ts = require("typescript");
+const { API } = require("typescript/sync");
+const { serverFS } = require("typescript/fs");
 const {
   findViolations,
   findSourceImportViolations,
@@ -14,6 +15,7 @@ const {
   findBannedExternalViolations,
   findDevtoolsImportViolations,
   findDevtoolsHostViolations,
+  findDevtoolsWorkspaceViolations,
   formatDevtoolsImportViolation,
   formatDevtoolsHostViolation,
   sourceFiles,
@@ -30,6 +32,7 @@ const {
   DEVTOOLS_TYPE_ONLY_IMPORTS,
   DEVTOOLS_LAZY_IMPORTS,
   DEVTOOLS_HOST_APPS,
+  DEVTOOLS_WORKSPACE,
 } = require("./constraints");
 const {
   isLintBoundariesInput,
@@ -1703,17 +1706,33 @@ test("lint:boundaries inputs exclude each skipped directory under the legacy and
  * @returns {string[]}
  */
 function tsconfigChain(appRoot) {
-  const tsconfig = path.join(WORKSPACE_ROOT, appRoot, "tsconfig.json");
-  const source = ts.readJsonConfigFile(tsconfig, ts.sys.readFile);
-  ts.parseJsonSourceFileConfigFileContent(
-    source,
-    { ...ts.sys, readDirectory: () => [] },
-    path.dirname(tsconfig),
-  );
-  const extended = /** @type {{ extendedSourceFiles?: string[] }} */ (source).extendedSourceFiles;
-  return [tsconfig, ...(extended ?? [])].map(f =>
-    path.relative(WORKSPACE_ROOT, f).split(path.sep).join("/"),
-  );
+  /** @type {string[]} */
+  const read = [];
+  const api = new API({
+    cwd: WORKSPACE_ROOT,
+    fs: {
+      directoryExists: serverFS.useOS,
+      fileExists: serverFS.useOS,
+      getAccessibleEntries: () => ({ files: [], directories: [], symlinks: [] }),
+      readFile: file => {
+        read.push(file);
+        return serverFS.useOS;
+      },
+      realpath: serverFS.useOS,
+      stat: serverFS.useOS,
+      writeFile: serverFS.error,
+      removeFile: serverFS.error,
+    },
+  });
+  try {
+    api.parseConfigFile(path.join(WORKSPACE_ROOT, appRoot, "tsconfig.json"));
+  } finally {
+    api.close();
+  }
+  // The package.json files read to resolve an `extends` package are not configs.
+  return read
+    .filter(f => path.basename(f) !== "package.json")
+    .map(f => path.relative(WORKSPACE_ROOT, f).split(path.sep).join("/"));
 }
 
 test("lint:boundaries inputs cover every source file and the tsconfig chain of each devtools host app", () => {
@@ -1754,4 +1773,70 @@ test("walkSourceFiles skips gitignored build output dirs", () => {
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {Record<string, string>} files
+ */
+function workspaceViolations(t, files) {
+  const root = makeTmpWorkspace(files);
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  return findDevtoolsWorkspaceViolations(root, DEVTOOLS_WORKSPACE)
+    .map(v => `${v.file.split(path.sep).join("/")}:${v.line} ${v.specifier}`)
+    .sort();
+}
+
+test("devtools workspace: Desktop and Mobile may not import @devtools/shell/workspace", t => {
+  assert.deepEqual(
+    workspaceViolations(t, {
+      [`${LLD_DEVTOOLS}/screens/DevToolsScreen/index.tsx`]:
+        'import { WorkspaceLayout } from "@devtools/shell/workspace";',
+      [`${LLM_DEVTOOLS}/screens/DevToolsScreen/index.tsx`]:
+        'export const load = () => import("@devtools/shell/workspace");',
+    }),
+    [
+      `${LLD_DEVTOOLS}/screens/DevToolsScreen/index.tsx:1 @devtools/shell/workspace`,
+      `${LLM_DEVTOOLS}/screens/DevToolsScreen/index.tsx:1 @devtools/shell/workspace`,
+    ],
+  );
+});
+
+test("devtools workspace: a DevTools folder may not reach the workspace folder by relative path", t => {
+  assert.deepEqual(
+    workspaceViolations(t, {
+      [`${LLD_DEVTOOLS}/c.ts`]:
+        'import { W } from "../../../../../../devtools/shell/src/workspace";',
+    }),
+    [`${LLD_DEVTOOLS}/c.ts:1 ../../../../../../devtools/shell/src/workspace`],
+  );
+});
+
+test("lint:boundaries inputs hash the sources of every workspace-checked root", () => {
+  assertSourceFilesHashed(DEVTOOLS_WORKSPACE.checkedRoots);
+});
+
+test("devtools workspace: web-tools and the workspace folder may import it", t => {
+  assert.deepEqual(
+    workspaceViolations(t, {
+      "apps/web-tools/src/App.tsx": 'import { WorkspaceLayout } from "@devtools/shell/workspace";',
+      "devtools/shell/src/workspace/WorkspaceLayout.tsx": 'import { x } from "./other";',
+      "devtools/shell/src/DevTools/DevTools.tsx": 'import { a } from "../components";',
+    }),
+    [],
+  );
+});
+
+test("devtools workspace: a shell file outside src/workspace may not import from it", t => {
+  assert.deepEqual(
+    workspaceViolations(t, {
+      "devtools/shell/src/index.ts": 'export * from "./workspace";',
+      "devtools/shell/src/DevTools/DevTools.tsx":
+        'import { W } from "../workspace/WorkspaceLayout";',
+    }),
+    [
+      "devtools/shell/src/DevTools/DevTools.tsx:1 ../workspace/WorkspaceLayout",
+      "devtools/shell/src/index.ts:1 ./workspace",
+    ],
+  );
 });

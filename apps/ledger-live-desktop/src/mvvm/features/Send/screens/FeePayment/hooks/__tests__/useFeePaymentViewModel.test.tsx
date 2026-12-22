@@ -1,36 +1,79 @@
 import { renderHook, act } from "tests/testSetup";
 import { track } from "@shared/analytics";
 import BigNumber from "bignumber.js";
-import type { TokenAccount } from "@ledgerhq/types-live";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import type { SponsoredOffer } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote";
+import type { FeeOptionAmounts } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import {
+  TRON_USDT_FEE_ASSET,
   createMockAccount,
   createMockCurrency,
   createMockTronUsdtAccount,
 } from "../../../Recipient/__integrations__/__fixtures__/accounts";
-import type { FeePaymentOption, SponsoredFeeAmounts } from "LLD/features/Send/types";
+import type { FeePaymentOption } from "LLD/features/Send/types";
 import { openURL } from "~/renderer/linking";
 import { useFeePaymentViewModel } from "../useFeePaymentViewModel";
 
-const SPONSORED_ID = "sponsored-fixture";
+const USDT_ID = "tronify";
+const TRX_ID = "tronify-trx";
+const NOW = 1_000_000;
 
-const mockSelectSponsored = jest.fn();
-const mockSelectStandard = jest.fn();
+const TRX_FEE_ASSET = { type: "native", unit: getCryptoCurrencyById("tron").units[0] } as const;
+const COVERING_FEE_TOKEN = createMockTronUsdtAccount({
+  balance: new BigNumber(10_000_000),
+  spendableBalance: new BigNumber(10_000_000),
+});
+
+const usdtOffer = (overrides: Partial<SponsoredOffer> = {}): SponsoredOffer => ({
+  id: USDT_ID,
+  feeAsset: TRON_USDT_FEE_ASSET,
+  quote: {
+    feeAsset: TRON_USDT_FEE_ASSET,
+    value: 3_223_240n,
+    originalValue: 2_329_230n,
+    networkFees: { rentPayment: 0n, transfer: 0n },
+  },
+  quotedAt: NOW,
+  state: "live",
+  feeTokenAccount: COVERING_FEE_TOKEN,
+  ...overrides,
+});
+const trxOffer = (overrides: Partial<SponsoredOffer> = {}): SponsoredOffer => ({
+  id: TRX_ID,
+  feeAsset: TRX_FEE_ASSET,
+  quote: {
+    feeAsset: TRX_FEE_ASSET,
+    value: 2_000_000n,
+    originalValue: 2_329_230n,
+    networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+  },
+  quotedAt: NOW,
+  state: "live",
+  feeTokenAccount: null,
+  ...overrides,
+});
+
+const FEE_OPTION_AMOUNTS: FeeOptionAmounts = {
+  standard: { value: "$4.12", secondaryValue: "2.32923 TRX" },
+  options: {
+    [USDT_ID]: { value: "$3.22", secondaryValue: "3.22324 USDT", originalValue: "$4.12" },
+    [TRX_ID]: { value: "$0.60", secondaryValue: "2.4 TRX", originalValue: "$4.12" },
+  },
+  savings: { [USDT_ID]: "$0.90", [TRX_ID]: "$3.52" },
+};
+
+const mockSelectOption = jest.fn();
 const mockGoToPreviousStep = jest.fn();
 
 let mockSponsoredSend: {
   selectedFeeOptionId: string;
-  sponsoredFeeOptionId: string;
   providerName: string;
-  selectSponsored: jest.Mock;
-  selectStandard: jest.Mock;
-  sponsoredFeeAmounts: SponsoredFeeAmounts | null;
-  feeCurrencyTicker: string;
-  feeTokenAccount: TokenAccount | null;
-  sponsoredMaxAmount: BigNumber | null;
+  offers: readonly SponsoredOffer[];
+  feeOptionAmounts: FeeOptionAmounts | null;
+  selectOption: jest.Mock;
 };
 
 jest.mock("../../../../context/SponsoredSendContext", () => ({
-  STANDARD_FEE_OPTION_ID: "standard",
   useSponsoredSend: () => mockSponsoredSend,
 }));
 
@@ -63,49 +106,67 @@ jest.mock("~/renderer/hooks/useLocalizedUrls", () => ({
 jest.mock("~/renderer/linking", () => ({ openURL: jest.fn() }));
 const mockedOpenURL = jest.mocked(openURL);
 
-const findSponsored = (options: readonly FeePaymentOption[]) =>
-  options.find(option => option.id === SPONSORED_ID);
-const findRegular = (options: readonly FeePaymentOption[]) =>
-  options.find(option => option.id === "standard");
+const findOption = (options: readonly FeePaymentOption[], id: string) =>
+  options.find(option => option.id === id);
+const findRegular = (options: readonly FeePaymentOption[]) => findOption(options, "standard");
 
 describe("useFeePaymentViewModel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.useFakeTimers({ now: NOW });
     mockSponsoredSend = {
       selectedFeeOptionId: "standard",
-      sponsoredFeeOptionId: SPONSORED_ID,
       providerName: "Provider",
-      selectSponsored: mockSelectSponsored,
-      selectStandard: mockSelectStandard,
-      sponsoredFeeAmounts: {
-        sponsored: { value: "$3.22", secondaryValue: "3.22324 USDT", originalValue: "$4.12" },
-        standard: { value: "$4.12", secondaryValue: "2.32923 TRX" },
-      },
-      feeCurrencyTicker: "USDT",
-      feeTokenAccount: createMockTronUsdtAccount(),
-      sponsoredMaxAmount: new BigNumber(6_768_000),
+      offers: [usdtOffer(), trxOffer()],
+      feeOptionAmounts: FEE_OPTION_AMOUNTS,
+      selectOption: mockSelectOption,
     };
   });
 
-  it("lists the sponsored option before Regular", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  function pickAndConfirm(id: string) {
+    const hook = renderHook(() => useFeePaymentViewModel());
+    act(() => {
+      hook.result.current.onSelect(id);
+    });
+    act(() => {
+      hook.result.current.onConfirm();
+    });
+    return hook;
+  }
+
+  it("lists one row per offer, in list order, before Regular", () => {
     const { result } = renderHook(() => useFeePaymentViewModel());
 
-    expect(result.current.options.map(option => option.id)).toEqual([SPONSORED_ID, "standard"]);
+    expect(result.current.options.map(option => option.id)).toEqual([USDT_ID, TRX_ID, "standard"]);
+  });
+
+  it("drops a withdrawn offer's row", () => {
+    mockSponsoredSend.offers = [usdtOffer(), trxOffer({ state: "withdrawn", quote: null })];
+    const { result } = renderHook(() => useFeePaymentViewModel());
+
+    expect(result.current.options.map(option => option.id)).toEqual([USDT_ID, "standard"]);
   });
 
   it("marks the current fee option as selected", () => {
     const { result } = renderHook(() => useFeePaymentViewModel());
 
-    expect(findRegular(result.current.options)?.selected).toBe(true);
-    expect(findSponsored(result.current.options)?.selected).toBe(false);
+    expect(result.current.options.map(option => option.selected)).toEqual([false, false, true]);
   });
 
   it("labels each option with its provider and the currency it is paid in", () => {
     const { result } = renderHook(() => useFeePaymentViewModel());
 
-    expect(findSponsored(result.current.options)).toMatchObject({
+    expect(findOption(result.current.options, USDT_ID)).toMatchObject({
       label: "Pay with Provider",
       paidInLabel: "Paid in USDT",
+    });
+    expect(findOption(result.current.options, TRX_ID)).toMatchObject({
+      label: "Pay with Provider",
+      paidInLabel: "Paid in TRX",
     });
     expect(findRegular(result.current.options)).toMatchObject({
       label: "Regular transfer",
@@ -119,69 +180,59 @@ describe("useFeePaymentViewModel", () => {
     expect(result.current.confirmLabel).toBe("Confirm");
   });
 
-  it("prices each option with its own fee, striking the standard price only on the sponsored one", () => {
+  it("prices each option with its own fee and saving, striking Regular's price only on the sponsored ones", () => {
     const { result } = renderHook(() => useFeePaymentViewModel());
 
-    expect(findSponsored(result.current.options)?.fee).toEqual({
-      value: "$3.22",
-      secondaryValue: "3.22324 USDT",
-      originalValue: "$4.12",
+    expect(findOption(result.current.options, USDT_ID)).toMatchObject({
+      fee: FEE_OPTION_AMOUNTS.options[USDT_ID],
+      savings: "$0.90",
     });
-    expect(findRegular(result.current.options)?.fee).toEqual({
-      value: "$4.12",
-      secondaryValue: "2.32923 TRX",
-      originalValue: null,
+    expect(findOption(result.current.options, TRX_ID)).toMatchObject({
+      fee: FEE_OPTION_AMOUNTS.options[TRX_ID],
+      savings: "$3.52",
+    });
+    expect(findRegular(result.current.options)).toMatchObject({
+      fee: { value: "$4.12", secondaryValue: "2.32923 TRX", originalValue: null },
+      savings: null,
     });
   });
 
-  it("shows no fee on either option before a quote", () => {
-    mockSponsoredSend.sponsoredFeeAmounts = null;
+  it("shows no fee on any option before a quote", () => {
+    mockSponsoredSend.feeOptionAmounts = null;
     const { result } = renderHook(() => useFeePaymentViewModel());
 
-    expect(result.current.options.map(option => option.fee)).toEqual([null, null]);
+    expect(result.current.options.map(option => option.fee)).toEqual([null, null, null]);
   });
 
   it("only marks a picked option, leaving the send untouched until Confirm", () => {
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     act(() => {
-      result.current.onSelect(SPONSORED_ID);
+      result.current.onSelect(TRX_ID);
     });
 
-    expect(findSponsored(result.current.options)?.selected).toBe(true);
+    expect(findOption(result.current.options, TRX_ID)?.selected).toBe(true);
     expect(findRegular(result.current.options)?.selected).toBe(false);
-    expect(mockSelectSponsored).not.toHaveBeenCalled();
+    expect(mockSelectOption).not.toHaveBeenCalled();
     expect(mockGoToPreviousStep).not.toHaveBeenCalled();
   });
 
-  it("applies the picked sponsored option on Confirm, then returns to the previous step", () => {
-    const { result } = renderHook(() => useFeePaymentViewModel());
+  it.each([USDT_ID, TRX_ID])(
+    "applies the picked option %s on Confirm, then returns to the previous step",
+    id => {
+      pickAndConfirm(id);
 
-    act(() => {
-      result.current.onSelect(SPONSORED_ID);
-    });
-    act(() => {
-      result.current.onConfirm();
-    });
-
-    expect(mockSelectSponsored).toHaveBeenCalledTimes(1);
-    expect(mockSelectStandard).not.toHaveBeenCalled();
-    expect(mockGoToPreviousStep).toHaveBeenCalledTimes(1);
-  });
+      expect(mockSelectOption).toHaveBeenCalledWith(id);
+      expect(mockGoToPreviousStep).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("applies the picked Regular option on Confirm, then returns to the previous step", () => {
-    mockSponsoredSend.selectedFeeOptionId = SPONSORED_ID;
-    const { result } = renderHook(() => useFeePaymentViewModel());
+    mockSponsoredSend.selectedFeeOptionId = TRX_ID;
 
-    act(() => {
-      result.current.onSelect("standard");
-    });
-    act(() => {
-      result.current.onConfirm();
-    });
+    pickAndConfirm("standard");
 
-    expect(mockSelectStandard).toHaveBeenCalledTimes(1);
-    expect(mockSelectSponsored).not.toHaveBeenCalled();
+    expect(mockSelectOption).toHaveBeenCalledWith("standard");
     expect(mockGoToPreviousStep).toHaveBeenCalledTimes(1);
   });
 
@@ -192,21 +243,53 @@ describe("useFeePaymentViewModel", () => {
       result.current.onConfirm();
     });
 
-    expect(mockSelectStandard).not.toHaveBeenCalled();
-    expect(mockSelectSponsored).not.toHaveBeenCalled();
+    expect(mockSelectOption).not.toHaveBeenCalled();
     expect(mockGoToPreviousStep).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ["Regular", "standard"],
-    ["the sponsored option", SPONSORED_ID],
-  ])("discloses the third-party provider while %s is selected", (_, selectedFeeOptionId) => {
-    mockSponsoredSend.selectedFeeOptionId = selectedFeeOptionId;
-    const { result } = renderHook(() => useFeePaymentViewModel());
+  describe("the disclaimer", () => {
+    const disclaimerFor = (ticker: string) =>
+      `With Provider, a third-party energy provider, fees are paid in ${ticker}.`;
 
-    expect(result.current.disclaimer).toBe(
-      "With Provider, a third-party energy provider, fees are paid in USDT.",
-    );
+    it.each([
+      ["Regular is committed", "standard", "USDT"],
+      ["TRX is committed", TRX_ID, "TRX"],
+    ])("names the committed or first offer's asset while %s", (_, selectedFeeOptionId, ticker) => {
+      mockSponsoredSend.selectedFeeOptionId = selectedFeeOptionId;
+      const { result } = renderHook(() => useFeePaymentViewModel());
+
+      expect(result.current.disclaimer).toBe(disclaimerFor(ticker));
+    });
+
+    it("names the staged option's asset, even once it is withdrawn", () => {
+      const { result, rerender } = renderHook(() => useFeePaymentViewModel());
+      act(() => {
+        result.current.onSelect(TRX_ID);
+      });
+      expect(result.current.disclaimer).toBe(disclaimerFor("TRX"));
+
+      mockSponsoredSend.offers = [usdtOffer(), trxOffer({ state: "withdrawn", quote: null })];
+      rerender();
+
+      expect(result.current.disclaimer).toBe(disclaimerFor("TRX"));
+    });
+
+    it("names the committed offer's asset while Regular is staged", () => {
+      mockSponsoredSend.selectedFeeOptionId = TRX_ID;
+      const { result } = renderHook(() => useFeePaymentViewModel());
+      act(() => {
+        result.current.onSelect("standard");
+      });
+
+      expect(result.current.disclaimer).toBe(disclaimerFor("TRX"));
+    });
+
+    it("is left out when no offer is left", () => {
+      mockSponsoredSend.offers = [usdtOffer({ state: "withdrawn", quote: null })];
+      const { result } = renderHook(() => useFeePaymentViewModel());
+
+      expect(result.current.disclaimer).toBeNull();
+    });
   });
 
   it("opens the gas sponsorship article from Learn more", () => {
@@ -218,45 +301,74 @@ describe("useFeePaymentViewModel", () => {
     expect(mockedOpenURL).toHaveBeenCalledWith("https://support.ledger.com/gas-sponsorship");
   });
 
-  it("lets both options be picked while the fee token covers the rent", () => {
+  it("lets every option be picked while the fee token covers the rent", () => {
     const { result } = renderHook(() => useFeePaymentViewModel());
 
-    expect(result.current.options.map(option => option.disabled)).toEqual([false, false]);
-    expect(result.current.options.map(option => option.note)).toEqual([null, null]);
+    expect(result.current.options.map(option => option.disabled)).toEqual([false, false, false]);
+    expect(result.current.options.map(option => option.note)).toEqual([null, null, null]);
     expect(result.current.confirmDisabled).toBe(false);
   });
 
   it.each([
-    ["nothing is left after the rent", { sponsoredMaxAmount: new BigNumber(0) }],
+    [
+      "nothing is left after the rent",
+      {
+        feeTokenAccount: createMockTronUsdtAccount({
+          balance: new BigNumber(3_000_000),
+          spendableBalance: new BigNumber(3_000_000),
+        }),
+      },
+    ],
     ["the account holds none of the fee token", { feeTokenAccount: null }],
-  ])("disables the sponsored option and says why when %s", (_, overrides) => {
-    mockSponsoredSend = { ...mockSponsoredSend, ...overrides };
+  ])("disables the USDT option, and says why, when %s", (_, overrides) => {
+    mockSponsoredSend.offers = [usdtOffer(overrides), trxOffer()];
     const { result } = renderHook(() => useFeePaymentViewModel());
 
-    const sponsored = findSponsored(result.current.options);
+    const usdt = findOption(result.current.options, USDT_ID);
 
-    expect(sponsored?.disabled).toBe(true);
-    expect(sponsored?.note).toBe(
+    expect(usdt?.disabled).toBe(true);
+    expect(usdt?.note).toBe(
       "You don't have enough USDT to cover the amount and the Provider energy rental fee.",
     );
+    expect(findOption(result.current.options, TRX_ID)?.disabled).toBe(false);
     expect(findRegular(result.current.options)?.disabled).toBe(false);
   });
 
-  it("ignores a pick of the disabled sponsored option", () => {
-    mockSponsoredSend.sponsoredMaxAmount = new BigNumber(0);
+  it("disables an expired offer without a note", () => {
+    mockSponsoredSend.offers = [usdtOffer(), trxOffer({ state: "expired" })];
+    const { result } = renderHook(() => useFeePaymentViewModel());
+
+    expect(findOption(result.current.options, TRX_ID)).toMatchObject({
+      disabled: true,
+      note: null,
+    });
+  });
+
+  it("disables an offer without a price, and says why", () => {
+    mockSponsoredSend.offers = [usdtOffer(), trxOffer({ state: "unavailable" })];
+    const { result } = renderHook(() => useFeePaymentViewModel());
+
+    expect(findOption(result.current.options, TRX_ID)).toMatchObject({
+      disabled: true,
+      note: "We can't get a price for this fee option right now. Choose another one to continue.",
+    });
+  });
+
+  it("ignores a pick of a disabled option", () => {
+    mockSponsoredSend.offers = [usdtOffer({ feeTokenAccount: null }), trxOffer()];
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     act(() => {
-      result.current.onSelect(SPONSORED_ID);
+      result.current.onSelect(USDT_ID);
     });
 
-    expect(findSponsored(result.current.options)?.selected).toBe(false);
+    expect(findOption(result.current.options, USDT_ID)?.selected).toBe(false);
     expect(findRegular(result.current.options)?.selected).toBe(true);
   });
 
   it("blocks Confirm while the selected sponsored option can no longer be paid", () => {
-    mockSponsoredSend.selectedFeeOptionId = SPONSORED_ID;
-    mockSponsoredSend.sponsoredMaxAmount = new BigNumber(0);
+    mockSponsoredSend.selectedFeeOptionId = USDT_ID;
+    mockSponsoredSend.offers = [usdtOffer({ feeTokenAccount: null })];
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     act(() => {
@@ -267,28 +379,58 @@ describe("useFeePaymentViewModel", () => {
     expect(mockGoToPreviousStep).not.toHaveBeenCalled();
   });
 
-  it("tracks the fee option confirmed", () => {
-    const { result } = renderHook(() => useFeePaymentViewModel());
-
+  it.each([
+    ["withdrawn", trxOffer({ state: "withdrawn", quote: null })],
+    ["expired", trxOffer({ state: "expired" })],
+  ])("stays open, tracking nothing, when the staged option is %s by Confirm", (_, gone) => {
+    const { result, rerender } = renderHook(() => useFeePaymentViewModel());
     act(() => {
-      result.current.onSelect(SPONSORED_ID);
+      result.current.onSelect(TRX_ID);
     });
+
+    mockSponsoredSend.offers = [usdtOffer(), gone];
+    rerender();
     act(() => {
       result.current.onConfirm();
     });
 
+    expect(result.current.confirmDisabled).toBe(true);
+    expect(mockSelectOption).not.toHaveBeenCalled();
+    expect(mockGoToPreviousStep).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("stays open when the staged quote expires after the last render", () => {
+    const { result } = renderHook(() => useFeePaymentViewModel());
+    act(() => {
+      result.current.onSelect(TRX_ID);
+    });
+
+    jest.setSystemTime(NOW + 60_000);
+    act(() => {
+      result.current.onConfirm();
+    });
+
+    expect(mockSelectOption).not.toHaveBeenCalled();
+    expect(mockGoToPreviousStep).not.toHaveBeenCalled();
+    expect(track).not.toHaveBeenCalled();
+  });
+
+  it("tracks the fee option confirmed", () => {
+    pickAndConfirm(TRX_ID);
+
     expect(track).toHaveBeenCalledWith("button_clicked", {
       button: "confirm",
       page: "step fee payment",
-      fee_option: SPONSORED_ID,
+      fee_option: TRX_ID,
       flow_session_id: "session-1",
       flow: "send",
     });
   });
 
   it("tracks nothing when Confirm is blocked", () => {
-    mockSponsoredSend.selectedFeeOptionId = SPONSORED_ID;
-    mockSponsoredSend.sponsoredMaxAmount = new BigNumber(0);
+    mockSponsoredSend.selectedFeeOptionId = USDT_ID;
+    mockSponsoredSend.offers = [usdtOffer({ feeTokenAccount: null })];
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     act(() => {

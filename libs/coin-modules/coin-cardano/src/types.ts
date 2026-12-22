@@ -142,6 +142,10 @@ export type CardanoDelegation = {
   ticker: string | undefined;
   name: string | undefined;
   dRepHex: string | undefined;
+  /** Registered name of the delegated DRep, from the delegation endpoint. */
+  dRepName?: string;
+  /** Absent when retirement is unknown: no DRep, or the DRep lookup failed. */
+  dRepRetired?: boolean;
   rewards: BigNumber;
 };
 
@@ -152,6 +156,8 @@ export type CardanoDelegationRaw = {
   ticker: string | undefined;
   name: string | undefined;
   dRepHex: string | undefined;
+  dRepName?: string;
+  dRepRetired?: boolean;
   rewards: string;
 };
 

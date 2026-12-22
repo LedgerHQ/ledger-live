@@ -170,6 +170,30 @@ describe("useSponsoredSendSession", () => {
 
     await waitFor(() => expect(result.current.intentFailed).toBe(true));
     expect(result.current.intent).toBeNull();
+    expect(result.current.intentPending).toBe(false);
+  });
+
+  it("marks the intent pending only while it is being rebuilt", async () => {
+    const { result, rerender } = renderSession();
+    await waitFor(() => expect(result.current.intent).toEqual({ built: true }));
+    expect(result.current.intentPending).toBe(false);
+
+    rerender({ enabled: true, transaction: makeTransaction({ recipient: "TOther" }) });
+    expect(result.current.intentPending).toBe(true);
+
+    await waitFor(() => expect(result.current.intent).toEqual({ built: true }));
+    expect(result.current.intentPending).toBe(false);
+  });
+
+  it("has no pending intent once sponsorship turns off", async () => {
+    const transaction = makeTransaction();
+    const { result, rerender } = renderSession({ transaction });
+    await waitFor(() => expect(result.current.intent).toEqual({ built: true }));
+
+    rerender({ enabled: false, transaction });
+
+    expect(result.current.intent).toBeNull();
+    expect(result.current.intentPending).toBe(false);
   });
 
   it("keeps the intent when only the sponsored flag changes", async () => {

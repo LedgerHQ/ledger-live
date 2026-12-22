@@ -33,3 +33,6 @@
 # member and the Continuation type name must survive shrinking for the lookup to match.
 -keep class kotlin.coroutines.ContinuationKt { *; }
 -keepnames class kotlin.coroutines.Continuation
+
+# Datadog Error Tracking groups ANRs by this class name
+-keepnames class com.datadog.android.rum.internal.anr.ANRException

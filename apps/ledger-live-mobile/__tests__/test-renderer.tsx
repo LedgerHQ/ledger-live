@@ -75,7 +75,9 @@ import {
   coinMarketCapApiExtra,
   cvsApiExtra,
   earnApiExtra,
+  lwIconsApiExtra,
 } from "@shared/api-services";
+import { LW_ICONS_CDN_URL } from "@features/platform-avatar";
 import { LinkingProvider } from "@shared/linking";
 import StyleProvider from "~/StyleProvider";
 import CustomLiveAppProvider from "./CustomLiveAppProvider";
@@ -194,6 +196,7 @@ function createStore({ overrideInitialState }: { overrideInitialState: (state: S
               ...coinMarketCapApiExtra({ coinMarketCapApiUrl: getEnv("CMC_API_URL") }),
               ...earnApiExtra({ earnApiBaseUrl: getEarnApiBaseUrl() }),
               ...keyRing,
+              ...lwIconsApiExtra({ lwIconsCdnUrl: LW_ICONS_CDN_URL }),
             },
           },
         }),

@@ -1,4 +1,6 @@
 import React from "react";
+import { mockMeContact } from "@domain/entity-contact/schema.mock";
+import { createEmptyContactsListViewModel } from "@features/flow-contacts-list";
 import { createClosedContactsFeatureIntroduction } from "@features/flow-contacts-introduction";
 import { render, screen } from "@tests/test-renderer";
 import { ContactsPageContent } from ".";
@@ -18,16 +20,7 @@ function createViewModel({
   onActivate?: jest.Mock;
 } = {}): ContactsPageContentProps {
   return {
-    viewModel: {
-      displayMode: "empty",
-      me: {
-        contactId: "contact-me" as never,
-        name: "Me",
-        isMe: true,
-        initial: "M",
-        addressCount: 0,
-      },
-    },
+    viewModel: createEmptyContactsListViewModel(mockMeContact()),
     searchQuery: "",
     onSearchQueryChange: jest.fn(),
     onOpenContact: jest.fn(),

@@ -38,8 +38,8 @@ function expectFixedSend(amount: BigNumber) {
   };
 }
 
-// Native ADA sends against a real Yaci devnet (testnet). Staking stays on the in-memory mock
-// (scenarii/cardano.ts) — real-node staking needs multi-witness signing (deferred).
+// Native ADA sends against a real Yaci devnet (testnet). Vote delegation has its own scenario
+// (scenarii/cardanoVoteYaci.ts); pool delegation stays on the in-memory mock (scenarii/cardano.ts).
 export const scenarioCardanoYaci: Scenario<GenericTransaction, Account> = {
   name: "Cardano native sends (Yaci devnet)",
 

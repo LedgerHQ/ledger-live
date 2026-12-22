@@ -102,6 +102,17 @@ describe("ContactsPage", () => {
     expect(screen.queryByTestId("contacts-section-A")).not.toBeInTheDocument();
   });
 
+  it("renders the Me avatar from the url of the view model", () => {
+    renderContactsPage({
+      viewModel: createEmptyContactsListViewModel(mockMeContact(), "https://cdn.test/chosen.png"),
+    });
+
+    expect(screen.getByTestId("contacts-me-avatar")).toHaveAttribute(
+      "src",
+      "https://cdn.test/chosen.png",
+    );
+  });
+
   it("renders saved contacts in alphabetical sections", () => {
     const contacts = mockPopulatedContacts();
     const me = contacts.find(contact => contact.isMe) ?? mockMeContact();

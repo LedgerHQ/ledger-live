@@ -1,5 +1,5 @@
 import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJsonUtils";
-import type { PartialFeatures } from "@shared/feature-flags";
+import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
 
 const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
   brazePushNotifications: { enabled: false },
@@ -20,6 +20,10 @@ const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
   },
 };
 
+export const FF_PASSWORD_REVAMP = {
+  lwmPasswordRevamp: { enabled: true },
+} satisfies PartialFeatures;
+
 /** Keyed by the value of `E2E_MOBILE_FEATURE_FLAGS`; an unknown value selects no preset. */
 const FEATURE_FLAG_PRESETS: Record<string, PartialFeatures> = {
   "new-receive": { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } } },
@@ -38,3 +42,28 @@ export function getMergedFeatureFlags(testFlags?: PartialFeatures): PartialFeatu
     ...testFlags,
   };
 }
+
+/**
+ * Stores the flags the app resolved (defaults, Firebase and overrides) as `getFlags()` returned
+ * them. Throws on an empty or invalid payload, so a test fails here and not on the wrong screen.
+ */
+export function setAppliedFeatureFlags(rawFlags: string): void {
+  const state = driver.capabilities["custom:state"];
+  state.featureFlags = undefined;
+  if (!rawFlags) {
+    throw new Error("The app returned no feature flags: the getFlags bridge call timed out");
+  }
+  try {
+    const flags: PartialFeatures = JSON.parse(rawFlags);
+    state.featureFlags = flags;
+  } catch (error) {
+    throw new Error("The app returned feature flags that are not valid JSON", { cause: error });
+  }
+}
+
+export const getAppliedFeatureFlags = (): PartialFeatures | undefined =>
+  driver.capabilities["custom:state"]?.featureFlags;
+
+/** Whether the flag is on in the app, for page objects that adapt to it. */
+export const isFeatureEnabled = (feature: FeatureId): boolean =>
+  getAppliedFeatureFlags()?.[feature]?.enabled === true;

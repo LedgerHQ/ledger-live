@@ -6,9 +6,10 @@ import {
   mockContactWithAddress,
   mockMeContact,
 } from "@domain/entity-contact/schema.mock";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import type { OutgoingOperation } from "@features/platform-contacts";
 import { Contacts } from "../Contacts";
-import { makeContactsProps, renderWithContacts } from "./shared";
+import { makeContactsProps, makeContactsStore, renderWithContacts } from "./shared";
 
 function contactTileLabels(): string[] {
   return screen
@@ -115,5 +116,24 @@ describe("Contacts (Native)", () => {
     });
 
     expect(screen.getByTestId("pay-contacts-pay-tile").props.accessibilityLabel).toBe("Envoyer");
+  });
+
+  it("should render the chosen avatar for Me when the avatar flag is on", () => {
+    renderWithContacts([mockMeContact()], <Contacts {...makeContactsProps()} />);
+
+    expect(screen.getByTestId("contacts-avatar-contact-me").props.src).toBe(CHOSEN_AVATAR_TEST_URL);
+  });
+
+  it("should render the default avatar for Me when the avatar flag is off", () => {
+    const contacts = [mockMeContact()];
+    renderWithContacts(
+      contacts,
+      <Contacts {...makeContactsProps()} />,
+      makeContactsStore(contacts, { isAvatarEnabled: false }),
+    );
+
+    expect(screen.getByTestId("contacts-avatar-contact-me").props.src).toBe(
+      DEFAULT_AVATAR_TEST_URL,
+    );
   });
 });

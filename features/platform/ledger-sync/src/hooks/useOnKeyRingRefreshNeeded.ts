@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { selectHasKeyRingMemberKey, selectKeyRingTreeId } from "@domain/entity-key-ring";
 import type {
   KeyRingClient,
@@ -17,10 +17,11 @@ import {
 /**
  * The `onRefreshNeeded` port of the wallet sync watcher: restores the key tree after a rotation by
  * another instance, once and without retry, through the restore the error recovery shares: a
- * restore of the same key ring in flight is joined, and a result that a newer restore or a key
- * ring change left behind is dropped. A restore failing with one of `resetOnCategories` resets
- * Ledger Sync and tracks `ledgersync_deactivated`; any other failure is ignored. Does nothing
- * without a member key. While the network is down the restore waits for it.
+ * restore of the same key ring in flight is joined, and a result that a newer restore, a key ring
+ * change or a client the hook was given since (another backend) left behind is dropped. A restore
+ * failing with one of `resetOnCategories` resets Ledger Sync and tracks `ledgersync_deactivated`;
+ * any other failure is ignored. Does nothing without a member key. While the network is down the
+ * restore waits for it.
  *
  * @example
  * ```ts
@@ -46,6 +47,10 @@ export function useOnKeyRingRefreshNeeded(
     () => new Set(resetCategoriesKey.split(",") as KeyRingErrorCategory[]),
     [resetCategoriesKey],
   );
+  const latestClient = useRef(client);
+  useEffect(() => {
+    latestClient.current = client;
+  }, [client]);
 
   return useCallback(
     async (session: KeyRingSession) => {
@@ -58,6 +63,7 @@ export function useOnKeyRingRefreshNeeded(
         client,
         session,
         resetCategories,
+        () => latestClient.current !== client,
       );
     },
     [dispatch, client, hasMemberKey, store, readTreeIdAt, renderTreeId, resetCategories],

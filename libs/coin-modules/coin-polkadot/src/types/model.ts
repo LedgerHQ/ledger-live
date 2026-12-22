@@ -74,6 +74,16 @@ export type CoreTransaction = {
   unsigned: TransactionPayloadInfo;
 };
 
+export type PolkadotTxData = {
+  type: "unknown";
+  mode?: PolkadotOperationMode;
+  validators?: string[];
+  era?: string | null;
+  rewardDestination?: string | null;
+  numSlashingSpans?: number;
+  isFirstBond?: boolean;
+};
+
 export type CraftedPolkadotTransaction = {
   unsigned: Omit<TransactionPayloadInfo, "metadataHash"> & { metadataHash: string };
   payload: string;

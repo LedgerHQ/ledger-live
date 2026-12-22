@@ -595,7 +595,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
     expect(send).toHaveBeenCalledWith({ type: "QUIT" });
   });
 
-  it("should show the restore step on Setup when the deviceOnboarding flag hides Recover", () => {
+  it("should still show Recover restore when the deviceOnboarding flag hides the Recover pitch", () => {
     useSession.mockReturnValue(
       session({
         state: "deviceSetup.restoreRecover",
@@ -609,7 +609,7 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       }),
     });
 
-    expect(result.current.status).toBe("setup");
+    expect(result.current.status).toBe("recoverRestore");
     expect(send).not.toHaveBeenCalledWith({ type: "PAUSE_POLLING" });
   });
 

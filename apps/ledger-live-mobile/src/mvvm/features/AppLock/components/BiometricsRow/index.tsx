@@ -17,14 +17,21 @@ export function AppLockBiometricsRow(): React.JSX.Element | null {
     return null;
   }
 
+  const title = t("appLock.biometrics.title", { biometricsType: biometricsName });
+
   return (
     <>
       <SettingsRow
         event="AppLockBiometricsRow"
-        title={t("appLock.biometrics.title", { biometricsType: biometricsName })}
+        title={title}
         desc={t("appLock.biometrics.desc", { biometricsType: biometricsName })}
       >
-        <Switch checked={isEnabled} onChange={onValueChange} testID="biometrics-settings-switch" />
+        <Switch
+          accessibilityLabel={title}
+          checked={isEnabled}
+          onChange={onValueChange}
+          testID="biometrics-settings-switch"
+        />
       </SettingsRow>
 
       <KeepProtectionSheet

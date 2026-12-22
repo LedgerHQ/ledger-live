@@ -10,6 +10,8 @@
       "found": "{{count}} accounts",
       "found_one": "{{count}} account",
       "continue": "Continue",
+      "continueShareViewKey_one": "Share view key",
+      "continueShareViewKey_other": "Share view keys",
       "rescan": "Scan again",
       "back": "Back",
       "stop": "Stop",
@@ -451,6 +453,9 @@
     },
     "ZcashV7FundsNotSpendable": {
       "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
+    },
+    "ZcashEngineUnavailable": {
+      "title": "Private Zcash is not available in this version of the app"
     },
     "ReplacementTransactionUnderpriced": {
       "title": "Replacement transaction underpriced",
@@ -5661,6 +5666,7 @@
         "contentCards": "Braze content cards",
         "genericAwarenessModal": "Generic awareness modal",
         "analyticsConsentQa": "Analytics consent QA",
+        "addAccount": "Add account",
         "notificationsPromptQa": "Notifications prompt QA",
         "playground": "Playground",
         "moreFeatures": "More features",
@@ -6721,7 +6727,8 @@
         "rentArriving": "Your energy rental is still on its way. Network fees will update once it arrives.",
         "confirm": "Confirm",
         "disclaimer": "With {{provider}}, a third-party energy provider, fees are paid in {{feeCurrency}}.",
-        "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee."
+        "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee.",
+        "quoteUnavailable": "We can't get a price for this fee option right now. Choose another one to continue."
       },
       "sponsoredRentSignature": {
         "title": "Approve network fees sponsoring",
@@ -8248,6 +8255,14 @@
     "voteTarget": {
       "abstain": "Always Abstain",
       "noConfidence": "Always No Confidence"
+    },
+    "voteDelegation": {
+      "title": "Vote delegation",
+      "empty": "Delegate your vote to a DRep to take part in Cardano governance. Your ADA stays in your account.",
+      "howItWorks": "How vote delegation works",
+      "openDRep": "View DRep on explorer",
+      "abstainDescription": "Abstains on every governance action",
+      "noConfidenceDescription": "Votes No, except Yes on no-confidence"
     },
     "info": {
       "balanceDoesNotIncludeRewards": {
@@ -13116,6 +13131,20 @@
     "error": {
       "title": "Failed to install {{appName}}",
       "description": "Something went wrong during installation. Please try again."
+    }
+  },
+  "avatar": {
+    "editLabel": "Edit your avatar",
+    "picker": {
+      "title": "Choose your icon",
+      "caption": "Icons designed by Susan Kare for Ledger",
+      "apply": "Apply",
+      "previewAlt": "Avatar preview",
+      "iconsLabel": "Avatar icons",
+      "colorsLabel": "Avatar colours",
+      "loading": "Loading the icons…",
+      "error": "The icons could not be loaded",
+      "retry": "Try again"
     }
   },
   "myWallet": {

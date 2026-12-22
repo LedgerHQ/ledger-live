@@ -10,6 +10,7 @@ import BigNumber from "bignumber.js";
 
 import { APINetworkInfo, APITransaction } from "./api/api-types";
 import { getDelegationInfo } from "./api/getDelegationInfo";
+import { fetchDRepList } from "./api/getDReps";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
@@ -24,7 +25,7 @@ import {
   PaymentCredential,
 } from "./types";
 import { getAccountStakeCredential } from "./logic";
-import { createMockContext } from "./fixtures/config";
+import { cardanoCoinConfig, createMockContext } from "./fixtures/config";
 import { getCardanoAccountFixture } from "./fixtures/accounts";
 import { getProtocolParamsFixture } from "./fixtures/protocolParams";
 import { fromCardanoResourceRaw, toCardanoResourceRaw } from "./serialization";
@@ -33,6 +34,7 @@ jest.mock("./buildSubAccounts");
 jest.mock("./api/getTransactions");
 jest.mock("./api/getNetworkInfo");
 jest.mock("./api/getDelegationInfo");
+jest.mock("./api/getDReps");
 
 const makeTx = (fields: Partial<APITransaction>): APITransaction => ({
   hash: "tx",
@@ -61,6 +63,15 @@ const syncedAccountWithPhantomOutput = async (
       utxoModelVersion,
     },
   }) as unknown as CardanoAccount;
+
+const shapeWithRange = (
+  signerContext: SignerContext<CardanoSigner>,
+  keychainObservableRange: number,
+) =>
+  makeGetAccountShape(
+    signerContext,
+    createMockContext(() => ({ ...cardanoCoinConfig, keychainObservableRange })),
+  );
 
 describe("makeGetAccountShape", () => {
   let signerContext: SignerContext<CardanoSigner>;
@@ -234,6 +245,58 @@ describe("makeGetAccountShape", () => {
       expect(result.cardanoResources?.delegation?.dRepHex).toEqual("dRepHex");
       expect(result.cardanoResources?.delegation?.rewards).toEqual(new BigNumber(10));
     });
+
+    describe("delegation to a DRep", () => {
+      const dRepHex = "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab";
+      const dRepEntry = (retired: string | null) => ({
+        hex: dRepHex,
+        deposit: "500000000",
+        eActive: 674,
+        active: null,
+        retired,
+        registered: null,
+        meta: null,
+      });
+
+      beforeEach(() => {
+        getTransactionsMock.mockResolvedValue({
+          blockHeight: 0,
+          transactions: [],
+          externalCredentials: [{ isUsed: false, key: "0", path: {} } as PaymentCredential],
+          internalCredentials: [],
+        });
+        getDelegationInfoMock.mockResolvedValue({
+          rewards: new BigNumber(0),
+          dRepHex,
+          dRepName: "Army of Spies",
+        } as CardanoDelegation);
+      });
+
+      it("stores the name from the delegation and the retirement from the DRep lookup", async () => {
+        jest.mocked(fetchDRepList).mockResolvedValue({
+          count: 1,
+          pageNo: 1,
+          limit: 50,
+          dRepList: [dRepEntry("2025-08-19T02:26:43.000Z")],
+        });
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(result.cardanoResources?.delegation).toMatchObject({
+          dRepName: "Army of Spies",
+          dRepRetired: true,
+        });
+      });
+
+      it("completes the sync with the retirement unknown when the DRep lookup fails", async () => {
+        jest.mocked(fetchDRepList).mockRejectedValue(new Error("boom"));
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(result.cardanoResources?.delegation).toMatchObject({ dRepName: "Army of Spies" });
+        expect(result.cardanoResources?.delegation).not.toHaveProperty("dRepRetired");
+      });
+    });
   });
 
   describe("stored utxos", () => {
@@ -362,6 +425,86 @@ describe("makeGetAccountShape", () => {
       const result = await shape(accountShapeInfo, { paginationConfig: {} });
 
       expect(result.cardanoResources?.utxos.map(u => `${u.hash}#${u.index}`)).toEqual(["tx#1"]);
+    });
+
+    const syncAccount = async (
+      accountShape: GetAccountShape<CardanoAccount>,
+      initialAccount: CardanoAccount,
+    ) => {
+      getTransactionsMock.mockResolvedValue({ ...credentials, transactions: [] });
+      accountShapeInfo.initialAccount = initialAccount;
+      const result = await accountShape(accountShapeInfo, { paginationConfig: {} });
+      return { result, syncFromBlockHeight: getTransactionsMock.mock.calls.at(-1)?.[4] };
+    };
+
+    describe("gap limit", () => {
+      it("keeps the sync hash unchanged with the default gap limit", async () => {
+        const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+
+        const { result, syncFromBlockHeight } = await syncAccount(shape, account);
+
+        expect(result.syncHash).toBe(await getSyncHash("cardano", undefined));
+        expect(syncFromBlockHeight).toBe(911);
+      });
+
+      it("adds a custom gap limit to the sync hash", async () => {
+        const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+
+        const { result } = await syncAccount(shapeWithRange(signerContext, 30), account);
+
+        expect(result.syncHash).toBe(`${await getSyncHash("cardano", undefined)}:30`);
+      });
+
+      it("resynchronises from the first block when the gap limit changes", async () => {
+        const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+        const customShape = shapeWithRange(signerContext, 30);
+        const first = await syncAccount(customShape, account);
+        const syncedWithThirty = { ...account, syncHash: first.result.syncHash } as CardanoAccount;
+
+        const unchanged = await syncAccount(customShape, syncedWithThirty);
+        const changed = await syncAccount(shapeWithRange(signerContext, 40), syncedWithThirty);
+
+        expect({
+          first: first.syncFromBlockHeight,
+          unchanged: unchanged.syncFromBlockHeight,
+          changed: changed.syncFromBlockHeight,
+        }).toEqual({ first: 0, unchanged: 911, changed: 0 });
+      });
+
+      it("replaces a stored operation whose type changes once the payment is owned", async () => {
+        const account = {
+          operations: [
+            { id: "paid-OUT", hash: "paid", blockHeight: 5, date: new Date(2026, 0, 1) },
+          ] as Operation[],
+          cardanoResources: { utxos: [], utxoModelVersion: CARDANO_UTXO_MODEL_VERSION },
+        } as unknown as CardanoAccount;
+        getTransactionsMock.mockResolvedValue({
+          externalCredentials: [{ path: { index: 0 } as BipPath, isUsed: false, key: "key" }],
+          internalCredentials: [],
+          blockHeight: 1000,
+          transactions: [makeTx({ hash: "paid", blockHeight: 5, outputs: [ownOutput("10")] })],
+        });
+        accountShapeInfo.initialAccount = account;
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(result.operations?.map(({ hash, type }) => ({ hash, type }))).toEqual([
+          { hash: "paid", type: "IN" },
+        ]);
+      });
+
+      it("resynchronises from the first block when the gap limit returns to the default", async () => {
+        const account = await syncedAccountWithPhantomOutput(CARDANO_UTXO_MODEL_VERSION);
+        const syncedWithThirty = {
+          ...account,
+          syncHash: `${await getSyncHash("cardano", undefined)}:30`,
+        } as CardanoAccount;
+
+        const { result, syncFromBlockHeight } = await syncAccount(shape, syncedWithThirty);
+
+        expect(result.syncHash).toBe(await getSyncHash("cardano", undefined));
+        expect(syncFromBlockHeight).toBe(0);
+      });
     });
 
     describe("rebuild of utxos stored by an older model", () => {

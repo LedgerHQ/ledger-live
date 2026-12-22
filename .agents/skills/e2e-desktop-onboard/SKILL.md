@@ -53,7 +53,7 @@ The version is what matters, not how Node or pnpm were installed. If versions dr
 
 - Docker: Install Docker Desktop from https://www.docker.com/products/docker-desktop/
 - Docker not running: Open Docker Desktop and wait for it to start
-- Mise: `curl https://mise.run | sh` then `mise install` from repo root
+- Mise: ask the user to install it ([mise docs](https://mise.jdx.dev/getting-started.html)), then run `mise install` from repo root
 
 **Do not proceed to Phase 2 until all relevant FAIL-level checks are resolved.** WARN-only results (Node/pnpm minor/patch drift versus `mise.toml`) should be surfaced but must not block progression.
 

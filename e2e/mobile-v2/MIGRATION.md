@@ -1,4 +1,4 @@
-<!-- baseline-sha: 74bbe4c1e41e2256064fc9f5d3627a1ae33c1d31 -->
+<!-- baseline-sha: 7ea0b14765e8bd5c863c51f20d4394137c2f25ad -->
 
 # Detox to WDIO migration report
 
@@ -6,10 +6,10 @@
 
 | | |
 | --- | --- |
-| Generated | 2026-12-10T13:49:07.040Z |
-| Commit | `74bbe4c1e41e2256064fc9f5d3627a1ae33c1d31` |
+| Generated | 2026-12-18T15:53:52Z |
+| Commit | `7ea0b14765e8bd5c863c51f20d4394137c2f25ad` |
 | Uncommitted changes | none |
-| Check | Narrowed check (changes since 962d103a05) |
+| Check | Full check (the skill changed since 74bbe4c1e4, and helpers, config and utils changed) |
 | Detox suite | `e2e/mobile` |
 | WDIO suite | `e2e/mobile-v2` |
 
@@ -17,45 +17,34 @@
 
 | Status | Specs |
 | --- | ---: |
-| pending | 252 |
+| pending | 257 |
 | in sync | 0 |
-| out of sync | 14 |
-| **total** | **266** |
+| out of sync | 17 |
+| **total** | **274** |
 
 | Area | pending | in sync | out of sync |
 | --- | ---: | ---: | ---: |
 | (root) | 5 |  |  |
 | account | 1 |  |  |
-| addAccount | 20 |  |  |
+| addAccount | 19 |  | 1 |
 | borrow | 2 |  |  |
 | buySell | 7 |  |  |
 | contacts | 4 |  |  |
 | delegate | 17 |  |  |
-| deleteAccount | 1 |  |  |
+| deleteAccount |  |  | 1 |
 | deposit | 3 |  |  |
 | earn | 20 |  |  |
 | ledgerSync | 11 |  |  |
-| onboarding | 15 |  |  |
+| myLedger | 1 |  |  |
+| onboarding | 17 |  |  |
 | portfolio | 1 |  |  |
 | postOnboarding | 1 |  |  |
-| send | 22 |  |  |
-| send/newSendFlow | 12 |  |  |
-| send/newSendFlowContacts | 2 |  |  |
-| send/newSendMemo | 4 |  |  |
-| send/sendInvalid | 9 |  |  |
-| send/sendValidAddress | 11 |  |  |
-| settings | 8 |  |  |
+| send | 61 |  |  |
+| settings | 11 |  | 1 |
 | stake | 5 |  |  |
-| subAccount | 1 |  |  |
-| subAccount/addSubAccountWithoutParent | 8 |  |  |
-| subAccount/splTokensErrorMessages | 3 |  |  |
-| swap | 4 |  | 14 |
-| swap/otherTestCases | 21 |  |  |
-| swap/otherTestCases/tooLowAmountForQuoteSwaps | 1 |  |  |
-| swap/tokenApprovalFlow | 2 |  |  |
-| verifyAddress | 15 |  |  |
-| verifyAddress/newReceiveFlow | 5 |  |  |
-| verifyAddress/receivePerTest | 3 |  |  |
+| subAccount | 12 |  |  |
+| swap | 28 |  | 14 |
+| verifyAddress | 23 |  |  |
 | wallet40Q2 | 8 |  |  |
 
 ## Specs
@@ -76,7 +65,7 @@
 | `addAccount/addAccountBABY.spec.ts` | — | addAccount | B2CQA-6629 | pending |
 | `addAccount/addAccountBASE.spec.ts` | — | addAccount | B2CQA-4226 | pending |
 | `addAccount/addAccountBCH.spec.ts` | — | addAccount | B2CQA-2498 | pending |
-| `addAccount/addAccountBTC.spec.ts` | — | addAccount | B2CQA-2499 | pending |
+| `addAccount/addAccountBTC.spec.ts` | `addAccount/addAccountBTC.spec.ts` | addAccount | B2CQA-2499 | out of sync |
 | `addAccount/addAccountDOT.spec.ts` | — | addAccount | B2CQA-2504 | pending |
 | `addAccount/addAccountETC.spec.ts` | — | addAccount | B2CQA-2502 | pending |
 | `addAccount/addAccountETH.spec.ts` | — | addAccount | B2CQA-2503 | pending |
@@ -118,24 +107,24 @@
 | `delegate/undelegateMINA.spec.ts` | — | delegate | B2CQA-6628 | pending |
 | `delegate/undelegateSUI.spec.ts` | — | delegate | B2CQA-387 | pending |
 | `delegate/voteCELO.spec.ts` | — | delegate | B2CQA-201 | pending |
-| `deleteAccount/deleteAccountETH.spec.ts` | — | deleteAccount | B2CQA-2551 | pending |
+| `deleteAccount/deleteAccountETH.spec.ts` | `deleteAccount/deleteAccountETH.spec.ts` | deleteAccount | B2CQA-2551 | out of sync |
 | `deposit/selectCryptoNetworkWithoutAccount_ETH_1.spec.ts` | — | deposit | B2CQA-1855 | pending |
 | `deposit/selectCryptoNetworkWithoutAccount_USDT_1.spec.ts` | — | deposit | B2CQA-1855 | pending |
 | `deposit/selectCryptoWithoutNetworkAndAccount_BTC_NATIVE_SEGWIT_1.spec.ts` | — | deposit | B2CQA-1854 | pending |
-| `earn/earnInlineAddAccount_depositV2.spec.ts` | — | earn | B2CQA-3001 | pending |
 | `earn/earnInlineAddAccount.spec.ts` | — | earn | B2CQA-3001 | pending |
-| `earn/earnV2_coldStart_ATOM_2.spec.ts` | — | earn | B2CQA-4719 | pending |
-| `earn/earnV2_coldStart_depositV2_ETH_2.spec.ts` | — | earn | B2CQA-4640 | pending |
-| `earn/earnV2_coldStart_ETH_2.spec.ts` | — | earn | B2CQA-4640 | pending |
+| `earn/earnInlineAddAccount_depositV2.spec.ts` | — | earn | B2CQA-3001 | pending |
 | `earn/earnV2_CTA_nativeStaking_SOL_2.spec.ts` | — | earn | B2CQA-4643 | pending |
-| `earn/earnV2_CTA_partnerDapp_depositV2_ETH_KILN.spec.ts` | — | earn | B2CQA-4724 | pending |
-| `earn/earnV2_CTA_partnerDapp_depositV2_ETH_LIDO.spec.ts` | — | earn | B2CQA-4644, B2CQA-4722 | pending |
-| `earn/earnV2_CTA_partnerDapp_depositV2_ETH_STADER_LABS.spec.ts` | — | earn | B2CQA-4723 | pending |
 | `earn/earnV2_CTA_partnerDapp_ETH_KILN.spec.ts` | — | earn | B2CQA-4724 | pending |
 | `earn/earnV2_CTA_partnerDapp_ETH_LIDO.spec.ts` | — | earn | B2CQA-4644, B2CQA-4722 | pending |
 | `earn/earnV2_CTA_partnerDapp_ETH_STADER_LABS.spec.ts` | — | earn | B2CQA-4723 | pending |
-| `earn/earnV2_CTA_scyStaking_depositV2_USDT.spec.ts` | — | earn | B2CQA-4645 | pending |
+| `earn/earnV2_CTA_partnerDapp_depositV2_ETH_KILN.spec.ts` | — | earn | B2CQA-4724 | pending |
+| `earn/earnV2_CTA_partnerDapp_depositV2_ETH_LIDO.spec.ts` | — | earn | B2CQA-4644, B2CQA-4722 | pending |
+| `earn/earnV2_CTA_partnerDapp_depositV2_ETH_STADER_LABS.spec.ts` | — | earn | B2CQA-4723 | pending |
 | `earn/earnV2_CTA_scyStaking_USDT.spec.ts` | — | earn | B2CQA-4645 | pending |
+| `earn/earnV2_CTA_scyStaking_depositV2_USDT.spec.ts` | — | earn | B2CQA-4645 | pending |
+| `earn/earnV2_coldStart_ATOM_2.spec.ts` | — | earn | B2CQA-4719 | pending |
+| `earn/earnV2_coldStart_ETH_2.spec.ts` | — | earn | B2CQA-4640 | pending |
+| `earn/earnV2_coldStart_depositV2_ETH_2.spec.ts` | — | earn | B2CQA-4640 | pending |
 | `earn/earnV2_depositV2_swapRedirect.spec.ts` | — | earn | B2CQA-6692 | pending |
 | `earn/earnV2_hotStart_ATOM_1.spec.ts` | — | earn | B2CQA-4721, B2CQA-4726 | pending |
 | `earn/earnV2_hotStart_NEAR_1.spec.ts` | — | earn | B2CQA-4720, B2CQA-4725 | pending |
@@ -153,15 +142,18 @@
 | `ledgerSync/ledgerSyncDeleteInstanceDie.spec.ts` | — | ledgerSync | B2CQA-2297 | pending |
 | `ledgerSync/ledgerSyncRenameAccount.spec.ts` | — | ledgerSync | B2CQA-2302 | pending |
 | `ledgerSync/ledgerSyncSettingsEntryPoint.spec.ts` | — | ledgerSync | B2CQA-2292 | pending |
-| `onboarding/seededDevice.acceptOsUpdate.spec.ts` | — | onboarding | B2CQA-6956 | pending |
+| `myLedger/buyNow.spec.ts` | — | myLedger | B2CQA-2357 | pending |
 | `onboarding/seededDevice.noSyncOffer.spec.ts` | — | onboarding | B2CQA-6952 | pending |
 | `onboarding/seededDevice.quitBeforeChecks.spec.ts` | — | onboarding | B2CQA-6953 | pending |
 | `onboarding/seededDevice.quitSyncOffer.spec.ts` | — | onboarding | B2CQA-6954 | pending |
 | `onboarding/seededDevice.skipOsUpdate.spec.ts` | — | onboarding | B2CQA-6955 | pending |
+| `onboarding/seededDevice.skipOsUpdateAfterLeaving.spec.ts` | — | onboarding | B2CQA-6955 | pending |
 | `onboarding/seededDevice.skipSyncAtFirstLaunch.spec.ts` | — | onboarding | B2CQA-6946 | pending |
 | `onboarding/seededDevice.skipSyncFromOnboardedInstance.spec.ts` | — | onboarding | B2CQA-6951 | pending |
+| `onboarding/unseededDevice.acceptRecover.spec.ts` | — | onboarding | B2CQA-5069 | pending |
 | `onboarding/unseededDevice.counterfeitWarning.spec.ts` | — | onboarding | B2CQA-6981 | pending |
 | `onboarding/unseededDevice.newSeed.spec.ts` | — | onboarding | B2CQA-6970 | pending |
+| `onboarding/unseededDevice.openRecoverToRestore.spec.ts` | — | onboarding | B2CQA-7172 | pending |
 | `onboarding/unseededDevice.quitSyncOffer.spec.ts` | — | onboarding | B2CQA-6972 | pending |
 | `onboarding/unseededDevice.remindRecoverLater.spec.ts` | — | onboarding | B2CQA-6973 | pending |
 | `onboarding/unseededDevice.restorePhrase.spec.ts` | — | onboarding | B2CQA-6975 | pending |
@@ -170,6 +162,25 @@
 | `onboarding/unseededDevice.skipSync.spec.ts` | — | onboarding | B2CQA-6971 | pending |
 | `portfolio/portfolioChartAndAssets.spec.ts` | — | portfolio | B2CQA-927, B2CQA-928 | pending |
 | `postOnboarding/postOnboardingHubFlow.spec.ts` | — | postOnboarding | B2CQA-6545 | pending |
+| `send/newSendFlow/sendALEO.spec.ts` | — | send | B2CQA-6703 | pending |
+| `send/newSendFlow/sendALGO_USDT.spec.ts` | — | send | B2CQA-6111 | pending |
+| `send/newSendFlow/sendATOM.spec.ts` | — | send | B2CQA-2814 | pending |
+| `send/newSendFlow/sendBASE_AERODROME.spec.ts` | — | send | B2CQA-6111 | pending |
+| `send/newSendFlow/sendDOT.spec.ts` | — | send | B2CQA-2809 | pending |
+| `send/newSendFlow/sendETH_USDT.spec.ts` | — | send | B2CQA-6111 | pending |
+| `send/newSendFlow/sendSOL_GIGA.spec.ts` | — | send | B2CQA-6111 | pending |
+| `send/newSendFlow/sendTRX_USDT.spec.ts` | — | send | B2CQA-6111 | pending |
+| `send/newSendFlow/sendTRX_USDT_sponsored.spec.ts` | — | send | B2CQA-6705 | pending |
+| `send/newSendFlow/sendTRX_USDT_sponsored_deliveryTimeout.spec.ts` | — | send | B2CQA-6707 | pending |
+| `send/newSendFlow/sendTRX_USDT_sponsored_insufficientUsdt.spec.ts` | — | send | B2CQA-6706 | pending |
+| `send/newSendFlow/sendTRX_USDT_sponsored_priceRose.spec.ts` | — | send | B2CQA-6708 | pending |
+| `send/newSendFlow/sendXLM_USDC.spec.ts` | — | send | B2CQA-6111 | pending |
+| `send/newSendFlowContacts/sendETH.spec.ts` | — | send | B2CQA-6548, B2CQA-6549, B2CQA-6550 | pending |
+| `send/newSendFlowContacts/sendTRX.spec.ts` | — | send | B2CQA-6548, B2CQA-6549, B2CQA-6550 | pending |
+| `send/newSendMemo/newSendMemoATOM.spec.ts` | — | send | B2CQA-6039 | pending |
+| `send/newSendMemo/newSendMemoSOL.spec.ts` | — | send | B2CQA-6040 | pending |
+| `send/newSendMemo/newSendMemoXLM.spec.ts` | — | send | B2CQA-6038 | pending |
+| `send/newSendMemo/newSendMemoXRP.spec.ts` | — | send | B2CQA-6037 | pending |
 | `send/sendADA.spec.ts` | — | send | B2CQA-2815 | pending |
 | `send/sendALGO.spec.ts` | — | send | B2CQA-2810 | pending |
 | `send/sendAPTOS.spec.ts` | — | send | B2CQA-2920 | pending |
@@ -182,6 +193,15 @@
 | `send/sendETH.spec.ts` | — | send | B2CQA-2574 | pending |
 | `send/sendHBAR.spec.ts` | — | send | B2CQA-4285 | pending |
 | `send/sendICP.spec.ts` | — | send | B2CQA-4742 | pending |
+| `send/sendInvalid/sendInvalidAddressALGO_USDT.spec.ts` | — | send | B2CQA-2702 | pending |
+| `send/sendInvalid/sendInvalidAddressETH.spec.ts` | — | send | B2CQA-2709 | pending |
+| `send/sendInvalid/sendInvalidAmountDOT2.spec.ts` | — | send | B2CQA-2570 | pending |
+| `send/sendInvalid/sendInvalidAmountETH3.spec.ts` | — | send | B2CQA-2572 | pending |
+| `send/sendInvalid/sendInvalidAmountXRP.spec.ts` | — | send | B2CQA-2571 | pending |
+| `send/sendInvalid/sendInvalidTokenAmountBSC_BUSD.spec.ts` | — | send | B2CQA-2700 | pending |
+| `send/sendInvalid/sendInvalidTokenAmountETH_USDT.spec.ts` | — | send | B2CQA-2701 | pending |
+| `send/sendInvalid/sendInvalidTokenAmountETH_USDT_2.spec.ts` | — | send | B2CQA-3043 | pending |
+| `send/sendInvalid/sendInvalidTokenAmountSOL_GIGA_4.spec.ts` | — | send | B2CQA-3058 | pending |
 | `send/sendKASPA.spec.ts` | — | send | B2CQA-3840 | pending |
 | `send/sendMINA.spec.ts` | — | send | B2CQA-4778 | pending |
 | `send/sendPOL.spec.ts` | — | send | B2CQA-2807 | pending |
@@ -189,53 +209,30 @@
 | `send/sendSUI.spec.ts` | — | send | B2CQA-3802 | pending |
 | `send/sendTRX.spec.ts` | — | send | B2CQA-2812 | pending |
 | `send/sendVET.spec.ts` | — | send | B2CQA-4247 | pending |
+| `send/sendValidAddress/sendENS_ETH.spec.ts` | — | send | B2CQA-2202 | pending |
+| `send/sendValidAddress/sendMAX_ETH.spec.ts` | — | send | B2CQA-6124 | pending |
+| `send/sendValidAddress/sendValidAddressATOM.spec.ts` | — | send | B2CQA-2720 | pending |
+| `send/sendValidAddress/sendValidAddressBTC_LEGACY.spec.ts` | — | send | B2CQA-2722 | pending |
+| `send/sendValidAddress/sendValidAddressBTC_NATIVE_SEGWIT.spec.ts` | — | send | B2CQA-2724 | pending |
+| `send/sendValidAddress/sendValidAddressBTC_SEGWIT.spec.ts` | — | send | B2CQA-2723 | pending |
+| `send/sendValidAddress/sendValidAddressBTC_TAPROOT.spec.ts` | — | send | B2CQA-2725 | pending |
+| `send/sendValidAddress/sendValidAddressETH.spec.ts` | — | send | B2CQA-2714 | pending |
+| `send/sendValidAddress/sendValidAddressETH_USDT.spec.ts` | — | send | B2CQA-2703 | pending |
+| `send/sendValidAddress/sendValidAddressXRP.spec.ts` | — | send | B2CQA-2718 | pending |
+| `send/sendValidAddress/sendValidAddressXRP2.spec.ts` | — | send | B2CQA-2719 | pending |
 | `send/sendXLM.spec.ts` | — | send | B2CQA-2813 | pending |
 | `send/sendXRP.spec.ts` | — | send | B2CQA-2816 | pending |
 | `send/sendZEC.spec.ts` | — | send | B2CQA-4299 | pending |
-| `send/newSendFlow/sendALGO_USDT.spec.ts` | — | send/newSendFlow | B2CQA-6111 | pending |
-| `send/newSendFlow/sendATOM.spec.ts` | — | send/newSendFlow | B2CQA-2814 | pending |
-| `send/newSendFlow/sendBASE_AERODROME.spec.ts` | — | send/newSendFlow | B2CQA-6111 | pending |
-| `send/newSendFlow/sendDOT.spec.ts` | — | send/newSendFlow | B2CQA-2809 | pending |
-| `send/newSendFlow/sendETH_USDT.spec.ts` | — | send/newSendFlow | B2CQA-6111 | pending |
-| `send/newSendFlow/sendSOL_GIGA.spec.ts` | — | send/newSendFlow | B2CQA-6111 | pending |
-| `send/newSendFlow/sendTRX_USDT_sponsored_deliveryTimeout.spec.ts` | — | send/newSendFlow | B2CQA-6707 | pending |
-| `send/newSendFlow/sendTRX_USDT_sponsored_insufficientUsdt.spec.ts` | — | send/newSendFlow | B2CQA-6706 | pending |
-| `send/newSendFlow/sendTRX_USDT_sponsored_priceRose.spec.ts` | — | send/newSendFlow | B2CQA-6708 | pending |
-| `send/newSendFlow/sendTRX_USDT_sponsored.spec.ts` | — | send/newSendFlow | B2CQA-6705 | pending |
-| `send/newSendFlow/sendTRX_USDT.spec.ts` | — | send/newSendFlow | B2CQA-6111 | pending |
-| `send/newSendFlow/sendXLM_USDC.spec.ts` | — | send/newSendFlow | B2CQA-6111 | pending |
-| `send/newSendFlowContacts/sendETH.spec.ts` | — | send/newSendFlowContacts | B2CQA-6548, B2CQA-6549, B2CQA-6550 | pending |
-| `send/newSendFlowContacts/sendTRX.spec.ts` | — | send/newSendFlowContacts | B2CQA-6548, B2CQA-6549, B2CQA-6550 | pending |
-| `send/newSendMemo/newSendMemoATOM.spec.ts` | — | send/newSendMemo | B2CQA-6039 | pending |
-| `send/newSendMemo/newSendMemoSOL.spec.ts` | — | send/newSendMemo | B2CQA-6040 | pending |
-| `send/newSendMemo/newSendMemoXLM.spec.ts` | — | send/newSendMemo | B2CQA-6038 | pending |
-| `send/newSendMemo/newSendMemoXRP.spec.ts` | — | send/newSendMemo | B2CQA-6037 | pending |
-| `send/sendInvalid/sendInvalidAddressALGO_USDT.spec.ts` | — | send/sendInvalid | B2CQA-2702 | pending |
-| `send/sendInvalid/sendInvalidAddressETH.spec.ts` | — | send/sendInvalid | B2CQA-2709 | pending |
-| `send/sendInvalid/sendInvalidAmountDOT2.spec.ts` | — | send/sendInvalid | B2CQA-2570 | pending |
-| `send/sendInvalid/sendInvalidAmountETH3.spec.ts` | — | send/sendInvalid | B2CQA-2572 | pending |
-| `send/sendInvalid/sendInvalidAmountXRP.spec.ts` | — | send/sendInvalid | B2CQA-2571 | pending |
-| `send/sendInvalid/sendInvalidTokenAmountBSC_BUSD.spec.ts` | — | send/sendInvalid | B2CQA-2700 | pending |
-| `send/sendInvalid/sendInvalidTokenAmountETH_USDT_2.spec.ts` | — | send/sendInvalid | B2CQA-3043 | pending |
-| `send/sendInvalid/sendInvalidTokenAmountETH_USDT.spec.ts` | — | send/sendInvalid | B2CQA-2701 | pending |
-| `send/sendInvalid/sendInvalidTokenAmountSOL_GIGA_4.spec.ts` | — | send/sendInvalid | B2CQA-3058 | pending |
-| `send/sendValidAddress/sendENS_ETH.spec.ts` | — | send/sendValidAddress | B2CQA-2202 | pending |
-| `send/sendValidAddress/sendMAX_ETH.spec.ts` | — | send/sendValidAddress | B2CQA-6124 | pending |
-| `send/sendValidAddress/sendValidAddressATOM.spec.ts` | — | send/sendValidAddress | B2CQA-2720 | pending |
-| `send/sendValidAddress/sendValidAddressBTC_LEGACY.spec.ts` | — | send/sendValidAddress | B2CQA-2722 | pending |
-| `send/sendValidAddress/sendValidAddressBTC_NATIVE_SEGWIT.spec.ts` | — | send/sendValidAddress | B2CQA-2724 | pending |
-| `send/sendValidAddress/sendValidAddressBTC_SEGWIT.spec.ts` | — | send/sendValidAddress | B2CQA-2723 | pending |
-| `send/sendValidAddress/sendValidAddressBTC_TAPROOT.spec.ts` | — | send/sendValidAddress | B2CQA-2725 | pending |
-| `send/sendValidAddress/sendValidAddressETH_USDT.spec.ts` | — | send/sendValidAddress | B2CQA-2703 | pending |
-| `send/sendValidAddress/sendValidAddressETH.spec.ts` | — | send/sendValidAddress | B2CQA-2714 | pending |
-| `send/sendValidAddress/sendValidAddressXRP.spec.ts` | — | send/sendValidAddress | B2CQA-2718 | pending |
-| `send/sendValidAddress/sendValidAddressXRP2.spec.ts` | — | send/sendValidAddress | B2CQA-2719 | pending |
+| `settings/newSettingsAboutFeedback.spec.ts` | — | settings | B2CQA-7076, B2CQA-7078 | pending |
+| `settings/newSettingsAssetPrivacyAbout.spec.ts` | — | settings | B2CQA-7068, B2CQA-7070, B2CQA-7077 | pending |
+| `settings/newSettingsGeneral.spec.ts` | — | settings | B2CQA-7067 | pending |
+| `settings/newSettingsSecurityAndHelp.spec.ts` | — | settings | B2CQA-7069, B2CQA-7071 | pending |
 | `settings/passwordIncorrect.spec.ts` | — | settings | B2CQA-2343 | pending |
 | `settings/passwordIncorrectRevamp.spec.ts` | — | settings | B2CQA-2343 | pending |
 | `settings/passwordUnlock.spec.ts` | — | settings | B2CQA-1763 | pending |
 | `settings/passwordUnlockRevamp.spec.ts` | — | settings | B2CQA-1763 | pending |
 | `settings/userCanAccessLedgerSupport.spec.ts` | — | settings | B2CQA-820 | pending |
-| `settings/userCanExportLogs.spec.ts` | — | settings | B2CQA-2074 | pending |
+| `settings/userCanExportLogs.spec.ts` | `settings/userCanExportLogs.spec.ts` | settings | B2CQA-2074 | out of sync |
 | `settings/userCanSelectCounterValueToDisplayAmountInLedgerLive.spec.ts` | — | settings | B2CQA-804 | pending |
 | `settings/userClearApplicationCache.spec.ts` | — | settings | B2CQA-826 | pending |
 | `stake/changeValidatorBlockedTEZOS.spec.ts` | — | stake | B2CQA-5919 | pending |
@@ -243,20 +240,42 @@
 | `stake/endDelegationBlockedTEZOS.spec.ts` | — | stake | B2CQA-5921 | pending |
 | `stake/stakeTEZOS.spec.ts` | — | stake | B2CQA-5917 | pending |
 | `stake/unstakeTEZOS.spec.ts` | — | stake | B2CQA-5918 | pending |
+| `subAccount/addSubAccountWithoutParent/addSubAccountALGO_USDT.spec.ts` | — | subAccount | B2CQA-2575 | pending |
+| `subAccount/addSubAccountWithoutParent/addSubAccountBSC_BUSD.spec.ts` | — | subAccount | B2CQA-2576 | pending |
+| `subAccount/addSubAccountWithoutParent/addSubAccountETH_LIDO.spec.ts` | — | subAccount | B2CQA-2491 | pending |
+| `subAccount/addSubAccountWithoutParent/addSubAccountETH_USDT.spec.ts` | — | subAccount | B2CQA-2577 | pending |
+| `subAccount/addSubAccountWithoutParent/addSubAccountPOL_DAI.spec.ts` | — | subAccount | B2CQA-2578 | pending |
+| `subAccount/addSubAccountWithoutParent/addSubAccountSUI_USDC.spec.ts` | — | subAccount | B2CQA-3904 | pending |
+| `subAccount/addSubAccountWithoutParent/addSubAccountTRX_USDT.spec.ts` | — | subAccount | B2CQA-2580 | pending |
+| `subAccount/addSubAccountWithoutParent/addSubAccountXLM_USDC.spec.ts` | — | subAccount | B2CQA-2579 | pending |
+| `subAccount/splTokensErrorMessages/transactionsAddressInvalid_GIGAtoWIF.spec.ts` | — | subAccount | B2CQA-3083 | pending |
+| `subAccount/splTokensErrorMessages/transactionsAddressInvalid_SOLtoGIGA.spec.ts` | — | subAccount | B2CQA-3084 | pending |
+| `subAccount/splTokensErrorMessages/transactionsAddressValid.spec.ts` | — | subAccount | B2CQA-3082 | pending |
 | `subAccount/subAccountGIGA.spec.ts` | — | subAccount | B2CQA-3055 | pending |
-| `subAccount/addSubAccountWithoutParent/addSubAccountALGO_USDT.spec.ts` | — | subAccount/addSubAccountWithoutParent | B2CQA-2575 | pending |
-| `subAccount/addSubAccountWithoutParent/addSubAccountBSC_BUSD.spec.ts` | — | subAccount/addSubAccountWithoutParent | B2CQA-2576 | pending |
-| `subAccount/addSubAccountWithoutParent/addSubAccountETH_LIDO.spec.ts` | — | subAccount/addSubAccountWithoutParent | B2CQA-2491 | pending |
-| `subAccount/addSubAccountWithoutParent/addSubAccountETH_USDT.spec.ts` | — | subAccount/addSubAccountWithoutParent | B2CQA-2577 | pending |
-| `subAccount/addSubAccountWithoutParent/addSubAccountPOL_DAI.spec.ts` | — | subAccount/addSubAccountWithoutParent | B2CQA-2578 | pending |
-| `subAccount/addSubAccountWithoutParent/addSubAccountSUI_USDC.spec.ts` | — | subAccount/addSubAccountWithoutParent | B2CQA-3904 | pending |
-| `subAccount/addSubAccountWithoutParent/addSubAccountTRX_USDT.spec.ts` | — | subAccount/addSubAccountWithoutParent | B2CQA-2580 | pending |
-| `subAccount/addSubAccountWithoutParent/addSubAccountXLM_USDC.spec.ts` | — | subAccount/addSubAccountWithoutParent | B2CQA-2579 | pending |
-| `subAccount/splTokensErrorMessages/transactionsAddressInvalid_GIGAtoWIF.spec.ts` | — | subAccount/splTokensErrorMessages | B2CQA-3083 | pending |
-| `subAccount/splTokensErrorMessages/transactionsAddressInvalid_SOLtoGIGA.spec.ts` | — | subAccount/splTokensErrorMessages | B2CQA-3084 | pending |
-| `subAccount/splTokensErrorMessages/transactionsAddressValid.spec.ts` | — | subAccount/splTokensErrorMessages | B2CQA-3082 | pending |
-| `swap/swapBTC_NATIVE_SEGWIT_ETH_USDT.spec.ts` | `swapBTC_NATIVE_SEGWIT_ETH_USDT.spec.ts` | swap | B2CQA-2746 | out of sync |
+| `swap/otherTestCases/swapCheckProviderOKX.spec.ts` | — | swap | B2CQA-4728 | pending |
+| `swap/otherTestCases/swapCheckProviderOneInch.spec.ts` | — | swap | B2CQA-3120 | pending |
+| `swap/otherTestCases/swapDeeplinks.spec.ts` | — | swap | B2CQA-4152 | pending |
+| `swap/otherTestCases/swapDiscreetMode.spec.ts` | — | swap | B2CQA-2457 | pending |
+| `swap/otherTestCases/swapEntryPoints.spec.ts` | — | swap | B2CQA-2784, B2CQA-3079 | pending |
+| `swap/otherTestCases/swapExportHistoryOperations.spec.ts` | — | swap | B2CQA-604 | pending |
+| `swap/otherTestCases/swapExportHistoryOperationsERC20.spec.ts` | — | swap | B2CQA-604 | pending |
+| `swap/otherTestCases/swapFeedbackLink.spec.ts` | — | swap | B2CQA-2370 | pending |
+| `swap/otherTestCases/swapLandingPage.spec.ts` | — | swap | B2CQA-2327, B2CQA-2918, B2CQA-3080, B2CQA-4014 | pending |
+| `swap/otherTestCases/swapLnsNotSupportedBanner.spec.ts` | — | swap | B2CQA-3389 | pending |
+| `swap/otherTestCases/swapNetworkFeesAboveAccountBalance.skip.spec.ts` | — | swap | B2CQA-2363 | pending |
+| `swap/otherTestCases/swapSeeHistoryOperations.spec.ts` | — | swap | B2CQA-602 | pending |
+| `swap/otherTestCases/swapUserRefusesTransaction.spec.ts` | — | swap | B2CQA-2212 | pending |
+| `swap/otherTestCases/swapWithDifferentSeed_AAB.spec.ts` | — | swap | B2CQA-3089 | pending |
+| `swap/otherTestCases/swapWithDifferentSeed_ABA.spec.ts` | — | swap | B2CQA-3090 | pending |
+| `swap/otherTestCases/swapWithDifferentSeed_BAA.spec.ts` | — | swap | B2CQA-3091 | pending |
+| `swap/otherTestCases/swapWithSendMaxETHtoBTC.spec.ts` | — | swap | B2CQA-3365 | pending |
+| `swap/otherTestCases/swapWithSendMaxUSDTtoBTC.spec.ts` | — | swap | B2CQA-3366 | pending |
+| `swap/otherTestCases/swap_noAccountFrom.spec.ts` | — | swap | B2CQA-3353 | pending |
+| `swap/otherTestCases/swap_noAccountFromAndTo.spec.ts` | — | swap | B2CQA-3355 | pending |
+| `swap/otherTestCases/swap_noAccountTo.spec.ts` | — | swap | B2CQA-3354 | pending |
+| `swap/otherTestCases/tooLowAmountForQuoteSwaps/swapETH_USDT_BTC_NATIVE_SEGWIT_24EthFee.skip.spec.ts` | — | swap | B2CQA-3241 | pending |
 | `swap/swapBTC_NATIVE_SEGWIT_ETH.spec.ts` | `swapBTC_NATIVE_SEGWIT_ETH.spec.ts` | swap | B2CQA-2432, B2CQA-2744, B2CQA-3450 | out of sync |
+| `swap/swapBTC_NATIVE_SEGWIT_ETH_USDT.spec.ts` | `swapBTC_NATIVE_SEGWIT_ETH_USDT.spec.ts` | swap | B2CQA-2746 | out of sync |
 | `swap/swapBTC_NATIVE_SEGWIT_LTC.spec.ts` | `swapBTC_NATIVE_SEGWIT_LTC.spec.ts` | swap | B2CQA-3078 | out of sync |
 | `swap/swapBTC_NATIVE_SEGWIT_SOL.spec.ts` | `swapBTC_NATIVE_SEGWIT_SOL.spec.ts` | swap | B2CQA-2747 | out of sync |
 | `swap/swapETH_BTC.spec.ts` | `swapETH_BTC.spec.ts` | swap | B2CQA-2750, B2CQA-3135, B2CQA-620 | out of sync |
@@ -273,30 +292,16 @@
 | `swap/swapSOL_ETH.spec.ts` | `swapSOL_ETH.spec.ts` | swap | B2CQA-2775 | out of sync |
 | `swap/swapXRP_BTC.spec.ts` | `swapXRP_BTC.spec.ts` | swap | B2CQA-3077, B2CQA-3281 | out of sync |
 | `swap/swapXRP_ETH_USDC.spec.ts` | `swapXRP_ETH_USDC.spec.ts` | swap | B2CQA-3075 | out of sync |
-| `swap/otherTestCases/swap_noAccountFrom.spec.ts` | — | swap/otherTestCases | B2CQA-3353 | pending |
-| `swap/otherTestCases/swap_noAccountFromAndTo.spec.ts` | — | swap/otherTestCases | B2CQA-3355 | pending |
-| `swap/otherTestCases/swap_noAccountTo.spec.ts` | — | swap/otherTestCases | B2CQA-3354 | pending |
-| `swap/otherTestCases/swapCheckProviderOKX.spec.ts` | — | swap/otherTestCases | B2CQA-4728 | pending |
-| `swap/otherTestCases/swapCheckProviderOneInch.spec.ts` | — | swap/otherTestCases | B2CQA-3120 | pending |
-| `swap/otherTestCases/swapDeeplinks.spec.ts` | — | swap/otherTestCases | B2CQA-4152 | pending |
-| `swap/otherTestCases/swapDiscreetMode.spec.ts` | — | swap/otherTestCases | B2CQA-2457 | pending |
-| `swap/otherTestCases/swapEntryPoints.spec.ts` | — | swap/otherTestCases | B2CQA-2784, B2CQA-3079 | pending |
-| `swap/otherTestCases/swapExportHistoryOperations.spec.ts` | — | swap/otherTestCases | B2CQA-604 | pending |
-| `swap/otherTestCases/swapExportHistoryOperationsERC20.spec.ts` | — | swap/otherTestCases | B2CQA-604 | pending |
-| `swap/otherTestCases/swapFeedbackLink.spec.ts` | — | swap/otherTestCases | B2CQA-2370 | pending |
-| `swap/otherTestCases/swapLandingPage.spec.ts` | — | swap/otherTestCases | B2CQA-2327, B2CQA-2918, B2CQA-3080, B2CQA-4014 | pending |
-| `swap/otherTestCases/swapLnsNotSupportedBanner.spec.ts` | — | swap/otherTestCases | B2CQA-3389 | pending |
-| `swap/otherTestCases/swapNetworkFeesAboveAccountBalance.skip.spec.ts` | — | swap/otherTestCases | B2CQA-2363 | pending |
-| `swap/otherTestCases/swapSeeHistoryOperations.spec.ts` | — | swap/otherTestCases | B2CQA-602 | pending |
-| `swap/otherTestCases/swapUserRefusesTransaction.spec.ts` | — | swap/otherTestCases | B2CQA-2212 | pending |
-| `swap/otherTestCases/swapWithDifferentSeed_AAB.spec.ts` | — | swap/otherTestCases | B2CQA-3089 | pending |
-| `swap/otherTestCases/swapWithDifferentSeed_ABA.spec.ts` | — | swap/otherTestCases | B2CQA-3090 | pending |
-| `swap/otherTestCases/swapWithDifferentSeed_BAA.spec.ts` | — | swap/otherTestCases | B2CQA-3091 | pending |
-| `swap/otherTestCases/swapWithSendMaxETHtoBTC.spec.ts` | — | swap/otherTestCases | B2CQA-3365 | pending |
-| `swap/otherTestCases/swapWithSendMaxUSDTtoBTC.spec.ts` | — | swap/otherTestCases | B2CQA-3366 | pending |
-| `swap/otherTestCases/tooLowAmountForQuoteSwaps/swapETH_USDT_BTC_NATIVE_SEGWIT_24EthFee.skip.spec.ts` | — | swap/otherTestCases/tooLowAmountForQuoteSwaps | B2CQA-3241 | pending |
-| `swap/tokenApprovalFlow/swapTokenApprovalRotatingProvider.spec.ts` | — | swap/tokenApprovalFlow | B2CQA-5632 | pending |
-| `swap/tokenApprovalFlow/swapTokenReapprovalRotatingProvider.spec.ts` | — | swap/tokenApprovalFlow | B2CQA-4012 | pending |
+| `swap/tokenApprovalFlow/swapTokenApprovalRotatingProvider.spec.ts` | — | swap | B2CQA-5632 | pending |
+| `swap/tokenApprovalFlow/swapTokenReapprovalRotatingProvider.spec.ts` | — | swap | B2CQA-4012 | pending |
+| `verifyAddress/newReceiveFlow/copyBTC.spec.ts` | — | verifyAddress | B2CQA-7015, B2CQA-7016 | pending |
+| `verifyAddress/newReceiveFlow/deeplinkBTC.spec.ts` | — | verifyAddress | B2CQA-7007 | pending |
+| `verifyAddress/newReceiveFlow/helpBTC.spec.ts` | — | verifyAddress | B2CQA-7021 | pending |
+| `verifyAddress/newReceiveFlow/memoXRP.spec.ts` | — | verifyAddress | B2CQA-7022 | pending |
+| `verifyAddress/newReceiveFlow/verifyBTC.spec.ts` | — | verifyAddress | B2CQA-7011, B2CQA-7017 | pending |
+| `verifyAddress/receivePerTest/createAccount.spec.ts` | — | verifyAddress | B2CQA-1856, B2CQA-1861, B2CQA-7010 | pending |
+| `verifyAddress/receivePerTest/importCurrency.spec.ts` | — | verifyAddress | B2CQA-650 | pending |
+| `verifyAddress/receivePerTest/readOnlyFlows.spec.ts` | — | verifyAddress | B2CQA-1857, B2CQA-1858, B2CQA-1859, B2CQA-1860, B2CQA-7009, B2CQA-7012 | pending |
 | `verifyAddress/verifyAddressATOM.spec.ts` | — | verifyAddress | B2CQA-2560, B2CQA-2694 | pending |
 | `verifyAddress/verifyAddressBCH.spec.ts` | — | verifyAddress | B2CQA-2558, B2CQA-2693 | pending |
 | `verifyAddress/verifyAddressBSC.spec.ts` | — | verifyAddress | B2CQA-2686, B2CQA-2696 | pending |
@@ -312,14 +317,6 @@
 | `verifyAddress/verifyAddressXTZ.spec.ts` | — | verifyAddress | B2CQA-2564, B2CQA-2695 | pending |
 | `verifyAddress/verifyAddressZEC.spec.ts` | — | verifyAddress | B2CQA-6605 | pending |
 | `verifyAddress/verifyEmptyAddressTRX.spec.ts` | — | verifyAddress | B2CQA-1551 | pending |
-| `verifyAddress/newReceiveFlow/copyBTC.spec.ts` | — | verifyAddress/newReceiveFlow | B2CQA-7015, B2CQA-7016 | pending |
-| `verifyAddress/newReceiveFlow/deeplinkBTC.spec.ts` | — | verifyAddress/newReceiveFlow | B2CQA-7007 | pending |
-| `verifyAddress/newReceiveFlow/helpBTC.spec.ts` | — | verifyAddress/newReceiveFlow | B2CQA-7021 | pending |
-| `verifyAddress/newReceiveFlow/memoXRP.spec.ts` | — | verifyAddress/newReceiveFlow | B2CQA-7022 | pending |
-| `verifyAddress/newReceiveFlow/verifyBTC.spec.ts` | — | verifyAddress/newReceiveFlow | B2CQA-7011, B2CQA-7017 | pending |
-| `verifyAddress/receivePerTest/createAccount.spec.ts` | — | verifyAddress/receivePerTest | B2CQA-1856, B2CQA-1861, B2CQA-7010 | pending |
-| `verifyAddress/receivePerTest/importCurrency.spec.ts` | — | verifyAddress/receivePerTest | B2CQA-650 | pending |
-| `verifyAddress/receivePerTest/readOnlyFlows.spec.ts` | — | verifyAddress/receivePerTest | B2CQA-1857, B2CQA-1858, B2CQA-1859, B2CQA-1860, B2CQA-7009, B2CQA-7012 | pending |
 | `wallet40Q2/assetAggregationMarketDetail.spec.ts` | — | wallet40Q2 | B2CQA-5519, B2CQA-5520, B2CQA-5523, B2CQA-5526, B2CQA-5532, B2CQA-5533, B2CQA-5535 | pending |
 | `wallet40Q2/assetDiscoverability.spec.ts` | — | wallet40Q2 | B2CQA-5955, B2CQA-5956, B2CQA-5957, B2CQA-5958 | pending |
 | `wallet40Q2/mainNavigation.spec.ts` | — | wallet40Q2 | B2CQA-4383, B2CQA-4385 | pending |

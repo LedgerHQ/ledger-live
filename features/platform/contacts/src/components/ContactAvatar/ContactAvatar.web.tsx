@@ -1,14 +1,15 @@
 import React from "react";
 import { Avatar, resolveAvatarColor } from "@ledgerhq/lumen-ui-react";
+import { getDefaultAvatarUrl, MyAvatar } from "@features/platform-avatar";
 import { getContactAvatarInitials } from "../../utils/getContactAvatarInitials";
 import { useContactDisplayName } from "../../hooks/useContactDisplayName";
-import { MeAvatar } from "../MeAvatar/MeAvatar";
 import type { ContactAvatarProps } from "./ContactAvatar.types";
 
 export function ContactAvatar({
   contactId,
   name,
   isMe,
+  meAvatarUrl,
   ariaHidden = false,
   size = "sm",
   testID,
@@ -31,10 +32,12 @@ export function ContactAvatar({
 
   if (isMe) {
     return (
-      <MeAvatar
+      <MyAvatar
+        url={meAvatarUrl ?? getDefaultAvatarUrl()}
         label={resolvedAriaLabel}
         size={size}
-        testId={resolvedTestId}
+        appearance="thin"
+        testID={resolvedTestId}
         ariaHidden={ariaHidden}
       />
     );

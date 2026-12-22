@@ -21,7 +21,14 @@ const Pressable = proxyStyled(BasePressable).attrs<BaseStyledProps>({
   alignItems: "center",
 })``;
 
-const Switch = ({ checked, onChange, disabled, label, testID }: SwitchProps): JSX.Element => {
+const Switch = ({
+  checked,
+  onChange,
+  disabled,
+  label,
+  testID,
+  accessibilityLabel,
+}: SwitchProps): JSX.Element => {
   const { colors, space } = useTheme();
 
   const handlePress = useCallback(() => {
@@ -30,7 +37,7 @@ const Switch = ({ checked, onChange, disabled, label, testID }: SwitchProps): JS
   }, [checked, disabled, onChange]);
 
   return (
-    <Pressable onPress={handlePress}>
+    <Pressable onPress={handlePress} accessible={false}>
       <NativeSwitch
         trackColor={{
           false: colors.neutral.c50,
@@ -42,9 +49,12 @@ const Switch = ({ checked, onChange, disabled, label, testID }: SwitchProps): JS
         disabled={disabled}
         ios_backgroundColor={colors.neutral.c50}
         testID={testID}
+        accessibilityLabel={accessibilityLabel ?? label}
       />
       {label ? (
         <Text
+          accessible={false}
+          importantForAccessibility="no"
           variant="body"
           color={checked ? colors.primary.c90 : colors.neutral.c100}
           style={{ marginLeft: space[3], flexShrink: 1 }}

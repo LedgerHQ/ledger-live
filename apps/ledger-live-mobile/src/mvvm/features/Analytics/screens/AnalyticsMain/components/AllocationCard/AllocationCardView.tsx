@@ -49,4 +49,4 @@ const CARD: LumenViewStyle = {
   backgroundColor: "surface",
 };
 
-const LEGEND: LumenViewStyle = { flex: 1 };
+const LEGEND: LumenViewStyle = { flex: 1, maxHeight: "s64", overflow: "hidden" };

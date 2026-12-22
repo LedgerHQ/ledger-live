@@ -27,14 +27,14 @@ rule that several packages of a layer need belongs in that layer's preset.
 
 | Preset | Layer | Differs from `base` |
 | --- | --- | --- |
-| `base` | `domain/` | The baseline; slice-selectors rule on, with waivers |
+| `base` | `domain/` | The baseline; slice-selectors rule on, with waivers; reads of the legacy `derivationMode` forbidden |
 | `devtools` | `devtools/` | Automatic JSX runtime, console allowed, platform-suffix rule on, `jsx-a11y/aria-role` off in native files |
 | `features-flow` | `features/flow/` | `any` and test-structure rules are errors; lodash, `expo-clipboard`, `navigator.clipboard` and live-common `lib/` restricted; React Compiler rules fatal in the packages that had them fatal; platform-suffix rule on; slice-selectors rule on, with waivers; Lumen's `recommended` lint preset (`@ledgerhq/lumen-lint-plugin`) on `*.web.{ts,tsx}` |
 | `features-platform` | `features/platform/` | Platform-suffix rule on; slice-selectors rule on, with waivers |
 | `shared` | `shared/` | Platform-suffix rule on; slice-selectors rule on, with waivers |
 | `support` | `support/` | Console allowed |
 | `tools` | `tools/` | Node only, console allowed, `build/` ignored |
-| `libs` | `libs/` | Correctness rules as warnings, suspicious off |
+| `libs` | `libs/` | Correctness rules as warnings, suspicious off, `derivationMode` allowed |
 | `libs-coin` | `libs/coin-modules/`, `libs/wallet-btc/` | `libs`, with correctness as errors and suspicious as warnings, import cycles fatal (warnings in coin-bitcoin and wallet-btc), direct `createApi` imports forbidden |
 | `libs-coin-tester` | `libs/coin-tester-modules/` | `libs`, with correctness as errors and suspicious as warnings |
 
@@ -209,7 +209,7 @@ Each preset waives its remaining violators through `sliceSelectorsWaivers` in
 `libs/ledger-wallet-framework/src/derivation.ts` with their mirror in
 `domain/entity/derivation-mode/src/modes.internals.ts`, and reports each table that differs on the file
 being linted, so either side fails on its own. It reads the other file from disk with the
-TypeScript parser, loaded only for these two files. `base` turns it on as an error and `libs`
+TypeScript parser, started only for these two files. `base` turns it on as an error and `libs`
 inherits it. The [`@domain/entity-derivation-mode` README](../../domain/entity/derivation-mode/README.md#a-mirror-of-derivationts)
 says why both copies exist and how to change them.
 

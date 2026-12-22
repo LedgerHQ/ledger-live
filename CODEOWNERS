@@ -125,6 +125,7 @@ features/flow/flow-contacts-introduction/                @ledgerhq/wallet-xp
 features/flow/flow-contacts-list/                         @ledgerhq/wallet-xp
 
 # Wallet — Avatar
+domain/api/avatar/                                       @ledgerhq/wallet-xp
 domain/entity/avatar/                                    @ledgerhq/wallet-xp
 features/platform/avatar/                                @ledgerhq/wallet-xp
 features/flow/avatar-picker/                             @ledgerhq/wallet-xp
@@ -211,6 +212,7 @@ domain/api/ofac/                                         @ledgerhq/wallet-xp
 /shared/ui-queued-bottom-sheet/                          @ledgerhq/wallet-xp
 /shared/ui-app-unavailable/                              @ledgerhq/wallet-xp
 /shared/ui-floating-button/                              @ledgerhq/wallet-xp
+/shared/ui-animated-logo/                                @ledgerhq/wallet-xp
 /shared/trend/                                           @ledgerhq/wallet-xp
 
 # Wallet — devtools
@@ -387,7 +389,6 @@ libs/live-signer-zcash/                                                  @ledger
 libs/coin-modules/coin-hedera/                                           @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-aleo/                                             @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-algorand/                                         @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
-libs/coin-modules/coin-icon/                                             @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-multiversx/                                       @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-casper/                                           @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/live-signer-aleo/                                                   @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads

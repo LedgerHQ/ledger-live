@@ -3,24 +3,16 @@
  */
 import { act, renderHook } from "@testing-library/react";
 import type { EnergyRentOrder } from "../../../bridge/generic-coin-framework/sponsored";
+import { USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
+import { IDLE_SPONSORED_STATE } from "./fixtures/state";
 import { USDT_RENT_PAYMENT } from "./fixtures/usdt";
 import { SPONSORED_PHASE, type SponsoredState } from "./types";
 import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
 import { useSponsoredRentPayment } from "./useSponsoredRentPayment";
 
 const IDLE_STATE: SponsoredState = {
-  phase: SPONSORED_PHASE.IDLE,
-  order: null,
-  toSign: null,
-  rentPayment: null,
-  payerAddress: null,
-  receiverAddress: null,
-  energyNeeded: null,
-  paymentTxId: null,
-  failureKind: null,
-  failureError: null,
-  rentOrderRejection: null,
-  retryLockedUntil: null,
+  ...IDLE_SPONSORED_STATE,
+  reviewedOffer: USDT_APPROVED_OFFER,
 };
 
 const ORDER = { orderId: "order-1" } as unknown as EnergyRentOrder;
@@ -42,33 +34,46 @@ const makeActions = (craftRent = jest.fn().mockResolvedValue(undefined)) =>
     startRentPayment: jest.Mock;
   };
 
-const REVIEW_FEE = 3_200_000n;
+type Props = {
+  state: SponsoredState;
+  actions: SponsoredSendActions;
+  intentPending: boolean;
+};
 
-const render = (
-  state: SponsoredState,
-  actions: SponsoredSendActions,
-  approvedFee: bigint | null = REVIEW_FEE,
-) =>
-  renderHook(
-    ({ state: current, actions: currentActions }) =>
-      useSponsoredRentPayment({
-        state: current,
-        actions: currentActions,
-        approvedFee,
-      }),
-    { initialProps: { state, actions } },
-  );
+const render = (state: SponsoredState, actions: SponsoredSendActions, intentPending = false) =>
+  renderHook((props: Props) => useSponsoredRentPayment(props), {
+    initialProps: { state, actions, intentPending },
+  });
 
 describe("useSponsoredRentPayment", () => {
-  it.each([
-    ["the fee shown on Review", REVIEW_FEE],
-    ["no fee when Review showed none", null],
-  ])("crafts with %s", (_label, approvedFee) => {
+  it("crafts with the offer approved on Review", () => {
     const actions = makeActions();
-    render(IDLE_STATE, actions, approvedFee);
+    render(IDLE_STATE, actions);
 
-    expect(actions.craftRent).toHaveBeenCalledWith(approvedFee);
+    expect(actions.craftRent).toHaveBeenCalledWith(USDT_APPROVED_OFFER);
   });
+
+  it("fails the craft, rather than wait, without an approved offer", () => {
+    const actions = makeActions();
+    render(IDLE_SPONSORED_STATE, actions);
+
+    expect(actions.craftRent).toHaveBeenCalledWith(null);
+  });
+
+  it.each([SPONSORED_PHASE.IDLE, SPONSORED_PHASE.RENT_SIGNING])(
+    "waits in %s while the transfer is being rebuilt, then crafts with the same approval",
+    phase => {
+      const actions = makeActions();
+      const state = { ...IDLE_STATE, phase };
+      const { rerender, result } = render(state, actions, true);
+      expect(actions.craftRent).not.toHaveBeenCalled();
+      expect(result.current.isCrafting).toBe(true);
+
+      rerender({ state, actions, intentPending: false });
+
+      expect(actions.craftRent).toHaveBeenCalledWith(USDT_APPROVED_OFFER);
+    },
+  );
 
   it("crafts once on entry, even when the actions are rebuilt mid-craft", async () => {
     let finishCraft: (() => void) | undefined;
@@ -81,10 +86,27 @@ describe("useSponsoredRentPayment", () => {
     const { rerender, result } = render(IDLE_STATE, makeActions(craftRent));
     expect(result.current.isCrafting).toBe(true);
 
-    rerender({ state: IDLE_STATE, actions: makeActions(craftRent) });
+    rerender({ state: IDLE_STATE, actions: makeActions(craftRent), intentPending: false });
     await act(async () => finishCraft?.());
 
     expect(craftRent).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["fails without an approval", null],
+    ["crafts the newer approval", { ...USDT_APPROVED_OFFER, rent: 4_000_000n }],
+  ])("after a reset during a craft, %s, once", async (_, reviewedOffer) => {
+    const finishCrafts: (() => void)[] = [];
+    const craftRent = jest.fn(() => new Promise<void>(resolve => finishCrafts.push(resolve)));
+    const { rerender } = render(IDLE_STATE, makeActions(craftRent));
+    const state = { ...IDLE_STATE, reviewedOffer };
+
+    rerender({ state, actions: makeActions(craftRent), intentPending: false });
+    expect(craftRent).toHaveBeenLastCalledWith(reviewedOffer);
+
+    await act(async () => finishCrafts[0]());
+    rerender({ state, actions: makeActions(craftRent), intentPending: false });
+    expect(craftRent).toHaveBeenCalledTimes(2);
   });
 
   it("doesn't craft while an order is already there", () => {

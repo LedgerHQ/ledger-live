@@ -16,7 +16,8 @@ import {
 
 /**
  * Joins the key tree of the instance whose QR code was scanned: asks for the digits it shows,
- * then stores the key tree. A failure `onFailure` does not handle is thrown again.
+ * then stores the key tree. `start` resolves `{ type: "joined" }` once `onJoined` ran, and
+ * `{ type: "failed" }` once `onFailure` handled the failure; one it does not handle is thrown.
  *
  * The hook only wires: the steps are those of `internals/pairingJoin`, tested apart. A pairing
  * outlives renders: when it ends, `onJoinSucceeded` and `onJoinFailed` read the options

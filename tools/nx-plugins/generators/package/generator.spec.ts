@@ -167,7 +167,7 @@ describe.each(PAIRS)("a %s package on %s", (layer, platform) => {
       test: "jest",
       coverage: "jest --coverage",
     });
-    for (const tool of ["@typescript/native", "oxlint", "oxfmt", "jest", "@swc/jest"]) {
+    for (const tool of ["typescript", "oxlint", "oxfmt", "jest", "@swc/jest"]) {
       expect(devDependencies[tool]).toBe("catalog:");
     }
     expect(devDependencies["@support/jest"]).toBe("workspace:*");

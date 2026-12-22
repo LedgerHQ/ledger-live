@@ -1,6 +1,7 @@
 import React from "react";
 import BigNumber from "bignumber.js";
-import { render, screen } from "@tests/test-renderer";
+import { render, screen, waitFor } from "@tests/test-renderer";
+import { getDRep } from "@ledgerhq/live-common/families/cardano/drep";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type {
@@ -8,6 +9,11 @@ import type {
   CardanoOperationExtra,
 } from "@ledgerhq/live-common/families/cardano/types";
 import operationDetails from "../operationDetails";
+
+jest.mock("@ledgerhq/live-common/families/cardano/drep", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/families/cardano/drep"),
+  getDRep: jest.fn(),
+}));
 
 const { OperationDetailsExtra } = operationDetails;
 const DREP_ID = "drep1ygqgayvx8yzsaj9hprja3l6jy3v4px9z3u8uvecuvm3f92ce7mckx";
@@ -35,6 +41,10 @@ const renderExtra = (extra: CardanoOperationExtra) =>
   );
 
 describe("Cardano operationDetails", () => {
+  beforeEach(() => {
+    jest.mocked(getDRep).mockReset().mockResolvedValue(undefined);
+  });
+
   it("should show the DRep ID and the deposit when the vote goes to a DRep", () => {
     renderExtra({ voteTarget: { type: "drep", dRepId: DREP_ID }, deposit: "2 ADA" });
 
@@ -43,6 +53,37 @@ describe("Cardano operationDetails", () => {
     expect(screen.getByText("Deposit")).toBeOnTheScreen();
     expect(screen.getByText("2 ADA")).toBeOnTheScreen();
     expect(screen.queryByText("[object Object]")).not.toBeOnTheScreen();
+  });
+
+  it("should show the DRep name above its ID when the DRep has a name", async () => {
+    jest
+      .mocked(getDRep)
+      .mockResolvedValue({ dRepId: DREP_ID, name: "Army of Spies", retired: false });
+    renderExtra({ voteTarget: { type: "drep", dRepId: DREP_ID } });
+
+    expect(await screen.findByText("Army of Spies")).toBeOnTheScreen();
+    expect(screen.getByText(DREP_ID)).toBeOnTheScreen();
+  });
+
+  it.each([
+    ["has no name", { dRepId: DREP_ID, retired: false }],
+    ["is not known", undefined],
+  ])("should show only the DRep ID when the DRep %s", async (_name, dRep) => {
+    jest.mocked(getDRep).mockResolvedValue(dRep);
+    renderExtra({ voteTarget: { type: "drep", dRepId: DREP_ID } });
+
+    await waitFor(() => expect(getDRep).toHaveBeenCalled());
+    expect(screen.getByText(DREP_ID)).toBeOnTheScreen();
+    expect(screen.queryByTestId("operation-vote-target-name")).not.toBeOnTheScreen();
+  });
+
+  it("should show only the DRep ID when the lookup fails", async () => {
+    jest.mocked(getDRep).mockRejectedValue(new Error("boom"));
+    renderExtra({ voteTarget: { type: "drep", dRepId: DREP_ID } });
+
+    await waitFor(() => expect(getDRep).toHaveBeenCalled());
+    expect(screen.getByText(DREP_ID)).toBeOnTheScreen();
+    expect(screen.queryByTestId("operation-vote-target-name")).not.toBeOnTheScreen();
   });
 
   it.each([

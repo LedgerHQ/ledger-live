@@ -98,7 +98,7 @@ describe("craftTransaction", () => {
 
     const decoded = decodeTxPayload(result.serializedTransaction);
     expect(decoded.type).toBe("pay");
-    expect(decoded.amt).toBe(1000000);
+    expect(decoded.amt).toBe(1000000n);
     expect(decoded.fee).toBe(1000);
     expect(Buffer.from(decoded.snd as Uint8Array).toString()).toBe("SENDER_ADDR");
     expect(Buffer.from(decoded.rcv as Uint8Array).toString()).toBe("RECIPIENT_ADDR");
@@ -116,10 +116,21 @@ describe("craftTransaction", () => {
 
     const decoded = decodeTxPayload(result.serializedTransaction);
     expect(decoded.type).toBe("axfer");
-    expect(decoded.amt).toBe(100);
+    expect(decoded.amt).toBe(100n);
     expect(decoded.xaid).toBe(12345);
     expect(Buffer.from(decoded.snd as Uint8Array).toString()).toBe("SENDER_ADDR");
     expect(Buffer.from(decoded.arcv as Uint8Array).toString()).toBe("RECIPIENT_ADDR");
+  });
+
+  it("keeps every unit of an ASA amount above the safe integer range", async () => {
+    const result = await craftTransaction(mockAlgorandConfig, {
+      sender: "SENDER_ADDR",
+      recipient: "RECIPIENT_ADDR",
+      amount: 9_007_199_254_740_993n,
+      assetId: "12345",
+    });
+
+    expect(decodeTxPayload(result.serializedTransaction).amt).toBe(9_007_199_254_740_993n);
   });
 
   it("should include memo as note in the payload", async () => {
@@ -158,7 +169,7 @@ describe("craftTransaction", () => {
 
     const result = await craftTransaction(mockAlgorandConfig, input);
 
-    expect(result.txPayload.amt).toBe(500000);
+    expect(result.txPayload.amt).toBe(500000n);
     expect(result.txPayload.type).toBe("pay");
     expect(result.txPayload.fee).toBe(1000);
   });
@@ -197,7 +208,7 @@ describe("craftOptInTransaction", () => {
 
     const decoded = decodeTxPayload(result.serializedTransaction);
     expect(decoded.type).toBe("axfer");
-    expect(decoded.amt).toBe(0);
+    expect(decoded.amt).toBe(0n);
     expect(decoded.xaid).toBe(12345);
     expect(Buffer.from(decoded.snd as Uint8Array).toString()).toBe(sender);
     expect(Buffer.from(decoded.arcv as Uint8Array).toString()).toBe(sender);
@@ -235,7 +246,7 @@ describe("craftApiTransaction", () => {
 
     const decoded = decodeTxPayload(result.transaction);
     expect(decoded.type).toBe("pay");
-    expect(decoded.amt).toBe(1000000);
+    expect(decoded.amt).toBe(1000000n);
     expect(Buffer.from(decoded.snd as Uint8Array).toString()).toBe(intent.sender);
     expect(Buffer.from(decoded.rcv as Uint8Array).toString()).toBe(intent.recipient);
   });
@@ -254,7 +265,7 @@ describe("craftApiTransaction", () => {
 
     const decoded = decodeTxPayload(result.transaction);
     expect(decoded.type).toBe("axfer");
-    expect(decoded.amt).toBe(500);
+    expect(decoded.amt).toBe(500n);
     expect(decoded.xaid).toBe(12345);
     expect(Buffer.from(decoded.snd as Uint8Array).toString()).toBe(intent.sender);
     expect(Buffer.from(decoded.arcv as Uint8Array).toString()).toBe(intent.recipient);
@@ -293,7 +304,7 @@ describe("craftApiTransaction", () => {
     const decoded = decodeTxPayload(result.transaction);
     expect(decoded.type).toBe("axfer");
     expect(decoded.xaid).toBe(12345);
-    expect(decoded.amt).toBe(0);
+    expect(decoded.amt).toBe(0n);
     expect(Buffer.from(decoded.snd as Uint8Array).toString()).toBe("SENDER_ADDR");
     expect(Buffer.from(decoded.arcv as Uint8Array).toString()).toBe("SENDER_ADDR");
     expect(Buffer.from(decoded.note as Uint8Array).toString()).toBe("hello");
@@ -418,6 +429,27 @@ describe("craftApiTransaction", () => {
     expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledWith(
       expect.objectContaining({
         suggestedParams: expect.objectContaining({ minFee: 2000 }),
+      }),
+    );
+  });
+
+  it("leaves the fee per byte to algosdk without a custom fee", async () => {
+    mockGetTransactionParams.mockResolvedValue({ ...defaultParams, fee: 10, minFee: 1000 });
+    const intent: TransactionIntent<AlgorandMemo> = {
+      intentType: "transaction",
+      type: "send",
+      sender: "SENDER_ADDR",
+      recipient: "RECIPIENT_ADDR",
+      amount: 1000000n,
+      asset: { type: "native" },
+    };
+
+    await craftApiTransaction(mockAlgorandContext, intent);
+
+    expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledTimes(1);
+    expect(makePaymentTxnWithSuggestedParamsFromObject).toHaveBeenCalledWith(
+      expect.objectContaining({
+        suggestedParams: expect.objectContaining({ fee: 10, minFee: 1000 }),
       }),
     );
   });

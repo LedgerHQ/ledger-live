@@ -101,6 +101,7 @@ export function SendHeader({ headerRight }: SendHeaderProps) {
               {viewModel.recipientContact ? (
                 <RecipientContactRow
                   contact={viewModel.recipientContact}
+                  meAvatarUrl={viewModel.meAvatarUrl}
                   label={t("send.newSendFlow.to")}
                   value={viewModel.formattedAddress}
                 />

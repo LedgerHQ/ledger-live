@@ -9,6 +9,8 @@ import type { Currency } from "@domain/entity-currency";
 import type { AccountLike } from "@ledgerhq/types-live";
 import { getAccountCurrency } from "../../../account";
 import { formatCurrencyUnit } from "../../../currencies";
+import { useAcceptedCurrency } from "../../../modularDrawer/hooks/useAcceptedCurrency";
+import { PERPS_UI_USE_CASE } from "../../ModularDrawer/uiUseCase";
 import { getWithdrawMaxAmount, validateWithdrawAmount } from "./amount";
 import { getPerpsAvailableBalance } from "./availableBalance";
 import { pickDefaultWithdrawAccount } from "./defaultAccount";
@@ -95,6 +97,7 @@ export function usePerpsWithdrawForm({
   const calculateCountervalue = useCalculateCountervalueCallback({ to: counterValueCurrency });
   const countervaluesState = useCountervaluesCache();
   const { currencyIds, isError: currenciesUnavailable } = useWithdrawCurrencies();
+  const isAcceptedCurrency = useAcceptedCurrency({ flow: PERPS_UI_USE_CASE.withdraw });
   const isBalanceRefreshing = useSourceBalanceRefresh(sourceAccount.id);
 
   const availableBalance = useMemo(() => getPerpsAvailableBalance(sourceAccount), [sourceAccount]);
@@ -148,12 +151,15 @@ export function usePerpsWithdrawForm({
     () =>
       currencyIds
         ? pickDefaultWithdrawAccount({
-            accounts: accounts.filter(account => account.id !== sourceAccount.id),
+            accounts: accounts.filter(
+              account =>
+                account.id !== sourceAccount.id && isAcceptedCurrency(getAccountCurrency(account)),
+            ),
             supportedCurrencyIds: currencyIds,
             getFiatBalance,
           })
         : undefined,
-    [accounts, currencyIds, getFiatBalance, sourceAccount.id],
+    [accounts, currencyIds, getFiatBalance, isAcceptedCurrency, sourceAccount.id],
   );
 
   // A picked token account the user never held is not in the store yet, so keep it as picked.
