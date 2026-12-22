@@ -1,27 +1,17 @@
 import React, { type ReactNode } from "react";
-import { configureStore } from "@reduxjs/toolkit";
 import { renderHook } from "@testing-library/react";
 import { Provider } from "react-redux";
-import avatarReducer, { type StoredAvatar } from "@domain/entity-avatar";
+import type { StoredAvatar } from "@domain/entity-avatar";
 import { mockAvatar } from "@domain/entity-avatar/schema.mock";
-import featureFlagsReducer from "@shared/feature-flags";
+import { createAvatarTestStore } from "./testing/avatarTestStore";
 import { useMyAvatarUrl } from "./useMyAvatarUrl";
 
 const DEFAULT_URL = "https://lw-icons.ledger.com/cdn/Avatars/v1/192x192/black/user.png";
 const BEER_URL = "https://lw-icons.ledger.com/cdn/Avatars/v1/192x192/yellow/beer.png";
 
-function makeWrapper({ isEnabled, avatar }: { isEnabled: boolean; avatar: StoredAvatar }) {
-  const featureFlags = featureFlagsReducer(undefined, { type: "@@INIT" });
-  const store = configureStore({
-    reducer: { featureFlags: featureFlagsReducer, avatar: avatarReducer },
-    preloadedState: {
-      featureFlags: {
-        ...featureFlags,
-        resolved: { ...featureFlags.resolved, avatar: { enabled: isEnabled } },
-      },
-      avatar,
-    },
-  });
+function makeWrapper(options: { isEnabled: boolean; avatar: StoredAvatar }) {
+  const store = createAvatarTestStore(options);
+
   return ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
 }
 

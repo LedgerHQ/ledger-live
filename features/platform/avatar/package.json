@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./mock": "./src/avatar.mock.ts",
+    "./testing": "./src/testing/avatarTestStore.ts",
     "./package.json": "./package.json"
   },
   "sideEffects": false,

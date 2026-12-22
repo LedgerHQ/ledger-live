@@ -27,6 +27,7 @@
     "@domain/entity-contact": "workspace:*",
     "@features/flow-contacts-detail": "workspace:^",
     "@features/flow-contacts-add-contact": "workspace:^",
+    "@features/platform-avatar": "workspace:^",
     "@features/platform-contacts": "workspace:^",
     "@shared/i18n": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*",

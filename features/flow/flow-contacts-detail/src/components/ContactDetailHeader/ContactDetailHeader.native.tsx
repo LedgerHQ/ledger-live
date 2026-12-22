@@ -6,10 +6,14 @@ import type { ContactDetailViewProps } from "../../ContactDetailView.types";
 import { useContactDetailHeaderCopy } from "../../copy/useContactDetailHeaderCopy";
 import { ContactDetailAvatar } from "../ContactDetailAvatar";
 
-type ContactDetailHeaderProps = Pick<ContactDetailViewProps, "contact" | "onAddAddress">;
+type ContactDetailHeaderProps = Pick<
+  ContactDetailViewProps,
+  "contact" | "meAvatarUrl" | "onAddAddress"
+>;
 
 export function ContactDetailHeader({
   contact,
+  meAvatarUrl,
   onAddAddress,
 }: ContactDetailHeaderProps): React.JSX.Element {
   const getDisplayName = useContactDisplayName();
@@ -18,7 +22,7 @@ export function ContactDetailHeader({
   return (
     <Box lx={{ alignItems: "center", gap: "s24", paddingTop: "s24" }}>
       <Box lx={{ alignItems: "center", gap: "s16" }}>
-        <ContactDetailAvatar contact={contact} />
+        <ContactDetailAvatar contact={contact} meAvatarUrl={meAvatarUrl} />
         <Box lx={{ alignItems: "center", gap: "s4" }}>
           <Text testID="contacts-detail-name" typography="heading3SemiBold" lx={{ color: "base" }}>
             {getDisplayName(contact)}
