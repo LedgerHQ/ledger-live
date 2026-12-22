@@ -8,7 +8,12 @@ import {
 import BigNumber from "bignumber.js";
 import { decodeTokenAssetId, decodeTokenCurrencyId, getTokenAssetId } from "./buildSubAccounts";
 import { CARDANO_MAX_SUPPLY } from "./constants";
-import { CardanoInvalidProtoParams, CardanoMinAmountError, CardanoSyncRequired } from "./errors";
+import {
+  CardanoInvalidProtoParams,
+  CardanoMinAmountError,
+  CardanoSyncRequired,
+  CardanoVoteDelegationRequired,
+} from "./errors";
 import {
   getAccountStakeCredential,
   getBaseAddress,
@@ -18,6 +23,7 @@ import {
   isUtxoModelCurrent,
   toTyphonProtocolParams,
 } from "./logic";
+import { isVoteRequiredToUndelegate } from "./logic/undelegationPreparation";
 import { normalizeVoteTarget, parseDRepId, type VoteTarget } from "./logic/voteTarget";
 import { getNetworkParameters } from "./networks";
 import {
@@ -421,6 +427,8 @@ const buildUndelegateTransaction = async ({
     throw new Error("StakeKey is not registered");
   }
 
+  if (isVoteRequiredToUndelegate(account)) throw new CardanoVoteDelegationRequired();
+
   const rewardsWithdrawalCertificate = getRewardWithdrawalCertificate(account);
   if (rewardsWithdrawalCertificate) typhonTx.addWithdrawal(rewardsWithdrawalCertificate);
 
@@ -539,15 +547,16 @@ export const buildTransaction = async (
   const ttl = getTTL(account.currency.id);
   typhonTx.setTTL(ttl);
 
-  // Conway governance opt-in for the staking flows only: when an account has unclaimed rewards but
-  // no dRep, a delegate/undelegate registers an ABSTAIN vote-delegation certificate so future
-  // reward withdrawals stay valid. A plain send must NOT carry this — the Conway
+  // Conway governance opt-in for the pool delegation only: when an account has unclaimed rewards but
+  // no dRep, a delegate registers an ABSTAIN vote-delegation certificate so future reward
+  // withdrawals stay valid. An undelegate must withdraw in the same transaction, which only an
+  // earlier vote allows. A plain send must NOT carry this — the Conway
   // ConwayWdrlNotDelegatedToDRep rule constrains only a tx that withdraws, so a send with no
   // withdrawal is valid with zero certificates, and injecting one breaks swaps (the device swap
   // policy denies num_certificates != 0). Gated as an explicit staking-mode allowlist (not
   // `!== "send"`) so a future mode can't silently inherit the injection.
   if (
-    (transaction.mode === "delegate" || transaction.mode === "undelegate") &&
+    transaction.mode === "delegate" &&
     account.cardanoResources.delegation?.rewards.gt(0) &&
     !account.cardanoResources.delegation.dRepHex
   ) {

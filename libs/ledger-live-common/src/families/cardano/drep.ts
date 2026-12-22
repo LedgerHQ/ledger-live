@@ -18,6 +18,11 @@ export {
   getVoteDelegationEffect,
   type VoteDelegationEffect,
 } from "@ledgerhq/coin-cardano/logic/voteDelegationEffect";
+export {
+  canPrepareUndelegation,
+  getUndelegationPreparation,
+  type UndelegationPreparation,
+} from "@ledgerhq/coin-cardano/logic/undelegationPreparation";
 
 /**
  * One page of the DReps that can be chosen. A page can be empty and still have a `nextPageNo`: the

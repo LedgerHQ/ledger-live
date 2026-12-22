@@ -6,15 +6,19 @@ import { ScreenName } from "~/const";
 export type CardanoUndelegationFlowParamList = {
   [ScreenName.CardanoUndelegationSummary]: {
     accountId: string;
-    transaction: Transaction;
+    transaction?: Transaction;
+    /** The user chose to replace a vote delegation whose effect is unknown. */
+    replaceUnknownVote?: boolean;
   };
   [ScreenName.CardanoUndelegationSelectDevice]: {
+    replaceUnknownVote?: boolean;
     accountId: string;
     parentId?: string;
     transaction?: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.CardanoUndelegationConnectDevice]: {
+    replaceUnknownVote?: boolean;
     device: Device;
     accountId: string;
     parentId?: string;
@@ -28,6 +32,7 @@ export type CardanoUndelegationFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CardanoUndelegationValidationError]: {
+    replaceUnknownVote?: boolean;
     accountId: string;
     deviceId: string;
     transaction: Transaction;

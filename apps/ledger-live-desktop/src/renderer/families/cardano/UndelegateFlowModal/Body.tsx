@@ -1,29 +1,37 @@
+import BigNumber from "bignumber.js";
 import invariant from "invariant";
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { compose } from "redux";
 import { connect } from "react-redux";
-import { useDispatch } from "LLD/hooks/redux";
+import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { Trans, withTranslation } from "react-i18next";
 import { createStructuredSelector } from "reselect";
 import { SyncSkipUnderPriority } from "@ledgerhq/live-common/bridge/react/index";
 import { Track } from "@shared/analytics-react";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
-import { StepProps, St, StepId } from "./types";
-import { Account, Operation } from "@ledgerhq/types-live";
+import { StepProps, St, StepId, UndelegateVariant } from "./types";
+import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
+import { accountSelector } from "~/renderer/reducers/accounts";
 import { getCurrentDevice } from "~/renderer/reducers/devices";
 import { closeModal, openModal } from "~/renderer/actions/modals";
 import logger from "~/renderer/logger";
 import Stepper from "~/renderer/components/Stepper";
 import StepSummary, { StepSummaryFooter } from "./steps/StepSummary";
+import StepPrepareSummary from "./steps/StepPrepareSummary";
 import GenericStepConnectDevice from "~/renderer/modals/Send/steps/GenericStepConnectDevice";
 import StepConfirmation, { StepConfirmationFooter } from "./steps/StepConfirmation";
 import {
   CardanoAccount,
   Transaction as CardanoTransaction,
 } from "@ledgerhq/live-common/families/cardano/types";
+import {
+  canPrepareUndelegation,
+  getUndelegationPreparation,
+  type UndelegationPreparation,
+} from "@ledgerhq/live-common/families/cardano/drep";
 import { TFunction } from "i18next";
 import { Device } from "@ledgerhq/types-devices";
 
@@ -36,6 +44,12 @@ type OwnProps = {
   };
   name: string;
 };
+type FlowProps = Omit<OwnProps, "params"> & {
+  liveAccount: CardanoAccount;
+  variant: UndelegateVariant;
+  preparation: UndelegationPreparation;
+  onPrepareUndelegation: (() => void) | undefined;
+};
 type StateProps = {
   t: TFunction;
   device: Device | undefined | null;
@@ -43,13 +57,13 @@ type StateProps = {
   closeModal: (a: string) => void;
   openModal: (a: string) => void;
 };
-type Props = OwnProps & StateProps;
+type Props = FlowProps & StateProps;
 
-const steps: Array<St> = [
+const makeSteps = (summary: St["component"]): Array<St> => [
   {
     id: "summary",
     label: <Trans i18nKey="cardano.unDelegation.flow.steps.summary.title" />,
-    component: StepSummary,
+    component: summary,
     noScroll: true,
     footer: StepSummaryFooter,
   },
@@ -66,6 +80,26 @@ const steps: Array<St> = [
     footer: StepConfirmationFooter,
   },
 ];
+
+const FLOWS = {
+  prepare: {
+    titleKey: "cardano.unDelegation.prepare.title",
+    steps: makeSteps(StepPrepareSummary),
+    transaction: { mode: "voteDelegate", voteTarget: { type: "abstain" } },
+  },
+  undelegate: {
+    titleKey: "cardano.unDelegation.flow.title",
+    steps: makeSteps(StepSummary),
+    transaction: { mode: "undelegate" },
+  },
+} as const satisfies Record<UndelegateVariant, unknown>;
+
+const canSign = (variant: UndelegateVariant, preparation: UndelegationPreparation): boolean =>
+  variant === "undelegate" ? preparation === "notNeeded" : canPrepareUndelegation(preparation);
+
+const getRewards = (account: AccountLike): BigNumber =>
+  (account as CardanoAccount).cardanoResources.delegation?.rewards ?? new BigNumber(0);
+
 const mapStateToProps = createStructuredSelector({
   device: getCurrentDevice,
 });
@@ -74,50 +108,69 @@ const mapDispatchToProps = {
   openModal,
 };
 
-const Body = ({
+const FlowBody = ({
   t,
   stepId,
   device,
   closeModal,
   openModal,
   onChangeStepId,
-  params,
+  liveAccount,
+  variant,
+  preparation,
+  onPrepareUndelegation,
   name,
 }: Props) => {
+  const flow = FLOWS[variant];
   const [optimisticOperation, setOptimisticOperation] = useState<Operation | null>(null);
   const [transactionError, setTransactionError] = useState<Error | null>(null);
   const [signed, setSigned] = useState(false);
   const dispatch = useDispatch();
-  const bridge = useAccountBridge<CardanoTransaction>(params.account, undefined);
+  const bridge = useAccountBridge<CardanoTransaction>(liveAccount, undefined);
   const {
     transaction,
     setTransaction,
     updateTransaction,
     account,
+    updateAccount,
     status,
     bridgeError,
     bridgePending,
   } = useBridgeTransaction(bridge, () => {
-    const { account } = params;
-    invariant(
-      account && account.cardanoResources,
-      "cardano: account and cardano resources required",
-    );
-    const transaction = bridge.createTransaction(account);
-    const updatedTransaction = bridge.updateTransaction(transaction, {
-      mode: "undelegate",
-    });
+    invariant(liveAccount.cardanoResources, "cardano: account and cardano resources required");
+    const transaction = bridge.createTransaction(liveAccount);
     return {
-      account,
-      transaction: updatedTransaction,
+      account: liveAccount,
+      transaction: bridge.updateTransaction(transaction, flow.transaction),
     };
   });
+
+  useEffect(() => {
+    if (stepId !== "summary" || account === liveAccount) return;
+    updateAccount(liveAccount);
+    updateTransaction(transaction => ({ ...transaction, protocolParams: undefined }));
+  }, [stepId, account, liveAccount, updateAccount, updateTransaction]);
+
+  // The withdrawal must match the rewards exactly.
+  const haveRewardsChanged =
+    variant === "undelegate" && !!account && !getRewards(account).eq(getRewards(liveAccount));
+  const isOutdated =
+    stepId === "connectDevice" && !signed && (haveRewardsChanged || !canSign(variant, preparation));
+  const shownStepId = isOutdated ? "summary" : stepId;
+  const isWaitingForSync =
+    shownStepId === "summary" &&
+    (liveAccount.pendingOperations.length > 0 || preparation === "voteNotSynced");
+  useEffect(() => {
+    if (isOutdated) onChangeStepId("summary");
+  }, [isOutdated, onChangeStepId]);
+
   const handleCloseModal = useCallback(() => {
     closeModal(name);
   }, [closeModal, name]);
   const handleStepChange = useCallback((e: St) => onChangeStepId(e.id), [onChangeStepId]);
   const handleRetry = useCallback(() => {
     setTransactionError(null);
+    setSigned(false);
     onChangeStepId("summary");
   }, [onChangeStepId]);
   const handleTransactionError = useCallback((error: Error) => {
@@ -147,16 +200,16 @@ const Body = ({
     errorSteps.push(0);
   }
   const stepperProps = {
-    title: t("cardano.unDelegation.flow.title"),
+    title: t(flow.titleKey),
     device,
     account,
     transaction,
     signed,
-    stepId,
-    steps,
+    stepId: shownStepId,
+    steps: flow.steps,
     errorSteps,
     disabledSteps: [],
-    hideBreadcrumb: !!error && ["summary"].includes(stepId),
+    hideBreadcrumb: !!error && ["summary"].includes(shownStepId),
     onRetry: handleRetry,
     onStepChange: handleStepChange,
     onClose: handleCloseModal,
@@ -171,11 +224,13 @@ const Body = ({
     onTransactionError: handleTransactionError,
     t,
     bridgePending,
+    variant,
+    preparation,
+    onPrepareUndelegation,
   };
   return (
     <Stepper {...stepperProps}>
-      <SyncSkipUnderPriority priority={100} />
-      <Track onUnmount event="CloseModalDelegation" />
+      {isWaitingForSync ? null : <SyncSkipUnderPriority priority={100} />}
     </Stepper>
   );
 };
@@ -183,6 +238,42 @@ const Body = ({
 const C = compose(
   connect(mapStateToProps, mapDispatchToProps),
   withTranslation(),
-)(Body) as React.ComponentType<OwnProps>;
+)(FlowBody) as React.ComponentType<FlowProps>;
 
-export default C;
+const Body = ({ params, stepId, onChangeStepId, ...props }: OwnProps) => {
+  const { account } = params;
+  const storedAccount = useSelector(state => accountSelector(state, { accountId: account.id }));
+  const liveAccount = (storedAccount as CardanoAccount | undefined) ?? account;
+
+  const [replaceUnknownVote, setReplaceUnknownVote] = useState(false);
+  const preparation = getUndelegationPreparation(liveAccount, { replaceUnknownVote });
+  const requiredVariant = preparation === "notNeeded" ? "undelegate" : "prepare";
+  const [variant, setVariant] = useState<UndelegateVariant>(requiredVariant);
+  if (stepId === "summary" && variant !== requiredVariant) setVariant(requiredVariant);
+
+  const canReplaceUnknownVote =
+    preparation === "notNeeded" &&
+    getUndelegationPreparation(liveAccount, { replaceUnknownVote: true }) !== "notNeeded";
+  const handlePrepareUndelegation = useCallback(() => {
+    setReplaceUnknownVote(true);
+    onChangeStepId("summary");
+  }, [onChangeStepId]);
+
+  return (
+    <>
+      <C
+        {...props}
+        key={variant}
+        stepId={stepId}
+        onChangeStepId={onChangeStepId}
+        liveAccount={liveAccount}
+        variant={variant}
+        preparation={preparation}
+        onPrepareUndelegation={canReplaceUnknownVote ? handlePrepareUndelegation : undefined}
+      />
+      <Track onUnmount event="CloseModalDelegation" />
+    </>
+  );
+};
+
+export default Body;

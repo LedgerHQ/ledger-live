@@ -11,6 +11,7 @@ import { getProtocolParamsFixture } from "@ledgerhq/coin-cardano/fixtures/protoc
 import type { CardanoSigner } from "@ledgerhq/coin-cardano/signer";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
+import { UpdateYourApp } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Operation } from "@ledgerhq/types-live";
 import { track, trackPage } from "@shared/analytics";
 import { act, render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
@@ -35,9 +36,6 @@ jest.mock("@shared/analytics", () => ({
   track: jest.fn(),
   trackPage: jest.fn(),
 }));
-
-// The drawer suspends on its first render, which unmounts the synchronous test renderer.
-jest.mock("../../Delegations/DRepDelegationSelfTransactionInfoDrawer", () => () => null);
 
 jest.mock("~/components/SelectDevice2", () => {
   const { Pressable, Text } = jest.requireActual("react-native");
@@ -332,8 +330,22 @@ describe("Cardano vote delegation flow", () => {
     expect(screen.getByTestId("cardano-vote-review-continue")).toBeDisabled();
   });
 
-  it("should ask for an update and sign nothing when the Cardano app is older than 8.0.10", async () => {
+  it("should sign a vote without a DRep ID when the Cardano app is older than 8.0.10", async () => {
     signer.getAppVersion.mockResolvedValue({ major: 8, minor: 0, patch: 9 });
+    const { user } = renderFlow(registered());
+
+    await reachReview(user);
+    await continueToDevice(user);
+    await sign(user);
+
+    expect(await findSuccess()).toBeVisible();
+    expect(signer.sign).toHaveBeenCalledTimes(1);
+  });
+
+  it("should ask for an update and send nothing when signing needs a newer app", async () => {
+    signer.sign.mockRejectedValueOnce(
+      new UpdateYourApp(undefined, { managerAppName: "Cardano ADA" }),
+    );
     const { user } = renderFlow(registered());
 
     await reachReview(user);
@@ -342,7 +354,6 @@ describe("Cardano vote delegation flow", () => {
 
     expect(await screen.findByText("App update needed")).toBeVisible();
     expect(screen.getByText("Open My Ledger")).toBeVisible();
-    expect(signer.sign).not.toHaveBeenCalled();
     expect(broadcast).not.toHaveBeenCalled();
   });
 
