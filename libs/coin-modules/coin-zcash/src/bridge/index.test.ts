@@ -302,6 +302,10 @@ describe("send mode routing", () => {
     { name: "broadcast", shielded: shieldedBroadcast, legacy: legacyBroadcast },
   ] as const;
 
+  // The four methods take different arguments, so an indexed call on their union does not typecheck.
+  const callBridgeMethod = (bridge: object, name: (typeof methods)[number]["name"]) =>
+    (bridge as Record<typeof name, (...args: unknown[]) => unknown>)[name]({}, {});
+
   const allBuilders = methods.flatMap(({ shielded, legacy }) => [shielded, legacy]);
 
   beforeEach(() => {
@@ -313,7 +317,7 @@ describe("send mode routing", () => {
     ({ name, shielded, legacy }) => {
       const { accountBridge } = bridgesWith(true, false);
 
-      accountBridge[name]({} as never, {} as never, {} as never);
+      callBridgeMethod(accountBridge, name);
 
       expect(legacy).toHaveBeenCalledTimes(1);
       expect(shielded).not.toHaveBeenCalled();
@@ -325,7 +329,7 @@ describe("send mode routing", () => {
     ({ name, shielded, legacy }) => {
       const { accountBridge } = bridgesWith(true, true);
 
-      accountBridge[name]({} as never, {} as never, {} as never);
+      callBridgeMethod(accountBridge, name);
 
       expect(shielded).toHaveBeenCalledTimes(1);
       expect(legacy).not.toHaveBeenCalled();
@@ -339,7 +343,7 @@ describe("send mode routing", () => {
         isShieldedEnabled: () => true,
       });
 
-      accountBridge[name]({} as never, {} as never, {} as never);
+      callBridgeMethod(accountBridge, name);
 
       expect(shielded).toHaveBeenCalledTimes(1);
       expect(legacy).not.toHaveBeenCalled();
