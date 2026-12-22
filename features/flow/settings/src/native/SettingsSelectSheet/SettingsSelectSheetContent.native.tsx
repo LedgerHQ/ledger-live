@@ -80,7 +80,10 @@ export function SettingsSelectSheetContent({
             keyboardDismissMode="on-drag"
           >
             <SelectListEmptyState title={search.emptyLabel} />
-            <SettingsSelectSheetOptions leadingByValue={leadingByValue} />
+            <SettingsSelectSheetOptions
+              leadingByValue={leadingByValue}
+              testID={testID && `${testID}-option`}
+            />
           </BottomSheetScrollView>
         </>
       ) : (
@@ -95,7 +98,10 @@ export function SettingsSelectSheetContent({
             title={title}
             testID={testID && `${testID}-header`}
           />
-          <SettingsSelectSheetOptions leadingByValue={leadingByValue} />
+          <SettingsSelectSheetOptions
+            leadingByValue={leadingByValue}
+            testID={testID && `${testID}-option`}
+          />
         </BottomSheetScrollView>
       )}
     </SelectList>
