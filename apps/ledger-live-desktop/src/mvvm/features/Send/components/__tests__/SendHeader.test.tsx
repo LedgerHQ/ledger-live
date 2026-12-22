@@ -64,6 +64,7 @@ const baseModel = {
   handleScanPicked: jest.fn(),
   isScannerOpen: false,
   recipientContact: undefined,
+  meAvatarUrl: undefined,
   recipientPlaceholder: "Enter address, ENS or contact",
   showBackButton: true,
   showRecipientInput: true,
@@ -94,6 +95,20 @@ describe("SendHeader", () => {
       close: jest.fn(),
       transaction: { setRecipient: jest.fn(), updateTransaction: jest.fn() },
     });
+  });
+
+  it("passes the avatar url of the view model to the Me avatar", () => {
+    mockedUseSendHeaderModel.mockReturnValue({
+      ...baseModel,
+      recipientContact: { id: "contact-me", name: "Me", isMe: true },
+      meAvatarUrl: "https://cdn.test/chosen.png",
+    });
+
+    render(<SendHeader />);
+
+    expect(
+      screen.getByTestId("send-recipient-contact-avatar").querySelector("img"),
+    ).toHaveAttribute("src", "https://cdn.test/chosen.png");
   });
 
   it("shows the contact avatar and name when the recipient is a contact", () => {
