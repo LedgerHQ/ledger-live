@@ -9,8 +9,9 @@ export type RestoreDismissal = Readonly<{
 }>;
 
 /**
- * Closing the Recover restore screen, or a deviceOnboarding flag that hides Recover, shows the
- * restore choice while the machine stays on Recover.
+ * Closing the Recover restore screen, or a host that has none, shows the restore choice while the
+ * machine stays on Recover. The deviceOnboarding `recover` param never reaches this: it only gates
+ * the Recover pitch after a new seed.
  */
 export function useRestoreDismissal(
   machineState: string | null,
