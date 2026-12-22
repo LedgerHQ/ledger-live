@@ -101,6 +101,7 @@ const commonConfig = {
     __DATADOG_SITE__: null,
     __DATADOG_ENV__: null,
     __PRODUCTION__: false,
+    __LOCKED_DOWN__: false,
     __PRERELEASE__: "null",
     __CHANNEL__: "null",
     __BUILD_ENVS__: {},

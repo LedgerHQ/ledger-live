@@ -53,6 +53,7 @@
     "test:playwright:update-snapshots": "pnpm test:playwright --update-snapshots",
     "test:playwright:recorder": "playwright test tests/specs/recorder.spec.ts",
     "test:playwright:clean": "git clean -fdX tests/artifacts",
+    "verify:hardening": "node scripts/verifyHardening.js",
     "typecheck": "NODE_OPTIONS=--max-old-space-size=10240 node scripts/typecheck.js",
     "check": "pnpm lint; pnpm typecheck",
     "assets:replace": "zx ./scripts/replace-assets.mjs",
