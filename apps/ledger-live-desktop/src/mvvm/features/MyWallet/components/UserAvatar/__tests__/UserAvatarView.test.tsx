@@ -16,4 +16,16 @@ describe("UserAvatarView", () => {
       expect(screen.getByRole("img", { name: expectedLabel })).toBeInTheDocument();
     },
   );
+
+  it("shows the edit badge when showEditBadge is set", () => {
+    render(<UserAvatarView showNotification={false} unseenCount={0} showEditBadge />);
+
+    expect(screen.getByTestId("user-avatar-edit-badge")).toBeInTheDocument();
+  });
+
+  it("shows no edit badge by default", () => {
+    render(<UserAvatarView showNotification={false} unseenCount={0} />);
+
+    expect(screen.queryByTestId("user-avatar-edit-badge")).not.toBeInTheDocument();
+  });
 });

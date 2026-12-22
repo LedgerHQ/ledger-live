@@ -9,6 +9,8 @@ export type UserAvatarProps = {
   size?: AvatarProps["size"];
   /** When true, renders an interactive `AvatarButton` and forwards the button props below. */
   interactive?: boolean;
+  /** Shows a pencil badge at the bottom right, for an avatar that opens its editor. */
+  showEditBadge?: boolean;
 } & UserAvatarButtonProps;
 
 export type UserAvatarViewProps = Omit<UserAvatarProps, "showNotification" | "unseenCount"> & {

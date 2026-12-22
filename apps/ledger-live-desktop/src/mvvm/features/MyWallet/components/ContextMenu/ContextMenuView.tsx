@@ -1,5 +1,6 @@
 import React from "react";
 import { Popover, PopoverContent } from "@ledgerhq/lumen-ui-react";
+import { AvatarPicker } from "@features/flow-avatar-picker";
 import ContextMenuContext from "../ContextMenuContext";
 import { ContextMenuTrigger } from "../ContextMenuTrigger";
 import { MY_WALLET_TRACKING_PAGE_NAME } from "../../constants";
@@ -15,22 +16,27 @@ export function ContextMenuView({
   open,
   onOpenChange,
   contextValue,
+  isAvatarPickerOpen,
+  onCloseAvatarPicker,
 }: Readonly<ContextMenuViewProps>) {
   const { view, direction } = contextValue;
   const Screen = CONTEXT_MENU_REGISTRY[view];
 
   return (
-    <Popover overlay open={open} onOpenChange={onOpenChange}>
-      <ContextMenuTrigger />
+    <>
+      <Popover overlay open={open} onOpenChange={onOpenChange}>
+        <ContextMenuTrigger />
 
-      <PopoverContent width="fixed" side={side} align={align} className="overflow-hidden">
-        <ContextMenuContext.Provider value={contextValue}>
-          <TrackScreen category={MY_WALLET_TRACKING_PAGE_NAME} />
-          <ContextMenuTransition view={view} direction={direction}>
-            <Screen />
-          </ContextMenuTransition>
-        </ContextMenuContext.Provider>
-      </PopoverContent>
-    </Popover>
+        <PopoverContent width="fixed" side={side} align={align} className="overflow-hidden">
+          <ContextMenuContext.Provider value={contextValue}>
+            <TrackScreen category={MY_WALLET_TRACKING_PAGE_NAME} />
+            <ContextMenuTransition view={view} direction={direction}>
+              <Screen />
+            </ContextMenuTransition>
+          </ContextMenuContext.Provider>
+        </PopoverContent>
+      </Popover>
+      <AvatarPicker isOpen={isAvatarPickerOpen} onClose={onCloseAvatarPicker} />
+    </>
   );
 }

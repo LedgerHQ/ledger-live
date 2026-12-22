@@ -19,7 +19,8 @@ export const AvatarOption = React.memo(function AvatarOption({
       onClick={onSelect}
       data-testid={testID}
       className={cn(
-        "cursor-pointer rounded-full border-2 p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        "cursor-pointer rounded-full border-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+        size === "md" ? "p-[3px]" : "p-2",
         isSelected ? "border-active" : "border-transparent hover:border-muted-subtle",
       )}
     >

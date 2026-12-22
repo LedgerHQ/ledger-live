@@ -1,12 +1,17 @@
 import { useSettings } from "LLD/components/TopBar/hooks/useSettings";
 import { useNotificationIndicator } from "LLD/components/TopBar/hooks/useNotificationIndicator";
 import type { TopBarAction } from "LLD/components/TopBar/types";
+import { useTranslation } from "react-i18next";
 import { track } from "@shared/analytics";
-import { useContextMenuClose } from "../../ContextMenuContext";
+import { useFeature } from "@features/platform-feature-flags";
+import { useContextMenu } from "../../ContextMenuContext";
+import type { MyWalletAvatarAction } from "../types";
 import { MY_WALLET_TRACKING_BUTTON, MY_WALLET_TRACKING_PAGE_NAME } from "../../../constants";
 
 const useTopBarViewModel = () => {
-  const close = useContextMenuClose();
+  const { t } = useTranslation();
+  const { close, openAvatarPicker } = useContextMenu();
+  const isAvatarEnabled = useFeature("avatar")?.enabled === true;
   const {
     handleSettings,
     settingsIcon,
@@ -37,6 +42,19 @@ const useTopBarViewModel = () => {
     close();
   };
 
+  const onAvatarClick = () => {
+    track("button_clicked", {
+      button: MY_WALLET_TRACKING_BUTTON.avatar,
+      page: MY_WALLET_TRACKING_PAGE_NAME,
+    });
+    close();
+    openAvatarPicker();
+  };
+
+  const avatarAction: MyWalletAvatarAction | undefined = isAvatarEnabled
+    ? { label: t("myWallet.avatar.edit"), onClick: onAvatarClick }
+    : undefined;
+
   const settingsAction: TopBarAction = {
     label: "settings",
     tooltip: settingsTooltip,
@@ -56,6 +74,7 @@ const useTopBarViewModel = () => {
   return {
     settingsAction,
     notificationAction,
+    avatarAction,
   };
 };
 
