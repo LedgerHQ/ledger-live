@@ -1,4 +1,3 @@
-import type { SyntheticEvent } from "react";
 import { cn } from "@ledgerhq/lumen-design-core/cn";
 import {
   Divider,
@@ -35,47 +34,43 @@ export function ToolSearchView({
   emptyMessage,
   onOpenTool,
   onOpenToolInSplit,
-}: ToolSearchViewModel) {
-  const stopToggleWhenOpen = (event: SyntheticEvent) => {
-    if (open) event.stopPropagation();
-  };
-
+}: Readonly<ToolSearchViewModel>) {
   return (
     <Popover overlay open={open} onOpenChange={isOpen => onOpenChange(isOpen)}>
       <PopoverTrigger
         render={props => (
           <div
             {...props}
+            onClick={event => {
+              if (!open) props.onClick?.(event);
+            }}
+            onPointerDown={event => {
+              if (!open) props.onPointerDown?.(event);
+            }}
             tabIndex={-1}
             aria-haspopup={undefined}
             aria-expanded={undefined}
             className={cn(props.className, "relative min-w-[240px] max-w-[450px] flex-auto")}
           >
-            <div
-              role="presentation"
-              onClick={stopToggleWhenOpen}
-              onPointerDown={stopToggleWhenOpen}
-            >
-              <SearchInput
-                ref={inputRef}
-                appearance="transparent"
-                value={query}
-                onKeyDown={onKeyDown}
-                onChange={event => {
-                  onQueryChange(event.target.value);
-                  onOpenChange(true);
-                }}
-                placeholder={placeholder}
-                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- ARIA combobox pattern: no native element fits a custom popover
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded={open}
-                aria-controls={listboxId}
-                aria-activedescendant={open ? activeOptionId : undefined}
-                aria-label={TITLE}
-                data-testid="workspace-top-bar-search"
-              />
-            </div>
+            <SearchInput
+              ref={inputRef}
+              appearance="transparent"
+              value={query}
+              onKeyDown={onKeyDown}
+              onChange={event => {
+                onQueryChange(event.target.value);
+                onOpenChange(true);
+              }}
+              placeholder={placeholder}
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- ARIA combobox pattern: no native element fits a custom popover
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={open}
+              aria-controls={listboxId}
+              aria-activedescendant={open ? activeOptionId : undefined}
+              aria-label={TITLE}
+              data-testid="workspace-top-bar-search"
+            />
             {query.length === 0 && (
               <span className="pointer-events-none absolute inset-y-0 right-16 flex items-center">
                 <KbdHint binding={KEYBINDINGS.openSearch} />
