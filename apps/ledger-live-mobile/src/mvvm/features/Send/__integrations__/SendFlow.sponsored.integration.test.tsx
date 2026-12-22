@@ -605,7 +605,7 @@ describe("Sponsored send flow integration tests", () => {
 
     expect(await screen.findByTestId("send-sponsored-failure")).toBeOnTheScreen();
     expect(
-      screen.getByText(/We couldn't confirm that the energy arrived.*\(txA-1\)/),
+      screen.getByText(/We couldn't confirm that the energy arrived.*\(txA-1\)\. Refunds follow/),
     ).toBeOnTheScreen();
     await user.press(screen.getByText("Check again"));
     await flushTimers();

@@ -14,6 +14,7 @@ import {
   getSponsoredFailureFeeTicker,
   getSponsoredFailureMessage,
   getSponsoredFailureTxId,
+  getSponsoredRentPaymentTxId,
   getSponsoredRetry,
   getSponsoredRetryShortfall,
   type SponsoredFailureMessage,
@@ -118,6 +119,21 @@ describe("getSponsoredFailureTxId", () => {
     [SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED, "txC"],
   ])("names for %s: %s", (failureKind, expected) => {
     expect(getSponsoredFailureTxId({ ...failed(failureKind), unresolvedTransfer })).toBe(expected);
+  });
+});
+
+describe("getSponsoredRentPaymentTxId", () => {
+  it.each<[SponsoredFailureKind | null, string | null]>([
+    [null, null],
+    [SPONSORED_FAILURE_KIND.RENT_PAYMENT, null],
+    [SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED, null],
+    [SPONSORED_FAILURE_KIND.PAYMENT_FAILED, null],
+    [SPONSORED_FAILURE_KIND.DELIVERY_FAILED, "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED, "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER, "txA"],
+    [SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED, "txA"],
+  ])("names the confirmed rent payment for %s: %s", (failureKind, expected) => {
+    expect(getSponsoredRentPaymentTxId(failed(failureKind))).toBe(expected);
   });
 });
 

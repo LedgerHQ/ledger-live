@@ -119,6 +119,21 @@ export function getSponsoredFailureTxId(
   }
 }
 
+/** The rent payment a refund is asked for; null until a failure follows its confirmation. */
+export function getSponsoredRentPaymentTxId(
+  state: Pick<SponsoredState, "failureKind" | "paymentTxId">,
+): string | null {
+  switch (state.failureKind) {
+    case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
+    case SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED:
+    case SPONSORED_FAILURE_KIND.TRANSFER:
+    case SPONSORED_FAILURE_KIND.TRANSFER_UNCONFIRMED:
+      return state.paymentTxId;
+    default:
+      return null;
+  }
+}
+
 export function formatSponsoredOfferedFee(
   state: Pick<SponsoredState, "rentOrderRejection">,
   locale: string,

@@ -9,6 +9,7 @@ import {
   getSponsoredFailureFeeTicker,
   getSponsoredFailureMessage,
   getSponsoredFailureTxId,
+  getSponsoredRentPaymentTxId,
   getSponsoredRetry,
   getSponsoredRetryShortfall,
 } from "@ledgerhq/live-common/flows/send/sponsored/failure";
@@ -85,6 +86,7 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
 
   const failureMessage = getSponsoredFailureMessage(state);
   const txId = getSponsoredFailureTxId(state);
+  const paymentTxId = getSponsoredRentPaymentTxId(state);
   let message: string | null = null;
   if (failureMessage === SPONSORED_FAILURE_MESSAGE.INSUFFICIENT_FUNDS) {
     message = shortfallMessage(getRefusedOrderShortfall(state), failureFeeTicker);
@@ -92,6 +94,7 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
     message = t(`newSendFlow.sponsoredFailure.${failureMessage}`, {
       provider: providerName,
       txidSuffix: txId ? ` (${txId})` : "",
+      paymentTxidSuffix: paymentTxId ? ` (${paymentTxId})` : "",
       fee: formatSponsoredOfferedFee(state, locale),
       currency: flowState.account.currency?.ticker,
       nativeCurrency: mainAccount?.currency.ticker,

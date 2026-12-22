@@ -6,7 +6,10 @@ import type {
   SponsoredTransferBlock,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
 import { SponsoredTransferFailedError } from "@ledgerhq/live-common/flows/send/sponsored/errors";
-import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
+import {
+  TRX_APPROVED_OFFER,
+  TRX_FEE_ASSET,
+} from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
 import { IDLE_SPONSORED_STATE } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/state";
 import type {
   SponsoredFailureKind,
@@ -74,6 +77,9 @@ jest.mock("../../../../context/SponsoredSendContext", () => ({
     mainAccount: mockMainAccount,
   }),
 }));
+
+const refund = (paymentTxidSuffix: string) =>
+  `Your rental fee payment was sent — contact Provider support for a refund${paymentTxidSuffix}. Refunds follow Provider's policy.`;
 
 describe("useSponsoredFailureViewModel", () => {
   beforeEach(() => {
@@ -180,7 +186,7 @@ describe("useSponsoredFailureViewModel", () => {
     expect(result.current.message).not.toContain("null");
     expect(result.current.message).not.toContain("()");
     expect(result.current.message).toBe(
-      "We couldn't confirm that the energy arrived. Your rental fee payment was sent. You can check again, or contact Provider support for a refund.",
+      `We couldn't confirm that the energy arrived. ${refund("")}`,
     );
   });
 
@@ -223,9 +229,7 @@ describe("useSponsoredFailureViewModel", () => {
     it("looks for the same order's energy again instead of offering to pay twice", () => {
       const { message, retryLabel } = fail("DELIVERY_FAILED");
 
-      expect(message).toBe(
-        "We couldn't confirm that the energy arrived. Your rental fee payment was sent (tx-a). You can check again, or contact Provider support for a refund.",
-      );
+      expect(message).toBe(`We couldn't confirm that the energy arrived. ${refund(" (tx-a)")}`);
       expect(retryLabel).toBe("Check again");
     });
 
@@ -239,7 +243,7 @@ describe("useSponsoredFailureViewModel", () => {
       const { message, retryLabel } = fail("TRANSFER_BLOCKED", { transferBlock });
 
       expect(message).toContain(`Your transfer wasn't sent because ${reason}.`);
-      expect(message).toContain("Your rental fee payment was sent (tx-a).");
+      expect(message).toContain(refund(" (tx-a)"));
       expect(retryLabel).toBe("Check again");
     });
 
@@ -253,9 +257,22 @@ describe("useSponsoredFailureViewModel", () => {
       });
 
       expect(message).toBe(
-        "We couldn't confirm your transfer yet (tx-c). It may still go through, so check your account's history before starting a new one. Checking again may resend this same transfer, which can't go through twice.",
+        `We couldn't confirm your transfer yet (tx-c). It may still go through, so check your account's history before starting a new one. Checking again may resend this same transfer, which can't go through twice. ${refund(" (tx-a)")}`,
       );
       expect(retryLabel).toBe("Check again");
+    });
+
+    it.each<[string, SponsoredFailureKind, Partial<SponsoredState>]>([
+      ["DELIVERY_FAILED", "DELIVERY_FAILED", {}],
+      ["TRANSFER_BLOCKED", "TRANSFER_BLOCKED", { transferBlock: "trx" }],
+    ])("points a %s rent paid in TRX to the provider's refund", (_label, failureKind, state) => {
+      const { message } = fail(failureKind, {
+        ...state,
+        boundOffer: TRX_APPROVED_OFFER,
+        rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+      });
+
+      expect(message).toContain(refund(" (tx-a)"));
     });
 
     it("says a transfer failed on-chain, and lets the user sign another", () => {
@@ -264,7 +281,7 @@ describe("useSponsoredFailureViewModel", () => {
       });
 
       expect(message).toBe(
-        "Your transfer failed on the network, so your funds weren't sent. Before you sign again, we'll check that the rented energy still covers it.",
+        `Your transfer failed on the network, so your funds weren't sent. Before you sign again, we'll check that the rented energy still covers it. ${refund(" (tx-a)")}`,
       );
       expect(retryLabel).toBe("Retry");
     });
@@ -285,7 +302,7 @@ describe("useSponsoredFailureViewModel", () => {
     const { result } = renderHook(() => useSponsoredFailureViewModel());
 
     expect(result.current.message).toBe(
-      "Your transfer wasn't sent. Before you sign again, we'll check that the rented energy still covers it.",
+      `Your transfer wasn't sent. Before you sign again, we'll check that the rented energy still covers it. ${refund("")}`,
     );
   });
 
