@@ -19,6 +19,8 @@ type Props = {
   style?: KeyboardAvoidingViewProps["style"];
   children: React.ReactNode;
   behavior?: KeyboardAvoidingViewProps["behavior"];
+  /** Bottom space the view already pads itself, such as a safe-area inset, that the keyboard may cover. */
+  bottomInset?: number;
 };
 
 const KeyboardView = React.memo<Props>(
@@ -28,6 +30,7 @@ const KeyboardView = React.memo<Props>(
     },
     children,
     behavior,
+    bottomInset = 0,
   }: Props) => {
     const isExperimental = useIsExperimentalHeaderVisible();
     const headerHeight = React.useContext(HeaderHeightContext) ?? 0;
@@ -46,7 +49,7 @@ const KeyboardView = React.memo<Props>(
     return (
       <KeyboardAvoidingView
         style={[style]}
-        keyboardVerticalOffset={measuredParentTop ?? estimatedParentTop}
+        keyboardVerticalOffset={(measuredParentTop ?? estimatedParentTop) - bottomInset}
         behavior={behavior ?? "height"}
         onLayout={measureParentTop}
         enabled

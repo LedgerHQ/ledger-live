@@ -1,5 +1,6 @@
 import React from "react";
-import { Keyboard, Platform, StyleSheet } from "react-native";
+import { Keyboard, Platform, ScrollView, StyleSheet } from "react-native";
+import type { ReactTestInstance } from "react-test-renderer";
 import BigNumber from "bignumber.js";
 import type { CoinControlDisplayData } from "@ledgerhq/live-common/bridge/descriptor/types";
 import { fireEvent, render, screen, within } from "@tests/test-renderer";
@@ -10,6 +11,18 @@ import {
   mockKeyboardEvents,
 } from "@tests/keyboard";
 import { CoinControlScreenView } from "../CoinControlScreenView";
+
+const mockSafeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context"),
+  useSafeAreaInsets: () => mockSafeAreaInsets,
+}));
+
+jest.mock("LLM/features/Settings/components/ExperimentalHeader", () => ({
+  ...jest.requireActual("LLM/features/Settings/components/ExperimentalHeader"),
+  useIsExperimentalHeaderVisible: () => false,
+}));
 
 jest.mock("../../../../components/SendHeader", () => ({
   SendHeader: () => null,
@@ -37,6 +50,17 @@ jest.mock("../ChangeToReturn", () => ({
 }));
 
 const onReview = jest.fn();
+
+const HOME_INDICATOR_INSET = 34;
+const SCREEN_TOP_IN_WINDOW = 100;
+
+function scrollViewsAround(element: ReactTestInstance): number {
+  let count = 0;
+  for (let node = element.parent; node; node = node.parent) {
+    if (node.type === ScrollView) count += 1;
+  }
+  return count;
+}
 
 const COIN_COUNT = 40;
 
@@ -90,17 +114,24 @@ function renderScreen({
 describe("CoinControlScreenView with the keyboard open", () => {
   afterEach(() => {
     jest.restoreAllMocks();
+    mockSafeAreaInsets.bottom = 0;
   });
 
-  it("keeps Review above the Android keyboard", async () => {
-    jest.replaceProperty(Platform, "OS", "android");
-    const showKeyboard = mockKeyboardEvents();
-    renderScreen();
+  it.each(["android", "ios"] as const)(
+    "lifts Review above the %s keyboard on a screen that starts below the status bar",
+    async platform => {
+      jest.replaceProperty(Platform, "OS", platform);
+      mockSafeAreaInsets.bottom = HOME_INDICATOR_INSET;
+      const showKeyboard = mockKeyboardEvents();
+      renderScreen();
 
-    const keyboardLift = await keyboardLiftAround(screen.getByText("Review"), showKeyboard);
+      const keyboardLift = await keyboardLiftAround(screen.getByText("Review"), showKeyboard, {
+        windowTop: SCREEN_TOP_IN_WINDOW,
+      });
 
-    expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
-  });
+      expect(keyboardLift).toBe(KEYBOARD_HEIGHT - HOME_INDICATOR_INSET);
+    },
+  );
 });
 
 describe("CoinControlScreenView review", () => {
@@ -126,41 +157,49 @@ describe("CoinControlScreenView summary", () => {
     jest.restoreAllMocks();
   });
 
-  it("pins the change and fee rows above Review while the keyboard is closed", () => {
-    renderScreen();
+  it("pins the change and fee rows above Review, outside the scrolling coin list", () => {
+    renderScreen({ utxoDisplayData: manyCoins });
 
-    expect(
-      within(screen.getByTestId("coin-control-form")).queryByTestId("coin-control-summary"),
-    ).toBeNull();
-    expect(screen.getByTestId("coin-control-form")).toHaveProp("scrollEnabled", true);
-    expect(screen.getByTestId("coin-control-scroll")).toHaveProp("scrollEnabled", false);
+    expect(scrollViewsAround(screen.getByTestId("coin-control-summary"))).toBe(0);
+    expect(scrollViewsAround(screen.getByText("Review"))).toBe(0);
     expect(screen.getByTestId("coin-control-summary")).toBeVisible();
   });
 
-  it("scrolls the change and fee rows with the form while the keyboard is up", async () => {
-    jest.replaceProperty(Platform, "OS", "android");
-    const showKeyboard = mockKeyboardEvents();
+  it("keeps the keyboard open while the user drags the coin list", () => {
     renderScreen();
 
-    await showKeyboard();
-
-    const scroll = screen.getByTestId("coin-control-scroll");
-    expect(scroll).toHaveProp("scrollEnabled", true);
-    expect(within(scroll).getByTestId("coin-control-summary")).toBeVisible();
-    expect(screen.getByTestId("coin-control-form")).toHaveProp("scrollEnabled", false);
+    expect(screen.getByTestId("coin-control-form")).toHaveProp("keyboardDismissMode", "none");
+    expect(screen.getByTestId("coin-control-form")).toHaveProp(
+      "keyboardShouldPersistTaps",
+      "handled",
+    );
   });
 });
 
-describe("CoinControlScreenView with a long coin list and the keyboard open", () => {
+describe("CoinControlScreenView coin list scrolling", () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, "OS", "android");
+  });
+
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
-  it("keeps the keyboard open while the user drags the form towards the summary", () => {
-    renderScreen();
+  it("scrolls the coins in one scroll view however the keyboard and the fee drawer go", async () => {
+    const keyboard = mockKeyboard();
+    renderScreen({ utxoDisplayData: manyCoins });
+    const coinsAreInOneScrollView = () =>
+      screen.getAllByText(/^bc1qcoin/).every(coin => scrollViewsAround(coin) === 1);
 
-    expect(screen.getByTestId("coin-control-form")).toHaveProp("keyboardDismissMode", "none");
-    expect(screen.getByTestId("coin-control-scroll")).toHaveProp("keyboardDismissMode", "none");
+    expect(coinsAreInOneScrollView()).toBe(true);
+    await keyboard.show();
+    expect(coinsAreInOneScrollView()).toBe(true);
+    fireEvent.press(screen.getByText("Network fees"));
+    await keyboard.hide();
+
+    expect(coinsAreInOneScrollView()).toBe(true);
+    expect(screen.getByTestId("coin-control-form")).not.toHaveProp("scrollEnabled", false);
+    expect(scrollViewsAround(screen.getByTestId("coin-control-summary"))).toBe(0);
   });
 });
 
@@ -215,34 +254,22 @@ describe("CoinControlScreenView with a coin list taller than the screen", () => 
     jest.restoreAllMocks();
   });
 
-  it("bounds the form to the screen so the fee summary stays visible while the keyboard is closed", () => {
-    renderScreen({ utxoDisplayData: manyCoins });
+  it.each([
+    ["closed", false],
+    ["open", true],
+  ])(
+    "bounds the coin list to the screen while the keyboard is %s",
+    async (_keyboardState, isKeyboardOpen) => {
+      jest.replaceProperty(Platform, "OS", "android");
+      const keyboard = mockKeyboard();
+      renderScreen({ utxoDisplayData: manyCoins });
 
-    const form = screen.getByTestId("coin-control-form");
-    const scroll = screen.getByTestId("coin-control-scroll");
+      if (isKeyboardOpen) await keyboard.show();
 
-    expect(within(form).getAllByText(/^bc1qcoin/)).toHaveLength(COIN_COUNT);
-    expect(within(form).queryByTestId("coin-control-summary")).toBeNull();
-    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ flex: 1 });
-    expect(StyleSheet.flatten(form.props.style)).toMatchObject({ flex: 1 });
-    expect(form).toHaveProp("scrollEnabled", true);
-  });
-
-  it("lets the coins and the fee summary scroll together while the keyboard is up", async () => {
-    jest.replaceProperty(Platform, "OS", "android");
-    const showKeyboard = mockKeyboardEvents();
-    renderScreen({ utxoDisplayData: manyCoins });
-
-    await showKeyboard();
-
-    const contentStyle = StyleSheet.flatten(
-      screen.getByTestId("coin-control-scroll").props.contentContainerStyle,
-    );
-    expect(contentStyle).toMatchObject({ flexGrow: 1 });
-    expect(contentStyle).not.toHaveProperty("flex");
-    expect(StyleSheet.flatten(screen.getByTestId("coin-control-form").props.style)).toMatchObject({
-      flexGrow: 0,
-      flexShrink: 0,
-    });
-  });
+      const form = screen.getByTestId("coin-control-form");
+      expect(within(form).getAllByText(/^bc1qcoin/)).toHaveLength(COIN_COUNT);
+      expect(StyleSheet.flatten(form.props.style)).toMatchObject({ flex: 1 });
+      expect(within(form).queryByTestId("coin-control-summary")).toBeNull();
+    },
+  );
 });

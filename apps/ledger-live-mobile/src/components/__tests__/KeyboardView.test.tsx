@@ -20,10 +20,10 @@ const BELOW_HEADER_IN_THE_SAME_PARENT: Placement = {
 };
 const WITHOUT_HEADER: Placement = { headerHeight: 0, layoutTop: 0, windowTop: 0 };
 
-function renderKeyboardView({ headerHeight }: Placement) {
+function renderKeyboardView({ headerHeight }: Placement, bottomInset?: number) {
   render(
     <HeaderHeightContext.Provider value={headerHeight}>
-      <KeyboardView>
+      <KeyboardView bottomInset={bottomInset}>
         <Text>Continue</Text>
       </KeyboardView>
     </HeaderHeightContext.Provider>,
@@ -53,5 +53,20 @@ describe("KeyboardView with the keyboard open", () => {
 
       expect(keyboardLift).toBe(KEYBOARD_HEIGHT);
     });
+  });
+
+  it("leaves the bottom inset that the view pads itself under the keyboard", async () => {
+    const homeIndicatorInset = 34;
+    jest.replaceProperty(Platform, "OS", "ios");
+    const showKeyboard = mockKeyboardEvents();
+    renderKeyboardView(BELOW_NATIVE_HEADER, homeIndicatorInset);
+
+    const keyboardLift = await keyboardLiftAround(
+      screen.getByText("Continue"),
+      showKeyboard,
+      BELOW_NATIVE_HEADER,
+    );
+
+    expect(keyboardLift).toBe(KEYBOARD_HEIGHT - homeIndicatorInset);
   });
 });
