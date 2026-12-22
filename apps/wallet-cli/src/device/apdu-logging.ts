@@ -36,6 +36,10 @@ export function configureApduLogging(argv: readonly string[]): void {
   }
 }
 
+export function isApduLoggingEnabled(): boolean {
+  return apduLoggingEnabled;
+}
+
 export function getDmkLogLevel(): LogLevel {
   return apduLoggingEnabled ? LogLevel.Debug : LogLevel.Warning;
 }

@@ -2,7 +2,7 @@
 // HTTP + WebSocket APDU proxy reusing the wallet-cli DMK stack: a drop-in for the
 // legacy `run:cli proxy`, without the node-hid native build.
 import os from "node:os";
-import { configureApduLogging } from "./device/apdu-logging";
+import { configureApduLogging, isApduLoggingEnabled } from "./device/apdu-logging";
 import {
   ensureWalletCliDmkTransport,
   getWalletCliDeviceModelId,
@@ -54,21 +54,24 @@ function lanWebSocketUrls(port: number): string[] {
   return ["localhost", ...ips].map(ip => `ws://${ip}:${port}`);
 }
 
-function main(): void {
-  const { port, silent } = parseArgs(process.argv.slice(2));
-  configureApduLogging(process.argv.slice(2));
-  const serialize = createExchangeQueue();
-  let wsIndex = 0;
-
-  // Registers the shared SIGINT/SIGTERM USB teardown hooks. The proxy relays USB only.
-  registerWalletCliDmkTransport({ usbOnly: true });
-
-  const log = (message: string) => writeStderr(`${colors.dim("[proxy]")} ${message}\n`);
+export function createProxyLoggers(silent: boolean, write: (message: string) => void) {
+  const log = (message: string) => write(`${colors.dim("[proxy]")} ${message}\n`);
   const vlog = (message: string) => {
     if (!silent) log(message);
   };
-  const logApdu = (label: string, request: string, response: string) =>
-    vlog(`${label}: ${request} => ${response}`);
+  const logApdu = (label: string, request: string, response: string) => {
+    if (isApduLoggingEnabled()) log(`${label}: ${request} => ${response}`);
+  };
+  return { log, vlog, logApdu };
+}
+
+function main(): void {
+  const { port, silent } = parseArgs(process.argv.slice(2));
+  configureApduLogging(process.argv.slice(2));
+  const { log, vlog, logApdu } = createProxyLoggers(silent, writeStderr);
+
+  const serialize = createExchangeQueue();
+  let wsIndex = 0;
 
   const exchange = (apduHex: string): Promise<string> =>
     serialize(async () => {
@@ -80,6 +83,9 @@ function main(): void {
       const response = await transport.exchange(Buffer.from(apduHex, "hex"));
       return response.toString("hex");
     });
+
+  // Registers the shared SIGINT/SIGTERM USB teardown hooks. The proxy relays USB only.
+  registerWalletCliDmkTransport({ usbOnly: true });
 
   const corsHeaders = {
     "Access-Control-Allow-Origin": "*",
