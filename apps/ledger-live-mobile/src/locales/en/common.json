@@ -13134,6 +13134,7 @@
     }
   },
   "avatar": {
+    "editLabel": "Edit your avatar",
     "picker": {
       "title": "Choose your icon",
       "caption": "Icons designed by Susan Kare for Ledger",

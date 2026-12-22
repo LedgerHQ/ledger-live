@@ -1,5 +1,5 @@
 import React from "react";
-import { BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
+import { BottomSheetHeader, BottomSheetScrollView } from "@ledgerhq/lumen-ui-rnative";
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { AvatarColorIdSchema, AvatarIconIdSchema, defaultAvatar } from "@domain/entity-avatar";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
@@ -142,6 +142,26 @@ describe("AvatarPickerView", () => {
     const scrollView = screen.UNSAFE_getByType(BottomSheetScrollView);
 
     expect(scrollView.props.contentContainerStyle).toEqual({ paddingBottom: 24 });
+  });
+
+  it("caps the height of the sheet so it stays below the status bar", () => {
+    renderPicker();
+
+    expect(screen.UNSAFE_getByType(QueuedBottomSheet).props.maxDynamicContentSize).toBe(
+      "fullWithOffset",
+    );
+  });
+
+  it("does not bounce when the options fit the visible area", () => {
+    renderPicker();
+
+    expect(screen.UNSAFE_getByType(BottomSheetScrollView).props.alwaysBounceVertical).toBe(false);
+  });
+
+  it("keeps the header in place while the options scroll", () => {
+    renderPicker();
+
+    expect(screen.UNSAFE_getByType(BottomSheetHeader).props.sticky).toBe(true);
   });
 
   it("selects an icon and a colour by their manifest ids", async () => {
