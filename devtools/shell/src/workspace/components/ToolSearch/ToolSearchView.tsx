@@ -36,17 +36,18 @@ export function ToolSearchView({
   onOpenToolInSplit,
 }: Readonly<ToolSearchViewModel>) {
   return (
-    <Popover overlay open={open} onOpenChange={isOpen => onOpenChange(isOpen)}>
+    <Popover
+      overlay
+      open={open}
+      onOpenChange={(isOpen, { reason }) => {
+        if (!isOpen && reason === "trigger-press") return;
+        onOpenChange(isOpen);
+      }}
+    >
       <PopoverTrigger
         render={props => (
           <div
             {...props}
-            onClick={event => {
-              if (!open) props.onClick?.(event);
-            }}
-            onPointerDown={event => {
-              if (!open) props.onPointerDown?.(event);
-            }}
             tabIndex={-1}
             aria-haspopup={undefined}
             aria-expanded={undefined}
