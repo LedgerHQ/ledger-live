@@ -29,6 +29,7 @@ import { createScriptedTestDevice } from "../testing/scriptedTestDevice";
 import { karaokeTestIds } from "@shared/ui-karaoke/native";
 import {
   checksTestIds,
+  setupTestIds,
   stageTitleTestId,
   updateOfferTestIds,
   unseededIntroKaraokeTestIds,
@@ -509,15 +510,27 @@ describe("device onboarding flow navigation", () => {
     expect(await screen.findByText("firmware update screen")).toBeVisible();
   });
 
+  it("should only leave unseeded checks after confirming Close during the OS reboot", async () => {
+    const { user, store } = renderApp({ firstLaunch: true });
+    const finishUpdate = await startUnseededUpdate(user, device);
+    act(() => device.unplug());
+    await user.press(finishUpdate);
+
+    await user.press(await screen.findByTestId(setupTestIds.close));
+    await user.press(await screen.findByTestId(quitConfirmationTestIds.continue));
+    expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+
+    await user.press(screen.getByTestId(setupTestIds.close));
+    await user.press(await screen.findByTestId(quitConfirmationTestIds.leave));
+    expect(await screen.findByText("portfolio")).toBeVisible();
+    expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+  });
+
   it.each(["before", "after"])(
     "should resume unseeded checks when the device reconnects %s the OS update closes",
     async timing => {
       const { user, store } = renderApp({ firstLaunch: true });
-      await startUnseededChecks(user, device);
-      await waitFor(() => act(() => device.reportAvailableFirmware()));
-      await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
-
-      const finishUpdate = await screen.findByText("firmware update screen");
+      const finishUpdate = await startUnseededUpdate(user, device);
       const previousSessionId = device.sessionId;
       act(() => device.unplug());
       const actions = jest.mocked(device.dmk.executeDeviceAction).mockClear();
@@ -665,6 +678,16 @@ async function startUnseededChecks(
   await user.press(await screen.findByTestId(unseededIntroKaraokeTestIds.action));
   device.acceptToggle();
   await waitFor(() => act(() => device.passGenuineCheck()));
+}
+
+async function startUnseededUpdate(
+  user: ReturnType<typeof render>["user"],
+  device: ReturnType<typeof createScriptedTestDevice>,
+) {
+  await startUnseededChecks(user, device);
+  await waitFor(() => act(() => device.reportAvailableFirmware()));
+  await user.press(await screen.findByTestId(updateOfferTestIds.offerUpdate));
+  return screen.findByText("firmware update screen");
 }
 
 function answerSeeded(device: ReturnType<typeof createScriptedTestDevice>) {

@@ -158,6 +158,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     [unseededFunnel, seededTracking.funnelProps, seededTracking.screensFor, trackClick],
   );
   const unseeded = onboardedOnEntry === false;
+  const resumingSetupChecks = unseeded && returningFromFirmwareUpdate && !heldBackUpdatePending;
   const seedPath = onboarding.snapshot?.context.seedPath ?? null;
   const { close: closeFirmwareHandover } = useFirmwareUpdateHandoverAdapter({
     device: onboarding.liveDevice,
@@ -173,6 +174,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     trackAbort,
     confirmsQuit,
     unseeded,
+    resumingSetupChecks,
     seedPath,
     dismissRestore,
     closeFirmwareHandover,
@@ -227,7 +229,6 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     returningFromFirmwareUpdate,
     heldBackUpdatePending,
   );
-  const resumingSetupChecks = unseeded && returningFromFirmwareUpdate && !heldBackUpdatePending;
   const waitingForUpdatedDevice =
     returningFromFirmwareUpdate && machineState === awaitingSessionAfterFirmwareUpdateState;
   const {
@@ -250,7 +251,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     confirmsQuit,
     quitConfirmationOpen,
     holdingLockedScreen,
-    onboardedOnEntry === true
+    onboardedOnEntry === true || resumingSetupChecks
       ? t("deviceOnboarding.quitConfirmation.steps.checks")
       : lastSavedStepName(onboarding.state, onboarding.context?.currentSetupStep, t),
     continueSetup,

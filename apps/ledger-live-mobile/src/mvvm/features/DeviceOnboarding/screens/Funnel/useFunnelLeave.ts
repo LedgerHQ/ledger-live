@@ -16,6 +16,7 @@ type Input = Readonly<{
   trackAbort: () => void;
   confirmsQuit: boolean;
   unseeded: boolean;
+  resumingSetupChecks?: boolean;
   seedPath: SeedPath | null;
   dismissRestore: () => boolean;
   closeFirmwareHandover: () => void;
@@ -28,6 +29,7 @@ export function useFunnelLeave({
   trackAbort,
   confirmsQuit,
   unseeded,
+  resumingSetupChecks = false,
   seedPath,
   dismissRestore,
   closeFirmwareHandover,
@@ -46,17 +48,25 @@ export function useFunnelLeave({
     resetToPortfolio(navigation);
   }, [navigation]);
 
-  const leaveFirmwareReconnect = useCallback(() => {
+  const abortFirmwareReconnect = useCallback(() => {
     allowLeave.current = true;
     onboarding.abortFirmwareReconnect();
   }, [onboarding]);
 
   const isRebootingAfterFirmwareUpdate =
     onboarding.state === awaitingSessionAfterFirmwareUpdateState;
+  const confirmReconnectExit =
+    isRebootingAfterFirmwareUpdate && resumingSetupChecks && confirmsQuit;
   const canSendQuit = onboarding.liveDevice !== null || isRebootingAfterFirmwareUpdate;
   const sendQuit = useCallback(
-    (event: { type: "QUIT" }) => canSendQuit && onboarding.send(event),
-    [canSendQuit, onboarding],
+    (event: { type: "QUIT" }) => {
+      if (confirmReconnectExit) {
+        abortFirmwareReconnect();
+        return true;
+      }
+      return canSendQuit && onboarding.send(event);
+    },
+    [abortFirmwareReconnect, canSendQuit, confirmReconnectExit, onboarding],
   );
 
   const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
@@ -68,6 +78,11 @@ export function useFunnelLeave({
       onLeaveFinished: leaveFinishedSetup,
       onFallbackLeave: leave,
     });
+
+  const toggleQuitConfirmation = quitConfirmationOpen ? continueSetup : requestQuit;
+  const leaveFirmwareReconnect = confirmReconnectExit
+    ? toggleQuitConfirmation
+    : abortFirmwareReconnect;
 
   const quitOrLeave = useCallback(() => {
     quitOrLeaveSession({
