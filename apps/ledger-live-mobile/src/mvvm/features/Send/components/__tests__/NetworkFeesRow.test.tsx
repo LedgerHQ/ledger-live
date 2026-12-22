@@ -1,5 +1,5 @@
 import React from "react";
-import type { TextProps as RNTextProps } from "react-native";
+import { Keyboard, type TextProps as RNTextProps } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { NetworkFeesRow } from "../NetworkFeesRow";
 import type { NetworkFeesViewModel, SponsoredFeeEntryViewModel } from "../../types";
@@ -480,5 +480,54 @@ describe("NetworkFeesRow rent notice", () => {
     expect(screen.getByTestId("send-sponsored-fee-error")).toHaveTextContent("Not enough USDT");
     expect(screen.getByTestId("send-sponsored-fee-error")).toHaveProp("lx", { color: "error" });
     expect(screen.getByTestId("send-sponsored-rent-arriving")).toHaveTextContent(NOTICE);
+  });
+});
+
+describe("NetworkFeesRow sheets with the keyboard open", () => {
+  const calls: string[] = [];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    calls.length = 0;
+    jest.spyOn(Keyboard, "dismiss").mockImplementation(() => calls.push("dismiss"));
+    mockPresent.mockImplementation(() => calls.push("present"));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    mockPresent.mockReset();
+  });
+
+  it("closes the keyboard before opening the network fees info", () => {
+    render(<NetworkFeesRow viewModel={baseViewModel} />);
+
+    fireEvent.press(screen.getByRole("button", { name: "Network fees" }));
+
+    expect(calls).toEqual(["dismiss", "present"]);
+  });
+
+  it("closes the keyboard before opening the fee selector", () => {
+    render(<NetworkFeesRow viewModel={{ ...editableViewModel, strategyLabel: "Medium" }} />);
+
+    fireEvent.press(screen.getByTestId("send-network-fees-value"));
+
+    expect(calls).toEqual(["dismiss", "present"]);
+  });
+
+  it("closes the keyboard before opening the fee payment sheet", () => {
+    const sponsoredEntry: SponsoredFeeEntryViewModel = {
+      label: "Saved with Provider",
+      selected: true,
+      locked: false,
+      pending: false,
+      fee: { value: "€2.80", secondaryValue: "3.2 USDT", originalValue: "€3.60" },
+      infoDescription: "With Provider, a third-party energy provider, fees are paid in USDT.",
+      error: null,
+    };
+    render(<NetworkFeesRow viewModel={editableViewModel} sponsored={sponsoredEntry} />);
+
+    fireEvent.press(screen.getByTestId("send-fee-payment-entry"));
+
+    expect(calls).toEqual(["dismiss", "present"]);
   });
 });

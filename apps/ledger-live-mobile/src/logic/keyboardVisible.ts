@@ -37,8 +37,10 @@ export function resolveKeyboardBottomOffset({
 export function useKeyboardVisible({
   eventTiming = "did",
 }: UseKeyboardVisibleOptions = {}): KeyboardVisibility {
-  const [isKeyboardVisible, setKeyboardVisible] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [isKeyboardVisible, setKeyboardVisible] = useState(() => Keyboard.isVisible());
+  const [keyboardHeight, setKeyboardHeight] = useState(() =>
+    Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0,
+  );
 
   useEffect(() => {
     const showEvent = eventTiming === "will" ? "keyboardWillShow" : "keyboardDidShow";

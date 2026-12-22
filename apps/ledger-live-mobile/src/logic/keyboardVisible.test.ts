@@ -35,6 +35,39 @@ describe("resolveKeyboardBottomOffset", () => {
 });
 
 describe("useKeyboardVisible", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("starts from the keyboard that is already up", () => {
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    jest
+      .spyOn(Keyboard, "metrics")
+      .mockReturnValue({ screenX: 0, screenY: 500, width: 400, height: 300 });
+
+    const { result } = renderHook(() => useKeyboardVisible());
+
+    expect(result.current).toEqual({ isKeyboardVisible: true, keyboardHeight: 300 });
+  });
+
+  it("starts visible with no height until the keyboard reports its metrics", () => {
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+    jest.spyOn(Keyboard, "metrics").mockReturnValue(undefined);
+
+    const { result } = renderHook(() => useKeyboardVisible());
+
+    expect(result.current).toEqual({ isKeyboardVisible: true, keyboardHeight: 0 });
+  });
+
+  it("starts hidden when no keyboard is up", () => {
+    jest.spyOn(Keyboard, "isVisible").mockReturnValue(false);
+    jest.spyOn(Keyboard, "metrics").mockReturnValue(undefined);
+
+    const { result } = renderHook(() => useKeyboardVisible());
+
+    expect(result.current).toEqual({ isKeyboardVisible: false, keyboardHeight: 0 });
+  });
+
   it("should synchronize with keyboard will events when requested", () => {
     const listeners = new Map<string, (event: KeyboardEvent) => void>();
     const removeShowListener = jest.fn();

@@ -1,6 +1,6 @@
 import { track } from "@shared/analytics";
 import React, { useCallback, useMemo, useState } from "react";
-import { Text as RNText, View, Pressable } from "react-native";
+import { Keyboard, Text as RNText, View, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Text,
@@ -193,6 +193,7 @@ export function NetworkFeesRow({ viewModel, sponsored, sponsoredRentNotice }: Ne
   }, [sendFlowTrackingProperties]);
 
   const handleOpenInfo = useCallback(() => {
+    Keyboard.dismiss();
     infoBottomSheetRef.current?.present();
   }, [infoBottomSheetRef]);
 
@@ -200,6 +201,7 @@ export function NetworkFeesRow({ viewModel, sponsored, sponsoredRentNotice }: Ne
 
   const handleOpenSelector = useCallback(() => {
     if (canOpenFeeSelector) {
+      Keyboard.dismiss();
       selectorBottomSheetRef.current?.present();
     }
   }, [canOpenFeeSelector, selectorBottomSheetRef]);
@@ -226,6 +228,7 @@ export function NetworkFeesRow({ viewModel, sponsored, sponsoredRentNotice }: Ne
   const [feePaymentOpen, setFeePaymentOpen] = useState(false);
   const handleOpenFeePayment = useCallback(() => {
     setFeePaymentOpen(true);
+    Keyboard.dismiss();
     feePaymentBottomSheetRef.current?.present();
   }, [feePaymentBottomSheetRef]);
   const handleFeePaymentClosed = useCallback(() => setFeePaymentOpen(false), []);

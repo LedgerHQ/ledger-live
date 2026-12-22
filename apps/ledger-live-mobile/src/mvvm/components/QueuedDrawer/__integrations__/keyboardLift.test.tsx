@@ -78,6 +78,27 @@ describe("QueuedDrawer with the keyboard open", () => {
     },
   );
 
+  it.each([25, 30, 34])(
+    "lifts a sheet that opens while the keyboard is already up on Android API %i",
+    apiLevel => {
+      jest.replaceProperty(Platform, "OS", "android");
+      jest.spyOn(Platform, "Version", "get").mockReturnValue(apiLevel);
+      jest.spyOn(Keyboard, "isVisible").mockReturnValue(true);
+      jest.spyOn(Keyboard, "metrics").mockReturnValue({
+        screenX: 0,
+        screenY: 500,
+        width: 400,
+        height: KEYBOARD_HEIGHT,
+      });
+
+      renderOpenDrawer();
+
+      expect(screen.getByTestId("drawer-sheet-frame")).toHaveStyle({
+        paddingBottom: KEYBOARD_HEIGHT,
+      });
+    },
+  );
+
   it("drops the lift once the Android keyboard hides", () => {
     jest.replaceProperty(Platform, "OS", "android");
     jest.spyOn(Platform, "Version", "get").mockReturnValue(30);
