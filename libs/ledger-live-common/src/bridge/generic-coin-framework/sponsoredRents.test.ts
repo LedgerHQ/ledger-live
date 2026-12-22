@@ -13,12 +13,14 @@ import {
   getRentHold,
   holdRent,
   markRentSubmitted,
+  persistRents,
   readRent,
   refreshRentHold,
   resetRentsForTests,
   setSignedTransfer,
   settleRent,
   subscribeRents,
+  whenRentsRestored,
 } from "./sponsoredRents";
 
 const readRentDelivery = jest.fn();
@@ -421,5 +423,167 @@ describe("refreshRentHold", () => {
 
     await expect(refreshRentHold(seam, "acc-1")).rejects.toThrow("node down");
     expect(getRentHold("acc-1")).not.toBeNull();
+  });
+});
+
+describe("after a restart", () => {
+  /** The app's storage, kept across a restart the test simulates with resetRentsForTests. */
+  const appStorage = () => {
+    let saved: unknown[] | undefined;
+    return {
+      read: jest.fn(async (): Promise<unknown> => saved),
+      write: jest.fn((value: unknown[]) => {
+        saved = value;
+      }),
+    };
+  };
+
+  const restart = async (storage: ReturnType<typeof appStorage>) => {
+    resetRentsForTests();
+    await persistRents(storage);
+  };
+
+  let clock: jest.SpyInstance;
+  beforeEach(() => {
+    clock = jest.spyOn(Date, "now").mockReturnValue(RENT.terms.orderedAt + 60_000);
+  });
+  afterEach(() => clock.mockRestore());
+
+  it("keeps the hold of an unsettled rent, with its amounts", async () => {
+    const storage = appStorage();
+    await persistRents(storage);
+    payRent("txA");
+
+    await restart(storage);
+
+    expect(getRentHold("acc-1")).toMatchObject({
+      rent: { paymentTxId: "txA", terms: { expectedEnergy: RENT.terms.expectedEnergy } },
+      energyNeeded: 64_285n,
+      settled: false,
+    });
+  });
+
+  it("keeps a settled rent settled, so its delegations prove no other one", async () => {
+    const storage = appStorage();
+    await persistRents(storage);
+    payRent("txA");
+    readRentDelivery.mockResolvedValue(provenBy("d1"));
+    await readRent(seam, "txA");
+    settleRent("txA");
+
+    await restart(storage);
+
+    expect(getRentHold("acc-1")).toBeNull();
+    expect(getRent("txA")).toMatchObject({ settled: true, claimedIds: ["d1"] });
+  });
+
+  it("ends a submit the restart cut, so the hold can be checked on chain", async () => {
+    const storage = appStorage();
+    await persistRents(storage);
+    holdRent({ mainAccountId: "acc-1", rent: RENT, energyNeeded: 1n, transfer: null });
+
+    await restart(storage);
+    readRentSettlement.mockResolvedValue("settled");
+    await refreshRentHold(seam, "acc-1");
+
+    expect(getRentHold("acc-1")).toBeNull();
+  });
+
+  it("doesn't keep a signed transfer: only the flow that signed it may send it", async () => {
+    const storage = appStorage();
+    await persistRents(storage);
+    payRent("txA");
+    setSignedTransfer("txA", {
+      txId: "txC",
+      signedOperation: {} as SignedOperation,
+      sent: null,
+    });
+
+    await restart(storage);
+
+    expect(getRent("txA")?.signedTransfer).toBeNull();
+  });
+
+  it("keeps a rent held while the saved ones were read", async () => {
+    let finishRead: (saved: unknown) => void = () => {};
+    const earlier = appStorage();
+    await persistRents(earlier);
+    payRent("txOld", "acc-2");
+    const saved = earlier.write.mock.calls.at(-1)?.[0];
+    resetRentsForTests();
+    const storage = {
+      read: jest.fn(
+        () =>
+          new Promise<unknown>(resolve => {
+            finishRead = resolve;
+          }),
+      ),
+      write: jest.fn(),
+    };
+
+    const restoring = persistRents(storage);
+    payRent("txNew", "acc-1");
+    finishRead(saved);
+    await whenRentsRestored();
+    await restoring;
+
+    expect(getRentHold("acc-1")?.rent.paymentTxId).toBe("txNew");
+    expect(getRentHold("acc-2")?.rent.paymentTxId).toBe("txOld");
+    expect(JSON.stringify(storage.write.mock.calls.at(-1)?.[0])).toContain("txNew");
+  });
+
+  it("keeps a rent held while the saved ones were read as the account's latest", async () => {
+    const storage = appStorage();
+    await persistRents(storage);
+    payRent("txOld");
+    settleRent("txOld");
+    resetRentsForTests();
+
+    const restoring = persistRents(storage);
+    payRent("txNew");
+    await restoring;
+
+    expect(getLatestRent("acc-1")?.rent.paymentTxId).toBe("txNew");
+    expect(getRent("txOld")).toMatchObject({ settled: true });
+  });
+
+  it("adds what a second call reads to the rents already there", async () => {
+    const storage = appStorage();
+    await persistRents(storage);
+    payRent("txA");
+
+    await persistRents(storage);
+
+    expect(getRentHold("acc-1")?.rent.paymentTxId).toBe("txA");
+  });
+
+  it("forgets a settled rent once its order and rental are over, but keeps an unsettled one", async () => {
+    const storage = appStorage();
+    await persistRents(storage);
+    payRent("txSettled");
+    settleRent("txSettled");
+    payRent("txHeld", "acc-2");
+    clock.mockReturnValue(RENT.terms.orderedAt + 8 * 24 * 60 * 60 * 1000);
+
+    await restart(storage);
+
+    expect(getRent("txSettled")).toBeNull();
+    expect(getRentHold("acc-2")?.rent.paymentTxId).toBe("txHeld");
+  });
+
+  it("saves plain JSON the app's storage can keep", async () => {
+    const storage = appStorage();
+    await persistRents(storage);
+    payRent("txA");
+
+    const saved = storage.write.mock.calls.at(-1)?.[0];
+    expect(JSON.parse(JSON.stringify(saved))).toEqual(saved);
+  });
+
+  it("refuses saved rents it can't read, rather than drop their hold", async () => {
+    await expect(
+      persistRents({ read: async () => "ciphertext", write: jest.fn() }),
+    ).rejects.toThrow("The saved rents can't be read");
+    await expect(whenRentsRestored()).rejects.toThrow("The saved rents can't be read");
   });
 });

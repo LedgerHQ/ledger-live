@@ -32,6 +32,7 @@ import {
   markRentSubmitted,
   readRent,
   refreshRentHold,
+  whenRentsRestored,
 } from "../../bridge/generic-coin-framework/sponsoredRents";
 import type { GenericTransaction } from "../../bridge/generic-coin-framework/types";
 import { failureCategory } from "../../flows/send/sponsored/failureCategory";
@@ -299,8 +300,17 @@ async function orderRentPayment(
   return { request, order, toSign, paymentTxId, signableUntilMs };
 }
 
+/** Saved rents that can't be read may hide a hold, so none can be rented or proven until they are. */
+async function rentsRestored(): Promise<void> {
+  await whenRentsRestored().catch(error => {
+    log("tronify", "saved rents unreadable", { error });
+    throw new ExchangeError(createTronifyRentPending());
+  });
+}
+
 /** Nothing watches the hold here as the Send flow does, so it's checked before it refuses a rent. */
 async function refreshHold(seam: SponsoredCoinApi, payer: Account): Promise<void> {
+  await rentsRestored();
   try {
     await refreshRentHold(seam, payer.id);
   } catch (error) {
@@ -451,9 +461,9 @@ export async function uploadTronifyHash(
 }
 
 /**
- * `custom.exchange.tronify.isEnergyDelivered`: one on-chain read of the payer's available energy
- * against `energyNeeded`, and of the delivery itself while a rent is held: energy from any other
- * order isn't it. It answers "has the energy arrived", not "will the swap validate".
+ * `custom.exchange.tronify.isEnergyDelivered`: one on-chain read of the delivery of the payer's
+ * latest rent, and of its available energy against `energyNeeded`: energy from any other order
+ * isn't it. It answers "has the energy arrived", not "will the swap validate".
  */
 export async function isTronifyEnergyDelivered(
   params: IsTronifyEnergyDeliveredParams | undefined,
@@ -473,12 +483,14 @@ export async function isTronifyEnergyDelivered(
   const seam = await loadTronifySeam(payer);
 
   const energyNeeded = BigInt(params.energyNeeded);
+  await rentsRestored();
   const latestPaymentTxId = () => getLatestRent(payer.id)?.rent.paymentTxId;
   const paidBefore = latestPaymentTxId();
-  const held = getRentHold(payer.id);
-  const heldArrived = !held || (await readRent(seam, held.rent.paymentTxId)).delivered;
+  // Settled or not, only this account's latest rent can be the delivery: other energy isn't it.
+  if (paidBefore === undefined) return { delivered: false };
+  const rentArrived = (await readRent(seam, paidBefore)).delivered;
   const delivered =
-    heldArrived &&
+    rentArrived &&
     (await seam.isEnergyDelivered({ receiverAddress: payer.freshAddress, energyNeeded }));
   // A rent paid meanwhile wasn't checked, even if it's settled by now.
   return { delivered: delivered && latestPaymentTxId() === paidBefore };

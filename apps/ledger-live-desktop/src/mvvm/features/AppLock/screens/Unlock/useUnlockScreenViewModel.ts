@@ -13,6 +13,7 @@ import { fetchTrustchain } from "~/renderer/actions/trustchain";
 import { isLocked as isLockedSelector } from "~/renderer/reducers/application";
 import { useHardReset } from "~/renderer/reset";
 import { hasBeenDecrypted, isEncryptionKeyCorrect, setEncryptionKey } from "~/renderer/storage";
+import { restoreSponsoredRents } from "~/renderer/sponsoredRents";
 import type { UnlockScreenViewModel } from "./types";
 
 export function useUnlockScreenViewModel(): UnlockScreenViewModel {
@@ -57,6 +58,7 @@ export function useUnlockScreenViewModel(): UnlockScreenViewModel {
           await setEncryptionKey(password);
           await dispatch(fetchAccounts());
           await dispatch(fetchTrustchain());
+          restoreSponsoredRents();
         } else if (!(await isEncryptionKeyCorrect(password))) {
           throw new PasswordIncorrectError();
         }

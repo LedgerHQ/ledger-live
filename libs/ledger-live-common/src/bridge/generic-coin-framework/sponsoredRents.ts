@@ -48,13 +48,87 @@ export type SponsoredRent = Readonly<{
   settled: boolean;
 }>;
 
-// By payment id, in memory only. A settled rent stays: its delegations can't prove another one.
+/** The app's storage; `write` takes plain JSON, bigints tagged. */
+export type RentStorage = Readonly<{
+  read: () => Promise<unknown>;
+  write: (saved: unknown[]) => void;
+}>;
+
+// By payment id. A settled rent stays: its delegations can't prove another one.
 const rents = new Map<string, SponsoredRent>();
 const listeners = new Set<() => void>();
+let storage: RentStorage | null = null;
+let restored: Promise<void> = Promise.resolve();
+
+const BIGINT_TAG = "$bigint";
+
+/** Tronify forgets an order after 8 days: past that and its rental, its delegations prove nothing. */
+const ORDER_LIFETIME_MS = 8 * 24 * 60 * 60 * 1000;
+
+function isOver({ settled, rent }: SponsoredRent): boolean {
+  const lifetime = Math.max(ORDER_LIFETIME_MS, rent.terms.rentalSeconds * 1000);
+  return settled && Date.now() >= rent.terms.orderedAt + lifetime;
+}
+
+function save(): void {
+  if (!storage) return;
+  // A signed transfer isn't kept: only the flow that signed it may send it, and a restart ends it.
+  const saved = [...rents.values()].map(rent => ({ ...rent, signedTransfer: null }));
+  const json = JSON.stringify(saved, (_key, value: unknown) =>
+    typeof value === "bigint" ? { [BIGINT_TAG]: value.toString() } : value,
+  );
+  storage.write(JSON.parse(json));
+}
+
+function notify(): void {
+  for (const listener of listeners) listener();
+}
+
+function parseSavedRents(saved: unknown): SponsoredRent[] {
+  if (saved === null || saved === undefined) return [];
+  // A hold must never be dropped: anything else, such as ciphertext, can't be read as no rents.
+  if (!Array.isArray(saved)) throw new Error("The saved rents can't be read");
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- our own format, written by save()
+  const parsed = JSON.parse(JSON.stringify(saved), (_key, value: unknown) =>
+    value !== null && typeof value === "object" && BIGINT_TAG in value
+      ? BigInt(String(value[BIGINT_TAG]))
+      : value,
+  ) as SponsoredRent[];
+  return parsed.map(rent => ({
+    ...rent,
+    // A submit a restart cut is over: its payment is on chain or never will be.
+    submitting: false,
+    signedTransfer: null,
+  }));
+}
+
+/** Brings back the rents saved before a restart, then saves every change. Called once the app's
+ * data can be read; a later call, after an unlock, keeps the rents already in memory. */
+export function persistRents(target: RentStorage): Promise<void> {
+  restored = target.read().then(saved => {
+    // The rents held meanwhile are newer: they go after the saved ones, and win over them.
+    const held = [...rents.values()];
+    rents.clear();
+    for (const rent of parseSavedRents(saved)) {
+      if (!isOver(rent)) rents.set(rent.rent.paymentTxId, rent);
+    }
+    for (const rent of held) rents.set(rent.rent.paymentTxId, rent);
+    storage = target;
+    save();
+    notify();
+  });
+  return restored;
+}
+
+/** A hold checked before this resolves can miss the rent a restart left. */
+export function whenRentsRestored(): Promise<void> {
+  return restored;
+}
 
 function store(rent: SponsoredRent): void {
   rents.set(rent.rent.paymentTxId, rent);
-  for (const listener of listeners) listener();
+  save();
+  notify();
 }
 
 function update(paymentTxId: string, changes: Partial<SponsoredRent>): void {
@@ -205,4 +279,6 @@ export async function refreshRentHold(
 export function resetRentsForTests(): void {
   rents.clear();
   listeners.clear();
+  storage = null;
+  restored = Promise.resolve();
 }
