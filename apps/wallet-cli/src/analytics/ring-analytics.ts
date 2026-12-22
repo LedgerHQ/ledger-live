@@ -8,6 +8,8 @@ const ENCRYPT = "Ring - Encrypt";
 const DECRYPT = "Ring - Decrypt";
 const KEYS = "Ring - Keys";
 const DESTROY = "Ring - Destroy";
+const SECRETS = "Ring - Secrets";
+const GET = "Ring - Get";
 
 type IoSource = "file" | "stdin";
 type IoDest = "file" | "stdout";
@@ -84,4 +86,23 @@ export function trackRingDestroyCompleted(p: {
 
 export function trackRingDestroyCancelled(): void {
   track("ringdestroy_cancelled", { page: DESTROY });
+}
+
+export function trackRingSecretsListed(p: {
+  secretsCount: number;
+  unavailableCount: number;
+}): void {
+  track("ring_secrets_listed", {
+    page: SECRETS,
+    secretsCount: p.secretsCount,
+    unavailableCount: p.unavailableCount,
+  });
+}
+
+export function trackRingSecretRead(p: { selectedBy: "name" | "id"; outputDest: IoDest }): void {
+  track("ring_secret_read", {
+    page: GET,
+    selectedBy: p.selectedBy,
+    outputDest: p.outputDest,
+  });
 }

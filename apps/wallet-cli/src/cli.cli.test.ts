@@ -103,6 +103,8 @@ describe("wallet-cli --help", () => {
       "decrypt",
       "keys",
       "destroy",
+      "secrets",
+      "get",
     ]);
   });
 
