@@ -1,0 +1,251 @@
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { Worker } from "node:worker_threads";
+import logger from "@wdio/logger";
+import { sanitizeError } from "@ledgerhq/live-e2e-shared";
+import { releaseOrphanedSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
+
+const watchdogLogger = logger("Stall Watchdog");
+
+const STALL_MS = 90_000;
+const BEAT_MS = 1_000;
+const REPORT_DIR = path.resolve("artifacts");
+const REPORT_PREFIX = "stall-watchdog-";
+const THREAD_PATH = path.join(__dirname, "..", "utils", "stallWatchdog.thread.cjs");
+const NO_FRAMES = "no JS frames (blocked in native code)";
+
+type WatchdogState = {
+  spec: string;
+  phase: string;
+  testTitle?: string;
+  testFullName?: string;
+};
+
+type StallReport = WatchdogState & {
+  at: string;
+  cid: string;
+  staleSeconds: number;
+  stack: string[];
+};
+
+type PendingStall = { report: StallReport; retried: boolean };
+
+type AllureLabel = { name: string; value: string };
+
+type AllureResult = {
+  name?: string;
+  fullName?: string;
+  historyId?: string;
+  testCaseId?: string;
+  labels?: AllureLabel[];
+  links?: unknown[];
+  stop?: number;
+};
+
+const reportPathFor = (cid: string) => path.join(REPORT_DIR, `${REPORT_PREFIX}${cid}.json`);
+
+const toLocalPath = (spec: string) => (spec.startsWith("file://") ? fileURLToPath(spec) : spec);
+
+const relativeSpec = (spec: string) =>
+  path.relative(process.cwd(), toLocalPath(spec)).split(path.sep).join("/");
+
+function isWatchEnabled(): boolean {
+  const setting = process.env.E2E_STALL_WATCHDOG;
+  if (setting === "0") return false;
+  return Boolean(process.env.CI) || setting === "1";
+}
+
+function readStallReport(cid: string): StallReport | undefined {
+  const reportPath = reportPathFor(cid);
+  if (!existsSync(reportPath)) return undefined;
+  try {
+    return JSON.parse(readFileSync(reportPath, "utf8"));
+  } catch (error) {
+    watchdogLogger.warn(`Unreadable stall report ${reportPath}: ${sanitizeError(error)}`);
+    return undefined;
+  }
+}
+
+/** The retry's result of the stalled test, whose ids and labels the stall result reuses. */
+function findRetryResult(
+  resultsDir: string,
+  spec: string,
+  testTitle: string,
+): AllureResult | undefined {
+  if (!existsSync(resultsDir)) return undefined;
+  const candidates = readdirSync(resultsDir)
+    .filter(file => file.endsWith("-result.json"))
+    .flatMap((file): AllureResult[] => {
+      try {
+        return [JSON.parse(readFileSync(path.join(resultsDir, file), "utf8"))];
+      } catch {
+        return [];
+      }
+    })
+    .filter(result => result.name === testTitle && result.fullName?.startsWith(`${spec}#`));
+  return candidates.reduce<AllureResult | undefined>(
+    (latest, result) => ((result.stop ?? 0) > (latest?.stop ?? -1) ? result : latest),
+    undefined,
+  );
+}
+
+function writeStallResult({ report, retried }: PendingStall, resultsDir: string): void {
+  const spec = relativeSpec(report.spec);
+  const retryResult = report.testTitle
+    ? findRetryResult(resultsDir, spec, report.testTitle)
+    : undefined;
+  const fullName = retryResult?.fullName ?? report.testFullName ?? `${spec}#stall-watchdog`;
+  const fallbackId = createHash("md5").update(fullName).digest("hex");
+  const stop = Date.parse(report.at);
+  const outcome = retried
+    ? "so the worker was killed and WDIO retried the spec"
+    : "so the worker was killed with no retry left";
+
+  const result = {
+    uuid: randomUUID(),
+    historyId: retryResult?.historyId ?? fallbackId,
+    testCaseId: retryResult?.testCaseId ?? fallbackId,
+    fullName,
+    name: report.testTitle ?? `Stall watchdog: ${path.basename(spec)}`,
+    status: "broken",
+    stage: "finished",
+    statusDetails: {
+      message: `Stall watchdog: event loop frozen for ${report.staleSeconds}s during "${report.phase}", ${outcome}.`,
+      trace: report.stack.length ? report.stack.join("\n") : NO_FRAMES,
+    },
+    labels: [
+      ...(retryResult?.labels ?? []).filter(label => label.name !== "host"),
+      { name: "tag", value: "stall-watchdog" },
+      ...(process.env.RUNNER_NAME ? [{ name: "host", value: process.env.RUNNER_NAME }] : []),
+    ],
+    links: retryResult?.links ?? [],
+    parameters: [],
+    steps: [],
+    attachments: [],
+    start: stop - report.staleSeconds * 1000,
+    stop,
+  };
+
+  mkdirSync(resultsDir, { recursive: true });
+  writeFileSync(path.join(resultsDir, `${result.uuid}-result.json`), JSON.stringify(result));
+}
+
+/**
+ * Kills a WDIO worker whose event loop froze, so the spec fails and is retried instead of holding
+ * the shard until the CI job times out. See docs/stall-watchdog.md.
+ * - Worker: arms a watchdog thread and beats with the current spec and phase.
+ * - Launcher: when a killed worker left a stall report, releases its Speculos and, once every
+ *   retry has run, writes a broken Allure result for the stalled test.
+ */
+export class StallWatchdogService {
+  private readonly allureResultsDir: string;
+
+  // Launcher-side state (main process)
+  private readonly pendingStalls: PendingStall[] = [];
+
+  // Worker-side state (per worker process)
+  private readonly state: WatchdogState = { spec: "<unknown spec>", phase: "idle" };
+  private watchdog: Worker | undefined;
+
+  constructor(options: Record<string, unknown> = {}) {
+    this.allureResultsDir =
+      typeof options.allureResultsDir === "string"
+        ? options.allureResultsDir
+        : "artifacts/allure/results";
+  }
+
+  // --- Launcher hooks ---
+
+  onPrepare(): void {
+    if (!existsSync(REPORT_DIR)) return;
+    for (const file of readdirSync(REPORT_DIR)) {
+      if (file.startsWith(REPORT_PREFIX)) rmSync(path.join(REPORT_DIR, file), { force: true });
+    }
+  }
+
+  async onWorkerEnd(
+    cid: string,
+    exitCode: number,
+    _specs: string[],
+    retries: number,
+  ): Promise<void> {
+    if (exitCode === 0) return;
+    const report = readStallReport(cid);
+    if (!report) return;
+    this.pendingStalls.push({ report, retried: retries > 0 });
+    await releaseOrphanedSpeculos();
+  }
+
+  onComplete(): void {
+    for (const stall of this.pendingStalls) {
+      try {
+        writeStallResult(stall, this.allureResultsDir);
+      } catch (error) {
+        watchdogLogger.warn(`Could not write the stall result: ${sanitizeError(error)}`);
+      }
+    }
+  }
+
+  // --- Worker hooks ---
+
+  beforeSession(
+    _config: WebdriverIO.Config,
+    _capabilities: WebdriverIO.Capabilities,
+    specs: string[],
+    cid: string,
+  ): void {
+    const isForkedWorker = typeof process.send === "function";
+    if (this.watchdog || !isForkedWorker || !isWatchEnabled()) return;
+
+    if (specs[0]) this.state.spec = toLocalPath(specs[0]);
+    this.state.phase = "session setup";
+    try {
+      const watchdog = new Worker(THREAD_PATH, {
+        workerData: { stallMs: STALL_MS, reportPath: reportPathFor(cid), cid },
+      });
+      watchdog.on("error", error => this.disable(`watchdog thread failed (${error})`));
+      watchdog.unref();
+      this.watchdog = watchdog;
+      this.beat();
+      setInterval(() => this.beat(), BEAT_MS).unref();
+    } catch (error) {
+      this.disable(`${sanitizeError(error)}`);
+    }
+  }
+
+  beforeHook(test: { title?: string }): void {
+    this.setState({ phase: test?.title || "hook", testTitle: undefined, testFullName: undefined });
+  }
+
+  beforeTest(test: { title: string; fullTitle?: string; file?: string }): void {
+    this.setState({
+      phase: `test: ${test.title}`,
+      testTitle: test.title,
+      testFullName: `${relativeSpec(test.file ?? this.state.spec)}#${test.fullTitle ?? test.title}`,
+    });
+  }
+
+  afterTest(test: { title: string }): void {
+    this.setState({ phase: `done: ${test.title}`, testTitle: undefined, testFullName: undefined });
+  }
+
+  afterSession(): void {
+    this.setState({ phase: "session teardown" });
+  }
+
+  private setState(next: Partial<WatchdogState>): void {
+    Object.assign(this.state, next);
+    this.beat();
+  }
+
+  private beat(): void {
+    this.watchdog?.postMessage(this.state);
+  }
+
+  private disable(reason: string): void {
+    this.watchdog = undefined;
+    watchdogLogger.warn(`[stall-watchdog] disabled: ${reason}`);
+  }
+}
