@@ -561,12 +561,12 @@ describe("DeviceOnboardingFunnel", () => {
       expect(run.send).not.toHaveBeenCalled();
     });
 
-    it("should retry a rejected Genuine Check when the user continues setup", () => {
+    it("should retry a rejected Genuine Check when the user continues setup", async () => {
       const context = unseededContext({ genuineFailureKind: "GENUINE_CHECK_REFUSED" });
       const run = fakeRun({ state: "checks.genuineFailed", context });
-      const { rerenderWith } = renderFunnel(run);
+      const { rerenderWith, user } = renderFunnel(run);
 
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(screen.getByRole("button", { name: "Close" }));
       expect(run.send).toHaveBeenCalledWith({ type: "CLOSE" });
       rerenderWith({
         ...run,
@@ -574,7 +574,7 @@ describe("DeviceOnboardingFunnel", () => {
         context: unseededContext({ ...context, checksPaused: true }),
       });
 
-      fireEvent.click(screen.getByRole("button", { name: "Continue setup" }));
+      await user.click(screen.getByRole("button", { name: "Continue setup" }));
       expect(run.send).toHaveBeenCalledTimes(2);
       expect(run.send).toHaveBeenLastCalledWith({ type: "RETRY" });
 
@@ -583,7 +583,7 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
     });
 
-    it("should keep other check failures paused when the user continues setup", () => {
+    it("should keep other check failures paused when the user continues setup", async () => {
       const run = fakeRun({
         state: "checks.checksIdle",
         context: unseededContext({
@@ -591,10 +591,10 @@ describe("DeviceOnboardingFunnel", () => {
           genuineFailureKind: "GENUINE_CHECK_FAILED",
         }),
       });
-      renderFunnel(run);
+      const { user } = renderFunnel(run);
 
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
-      fireEvent.click(screen.getByRole("button", { name: "Continue setup" }));
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(screen.getByRole("button", { name: "Continue setup" }));
 
       expect(run.send).not.toHaveBeenCalled();
       expect(screen.getByRole("button", { name: "Start Genuine Check" })).toBeVisible();
