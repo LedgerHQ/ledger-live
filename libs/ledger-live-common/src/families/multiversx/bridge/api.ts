@@ -1,5 +1,7 @@
 import BigNumber from "bignumber.js";
+import invariant from "invariant";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
+import { toMultiversXMode } from "@ledgerhq/coin-multiversx/logic";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import type {
   BridgeApi,
@@ -37,21 +39,10 @@ export function getAssetFromToken(token: TokenCurrency): AssetInfo | undefined {
 }
 
 export function computeIntentType(transaction: Record<string, unknown>): string {
-  const mode = transaction.mode;
+  const mode = toMultiversXMode(transaction.mode);
+  invariant(mode, `Unsupported MultiversX transaction mode: ${transaction.mode}`);
 
-  switch (mode) {
-    case "send":
-    case undefined:
-      return "send";
-    case "delegate":
-    case "unDelegate":
-    case "claimRewards":
-    case "withdraw":
-    case "reDelegateRewards":
-      return mode;
-    default:
-      throw new Error(`Unsupported MultiversX transaction mode: ${mode}`);
-  }
+  return mode;
 }
 
 /** app-multiversx needs the token's CAL descriptor to clear-sign an ESDT transfer: `../signer.ts` sends it. */
@@ -66,17 +57,26 @@ export function getDeviceSignOptions(
   return { token: subAccount.token };
 }
 
-/** These spend only the fee: the transaction's amount must not be locked while pending. */
+/** Staking modes other than `delegate` spend only the fee: their amount must not be locked while pending. */
 export function describeOptimisticOperation(
   mode: string,
+  _account: Account,
+  transaction: Record<string, unknown>,
 ): OptimisticOperationDescriptor | undefined {
-  switch (mode) {
+  const extra = { amount: transaction.amount, contract: transaction.recipient };
+  const zero = new BigNumber(0);
+
+  switch (toMultiversXMode(mode)) {
+    case "delegate":
+      return { extra };
     case "unDelegate":
-      return { type: "UNDELEGATE", value: new BigNumber(0) };
+      return { extra, type: "UNDELEGATE", value: zero };
     case "claimRewards":
-      return { type: "REWARD", value: new BigNumber(0) };
+      return { extra, type: "REWARD", value: zero };
     case "reDelegateRewards":
-      return { type: "DELEGATE", value: new BigNumber(0) };
+      return { extra, type: "DELEGATE", value: zero };
+    case "withdraw":
+      return { extra, value: zero };
     default:
       return undefined;
   }
@@ -88,6 +88,7 @@ export default function multiversxBridge(currency: CryptoCurrency): BridgeApi {
     getAssetFromToken,
     computeIntentType: (transaction: Record<string, unknown>) => computeIntentType(transaction),
     validatesRefusedEstimation: true,
+    stakingSupported: true,
     excludesFeesPaidByOthers: true,
     getDeviceSignOptions,
     describeOptimisticOperation,

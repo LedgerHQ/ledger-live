@@ -53,11 +53,13 @@ import {
 // legacy bridge for incident recovery (LIVE-36417, LIVE-35924); takes effect after app restart or
 // clearBridgeCache(family).
 //
-// config_filecoin_generic_bridge is read only once its family is in
-// genericCoinFrameworkFamilies.json; until then the family list alone decides the route.
+// config_filecoin_generic_bridge and config_multiversx_generic_bridge are read only once their
+// family is in genericCoinFrameworkFamilies.json; until then the family list alone decides the
+// route.
 const genericBridgeConfigKeys: Record<string, string> = {
   algorand: "config_algorand_generic_bridge",
   filecoin: "config_filecoin_generic_bridge",
+  multiversx: "config_multiversx_generic_bridge",
   near: "config_near_generic_bridge",
   stacks: "config_stacks_generic_bridge",
 };
