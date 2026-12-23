@@ -8,6 +8,11 @@ on:
         type: boolean
         required: false
         default: false
+      workflow-files:
+        description: "'true' or 'false' when the caller already knows whether the pull request changes .github/ or tools/actions/. Empty makes this workflow diff the pull request itself."
+        type: string
+        required: false
+        default: ""
 
   workflow_dispatch:
     inputs:
@@ -49,7 +54,8 @@ jobs:
 
   changes:
     name: Detect Workflow File Changes
-    if: ${{ !inputs.skip-ci-sast }}
+    # Until release and hotfix callers pass workflow-files.
+    if: ${{ !inputs.skip-ci-sast && inputs.workflow-files == '' }}
     runs-on: ubuntu-24.04
     outputs:
       workflow-files: ${{ steps.filter.outputs.workflow-files }}
@@ -79,7 +85,7 @@ jobs:
     name: Test CI Scripts
     runs-on: ubuntu-24.04
     needs: changes
-    if: needs.changes.outputs.workflow-files == 'true'
+    if: ${{ !cancelled() && !inputs.skip-ci-sast && (inputs.workflow-files || needs.changes.outputs.workflow-files) == 'true' }}
     permissions:
       contents: read
       security-events: write
