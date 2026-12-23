@@ -35,6 +35,8 @@ try {
 
     const pageId = Math.random().toString(36).slice(2, 8);
     let requestSeq = 0;
+    // Announces the page so the app closes the previous one.
+    sendNetworkLog({ phase: "page", pageId: pageId });
 
     // Fetch and XHR upper-case only these methods.
     const NORMALIZED_METHODS = ["DELETE", "GET", "HEAD", "OPTIONS", "POST", "PUT"];
@@ -173,15 +175,16 @@ try {
             if (finished) return;
             finished = true;
             Object.keys(listeners).forEach(function (eventName) {
-              xhr.removeEventListener(eventName, listeners[eventName]);
+              xhr.removeEventListener(eventName, listeners[eventName], true);
             });
             if (xhr._e2eFinish === finish) xhr._e2eFinish = undefined;
             endRequest(request, result);
           };
           const previousFinish = xhr._e2eFinish;
           xhr._e2eFinish = finish;
+          // Capture listeners run before page handlers that may reopen it.
           Object.keys(listeners).forEach(function (eventName) {
-            xhr.addEventListener(eventName, listeners[eventName]);
+            xhr.addEventListener(eventName, listeners[eventName], true);
           });
           try {
             return origSend.apply(xhr, arguments);

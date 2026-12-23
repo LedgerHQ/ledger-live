@@ -521,7 +521,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     useJSONRPCServer(handlers, bridge.session);
 
     const { accept } = bridge;
-    const addWebviewNetworkLog = useWebviewNetworkLog();
+    const addWebviewNetworkLog = useWebviewNetworkLog(!isBlockedByDomainCheck);
     const handleMessage = useCallback(
       (e: WebViewMessageEvent) => {
         const data = e.nativeEvent?.data;

@@ -23,7 +23,7 @@ describe("useWebviewNetworkLog", () => {
   beforeEach(() => webviewLogStore.clear());
 
   it("keeps requests of the current page pending", () => {
-    const { result } = renderHook(() => useWebviewNetworkLog());
+    const { result } = renderHook(() => useWebviewNetworkLog(true));
 
     result.current(startLog("p"));
 
@@ -31,7 +31,7 @@ describe("useWebviewNetworkLog", () => {
   });
 
   it("abandons requests of the previous page when a new page logs", () => {
-    const { result } = renderHook(() => useWebviewNetworkLog());
+    const { result } = renderHook(() => useWebviewNetworkLog(true));
 
     result.current(startLog("p"));
     result.current(startLog("q"));
@@ -42,8 +42,28 @@ describe("useWebviewNetworkLog", () => {
     ]);
   });
 
+  it("abandons requests of the previous page when a new page starts without requests", () => {
+    const { result } = renderHook(() => useWebviewNetworkLog(true));
+
+    result.current(startLog("p"));
+    result.current({ phase: "page", pageId: "q" });
+
+    expect(phasesById()).toEqual([["p-1", "end", "abandoned"]]);
+  });
+
+  it("abandons requests of the current page when the WebView is hidden", () => {
+    let isWebviewShown = true;
+    const { result, rerender } = renderHook(() => useWebviewNetworkLog(isWebviewShown));
+
+    result.current(startLog("p"));
+    isWebviewShown = false;
+    rerender({});
+
+    expect(phasesById()).toEqual([["p-1", "end", "abandoned"]]);
+  });
+
   it("abandons requests of the current page on unmount", () => {
-    const { result, unmount } = renderHook(() => useWebviewNetworkLog());
+    const { result, unmount } = renderHook(() => useWebviewNetworkLog(true));
 
     result.current(startLog("p"));
     unmount();
@@ -52,8 +72,8 @@ describe("useWebviewNetworkLog", () => {
   });
 
   it("leaves other WebViews' pending requests alone on unmount", () => {
-    const first = renderHook(() => useWebviewNetworkLog());
-    const second = renderHook(() => useWebviewNetworkLog());
+    const first = renderHook(() => useWebviewNetworkLog(true));
+    const second = renderHook(() => useWebviewNetworkLog(true));
 
     first.result.current(startLog("p"));
     second.result.current(startLog("q"));

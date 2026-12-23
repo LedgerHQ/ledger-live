@@ -10,7 +10,7 @@ function createFakeXhrClass() {
     status = 0;
     readyState = 0;
     sendError: Error | undefined = undefined;
-    listeners: Record<string, Listener[]> = {};
+    listeners: Record<string, { listener: Listener; capture: boolean }[]> = {};
     open(_method: string, _url: string) {
       this.status = 0;
       this.readyState = 1;
@@ -23,14 +23,21 @@ function createFakeXhrClass() {
       this.readyState = 4;
       this.emit("load");
     }
-    addEventListener(type: string, listener: Listener) {
-      (this.listeners[type] ??= []).push(listener);
+    addEventListener(type: string, listener: Listener, capture = false) {
+      (this.listeners[type] ??= []).push({ listener, capture });
     }
-    removeEventListener(type: string, listener: Listener) {
-      this.listeners[type] = (this.listeners[type] ?? []).filter(item => item !== listener);
+    removeEventListener(type: string, listener: Listener, capture = false) {
+      this.listeners[type] = (this.listeners[type] ?? []).filter(
+        item => item.listener !== listener || item.capture !== capture,
+      );
     }
     emit(type: string) {
-      [...(this.listeners[type] ?? [])].forEach(listener => listener());
+      const registered = this.listeners[type] ?? [];
+      const captureFirst = [
+        ...registered.filter(item => item.capture),
+        ...registered.filter(item => !item.capture),
+      ];
+      captureFirst.forEach(item => item.listener());
     }
   };
 }
@@ -46,15 +53,17 @@ function setupCapture(fetchImpl: jest.Mock) {
   const fakeConsole = { log: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
   new Function("window", "console", E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT)(fakeWindow, fakeConsole);
 
-  const networkLogs = () =>
+  const networkMessages = () =>
     postMessage.mock.calls
       .map(([raw]) => JSON.parse(raw))
       .filter(msg => msg.type === E2E_WEBVIEW_NETWORK_LOG_TYPE)
       .map(msg => msg.payload);
+  const networkLogs = () => networkMessages().filter(payload => payload.phase !== "page");
 
   return {
     fetch: fakeWindow.fetch as (input: unknown, init?: unknown) => Promise<unknown>,
     createXhr: () => new FakeXhr(),
+    networkMessages,
     networkLogs,
   };
 }
@@ -64,6 +73,15 @@ function namedError(name: string) {
 }
 
 describe("E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT", () => {
+  it("announces the page before any request", () => {
+    const { fetch, networkMessages } = setupCapture(jest.fn(() => new Promise(() => {})));
+
+    void fetch("https://swap.ledger.com/v5/quote");
+
+    const [page, start] = networkMessages();
+    expect(page).toEqual({ phase: "page", pageId: start.pageId });
+  });
+
   it("posts a start entry before fetch resolves", () => {
     const { fetch, networkLogs } = setupCapture(jest.fn(() => new Promise(() => {})));
 
@@ -268,6 +286,26 @@ describe("E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT", () => {
     }
 
     expect(Object.values(xhr.listeners).flat()).toHaveLength(0);
+  });
+
+  it.each([
+    ["timeout", "timeout"],
+    ["abort", "aborted"],
+  ])("keeps the %s outcome when a page handler reuses the XHR", (eventName, outcome) => {
+    const { createXhr, networkLogs } = setupCapture(jest.fn());
+    const xhr = createXhr();
+    xhr.addEventListener(eventName, () => {
+      xhr.open("GET", "https://a.example/retry");
+      xhr.send();
+    });
+
+    xhr.open("GET", "https://a.example/first");
+    xhr.send();
+    xhr.readyState = 4;
+    xhr.emit(eventName);
+
+    const [end] = networkLogs().filter(log => log.phase === "end");
+    expect(end).toEqual(expect.objectContaining({ url: "https://a.example/first", outcome }));
   });
 
   it("ends an XHR as an error when send throws", () => {
