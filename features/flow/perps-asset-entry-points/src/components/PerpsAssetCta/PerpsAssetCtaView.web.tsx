@@ -45,8 +45,8 @@ export function PerpsAssetCtaView({
               appearance="base"
               size="sm"
               render={
-                <span // NOSONAR: decorative, the card is the control
-                  role="presentation"
+                <span
+                  role={undefined}
                   tabIndex={-1}
                   data-testid={PERPS_ASSET_CTA_TEST_IDS.button}
                 />

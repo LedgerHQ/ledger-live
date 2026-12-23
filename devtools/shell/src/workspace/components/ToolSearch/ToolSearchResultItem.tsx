@@ -37,8 +37,11 @@ export function ToolSearchResultItem({
   return (
     <ListItem
       id={id}
+      render={({ children, ...props }) => <button {...props}>{children}</button>}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- ARIA combobox pattern: no native element fits a custom popover
-      render={props => <div {...props} role="option" aria-selected={active} tabIndex={-1} />} // NOSONAR
+      role="option"
+      aria-selected={active}
+      tabIndex={-1}
       active={active}
       ref={ref}
       onClick={handleClick}

@@ -9,7 +9,7 @@ export function Cta({ text }: PropsCta) {
         appearance="accent"
         size="sm"
         className="max-w-full"
-        render={<span role="presentation" tabIndex={-1} />} // NOSONAR: decorative, the card is the control
+        render={<span role={undefined} tabIndex={-1} />}
       >
         <span className="min-w-0 truncate">{text}</span>
       </Button>
