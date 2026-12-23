@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ToolId } from "@devtools/registry";
+import type { WorkspaceVariant } from "../../hooks/useWorkspaceVariant";
 import type { SidebarGroupEntry } from "../../types";
 import { useSessionExpandedGroup } from "../../hooks/useSessionExpandedGroup";
 import { useSessionSidebarCollapsed } from "../../hooks/useSessionSidebarCollapsed";
 
 export type WorkspaceSidebarProps = Readonly<{
+  variant: WorkspaceVariant;
   groups: readonly SidebarGroupEntry[];
   theme: "light" | "dark";
   focusedToolId?: ToolId;
@@ -27,6 +29,7 @@ export function activeSidebarValue(
 
 /** Lumen calls `onActiveChange` after each entry click, so the entries act themselves and the sidebar only mirrors the focus. */
 export function useWorkspaceSidebarViewModel({
+  variant,
   groups,
   theme,
   focusedToolId,
@@ -35,7 +38,9 @@ export function useWorkspaceSidebarViewModel({
   onOpenInSplit,
 }: WorkspaceSidebarProps) {
   const [expandedGroup, toggleGroup, expandGroup] = useSessionExpandedGroup();
-  const [collapsed, setCollapsed] = useSessionSidebarCollapsed();
+  const [isCollapsedByUser, setCollapsed] = useSessionSidebarCollapsed();
+  const isRail = variant === "standard";
+  const collapsed = isRail || isCollapsedByUser;
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -68,6 +73,7 @@ export function useWorkspaceSidebarViewModel({
 
   return {
     navRef,
+    isRail,
     groups,
     theme,
     active,
