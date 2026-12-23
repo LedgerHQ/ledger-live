@@ -18,9 +18,9 @@ and [Desktop](../desktop/docs/e2e-desktop-conventions.md#tests-that-broadcast-or
 | Shared state, e.g. `PAY_CARD` | `declareSharedResources` | `sharedResources` | Every run |
 
 The app broadcasts only when `DISABLE_TRANSACTION_BROADCAST` is `0`, and a mobile spec can still
-turn it off: Detox with `setEnv`, WDIO with `disableAppBroadcast()`. CI turns it on for the Monday desktop nightly, the Wednesday iOS nightly,
-the Friday Android nightly, and `enable_broadcast` runs, WDIO ones included. CLI token approvals
-broadcast whatever the flag says.
+turn it off: Detox with `setEnv`, WDIO with `disableAppBroadcast()`. CI turns it on for the Monday
+desktop nightly, the Wednesday iOS nightly, the Friday Android nightly, and `enable_broadcast` runs,
+WDIO ones included. CLI token approvals broadcast whatever the flag says.
 
 ## How it works
 
@@ -77,8 +77,10 @@ next pass waits for busy locks.
   defer when nothing else is queued. A spec that declares targets is first loaded without running,
   to learn its keys, then queued again in front to lock them before the app starts. Neither attempt
   starts a session or writes Allure results, but WDIO counts each as a skipped spec file, and the
-  run ends with an `[exclusiveLock]` line that counts them and names the deferred specs. Lock waits are left out of the shard timings.
-- Retries (Playwright `retry > 0`, Detox `--retries`, WDIO `specFileRetries`) never defer; they wait.
+  run ends with an `[exclusiveLock]` line that counts them and names the deferred specs. Lock waits
+  are left out of the shard timings.
+- Retries (Playwright `retry > 0`, Detox `--retries`, WDIO `specFileRetries`) never defer; they
+  wait.
 - Without R2, a lock never counts as busy, so local runs wait instead of deferring.
 
 ## CI
@@ -100,11 +102,11 @@ still keeps its own tests apart, but no longer keeps other CI machines away. Whe
 `E2E_EXCLUSIVE_LOCK_*` is missing, the check fails the job.
 
 Every run gets time for one full lock wait, since a run without broadcast still locks the Pay card
-and CLI approval accounts. The iOS step's timeout includes 30 extra minutes (60 to 120 min, 120 on
-a broadcast run), and the desktop test step gets 70 min. Android's 90 min already covers it. The
-WDIO test steps use the same iOS and Android timeouts. The
-timeout is on the test step, so the results finished before it are still uploaded. Desktop
-broadcast runs share the `desktop-e2e-broadcast` concurrency group, so two never overlap.
+and CLI approval accounts. The iOS step's timeout includes 30 extra minutes (60 to 120 min, 120 on a
+broadcast run), and the desktop test step gets 70 min. Android's 90 min already covers it. The WDIO
+test steps use the same iOS and Android timeouts. The timeout is on the test step, so the results
+finished before it are still uploaded. Desktop broadcast runs share the `desktop-e2e-broadcast`
+concurrency group, so two never overlap.
 
 ## Reading the logs
 
