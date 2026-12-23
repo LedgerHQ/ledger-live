@@ -99,7 +99,6 @@ export default function DelegationStarted({ navigation, route }: Props) {
       transaction: bridge.updateTransaction(t, {
         mode: "optIn",
         recipient: mainAccount.freshAddress,
-        assetId: null,
         assetReference: "",
         assetOwner: "",
       }),
@@ -111,7 +110,6 @@ export default function DelegationStarted({ navigation, route }: Props) {
       navigation.navigate(ScreenName.AlgorandOptInSelectDevice, {
         ...route.params,
         transaction: bridge.updateTransaction(transaction, {
-          assetId,
           assetReference: extractTokenId(assetId),
           assetOwner: mainAccount.freshAddress,
         }),

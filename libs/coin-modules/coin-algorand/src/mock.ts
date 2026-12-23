@@ -2,16 +2,7 @@ import { genAddress, genHex } from "@ledgerhq/ledger-wallet-framework/mocks/help
 import { Account, OperationType } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import Prando from "prando";
-import type { AlgorandAccount, AlgorandOperation } from "./types";
-
-function setAlgorandResources(account: Account): Account {
-  /** format algorandResources given the new delegations */
-  (account as AlgorandAccount).algorandResources = {
-    rewards: account.balance.multipliedBy(0.01),
-    nbAssets: account.subAccounts?.length ?? 0,
-  };
-  return account;
-}
+import type { AlgorandOperation } from "./types";
 
 function genBaseOperation(
   account: Account,
@@ -80,30 +71,14 @@ function addOptOut(account: Account, rng: Prando): Account {
 function genAccountEnhanceOperations(account: Account, rng: Prando): Account {
   addOptIn(account, rng);
   addOptOut(account, rng);
-  setAlgorandResources(account);
   return account;
 }
 
-/**
- * Update spendable balance for the account based on delegation data
- * @memberof algorand/mock
- * @param {Account} account
- */
 function postSyncAccount(account: Account): Account {
-  const algorandResources = (account as AlgorandAccount).algorandResources || {
-    rewards: undefined,
-  };
-  const rewards = algorandResources.rewards || new BigNumber(0);
-  account.spendableBalance = account.balance.plus(rewards);
+  account.spendableBalance = account.balance;
   return account;
 }
 
-/**
- * post account scan data logic
- * clears account algorand resources if supposed to be empty
- * @memberof algorand/mock
- * @param {AlgorandAccount} account
- */
 function postScanAccount(
   account: Account,
   {
@@ -113,10 +88,6 @@ function postScanAccount(
   },
 ): Account {
   if (isEmpty) {
-    (account as AlgorandAccount).algorandResources = {
-      rewards: new BigNumber(0),
-      nbAssets: account.subAccounts?.length ?? 0,
-    };
     account.operations = [];
     account.subAccounts = [];
   }

@@ -34,7 +34,6 @@ describe("Algorand OperationDetailsExtra", () => {
   it("shows the decoded memo of a confirmed operation", () => {
     render(
       <OperationDetailsExtra
-        account={account}
         operation={makeOperation({ memo: Buffer.from("hello").toString("base64") })}
       />,
     );
@@ -43,7 +42,7 @@ describe("Algorand OperationDetailsExtra", () => {
   });
 
   it("hides the memo section when the operation has no memo", () => {
-    render(<OperationDetailsExtra account={account} operation={makeOperation({})} />);
+    render(<OperationDetailsExtra operation={makeOperation({})} />);
 
     expect(screen.queryByText("Memo")).not.toBeOnTheScreen();
   });

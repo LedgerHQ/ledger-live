@@ -1276,7 +1276,6 @@
     "apps/ledger-live-mobile/src/families/aleo/accountActions.tsx",
     "apps/ledger-live-mobile/src/families/aleo/shared/AmountContinueFooter.tsx",
     "apps/ledger-live-mobile/src/families/aleo/shared/ValidationError.tsx",
-    "apps/ledger-live-mobile/src/families/algorand/operationDetails.tsx",
     "apps/ledger-live-mobile/src/families/bitcoin/EditTransactionFlow/EditTransactionNavigator.tsx",
     "apps/ledger-live-mobile/src/families/bitcoin/EditTransactionFlow/MethodSelection.tsx",
     "apps/ledger-live-mobile/src/families/canton/Onboard/CantonDisclaimer/CantonTermsDrawer.tsx",

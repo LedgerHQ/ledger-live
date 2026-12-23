@@ -75,7 +75,6 @@ describe("Algorand OptInFlow - select token", () => {
       accountId: account.id,
       transaction: expect.objectContaining({
         mode: "optIn",
-        assetId: asaToken.id,
         assetReference: ASA_ID,
         assetOwner: account.freshAddress,
         recipient: account.freshAddress,

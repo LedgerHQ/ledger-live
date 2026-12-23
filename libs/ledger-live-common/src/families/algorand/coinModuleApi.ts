@@ -4,7 +4,7 @@ import type { AssetInfo, Operation, StringMemo } from "@ledgerhq/coin-module-fra
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 
 // coin-algorand emits the note as a typed `StringMemo`, the shape coin-service and A4 read, while
-// the generic bridge and the legacy bridge keep the base64 note string as the operation memo.
+// the generic bridge keeps the base64 note string as the operation memo.
 const withNoteValue = (operation: Operation): Operation => {
   const memo = operation.details?.memo as StringMemo<string> | undefined;
   if (memo?.type !== "string" || memo.kind !== "note") return operation;
