@@ -44,7 +44,13 @@ export function BorrowAssetCtaView({
             <Button
               appearance="base"
               size="sm"
-              render={<span data-testid={BORROW_ASSET_CTA_TEST_IDS.button} />}
+              render={
+                <span
+                  role="presentation"
+                  tabIndex={-1}
+                  data-testid={BORROW_ASSET_CTA_TEST_IDS.button}
+                />
+              }
             >
               {actionLabel}
             </Button>
