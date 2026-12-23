@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { render, screen, within } from "@support/jest/devtools/web";
-import { mockDevToolsConfig } from "jest/test-utils";
+import { mockDevToolsConfig, mockViewportWidth, restoreViewport } from "jest/test-utils";
 import { resetSessionExpandedGroup } from "../hooks/useSessionExpandedGroup";
 import { resetSessionSidebarCollapsed } from "../hooks/useSessionSidebarCollapsed";
 import { WorkspaceLayout } from "./WorkspaceLayout";
@@ -39,12 +39,44 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  mockViewportWidth(1500);
   localStorage.clear();
   resetSessionExpandedGroup();
   resetSessionSidebarCollapsed();
 });
 
+afterEach(restoreViewport);
+
 describe("WorkspaceLayout", () => {
+  it("shows the sidebar and no tool menu in the large variant", () => {
+    renderWorkspace();
+    expect(screen.getByTestId("workspace-sidebar")).toBeVisible();
+    expect(screen.queryByTestId("tool-menu-trigger")).not.toBeInTheDocument();
+  });
+
+  it("shows the sidebar as a rail, without the tool menu, in the standard variant", () => {
+    mockViewportWidth(800);
+    renderWorkspace();
+    expect(screen.getByTestId("workspace-sidebar")).toHaveClass("w-[76px]");
+    expect(screen.queryByRole("button", { name: /collapse/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("tool-menu-trigger")).not.toBeInTheDocument();
+  });
+
+  it("opens a group's tools from its rail icon in the standard variant", async () => {
+    mockViewportWidth(800);
+    renderWorkspace();
+    await userEvent.click(screen.getByRole("button", { name: /Configuration/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Feature flags" }));
+    expect(await screen.findByText("Feature flags content provided")).toBeVisible();
+  });
+
+  it("swaps the sidebar for the tool menu in the small variant", () => {
+    mockViewportWidth(400);
+    renderWorkspace();
+    expect(screen.queryByTestId("workspace-sidebar")).not.toBeInTheDocument();
+    expect(screen.getByTestId("tool-menu-trigger")).toBeVisible();
+  });
+
   it("starts on the empty state", () => {
     renderWorkspace();
     expect(screen.getByTestId("workspace-empty-state")).toBeVisible();
