@@ -4,7 +4,6 @@ import { openDeeplink } from "@e2e-mobile/utils/DeeplinkUtils";
 import { isFeatureEnabled, isFeatureEnabledForCurrency } from "@e2e-mobile/utils/featureFlags";
 import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { step } from "@wdio/allure-reporter";
-import escapeRegExp from "lodash/escapeRegExp";
 
 export class AccountPage {
   // components
@@ -19,12 +18,7 @@ export class AccountPage {
   private readonly sendButton = byId("account-quick-action-button-send");
   private readonly expandTokenListButton = byId("enabled-account-expand-token-list");
   private readonly subAccountRow = (ticker: string) => byId(`subAccount-row-name-${ticker}`);
-  private readonly subAccountRowOrExpandButton = (ticker: string) =>
-    byIdMatching(
-      new RegExp(
-        `^(subAccount-row-name-${escapeRegExp(ticker)}|enabled-account-expand-token-list)$`,
-      ),
-    ).first;
+  private readonly firstSubAccountRow = byIdMatching(/^subAccount-row-name-.*/).first;
   private readonly accountAdvancedLogRow = byId("account-advanced-log-row");
   private readonly accountAdvancedLogs = byId("account-advanced-logs");
   private readonly anyOperationRow = byIdMatching(/operation-row-.*/);
@@ -59,9 +53,8 @@ export class AccountPage {
     await step(`Navigate to token in account ${subAccount.accountName}`, async () => {
       const row = this.subAccountRow(subAccount.currency.ticker);
       await this.accountScreenScrollView.waitVisible();
-      // ElementHandle.scrollTo never scrolls back, so it has to stop at a folded list's button
-      const rowOrButton = this.subAccountRowOrExpandButton(subAccount.currency.ticker);
-      await rowOrButton.scrollTo(this.accountScreenScrollView);
+      // ElementHandle.scrollTo never scrolls back, so stop above a folded list's button
+      await this.firstSubAccountRow.scrollTo(this.accountScreenScrollView);
       if (!(await row.isExisting())) {
         await this.expandTokenListButton.tap({ scrollIn: this.accountScreenScrollView });
       }
