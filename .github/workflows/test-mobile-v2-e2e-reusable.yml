@@ -417,7 +417,7 @@ jobs:
       id-token: write
       contents: read
     runs-on: ${{ inputs.android_runner_label || 'ledger-wallet-8cpu-github-public-cached' }}
-    timeout-minutes: 60
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -537,8 +537,17 @@ jobs:
           EMULATOR_COUNT: ${{ inputs.wdio_instances }}
         uses: LedgerHQ/ledger-live/tools/actions/composites/check-android-emulators@develop
 
+      - name: Check the exclusive lock store (R2)
+        id: exclusive-lock
+        uses: LedgerHQ/ledger-live/tools/actions/composites/check-exclusive-lock@develop
+        with:
+          r2_endpoint: ${{ secrets.R2_ENDPOINT }}
+          r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
+          r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
       - name: Run WDIO Android tests
         id: run-android
+        timeout-minutes: ${{ fromJSON(fromJSON(needs.determine-builds.outputs.plan).android_timeout) }}
         env:
           CI: "true"
           DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
@@ -552,6 +561,12 @@ jobs:
           E2E_MOBILE_FEATURE_FLAGS: ${{ inputs.feature_flags }}
           E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
           INPUTS_TEST_FILTER: ${{ inputs.test_filter }}
+          E2E_EXCLUSIVE_LOCK_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          E2E_EXCLUSIVE_LOCK_BUCKET: ${{ secrets.R2_ENDPOINT && 'ledger-live-cache' || '' }}
+          E2E_EXCLUSIVE_LOCK_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          E2E_EXCLUSIVE_LOCK_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          E2E_EXCLUSIVE_LOCK_MODE: ${{ steps.exclusive-lock.outputs.mode }}
+          E2E_EXCLUSIVE_LOCK_PRIORITY: ${{ contains(fromJSON('["release","hotfix"]'), inputs.ref || github.ref_name) && 'high' || 'normal' }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:android-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
@@ -565,6 +580,7 @@ jobs:
           context: |
             ref=${{ inputs.ref || github.ref_name }}
             broadcast=${{ inputs.enable_broadcast || false }}
+            exclusive_lock=${{ steps.exclusive-lock.outputs.mode || 'remote' }}
             firebase_env=${{ inputs.production_firebase && 'production' || 'testing' }}
             team=${{ inputs.team || 'all' }}
             test_filter=${{ inputs.test_filter }}
@@ -589,11 +605,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # A failed lock check skips the tests: report it as a failure, not as a missing shard.
       - name: Set job output based on wdio result
         id: set-output
         if: ${{ !cancelled() }}
         run: |
-          echo "status_${{ matrix.shard }}=${{ steps.run-android.outcome }}" >> "$GITHUB_OUTPUT"
+          echo "status_${{ matrix.shard }}=${{ steps.exclusive-lock.outcome == 'failure' && 'failure' || steps.run-android.outcome }}" >> "$GITHUB_OUTPUT"
 
   test-ios:
     name: "iOS E2E Tests (${{ matrix.shard }}, ${{ matrix.total }})"
@@ -622,7 +639,7 @@ jobs:
       id-token: write
       contents: read
     runs-on: ${{ fromJSON(inputs.macos_runner_label && format('["{0}","macOS","ARM64"]', inputs.macos_runner_label) || '["qaa","macOS","ARM64","performance-pool"]') }}
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -699,8 +716,17 @@ jobs:
         timeout-minutes: 16
         uses: LedgerHQ/ledger-live/tools/actions/composites/check-ios-simulators@develop
 
+      - name: Check the exclusive lock store (R2)
+        id: exclusive-lock
+        uses: LedgerHQ/ledger-live/tools/actions/composites/check-exclusive-lock@develop
+        with:
+          r2_endpoint: ${{ secrets.R2_ENDPOINT }}
+          r2_access_key: ${{ secrets.R2_ACCESS_KEY_ID }}
+          r2_secret_key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
       - name: Run WDIO iOS tests
         id: run-ios
+        timeout-minutes: ${{ inputs.enable_broadcast == true && 120 || fromJSON(fromJSON(needs.determine-builds.outputs.plan).ios_timeout) }}
         env:
           CI: "true"
           DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
@@ -714,6 +740,12 @@ jobs:
           E2E_MOBILE_FEATURE_FLAGS: ${{ inputs.feature_flags }}
           E2E_FEATURE_FLAGS_JSON: ${{ inputs.feature_flags_json }}
           INPUTS_TEST_FILTER: ${{ inputs.test_filter }}
+          E2E_EXCLUSIVE_LOCK_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          E2E_EXCLUSIVE_LOCK_BUCKET: ${{ secrets.R2_ENDPOINT && 'ledger-live-cache' || '' }}
+          E2E_EXCLUSIVE_LOCK_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          E2E_EXCLUSIVE_LOCK_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          E2E_EXCLUSIVE_LOCK_MODE: ${{ steps.exclusive-lock.outputs.mode }}
+          E2E_EXCLUSIVE_LOCK_PRIORITY: ${{ contains(fromJSON('["release","hotfix"]'), inputs.ref || github.ref_name) && 'high' || 'normal' }}
         run: |
           read -ra SPEC_FILES <<< "$SHARD_TEST_FILES"
           GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run lwm-e2e-tests:run:ios-${{ inputs.production_firebase == true && 'prerelease' || 'staging' }} -- --spec "${SPEC_FILES[@]}"
@@ -727,6 +759,7 @@ jobs:
           context: |
             ref=${{ inputs.ref || github.ref_name }}
             broadcast=${{ inputs.enable_broadcast || false }}
+            exclusive_lock=${{ steps.exclusive-lock.outputs.mode || 'remote' }}
             firebase_env=${{ inputs.production_firebase && 'production' || 'testing' }}
             team=${{ inputs.team || 'all' }}
             test_filter=${{ inputs.test_filter }}
@@ -751,11 +784,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      # A failed lock check skips the tests: report it as a failure, not as a missing shard.
       - name: Set job output based on wdio result
         id: set-output
         if: ${{ !cancelled() }}
         run: |
-          echo "status_${{ matrix.shard }}=${{ steps.run-ios.outcome }}" >> "$GITHUB_OUTPUT"
+          echo "status_${{ matrix.shard }}=${{ steps.exclusive-lock.outcome == 'failure' && 'failure' || steps.run-ios.outcome }}" >> "$GITHUB_OUTPUT"
 
   allure-report-ios:
     name: Allure Report iOS
