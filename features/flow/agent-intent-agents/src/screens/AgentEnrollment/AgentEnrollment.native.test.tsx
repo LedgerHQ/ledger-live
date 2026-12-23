@@ -16,6 +16,7 @@ import {
   pickAgentAvatar,
   pickAnotherAgentAvatar,
 } from "@features/platform-agent-intent";
+import type { AgentPageScroll } from "@features/platform-agent-intent/native";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { AgentEnrollment } from "./AgentEnrollment";
 import type { AgentEnrollmentPort, AgentEnrollmentSteps, AgentLinkRequest } from "./types";
@@ -98,7 +99,14 @@ function renderEnrollment({
     validateLink: previewAgentLink,
     ...(steps && { startEnrollment: () => steps }),
   };
-  const props = { search, port, onDone: jest.fn(), onClose: jest.fn(), onOpenAgent: jest.fn() };
+  const props = {
+    search,
+    port,
+    onDone: jest.fn(),
+    onClose: jest.fn(),
+    onOpenAgent: jest.fn(),
+    scrollY: { get: () => 0, set: jest.fn() } as unknown as AgentPageScroll,
+  };
   renderWithProviders(<AgentEnrollment {...props} />);
   return props;
 }
@@ -129,6 +137,16 @@ describe("AgentEnrollment (Native)", () => {
         "agent-intent-halftone",
       ),
     ).toBeOnTheScreen();
+  });
+
+  it("should tell the app's top bar how far the review is scrolled", async () => {
+    const { scrollY } = renderEnrollment();
+
+    fireEvent.scroll(await screen.findByTestId("agent-intent-enrollment-review-content"), {
+      nativeEvent: { contentOffset: { x: 0, y: 80 } },
+    });
+
+    expect(scrollY.set).toHaveBeenLastCalledWith(80);
   });
 
   it("should explain the agent ID in a sheet that closes", async () => {

@@ -1,7 +1,6 @@
-import React, { type ReactNode } from "react";
+import React, { type ReactNode, useEffect } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
-  type SharedValue,
   useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -12,8 +11,8 @@ import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from "react-nati
 import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import type { AgentAvatar } from "../display/agentAvatar";
-import { AgentAvatar as AgentMark } from "./AgentAvatar";
-import { HeroScroll, collapsedTitleOpacity, headerCollapse, heroTransform } from "./headerCollapse";
+import { type AgentPageScroll, AgentTopBarTitle } from "./AgentTopBar";
+import { HeroScroll, barLift, headerCollapse, heroTransform } from "./headerCollapse";
 import {
   AGENT_HALFTONE_DARK,
   AGENT_HALFTONE_LIGHT,
@@ -98,7 +97,7 @@ export function AgentHalftone({ avatar }: Readonly<{ avatar: AgentAvatar | undef
 function HeaderBackdrop({
   height,
   scrollY,
-}: Readonly<{ height: number; scrollY: SharedValue<number> }>) {
+}: Readonly<{ height: number; scrollY: AgentPageScroll }>) {
   const opacity = useSharedValue(0);
   useAnimatedReaction(
     () => scrollY.get() > 0,
@@ -107,19 +106,20 @@ function HeaderBackdrop({
       opacity.set(withTiming(isContentUnderHeader ? 1 : 0, HEADER_BACKDROP_FADE));
     },
   );
-  const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  const shown = useAnimatedStyle(() => ({
+    opacity: opacity.get(),
+    transform: [{ translateY: 2 * barLift(headerCollapse(scrollY.get())) }],
+  }));
   return (
     <Animated.View
       pointerEvents="none"
       testID="agent-intent-header-backdrop"
-      style={[{ position: "absolute", top: 0, start: 0, end: 0, height }, fade]}
+      style={[{ position: "absolute", top: 0, start: 0, end: 0, height }, shown]}
     >
       <Box lx={{ flex: 1, backgroundColor: "canvas" }} />
     </Animated.View>
   );
 }
-
-type CollapsedTitle = Readonly<{ avatar: AgentAvatar | undefined; title: string }>;
 
 export function AgentHalftoneScrollView({
   avatar,
@@ -127,6 +127,7 @@ export function AgentHalftoneScrollView({
   contentStyle,
   hero,
   collapsedTitle,
+  scrollY: hostScrollY,
   testID,
   children,
 }: Readonly<{
@@ -134,19 +135,21 @@ export function AgentHalftoneScrollView({
   headerHeight: number;
   contentStyle?: StyleProp<ViewStyle>;
   hero?: ReactNode;
-  collapsedTitle?: CollapsedTitle;
+  /** For a page whose top bar is empty at rest: fades in, with the mark, as the bar collapses. */
+  collapsedTitle?: string;
+  scrollY?: AgentPageScroll;
   testID?: string;
   children: ReactNode;
 }>) {
-  const scrollY = useSharedValue(0);
+  const ownScrollY = useSharedValue(0);
+  const scrollY = hostScrollY ?? ownScrollY;
+  // The host's top bar outlives this page when another state replaces it.
+  useEffect(() => () => scrollY.set(0), [scrollY]);
   const onScroll = useAnimatedScrollHandler(event => {
     scrollY.set(event.contentOffset.y);
   });
   const heroStyle = useAnimatedStyle(() => ({
     transform: heroTransform(headerCollapse(scrollY.get())),
-  }));
-  const titleStyle = useAnimatedStyle(() => ({
-    opacity: collapsedTitleOpacity(headerCollapse(scrollY.get())),
   }));
   return (
     <View style={{ flex: 1 }}>
@@ -166,7 +169,7 @@ export function AgentHalftoneScrollView({
       </Animated.ScrollView>
       <HeaderBackdrop height={headerHeight} scrollY={scrollY} />
       {collapsedTitle ? (
-        <Animated.View
+        <View
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -174,29 +177,23 @@ export function AgentHalftoneScrollView({
           style={[
             { position: "absolute", top: 0, start: 0, end: 0, height: headerHeight },
             { justifyContent: "flex-end" },
-            titleStyle,
           ]}
         >
-          <Box
-            lx={{
-              height: "s64",
-              marginHorizontal: "s56",
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "s8",
-            }}
+          <AgentTopBarTitle
+            avatar={avatar}
+            scrollY={scrollY}
+            emptyAtRest
+            style={{ height: 64, marginHorizontal: 56 }}
           >
-            <AgentMark avatar={collapsedTitle.avatar} size={24} />
             <Text
               typography="heading4SemiBold"
               lx={{ color: "base", flexShrink: 1 }}
               numberOfLines={1}
             >
-              {collapsedTitle.title}
+              {collapsedTitle}
             </Text>
-          </Box>
-        </Animated.View>
+          </AgentTopBarTitle>
+        </View>
       ) : null}
     </View>
   );

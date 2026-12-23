@@ -6,7 +6,7 @@ import {
   BottomSheetScrollView,
   Box,
   Button,
-  IconButton,
+  InteractiveIcon,
   Spinner,
   Tag,
   Text,
@@ -38,6 +38,7 @@ import {
   AgentAvatar,
   AgentHeroAvatar,
   AgentHalftoneScrollView,
+  type AgentPageScroll,
   AgentSourceLogo,
   ErrorState,
   LoadingState,
@@ -50,11 +51,13 @@ import type {
 } from "./types";
 
 type ReviewProps = Extract<AgentEnrollmentViewProps, { status: "review" }>;
+type TopBarProps = Readonly<{ headerHeight: number; scrollY?: AgentPageScroll }>;
 type DeliveryProps = Extract<AgentEnrollmentViewProps, { status: "delivery" }>;
 type BannerProblem = Exclude<EnrollmentProblem, { kind: "declined" }>;
 
 const MONOSPACE_FONT = Platform.select({ ios: "Menlo", default: "monospace" });
 const SHEET_BOTTOM_SPACING = 24;
+const EDIT_BUTTON_MIN_WIDTH = 91;
 
 function EnrollmentInfoState(props: InfoStateProps) {
   return (
@@ -85,18 +88,18 @@ function ReviewHeader({
 }>) {
   const { t } = useTranslation();
   return (
-    <Box lx={{ alignItems: "center", gap: "s16", paddingTop: "s32" }}>
+    <Box lx={{ alignItems: "center", gap: "s16" }} style={{ paddingTop: 28 }}>
       <AgentHeroAvatar
         avatar={agent.avatar}
         size={96}
         replayLabel={t("agentIntent.replayAvatar", { name: agent.name })}
       />
-      <Box lx={{ alignItems: "center", gap: "s4" }}>
-        <Text typography="body1" lx={{ color: "muted", textAlign: "center" }}>
+      <Box lx={{ alignItems: "center", gap: "s4", paddingTop: "s12" }}>
+        <Text typography="body2" lx={{ color: "muted", textAlign: "center" }}>
           {t(recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle")}
         </Text>
         <Text
-          typography="heading3SemiBold"
+          typography="heading4SemiBold"
           lx={{ color: "base", textAlign: "center" }}
           numberOfLines={1}
         >
@@ -105,7 +108,8 @@ function ReviewHeader({
       </Box>
       <Button
         appearance="gray"
-        size="md"
+        size="sm"
+        style={{ minWidth: EDIT_BUTTON_MIN_WIDTH }}
         disabled={!canEditName}
         onPress={onEditName}
         testID="agent-intent-enrollment-edit-name"
@@ -178,12 +182,12 @@ function AgentIdSection({
 }: Readonly<{ agentId: string; onShowInfo: () => void }>) {
   const { t } = useTranslation();
   return (
-    <Box lx={{ gap: "s8" }} testID="agent-intent-enrollment-agent-id">
+    <Box lx={{ gap: "s12" }} testID="agent-intent-enrollment-agent-id">
       <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
         <SectionTitle>{t("agentIntent.enrollment.agentId")}</SectionTitle>
-        <IconButton
-          appearance="no-background"
-          size="sm"
+        <InteractiveIcon
+          iconType="stroked"
+          size={20}
           icon={Information}
           accessibilityLabel={t("agentIntent.enrollment.agentIdInfo")}
           onPress={onShowInfo}
@@ -191,9 +195,10 @@ function AgentIdSection({
         />
       </Box>
       <Text
-        typography="body1"
+        typography="body2"
         lx={{ color: "muted" }}
-        style={{ fontFamily: MONOSPACE_FONT }}
+        // Menlo has no medium weight and would turn bold.
+        style={{ fontFamily: MONOSPACE_FONT, fontWeight: "400" }}
         selectable
       >
         {agentId}
@@ -239,19 +244,19 @@ function AboutAgent({
 }: Readonly<{ agent: EnrollmentAgent; isBusy: boolean; onEditDescription: () => void }>) {
   const { t } = useTranslation();
   return (
-    <Box lx={{ gap: "s16", alignItems: "flex-start" }} testID="agent-intent-enrollment-role">
+    <Box lx={{ gap: "s12", alignItems: "flex-start" }} testID="agent-intent-enrollment-role">
       <SectionTitle>{t("agentIntent.detail.about")}</SectionTitle>
-      <Text typography="body1" lx={{ color: "muted" }}>
+      <Text typography="body2" lx={{ color: "muted" }}>
         {agent.description}
         {agent.isDescriptionWrittenByAgent ? (
-          <Text typography="body1" lx={{ color: "mutedSubtle" }}>
+          <Text typography="body2" lx={{ color: "mutedSubtle" }}>
             {` (${t("agentIntent.enrollment.generatedByAgent")})`}
           </Text>
         ) : null}
       </Text>
       <Button
         appearance="gray"
-        size="md"
+        size="sm"
         disabled={isBusy}
         onPress={onEditDescription}
         testID="agent-intent-enrollment-edit-description"
@@ -410,17 +415,25 @@ function Capabilities({
   return (
     <Box lx={{ gap: "s12" }} testID={testID}>
       <SectionTitle>{title}</SectionTitle>
-      {items.map(item => (
-        <Box
-          key={item}
-          lx={{ flexDirection: "row", alignItems: "center", gap: "s12", paddingStart: "s8" }}
-        >
-          <Icon size={20} color={color} />
-          <Text typography="body1" lx={{ flex: 1, color: "muted" }}>
-            {item}
-          </Text>
-        </Box>
-      ))}
+      <Box>
+        {items.map(item => (
+          <Box
+            key={item}
+            lx={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: "s12",
+              paddingHorizontal: "s8",
+              paddingVertical: "s4",
+            }}
+          >
+            <Icon size={24} color={color} />
+            <Text typography="body2" lx={{ flex: 1, color: "muted" }}>
+              {item}
+            </Text>
+          </Box>
+        ))}
+      </Box>
     </Box>
   );
 }
@@ -440,18 +453,18 @@ function AgentDetails({
   return (
     <>
       <AboutAgent agent={agent} isBusy={isBusy} onEditDescription={onEditDescription} />
-      <Capabilities
-        title={t("agentIntent.enrollment.cannotDo.title")}
-        items={[
-          t("agentIntent.enrollment.cannotDo.funds"),
-          t("agentIntent.enrollment.cannotDo.keys"),
-        ]}
-        icon={DeleteCircle}
-        color="error"
-        testID="agent-intent-enrollment-cannot-do"
-      />
-      {recovery ? null : (
-        <>
+      <Box lx={{ gap: "s12" }}>
+        <Capabilities
+          title={t("agentIntent.enrollment.cannotDo.title")}
+          items={[
+            t("agentIntent.enrollment.cannotDo.funds"),
+            t("agentIntent.enrollment.cannotDo.keys"),
+          ]}
+          icon={DeleteCircle}
+          color="error"
+          testID="agent-intent-enrollment-cannot-do"
+        />
+        {recovery ? null : (
           <Capabilities
             title={t("agentIntent.enrollment.canDo.title")}
             items={[
@@ -462,10 +475,12 @@ function AgentDetails({
             color="success"
             testID="agent-intent-enrollment-can-do"
           />
-          <Text typography="body4" lx={{ color: "muted" }}>
-            {t("agentIntent.enrollment.disclaimer")}
-          </Text>
-        </>
+        )}
+      </Box>
+      {recovery ? null : (
+        <Text typography="body4" lx={{ color: "muted" }}>
+          {t("agentIntent.enrollment.disclaimer")}
+        </Text>
       )}
     </>
   );
@@ -644,7 +659,7 @@ function DeclinedSheet({
   );
 }
 
-function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
+function Review(props: ReviewProps & TopBarProps) {
   const {
     agent,
     recovery,
@@ -660,6 +675,7 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
     onApprove,
     onDismissProblem,
     headerHeight,
+    scrollY,
   } = props;
   const { t } = useTranslation();
   const isBusy = step !== "review";
@@ -669,7 +685,7 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
       <AgentHalftoneScrollView
         avatar={agent.avatar}
         headerHeight={headerHeight}
-        contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 32 }}
+        contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 24 }}
         hero={
           <ReviewHeader
             agent={agent}
@@ -678,22 +694,22 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
             onEditName={onEditName}
           />
         }
-        collapsedTitle={{
-          avatar: agent.avatar,
-          title: t(
-            recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle",
-          ),
-        }}
+        collapsedTitle={t(
+          recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle",
+        )}
+        scrollY={scrollY}
         testID="agent-intent-enrollment-review-content"
       >
-        <IntentPath agent={agent} recovery={recovery} />
-        <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
-        <AgentDetails
-          agent={agent}
-          recovery={recovery}
-          isBusy={isBusy}
-          onEditDescription={onEditDescription}
-        />
+        <Box lx={{ gap: "s32" }}>
+          <IntentPath agent={agent} recovery={recovery} />
+          <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
+          <AgentDetails
+            agent={agent}
+            recovery={recovery}
+            isBusy={isBusy}
+            onEditDescription={onEditDescription}
+          />
+        </Box>
       </AgentHalftoneScrollView>
       <ReviewFooter {...props} problem={isDeclined ? undefined : problem} />
       <AgentIdInfoSheet isOpen={isAgentIdInfoOpen} onClose={onHideAgentIdInfo} />
@@ -842,9 +858,7 @@ function AgentEnrollmentContent(props: Exclude<AgentEnrollmentViewProps, ReviewP
   }
 }
 
-export function AgentEnrollmentView(
-  props: AgentEnrollmentViewProps & Readonly<{ headerHeight: number }>,
-) {
+export function AgentEnrollmentView(props: AgentEnrollmentViewProps & TopBarProps) {
   if (props.status === "review") return <Review {...props} />;
   return (
     <View style={{ flex: 1, marginTop: props.headerHeight }}>

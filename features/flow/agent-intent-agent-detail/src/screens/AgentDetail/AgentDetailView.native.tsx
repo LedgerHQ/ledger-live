@@ -5,6 +5,7 @@ import { useTranslation } from "@shared/i18n";
 import {
   AgentHeroAvatar,
   AgentHalftoneScrollView,
+  type AgentPageScroll,
   AgentSourceLogo,
   ErrorState,
   IntentRow,
@@ -14,6 +15,7 @@ import type { AgentDetailViewProps } from "./types";
 import { MoreProposalsFooter } from "../../MoreProposalsFooter";
 
 type ReadyProps = Extract<AgentDetailViewProps, { status: "ready" }>;
+type TopBarProps = Readonly<{ headerHeight: number; scrollY?: AgentPageScroll }>;
 
 function ApprovalRate({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
   const { t } = useTranslation();
@@ -68,13 +70,15 @@ function ReadyDetail({
   onOpenIntent,
   onViewHistory,
   headerHeight,
-}: ReadyProps & Readonly<{ headerHeight: number }>) {
+  scrollY,
+}: ReadyProps & TopBarProps) {
   const { t } = useTranslation();
   return (
     <AgentHalftoneScrollView
       avatar={avatar}
       headerHeight={headerHeight}
-      contentStyle={{ padding: 16, gap: 32 }}
+      contentStyle={{ padding: 16, paddingTop: 28, gap: 32 }}
+      scrollY={scrollY}
       hero={
         <Box lx={{ alignItems: "center", gap: "s16" }}>
           <AgentHeroAvatar
@@ -170,7 +174,7 @@ function AgentDetailContent(props: Exclude<AgentDetailViewProps, ReadyProps>) {
   }
 }
 
-export function AgentDetailView(props: AgentDetailViewProps & Readonly<{ headerHeight: number }>) {
+export function AgentDetailView(props: AgentDetailViewProps & TopBarProps) {
   if (props.status === "ready") return <ReadyDetail {...props} />;
   return (
     <View style={{ flex: 1, marginTop: props.headerHeight }}>

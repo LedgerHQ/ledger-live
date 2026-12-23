@@ -1,5 +1,6 @@
 import type { AgentPubkey } from "@domain/entity-agent-intent";
 import type { AgentAvatar } from "@features/platform-agent-intent";
+import type { AgentPageScroll } from "@features/platform-agent-intent/native";
 
 export type AgentLinkRequest = Readonly<{
   publicKey: string;
@@ -68,6 +69,7 @@ export type AgentEnrollmentProps = Readonly<{
   onClose: () => void;
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
   headerHeight?: number;
+  scrollY?: AgentPageScroll;
 }>;
 
 export type EnrollmentDelivery = "delivering" | "delivered" | "failed" | "expired";

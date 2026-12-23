@@ -38,9 +38,10 @@ export function useAgentDetailViewModel({
   const profile = profileQuery.data ?? undefined;
   const name = agentName(agentPubkey, profile);
   const isProfileSettled = !profileQuery.isLoading;
+  const iconRef = profile?.profile.iconRef;
   useEffect(() => {
-    if (isProfileSettled) onTitleChange(name);
-  }, [isProfileSettled, name, onTitleChange]);
+    if (isProfileSettled) onTitleChange(name, iconRef);
+  }, [isProfileSettled, name, iconRef, onTitleChange]);
 
   const { intents: proposals, unavailableCount: unavailableProposalCount } = useReadableIntents(
     intentsQuery.data?.pages,
@@ -69,7 +70,7 @@ export function useAgentDetailViewModel({
     status: "ready",
     agentPubkey,
     name,
-    avatar: parseAgentIconRef(profile?.profile.iconRef),
+    avatar: parseAgentIconRef(iconRef),
     agentId: formatAgentId(agentPubkey),
     activeSince: profile ? formatNumericDate(profile.createdAt) : undefined,
     source: profile
