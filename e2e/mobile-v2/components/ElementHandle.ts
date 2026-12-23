@@ -19,6 +19,8 @@ export type ExpectOptions = {
 export type ExpectTextOptions = ExpectOptions & {
   /** Any run of whitespace, non-breaking spaces included, counts as one space; zero-width spaces and edges are dropped. */
   normaliseWhitespace?: boolean;
+  /** All whitespace is dropped from both texts, e.g. an address the screen wraps over two lines. */
+  ignoreWhitespace?: boolean;
   /** The element's text contains `text` instead of being equal to it. */
   containing?: boolean;
   /** Letter case is ignored, e.g. a checksummed EVM address against a lowercase fixture. */
@@ -44,7 +46,7 @@ export type TapOptions = {
 
 export type IndexedElementHandle = Omit<
   ElementHandle,
-  "atIndex" | "first" | "count" | "getAllTexts"
+  "atIndex" | "first" | "count" | "expectCount" | "getAllTexts"
 >;
 
 const getTimeOut = () => driver.options.waitforTimeout ?? TIMEOUT.medium;
@@ -389,6 +391,11 @@ export class ElementHandle {
     await expect(element).toHaveAttribute(attribute, expected, { wait: left, ...textOptions });
   }
 
+  async expectCount(count: number, { timeout = getTimeOut() }: ExpectOptions = {}) {
+    await ensureContext(this.webview);
+    await expect(this.wdioElements).toBeElementsArrayOfSize(count, { wait: timeout });
+  }
+
   async expectDisabled({ timeout = getTimeOut() }: ExpectOptions = {}) {
     const { element, remaining } = await this.getElement({ timeout });
     await expect(element).toBeDisabled({ wait: remaining });
@@ -427,12 +434,16 @@ export class ElementHandle {
   }
 
   async expectText(text: string, options: ExpectTextOptions = {}) {
-    const { containing, ignoreCase, timeout = getTimeOut() } = options;
+    const { containing, ignoreCase, ignoreWhitespace, timeout = getTimeOut() } = options;
     if (options.normaliseWhitespace) {
       text = text.replaceAll(/\s+/g, " ").replaceAll("\u200B", "").trim();
     }
+    if (ignoreWhitespace) {
+      text = text.replaceAll(/\s+/g, "");
+    }
+    const replace: [RegExp, string] | undefined = ignoreWhitespace ? [/\s+/g, ""] : undefined;
     const { element, remaining } = await this.getElement({ wait: "exist", timeout });
-    await expect(element).toHaveText(text, { containing, ignoreCase, wait: remaining });
+    await expect(element).toHaveText(text, { containing, ignoreCase, replace, wait: remaining });
   }
 
   async expectTextMatching(pattern: RegExp, { timeout = getTimeOut() }: ExpectOptions = {}) {
