@@ -20,6 +20,13 @@ export type BridgePayloads = {
   receiveVerifyHint: unknown;
 };
 
+export type WebviewLocalStorageSeed = {
+  hostnamePrefix: string;
+  entries: Record<string, string>;
+  /** Keys an earlier seed wrote, removed before the entries. */
+  removedKeys?: string[];
+};
+
 export type OverrideFeatureFlagPayload = { id: FeatureId; value: Feature | undefined };
 
 export type ServerData =
@@ -87,6 +94,7 @@ export type MessageData<P extends BridgePayloads = BridgePayloads> =
   | { type: "overrideFeatureFlags"; id: string; payload: PartialFeatures }
   | { type: "overrideFeatureFlag"; id: string; payload: OverrideFeatureFlagPayload }
   | { type: "overrideLiveConfig"; id: string; payload: Record<string, unknown> }
+  | { type: "importWebviewLocalStorage"; id: string; payload: WebviewLocalStorageSeed[] }
   | { type: "setGlobals"; id: string; payload: { [key: string]: unknown } }
   | { type: "swapSetup"; id: string; swapApiBase?: string }
   | { type: "waitSwapReady"; id: string }

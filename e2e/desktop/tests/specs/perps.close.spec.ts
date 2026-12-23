@@ -6,7 +6,7 @@ import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { FF_PERPS_DESKTOP, IS_PERPS_LIVE_APP_STAGING } from "tests/utils/featureFlagUtils";
 import { buildTags } from "tests/utils/tagsUtils";
 import { getPerpsLiveAppStorage } from "tests/utils/perpsLiveAppStorage";
-import { HIP3_MARKETS, type ProviderPosition } from "tests/utils/perpsMarkets";
+import { HIP3_MARKETS, type ProviderPosition } from "@ledgerhq/live-e2e-shared/perps/perpsMarkets";
 import {
   closePerpsLeftovers,
   perpsAccountLock,

@@ -48,6 +48,7 @@ import {
 import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import { appNetworkLogStore, initAppNetworkLogging } from "../appNetworkLogStore";
+import { webviewLocalStorageSeedStore } from "../webviewLocalStorageSeed";
 import { readLaunchForceProvider } from "~/launchForceProvider";
 
 export const e2eBridgeClient = new Subject<MessageData>();
@@ -263,6 +264,10 @@ async function onMessage(event: WebSocketMessageEvent) {
       }
       case "overrideUserId": {
         store.dispatch(identitiesSlice.actions.importFromLegacy({ userId: msg.payload }));
+        break;
+      }
+      case "importWebviewLocalStorage": {
+        webviewLocalStorageSeedStore.replace(msg.payload);
         break;
       }
       case "overrideLiveConfig": {
