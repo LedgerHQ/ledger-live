@@ -23,10 +23,14 @@ const trackingProperties = {
 
 type SigningBodyPropsForTest = React.ComponentProps<typeof SigningBody>;
 
-function renderSigningBody(status: Record<string, unknown>, onError = jest.fn()) {
+function renderSigningBody(
+  status: Record<string, unknown>,
+  onError = jest.fn(),
+  mapResult: (status: Record<string, unknown>) => unknown = () => null,
+) {
   const action = {
     useHook: () => status,
-    mapResult: () => null,
+    mapResult,
   } as unknown as SigningBodyPropsForTest["action"];
 
   // Rendered with no SendFlowProvider / SendFlowTrackingProvider on purpose: in the app this
@@ -77,5 +81,30 @@ describe("SigningBody", () => {
     renderSigningBody({ deviceSignatureRequested: false, error }, onError);
 
     expect(onError).toHaveBeenCalledWith(error);
+  });
+
+  it("keeps read-only mode when the device rejects the signature", () => {
+    const { store } = renderSigningBody(
+      { deviceSignatureRequested: false, transactionSignError: { name: "UserRefusedOnDevice" } },
+      jest.fn(),
+      status => ({ transactionSignError: status.transactionSignError }),
+    );
+
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+  });
+
+  it("exits read-only mode once the transaction is signed", () => {
+    const { store } = renderSigningBody({ deviceSignatureRequested: false }, jest.fn(), () => ({
+      signedOperation: {},
+      device,
+    }));
+
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(false);
+  });
+
+  it("exits read-only mode when the app is already opened on the device", () => {
+    const { store } = renderSigningBody({ deviceSignatureRequested: false, opened: true });
+
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(false);
   });
 });

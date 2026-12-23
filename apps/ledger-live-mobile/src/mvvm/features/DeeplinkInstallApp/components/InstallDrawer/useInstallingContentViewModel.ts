@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useAppDeviceAction } from "~/hooks/deviceActions";
+import { useExitReadOnlyModeOnDeviceConnected } from "~/hooks/useExitReadOnlyModeOnDeviceConnected";
 import { getDeviceModel } from "@ledgerhq/devices";
 import type { AppInstallConfig } from "../../constants/appInstallMap";
 
@@ -38,6 +39,13 @@ export function useInstallingContentViewModel({
     progress,
     opened,
   } = status || {};
+
+  useExitReadOnlyModeOnDeviceConnected({
+    device,
+    deviceInfo: status?.deviceInfo,
+    isSuccess: !!opened,
+    readOnlyModeExitSource: "device_connection",
+  });
 
   const [showAllowManager, setShowAllowManager] = useState(false);
   const allowManagerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
