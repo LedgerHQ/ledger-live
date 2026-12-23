@@ -3,9 +3,10 @@
 > [!CAUTION]
 > **Status: UNSTABLE**. New package, in active development.
 
-Removes identifiers from URLs before an app reports them to an observability tool, such as the
-resources of a RUM session. It knows the URL shapes of the Ledger and blockchain APIs the wallets
-call, and has no dependency on a vendor SDK: each app applies it in its own SDK wiring.
+Removes identifiers from URLs and texts before an app reports them to an observability tool, such
+as the resources of a RUM session or an error message. It knows the URL shapes of the Ledger and
+blockchain APIs the wallets call, and has no dependency on a vendor SDK: each app applies it in its
+own SDK wiring.
 
 ## Main exports
 
@@ -24,9 +25,14 @@ call, and has no dependency on a vendor SDK: each app applies it in its own SDK 
   The origin and the other parts are kept as they are, and scrubbing a scrubbed URL changes
   nothing.
 - `containsIdentifiers(url)` tells whether `scrubResourceUrl` would change the URL.
+- `scrubText(text)` replaces each identifier of a free text, such as an error message or a stack,
+  with `[redacted]`: the address and custom data of an account id
+  (`js:2:bitcoin:[redacted]:native_segwit`), and the same alphanumeric and base64 runs as above.
+  Scrubbing a scrubbed text changes nothing.
 
 ## Consumers
 
 - Ledger Wallet Desktop: `resource.url` in the renderer Datadog `beforeSend`, and the main-process
   resource and error URLs in the Electron SDK `beforeSendRum`.
-- Ledger Wallet Mobile: the RUM resources reported by the Datadog SDK.
+- Ledger Wallet Mobile: the RUM resources reported by the Datadog SDK, and the storage errors
+  (`scrubText`).
