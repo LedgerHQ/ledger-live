@@ -204,7 +204,6 @@ catalog:
   react-i18next: 16.5.0
   react-native-biometrics: 3.0.1
   react-native-config: 1.7.2
-  react-native-draggable-flatlist: 4.0.3
   react-native-fast-crypto: "3"
   react-native-gesture-handler: 3.5.1
   react-native-keychain: 10.0.0
@@ -212,6 +211,7 @@ catalog:
   react-native-worklets: 0.10.1
   react-native-safe-area-context: 5.11.1
   react-native-share: 12.2.0
+  react-native-sortables: 1.10.1
   react-native-svg: 15.16.0
   react-native-view-shot: 6.2.1
   react-redux: ^9.2.0
@@ -289,6 +289,8 @@ ignoredOptionalDependencies:
   - three
   # @polkadot/rpc-provider: ScProvider light client, coin-polkadot uses WS/HTTP providers
   - "@substrate/connect"
+  # react-native-sortables: its haptics adapter, never linked; mobile uses expo-haptics
+  - react-native-haptic-feedback
 
 overrides:
   # pnpm 11 re-resolution picks undeclared optional peers from elsewhere in the graph and splits their dependents

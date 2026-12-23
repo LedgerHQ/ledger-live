@@ -31,7 +31,7 @@ type CardAssetsManageDialogProps = Readonly<{
   rows: readonly CardAssetRow[];
   onClose: () => void;
   onAddAsset?: () => void;
-  onMoveAsset: (id: string, toIndex: number) => Promise<void>;
+  onMoveAsset: (id: string, toIndex: number) => Promise<boolean>;
   reorderingAssetIds: ReadonlySet<string>;
 }>;
 
