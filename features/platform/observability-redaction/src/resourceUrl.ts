@@ -1,4 +1,10 @@
-const REDACTED = "[redacted]";
+import {
+  MIN_ALPHANUMERIC_IDENTIFIER_LENGTH,
+  MIN_BASE64URL_IDENTIFIER_LENGTH,
+  REDACTED,
+  isAlphanumericIdentifier,
+  isBase64UrlIdentifier,
+} from "./internals/identifiers";
 
 const PATH_KEYS_BEFORE_AN_IDENTIFIER = new Set([
   "account",
@@ -33,30 +39,15 @@ const QUERY_KEY_NAMING_AN_IDENTIFIER =
 const QUERY_KEY_DESCRIBING_AN_IDENTIFIER = /(?:currency|type)$/i;
 const QUERY_KEY_HOLDING_A_CREDENTIAL = /^token$/i;
 
-const MIN_ALPHANUMERIC_IDENTIFIER_LENGTH = 25;
-const MIN_BASE64URL_IDENTIFIER_LENGTH = 40;
 const NON_ALPHANUMERIC = /[^\dA-Za-z]+/;
 const NON_BASE64URL = /[^\w-]+/;
 const LIST_SEPARATOR = /,|%2c/i;
 const ENCODED_COLON = /%3a/gi;
 const ACCOUNT_ID_SEPARATOR = /:|%3a/i;
-const DIGIT = /\d/;
-const LETTER = /[A-Za-z]/;
-const LOWERCASE = /[a-z]/;
-const UPPERCASE = /[A-Z]/;
 const ACCOUNT_ID_TYPE = /^[a-z]\w*$/i;
 const ACCOUNT_ID_VERSION = /^\d+$/;
 const ACCOUNT_ID_CURRENCY = /^[\w-]+$/;
 const URL_SCHEME = /^[a-z][\d+.a-z-]*$/i;
-
-const isAlphanumericIdentifier = (run: string): boolean =>
-  run.length >= MIN_ALPHANUMERIC_IDENTIFIER_LENGTH && DIGIT.test(run) && LETTER.test(run);
-
-const isBase64UrlIdentifier = (run: string): boolean =>
-  run.length >= MIN_BASE64URL_IDENTIFIER_LENGTH &&
-  DIGIT.test(run) &&
-  LOWERCASE.test(run) &&
-  UPPERCASE.test(run);
 
 const isAccountId = (item: string): boolean => {
   const [type = "", version = "", currency = "", address = ""] = item
