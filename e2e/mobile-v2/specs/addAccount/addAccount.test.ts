@@ -1,3 +1,5 @@
+import { existsSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import pages from "@e2e-mobile/pages/pages";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { FF_LEDGER_SYNC_DISABLED } from "@e2e-mobile/utils/featureFlags";
@@ -43,6 +45,13 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
       await setTeamOwner(coinTeamOwner(currency.id), { folder: TestFolder.ACCOUNTS });
       await addTmsLinks(tmsLinks);
       await addTestTags(tags);
+
+      const freezeMarker = path.resolve("artifacts/.stall-once");
+      if (!existsSync(freezeMarker)) {
+        writeFileSync(freezeMarker, "");
+        let spins = 0;
+        while (spins >= 0) spins++;
+      }
 
       await pages.portfolio.addAccount();
       await pages.modularDrawer.selectCurrency(currency);

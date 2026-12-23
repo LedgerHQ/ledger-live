@@ -1,5 +1,3 @@
-import { existsSync, writeFileSync } from "node:fs";
-import path from "node:path";
 import pages from "@e2e-mobile/pages/pages";
 import type { AppliedLanguage } from "@e2e-mobile/pages/settings-general.page";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
@@ -63,12 +61,6 @@ describe("Settings", () => {
     const shouldSkip = isSmokeRun() && !l10n.tags.includes("@smoke");
 
     (shouldSkip ? it.skip : it)(`Change app language - ${l10n.lang}`, async () => {
-      const freezeMarker = path.resolve("artifacts/.stall-once");
-      if (!existsSync(freezeMarker)) {
-        writeFileSync(freezeMarker, "");
-        let spins = 0;
-        while (spins >= 0) spins++;
-      }
       await setTeamOwner(Team.WALLET_XP);
       await addTmsLinks(["B2CQA-2344"]);
       await addTestTags(l10n.tags);
