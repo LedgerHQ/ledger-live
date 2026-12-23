@@ -554,6 +554,7 @@ jobs:
           DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
           E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
           E2E_TIMING_OUTPUT_FILE: artifacts/${{ env.E2E_TIMING_PREFIX_ANDROID }}-${{ matrix.shard }}.json
+          E2E_DEVICE_LOGS: ${{ (github.event_name == 'schedule' || inputs.generate_ai_artifacts) && 'true' || 'false' }}
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TEST_FILES: ${{ matrix.files }}
           SEED: ${{ secrets.SEED_QAA_B2C }}
@@ -716,6 +717,7 @@ jobs:
           DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
           E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
           E2E_TIMING_OUTPUT_FILE: artifacts/${{ env.E2E_TIMING_PREFIX_IOS }}-${{ matrix.shard }}.json
+          E2E_DEVICE_LOGS: ${{ (github.event_name == 'schedule' || inputs.generate_ai_artifacts) && 'true' || 'false' }}
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TEST_FILES: ${{ matrix.files }}
           SEED: ${{ secrets.SEED_QAA_B2C }}
