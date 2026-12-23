@@ -4,9 +4,13 @@ import type { AddressInfo } from "node:net";
 import {
   USDT_CONTRACT_HEX,
   base58ToHex,
+  decodeTrxTransfer,
   encodeRentPaymentRawData,
+  encodeTrxRentPaymentRawData,
+  signedTxBandwidth,
   hexToBase58,
   isUsdtTransfer,
+  recoverSignerHex,
   signedTransactionRawDataHex,
   trc20TransferCallHex,
   tronTxId,
@@ -191,6 +195,10 @@ const QUOTED_RENT = 3_169_455n;
 const OVER_CAP_RENT = 12n * ONE_USDT;
 // priceRose: 1.5 times the quote, rounded up to a base unit.
 const raised = (rent: bigint) => (rent * 3n + 1n) / 2n;
+// Mainnet's 1.535 TRX for 15,000 energy (December 2026), for the 64,285 a USDT transfer needs.
+const QUOTED_TRX_RENT = 6_578_499n;
+// Above coin-tron's 30 TRX default maxRentAmountTrx.
+const OVER_CAP_TRX_RENT = 31_000_000n;
 // In USDT mode Tronify also rents the energy its own payment burns: 64285 asked, 128685 quoted.
 const RENT_PAYMENT_ENERGY = 64_400;
 const USDT_TRANSFER_ENERGY = 64_285;
@@ -217,8 +225,21 @@ type OrderRequest = {
   pledgeDay: string;
   pledgeHour: string;
   pledgeMinute: string;
-  extraTrxNum: string;
+  /** Left out to rent in TRX. */
+  extraTrxNum?: string;
   sourceFlag: string;
+};
+
+type PayCoin = "USDT" | "TRX";
+
+// As Tronify does: any extraTrxNum gets a USDT price, only leaving it out gets a TRX one.
+const payCoinOf = (body: OrderRequest): PayCoin =>
+  body.extraTrxNum === undefined ? "TRX" : "USDT";
+
+type PaymentUpload = {
+  orderId: string;
+  fromHash?: unknown;
+  signedData?: { raw_data_hex?: unknown; signature?: unknown };
 };
 
 type Block = { height: number; time: number };
@@ -229,8 +250,12 @@ type Order = {
   fromAddress: string;
   pledgeAddress: string;
   pledgeNum: number;
+  payCoin: PayCoin;
+  /** In base units of `payCoin`. */
   rent: bigint;
   paymentTxId: string;
+  /** TRX payments only: charged to the payer's free bandwidth. */
+  paymentBandwidth?: number;
   delegationTxId: string;
   /** The block that includes the payment, once it's uploaded. */
   paidIn: Block | null;
@@ -274,11 +299,20 @@ const formatUsdt = (baseUnits: bigint): string => {
   return fraction ? `${baseUnits / ONE_USDT}.${fraction}` : `${baseUnits / ONE_USDT}`;
 };
 
+const formatTrx = formatUsdt;
+
 /** The rents the fake charges, in USDT, as the device and the app display them. */
 export const FAKE_TRONIFY_RENT = {
   quoted: formatUsdt(QUOTED_RENT),
   /** What a `priceRose` order asks for. */
   raised: formatUsdt(raised(QUOTED_RENT)),
+};
+
+/** The rents the fake charges an order paid in TRX, in TRX, as the device and the app display them. */
+export const FAKE_TRONIFY_TRX_RENT = {
+  quoted: formatTrx(QUOTED_TRX_RENT),
+  /** What a `priceRose` order asks for. */
+  raised: formatTrx(raised(QUOTED_TRX_RENT)),
 };
 
 const toHex = (address: string): string =>
@@ -299,7 +333,9 @@ const isUsdt = (address: unknown): boolean =>
 // The desktop renderer calls cross-origin.
 const CORS_HEADERS = { "access-control-allow-origin": "*" };
 
-// Hop-by-hop and length headers belong to each leg, not to the request.
+// Hop-by-hop and length headers belong to each leg, not to the request. A conditional one would
+// let TronGrid's "not modified" stand for a reply the fake patched: the Android app's client then
+// serves its cached copy, from before a rent landed.
 const UNFORWARDED_HEADERS = new Set([
   "host",
   "connection",
@@ -309,6 +345,11 @@ const UNFORWARDED_HEADERS = new Set([
   "accept-encoding",
   "upgrade",
   "expect",
+  "if-modified-since",
+  "if-none-match",
+  "if-match",
+  "if-unmodified-since",
+  "if-range",
 ]);
 
 type SendOptions = { res: http.ServerResponse; status: number; payload: unknown };
@@ -412,12 +453,23 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
 
   const quotedRent = () => (scenario === "overCap" ? OVER_CAP_RENT : QUOTED_RENT);
   const orderedRent = () => (scenario === "priceRose" ? raised(quotedRent()) : quotedRent());
+  const quotedTrxRent = () => (scenario === "overCap" ? OVER_CAP_TRX_RENT : QUOTED_TRX_RENT);
+  const orderedTrxRent = () =>
+    scenario === "priceRose" ? raised(quotedTrxRent()) : quotedTrxRent();
   const usdtBalance = () => {
     if (scenario !== "insufficientBalance") return opts.usdtBalance;
     const balance = params.usdtBalance;
     return typeof balance === "number" || typeof balance === "string" || typeof balance === "bigint"
       ? BigInt(balance)
       : 1n;
+  };
+  // insufficientBalance lowers TRX only when told, so a TRX-short spec can keep its USDT.
+  const trxBalance = () => {
+    const balance = params.trxBalanceSun;
+    if (scenario !== "insufficientBalance") return opts.trxBalanceSun;
+    return typeof balance === "number" || typeof balance === "string" || typeof balance === "bigint"
+      ? BigInt(balance)
+      : opts.trxBalanceSun;
   };
 
   const nextBlock = (): Block => ({
@@ -438,13 +490,23 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
   const paidOrdersOf = (hex: string) =>
     orders.filter(order => order.paidIn && toHex(order.fromAddress) === hex);
 
-  /** The USDT an address holds once its rents are paid. The app's own transfers don't change it. */
-  function usdtLeft(hex: string): bigint | undefined {
-    const balance = usdtBalance();
+  type LeftOptions = { hex: string; payCoin: PayCoin; balance: bigint | undefined };
+
+  /** What an address holds once its rents in `payCoin` are paid. The app's own transfers don't change it. */
+  function leftAfterRents({ hex, payCoin, balance }: LeftOptions): bigint | undefined {
     if (balance === undefined) return undefined;
-    const left = paidOrdersOf(hex).reduce((rest, { rent }) => rest - rent, balance);
+    const left = paidOrdersOf(hex)
+      .filter(order => order.payCoin === payCoin)
+      .reduce((rest, { rent }) => rest - rent, balance);
     return left > 0n ? left : 0n;
   }
+
+  const usdtLeft = (hex: string) =>
+    leftAfterRents({ hex, payCoin: "USDT", balance: usdtBalance() });
+  const trxLeft = (hex: string) => leftAfterRents({ hex, payCoin: "TRX", balance: trxBalance() });
+
+  const bandwidthUsedByRents = (hex: string) =>
+    paidOrdersOf(hex).reduce((sum, order) => sum + (order.paymentBandwidth ?? 0), 0);
 
   // The fields a quote and an order share.
   const offer = (body: OrderRequest, rent: bigint) => ({
@@ -468,13 +530,85 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     purchaseEnergyFee: "2.809997",
   });
 
-  const quote = (body: OrderRequest) => ({
-    ...offer(body, quotedRent()),
-    usdtModeAvailable: true,
-    transferTrxFee: 0.27,
+  // A TRX order rents only the energy asked: its payment burns none.
+  const trxOffer = (body: OrderRequest, rent: bigint) => {
+    const { payCoinCode: _, payCoinAmt: __, extraTrxNum: ___, ...shared } = offer(body, rent);
+    return { ...shared, pledgeNum: Number(body.pledgeNum), pledgeTrxNum: formatTrx(rent) };
+  };
+
+  const quote = (body: OrderRequest) =>
+    payCoinOf(body) === "TRX"
+      ? { ...trxOffer(body, quotedTrxRent()), usdtModeAvailable: true }
+      : { ...offer(body, quotedRent()), usdtModeAvailable: true, transferTrxFee: 0.27 };
+
+  type PaymentTerms = Pick<Order, "fromAddress" | "payee" | "rent">;
+
+  const trxPaymentContract = ({ fromAddress, payee, rent }: PaymentTerms) => ({
+    parameter: {
+      value: { owner_address: toHex(fromAddress), to_address: toHex(payee), amount: Number(rent) },
+      type_url: "type.googleapis.com/protocol.TransferContract",
+    },
+    type: "TransferContract",
   });
 
+  function placeTrxOrder(body: OrderRequest) {
+    const payee =
+      scenario === "badPayee" ? BAD_PAYEE : opts.payees[orders.length % opts.payees.length];
+    const rent = orderedTrxRent();
+    const ownerHex = toHex(body.fromAddress);
+    const timestamp = Date.now();
+    const expiration = timestamp + PAYMENT_LIFETIME_MS;
+    const memo = scenario === "memo" ? MEMO : undefined;
+    const rawDataHex = encodeTrxRentPaymentRawData({
+      ownerHex,
+      payeeHex: toHex(payee),
+      amountBaseUnits: rent,
+      refBlockBytes: REF_BLOCK.bytes,
+      refBlockHash: REF_BLOCK.hash,
+      expiration,
+      timestamp,
+      memo,
+    });
+    const terms = trxOffer(body, rent);
+    const orderId = randomUUID().replaceAll("-", "_");
+    const paymentTxId = tronTxId(rawDataHex);
+    orders.push({
+      orderId,
+      payee,
+      fromAddress: body.fromAddress,
+      pledgeAddress: body.pledgeAddress,
+      pledgeNum: terms.pledgeNum,
+      payCoin: "TRX",
+      rent,
+      paymentTxId,
+      paymentBandwidth: signedTxBandwidth(rawDataHex),
+      delegationTxId: tronTxId(Buffer.from(orderId, "utf8").toString("hex")),
+      paidIn: null,
+      statusReads: 0,
+      landedLate: false,
+    });
+    return {
+      orderId,
+      platformAddr: payee,
+      ...terms,
+      transaction: {
+        raw_data: {
+          ref_block_bytes: REF_BLOCK.bytes,
+          ref_block_hash: REF_BLOCK.hash,
+          expiration,
+          ...(memo ? { data: Buffer.from(memo, "utf8").toString("hex") } : {}),
+          contract: [trxPaymentContract({ fromAddress: body.fromAddress, payee, rent })],
+          timestamp,
+        },
+        raw_data_hex: rawDataHex,
+        txID: paymentTxId,
+        visible: false,
+      },
+    };
+  }
+
   function placeOrder(body: OrderRequest) {
+    if (payCoinOf(body) === "TRX") return placeTrxOrder(body);
     // Real orders pay the listed payees in turn.
     const payee =
       scenario === "badPayee" ? BAD_PAYEE : opts.payees[orders.length % opts.payees.length];
@@ -503,6 +637,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       fromAddress: body.fromAddress,
       pledgeAddress: body.pledgeAddress,
       pledgeNum: terms.pledgeNum,
+      payCoin: "USDT",
       rent,
       paymentTxId,
       delegationTxId: tronTxId(Buffer.from(orderId, "utf8").toString("hex")),
@@ -544,10 +679,34 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     };
   }
 
-  function uploadHash({ orderId }: { orderId: string }) {
+  // What Tronify would refuse to broadcast: a payment other than the order's, or not the payer's.
+  function trxUploadRefusal(order: Order, upload: PaymentUpload): string | undefined {
+    const rawDataHex = upload.signedData?.raw_data_hex;
+    const transfer = typeof rawDataHex === "string" ? decodeTrxTransfer(rawDataHex) : undefined;
+    if (typeof rawDataHex !== "string" || !transfer) return "the upload holds no TRX transfer";
+    if (transfer.payeeHex !== toHex(order.payee)) {
+      return `the payment goes to ${transfer.payeeHex}, not to the order's payee ${toHex(order.payee)}`;
+    }
+    if (transfer.amountBaseUnits !== order.rent) {
+      return `the payment moves ${transfer.amountBaseUnits} sun, not the order's ${order.rent}`;
+    }
+    if (tronTxId(rawDataHex) !== order.paymentTxId) return "the upload is not the order's payment";
+    if (upload.fromHash !== tronTxId(rawDataHex)) return "fromHash is not the payment's txID";
+    const signatures = upload.signedData?.signature;
+    const [signature] = Array.isArray(signatures) ? signatures : [];
+    const signer =
+      typeof signature === "string" ? recoverSignerHex(rawDataHex, signature) : undefined;
+    if (signer !== toHex(order.fromAddress)) return "the payment is not signed by the payer";
+    return undefined;
+  }
+
+  function uploadHash(upload: PaymentUpload) {
+    const { orderId } = upload;
     const order = orders.find(entry => entry.orderId === orderId);
     if (!order) return failure(`unknown order ${orderId}`);
     if (scenario === "submitFailed") return failure("payment upload rejected");
+    const refusal = order.payCoin === "TRX" ? trxUploadRefusal(order, upload) : undefined;
+    if (refusal) return failure(refusal);
     order.paidIn ??= nextBlock();
     return success({});
   }
@@ -601,6 +760,20 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       },
     });
 
+  // Paid from the free bandwidth, so it burns no TRX.
+  const trxPaymentOf = (order: Order, block: Block) =>
+    included({
+      txid: order.paymentTxId,
+      block,
+      transaction: {
+        raw_data: { contract: [trxPaymentContract(order)] },
+      },
+      info: {
+        fee: 0,
+        receipt: { result: "SUCCESS", net_usage: order.paymentBandwidth },
+      },
+    });
+
   const delegationOf = (order: Order, paidIn: Block) =>
     included({
       txid: order.delegationTxId,
@@ -630,7 +803,12 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
   /** A transaction of a rent or of the app, or undefined when TronGrid is the one to ask. */
   function findTransaction(txid: string): { transaction: Json; info: Json } | undefined {
     const paid = orders.find(order => order.paymentTxId === txid);
-    if (paid) return paid.paidIn ? paymentOf(paid, paid.paidIn) : NOT_FOUND;
+    if (paid?.paidIn) {
+      return paid.payCoin === "TRX"
+        ? trxPaymentOf(paid, paid.paidIn)
+        : paymentOf(paid, paid.paidIn);
+    }
+    if (paid) return NOT_FOUND;
     const rented = orders.find(order => order.delegationTxId === txid);
     if (rented) {
       return rented.paidIn && delivered(rented) ? delegationOf(rented, rented.paidIn) : NOT_FOUND;
@@ -650,7 +828,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
       case "addTronRentRecord":
         return success(placeOrder(body as OrderRequest));
       case "uploadHash":
-        return uploadHash(body as { orderId: string });
+        return uploadHash(body as PaymentUpload);
       case "tradeInfo":
         return tradeInfo(body as Json);
       default:
@@ -660,7 +838,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
 
   function patchAccount(address: string, upstream: { data?: Account[] }) {
     const usdt = usdtLeft(toHex(address));
-    const trx = opts.trxBalanceSun;
+    const trx = trxLeft(toHex(address));
     if (usdt === undefined && trx === undefined) return upstream;
     // An address TronGrid has no data for is inactive: give it a minimal active account.
     const [account = { address: toHex(address), trc20: [] }, ...others] = upstream.data ?? [];
@@ -677,7 +855,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
 
   /** The node's own view of an account, with the time of the block before its last transaction. */
   function patchNodeAccount(address: string, upstream: Json) {
-    const trx = opts.trxBalanceSun;
+    const trx = trxLeft(toHex(address));
     const paidIn = paidOrdersOf(toHex(address)).at(-1)?.paidIn;
     return {
       ...upstream,
@@ -697,9 +875,13 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     const activated = usdtBalance() !== undefined || opts.trxBalanceSun !== undefined;
     const freeNet =
       activated && upstream.freeNetLimit === undefined ? { freeNetLimit: FREE_NET_LIMIT } : {};
+    const usedByRents = bandwidthUsedByRents(hex);
+    const freeNetUsed =
+      usedByRents > 0 ? { freeNetUsed: Number(upstream.freeNetUsed ?? 0) + usedByRents } : {};
     return {
       ...upstream,
       ...freeNet,
+      ...freeNetUsed,
       EnergyLimit: rented,
       EnergyUsed: 0,
       TotalEnergyLimit: Number(ENERGY_STAKE_TOTALS.limit),
