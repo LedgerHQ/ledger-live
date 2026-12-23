@@ -3096,6 +3096,7 @@
       "disclaimer": "With {{provider}}, a third-party energy provider, fees are paid in {{feeCurrency}}.",
       "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee.",
       "insufficientNativeFunds": "You don't have enough {{nativeCurrency}} to pay the network fees with {{provider}}.",
+      "insufficientAmountFunds": "You don't have enough {{currency}} to cover the amount.",
       "quoteUnavailable": "We can't get a price for this fee option right now. Choose another one to continue."
     },
     "sponsoredRentSignature": {

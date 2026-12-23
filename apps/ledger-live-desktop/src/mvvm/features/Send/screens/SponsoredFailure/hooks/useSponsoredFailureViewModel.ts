@@ -9,6 +9,7 @@ import {
   getSponsoredFailureMessage,
   getRefusedOrderShortfall,
   getSponsoredRetryShortfall,
+  type SponsoredFailureShortfall,
 } from "@ledgerhq/live-common/flows/send/sponsored/failure";
 import { useSponsoredRetryLocked } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredRetryLocked";
 import { useSelector } from "LLD/hooks/redux";
@@ -78,12 +79,15 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
 
   const shortfallMessage = useSponsoredShortfallMessage();
   const failureFeeTicker = getSponsoredFailureFeeTicker(state, feeCurrencyTicker);
+  const sentTicker = account?.type === "TokenAccount" ? account.token.ticker : "";
+  const shortfallText = (shortfall: SponsoredFailureShortfall) =>
+    shortfallMessage(shortfall, shortfall === "sentToken" ? sentTicker : failureFeeTicker);
 
   let message: string | null;
   let retryLabel = t("newSendFlow.sponsoredFailure.retry");
   switch (getSponsoredFailureMessage(state)) {
     case SPONSORED_FAILURE_MESSAGE.INSUFFICIENT_FUNDS:
-      message = shortfallMessage(getRefusedOrderShortfall(state), failureFeeTicker);
+      message = shortfallText(getRefusedOrderShortfall(state));
       break;
     case SPONSORED_FAILURE_MESSAGE.PRICE_INCREASED:
       message = t("newSendFlow.sponsoredFailure.priceIncreased", {
@@ -115,7 +119,7 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
 
   let retryBlockedMessage: string | null = null;
   if (retryShortfall) {
-    retryBlockedMessage = shortfallMessage(retryShortfall, failureFeeTicker);
+    retryBlockedMessage = shortfallText(retryShortfall);
   } else if (retryLocked && state.retryLockedUntil !== null) {
     retryBlockedMessage = t("newSendFlow.sponsoredFailure.retryLocked", {
       time: formatSponsoredRetryTime(state.retryLockedUntil, locale),

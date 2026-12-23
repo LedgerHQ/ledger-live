@@ -9,6 +9,7 @@ import {
   getRefusedOrderShortfall,
   getSponsoredRetryShortfall,
   type SponsoredFailureMessage,
+  type SponsoredFailureShortfall,
 } from "@ledgerhq/live-common/flows/send/sponsored/failure";
 import { useSponsoredRetryLocked } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredRetryLocked";
 import { useSelector } from "~/context/hooks";
@@ -76,10 +77,11 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
     close();
   }, [trackClick, close]);
 
+  const account = flowState.account.account;
   const retryShortfall = getSponsoredRetryShortfall({
     state,
     mainAccount,
-    account: flowState.account.account,
+    account,
     transaction: flowState.transaction.transaction,
   });
   const retryLocked = useSponsoredRetryLocked(state.retryLockedUntil);
@@ -96,10 +98,13 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
 
   const shortfallMessage = useSponsoredShortfallMessage();
   const failureFeeTicker = getSponsoredFailureFeeTicker(state, feeCurrencyTicker);
+  const sentTicker = account?.type === "TokenAccount" ? account.token.ticker : "";
+  const shortfallText = (shortfall: SponsoredFailureShortfall) =>
+    shortfallMessage(shortfall, shortfall === "sentToken" ? sentTicker : failureFeeTicker);
   const failureMessage = getSponsoredFailureMessage(state);
   let message: string | null = null;
   if (failureMessage === SPONSORED_FAILURE_MESSAGE.INSUFFICIENT_FUNDS) {
-    message = shortfallMessage(getRefusedOrderShortfall(state), failureFeeTicker);
+    message = shortfallText(getRefusedOrderShortfall(state));
   } else if (failureMessage) {
     message = t(FAILURE_MESSAGE_KEYS[failureMessage], {
       provider: providerName,
@@ -115,7 +120,7 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
 
   let retryBlockedMessage: string | null = null;
   if (retryShortfall) {
-    retryBlockedMessage = shortfallMessage(retryShortfall, failureFeeTicker);
+    retryBlockedMessage = shortfallText(retryShortfall);
   } else if (retryLocked && state.retryLockedUntil !== null) {
     retryBlockedMessage = t("send.newSendFlow.sponsoredFailure.retryLocked", {
       time: formatSponsoredRetryTime(state.retryLockedUntil, locale),
