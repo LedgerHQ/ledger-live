@@ -16,3 +16,11 @@ export function buildEarnGoToURL(
     return customDappUrl;
   }
 }
+
+/** `getInitialURL` opens `goToURL` as is, so inputs added after it was built must be merged again. */
+export function withInputsInGoToURL(
+  inputs: Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  const { goToURL, ...params } = inputs;
+  return goToURL ? { ...params, goToURL: buildEarnGoToURL(goToURL, params) } : inputs;
+}
