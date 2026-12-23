@@ -1,52 +1,45 @@
 import React from "react";
 import { ScrollView } from "react-native";
-import {
-  Box,
-  Button,
-  Checkbox,
-  ListItem,
-  ListItemContent,
-  ListItemDescription,
-  ListItemLeading,
-  ListItemTitle,
-  ListItemTrailing,
-} from "@ledgerhq/lumen-ui-rnative";
+import { Box, Button, Checkbox, ListItem, ListItemTrailing } from "@ledgerhq/lumen-ui-rnative";
 import { AddAccountHeader } from "./AddAccountHeader";
+import { AddAccountAmounts, AddAccountSummary } from "./AddAccountRowContent";
+import { AddAccountSectionTitle } from "./AddAccountSectionTitle";
 import type { AddAccountScanning as AddAccountScanningProps } from "./AddAccountView.types";
 
 export function AddAccountScanning({
   title,
-  foundText,
-  rows,
+  sections,
+  networkIcon,
   stopLabel,
   onStop,
 }: AddAccountScanningProps) {
   return (
     <Box lx={{ flex: 1 }} testID="add-account-scanning">
-      <AddAccountHeader title={title} notice={foundText} />
+      <AddAccountHeader title={title} />
       <ScrollView style={{ flex: 1 }}>
         <Box lx={{ paddingHorizontal: "s16" }}>
-          {rows.map(row => (
-            <ListItem
-              key={row.accountUUID}
-              lx={{ marginHorizontal: "-s8" }}
-              testID={`add-account-found-${row.accountUUID}`}
-            >
-              <ListItemLeading>
-                <ListItemContent>
-                  <ListItemTitle>{row.title}</ListItemTitle>
-                  <ListItemDescription>{row.detail}</ListItemDescription>
-                </ListItemContent>
-              </ListItemLeading>
-              <ListItemTrailing>
-                <Checkbox
-                  checked
-                  pointerEvents="none"
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                />
-              </ListItemTrailing>
-            </ListItem>
+          {sections.map(section => (
+            <React.Fragment key={section.title}>
+              <AddAccountSectionTitle title={section.title} />
+              {section.rows.map(row => (
+                <ListItem
+                  key={row.accountUUID}
+                  lx={{ marginHorizontal: "-s8" }}
+                  testID={`add-account-found-${row.accountUUID}`}
+                >
+                  <AddAccountSummary row={row} networkIcon={networkIcon} />
+                  <ListItemTrailing lx={{ flexDirection: "row", gap: "s12" }}>
+                    <AddAccountAmounts row={row} />
+                    <Checkbox
+                      checked
+                      pointerEvents="none"
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                    />
+                  </ListItemTrailing>
+                </ListItem>
+              ))}
+            </React.Fragment>
           ))}
         </Box>
       </ScrollView>

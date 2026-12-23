@@ -29,7 +29,11 @@ import {
   type OperationId,
 } from "@shared/observability-operations";
 import { useOperation } from "@shared/observability-operations-react";
-import type { AddAccountFlowProps, ConnectedAddAccountDevice } from "./AddAccount.types";
+import type {
+  AddAccountFlowProps,
+  AddAccountReading,
+  ConnectedAddAccountDevice,
+} from "./AddAccount.types";
 import {
   addAccountNotice,
   useAddAccountLabels,
@@ -38,7 +42,7 @@ import {
 import {
   completing,
   finished,
-  foundRowTitle,
+  foundAccountName,
   freshAccounts,
   heldEmptyAccount,
   scanFinished,
@@ -68,14 +72,15 @@ import { createCompleteIntent } from "./sessions/createCompleteIntent";
 import type { ScanIntent } from "./sessions/createScanIntent";
 import { createScanIntent } from "./sessions/createScanIntent";
 import { createScanGate, type ScanGate } from "./sessions/scanGate";
+import type { AddAccountFoundRow } from "./AddAccountView.types";
 
 const selectAccountEntries = (state: { accountEntries: AccountsState }) => state.accountEntries;
 const { selectAccountEntry } = accountsSlice.getSelectors();
 
-const NO_BALANCES: Readonly<Record<string, string>> = {};
+/** An account read by UUID, `null` when the read failed. */
+type Readings = Readonly<Record<string, AddAccountReading | null>>;
 
-const balanceFailureText = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
+const NO_READINGS: Readings = {};
 
 type Run<SetupInput, Flow extends string> =
   | {
@@ -106,8 +111,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const [run, setRun] = useState<Run<SetupInput, Flow> | null>(null);
   const [notice, setNotice] = useState<AddAccountNotice | undefined>();
   const [scanStarted, setScanStarted] = useState(false);
-  const readBalance = props.readBalance;
-  const [balances, setBalances] = useState(NO_BALANCES);
+  const { readAccount, formatAccount } = props;
+  const [readings, setReadings] = useState(NO_READINGS);
 
   const propsRef = useRef(props);
   const labelsRef = useRef(labels);
@@ -127,8 +132,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const scanGate = useRef<ScanGate | undefined>(undefined);
   const scanStop = useRef<(() => void) | undefined>(undefined);
   const reported = useRef(false);
-  const balanceRequests = useRef(new Set<AccountUUID>());
-  const balanceScan = useRef(new AbortController());
+  const readRequests = useRef(new Set<AccountUUID>());
+  const readScan = useRef(new AbortController());
   const operationId = useRef<OperationId | null>(null);
   const attempt = useRef(1);
   const attemptFailed = useRef(false);
@@ -213,23 +218,21 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   );
 
   useEffect(() => {
-    if (!readBalance) return;
-    const { signal } = balanceScan.current;
+    if (!readAccount) return;
+    const { signal } = readScan.current;
     for (const { accountUUID, descriptor } of journey.found) {
-      if (balanceRequests.current.has(accountUUID) || isHeldNow(descriptor)) continue;
-      balanceRequests.current.add(accountUUID);
-      const settle = (text: string) => {
+      if (readRequests.current.has(accountUUID) || isHeldNow(descriptor)) continue;
+      readRequests.current.add(accountUUID);
+      const settle = (reading: AddAccountReading | null) => {
         if (signal.aborted) return;
-        setBalances(current => ({ ...current, [accountUUID]: text }));
+        setReadings(current => ({ ...current, [accountUUID]: reading }));
       };
-      void readBalance(descriptor, signal).then(settle, failure =>
-        settle(balanceFailureText(failure)),
-      );
+      void readAccount(descriptor, signal).then(settle, () => settle(null));
     }
-  }, [isHeldNow, journey.found, readBalance]);
+  }, [isHeldNow, journey.found, readAccount]);
 
   useEffect(() => {
-    const scan = balanceScan;
+    const scan = readScan;
     return () => scan.current.abort();
   }, []);
 
@@ -458,10 +461,10 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     scanStop.current = undefined;
     setScanStarted(false);
     remembered.current.clear();
-    balanceScan.current.abort();
-    balanceScan.current = new AbortController();
-    balanceRequests.current.clear();
-    setBalances(NO_BALANCES);
+    readScan.current.abort();
+    readScan.current = new AbortController();
+    readRequests.current.clear();
+    setReadings(NO_READINGS);
     dispatch(discoveredAccountsCleared());
     let markedScanning = false;
     let trackedScanning = false;
@@ -594,26 +597,32 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const isRowHidden = (descriptor: AccountDescriptor) =>
     isHeldNow(descriptor) &&
     !(keepsAddedRows && journey.selected.has(computeAccountUUID(descriptor)));
-  const foundRows = freshAccounts(journey.found, isRowHidden).map(account => ({
-    accountUUID: account.accountUUID,
-    title: foundRowTitle(props.currency, account.candidate),
-    detail: account.existence.used ? labels.used : labels.fresh,
-  }));
-  const listedRows = foundRows
-    .filter(row => !readBalance || balances[row.accountUUID] !== undefined)
-    .map(row => ({
-      ...row,
-      detail: readBalance ? `${balances[row.accountUUID]}, ${row.detail}` : row.detail,
-    }));
-  const rows = listedRows.map(row => ({
-    ...row,
-    selected: journey.selected.has(row.accountUUID),
-  }));
-  const balancesReady =
-    !readBalance ||
-    selectedFound(journey)
-      .filter(account => !isHeldNow(account.descriptor))
-      .every(account => balances[account.accountUUID] !== undefined);
+  const isRead = (accountUUID: AccountUUID) => !readAccount || readings[accountUUID] !== undefined;
+  const listedAccounts = freshAccounts(journey.found, isRowHidden).filter(account =>
+    isRead(account.accountUUID),
+  );
+  const sections = <Row>(toRow: (row: AddAccountFoundRow) => Row) => {
+    const rowsWhere = (used: boolean) =>
+      listedAccounts
+        .filter(account => account.existence.used === used)
+        .map(account => {
+          const reading = readings[account.accountUUID];
+          return toRow({
+            accountUUID: account.accountUUID,
+            ...foundAccountName(props.currency, account.candidate),
+            ...(reading ? formatAccount?.(reading) : undefined),
+          });
+        });
+    const usedRows = rowsWhere(true);
+    return [
+      { title: labels.found(usedRows.length), rows: usedRows },
+      { title: labels.newAccount, rows: rowsWhere(false) },
+    ].filter(section => section.rows.length > 0);
+  };
+  const networkIcon = { ledgerId: props.currency.id, ticker: props.currency.ticker };
+  const selectedAreRead = selectedFound(journey)
+    .filter(account => !isHeldNow(account.descriptor))
+    .every(account => isRead(account.accountUUID));
 
   return {
     scan:
@@ -659,8 +668,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         journey.phase === "scanning" && scanStarted
           ? {
               title: labels.scanning,
-              foundText: listedRows.length > 0 ? labels.found(listedRows.length) : undefined,
-              rows: listedRows,
+              sections: sections(row => row),
+              networkIcon,
               stopLabel: labels.stop,
               onStop: () => {
                 if (left.current) return;
@@ -671,14 +680,15 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
             }
           : null,
       title: labels.selecting,
-      rows,
+      sections: sections(row => ({ ...row, selected: journey.selected.has(row.accountUUID) })),
+      networkIcon,
       notice: notice ? addAccountNotice(notice, labels) : undefined,
       continueLabel:
         props.continueVariant === "share-view-key"
           ? labels.continueShareViewKey(journey.selected.size)
           : labels.continue,
       canContinue:
-        balancesReady &&
+        selectedAreRead &&
         journey.phase === "selecting" &&
         !busy &&
         (plan.toAdd.length > 0 || plan.toComplete.length > 0),

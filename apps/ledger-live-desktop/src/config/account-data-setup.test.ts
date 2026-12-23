@@ -21,6 +21,7 @@ import {
   addDiscoveredAccounts,
   connectAccounts,
   legacyAccountsOf,
+  readDiscoveredAccount,
   readDiscoveredBalances,
   type AccountDataObserver,
 } from "./account-data-setup";
@@ -271,6 +272,41 @@ describe("readDiscoveredBalances", () => {
         new AbortController().signal,
       ),
     ).rejects.toThrow("no node");
+  });
+});
+
+describe("readDiscoveredAccount", () => {
+  const discovered = mockAddressAccountDescriptor();
+  const signal = new AbortController().signal;
+  const dispatch = jest.fn(thunk => thunk(jest.fn(), jest.fn(), undefined));
+
+  beforeEach(() => mockSyncDetached.mockReset());
+
+  it("should read the address and native balance without syncing the account", async () => {
+    const read = jest.fn(async (kind: string) => ({
+      data: kind === "receive" ? { address: "0xabc" } : [{ balance: "150000000" }],
+    }));
+    mockGetAccountDataRuntime.mockReturnValue({ router: { read } });
+
+    await expect(
+      readDiscoveredAccount(discovered, setup().getState, dispatch, signal),
+    ).resolves.toEqual({ address: "0xabc", balance: "150000000" });
+
+    expect(mockSyncDetached).not.toHaveBeenCalled();
+  });
+
+  it("should sync the account once when no source can give its address", async () => {
+    const bitcoin = genAccount("bitcoin-read", { currency: getCryptoCurrencyById("bitcoin") });
+    mockGetAccountDataRuntime.mockReturnValue({
+      router: { read: jest.fn().mockRejectedValue(new Error("not held")) },
+    });
+    mockSyncDetached.mockResolvedValue(bitcoin);
+
+    await expect(
+      readDiscoveredAccount(discovered, setup().getState, dispatch, signal),
+    ).resolves.toEqual({ address: bitcoin.freshAddress, balance: bitcoin.balance.toFixed() });
+
+    expect(mockSyncDetached).toHaveBeenCalledTimes(1);
   });
 });
 

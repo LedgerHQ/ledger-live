@@ -1,21 +1,19 @@
 import React from "react";
-import {
-  Checkbox,
-  ListItem,
-  ListItemContent,
-  ListItemDescription,
-  ListItemLeading,
-  ListItemTitle,
-  ListItemTrailing,
-} from "@ledgerhq/lumen-ui-rnative";
-import type { AddAccountRow, AddAccountViewProps } from "./AddAccountView.types";
+import { Checkbox, ListItem, ListItemTrailing } from "@ledgerhq/lumen-ui-rnative";
+import { AddAccountAmounts, AddAccountSummary } from "./AddAccountRowContent";
+import type {
+  AddAccountNetworkIcon,
+  AddAccountRow,
+  AddAccountViewProps,
+} from "./AddAccountView.types";
 
 type AddAccountItemProps = Readonly<{
   row: AddAccountRow;
+  networkIcon: AddAccountNetworkIcon;
   onToggle: AddAccountViewProps["onToggle"];
 }>;
 
-export function AddAccountItem({ row, onToggle }: AddAccountItemProps) {
+export function AddAccountItem({ row, networkIcon, onToggle }: AddAccountItemProps) {
   return (
     <ListItem
       accessibilityRole="checkbox"
@@ -24,13 +22,9 @@ export function AddAccountItem({ row, onToggle }: AddAccountItemProps) {
       lx={{ marginHorizontal: "-s8" }}
       testID={`add-account-row-${row.accountUUID}`}
     >
-      <ListItemLeading>
-        <ListItemContent>
-          <ListItemTitle>{row.title}</ListItemTitle>
-          <ListItemDescription>{row.detail}</ListItemDescription>
-        </ListItemContent>
-      </ListItemLeading>
-      <ListItemTrailing>
+      <AddAccountSummary row={row} networkIcon={networkIcon} />
+      <ListItemTrailing lx={{ flexDirection: "row", gap: "s12" }}>
+        <AddAccountAmounts row={row} />
         <Checkbox
           checked={row.selected}
           pointerEvents="none"

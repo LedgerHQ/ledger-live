@@ -1,23 +1,32 @@
 import type { ReactNode } from "react";
 import type { AccountUUID } from "@domain/entity-account";
 
-export type AddAccountRow = {
-  readonly accountUUID: AccountUUID;
-  readonly title: string;
-  readonly detail: string;
-  readonly selected: boolean;
-};
-
 export type AddAccountFoundRow = {
   readonly accountUUID: AccountUUID;
+  readonly name: string;
+  readonly tag?: string;
+  /** Absent, with the amounts, when the account could not be read. */
+  readonly address?: string;
+  readonly amount?: string;
+  readonly countervalue?: string;
+};
+
+export type AddAccountRow = AddAccountFoundRow & { readonly selected: boolean };
+
+export type AddAccountSection<Row> = {
   readonly title: string;
-  readonly detail: string;
+  readonly rows: readonly Row[];
+};
+
+export type AddAccountNetworkIcon = {
+  readonly ledgerId: string;
+  readonly ticker: string;
 };
 
 export type AddAccountScanning = {
   readonly title: string;
-  readonly foundText?: string;
-  readonly rows: readonly AddAccountFoundRow[];
+  readonly sections: readonly AddAccountSection<AddAccountFoundRow>[];
+  readonly networkIcon: AddAccountNetworkIcon;
   readonly stopLabel: string;
   readonly onStop: () => void;
 };
@@ -27,7 +36,8 @@ export type AddAccountViewProps = {
   readonly scanning: AddAccountScanning | null;
   readonly pageBackground?: ReactNode;
   readonly title: string;
-  readonly rows: readonly AddAccountRow[];
+  readonly sections: readonly AddAccountSection<AddAccountRow>[];
+  readonly networkIcon: AddAccountNetworkIcon;
   readonly notice?: string;
   readonly continueLabel: string;
   readonly canContinue: boolean;
