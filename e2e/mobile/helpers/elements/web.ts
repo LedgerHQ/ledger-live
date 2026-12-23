@@ -199,28 +199,32 @@ export class WebHandle implements ElementHandle {
   async expectText(text: string, options: ExpectTextOptions = {}): Promise<void> {
     await this.waitVisible();
     await this.retryUntilSettled(async () =>
-      compareText({ actual: await this.getText(), expected: text, ...options }),
+      compareText({ actual: await this.getText(TIMEOUT.small), expected: text, ...options }),
     );
   }
 
   /** Waits for the element, then until its text matches `pattern`. */
   async expectTextMatching(pattern: RegExp, timeout = TIMEOUT.xxlarge): Promise<void> {
     await this.waitVisible(timeout);
-    await this.retryUntilSettled(async () => jestExpect(await this.getText()).toMatch(pattern));
+    await this.retryUntilSettled(async () =>
+      jestExpect(await this.getText(TIMEOUT.small)).toMatch(pattern),
+    );
   }
 
   /** Waits for the input, then until its `value` compares as the options say: equal by default. */
   async expectValue(text: string, options: ExpectTextOptions = {}): Promise<void> {
     await this.waitVisible();
     await this.retryUntilSettled(async () =>
-      compareText({ actual: await this.getValue(), expected: text, ...options }),
+      compareText({ actual: await this.getValue(TIMEOUT.small), expected: text, ...options }),
     );
   }
 
   /** Waits for the input, then until its `value` matches `pattern`. */
   async expectValueMatching(pattern: RegExp, timeout = TIMEOUT.xxlarge): Promise<void> {
     await this.waitVisible(timeout);
-    await this.retryUntilSettled(async () => jestExpect(await this.getValue()).toMatch(pattern));
+    await this.retryUntilSettled(async () =>
+      jestExpect(await this.getValue(TIMEOUT.small)).toMatch(pattern),
+    );
   }
 
   /** A Live App renders a placeholder first (e.g. "Choose asset" before the default account), so a check is retried. */
