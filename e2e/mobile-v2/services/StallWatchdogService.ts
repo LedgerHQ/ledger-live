@@ -68,6 +68,20 @@ function readStallReport(cid: string): StallReport | undefined {
   }
 }
 
+// Same encoding as @actions/core's escapeData.
+const escapeWorkflowCommandData = (text: string) =>
+  text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+
+/** Printed by the launcher: WDIO prefixes worker output with its cid, which hides a workflow command. */
+function annotateStall(report: StallReport, retried: boolean): void {
+  const where = report.stack.length ? report.stack.slice(0, 3).join(" <- ") : NO_FRAMES;
+  const annotation =
+    `[stall-watchdog] ${path.basename(report.spec)} stalled: event loop frozen for ` +
+    `${report.staleSeconds}s (phase "${report.phase}", worker ${report.cid}) at ${where}. ` +
+    (retried ? "Killed the worker so WDIO retries the spec." : "Killed the worker, no retry left.");
+  process.stdout.write(`::error::${escapeWorkflowCommandData(annotation)}\n`);
+}
+
 /** The retry's result of the stalled test, whose ids and labels the stall result reuses. */
 function findRetryResult(
   resultsDir: string,
@@ -174,7 +188,9 @@ export class StallWatchdogService {
     if (exitCode === 0) return;
     const report = readStallReport(cid);
     if (!report) return;
-    this.pendingStalls.push({ report, retried: retries > 0 });
+    const retried = retries > 0;
+    annotateStall(report, retried);
+    this.pendingStalls.push({ report, retried });
     await releaseOrphanedSpeculos();
   }
 

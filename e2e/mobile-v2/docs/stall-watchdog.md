@@ -20,12 +20,12 @@ turns "stuck" into "dead".
    the phase and the running test. It beats for the worker's whole life.
 3. **Watch.** `utils/stallWatchdog.thread.cjs` runs on its own thread and event loop. After 90s
    without a beat it captures the frozen stack through `node:inspector`, writes
-   `artifacts/stall-watchdog-<cid>.json`, prints a `::error::[stall-watchdog]` annotation and
-   SIGKILLs the worker.
+   `artifacts/stall-watchdog-<cid>.json` and SIGKILLs the worker.
 4. **Retry.** WDIO reports the spec as failed and `specFileRetries` runs it again.
-5. **Release the Speculos.** A killed worker never reaches the teardown that releases its devices.
-   `onWorkerEnd` sees the stall report and calls `releaseOrphanedSpeculos`, so the retry does not
-   hold twice the Speculinho instances.
+5. **Annotate and release the Speculos.** `onWorkerEnd` sees the stall report, prints the
+   `::error::[stall-watchdog]` annotation and calls `releaseOrphanedSpeculos`: a killed worker
+   never reaches the teardown that releases its devices, and the retry would hold twice the
+   Speculinho instances.
 6. **Report.** The Allure reporter never writes the test that froze. In `onComplete`, once every
    retry has run, the service writes a `broken` result for it: the message names the frozen phase,
    the trace holds the frozen frames, and it gets `tag: stall-watchdog` and `host`. When the freeze
@@ -50,6 +50,10 @@ The phase is what the worker last started:
 - The watchdog never breaks a suite: any failure of its own logs `[stall-watchdog] disabled: …`
   and leaves the run unwatched.
 - A thread's `console` goes through the frozen main thread, so the thread writes to fd 2.
+- WDIO prefixes every worker output line with its cid (`[0-0] `), and GitHub only reads a workflow
+  command at the start of a line, so the launcher prints the annotation, not the worker.
+- The reporter's `fullName` uses a dotted title (`Suite.test`) that differs from the hooks' one, so
+  the retry's result is found by spec path and test title.
 - `Debugger.pause` lands through a V8 interrupt, so a busy JS loop pauses with its frames. A thread
   blocked in native code never pauses: after 5s the watchdog kills it with no JS frames.
 - Stall reports are named by worker cid, which repeats between runs, so `onPrepare` deletes the

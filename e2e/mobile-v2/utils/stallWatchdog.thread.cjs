@@ -16,11 +16,6 @@ parentPort.on("message", next => {
   pollState = next;
 });
 
-// Same encoding as @actions/core's escapeData.
-function escapeWorkflowCommandData(text) {
-  return text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
-}
-
 function frameLabel(frame) {
   const where = frame.filename ? `${path.basename(frame.filename)}:${frame.lineno}` : "?";
   return `${frame.function || "<anonymous>"} (${where})`;
@@ -75,16 +70,12 @@ function reportAndKill(lastSeenMs, frames) {
     // ignore
   }
 
-  const where = stack.length
-    ? stack.slice(0, 3).join(" <- ")
-    : "no JS frames (blocked in native code)";
-  const annotation =
-    `[stall-watchdog] ${path.basename(spec)} stalled: event loop frozen for ` +
-    `${report.staleSeconds}s (phase "${phase}", worker ${cid}) at ${where}. ` +
-    `Killing this worker so WDIO retries the spec.`;
   try {
     // Not console: a thread's console is relayed through the frozen main thread.
-    fs.writeSync(2, `::error::${escapeWorkflowCommandData(annotation)}\n`);
+    fs.writeSync(
+      2,
+      `[stall-watchdog] event loop frozen for ${report.staleSeconds}s (phase "${phase}"), killing worker ${cid}\n`,
+    );
   } catch {
     // ignore
   }
