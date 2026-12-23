@@ -427,7 +427,7 @@ const SwapWebView = ({
           operationId,
           swapId: swap.swapId,
           receiverAccountId: toId,
-          tokenId: toId,
+          tokenId: toAccount.type === "TokenAccount" ? toAccount.token.id : undefined,
           fromAmount: convertToAtomicUnit({
             amount: new BigNumber(swap.fromAmount),
             account: fromAccount,

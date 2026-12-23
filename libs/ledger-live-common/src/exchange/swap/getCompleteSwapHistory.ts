@@ -3,6 +3,7 @@ import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAs
 import type { AccountLike, Operation, SwapOperation } from "@ledgerhq/types-live";
 import { TransactionStatus } from "@ledgerhq/wallet-api-exchange-module";
 import { accountWithMandatoryTokens, getAccountCurrency } from "../../account";
+import { getSavedTokenId } from "./getSavedTokenId";
 import type { MappedSwapOperation, SwapHistorySection } from "./types";
 
 // Sum the atomic value credited to an account by the given transaction: direct
@@ -48,12 +49,12 @@ const getSwapOperationMap =
       toAmount,
       finalAmount,
       status,
-      tokenId,
       fromAccountId,
       feesAmount,
       payoutFeesAmount,
       createdAt,
     } = swapOperation;
+    const tokenId = getSavedTokenId(swapOperation);
     // A withdraw is dated by its submit until its payout is synced, or without one (refunded).
     const isDatedBySubmit = Boolean(fromAccountId) && createdAt !== undefined;
     if (!operationId && !isDatedBySubmit) return null;
@@ -77,10 +78,10 @@ const getSwapOperationMap =
       if (toAccount?.type === "Account" && fromAccount.type === "TokenAccount") {
         toExists = true;
       }
-      if (toAccount && tokenId) {
+      if (toAccount?.type === "Account" && tokenId) {
         const token = await getCryptoAssetsStore().findTokenById(tokenId);
 
-        if (token && toAccount.type === "Account") {
+        if (token) {
           toParentAccount = toAccount;
           // Enhance the account with the given token in case we don't have funds yet.
           const tokenAccount = (
