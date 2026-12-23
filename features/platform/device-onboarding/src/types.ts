@@ -211,7 +211,7 @@ export type DeviceOnboardingContext = Omit<
    * It stays until the update is answered.
    */
   skipNeedsConfirmation: boolean;
-  /** Survives a new session, unlike `firmware`: the update still runs once the device is set up. */
+  /** Survives a new session, unlike a deferred firmware check: the update still runs once the device is set up. */
   updateAfterSetup: boolean;
   currentSetupStep: OnboardingStep | null;
   seedPath: SeedPath | null;

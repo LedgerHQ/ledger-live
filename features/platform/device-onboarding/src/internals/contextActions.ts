@@ -1,4 +1,5 @@
 import { assign } from "xstate";
+import { firmwareForNewSession } from "./firmwareCheckState";
 import { isSetupStep, isWelcomeStep } from "../types.internals";
 import {
   isRecoveryKeyBackupInProgress,
@@ -208,16 +209,15 @@ export const contextActions = {
     pollingPaused: false,
     successAcknowledgedOnSession: null,
   }),
-  // A new session starts the checks over: the old firmware answer and failure belong to the old one.
   // The polling pause is not reset here: the Recover app still owns the device on the new session.
-  startNewSession: update(({ event }) => {
+  startNewSession: update(({ context, event }) => {
     if (event.type !== "SESSION_READY" && event.type !== "SESSION_CHANGED") {
       return {};
     }
 
     return {
       sessionId: event.sessionId,
-      firmware: null,
+      firmware: firmwareForNewSession(context.firmware),
       lastGenuineFailure: null,
       checksPaused: false,
     };
