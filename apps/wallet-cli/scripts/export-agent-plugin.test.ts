@@ -14,6 +14,7 @@ const TOP_LEVEL_VERSIONED = [
   "package.json",
   "plugin.json",
   "openclaw.plugin.json",
+  ".claude-plugin/plugin.json",
   "plugins/ledger/.claude-plugin/plugin.json",
   ".cursor-plugin/plugin.json",
 ];
@@ -75,6 +76,7 @@ describe("export-agent-plugin", () => {
     for (const rel of [
       "package.json",
       "plugin.json",
+      ".claude-plugin/plugin.json",
       "plugins/ledger/.claude-plugin/plugin.json",
       ".cursor-plugin/plugin.json",
     ]) {

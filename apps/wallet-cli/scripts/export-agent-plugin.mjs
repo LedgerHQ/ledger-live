@@ -10,9 +10,9 @@
 // what it wrote in .ledger-plugin-files and deletes what the previous export listed but
 // this one no longer writes, so a file removed from agent-plugin/ leaves agent-skills too.
 //
-// The Claude Code plugin sits in its own folder, plugins/ledger, with a copy of the skill,
-// the icon and the license: a marketplace install sees only that folder, and Anthropic's
-// plugin directory accepts it alone, as Markdown, JSON and PNG files.
+// Anthropic's plugin directory accepts plugins/ledger alone, so it carries its own skill,
+// icon and license. The root .claude-plugin/plugin.json stays for Codex 0.140 and 0.141,
+// which find the plugin only through it.
 //
 // Usage:
 //   node ./scripts/export-agent-plugin.mjs <target-dir> [version]
@@ -35,6 +35,7 @@ const TOP_LEVEL_VERSIONED = new Set([
   "package.json",
   "plugin.json",
   "openclaw.plugin.json",
+  ".claude-plugin/plugin.json",
   "plugins/ledger/.claude-plugin/plugin.json",
   ".cursor-plugin/plugin.json",
 ]);
