@@ -6,6 +6,7 @@ import { DeviceIntentExecutor } from ".";
 
 const mockBottomSheetScrollView = jest.fn();
 let mockShowsHeaderOverride = false;
+let mockPhase = "deviceConnection";
 
 jest.mock("@shared/ui-queued-bottom-sheet", () => ({
   ...jest.requireActual("@shared/ui-queued-bottom-sheet"),
@@ -35,15 +36,18 @@ jest.mock("@features/platform-device-intent/react", () => {
     "@ledgerhq/live-dmk-shared/react",
   );
   return {
-    DeviceIntentExecutor: () => (
-      <RN.View testID="device-intent-executor">
-        {mockShowsHeaderOverride ? (
-          <OverrideDeviceIntentExecutorHeader>
-            <RN.View />
-          </OverrideDeviceIntentExecutorHeader>
-        ) : null}
-      </RN.View>
-    ),
+    useDeviceIntentExecutorUi: () => ({
+      phase: mockPhase,
+      element: (
+        <RN.View testID="device-intent-executor">
+          {mockShowsHeaderOverride ? (
+            <OverrideDeviceIntentExecutorHeader>
+              <RN.View />
+            </OverrideDeviceIntentExecutorHeader>
+          ) : null}
+        </RN.View>
+      ),
+    }),
   };
 });
 
@@ -57,6 +61,8 @@ const intent = createIntent<never, undefined, void>({
 
 function executor(sheet: {
   isRequestingToBeOpened: boolean;
+  hidden?: boolean;
+  onUserCancel?: () => void;
   onDeviceSheetOpened?: () => void;
   onDeviceSheetDismissed?: () => void;
 }) {
@@ -85,6 +91,7 @@ function renderExecutor(sheet: Parameters<typeof executor>[0]) {
 describe("DeviceIntentExecutor", () => {
   afterEach(() => {
     mockShowsHeaderOverride = false;
+    mockPhase = "deviceConnection";
     mockBottomSheetScrollView.mockClear();
   });
 
@@ -136,5 +143,36 @@ describe("DeviceIntentExecutor", () => {
 
     expect(screen.getByTestId("sheet-header")).toBeTruthy();
     expect(screen.getByTestId("device-intent-executor")).toBeTruthy();
+  });
+
+  it("should close its sheet while the intent runs, and keep the executor running", () => {
+    mockPhase = "intentExecution";
+
+    renderExecutor({ isRequestingToBeOpened: true, hidden: true });
+
+    expect(screen.getByTestId("queued-bottom-sheet").props.accessibilityState).toEqual({
+      expanded: false,
+    });
+    expect(screen.getByTestId("device-intent-executor")).toBeTruthy();
+  });
+
+  it("should keep its sheet closed once the hidden intent has ended", () => {
+    mockPhase = "idle";
+
+    renderExecutor({ isRequestingToBeOpened: true, hidden: true });
+
+    expect(screen.getByTestId("queued-bottom-sheet").props.accessibilityState).toEqual({
+      expanded: false,
+    });
+  });
+
+  it("should open its sheet again when a hidden executor leaves the intent", () => {
+    mockPhase = "intentError";
+
+    renderExecutor({ isRequestingToBeOpened: true, hidden: true });
+
+    expect(screen.getByTestId("queued-bottom-sheet").props.accessibilityState).toEqual({
+      expanded: true,
+    });
   });
 });

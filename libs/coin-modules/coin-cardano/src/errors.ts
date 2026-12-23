@@ -56,6 +56,15 @@ export class CardanoVoteDelegationUnchanged extends Error {
   }
 }
 
+/** The rewards cannot be withdrawn, so the account cannot undelegate, before a vote delegation. */
+export class CardanoVoteDelegationRequired extends Error {
+  override name = "CardanoVoteDelegationRequired";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoVoteDelegationRequired");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 /**
  * Cardano warning/error for high fees
  */

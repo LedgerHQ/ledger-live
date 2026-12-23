@@ -11,8 +11,6 @@ export function useAddAccountLabels() {
     found: (count: number) => t("addAccount.flow.found", { count }),
     continue: t("addAccount.flow.continue"),
     continueShareViewKey: (count: number) => t("addAccount.flow.continueShareViewKey", { count }),
-    rescan: t("addAccount.flow.rescan"),
-    back: t("addAccount.flow.back"),
     stop: t("addAccount.flow.stop"),
     used: t("addAccount.flow.used"),
     fresh: t("addAccount.flow.new"),

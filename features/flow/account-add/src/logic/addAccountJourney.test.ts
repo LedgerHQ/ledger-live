@@ -7,7 +7,6 @@ import {
   foundRowTitle,
   freshAccounts,
   heldEmptyAccount,
-  rescan,
   scanDeadEnd,
   scanFinished,
   startJourney,
@@ -31,21 +30,12 @@ function found(id: string, existence: AccountExistence = unused): FoundAccount<{
 }
 
 describe("the add account journey", () => {
-  it("starts on the scan, on the first attempt", () => {
+  it("starts on the scan with nothing found", () => {
     expect(startJourney()).toEqual({
       phase: "scanning",
       found: [],
       selected: new Set(),
-      attempt: 1,
     });
-  });
-
-  it("keeps the attempt while the operation is still open", () => {
-    expect(rescan(startJourney(), false).attempt).toBe(1);
-  });
-
-  it("counts a new attempt once the operation has ended", () => {
-    expect(rescan(startJourney(), true).attempt).toBe(2);
   });
 
   it("selects the accounts the wallet does not already hold", () => {

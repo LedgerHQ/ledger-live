@@ -5,16 +5,14 @@
       "pending": "Completing accounts…"
     },
     "flow": {
-      "scanning": "Looking for accounts…",
-      "selecting": "Select accounts",
-      "found": "{{count}} accounts",
-      "found_one": "{{count}} account",
-      "continue": "Continue",
+      "scanning": "Checking the blockchain...",
+      "selecting": "Select the accounts you want to add",
+      "found": "We found {{count}} accounts",
+      "found_one": "We found {{count}} account",
+      "continue": "Confirm",
       "continueShareViewKey_one": "Share view key",
       "continueShareViewKey_other": "Share view keys",
-      "rescan": "Scan again",
-      "back": "Back",
-      "stop": "Stop",
+      "stop": "Stop scanning",
       "used": "Used",
       "new": "New",
       "nothingToAdd": "No accounts to add",
@@ -3200,6 +3198,15 @@
       "connecting": "Connecting to your device",
       "failed": "Connection failed"
     },
+    "recover": {
+      "restore": {
+        "title": "Continuing with Ledger Recover",
+        "description": "You’ll sign in with your Ledger Recover credentials to complete your restore.",
+        "identity": "Ledger Recover will verify your identity to unlock your restore",
+        "phrase": "Once verified, your Secret Recovery Phrase will be securely restored to your device",
+        "cta": "Continue to Ledger Recover"
+      }
+    },
     "karaoke": {
       "clickToContinue": "Click to continue",
       "intro": {
@@ -3701,7 +3708,27 @@
       "empty": "Delegate your vote to a DRep to take part in Cardano governance. Your ADA stays in your account.",
       "howItWorks": "How vote delegation works",
       "abstainDescription": "Abstains on every governance action",
-      "noConfidenceDescription": "Votes No, except Yes on no-confidence"
+      "noConfidenceDescription": "Votes No, except Yes on no-confidence",
+      "start": "Start vote delegation",
+      "change": "Change vote delegation",
+      "flow": {
+        "select": {
+          "title": "Delegate your vote",
+          "current": "Current"
+        },
+        "review": {
+          "title": "Review vote delegation",
+          "target": "Vote delegation",
+          "networkFee": "Network fee",
+          "depositRefundable": "One-time deposit to register your stake key. It is refunded when the key is deregistered."
+        },
+        "success": {
+          "title": "Vote delegation sent",
+          "description": "Your account will show the new vote delegation when the network confirms the transaction.",
+          "viewDetails": "View details"
+        },
+        "broadcastError": "Your transaction may have been sent. Trying again sends the same transaction, so your vote is not delegated twice. If it keeps failing, check your history before you start over."
+      }
     },
     "account": {
       "stakingRewardsBanner": {
@@ -3773,17 +3800,16 @@
           }
         }
       },
-      "selfTransactionFlow": {
-        "title": "Prepare Undelegation",
-        "steps": {
-          "starter": {
-            "description": [
-              "To close your staking account and reclaim your ADA deposit:",
-              "Cardano’s governance now requires you to define your voting status before you can undelegate.",
-              "This step involves a send transaction to your own Ledger address that simply serves to register your choice to abstain from voting. It will cost only the standard network fee and your ADA stays in your wallet.",
-              "Once this preference is recorded, you will be able to undelegate as usual."
-            ]
-          }
+      "prepare": {
+        "title": "Prepare undelegation",
+        "reason": "Undelegating withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
+        "transaction": "This is a separate transaction. It costs only the network fee and replaces any vote delegation you have. Once it is confirmed, you can undelegate.",
+        "pending": "A transaction is waiting for confirmation. Once it is confirmed and your account is synced, come back to undelegate.",
+        "voteNotSynced": "Your history already contains an Abstain vote, but your account does not show it yet. Sync your account and wait before you continue. Another transaction costs another network fee.",
+        "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the undelegation, then try again.",
+        "success": {
+          "title": "Undelegation prepared",
+          "text": "Once the blockchain confirms the transaction and your account is synced, come back to undelegate."
         }
       }
     }
@@ -9277,6 +9303,9 @@
     "CardanoNotEnoughFunds": {
       "title": "Please ensure you have enough funds to pay for fees"
     },
+    "CardanoVoteDelegationUnchanged": {
+      "title": "This is already your current vote delegation"
+    },
     "CardanoStakeKeyDepositError": {
       "title": "Ensure that you have {{depositAmount}} ADA available for the deposit"
     },
@@ -9295,6 +9324,10 @@
     "CardanoMemoExceededSizeError": {
       "title": "Invalid memo size, maximum allowed is 64 characters",
       "description": "Cardano memo have a maximum limited size. Please reduce the size of the memo"
+    },
+    "CardanoVoteDelegationRequired": {
+      "title": "Vote delegation required",
+      "description": "Set your vote delegation to Abstain before you undelegate. Cardano allows the withdrawal of rewards only when a vote delegation is in effect."
     },
     "CardanoSyncRequired": {
       "title": "Account sync required",
@@ -11730,6 +11763,7 @@
   "myWallet": {
     "title": "My Wallet",
     "avatar": {
+      "edit": "Edit your avatar",
       "label": "Avatar",
       "labelWithNotifications_one": "Avatar, {{count}} unseen notification",
       "labelWithNotifications_other": "Avatar, {{count}} unseen notifications"

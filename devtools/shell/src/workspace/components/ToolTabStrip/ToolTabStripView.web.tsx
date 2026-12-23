@@ -13,7 +13,7 @@ export function ToolTabStripView({
   onSelect,
   onClose,
   refreshScrollArrows,
-}: ToolTabStripViewModel) {
+}: Readonly<ToolTabStripViewModel>) {
   return (
     <fieldset
       ref={containerRef}
@@ -27,12 +27,13 @@ export function ToolTabStripView({
         onSelectedChange={onSelect}
         onTransitionEnd={refreshScrollArrows}
       >
-        {segments.map(({ id, label, isInSplit, isTabStop }) => (
+        {segments.map(({ id, label, isInSplit, side, isTabStop }) => (
           <ToolTabSegment
             key={id}
             value={id}
             label={label}
             isInSplit={isInSplit}
+            side={side}
             isTabStop={isTabStop}
             onClose={onClose}
           />

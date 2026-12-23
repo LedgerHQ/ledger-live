@@ -7,9 +7,15 @@ export type ToolTabSegmentProps = Readonly<{
   value: ToolId;
   label: string;
   isInSplit: boolean;
+  side?: "left" | "right";
   isTabStop: boolean;
   onClose: (id: ToolId) => void;
 }>;
+
+const titleOf = (label: string, isInSplit: boolean, side?: "left" | "right") => {
+  if (isInSplit) return `${label} ${IN_SPLIT}`;
+  return side === "left" ? `${label} (main pane)` : label;
+};
 
 const CLOSE_KEYS = new Set(["Delete", "Backspace"]);
 
@@ -22,6 +28,7 @@ export function useToolTabSegmentViewModel({
   value,
   label,
   isInSplit,
+  side,
   isTabStop,
   onClose,
 }: ToolTabSegmentProps) {
@@ -46,7 +53,8 @@ export function useToolTabSegmentViewModel({
     value,
     label,
     isInSplit,
-    title: isInSplit ? `${label} ${IN_SPLIT}` : label,
+    side,
+    title: titleOf(label, isInSplit, side),
     tabIndex: isTabStop ? 0 : -1,
     onKeyDown,
     onClose: useCallback(() => onClose(value), [value, onClose]),

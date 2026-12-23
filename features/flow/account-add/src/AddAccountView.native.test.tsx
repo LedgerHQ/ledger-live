@@ -1,4 +1,5 @@
 import React from "react";
+import { View } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { AccountUUID } from "@domain/entity-account";
 import { AddAccountView } from "./AddAccountView";
@@ -15,20 +16,25 @@ const otherRow = { accountUUID: "other" as AccountUUID, title: "1", detail: "b",
 function viewProps(overrides: Partial<AddAccountViewProps> = {}): AddAccountViewProps {
   return {
     visible: true,
+    scanning: null,
     title: "Accounts",
     rows: [selectedRow, otherRow],
     continueLabel: "Continue",
-    rescanLabel: "Rescan",
-    backLabel: "Back",
     canContinue: true,
     busy: false,
     onToggle: () => undefined,
     onContinue: () => undefined,
-    onRescan: () => undefined,
-    onBack: () => undefined,
     ...overrides,
   };
 }
+
+const scanningProps = (onStop = jest.fn()) => ({
+  title: "Checking the blockchain",
+  foundText: "1 account found",
+  rows: [{ accountUUID: "found" as AccountUUID, title: "Account 1", detail: "New" }],
+  stopLabel: "Stop scanning",
+  onStop,
+});
 
 describe("the add account selection view", () => {
   it("should render nothing while it is not visible", () => {
@@ -71,26 +77,38 @@ describe("the add account selection view", () => {
     });
   });
 
-  it("should call the matching handler for each footer action", () => {
+  it("should only offer to confirm once the scan has ended", () => {
     const onContinue = jest.fn();
-    const onRescan = jest.fn();
-    const onBack = jest.fn();
-    render(<AddAccountView {...viewProps({ onContinue, onRescan, onBack })} />);
+    render(<AddAccountView {...viewProps({ onContinue })} />);
 
     fireEvent.press(screen.getByTestId("add-account-continue"));
-    fireEvent.press(screen.getByTestId("add-account-rescan"));
-    fireEvent.press(screen.getByTestId("add-account-back"));
 
     expect(onContinue).toHaveBeenCalledTimes(1);
-    expect(onRescan).toHaveBeenCalledTimes(1);
-    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
-  it("should disable every footer action while busy", () => {
+  it("should disable the confirm button while busy", () => {
     render(<AddAccountView {...viewProps({ busy: true })} />);
 
-    for (const testID of ["add-account-continue", "add-account-rescan", "add-account-back"]) {
-      expect(screen.getByTestId(testID).props.accessibilityState).toEqual({ disabled: true });
-    }
+    expect(screen.getByTestId("add-account-continue").props.accessibilityState).toEqual({
+      disabled: true,
+    });
+  });
+
+  it("should list the accounts found while scanning and let the user stop", () => {
+    const onStop = jest.fn();
+    render(<AddAccountView {...viewProps({ visible: false, scanning: scanningProps(onStop) })} />);
+
+    expect(screen.getByText("Checking the blockchain")).toBeTruthy();
+    expect(screen.getByText("1 account found")).toBeTruthy();
+    expect(screen.getByText("Account 1")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("add-account-stop"));
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("should draw the host background behind the selection", () => {
+    render(<AddAccountView {...viewProps({ pageBackground: <View testID="backdrop" /> })} />);
+
+    expect(screen.getByTestId("backdrop")).toBeTruthy();
   });
 });

@@ -3,11 +3,19 @@
  */
 
 import type { AccountLike, Operation } from "@ledgerhq/types-live";
+import { TTL_GAP } from "./constants";
 import { CardanoAccount } from "./types";
+
+const SLOT_DURATION_MS = 1000;
+const INDEXING_MARGIN_MS = 10 * 60 * 1000;
+const PENDING_LIFETIME_MS = TTL_GAP * SLOT_DURATION_MS + INDEXING_MARGIN_MS;
+
+const canStillConfirm = ({ date }: Operation): boolean =>
+  Date.now() - date.getTime() < PENDING_LIFETIME_MS;
 
 // we need to preserve ADA pendingOperations because there is no mempool to do this
 // we assume we need to preserve until:
-// - that txid appears in operations
+// - that txid appears in operations, or the transaction expires
 const postSyncPatchGen = <T extends AccountLike>(
   initial: T,
   synced: T,
@@ -18,6 +26,7 @@ const postSyncPatchGen = <T extends AccountLike>(
   const { operations } = synced;
   synced.pendingOperations = pendingOperations.filter(
     op =>
+      canStillConfirm(op) &&
       (!parentPendingOperation || // a child pending parent need to disappear if parent ada op disappear
         parentPendingOperation.some(o => o.hash === op.hash)) &&
       !operations.some(o => o.hash === op.hash), // after retain logic, we need operation to appear

@@ -248,13 +248,13 @@ describe("makeGetAccountShape", () => {
 
     describe("delegation to a DRep", () => {
       const dRepHex = "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab";
-      const dRepEntry = (retired: string | null) => ({
+      const dRepEntry = (retired: string | null, registered: string | null = null) => ({
         hex: dRepHex,
         deposit: "500000000",
         eActive: 674,
         active: null,
         retired,
-        registered: null,
+        registered,
         meta: null,
       });
 
@@ -288,13 +288,31 @@ describe("makeGetAccountShape", () => {
         });
       });
 
-      it("completes the sync with the retirement unknown when the DRep lookup fails", async () => {
+      it("stores the date the DRep registered", async () => {
+        const registered = "2026-08-11T12:33:00.000Z";
+        jest.mocked(fetchDRepList).mockResolvedValue({
+          count: 1,
+          pageNo: 1,
+          limit: 50,
+          dRepList: [dRepEntry(null, registered)],
+        });
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(result.cardanoResources?.delegation).toMatchObject({
+          dRepRetired: false,
+          dRepRegisteredAt: registered,
+        });
+      });
+
+      it("completes the sync with the DRep status unknown when the DRep lookup fails", async () => {
         jest.mocked(fetchDRepList).mockRejectedValue(new Error("boom"));
 
         const result = await shape(accountShapeInfo, { paginationConfig: {} });
 
         expect(result.cardanoResources?.delegation).toMatchObject({ dRepName: "Army of Spies" });
         expect(result.cardanoResources?.delegation).not.toHaveProperty("dRepRetired");
+        expect(result.cardanoResources?.delegation).not.toHaveProperty("dRepRegisteredAt");
       });
     });
   });
@@ -592,6 +610,38 @@ describe("makeGetAccountShape", () => {
         expect(result.operations?.map(({ hash, type }) => ({ hash, type }))).toEqual([
           { hash: "vote", type: "DELEGATE_VOTE" },
         ]);
+      });
+
+      it("adds the vote target to a pool delegation stored by the previous model", async () => {
+        const xpub = getCardanoAccountFixture({}).xpub ?? "";
+        const stakeKey = getAccountStakeCredential(xpub, 0).key;
+        const poolAndVoteTx = makeTx({
+          hash: "delegate",
+          blockHeight: 100,
+          certificate: {
+            stakeRegistrations: [],
+            stakeDeRegistrations: [],
+            stakeDelegations: [
+              { index: 0, poolKeyHash: "pool", stakeCredential: { key: stakeKey, type: 0 } },
+            ],
+            voteDelegations: [{ index: 0, stakeHex: `e1${stakeKey}`, dRepHex: "3" }],
+          },
+        });
+        getTransactionsMock.mockResolvedValue({ ...credentials, transactions: [poolAndVoteTx] });
+        accountShapeInfo.initialAccount = { ...(await syncedAccountWithPhantomOutput(1)), xpub };
+        const replayed = await shape(accountShapeInfo, { paginationConfig: {} });
+        const storedByPreviousModel = (replayed.operations ?? []).map(o =>
+          o.hash === "delegate" ? { ...o, extra: {} } : o,
+        );
+        accountShapeInfo.initialAccount.operations = storedByPreviousModel;
+
+        const result = await shape(accountShapeInfo, { paginationConfig: {} });
+
+        expect(getTransactionsMock.mock.lastCall?.[4]).toBe(0);
+        expect(result.operations?.find(({ hash }) => hash === "delegate")).toMatchObject({
+          type: "DELEGATE",
+          extra: { voteTarget: { type: "noConfidence" } },
+        });
       });
 
       it("replays again after a failed replay, then stores the current model version", async () => {

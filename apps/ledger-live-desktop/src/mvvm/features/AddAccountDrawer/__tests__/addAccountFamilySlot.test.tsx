@@ -2,11 +2,12 @@ import React from "react";
 import type { Account } from "@ledgerhq/types-live";
 import type { AddAccountFlowProps } from "@features/flow-account-add";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
-import { act, render, screen, withFlagOverrides } from "tests/testSetup";
+import { act, render, renderHook, screen, withFlagOverrides } from "tests/testSetup";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
 import { getCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import { addDiscoveredAccounts, syncDiscoveredAccounts } from "~/config/account-data-setup";
 import { closeModal } from "~/renderer/actions/modals";
+import { useExecutorDialogOpen } from "~/renderer/components/DeviceAction/ExecutorDialogOpen";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { useLLDCoinFamily } from "~/renderer/families";
 import type { LLDCoinFamily } from "~/renderer/families/types";
@@ -364,6 +365,15 @@ describe("a family's Add Account slot on the Device Intent executor", () => {
         expect(setDrawer).not.toHaveBeenCalled();
         expect(screen.queryByTestId("new-add-account-flow")).not.toBeInTheDocument();
         expect(onAccountSelected).not.toHaveBeenCalled();
+      });
+
+      it("keeps the drawer hidden behind the modal", async () => {
+        const { result: drawerHidden } = renderHook(() => useExecutorDialogOpen());
+        await handOff();
+
+        act(() => flowProps().onPageVisibleChange?.(true));
+
+        expect(drawerHidden.current).toBe(true);
       });
 
       it("closes the drawer when the modal is closed without adding the accounts", async () => {

@@ -309,3 +309,19 @@ describe("SetupPreview Ledger Sync offer screen", () => {
     expect(lastAction()).toHaveTextContent(`${PREVIEW_COPY.lastAction}: quit`);
   });
 });
+
+describe("SetupPreview Recover restore", () => {
+  it.each([
+    ["device-onboarding-recover-restore-close", PREVIEW_COPY.restoreClose],
+    ["device-onboarding-recover-restore-continue", PREVIEW_COPY.restoreContinue],
+  ])("should react to %s", async (testId, expected) => {
+    const { user } = renderPreview();
+    await user.click(screen.getByRole("button", { name: PREVIEW_COPY.restoreScreen }));
+
+    await user.click(screen.getByTestId(testId));
+
+    expect(screen.getByTestId("device-onboarding-qa-recover-last-action")).toHaveTextContent(
+      expected,
+    );
+  });
+});

@@ -1,5 +1,13 @@
 import React from "react";
-import { Button, Spinner } from "@ledgerhq/lumen-ui-react";
+import { Banner, Button } from "@ledgerhq/lumen-ui-react";
+import { placeholderColors, placeholderIconRows } from "../../logic/placeholders";
+import { AvatarOptionPlaceholder } from "../AvatarOption/AvatarOption";
+import {
+  ColorSwatchesFrame,
+  IconGridFrame,
+  IconRowFrame,
+  OptionsFrame,
+} from "../CatalogueFrames/CatalogueFrames";
 import type { CatalogueStatusProps } from "./CatalogueStatus.types";
 
 export function CatalogueStatus({
@@ -11,21 +19,41 @@ export function CatalogueStatus({
 }: CatalogueStatusProps) {
   if (status === "loading") {
     return (
-      <div className="flex justify-center self-stretch" data-testid="avatar-picker-spinner">
+      <div className="self-stretch" data-testid="avatar-picker-loading">
         <progress className="sr-only" aria-busy="true" aria-label={loadingLabel} />
-        <Spinner size={32} aria-hidden />
+        <div aria-hidden className="pointer-events-none">
+          <OptionsFrame>
+            <IconGridFrame>
+              {placeholderIconRows.map(row => (
+                <IconRowFrame key={row[0]}>
+                  {row.map(id => (
+                    <AvatarOptionPlaceholder key={id} size="md" />
+                  ))}
+                </IconRowFrame>
+              ))}
+            </IconGridFrame>
+            <ColorSwatchesFrame>
+              {placeholderColors.map(id => (
+                <AvatarOptionPlaceholder key={id} size="sm" />
+              ))}
+            </ColorSwatchesFrame>
+          </OptionsFrame>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center gap-16 self-stretch">
-      <p className="text-center body-2 text-muted" data-testid="avatar-picker-status">
-        {errorLabel}
-      </p>
-      <Button appearance="gray" size="md" onClick={onRetry} data-testid="avatar-picker-retry">
-        {retryLabel}
-      </Button>
-    </div>
+    <Banner
+      appearance="error"
+      title={errorLabel}
+      primaryAction={
+        <Button appearance="gray" size="sm" onClick={onRetry} data-testid="avatar-picker-retry">
+          {retryLabel}
+        </Button>
+      }
+      role="alert"
+      data-testid="avatar-picker-error"
+    />
   );
 }

@@ -11,6 +11,8 @@ export type DRep = {
   dRepId: string;
   name?: string;
   lastActivity?: Date;
+  /** Latest registration: registering again after a retirement moves it. */
+  registeredAt?: Date;
   retired: boolean;
 };
 
@@ -21,18 +23,25 @@ export type DRepPage = {
 };
 
 const MAX_SKIPPED_PAGES = 5;
-const RETIREMENT_LOOKUP: DRepRequestOptions = { timeout: 10_000, retry: false };
+const STATUS_LOOKUP: DRepRequestOptions = { timeout: 10_000, retry: false };
+
+function toValidDate(value: string | null | undefined): Date | undefined {
+  const date = value ? new Date(value) : undefined;
+  return date && !Number.isNaN(date.getTime()) ? date : undefined;
+}
 
 function toDRep(entry: APIDRep | null): DRep | undefined {
   if (typeof entry?.hex !== "string") return undefined;
   const target = voteTargetFromBackend(entry.hex);
   if (target?.type !== "drep") return undefined;
 
-  const lastActivity = entry.active ? new Date(entry.active) : undefined;
+  const lastActivity = toValidDate(entry.active);
+  const registeredAt = toValidDate(entry.registered);
   return {
     dRepId: target.dRepId,
     ...(entry.meta?.givenName && { name: entry.meta.givenName }),
-    ...(lastActivity && !Number.isNaN(lastActivity.getTime()) && { lastActivity }),
+    ...(lastActivity && { lastActivity }),
+    ...(registeredAt && { registeredAt }),
     retired: entry.retired !== null && entry.retired !== undefined,
   };
 }
@@ -79,8 +88,8 @@ export async function getDRep(
   return dRepList.flatMap(entry => toDRep(entry) ?? []).find(d => d.dRepId === canonicalId);
 }
 
-/** Adds the retirement of the delegated DRep, which the delegation endpoint does not report. */
-export async function withDRepRetirement(
+/** Adds the retirement and registration date of the delegated DRep, which the delegation endpoint does not report. */
+export async function withDRepStatus(
   config: CardanoCoinConfig,
   delegation: CardanoDelegation | undefined,
 ): Promise<CardanoDelegation | undefined> {
@@ -88,10 +97,15 @@ export async function withDRepRetirement(
   if (!delegation || target?.type !== "drep") return delegation;
 
   try {
-    const dRep = await getDRep(config, target.dRepId, RETIREMENT_LOOKUP);
-    return dRep ? { ...delegation, dRepRetired: dRep.retired } : delegation;
+    const dRep = await getDRep(config, target.dRepId, STATUS_LOOKUP);
+    if (!dRep) return delegation;
+    return {
+      ...delegation,
+      dRepRetired: dRep.retired,
+      ...(dRep.registeredAt && { dRepRegisteredAt: dRep.registeredAt.toISOString() }),
+    };
   } catch (error) {
-    log("cardano", `DRep retirement lookup failed: ${String(error)}`);
+    log("cardano", `DRep status lookup failed: ${String(error)}`);
     return delegation;
   }
 }

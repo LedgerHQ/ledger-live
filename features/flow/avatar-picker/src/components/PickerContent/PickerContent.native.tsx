@@ -9,10 +9,18 @@ import {
 import type { AvatarColorId, AvatarIconId } from "@domain/entity-avatar";
 import { useBottomSheetFooterInset } from "@shared/ui-queued-bottom-sheet";
 import { AvatarOption } from "../AvatarOption/AvatarOption";
+import {
+  ColorSwatchesFrame,
+  IconGridFrame,
+  IconRowFrame,
+  OptionsFrame,
+} from "../CatalogueFrames/CatalogueFrames";
 import { CatalogueStatus } from "../CatalogueStatus/CatalogueStatus";
 import type { PickerContentProps } from "./PickerContent.types";
 
 const SHEET_BOTTOM_SPACE = 24;
+const CAPTION_TO_FOOTER_BUTTON = 16;
+const FOOTER_PADDING_TOP = 12;
 
 type IconGridProps = Pick<PickerContentProps, "iconRows" | "iconsGroupLabel"> &
   Readonly<{ selectedIcon: AvatarIconId }>;
@@ -23,13 +31,9 @@ const IconGrid = memo(function IconGrid({
   selectedIcon,
 }: IconGridProps) {
   return (
-    <Box
-      lx={{ gap: "s16", alignSelf: "stretch" }}
-      accessibilityLabel={iconsGroupLabel}
-      testID="avatar-picker-icons"
-    >
+    <IconGridFrame label={iconsGroupLabel} testID="avatar-picker-icons">
       {iconRows.map(row => (
-        <Box key={row[0].id} lx={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <IconRowFrame key={row[0].id}>
           {row.map(icon => (
             <AvatarOption
               key={icon.id}
@@ -39,9 +43,9 @@ const IconGrid = memo(function IconGrid({
               testID={`avatar-picker-icon-${icon.id}`}
             />
           ))}
-        </Box>
+        </IconRowFrame>
       ))}
-    </Box>
+    </IconGridFrame>
   );
 });
 
@@ -54,20 +58,7 @@ const ColorSwatches = memo(function ColorSwatches({
   selectedColor,
 }: ColorSwatchesProps) {
   return (
-    <Box
-      lx={{
-        flexDirection: "row",
-        justifyContent: "space-between",
-        alignItems: "center",
-        alignSelf: "stretch",
-        paddingHorizontal: "s16",
-        paddingVertical: "s8",
-        borderRadius: "full",
-        backgroundColor: "muted",
-      }}
-      accessibilityLabel={colorsGroupLabel}
-      testID="avatar-picker-colors"
-    >
+    <ColorSwatchesFrame label={colorsGroupLabel} testID="avatar-picker-colors">
       {colors.map(color => (
         <AvatarOption
           key={color.id}
@@ -77,7 +68,7 @@ const ColorSwatches = memo(function ColorSwatches({
           testID={`avatar-picker-color-${color.id}`}
         />
       ))}
-    </Box>
+    </ColorSwatchesFrame>
   );
 });
 
@@ -98,10 +89,16 @@ export function PickerContent({
   return (
     <BottomSheetScrollView
       alwaysBounceVertical={false}
-      contentContainerStyle={{ paddingBottom: footerInset > 0 ? footerInset : SHEET_BOTTOM_SPACE }}
+      style={{ paddingHorizontal: 0 }}
+      contentContainerStyle={{
+        paddingBottom:
+          footerInset > 0
+            ? footerInset + CAPTION_TO_FOOTER_BUTTON - FOOTER_PADDING_TOP
+            : SHEET_BOTTOM_SPACE,
+      }}
     >
       <BottomSheetHeader sticky density="compact" title={title} />
-      <Box lx={{ alignItems: "center", gap: "s24", paddingHorizontal: "s16", paddingTop: "s8" }}>
+      <Box lx={{ alignItems: "center", gap: "s24", paddingHorizontal: "s16", paddingTop: "s4" }}>
         <Avatar
           size="xl"
           src={previewUrl}
@@ -109,7 +106,7 @@ export function PickerContent({
           testID="avatar-picker-preview"
         />
         {catalogueStatus.status === "ready" ? (
-          <>
+          <OptionsFrame>
             <IconGrid
               iconRows={iconRows}
               iconsGroupLabel={iconsGroupLabel}
@@ -120,13 +117,15 @@ export function PickerContent({
               colorsGroupLabel={colorsGroupLabel}
               selectedColor={selected.color}
             />
-          </>
+          </OptionsFrame>
         ) : (
           <CatalogueStatus {...catalogueStatus} />
         )}
-        <Text typography="body3" lx={{ color: "muted", textAlign: "center" }}>
-          {caption}
-        </Text>
+        {catalogueStatus.status !== "error" && (
+          <Text typography="body3" lx={{ color: "muted", textAlign: "center" }}>
+            {caption}
+          </Text>
+        )}
       </Box>
     </BottomSheetScrollView>
   );

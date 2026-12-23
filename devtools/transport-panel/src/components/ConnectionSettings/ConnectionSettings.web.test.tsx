@@ -31,6 +31,13 @@ describe("ConnectionSettings", () => {
     expect(setHubUrl).toHaveBeenCalledWith("ws://other:1");
   });
 
+  it("restarts the transport on the current url when Reconnect is clicked", () => {
+    const transport = mockTransport();
+    render(<ConnectionSettings {...mockTransportPanelProps({ transport })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(transport.setUrl).toHaveBeenCalledWith(transport.getState().url);
+  });
+
   it("shows the target select only for a tool", () => {
     const { rerender } = render(
       <ConnectionSettings {...mockTransportPanelProps({ role: "tool" })} />,

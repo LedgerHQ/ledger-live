@@ -81,8 +81,8 @@ Every weekday at 03:17 UTC the workflow runs `prod-vs-develop` with the settings
 inputs; the plan job passes the settings on to the other jobs.
 
 Every weekday at 04:17 UTC, after the nightly, it runs `anchor` with the settings of `ANCHOR`:
-develop against `ANCHOR_TAG`, a fixed older release (`live-mobile@4.29.0`, the oldest ref a run
-builds). The nightly compares develop with production, so a slowdown spread over several releases
+develop against `ANCHOR_TAG`, a fixed older release (`live-mobile@4.33.0`: the production
+`config_ll_min_version` shows older ones the update screen, as it does to their users). The nightly compares develop with production, so a slowdown spread over several releases
 can pass each of them; the anchor run measures the whole drift since that release, against the same
 threshold. Move `ANCHOR_TAG` on by pull request, to a release whose startup time is understood. The
 plan job tells the two schedules apart by their cron (`NIGHTLY_CRON` or `ANCHOR_CRON`, in
@@ -141,6 +141,9 @@ Android, Release simulator app on iOS, with the JS bundled in the binary. `prepa
 - keeps the real blur, which rspack aliases to the E2E mock for any "mock" env file;
 - bundles without `DETOX=1`, which `e2e:build` sets from ef2aed228e8 on (blur mock, and
   `collapsable={false}` on every view);
+- sets the native version (Android `versionName`, iOS `CFBundleShortVersionString`) to the app's
+  `package.json` version, as a store build has: the repo's are 3.x, and the app compares its native
+  version with the production `config_ll_min_version`, whose update screen blocks an older one;
 - for `known-regression`'s B, drops the trustchain's `saveAtStart` (LIVE-36190, above).
 
 It checks every anchor before editing, including the app's own `Before js imports` startup event,

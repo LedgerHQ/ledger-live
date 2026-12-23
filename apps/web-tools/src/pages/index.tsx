@@ -4,7 +4,6 @@ import {
   Apps,
   ChartPie,
   ColorPalette,
-  Experiment2,
   LedgerLogo,
   ListEye,
   NetworkWarning,
@@ -70,12 +69,6 @@ const tools: Tool[] = [
     title: "Dev Tools",
     description: "Feature flags and developer settings.",
     icon: Tools,
-  },
-  {
-    to: "/dev-tools/playground",
-    title: "DevTools Playground",
-    description: "Try the Browser workspace components.",
-    icon: Experiment2,
   },
   {
     to: "/firmware-app-deployments",

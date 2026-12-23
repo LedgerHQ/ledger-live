@@ -4,6 +4,8 @@
 import type { AddressSearchResult } from "@ledgerhq/live-common/flows/send/recipient/types";
 import React from "react";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import {
   createMockAccount,
   createMockCurrency,
@@ -15,7 +17,9 @@ jest.mock("@features/platform-contacts", () => ({
   useContactDisplayName: jest.requireActual<typeof import("@features/platform-contacts")>(
     "@features/platform-contacts",
   ).useContactDisplayName,
-  ContactAvatar: ({ testID }: { testID?: string }) => <span data-testid={testID} />,
+  ContactAvatar: ({ testID, meAvatarUrl }: { testID?: string; meAvatarUrl?: string }) => (
+    <span data-testid={testID} data-me-avatar-url={meAvatarUrl} />
+  ),
 }));
 
 const FIXED_NOW = new Date("2026-07-31T10:00:00.000Z");
@@ -208,6 +212,56 @@ describe("AddressMatchedSection", () => {
     expect(screen.getByTestId("send-recipient-card")).toBeInTheDocument();
     expect(screen.getByText("Remi")).toBeInTheDocument();
     expect(screen.queryByText(/vitalik\.eth/)).not.toBeInTheDocument();
+  });
+
+  describe("avatar of Me in the recipient card", () => {
+    const meSearchResult: AddressSearchResult = {
+      status: "ens_resolved",
+      error: null,
+      resolvedAddress: address,
+      ensName: "vitalik.eth",
+      isLedgerAccount: false,
+      accountName: undefined,
+      accountBalance: undefined,
+      accountBalanceFormatted: undefined,
+      isFirstInteraction: false,
+      matchedRecentAddress: undefined,
+      matchedAccounts: [],
+      matchedContact: {
+        contactId: "contact-me",
+        contactName: "Me",
+        isMe: true,
+        addressId: "address-me-ethereum",
+        addressLabel: "Ethereum Network",
+        address,
+      },
+      bridgeErrors: undefined,
+      bridgeWarnings: undefined,
+      hasBridgeValidationResult: true,
+    };
+
+    it.each([
+      ["on", true, CHOSEN_AVATAR_TEST_URL],
+      ["off", false, DEFAULT_AVATAR_TEST_URL],
+    ])(
+      "gives the card the avatar url of the user when the avatar flag is %s",
+      (_flag, isEnabled, url) => {
+        render(
+          <AddressMatchedSectionContainer searchResult={meSearchResult} isContactsFeatureEnabled />,
+          {
+            initialState: {
+              avatar: mockAvatar(),
+              ...withFlagOverrides({ avatar: { enabled: isEnabled } }),
+            },
+          },
+        );
+
+        expect(screen.getByTestId("send-recipient-card-avatar")).toHaveAttribute(
+          "data-me-avatar-url",
+          url,
+        );
+      },
+    );
   });
 
   it("displays the full ENS and resolved address in the new recipient card", () => {

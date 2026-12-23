@@ -1,6 +1,6 @@
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
-import { FF_NEW_SEND_FLOW_ENABLED } from "@e2e/utils/featureFlagUtils";
+import { FF_LEDGER_SYNC_DISABLED, FF_NEW_SEND_FLOW_ENABLED } from "@e2e/utils/featureFlagUtils";
 
 const testConfig = {
   tags: ["@NanoSP", "@LNS", "@NanoX", "@Stax", "@Flex", "@NanoGen5"],
@@ -15,11 +15,10 @@ describe("Portfolio with account", () => {
   beforeAll(async () => {
     await app.init({
       speculosApp: CURRENCY.speculosApp,
-      featureFlags: FF_NEW_SEND_FLOW_ENABLED,
+      featureFlags: { ...FF_NEW_SEND_FLOW_ENABLED, ...FF_LEDGER_SYNC_DISABLED },
     });
     await app.mainNavigation.waitForWallet40Ready();
     await app.portfolio.addAccount();
-    await app.addAccount.importWithYourLedger();
     await app.modularDrawer.selectCurrencyByTicker(TICKER);
     await app.modularDrawer.selectNetwork(CURRENCY.name);
     await app.addAccount.addAccountAtIndex({

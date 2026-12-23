@@ -32,11 +32,11 @@ describe("Cardano AccountDetailDelegations", () => {
     expect(screen.getByText("Always Abstain")).toBeVisible();
   });
 
-  it("should show the vote delegation empty state without action when there is none", () => {
+  it("should show the vote delegation empty state with its action when there is none", () => {
     renderDelegations(cardanoAccount(undefined));
 
     expect(screen.getByTestId("account-detail-cardano-vote-delegation-empty")).toBeVisible();
-    expect(screen.queryByTestId("account-detail-cardano-vote-delegation-empty-action")).toBeNull();
+    expect(screen.getByRole("button", { name: "Start vote delegation" })).toBeVisible();
     expect(screen.getByRole("button", { name: "How vote delegation works" })).toBeVisible();
   });
 

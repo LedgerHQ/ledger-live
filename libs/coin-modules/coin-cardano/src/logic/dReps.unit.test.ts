@@ -3,7 +3,7 @@ import type { APIDRep, APIGetDRepList } from "../api/api-types";
 import { cardanoCoinConfig as config } from "../fixtures/config";
 import type { CardanoDelegation } from "../types";
 import { CardanoDRepListError } from "../errors";
-import { getDRep, listDReps, withDRepRetirement } from "./dReps";
+import { getDRep, listDReps, withDRepStatus } from "./dReps";
 import BigNumber from "bignumber.js";
 
 jest.mock("@ledgerhq/live-network");
@@ -51,7 +51,7 @@ const respondWith = (...pages: APIGetDRepList[]) => {
 const requestedParams = () => jest.mocked(network).mock.calls.map(([req]) => req.params);
 
 describe("listDReps", () => {
-  it("lists the registered DReps with their ID, name and last activity", async () => {
+  it("lists the registered DReps with their ID, name, last activity and registration date", async () => {
     respondWith(page([entry(ACTIVE.hex)], 1));
 
     expect(await listDReps(config, { search: "army", pageNo: 1, limit: 20 })).toEqual({
@@ -60,6 +60,7 @@ describe("listDReps", () => {
           dRepId: ACTIVE.dRepId,
           name: "Army of Spies",
           lastActivity: new Date("2026-12-16T09:52:49.000Z"),
+          registeredAt: new Date("2026-09-28T10:57:41.000Z"),
           retired: false,
         },
       ],
@@ -262,7 +263,7 @@ describe("getDRep", () => {
   });
 });
 
-describe("withDRepRetirement", () => {
+describe("withDRepStatus", () => {
   const delegation = (dRepHex: string | undefined): CardanoDelegation => ({
     status: true,
     deposit: "2000000",
@@ -276,23 +277,36 @@ describe("withDRepRetirement", () => {
   it("marks a delegation to a retired DRep as retired", async () => {
     respondWith(page([retiredEntry(RETIRED.hex)], 1));
 
-    expect(await withDRepRetirement(config, delegation(RETIRED.hex))).toMatchObject({
+    expect(await withDRepStatus(config, delegation(RETIRED.hex))).toMatchObject({
       dRepRetired: true,
     });
   });
 
-  it("marks a delegation to a registered DRep as not retired", async () => {
+  it("adds the registration date of a registered DRep", async () => {
     respondWith(page([entry(ACTIVE.hex)], 1));
 
-    expect(await withDRepRetirement(config, delegation(ACTIVE.hex))).toMatchObject({
+    expect(await withDRepStatus(config, delegation(ACTIVE.hex))).toMatchObject({
       dRepRetired: false,
+      dRepRegisteredAt: "2026-09-28T10:57:41.000Z",
     });
+  });
+
+  it.each([
+    ["missing", null],
+    ["unreadable", "soon"],
+  ])("leaves a %s registration date unknown", async (_name, registered) => {
+    respondWith(page([entry(ACTIVE.hex, { registered })], 1));
+
+    const result = await withDRepStatus(config, delegation(ACTIVE.hex));
+
+    expect(result).toMatchObject({ dRepRetired: false });
+    expect(result).not.toHaveProperty("dRepRegisteredAt");
   });
 
   it("sends the lookup once, with a short timeout", async () => {
     respondWith(page([entry(ACTIVE.hex)], 1));
 
-    await withDRepRetirement(config, delegation(ACTIVE.hex));
+    await withDRepStatus(config, delegation(ACTIVE.hex));
 
     expect(network).toHaveBeenCalledTimes(1);
     expect(network).toHaveBeenCalledWith(
@@ -300,19 +314,19 @@ describe("withDRepRetirement", () => {
     );
   });
 
-  it("leaves the retirement unknown when the lookup fails", async () => {
+  it("leaves the DRep status unknown when the lookup fails", async () => {
     jest.mocked(network).mockReset();
     jest.mocked(network).mockRejectedValueOnce(new Error("boom"));
     const original = delegation(ACTIVE.hex);
 
-    expect(await withDRepRetirement(config, original)).toBe(original);
+    expect(await withDRepStatus(config, original)).toBe(original);
   });
 
-  it("leaves the retirement unknown when the backend does not know the DRep", async () => {
+  it("leaves the DRep status unknown when the backend does not know the DRep", async () => {
     respondWith(page([], 0));
     const original = delegation(ACTIVE.hex);
 
-    expect(await withDRepRetirement(config, original)).toBe(original);
+    expect(await withDRepStatus(config, original)).toBe(original);
   });
 
   it.each([
@@ -323,7 +337,7 @@ describe("withDRepRetirement", () => {
   ])("does not call the backend for %s", async (_name, original) => {
     jest.mocked(network).mockReset();
 
-    expect(await withDRepRetirement(config, original)).toBe(original);
+    expect(await withDRepStatus(config, original)).toBe(original);
     expect(network).not.toHaveBeenCalled();
   });
 });

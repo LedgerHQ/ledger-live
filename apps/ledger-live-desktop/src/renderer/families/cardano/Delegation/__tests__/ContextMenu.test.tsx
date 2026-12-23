@@ -95,53 +95,20 @@ describe("Cardano ContextMenu", () => {
     });
   });
 
-  it("opens menu and handles Stop Delegation action (Standard)", async () => {
-    const { user } = setup({
-      delegation: {
-        rewards: new BigNumber(0), // No rewards
-        dRepHex: undefined,
-      },
-    });
+  it.each([
+    { rewards: 0, dRepHex: undefined },
+    { rewards: 100, dRepHex: undefined },
+    { rewards: 100, dRepHex: "some-drep-hex" },
+  ])(
+    "opens the undelegate modal with rewards $rewards and DRep $dRepHex",
+    async ({ rewards, dRepHex }) => {
+      const { user } = setup({ delegation: { rewards: new BigNumber(rewards), dRepHex } });
 
-    const stopButton = screen.getByTestId("delegation-undelegate-button");
-    expect(stopButton).toBeVisible();
+      await user.click(screen.getByTestId("delegation-undelegate-button"));
 
-    await user.click(stopButton);
-
-    expect(openModal).toHaveBeenCalledWith("MODAL_CARDANO_UNDELEGATE", {
-      account: expect.objectContaining({ id: "test-account-id" }),
-    });
-  });
-
-  it("opens menu and handles Stop Delegation action (Self Tx Info) when rewards > 0 and no DRep", async () => {
-    const { user } = setup({
-      delegation: {
-        rewards: new BigNumber(100),
-        dRepHex: undefined,
-      },
-    });
-
-    const stopButton = screen.getByTestId("delegation-undelegate-button");
-    await user.click(stopButton);
-
-    expect(openModal).toHaveBeenCalledWith("MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO", {
-      account: expect.objectContaining({ id: "test-account-id" }),
-    });
-  });
-
-  it("opens menu and handles Stop Delegation action (Standard) when rewards > 0 but has DRep", async () => {
-    const { user } = setup({
-      delegation: {
-        rewards: new BigNumber(100),
-        dRepHex: "some-drep-hex",
-      },
-    });
-
-    const stopButton = screen.getByTestId("delegation-undelegate-button");
-    await user.click(stopButton);
-
-    expect(openModal).toHaveBeenCalledWith("MODAL_CARDANO_UNDELEGATE", {
-      account: expect.objectContaining({ id: "test-account-id" }),
-    });
-  });
+      expect(openModal).toHaveBeenCalledWith("MODAL_CARDANO_UNDELEGATE", {
+        account: expect.objectContaining({ id: "test-account-id" }),
+      });
+    },
+  );
 });

@@ -6,12 +6,12 @@ describe("useAddAccountLabels", () => {
   it("should count a single account in the singular", () => {
     const { result } = renderHook(() => useAddAccountLabels(), { wrapper: I18nWrapper });
 
-    expect(result.current.found(1)).toBe("1 account");
+    expect(result.current.found(1)).toBe("We found 1 account");
   });
 
   it("should count several accounts in the plural", () => {
     const { result } = renderHook(() => useAddAccountLabels(), { wrapper: I18nWrapper });
 
-    expect(result.current.found(3)).toBe("3 accounts");
+    expect(result.current.found(3)).toBe("We found 3 accounts");
   });
 });

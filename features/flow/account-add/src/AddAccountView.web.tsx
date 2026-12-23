@@ -13,22 +13,58 @@ import type { AddAccountViewProps } from "./AddAccountView.types";
 
 export function AddAccountView({
   visible,
+  scanning,
+  pageBackground,
   title,
   rows,
   notice,
   continueLabel,
-  rescanLabel,
-  backLabel,
   canContinue,
   busy,
   onToggle,
   onContinue,
-  onRescan,
-  onBack,
 }: AddAccountViewProps) {
+  if (scanning) {
+    return (
+      <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-scanning">
+        {pageBackground}
+        <header className="flex flex-col gap-8">
+          <h2 className="heading-4-semi-bold text-base">{scanning.title}</h2>
+          {scanning.foundText ? <p className="body-2 text-muted">{scanning.foundText}</p> : null}
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto [scrollbar-width:none]">
+          {scanning.rows.map(row => (
+            <ListItem key={row.accountUUID} data-testid={`add-account-found-${row.accountUUID}`}>
+              <ListItemLeading>
+                <ListItemContent>
+                  <ListItemTitle>{row.title}</ListItemTitle>
+                  <ListItemDescription>{row.detail}</ListItemDescription>
+                </ListItemContent>
+              </ListItemLeading>
+              <ListItemTrailing>
+                <Checkbox className="pointer-events-none" checked tabIndex={-1} aria-hidden />
+              </ListItemTrailing>
+            </ListItem>
+          ))}
+        </div>
+        <footer className="flex flex-col gap-8 pb-24">
+          <Button
+            appearance="gray"
+            size="lg"
+            isFull
+            onClick={scanning.onStop}
+            data-testid="add-account-stop"
+          >
+            {scanning.stopLabel}
+          </Button>
+        </footer>
+      </section>
+    );
+  }
   if (!visible) return null;
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-selection">
+      {pageBackground}
       <header className="flex flex-col gap-8">
         <h2 className="heading-4-semi-bold text-base">{title}</h2>
         {notice ? <p className="body-2 text-muted">{notice}</p> : null}
@@ -70,28 +106,6 @@ export function AddAccountView({
         >
           {continueLabel}
         </Button>
-        <div className="flex gap-8">
-          <Button
-            appearance="gray"
-            size="lg"
-            className="flex-1"
-            onClick={onRescan}
-            disabled={busy}
-            data-testid="add-account-rescan"
-          >
-            {rescanLabel}
-          </Button>
-          <Button
-            appearance="gray"
-            size="lg"
-            className="flex-1"
-            onClick={onBack}
-            disabled={busy}
-            data-testid="add-account-back"
-          >
-            {backLabel}
-          </Button>
-        </div>
       </footer>
     </section>
   );

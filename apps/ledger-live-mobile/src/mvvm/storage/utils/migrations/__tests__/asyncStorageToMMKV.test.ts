@@ -85,6 +85,71 @@ describe("migrate", () => {
   });
 });
 
+describe("migrate when an MMKV write fails on an account key", () => {
+  const accountKey = "accounts.active.js:2:bitcoin:xpubTestAccount1:native_segwit";
+  let result: boolean;
+
+  beforeEach(async () => {
+    // Arrange
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    jest.spyOn(migrator, "markMigrationStatusInProgress").mockImplementation(() => undefined);
+    jest.spyOn(asyncStorageWrapper, "keys").mockResolvedValue([accountKey]);
+    jest.spyOn(asyncStorageWrapper, "getString").mockResolvedValue("{}");
+    jest.spyOn(mmkvStorageWrapper, "saveString").mockImplementation(() => {
+      throw new Error(`MMKV.set(...): Failed to set value for key "${accountKey}"!`);
+    });
+
+    // Act
+    result = await migrator.migrate({
+      storageType: STORAGE_TYPE.ASYNC_STORAGE,
+      migrationStatus: MIGRATION_STATUS.NOT_STARTED,
+      numberOfReadErrors: 0,
+    });
+  });
+
+  it("should report the migration as failed", () => {
+    expect(result).toBe(false);
+  });
+
+  it("should log the error without the account id", () => {
+    const [[, loggedError]] = jest.mocked(console.error).mock.calls;
+    expect(loggedError).toBeInstanceOf(Error);
+    expect((loggedError as Error).message).toBe(
+      'MMKV.set(...): Failed to set value for key "accounts.active.js:2:bitcoin:[redacted]:native_segwit"!',
+    );
+    expect((loggedError as Error).stack).not.toContain("xpubTestAccount");
+  });
+});
+
+describe("resetMigration when deleting an account key fails", () => {
+  const accountKey = "accounts.active.js:2:bitcoin:xpubTestAccount1:native_segwit";
+
+  beforeEach(async () => {
+    // Arrange
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(migrator, "markMigrationStatusNotStarted").mockImplementation(() => undefined);
+    jest.spyOn(mmkvStorageWrapper, "keys").mockReturnValue([accountKey]);
+    jest
+      .spyOn(mmkvStorageWrapper, "delete")
+      .mockRejectedValue(new Error(`MMKV.remove(...): Failed to remove key "${accountKey}"!`));
+
+    // Act
+    await migrator.resetMigration({
+      storageType: STORAGE_TYPE.MMKV,
+      migrationStatus: MIGRATION_STATUS.COMPLETED,
+      numberOfReadErrors: 0,
+    });
+  });
+
+  it("should log the error without the account id", () => {
+    const [[, loggedError]] = jest.mocked(console.warn).mock.calls;
+    expect((loggedError as Error).message).toBe(
+      'MMKV.remove(...): Failed to remove key "accounts.active.js:2:bitcoin:[redacted]:native_segwit"!',
+    );
+    expect((loggedError as Error).stack).not.toContain("xpubTestAccount");
+  });
+});
+
 describe("handleMigration", () => {
   let migrateMethod: jest.SpyInstance;
 

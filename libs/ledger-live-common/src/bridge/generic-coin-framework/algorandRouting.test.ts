@@ -6,7 +6,9 @@ import { getCoinModuleApi } from "./api";
 import { buildContext } from "./api/context";
 import { getCoinFrameworkCurrencyBridge } from "./currencyBridge";
 import { isGenericCoinFrameworkFamily } from "./genericCoinFrameworkFamilies";
+import { registerAllCoins } from "../../coin-modules/load-all-coins";
 import { coinModuleLoaders } from "../../coin-modules/loaders";
+import { hasLocalApi, localApiServesAccountData } from "../../coin-modules/registry";
 
 describe("Algorand coin framework layer", () => {
   const loader = coinModuleLoaders.find(({ family }) => family === "algorand");
@@ -53,5 +55,14 @@ describe("Algorand coin framework layer", () => {
 
     expect(setup.bridge.currencyBridge.scanAccounts).toEqual(expect.any(Function));
     expect(setup.bridge.accountBridge.signOperation).toEqual(expect.any(Function));
+  });
+
+  it("ships a local api that the account data layer reads", () => {
+    registerAllCoins();
+
+    const algorand = getCryptoCurrencyById("algorand");
+
+    expect(hasLocalApi(algorand)).toBe(true);
+    expect(localApiServesAccountData(algorand)).toBe(true);
   });
 });

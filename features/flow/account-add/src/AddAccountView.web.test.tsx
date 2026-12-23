@@ -15,20 +15,25 @@ const otherRow = { accountUUID: "other" as AccountUUID, title: "1", detail: "b",
 function viewProps(overrides: Partial<AddAccountViewProps> = {}): AddAccountViewProps {
   return {
     visible: true,
+    scanning: null,
     title: "Accounts",
     rows: [selectedRow, otherRow],
     continueLabel: "Continue",
-    rescanLabel: "Rescan",
-    backLabel: "Back",
     canContinue: true,
     busy: false,
     onToggle: () => undefined,
     onContinue: () => undefined,
-    onRescan: () => undefined,
-    onBack: () => undefined,
     ...overrides,
   };
 }
+
+const scanningProps = (onStop = jest.fn()) => ({
+  title: "Checking the blockchain",
+  foundText: "1 account found",
+  rows: [{ accountUUID: "found" as AccountUUID, title: "Account 1", detail: "New" }],
+  stopLabel: "Stop scanning",
+  onStop,
+});
 
 describe("the add account selection view", () => {
   it("should expose the selection state of every row", () => {
@@ -53,5 +58,49 @@ describe("the add account selection view", () => {
     screen.getByTestId("add-account-row-other").click();
 
     expect(onToggle).toHaveBeenCalledWith("other");
+  });
+
+  it("should list the accounts found while scanning and let the user stop", () => {
+    const onStop = jest.fn();
+    render(<AddAccountView {...viewProps({ visible: false, scanning: scanningProps(onStop) })} />);
+
+    expect(screen.getByText("Checking the blockchain")).toBeTruthy();
+    expect(screen.getByText("1 account found")).toBeTruthy();
+    expect(screen.getByText("Account 1")).toBeTruthy();
+    screen.getByTestId("add-account-stop").click();
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it("should offer to confirm once the scan has ended", () => {
+    render(<AddAccountView {...viewProps()} />);
+
+    expect(screen.getByTestId("add-account-continue")).toBeTruthy();
+  });
+
+  it("should not show the selection while scanning", () => {
+    render(<AddAccountView {...viewProps({ scanning: scanningProps() })} />);
+
+    expect(screen.queryByTestId("add-account-selection")).toBeNull();
+  });
+
+  it("should draw the host background behind the scan page and the selection", () => {
+    render(
+      <AddAccountView
+        {...viewProps({
+          visible: false,
+          scanning: scanningProps(),
+          pageBackground: <div data-testid="backdrop" />,
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId("backdrop")).toBeTruthy();
+  });
+
+  it("should draw the host background behind the selection", () => {
+    render(<AddAccountView {...viewProps({ pageBackground: <div data-testid="backdrop" /> })} />);
+
+    expect(screen.getByTestId("backdrop")).toBeTruthy();
   });
 });

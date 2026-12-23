@@ -4,6 +4,7 @@ import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
 const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
   brazePushNotifications: { enabled: false },
   releaseTour: { enabled: false },
+  addAccountDeviceIntent: { enabled: false },
   llmModularDrawer: {
     enabled: true,
     params: {
@@ -20,6 +21,10 @@ const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
   },
 };
 
+export const FF_LEDGER_SYNC_DISABLED = {
+  llmWalletSync: { enabled: false },
+} satisfies PartialFeatures;
+
 export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },
 } satisfies PartialFeatures;
@@ -28,6 +33,7 @@ export const FF_PASSWORD_REVAMP = {
 const FEATURE_FLAG_PRESETS: Record<string, PartialFeatures> = {
   "new-receive": { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } } },
   "account-detail": { accountDetail: { enabled: true } },
+  "new-settings": { newSettings: { enabled: true } },
 };
 
 /**
@@ -67,3 +73,11 @@ export const getAppliedFeatureFlags = (): PartialFeatures | undefined =>
 /** Whether the flag is on in the app, for page objects that adapt to it. */
 export const isFeatureEnabled = (feature: FeatureId): boolean =>
   getAppliedFeatureFlags()?.[feature]?.enabled === true;
+
+export function isFeatureEnabledForCurrency(
+  feature: "accountDetail" | "newReceiveFlow",
+  currencyId: string,
+): boolean {
+  const flag = getAppliedFeatureFlags()?.[feature];
+  return flag?.enabled === true && !flag.params?.excludedCurrencyIds?.includes(currencyId);
+}

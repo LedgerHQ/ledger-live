@@ -41,6 +41,7 @@ export type { CoinFrameworkSigner };
 export type MessageSignerModule = {
   signMessage: SignMessage;
   prepareMessageToSign?: (opts: { account: Account; message: string }) => AnyMessage;
+  prepareBinaryMessageToSign?: (opts: { account: Account; messageHex: string }) => AnyMessage;
 };
 
 export type TransactionModule<

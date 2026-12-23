@@ -29,6 +29,7 @@ export type TypedEvmMessage =
   | {
       standard: "EIP191";
       message: EIP191Message;
+      rawHex?: string;
     }
   | {
       standard: "EIP712";
