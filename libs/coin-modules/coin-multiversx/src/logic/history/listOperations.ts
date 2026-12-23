@@ -10,6 +10,7 @@ import { MultiversXTransferOptions } from "../../types";
 import { ESDT_SYSTEM_SC_BECH32, MULTIVERSX_STAKING_POOL } from "../../constants";
 import { BinaryUtils } from "../../utils/binary.utils";
 import { getFeesPayer } from "../utils";
+import { getBlockInfo } from "./getBlockInfo";
 
 // Cap the number of concurrent per-token history fetches: an account holding
 // many ESDT tokens would otherwise fan out into a large burst of parallel
@@ -257,6 +258,16 @@ function esdtOpToFramework(
   };
 }
 
+async function getResumeTimestamp(api: MultiversXNetworkApi, minHeight: number): Promise<number> {
+  if (minHeight <= 1) return 0;
+
+  // A round past the chain tip is a 404, unlike the round of an operation already stored
+  const newestStoredRound = minHeight - 1;
+  const blockInfo = await getBlockInfo(api, newestStoredRound);
+
+  return Math.floor(blockInfo.time.getTime() / 1000);
+}
+
 /**
  * List operations for a MultiversX address.
  * Merges native EGLD operations and ESDT token operations.
@@ -269,13 +280,16 @@ export async function listOperations(
 ): Promise<Page<Operation>> {
   // Guard against a non-numeric cursor — a NaN startAt would propagate to
   // `after=NaN` in the network calls and break sync.
-  const parsedCursor = options.cursor ? Number.parseInt(options.cursor, 10) : 0;
+  const parsedCursor = options.cursor
+    ? Number.parseInt(options.cursor, 10)
+    : await getResumeTimestamp(api, options.minHeight);
   const startAt = Number.isNaN(parsedCursor) ? 0 : parsedCursor;
 
   // Let network failures propagate — swallowing them would let sync "succeed"
   // with an incomplete/empty history (silent data loss) instead of retrying.
   const [egldTxs, esdtTokens] = await Promise.all([
     api.getHistory(address, startAt),
+    // Already read by getBalance, but the framework awaits it before this call and each call builds its own network api
     api.getESDTTokensForAddress(address),
   ]);
 

@@ -277,6 +277,15 @@ export function initMswHandlers(): () => void {
       return HttpResponse.json([{ round }]);
     }),
 
+    // --- Round lookup: a resumed sync asks for the round of its newest stored operation ---
+    http.get(`${MULTIVERSX_API_URL}/rounds/:shard/:round`, ({ params }) => {
+      const round = Number(params.round);
+      const tx = trackedTxs.find(tracked => tracked.round === round);
+      if (!tx) return HttpResponse.json({ message: "Round not found" }, { status: 404 });
+
+      return HttpResponse.json({ round, timestamp: tx.timestamp });
+    }),
+
     // --- Network config: gateway shape matches the aggregator's, proxy straight through ---
     http.get(`${MULTIVERSX_API_URL}/network/config`, async () => {
       const res = await simulatorGet<Record<string, unknown>>("/network/config");
