@@ -120,6 +120,7 @@ type AccountResource = {
   EnergyLimit?: number;
   EnergyUsed?: number;
   freeNetLimit?: number;
+  freeNetUsed?: number;
   TotalEnergyLimit: number;
   TotalEnergyWeight: number;
 };
@@ -164,7 +165,7 @@ async function startUpstream(): Promise<Upstream> {
       const inactive = searchParams.get("address") === base58ToHex(UNKNOWN_ACCOUNT);
       payload = inactive
         ? {}
-        : { freeNetLimit: UPSTREAM_FREE_NET, EnergyLimit: 999, EnergyUsed: 5 };
+        : { freeNetLimit: UPSTREAM_FREE_NET, freeNetUsed: 330, EnergyLimit: 999, EnergyUsed: 5 };
     }
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify(payload));
@@ -551,6 +552,10 @@ test("synthesizes an active account for an address TronGrid has no data for", as
     `/trongrid/wallet/getaccountresource?address=${base58ToHex(UNKNOWN_ACCOUNT)}`,
   );
   assert.deepEqual([freeNetLimit, EnergyLimit, EnergyUsed], [600, 0, 0]);
+});
+
+test("should give the full free bandwidth, whatever the account used on chain today", async () => {
+  assert.equal((await energy()).freeNetUsed, 0);
 });
 
 test("should keep TronGrid's free bandwidth when it reports one", async () => {
