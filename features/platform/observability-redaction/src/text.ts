@@ -12,6 +12,10 @@ const ALPHANUMERIC_RUN = new RegExp(
   String.raw`[\dA-Za-z]{${MIN_ALPHANUMERIC_IDENTIFIER_LENGTH},}`,
   "g",
 );
+// By shape, a base58 run, as each coin has its own prefix: xpub, Ltub, dgub, drkv…
+// The hexadecimal of a transaction has that shape too where it holds no 0, even after the x of 0x.
+const EXTENDED_PUBLIC_KEY =
+  /(?<![1-9A-HJ-NP-Za-km-z])(?!x?[\dA-Fa-f]{99})[1-9A-HJ-NP-Za-km-z]{100,115}(?![1-9A-HJ-NP-Za-km-z])/g;
 const BASE64URL_RUN = new RegExp(String.raw`[\w-]{${MIN_BASE64URL_IDENTIFIER_LENGTH},}`, "g");
 
 const scrubAccountId = (
@@ -37,4 +41,13 @@ export function scrubText(text: string): string {
     .replace(ACCOUNT_ID, scrubAccountId)
     .replace(BASE64URL_RUN, run => (isBase64UrlIdentifier(run) ? REDACTED : run))
     .replace(ALPHANUMERIC_RUN, run => (isAlphanumericIdentifier(run) ? REDACTED : run));
+}
+
+/**
+ * Replaces only what identifies a whole account with `[redacted]`: the address and the custom data
+ * of an account id, and a base58 extended public key. Unlike `scrubText`, it keeps the bare addresses,
+ * transaction hashes and signed transactions that a failure is investigated with.
+ */
+export function scrubAccountIdentifiers(text: string): string {
+  return text.replace(ACCOUNT_ID, scrubAccountId).replace(EXTENDED_PUBLIC_KEY, REDACTED);
 }

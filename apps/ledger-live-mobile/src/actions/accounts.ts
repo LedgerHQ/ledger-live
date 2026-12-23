@@ -10,6 +10,7 @@ import type {
 import { AccountsActionTypes } from "./types";
 import logger from "../logger";
 import { getDefaultAccountName, initFromUserData } from "@domain/entity-account-name";
+import { scrubAccountIdentifiers } from "@features/platform-observability-redaction";
 import { checkAccountSupported } from "@ledgerhq/live-common/account/index";
 import type { Dispatch } from "redux";
 
@@ -32,7 +33,10 @@ export const importStore = async (rawAccounts: { active: StoredAccount[] }) => {
         accountModel.decode({ data, version: migrationVersionOf(storedAccount) }).catch(error => {
           if (error instanceof Error) {
             logger.critical(error);
-            console.error(`Critical: Failed to decode account ${data.id}:`, error.message);
+            console.error(
+              `Critical: Failed to decode account ${scrubAccountIdentifiers(data.id)}:`,
+              error.message,
+            );
           }
           return null;
         }),

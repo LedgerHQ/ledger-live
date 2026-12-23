@@ -24437,6 +24437,9 @@ importers:
       '@features/platform-market-countervalues':
         specifier: workspace:*
         version: link:../../features/platform/market-countervalues
+      '@features/platform-observability-redaction':
+        specifier: workspace:^
+        version: link:../../features/platform/observability-redaction
       '@features/platform-wallet-api-signature-cancel':
         specifier: workspace:^
         version: link:../../features/platform/wallet-api-signature-cancel

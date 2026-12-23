@@ -132,6 +132,22 @@ describe("importStore", () => {
     expect(types).toEqual(["INIT_ACCOUNTS", "accountNames/initFromUserData"]);
   });
 
+  it("reports an account it cannot decode without its extended key", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    const extendedKey = `xpub6${"TestKey".repeat(15)}`;
+    mockDecode.mockRejectedValueOnce(new Error("invalid account"));
+
+    await runImportStore({
+      active: [{ data: { id: `js:2:bitcoin:${extendedKey}:native_segwit` } as AccountRaw }],
+    });
+
+    expect(consoleError).toHaveBeenCalledWith(
+      "Critical: Failed to decode account js:2:bitcoin:[redacted]:native_segwit:",
+      "invalid account",
+    );
+    consoleError.mockRestore();
+  });
+
   describe("migration version", () => {
     async function decodedVersion(stored: { data: AccountRaw; version?: number }) {
       mockDecode.mockResolvedValueOnce(fakeTuple("btc-1", "bitcoin"));

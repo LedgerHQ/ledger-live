@@ -1,9 +1,10 @@
-import { scrubText } from "./text";
+import { scrubAccountIdentifiers, scrubText } from "./text";
 
 const EXTENDED_PUBLIC_KEY = "xpub6TestExtendedPublicKeyForUnitTests0123456789";
 const EVM_ADDRESS = `0x${"a1b2".repeat(10)}`;
 const URL_SAFE_TON_ADDRESS = `UQ${"Ab3Cd4Ef".repeat(4)}-Gh5_Ij6`;
 const BTC_ACCOUNT_ID = `js:2:bitcoin:${EXTENDED_PUBLIC_KEY}:native_segwit`;
+const FULL_LENGTH_EXTENDED_KEY = `xpub6${"TestKey".repeat(15)}`;
 const HERMES_STACK_FRAME =
   "at save (address at /private/var/containers/Bundle/Application/8EBB0360-533D-4555-8529-9D86765DBFD4/ledgerlivemobile.app/main.jsbundle:1:30494141)";
 
@@ -46,5 +47,53 @@ describe("scrubText", () => {
   it("should change nothing in a scrubbed text", () => {
     const scrubbed = scrubText(`key "accounts.active.${BTC_ACCOUNT_ID}" and ${EVM_ADDRESS}`);
     expect(scrubText(scrubbed)).toBe(scrubbed);
+  });
+});
+
+describe("scrubAccountIdentifiers", () => {
+  it.each([
+    [
+      "the address of an account id",
+      `Failed to decode account js:2:bitcoin:${FULL_LENGTH_EXTENDED_KEY}:native_segwit`,
+      "Failed to decode account js:2:bitcoin:[redacted]:native_segwit",
+    ],
+    [
+      "a bare extended public key",
+      `invalid key ${FULL_LENGTH_EXTENDED_KEY}!`,
+      "invalid key [redacted]!",
+    ],
+    [
+      "an extended public key whose prefix is not xpub",
+      `invalid key drkv${"TestKey".repeat(15)}`,
+      "invalid key [redacted]",
+    ],
+    [
+      "the extended public key of an encoded account id",
+      `GET /tokens?id=js%3A2%3Abitcoin%3A${FULL_LENGTH_EXTENDED_KEY}%3Anative_segwit`,
+      "GET /tokens?id=js%3A2%3Abitcoin%[redacted]%3Anative_segwit",
+    ],
+    [
+      "an extended public key next to a character it cannot hold",
+      `key%20${FULL_LENGTH_EXTENDED_KEY}0`,
+      "key%20[redacted]0",
+    ],
+  ])("should redact %s", (_, text, expected) => {
+    expect(scrubAccountIdentifiers(text)).toBe(expected);
+  });
+
+  it.each([
+    ["a transaction hash", `rejected tx 0x${"ab12".repeat(16)}`],
+    ["a signed transaction", `rejected tx 0x${"02f8b20181a0843b".repeat(20)}`],
+    ["a long hexadecimal run without a zero", `rejected tx ${"12ab34cd".repeat(13)}`],
+    ["a prefixed hexadecimal run without a zero", `rejected tx 0x${"12AB34CD".repeat(13)}`],
+    ["a bare address", `no balance for ${EVM_ADDRESS}`],
+    ["a stack frame", HERMES_STACK_FRAME],
+  ])("should keep %s", (_, text) => {
+    expect(scrubAccountIdentifiers(text)).toBe(text);
+  });
+
+  it("should change nothing in a scrubbed text", () => {
+    const scrubbed = scrubAccountIdentifiers(`${BTC_ACCOUNT_ID} ${FULL_LENGTH_EXTENDED_KEY}`);
+    expect(scrubAccountIdentifiers(scrubbed)).toBe(scrubbed);
   });
 });

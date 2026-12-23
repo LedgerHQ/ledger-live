@@ -423,6 +423,23 @@ describe("datadog main", () => {
       );
     });
 
+    it("redacts account ids and extended keys from the text of an error", () => {
+      const extendedKey = `xpub6${"TestKey".repeat(15)}`;
+      const event = errorEvent({
+        message: `no address for js:2:bitcoin:${extendedKey}:native_segwit`,
+        stack: `Error: invalid key ${extendedKey}`,
+        handling_stack: `Error: invalid key ${extendedKey}`,
+      });
+      expect(beforeSendMain(event, { source: "main" })).toBe(true);
+      expect(asError(event)).toEqual(
+        expect.objectContaining({
+          message: "no address for js:2:bitcoin:[redacted]:native_segwit",
+          stack: "Error: invalid key [redacted]",
+          handling_stack: "Error: invalid key [redacted]",
+        }),
+      );
+    });
+
     it("redacts identifiers in resource, failed request and execution context URLs", () => {
       const resource = {
         type: "resource",
