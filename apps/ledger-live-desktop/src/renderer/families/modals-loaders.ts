@@ -18,7 +18,6 @@ import type { Props as CantonTooManyUtxosProps } from "./canton/TooManyUtxosModa
 import type { DelegationModalProps as CardanoDelegateProps } from "./cardano/DelegationFlowModal";
 import type { UnDelegationModalProps as CardanoUndelegateProps } from "./cardano/UndelegateFlowModal";
 import type { CardanoEarnRewardsInfoModalProps as CardanoRewardsInfoProps } from "./cardano/DelegationFlowModal/Info";
-import type { CardanoUndelegateSelfTxInfoModalProps as CardanoUndelegateSelfTxInfoProps } from "./cardano/UndelegateFlowModal/info";
 import type { Props as CeloRewardsInfoProps } from "./celo/EarnRewardsInfoModal/EarnRewardsInfoModal";
 import type { Props as CeloManageProps } from "./celo/ManageModal/ManageModal";
 import type { Data as CeloLockData } from "./celo/LockFlowModal/Body";
@@ -103,7 +102,6 @@ export type CoinModalsData = {
   MODAL_CARDANO_DELEGATE: CardanoDelegateProps;
   MODAL_CARDANO_UNDELEGATE: CardanoUndelegateProps;
   MODAL_CARDANO_REWARDS_INFO: CardanoRewardsInfoProps;
-  MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO: CardanoUndelegateSelfTxInfoProps;
   MODAL_CELO_REWARDS_INFO: CeloRewardsInfoProps;
   MODAL_CELO_MANAGE: CeloManageProps;
   MODAL_CELO_LOCK: CeloLockData;
@@ -197,7 +195,6 @@ export const coinModalImports: Record<CoinModalKey, CoinModalImport> = {
   MODAL_CARDANO_DELEGATE: () => import("./cardano/DelegationFlowModal"),
   MODAL_CARDANO_UNDELEGATE: () => import("./cardano/UndelegateFlowModal"),
   MODAL_CARDANO_REWARDS_INFO: () => import("./cardano/DelegationFlowModal/Info"),
-  MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO: () => import("./cardano/UndelegateFlowModal/info"),
   MODAL_CELO_REWARDS_INFO: () => import("./celo/EarnRewardsInfoModal/EarnRewardsInfoModal"),
   MODAL_CELO_MANAGE: () => import("./celo/ManageModal/ManageModal"),
   MODAL_CELO_LOCK: () => import("./celo/LockFlowModal"),

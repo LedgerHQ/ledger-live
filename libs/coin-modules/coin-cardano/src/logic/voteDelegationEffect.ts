@@ -1,3 +1,4 @@
+import type { Operation } from "@ledgerhq/types-live";
 import { getNetworkParameters } from "../networks";
 import type { CardanoAccount, CardanoOperation } from "../types";
 import { getCurrentVoteDelegation } from "./currentVoteDelegation";
@@ -7,7 +8,8 @@ export type VoteDelegationEffect = "effective" | "notEffective" | "unknown";
 
 type CastVote = { date: Date; target: VoteTarget };
 
-function findLatestVote(operations: CardanoOperation[]): CastVote | undefined {
+export function findLatestVote(accountOperations: Operation[]): CastVote | undefined {
+  const operations = accountOperations as CardanoOperation[];
   return operations.reduce<CastVote | undefined>((latest, { date, extra, hasFailed }) => {
     const target = extra?.voteTarget;
     if (!target || hasFailed || (latest && latest.date >= date)) return latest;
@@ -39,7 +41,7 @@ export function getVoteDelegationEffect(
   if (current.retired) return "notEffective";
 
   const registeredAt = Date.parse(delegation?.dRepRegisteredAt ?? "");
-  const vote = findLatestVote(account.operations as CardanoOperation[]);
+  const vote = findLatestVote(account.operations);
   const isVoteForCurrentDRep =
     vote?.target.type === "drep" && vote.target.dRepId === current.dRepId;
   if (current.retired === undefined || Number.isNaN(registeredAt) || !isVoteForCurrentDRep) {

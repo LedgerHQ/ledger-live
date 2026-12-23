@@ -42,7 +42,7 @@ function toVoteTarget(dRep: TyphonTypes.DRep): VoteTarget {
   }
 }
 
-// A pool (un)delegation may carry an automatic Abstain vote certificate: it keeps its own type.
+// A pool delegation may carry an automatic Abstain vote certificate: it keeps its own type.
 function getOptimisticOperationType(
   certificates: TyphonTypes.Certificate[],
   hasWalletVoteDelegation: boolean,

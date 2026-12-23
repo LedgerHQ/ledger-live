@@ -9,6 +9,7 @@ import { getDelegationFixture } from "@ledgerhq/coin-cardano/fixtures/delegation
 import { getProtocolParamsFixture } from "@ledgerhq/coin-cardano/fixtures/protocolParams";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
+import { UpdateYourApp } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Operation } from "@ledgerhq/types-live";
 import { track, trackPage } from "@shared/analytics";
 import {
@@ -298,15 +299,27 @@ describe("Cardano vote delegation flow", () => {
     expect(screen.getByTestId("cardano-vote-target-abstain")).not.toHaveTextContent("Current");
   });
 
-  it("should ask to update the app and sign nothing when the Cardano app is too old", async () => {
+  it("should sign a vote without a DRep ID when the Cardano app is older than 8.0.10", async () => {
     mockSigner.getAppVersion.mockResolvedValue({ major: 8, minor: 0, patch: 9 });
     const rendered = renderAccountPage(makeAccount(REGISTERED));
     await startFlow(rendered);
     await selectTarget(rendered, "abstain");
     await continueToDevice(rendered);
 
+    expect(await screen.findByText("Vote delegation sent")).toBeVisible();
+    expect(mockSigner.sign).toHaveBeenCalledTimes(1);
+  });
+
+  it("should ask to update the app and send nothing when signing needs a newer app", async () => {
+    mockSigner.sign.mockRejectedValue(
+      new UpdateYourApp(undefined, { managerAppName: "Cardano ADA" }),
+    );
+    const rendered = renderAccountPage(makeAccount(REGISTERED));
+    await startFlow(rendered);
+    await selectTarget(rendered, "abstain");
+    await continueToDevice(rendered);
+
     expect(await screen.findByText("App update required")).toBeVisible();
-    expect(mockSigner.sign).not.toHaveBeenCalled();
     expect(endpoints.submit).not.toHaveBeenCalled();
 
     await rendered.user.click(screen.getByRole("button", { name: "Open My Ledger" }));

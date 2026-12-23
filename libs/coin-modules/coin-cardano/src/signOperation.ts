@@ -38,7 +38,7 @@ export const buildSignOperation =
 
         const networkParams = getNetworkParameters(account.currency.id);
         const signedData = await signerContext(deviceId, async signer => {
-          if (transaction.mode === "voteDelegate") {
+          if (transaction.mode === "voteDelegate" && transaction.voteTarget?.type === "drep") {
             await assertAppShowsCip129DRepIds(signer, account);
           }
           return signer.sign({
@@ -70,7 +70,8 @@ export const buildSignOperation =
 
 /**
  * Ledger Wallet shows DRep IDs in CIP-129 form. The Cardano app does too only from 8.0.10; older
- * versions show the CIP-105 form, so the user could not check the target on the device.
+ * versions show the CIP-105 form, so the user could not check the target on the device. Abstain and
+ * No Confidence have no ID, and Nano S, stuck on 7.1.4, needs Abstain to undelegate.
  */
 const MIN_APP_VERSION_CIP129: CardanoAppVersion = { major: 8, minor: 0, patch: 10 };
 
