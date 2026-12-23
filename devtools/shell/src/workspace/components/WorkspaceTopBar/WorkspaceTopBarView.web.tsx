@@ -20,8 +20,7 @@ export function WorkspaceTopBarView({
       {status && <StatusPopover statusTrigger={status.trigger} status={status.details} />}
       <div className="flex items-center gap-4">
         <Tooltip>
-          <TooltipTrigger asChild>
-            <IconButton
+          <TooltipTrigger render={<IconButton
               appearance={split.isOpen ? "base" : "transparent"}
               size={split.size}
               icon={SplitIcon}
@@ -30,8 +29,7 @@ export function WorkspaceTopBarView({
               disabled={split.isDisabled}
               onClick={split.onPress}
               data-testid="workspace-top-bar-split"
-            />
-          </TooltipTrigger>
+            />} />
           <TooltipContent side="bottom">{split.label}</TooltipContent>
         </Tooltip>
         {settings && <SettingsPopover settings={settings} />}
