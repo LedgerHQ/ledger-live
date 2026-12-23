@@ -354,6 +354,8 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadMockBridge: () => import("../families/multiversx/bridge/mock").then(m => m.default),
     loadSigner: () => import("../families/multiversx/signer").then(m => m.default),
     loadBridgeApi: () => import("../families/multiversx/bridge/api").then(m => m.default),
+    loadAccountRawAssign: () =>
+      import("../families/multiversx/accountRawAssign").then(m => m.default),
   },
   {
     family: "near",
