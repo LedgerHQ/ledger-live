@@ -14,6 +14,7 @@ import {
   DeviceIntentExecutor,
   type InitializationInput,
 } from "LLM/components/DeviceIntentExecutor";
+import type { SourceFlow } from "@ledgerhq/live-dmk-shared";
 
 const CONNECTION_PARAMS: DeviceConnectionParams = { acceptedDeviceModelIds: [] };
 
@@ -24,6 +25,8 @@ type LedgerSyncDeviceIntentExecutorLWMProps<Input, Result> = Readonly<{
   onUserCancel: () => void;
   onExecutorStateChanged?: (executorState: ExecutorState) => void;
   onIntentJobStateChanged?: (jobState: KeyRingJobState) => void;
+  /** Defaults to `ledger_sync`. Debug tools pass `debug` so they do not leave read-only mode. */
+  sourceFlow?: SourceFlow;
 }>;
 
 /**
@@ -36,6 +39,7 @@ export function LedgerSyncDeviceIntentExecutorLWM<Input, Result>({
   onUserCancel,
   onExecutorStateChanged = noop,
   onIntentJobStateChanged,
+  sourceFlow = "ledger_sync",
 }: LedgerSyncDeviceIntentExecutorLWMProps<Input, Result>): React.ReactElement | null {
   const [initialization] = useState(getKeyRingDeviceInitialization);
   const [initializationInput, setInitializationInput] = useState<InitializationInput | null>(null);
@@ -63,7 +67,7 @@ export function LedgerSyncDeviceIntentExecutorLWM<Input, Result>({
   return (
     <DeviceIntentExecutor<KeyRingJobState, Input, undefined, Result>
       enabled
-      sourceFlow="ledger_sync"
+      sourceFlow={sourceFlow}
       deviceConnectionParams={CONNECTION_PARAMS}
       deviceInitializationInput={initializationInput}
       intent={intent}

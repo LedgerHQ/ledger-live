@@ -75,6 +75,7 @@ export function InstallSetOfAppsToolView({
                           onError={onReset}
                           dependencies={apps}
                           debugLastSeenDeviceModelId={selectedLastSeenDevice}
+                          keepReadOnlyMode
                         />
                       ) : (
                         <View

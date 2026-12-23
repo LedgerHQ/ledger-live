@@ -265,4 +265,105 @@ describe("useContextInitializerViewModel", () => {
     expect(result.current.state).toEqual({ type: LoadingStateType.Loading });
     expect(mockReportFailure).not.toHaveBeenCalled();
   });
+
+  it("GIVEN metadata fetching was skipped (app already open) WHEN initialization succeeds THEN it exits read-only mode", () => {
+    // GIVEN
+    const subject = setupObservable();
+    const { store } = renderViewModel();
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+
+    // WHEN
+    act(() => {
+      subject.next({
+        type: FinalStateType.Success,
+        extractedContext: {
+          connectedDevice: { modelId: "stax" } as never,
+          sessionId: "session-1",
+          dmk: {} as never,
+        } as never,
+      });
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(false);
+  });
+
+  it("GIVEN an onboarded device WHEN its metadata is observed THEN it exits read-only mode", () => {
+    // GIVEN
+    const { store } = renderViewModel();
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+
+    // WHEN
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: true, isBootloader: false } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(false);
+  });
+
+  it("GIVEN an unseeded device WHEN its metadata is observed THEN it keeps read-only mode", () => {
+    // GIVEN
+    const { store } = renderViewModel();
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+
+    // WHEN
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: false, isBootloader: false } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+  });
+
+  it("GIVEN a device in bootloader mode WHEN its metadata is observed THEN it keeps read-only mode", () => {
+    // GIVEN
+    const { store } = renderViewModel();
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+
+    // WHEN
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: true, isBootloader: true } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+  });
+
+  it("GIVEN an unseeded device whose metadata was observed WHEN initialization succeeds THEN it keeps read-only mode", () => {
+    // GIVEN
+    const subject = setupObservable();
+    const { store } = renderViewModel();
+    const { sideEffects } = mockedEnsureAppReadyUseCase.mock.calls[0][0];
+    sideEffects.onLastSeenDeviceInfoObserved({
+      modelId: DeviceModelId.nanoX,
+      deviceInfo: { version: "2.0.0", onboarded: false, isBootloader: false } as DeviceInfo,
+      apps: [],
+      latestFirmware: null,
+    });
+
+    // WHEN
+    act(() => {
+      subject.next({
+        type: FinalStateType.Success,
+        extractedContext: {
+          connectedDevice: { modelId: "stax" } as never,
+          sessionId: "session-1",
+          dmk: {} as never,
+        } as never,
+      });
+    });
+
+    // THEN
+    expect(store.getState().settings.readOnlyModeEnabled).toBe(true);
+  });
 });

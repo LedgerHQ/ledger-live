@@ -13,6 +13,8 @@ import { useTranslation } from "~/context/Locale";
 import { useSelector, useDispatch } from "~/context/hooks";
 import { useTheme as useThemeFromStyledComponents } from "styled-components/native";
 import { setLastSeenDeviceInfo } from "~/actions/settings";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
+import { useExitReadOnlyModeOnDeviceConnected } from "~/hooks/useExitReadOnlyModeOnDeviceConnected";
 import { useTrackAddAccountFlow } from "~/analytics/hooks/useTrackAddAccountFlow";
 import { useTrackLedgerSyncFlow } from "~/analytics/hooks/useTrackLedgerSyncFlow";
 import { useTrackMyLedgerSectionEvents } from "~/analytics/hooks/useTrackMyLedgerEvents";
@@ -124,6 +126,9 @@ export type Status = PartialNullable<{
   deviceDeprecationRules?: DeviceDeprecationRules;
 }>;
 
+// Result keys that mean the action failed, as returned by `mapResult` of the device actions.
+const ERROR_PAYLOAD_KEYS = ["completeExchangeError", "transactionSignError"] as const;
+
 type Props<H extends Status, P> = {
   onResult?: (_: NonNullable<P>) => Promise<void> | void;
   onError?: (_: Error) => Promise<void> | void;
@@ -137,6 +142,12 @@ type Props<H extends Status, P> = {
   location?: HOOKS_TRACKING_LOCATIONS;
   onClose?: () => void;
   renderExchangeConfirmation?: () => React.JSX.Element;
+  /** Source reported when this action leaves read-only mode. Defaults to `device_connection`. */
+  readOnlyModeExitSource?: ReadOnlyModeExitSource;
+  /** If true, this action leaves read-only mode as is, for flows that clear it themselves. */
+  keepReadOnlyMode?: boolean;
+  /** Set to false when this action can succeed with a non-onboarded device. */
+  allowSuccessFallback?: boolean;
 };
 
 export default function DeviceAction<R, H extends Status, P>({
@@ -178,6 +189,9 @@ export function DeviceActionDefaultRendering<R, H extends Status, P>({
   location,
   onClose,
   renderExchangeConfirmation,
+  readOnlyModeExitSource = "device_connection",
+  keepReadOnlyMode = false,
+  allowSuccessFallback = true,
 }: Props<H, P> & {
   request?: R;
 }): React.JSX.Element | null {
@@ -319,6 +333,27 @@ export function DeviceActionDefaultRendering<R, H extends Status, P>({
       );
     }
   }, [dispatch, device, deviceInfo]);
+
+  const isPendingSignMessagePayload =
+    typeof payload === "object" && payload !== null && "signature" in payload && !payload.signature;
+  // Error results (e.g. a failed transport opening) are returned as payloads without a success key.
+  const isErrorPayload =
+    typeof payload === "object" &&
+    payload !== null &&
+    ERROR_PAYLOAD_KEYS.some(key => key in payload);
+  const isSuccess =
+    ("opened" in status && Boolean(status.opened)) ||
+    (Boolean(payload) && !isPendingSignMessagePayload && !isErrorPayload);
+
+  // A successful payload also ends read-only mode, for actions that never report `deviceInfo`.
+  useExitReadOnlyModeOnDeviceConnected({
+    device,
+    deviceInfo,
+    isSuccess,
+    allowSuccessFallback,
+    readOnlyModeExitSource,
+    keepReadOnlyMode,
+  });
 
   useEffect(() => {
     if (error && onError) {

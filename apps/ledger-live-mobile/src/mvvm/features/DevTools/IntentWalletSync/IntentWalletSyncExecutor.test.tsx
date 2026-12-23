@@ -42,7 +42,7 @@ describe("IntentWalletSyncExecutor", () => {
 
     await waitFor(() => expect(DeviceIntentExecutor).toHaveBeenCalled());
     expect(jest.mocked(DeviceIntentExecutor).mock.calls.at(-1)?.[0]).toMatchObject({
-      sourceFlow: "ledger_sync",
+      sourceFlow: "debug",
       intent: run.intent,
       onUserCancel,
     });

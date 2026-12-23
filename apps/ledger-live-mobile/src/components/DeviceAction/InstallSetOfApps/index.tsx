@@ -11,6 +11,8 @@ import { getDeviceModel } from "@ledgerhq/devices";
 import { DeviceModelInfo, SeedOriginType } from "@ledgerhq/types-live";
 
 import { DeviceModelId } from "@ledgerhq/types-devices";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
+import { useExitReadOnlyModeOnDeviceConnected } from "~/hooks/useExitReadOnlyModeOnDeviceConnected";
 import { DeviceActionDefaultRendering } from "..";
 import QueuedDrawer from "../../QueuedDrawer";
 
@@ -60,6 +62,8 @@ type Props = {
   onError?: (error: Error) => void;
   debugLastSeenDeviceModelId?: DeviceModelId;
   seedConfiguration?: SeedOriginType;
+  readOnlyModeExitSource?: ReadOnlyModeExitSource;
+  keepReadOnlyMode?: boolean;
 };
 
 /**
@@ -78,6 +82,8 @@ const InstallSetOfApps = ({
   remountMe,
   debugLastSeenDeviceModelId,
   seedConfiguration,
+  readOnlyModeExitSource,
+  keepReadOnlyMode,
 }: Props & { remountMe: () => void }) => {
   const action = useAppDeviceAction();
   const { t } = useTranslation();
@@ -123,6 +129,14 @@ const InstallSetOfApps = ({
     progress,
     opened,
   } = status;
+
+  useExitReadOnlyModeOnDeviceConnected({
+    device: userConfirmed ? selectedDevice : undefined,
+    deviceInfo: status.deviceInfo,
+    isSuccess: !!opened,
+    readOnlyModeExitSource: readOnlyModeExitSource ?? "device_connection",
+    keepReadOnlyMode,
+  });
 
   const onWrappedError = useCallback(() => {
     if (error) {
@@ -224,7 +238,12 @@ const InstallSetOfApps = ({
         ) : null}
         <Flex alignItems="center">
           <Flex flexDirection="row">
-            <DeviceActionDefaultRendering status={status} device={selectedDevice} />
+            <DeviceActionDefaultRendering
+              status={status}
+              device={selectedDevice}
+              readOnlyModeExitSource={readOnlyModeExitSource}
+              keepReadOnlyMode={keepReadOnlyMode}
+            />
           </Flex>
         </Flex>
       </QueuedDrawer>
