@@ -82,6 +82,7 @@ export function describeOptimisticOperation(
   }
 }
 
+// No balanceOptions: getBalance lists every ESDT and rejects options.
 export default function multiversxBridge(currency: CryptoCurrency): BridgeApi {
   return {
     getTokenFromAsset: (asset: AssetInfo) => getTokenFromAsset(currency, asset),

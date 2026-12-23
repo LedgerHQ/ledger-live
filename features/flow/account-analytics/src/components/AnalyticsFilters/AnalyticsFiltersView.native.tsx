@@ -6,7 +6,7 @@ import type { AnalyticsFiltersViewProps } from "./AnalyticsFiltersView.types";
 export function AnalyticsFiltersView({ asset, account }: AnalyticsFiltersViewProps) {
   return (
     <Box
-      lx={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: "s12" }}
+      lx={{ flexDirection: "row", alignItems: "center", gap: "s12" }}
       testID="account-analytics-filters"
     >
       <AnalyticsFilterSelect variant="asset" {...asset} />

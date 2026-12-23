@@ -49,6 +49,31 @@ export const FF_DEVICE_ONBOARDING = {
   },
 } satisfies PartialFeatures;
 
+type DeviceOnboardingFunnelOptions = {
+  offerLedgerSync?: boolean;
+  connectSeededDevice?: boolean;
+  connectUnseededDevice?: boolean;
+};
+
+// The `deviceOnboarding` flag the mobile funnel specs pin (e2e/mobile/specs/onboarding/deviceOnboarding.ts).
+export const deviceOnboardingFunnelFlags = ({
+  offerLedgerSync = true,
+  connectSeededDevice = true,
+  connectUnseededDevice = false,
+}: DeviceOnboardingFunnelOptions = {}) =>
+  ({
+    deviceOnboarding: {
+      enabled: true,
+      params: {
+        offerLedgerSync,
+        connectSeededDevice,
+        connectUnseededDevice,
+        unifiedEntryPoints: false,
+        recover: true,
+      },
+    },
+  }) satisfies PartialFeatures;
+
 type DeviceOnboardingUnseededOptions = {
   offerLedgerSync?: boolean;
   counterfeitWarning?: boolean;
@@ -67,16 +92,11 @@ export const deviceOnboardingUnseededFlags = ({
 }: DeviceOnboardingUnseededOptions = {}) =>
   ({
     ...FF_ANALYTICS_OPT_IN_SCREEN_V2,
-    deviceOnboarding: {
-      enabled: true,
-      params: {
-        connectSeededDevice: false,
-        connectUnseededDevice: true,
-        offerLedgerSync,
-        unifiedEntryPoints: false,
-        recover: true,
-      },
-    },
+    ...deviceOnboardingFunnelFlags({
+      offerLedgerSync,
+      connectSeededDevice: false,
+      connectUnseededDevice: true,
+    }),
     lwdOnboardingCounterfeitWarning: { enabled: counterfeitWarning },
     lwdOnboardingCounterfeitWarningTouchscreens: { enabled: counterfeitWarningTouchscreens },
     protectServicesDesktop: { enabled: recoverPitch },
