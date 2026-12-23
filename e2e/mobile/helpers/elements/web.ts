@@ -225,15 +225,21 @@ export class WebHandle implements ElementHandle {
 
   /** A Live App renders a placeholder first (e.g. "Choose asset" before the default account), so a check is retried. */
   private async retryUntilSettled(check: () => Promise<void>): Promise<void> {
+    let hardTimeout: unknown;
     await withHardTimeout(
       retryUntilTimeout({
-        fn: check,
+        fn: () =>
+          check().catch(error => {
+            if (!isHardTimeout(error)) throw error;
+            hardTimeout = error;
+          }),
         timeout: TEXT_SETTLE_TIMEOUT,
         interval: INTERVAL.long,
         messageOnError: `${this.description} did not show the expected text within ${TEXT_SETTLE_TIMEOUT}ms`,
       }),
       waitHardTimeout(TEXT_SETTLE_TIMEOUT),
     );
+    if (hardTimeout) throw hardTimeout;
   }
 
   /** Asserts the element exists in the webview now. A Detox expect: it does not wait. */
