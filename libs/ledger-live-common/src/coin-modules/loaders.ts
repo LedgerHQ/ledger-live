@@ -3,6 +3,24 @@ import type { CoinModuleLoader, FamilySetup } from "./types";
 import { aleoLegacyAccountContext } from "../families/aleo/legacyAccountContext";
 import { hederaAccountKey } from "../families/hedera/accountKey";
 
+export const createCardanoLoader = (
+  getKeychainObservableRange?: () => number | undefined,
+): CoinModuleLoader => ({
+  family: "cardano",
+  supportedCoins: ["cardano", "cardano_testnet"],
+  accountDescriptorType: "utxo",
+  loadSetup: () =>
+    import("../families/cardano/setup").then(m => m.createSetup(getKeychainObservableRange)),
+  loadLocalApi: () =>
+    import("../families/cardano/coinModuleApi").then(m => m.createLocalCardanoApi),
+  loadTransaction: () => import("@ledgerhq/coin-cardano/transaction").then(m => m.default),
+  loadDeviceTxConfig: () =>
+    import("@ledgerhq/coin-cardano/deviceTransactionConfig").then(m => m.default),
+  loadAccount: () => import("@ledgerhq/coin-cardano/account").then(m => m.default),
+  loadMockBridge: () => import("../families/cardano/bridge/mock").then(m => m.default),
+  loadBridgeApi: () => import("../families/cardano/bridge/api").then(m => m.default),
+});
+
 export const coinModuleLoaders: CoinModuleLoader[] = [
   {
     family: "aleo",
@@ -92,20 +110,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadMockBridge: () => import("../families/canton/bridge/mock").then(m => m.default),
     loadBridgeExtensions: () => import("../families/canton/bridgeExtensions").then(m => m.default),
   },
-  {
-    family: "cardano",
-    supportedCoins: ["cardano", "cardano_testnet"],
-    accountDescriptorType: "utxo",
-    loadSetup: () => import("../families/cardano/setup"),
-    loadLocalApi: () =>
-      import("../families/cardano/coinModuleApi").then(m => m.createLocalCardanoApi),
-    loadTransaction: () => import("@ledgerhq/coin-cardano/transaction").then(m => m.default),
-    loadDeviceTxConfig: () =>
-      import("@ledgerhq/coin-cardano/deviceTransactionConfig").then(m => m.default),
-    loadAccount: () => import("@ledgerhq/coin-cardano/account").then(m => m.default),
-    loadMockBridge: () => import("../families/cardano/bridge/mock").then(m => m.default),
-    loadBridgeApi: () => import("../families/cardano/bridge/api").then(m => m.default),
-  },
+  createCardanoLoader(),
   {
     family: "casper",
     supportedCoins: ["casper"],
