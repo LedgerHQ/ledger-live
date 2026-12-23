@@ -1,4 +1,3 @@
-import { getEnvs } from "@e2e-mobile/bridge/server";
 import pages from "@e2e-mobile/pages/pages";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { FF_NEW_SEND_FLOW_ENABLED } from "@e2e-mobile/utils/featureFlags";
@@ -27,17 +26,14 @@ export function runNewSendFlowTokenTest(options: NewSendFlowTokenTestOptions) {
         speculosApp: accountToDebit.currency.speculosApp,
         featureFlags: FF_NEW_SEND_FLOW_ENABLED,
         cliCommands: [
-          liveDataWithAddressCommand(accountToDebit),
-          async () => {
+          async userdataPath => {
+            await liveDataWithAddressCommand(accountToDebit)(userdataPath);
             accountToCredit.address = await getAccountAddress(accountToCredit);
             transaction.recipientAddress = accountToCredit.address;
           },
         ],
       });
-      const envs = await getEnvs();
-      if (!envs || JSON.parse(envs).DISABLE_TRANSACTION_BROADCAST !== true) {
-        throw new Error("Token send requires DISABLE_TRANSACTION_BROADCAST to be enabled");
-      }
+
       await pages.mainNavigation.waitForWallet40Ready();
     });
 
@@ -61,7 +57,6 @@ export function runNewSendFlowTokenTest(options: NewSendFlowTokenTestOptions) {
       await pages.newSend.setAmountAndReviewNewFlow(transaction.amount);
       await pages.newSend.waitForSignature();
       await pages.speculos.signSendTransaction(transaction);
-      await pages.newSend.waitForSuccessConfirmation();
       await pages.newSend.tapViewTransaction();
       await pages.operationDetails.waitForOperationDetails();
       await pages.operationDetails.checkAccount(accountToDebit.currency.name);

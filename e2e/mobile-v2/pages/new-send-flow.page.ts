@@ -83,19 +83,14 @@ export class NewSendFlowPage {
   }
 
   async waitForSignature() {
-    await step("Wait for signature screen or device action loader", async () => {
+    await step("Wait for signature prompt", async () => {
       await this.signaturePrompt.waitVisible();
     });
   }
 
-  async waitForSuccessConfirmation() {
-    await step("Wait for the success confirmation screen", async () => {
-      await this.successViewTransaction.waitVisible();
-    });
-  }
-
   async tapViewTransaction() {
-    await step("Wait for and tap success confirmation screen", async () => {
+    await step("Tap View transaction on the success screen", async () => {
+      await this.successViewTransaction.waitVisible();
       await this.successViewTransaction.tap();
     });
   }
