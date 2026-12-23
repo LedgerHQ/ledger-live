@@ -45,7 +45,7 @@ export function BorrowAssetCtaView({
               appearance="base"
               size="sm"
               render={
-                <span
+                <span // NOSONAR: decorative, the card is the control
                   role="presentation"
                   tabIndex={-1}
                   data-testid={BORROW_ASSET_CTA_TEST_IDS.button}

@@ -780,7 +780,12 @@ function LogsDashboard({
     <InspectorThemeContext.Provider value={inspectorTheme}>
       <div className="flex min-h-0 flex-1 flex-col gap-16">
         <div className="flex items-center gap-12">
-          <Button appearance="accent" size="sm" className="shrink-0" render={<label />}>
+          <Button
+            appearance="accent"
+            size="sm"
+            className="shrink-0"
+            render={<label />} // NOSONAR: Button passes its children to this element
+          >
             Load Logs
             <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
           </Button>
@@ -872,7 +877,7 @@ function LogsDashboard({
                   appearance="gray"
                   size="sm"
                   className="self-start"
-                  render={<a download="app.json" href={appJsonHref} />}
+                  render={<a download="app.json" href={appJsonHref} />} // NOSONAR: Button passes its children to this element
                 >
                   Export app.json with these accounts
                 </Button>
@@ -889,7 +894,7 @@ function LogsDashboard({
                 appearance="gray"
                 size="sm"
                 className="self-start"
-                render={<a download="apdus" href={apdusHref} />}
+                render={<a download="apdus" href={apdusHref} />} // NOSONAR: Button passes its children to this element
               >
                 Download apdus
               </Button>
@@ -945,7 +950,10 @@ function EmptyState({ onFiles }: { onFiles: (files: FileList) => void }) {
         <code className="font-mono">*.txt</code> log exported from Ledger Live (
         <code className="font-mono">Ctrl+E</code> / Export Logs).
       </p>
-      <Button appearance="accent" render={<label />}>
+      <Button
+        appearance="accent"
+        render={<label />} // NOSONAR: Button passes its children to this element
+      >
         Load Logs
         <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
       </Button>
