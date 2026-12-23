@@ -12,7 +12,7 @@ import {
   initialContext,
   type ExitOutput,
 } from "./internals/contextActions";
-import { isDeviceDisconnected } from "./device/errors";
+import { isDeviceBusy, isDeviceDisconnected } from "./device/errors";
 import { EarlyCheckToggle } from "./device/toggleEarlyCheckCommand";
 import { isTouchscreen } from "./internals/deviceModel";
 import { firmwareSettled } from "./internals/firmwareCheckState";
@@ -37,6 +37,31 @@ function stepIs(...steps: OnboardingStep[]) {
 }
 
 const stopsHere = {};
+const busyPollIntervalMs = 1000;
+
+function readState(delayMs = 0) {
+  return {
+    invoke: {
+      src: "readDeviceState",
+      input: ({ context }: { context: DeviceOnboardingContext }) => ({
+        dmk: context.dmk,
+        sessionId: context.sessionId,
+        initialRead: context.onboardedOnEntry === null,
+        delayMs,
+      }),
+    },
+    on: {
+      DEVICE_STATE_READ: { target: "routing", actions: "rememberDeviceState" },
+      DEVICE_STATE_UNREADABLE: { target: "routing", actions: "rememberUnreadableDeviceState" },
+      DEVICE_STATE_FAILED: [
+        { guard: "deviceReadIsBusy", target: "deviceBusy", reenter: true },
+        { target: "legacyFallback" },
+      ],
+      DEVICE_IN_BOOTLOADER: "bootloaderRecovery",
+      DEVICE_IN_OSU: "bootloaderRecovery",
+    },
+  } as const;
+}
 
 const firmwareUpdateDelegated = {
   on: {
@@ -164,6 +189,10 @@ export const deviceOnboardingMachine = setup({
     isOnboarded: ({ context }) => context.isOnboarded,
     onboardedOnEntry: ({ context }) => context.onboardedOnEntry === true,
     offerSync: ({ context }) => context.offerSync,
+    deviceReadIsBusy: ({ context, event }) =>
+      context.onboardedOnEntry === null &&
+      event.type === "DEVICE_STATE_FAILED" &&
+      isDeviceBusy(event.output),
     genuineFailureIsDisconnect: ({ event }) =>
       (event.type === "GENUINE_CHECK_FAILED" || event.type === "SECURE_CHANNEL_LOST") &&
       isDeviceDisconnected(event.failure),
@@ -204,19 +233,8 @@ export const deviceOnboardingMachine = setup({
   },
   output: ({ context, event }) => exitContract(context, event.output),
   states: {
-    readingState: {
-      invoke: {
-        src: "readDeviceState",
-        input: ({ context }) => ({ dmk: context.dmk, sessionId: context.sessionId }),
-      },
-      on: {
-        DEVICE_STATE_READ: { target: "routing", actions: "rememberDeviceState" },
-        DEVICE_STATE_UNREADABLE: { target: "routing", actions: "rememberUnreadableDeviceState" },
-        DEVICE_STATE_FAILED: "legacyFallback",
-        DEVICE_IN_BOOTLOADER: "bootloaderRecovery",
-        DEVICE_IN_OSU: "bootloaderRecovery",
-      },
-    },
+    readingState: readState(),
+    deviceBusy: readState(busyPollIntervalMs),
 
     routing: {
       always: [

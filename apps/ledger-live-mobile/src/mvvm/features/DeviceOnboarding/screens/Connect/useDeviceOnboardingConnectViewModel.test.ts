@@ -100,6 +100,24 @@ describe("useDeviceOnboardingConnectViewModel", () => {
     });
   });
 
+  it("should ask to continue on a busy device before offering the language", () => {
+    const { result, rerender } = pair(DmkDeviceModelId.STAX, { state: "deviceBusy" });
+
+    expect(result.current.continueOnDevice).toEqual({
+      deviceModelId: DeviceModelId.stax,
+      deviceName: "Ledger Stax",
+    });
+    expect(result.current.unlockSheet).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+
+    useSession.mockReturnValue(session(unseededAwaitingStart));
+    rerender(undefined);
+
+    expect(result.current.continueOnDevice).toBeNull();
+    expect(result.current.languagePrompt).not.toBeNull();
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("should open the funnel when connecting the locked device fails", () => {
     const { result, rerender } = renderHook(() => useDeviceOnboardingConnectViewModel());
 

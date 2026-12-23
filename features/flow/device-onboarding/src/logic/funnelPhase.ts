@@ -7,6 +7,7 @@ const topLevel = {
   readingState: "synchronizing",
   routing: "synchronizing",
   awaitingStart: "checks",
+  deviceBusy: "synchronizing",
   deviceLocked: "synchronizing",
   awaitingSession: "failed",
   awaitingSessionAfterFirmwareUpdate: "connecting",

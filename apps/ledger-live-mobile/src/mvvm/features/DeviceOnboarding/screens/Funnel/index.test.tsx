@@ -112,6 +112,20 @@ function renderWaiting() {
   return { ...render(<DeviceOnboardingFunnel />), abortFirmwareReconnect };
 }
 
+const continueSheet = "device-onboarding-continue-on-device";
+
+function reconnectBusyDevice() {
+  useSession.mockReturnValue(session("awaitingSession"));
+  const view = render(<DeviceOnboardingFunnel />);
+  useSession.mockReturnValue(session("readingState"));
+  view.rerender(<DeviceOnboardingFunnel />);
+
+  const send = jest.fn(() => true);
+  useSession.mockReturnValue({ ...session("deviceBusy"), send });
+  view.rerender(<DeviceOnboardingFunnel />);
+  return { ...view, send };
+}
+
 const unlockTitle = i18n.t("deviceIntentExecutor.genericStates.unlockDevice.title", {
   productName: "Ledger Stax",
 });
@@ -137,6 +151,33 @@ describe("DeviceOnboardingFunnel", () => {
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-header-close`)).toBeNull();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-dismiss`)).toBeNull();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-backdrop`)).toBeNull();
+  });
+
+  describe("when the device reconnects with a pending request", () => {
+    it("should ask to continue on the device until the checks can start", () => {
+      const { rerender } = reconnectBusyDevice();
+      expect(screen.getByTestId(continueSheet)).toHaveProp("accessibilityState", {
+        expanded: true,
+      });
+      expect(screen.getByText("Continue on your Ledger Stax")).toBeVisible();
+      expect(screen.queryByTestId(funnelTestIds.unlockSheet)).toBeNull();
+      expect(screen.queryByTestId(checksTestIds.screen)).toBeNull();
+
+      useSession.mockReturnValue(session("awaitingStart"));
+      rerender(<DeviceOnboardingFunnel />);
+      expect(screen.queryByTestId(continueSheet)).toBeNull();
+      expect(screen.getByTestId(checksTestIds.allowSheet)).toHaveProp("accessibilityState", {
+        expanded: false,
+      });
+      expect(screen.getByText(checksDescription)).toBeVisible();
+    });
+
+    it("should quit onboarding when the user closes the prompt", async () => {
+      const { user, send } = reconnectBusyDevice();
+      await user.press(screen.getByTestId(`${continueSheet}-header-close`));
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledWith({ type: "QUIT" });
+    });
   });
 
   describe("when the updated device takes long to come back", () => {

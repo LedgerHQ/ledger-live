@@ -29,6 +29,7 @@ export type DeviceOnboardingConnectModel = Readonly<{
   closeLabel: string;
   showDeviceList: boolean;
   unlockSheet: DeviceUnlockSheetProps | null;
+  continueOnDevice: DeviceUnlockSheetProps | null;
   languagePrompt: LanguagePromptProps | null;
   onConnected: (result: DeviceConnectionResult) => void;
   onClose: () => void;
@@ -124,14 +125,14 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     });
   }, [navigation]);
 
-  const deviceIsLocked = state === deviceLockedState && error === null;
-  const unlockSheet =
-    deviceIsLocked && pairedDevice ? toDeviceUnlockSheetProps(pairedDevice) : null;
+  const sheetDevice =
+    pairedDevice && error === null ? toDeviceUnlockSheetProps(pairedDevice) : null;
 
   return {
     closeLabel: t("common.close"),
     showDeviceList: isFocused || pairedDevice !== undefined,
-    unlockSheet,
+    unlockSheet: state === deviceLockedState ? sheetDevice : null,
+    continueOnDevice: state === "deviceBusy" ? sheetDevice : null,
     languagePrompt: offerLanguage ? { device: pairedDevice, onDone: onLanguageDone } : null,
     onConnected,
     onClose,

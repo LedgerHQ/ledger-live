@@ -384,6 +384,7 @@ describe("nextStatesFrom", () => {
     expect(nextStatesFrom(snapshot)).toEqual([
       { event: "DEVICE_STATE_READ", state: "routing" },
       { event: "DEVICE_STATE_UNREADABLE", state: "routing" },
+      { event: "DEVICE_STATE_FAILED", state: "deviceBusy" },
       { event: "DEVICE_STATE_FAILED", state: "legacyFallback" },
       { event: "DEVICE_IN_BOOTLOADER", state: "bootloaderRecovery" },
       { event: "DEVICE_IN_OSU", state: "bootloaderRecovery" },

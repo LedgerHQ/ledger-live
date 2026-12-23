@@ -1,6 +1,6 @@
 import React from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import type { TransportIdentifier } from "@ledgerhq/device-management-kit";
+import { AlreadySendingApduError, type TransportIdentifier } from "@ledgerhq/device-management-kit";
 import {
   connectNewDevice,
   ConnectNewDeviceUIStateTypes,
@@ -37,6 +37,7 @@ const connectedStax = {
 const mockDmk = {
   listConnectedDevices: jest.fn((): { sessionId: string }[] => []),
   getConnectedDevice: jest.fn(() => connectedStax),
+  sendCommand: jest.fn(),
   getDeviceSessionState: () => ({ subscribe: () => ({ unsubscribe: () => undefined }) }),
   disconnect: jest.fn(() => Promise.resolve()),
 };
@@ -230,6 +231,20 @@ describe("DeviceOnboardingConnect", () => {
     expect(await screen.findByTestId("device-onboarding-flow-host")).toBeVisible();
     expect(screen.queryByTestId("device-onboarding-connect")).not.toBeInTheDocument();
     expect(screen.queryByTestId("device-onboarding-qa-status")).not.toBeInTheDocument();
+  });
+
+  it("should close onboarding and release the session when the busy dialog is closed", async () => {
+    mockDmk.sendCommand.mockRejectedValueOnce(new AlreadySendingApduError());
+    const { user } = renderConnect();
+
+    act(() => input().onConnected(connection("busy-session")));
+    expect(await screen.findByLabelText("Continue on your Ledger Stax")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /close/i }));
+
+    expect(screen.getByTestId("welcome")).toBeVisible();
+    await waitFor(() =>
+      expect(mockDmk.disconnect).toHaveBeenCalledWith({ sessionId: "busy-session" }),
+    );
   });
 
   it("should offer Ledger Sync after a seeded device when it is eligible", () => {

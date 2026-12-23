@@ -1,4 +1,11 @@
-import { DeviceModelId, UserInteractionRequired } from "@ledgerhq/device-management-kit";
+import {
+  AlreadySendingApduError,
+  ApduResponse,
+  DeviceModelId,
+  GetOsVersionCommand,
+  UserInteractionRequired,
+} from "@ledgerhq/device-management-kit";
+import { waitFor } from "xstate";
 import { EarlyCheckToggle } from "./device/toggleEarlyCheckCommand";
 import { settle } from "./__tests__/actorHarness";
 import {
@@ -116,6 +123,54 @@ describe("routing", () => {
     await settleRetries();
 
     expect(exitOf(actor)).toMatchObject({ reason: "legacyFallback" });
+  });
+
+  it("should resume after a Stax returns 0x6901 on consecutive OS reads", async () => {
+    const busy = new GetOsVersionCommand().parseResponse(
+      new ApduResponse({ data: new Uint8Array(), statusCode: Uint8Array.of(0x69, 0x01) }),
+      DeviceModelId.STAX,
+    );
+    const { actor, fake } = await launch(
+      { osVersion: [busy, busy, os(unseeded)] },
+      { deviceModelId: DeviceModelId.STAX },
+    );
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    await waitFor(actor, state => state.matches("awaitingStart"), { timeout: 3000 });
+    expect(actor.getSnapshot().context.onboardedOnEntry).toBe(false);
+    expect(fake.genuineCheckRuns()).toBe(0);
+  });
+
+  it("should allow quitting while a wrapped busy error blocks the first read", async () => {
+    const { actor } = await launch({
+      osVersion: [{ throws: { originalError: new AlreadySendingApduError() } }],
+    });
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    actor.send({ type: "QUIT" });
+    expect(exitOf(actor)).toMatchObject({ reason: "userQuit" });
+  });
+
+  it("should fall back after normal retries when a busy device becomes unreadable", async () => {
+    const { actor } = await launch({
+      osVersion: [
+        { throws: new AlreadySendingApduError() },
+        { throws: new Error("transport failed") },
+      ],
+    });
+
+    await waitFor(actor, state => state.matches("legacyFallback"), { timeout: 3500 });
+    expect(exitOf(actor)).toMatchObject({ reason: "legacyFallback" });
+  });
+
+  it("should switch to the PIN prompt if the busy device locks", async () => {
+    const { actor } = await launch({
+      osVersion: [{ throws: new AlreadySendingApduError() }, lockedDevice],
+    });
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    actor.send({ type: "LOCKED" });
+    expect(stateOf(actor)).toBe("deviceLocked");
   });
 
   it.each([

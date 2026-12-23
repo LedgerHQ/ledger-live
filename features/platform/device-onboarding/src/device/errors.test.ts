@@ -1,4 +1,16 @@
-import { isCatalogueUnreachable, isDeviceDisconnected } from "./errors";
+import { isCatalogueUnreachable, isDeviceBusy, isDeviceDisconnected } from "./errors";
+
+describe("isDeviceBusy", () => {
+  it("should recognize a wrapped transport status without matching the message", () => {
+    expect(isDeviceBusy({ cause: { statusCode: 0x6901 } })).toBe(true);
+    expect(isDeviceBusy(new Error("Ledger device: UNKNOWN_ERROR (0x6901)"))).toBe(false);
+  });
+
+  it("should ignore other status words and PIN locks", () => {
+    expect(isDeviceBusy({ originalError: { errorCode: "6a80" } })).toBe(false);
+    expect(isDeviceBusy({ _tag: "DeviceLockedError", errorCode: "5515" })).toBe(false);
+  });
+});
 
 describe("isDeviceDisconnected", () => {
   it.each([

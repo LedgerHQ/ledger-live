@@ -1,5 +1,6 @@
 const refusedByUserTag = "RefusedByUserDAError";
 const secureChannelTags = new Set(["SecureChannelError", "WebSocketConnectionError"]);
+const pendingInteractionStatus = 0x6901;
 /** DMK's `HttpFetchApiError`, which every manager catalogue call rejects with, is tagged `FetchError`. */
 const catalogueTags = new Set(["FetchError"]);
 // A superset of `isDeviceDisconnectedError` in libs/live-dmk-shared, which features/ cannot import.
@@ -23,28 +24,41 @@ export function isSecureChannelLost(error: unknown): boolean {
 }
 
 export function isCatalogueUnreachable(error: unknown): boolean {
-  return hasTag(error, catalogueTags, new Set());
+  return hasTag(error, catalogueTags);
+}
+
+export function isDeviceBusy(error: unknown): boolean {
+  return matchesError(
+    error,
+    value =>
+      value._tag === "AlreadySendingApduError" ||
+      value.statusCode === pendingInteractionStatus ||
+      value.errorCode === pendingInteractionStatus.toString(16),
+  );
 }
 
 export function isDeviceDisconnected(error: unknown): boolean {
-  return hasTag(error, disconnectTags, new Set());
+  return hasTag(error, disconnectTags);
 }
 
-function hasTag(error: unknown, tags: Set<string>, seen: Set<object>): boolean {
+function hasTag(error: unknown, tags: Set<string>): boolean {
+  return matchesError(error, value => typeof value._tag === "string" && tags.has(value._tag));
+}
+
+function matchesError(
+  error: unknown,
+  matches: (value: Record<string, unknown>) => boolean,
+  seen = new Set<object>(),
+): boolean {
   if (typeof error !== "object" || error === null || seen.has(error)) {
     return false;
   }
 
   seen.add(error);
-  const tag = errorTag(error);
-
-  if (tag !== undefined && tags.has(tag)) {
-    return true;
-  }
-
   const record = error as Record<string, unknown>;
-
-  return nestedErrorFields.some(field => hasTag(record[field], tags, seen));
+  return (
+    matches(record) || nestedErrorFields.some(field => matchesError(record[field], matches, seen))
+  );
 }
 
 function errorTag(error: unknown): string | undefined {
