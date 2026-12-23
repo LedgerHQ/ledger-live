@@ -390,6 +390,72 @@ describe("the firmware check", () => {
     expect(stateOf(actor)).toBe("firmwareUpdateOffered");
     actor.stop();
   });
+
+  it("offers the update again on a direct SESSION_CHANGED in checksSucceeded to another version", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os({ ...unseeded, seVersion: "1.5.0" })],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable, updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    expect(stateOf(actor)).toBe("checksSucceeded");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(2);
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    expect(actor.getSnapshot().context.dismissedFirmwareVersion).toBeNull();
+    actor.stop();
+  });
+
+  it("keeps the declined update on a direct SESSION_CHANGED in checksSucceeded on the same version", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os(unseeded)],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    expect(stateOf(actor)).toBe("checksSucceeded");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(1);
+    expect(actor.getSnapshot().context.firmware).toEqual({ kind: "declined" });
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    actor.stop();
+  });
+
+  it("offers the update again on a direct SESSION_CHANGED in genuineFailurePending to another version", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os(unseeded), os({ ...unseeded, seVersion: "1.5.0" })],
+      genuineCheck: [genuine, deviceDisconnected, genuine],
+      firmwareCheck: [updateAvailable, updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+    expect(stateOf(actor)).toBe("genuineFailurePending");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-3" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(3);
+    expect(fake.firmwareCheckRuns()).toBe(2);
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    actor.stop();
+  });
 });
 
 describe("the firmware handover", () => {

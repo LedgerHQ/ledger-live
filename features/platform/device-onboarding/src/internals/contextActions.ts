@@ -104,17 +104,20 @@ export const contextActions = {
       isWelcomeStep(event.state.currentOnboardingStep) &&
       context.currentSetupStep !== null;
 
+    const firmware = firmwareForReadVersion(
+      context.firmware,
+      context.dismissedFirmwareVersion,
+      event.firmwareVersion,
+    );
+
     return {
       lastDeviceState: event.state,
       isOnboarded: event.state.isOnboarded,
       onboardedOnEntry: context.onboardedOnEntry ?? event.state.isOnboarded,
       firmwareVersion: event.firmwareVersion,
       firmwareVersionOnEntry: context.firmwareVersionOnEntry ?? event.firmwareVersion,
-      firmware: firmwareForReadVersion(
-        context.firmware,
-        context.dismissedFirmwareVersion,
-        event.firmwareVersion,
-      ),
+      firmware,
+      dismissedFirmwareVersion: firmware === null ? null : context.dismissedFirmwareVersion,
       recoveryKeyBackupOpen: recoveryKeyBackupStillOpen(
         context.recoveryKeyBackupOpen,
         event.state.recoveryKeyStatus,
@@ -127,17 +130,20 @@ export const contextActions = {
       return {};
     }
 
+    const firmware = firmwareForReadVersion(
+      context.firmware,
+      context.dismissedFirmwareVersion,
+      event.firmwareVersion,
+    );
+
     return {
       lastDeviceState: null,
       isOnboarded: event.isOnboarded,
       onboardedOnEntry: context.onboardedOnEntry ?? event.isOnboarded,
       firmwareVersion: event.firmwareVersion,
       firmwareVersionOnEntry: context.firmwareVersionOnEntry ?? event.firmwareVersion,
-      firmware: firmwareForReadVersion(
-        context.firmware,
-        context.dismissedFirmwareVersion,
-        event.firmwareVersion,
-      ),
+      firmware,
+      dismissedFirmwareVersion: firmware === null ? null : context.dismissedFirmwareVersion,
     };
   }),
   rememberStart: update({ hasStarted: true }),
@@ -166,6 +172,7 @@ export const contextActions = {
   // An answered update no longer waits for the setup, even when answered in the checks again.
   rememberFirmwareUpToDate: update({
     firmware: { kind: "upToDate" },
+    dismissedFirmwareVersion: null,
     updateAfterSetup: false,
     skipNeedsConfirmation: false,
   }),
@@ -181,7 +188,11 @@ export const contextActions = {
     updateAfterSetup: false,
     skipNeedsConfirmation: false,
   })),
-  deferUpdate: update({ firmware: { kind: "deferred" }, updateAfterSetup: true }),
+  deferUpdate: update({
+    firmware: { kind: "deferred" },
+    dismissedFirmwareVersion: null,
+    updateAfterSetup: true,
+  }),
   // The ready step reports the seed, but only DEVICE_STATE_READ set `isOnboarded` so far.
   rememberOnboarded: update(({ event }) => {
     if (event.type !== "STEP_CHANGED") {
@@ -198,9 +209,10 @@ export const contextActions = {
 
     return {
       firmware: { kind: "offered", update: event.output.availableUpdate },
+      dismissedFirmwareVersion: null,
     };
   }),
-  forgetFirmwareCheck: update({ firmware: null }),
+  forgetFirmwareCheck: update({ firmware: null, dismissedFirmwareVersion: null }),
   rememberUpdateFlowClosed: update(({ event }) =>
     event.type === "FIRMWARE_UPDATE_FLOW_CLOSED"
       ? { skipNeedsConfirmation: event.reason === "userClosed" }
