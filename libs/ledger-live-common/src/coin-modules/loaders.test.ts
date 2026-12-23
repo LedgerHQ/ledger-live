@@ -83,13 +83,26 @@ describe("alpen registration", () => {
 });
 
 describe("filecoin registration", () => {
-  it("ships a local api that the account data layer does not read", () => {
+  it("ships a local api that serves the account data", () => {
     registerAllCoins();
     const filecoin = getCryptoCurrencyById("filecoin");
 
     expect(hasLocalApi(filecoin)).toBe(true);
-    expect(localApiServesAccountData(filecoin)).toBe(false);
+    expect(localApiServesAccountData(filecoin)).toBe(true);
   });
+});
+
+describe("polkadot registration", () => {
+  it.each(["polkadot", "westend", "assethub_polkadot", "assethub_westend"])(
+    "ships a local api for %s that the account data layer does not read",
+    currencyId => {
+      registerAllCoins();
+      const currency = getCryptoCurrencyById(currencyId);
+
+      expect(hasLocalApi(currency)).toBe(true);
+      expect(localApiServesAccountData(currency)).toBe(false);
+    },
+  );
 });
 
 describe("cardano_testnet registration", () => {

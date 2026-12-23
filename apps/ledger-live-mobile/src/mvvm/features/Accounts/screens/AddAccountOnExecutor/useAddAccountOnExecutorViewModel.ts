@@ -25,6 +25,7 @@ import {
   legacyAccountsOf,
   legacyScanRules,
   needsCompletion,
+  syncDiscoveredAccounts,
 } from "~/config/account-data-setup";
 import { prepareCurrency } from "~/bridge/cache";
 import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
@@ -34,6 +35,7 @@ import { modularDrawerSourceSelector } from "~/reducers/modularDrawer";
 import { accountNameWithDefaultSelector, walletSelector } from "~/reducers/wallet";
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { NetworkBasedAddAccountNavigator } from "../AddAccount/types";
+import { getCustomAddAccountFlow } from "../../utils/customAddAccountFlow";
 
 type Descriptor = SelectedDiscoveredAccount["descriptor"];
 
@@ -72,6 +74,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
   const headerHeight = useHeaderHeight();
   const device = useMemo(() => ({ inline: false }), []);
   const unmounted = useRef(false);
+  const handedOffToOnboarding = useRef(false);
   const { analyticsMetadata } = useAnalytics(
     AnalyticContexts.AddAccounts,
     undefined,
@@ -89,10 +92,22 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
     };
   }, []);
 
+  const executorSlot = getCustomAddAccountFlow(currency)?.addAccountExecutor;
+  const onboarding = executorSlot?.onboarding;
+
   const add = useCallback(
-    (accounts: readonly SelectedDiscoveredAccount[]) =>
-      addDiscoveredAccounts(accounts, store.getState, dispatch),
-    [dispatch, store],
+    async (accounts: readonly SelectedDiscoveredAccount[]) => {
+      if (!onboarding) return addDiscoveredAccounts(accounts, store.getState, dispatch);
+      const synced = await syncDiscoveredAccounts(accounts, store.getState);
+      if (synced.some(onboarding.needsOnboarding)) {
+        if (unmounted.current) throw new Error("The screen closed before the onboarding handoff");
+        handedOffToOnboarding.current = true;
+        onboarding.onboard({ navigation, accountsToAdd: synced, currency });
+        return { added: 0 };
+      }
+      return addDiscoveredAccounts(accounts, store.getState, dispatch, synced);
+    },
+    [currency, dispatch, navigation, onboarding, store],
   );
 
   const buildSetupInput = useCallback(
@@ -121,6 +136,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
 
   const handleComplete = useCallback(
     (accounts: readonly SelectedDiscoveredAccount[]) => {
+      if (handedOffToOnboarding.current) return;
       const accountsToAdd = legacyAccountsOf(
         accounts.map(({ descriptor }) => descriptor),
         store.getState,
@@ -172,6 +188,8 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       sourceFlow: source,
       isToken: createTokenAccount,
       device,
+      ConnectedIntro: executorSlot?.ConnectedIntro,
+      continueVariant: executorSlot?.continueVariant,
       onComplete: handleComplete,
       onAlreadyEmpty: handleAlreadyEmpty,
       onCancel: leave,
@@ -189,6 +207,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       createTokenAccount,
       currency,
       device,
+      executorSlot,
       handleAlreadyEmpty,
       handleComplete,
       leave,

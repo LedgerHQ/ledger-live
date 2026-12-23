@@ -858,7 +858,7 @@ type OperationDetailsExtraProps = {
   account: Account;
   type: OperationType;
 };
-const OperationDetailsExtra = ({ operation }: OperationDetailsExtraProps) => {
+export const OperationDetailsExtra = ({ operation }: OperationDetailsExtraProps) => {
   let jsx = null;
 
   // Safety type checks

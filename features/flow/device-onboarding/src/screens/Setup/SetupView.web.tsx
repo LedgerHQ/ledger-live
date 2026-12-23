@@ -39,13 +39,12 @@ export function SetupView({
       data-testid={setupTestIds.screen}
     >
       <TopGlow testID={setupTestIds.glow} />
-      <div className="flex-1 basis-0">
-        <DeviceOnboardingCloseBar
-          label={closeLabel}
-          testID={setupTestIds.close}
-          onPress={onAskLeave}
-        />
-      </div>
+      <DeviceOnboardingCloseBar
+        label={closeLabel}
+        testID={setupTestIds.close}
+        onPress={onAskLeave}
+      />
+      <div aria-hidden className="flex-1 basis-0" />
       <div className="flex shrink-0 flex-col items-center px-16">
         <DeviceActionContent
           action="continue"

@@ -1,7 +1,7 @@
 # @domain/entity-account-existence
 
 > [!CAUTION]
-> **Status: UNSTABLE** — API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The `accountExistence` kind: whether an account was ever used. Answering it syncs the account's history.
 

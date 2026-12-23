@@ -48,7 +48,7 @@ const paymentWithNote = {
 };
 
 describe("the Algorand note through the generic coin framework", () => {
-  it("stores the note of a synced operation as base64 text, like legacy (LIVE-35921)", async () => {
+  it("the live-common wrapper stores the note of a synced operation as base64 text, like legacy (LIVE-35921)", async () => {
     jest.mocked(getAccountTransactions).mockResolvedValue({
       transactions: [paymentWithNote],
       nextToken: undefined,

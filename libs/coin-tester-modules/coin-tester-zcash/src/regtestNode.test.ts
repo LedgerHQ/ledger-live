@@ -12,7 +12,10 @@ jest.mock("docker-compose", () => ({
 
 const TEMPLATE_PATH = path.resolve(__dirname, "docker", "zebra.toml.template");
 
-const nu7Lines = (config: string) => config.split("\n").filter(line => /^NU7\s*=/.test(line));
+const activationLines = (config: string, name: string) =>
+  config.split("\n").filter(line => new RegExp(`^${name}\\s*=`).test(line));
+const nu7Lines = (config: string) => activationLines(config, "NU7");
+const nu8Lines = (config: string) => activationLines(config, "NU8");
 
 describe("writeZebraConfig", () => {
   let dockerDir: string;
@@ -29,24 +32,38 @@ describe("writeZebraConfig", () => {
   const readConfig = () => fs.readFileSync(path.join(dockerDir, "zebra.toml"), "utf8");
 
   it("schedules NU7 at the given height, exactly once, with no placeholder left", () => {
-    writeZebraConfig(randomMainnetBurnAddress(), 140, dockerDir);
+    writeZebraConfig(randomMainnetBurnAddress(), { nu7ActivationHeight: 140 }, dockerDir);
 
     const config = readConfig();
     expect(nu7Lines(config)).toEqual(["NU7 = 140"]);
     expect(config).not.toContain("{{");
   });
 
-  it("leaves NU7 unscheduled when no height is given", () => {
-    writeZebraConfig(randomMainnetBurnAddress(), undefined, dockerDir);
+  it("leaves NU7 and NU8 unscheduled when no height is given", () => {
+    writeZebraConfig(randomMainnetBurnAddress(), {}, dockerDir);
 
     const config = readConfig();
     expect(nu7Lines(config)).toEqual([]);
+    expect(nu8Lines(config)).toEqual([]);
+    expect(config).not.toContain("{{");
+  });
+
+  it("schedules NU8 at the given height, exactly once, next to NU7", () => {
+    writeZebraConfig(
+      randomMainnetBurnAddress(),
+      { nu7ActivationHeight: 3, nu8ActivationHeight: 140 },
+      dockerDir,
+    );
+
+    const config = readConfig();
+    expect(nu7Lines(config)).toEqual(["NU7 = 3"]);
+    expect(nu8Lines(config)).toEqual(["NU8 = 140"]);
     expect(config).not.toContain("{{");
   });
 
   it("writes the miner address in its regtest encoding", () => {
     const minerAddress = randomMainnetBurnAddress();
-    writeZebraConfig(minerAddress, undefined, dockerDir);
+    writeZebraConfig(minerAddress, {}, dockerDir);
 
     const match = readConfig().match(/^miner_address = "(.+)"$/m);
     expect(match).not.toBeNull();
@@ -71,10 +88,21 @@ describe("spawnRegtestNode / killRegtestNode", () => {
     );
   });
 
-  it("leaves NU7 out of the config when started without options", async () => {
+  it("schedules NU8 in the config zebra starts from when given its height", async () => {
+    await spawnRegtestNode(randomMainnetBurnAddress(), {
+      nu7ActivationHeight: 3,
+      nu8ActivationHeight: 140,
+    });
+
+    expect(nu8Lines(fs.readFileSync(writtenConfig, "utf8"))).toEqual(["NU8 = 140"]);
+  });
+
+  it("leaves NU7 and NU8 out of the config when started without options", async () => {
     await spawnRegtestNode(randomMainnetBurnAddress());
 
-    expect(nu7Lines(fs.readFileSync(writtenConfig, "utf8"))).toEqual([]);
+    const config = fs.readFileSync(writtenConfig, "utf8");
+    expect(nu7Lines(config)).toEqual([]);
+    expect(nu8Lines(config)).toEqual([]);
   });
 
   it("tears the stack down with its volumes", async () => {

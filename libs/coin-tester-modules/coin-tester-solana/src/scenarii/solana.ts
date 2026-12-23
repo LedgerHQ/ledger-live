@@ -597,7 +597,6 @@ export const scenarioSolana: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: "44'/501'/0'",
       currency: SOLANA,
-      derivationMode: "solanaSub",
     });
 
     const account = makeAccount(address, SOLANA);

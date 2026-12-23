@@ -1,11 +1,17 @@
-import { createDynamicMiddleware, type Middleware } from "@reduxjs/toolkit";
+import {
+  createDynamicMiddleware,
+  type Middleware,
+  type ThunkDispatch,
+  type UnknownAction,
+} from "@reduxjs/toolkit";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import {
   addDiscoveredAccounts as storeDiscoveredAccounts,
   type DiscoveredAccountToAdd,
 } from "@features/platform-account-add";
-import type { AccountDataSource } from "@domain/api-account-data";
+import { getAccountDataRuntime, type AccountDataSource } from "@domain/api-account-data";
+import type { AccountAssetBalance } from "@domain/entity-account-balance";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { withCountervalues, type CountervaluesHost } from "@domain/api-market-countervalues";
 import {
@@ -133,18 +139,25 @@ export {
   needsCompletion,
 } from "@ledgerhq/live-common/account-data/discovery/completeOnSession";
 
-/** Syncs each discovered account with its context, adds those the store does not hold yet, then throws if any sync failed. */
+/** Syncs each discovered account with its context unless `synced` already holds it, adds those the store does not hold yet, then throws if any sync failed. */
 export function addDiscoveredAccounts(
   accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
+  synced?: readonly Account[],
 ): Promise<void> {
+  const alreadySynced = new Map(accounts.map((item, index) => [item, synced?.[index]]));
   const syncOptions = {
     prepareCurrency,
     blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
   };
   return storeDiscoveredAccounts(accounts, {
-    sync: ({ descriptor, context }) => syncDetached(descriptor, syncOptions, undefined, context),
+    sync: item => {
+      const account = alreadySynced.get(item);
+      return account
+        ? Promise.resolve(account)
+        : syncDetached(item.descriptor, syncOptions, undefined, item.context);
+    },
     isHeld: (account, descriptor) => {
       const state = getState();
       return (
@@ -163,6 +176,33 @@ export function addDiscoveredAccounts(
       );
     },
   });
+}
+
+/** The balances of a discovered account, asked to the ranked account data sources: the account need not be held yet. */
+export function readDiscoveredBalances(
+  descriptor: AccountDescriptor,
+  dispatch: ThunkDispatch<unknown, unknown, UnknownAction>,
+  signal: AbortSignal,
+): Promise<readonly AccountAssetBalance[]> {
+  return dispatch((_dispatch, _getState, extra) =>
+    getAccountDataRuntime(extra).router.read("balance", descriptor, { signal }),
+  ).then(({ data }) => data);
+}
+
+/** Syncs each selected account without adding it: the legacy accounts a family modal takes over before it adds them. */
+export function syncDiscoveredAccounts(
+  accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
+  getState: () => State,
+): Promise<Account[]> {
+  const syncOptions = {
+    prepareCurrency,
+    blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
+  };
+  return Promise.all(
+    accounts.map(({ descriptor, context }) =>
+      syncDetached(descriptor, syncOptions, undefined, context),
+    ),
+  );
 }
 
 /** The legacy accounts the store holds for these descriptors, in that order; a descriptor no legacy account backs is left out. */

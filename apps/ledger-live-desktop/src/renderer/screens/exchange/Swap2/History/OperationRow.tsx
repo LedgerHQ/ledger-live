@@ -95,14 +95,14 @@ const OperationRow = ({
     finalAmount,
     provider,
     swapId,
-    operation,
+    date,
     status,
     toExists,
   } = mappedSwapOperation;
   const displayToAmount = finalAmount?.isGreaterThan(0) ? finalAmount : toAmount;
   const fromCurrency = getAccountCurrency(fromAccount);
   const toCurrency = getAccountCurrency(toAccount);
-  const dateFormatted = useDateFormatted(operation.date, hourFormat);
+  const dateFormatted = useDateFormatted(date, hourFormat);
   const { t } = useTranslation();
 
   const unitFrom = useAccountUnit(fromAccount);

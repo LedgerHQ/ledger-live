@@ -111,10 +111,10 @@ type OperationsDetailsVotesProps = {
 
 function OperationDetailsVotes({ votes, account }: OperationsDetailsVotesProps) {
   const { t } = useTranslation();
-  const sp = useTronSuperRepresentatives();
+  const sp = useTronSuperRepresentatives(account.currency.id);
   const { locale } = useSettings();
   // A just-submitted vote reaches the operation without a name; a synced one is returned untouched.
-  const namedVotes = useVoteNames(votes);
+  const namedVotes = useVoteNames(account.currency.id, votes);
   const formattedVotes = formatVotes(namedVotes, sp);
   const redirectAddressCreator = useCallback(
     (address: string) => () => {

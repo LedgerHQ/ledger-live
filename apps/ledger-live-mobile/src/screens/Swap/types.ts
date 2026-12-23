@@ -3,7 +3,7 @@ import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { Currency } from "@domain/entity-currency";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { Account, AccountLike, SwapOperation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, SwapOperation } from "@ledgerhq/types-live";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { SwapNavigatorParamList } from "~/components/RootNavigator/types/SwapNavigator";
 import type { ScreenName } from "~/const";
@@ -37,7 +37,11 @@ export type SwapSelectCurrency = {
   provider?: string;
 };
 
-export type SwapOperationDetails = Omit<MappedSwapOperation, "fromAccount" | "toAccount"> & {
+export type SwapOperationDetails = Omit<
+  MappedSwapOperation,
+  "fromAccount" | "toAccount" | "operation" | "date"
+> & {
+  operation: Operation;
   fromAccountId: string;
   toAccountId: string;
 };

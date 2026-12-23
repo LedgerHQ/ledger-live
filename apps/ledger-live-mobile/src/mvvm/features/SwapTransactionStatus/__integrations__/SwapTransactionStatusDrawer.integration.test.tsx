@@ -40,31 +40,34 @@ function withPerpsSwapTransactionStatusDrawerOpen(state: State): State {
   };
 }
 
+const viewModel: ReturnType<typeof useSwapTransactionStatusViewModel> = {
+  sendCurrency: bitcoin,
+  receiveCurrency: ethereum,
+  receiveAccountCurrency: ethereum,
+  createdAt: new Date("2024-01-02T15:04:00.000Z").getTime(),
+  locale: "en-US",
+  sendStatus: "finished",
+  receiveStatus: "finished",
+  sentAmount: "0.1 BTC",
+  receivedAmount: "2 ETH",
+  showReceivedAmountEstimated: true,
+  feesAmount: "0.0001 BTC",
+  receiveAccountName: "Ethereum 1",
+  provider: "lifi",
+  providerData: undefined,
+  swapId: "swap-1",
+  explorerUrl: "https://scan.li.fi/tx/hash-1",
+  isStatusSectionLoading: false,
+  isFooterLoading: false,
+  isPerpsWithdraw: false,
+  title: undefined,
+  statusNotice: undefined,
+};
+
 describe("SwapTransactionStatusDrawer", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedUseSwapTransactionStatusViewModel.mockReturnValue({
-      sendCurrency: bitcoin,
-      receiveCurrency: ethereum,
-      receiveAccountCurrency: ethereum,
-      createdAt: new Date("2024-01-02T15:04:00.000Z").getTime(),
-      locale: "en-US",
-      sendStatus: "finished",
-      receiveStatus: "finished",
-      sentAmount: "0.1 BTC",
-      receivedAmount: "2 ETH",
-      showReceivedAmountEstimated: true,
-      feesAmount: "0.0001 BTC",
-      receiveAccountName: "Ethereum 1",
-      provider: "lifi",
-      providerData: undefined,
-      swapId: "swap-1",
-      explorerUrl: "https://scan.li.fi/tx/hash-1",
-      isStatusSectionLoading: false,
-      isFooterLoading: false,
-      isPerpsWithdraw: false,
-      title: undefined,
-    });
+    mockedUseSwapTransactionStatusViewModel.mockReturnValue(viewModel);
   });
 
   it("should not mount drawer body while closed", () => {
@@ -95,6 +98,23 @@ describe("SwapTransactionStatusDrawer", () => {
       });
     });
     expect(screen.queryByText("Swap BTC → ETH")).toBeNull();
+  });
+
+  it("should tell where the funds are under the statuses of a failed withdraw", async () => {
+    mockedUseSwapTransactionStatusViewModel.mockReturnValue({
+      ...viewModel,
+      isPerpsWithdraw: true,
+      sendStatus: "refunded",
+      receiveStatus: "refunded",
+      statusNotice: "The funds are back in your Perps balance.",
+    });
+    render(<SwapTransactionStatusDrawerWrapper />, {
+      overrideInitialState: withSwapTransactionStatusDrawerOpen,
+    });
+
+    expect(await screen.findByTestId("swap-transaction-status-notice")).toHaveTextContent(
+      "The funds are back in your Perps balance.",
+    );
   });
 
   it("should name the deposit it is funding when perps opens it", async () => {

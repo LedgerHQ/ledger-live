@@ -1,5 +1,5 @@
 import React, { type ReactNode } from "react";
-import { Box, ListItemTitle } from "@ledgerhq/lumen-ui-rnative";
+import { Box, Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
 
 export type CompleteAccountsIntentBodyProps = {
   readonly title: string;
@@ -13,9 +13,15 @@ export function CompleteAccountsIntentBody({
   lock,
 }: CompleteAccountsIntentBodyProps) {
   return (
-    <Box testID={testID}>
+    <Box
+      lx={{ alignItems: "center", gap: "s16", paddingHorizontal: "s16", paddingTop: "s32" }}
+      testID={testID}
+    >
       {lock}
-      <ListItemTitle>{title}</ListItemTitle>
+      <Spinner size={32} />
+      <Text typography="heading4SemiBold" lx={{ color: "base", textAlign: "center" }}>
+        {title}
+      </Text>
     </Box>
   );
 }

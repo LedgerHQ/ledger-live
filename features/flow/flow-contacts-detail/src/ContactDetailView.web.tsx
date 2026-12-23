@@ -7,6 +7,7 @@ import { LedgerWalletAddressesCard } from "./components/LedgerWalletAddressesCar
 
 export function ContactDetailView({
   contact,
+  meAvatarUrl,
   onAddAddress,
   ledgerWalletAccountsIntent,
   onOpenLedgerWalletAccounts,
@@ -45,6 +46,7 @@ export function ContactDetailView({
       >
         <ContactDetailHeader
           contact={contact}
+          meAvatarUrl={meAvatarUrl}
           onAddAddress={onAddAddress}
           detailActions={detailActions}
           isCollapsed={isHeaderCollapsed}
@@ -65,6 +67,7 @@ export function ContactDetailView({
     <div className="flex flex-col gap-32 px-16 py-32">
       <ContactDetailHeader
         contact={contact}
+        meAvatarUrl={meAvatarUrl}
         onAddAddress={onAddAddress}
         detailActions={detailActions}
         isCollapsed={false}
@@ -83,6 +86,7 @@ export function ContactDetailView({
       >
         <ContactDetailHeader
           contact={contact}
+          meAvatarUrl={meAvatarUrl}
           onAddAddress={onAddAddress}
           detailActions={detailActions}
           isCollapsed={true}

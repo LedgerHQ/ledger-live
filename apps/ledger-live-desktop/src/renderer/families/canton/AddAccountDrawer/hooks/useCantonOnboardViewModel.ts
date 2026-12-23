@@ -5,6 +5,7 @@ import { useCurrencyBridge } from "@ledgerhq/live-common/bridge/useCurrencyBridg
 import { addAccountsAction } from "@ledgerhq/live-common/account/addAccounts";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTheme } from "styled-components";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
@@ -27,6 +28,7 @@ export interface CantonOnboardProps {
   isReonboarding?: boolean;
   accountToReonboard?: Account;
   editedNames?: { [accountId: string]: string };
+  sessionDevice?: Device;
 }
 
 export function useCantonOnboardViewModel({
@@ -36,10 +38,12 @@ export function useCantonOnboardViewModel({
   isReonboarding = false,
   accountToReonboard,
   editedNames = {},
+  sessionDevice,
 }: CantonOnboardProps) {
   const { colors } = useTheme();
   const currentTheme = useSelector(userThemeSelector);
-  const device = useSelector(getCurrentDevice);
+  const currentDevice = useSelector(getCurrentDevice);
+  const device = sessionDevice ?? currentDevice;
   const existingAccounts = useSelector(accountsSelector);
   const dispatch = useDispatch();
 

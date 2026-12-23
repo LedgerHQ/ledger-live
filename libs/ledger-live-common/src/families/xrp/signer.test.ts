@@ -32,10 +32,10 @@ describe("createSigner (XRP)", () => {
   });
 
   describe("getAddress — display flag forwarded to hw-app-xrp", () => {
-    it("should NOT display address on device when called with a derivationMode options object (send flow)", async () => {
+    it("should NOT display address on device when called with an options object without verify (send flow)", async () => {
       const signer = createSigner(mockTransport);
 
-      await signer.getAddress("44'/144'/0'/0/0", { derivationMode: "xrp" });
+      await signer.getAddress("44'/144'/0'/0/0", {});
 
       expect(mockGetAddress).toHaveBeenCalledWith("44'/144'/0'/0/0", false, undefined, undefined);
     });

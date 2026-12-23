@@ -7,3 +7,5 @@ export type * from "./DebugToolPage/DebugToolPage.types";
 export * from "./LottieDebugger/LottieDebugger";
 export type * from "./LottieDebugger/LottieDebugger.types";
 export * from "./LottieDebugger/lottieAnimationKeys";
+export * from "./screens/AddAccountTool/AddAccountTool";
+export type * from "./screens/AddAccountTool/AddAccountTool.types";

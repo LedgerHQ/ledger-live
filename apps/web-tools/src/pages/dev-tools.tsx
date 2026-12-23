@@ -8,7 +8,7 @@ import {
   setMemberCredentials,
   resetTrustchainStore,
 } from "@ledgerhq/ledger-key-ring-protocol/store";
-import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import { withDeviceOnLedgerSyncApp } from "../trustchain/withDeviceOnLedgerSyncApp";
 import { DevTools, type DevToolsConfig } from "@devtools/shell";
 import {
   useFeatureFlagsToolProps,
@@ -24,6 +24,8 @@ import {
   buildCopyStoreProtocol,
   buildRetrieveConnectedDevicesProtocol,
   combineProtocols,
+  pickPairingTarget,
+  type Device,
 } from "@devtools/wire";
 import { store } from "../store";
 import { sleepingListener } from "../store/sleepingListener";
@@ -35,16 +37,21 @@ const ROLE = "tool" as const;
 const APPLICATION_ID = 16;
 
 export const wire = buildTransport(
-  { hubUrl: HUB_URL, role: ROLE, id: "web-tools", target: "desktop" },
+  { hubUrl: HUB_URL, role: ROLE, id: "web-tools" },
   combineProtocols(
     buildCopyStoreProtocol(store, sleepingListener, ROLE),
-    buildRetrieveConnectedDevicesProtocol(setDevices),
+    buildRetrieveConnectedDevicesProtocol(onConnectedDevicesChange),
   ),
 );
 
-export default function DevToolsPage() {
+function onConnectedDevicesChange(devices: Device[]) {
+  setDevices(devices);
+  wire.setTarget(pickPairingTarget(devices, wire.getState().target));
+}
+
+/** The tools of the DevTools page, wired to the web tools store. */
+export function useDevToolsPageConfig(): DevToolsConfig {
   const dispatch = useDispatch();
-  const devices = useConnectedDevices();
   const featureFlagsProps = useFeatureFlagsToolProps();
   const envProps = useEnvDevToolProps();
   const prodToggle = useProdToggle();
@@ -54,7 +61,7 @@ export default function DevToolsPage() {
       getSdk(
         false,
         { applicationId: APPLICATION_ID, name: "DevTools", apiBaseUrl: trustchainApiBaseUrl },
-        withDevice,
+        withDeviceOnLedgerSyncApp,
       ),
     [],
   );
@@ -64,7 +71,7 @@ export default function DevToolsPage() {
       getSdk(
         false,
         { applicationId: APPLICATION_ID, name: "DevTools", apiBaseUrl: trustchainApiBaseUrl },
-        withDevice,
+        withDeviceOnLedgerSyncApp,
       ),
     [],
   );
@@ -103,7 +110,7 @@ export default function DevToolsPage() {
     prodToggle.setUseProd,
   );
 
-  const config: DevToolsConfig = useMemo(
+  return useMemo(
     () => [
       { id: "feature-flags", config: featureFlagsProps },
       { id: "env", config: envProps },
@@ -112,6 +119,11 @@ export default function DevToolsPage() {
     ],
     [featureFlagsProps, envProps, trustchainProps, cloudSyncProps],
   );
+}
+
+export default function DevToolsPage() {
+  const devices = useConnectedDevices();
+  const config = useDevToolsPageConfig();
   const wireState = useSyncExternalStore(wire.subscribe, wire.getState, wire.getState);
 
   return (

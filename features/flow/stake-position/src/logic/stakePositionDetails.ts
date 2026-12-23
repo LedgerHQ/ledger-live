@@ -13,6 +13,7 @@ import {
   APY_ROW_STATES,
   EARN_MORE_STATES,
   EXIT_WAITS_FOR_POLLING,
+  REACTIVATE_STATES,
   SHOWS_INITIAL_DEPOSIT,
   SHOWS_ZERO_RATE,
   STALE_SHOWS_UPDATING,
@@ -33,6 +34,7 @@ export type StakePositionDetailsData = Pick<
   | "isExitActionPending"
   | "notice"
   | "showEarnMore"
+  | "showReactivate"
 >;
 
 function validatorOf({ validatorName, validatorAddress, validatorLogoUrl }: EarnPosition) {
@@ -63,6 +65,7 @@ export function toStakePositionDetailsProps(
   const { totalRewards, balance, deposited } = position;
   const initialDeposit =
     SHOWS_INITIAL_DEPOSIT && deposited !== undefined ? format.amount(deposited) : undefined;
+  const isExitActionPending = chainExit.isPending || (EXIT_WAITS_FOR_POLLING && isPolling);
   const isOutOfDate =
     (STALE_SHOWS_UPDATING && isStale) || !isStatusConsistent(position.status, chainExit.state);
 
@@ -76,8 +79,10 @@ export function toStakePositionDetailsProps(
     apy: rateOf(position, status, format),
     validator: validatorOf(position),
     exitAction: chainExit.action,
-    isExitActionPending: chainExit.isPending || (EXIT_WAITS_FOR_POLLING && isPolling),
+    isExitActionPending,
     notice: selectNotice({ isPolling, chainNotice: chainExit.notice, isOutOfDate }),
     showEarnMore: EARN_MORE_STATES.has(chainExit.state),
+    // As the exit: not while the backend has yet to show the user's own transaction.
+    showReactivate: REACTIVATE_STATES.has(chainExit.state) && !isExitActionPending,
   };
 }

@@ -1,7 +1,7 @@
 # @domain/entity-account-operation
 
 > [!CAUTION]
-> **Status: UNSTABLE** — API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The `operations` kind: the operations of an account, newest first, page by page.
 

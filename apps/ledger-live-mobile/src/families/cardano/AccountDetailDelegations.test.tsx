@@ -1,39 +1,64 @@
 import React from "react";
-import { View } from "react-native";
-import { render, screen } from "@tests/test-renderer";
+import { render, screen, withFlagOverrides } from "@tests/test-renderer";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import type { AccountLike } from "@ledgerhq/types-live";
 import AccountDetailDelegations from "./AccountDetailDelegations";
-import { useCardanoDelegationsViewModel } from "./useCardanoDelegationsViewModel";
 
-jest.mock("./useCardanoDelegationsViewModel");
+// The drawer suspends on its first render, which unmounts the synchronous test renderer.
 jest.mock("./Delegations/DRepDelegationSelfTransactionInfoDrawer", () => () => null);
-jest.mock("@features/flow-account-detail-delegations", () => ({
-  AccountDelegations: ({ testID }: { testID: string }) => <View testID={testID} />,
-}));
 
-const mockViewModel = jest.mocked(useCardanoDelegationsViewModel);
-const cardanoAccount = { type: "Account", cardanoResources: {} } as unknown as CardanoAccount;
+const cardanoAccount = (delegation?: Record<string, unknown>): CardanoAccount =>
+  ({
+    ...genAccount("cardano-delegations", {
+      currency: getCryptoCurrencyById("cardano"),
+      operationsSize: 0,
+    }),
+    cardanoResources: { delegation },
+  }) as unknown as CardanoAccount;
+
+const renderDelegations = (account: AccountLike, enabled = true) =>
+  render(<AccountDetailDelegations account={account} />, {
+    overrideInitialState: withFlagOverrides({ cardanoVoteDelegation: { enabled } }),
+  });
 
 describe("Cardano AccountDetailDelegations", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockViewModel.mockReturnValue({
-      props: { testID: "cardano-delegations" },
-      selfTxDrawer: { isOpen: false, onClose: jest.fn() },
-    } as unknown as ReturnType<typeof useCardanoDelegationsViewModel>);
+  it("should show the pool and vote delegations when the flag is on", () => {
+    renderDelegations(cardanoAccount({ dRepHex: "3" }));
+
+    expect(screen.getByTestId("account-detail-cardano-delegations")).toBeVisible();
+    expect(screen.getByTestId("account-detail-cardano-vote-delegation")).toBeVisible();
+    expect(screen.getByText("Always No Confidence")).toBeVisible();
   });
 
-  it("renders the shared delegations of a Cardano account", () => {
-    render(<AccountDetailDelegations account={cardanoAccount} />);
+  it("should show the vote delegation empty state with its start action when there is none", () => {
+    renderDelegations(cardanoAccount(undefined));
 
-    expect(screen.getByTestId("cardano-delegations")).toBeVisible();
+    expect(screen.getByTestId("account-detail-cardano-vote-delegation-empty")).toBeVisible();
+    expect(screen.getByText("Start vote delegation")).toBeVisible();
+    expect(screen.getByText("How vote delegation works")).toBeVisible();
   });
 
-  it("renders nothing for a token account", () => {
-    render(<AccountDetailDelegations account={{ type: "TokenAccount" } as AccountLike} />);
+  it("should explain the current target in full when its row is pressed", async () => {
+    const { user } = renderDelegations(cardanoAccount({ dRepHex: "2" }));
 
-    expect(screen.queryByTestId("cardano-delegations")).toBeNull();
-    expect(mockViewModel).not.toHaveBeenCalled();
+    await user.press(screen.getByTestId("delegation-row-abstain"));
+
+    expect(screen.getByText(/counted as abstaining on every governance action/)).toBeVisible();
+  });
+
+  it("should hide the vote delegation when the flag is off", () => {
+    renderDelegations(cardanoAccount({ dRepHex: "3" }), false);
+
+    expect(screen.getByTestId("account-detail-cardano-delegations")).toBeVisible();
+    expect(screen.queryByTestId("account-detail-cardano-vote-delegation")).toBeNull();
+  });
+
+  it("should render nothing for a token account", () => {
+    renderDelegations({ type: "TokenAccount" } as AccountLike);
+
+    expect(screen.queryByTestId("account-detail-cardano-delegations")).toBeNull();
+    expect(screen.queryByTestId("account-detail-cardano-vote-delegation")).toBeNull();
   });
 });

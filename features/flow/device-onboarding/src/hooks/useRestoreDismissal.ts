@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { OnboardingStep } from "@features/platform-device-onboarding";
 import { restoreChoiceState, restoreRecoverState } from "../logic/unseededSetup";
 
 export type RestoreDismissal = Readonly<{
@@ -9,16 +10,20 @@ export type RestoreDismissal = Readonly<{
 }>;
 
 /**
- * Closing the Recover restore screen, or a deviceOnboarding flag that hides Recover, shows the
- * restore choice while the machine stays on Recover.
+ * Closing the Recover restore screen, or a host that has none, shows the restore choice while the
+ * machine stays on Recover. The deviceOnboarding `recover` param never reaches this: it only gates
+ * the Recover pitch after a new seed.
  */
 export function useRestoreDismissal(
   machineState: string | null,
   recoverRestoreAvailable = true,
+  currentSetupStep?: OnboardingStep | null,
 ): RestoreDismissal {
   const [dismissed, setDismissed] = useState(false);
   const dismiss = useCallback(() => setDismissed(true), []);
-  if (dismissed && machineState !== restoreRecoverState) setDismissed(false);
+  const stillOnRecover =
+    machineState === restoreRecoverState || currentSetupStep === OnboardingStep.RecoverRestore;
+  if (dismissed && !stillOnRecover) setDismissed(false);
   const showsChoice =
     (dismissed || !recoverRestoreAvailable) && machineState === restoreRecoverState;
   return { dismissed, dismiss, visibleState: showsChoice ? restoreChoiceState : machineState };

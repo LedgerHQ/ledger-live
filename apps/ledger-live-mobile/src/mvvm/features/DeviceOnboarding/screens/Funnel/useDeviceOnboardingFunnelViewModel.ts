@@ -135,11 +135,12 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const { trackClick, trackAbort, trackExit } = seededTracking;
   const focused = useIsFocused();
   const recoverInOnboarding = useFeature("deviceOnboarding")?.params?.recover ?? true;
-  const restoreDismissal = useRestoreDismissal(shownState, recoverInOnboarding);
+  const restoreDismissal = useRestoreDismissal(shownState);
   const unseededFunnel = useUnseededFunnelTracking({
     focused,
     machineState: restoreDismissal.visibleState,
     machineContext: onboarding.snapshot?.context ?? null,
+    actorRef: onboarding.actorRef,
   });
   const trackUnseededDone = useUnseededDoneTracking({
     funnel: unseededFunnel,
@@ -292,6 +293,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     seeded: onboarding.snapshot?.context.isOnboarded === true,
     funnelRecoversDrop: deviceOffDuringChecks,
     currentStep: onboarding.context?.currentOnboardingStep ?? null,
+    currentSetupStep: onboarding.context?.currentSetupStep ?? null,
     seedPath,
     pastRecover,
     recoverAvailable,

@@ -31,9 +31,9 @@
  * not sufficient; the padding must be replaced *before* re-jumbling.
  */
 import { randomBytes } from "node:crypto";
-import { blake2b } from "@noble/hashes/blake2b";
+import { blake2b } from "@noble/hashes/blake2.js";
 import bs58 from "bs58";
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { bech32m } from "@ledgerhq/wallet-btc/crypto/bech32m";
 
 const PADDING_LEN = 16;

@@ -47,6 +47,15 @@ export class CardanoInvalidDRepId extends Error {
   }
 }
 
+/** Warning: the vote delegation target is the account's current one. */
+export class CardanoVoteDelegationUnchanged extends Error {
+  override name = "CardanoVoteDelegationUnchanged";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoVoteDelegationUnchanged");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 /**
  * Cardano warning/error for high fees
  */
@@ -112,5 +121,16 @@ export class CardanoInvalidConfigError extends Error {
   constructor(message?: string, fields?: Record<string, unknown>) {
     super(message ?? "CardanoInvalidConfigError");
     if (fields) Object.assign(this, fields);
+  }
+}
+
+export class CardanoDRepListError extends Error {
+  override name = "CardanoDRepListError";
+  // The backend page that failed, so a caller can resume from it.
+  readonly pageNo: number;
+  constructor(message: string, { pageNo, cause }: { pageNo: number; cause?: unknown }) {
+    super(message);
+    this.pageNo = pageNo;
+    this.cause = cause;
   }
 }

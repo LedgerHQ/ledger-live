@@ -1,7 +1,13 @@
 # zainod's config loader requires this file to exist (`config::File::required(true)`,
-# packages/zainod/src/config.rs's `load_config_with_env`) even though `ZainodConfig`
-# derives `#[serde(default)]` at the struct level -- so every field this file omits
+# packages/zainod/src/config.rs's `load_config_with_env`); every field it omits
 # falls back to `ZainodConfig::default()`, and the docker-compose.yml `ZAINO_*`
-# environment variables (layered on top of this file by the same loader) supply
-# everything this stack actually needs. Empirically confirmed: an empty file here
-# is sufficient, deliberately left content-free rather than duplicating the env vars.
+# environment variables layer on top of it.
+#
+# The validator is zebra's JSON-RPC only: the default kind reads zebra's state
+# directory, which this stack does not share with zaino. `read_state` is
+# omitted on purpose: a `[validator]` table without it has none, and `zcash_rpc`
+# refuses one. The hostname is resolved when zaino connects (container service
+# discovery).
+[validator]
+kind = "zcash_rpc"
+rpc_address = "zebra:18232"

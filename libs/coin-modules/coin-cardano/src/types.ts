@@ -10,6 +10,7 @@ import type {
 } from "@ledgerhq/types-live";
 import { types as TyphonTypes } from "@stricahq/typhonjs";
 import type BigNumber from "bignumber.js";
+import type { VoteTarget } from "./logic/voteTarget";
 
 export enum PaymentChain {
   external = 0,
@@ -25,8 +26,9 @@ export enum NetworkId {
   mainnet = 1,
 }
 
-// Bump to replay every account from block 0, e.g. once the explorer returns outputs[].index.
-export const CARDANO_UTXO_MODEL_VERSION = 1;
+// Bump to replay every account from block 0, e.g. once the explorer returns outputs[].index, or
+// when stored operations need reclassifying. Sends wait for the replay (see `isUtxoModelCurrent`).
+export const CARDANO_UTXO_MODEL_VERSION = 3;
 
 export type BipPath = {
   purpose: number;
@@ -140,6 +142,12 @@ export type CardanoDelegation = {
   ticker: string | undefined;
   name: string | undefined;
   dRepHex: string | undefined;
+  /** Registered name of the delegated DRep, from the delegation endpoint. */
+  dRepName?: string;
+  /** Absent when retirement is unknown: no DRep, or the DRep lookup failed. */
+  dRepRetired?: boolean;
+  /** ISO date of the delegated DRep's latest registration. Absent when unknown. */
+  dRepRegisteredAt?: string;
   rewards: BigNumber;
 };
 
@@ -150,6 +158,9 @@ export type CardanoDelegationRaw = {
   ticker: string | undefined;
   name: string | undefined;
   dRepHex: string | undefined;
+  dRepName?: string;
+  dRepRetired?: boolean;
+  dRepRegisteredAt?: string;
   rewards: string;
 };
 
@@ -177,7 +188,7 @@ export type CardanoResourcesRaw = {
   utxoModelVersion?: number;
 };
 
-export type CardanoOperationMode = "send" | "delegate" | "undelegate";
+export type CardanoOperationMode = "send" | "delegate" | "undelegate" | "voteDelegate";
 
 /**
  * Cardano transaction
@@ -189,7 +200,8 @@ export type Transaction = TransactionCommon & {
   memo?: string;
   poolId: string | undefined;
   protocolParams?: ProtocolParams;
-  // add here all transaction-specific fields if you implement other modes than "send"
+  /** Target of a `voteDelegate` transaction. */
+  voteTarget?: VoteTarget;
 };
 
 /**
@@ -202,7 +214,7 @@ export type TransactionRaw = TransactionCommonRaw & {
   memo?: string;
   poolId: string | undefined;
   protocolParams?: ProtocolParams;
-  // also the transaction fields as raw JSON data
+  voteTarget?: VoteTarget;
 };
 
 export type CardanoLikeNetworkParameters = {
@@ -216,6 +228,8 @@ export type CardanoLikeNetworkParameters = {
   shelleySlotsPerEpoch: number;
   addressPrefix: string;
   poolIdPrefix: string;
+  /** Until protocol 10, the network accepted a vote delegation to a DRep that was not registered. */
+  protocol10StartTime: number;
 };
 
 /**
@@ -231,9 +245,14 @@ export type CardanoAccountRaw = AccountRaw & {
   cardanoResources: CardanoResourcesRaw;
 };
 
-export type TransactionStatus = TransactionStatusCommon;
+/** `deposit` is the stake key deposit the transaction pays, already counted in `totalSpent`. */
+export type TransactionStatus = TransactionStatusCommon & {
+  deposit?: BigNumber;
+};
 
-export type TransactionStatusRaw = TransactionStatusCommonRaw;
+export type TransactionStatusRaw = TransactionStatusCommonRaw & {
+  deposit?: string;
+};
 
 export type CardanoOperation = Operation<CardanoOperationExtra>;
 export type CardanoOperationRaw = OperationRaw<CardanoOperationExtra>;
@@ -243,4 +262,5 @@ export type CardanoOperationExtra = {
   deposit?: string;
   refund?: string;
   rewards?: string;
+  voteTarget?: VoteTarget;
 };

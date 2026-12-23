@@ -401,7 +401,6 @@ const deriveAtIndex = async (
     res = await getAddressWrapper(getAddressFn)(deviceId, {
       currency,
       path: freshAddressPath,
-      derivationMode,
     });
     derivationsCache[cacheKey] = res;
   }
@@ -740,7 +739,6 @@ export function makeAccountBridgeReceive<A extends Account = Account>(
     const arg = {
       verify,
       currency: account.currency,
-      derivationMode: account.derivationMode,
       path: path || account.freshAddressPath,
       ...(injectGetAddressParams && injectGetAddressParams(account)),
     };

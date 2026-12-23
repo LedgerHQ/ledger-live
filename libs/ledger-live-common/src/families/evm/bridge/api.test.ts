@@ -375,6 +375,17 @@ describe("evm bridge", () => {
       expect(evmBridge(seiEvm).getAccountReadiness).toEqual(expect.any(Function));
       expect(evmBridge(adi).getAccountReadiness).toEqual(expect.any(Function));
     });
+
+    it("sets skipsReadsWhenRestricted for adi only", () => {
+      LiveConfig.setConfig({
+        config_currency_ethereum: { type: "object", default: { chainId: CHAIN_ID.ETHEREUM } },
+        config_currency_sei_evm: { type: "object", default: { chainId: CHAIN_ID.SEI_EVM } },
+        config_currency_adi: { type: "object", default: { chainId: CHAIN_ID.ADI } },
+      } as never);
+      expect(evmBridge(adi).skipsReadsWhenRestricted).toBe(true);
+      expect(evmBridge(seiEvm)).not.toHaveProperty("skipsReadsWhenRestricted");
+      expect(evmBridge(ethereum)).not.toHaveProperty("skipsReadsWhenRestricted");
+    });
   });
 
   describe("refreshOperations", () => {

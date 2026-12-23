@@ -1,16 +1,14 @@
 import type { ReactNode } from "react";
 import type {
   DeviceOnboardingExitReason,
+  DeviceOnboardingFunnelProps,
+  DeviceOnboardingFunnelRun,
   DeviceOnboardingLeave,
-  DeviceOnboardingStatus,
+  MachineInputs,
   OnboardingDevice,
   OnboardingRun,
   UseDeviceOnboardingRunInput,
 } from "@features/platform-device-onboarding";
-
-export type MachineInputKey = "offerSync" | "connectSeededDevice" | "connectUnseededDevice";
-
-export type MachineInputs = Readonly<Record<MachineInputKey, boolean>>;
 
 export type QaExit = Readonly<{
   reason: DeviceOnboardingExitReason;
@@ -18,37 +16,9 @@ export type QaExit = Readonly<{
   sessionId: string;
 }>;
 
-/** What the funnel host reads from the run: the machine, the device it watches, and how to drive it. */
-export type DeviceOnboardingQaFunnelRun = Pick<
-  OnboardingRun<OnboardingDevice>,
-  | "state"
-  | "context"
-  | "snapshot"
-  | "device"
-  | "liveDevice"
-  | "status"
-  | "error"
-  | "send"
-  | "connect"
-  | "abortFirmwareReconnect"
->;
+export type DeviceOnboardingQaFunnelRun = DeviceOnboardingFunnelRun;
 
-/** What the funnel slot of the tool receives while a run is open. */
-export type DeviceOnboardingQaFunnelProps = Readonly<{
-  wasReadOnlyAtEntry: boolean;
-  /** Whether the QA switch "Apply exits" is on. The host decides what to do with it. */
-  applyExits: boolean;
-  status: DeviceOnboardingStatus;
-  /** Why the last connection attempt failed, while the run is idle after a failure. */
-  error: string | null;
-  canContinue: boolean;
-  run: DeviceOnboardingQaFunnelRun;
-  onContinue: () => void;
-  onRetry: () => void;
-  onClose: () => void;
-  closeFirmwareHandover?: () => void;
-  onDismissFunnel?: () => void;
-}>;
+export type DeviceOnboardingQaFunnelProps = DeviceOnboardingFunnelProps;
 
 export type DeviceOnboardingQaExitHandlerInput<
   TDevice extends OnboardingDevice = OnboardingDevice,

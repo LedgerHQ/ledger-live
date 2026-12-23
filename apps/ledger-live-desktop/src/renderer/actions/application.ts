@@ -26,11 +26,3 @@ export const setNavigationLock = createAction(
     navigationLocked,
   }),
 );
-export const toggleSkeletonVisibility = createAction(
-  "APPLICATION_SET_DATA",
-  (alwaysShowSkeletons: boolean) => ({
-    debug: {
-      alwaysShowSkeletons,
-    },
-  }),
-);

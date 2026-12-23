@@ -84,6 +84,7 @@ export function createTransaction(account: Account | TokenAccount): GenericTrans
     case "solana":
     case "multiversx":
     case "filecoin":
+    case "polkadot":
       return sendDefaults(currency.family);
     case "tron":
       return {

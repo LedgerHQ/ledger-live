@@ -30,10 +30,7 @@ describe("FlagJsonEditor", () => {
     it("opens on the params of a flag that has some", () => {
       render(<FlagJsonEditor {...makeProps({ params })} />);
 
-      expect(screen.getByRole("button", { name: "Params" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      expect(screen.getByRole("radio", { name: "Params" })).toHaveAttribute("aria-checked", "true");
       expect(screen.getByRole("region", { name: "Params" })).toHaveTextContent("analyticsBanner");
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     });
@@ -42,7 +39,7 @@ describe("FlagJsonEditor", () => {
       const user = userEvent.setup();
       render(<FlagJsonEditor {...makeProps({ params })} />);
 
-      await user.click(screen.getByRole("button", { name: "JSON Editor" }));
+      await user.click(screen.getByRole("radio", { name: "JSON Editor" }));
 
       expect(screen.getByRole("textbox")).toHaveValue('{ "enabled": true }');
       expect(screen.queryByRole("region", { name: "Params" })).not.toBeInTheDocument();
@@ -51,9 +48,9 @@ describe("FlagJsonEditor", () => {
     it("has no params tab for a flag without params", () => {
       render(<FlagJsonEditor {...makeProps()} />);
 
-      expect(screen.queryByRole("button", { name: "Params" })).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "JSON Editor" })).toHaveAttribute(
-        "aria-pressed",
+      expect(screen.queryByRole("radio", { name: "Params" })).not.toBeInTheDocument();
+      expect(screen.getByRole("radio", { name: "JSON Editor" })).toHaveAttribute(
+        "aria-checked",
         "true",
       );
     });
@@ -72,14 +69,16 @@ describe("FlagJsonEditor", () => {
       expect(onChange).toHaveBeenCalledWith('{ "enabled": false }');
     });
 
-    it("does not show the error border when the JSON is valid", () => {
+    it("marks the textarea as valid when the JSON is valid", () => {
       render(<FlagJsonEditor {...makeProps({ isValidJson: true })} />);
-      expect(screen.getByRole("textbox")).not.toHaveClass("border-error");
+      expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "false");
+      expect(screen.getByText("Valid JSON")).toBeInTheDocument();
     });
 
-    it("shows the error border when the JSON is invalid", () => {
+    it("marks the textarea as invalid and shows the error tag when the JSON is invalid", () => {
       render(<FlagJsonEditor {...makeProps({ isValidJson: false })} />);
-      expect(screen.getByRole("textbox")).toHaveClass("border-error");
+      expect(screen.getByRole("textbox")).toHaveAttribute("aria-invalid", "true");
+      expect(screen.getByText("Invalid JSON")).toBeInTheDocument();
     });
   });
 
@@ -87,7 +86,7 @@ describe("FlagJsonEditor", () => {
     it("hides the textarea and shows the diff when FlagDiff is selected", async () => {
       const user = userEvent.setup();
       render(<FlagJsonEditor {...makeProps()} />);
-      await user.click(screen.getByRole("button", { name: "Review Changes" }));
+      await user.click(screen.getByRole("radio", { name: "Review Changes" }));
       expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
       expect(screen.getByText(/"enabled": true/)).toBeInTheDocument();
     });
@@ -95,8 +94,8 @@ describe("FlagJsonEditor", () => {
     it("returns to the textarea when FlagJsonEditor is selected again", async () => {
       const user = userEvent.setup();
       render(<FlagJsonEditor {...makeProps()} />);
-      await user.click(screen.getByRole("button", { name: "Review Changes" }));
-      await user.click(screen.getByRole("button", { name: "JSON Editor" }));
+      await user.click(screen.getByRole("radio", { name: "Review Changes" }));
+      await user.click(screen.getByRole("radio", { name: "JSON Editor" }));
       expect(screen.getByRole("textbox")).toBeInTheDocument();
     });
 
@@ -104,18 +103,18 @@ describe("FlagJsonEditor", () => {
       const setDiffBaseline = jest.fn();
       const user = userEvent.setup();
       render(<FlagJsonEditor {...makeProps({ setDiffBaseline })} />);
-      await user.click(screen.getByRole("button", { name: "Review Changes" }));
+      await user.click(screen.getByRole("radio", { name: "Review Changes" }));
 
-      await user.click(screen.getByRole("button", { name: "Resolved" }));
+      await user.click(screen.getByRole("radio", { name: "Resolved" }));
       expect(setDiffBaseline).toHaveBeenCalledWith("resolved");
     });
 
     it("calls setDiffBaseline with 'default' when Default is clicked", async () => {
       const setDiffBaseline = jest.fn();
       const user = userEvent.setup();
-      render(<FlagJsonEditor {...makeProps({ setDiffBaseline })} />);
-      await user.click(screen.getByRole("button", { name: "Review Changes" }));
-      await user.click(screen.getByRole("button", { name: "Defaults" }));
+      render(<FlagJsonEditor {...makeProps({ setDiffBaseline, diffBaseline: "resolved" })} />);
+      await user.click(screen.getByRole("radio", { name: "Review Changes" }));
+      await user.click(screen.getByRole("radio", { name: "Defaults" }));
       expect(setDiffBaseline).toHaveBeenCalledWith("default");
     });
   });

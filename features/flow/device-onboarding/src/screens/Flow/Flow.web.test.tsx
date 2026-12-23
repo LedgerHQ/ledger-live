@@ -6,7 +6,7 @@ import { LinkingProvider } from "@shared/linking";
 import { englishCopy } from "../../__tests__/englishCopy";
 import { createFakePorts } from "../../__tests__/fakePorts";
 import { DeviceOnboardingFlowPortsProvider } from "../../hooks/DeviceOnboardingFlowPortsProvider";
-import { checksTestIds } from "../../testIds";
+import { checksTestIds, recoverRestoreTestIds } from "../../testIds";
 import { FlowScreen } from "./Flow";
 import type { FlowModel } from "./types";
 
@@ -100,19 +100,49 @@ describe("FlowScreen (web)", () => {
     expect(onQuit).toHaveBeenCalledTimes(1);
   });
 
-  it("returns null for statuses without a web view yet", () => {
-    const { container } = render(
+  it("renders the Recover restore screen and wires its close and continue", () => {
+    const onClose = jest.fn();
+    const onContinue = jest.fn();
+
+    render(
       <FlowScreen
         model={{
-          status: "success",
-          success: { onFinish: jest.fn() },
+          status: "recoverRestore",
+          recoverRestore: {
+            deviceType: DeviceModelId.STAX,
+            deviceVersions: {},
+            onClose,
+            onContinue,
+          },
+          unlockSheet: null,
           quitConfirmation: null,
         }}
       />,
       { wrapper: Wrapper },
     );
 
-    expect(screen.queryByTestId(checksTestIds.screen)).not.toBeInTheDocument();
-    expect(container.querySelector("button")).toBeNull();
+    expect(screen.getByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+    fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+    fireEvent.click(screen.getByTestId(recoverRestoreTestIds.close));
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  const { karaoke } = englishCopy.deviceOnboarding;
+  it.each(["success", "unseededSuccessKaraoke"] as const)(
+    "should finish %s only when the user presses the final action",
+    status => {
+      const finish = jest.fn();
+      const model: FlowModel =
+        status === "success"
+          ? { status, success: { onFinish: finish }, quitConfirmation: null }
+          : { status, unseededSuccessKaraoke: { onDone: finish }, quitConfirmation: null };
+      render(<FlowScreen model={model} />, { wrapper: Wrapper });
+
+      fireEvent.click(screen.getByRole("button", { name: karaoke.clickToContinue }));
+      expect(finish).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: karaoke.success.cta }));
+      expect(finish).toHaveBeenCalledTimes(1);
+    },
+  );
 });

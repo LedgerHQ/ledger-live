@@ -175,8 +175,7 @@ export const useQuickActions = (trackingPageName: string): { actionsList: QuickA
         buttonAppearance: "transparent",
       },
     ];
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasOnboardedDevice, hasFunds, hasAccount]);
+  }, [hasOnboardedDevice, hasFunds, t, onConnect, onBuyALedger, onBuy, onSell, onSend, onReceive]);
 
   return { actionsList };
 };

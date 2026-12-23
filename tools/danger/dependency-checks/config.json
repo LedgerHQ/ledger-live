@@ -125,6 +125,10 @@
           "reason": "Replaced on mobile (LIVE-38981).",
           "use": "@shared/network-status"
         },
+        "react-native-fast-image": {
+          "reason": "Replaced on mobile (LIVE-42960).",
+          "use": "expo-image, through @shared/ui-image"
+        },
         "unimported": {
           "reason": "Mishandles dynamic import(), so every package needs an exception list to suppress its false positives. Pulls typescript@4.9.5 and @typescript-eslint@5 into node_modules.",
           "use": "knip"
@@ -148,11 +152,6 @@
           "tolerated": true,
           "reason": "Legacy pure-JS curve library reached only through third-party SDKs, and the fallback secp256k1 uses when its bindings are missing. Pinned to 6.6.1 by a root pnpm override.",
           "exit": "LIVE-37448 the SDKs stop pinning it, or we stop shipping them."
-        },
-        "secp256k1": {
-          "tolerated": true,
-          "reason": "Native bindings, reached only through icon-sdk-js.",
-          "exit": "LIVE-37372 coin-icon drops icon-sdk-js, or the SDK stops depending on it."
         },
         "@noble/secp256k1": {
           "tolerated": true,

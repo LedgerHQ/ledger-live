@@ -8,12 +8,56 @@ import BigNumber from "bignumber.js";
 import { MEMO_LABEL } from "./constants";
 import { getAccountStakeCredential, getOperationType } from "./logic";
 import {
+  ABSTAIN_VOTE_TARGET,
+  formatDRepId,
+  NO_CONFIDENCE_VOTE_TARGET,
+  type VoteTarget,
+} from "./logic/voteTarget";
+import {
   CardanoAccount,
   CardanoOperation,
   CardanoOperationExtra,
   CardanoResources,
   Transaction,
 } from "./types";
+
+function toVoteTarget(dRep: TyphonTypes.DRep): VoteTarget {
+  switch (dRep.type) {
+    case TyphonTypes.DRepType.ABSTAIN:
+      return ABSTAIN_VOTE_TARGET;
+    case TyphonTypes.DRepType.NO_CONFIDENCE:
+      return NO_CONFIDENCE_VOTE_TARGET;
+    case TyphonTypes.DRepType.ADDRESS:
+    case TyphonTypes.DRepType.SCRIPT:
+      if (!dRep.key) throw new Error("Missing DRep key");
+      return {
+        type: "drep",
+        dRepId: formatDRepId({
+          type: dRep.type === TyphonTypes.DRepType.ADDRESS ? "keyHash" : "scriptHash",
+          hash: dRep.key.toString("hex"),
+        }),
+      };
+    default:
+      throw new Error(`DRep type ${dRep.type} not supported`);
+  }
+}
+
+// A pool (un)delegation may carry an automatic Abstain vote certificate: it keeps its own type.
+function getOptimisticOperationType(
+  certificates: TyphonTypes.Certificate[],
+  hasWalletVoteDelegation: boolean,
+  valueChange: BigNumber,
+  fees: BigNumber,
+): OperationType {
+  if (certificates.some(c => c.type === TyphonTypes.CertificateType.STAKE_DELEGATION)) {
+    return "DELEGATE";
+  }
+  if (certificates.some(c => c.type === TyphonTypes.CertificateType.STAKE_KEY_DE_REGISTRATION)) {
+    return "UNDELEGATE";
+  }
+  if (hasWalletVoteDelegation) return "DELEGATE_VOTE";
+  return getOperationType({ valueChange, fees });
+}
 
 export const buildOptimisticOperation = (
   account: CardanoAccount,
@@ -185,16 +229,23 @@ export const buildOptimisticOperation = (
     }
   }
 
-  const opType: OperationType = txCertificates.find(
-    c => c.type === TyphonTypes.CertificateType.STAKE_DELEGATION,
-  )
-    ? "DELEGATE"
-    : txCertificates.find(c => c.type === TyphonTypes.CertificateType.STAKE_KEY_DE_REGISTRATION)
-      ? "UNDELEGATE"
-      : getOperationType({
-          valueChange: operationValue,
-          fees: unsignedTransaction.getFee(),
-        });
+  const walletVoteDelegation = txCertificates.find(
+    (c): c is TyphonTypes.VoteDelegationCertificate =>
+      c.type === TyphonTypes.CertificateType.VOTE_DELEGATION &&
+      c.cert.stakeCredential.type === HashType.ADDRESS &&
+      c.cert.stakeCredential.hash.toString("hex") === stakeCredential.key,
+  );
+
+  const opType = getOptimisticOperationType(
+    txCertificates,
+    !!walletVoteDelegation,
+    operationValue,
+    unsignedTransaction.getFee(),
+  );
+
+  if (opType === "DELEGATE_VOTE" && walletVoteDelegation) {
+    extra.voteTarget = toVoteTarget(walletVoteDelegation.cert.dRep);
+  }
 
   const op: CardanoOperation = {
     id: encodeOperationId(account.id, transactionHash, opType),

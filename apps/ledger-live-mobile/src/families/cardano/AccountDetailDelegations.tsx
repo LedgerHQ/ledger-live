@@ -4,12 +4,19 @@ import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/type
 import { AccountDelegations } from "@features/flow-account-detail-delegations";
 import DRepDelegationSelfTransactionInfoDrawer from "./Delegations/DRepDelegationSelfTransactionInfoDrawer";
 import { useCardanoDelegationsViewModel } from "./useCardanoDelegationsViewModel";
+import { useCardanoVoteDelegationViewModel } from "./useCardanoVoteDelegationViewModel";
+
+const CardanoVoteDelegation = ({ account }: Readonly<{ account: CardanoAccount }>) => {
+  const props = useCardanoVoteDelegationViewModel(account);
+  return props ? <AccountDelegations {...props} /> : null;
+};
 
 const CardanoDelegations = ({ account }: Readonly<{ account: CardanoAccount }>) => {
   const { props, selfTxDrawer } = useCardanoDelegationsViewModel(account);
   return (
     <>
       <AccountDelegations {...props} />
+      <CardanoVoteDelegation account={account} />
       <DRepDelegationSelfTransactionInfoDrawer account={account} {...selfTxDrawer} />
     </>
   );

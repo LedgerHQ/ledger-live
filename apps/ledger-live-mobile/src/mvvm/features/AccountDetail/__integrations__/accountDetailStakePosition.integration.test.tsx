@@ -15,8 +15,7 @@ import type { State } from "~/reducers/types";
 import Modals from "~/screens/Modals";
 import AccountScreen from "../AccountScreen";
 
-// The sheets render inline without their queue: how the row sheet hands over to the position sheet
-// on a device is not covered here.
+// The sheets render inline without their queue.
 jest.mock("@shared/ui-queued-bottom-sheet", () => ({
   ...jest.requireActual("@shared/ui-queued-bottom-sheet"),
   ...jest.requireActual("@shared/ui-queued-bottom-sheet/testing/module-mock"),
@@ -152,12 +151,10 @@ describe("AccountDetail stake position entry", () => {
     unmount();
   });
 
-  it("opens a delegation in the stake position sheet from its View details action", async () => {
+  it("opens a delegation in the stake position sheet from a press on its row", async () => {
     const { user } = renderAccount();
 
     await user.press(await screen.findByTestId(ROW));
-    expect(isOpen(ROW_SHEET)).toBe(true);
-    await user.press(screen.getByRole("button", { name: "View details" }));
 
     expect(isOpen(ROW_SHEET)).toBe(false);
     expect(isOpen(POSITION_SHEET)).toBe(true);

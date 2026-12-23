@@ -43,13 +43,13 @@ export function createApi() {
     craftTransaction: (
       context: AlgorandContext,
       transactionIntent: TransactionIntent<AlgorandMemo>,
-      _options?,
-    ) => craftApiTransaction(context, transactionIntent),
+      options?: { customFees?: FeeEstimation },
+    ) => craftApiTransaction(context, transactionIntent, options?.customFees),
     estimateFees: (
       context: AlgorandContext,
-      _transactionIntent: TransactionIntent<AlgorandMemo>,
+      transactionIntent: TransactionIntent<AlgorandMemo>,
       _options?,
-    ) => estimateFees(context),
+    ) => estimateFees(context, transactionIntent),
     getBalance: (context: AlgorandContext, address: string, options?: BalanceOptions) =>
       rejectBalanceOptions(() => getBalance(context, address), options),
     getBlock: (context: AlgorandContext, height: number) => getBlock(context, height),

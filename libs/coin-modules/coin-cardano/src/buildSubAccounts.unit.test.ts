@@ -48,11 +48,13 @@ function makeTxWithToken({
   amount,
   direction,
   assetName = ASSET_NAME,
+  timestamp = "2024-01-01T00:00:00.000Z",
 }: {
   hash: string;
   amount: string;
   direction: "IN" | "OUT";
   assetName?: string;
+  timestamp?: string;
 }): APITransaction {
   const tokenEntry = {
     assetName,
@@ -63,7 +65,7 @@ function makeTxWithToken({
     hash,
     fees: "0",
     blockHeight: 1,
-    timestamp: "2024-01-01T00:00:00.000Z",
+    timestamp,
     certificate: { stakeRegistrations: [], stakeDeRegistrations: [], stakeDelegations: [] },
     inputs:
       direction === "OUT"
@@ -313,5 +315,79 @@ describe("buildSubAccounts", () => {
 
     expect(subAccounts).toHaveLength(1);
     expect(subAccounts[0].balance).toEqual(new BigNumber(0));
+  });
+
+  it("keeps the fetched token operations older than the stored token history", async () => {
+    const recent = makeTxWithToken({
+      hash: "recent",
+      amount: "10",
+      direction: "IN",
+      timestamp: "2024-02-01T00:00:00.000Z",
+    });
+    const older = makeTxWithToken({
+      hash: "older",
+      amount: "5",
+      direction: "IN",
+      timestamp: "2024-01-01T00:00:00.000Z",
+    });
+    const existing = await buildSubAccounts({
+      initialAccount: undefined,
+      parentAccountId: "parent-account-id",
+      parentCurrency,
+      newTransactions: [recent],
+      tokens: [{ policyId: POLICY_ID, assetName: ASSET_NAME, amount: new BigNumber(10) }],
+      accountCredentialsMap,
+    });
+
+    const subAccounts = await buildSubAccounts({
+      initialAccount: { subAccounts: existing } as Account,
+      parentAccountId: "parent-account-id",
+      parentCurrency,
+      newTransactions: [recent, older],
+      tokens: [{ policyId: POLICY_ID, assetName: ASSET_NAME, amount: new BigNumber(15) }],
+      accountCredentialsMap,
+    });
+
+    expect({
+      hashes: subAccounts[0].operations.map(op => op.hash),
+      operationsCount: subAccounts[0].operationsCount,
+      creationDate: subAccounts[0].creationDate,
+      keptReference: subAccounts[0].operations[0] === existing[0].operations[0],
+    }).toEqual({
+      hashes: ["recent", "older"],
+      operationsCount: 2,
+      creationDate: new Date("2024-01-01T00:00:00.000Z"),
+      keptReference: true,
+    });
+  });
+
+  it("drops the stored token operation of a transaction that now nets to zero", async () => {
+    const stored = makeTxWithToken({ hash: "moved", amount: "5", direction: "OUT" });
+    const existing = await buildSubAccounts({
+      initialAccount: undefined,
+      parentAccountId: "parent-account-id",
+      parentCurrency,
+      newTransactions: [stored],
+      tokens: [],
+      accountCredentialsMap,
+    });
+    const movedToOwnedAddress: APITransaction = {
+      ...stored,
+      outputs: [{ ...stored.inputs[0], index: 0 } as APITransaction["outputs"][number]],
+    };
+
+    const subAccounts = await buildSubAccounts({
+      initialAccount: { subAccounts: existing } as Account,
+      parentAccountId: "parent-account-id",
+      parentCurrency,
+      newTransactions: [movedToOwnedAddress],
+      tokens: [],
+      accountCredentialsMap,
+    });
+
+    expect({
+      before: existing[0].operations.map(op => op.type),
+      after: subAccounts[0].operations.map(op => op.type),
+    }).toEqual({ before: ["OUT"], after: [] });
   });
 });

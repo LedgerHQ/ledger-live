@@ -291,6 +291,12 @@ export type BridgeApi = {
    */
   getAccountReadiness?: (currency: CryptoCurrency, address: string) => Promise<AccountReadiness>;
   /**
+   * When true and `getAccountReadiness` resolves `{ ready: false, reason: "geoRestricted" }`, the
+   * sync of an account that has stored data skips the balance and history reads and keeps that
+   * stored data. Any other outcome (ready, rejection, other reason) leaves the sync unchanged.
+   */
+  skipsReadsWhenRestricted?: boolean;
+  /**
    * For chains whose address is handed out by the network, not derived from the path (ADR-055).
    * When present, scan asks it for the addresses a device key controls, and `receive()` verifies the
    * device through `keyControlsAccount`.

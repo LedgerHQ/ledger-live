@@ -1,5 +1,5 @@
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex, hexToBytes } from "@noble/hashes/utils";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { PortfolioFamily } from "./family";
 import { base58CheckPayload } from "./internals/base58check";

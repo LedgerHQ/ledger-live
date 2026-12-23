@@ -1,4 +1,4 @@
-import { trustchainStoreSelector } from "@ledgerhq/ledger-key-ring-protocol/store";
+import { selectPersistedKeyRingState } from "@features/platform-key-ring/persistence";
 import { largeScreenUpsellModalSelector } from "@ledgerhq/live-engagement/largeScreenUpsellModal";
 import { postOnboardingSelector } from "@ledgerhq/live-common/postOnboarding/reducer";
 import { exportWalletState, walletStateExportShouldDiffer } from "~/reducers/wallet";
@@ -199,7 +199,8 @@ const accountsDbSaveSliceSelector = createSelector(
 const walletDbSaveSliceSelector = createSelector(
   (state: State) => state.wallet,
   (state: State) => state.contacts,
-  (wallet, contacts) => ({ wallet, contacts }),
+  (state: State) => state.avatar,
+  (wallet, contacts, avatar) => ({ wallet, contacts, avatar }),
 );
 const bleNotEquals = (a: State, b: State) => a.ble !== b.ble;
 const knownDevicesNotEquals = (a: State, b: State) => a.knownDevices !== b.knownDevices;
@@ -381,11 +382,11 @@ export const ConfigureDBSaveEffects = () => {
   });
 
   useDBSaveEffect({
-    stateSelector: (state: State) => state.trustchain,
+    stateSelector: selectPersistedKeyRingState,
     save: saveTrustchainState,
     throttle: 500,
     getChangesStats: trustchainNotEquals,
-    lense: trustchainStoreSelector,
+    lense: selectPersistedKeyRingState,
     saveAtStart: true,
   });
 

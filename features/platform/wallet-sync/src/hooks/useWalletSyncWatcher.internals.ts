@@ -8,6 +8,7 @@ import {
   type KeyRingSession,
   type KeyRingStream,
 } from "@features/platform-key-ring";
+import type { KeyRingWatchLoopHandle } from "../cloudSync/keyRingWatchConfig";
 
 /** True for an error that says this instance may no longer sync: the state must be reset. */
 export function shouldResetOnError(error: Error): boolean {
@@ -40,4 +41,39 @@ export function openWatchedStream(
   enabled: boolean | undefined,
 ): KeyRingStream | null {
   return enabled ? keyRing.getStream(session) : null;
+}
+
+export type LoopErrorContext = {
+  loop: KeyRingWatchLoopHandle | undefined;
+  stopRequested: boolean;
+};
+
+export function createLoopErrorContext(): LoopErrorContext {
+  return { loop: undefined, stopRequested: false };
+}
+
+/** Stops the loop before resetting Ledger Sync on a reset-worthy error, then reports it. */
+export function handleLoopError(
+  context: LoopErrorContext,
+  dispatch: KeyRingDispatch,
+  setWalletSyncError: (error: Error) => void,
+  thrown: unknown,
+): void {
+  const error = toWalletSyncError(thrown);
+  if (shouldResetOnError(error)) {
+    context.stopRequested = true;
+    context.loop?.unsubscribe();
+    resetLedgerSyncState(dispatch);
+  }
+  setWalletSyncError(error);
+}
+
+/** Records the started loop, and stops it when a reset came before its handle existed. */
+export function attachLoop(
+  context: LoopErrorContext,
+  loop: KeyRingWatchLoopHandle,
+): KeyRingWatchLoopHandle {
+  context.loop = loop;
+  if (context.stopRequested) loop.unsubscribe();
+  return loop;
 }

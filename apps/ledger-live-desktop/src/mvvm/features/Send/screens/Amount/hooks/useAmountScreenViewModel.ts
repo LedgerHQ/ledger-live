@@ -58,27 +58,29 @@ export function useAmountScreenViewModel({
   const { t } = useTranslation();
   const { navigation } = useFlowWizard();
   const {
-    selectedFeeOptionId,
-    sponsoredFeeOptionId,
+    sponsoredSelected,
     providerName,
     waivesErrorKeys,
     waivesWarningKeys,
     available,
-    quote,
-    intentReady,
+    offers,
+    committedOffer,
+    approvedOffer,
+    nudgeOfferId,
+    nudgeSavingsFiatFormatted,
     sponsoredFeeAmounts,
     savingsFiatFormatted,
     feeCurrencyTicker,
     feeTokenAccount,
     sponsoredUnaffordable,
+    sponsoredQuoteUnavailable,
     rentArriving,
     eligibilityPending,
   } = useSponsoredSend();
-  const sponsoredSelected = selectedFeeOptionId === sponsoredFeeOptionId;
 
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
 
-  const sponsoredCoversNativeFee = sponsoredSelected && available && !!quote;
+  const sponsoredCoversNativeFee = sponsoredSelected && !!committedOffer?.quote;
   const statusWithoutWaived = useMemo(
     () =>
       sponsoredCoversNativeFee
@@ -188,20 +190,26 @@ export function useAmountScreenViewModel({
   const onOpenFeePayment = useCallback(() => {
     navigation.goToStep(SEND_FLOW_STEP.FEE_PAYMENT);
   }, [navigation]);
+  const payInTicker = useMemo(() => {
+    const payInOffer =
+      offers.find(offer => offer.id === nudgeOfferId) ??
+      offers.find(offer => offer.state !== "withdrawn");
+    return payInOffer?.feeAsset.unit?.code ?? "";
+  }, [offers, nudgeOfferId]);
   const sponsoredNudge = useMemo(() => {
     let label: string | null;
     if (sponsoredSelected) {
       label = savingsFiatFormatted
         ? t("newSendFlow.feePayment.saved", { provider: providerName })
         : null;
-    } else if (savingsFiatFormatted) {
+    } else if (nudgeSavingsFiatFormatted) {
       label = t("newSendFlow.feePayment.nudge", {
-        amount: savingsFiatFormatted,
+        amount: nudgeSavingsFiatFormatted,
         provider: providerName,
       });
     } else {
       // Offered even without a saving: paying in the fee asset can be what makes the send possible.
-      label = t("newSendFlow.feePayment.payIn", { feeCurrency: feeCurrencyTicker });
+      label = t("newSendFlow.feePayment.payIn", { feeCurrency: payInTicker });
     }
     return {
       available,
@@ -213,21 +221,29 @@ export function useAmountScreenViewModel({
     available,
     sponsoredSelected,
     providerName,
-    feeCurrencyTicker,
+    payInTicker,
     savingsFiatFormatted,
+    nudgeSavingsFiatFormatted,
     onOpenFeePayment,
     t,
   ]);
 
+  const sponsoredFeeIcon = useMemo(() => {
+    if (feeTokenAccount) {
+      return { ledgerId: feeTokenAccount.token.id, ticker: feeTokenAccount.token.ticker };
+    }
+    return committedOffer?.feeAsset.type === "native"
+      ? { ledgerId: mainAccount.currency.id, ticker: mainAccount.currency.ticker }
+      : null;
+  }, [feeTokenAccount, committedOffer, mainAccount]);
+
   // While the quote reloads, falling back to the standard estimate would misstate the chosen fee.
   const sponsoredFee = useMemo(
     () =>
-      sponsoredSelected && available
+      sponsoredSelected && committedOffer
         ? {
             ...(sponsoredFeeAmounts?.sponsored ?? PENDING_SPONSORED_FEE),
-            feeAsset: feeTokenAccount
-              ? { ledgerId: feeTokenAccount.token.id, ticker: feeTokenAccount.token.ticker }
-              : null,
+            feeAsset: sponsoredFeeIcon,
             description: t("newSendFlow.feePayment.disclaimer", {
               feeCurrency: feeCurrencyTicker,
               provider: providerName,
@@ -236,9 +252,9 @@ export function useAmountScreenViewModel({
         : null,
     [
       sponsoredSelected,
-      available,
+      committedOffer,
       sponsoredFeeAmounts,
-      feeTokenAccount,
+      sponsoredFeeIcon,
       feeCurrencyTicker,
       providerName,
       t,
@@ -296,11 +312,24 @@ export function useAmountScreenViewModel({
     [quickActions, sendFlowTrackingProperties],
   );
 
-  // No quote while the option stays available means one is loading: every failure withdraws it.
-  // Insufficient funds leaves nothing to wait for (Get funds, or a disabled Review), so only a
-  // sendable Review waits for it.
+  // A committed offer not yet approved is loading or expired: Review waits for its quote or another
+  // pick. Insufficient funds leaves nothing to wait for (Get funds, or a disabled Review), so only a
+  // sendable Review waits.
   const sponsoredReviewNotReady =
-    !hasInsufficientFundsError && sponsoredSelected && available && (!intentReady || !quote);
+    !hasInsufficientFundsError && sponsoredSelected && !!committedOffer && !approvedOffer;
+
+  // Review would approve the offer for the previous amount.
+  const sponsoredAmountPending = sponsoredSelected && amountInput.updatePending;
+
+  let sponsoredFeeError: string | null = null;
+  if (sponsoredReviewNotReady && sponsoredQuoteUnavailable) {
+    sponsoredFeeError = t("newSendFlow.feePayment.quoteUnavailable");
+  } else if (sponsoredUnaffordable) {
+    sponsoredFeeError = t("newSendFlow.feePayment.insufficientFunds", {
+      feeCurrency: feeCurrencyTicker,
+      provider: providerName,
+    });
+  }
 
   const rentChangesFee = sendFeatures.rentChangesFee(getAccountCurrency(account));
 
@@ -323,16 +352,14 @@ export function useAmountScreenViewModel({
     reviewShowIcon,
     // An insufficient amount turns Review into Get funds when Buy is available, which stays pressable.
     reviewDisabled:
-      reviewDisabled || (sponsoredUnaffordable && !showGetFundsCta) || sponsoredReviewNotReady,
-    sponsoredFeeError: sponsoredUnaffordable
-      ? t("newSendFlow.feePayment.insufficientFunds", {
-          feeCurrency: feeCurrencyTicker,
-          provider: providerName,
-        })
-      : null,
+      reviewDisabled ||
+      ((sponsoredUnaffordable || sponsoredAmountPending) && !showGetFundsCta) ||
+      sponsoredReviewNotReady,
+    sponsoredFeeError,
     sponsoredRentNotice:
       rentArriving && rentChangesFee ? t("newSendFlow.feePayment.rentArriving") : null,
-    reviewLoading: amountComputationPending || sponsoredReviewNotReady,
+    reviewLoading:
+      amountComputationPending || (sponsoredReviewNotReady && !sponsoredQuoteUnavailable),
     ...networkFees,
     feeSelector: {
       ...networkFees.feeSelector,

@@ -23,9 +23,9 @@ const SW_OK = 0x9000;
 type DerivedKey = { privKey: Uint8Array; compressedPubKey: Uint8Array };
 
 // Cosmos convention: BIP44 purpose/coin_type/account are hardened (first 3
-// segments); change and address_index are not. The bridge strips the `'`
-// markers before calling the signer (see signOperation.ts), so we re-apply
-// the hardening here.
+// segments); change and address_index are not. `toGenericSigner` strips the `'`
+// markers before calling the signer (see helpers.ts), so we re-apply the
+// hardening here.
 function applyCosmosHardening(path: number[]) {
   return path.map((n, i) => (i < 3 ? Slip10RawIndex.hardened(n) : Slip10RawIndex.normal(n)));
 }
@@ -64,8 +64,8 @@ export async function buildSigner(): Promise<CosmosSigner> {
       const rawAddr = rawSecp256k1PubkeyToRawAddress(compressedPubKey);
       return {
         bech32_address: toBech32(hrp, rawAddr),
-        // Legacy consumer (signOperation.ts) expects the raw Buffer at runtime,
-        // though the interface types it as string — same as DmkSignerCosmos.ts:68.
+        // `toGenericSigner` (helpers.ts) reads the raw Buffer at runtime, though
+        // the interface types it as string — same as DmkSignerCosmos.ts:68.
         compressed_pk: Buffer.from(
           compressedPubKey,
         ) as unknown as CosmosGetAddressAndPubKeyRes["compressed_pk"],
@@ -78,7 +78,7 @@ export async function buildSigner(): Promise<CosmosSigner> {
       const { privKey } = await deriveFromNumberPath(path);
       const ext = await Secp256k1.createSignature(sha256(buffer), privKey);
       // ExtendedSecp256k1Signature emits 65-byte r||s||v; strip recovery and
-      // re-encode as DER — the bridge will fromDer() it (see signOperation.ts).
+      // re-encode as DER — `toGenericSigner` will fromDer() it (see helpers.ts).
       const rs = ext.toFixedLength().slice(0, 64);
       const der = Secp256k1Signature.fromFixedLength(rs).toDer();
       return { signature: Buffer.from(der), return_code: SW_OK };

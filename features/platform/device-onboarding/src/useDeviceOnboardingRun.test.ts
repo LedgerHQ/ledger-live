@@ -9,6 +9,7 @@ import {
   handoverScript,
   os,
   passingChecks,
+  seeded,
   stepChanged,
   unseeded,
 } from "./__tests__/machineHarness";
@@ -46,10 +47,17 @@ const welcomeScript: OnboardingDmkScript = {
 
 type HarnessOptions = {
   script?: OnboardingDmkScript;
+  offerSync?: boolean;
+  defersSyncOffer?: boolean;
   openSession?: () => Promise<void>;
 };
 
-function createHarness({ script = welcomeScript, openSession }: HarnessOptions = {}) {
+function createHarness({
+  script = welcomeScript,
+  openSession,
+  offerSync = false,
+  defersSyncOffer,
+}: HarnessOptions = {}) {
   const fake = createFakeOnboardingDmk(script);
   const disconnect = jest.fn(async () => undefined);
   const session = createSessionStream();
@@ -92,7 +100,8 @@ function createHarness({ script = welcomeScript, openSession }: HarnessOptions =
       createPorts,
       releaseRejectedConnection: releaseRejected,
       leaveOnboarding,
-      flags: { offerSync: false, connectUnseededDevice: true, connectSeededDevice: false },
+      flags: { offerSync, connectUnseededDevice: true, connectSeededDevice: offerSync },
+      defersSyncOffer,
     }),
   );
   const emit = async (event: DeviceOnboardingConnectionEvent) => {
@@ -385,6 +394,44 @@ describe("useDeviceOnboardingRun", () => {
     expect(result.current.status).toBe("running");
     expect(result.current.exit?.reason).toBe("completed");
     expect(leaveOnboarding).toHaveBeenCalledTimes(1);
+  });
+
+  describe("with a seeded device that offers Ledger Sync", () => {
+    async function reachSyncOffer(defersSyncOffer: boolean) {
+      const harness = createHarness({
+        script: { osVersion: [os(seeded)], ...passingChecks },
+        offerSync: true,
+        defersSyncOffer,
+      });
+      act(() => harness.result.current.adopt(harness.connection));
+      await act(() => settle());
+      act(() => {
+        harness.result.current.send({ type: "CONTINUE" });
+      });
+      await act(() => settle());
+      act(() => {
+        harness.result.current.send({ type: "CONTINUE" });
+      });
+      await act(() => settle());
+      return harness;
+    }
+
+    it("keeps the run open for the host when the host shows the offer", async () => {
+      const { result, leaveOnboarding, session } = await reachSyncOffer(true);
+
+      expect(leaveOnboarding).toHaveBeenCalledWith("offerLedgerSync", expect.anything());
+      expect(result.current.state).toBe("syncOffer");
+      expect(result.current.status).toBe("running");
+      expect(session.watched).toBe(true);
+    });
+
+    it("exits the run when the app takes the offer itself", async () => {
+      const { result, leaveOnboarding, session } = await reachSyncOffer(false);
+
+      expect(leaveOnboarding).toHaveBeenCalledWith("offerLedgerSync", expect.anything());
+      expect(result.current.status).toBe("exited");
+      expect(session.watched).toBe(false);
+    });
   });
 
   it("leaves through the host when the user quits, and reports the exit", async () => {

@@ -63,6 +63,66 @@ describe("useOpenLink", () => {
     expect(openExternal).toHaveBeenCalledWith("https://support.ledger.com");
   });
 
+  it("opens in the app, tracked, when asked and available", () => {
+    const openExternal = jest.fn();
+    const openInApp = jest.fn();
+    const onLinkOpened = jest.fn();
+    const openLink = renderHookWithProvider(() => useOpenLink(), {
+      openExternal,
+      openInApp,
+      onLinkOpened,
+    });
+
+    openLink("https://news.example.com/a", { inApp: true });
+
+    expect(openInApp).toHaveBeenCalledWith("https://news.example.com/a");
+    expect(onLinkOpened).toHaveBeenCalledWith("https://news.example.com/a");
+    expect(openExternal).not.toHaveBeenCalled();
+  });
+
+  it("gives the in-app browser the options of the caller", () => {
+    const openExternal = jest.fn();
+    const openInApp = jest.fn();
+    const openLink = renderHookWithProvider(() => useOpenLink(), { openExternal, openInApp });
+
+    openLink("https://news.example.com/a", { inApp: { enableBarCollapsing: true } });
+
+    expect(openInApp).toHaveBeenCalledWith("https://news.example.com/a", {
+      enableBarCollapsing: true,
+    });
+    expect(openExternal).not.toHaveBeenCalled();
+  });
+
+  it("opens outside the app when not asked to open in the app", () => {
+    const openExternal = jest.fn();
+    const openInApp = jest.fn();
+    const openLink = renderHookWithProvider(() => useOpenLink(), { openExternal, openInApp });
+
+    openLink("https://support.ledger.com");
+
+    expect(openExternal).toHaveBeenCalledWith("https://support.ledger.com");
+    expect(openInApp).not.toHaveBeenCalled();
+  });
+
+  it("falls back to openExternal when no in-app opener is configured", () => {
+    const openExternal = jest.fn();
+    const openLink = renderHookWithProvider(() => useOpenLink(), { openExternal });
+
+    openLink("https://news.example.com/a", { inApp: true });
+
+    expect(openExternal).toHaveBeenCalledWith("https://news.example.com/a");
+  });
+
+  it("blocks unsafe URLs before opening in the app", () => {
+    const openExternal = jest.fn();
+    const openInApp = jest.fn();
+    const openLink = renderHookWithProvider(() => useOpenLink(), { openExternal, openInApp });
+
+    expect(() => openLink("http://ledger.com", { inApp: true })).toThrow("Blocked unsafe protocol");
+    expect(openInApp).not.toHaveBeenCalled();
+    expect(openExternal).not.toHaveBeenCalled();
+  });
+
   it("works without onLinkOpened", () => {
     const openExternal = jest.fn();
     const openLink = renderHookWithProvider(() => useOpenLink(), { openExternal });

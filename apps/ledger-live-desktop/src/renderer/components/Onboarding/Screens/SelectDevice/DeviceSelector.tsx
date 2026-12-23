@@ -12,22 +12,27 @@ const DeviceSelectContainer = styled(Flex).attrs({
   height: "100%",
 })``;
 
+const ALL_DEVICE_MODEL_IDS: ReadonlyArray<DeviceModelId> = [
+  DeviceModelId.stax,
+  DeviceModelId.europa,
+  DeviceModelId.apex,
+  DeviceModelId.nanoS,
+  DeviceModelId.nanoSP,
+  DeviceModelId.nanoX,
+];
+
 type DeviceSelectorProps = {
   onClick(deviceModelId: DeviceModelId): void;
+  deviceModelIds?: ReadonlyArray<DeviceModelId>;
 };
 
-export function DeviceSelector({ onClick }: DeviceSelectorProps) {
-  const allDevicesModelIds: DeviceModelId[] = [
-    DeviceModelId.stax,
-    DeviceModelId.europa,
-    DeviceModelId.apex,
-    DeviceModelId.nanoS,
-    DeviceModelId.nanoSP,
-    DeviceModelId.nanoX,
-  ];
+export function DeviceSelector({
+  onClick,
+  deviceModelIds = ALL_DEVICE_MODEL_IDS,
+}: Readonly<DeviceSelectorProps>) {
   return (
     <DeviceSelectContainer>
-      {allDevicesModelIds.map((deviceModelId, index, arr) => (
+      {deviceModelIds.map((deviceModelId, index, arr) => (
         <DeviceSelectorOption
           id={`device-${deviceModelId}`}
           key={deviceModelId}

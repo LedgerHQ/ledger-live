@@ -105,10 +105,13 @@ export function createInjector({
     device,
     storage,
     side,
+    onNotLoaded,
   }: {
     device: string;
     storage: StartingStorage;
     side: Side;
+    /** Called with the app still running when the first launch ends without loading the storage. */
+    onNotLoaded?: () => Promise<void>;
   }): Promise<void> {
     const written = withAccountsToResave(storage.entries);
     const check = { platform: P, device, written, accounts: storage.accounts };
@@ -118,9 +121,12 @@ export function createInjector({
     await P.launch(device);
     const launched = Date.now();
     await sleep(FIRST_LAUNCH_MS);
-    while (Date.now() - launched < FIRST_LAUNCH_MAX_MS && !(await hasLoaded(check))) {
+    let ready = await hasLoaded(check);
+    while (!ready && Date.now() - launched < FIRST_LAUNCH_MAX_MS) {
       await sleep(STORAGE_POLL_MS);
+      ready = await hasLoaded(check);
     }
+    if (!ready) await onNotLoaded?.();
     await P.stop(device);
     await checkSaved({ ...check, side, seconds: Math.round((Date.now() - launched) / 1000) });
   };

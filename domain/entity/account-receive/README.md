@@ -1,7 +1,7 @@
 # @domain/entity-account-receive
 
 > [!CAUTION]
-> **Status: UNSTABLE** — API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The `receive` kind: the address an account receives on, and how the device confirms it. Whether it may receive yet is [`account-gate`](../account-gate)'s.
 

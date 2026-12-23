@@ -1,5 +1,5 @@
 import { track } from "@shared/analytics";
-import type { Trustchain } from "@ledgerhq/ledger-key-ring-protocol/types";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import BigNumber from "bignumber.js";
 import { renderHook, waitFor, act } from "@tests/test-renderer";
 import { DeviceModelId } from "@ledgerhq/types-devices";
@@ -7,6 +7,7 @@ import { type Account, PostOnboardingActionId } from "@ledgerhq/types-live";
 import { usePostOnboardingHubState } from "@ledgerhq/live-common/postOnboarding/hooks/index";
 import { usePostOnboardingHubDrawer } from "LLM/features/PostOnboardingHubDrawer";
 import { useOnboardingWidgetViewModel } from "../useOnboardingWidgetViewModel";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 jest.mock("@ledgerhq/live-common/postOnboarding/hooks/index");
 jest.mock("LLM/features/PostOnboardingHubDrawer", () => ({
@@ -81,11 +82,11 @@ describe("useOnboardingWidgetViewModel", () => {
       postOnboardingInProgress: true,
     });
 
-    const minimalTrustchain = {
-      rootId: "test-root",
+    const minimalTrustchain = mockKeyRingTreeRecord({
+      rootId: KeyRingTreeIdSchema.parse("test-root"),
       walletSyncEncryptionKey: "",
       applicationPath: "",
-    } as Trustchain;
+    });
 
     const { result } = renderHook(() => useOnboardingWidgetViewModel(), {
       overrideInitialState: s => ({

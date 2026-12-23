@@ -2,13 +2,18 @@ import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 import { walletSyncUpdate } from "@domain/entity-wallet-sync";
 import {
   KeyRingMemberRemovedError,
+  KeyRingNetworkError,
   KeyRingNotAllowedError,
   KeyRingOutdatedError,
   type KeyRingSession,
   type KeyRingStream,
 } from "@features/platform-key-ring";
 import { fakeKeyRingClient } from "@features/platform-key-ring/testing";
+import type { KeyRingWatchLoopHandle } from "../cloudSync/keyRingWatchConfig";
 import {
+  attachLoop,
+  createLoopErrorContext,
+  handleLoopError,
   openWatchedStream,
   resetLedgerSyncState,
   shouldResetOnError,
@@ -106,5 +111,91 @@ describe("openWatchedStream", () => {
     const keyRing = fakeKeyRingClient({ getStream: () => null });
 
     expect(openWatchedStream(keyRing, session, true)).toBeNull();
+  });
+});
+
+function fakeLoop(): jest.Mocked<KeyRingWatchLoopHandle> {
+  return { onUserRefreshIntent: jest.fn(), unsubscribe: jest.fn() };
+}
+
+describe("createLoopErrorContext", () => {
+  it("starts with no loop and no stop requested", () => {
+    expect(createLoopErrorContext()).toEqual({ loop: undefined, stopRequested: false });
+  });
+});
+
+describe("handleLoopError", () => {
+  it.each([
+    ["not-allowed", new KeyRingNotAllowedError()],
+    ["member-removed", new KeyRingMemberRemovedError()],
+  ])("stops the loop, then resets, then reports a %s error", (_category, error) => {
+    const calls: string[] = [];
+    const context = createLoopErrorContext();
+    const loop = fakeLoop();
+    loop.unsubscribe.mockImplementation(() => calls.push("stop"));
+    attachLoop(context, loop);
+    const dispatch = jest.fn(() => calls.push("reset"));
+    const setWalletSyncError = jest.fn(() => calls.push("report"));
+
+    handleLoopError(context, dispatch, setWalletSyncError, error);
+
+    expect(calls).toEqual(["stop", "reset", "reset", "report"]);
+    expect(dispatch).toHaveBeenNthCalledWith(2, walletSyncUpdate({ data: null, version: 0 }));
+    expect(setWalletSyncError).toHaveBeenCalledWith(error);
+    expect(context.stopRequested).toBe(true);
+  });
+
+  it("only reports a network error", () => {
+    const context = createLoopErrorContext();
+    const loop = fakeLoop();
+    attachLoop(context, loop);
+    const dispatch = jest.fn();
+    const setWalletSyncError = jest.fn();
+    const error = new KeyRingNetworkError();
+
+    handleLoopError(context, dispatch, setWalletSyncError, error);
+
+    expect(loop.unsubscribe).not.toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(setWalletSyncError).toHaveBeenCalledWith(error);
+    expect(context.stopRequested).toBe(false);
+  });
+
+  it("reports a thrown value that is not an Error as an Error", () => {
+    const setWalletSyncError = jest.fn();
+    handleLoopError(createLoopErrorContext(), jest.fn(), setWalletSyncError, "boom");
+    expect(setWalletSyncError).toHaveBeenCalledWith(expect.objectContaining({ message: "boom" }));
+  });
+
+  it("resets without a loop yet and remembers to stop", () => {
+    const context = createLoopErrorContext();
+    const dispatch = jest.fn();
+
+    handleLoopError(context, dispatch, jest.fn(), new KeyRingNotAllowedError());
+
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(context).toEqual({ loop: undefined, stopRequested: true });
+  });
+});
+
+describe("attachLoop", () => {
+  it("keeps a loop running when no reset was requested", () => {
+    const context = createLoopErrorContext();
+    const loop = fakeLoop();
+
+    expect(attachLoop(context, loop)).toBe(loop);
+
+    expect(context.loop).toBe(loop);
+    expect(loop.unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it("stops at once a loop whose reset was requested while it started", () => {
+    const context = createLoopErrorContext();
+    handleLoopError(context, jest.fn(), jest.fn(), new KeyRingNotAllowedError());
+    const loop = fakeLoop();
+
+    expect(attachLoop(context, loop)).toBe(loop);
+
+    expect(loop.unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

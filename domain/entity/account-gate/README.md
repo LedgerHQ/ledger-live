@@ -1,7 +1,7 @@
 # @domain/entity-account-gate
 
 > [!CAUTION]
-> **Status: UNSTABLE** — API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 Two kinds: `accountGate`, what the account must do on chain before it transacts, and `assetGate`, what it must do before it holds one asset.
 

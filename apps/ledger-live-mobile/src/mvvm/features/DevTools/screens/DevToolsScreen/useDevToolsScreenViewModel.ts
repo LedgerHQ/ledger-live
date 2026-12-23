@@ -6,6 +6,7 @@ import type {
   NativeStackNavigationProp,
 } from "@react-navigation/native-stack";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
+import { getApp } from "@react-native-firebase/app";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getStackNavigationConfigV4 } from "LLM/components/Navigation";
 import {
@@ -69,7 +70,11 @@ export function useDevToolsScreenViewModel() {
   const navigation = useNavigation<BaseNavigation>();
   const tabNavigation = navigation.getParent(BASE_NAVIGATOR_ID) ?? navigation;
   const initialToolId = useRoute<DevToolsRoute>().params?.toolId;
-  const featureFlagsProps = useFeatureFlagsToolProps();
+  const baseFeatureFlagsProps = useFeatureFlagsToolProps();
+  const featureFlagsProps = useMemo(
+    () => ({ ...baseFeatureFlagsProps, firebaseProject: getApp().options.projectId }),
+    [baseFeatureFlagsProps],
+  );
 
   const onNavigateToPortfolio = useCallback(() => {
     tabNavigation.dispatch(
@@ -193,7 +198,7 @@ export function useDevToolsScreenViewModel() {
   const appTogglesToolProps = useAppTogglesTool();
   const { theme } = useTheme();
   const { bottom } = useSafeAreaInsets();
-  const { wire, wireState } = useDevToolsRelay();
+  const relay = useDevToolsRelay();
 
   const config: DevToolsConfig = useMemo(
     () => [
@@ -244,10 +249,12 @@ export function useDevToolsScreenViewModel() {
     config,
     initialToolId,
     screenOptions,
-    transport: wire.transport,
-    hubUrl: wireState.hubUrl,
-    setHubUrl: wire.setHubUrl,
-    role: wireState.role,
+    relayPanel: relay && {
+      transport: relay.wire.transport,
+      hubUrl: relay.wireState.hubUrl,
+      setHubUrl: relay.wire.setHubUrl,
+      role: relay.wireState.role,
+    },
     intentWalletSyncRun: intentWalletSync.run,
     onIntentWalletSyncRunCancelled: intentWalletSync.onRunCancelled,
   };

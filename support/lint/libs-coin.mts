@@ -26,6 +26,7 @@ export default defineConfig({
       "error",
       { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT], patterns: [COIN_MODULE_CREATE_API] },
     ],
+    "eslint/no-restricted-properties": "off",
     "eslint/no-unsafe-optional-chaining": "warn",
     "import/no-cycle": "error",
     "jest/no-focused-tests": "warn",
@@ -111,6 +112,15 @@ export default defineConfig({
     },
     {
       files: ["coin-celo/src/api/index.ts", "coin-celo/src/bridge/synchronisation.ts"],
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+      },
+    },
+    {
+      files: [
+        "coin-zcash/src/network/native/engine.native.ts",
+        "coin-zcash/src/network/native/engineLoader.ts",
+      ],
       rules: {
         "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
       },

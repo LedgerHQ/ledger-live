@@ -1,6 +1,10 @@
 import React from "react";
+import { keyRingTreeSet } from "@domain/entity-key-ring";
+import { mockKeyRingTreeRecord } from "@domain/entity-key-ring/schema.mock";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { createFakeOnboardingDmk } from "@features/platform-device-onboarding/testing";
 import { act, fireEvent, render, screen, withFlagOverrides, within } from "tests/testSetup";
+import { track, trackPage } from "@shared/analytics";
 import type { DeviceOnboardingQaFunnelProps } from "@features/flow-settings-debug/web";
 import {
   OnboardingStep,
@@ -8,12 +12,34 @@ import {
   type DeviceOnboardingSessionDevice,
 } from "@features/platform-device-onboarding";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
-import { recoverNewSeedTestIds, syncOfferTestIds } from "@features/flow-device-onboarding/testing";
+import {
+  recoverNewSeedTestIds,
+  recoverRestoreTestIds,
+  setupTestIds,
+  syncOfferTestIds,
+} from "@features/flow-device-onboarding/testing";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
 import type { FirmwareUpdateWithAppsRestore } from "LLD/features/DeviceOnboarding/hooks/useFirmwareUpdateWithAppsRestore";
+import { skipLedgerSyncDialogTestIds } from "../../components/SkipLedgerSyncDialog";
 import { DeviceOnboardingFunnel } from "./DeviceOnboardingFunnel";
 import { urls } from "~/config/urls";
+import { t } from "~/renderer/i18n/init";
 import { openURL } from "~/renderer/linking";
+import { NEVER, of, throwError } from "rxjs";
+import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
+import manager from "@ledgerhq/live-common/manager/index";
+import { deviceLanguageDialogTestIds } from "../../components/DeviceLanguageDialog";
+
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  track: jest.fn(),
+  trackPage: jest.fn(),
+}));
+
+jest.mock("@ledgerhq/live-common/hw/deviceAccess", () => ({
+  ...jest.requireActual("@ledgerhq/live-common/hw/deviceAccess"),
+  withDevice: jest.fn(),
+}));
 
 const mockNavigate = jest.fn();
 jest.mock("react-router", () => ({
@@ -41,6 +67,9 @@ const nanoSession: DeviceOnboardingSessionDevice = {
 
 type FakeRun = DeviceOnboardingQaFunnelProps["run"];
 
+// One actor for the whole test file: the funnel only starts over when the actor changes.
+const runActor = { current: {} };
+
 function fakeRun(overrides: Partial<FakeRun> = {}): FakeRun {
   return {
     state: "readingState",
@@ -50,6 +79,7 @@ function fakeRun(overrides: Partial<FakeRun> = {}): FakeRun {
     liveDevice: nanoX,
     status: "running",
     error: null,
+    actorRef: runActor,
     send: jest.fn(() => true),
     connect: jest.fn(),
     abortFirmwareReconnect: jest.fn(),
@@ -72,9 +102,13 @@ function funnelProps(run: FakeRun, overrides: Partial<DeviceOnboardingQaFunnelPr
   } satisfies DeviceOnboardingQaFunnelProps;
 }
 
-function renderFunnel(run: FakeRun, overrides: Partial<DeviceOnboardingQaFunnelProps> = {}) {
+function renderFunnel(
+  run: FakeRun,
+  overrides: Partial<DeviceOnboardingQaFunnelProps> = {},
+  initialState?: ReturnType<typeof withFlagOverrides>,
+) {
   const props = funnelProps(run, overrides);
-  const view = render(<DeviceOnboardingFunnel {...props} />);
+  const view = render(<DeviceOnboardingFunnel {...props} />, { initialState });
   const rerenderWith = (next: FakeRun) =>
     view.rerender(
       <DeviceOnboardingFunnel {...props} run={next} status={next.status} error={next.error} />,
@@ -82,10 +116,72 @@ function renderFunnel(run: FakeRun, overrides: Partial<DeviceOnboardingQaFunnelP
   return { props, rerenderWith };
 }
 
+function finishSetup(
+  seedPath: SeedPath,
+  {
+    applyExits = true,
+    recover = false,
+    detail = false,
+    offerLedgerSync = false,
+    connected = true,
+  } = {},
+) {
+  const context = {
+    onboardedOnEntry: false,
+    deviceModelId: DeviceModelId.NANO_X,
+    offerSync: false,
+  };
+  const run = fakeRun({
+    state: "deviceSetup.pin",
+    device: connected ? nanoSession : null,
+    context: context as FakeRun["context"],
+    snapshot: {
+      // The machine always holds the keys the unseeded funnel reads.
+      context: { ...context, seedPath, lastDeviceState: null, recoveryKeyBackupOpen: false },
+    } as FakeRun["snapshot"],
+  });
+  const onDismissFunnel = jest.fn();
+  const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry: false });
+  const { rerender, store } = render(<DeviceOnboardingFunnel {...props} />, {
+    initialState: {
+      ...withFlagOverrides({
+        protectServicesDesktop: { enabled: recover },
+        recoverDetailedDrawerOnboarding: { enabled: detail },
+        deviceOnboarding: { enabled: true, params: { recover, offerLedgerSync } },
+      }),
+      settings: { hasCompletedOnboarding: false, hasBeenUpsoldRecover: false },
+    },
+  });
+  expect(screen.getByTestId("device-onboarding-setup")).toBeVisible();
+  rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "done" }} />);
+  return { store, onDismissFunnel };
+}
+
+const doneEvents = () =>
+  jest.mocked(track).mock.calls.filter(([event]) => event === "onboarding_done");
+const restorePages = () =>
+  jest
+    .mocked(trackPage)
+    .mock.calls.map(([page]) => page.category)
+    .filter(page => page?.startsWith("Restore - "));
+const explore = () =>
+  screen.getByRole("button", { name: t("deviceOnboarding.karaoke.success.cta") });
+const advancePhrase = () => act(() => void jest.advanceTimersByTime(2200));
+
+function advanceRecoverPitch() {
+  advancePhrase();
+  advancePhrase();
+  advancePhrase();
+}
+
 describe("DeviceOnboardingFunnel", () => {
   beforeEach(() => {
     jest.mocked(openURL).mockClear();
     mockNavigate.mockClear();
+    jest
+      .mocked(withDevice)
+      .mockImplementation(() => () => throwError(() => new Error("device unreadable")));
+    jest.spyOn(manager, "getAvailableLanguagesDevice").mockResolvedValue(["english", "french"]);
   });
 
   describe("locked device", () => {
@@ -237,6 +333,178 @@ describe("DeviceOnboardingFunnel", () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+  });
+
+  describe("unseeded completion", () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.mocked(track).mockClear();
+      jest.mocked(trackPage).mockClear();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      [SeedPath.NewSeed, t("deviceOnboarding.karaoke.success.walletReady"), "new_seed"],
+      [SeedPath.RestorePhrase, t("deviceOnboarding.karaoke.success.timeToExplore"), "restore_seed"],
+    ] as const)(
+      "should finish %s only once on Explore now",
+      (seedPath, lastPhrase, seedConfiguration) => {
+        const { store } = finishSetup(seedPath);
+        advancePhrase();
+        expect(screen.getByText(lastPhrase)).toBeVisible();
+        expect(screen.queryByRole("button", { name: t("common.close") })).toBeNull();
+        expect(doneEvents()).toHaveLength(0);
+        expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+
+        fireEvent.click(explore());
+        fireEvent.click(explore());
+
+        expect(doneEvents()).toEqual([
+          ["onboarding_done", expect.objectContaining({ seedConfiguration })],
+        ]);
+        expect(store.getState().settings).toMatchObject({
+          hasCompletedOnboarding: true,
+          lastOnboardedDevice: nanoX,
+          hasBeenUpsoldRecover: false,
+        });
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
+        expect(mockNavigate).toHaveBeenCalledWith("/");
+      },
+    );
+
+    it("tracks the Sync page and close button when the user skips Sync", () => {
+      finishSetup(SeedPath.NewSeed, { offerLedgerSync: true });
+      const props = { platform: "lld", seedConfiguration: "new_seed" };
+      expect(jest.mocked(trackPage).mock.calls.map(([page]) => page)).toContainEqual(
+        expect.objectContaining({ category: "Ledger Sync", props: expect.objectContaining(props) }),
+      );
+
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      expect(track).toHaveBeenCalledWith(
+        "button_clicked",
+        expect.objectContaining({ ...props, button: "close" }),
+      );
+      advancePhrase();
+      fireEvent.click(explore());
+      expect(doneEvents()[0][1]).toMatchObject({
+        ledger_sync_eligibility: "yes",
+        ledger_sync_done: "no",
+      });
+    });
+
+    it("uses the desktop Sync offer for every milestone even when the machine offer is off", () => {
+      const { store } = finishSetup(SeedPath.NewSeed, { offerLedgerSync: true });
+      const eligible = expect.objectContaining({ ledger_sync_eligibility: "yes" });
+      expect(track).toHaveBeenCalledWith("onboarding_started", eligible);
+      expect(track).toHaveBeenCalledWith("onboarding_device_setup_finished", eligible);
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+
+      act(() => {
+        store.dispatch(keyRingTreeSet(mockKeyRingTreeRecord()));
+      });
+      fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+      advancePhrase();
+      fireEvent.click(explore());
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "yes", ledger_sync_done: "yes" }),
+        ],
+      ]);
+    });
+
+    it("reports no Sync offer when the device is missing at the end of setup", () => {
+      finishSetup(SeedPath.RestorePhrase, { offerLedgerSync: true, connected: false });
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+      advancePhrase();
+      fireEvent.click(explore());
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+        ],
+      ]);
+    });
+
+    it("reports no Sync offer when the user leaves for Recover", () => {
+      finishSetup(SeedPath.NewSeed, { recover: true, offerLedgerSync: true });
+      advanceRecoverPitch();
+      fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.protect));
+
+      expect(doneEvents()).toEqual([
+        [
+          "onboarding_done",
+          expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+        ],
+      ]);
+    });
+
+    it("should remember the Recover pitch when skipping it before new seed success", () => {
+      const { store } = finishSetup(SeedPath.NewSeed, { recover: true });
+      advanceRecoverPitch();
+      fireEvent.click(
+        screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.skip") }),
+      );
+      expect(screen.getByText(t("deviceOnboarding.karaoke.success.ready"))).toBeVisible();
+      expect(doneEvents()).toHaveLength(0);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+
+      advancePhrase();
+      fireEvent.click(explore());
+
+      expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
+      expect(doneEvents()).toHaveLength(1);
+    });
+
+    it.each([
+      { action: "Protect", detail: false },
+      { action: "Remind me later", detail: true },
+    ])("should not apply $action in a QA run without exits", ({ detail }) => {
+      const { store, onDismissFunnel } = finishSetup(SeedPath.NewSeed, {
+        applyExits: false,
+        recover: true,
+        detail,
+      });
+      const before = store.getState();
+      advanceRecoverPitch();
+      fireEvent.click(
+        screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
+      );
+      if (detail) {
+        fireEvent.click(
+          screen.getByRole("button", {
+            name: t("deviceOnboarding.karaoke.recover.sheet.remindLater"),
+          }),
+        );
+        advancePhrase();
+        fireEvent.click(explore());
+      }
+
+      expect(onDismissFunnel).toHaveBeenCalledTimes(1);
+      expect(store.getState().settings).toEqual(before.settings);
+      expect(store.getState().postOnboarding).toEqual(before.postOnboarding);
+      expect(track).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("should dismiss a QA restore without applying exits or showing the new seed pitch", () => {
+      const { store, onDismissFunnel } = finishSetup(SeedPath.RestorePhrase, {
+        applyExits: false,
+        recover: true,
+      });
+      advancePhrase();
+      fireEvent.click(explore());
+
+      expect(onDismissFunnel).toHaveBeenCalledTimes(1);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(doneEvents()).toHaveLength(0);
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
   });
 
@@ -460,12 +728,9 @@ describe("DeviceOnboardingFunnel", () => {
       return <DeviceOnboardingFunnel {...funnelProps(run, { error })} host={host} />;
     }
 
-    it("shows the reconnect error and the retry instead of the checks while the device is not back", () => {
+    it("shows the retry instead of the checks while the device is not back", () => {
       render(hostFunnelElement(updateFlow(), nanoSession, "Unable to reconnect to the device"));
 
-      expect(screen.getByTestId("device-onboarding-qa-error")).toHaveTextContent(
-        "Unable to reconnect to the device",
-      );
       expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
     });
 
@@ -564,6 +829,52 @@ describe("DeviceOnboardingFunnel", () => {
     });
   });
 
+  describe("unseeded reconnect during the setup (LIVE-44144)", () => {
+    const setupContext = {
+      onboardedOnEntry: false,
+      deviceModelId: DeviceModelId.NANO_X,
+      firmwareVersion: "2.8.2",
+      currentSetupStep: OnboardingStep.NewDevice,
+      lastDeviceState: null,
+      recoveryKeyBackupOpen: false,
+    } as unknown as FakeRun["context"];
+    const setupSnapshot = (isOnboarded: boolean) =>
+      ({
+        context: {
+          onboardedOnEntry: false,
+          deviceModelId: DeviceModelId.NANO_X,
+          firmwareVersion: "2.8.2",
+          isOnboarded,
+          genuineVerdict: null,
+          firmware: null,
+        },
+      }) as unknown as FakeRun["snapshot"];
+
+    it("should keep the security step while a reconnect after setup re-runs the checks", () => {
+      const { rerenderWith } = renderFunnel(
+        fakeRun({
+          state: "deviceSetup.newSeed",
+          context: setupContext,
+          snapshot: setupSnapshot(false),
+        }),
+      );
+      expect(screen.getByText("Security setup")).toBeInTheDocument();
+
+      for (const state of [
+        "awaitingSession",
+        "readingState",
+        "routing",
+        "checks.genuineCheck.running",
+        "checks.checksSucceeded",
+        "deviceSetup.waiting",
+      ]) {
+        rerenderWith(fakeRun({ state, context: setupContext, snapshot: setupSnapshot(true) }));
+        expect(screen.getByText("Security setup")).toBeInTheDocument();
+        expect(screen.queryByText("Ledger Genuine Check")).toBeNull();
+      }
+    });
+  });
+
   describe("unseeded device", () => {
     const unseededContext = { onboardedOnEntry: false } as FakeRun["context"];
 
@@ -572,6 +883,109 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it.each(["nanoX", "nanoSP"])("should skip the language check for %s", modelId => {
+      jest.mocked(withDevice).mockClear();
+      renderFunnel(
+        fakeRun({
+          state: "awaitingStart",
+          context: unseededContext,
+          liveDevice: { ...nanoX, modelId },
+        }),
+      );
+
+      expect(withDevice).not.toHaveBeenCalled();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+    });
+
+    it.each(["stax", "europa", "apex"])(
+      "should hold the intro during the language check for %s",
+      modelId => {
+        jest.mocked(withDevice).mockImplementation(() => () => NEVER);
+
+        renderFunnel(
+          fakeRun({
+            state: "awaitingStart",
+            context: unseededContext,
+            liveDevice: { deviceId: "usb-id", modelId, wired: true },
+          }),
+        );
+
+        expect(withDevice).toHaveBeenCalledWith("usb-id");
+        expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+      },
+    );
+
+    it("checks the language again for a new actor on the same USB port", async () => {
+      jest
+        .mocked(withDevice)
+        .mockClear()
+        .mockReturnValue((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+      fireEvent.click(await screen.findByTestId(deviceLanguageDialogTestIds.dontChange));
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "awaitingSession" }} />);
+      const nextRun = { ...run, actorRef: { current: {} } } as FakeRun;
+      rerender(<DeviceOnboardingFunnel {...props} run={nextRun} />);
+      expect(await screen.findByTestId(deviceLanguageDialogTestIds.dialog)).toBeVisible();
+      expect(withDevice).toHaveBeenCalledTimes(2);
+      expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+    });
+
+    it("should show the intro, not the offer, when the device drops after the install started", async () => {
+      jest
+        .mocked(withDevice)
+        .mockReturnValueOnce((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+      fireEvent.click(await screen.findByTestId(deviceLanguageDialogTestIds.change));
+
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "awaitingSession" }} />);
+      rerender(<DeviceOnboardingFunnel {...props} />);
+      expect(screen.queryByTestId(deviceLanguageDialogTestIds.dialog)).toBeNull();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+    });
+
+    it("offers French before the intro and does not ask again after unlock", async () => {
+      jest
+        .mocked(withDevice)
+        .mockReturnValueOnce((() => of({ languageId: 0 })) as ReturnType<typeof withDevice>);
+      const run = fakeRun({
+        state: "awaitingStart",
+        context: unseededContext,
+        liveDevice: { deviceId: "usb-id", modelId: "stax", wired: true },
+      });
+      const props = funnelProps(run);
+      const { rerender } = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: { settingsLanguage: { language: "fr" } },
+      });
+
+      const skip = await screen.findByTestId(deviceLanguageDialogTestIds.dontChange);
+      expect(screen.queryByTestId("device-onboarding-karaoke")).toBeNull();
+      fireEvent.click(skip);
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
+
+      rerender(<DeviceOnboardingFunnel {...props} run={{ ...run, state: "deviceLocked" }} />);
+      rerender(<DeviceOnboardingFunnel {...props} />);
+      expect(screen.queryByTestId(deviceLanguageDialogTestIds.dialog)).toBeNull();
+      expect(screen.getByTestId("device-onboarding-karaoke")).toBeVisible();
     });
 
     it("should offer Retry instead of the retained intro when the device drops during the intro", () => {
@@ -692,7 +1106,7 @@ describe("DeviceOnboardingFunnel", () => {
         function showRecoverPitch() {
           const rerender = renderCompletedSetup(SeedPath.NewSeed);
           expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
-          for (let i = 0; i < 3; i++) act(() => void jest.advanceTimersByTime(2200));
+          advanceRecoverPitch();
           return rerender;
         }
 
@@ -701,6 +1115,9 @@ describe("DeviceOnboardingFunnel", () => {
           fireEvent.click(screen.getByTestId(recoverNewSeedTestIds.skip));
           expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
           expect(screen.queryByTestId(recoverNewSeedTestIds.screen)).toBeNull();
+          expect(screen.queryByText(t("deviceOnboarding.karaoke.success.ready"))).toBeNull();
+          fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+          expect(screen.getByText(t("deviceOnboarding.karaoke.success.ready"))).toBeVisible();
         });
 
         it("should show Sync after deferring Recover", () => {
@@ -729,12 +1146,15 @@ describe("DeviceOnboardingFunnel", () => {
         renderCompletedSetup(SeedPath.RestorePhrase);
         expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
         expect(screen.queryByTestId(recoverNewSeedTestIds.screen)).toBeNull();
+        fireEvent.click(screen.getByTestId(syncOfferTestIds.quit));
+        expect(screen.getByText(t("deviceOnboarding.karaoke.success.allSet"))).toBeVisible();
       });
 
       it("should offer Ledger Sync over the funnel once an unseeded setup is done", () => {
         renderDone();
 
         expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+        expect(screen.getByTestId(syncOfferTestIds.glow)).toBeInTheDocument();
       });
 
       it("should leave no funnel control reachable while the offer is open", () => {
@@ -826,13 +1246,106 @@ describe("DeviceOnboardingFunnel", () => {
     });
   });
 
+  describe("seeded Ledger Sync offer", () => {
+    const seededContext = { onboardedOnEntry: true } as FakeRun["context"];
+
+    function renderOffer({
+      applyExits = true,
+      device = nanoSession,
+      state = "syncOffer",
+    }: { applyExits?: boolean; device?: FakeRun["device"]; state?: string } = {}) {
+      const props = funnelProps(fakeRun({ state, context: seededContext, device }), {
+        applyExits,
+        wasReadOnlyAtEntry: false,
+      });
+      const view = render(<DeviceOnboardingFunnel {...props} />, {
+        initialState: {
+          ...withFlagOverrides({ deviceOnboarding: { enabled: true, params: {} } }),
+          settings: { hasCompletedOnboarding: false },
+        },
+      });
+      return { ...view, props };
+    }
+
+    it("should offer Ledger Sync once the machine reaches its sync offer", () => {
+      renderOffer();
+
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should show the seeded offer without the glow of the unseeded one", () => {
+      renderOffer();
+
+      expect(screen.queryByTestId(syncOfferTestIds.glow)).toBeNull();
+    });
+
+    it("should not offer Ledger Sync while the checks run", () => {
+      renderOffer({ state: "checks.checksIdle" });
+
+      expect(screen.queryByTestId(syncOfferTestIds.screen)).toBeNull();
+    });
+
+    it("should complete onboarding when the user closes the offer", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+      expect(mockNavigate).toHaveBeenCalledWith("/");
+    });
+
+    it("should complete onboarding when the user confirms skipping", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.skip));
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      await user.click(await screen.findByTestId(skipLedgerSyncDialogTestIds.confirm));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep the offer when the user goes back from the skip confirmation", async () => {
+      const { user, store } = renderOffer();
+
+      await user.click(screen.getByTestId(syncOfferTestIds.skip));
+      await user.click(await screen.findByTestId(skipLedgerSyncDialogTestIds.goBack));
+
+      expect(screen.getByTestId(syncOfferTestIds.screen)).toBeVisible();
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("should still let the user skip when the device dropped during the offer", async () => {
+      const { user, store } = renderOffer({ device: null });
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
+    });
+
+    it("should only dismiss the funnel, and save nothing, when exits are not applied", async () => {
+      const { user, store, props } = renderOffer({ applyExits: false });
+
+      await user.click(screen.getByTestId(syncOfferTestIds.quit));
+
+      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+  });
+
   describe("unseeded Nano held back until seeded", () => {
     // The host reads the hold from the machine snapshot, so both the run and the snapshot carry the
     // unseeded Nano's firmware and entry state.
+    // The machine always holds the keys the unseeded funnel reads on every state.
     const unseededNano = {
       onboardedOnEntry: false,
       firmwareVersion: "2.4.0",
       deviceModelId: "nanoX",
+      lastDeviceState: null,
+      recoveryKeyBackupOpen: false,
     };
     const heldBackContext = unseededNano as unknown as FakeRun["context"];
     const heldBackSnapshot = {
@@ -1091,6 +1604,8 @@ describe("DeviceOnboardingFunnel", () => {
         onboardedOnEntry: false,
         firmwareVersion: "2.8.2",
         deviceModelId: "nanoX",
+        lastDeviceState: null,
+        recoveryKeyBackupOpen: false,
       };
       renderFunnel(
         fakeRun({
@@ -1133,6 +1648,158 @@ describe("DeviceOnboardingFunnel", () => {
 
       expect(run.connect).toHaveBeenCalledTimes(1);
       expect(run.connect).toHaveBeenCalledWith();
+    });
+  });
+
+  describe("Recover restore", () => {
+    const restoreContext = { onboardedOnEntry: false, deviceModelId: DeviceModelId.NANO_X };
+    const recoverEnabled = withFlagOverrides({
+      protectServicesDesktop: { enabled: true, params: { protectId: "protect-prod" } },
+    });
+    const restoreRun = (overrides: Partial<FakeRun> = {}) => {
+      const dmk = Object.assign(createFakeOnboardingDmk().dmk, {
+        listConnectedDevices: () => [
+          { sessionId: "other-session", id: "other-id", modelId: DeviceModelId.NANO_X },
+          { sessionId: nanoSession.sessionId, id: "replugged-id", modelId: DeviceModelId.NANO_X },
+        ],
+      });
+      const context = {
+        ...restoreContext,
+        currentSetupStep:
+          overrides.state === "deviceSetup.restoreChoice"
+            ? OnboardingStep.SetupChoiceRestore
+            : OnboardingStep.RecoverRestore,
+      };
+      return fakeRun({
+        state: "deviceSetup.restoreRecover",
+        context: context as FakeRun["context"],
+        snapshot: {
+          context: {
+            ...context,
+            dmk,
+            sessionId: nanoSession.sessionId,
+            seedPath: SeedPath.Recover,
+            lastDeviceState: null,
+          },
+        } as FakeRun["snapshot"],
+        device: nanoSession,
+        ...overrides,
+      });
+    };
+
+    beforeEach(() => {
+      jest.mocked(trackPage).mockClear();
+    });
+
+    it("should show the Recover restore screen on the restore step of an unseeded device", () => {
+      renderFunnel(restoreRun(), {}, recoverEnabled);
+
+      expect(screen.getByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+      expect(screen.queryByTestId(setupTestIds.screen)).toBeNull();
+    });
+
+    it("should open Recover with the current USB id after replug", () => {
+      renderFunnel(restoreRun(), { applyExits: true }, recoverEnabled);
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+
+      expect(mockNavigate).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/recover\/protect-prod\?/),
+        { state: { deviceId: "replugged-id", restoreDeviceModelId: nanoX.modelId } },
+      );
+    });
+
+    it("should dismiss the QA funnel without navigating when applyExits is off", () => {
+      const onDismissFunnel = jest.fn();
+      const { props } = renderFunnel(
+        restoreRun(),
+        { applyExits: false, onDismissFunnel },
+        recoverEnabled,
+      );
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+
+      expect(onDismissFunnel).toHaveBeenCalledTimes(1);
+      expect(props.onClose).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("should fall back to onClose when the QA funnel has no dismissal handler", () => {
+      const { props } = renderFunnel(restoreRun(), { applyExits: false }, recoverEnabled);
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+
+      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("should not open Recover with the last known device after losing the session", () => {
+      const { rerenderWith } = renderFunnel(restoreRun(), { applyExits: true }, recoverEnabled);
+      rerenderWith(restoreRun({ device: null }));
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.continue));
+
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("should show the restore choice on Close, without quitting", () => {
+      const run = restoreRun();
+      renderFunnel(run, {}, recoverEnabled);
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.close));
+
+      expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
+      expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
+      expect(run.send).not.toHaveBeenCalledWith({ type: "QUIT" });
+    });
+
+    it.each(["deviceLocked", "awaitingSession"])(
+      "should keep Recover closed after %s until the device selects it again",
+      state => {
+        const run = restoreRun();
+        const { rerenderWith } = renderFunnel(run, {}, recoverEnabled);
+        fireEvent.click(screen.getByTestId(recoverRestoreTestIds.close));
+
+        rerenderWith({ ...run, state, device: state === "awaitingSession" ? null : nanoSession });
+        rerenderWith({ ...run, state: "readingState" });
+        if (state === "awaitingSession") rerenderWith({ ...run, state: "checks.checksIdle" });
+        rerenderWith({ ...run, state: "deviceSetup.waiting" });
+        rerenderWith(run);
+
+        expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
+        expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
+
+        rerenderWith(restoreRun({ state: "deviceSetup.restoreChoice" }));
+        rerenderWith(run);
+        expect(screen.getByTestId(recoverRestoreTestIds.screen)).toBeVisible();
+      },
+    );
+
+    it("should track Recover on entry and the restore choice on Close", () => {
+      renderFunnel(restoreRun(), { applyExits: true }, recoverEnabled);
+      expect(restorePages()).toEqual(["Restore - Ledger Recover"]);
+
+      fireEvent.click(screen.getByTestId(recoverRestoreTestIds.close));
+
+      expect(restorePages()).toEqual(["Restore - Ledger Recover", "Restore - choice of setup"]);
+    });
+
+    it("should skip the Recover restore screen when the Recover service is off", () => {
+      renderFunnel(restoreRun(), { applyExits: true });
+
+      expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
+      expect(screen.getByTestId(setupTestIds.screen)).toBeVisible();
+      expect(restorePages()).toEqual(["Restore - choice of setup"]);
+    });
+
+    it("should not show the Recover restore screen on a seeded device", () => {
+      renderFunnel(
+        restoreRun({ context: { onboardedOnEntry: true } as FakeRun["context"] }),
+        {},
+        recoverEnabled,
+      );
+
+      expect(screen.queryByTestId(recoverRestoreTestIds.screen)).toBeNull();
     });
   });
 });

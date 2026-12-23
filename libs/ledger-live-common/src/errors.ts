@@ -1125,3 +1125,17 @@ export class PlatformAPIPermissionDenied extends Error {
     super(`Permission denied for method ${method}`);
   }
 }
+
+export class BinaryMessageNotSupported extends Error {
+  override name = "BinaryMessageNotSupported";
+  constructor(message?: string) {
+    super(message || "BinaryMessageNotSupported");
+  }
+}
+
+export class InconsistentEip191Message extends Error {
+  override name = "InconsistentEip191Message";
+  constructor(message?: string) {
+    super(message || "InconsistentEip191Message");
+  }
+}

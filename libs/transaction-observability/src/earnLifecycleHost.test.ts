@@ -136,13 +136,14 @@ describe("earn live app lifecycle", () => {
 
   const intent: LogEvent = { status: "intent", stage: TransactionStage.Sign, ...common };
   const success: LogEvent = { status: "success", stage: TransactionStage.Broadcast, ...common };
-  const teardownAbandon = (network = "ethereum") => ({
+  const teardownAbandon = (network = "ethereum", manifestId = "earn") => ({
     url: "https://earn.example.test/v1/tx/lifecycle",
     body: expect.objectContaining({
       event: "tx_terminal",
       outcome: "failure",
       failure_class: "abandoned",
       path: "earn",
+      manifest_id: manifestId,
       network,
     }),
   });
@@ -214,7 +215,7 @@ describe("earn live app lifecycle", () => {
     emitTransactionEvent({ ...intent, manifestId: "earn-canary" });
     close?.();
 
-    expect(await lifecycle.received()).toEqual([teardownAbandon()]);
+    expect(await lifecycle.received()).toEqual([teardownAbandon("ethereum", "earn-canary")]);
   });
 
   it("leaves a device refusal to the live app and closes the attempt", async () => {

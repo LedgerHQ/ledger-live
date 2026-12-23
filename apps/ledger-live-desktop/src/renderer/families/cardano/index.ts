@@ -1,15 +1,19 @@
 import AccountBodyHeader from "./AccountBodyHeader";
+import AccountDialogs from "./AccountDialogs";
 import AccountDetailDelegations from "./AccountDetailDelegations";
 import AccountDetailBalanceSummary from "./AccountDetailBalanceSummary";
 import sendRecipientFields from "./SendRecipientFields";
 import AccountBalanceSummaryFooter from "./AccountBalanceSummaryFooter";
 import accountHeaderManageActions from "./AccountHeaderManageActions";
 import { receiveAddressConfig } from "./receiveAddressConfig";
+import operationDetails from "./operationDetails";
 import { CardanoFamily } from "./types";
 
 const family: CardanoFamily = {
+  operationDetails,
   AccountBodyHeader,
   AccountDetailDelegations,
+  AccountDialog: AccountDialogs,
   AccountDetailBalanceSummary,
   sendRecipientFields,
   AccountBalanceSummaryFooter,

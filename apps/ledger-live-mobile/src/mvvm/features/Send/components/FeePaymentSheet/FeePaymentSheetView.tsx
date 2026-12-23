@@ -34,7 +34,7 @@ export function FeePaymentSheetView({
     <Box testID="send-fee-payment-options" lx={{ gap: "s24" }}>
       <BottomSheetHeader density="expanded" title={title} />
       <Text typography="body2" lx={{ color: "muted" }} testID="send-fee-payment-disclaimer">
-        {disclaimer}{" "}
+        {disclaimer ? `${disclaimer} ` : null}
         <Link
           appearance="accent"
           size="sm"
