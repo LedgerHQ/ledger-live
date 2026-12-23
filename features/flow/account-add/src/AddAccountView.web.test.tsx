@@ -6,18 +6,25 @@ import type { AddAccountViewProps } from "./AddAccountView.types";
 
 const selectedRow = {
   accountUUID: "selected" as AccountUUID,
-  title: "0",
-  detail: "a",
+  name: "Ethereum 1",
+  address: "0xC5...C0D8",
+  amount: "0.118 ETH",
+  countervalue: "$5,969.83",
   selected: true,
 };
-const otherRow = { accountUUID: "other" as AccountUUID, title: "1", detail: "b", selected: false };
+const otherRow = { accountUUID: "other" as AccountUUID, name: "Ethereum 2", selected: false };
+const networkIcon = { ledgerId: "ethereum", ticker: "ETH" };
 
 function viewProps(overrides: Partial<AddAccountViewProps> = {}): AddAccountViewProps {
   return {
     visible: true,
     scanning: null,
     title: "Accounts",
-    rows: [selectedRow, otherRow],
+    sections: [
+      { id: "used" as const, title: "We found 1 account", rows: [selectedRow] },
+      { id: "new" as const, title: "New account", rows: [otherRow] },
+    ],
+    networkIcon,
     continueLabel: "Continue",
     canContinue: true,
     busy: false,
@@ -29,8 +36,14 @@ function viewProps(overrides: Partial<AddAccountViewProps> = {}): AddAccountView
 
 const scanningProps = (onStop = jest.fn()) => ({
   title: "Checking the blockchain",
-  foundText: "1 account found",
-  rows: [{ accountUUID: "found" as AccountUUID, title: "Account 1", detail: "New" }],
+  sections: [
+    {
+      id: "used" as const,
+      title: "1 account found",
+      rows: [{ accountUUID: "found" as AccountUUID, name: "Account 1" }],
+    },
+  ],
+  networkIcon,
   stopLabel: "Stop scanning",
   onStop,
 });
@@ -49,6 +62,32 @@ describe("the add account selection view", () => {
     render(<AddAccountView {...viewProps({ canContinue: false })} />);
 
     expect(screen.getByTestId("add-account-continue")).toHaveProperty("disabled", true);
+  });
+
+  it("should show the name, address and amounts of each account under its section", () => {
+    render(<AddAccountView {...viewProps()} />);
+
+    expect(screen.getByText("We found 1 account")).toBeTruthy();
+    expect(screen.getByText("New account")).toBeTruthy();
+    expect(screen.getByText("Ethereum 1")).toBeTruthy();
+    expect(screen.getByText("0xC5...C0D8")).toBeTruthy();
+    expect(screen.getByText("0.118 ETH")).toBeTruthy();
+    expect(screen.getByText("$5,969.83")).toBeTruthy();
+  });
+
+  it("should keep a row mounted when the count in its section title changes", () => {
+    const props = viewProps();
+    const { rerender } = render(<AddAccountView {...props} />);
+    const row = screen.getByTestId("add-account-row-selected");
+
+    rerender(
+      <AddAccountView
+        {...props}
+        sections={[{ id: "used", title: "We found 2 accounts", rows: [selectedRow, otherRow] }]}
+      />,
+    );
+
+    expect(screen.getByTestId("add-account-row-selected")).toBe(row);
   });
 
   it("should toggle a row when it is pressed", () => {

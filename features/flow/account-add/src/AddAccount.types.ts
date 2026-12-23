@@ -21,6 +21,15 @@ export type { CannotAddReason, SelectedDiscoveredAccount };
 
 export type AddAccountContinueVariant = "share-view-key";
 
+/** `balance` is in the currency's smallest unit. */
+export type AddAccountReading = Readonly<{ address: string; balance: string }>;
+
+export type AddAccountFigures = Readonly<{
+  address: string;
+  amount: string;
+  countervalue?: string;
+}>;
+
 /** What `add` reports when it did not add every account it was given, e.g. a family modal adds them later. */
 export type AddAccountResult = Readonly<{ added: number }>;
 
@@ -53,8 +62,12 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly scanRules?: () => ScanRules;
-  /** Reads the balance of a found account the wallet does not hold yet; the signal aborts when the flow closes. A row stays hidden until its read ends, and Confirm waits for the selected rows. */
-  readonly readBalance?: (descriptor: AccountDescriptor, signal: AbortSignal) => Promise<string>;
+  /** Reads a found account the wallet does not hold yet; the signal aborts when the flow closes. A row stays hidden until its read ends, and Confirm waits for the selected rows. */
+  readonly readAccount?: (
+    descriptor: AccountDescriptor,
+    signal: AbortSignal,
+  ) => Promise<AddAccountReading>;
+  readonly formatAccount?: (reading: AddAccountReading) => AddAccountFigures;
   readonly device?: AddAccountDevice;
   readonly toDevice?: (connection: DeviceConnectionResult) => ConnectedAddAccountDevice;
   readonly isToken?: boolean;

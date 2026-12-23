@@ -10958,6 +10958,9 @@ importers:
       '@domain/entity-account-existence':
         specifier: workspace:*
         version: link:../../../domain/entity/account-existence
+      '@domain/entity-account-name':
+        specifier: workspace:*
+        version: link:../../../domain/entity/account-name
       '@domain/entity-currency-crypto':
         specifier: workspace:*
         version: link:../../../domain/entity/currency-crypto
@@ -10979,6 +10982,9 @@ importers:
       '@features/platform-intent-scan-accounts':
         specifier: workspace:*
         version: link:../../platform/intent-scan-accounts
+      '@ledgerhq/crypto-icons':
+        specifier: 'catalog:'
+        version: 2.0.8(8b1abfa1ce00ce606f5d0934e7afbb4e)
       '@ledgerhq/lumen-ui-react':
         specifier: 'catalog:'
         version: 0.1.81(@base-ui/react@1.8.0(@types/react@19.2.17)(date-fns@2.30.0)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@ledgerhq/lumen-design-core@0.1.40(tailwindcss@4.2.2))(@radix-ui/react-dialog@1.1.15(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@radix-ui/react-slot@1.2.4(@types/react@19.2.17)(react@19.2.3))(@radix-ui/react-tooltip@1.2.8(@types/react-dom@19.2.7(@types/react@19.2.17))(@types/react@19.2.17)(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(@tanstack/react-table@8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3))(class-variance-authority@0.7.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)(tailwindcss@4.2.2)

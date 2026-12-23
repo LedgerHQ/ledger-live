@@ -1,5 +1,6 @@
 import type { AccountUUID } from "@domain/entity-account";
 import type { AccountExistence } from "@domain/entity-account-existence";
+import { getDefaultAccountNameForCurrencyIndex } from "@domain/entity-account-name";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { derivationFromPath } from "@domain/entity-derivation-mode";
 import type { AccountCandidate } from "@features/platform-account-discovery";
@@ -93,8 +94,14 @@ export function selectedFound<Descriptor>(
   return journey.found.filter(account => journey.selected.has(account.accountUUID));
 }
 
-export function foundRowTitle(currency: CryptoCurrency, candidate: AccountCandidate): string {
+export function foundAccountName(
+  currency: CryptoCurrency,
+  candidate: AccountCandidate,
+): { readonly name: string; readonly tag?: string } {
   const derivation = derivationFromPath(currency, candidate.accountPath);
   const index = derivation?.index ?? candidate.index;
-  return derivation?.tag ? `${index} · ${derivation.tag}` : `${index}`;
+  return {
+    name: getDefaultAccountNameForCurrencyIndex({ currency, index }),
+    tag: derivation?.tag ?? undefined,
+  };
 }
