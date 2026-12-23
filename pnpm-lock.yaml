@@ -24879,9 +24879,6 @@ importers:
       '@shared/auth':
         specifier: workspace:^
         version: link:../../shared/auth
-      '@solana/web3.js':
-        specifier: 'catalog:'
-        version: 1.99.0(bufferutil@4.1.0)(encoding@0.1.13)(typescript@7.1.2)(utf-8-validate@6.0.6)
       '@swc/core':
         specifier: 'catalog:'
         version: 1.15.11(@swc/helpers@0.5.23)
