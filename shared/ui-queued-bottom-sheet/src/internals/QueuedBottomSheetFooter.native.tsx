@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const FOOTER_BOTTOM_SPACING = 16;
 const FOOTER_POSITION_SAMPLE_FRAMES = 20;
+const ANDROID_EDGE_TO_EDGE_ENFORCED_API_LEVEL = 35;
 
 type QueuedBottomSheetFooterProps = Readonly<{
   children: React.ReactNode;
@@ -26,7 +27,7 @@ export function QueuedBottomSheetFooter({
   const { bottom: bottomInset } = useSafeAreaInsets();
   const unliftedFooterRef = useRef<View>(null);
   const keyboardOffset =
-    useKeyboardHeight(Platform.OS === "android") + useIosKeyboardOffset(unliftedFooterRef);
+    useKeyboardHeight(isAndroidKeyboardLeftToTheFooter()) + useIosKeyboardOffset(unliftedFooterRef);
 
   const handleLayout = (event: LayoutChangeEvent) => {
     onHeightChange(event.nativeEvent.layout.height);
@@ -52,6 +53,14 @@ export function QueuedBottomSheetFooter({
         </Box>
       </View>
     </View>
+  );
+}
+
+/** Below Android 15 the app is not edge-to-edge: `adjustResize` shrinks the window, which already
+ * clears the keyboard, so lifting the footer too would move it twice. */
+function isAndroidKeyboardLeftToTheFooter(): boolean {
+  return (
+    Platform.OS === "android" && Number(Platform.Version) >= ANDROID_EDGE_TO_EDGE_ENFORCED_API_LEVEL
   );
 }
 

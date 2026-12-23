@@ -1,4 +1,52 @@
-import { formatAgentIconRef, parseAgentIconRef, pickAgentAvatar } from "./agentAvatar";
+import {
+  type AgentAvatar,
+  formatAgentIconRef,
+  parseAgentIconRef,
+  pickAgentAvatar,
+  pickAnotherAgentAvatar,
+} from "./agentAvatar";
+import { AGENT_MARK_PALETTES, AGENT_MARK_SHAPES } from "./agentMarkDesign";
+
+const first = () => 0;
+const key = ({ shape, palette }: AgentAvatar) => `${shape}:${palette}`;
+const everyAvatar = AGENT_MARK_PALETTES.flatMap((_, paletteIndex) =>
+  AGENT_MARK_SHAPES.map((__, shapeIndex) => ({ shape: shapeIndex + 1, palette: paletteIndex + 1 })),
+);
+
+describe("pickAnotherAgentAvatar", () => {
+  it("should never show the current image again, even when every other one is taken", () => {
+    const current = { shape: 2, palette: 3 };
+    const others = everyAvatar.filter(avatar => key(avatar) !== key(current));
+
+    for (const random of [first, () => 0.5, () => 0.999]) {
+      expect(pickAnotherAgentAvatar(others, [current], current, random)).not.toEqual(current);
+    }
+  });
+
+  it("should move on to images not shown yet while free ones are left", () => {
+    const shown = [
+      { shape: 1, palette: 1 },
+      { shape: 2, palette: 1 },
+    ];
+
+    for (const random of [first, () => 0.5, () => 0.999]) {
+      expect(shown.map(key)).not.toContain(
+        key(pickAnotherAgentAvatar([], shown, shown[1], random)),
+      );
+    }
+  });
+
+  it("should go back to a free image already shown rather than one another agent uses", () => {
+    const a = { shape: 2, palette: 3 };
+    const b = { shape: 4, palette: 5 };
+    const taken = everyAvatar.filter(avatar => key(avatar) !== key(a) && key(avatar) !== key(b));
+
+    expect(pickAnotherAgentAvatar(taken, [a], a, first)).toEqual(b);
+    for (const random of [first, () => 0.5, () => 0.999]) {
+      expect(pickAnotherAgentAvatar(taken, [a, b], b, random)).toEqual(a);
+    }
+  });
+});
 
 describe("parseAgentIconRef", () => {
   it("should read the shape and palette of an agent mark", () => {

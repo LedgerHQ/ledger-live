@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { track } from "@shared/analytics";
 import { copyToClipboard } from "@shared/clipboard";
-import { render, screen, waitFor, withFlagOverrides } from "@tests/test-renderer";
+import { render, screen, waitFor, within, withFlagOverrides } from "@tests/test-renderer";
 import { server } from "@tests/server";
 import { NavigatorName, ScreenName } from "~/const";
 import { urls } from "~/utils/urls";
@@ -259,6 +259,46 @@ describe("Agent Intent", () => {
 
       expect(await screen.findByText("Swap ETH / USDC")).toBeVisible();
       expect(screen.getByText("Send SOL")).toBeVisible();
+    });
+
+    it("should keep the agent's name in the top bar, with its small image and the back button", async () => {
+      const { user } = render(<AgentIntentNavigator />);
+
+      await user.press(await screen.findByText("Oscar\u2019s agent"));
+      await screen.findByText("Swap ETH / USDC");
+
+      const topBarTitle = screen.getByTestId("agent-intent-top-bar-title");
+      expect(within(topBarTitle).getByTestId("navigation-header-title")).toHaveTextContent(
+        "Oscar\u2019s agent",
+      );
+      expect(
+        within(topBarTitle).getByTestId("agent-intent-avatar", { includeHiddenElements: true }),
+      ).toBeOnTheScreen();
+
+      await user.press(screen.getByTestId("navigation-header-back-button"));
+
+      await waitFor(() => expect(screen.queryByTestId("agent-intent-top-bar-title")).toBeNull());
+    });
+
+    it("should keep the same back button when the agent's profile loads", async () => {
+      let loadProfile = () => {};
+      const profileLoaded = new Promise<void>(resolve => {
+        loadProfile = resolve;
+      });
+      server.use(
+        http.get("*/v1/agent-profiles/:agentPubkey", async () => {
+          await profileLoaded;
+        }),
+      );
+      const { user } = render(<AgentIntentNavigator />);
+      await user.press(await screen.findByText("Oscar\u2019s agent"));
+      const backButton = await screen.findByTestId("navigation-header-back-button");
+      expect(screen.queryByTestId("agent-intent-top-bar-title")).toBeNull();
+
+      loadProfile();
+      await screen.findByTestId("agent-intent-top-bar-title");
+
+      expect(screen.getByTestId("navigation-header-back-button")).toBe(backButton);
     });
 
     it("should open a proposal of an agent", async () => {

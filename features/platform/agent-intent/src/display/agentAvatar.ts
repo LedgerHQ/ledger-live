@@ -43,11 +43,41 @@ export function pickAgentAvatar(
   taken: readonly AgentAvatar[],
   random: () => number = Math.random,
 ): AgentAvatar {
+  return pickFrom(ALL_AGENT_AVATARS, taken, random);
+}
+
+/**
+ * Like `pickAgentAvatar`, but never `current`, and among equally free images one not `shown` yet:
+ * an image no other agent uses always comes before a taken one.
+ */
+export function pickAnotherAgentAvatar(
+  taken: readonly AgentAvatar[],
+  shown: readonly AgentAvatar[],
+  current: AgentAvatar,
+  random: () => number = Math.random,
+): AgentAvatar {
+  const others = ALL_AGENT_AVATARS.filter(candidate => !isSameAvatar(candidate, current));
+  return pickFrom(others, taken, random, candidate =>
+    shown.some(avatar => isSameAvatar(avatar, candidate)) ? 1 : 0,
+  );
+}
+
+function isSameAvatar(a: AgentAvatar, b: AgentAvatar): boolean {
+  return a.shape === b.shape && a.palette === b.palette;
+}
+
+function pickFrom(
+  candidates: readonly AgentAvatar[],
+  taken: readonly AgentAvatar[],
+  random: () => number,
+  seen: (candidate: AgentAvatar) => number = () => 0,
+): AgentAvatar {
   const count = (matches: (avatar: AgentAvatar) => boolean) => taken.filter(matches).length;
-  const scored = ALL_AGENT_AVATARS.map(candidate => ({
+  const scored = candidates.map(candidate => ({
     avatar: candidate,
     score: [
-      count(avatar => avatar.palette === candidate.palette && avatar.shape === candidate.shape),
+      count(avatar => isSameAvatar(avatar, candidate)),
+      seen(candidate),
       count(avatar => avatar.palette === candidate.palette),
       count(avatar => avatar.shape === candidate.shape),
     ],

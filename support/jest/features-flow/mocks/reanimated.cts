@@ -5,7 +5,15 @@ function AnimatedView(props) {
 }
 
 function makeMutable(initial) {
-  return { value: initial };
+  return {
+    value: initial,
+    get() {
+      return this.value;
+    },
+    set(value) {
+      this.value = value;
+    },
+  };
 }
 
 function useSharedValue(initial) {
@@ -13,8 +21,27 @@ function useSharedValue(initial) {
   return ref.current;
 }
 
+function AnimatedScrollView(props) {
+  return React.createElement("ScrollView", props, props.children);
+}
+
+// Animated styles and reactions run on render only, so a test re-renders after it scrolls.
 function useAnimatedStyle(factory) {
   return factory();
+}
+
+function useAnimatedReaction(prepare, react) {
+  const previous = React.useRef(null);
+  const current = prepare();
+  if (current !== previous.current) {
+    react(current, previous.current);
+    previous.current = current;
+  }
+}
+
+function useAnimatedScrollHandler(handler) {
+  const onScroll = typeof handler === "function" ? handler : handler.onScroll;
+  return event => onScroll?.(event.nativeEvent);
 }
 
 function passthroughValue(value) {
@@ -45,7 +72,7 @@ module.exports = {
   css: { create: passthroughValue, keyframes: passthroughValue },
   cubicBezier: () => "cubic-bezier",
   Easing: { bezier: () => passthroughValue },
-  default: { View: AnimatedView, Text: "Text" },
+  default: { View: AnimatedView, ScrollView: AnimatedScrollView, Text: "Text" },
   FadeIn: chainable(),
   FadeInUp: chainable(),
   FadeOut: chainable(),
@@ -53,8 +80,12 @@ module.exports = {
   LayoutAnimationConfig,
   LinearTransition: { duration: () => ({}) },
   makeMutable,
+  ReduceMotion: { System: "system", Always: "always", Never: "never" },
   useSharedValue,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
+  withDelay: jest.fn((_delayMs, animation) => animation),
   withSpring: passthroughValue,
-  withTiming: passthroughValue,
+  withTiming: jest.fn(passthroughValue),
 };

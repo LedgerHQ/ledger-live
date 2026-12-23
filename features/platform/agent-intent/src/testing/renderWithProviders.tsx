@@ -19,6 +19,7 @@ const RESOURCES = {
         retry: "Retry",
       },
       agentIntent: {
+        replayAvatar: "Replay {{name}} avatar animation",
         error: {
           title: "Something went wrong",
           description: "We could not load your agents.",
@@ -130,9 +131,14 @@ const RESOURCES = {
           editDescription: "Edit role description",
           editProfile: {
             nameTitle: "Agent name",
+            nameLabel: "Name",
+            imageOrNameTitle: "Edit image or name",
+            generateImage: "Generate another image",
             descriptionTitle: "Role description",
+            nameDisclaimer:
+              "This name was provided by the AI agent. Once your agent is added, you won't be able to change the name.",
+            editedNameDisclaimer: "Once your agent is added, you won't be able to change the name.",
             save: "Save",
-            cancel: "Cancel",
           },
           agentIdDescription:
             "When you approve, your agent's ID is registered by your Ledger device, ensuring only your agent can send you proposals. A unique cryptographic identity created during onboarding. It appears on every proposal to verify its authenticity.",
@@ -151,7 +157,6 @@ const RESOURCES = {
           savingProfile: "Saving the agent profile…",
           reject: "Reject",
           rejecting: "Rejecting…",
-          unavailable: "Approving agents in Ledger Wallet is coming soon.",
           unreachable: {
             title: "Your agent isn't reachable",
             description: "Make sure its enroll command is still running, then approve again.",
@@ -165,6 +170,8 @@ const RESOURCES = {
             expired: "This request has expired. Start again from your agent.",
             otherTrustchain:
               "This recovery link belongs to a different Agent Intent Trustchain. Open a recovery link created for the currently connected Ledger Sync identity.",
+            name: "Your Ledger can't save this agent name. Edit the name, then try again.",
+            description: "This description can't be saved. Edit it, then try again.",
             unknown: "The agent could not be added. Check your connection and try again.",
           },
           profileFailed: {

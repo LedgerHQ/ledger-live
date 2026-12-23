@@ -1,5 +1,5 @@
 import React from "react";
-import { act, screen, userEvent, waitFor, within } from "@testing-library/react-native";
+import { act, fireEvent, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
 import { AGENT_INTENT_REFRESH_INTERVAL_MS } from "@domain/api-agent-intent";
 import {
@@ -19,6 +19,7 @@ import {
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import { buildMultiCV } from "@domain/entity-market-countervalues/mock";
+import type { AgentPageScroll } from "@features/platform-agent-intent/native";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { AgentDetail } from "./AgentDetail";
 
@@ -52,6 +53,7 @@ function renderDetail(state?: Record<string, unknown>) {
     onOpenIntent: jest.fn(),
     onViewHistory: jest.fn(),
     trackUsdRates: jest.fn(),
+    scrollY: { get: () => 0, set: jest.fn() } as unknown as AgentPageScroll,
   };
   renderWithProviders(<AgentDetail {...props} />, { state });
   return props;
@@ -89,10 +91,22 @@ describe("AgentDetail (Native)", () => {
     expect(screen.getByText("ID: ADKZ auWC jphA fx")).toBeVisible();
   });
 
+  it("should tell the app's top bar how far the page is scrolled", async () => {
+    const { scrollY } = renderDetail();
+
+    fireEvent.scroll(await screen.findByTestId("agent-intent-agent-detail"), {
+      nativeEvent: { contentOffset: { x: 0, y: 80 } },
+    });
+
+    expect(scrollY.set).toHaveBeenLastCalledWith(80);
+  });
+
   it("should give the name of the agent to the title", async () => {
     const { onTitleChange } = renderDetail();
 
-    await waitFor(() => expect(onTitleChange).toHaveBeenCalledWith("Oscar\u2019s agent"));
+    await waitFor(() =>
+      expect(onTitleChange).toHaveBeenCalledWith("Oscar\u2019s agent", profile.profile.iconRef),
+    );
     expect(onTitleChange).toHaveBeenCalledTimes(1);
   });
 
@@ -139,19 +153,23 @@ describe("AgentDetail (Native)", () => {
     expect(within(approvalRate).getByText("—")).toBeVisible();
   });
 
-  it("should draw the halftone of the agent at the top of its scrolled profile", async () => {
+  it("should draw the agent's image and its halftone at the top of its scrolled profile", async () => {
     getProfile.mockImplementation(() =>
       HttpResponse.json({
         ...profile,
         profile: { ...profile.profile, iconRef: "agent-mark:v1:2:1" },
       }),
     );
-    renderDetail();
+    const { onTitleChange } = renderDetail();
 
     await screen.findByText("Send SOL");
     expect(
       within(screen.getByTestId("agent-intent-agent-detail")).getByTestId("agent-intent-halftone"),
     ).toBeOnTheScreen();
+    expect(screen.getByTestId("agent-intent-avatar-replay").props.accessibilityLabel).toBe(
+      "Replay Oscar\u2019s agent avatar animation",
+    );
+    expect(onTitleChange).toHaveBeenLastCalledWith("Oscar\u2019s agent", "agent-mark:v1:2:1");
   });
 
   it("should ask only for the pending proposals of this agent", async () => {
@@ -303,7 +321,7 @@ describe("AgentDetail (Native)", () => {
     const { onTitleChange } = renderDetail();
 
     expect(await screen.findByText("Pending intents")).toBeVisible();
-    expect(onTitleChange).toHaveBeenCalledWith("02a1b2\u20268f90");
+    expect(onTitleChange).toHaveBeenCalledWith("02a1b2\u20268f90", undefined);
     expect(onTitleChange).toHaveBeenCalledTimes(1);
   });
 

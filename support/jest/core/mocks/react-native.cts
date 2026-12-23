@@ -23,11 +23,19 @@ module.exports = {
     // Inert by default; tests that drive the keyboard spy on this and call the listener themselves.
     addListener: () => ({ remove: () => {} }),
   },
+  BackHandler: {
+    addEventListener: () => ({ remove: () => {} }),
+  },
   // Foreground by default; a test that drives the lifecycle overrides addEventListener to keep
   // the listener it is handed.
   AppState: {
     currentState: "active",
     addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+  },
+  // A test that turns Reduce Motion on mid-screen calls the listener it is handed.
+  AccessibilityInfo: {
+    addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+    isReduceMotionEnabled: jest.fn(() => Promise.resolve(false)),
   },
   Linking: {
     openURL: jest.fn(() => Promise.resolve()),

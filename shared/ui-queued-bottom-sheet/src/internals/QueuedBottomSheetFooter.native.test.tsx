@@ -48,6 +48,7 @@ jest.mock("react-native-safe-area-context", () => ({
 
 describe("QueuedBottomSheetFooter (native)", () => {
   const originalOS = Platform.OS;
+  const originalVersion = Object.getOwnPropertyDescriptor(Platform, "Version");
   const listeners = new Map<string, (event: KeyboardEvent) => void>();
 
   beforeEach(() => {
@@ -67,8 +68,14 @@ describe("QueuedBottomSheetFooter (native)", () => {
 
   afterEach(() => {
     Platform.OS = originalOS;
+    if (originalVersion) Object.defineProperty(Platform, "Version", originalVersion);
     jest.restoreAllMocks();
   });
+
+  function runOnAndroid(apiLevel: number) {
+    Platform.OS = "android";
+    Object.defineProperty(Platform, "Version", { configurable: true, get: () => apiLevel });
+  }
 
   it("reports its measured height so the sheet content can reserve room for it", () => {
     const onHeightChange = jest.fn();
@@ -85,8 +92,8 @@ describe("QueuedBottomSheetFooter (native)", () => {
     expect(onHeightChange).toHaveBeenCalledWith(96);
   });
 
-  it("rises over the Android keyboard, which gorhom leaves to the window there", () => {
-    Platform.OS = "android";
+  it("rises over the Android 15+ keyboard, which gorhom leaves to the window there", () => {
+    runOnAndroid(35);
     renderFooter();
 
     expect(footerTranslateY()).toBe(0);
@@ -99,7 +106,7 @@ describe("QueuedBottomSheetFooter (native)", () => {
   });
 
   it("rises at once over an Android keyboard already open when it mounts", () => {
-    Platform.OS = "android";
+    runOnAndroid(35);
     keyboardMetrics = openKeyboard();
 
     renderFooter();
@@ -108,7 +115,7 @@ describe("QueuedBottomSheetFooter (native)", () => {
   });
 
   it("stays put over a floating Android keyboard, which reports a negative height", () => {
-    Platform.OS = "android";
+    runOnAndroid(35);
     renderFooter();
 
     showKeyboard(-48);
@@ -116,8 +123,17 @@ describe("QueuedBottomSheetFooter (native)", () => {
     expect(footerTranslateY()).toBe(0);
   });
 
+  it("stays put below Android 15, where the resized window already clears the keyboard", () => {
+    runOnAndroid(29);
+    renderFooter();
+
+    showKeyboard(320);
+
+    expect(footerTranslateY()).toBe(0);
+  });
+
   it("keeps its bottom safe area while the Android keyboard is up", () => {
-    Platform.OS = "android";
+    runOnAndroid(35);
     renderFooter();
 
     showKeyboard(320);

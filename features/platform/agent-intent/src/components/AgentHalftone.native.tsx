@@ -1,10 +1,18 @@
-import React, { type ReactNode, useState } from "react";
-import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import React, { type ReactNode, useEffect } from "react";
+import { View, type StyleProp, type ViewStyle } from "react-native";
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg";
-import { Box } from "@ledgerhq/lumen-ui-rnative";
+import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import type { AgentAvatar } from "../display/agentAvatar";
+import { type AgentPageScroll, AgentTopBarTitle } from "./AgentTopBar";
+import { HeroScroll, barLift, headerCollapse, heroTransform } from "./headerCollapse";
 import {
   AGENT_HALFTONE_DARK,
   AGENT_HALFTONE_LIGHT,
@@ -86,16 +94,27 @@ export function AgentHalftone({ avatar }: Readonly<{ avatar: AgentAvatar | undef
   );
 }
 
-function HeaderBackdrop({ height, isVisible }: Readonly<{ height: number; isVisible: boolean }>) {
-  const fade = useAnimatedStyle(
-    () => ({ opacity: withTiming(isVisible ? 1 : 0, HEADER_BACKDROP_FADE) }),
-    [isVisible],
+function HeaderBackdrop({
+  height,
+  scrollY,
+}: Readonly<{ height: number; scrollY: AgentPageScroll }>) {
+  const opacity = useSharedValue(0);
+  useAnimatedReaction(
+    () => scrollY.get() > 0,
+    (isContentUnderHeader, wasContentUnderHeader) => {
+      if (isContentUnderHeader === wasContentUnderHeader) return;
+      opacity.set(withTiming(isContentUnderHeader ? 1 : 0, HEADER_BACKDROP_FADE));
+    },
   );
+  const shown = useAnimatedStyle(() => ({
+    opacity: opacity.get(),
+    transform: [{ translateY: 2 * barLift(headerCollapse(scrollY.get())) }],
+  }));
   return (
     <Animated.View
       pointerEvents="none"
       testID="agent-intent-header-backdrop"
-      style={[{ position: "absolute", top: 0, start: 0, end: 0, height }, fade]}
+      style={[{ position: "absolute", top: 0, start: 0, end: 0, height }, shown]}
     >
       <Box lx={{ flex: 1, backgroundColor: "canvas" }} />
     </Animated.View>
@@ -106,27 +125,76 @@ export function AgentHalftoneScrollView({
   avatar,
   headerHeight,
   contentStyle,
+  hero,
+  collapsedTitle,
+  scrollY: hostScrollY,
   testID,
   children,
 }: Readonly<{
   avatar: AgentAvatar | undefined;
   headerHeight: number;
   contentStyle?: StyleProp<ViewStyle>;
+  hero?: ReactNode;
+  /** For a page whose top bar is empty at rest: fades in, with the mark, as the bar collapses. */
+  collapsedTitle?: string;
+  scrollY?: AgentPageScroll;
   testID?: string;
   children: ReactNode;
 }>) {
-  const [isContentUnderHeader, setIsContentUnderHeader] = useState(false);
+  const ownScrollY = useSharedValue(0);
+  const scrollY = hostScrollY ?? ownScrollY;
+  // The host's top bar outlives this page when another state replaces it.
+  useEffect(() => () => scrollY.set(0), [scrollY]);
+  const onScroll = useAnimatedScrollHandler(event => {
+    scrollY.set(event.contentOffset.y);
+  });
+  const heroStyle = useAnimatedStyle(() => ({
+    transform: heroTransform(headerCollapse(scrollY.get())),
+  }));
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
-        testID={testID}
-        scrollEventThrottle={16}
-        onScroll={event => setIsContentUnderHeader(event.nativeEvent.contentOffset.y > 0)}
-      >
+      <Animated.ScrollView testID={testID} scrollEventThrottle={16} onScroll={onScroll}>
         <AgentHalftone avatar={avatar} />
-        <View style={[{ marginTop: headerHeight }, contentStyle]}>{children}</View>
-      </ScrollView>
-      <HeaderBackdrop height={headerHeight} isVisible={isContentUnderHeader} />
+        <View style={[{ marginTop: headerHeight }, contentStyle]}>
+          {hero ? (
+            <Animated.View
+              testID="agent-intent-hero"
+              style={[{ transformOrigin: "top" }, heroStyle]}
+            >
+              <HeroScroll.Provider value={scrollY}>{hero}</HeroScroll.Provider>
+            </Animated.View>
+          ) : null}
+          {children}
+        </View>
+      </Animated.ScrollView>
+      <HeaderBackdrop height={headerHeight} scrollY={scrollY} />
+      {collapsedTitle ? (
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="agent-intent-collapsed-title"
+          style={[
+            { position: "absolute", top: 0, start: 0, end: 0, height: headerHeight },
+            { justifyContent: "flex-end" },
+          ]}
+        >
+          <AgentTopBarTitle
+            avatar={avatar}
+            scrollY={scrollY}
+            emptyAtRest
+            style={{ height: 64, marginHorizontal: 56 }}
+          >
+            <Text
+              typography="heading4SemiBold"
+              lx={{ color: "base", flexShrink: 1 }}
+              numberOfLines={1}
+            >
+              {collapsedTitle}
+            </Text>
+          </AgentTopBarTitle>
+        </View>
+      ) : null}
     </View>
   );
 }
