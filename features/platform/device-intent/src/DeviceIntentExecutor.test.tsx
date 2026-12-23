@@ -33,7 +33,7 @@ import { NEVER, of } from "rxjs";
 import type { DeviceConnectionResult, DeviceExtractedContext } from "./core";
 import type { DeviceIntentExecutorProps, ExecutorPlatformConfiguration } from "./executor";
 import type { DeviceIntentExecutorHookState } from "./useDeviceIntentExecutor";
-import { DeviceIntentExecutor } from "./DeviceIntentExecutor";
+import { DeviceIntentExecutor, useDeviceIntentExecutorUi } from "./DeviceIntentExecutor";
 import {
   defaultDeviceInitializationInput,
   flushMicrotasks,
@@ -335,6 +335,38 @@ describe("DeviceIntentExecutor (unit)", () => {
     const props = makeUnitProps(null);
     const { container } = render(<DeviceIntentExecutor {...props} />);
     expect(container.innerHTML).toBe("");
+  });
+
+  describe("useDeviceIntentExecutorUi", () => {
+    function UiProbe(props: UnitTestProps) {
+      const { element, phase } = useDeviceIntentExecutorUi(props);
+      return (
+        <>
+          <span data-testid="phase">{String(phase)}</span>
+          {element}
+        </>
+      );
+    }
+
+    it("hands back the screen and the phase, so a host can place or hide the screen", () => {
+      const props = makeUnitProps({
+        phase: "deviceConnection",
+        deviceConnectionParams: { acceptedDeviceModelIds: [] },
+        onConnected: jest.fn(),
+        onClose: jest.fn(),
+      });
+
+      render(<UiProbe {...props} />);
+
+      expect(screen.getByTestId("phase").textContent).toBe("deviceConnection");
+      expect(screen.queryByTestId("connection")).not.toBeNull();
+    });
+
+    it("reports no phase while the executor is disabled", () => {
+      render(<UiProbe {...makeUnitProps(null)} />);
+
+      expect(screen.getByTestId("phase").textContent).toBe("null");
+    });
   });
 
   describe("deviceConnection phase", () => {

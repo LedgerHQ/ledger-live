@@ -4,6 +4,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { track } from "@shared/analytics";
 import {
   type AddAccountFlowProps,
+  type CannotAddReason,
   type ConnectedAddAccountDevice,
   type SelectedDiscoveredAccount,
 } from "@features/flow-account-add";
@@ -36,6 +37,7 @@ import { accountNameWithDefaultSelector, walletSelector } from "~/reducers/walle
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { NetworkBasedAddAccountNavigator } from "../AddAccount/types";
 import { getCustomAddAccountFlow } from "../../utils/customAddAccountFlow";
+import { leaveExecutorScreen } from "../../utils/leaveExecutorScreen";
 
 type Descriptor = SelectedDiscoveredAccount["descriptor"];
 
@@ -142,11 +144,14 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
         store.getState,
       );
       if (!unmounted.current) {
-        navigation.replace(ScreenName.AddAccountsSuccess, {
-          ...params,
-          currency: params.currency,
-          accountsToAdd,
-          addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+        leaveExecutorScreen(navigation, {
+          screen: ScreenName.AddAccountsSuccess,
+          params: {
+            ...params,
+            currency: params.currency,
+            accountsToAdd,
+            addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+          },
         });
       }
       const addedMetadata = analyticsMetadata.AccountsFound?.onAccountsAdded;
@@ -169,17 +174,37 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
         return;
       }
       if (unmounted.current) return;
-      navigation.replace(ScreenName.AddAccountsWarning, {
-        ...params,
-        emptyAccount,
-        emptyAccountName: accountNameWithDefaultSelector(
-          walletSelector(store.getState()),
+      leaveExecutorScreen(navigation, {
+        screen: ScreenName.AddAccountsWarning,
+        params: {
+          ...params,
           emptyAccount,
-        ),
-        addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+          emptyAccountName: accountNameWithDefaultSelector(
+            walletSelector(store.getState()),
+            emptyAccount,
+          ),
+          addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+        },
       });
     },
     [leave, navigation, params, store],
+  );
+
+  const handleCannotAdd = useCallback(
+    (cannotAddMessage: string, cannotAddReason?: CannotAddReason) => {
+      if (unmounted.current) return;
+      leaveExecutorScreen(navigation, {
+        screen: ScreenName.AddAccountsWarning,
+        params: {
+          ...params,
+          currency,
+          cannotAddMessage,
+          cannotAddReason,
+          addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+        },
+      });
+    },
+    [currency, navigation, params],
   );
 
   const flow = useMemo(
@@ -192,6 +217,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       continueVariant: executorSlot?.continueVariant,
       onComplete: handleComplete,
       onAlreadyEmpty: handleAlreadyEmpty,
+      onCannotAdd: handleCannotAdd,
       onCancel: leave,
       toDevice,
       derive: deriveOnSession,
@@ -209,6 +235,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       device,
       executorSlot,
       handleAlreadyEmpty,
+      handleCannotAdd,
       handleComplete,
       leave,
       source,

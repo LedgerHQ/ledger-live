@@ -15,11 +15,9 @@ import type { DeviceIntentSessionExecutorProps } from "@features/platform-device
 import type { AddAccountDevice } from "./logic/addAccountOperation";
 
 export type ConnectedAddAccountDevice = Pick<AddAccountDevice, "modelId" | "transport">;
-import type { SelectedDiscoveredAccount } from "./logic/addAccountPlan";
+import type { CannotAddReason, SelectedDiscoveredAccount } from "./logic/addAccountPlan";
 
-export type { SelectedDiscoveredAccount };
-
-export type LeaveTrigger = "close" | "back";
+export type { CannotAddReason, SelectedDiscoveredAccount };
 
 export type AddAccountContinueVariant = "share-view-key";
 
@@ -32,21 +30,20 @@ export type AddAccountExecutor<SetupInput, Flow extends string> = <
   ExtraProps,
   Result,
 >(
-  props: { sourceFlow: Flow } & DeviceIntentSessionExecutorProps<
-    JobState,
-    Input,
-    ExtraProps,
-    SetupInput,
-    Result
-  >,
+  props: {
+    sourceFlow: Flow;
+    hidden?: boolean;
+  } & DeviceIntentSessionExecutorProps<JobState, Input, ExtraProps, SetupInput, Result>,
 ) => ReactNode;
 
 export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly currency: CryptoCurrency;
   readonly sourceFlow: Flow;
   readonly onComplete: (accounts: readonly SelectedDiscoveredAccount[]) => void;
-  readonly onCancel: (trigger: LeaveTrigger) => void;
+  readonly onCancel: () => void;
   readonly onAlreadyEmpty?: (account: AccountDescriptor) => void;
+  /** Takes over a scan that failed or found nothing to add; `reason` is set when the app should track the cannot add page. */
+  readonly onCannotAdd?: (message: string, reason?: CannotAddReason) => void;
   readonly derive: (connection: DeviceConnectionResult) => DeriveAccount;
   readonly complete: (connection: DeviceConnectionResult) => CompleteAccounts;
   readonly needsCompletion: NeedsCompletion;
@@ -56,15 +53,17 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly Executor: AddAccountExecutor<SetupInput, Flow>;
   readonly buildSetupInput: () => Promise<SetupInput>;
   readonly scanRules?: () => ScanRules;
-  /** Reads the balance of a found account the wallet does not hold yet; the signal aborts when the scan restarts or the flow closes. A row stays hidden until its read ends, and Continue waits for the selected rows. */
+  /** Reads the balance of a found account the wallet does not hold yet; the signal aborts when the flow closes. A row stays hidden until its read ends, and Confirm waits for the selected rows. */
   readonly readBalance?: (descriptor: AccountDescriptor, signal: AbortSignal) => Promise<string>;
   readonly device?: AddAccountDevice;
   readonly toDevice?: (connection: DeviceConnectionResult) => ConnectedAddAccountDevice;
   readonly isToken?: boolean;
   readonly lock?: ReactNode;
+  readonly pageBackground?: ReactNode;
+  readonly onPageVisibleChange?: (visible: boolean) => void;
   readonly deviceConnectionParams?: DeviceConnectionParams;
   /** Screen shown once the device is connected and before the scan starts; allowing it starts the scan. */
   readonly ConnectedIntro?: ComponentType<{ onAllow: () => void; onCancel: () => void }>;
-  /** What the continue button commits to; the plain "Continue" when absent. */
+  /** What the continue button commits to; the plain "Confirm" when absent. */
   readonly continueVariant?: AddAccountContinueVariant;
 };

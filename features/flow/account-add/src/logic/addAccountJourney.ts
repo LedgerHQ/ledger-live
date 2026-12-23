@@ -17,23 +17,10 @@ export type AddAccountJourney<Descriptor> = {
   readonly phase: AddAccountPhase;
   readonly found: readonly FoundAccount<Descriptor>[];
   readonly selected: ReadonlySet<AccountUUID>;
-  readonly attempt: number;
 };
 
 export function startJourney<Descriptor>(): AddAccountJourney<Descriptor> {
-  return { phase: "scanning", found: [], selected: new Set(), attempt: 1 };
-}
-
-export function rescan<Descriptor>(
-  journey: AddAccountJourney<Descriptor>,
-  nextAttempt: boolean,
-): AddAccountJourney<Descriptor> {
-  return {
-    phase: "scanning",
-    found: [],
-    selected: new Set(),
-    attempt: nextAttempt ? journey.attempt + 1 : journey.attempt,
-  };
+  return { phase: "scanning", found: [], selected: new Set() };
 }
 
 export function scanFinished<Descriptor>(

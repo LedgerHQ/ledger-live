@@ -15,8 +15,16 @@ export type Props = BaseComposite<
 >;
 
 export default function useAddAccountWarningViewModel({ route }: Props) {
-  const { emptyAccount, emptyAccountName, currency, context, onCloseNavigation, addAccountFlow } =
-    route.params || {};
+  const {
+    emptyAccount,
+    emptyAccountName,
+    cannotAddMessage,
+    cannotAddReason,
+    currency,
+    context,
+    onCloseNavigation,
+    addAccountFlow,
+  } = route.params || {};
   const { colors, space } = useTheme();
   const navigation = useNavigation();
   const { analyticsMetadata } = useAnalytics(context, undefined, addAccountFlow);
@@ -57,6 +65,8 @@ export default function useAddAccountWarningViewModel({ route }: Props) {
     space,
     emptyAccount,
     emptyAccountName,
+    cannotAddMessage,
+    cannotAddReason,
     currency,
     statusColor,
     goToAccounts,

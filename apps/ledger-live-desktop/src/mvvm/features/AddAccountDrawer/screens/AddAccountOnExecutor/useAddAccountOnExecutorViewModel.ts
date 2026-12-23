@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Account } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import {
@@ -23,6 +23,7 @@ import {
   needsCompletion,
   syncDiscoveredAccounts,
 } from "~/config/account-data-setup";
+import { themeSelector } from "~/renderer/actions/general";
 import { openModal } from "~/renderer/actions/modals";
 import { isModalOpened } from "~/renderer/reducers/modals";
 import { prepareCurrency } from "~/renderer/bridge/cache";
@@ -34,7 +35,14 @@ import type { AddAccountOnExecutorProps } from "./types";
 
 type Descriptor = SelectedDiscoveredAccount["descriptor"];
 
-type Props = Omit<AddAccountFlowProps<InitializationInput, string>, "Executor" | "lock">;
+type FlowProps = Omit<AddAccountFlowProps<InitializationInput, string>, "Executor" | "lock">;
+
+type Model = {
+  readonly flow: FlowProps;
+  readonly theme: ReturnType<typeof themeSelector>;
+  readonly pageVisible: boolean;
+  readonly onPageVisibleChange: (pageVisible: boolean) => void;
+};
 
 function toSessionDevice(connection: DeviceConnectionResult): Device {
   return {
@@ -58,14 +66,18 @@ export function useAddAccountOnExecutorViewModel({
   inline,
   onComplete,
   onAlreadyEmpty,
+  onCannotAdd,
   onOnboarded,
   onOnboard,
   addAccountFlow,
-}: AddAccountOnExecutorProps): Props {
+}: AddAccountOnExecutorProps): Model {
   const dispatch = useDispatch();
   const store = useStore();
   const source = useSelector(modularDialogSourceSelector);
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
+  const theme = useSelector(themeSelector);
+  const [pageVisible, setPageVisible] = useState(false);
+  const [modalTookOver, setModalTookOver] = useState(false);
   const device = useMemo(() => ({ inline }), [inline]);
   const unmounted = useRef(false);
   const onboarding = addAccountFlow?.onboarding;
@@ -151,6 +163,7 @@ export function useAddAccountOnExecutorViewModel({
           onOnboard?.(selectedAccounts, sessionDevice.current ?? undefined);
           return;
         }
+        setModalTookOver(true);
         if (onOnboarded) {
           modalPhase.current = "awaiting";
         } else {
@@ -186,7 +199,7 @@ export function useAddAccountOnExecutorViewModel({
     if (!unmounted.current) setDrawer();
   }, []);
 
-  return useMemo(
+  const flow = useMemo(
     () => ({
       currency,
       sourceFlow: source,
@@ -194,6 +207,7 @@ export function useAddAccountOnExecutorViewModel({
       device,
       onComplete: handleComplete,
       onAlreadyEmpty: handleAlreadyEmpty,
+      onCannotAdd,
       onCancel: handleCancel,
       toDevice: rememberDevice,
       derive: deriveOnSession,
@@ -216,8 +230,16 @@ export function useAddAccountOnExecutorViewModel({
       handleCancel,
       handleComplete,
       isToken,
+      onCannotAdd,
       rememberDevice,
       source,
     ],
   );
+
+  return {
+    flow,
+    theme,
+    pageVisible: pageVisible && !modalTookOver,
+    onPageVisibleChange: setPageVisible,
+  };
 }

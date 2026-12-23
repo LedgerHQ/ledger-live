@@ -2,16 +2,14 @@ import React from "react";
 import { I18nTestProvider } from "@shared/i18n/testing";
 
 export const addAccountFlowLabels = {
-  scanning: "Looking for accounts…",
-  selecting: "Select accounts",
-  found: "{{count}} accounts",
-  found_one: "{{count}} account",
-  continue: "Continue",
+  scanning: "Checking the blockchain...",
+  selecting: "Select the accounts you want to add",
+  found: "We found {{count}} accounts",
+  found_one: "We found {{count}} account",
+  continue: "Confirm",
   continueShareViewKey_one: "Share view key",
   continueShareViewKey_other: "Share view keys",
-  rescan: "Scan again",
-  back: "Back",
-  stop: "Stop",
+  stop: "Stop scanning",
   used: "Used",
   new: "New",
   nothingToAdd: "No accounts to add",

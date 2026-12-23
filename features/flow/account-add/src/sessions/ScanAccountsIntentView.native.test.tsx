@@ -1,74 +1,63 @@
 import React from "react";
+import { Pressable, Text } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import type { ScanAccountsIntentJobState } from "@features/platform-intent-scan-accounts";
-import type { ScannedAccount } from "@features/platform-account-discovery";
 import { ScanAccountsIntentView } from "./ScanAccountsIntentView";
+import { createScanGate, type ScanGate } from "./scanGate";
 
-type JobState = ScanAccountsIntentJobState<ScannedAccount>;
-
-const items = (count: number) => Array.from({ length: count }, () => ({}) as ScannedAccount);
-
-function setup(jobState: JobState | undefined) {
-  const onStop = jest.fn();
-  render(
+function setup(gate?: ScanGate) {
+  const onGateCancel = jest.fn();
+  const view = render(
     <ScanAccountsIntentView
-      jobState={jobState}
-      extraProps={{
-        title: "Scanning",
-        foundLabel: count => `${count} found`,
-        stopLabel: "Stop",
-        onStop,
-        onGateCancel: jest.fn(),
-      }}
+      jobState={{ type: "scanning", items: [], stop: jest.fn() }}
+      extraProps={{ gate, onGateCancel }}
     />,
   );
-  return { onStop };
+  return { view, onGateCancel };
 }
 
 describe("the scan view", () => {
-  it("shows only the title before the job reports", () => {
-    setup(undefined);
+  it("shows nothing without a gate, since the flow shows the scan on its own page", () => {
+    const { view } = setup();
 
-    expect(screen.getByText("Scanning")).toBeTruthy();
-    expect(screen.queryByText(/found/)).toBeNull();
-    expect(screen.queryByTestId("add-account-stop")).toBeNull();
+    expect(view.toJSON()).toBeNull();
   });
 
-  it("offers to stop before the first account is found", () => {
-    setup({ type: "scanning", items: [], stop: jest.fn() });
+  describe("with a gate before the scan", () => {
+    const Gate = ({ onAllow, onCancel }: { onAllow: () => void; onCancel: () => void }) => (
+      <>
+        <Pressable onPress={onAllow}>
+          <Text>Allow</Text>
+        </Pressable>
+        <Pressable onPress={onCancel}>
+          <Text>Refuse</Text>
+        </Pressable>
+      </>
+    );
 
-    expect(screen.queryByText(/found/)).toBeNull();
-    expect(screen.getByTestId("add-account-stop")).toBeTruthy();
-  });
+    it("shows the gate until it is allowed, then nothing", () => {
+      const gate = createScanGate(Gate);
+      const { view } = setup(gate);
 
-  it("counts accounts as they are found", () => {
-    setup({ type: "scanning", items: items(1), stop: jest.fn() });
+      fireEvent.press(screen.getByText("Allow"));
 
-    expect(screen.getByText("1 found")).toBeTruthy();
-  });
+      expect(gate.isAllowed()).toBe(true);
+      expect(view.toJSON()).toBeNull();
+    });
 
-  it("stops the scan and tells the flow", () => {
-    const stop = jest.fn();
-    const { onStop } = setup({ type: "scanning", items: items(3), stop });
+    it("tells the flow when the gate is refused", () => {
+      const { onGateCancel } = setup(createScanGate(Gate));
 
-    expect(screen.getByText("3 found")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("add-account-stop"));
+      fireEvent.press(screen.getByText("Refuse"));
 
-    expect(stop).toHaveBeenCalledTimes(1);
-    expect(onStop).toHaveBeenCalledTimes(1);
-  });
+      expect(onGateCancel).toHaveBeenCalledTimes(1);
+    });
 
-  it("keeps the count and drops stop once the scan is done", () => {
-    setup({ type: "done", items: items(2) });
+    it("does not show a gate that was already allowed", () => {
+      const gate = createScanGate(Gate);
+      gate.allow();
+      setup(gate);
 
-    expect(screen.getByText("2 found")).toBeTruthy();
-    expect(screen.queryByTestId("add-account-stop")).toBeNull();
-  });
-
-  it("keeps the accounts found before an error and drops stop", () => {
-    setup({ type: "error", error: new Error("boom"), items: items(2) });
-
-    expect(screen.getByText("2 found")).toBeTruthy();
-    expect(screen.queryByTestId("add-account-stop")).toBeNull();
+      expect(screen.queryByText("Allow")).toBeNull();
+    });
   });
 });
