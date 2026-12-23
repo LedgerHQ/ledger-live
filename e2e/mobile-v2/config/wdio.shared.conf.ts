@@ -3,6 +3,7 @@ import { rmSync } from "node:fs";
 import { initBridge, closeBridge } from "@e2e-mobile/bridge/server";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { releaseOrphanedSpeculos } from "@e2e-mobile/utils/SpeculosTrackingFile";
+import { ExclusiveLockService } from "@e2e-mobile/services/ExclusiveLockService";
 import { TimingService } from "@e2e-mobile/services/TimingService";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import {
@@ -139,6 +140,8 @@ export const baseConfig: WebdriverIO.Config = {
         },
       },
     ]),
+    // Before the services that read its plan and attempt reports.
+    [ExclusiveLockService, {}],
     [TimingService, { outputPath: process.env.E2E_TIMING_OUTPUT_FILE }],
     [AllureReportingService, { allureDir: ALLURE_DIR, allureResultsDir: ALLURE_RESULTS_DIR }],
   ],
