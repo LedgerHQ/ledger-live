@@ -102,6 +102,7 @@ test.describe("Device onboarding funnel - seeded device, OS update offered", () 
       await app.deviceOnboardingQa.startChecks();
       await app.deviceOnboardingQa.expectUpdateOffer();
       await app.deviceOnboardingQa.dismissUpdateOffer();
+      await app.deviceOnboardingQa.expectUpdateChoices();
       await app.deviceOnboardingQa.skipUpdate();
 
       await app.deviceOnboardingQa.expectChecksSucceeded();
@@ -123,6 +124,26 @@ test.describe("Device onboarding funnel - seeded device, exits applied", () => {
   });
 
   test(
+    "Quit confirmation - Leave keeps the user read-only",
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7338" },
+    },
+    async ({ app }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.enableApplyExits();
+      await app.deviceOnboardingQa.connect();
+      await app.deviceOnboardingQa.expectChecksReady();
+
+      await app.deviceOnboardingQa.closeFunnel();
+      await app.deviceOnboardingQa.expectQuitConfirmation();
+      await app.deviceOnboardingQa.leaveFromQuitConfirmation();
+
+      await app.portfolio.expectNoDeviceWalletHome();
+    },
+  );
+
+  test(
     "Funnel exit - completes the onboarding after the checks when the offer is off",
     {
       tag: FUNNEL_TAGS,
@@ -138,6 +159,7 @@ test.describe("Device onboarding funnel - seeded device, exits applied", () => {
       await app.deviceOnboardingQa.expectChecksSucceeded();
       await app.deviceOnboardingQa.continueAfterChecks();
 
+      await app.portfolio.expectPortfolioEmptyState();
       await app.postOnboarding.expectFinishOnboardingEntry(mockDevice.modelId);
     },
   );
@@ -158,6 +180,7 @@ test.describe("Device onboarding funnel - seeded device, exits applied", () => {
       await app.deviceOnboardingQa.expectChecksSucceeded();
       await app.deviceOnboardingQa.closeFunnel();
 
+      await app.portfolio.expectPortfolioEmptyState();
       await app.postOnboarding.expectFinishOnboardingEntry(mockDevice.modelId);
     },
   );
@@ -182,6 +205,21 @@ test.describe("Device onboarding funnel - unseeded device", () => {
       await app.deviceOnboardingQa.connect();
 
       await app.deviceOnboardingQa.expectExitedWith("legacyFallback");
+    },
+  );
+
+  test(
+    "Unseeded device - opens the legacy onboarding when the exit is applied",
+    {
+      tag: FUNNEL_TAGS,
+      annotation: { type: "TMS", description: "B2CQA-7344" },
+    },
+    async ({ app, mockDevice }) => {
+      await app.deviceOnboardingQa.open();
+      await app.deviceOnboardingQa.enableApplyExits();
+      await app.deviceOnboardingQa.connect();
+
+      await app.onboarding.expectSetupEntryScreen(mockDevice.modelId);
     },
   );
 });

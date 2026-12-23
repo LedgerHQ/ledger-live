@@ -42,6 +42,9 @@ export const test = base.extend<MockServerFixtures>({
 
   mockDevice: async ({ mockDeviceParams, osUpdateAvailable, osUpToDate, userdataFile }, use) => {
     const device = { ...deviceUnderTest(), ...mockDeviceParams };
+    if (osUpToDate && osUpdateAvailable) {
+      throw new Error("osUpToDate and osUpdateAvailable are exclusive: set one firmware state");
+    }
     if (osUpToDate) {
       device.firmware_version = await getLatestFirmwareVersion(device.modelId);
     }

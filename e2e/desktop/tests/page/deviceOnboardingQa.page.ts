@@ -19,6 +19,12 @@ export class DeviceOnboardingQaPage extends AppPage {
     "device-onboarding-checks-continue",
   );
   private readonly updateOfferDialog = this.page.getByTestId("firmware-update-available-dialog");
+  private readonly updateOfferCloseButton = this.updateOfferDialog.getByRole("button", {
+    name: /close/i,
+  });
+  private readonly checksInstallUpdateButton = this.page.getByTestId(
+    "device-onboarding-checks-install-update",
+  );
   private readonly updateOfferUpdateButton = this.page.getByTestId(
     "firmware-update-available-dialog-update",
   );
@@ -67,10 +73,16 @@ export class DeviceOnboardingQaPage extends AppPage {
     await expect(this.updateOfferDialog).toBeVisible({ timeout: TIMEOUT.xlarge });
   }
 
-  @step("Dismiss the OS update offer")
+  @step("Dismiss the OS update offer with its close button")
   async dismissUpdateOffer() {
-    await this.page.keyboard.press("Escape");
+    await this.updateOfferCloseButton.click();
     await expect(this.updateOfferDialog).toBeHidden();
+  }
+
+  @step("Expect the install and skip choices of the OS update")
+  async expectUpdateChoices() {
+    await expect(this.checksInstallUpdateButton).toBeVisible({ timeout: TIMEOUT.xlarge });
+    await expect(this.checksSkipUpdateButton).toBeVisible();
   }
 
   @step("Accept the OS update offer")
