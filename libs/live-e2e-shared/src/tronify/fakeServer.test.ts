@@ -6,7 +6,9 @@ import { SigningKey, computeAddress } from "ethers";
 import {
   expectRentOrderedFromFake,
   expectUsdtTransferBroadcastToFake,
+  FAKE_TRONIFY_MAX,
   FAKE_TRONIFY_TRX_RENT,
+  fakeTronifyCoinConfig,
   startFakeTronify,
   TRONIFY_E2E_PAYEES,
   type FakeTronify,
@@ -1054,4 +1056,16 @@ test("should leave TRX and bandwidth alone when a USDT rent is paid", async () =
 
   assert.equal(await trxOf(PAYER), 20_000_000);
   assert.equal("freeNetUsed" in (await energy()), false);
+});
+
+test("should offer the TRX rent only when the coin-config asks for it", () => {
+  const trxPaymentEnabled = (config: ReturnType<typeof fakeTronifyCoinConfig>) =>
+    config.config_currency_tron.energyRent.tronify.trxPaymentEnabled;
+
+  assert.equal(trxPaymentEnabled(fakeTronifyCoinConfig()), false);
+  assert.equal(trxPaymentEnabled(fakeTronifyCoinConfig({ trxPayment: true })), true);
+});
+
+test("should expect Max to keep the USDT rent and its 1% margin, rounded up, off 50 USDT", () => {
+  assert.deepEqual(FAKE_TRONIFY_MAX, { feeInTrx: "50", rentInUsdt: "46.79885" });
 });

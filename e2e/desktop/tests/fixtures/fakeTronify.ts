@@ -13,6 +13,7 @@ type TronifyScenario = { scenario: FakeTronifyScenario; params?: Record<string, 
 
 type FakeTronifyFixtures = {
   tronifyScenario: TronifyScenario;
+  tronifyTrxPayment: boolean;
   tronify: FakeTronifyChecks;
 };
 
@@ -27,6 +28,7 @@ type FakeTronifyWorkerFixtures = {
  */
 export const test = base.extend<FakeTronifyFixtures, FakeTronifyWorkerFixtures>({
   tronifyScenario: [{ scenario: "happy" }, { option: true }],
+  tronifyTrxPayment: [false, { option: true }],
 
   fakeTronify: [
     async ({}, use) => {
@@ -57,8 +59,8 @@ export const test = base.extend<FakeTronifyFixtures, FakeTronifyWorkerFixtures>(
   },
 
   // Depends on `tronify` so the scenario is set before the app reads the coin-config.
-  coinConfigOverrides: async ({ fakeTronify, tronify: _scenarioSet }, use) => {
-    await use(tronifyCoinConfig(fakeTronify));
+  coinConfigOverrides: async ({ fakeTronify, tronifyTrxPayment, tronify: _scenarioSet }, use) => {
+    await use(tronifyCoinConfig(fakeTronify, { trxPayment: tronifyTrxPayment }));
   },
 });
 

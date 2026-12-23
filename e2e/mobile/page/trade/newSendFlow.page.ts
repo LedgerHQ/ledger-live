@@ -55,6 +55,7 @@ export default class NewSendFlowPage {
   private readonly successViewTransaction = byId("send-confirmation-success-view-transaction");
 
   private readonly amountInput = byId("amount-input");
+  private readonly quickActionMax = byId("send-quick-actions-max");
   private readonly successConfirmation = byId("send-confirmation-success");
   private readonly sponsoredFeeValue = byId("send-sponsored-fee-value");
   private readonly feePaymentEntry = byId("send-fee-payment-entry");
@@ -180,6 +181,21 @@ export default class NewSendFlowPage {
     }
   }
 
+  @Step("Select maximum amount")
+  async selectMaxAmount() {
+    await this.quickActionMax.tap();
+  }
+
+  @Step("Verify the crypto amount settles at {{{0}}}")
+  async expectCryptoAmount(amount: string) {
+    await retryUntilTimeout({
+      fn: async () => {
+        const shown = await this.amountInput.getText();
+        if (shown !== amount) throw new Error(`The amount is ${shown}, expected ${amount}`);
+      },
+    });
+  }
+
   @Step("Click review to proceed to signature {{{0}}}")
   async setAmountAndReviewNewFlow(amount: string) {
     await this.setAmountNewFlow(amount);
@@ -292,6 +308,15 @@ export default class NewSendFlowPage {
   async expectSponsoredFailure(message: string) {
     await this.sponsoredFailure.waitVisible();
     await this.sponsoredFailureMessageShowing(message).waitVisible();
+  }
+
+  // After a refused upload the app waits 30 seconds for the payment on chain before it gives up.
+  @Step("Verify the rent payment could not be confirmed")
+  async expectPaymentUnconfirmed() {
+    await this.sponsoredFailure.waitVisible(TIMEOUT.xxxxlarge);
+    await this.sponsoredFailureMessageShowing(
+      "We couldn't confirm your payment to Tronify yet",
+    ).waitVisible();
   }
 
   // The app waits two minutes for the energy before it gives up.

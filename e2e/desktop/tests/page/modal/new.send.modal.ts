@@ -430,6 +430,12 @@ export class NewSendModal extends Modal {
     return this.readAmount();
   }
 
+  @step("Verify the crypto amount settles at $0")
+  async expectSettledCryptoAmount(amount: string) {
+    await this.waitForSettledAmount();
+    await expect.poll(() => this.readAmount()).toBe(amount);
+  }
+
   @step("Verify the crypto amount is lower than $0")
   async expectCryptoAmountLowerThan(reference: string) {
     await this.waitForSettledAmount();
@@ -703,6 +709,15 @@ export class NewSendModal extends Modal {
   @step("Verify the sponsored send failed: $0")
   async expectSponsoredFailure(message: string | RegExp) {
     await expect(this.sponsoredFailure).toContainText(message);
+  }
+
+  // After a refused upload the app waits 30 seconds for the payment on chain before it gives up.
+  @step("Verify the rent payment could not be confirmed")
+  async expectPaymentUnconfirmed() {
+    await expect(this.sponsoredFailure).toContainText(
+      "We couldn't confirm your payment to Tronify yet",
+      { timeout: TIMEOUT.xxxxlarge },
+    );
   }
 
   // The app waits two minutes for the energy before it gives up.

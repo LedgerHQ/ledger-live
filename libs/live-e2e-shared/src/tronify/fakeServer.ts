@@ -38,24 +38,45 @@ export const TRONIFY_E2E_PAYEES = [
 
 /** The id of Tronify's option in the app's fee payment list. */
 export const TRONIFY_OPTION_ID = "tronify";
+/** The id of Tronify's TRX-paid option in the app's fee payment list. */
+export const TRONIFY_TRX_OPTION_ID = "tronify-trx";
+/** The id of the regular network fee, paid in TRX, in the same list. */
+export const REGULAR_FEE_OPTION_ID = "standard";
 
 /** USDT's unit, to format a rent the way the app formats it. */
 export const USDT_UNIT = { name: "USDT", code: "USDT", magnitude: 6 };
 
+/** Whether the app also offers to pay the rent in TRX. */
+export type TronifyCoinConfigOptions = { trxPayment?: boolean };
+
+export type FakeTronifyCoinConfigOptions = TronifyCoinConfigOptions & {
+  host?: string;
+  port?: number;
+};
+
 /** The `config_currency_tron` override that points the app's Tron explorer and Tronify at the fake,
  * never at the real services. */
-export function fakeTronifyCoinConfig(host?: string, port?: number) {
-  return tronifyCoinConfig(fakeTronifyUrls(host, port));
+export function fakeTronifyCoinConfig(options: FakeTronifyCoinConfigOptions = {}) {
+  const { host, port, ...configOptions } = options;
+  return tronifyCoinConfig(fakeTronifyUrls(host, port), configOptions);
 }
 
 /** {@link fakeTronifyCoinConfig} for a fake already listening, on whatever port it got. */
-export function tronifyCoinConfig({ url, tronGridUrl }: Pick<FakeTronify, "url" | "tronGridUrl">) {
+export function tronifyCoinConfig(
+  { url, tronGridUrl }: Pick<FakeTronify, "url" | "tronGridUrl">,
+  { trxPayment = false }: TronifyCoinConfigOptions = {},
+) {
   return {
     config_currency_tron: {
       explorer: { url: tronGridUrl },
       energyRent: {
         provider: "tronify",
-        tronify: { url, sourceFlag: "ledger-live", paymentAddresses: TRONIFY_E2E_PAYEES },
+        tronify: {
+          url,
+          sourceFlag: "ledger-live",
+          paymentAddresses: TRONIFY_E2E_PAYEES,
+          trxPaymentEnabled: trxPayment,
+        },
       },
     },
   };
@@ -313,6 +334,17 @@ export const FAKE_TRONIFY_TRX_RENT = {
   quoted: formatTrx(QUOTED_TRX_RENT),
   /** What a `priceRose` order asks for. */
   raised: formatTrx(raised(QUOTED_TRX_RENT)),
+};
+
+// The USDT balance both apps' sponsored fixtures start the payer with.
+const SPEC_USDT_BALANCE = 50n * ONE_USDT;
+
+/** Max on that balance, as the app shows it: all of it while the fee is paid in TRX, by the regular
+ * fee or a TRX rent; with the rent paid in USDT, less the quoted rent and the 1% margin the app keeps
+ * on it, rounded up. */
+export const FAKE_TRONIFY_MAX = {
+  feeInTrx: formatUsdt(SPEC_USDT_BALANCE),
+  rentInUsdt: formatUsdt(SPEC_USDT_BALANCE - QUOTED_RENT - (QUOTED_RENT + 99n) / 100n),
 };
 
 const toHex = (address: string): string =>
