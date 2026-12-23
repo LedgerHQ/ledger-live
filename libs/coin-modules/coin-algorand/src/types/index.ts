@@ -2,11 +2,7 @@
 export type { AlgorandMemo, AlgorandOperationMode, ListOperationsOptions, Order } from "./model";
 
 // Bridge types (used by bridge layer)
-export {
-  AlgorandOperationTypeEnum,
-  isAlgorandOperationExtra,
-  isAlgorandOperationExtraRaw,
-} from "./bridge";
+export { isAlgorandOperationExtra, isAlgorandOperationExtraRaw } from "./bridge";
 
 export type {
   AlgorandAccount,
@@ -15,8 +11,6 @@ export type {
   AlgorandOperationExtra,
   AlgorandOperationExtraRaw,
   AlgorandOperationRaw,
-  AlgorandResourcesBridge,
-  AlgorandResourcesRaw,
   AlgorandTransaction,
   AlgorandTransactionRaw,
   Transaction,

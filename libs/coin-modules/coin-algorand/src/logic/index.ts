@@ -13,4 +13,4 @@ export { validateIntent } from "./validateIntent";
 export { validateMemo, ALGORAND_MAX_MEMO_SIZE } from "./validateMemo";
 
 // Common utilities
-export { ALGORAND_MIN_ACCOUNT_BALANCE, computeMinimumBalance, computeMaxSpendable } from "./common";
+export { ALGORAND_MIN_ACCOUNT_BALANCE, computeMinimumBalance } from "./common";

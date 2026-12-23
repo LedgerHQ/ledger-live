@@ -41,12 +41,10 @@ export const buildAccount = ({
   address = SENDER,
   balance = "1167089",
   tokenBalance = "5000000",
-  nbAssets = 1,
 }: {
   address?: string;
   balance?: string;
   tokenBalance?: string | null;
-  nbAssets?: number;
 } = {}): AlgorandAccount =>
   ({
     type: "Account",
@@ -56,7 +54,6 @@ export const buildAccount = ({
     balance: new BigNumber(balance),
     spendableBalance: new BigNumber(balance),
     subAccounts: tokenBalance === null ? [] : [buildTokenAccount(address, tokenBalance)],
-    algorandResources: { nbAssets },
   }) as unknown as AlgorandAccount;
 
 export const buildTransaction = (overrides: Partial<Transaction> = {}): Transaction =>
@@ -68,7 +65,6 @@ export const buildTransaction = (overrides: Partial<Transaction> = {}): Transact
     fees: new BigNumber(1000),
     useAllAmount: false,
     memo: undefined,
-    assetId: null,
     subAccountId: null,
     ...overrides,
   }) as unknown as Transaction;

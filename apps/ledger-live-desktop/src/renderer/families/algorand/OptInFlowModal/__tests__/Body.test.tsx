@@ -2,11 +2,7 @@ import React from "react";
 import { render, screen, waitFor } from "tests/testSetup";
 import { http, HttpResponse, server } from "tests/server";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import {
-  ASA_ID,
-  asaToken,
-  calAsa,
-} from "@ledgerhq/live-common/families/algorand/__mocks__/asa.mock";
+import { ASA_ID, calAsa } from "@ledgerhq/live-common/families/algorand/__mocks__/asa.mock";
 import { createFixtureAccount } from "@ledgerhq/live-common/mock/fixtures/cryptoCurrencies";
 import type { AlgorandAccount } from "@ledgerhq/live-common/families/algorand/types";
 import { mockDomMeasurements } from "LLD/features/__tests__/shared";
@@ -75,7 +71,6 @@ describe("Algorand OptInFlowModal", () => {
     await waitFor(() => {
       expect(mockTransaction).toMatchObject({
         mode: "optIn",
-        assetId: asaToken.id,
         assetReference: ASA_ID,
         assetOwner: account.freshAddress,
         recipient: account.freshAddress,

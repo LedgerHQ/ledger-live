@@ -28,8 +28,6 @@ import {
   updateTransaction,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { getMainAccount } from "@ledgerhq/ledger-wallet-framework/account/index";
-import { assignToAccountRaw, assignFromAccountRaw } from "@ledgerhq/coin-algorand/serialization";
-import { initAccount } from "@ledgerhq/coin-algorand/initAccount";
 import { validateAddress } from "../../../bridge/validateAddress";
 
 const receive = makeAccountBridgeReceive();
@@ -44,7 +42,6 @@ const createTransaction = (): AlgorandTransaction => ({
   fees: null,
   memo: null,
   useAllAmount: false,
-  assetId: null,
 });
 
 const estimateMaxSpendable: AccountBridge<AlgorandTransaction>["estimateMaxSpendable"] = ({
@@ -114,9 +111,6 @@ const accountBridge: AccountBridge<AlgorandTransaction, any> = {
   prepareTransaction,
   sync,
   receive,
-  assignToAccountRaw,
-  assignFromAccountRaw,
-  initAccount,
   signOperation,
   signRawOperation,
   broadcast,

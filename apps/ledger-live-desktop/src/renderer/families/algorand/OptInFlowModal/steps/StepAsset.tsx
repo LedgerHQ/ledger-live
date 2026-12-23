@@ -29,7 +29,6 @@ export default function StepAsset({
       if (!t) return;
       onUpdateTransaction(transaction =>
         bridge.updateTransaction(transaction, {
-          assetId: t.id,
           assetReference: extractTokenId(t.id),
           assetOwner: account.freshAddress,
         }),

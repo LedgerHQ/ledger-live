@@ -40,5 +40,5 @@ export default function AlgorandMemoTagSummary(props: Props) {
     });
   }, [navigation, route.params, account, transaction]);
 
-  return <GenericMemoTagSummary memoTag={transaction.memo ?? ""} editMemo={editMemo} />;
+  return <GenericMemoTagSummary memoTag={transaction.memoValue ?? ""} editMemo={editMemo} />;
 }
