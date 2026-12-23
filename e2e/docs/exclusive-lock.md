@@ -18,7 +18,7 @@ and [Desktop](../desktop/docs/e2e-desktop-conventions.md#tests-that-broadcast-or
 | Shared state, e.g. `PAY_CARD` | `declareSharedResources` | `sharedResources` | Every run |
 
 The app broadcasts only when `DISABLE_TRANSACTION_BROADCAST` is `0`, and a mobile spec can still
-turn it off with `setEnv`. CI turns it on for the Monday desktop nightly, the Wednesday iOS nightly,
+turn it off: Detox with `setEnv`, WDIO with `disableAppBroadcast()`. CI turns it on for the Monday desktop nightly, the Wednesday iOS nightly,
 the Friday Android nightly, and `enable_broadcast` runs, WDIO ones included. CLI token approvals
 broadcast whatever the flag says.
 

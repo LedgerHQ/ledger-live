@@ -104,6 +104,7 @@ export class ExclusiveLockService {
       const deferred = report.outcome === "deferred";
       if (deferred) history.deferrals += 1;
       else history.discoveries += 1;
+      history.lastRunFailed = exitCode !== 0;
       // A non-zero exit is a real failure: WDIO already queued its retry or failed the run.
       if (exitCode === 0) {
         this.requeue(cid, { files: specs, retries, rid: cid }, deferred ? "end" : "front");
