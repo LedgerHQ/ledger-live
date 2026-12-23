@@ -10843,6 +10843,9 @@ importers:
       '@types/lodash':
         specifier: 'catalog:'
         version: 4.17.28
+      '@types/mocha':
+        specifier: 10.0.10
+        version: 10.0.10
       '@types/node':
         specifier: 'catalog:'
         version: 24.12.4
@@ -10888,6 +10891,9 @@ importers:
       lodash:
         specifier: 4.18.1
         version: 4.18.1
+      mocha:
+        specifier: 12.0.3
+        version: 12.0.3
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0

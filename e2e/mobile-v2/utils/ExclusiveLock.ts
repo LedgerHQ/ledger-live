@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import Mocha from "mocha";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { byCodeUnit } from "@ledgerhq/live-e2e-shared/exclusiveLock/byCodeUnit";
@@ -257,16 +258,10 @@ class SpecLoadedGate extends RegExp {
   }
 }
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-
-/** Mocha's own conversion of a `grep` option, e.g. "/send/i" from `--mochaOpts.grep`. */
-function userFilterOf(mochaOpts: WebdriverIO.MochaOpts): RegExp | undefined {
-  if (mochaOpts.fgrep) return new RegExp(escapeRegExp(mochaOpts.fgrep));
-  const { grep } = mochaOpts;
-  if (grep instanceof RegExp) return grep;
-  if (typeof grep !== "string" || grep === "") return undefined;
-  const [, source, flags] = /^\/(.*)\/([gimy]{0,4})$/.exec(grep) ?? [];
-  return source ? new RegExp(source, flags) : new RegExp(grep);
+/** The user's `grep` or `fgrep` (e.g. `--mochaOpts.grep "/send/i"`), compiled by mocha itself. */
+function userFilterOf({ grep, fgrep }: WebdriverIO.MochaOpts): RegExp | undefined {
+  const compiled = new Mocha({ grep, fgrep }).options.grep;
+  return compiled instanceof RegExp ? compiled : undefined;
 }
 
 function decideOnceSpecLoaded(caps: WebdriverIO.Capabilities, plan: LockAttemptPlan | undefined) {

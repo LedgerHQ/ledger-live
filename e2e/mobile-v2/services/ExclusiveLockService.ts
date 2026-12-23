@@ -70,6 +70,7 @@ const specName = (specs: readonly string[]) =>
 /** Locks what specs declare before their app starts, and defers busy ones: e2e/docs/exclusive-lock.md#deferral-passes */
 export class ExclusiveLockService {
   private readonly histories = new Map<string, SpecLockHistory>();
+  private warnedQueueOutOfReach = false;
 
   // --- Launcher hooks ---
 
@@ -81,6 +82,12 @@ export class ExclusiveLockService {
   onWorkerStart(cid: string, caps: WebdriverIO.Capabilities, specs: string[]): void {
     const history = this.history(specs);
     const canRequeue = queueOfWorker(cid) !== undefined;
+    if (!canRequeue && !this.warnedQueueOutOfReach) {
+      this.warnedQueueOutOfReach = true;
+      console.warn(
+        "[exclusiveLock] WDIO's spec queue is out of reach, so specs that declare locks lock them once the app has started and never defer: check @wdio/cli's Launcher._startInstance and _schedule",
+      );
+    }
     const othersQueued = launcherQueues()?.some(queue => queue.length > 0) ?? false;
     const plan: LockAttemptPlan = {
       keys: history.keys,
