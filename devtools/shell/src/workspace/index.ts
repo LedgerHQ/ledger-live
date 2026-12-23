@@ -11,4 +11,5 @@ export * from "./hooks/usePinnedTools";
 export * from "./utils/sidebarGroups";
 export * from "./components/WorkspaceTopBar";
 export * from "./keybindings";
+export * from "./url";
 export * from "./components/KbdHint";

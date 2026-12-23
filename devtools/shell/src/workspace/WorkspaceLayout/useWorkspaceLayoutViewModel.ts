@@ -7,6 +7,7 @@ import {
   workspaceNavigationInitialState,
   type WorkspaceNavigationState,
 } from "../state/workspaceNavigationSlice";
+import { normalizeWorkspaceState } from "../url";
 import { sidebarGroups } from "../utils/sidebarGroups";
 import type { WorkspaceStatus } from "../components/WorkspaceTopBar/WorkspaceTopBar";
 
@@ -19,21 +20,11 @@ export type WorkspaceLayoutProps = Readonly<{
   defaultNavigation?: WorkspaceNavigationState;
 }>;
 
-/**
- * Drops the ids the catalog does not hold, so the panes and the split toggle never point at a
- * missing tool. A dropped active tool hands the main pane to a remaining tab.
- */
-export function navigationInCatalog(
+export const navigationInCatalog = (
   navigation: WorkspaceNavigationState,
   findTool: (id: ToolId) => Tool | undefined,
-): WorkspaceNavigationState {
-  const tabs = navigation.tabs.filter(id => findTool(id));
-  const open = (id?: ToolId) => (id && tabs.includes(id) ? id : undefined);
-  const keptSplit = open(navigation.split);
-  const active = open(navigation.active) ?? tabs.find(id => id !== keptSplit) ?? keptSplit;
-  const split = keptSplit === active ? undefined : keptSplit;
-  return { tabs, ...(active && { active }), ...(split && { split }) };
-}
+): WorkspaceNavigationState =>
+  normalizeWorkspaceState(navigation, { has: id => findTool(id) !== undefined });
 
 export function useWorkspaceLayoutViewModel({
   config,
