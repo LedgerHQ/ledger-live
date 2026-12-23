@@ -2,9 +2,11 @@ import type { Operation, OperationType } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { getCardanoAccountFixture } from "../fixtures/accounts";
 import { getDelegationFixture } from "../fixtures/delegation";
-import type { CardanoDelegation } from "../types";
+import { CardanoNotEnoughFunds } from "../errors";
+import type { CardanoDelegation, TransactionStatus } from "../types";
 import {
   canPrepareUndelegation,
+  getPreparationStatus,
   getUndelegationPreparation,
   isVoteRequiredToUndelegate,
 } from "./undelegationPreparation";
@@ -127,5 +129,39 @@ describe("canPrepareUndelegation", () => {
     ["notNeeded", false],
   ] as const)("when the preparation is %s: %s", (preparation, expected) => {
     expect(canPrepareUndelegation(preparation)).toBe(expected);
+  });
+});
+
+describe("getPreparationStatus", () => {
+  const [utxo] = getCardanoAccountFixture({ delegation: undefined }).cardanoResources.utxos;
+  const accountWithAda = (...amounts: number[]) =>
+    getCardanoAccountFixture({
+      delegation: getDelegationFixture(),
+      utxos: amounts.map(amount => ({ ...utxo, amount: new BigNumber(amount) })),
+    });
+  const statusWith = (fees: number, errors: Record<string, Error> = {}): TransactionStatus => ({
+    errors,
+    warnings: {},
+    estimatedFees: new BigNumber(fees),
+    amount: new BigNumber(0),
+    totalSpent: new BigNumber(fees),
+  });
+
+  it("reports missing funds when the fee takes all the ADA", () => {
+    const { errors } = getPreparationStatus(accountWithAda(0.6e6, 0.4e6), statusWith(1e6));
+
+    expect(errors.amount).toBeInstanceOf(CardanoNotEnoughFunds);
+  });
+
+  it("keeps the status when ADA remains", () => {
+    const status = statusWith(0.17e6);
+
+    expect(getPreparationStatus(accountWithAda(1.2e6), status)).toBe(status);
+  });
+
+  it("keeps an earlier error", () => {
+    const status = statusWith(1e6, { amount: new Error("other") });
+
+    expect(getPreparationStatus(accountWithAda(1e6), status)).toBe(status);
   });
 });

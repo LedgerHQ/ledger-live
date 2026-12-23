@@ -3,7 +3,10 @@ import { TrackScreen } from "@shared/analytics-react";
 import React, { useCallback } from "react";
 import { StyleSheet } from "react-native";
 import { Box, Button, Text } from "@ledgerhq/lumen-ui-rnative";
-import { getUndelegationPreparation } from "@ledgerhq/live-common/families/cardano/drep";
+import {
+  getUndelegationPreparation,
+  isTransactionRejected,
+} from "@ledgerhq/live-common/families/cardano/drep";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 import SafeAreaView from "~/components/SafeAreaView";
@@ -46,7 +49,7 @@ export default function ValidationError({ navigation, route }: Props) {
   const { account } = useAccountScreen(route);
   const canPrepare =
     !isPreparation &&
-    error.name === "TransactionBroadcastError" &&
+    isTransactionRejected(error) &&
     account?.type === "Account" &&
     getUndelegationPreparation(account as CardanoAccount, { replaceUnknownVote: true }) !==
       "notNeeded";

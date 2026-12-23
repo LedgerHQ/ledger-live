@@ -26,9 +26,11 @@ import StepConfirmation, { StepConfirmationFooter } from "./steps/StepConfirmati
 import {
   CardanoAccount,
   Transaction as CardanoTransaction,
+  TransactionStatus as CardanoTransactionStatus,
 } from "@ledgerhq/live-common/families/cardano/types";
 import {
   canPrepareUndelegation,
+  getPreparationStatus,
   getUndelegationPreparation,
   type UndelegationPreparation,
 } from "@ledgerhq/live-common/families/cardano/drep";
@@ -133,7 +135,7 @@ const FlowBody = ({
     updateTransaction,
     account,
     updateAccount,
-    status,
+    status: bridgeStatus,
     bridgeError,
     bridgePending,
   } = useBridgeTransaction(bridge, () => {
@@ -150,6 +152,11 @@ const FlowBody = ({
     updateAccount(liveAccount);
     updateTransaction(transaction => ({ ...transaction, protocolParams: undefined }));
   }, [stepId, account, liveAccount, updateAccount, updateTransaction]);
+
+  const status =
+    variant === "prepare" && account
+      ? getPreparationStatus(account as CardanoAccount, bridgeStatus as CardanoTransactionStatus)
+      : bridgeStatus;
 
   // The withdrawal must match the rewards exactly.
   const haveRewardsChanged =

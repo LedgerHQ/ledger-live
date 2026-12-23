@@ -5,6 +5,7 @@ import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge"
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import {
   canPrepareUndelegation,
+  getPreparationStatus,
   type UndelegationPreparation,
 } from "@ledgerhq/live-common/families/cardano/drep";
 import type {
@@ -43,7 +44,7 @@ export function usePrepareSummaryViewModel(
   }));
   const { transaction, bridgeError, bridgePending, updateAccount, updateTransaction } =
     bridgeTransaction;
-  const status = bridgeTransaction.status as TransactionStatus;
+  const status = getPreparationStatus(account, bridgeTransaction.status as TransactionStatus);
   const reviewedAccount = bridgeTransaction.account;
 
   const [wasLeft, setWasLeft] = useState(false);

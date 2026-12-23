@@ -144,6 +144,9 @@ const continueToDevice = async ({ user }: Rendered) => {
 const signedCertificates = (call = 0) =>
   mockSigner.sign.mock.calls[call][0].transaction.certificates;
 
+const rejectedByNetwork = () =>
+  HttpResponse.json({ error: "tx submission failed" }, { status: 400 });
+
 const PREPARE_REASON = /Undelegating withdraws your staking rewards/;
 const UNDELEGATE_MESSAGE = /By un-delegating you will not receive any rewards/;
 
@@ -224,10 +227,26 @@ describe("Cardano undelegation flow", () => {
     expect(getContinue()).toBeDisabled();
   });
 
-  it("should offer ways to add funds when the account cannot pay the fee", async () => {
+  it.each([
+    ["the preparation", { dRepHex: undefined }],
+    ["the undelegation", { dRepHex: ABSTAIN_HEX }],
+  ])("should show a network error on the summary of %s", async (_name, delegation) => {
+    endpoints.networkInfo.mockImplementation(() =>
+      HttpResponse.json({ error: "backend is down" }, { status: 500 }),
+    );
+    await openUndelegation(makeAccount(delegation));
+
+    expect(await screen.findByText(/backend is down/)).toBeVisible();
+    expect(getContinue()).toBeDisabled();
+  });
+
+  it.each([
+    ["cannot pay the fee", 1000],
+    ["would have no ADA left to undelegate", 1e6],
+  ])("should offer ways to add funds when the account %s", async (_name, amount) => {
     const account = makeAccount();
     const [utxo] = account.cardanoResources.utxos;
-    account.cardanoResources.utxos = [{ ...utxo, amount: new BigNumber(1000) }];
+    account.cardanoResources.utxos = [{ ...utxo, amount: new BigNumber(amount) }];
     await openUndelegation(account);
 
     expect(await screen.findByText(/deposit/i)).toBeVisible();
@@ -314,7 +333,7 @@ describe("Cardano undelegation flow", () => {
   });
 
   it("should leave the device step of a retry when a pending operation appears", async () => {
-    endpoints.submit.mockImplementationOnce(() => HttpResponse.json({}, { status: 400 }));
+    endpoints.submit.mockImplementationOnce(() => rejectedByNetwork());
     const account = makeAccount();
     const rendered = await openUndelegation(account);
     await continueToDevice(rendered);
@@ -330,7 +349,7 @@ describe("Cardano undelegation flow", () => {
   });
 
   it("should offer to prepare when the undelegation with an unknown vote is rejected", async () => {
-    endpoints.submit.mockImplementationOnce(() => HttpResponse.json({}, { status: 400 }));
+    endpoints.submit.mockImplementationOnce(() => rejectedByNetwork());
     const rendered = await openUndelegation(makeAccount({ dRepHex: DREP_HEX }));
     await continueToDevice(rendered);
 
@@ -349,10 +368,23 @@ describe("Cardano undelegation flow", () => {
   });
 
   it.each([
+    ["the backend fails", () => HttpResponse.json({ error: "bad gateway" }, { status: 502 })],
+    ["the network is down", () => HttpResponse.error()],
+  ])("should not offer to replace an unknown vote when %s", async (_name, respond) => {
+    endpoints.submit.mockImplementationOnce(respond);
+    const rendered = await openUndelegation(makeAccount({ dRepHex: DREP_HEX }));
+    await continueToDevice(rendered);
+
+    expect(await screen.findByRole("button", { name: "Retry" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Prepare undelegation" })).toBeNull();
+    expect(screen.queryByText(/may have rejected the transaction/)).toBeNull();
+  });
+
+  it.each([
     ["the vote is effective", { dRepHex: ABSTAIN_HEX }],
     ["the account has no rewards", { dRepHex: DREP_HEX, rewards: new BigNumber(0) }],
   ])("should not offer to prepare a rejected undelegation when %s", async (_n, delegation) => {
-    endpoints.submit.mockImplementationOnce(() => HttpResponse.json({}, { status: 400 }));
+    endpoints.submit.mockImplementationOnce(() => rejectedByNetwork());
     const rendered = await openUndelegation(makeAccount(delegation));
     await continueToDevice(rendered);
 

@@ -1,4 +1,5 @@
 import { SyncOneAccountOnMount } from "@ledgerhq/live-common/bridge/react/index";
+import { isTransactionRejected } from "@ledgerhq/live-common/families/cardano/drep";
 import React from "react";
 import { Trans } from "react-i18next";
 import styled from "styled-components";
@@ -65,7 +66,7 @@ function StepConfirmation({
           />
         ) : null}
         <ErrorDisplay error={error} withExportLogs />
-        {signed && onPrepareUndelegation ? (
+        {signed && isTransactionRejected(error) && onPrepareUndelegation ? (
           <Alert type="primary" mt={4}>
             <Trans i18nKey="cardano.unDelegation.prepare.rejected" />
           </Alert>
@@ -88,7 +89,7 @@ export function StepConfirmationFooter({
       <Button data-testid="modal-close-button" ml={2} onClick={onClose}>
         <Trans i18nKey="common.close" />
       </Button>
-      {error && signed && onPrepareUndelegation ? (
+      {error && signed && isTransactionRejected(error) && onPrepareUndelegation ? (
         <Button ml={2} onClick={onPrepareUndelegation}>
           <Trans i18nKey="cardano.unDelegation.prepare.title" />
         </Button>

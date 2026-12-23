@@ -247,9 +247,27 @@ describe("Cardano undelegation flow", () => {
     expect(withdrawals).toHaveLength(withdrawalCount);
   });
 
-  it("should keep Continue off when the account cannot pay the fee", async () => {
+  it.each([
+    ["the preparation", { dRepHex: undefined }, PREPARE_CONTINUE],
+    ["the undelegation", { dRepHex: ABSTAIN_HEX }, "disabled-delegation-undelegate-continue"],
+  ])("should show a network error on the summary of %s", async (_name, delegation, testID) => {
+    server.use(
+      http.get("*/v1/network/info", () =>
+        HttpResponse.json({ error: "backend is down" }, { status: 500 }),
+      ),
+    );
+    await openUndelegation(createAccount(delegation));
+
+    expect(await screen.findByText(/backend is down/)).toBeVisible();
+    expect(screen.getByTestId(testID)).toBeDisabled();
+  });
+
+  it.each([
+    ["cannot pay the fee", 1000],
+    ["would have no ADA left to undelegate", 1e6],
+  ])("should keep Continue off when the account %s", async (_name, amount) => {
     const account = createAccount();
-    account.cardanoResources.utxos[0].amount = new BigNumber(1000);
+    account.cardanoResources.utxos[0].amount = new BigNumber(amount);
     await openUndelegation(account);
 
     expect(await screen.findByText(/deposit/i)).toBeVisible();
@@ -313,6 +331,24 @@ describe("Cardano undelegation flow", () => {
     expect(signer.sign).not.toHaveBeenCalled();
   });
 
+  it("should leave the device step and withdraw the new amount when the rewards change", async () => {
+    const rendered = await openUndelegation(createAccount({ dRepHex: ABSTAIN_HEX }));
+    await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+    await screen.findByTestId("sign-on-device");
+
+    await updateStoredAccount(
+      rendered,
+      createAccount({ dRepHex: ABSTAIN_HEX, rewards: new BigNumber(7e6) }),
+    );
+
+    expect(await screen.findByTestId("undelegation-message")).toBeVisible();
+    expect(screen.queryByTestId("sign-on-device")).toBeNull();
+    await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+    await sign(rendered);
+    expect(await screen.findByText("You have successfully undelegated your assets")).toBeVisible();
+    expect(signedTransaction().withdrawals[0].amount).toBe("7000000");
+  });
+
   it("should finish a signed preparation when the account changes during the broadcast", async () => {
     let completeBroadcast = () => {};
     broadcast.mockImplementation(
@@ -348,7 +384,7 @@ describe("Cardano undelegation flow", () => {
   });
 
   it("should offer to prepare when the undelegation with an unknown vote is rejected", async () => {
-    broadcast.mockRejectedValueOnce(new Error("rejected"));
+    broadcast.mockRejectedValueOnce(new Error("tx submission failed"));
     const rendered = await openUndelegation(createAccount({ dRepHex: DREP_HEX }));
     await continueToDevice(rendered, UNDELEGATE_CONTINUE);
     await sign(rendered);
@@ -361,11 +397,21 @@ describe("Cardano undelegation flow", () => {
     expect(signedTransaction(1).certificates).toEqual([abstainVote]);
   });
 
+  it("should not offer to replace an unknown vote when the broadcast times out", async () => {
+    broadcast.mockRejectedValueOnce(new Error("timeout of 30000ms exceeded"));
+    const rendered = await openUndelegation(createAccount({ dRepHex: DREP_HEX }));
+    await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+    await sign(rendered);
+
+    expect(await screen.findByText("Retry")).toBeVisible();
+    expect(screen.queryByText("Prepare undelegation")).toBeNull();
+  });
+
   it.each([
     ["the vote is effective", { dRepHex: ABSTAIN_HEX }],
     ["the account has no rewards", { dRepHex: DREP_HEX, rewards: new BigNumber(0) }],
   ])("should not offer to prepare a rejected undelegation when %s", async (_name, delegation) => {
-    broadcast.mockRejectedValueOnce(new Error("rejected"));
+    broadcast.mockRejectedValueOnce(new Error("tx submission failed"));
     const rendered = await openUndelegation(createAccount(delegation));
     await continueToDevice(rendered, UNDELEGATE_CONTINUE);
     await sign(rendered);

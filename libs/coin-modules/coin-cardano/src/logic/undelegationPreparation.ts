@@ -1,4 +1,6 @@
-import type { CardanoAccount } from "../types";
+import BigNumber from "bignumber.js";
+import { CardanoNotEnoughFunds } from "../errors";
+import type { CardanoAccount, TransactionStatus } from "../types";
 import { findLatestVote, getVoteDelegationEffect } from "./voteDelegationEffect";
 
 export type UndelegationPreparation =
@@ -48,6 +50,22 @@ export function getUndelegationPreparation(
   if (!isVoteRequiredToUndelegate(account) && !replacesUnknownVote) return "notNeeded";
   if (account.pendingOperations.length > 0) return "pending";
   return isAbstainVoteMissingFromDelegation(account) ? "voteNotSynced" : "needed";
+}
+
+/**
+ * The status of the preparation, with an error when its fee takes all the ADA. A change too small
+ * for an output goes to the fee, and the undelegation then has no UTXO to spend.
+ */
+export function getPreparationStatus(
+  { cardanoResources }: Pick<CardanoAccount, "cardanoResources">,
+  status: TransactionStatus,
+): TransactionStatus {
+  const ada = cardanoResources.utxos.reduce(
+    (sum, { amount }) => sum.plus(amount),
+    new BigNumber(0),
+  );
+  if (Object.keys(status.errors).length > 0 || status.estimatedFees.lt(ada)) return status;
+  return { ...status, errors: { amount: new CardanoNotEnoughFunds() } };
 }
 
 export const canPrepareUndelegation = (preparation: UndelegationPreparation): boolean =>
