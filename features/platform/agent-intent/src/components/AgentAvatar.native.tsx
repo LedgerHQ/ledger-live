@@ -2,8 +2,8 @@ import React, { useContext, useEffect, useState } from "react";
 import { AccessibilityInfo, Pressable, View, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
+  ReduceMotion,
   useAnimatedStyle,
-  useReducedMotion,
   useSharedValue,
   withDelay,
   withTiming,
@@ -19,11 +19,13 @@ const MARK_BOX = 48;
 const CIRCLE_RADIUS = 8;
 const MARK_TURN_EASING = Easing.bezier(0.2, 0, 0, 1);
 const DOT_OVERSHOOT_EASING = Easing.bezier(0.3, 1.2, 0.6, 1);
+// Callers apply the current setting; Reanimated would apply the one from app start.
+const reduceMotion = ReduceMotion.Never;
 
 type AgentAvatarProps = Readonly<{
   avatar: AgentAvatarValue | undefined;
   size: number;
-  /** Plays the appearance once on mount; remount it to replay. */
+  /** Plays the appearance once on mount, even with Reduce Motion on; remount it to replay. */
   animated?: boolean;
 }>;
 
@@ -71,7 +73,7 @@ export function AgentAvatar({ avatar, size, animated = false }: AgentAvatarProps
 function TurningMark({ size, children }: Readonly<{ size: number; children: React.ReactNode }>) {
   const turn = useSharedValue(-360);
   useEffect(() => {
-    turn.set(withTiming(0, { duration: MARK_TURN_MS, easing: MARK_TURN_EASING }));
+    turn.set(withTiming(0, { duration: MARK_TURN_MS, easing: MARK_TURN_EASING, reduceMotion }));
   }, [turn]);
   const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
   return (
@@ -85,7 +87,11 @@ function AppearingDot({ style, delayMs }: Readonly<{ style: ViewStyle; delayMs: 
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.set(
-      withDelay(delayMs, withTiming(1, { duration: DOT_APPEAR_MS, easing: DOT_OVERSHOOT_EASING })),
+      withDelay(
+        delayMs,
+        withTiming(1, { duration: DOT_APPEAR_MS, easing: DOT_OVERSHOOT_EASING, reduceMotion }),
+        reduceMotion,
+      ),
     );
   }, [delayMs, progress]);
   const appear = useAnimatedStyle(() => ({
@@ -95,11 +101,12 @@ function AppearingDot({ style, delayMs }: Readonly<{ style: ViewStyle; delayMs: 
   return <Animated.View style={[style, appear]} />;
 }
 
-// Reanimated's value is read once at app start; the listener follows later changes.
-function useReduceMotion(): boolean {
-  const [reduced, setReduced] = useState(useReducedMotion());
+// Undefined until the system answers. Reanimated's hook only knows the value from app start.
+function useReduceMotion(): boolean | undefined {
+  const [reduced, setReduced] = useState<boolean>();
   useEffect(() => {
     const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduced);
     return () => subscription.remove();
   }, []);
   return reduced;
@@ -124,11 +131,10 @@ export function AgentHeroAvatar({
       animated={!reducedMotion}
     />
   );
+  const canReplay = avatar && reducedMotion === false;
   return (
-    <Animated.View style={fade} testID="agent-intent-hero-image">
-      {!avatar || reducedMotion ? (
-        mark
-      ) : (
+    <Animated.View style={[{ width: size, height: size }, fade]} testID="agent-intent-hero-image">
+      {canReplay ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={replayLabel}
@@ -137,7 +143,8 @@ export function AgentHeroAvatar({
         >
           {mark}
         </Pressable>
-      )}
+      ) : null}
+      {!avatar || reducedMotion ? mark : null}
     </Animated.View>
   );
 }

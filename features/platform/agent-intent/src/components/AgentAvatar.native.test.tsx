@@ -1,12 +1,20 @@
 import React from "react";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
-import { useReducedMotion, withDelay } from "react-native-reanimated";
+import { ReduceMotion, withDelay, withTiming } from "react-native-reanimated";
 import { AGENT_MARK_SHAPES } from "../display/agentMarkDesign";
 import { circleAppearDelayMs } from "../display/agentMarkMotion";
 import { AgentAvatar, AgentHeroAvatar } from "./AgentAvatar";
 
 type RenderedChild = ReturnType<typeof screen.getByTestId> | string;
+
+async function renderHero(replayLabel = "Replay") {
+  const view = render(
+    <AgentHeroAvatar avatar={{ shape: 2, palette: 1 }} size={96} replayLabel={replayLabel} />,
+  );
+  await act(async () => {});
+  return view;
+}
 
 describe("AgentAvatar (Native)", () => {
   it("should draw every circle of the agent mark", () => {
@@ -58,6 +66,18 @@ describe("AgentAvatar (Native)", () => {
     );
   });
 
+  it("should play the whole motion when Reduce Motion was on at app start but is off now", () => {
+    jest.mocked(withDelay).mockClear();
+    jest.mocked(withTiming).mockClear();
+    render(<AgentAvatar avatar={{ shape: 2, palette: 1 }} size={96} animated />);
+
+    const applied = [
+      ...jest.mocked(withDelay).mock.calls.map(([, , reduceMotion]) => reduceMotion),
+      ...jest.mocked(withTiming).mock.calls.map(([, config]) => config?.reduceMotion),
+    ];
+    expect(new Set(applied)).toEqual(new Set([ReduceMotion.Never]));
+  });
+
   it("should draw the still mark without any motion when not animated", () => {
     render(<AgentAvatar avatar={{ shape: 2, palette: 1 }} size={96} />);
 
@@ -66,14 +86,8 @@ describe("AgentAvatar (Native)", () => {
     );
   });
 
-  it("should replay the appearance when the big image is tapped", () => {
-    render(
-      <AgentHeroAvatar
-        avatar={{ shape: 2, palette: 1 }}
-        size={96}
-        replayLabel="Replay Savings bot avatar animation"
-      />,
-    );
+  it("should replay the appearance when the big image is tapped", async () => {
+    await renderHero("Replay Savings bot avatar animation");
     const replay = screen.getByTestId("agent-intent-avatar-replay");
     expect(replay.props.accessibilityRole).toBe("button");
     expect(replay.props.accessibilityLabel).toBe("Replay Savings bot avatar animation");
@@ -87,9 +101,9 @@ describe("AgentAvatar (Native)", () => {
     expect(screen.getByTestId("agent-intent-avatar")).not.toBe(before);
   });
 
-  it("should show the big image still, with nothing to tap, when the system reduces motion", () => {
-    jest.mocked(useReducedMotion).mockReturnValueOnce(true);
-    render(<AgentHeroAvatar avatar={{ shape: 2, palette: 1 }} size={96} replayLabel="Replay" />);
+  it("should show the big image still, with nothing to tap, when the system reduces motion", async () => {
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+    await renderHero();
 
     expect(screen.queryByTestId("agent-intent-avatar-replay")).toBeNull();
     expect(JSON.stringify(screen.getByTestId("agent-intent-avatar").props.style)).not.toContain(
@@ -97,8 +111,31 @@ describe("AgentAvatar (Native)", () => {
     );
   });
 
-  it("should stop offering the replay when Reduce Motion is turned on while the image shows", () => {
+  it("should keep the place of the big image empty until the system says whether to reduce motion", async () => {
     render(<AgentHeroAvatar avatar={{ shape: 2, palette: 1 }} size={96} replayLabel="Replay" />);
+
+    expect(screen.queryByTestId("agent-intent-avatar")).toBeNull();
+    expect(screen.getByTestId("agent-intent-hero-image")).toHaveStyle({ width: 96, height: 96 });
+
+    await act(async () => {});
+
+    expect(screen.getByTestId("agent-intent-avatar")).toBeOnTheScreen();
+  });
+
+  it("should show the big image still when Reduce Motion was turned on since the last screen", async () => {
+    const { unmount } = await renderHero();
+    expect(screen.getByTestId("agent-intent-avatar-replay")).toBeOnTheScreen();
+    unmount();
+
+    jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValueOnce(true);
+    await renderHero();
+
+    expect(screen.queryByTestId("agent-intent-avatar-replay")).toBeNull();
+    expect(screen.getByTestId("agent-intent-avatar")).toBeOnTheScreen();
+  });
+
+  it("should stop offering the replay when Reduce Motion is turned on while the image shows", async () => {
+    await renderHero();
     expect(screen.getByTestId("agent-intent-avatar-replay")).toBeOnTheScreen();
     const [, onChange] = jest.mocked(AccessibilityInfo.addEventListener).mock.calls.at(-1) ?? [];
 
@@ -107,8 +144,11 @@ describe("AgentAvatar (Native)", () => {
     expect(screen.queryByTestId("agent-intent-avatar-replay")).toBeNull();
   });
 
-  it("should offer no replay before the agent has an image", () => {
+  it("should offer no replay before the agent has an image", async () => {
     render(<AgentHeroAvatar avatar={undefined} size={96} replayLabel="Replay" />);
+    expect(screen.getByTestId("agent-intent-avatar-placeholder")).toBeVisible();
+
+    await act(async () => {});
 
     expect(screen.queryByTestId("agent-intent-avatar-replay")).toBeNull();
     expect(screen.getByTestId("agent-intent-avatar-placeholder")).toBeVisible();

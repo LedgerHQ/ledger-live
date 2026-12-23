@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { StyleSheet, Text } from "react-native";
 import { AgentHeroAvatar } from "./AgentAvatar";
 import { AgentHalftone, AgentHalftoneScrollView } from "./AgentHalftone";
@@ -70,7 +70,7 @@ describe("AgentHalftone (Native)", () => {
     expect(screen.getByTestId("agent-intent-header-backdrop")).toHaveStyle({ opacity: 0 });
   });
 
-  it("should collapse the top bar over the first 120px of scroll, as on the web app", () => {
+  it("should collapse the top bar over the first 120px of scroll, as on the web app", async () => {
     const { scrollTo } = renderScrolled(
       <AgentHalftoneScrollView
         avatar={{ shape: 2, palette: 2 }}
@@ -82,6 +82,7 @@ describe("AgentHalftone (Native)", () => {
         <Text>Page</Text>
       </AgentHalftoneScrollView>,
     );
+    await act(async () => {});
     expect(
       within(collapsedTitle()).getByText("New agent", { includeHiddenElements: true }),
     ).toBeTruthy();
@@ -100,12 +101,13 @@ describe("AgentHalftone (Native)", () => {
     });
   });
 
-  it("should fade the hero image as the top bar collapses", () => {
+  it("should fade the hero image as the top bar collapses", async () => {
     render(
       <HeroScroll.Provider value={{ get: () => 120 } as never}>
         <AgentHeroAvatar avatar={{ shape: 2, palette: 2 }} size={96} replayLabel="Replay" />
       </HeroScroll.Provider>,
     );
+    await act(async () => {});
 
     expect(
       StyleSheet.flatten(screen.getByTestId("agent-intent-hero-image").props.style).opacity,

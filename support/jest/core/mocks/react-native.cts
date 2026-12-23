@@ -32,6 +32,7 @@ module.exports = {
   // A test that turns Reduce Motion on mid-screen calls the listener it is handed.
   AccessibilityInfo: {
     addEventListener: jest.fn(() => ({ remove: jest.fn() })),
+    isReduceMotionEnabled: jest.fn(() => Promise.resolve(false)),
   },
   Linking: {
     openURL: jest.fn(() => Promise.resolve()),
