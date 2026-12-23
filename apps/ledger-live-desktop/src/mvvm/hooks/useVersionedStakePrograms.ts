@@ -1,4 +1,4 @@
-import { applySolanaEarnRedirect } from "@features/flow-stake-position";
+import { withoutSolanaEarnRedirect, withSolanaEarnDeposit } from "@features/flow-stake-position";
 import { useFeature } from "@features/platform-feature-flags";
 import type { Features } from "@shared/feature-flags";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
@@ -63,9 +63,9 @@ export const useVersionedStakePrograms = (): Features["stakePrograms"] | null =>
       return null;
     }
 
-    return applySolanaEarnRedirect(
-      getVersionedRedirects(rawStakePrograms, appVersion),
-      isSolStakingEnabled,
-    );
+    const versioned = getVersionedRedirects(rawStakePrograms, appVersion);
+    return isSolStakingEnabled
+      ? withSolanaEarnDeposit(versioned)
+      : withoutSolanaEarnRedirect(versioned);
   }, [rawStakePrograms, appVersion, isSolStakingEnabled]);
 };

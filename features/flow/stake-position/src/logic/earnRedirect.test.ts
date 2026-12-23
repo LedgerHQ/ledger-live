@@ -1,4 +1,8 @@
-import { applySolanaEarnRedirect, getEarnDepositParams } from "./earnRedirect";
+import {
+  getEarnDepositParams,
+  withoutSolanaEarnRedirect,
+  withSolanaEarnDeposit,
+} from "./earnRedirect";
 
 const partner = { platform: "kiln-widget" as const, name: "Partner" };
 const stakePrograms = {
@@ -6,9 +10,9 @@ const stakePrograms = {
   params: { list: ["solana"], redirects: { solana: partner } },
 };
 
-describe("applySolanaEarnRedirect", () => {
-  it("should replace a partner redirect with the Earn deposit while staking is on", () => {
-    const { params } = applySolanaEarnRedirect(stakePrograms, true);
+describe("withSolanaEarnDeposit", () => {
+  it("should replace a partner redirect with the Earn deposit", () => {
+    const { params } = withSolanaEarnDeposit(stakePrograms);
 
     expect(params?.redirects.solana.platform).toBe("earn");
     expect(getEarnDepositParams(params?.redirects.solana)).toEqual({
@@ -16,15 +20,17 @@ describe("applySolanaEarnRedirect", () => {
       cryptoAssetId: "solana",
     });
   });
+});
 
-  it("should drop only an Earn redirect while staking is off", () => {
+describe("withoutSolanaEarnRedirect", () => {
+  it("should drop only an Earn redirect", () => {
     const earn = {
       ...stakePrograms,
       params: { list: [], redirects: { solana: { platform: "earn" as const, name: "Earn" } } },
     };
 
-    expect(applySolanaEarnRedirect(earn, false).params?.redirects).toEqual({});
-    expect(applySolanaEarnRedirect(stakePrograms, false)).toBe(stakePrograms);
+    expect(withoutSolanaEarnRedirect(earn).params?.redirects).toEqual({});
+    expect(withoutSolanaEarnRedirect(stakePrograms)).toBe(stakePrograms);
   });
 });
 

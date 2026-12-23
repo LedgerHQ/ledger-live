@@ -11,7 +11,7 @@ const EARN_PLATFORM_IDS: ReadonlySet<string> = new Set([
   "earn-stg-eks",
 ]);
 
-function withSolanaEarnDeposit(stakePrograms: StakePrograms): StakePrograms {
+export function withSolanaEarnDeposit(stakePrograms: StakePrograms): StakePrograms {
   const list = stakePrograms.params?.list ?? [];
   const redirects = stakePrograms.params?.redirects ?? {};
   const configured = redirects[SOLANA_CURRENCY_ID];
@@ -31,7 +31,7 @@ function withSolanaEarnDeposit(stakePrograms: StakePrograms): StakePrograms {
   };
 }
 
-function withoutSolanaEarnRedirect(stakePrograms: StakePrograms): StakePrograms {
+export function withoutSolanaEarnRedirect(stakePrograms: StakePrograms): StakePrograms {
   const { params } = stakePrograms;
   if (params?.redirects?.[SOLANA_CURRENCY_ID]?.platform !== "earn") {
     return stakePrograms;
@@ -41,15 +41,6 @@ function withoutSolanaEarnRedirect(stakePrograms: StakePrograms): StakePrograms 
     Object.entries(params.redirects).filter(([currencyId]) => currencyId !== SOLANA_CURRENCY_ID),
   );
   return { ...stakePrograms, params: { ...params, redirects } };
-}
-
-export function applySolanaEarnRedirect(
-  stakePrograms: StakePrograms,
-  isSolStakingEnabled: boolean,
-): StakePrograms {
-  return isSolStakingEnabled
-    ? withSolanaEarnDeposit(stakePrograms)
-    : withoutSolanaEarnRedirect(stakePrograms);
 }
 
 /** Query params of a redirect that opens Earn even when its manifest is missing, else `null`. */

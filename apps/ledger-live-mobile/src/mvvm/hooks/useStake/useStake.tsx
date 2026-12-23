@@ -37,9 +37,15 @@ function getEarnRouteWithoutManifest(
   appDetails: Parameters<typeof getEarnDepositParams>[0],
   walletAccountId: string,
   ledgerAccountId: string,
+  currencyId: string,
 ) {
   const earnParams = getEarnDepositParams(appDetails);
-  if (!earnParams) return null;
+  if (!earnParams) {
+    console.warn(
+      `useStake(): No platformId (${appDetails?.platform}) or manifest found for currency ${currencyId}. Use useStakeDrawer or StakeFlow.`,
+    );
+    return null;
+  }
 
   return {
     screen: NavigatorName.Earn as const,
@@ -164,13 +170,12 @@ export function useStake() {
       const manifest = !platformId ? null : getManifest(platformId);
 
       if (!platformId || !manifest) {
-        const earnRoute = getEarnRouteWithoutManifest(appDetails, walletApiAccount.id, account.id);
-        if (!earnRoute) {
-          console.warn(
-            `useStake(): No platformId (${platformId}) or manifest found for currency ${depositCurrencyId}. Use useStakeDrawer or StakeFlow.`,
-          );
-        }
-        return earnRoute;
+        return getEarnRouteWithoutManifest(
+          appDetails,
+          walletApiAccount.id,
+          account.id,
+          depositCurrencyId,
+        );
       }
 
       const customPartnerParams = appDetails?.queryParams ?? {};
