@@ -67,3 +67,11 @@ export const getAppliedFeatureFlags = (): PartialFeatures | undefined =>
 /** Whether the flag is on in the app, for page objects that adapt to it. */
 export const isFeatureEnabled = (feature: FeatureId): boolean =>
   getAppliedFeatureFlags()?.[feature]?.enabled === true;
+
+export function isFeatureEnabledForCurrency(
+  feature: "accountDetail" | "newReceiveFlow",
+  currencyId: string,
+): boolean {
+  const flag = getAppliedFeatureFlags()?.[feature];
+  return flag?.enabled === true && !flag.params?.excludedCurrencyIds?.includes(currencyId);
+}

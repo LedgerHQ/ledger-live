@@ -1,7 +1,7 @@
 import { byId, byIdMatching, byText } from "@e2e-mobile/components/ElementHandle";
 import { AccountDetailPage } from "@e2e-mobile/pages/accounts/account-detail.page";
 import { openDeeplink } from "@e2e-mobile/utils/DeeplinkUtils";
-import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
+import { isFeatureEnabled, isFeatureEnabledForCurrency } from "@e2e-mobile/utils/featureFlags";
 import { step } from "@wdio/allure-reporter";
 
 export class AccountPage {
@@ -13,6 +13,7 @@ export class AccountPage {
   private readonly accountDeleteRow = byId("account-settings-delete-row");
   private readonly accountDeleteConfirm = byId("delete-account-confirmation-button");
   private readonly accountScreenScrollView = byId("account-screen-scrollView");
+  private readonly receiveButton = byId("account-quick-action-button-receive");
   private readonly accountAdvancedLogRow = byId("account-advanced-log-row");
   private readonly accountAdvancedLogs = byId("account-advanced-logs");
   private readonly anyOperationRow = byIdMatching(/operation-row-.*/);
@@ -40,6 +41,16 @@ export class AccountPage {
   async goToAccountByName(name: string) {
     await step(`Go to the account with the name ${name}`, async () => {
       await this.accountTitle(name).tap();
+    });
+  }
+
+  async tapReceive(currencyId: string) {
+    await step("Tap on receive button", async () => {
+      if (isFeatureEnabledForCurrency("accountDetail", currencyId)) {
+        await this.accountDetail.tapReceive();
+        return;
+      }
+      await this.receiveButton.tap({ scrollIn: this.accountScreenScrollView });
     });
   }
 
