@@ -219,7 +219,7 @@ test.describe("Device onboarding funnel - unseeded device", () => {
       await app.deviceOnboardingQa.enableApplyExits();
       await app.deviceOnboardingQa.connect();
 
-      await app.onboarding.expectSetupEntryScreen(mockDevice.modelId);
+      await app.onboarding.expectLegacyOnboardingEntry(mockDevice.modelId);
     },
   );
 });
