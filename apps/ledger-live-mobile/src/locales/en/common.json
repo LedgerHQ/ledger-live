@@ -12629,6 +12629,7 @@
   },
   "agentIntent": {
     "title": "Agents",
+    "replayAvatar": "Replay {{name}} avatar animation",
     "manageAgents": {
       "title": "Manage your agents",
       "description": "Let AI agents manage your assets."

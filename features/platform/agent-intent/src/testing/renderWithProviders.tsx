@@ -19,6 +19,7 @@ const RESOURCES = {
         retry: "Retry",
       },
       agentIntent: {
+        replayAvatar: "Replay {{name}} avatar animation",
         error: {
           title: "Something went wrong",
           description: "We could not load your agents.",

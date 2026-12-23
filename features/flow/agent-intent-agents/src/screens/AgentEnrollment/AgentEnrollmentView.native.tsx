@@ -36,6 +36,7 @@ import { useTranslation } from "@shared/i18n";
 import { InfoState, type InfoStateProps } from "@shared/ui-info-state";
 import {
   AgentAvatar,
+  AgentHeroAvatar,
   AgentHalftoneScrollView,
   AgentSourceLogo,
   ErrorState,
@@ -85,7 +86,11 @@ function ReviewHeader({
   const { t } = useTranslation();
   return (
     <Box lx={{ alignItems: "center", gap: "s16", paddingTop: "s32" }}>
-      <AgentAvatar avatar={agent.avatar} size={96} />
+      <AgentHeroAvatar
+        avatar={agent.avatar}
+        size={96}
+        replayLabel={t("agentIntent.replayAvatar", { name: agent.name })}
+      />
       <Box lx={{ alignItems: "center", gap: "s4" }}>
         <Text typography="body1" lx={{ color: "muted", textAlign: "center" }}>
           {t(recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle")}
@@ -656,6 +661,7 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
     onDismissProblem,
     headerHeight,
   } = props;
+  const { t } = useTranslation();
   const isBusy = step !== "review";
   const isDeclined = problem?.kind === "declined";
   return (
@@ -664,14 +670,22 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
         avatar={agent.avatar}
         headerHeight={headerHeight}
         contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 32 }}
+        hero={
+          <ReviewHeader
+            agent={agent}
+            recovery={recovery}
+            canEditName={!isBusy && canEditName}
+            onEditName={onEditName}
+          />
+        }
+        collapsedTitle={{
+          avatar: agent.avatar,
+          title: t(
+            recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle",
+          ),
+        }}
         testID="agent-intent-enrollment-review-content"
       >
-        <ReviewHeader
-          agent={agent}
-          recovery={recovery}
-          canEditName={!isBusy && canEditName}
-          onEditName={onEditName}
-        />
         <IntentPath agent={agent} recovery={recovery} />
         <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
         <AgentDetails

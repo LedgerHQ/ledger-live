@@ -139,7 +139,7 @@ describe("AgentDetail (Native)", () => {
     expect(within(approvalRate).getByText("—")).toBeVisible();
   });
 
-  it("should draw the halftone of the agent at the top of its scrolled profile", async () => {
+  it("should draw the agent's image and its halftone at the top of its scrolled profile", async () => {
     getProfile.mockImplementation(() =>
       HttpResponse.json({
         ...profile,
@@ -152,6 +152,9 @@ describe("AgentDetail (Native)", () => {
     expect(
       within(screen.getByTestId("agent-intent-agent-detail")).getByTestId("agent-intent-halftone"),
     ).toBeOnTheScreen();
+    expect(screen.getByTestId("agent-intent-avatar-replay").props.accessibilityLabel).toBe(
+      "Replay Oscar\u2019s agent avatar animation",
+    );
   });
 
   it("should ask only for the pending proposals of this agent", async () => {

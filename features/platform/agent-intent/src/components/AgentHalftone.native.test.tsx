@@ -1,7 +1,24 @@
 import React from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { StyleSheet, Text } from "react-native";
+import { AgentHeroAvatar } from "./AgentAvatar";
 import { AgentHalftone, AgentHalftoneScrollView } from "./AgentHalftone";
+import { HeroScroll } from "./headerCollapse";
+
+function collapsedTitle() {
+  return screen.getByTestId("agent-intent-collapsed-title", { includeHiddenElements: true });
+}
+
+// The jest mock computes animated styles on render only; the app runs them on every frame.
+function renderScrolled(ui: React.ReactElement) {
+  const view = render(ui);
+  return {
+    scrollTo(y: number) {
+      fireEvent.scroll(screen.getByTestId("page"), { nativeEvent: { contentOffset: { x: 0, y } } });
+      view.rerender(React.cloneElement(ui));
+    },
+  };
+}
 
 function stopColours() {
   return screen.UNSAFE_root.findAll(node => node.props.stopOpacity !== undefined, {
@@ -36,24 +53,62 @@ describe("AgentHalftone (Native)", () => {
   });
 
   it("should show the page background behind the header only while the content is under it", () => {
-    render(
+    const { scrollTo } = renderScrolled(
       <AgentHalftoneScrollView avatar={{ shape: 2, palette: 2 }} headerHeight={56} testID="page">
         <Text>Page</Text>
       </AgentHalftoneScrollView>,
     );
-    const backdrop = screen.getByTestId("agent-intent-header-backdrop");
-    expect(backdrop).toHaveStyle({ height: 56, opacity: 0 });
-
-    fireEvent.scroll(screen.getByTestId("page"), {
-      nativeEvent: { contentOffset: { x: 0, y: 120 } },
+    expect(screen.getByTestId("agent-intent-header-backdrop")).toHaveStyle({
+      height: 56,
+      opacity: 0,
     });
 
-    expect(backdrop).toHaveStyle({ opacity: 1 });
+    scrollTo(120);
+    expect(screen.getByTestId("agent-intent-header-backdrop")).toHaveStyle({ opacity: 1 });
 
-    fireEvent.scroll(screen.getByTestId("page"), {
-      nativeEvent: { contentOffset: { x: 0, y: 0 } },
+    scrollTo(0);
+    expect(screen.getByTestId("agent-intent-header-backdrop")).toHaveStyle({ opacity: 0 });
+  });
+
+  it("should collapse the top bar over the first 120px of scroll, as on the web app", () => {
+    const { scrollTo } = renderScrolled(
+      <AgentHalftoneScrollView
+        avatar={{ shape: 2, palette: 2 }}
+        headerHeight={100}
+        hero={<AgentHeroAvatar avatar={{ shape: 2, palette: 2 }} size={96} replayLabel="Replay" />}
+        collapsedTitle={{ avatar: { shape: 2, palette: 2 }, title: "New agent" }}
+        testID="page"
+      >
+        <Text>Page</Text>
+      </AgentHalftoneScrollView>,
+    );
+    expect(
+      within(collapsedTitle()).getByText("New agent", { includeHiddenElements: true }),
+    ).toBeTruthy();
+    expect(collapsedTitle()).toHaveStyle({ top: 0, height: 100, opacity: 0 });
+    expect(screen.getByTestId("agent-intent-hero")).toHaveStyle({
+      transformOrigin: "top",
+      transform: [{ translateY: 0 }, { scale: 1 }],
     });
+    expect(screen.getByTestId("agent-intent-hero-image")).toHaveStyle({ opacity: 1 });
 
-    expect(backdrop).toHaveStyle({ opacity: 0 });
+    scrollTo(120);
+
+    expect(collapsedTitle()).toHaveStyle({ opacity: 1 });
+    expect(screen.getByTestId("agent-intent-hero")).toHaveStyle({
+      transform: [{ translateY: 24 }, { scale: 0.88 }],
+    });
+  });
+
+  it("should fade the hero image as the top bar collapses", () => {
+    render(
+      <HeroScroll.Provider value={{ get: () => 120 } as never}>
+        <AgentHeroAvatar avatar={{ shape: 2, palette: 2 }} size={96} replayLabel="Replay" />
+      </HeroScroll.Provider>,
+    );
+
+    expect(
+      StyleSheet.flatten(screen.getByTestId("agent-intent-hero-image").props.style).opacity,
+    ).toBeCloseTo(0.15);
   });
 });

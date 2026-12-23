@@ -1,10 +1,19 @@
-import React, { type ReactNode, useState } from "react";
-import { ScrollView, View, type StyleProp, type ViewStyle } from "react-native";
-import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated";
+import React, { type ReactNode } from "react";
+import { View, type StyleProp, type ViewStyle } from "react-native";
+import Animated, {
+  type SharedValue,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg";
-import { Box } from "@ledgerhq/lumen-ui-rnative";
+import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import type { AgentAvatar } from "../display/agentAvatar";
+import { AgentAvatar as AgentMark } from "./AgentAvatar";
+import { HeroScroll, collapsedTitleOpacity, headerCollapse, heroTransform } from "./headerCollapse";
 import {
   AGENT_HALFTONE_DARK,
   AGENT_HALFTONE_LIGHT,
@@ -86,11 +95,19 @@ export function AgentHalftone({ avatar }: Readonly<{ avatar: AgentAvatar | undef
   );
 }
 
-function HeaderBackdrop({ height, isVisible }: Readonly<{ height: number; isVisible: boolean }>) {
-  const fade = useAnimatedStyle(
-    () => ({ opacity: withTiming(isVisible ? 1 : 0, HEADER_BACKDROP_FADE) }),
-    [isVisible],
+function HeaderBackdrop({
+  height,
+  scrollY,
+}: Readonly<{ height: number; scrollY: SharedValue<number> }>) {
+  const opacity = useSharedValue(0);
+  useAnimatedReaction(
+    () => scrollY.get() > 0,
+    (isContentUnderHeader, wasContentUnderHeader) => {
+      if (isContentUnderHeader === wasContentUnderHeader) return;
+      opacity.set(withTiming(isContentUnderHeader ? 1 : 0, HEADER_BACKDROP_FADE));
+    },
   );
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.get() }));
   return (
     <Animated.View
       pointerEvents="none"
@@ -102,31 +119,85 @@ function HeaderBackdrop({ height, isVisible }: Readonly<{ height: number; isVisi
   );
 }
 
+type CollapsedTitle = Readonly<{ avatar: AgentAvatar | undefined; title: string }>;
+
 export function AgentHalftoneScrollView({
   avatar,
   headerHeight,
   contentStyle,
+  hero,
+  collapsedTitle,
   testID,
   children,
 }: Readonly<{
   avatar: AgentAvatar | undefined;
   headerHeight: number;
   contentStyle?: StyleProp<ViewStyle>;
+  hero?: ReactNode;
+  collapsedTitle?: CollapsedTitle;
   testID?: string;
   children: ReactNode;
 }>) {
-  const [isContentUnderHeader, setIsContentUnderHeader] = useState(false);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(event => {
+    scrollY.set(event.contentOffset.y);
+  });
+  const heroStyle = useAnimatedStyle(() => ({
+    transform: heroTransform(headerCollapse(scrollY.get())),
+  }));
+  const titleStyle = useAnimatedStyle(() => ({
+    opacity: collapsedTitleOpacity(headerCollapse(scrollY.get())),
+  }));
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
-        testID={testID}
-        scrollEventThrottle={16}
-        onScroll={event => setIsContentUnderHeader(event.nativeEvent.contentOffset.y > 0)}
-      >
+      <Animated.ScrollView testID={testID} scrollEventThrottle={16} onScroll={onScroll}>
         <AgentHalftone avatar={avatar} />
-        <View style={[{ marginTop: headerHeight }, contentStyle]}>{children}</View>
-      </ScrollView>
-      <HeaderBackdrop height={headerHeight} isVisible={isContentUnderHeader} />
+        <View style={[{ marginTop: headerHeight }, contentStyle]}>
+          {hero ? (
+            <Animated.View
+              testID="agent-intent-hero"
+              style={[{ transformOrigin: "top" }, heroStyle]}
+            >
+              <HeroScroll.Provider value={scrollY}>{hero}</HeroScroll.Provider>
+            </Animated.View>
+          ) : null}
+          {children}
+        </View>
+      </Animated.ScrollView>
+      <HeaderBackdrop height={headerHeight} scrollY={scrollY} />
+      {collapsedTitle ? (
+        <Animated.View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="agent-intent-collapsed-title"
+          style={[
+            { position: "absolute", top: 0, start: 0, end: 0, height: headerHeight },
+            { justifyContent: "flex-end" },
+            titleStyle,
+          ]}
+        >
+          <Box
+            lx={{
+              height: "s64",
+              marginHorizontal: "s56",
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "s8",
+            }}
+          >
+            <AgentMark avatar={collapsedTitle.avatar} size={24} />
+            <Text
+              typography="heading4SemiBold"
+              lx={{ color: "base", flexShrink: 1 }}
+              numberOfLines={1}
+            >
+              {collapsedTitle.title}
+            </Text>
+          </Box>
+        </Animated.View>
+      ) : null}
     </View>
   );
 }

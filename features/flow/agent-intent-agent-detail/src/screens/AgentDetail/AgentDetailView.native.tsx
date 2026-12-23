@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { Banner, Box, Button, ProgressBar, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "@shared/i18n";
 import {
-  AgentAvatar,
+  AgentHeroAvatar,
   AgentHalftoneScrollView,
   AgentSourceLogo,
   ErrorState,
@@ -75,27 +75,33 @@ function ReadyDetail({
       avatar={avatar}
       headerHeight={headerHeight}
       contentStyle={{ padding: 16, gap: 32 }}
+      hero={
+        <Box lx={{ alignItems: "center", gap: "s16" }}>
+          <AgentHeroAvatar
+            avatar={avatar}
+            size={96}
+            replayLabel={t("agentIntent.replayAvatar", { name })}
+          />
+          <Box lx={{ alignItems: "center", gap: "s16", paddingVertical: "s12" }}>
+            <Box lx={{ alignItems: "center", gap: "s4" }}>
+              {source ? (
+                <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
+                  <AgentSourceLogo source={source.id} size={20} />
+                  <Text typography="body2SemiBold" lx={{ color: "base" }}>
+                    {source.label}
+                  </Text>
+                </Box>
+              ) : null}
+              <Text typography="body2" lx={{ color: "base", textAlign: "center" }}>
+                {t("agentIntent.detail.agentId", { id: agentId })}
+              </Text>
+            </Box>
+            <ApprovalRate stats={stats} />
+          </Box>
+        </Box>
+      }
       testID="agent-intent-agent-detail"
     >
-      <Box lx={{ alignItems: "center", gap: "s16" }}>
-        <AgentAvatar avatar={avatar} size={96} />
-        <Box lx={{ alignItems: "center", gap: "s16", paddingVertical: "s12" }}>
-          <Box lx={{ alignItems: "center", gap: "s4" }}>
-            {source ? (
-              <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
-                <AgentSourceLogo source={source.id} size={20} />
-                <Text typography="body2SemiBold" lx={{ color: "base" }}>
-                  {source.label}
-                </Text>
-              </Box>
-            ) : null}
-            <Text typography="body2" lx={{ color: "base", textAlign: "center" }}>
-              {t("agentIntent.detail.agentId", { id: agentId })}
-            </Text>
-          </Box>
-          <ApprovalRate stats={stats} />
-        </Box>
-      </Box>
       <Box lx={{ gap: "s12" }} testID="agent-intent-about">
         <Text typography="heading5SemiBold" lx={{ color: "base" }}>
           {t("agentIntent.detail.about")}
