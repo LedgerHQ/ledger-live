@@ -683,8 +683,12 @@ describe("the add account flow", () => {
       amount: "1.5 BTC",
       countervalue: "$9",
     });
-    expect(result.current.view.scanning?.sections).toEqual([{ title: "New account", rows: [row] }]);
-    expect(result.current.view.sections).toEqual([{ title: "New account", rows: [row] }]);
+    expect(result.current.view.scanning?.sections).toEqual([
+      { id: "new", title: "New account", rows: [row] },
+    ]);
+    expect(result.current.view.sections).toEqual([
+      { id: "new", title: "New account", rows: [row] },
+    ]);
   });
 
   it("should show the account without its figures when the read fails", async () => {

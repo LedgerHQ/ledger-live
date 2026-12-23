@@ -21,8 +21,8 @@ function viewProps(overrides: Partial<AddAccountViewProps> = {}): AddAccountView
     scanning: null,
     title: "Accounts",
     sections: [
-      { title: "We found 1 account", rows: [selectedRow] },
-      { title: "New account", rows: [otherRow] },
+      { id: "used" as const, title: "We found 1 account", rows: [selectedRow] },
+      { id: "new" as const, title: "New account", rows: [otherRow] },
     ],
     networkIcon,
     continueLabel: "Continue",
@@ -38,6 +38,7 @@ const scanningProps = (onStop = jest.fn()) => ({
   title: "Checking the blockchain",
   sections: [
     {
+      id: "used" as const,
       title: "1 account found",
       rows: [{ accountUUID: "found" as AccountUUID, name: "Account 1" }],
     },
@@ -72,6 +73,21 @@ describe("the add account selection view", () => {
     expect(screen.getByText("0xC5...C0D8")).toBeTruthy();
     expect(screen.getByText("0.118 ETH")).toBeTruthy();
     expect(screen.getByText("$5,969.83")).toBeTruthy();
+  });
+
+  it("should keep a row mounted when the count in its section title changes", () => {
+    const props = viewProps();
+    const { rerender } = render(<AddAccountView {...props} />);
+    const row = screen.getByTestId("add-account-row-selected");
+
+    rerender(
+      <AddAccountView
+        {...props}
+        sections={[{ id: "used", title: "We found 2 accounts", rows: [selectedRow, otherRow] }]}
+      />,
+    );
+
+    expect(screen.getByTestId("add-account-row-selected")).toBe(row);
   });
 
   it("should toggle a row when it is pressed", () => {

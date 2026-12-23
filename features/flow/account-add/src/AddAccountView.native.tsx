@@ -35,7 +35,7 @@ export function AddAccountView({
           <ScrollView style={{ flex: 1 }} testID="add-account-rows">
             <Box lx={{ paddingHorizontal: "s16", paddingTop: "s8", gap: "s12" }}>
               {sections.map(section => (
-                <React.Fragment key={section.title}>
+                <React.Fragment key={section.id}>
                   <AddAccountSectionTitle title={section.title} />
                   {section.rows.map(row => (
                     <AddAccountItem

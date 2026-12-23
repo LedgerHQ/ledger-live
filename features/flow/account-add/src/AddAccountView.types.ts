@@ -14,6 +14,7 @@ export type AddAccountFoundRow = {
 export type AddAccountRow = AddAccountFoundRow & { readonly selected: boolean };
 
 export type AddAccountSection<Row> = {
+  readonly id: "used" | "new";
   readonly title: string;
   readonly rows: readonly Row[];
 };

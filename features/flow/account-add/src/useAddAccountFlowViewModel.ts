@@ -615,8 +615,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         });
     const usedRows = rowsWhere(true);
     return [
-      { title: labels.found(usedRows.length), rows: usedRows },
-      { title: labels.newAccount, rows: rowsWhere(false) },
+      { id: "used" as const, title: labels.found(usedRows.length), rows: usedRows },
+      { id: "new" as const, title: labels.newAccount, rows: rowsWhere(false) },
     ].filter(section => section.rows.length > 0);
   };
   const networkIcon = { ledgerId: props.currency.id, ticker: props.currency.ticker };

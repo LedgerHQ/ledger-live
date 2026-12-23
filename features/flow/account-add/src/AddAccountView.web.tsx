@@ -43,7 +43,7 @@ export function AddAccountView({
         </header>
         <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto [scrollbar-width:none]">
           {scanning.sections.map(section => (
-            <React.Fragment key={section.title}>
+            <React.Fragment key={section.id}>
               <p className="body-2 text-muted">{section.title}</p>
               {section.rows.map(row => (
                 <ListItem
@@ -85,7 +85,7 @@ export function AddAccountView({
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto [scrollbar-width:none]">
         {sections.map(section => (
-          <React.Fragment key={section.title}>
+          <React.Fragment key={section.id}>
             <p className="body-2 text-muted">{section.title}</p>
             {section.rows.map(row => (
               <ListItem

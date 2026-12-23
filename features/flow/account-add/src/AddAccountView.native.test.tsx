@@ -22,8 +22,8 @@ function viewProps(overrides: Partial<AddAccountViewProps> = {}): AddAccountView
     scanning: null,
     title: "Accounts",
     sections: [
-      { title: "We found 1 account", rows: [selectedRow] },
-      { title: "New account", rows: [otherRow] },
+      { id: "used" as const, title: "We found 1 account", rows: [selectedRow] },
+      { id: "new" as const, title: "New account", rows: [otherRow] },
     ],
     networkIcon,
     continueLabel: "Continue",
@@ -39,6 +39,7 @@ const scanningProps = (onStop = jest.fn()) => ({
   title: "Checking the blockchain",
   sections: [
     {
+      id: "used" as const,
       title: "1 account found",
       rows: [{ accountUUID: "found" as AccountUUID, name: "Account 1" }],
     },
