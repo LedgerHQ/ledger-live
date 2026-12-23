@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useMemo } from "react";
 import { useHeaderHeight } from "@react-navigation/elements";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSharedValue } from "react-native-reanimated";
 import type { AgentDetailProps } from "@features/flow-agent-intent-agent-detail";
@@ -18,6 +18,7 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
   const trackUsdRates = useTrackUsdRates();
   const headerHeight = useHeaderHeight();
   const scrollY = useSharedValue(0);
+  const isFocused = useIsFocused();
   // The bar renders it as a component: another function would remount the button.
   const backButton = useMemo(() => collapsingBackButton(scrollY), [scrollY]);
 
@@ -53,5 +54,6 @@ export function useAgentIntentAgentScreenViewModel(): AgentDetailProps {
     trackUsdRates,
     headerHeight,
     scrollY,
+    isFocused,
   };
 }

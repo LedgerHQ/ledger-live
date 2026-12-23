@@ -57,7 +57,11 @@ import type {
 } from "./types";
 
 type ReviewProps = Extract<AgentEnrollmentViewProps, { status: "review" }>;
-type TopBarProps = Readonly<{ headerHeight: number; scrollY?: AgentPageScroll }>;
+type PageProps = Readonly<{
+  headerHeight: number;
+  scrollY?: AgentPageScroll;
+  isFocused?: boolean;
+}>;
 type DeliveryProps = Extract<AgentEnrollmentViewProps, { status: "delivery" }>;
 type BannerProblem = Exclude<EnrollmentProblem, { kind: "declined" }>;
 
@@ -679,7 +683,7 @@ function DeclinedSheet({
   );
 }
 
-function Review(props: ReviewProps & TopBarProps) {
+function Review(props: ReviewProps & PageProps) {
   const {
     agent,
     recovery,
@@ -696,6 +700,7 @@ function Review(props: ReviewProps & TopBarProps) {
     onDismissProblem,
     headerHeight,
     scrollY,
+    isFocused,
   } = props;
   const { t } = useTranslation();
   const isBusy = step !== "review";
@@ -718,6 +723,7 @@ function Review(props: ReviewProps & TopBarProps) {
           recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle",
         )}
         scrollY={scrollY}
+        isFocused={isFocused}
         testID="agent-intent-enrollment-review-content"
       >
         <Box lx={{ gap: "s32" }}>
@@ -878,7 +884,7 @@ function AgentEnrollmentContent(props: Exclude<AgentEnrollmentViewProps, ReviewP
   }
 }
 
-export function AgentEnrollmentView(props: AgentEnrollmentViewProps & TopBarProps) {
+export function AgentEnrollmentView(props: AgentEnrollmentViewProps & PageProps) {
   if (props.status === "review") return <Review {...props} />;
   return (
     <View style={{ flex: 1, marginTop: props.headerHeight }}>

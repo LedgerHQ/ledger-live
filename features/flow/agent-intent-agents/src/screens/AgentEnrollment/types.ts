@@ -70,6 +70,7 @@ export type AgentEnrollmentProps = Readonly<{
   onOpenAgent: (agentPubkey: AgentPubkey, name: string) => void;
   headerHeight?: number;
   scrollY?: AgentPageScroll;
+  isFocused?: boolean;
 }>;
 
 export type EnrollmentDelivery = "delivering" | "delivered" | "failed" | "expired";

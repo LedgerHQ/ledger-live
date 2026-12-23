@@ -1,122 +1,38 @@
 import React, { type ReactNode, useEffect } from "react";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { View, useWindowDimensions, type StyleProp, type ViewStyle } from "react-native";
 import Animated, {
-  useAnimatedReaction,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from "react-native-reanimated";
-import Svg, { Defs, G, LinearGradient, Mask, Path, Rect, Stop } from "react-native-svg";
 import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import type { AgentAvatar } from "../display/agentAvatar";
+import { AgentDotField } from "./AgentDotField";
 import { type AgentPageScroll, AgentTopBarTitle } from "./AgentTopBar";
+import { CanvasFade } from "./CanvasFade";
 import { HeroScroll, barLift, headerCollapse, heroTransform } from "./headerCollapse";
-import {
-  AGENT_HALFTONE_DARK,
-  AGENT_HALFTONE_LIGHT,
-  AGENT_HALFTONE_SIZE,
-  type AgentHalftoneArt,
-} from "../display/agentHalftoneArt";
 import { AGENT_MARK_PALETTES } from "../display/agentMarkDesign";
 
-const { width: ART_WIDTH, height: ART_HEIGHT } = AGENT_HALFTONE_SIZE;
-const FADE_START = ART_HEIGHT * 0.55;
-const HEADER_BACKDROP_FADE = { duration: 150 };
-
-function Strokes({ art, stroke }: Readonly<{ art: AgentHalftoneArt; stroke: string }>) {
-  return (
-    <G fill="none" stroke={stroke} strokeLinecap="round">
-      {art.strokes.map(([width, path]) => (
-        <Path key={path} strokeWidth={width} d={path} />
-      ))}
-    </G>
-  );
-}
-
-export function AgentHalftone({ avatar }: Readonly<{ avatar: AgentAvatar | undefined }>) {
-  const { colorScheme } = useTheme();
-  const palette = avatar && AGENT_MARK_PALETTES[avatar.palette - 1];
-  if (!palette) return null;
-
-  const isDark = colorScheme === "dark";
-  const art = isDark ? AGENT_HALFTONE_DARK : AGENT_HALFTONE_LIGHT;
-  const color = isDark ? palette.halftone.dark : palette.halftone.light;
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: "absolute",
-        top: 0,
-        start: 0,
-        end: 0,
-        aspectRatio: ART_WIDTH / ART_HEIGHT,
-      }}
-    >
-      <Svg
-        testID="agent-intent-halftone"
-        width="100%"
-        height="100%"
-        viewBox={`0 0 ${ART_WIDTH} ${ART_HEIGHT}`}
-      >
-        <Defs>
-          <LinearGradient id="tint" gradientUnits="userSpaceOnUse" {...art.gradient}>
-            {art.stops.map(([offset, opacity]) => (
-              <Stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />
-            ))}
-          </LinearGradient>
-          <LinearGradient
-            id="fade"
-            gradientUnits="userSpaceOnUse"
-            x1={0}
-            y1={FADE_START}
-            x2={0}
-            y2={ART_HEIGHT}
-          >
-            <Stop offset={0} stopColor="#fff" />
-            <Stop offset={1} stopColor="#000" />
-          </LinearGradient>
-          <Mask id="visible">
-            <Rect width={ART_WIDTH} height={ART_HEIGHT} fill="url(#fade)" />
-            {art.dots === "holes" ? <Strokes art={art} stroke="#000" /> : null}
-          </Mask>
-        </Defs>
-        <G mask="url(#visible)" opacity={0.35}>
-          {art.dots === "holes" ? (
-            <Rect width={ART_WIDTH} height={ART_HEIGHT} fill="url(#tint)" />
-          ) : (
-            <Strokes art={art} stroke="url(#tint)" />
-          )}
-        </G>
-      </Svg>
-    </View>
-  );
-}
+const BACKDROP_FADE_HEIGHT = 32;
 
 function HeaderBackdrop({
   height,
   scrollY,
 }: Readonly<{ height: number; scrollY: AgentPageScroll }>) {
-  const opacity = useSharedValue(0);
-  useAnimatedReaction(
-    () => scrollY.get() > 0,
-    (isContentUnderHeader, wasContentUnderHeader) => {
-      if (isContentUnderHeader === wasContentUnderHeader) return;
-      opacity.set(withTiming(isContentUnderHeader ? 1 : 0, HEADER_BACKDROP_FADE));
-    },
-  );
-  const shown = useAnimatedStyle(() => ({
-    opacity: opacity.get(),
-    transform: [{ translateY: 2 * barLift(headerCollapse(scrollY.get())) }],
-  }));
+  const { width } = useWindowDimensions();
+  const shown = useAnimatedStyle(() => {
+    const collapse = headerCollapse(scrollY.get());
+    return { opacity: collapse, transform: [{ translateY: 2 * barLift(collapse) }] };
+  });
   return (
     <Animated.View
       pointerEvents="none"
       testID="agent-intent-header-backdrop"
-      style={[{ position: "absolute", top: 0, start: 0, end: 0, height }, shown]}
+      style={[{ position: "absolute", top: 0, start: 0, end: 0 }, shown]}
     >
-      <Box lx={{ flex: 1, backgroundColor: "canvas" }} />
+      <Box lx={{ backgroundColor: "canvas" }} style={{ height }} />
+      <CanvasFade width={width} height={BACKDROP_FADE_HEIGHT} to="bottom" />
     </Animated.View>
   );
 }
@@ -128,6 +44,7 @@ export function AgentHalftoneScrollView({
   hero,
   collapsedTitle,
   scrollY: hostScrollY,
+  isFocused = true,
   testID,
   children,
 }: Readonly<{
@@ -138,6 +55,8 @@ export function AgentHalftoneScrollView({
   /** For a page whose top bar is empty at rest: fades in, with the mark, as the bar collapses. */
   collapsedTitle?: string;
   scrollY?: AgentPageScroll;
+  /** False while another screen covers the page, which stays mounted: its dots stop moving. */
+  isFocused?: boolean;
   testID?: string;
   children: ReactNode;
 }>) {
@@ -151,10 +70,18 @@ export function AgentHalftoneScrollView({
   const heroStyle = useAnimatedStyle(() => ({
     transform: heroTransform(headerCollapse(scrollY.get())),
   }));
+  const { colorScheme } = useTheme();
+  const palette = avatar && AGENT_MARK_PALETTES[avatar.palette - 1];
   return (
     <View style={{ flex: 1 }}>
+      {palette ? (
+        <AgentDotField
+          tones={colorScheme === "dark" ? palette.dotField.dark : palette.dotField.light}
+          scrollY={scrollY}
+          isFocused={isFocused}
+        />
+      ) : null}
       <Animated.ScrollView testID={testID} scrollEventThrottle={16} onScroll={onScroll}>
-        <AgentHalftone avatar={avatar} />
         <View style={[{ marginTop: headerHeight }, contentStyle]}>
           {hero ? (
             <Animated.View

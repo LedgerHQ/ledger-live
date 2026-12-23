@@ -3,12 +3,13 @@ import type { AgentEnrollmentProps } from "./types";
 import { AgentEnrollmentView } from "./AgentEnrollmentView";
 import { useAgentEnrollmentViewModel } from "./useAgentEnrollmentViewModel";
 
-function LinkEnrollment({ headerHeight = 0, scrollY, ...props }: AgentEnrollmentProps) {
+function LinkEnrollment({ headerHeight = 0, scrollY, isFocused, ...props }: AgentEnrollmentProps) {
   return (
     <AgentEnrollmentView
       {...useAgentEnrollmentViewModel(props)}
       headerHeight={headerHeight}
       scrollY={scrollY}
+      isFocused={isFocused}
     />
   );
 }

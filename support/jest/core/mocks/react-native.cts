@@ -23,6 +23,8 @@ module.exports = {
     // Inert by default; tests that drive the keyboard spy on this and call the listener themselves.
     addListener: () => ({ remove: () => {} }),
   },
+  PixelRatio: { get: () => 3 },
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
   BackHandler: {
     addEventListener: () => ({ remove: () => {} }),
   },

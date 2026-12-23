@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect } from "react";
 import { useHeaderHeight } from "@react-navigation/elements";
-import { useNavigation, useRoute } from "@react-navigation/native";
+import { useIsFocused, useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSharedValue } from "react-native-reanimated";
 import {
@@ -27,6 +27,7 @@ export function useAgentIntentEnrollmentScreenViewModel(): AgentEnrollmentProps 
   const { params } = useRoute<Props["route"]>();
   const headerHeight = useHeaderHeight();
   const scrollY = useSharedValue(0);
+  const isFocused = useIsFocused();
 
   useLayoutEffect(() => {
     const options: LumenNativeStackNavigationOptions = {
@@ -55,5 +56,6 @@ export function useAgentIntentEnrollmentScreenViewModel(): AgentEnrollmentProps 
     onOpenAgent,
     headerHeight,
     scrollY,
+    isFocused,
   };
 }

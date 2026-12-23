@@ -16,7 +16,10 @@ import {
   pickAgentAvatar,
   pickAnotherAgentAvatar,
 } from "@features/platform-agent-intent";
-import type { AgentPageScroll } from "@features/platform-agent-intent/native";
+import {
+  AgentHalftoneScrollView,
+  type AgentPageScroll,
+} from "@features/platform-agent-intent/native";
 import { renderWithProviders } from "@features/platform-agent-intent/testing";
 import { AgentEnrollment } from "./AgentEnrollment";
 import type { AgentEnrollmentPort, AgentEnrollmentSteps, AgentLinkRequest } from "./types";
@@ -94,7 +97,12 @@ function failingToStart(): AgentEnrollmentPort["startEnrollment"] {
 function renderEnrollment({
   search = enrollmentLink(),
   steps,
-}: { search?: Record<string, string>; steps?: AgentEnrollmentSteps } = {}) {
+  isFocused,
+}: {
+  search?: Record<string, string>;
+  steps?: AgentEnrollmentSteps;
+  isFocused?: boolean;
+} = {}) {
   const port: AgentEnrollmentPort = {
     validateLink: previewAgentLink,
     ...(steps && { startEnrollment: () => steps }),
@@ -106,6 +114,7 @@ function renderEnrollment({
     onClose: jest.fn(),
     onOpenAgent: jest.fn(),
     scrollY: { get: () => 0, set: jest.fn() } as unknown as AgentPageScroll,
+    isFocused,
   };
   renderWithProviders(<AgentEnrollment {...props} />);
   return props;
@@ -132,11 +141,7 @@ describe("AgentEnrollment (Native)", () => {
     expect(screen.getByText("View synced accounts")).toBeVisible();
     expect(screen.getByText("Hermes")).toBeVisible();
     expect(screen.getByTestId("agent-intent-avatar")).toBeVisible();
-    expect(
-      within(screen.getByTestId("agent-intent-enrollment-review-content")).getByTestId(
-        "agent-intent-halftone",
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByTestId("agent-intent-halftone")).toBeOnTheScreen();
   });
 
   it("should tell the app's top bar how far the review is scrolled", async () => {
@@ -147,6 +152,13 @@ describe("AgentEnrollment (Native)", () => {
     });
 
     expect(scrollY.set).toHaveBeenLastCalledWith(80);
+  });
+
+  it("should tell the page when another screen covers it", async () => {
+    renderEnrollment({ isFocused: false });
+    await screen.findByTestId("agent-intent-enrollment-review-content");
+
+    expect(screen.UNSAFE_getByType(AgentHalftoneScrollView).props.isFocused).toBe(false);
   });
 
   it("should explain the agent ID in a sheet that closes", async () => {

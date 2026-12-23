@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
-import { AccessibilityInfo, Pressable, View, type ViewStyle } from "react-native";
+import { Pressable, View, type ViewStyle } from "react-native";
 import Animated, {
   Easing,
   ReduceMotion,
@@ -14,6 +14,7 @@ import type { AgentAvatar as AgentAvatarValue } from "../display/agentAvatar";
 import { AGENT_MARK_PALETTES, AGENT_MARK_SHAPES } from "../display/agentMarkDesign";
 import { DOT_APPEAR_MS, MARK_TURN_MS, circleAppearDelayMs } from "../display/agentMarkMotion";
 import { HeroScroll, headerCollapse, heroImageOpacity } from "./headerCollapse";
+import { useReduceMotion } from "./useReduceMotion";
 
 const MARK_BOX = 48;
 const CIRCLE_RADIUS = 8;
@@ -99,17 +100,6 @@ function AppearingDot({ style, delayMs }: Readonly<{ style: ViewStyle; delayMs: 
     transform: [{ scale: progress.get() }],
   }));
   return <Animated.View style={[style, appear]} />;
-}
-
-// Undefined until the system answers. Reanimated's hook only knows the value from app start.
-function useReduceMotion(): boolean | undefined {
-  const [reduced, setReduced] = useState<boolean>();
-  useEffect(() => {
-    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReduced);
-    return () => subscription.remove();
-  }, []);
-  return reduced;
 }
 
 export function AgentHeroAvatar({
