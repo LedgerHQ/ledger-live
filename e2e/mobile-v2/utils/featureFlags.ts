@@ -29,6 +29,27 @@ export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },
 } satisfies PartialFeatures;
 
+export const FF_NEW_SEND_FLOW_ENABLED = {
+  newSendFlow: {
+    enabled: true,
+    params: {
+      families: [
+        "cosmos",
+        "polkadot",
+        "evm",
+        "algorand",
+        "solana",
+        "tron",
+        "stellar",
+        "xrp",
+        "aleo",
+      ],
+      excludedCurrencyIds: [],
+    },
+  },
+  newSendFlowFirstInteractionBanner: { enabled: true },
+} satisfies PartialFeatures;
+
 /** Keyed by the value of `E2E_MOBILE_FEATURE_FLAGS`; an unknown value selects no preset. */
 const FEATURE_FLAG_PRESETS: Record<string, PartialFeatures> = {
   "new-receive": { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: [] } } },
