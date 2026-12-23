@@ -13,9 +13,11 @@ import {
 } from "@features/platform-device-onboarding";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import {
+  quitConfirmationTestIds,
   recoverNewSeedTestIds,
   recoverRestoreTestIds,
   setupTestIds,
+  stageTitleTestId,
   syncOfferTestIds,
 } from "@features/flow-device-onboarding/testing";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
@@ -113,7 +115,7 @@ function renderFunnel(
     view.rerender(
       <DeviceOnboardingFunnel {...props} run={next} status={next.status} error={next.error} />,
     );
-  return { props, rerenderWith };
+  return { props, rerenderWith, user: view.user };
 }
 
 function finishSetup(
@@ -623,15 +625,59 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.getByTestId("device-onboarding-quit-confirmation")).toBeVisible();
     });
 
-    it("aborts firmware reconnect without confirmation during awaitingSessionAfterFirmwareUpdate", () => {
+    it("should keep checks visible through an unseeded OS reboot and resume after Continue", async () => {
       const run = fakeRun({
         state: "awaitingSessionAfterFirmwareUpdate",
-        context: unseededContext(),
+        context: unseededContext({ returningFromFirmwareUpdate: true }),
       });
-      renderFunnel(run);
+      const { user, rerenderWith } = renderFunnel(run);
+
+      expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-power-on-sheet")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      const dialog = screen.getByTestId(quitConfirmationTestIds.sheet);
+      expect(within(dialog).getByText(/restart from Genuine & OS check/)).toBeVisible();
+      await user.click(within(dialog).getByRole("button", { name: "Continue setup" }));
+      expect(screen.queryByTestId(quitConfirmationTestIds.sheet)).toBeNull();
+      expect(run.abortFirmwareReconnect).not.toHaveBeenCalled();
+
+      for (const state of ["readingState", "routing", "checks.genuineCheck.running"]) {
+        rerenderWith({ ...run, state });
+        expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+      }
+    });
+
+    it("should abort the unseeded firmware reconnect only after confirming Leave", async () => {
+      const run = fakeRun({
+        state: "awaitingSessionAfterFirmwareUpdate",
+        context: unseededContext({ returningFromFirmwareUpdate: true }),
+      });
+      const { user } = renderFunnel(run);
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(run.abortFirmwareReconnect).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Leave" }));
+      expect(run.abortFirmwareReconnect).toHaveBeenCalledTimes(1);
+      expect(run.send).not.toHaveBeenCalledWith({ type: "QUIT" });
+    });
+
+    it("should abort the reconnect without confirmation after a held-back update", async () => {
+      const run = fakeRun({
+        state: "awaitingSessionAfterFirmwareUpdate",
+        context: unseededContext({ returningFromFirmwareUpdate: true }),
+        snapshot: {
+          context: {
+            updateAfterSetup: true,
+            isOnboarded: true,
+            firmware: null,
+            genuineVerdict: null,
+          },
+        } as FakeRun["snapshot"],
+      });
+      const { user } = renderFunnel(run);
 
       const powerOnSheet = screen.getByTestId("device-onboarding-power-on-sheet");
-      fireEvent.click(within(powerOnSheet).getByRole("button", { name: /close/i }));
+      await user.click(within(powerOnSheet).getByRole("button", { name: /close/i }));
 
       expect(screen.queryByTestId("device-onboarding-quit-confirmation")).toBeNull();
       expect(run.abortFirmwareReconnect).toHaveBeenCalledTimes(1);

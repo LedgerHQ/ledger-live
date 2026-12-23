@@ -29,23 +29,31 @@ const statesBeforeChecksResume = new Set([
   "routing",
 ]);
 
-export function isResumingChecks({
-  machineState,
-  onboardedOnEntry,
-  returningFromFirmwareUpdate,
-  heldBackUpdatePending = false,
-}: Readonly<{
+type ChecksResumeInput = Readonly<{
   machineState: string | null;
   onboardedOnEntry: boolean | null;
   returningFromFirmwareUpdate: boolean;
   /** A device set up in this run comes back from its held-back update like a seeded one. */
   heldBackUpdatePending?: boolean;
-}>): boolean {
+}>;
+
+export function isResumingChecks({
+  machineState,
+  onboardedOnEntry,
+  returningFromFirmwareUpdate,
+  heldBackUpdatePending = false,
+}: ChecksResumeInput): boolean {
   return (
     returningFromFirmwareUpdate &&
-    (onboardedOnEntry === true || heldBackUpdatePending) &&
+    (onboardedOnEntry !== null || heldBackUpdatePending) &&
     machineState !== null &&
     statesBeforeChecksResume.has(machineState)
+  );
+}
+
+export function isResumingSetupChecks(input: ChecksResumeInput): boolean {
+  return (
+    input.onboardedOnEntry === false && !input.heldBackUpdatePending && isResumingChecks(input)
   );
 }
 

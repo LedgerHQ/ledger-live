@@ -15,6 +15,7 @@ import {
   holdsUpdateUntilSetup,
   unseededChecksTracking,
   isOsCheckAfterSetup,
+  isResumingSetupChecks,
   leaveRules,
   phaseOf,
   restoreRecoverState,
@@ -30,6 +31,7 @@ import {
   type FlowModel,
   type OnboardingDevice,
   type QuitConfirmationModel,
+  type RecoverRestoreWebScreenProps,
   type SeededFunnelTracking,
 } from "@features/flow-device-onboarding";
 import type { SyncOfferPhase } from "@features/flow-device-onboarding/web";
@@ -201,6 +203,7 @@ function useUnseededSetup(
   liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
   funnelRecoversDrop: boolean,
   visibleMachineState: string | null,
+  resumingSetupChecks: boolean,
 ) {
   const isUnseeded = run.context?.onboardedOnEntry === false;
   const currentStep = run.context?.currentOnboardingStep ?? null;
@@ -216,6 +219,7 @@ function useUnseededSetup(
     device: liveDevice,
     machineState: run.state,
     visibleState: visibleMachineState,
+    resumingSetupChecks,
     currentStep,
     seeded: isSeeded,
     hasSetupProgress,
@@ -322,22 +326,55 @@ function useUnseededIntro(
   return { introModelId, languageStep };
 }
 
-export function useDeviceOnboardingFlowHostViewModel({
-  run,
-  postSetup,
-  restoreDismissal,
-  unseededFunnelProps,
-  unseededSyncOffered,
-  onFinishSyncOffer,
-  applyExits = false,
-  onClose,
-  onRetry,
-  onExitToApp,
-  onDismissFunnel,
-  closeFirmwareHandover,
-  updateHost,
-}: DeviceOnboardingFlowHostProps): DeviceOnboardingFlowHostViewProps {
+function useRecoverRestore(
+  { run, restoreDismissal, applyExits, onDismissFunnel, onClose }: DeviceOnboardingFlowHostProps,
+  device: OnboardingDevice | null,
+): RecoverRestoreWebScreenProps | null {
+  const context = run.snapshot?.context;
+  const continueRestore = useRecoverRestoreContinue(run.device ? (context ?? null) : null);
+  if (
+    !device ||
+    run.context?.onboardedOnEntry !== false ||
+    restoreDismissal.visibleState !== restoreRecoverState
+  ) {
+    return null;
+  }
+  return {
+    deviceType: device.modelId,
+    deviceVersions: context ?? {},
+    onClose: restoreDismissal.dismiss,
+    onContinue: applyExits ? continueRestore : (onDismissFunnel ?? onClose),
+  };
+}
+
+export function useDeviceOnboardingFlowHostViewModel(
+  props: DeviceOnboardingFlowHostProps,
+): DeviceOnboardingFlowHostViewProps {
+  const {
+    run,
+    postSetup,
+    restoreDismissal,
+    unseededFunnelProps,
+    unseededSyncOffered,
+    onFinishSyncOffer,
+    applyExits = false,
+    onClose,
+    onRetry,
+    onExitToApp,
+    onDismissFunnel,
+    closeFirmwareHandover,
+    updateHost,
+  } = props;
   const { t } = useTranslation();
+  const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
+  const onboardedOnEntry = run.context?.onboardedOnEntry ?? null;
+  const returningFromFirmwareUpdate = run.context?.returningFromFirmwareUpdate === true;
+  const resumingSetupChecks = isResumingSetupChecks({
+    machineState: run.state,
+    onboardedOnEntry,
+    returningFromFirmwareUpdate,
+    heldBackUpdatePending,
+  });
 
   const {
     device: sheetDevice,
@@ -346,7 +383,7 @@ export function useDeviceOnboardingFlowHostViewModel({
     reconnect,
     deviceOffDuringChecks,
     suspendSheets: holdingLockedScreen,
-  } = useDeviceOnboardingFunnelSheets({ run });
+  } = useDeviceOnboardingFunnelSheets({ run, heldBackUpdatePending, resumingSetupChecks });
 
   const seeded = useFunnelTracking(run);
   // A seeded device keeps the seeded funnel; an unseeded one takes the unseeded funnel instead.
@@ -357,10 +394,10 @@ export function useDeviceOnboardingFlowHostViewModel({
   );
   const funnelProps = unseededFunnelProps ?? seeded.funnelProps;
 
-  const { heldBackUpdatePending } = leaveRules(run.context, run.snapshot?.context);
-  const isSeeded = run.context?.onboardedOnEntry === true;
+  const isSeeded = onboardedOnEntry === true;
   const { onQuit, quitConfirmation, quitRequested } = useFunnelQuit({
     run,
+    resumingSetupChecks,
     applyExits,
     holdingLockedScreen,
     closeFirmwareHandover,
@@ -395,8 +432,8 @@ export function useDeviceOnboardingFlowHostViewModel({
 
   const phase = phaseOf(
     run.state,
-    run.context?.onboardedOnEntry ?? null,
-    run.context?.returningFromFirmwareUpdate === true,
+    onboardedOnEntry,
+    returningFromFirmwareUpdate,
     heldBackUpdatePending,
   );
   const screenState = checksScreenForPhase(
@@ -418,15 +455,14 @@ export function useDeviceOnboardingFlowHostViewModel({
     updateFlowActive,
     onQuit,
   });
-  const continueRestore = useRecoverRestoreContinue(
-    run.device ? (run.snapshot?.context ?? null) : null,
-  );
+  const recoverRestore = useRecoverRestore(props, onboardingDevice);
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
     run,
     run.snapshot?.context.isOnboarded === true,
     liveDevice,
     deviceOffDuringChecks,
     restoreDismissal.visibleState,
+    resumingSetupChecks,
   );
 
   const activation = useLedgerSyncActivation();
@@ -442,8 +478,7 @@ export function useDeviceOnboardingFlowHostViewModel({
   const syncOffer =
     toSyncOffer(unseededOffer, true, unseededFunnelProps) ?? toSyncOffer(seededOffer, false, null);
 
-  const recoveringDrop =
-    powerOnOpen || reconnect !== null || (visibleStage !== null && connection !== null);
+  const recoveringDrop = powerOnOpen || reconnect !== null || connection !== null;
 
   const { introModelId, languageStep } = useUnseededIntro(run, onboardingDevice, isUnseeded);
   const connectingModel: FlowModel = {
@@ -483,35 +518,25 @@ export function useDeviceOnboardingFlowHostViewModel({
     };
   } else if (postSetup) {
     model = postSetup;
+  } else if (languageStep.isPending) {
+    model = connectingModel;
   } else if (introModelId) {
-    model = languageStep.isPending
-      ? connectingModel
-      : {
-          status: "unseededIntroKaraoke",
-          unseededIntroKaraoke: {
-            deviceModelId: introModelId,
-            funnelProps,
-            suspendSheets: funnelSuspendSheets,
-            onFinish: () => run.send({ type: "CONTINUE" }),
-            onClose: activeOnQuit,
-          },
-          unlockSheet,
-          quitConfirmation: visibleQuitConfirmation,
-        };
-  } else if (
-    onboardingDevice &&
-    dmkModelId &&
-    isUnseeded &&
-    restoreDismissal.visibleState === restoreRecoverState
-  ) {
+    model = {
+      status: "unseededIntroKaraoke",
+      unseededIntroKaraoke: {
+        deviceModelId: introModelId,
+        funnelProps,
+        suspendSheets: funnelSuspendSheets,
+        onFinish: () => run.send({ type: "CONTINUE" }),
+        onClose: activeOnQuit,
+      },
+      unlockSheet,
+      quitConfirmation: visibleQuitConfirmation,
+    };
+  } else if (recoverRestore) {
     model = {
       status: "recoverRestore",
-      recoverRestore: {
-        deviceType: dmkModelId,
-        deviceVersions: run.snapshot?.context ?? {},
-        onClose: restoreDismissal.dismiss,
-        onContinue: applyExits ? continueRestore : (onDismissFunnel ?? onClose),
-      },
+      recoverRestore,
       unlockSheet,
       quitConfirmation: visibleQuitConfirmation,
     };

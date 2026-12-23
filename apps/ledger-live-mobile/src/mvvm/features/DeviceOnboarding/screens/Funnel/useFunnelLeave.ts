@@ -16,6 +16,7 @@ type Input = Readonly<{
   trackAbort: () => void;
   confirmsQuit: boolean;
   unseeded: boolean;
+  resumingSetupChecks?: boolean;
   seedPath: SeedPath | null;
   dismissRestore: () => boolean;
   closeFirmwareHandover: () => void;
@@ -28,6 +29,7 @@ export function useFunnelLeave({
   trackAbort,
   confirmsQuit,
   unseeded,
+  resumingSetupChecks = false,
   seedPath,
   dismissRestore,
   closeFirmwareHandover,
@@ -64,6 +66,7 @@ export function useFunnelLeave({
       state: onboarding.state,
       confirmsQuit,
       send: sendQuit,
+      leaveFirmwareReconnect,
       closeFirmwareHandover,
       onLeaveFinished: leaveFinishedSetup,
       onFallbackLeave: leave,
@@ -109,6 +112,7 @@ export function useFunnelLeave({
           allowLeave: allowLeave.current,
           state: onboarding.state,
           unseeded,
+          resumingSetupChecks,
           seedPath,
           confirmsQuit,
           quitConfirmationOpen,
@@ -131,6 +135,7 @@ export function useFunnelLeave({
       leaveFirmwareReconnect,
       navigation,
       onboarding.state,
+      resumingSetupChecks,
       quitConfirmationOpen,
       quitMachine,
       requestQuit,
