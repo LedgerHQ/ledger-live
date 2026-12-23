@@ -208,7 +208,7 @@ describe("a balance that can't pay the rent once pending sends are counted", () 
     expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
     expect(result.current.state.toSign).toBeNull();
     expect(result.current.state.rentOrderRejection).toEqual({ reason: "insufficientBalance" });
-    expect(result.current.state.failureError).toMatchObject({ shortfall: "native" });
+    expect(result.current.state.failureError).toMatchObject({ shortfall: "native", rent: dearer });
   });
 
   test("orders nothing when the approved transfer itself doesn't fit", async () => {

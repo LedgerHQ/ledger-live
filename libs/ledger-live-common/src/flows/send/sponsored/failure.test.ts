@@ -102,12 +102,14 @@ describe("getSponsoredRetryShortfall", () => {
     rentPayment: RENT,
     rentOrderRejection: null,
     boundOffer: USDT_APPROVED_OFFER,
+    failureError: null,
   };
   const priceRose = {
     failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
     rentPayment: null,
     rentOrderRejection: PRICE_ROSE,
     boundOffer: USDT_APPROVED_OFFER,
+    failureError: null,
   };
 
   it("blocks a delivery-failure retry the fee token can't pay a second time", () => {
@@ -216,6 +218,23 @@ describe("getSponsoredRetryShortfall", () => {
           transaction,
         }),
       ).toBe(expected);
+    });
+
+    it("checks the price the order was refused at, above the approved rent", () => {
+      const tokenAccount = usdt(4_200_000);
+      const refusedRent = { ...RENT, amount: 3_500_000n };
+
+      expect(
+        getSponsoredRetryShortfall({
+          state: {
+            ...refused,
+            failureError: new SponsoredRentShortfallError("feeToken", refusedRent),
+          },
+          mainAccount: tronHolding(tokenAccount),
+          account: tokenAccount,
+          transaction,
+        }),
+      ).toBe("feeToken");
     });
 
     it("blocks the retry while TRX can't pay a rent paid in it", () => {
@@ -347,7 +366,13 @@ describe("getSponsoredRetryShortfall", () => {
 
     expect(
       getSponsoredRetryShortfall({
-        state: { failureKind, rentPayment, rentOrderRejection, boundOffer: USDT_APPROVED_OFFER },
+        state: {
+          failureKind,
+          rentPayment,
+          rentOrderRejection,
+          boundOffer: USDT_APPROVED_OFFER,
+          failureError: null,
+        },
         mainAccount: tronHolding(tokenAccount),
         account: tokenAccount,
         transaction: tx,
@@ -379,7 +404,7 @@ describe("getRefusedOrderShortfall", () => {
     expect(
       getRefusedOrderShortfall({
         boundOffer: USDT_APPROVED_OFFER,
-        failureError: new SponsoredRentShortfallError("native"),
+        failureError: new SponsoredRentShortfallError("native", RENT),
       }),
     ).toBe("native");
   });

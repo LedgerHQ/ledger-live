@@ -1,3 +1,4 @@
+import type { RentPayment } from "../../../bridge/generic-coin-framework/sponsored";
 import type { SponsoredShortfall } from "./offerAffordability";
 
 /** The account's family exposes no sponsored-send seam, so the sponsored flow can't run for it. */
@@ -52,9 +53,11 @@ export class SponsoredRentPendingError extends Error {
 export class SponsoredRentShortfallError extends Error {
   override name = "SponsoredRentShortfallError";
   readonly shortfall: SponsoredShortfall;
-  constructor(shortfall: SponsoredShortfall) {
+  readonly rent: RentPayment;
+  constructor(shortfall: SponsoredShortfall, rent: RentPayment) {
     super("The balance doesn't cover the rent");
     this.shortfall = shortfall;
+    this.rent = rent;
   }
 }
 

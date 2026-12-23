@@ -134,7 +134,7 @@ describe("useSponsoredFailureViewModel", () => {
     expect(result.current.retryBlockedMessage).toBeNull();
   });
 
-  it("names TRX when the refused rent is paid in it, and keeps Retry off until it fits", () => {
+  it("names TRX once when the refused rent is paid in it, and keeps Retry off until it fits", () => {
     const notEnoughTrx =
       'send.newSendFlow.feePayment.insufficientNativeFunds {"nativeCurrency":"TRX","provider":"Provider"}';
     mockSponsoredState = failed(SPONSORED_FAILURE_KIND.RENT_PAYMENT, {
@@ -150,7 +150,7 @@ describe("useSponsoredFailureViewModel", () => {
 
     expect(result.current.message).toBe(notEnoughTrx);
     expect(result.current.retryDisabled).toBe(true);
-    expect(result.current.retryBlockedMessage).toBe(notEnoughTrx);
+    expect(result.current.retryBlockedMessage).toBeNull();
   });
 
   it.each([
@@ -196,7 +196,7 @@ describe("useSponsoredFailureViewModel", () => {
       };
     });
 
-    it("reports the refused order as insufficient USDT and keeps Retry off", () => {
+    it("reports the refused order as insufficient USDT once, and keeps Retry off", () => {
       mockSponsoredState = failed(SPONSORED_FAILURE_KIND.RENT_PAYMENT, {
         failureError: new SponsoredAmountShortfallError(),
         rentPayment: null,
@@ -209,7 +209,7 @@ describe("useSponsoredFailureViewModel", () => {
 
       expect(result.current.message).toBe(NOT_ENOUGH_USDT);
       expect(result.current.retryDisabled).toBe(true);
-      expect(result.current.retryBlockedMessage).toBe(NOT_ENOUGH_USDT);
+      expect(result.current.retryBlockedMessage).toBeNull();
       expect(mockRetry).not.toHaveBeenCalled();
     });
 

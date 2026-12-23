@@ -119,7 +119,7 @@ describe("useSponsoredFailureViewModel", () => {
     );
   });
 
-  it("names TRX when the refused rent is paid in it, and keeps Retry off until it fits", () => {
+  it("names TRX once when the refused rent is paid in it, and keeps Retry off until it fits", () => {
     const feeToken = createMockTronUsdtAccount();
     mockSendingAccount = feeToken;
     mockMainAccount = tronHolding(feeToken);
@@ -140,7 +140,7 @@ describe("useSponsoredFailureViewModel", () => {
 
     expect(result.current.message).toBe(notEnoughTrx);
     expect(result.current.retryDisabled).toBe(true);
-    expect(result.current.retryBlockedMessage).toBe(notEnoughTrx);
+    expect(result.current.retryBlockedMessage).toBeNull();
   });
 
   it("shows the new price of an order above the approved fee and offers to accept it", () => {
@@ -213,7 +213,7 @@ describe("useSponsoredFailureViewModel", () => {
       mockTransaction = { amount: new BigNumber(1_000_000), useAllAmount: false };
     });
 
-    it("reports the refused order as insufficient USDT and keeps Retry off", () => {
+    it("reports the refused order as insufficient USDT once, and keeps Retry off", () => {
       mockSponsoredState = {
         phase: "FAILED",
         failureKind: "RENT_PAYMENT",
@@ -226,7 +226,7 @@ describe("useSponsoredFailureViewModel", () => {
 
       expect(result.current.message).toBe(NOT_ENOUGH_USDT);
       expect(result.current.retryDisabled).toBe(true);
-      expect(result.current.retryBlockedMessage).toBe(NOT_ENOUGH_USDT);
+      expect(result.current.retryBlockedMessage).toBeNull();
 
       result.current.onRetry();
 
