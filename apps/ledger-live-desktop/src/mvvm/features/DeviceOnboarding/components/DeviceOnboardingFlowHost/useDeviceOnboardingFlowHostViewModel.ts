@@ -17,6 +17,7 @@ import {
   isOsCheckAfterSetup,
   leaveRules,
   phaseOf,
+  restoreRecoverState,
   setupRecoversDrop,
   toChecksScreenProps,
   toSetupChecks,
@@ -34,17 +35,18 @@ import {
 import type { SyncOfferPhase } from "@features/flow-device-onboarding/web";
 import { urls } from "~/config/urls";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import { useDeviceLanguageStep } from "../../hooks/useDeviceLanguageStep";
-import { useLedgerSyncActivation } from "../../hooks/useLedgerSyncActivation";
-import { useSeededLedgerSyncOffer } from "../../hooks/useSeededLedgerSyncOffer";
-import { FUNNEL_PLATFORM } from "../../funnelPlatform";
-import { useUnseededLedgerSyncOffer } from "../../hooks/useUnseededLedgerSyncOffer";
 import { openURL } from "~/renderer/linking";
+import { FUNNEL_PLATFORM } from "LLD/features/DeviceOnboarding/funnelPlatform";
+import { useDeviceLanguageStep } from "LLD/features/DeviceOnboarding/hooks/useDeviceLanguageStep";
+import { useLedgerSyncActivation } from "LLD/features/DeviceOnboarding/hooks/useLedgerSyncActivation";
+import { useRecoverRestoreContinue } from "LLD/features/DeviceOnboarding/hooks/useRecoverRestoreContinue";
+import { useSeededLedgerSyncOffer } from "LLD/features/DeviceOnboarding/hooks/useSeededLedgerSyncOffer";
+import { useUnseededLedgerSyncOffer } from "LLD/features/DeviceOnboarding/hooks/useUnseededLedgerSyncOffer";
 import {
   useDeviceOnboardingFunnelSheets,
   type FunnelSheets,
-} from "../../screens/Funnel/useDeviceOnboardingFunnelSheets";
-import { useFunnelQuit } from "../../screens/Funnel/useFunnelQuit";
+} from "LLD/features/DeviceOnboarding/screens/Funnel/useDeviceOnboardingFunnelSheets";
+import { useFunnelQuit } from "LLD/features/DeviceOnboarding/screens/Funnel/useFunnelQuit";
 import type {
   DeviceOnboardingFlowHostLiveDevice,
   DeviceOnboardingFlowHostProps,
@@ -198,6 +200,7 @@ function useUnseededSetup(
   isSeeded: boolean,
   liveDevice: DeviceOnboardingFlowHostLiveDevice | null,
   funnelRecoversDrop: boolean,
+  visibleMachineState: string | null,
 ) {
   const isUnseeded = run.context?.onboardedOnEntry === false;
   const currentStep = run.context?.currentOnboardingStep ?? null;
@@ -212,6 +215,7 @@ function useUnseededSetup(
     unseeded: isUnseeded,
     device: liveDevice,
     machineState: run.state,
+    visibleState: visibleMachineState,
     currentStep,
     seeded: isSeeded,
     hasSetupProgress,
@@ -321,6 +325,7 @@ function useUnseededIntro(
 export function useDeviceOnboardingFlowHostViewModel({
   run,
   postSetup,
+  restoreDismissal,
   unseededFunnelProps,
   unseededSyncOffered,
   onFinishSyncOffer,
@@ -413,11 +418,15 @@ export function useDeviceOnboardingFlowHostViewModel({
     updateFlowActive,
     onQuit,
   });
+  const continueRestore = useRecoverRestoreContinue(
+    run.device ? (run.snapshot?.context ?? null) : null,
+  );
   const { isUnseeded, osCheck, reportsRecoveryKey, visibleStage, connection } = useUnseededSetup(
     run,
     run.snapshot?.context.isOnboarded === true,
     liveDevice,
     deviceOffDuringChecks,
+    restoreDismissal.visibleState,
   );
 
   const activation = useLedgerSyncActivation();
@@ -489,6 +498,23 @@ export function useDeviceOnboardingFlowHostViewModel({
           unlockSheet,
           quitConfirmation: visibleQuitConfirmation,
         };
+  } else if (
+    onboardingDevice &&
+    dmkModelId &&
+    isUnseeded &&
+    restoreDismissal.visibleState === restoreRecoverState
+  ) {
+    model = {
+      status: "recoverRestore",
+      recoverRestore: {
+        deviceType: dmkModelId,
+        deviceVersions: run.snapshot?.context ?? {},
+        onClose: restoreDismissal.dismiss,
+        onContinue: applyExits ? continueRestore : (onDismissFunnel ?? onClose),
+      },
+      unlockSheet,
+      quitConfirmation: visibleQuitConfirmation,
+    };
   } else if (onboardingDevice && visibleStage) {
     model = {
       status: "setup",

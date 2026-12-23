@@ -3200,6 +3200,15 @@
       "connecting": "Connecting to your device",
       "failed": "Connection failed"
     },
+    "recover": {
+      "restore": {
+        "title": "Continuing with Ledger Recover",
+        "description": "You’ll sign in with your Ledger Recover credentials to complete your restore.",
+        "identity": "Ledger Recover will verify your identity to unlock your restore",
+        "phrase": "Once verified, your Secret Recovery Phrase will be securely restored to your device",
+        "cta": "Continue to Ledger Recover"
+      }
+    },
     "karaoke": {
       "clickToContinue": "Click to continue",
       "intro": {

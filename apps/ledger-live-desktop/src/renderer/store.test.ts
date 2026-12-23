@@ -1,5 +1,5 @@
 import { store as storeBridge } from "~/renderer/bridge";
-import { getStoreValue, resetStore, setStoreValue } from "./store";
+import { getStoreValue, observeStoreWrites, resetStore, setStoreValue } from "./store";
 
 jest.mock("~/renderer/bridge", () => ({
   bootstrap: {
@@ -26,6 +26,31 @@ const pending = (call: (...args: never[]) => Promise<void>) => {
 };
 
 describe("renderer store", () => {
+  it("should ignore writes started before subscription even if they finish afterwards", async () => {
+    const onWrite = jest.fn();
+    const earlierWrite = setStoreValue("restore", "true", "protect-prod");
+    const subscription = observeStoreWrites("restore", "protect-prod").subscribe(onWrite);
+    await earlierWrite;
+    subscription.unsubscribe();
+    expect(onWrite).not.toHaveBeenCalled();
+  });
+
+  it("should report only new persisted writes for the watched key, including repeated values", async () => {
+    const onWrite = jest.fn();
+    await setStoreValue("restore", "true", "protect-prod");
+    const subscription = observeStoreWrites("restore", "protect-prod").subscribe(onWrite);
+    const rejectWrite = pending(storeBridge.set);
+    const write = setStoreValue("restore", "true", "protect-prod");
+    rejectWrite(new Error("EACCES"));
+    await expect(write).rejects.toThrow("EACCES");
+    expect(onWrite).not.toHaveBeenCalled();
+    await setStoreValue("restore", "true", "protect-prod");
+    subscription.unsubscribe();
+    await setStoreValue("restore", "false", "protect-prod");
+    expect(onWrite).toHaveBeenCalledTimes(1);
+    expect(onWrite).toHaveBeenCalledWith("true");
+  });
+
   it("should persist a value under a key that keeps its store apart", async () => {
     await setStoreValue("layout.size", "large", "protect-prod");
 

@@ -23,6 +23,7 @@ const screens = [
   { value: "intro", label: PREVIEW_COPY.introScreen },
   { value: "setup", label: PREVIEW_COPY.setupScreen },
   { value: "recover", label: PREVIEW_COPY.recoverScreen },
+  { value: "restore", label: PREVIEW_COPY.restoreScreen },
   { value: "syncOffer", label: PREVIEW_COPY.syncOfferScreen },
   { value: "success", label: PREVIEW_COPY.successScreen },
   { value: "unseededSuccess", label: PREVIEW_COPY.unseededSuccessScreen },
@@ -85,6 +86,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
     screen,
     onScreenChange: next => {
       setFinishLastAction(null);
+      setRecoverLastAction(null);
       setScreen(next);
     },
     models,
@@ -136,6 +138,12 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
       onRemindLater: () => setRecoverLastAction(PREVIEW_COPY.recoverRemindLater),
       onOpenLiveApp: () => setRecoverLastAction(PREVIEW_COPY.recoverOpen),
       onClose,
+    },
+    restore: {
+      deviceType: modelId,
+      deviceVersions: {},
+      onClose: () => setRecoverLastAction(PREVIEW_COPY.restoreClose),
+      onContinue: () => setRecoverLastAction(PREVIEW_COPY.restoreContinue),
     },
     recoverLastAction,
     onRecoverReplay: () => setRecoverLastAction(null),
