@@ -27,6 +27,7 @@
     "@domain/entity-earn-position": "workspace:*",
     "@ledgerhq/wallet-api-server": "catalog:",
     "@shared/analytics": "workspace:*",
+    "@shared/feature-flags": "workspace:*",
     "@shared/i18n": "workspace:*",
     "@shared/ui-info-state": "workspace:*",
     "@shared/ui-queued-bottom-sheet": "workspace:*",

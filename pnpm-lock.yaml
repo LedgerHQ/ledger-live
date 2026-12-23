@@ -17225,6 +17225,9 @@ importers:
       '@shared/analytics':
         specifier: workspace:*
         version: link:../../../shared/analytics
+      '@shared/feature-flags':
+        specifier: workspace:*
+        version: link:../../../shared/feature-flags
       '@shared/i18n':
         specifier: workspace:*
         version: link:../../../shared/i18n

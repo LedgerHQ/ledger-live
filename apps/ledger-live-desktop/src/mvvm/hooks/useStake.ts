@@ -1,3 +1,4 @@
+import { getEarnDepositParams } from "@features/flow-stake-position";
 import { useCallback, useContext, useMemo } from "react";
 import { liveAppContext as remoteLiveAppContext } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 import { LiveAppRegistry } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/types";
@@ -92,14 +93,14 @@ export function useStake() {
       const manifest = !platformId ? null : getManifest(platformId);
 
       if (!platformId || !manifest) {
-        const opensEarn = appDetails && "opensEarnWithoutManifest" in appDetails;
-        if (!opensEarn || getAccountSpendableBalance(account).isZero()) {
+        const earnParams = getEarnDepositParams(appDetails);
+        if (!earnParams || getAccountSpendableBalance(account).isZero()) {
           return null;
         }
         return {
           pathname: "/earn",
           state: {
-            ...appDetails.queryParams,
+            ...earnParams,
             appId: "earn",
             accountId: accountToWalletAPIAccount(walletState.accountNames, account, parentAccount)
               .id,

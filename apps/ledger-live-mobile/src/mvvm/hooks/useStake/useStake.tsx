@@ -1,4 +1,5 @@
 import { useCallback, useContext, useMemo } from "react";
+import { getEarnDepositParams } from "@features/flow-stake-position";
 import { liveAppContext as remoteLiveAppContext } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 import { LiveAppRegistry } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/types";
 import { liveAppContext as localLiveAppProviderContext } from "@ledgerhq/live-common/wallet-api/LocalLiveAppProvider/index";
@@ -31,6 +32,24 @@ const getRemoteLiveAppManifestById = (
     liveAppRegistry.value.liveAppFilteredById[appId] || liveAppRegistry.value.liveAppById[appId]
   );
 };
+
+function getEarnRouteWithoutManifest(
+  appDetails: Parameters<typeof getEarnDepositParams>[0],
+  walletAccountId: string,
+  ledgerAccountId: string,
+) {
+  const earnParams = getEarnDepositParams(appDetails);
+  if (!earnParams) return null;
+
+  return {
+    screen: NavigatorName.Earn as const,
+    params: {
+      screen: ScreenName.Earn as const,
+      platform: "earn" as const,
+      params: { ...earnParams, accountId: walletAccountId, walletAccountId, ledgerAccountId },
+    },
+  };
+}
 
 export function useStake() {
   const featureFlag = useVersionedStakePrograms();
@@ -145,25 +164,13 @@ export function useStake() {
       const manifest = !platformId ? null : getManifest(platformId);
 
       if (!platformId || !manifest) {
-        if (appDetails && "opensEarnWithoutManifest" in appDetails) {
-          return {
-            screen: NavigatorName.Earn,
-            params: {
-              screen: ScreenName.Earn,
-              platform: "earn",
-              params: {
-                ...appDetails.queryParams,
-                accountId: walletApiAccount.id,
-                walletAccountId: walletApiAccount.id,
-                ledgerAccountId: account.id,
-              },
-            },
-          };
+        const earnRoute = getEarnRouteWithoutManifest(appDetails, walletApiAccount.id, account.id);
+        if (!earnRoute) {
+          console.warn(
+            `useStake(): No platformId (${platformId}) or manifest found for currency ${depositCurrencyId}. Use useStakeDrawer or StakeFlow.`,
+          );
         }
-        console.warn(
-          `useStake(): No platformId (${platformId}) or manifest ${manifest?.id} found for currency ${depositCurrencyId}. Use useStakeDrawer or StakeFlow.`,
-        );
-        return null;
+        return earnRoute;
       }
 
       const customPartnerParams = appDetails?.queryParams ?? {};
