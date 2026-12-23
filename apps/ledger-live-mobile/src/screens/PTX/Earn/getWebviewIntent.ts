@@ -24,6 +24,11 @@ export const getWebviewIntent = (rawUrl?: string): EarnWebviewIntent | undefined
   return undefined;
 };
 
+export const isDepositProviderStep = (rawUrl?: string): boolean =>
+  !!rawUrl &&
+  getWebviewIntent(rawUrl) === "deposit" &&
+  safeUrl(rawUrl)?.searchParams.get("view") === "provider";
+
 /**
  * Tri-state view of whether the webview is currently inside an earn intent flow.
  *
