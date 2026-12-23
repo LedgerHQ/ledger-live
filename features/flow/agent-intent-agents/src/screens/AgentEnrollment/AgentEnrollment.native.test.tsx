@@ -415,24 +415,35 @@ describe("AgentEnrollment (Native)", () => {
     });
   });
 
-  it("should close only the edit sheet on Android's back button", async () => {
+  describe("on Android's back button", () => {
     const newestFirstHandlers: (() => boolean | null | undefined)[] = [];
-    const addListener = jest
-      .spyOn(BackHandler, "addEventListener")
-      .mockImplementation((_event, handler) => {
-        const press = () => handler(undefined as never);
-        newestFirstHandlers.unshift(press);
-        const remove = () => newestFirstHandlers.splice(newestFirstHandlers.indexOf(press), 1);
-        return { remove } as unknown as ReturnType<typeof BackHandler.addEventListener>;
-      });
-    const pressBack = () => {
+    let addListener: jest.SpiedFunction<typeof BackHandler.addEventListener>;
+
+    beforeEach(() => {
+      addListener = jest
+        .spyOn(BackHandler, "addEventListener")
+        .mockImplementation((_event, handler) => {
+          const press = () => handler(undefined as never);
+          newestFirstHandlers.unshift(press);
+          const remove = () => newestFirstHandlers.splice(newestFirstHandlers.indexOf(press), 1);
+          return { remove } as unknown as ReturnType<typeof BackHandler.addEventListener>;
+        });
+    });
+
+    afterEach(() => {
+      addListener.mockRestore();
+      newestFirstHandlers.length = 0;
+    });
+
+    function pressBack() {
       let isHandled = false;
       act(() => {
         isHandled = [...newestFirstHandlers].some(handler => handler() === true);
       });
       return isHandled;
-    };
-    try {
+    }
+
+    it("should close only the edit sheet", async () => {
       const user = userEvent.setup();
       renderEnrollment({ steps: fakeSteps() });
       await screen.findByTestId("agent-intent-enrollment-edit-name");
@@ -445,9 +456,34 @@ describe("AgentEnrollment (Native)", () => {
       expect(screen.queryByTestId("agent-intent-enrollment-profile-input")).toBeNull();
       expect(screen.getByText("Portfolio Bot")).toBeVisible();
       expect(pressBack()).toBe(false);
-    } finally {
-      addListener.mockRestore();
-    }
+    });
+
+    it("should close only the agent ID sheet", async () => {
+      const user = userEvent.setup();
+      renderEnrollment();
+      await user.press(await screen.findByTestId("agent-intent-enrollment-agent-id-info"));
+
+      expect(pressBack()).toBe(true);
+
+      expect(screen.getByTestId("agent-intent-enrollment-agent-id-sheet")).toBeCollapsed();
+      expect(pressBack()).toBe(false);
+    });
+
+    it("should close only the declined sheet", async () => {
+      const user = userEvent.setup();
+      const steps = fakeSteps({ runDeviceSteps: jest.fn().mockRejectedValue(refusedOnDevice()) });
+      const { onDone } = renderEnrollment({ steps });
+      await user.press(await screen.findByTestId("agent-intent-enrollment-approve"));
+      await screen.findByText("Rejected on Ledger device");
+
+      expect(pressBack()).toBe(true);
+
+      expect(screen.getByTestId("agent-intent-enrollment-declined")).toBeCollapsed();
+      expect(screen.getByTestId("agent-intent-enrollment-review")).toBeVisible();
+      expect(steps.runDeviceSteps).toHaveBeenCalledTimes(1);
+      expect(onDone).not.toHaveBeenCalled();
+      expect(pressBack()).toBe(false);
+    });
   });
 
   it("should keep the approval disabled until enrollment is available", async () => {

@@ -213,7 +213,8 @@ function AgentIdSection({
   );
 }
 
-function AgentIdInfoContent() {
+function AgentIdInfoContent({ onClose }: Readonly<{ onClose: () => void }>) {
+  useCloseSheetOnAndroidBack(onClose);
   const { t } = useTranslation();
   const bottomInset = useBottomSheetBottomInset();
   return (
@@ -238,7 +239,7 @@ function AgentIdInfoSheet({ isOpen, onClose }: Readonly<{ isOpen: boolean; onClo
       contentHasBottomSpace
       testID="agent-intent-enrollment-agent-id-sheet"
     >
-      {isOpen ? <AgentIdInfoContent /> : null}
+      {isOpen ? <AgentIdInfoContent onClose={onClose} /> : null}
     </QueuedBottomSheet>
   );
 }
@@ -277,6 +278,7 @@ function AgentProfileForm({
   sheet,
   isNameWrittenByAgent,
 }: Readonly<{ sheet: AgentProfileSheet; isNameWrittenByAgent: boolean }>) {
+  useCloseSheetOnAndroidBack(sheet.onCancel);
   const { t } = useTranslation();
   const footerInset = useBottomSheetFooterInset();
   const inputRef = useRef<NativeTextInput>(null);
@@ -379,9 +381,9 @@ function AgentProfileSaveButton({
   );
 }
 
-function useCloseSheetOnAndroidBack(onClose: (() => void) | undefined) {
+/** For a sheet's content, which exists only while the sheet is shown: a queued one must not react. */
+function useCloseSheetOnAndroidBack(onClose: () => void) {
   useEffect(() => {
-    if (!onClose) return;
     const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
       onClose();
       return true;
@@ -394,7 +396,6 @@ function AgentProfileEditSheet({
   sheet,
   isNameWrittenByAgent,
 }: Readonly<{ sheet: AgentProfileSheet | undefined; isNameWrittenByAgent: boolean }>) {
-  useCloseSheetOnAndroidBack(sheet?.onCancel);
   return (
     <QueuedBottomSheet
       isRequestingToBeOpened={sheet !== undefined}
@@ -624,6 +625,7 @@ function DeclinedContent({
   onClose,
   onTryAgain,
 }: Readonly<{ recovery: boolean; onClose: () => void; onTryAgain: () => void }>) {
+  useCloseSheetOnAndroidBack(onClose);
   const { t } = useTranslation();
   const bottomInset = useBottomSheetBottomInset();
   return (
