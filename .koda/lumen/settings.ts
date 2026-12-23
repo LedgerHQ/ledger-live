@@ -5,6 +5,7 @@ export const settings = {
   commitMessage: "chore(lumen): upgrade Lumen to latest",
   /** Added to the PR on top of Cairn's `cairn` label. */
   labels: [],
+  draftPullRequest: true,
   agentGuidance:
     "Follow AGENTS.md and the skills it points to. Do not add or edit files in .changeset/: the run generates the PR's changeset from the commit.",
   /** Updates the lockfile and installs after the bump. */
