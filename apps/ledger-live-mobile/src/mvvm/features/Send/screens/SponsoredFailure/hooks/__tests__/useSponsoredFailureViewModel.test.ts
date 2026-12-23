@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import BigNumber from "bignumber.js";
 import { track } from "@shared/analytics";
+import { SponsoredAmountShortfallError } from "@ledgerhq/live-common/flows/send/sponsored/errors";
 import { SPONSORED_FAILURE_KIND } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { useSponsoredFailureViewModel } from "../useSponsoredFailureViewModel";
 
@@ -11,6 +12,7 @@ const mockRetry = jest.fn();
 let mockSponsoredState: Record<string, unknown>;
 let mockMainAccount: Record<string, unknown> | null;
 let mockFeeCurrencyTicker: string;
+let mockSendingAccount: Record<string, unknown>;
 
 jest.mock("~/context/Locale", () => ({
   useTranslation: () => ({
@@ -27,7 +29,7 @@ jest.mock("~/reducers/settings", () => ({
 jest.mock("../../../../context/SendFlowContext", () => ({
   useSendFlowData: () => ({
     state: {
-      account: { account: { id: "usdt" } },
+      account: { account: mockSendingAccount },
       transaction: { transaction: { amount: new BigNumber(1_000_000), useAllAmount: false } },
     },
   }),
@@ -93,6 +95,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockMainAccount = holdingUsdt(10_000_000);
   mockFeeCurrencyTicker = "USDT";
+  mockSendingAccount = { id: "usdt" };
 });
 
 describe("useSponsoredFailureViewModel", () => {
@@ -165,6 +168,55 @@ describe("useSponsoredFailureViewModel", () => {
 
     expect(result.current.retryDisabled).toBe(blocked !== null);
     expect(result.current.retryBlockedMessage).toBe(blocked);
+  });
+
+  describe("with the sent USDT short of the amount", () => {
+    const NOT_ENOUGH_USDT =
+      'send.newSendFlow.feePayment.insufficientAmountFunds {"currency":"USDT"}';
+    const TRX_OFFER = {
+      asset: TRX_ASSET,
+      networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+    };
+
+    beforeEach(() => {
+      mockMainAccount = holdingUsdt(999_999, 10_000_000);
+      mockSendingAccount = {
+        type: "TokenAccount",
+        id: "usdt",
+        token: { ticker: "USDT", contractAddress: USDT_CONTRACT },
+        spendableBalance: new BigNumber(999_999),
+        pendingOperations: [],
+      };
+    });
+
+    it("reports the refused order as insufficient USDT and keeps Retry off", () => {
+      mockSponsoredState = failed(SPONSORED_FAILURE_KIND.RENT_PAYMENT, {
+        failureError: new SponsoredAmountShortfallError(),
+        rentPayment: null,
+        rentOrderRejection: { reason: "insufficientBalance" },
+        boundOffer: TRX_OFFER,
+      });
+
+      const { result } = renderHook(() => useSponsoredFailureViewModel());
+      act(() => result.current.onRetry());
+
+      expect(result.current.message).toBe(NOT_ENOUGH_USDT);
+      expect(result.current.retryDisabled).toBe(true);
+      expect(result.current.retryBlockedMessage).toBe(NOT_ENOUGH_USDT);
+      expect(mockRetry).not.toHaveBeenCalled();
+    });
+
+    it("keeps Retry off after a delivery failure with a TRX rent", () => {
+      mockSponsoredState = failed(SPONSORED_FAILURE_KIND.DELIVERY_FAILED, {
+        rentPayment: { asset: TRX_ASSET, amount: 2_000_000n },
+        boundOffer: TRX_OFFER,
+      });
+
+      const { result } = renderHook(() => useSponsoredFailureViewModel());
+
+      expect(result.current.retryDisabled).toBe(true);
+      expect(result.current.retryBlockedMessage).toBe(NOT_ENOUGH_USDT);
+    });
   });
 
   describe("an order priced above the approved fee", () => {

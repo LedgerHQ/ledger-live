@@ -14,7 +14,7 @@ import {
   getSponsoredFailureMessage,
   getSponsoredRetryShortfall,
 } from "./failure";
-import { SponsoredRentShortfallError } from "./errors";
+import { SponsoredAmountShortfallError, SponsoredRentShortfallError } from "./errors";
 import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { USDT_CONTRACT, USDT_RENT_PAYMENT as RENT } from "./fixtures/usdt";
 import { SPONSORED_FAILURE_KIND, type SponsoredFailureKind } from "./types";
@@ -83,6 +83,7 @@ describe("formatSponsoredRetryTime", () => {
 describe("getSponsoredRetryShortfall", () => {
   const usdt = (spendable: number) =>
     ({
+      type: "TokenAccount",
       id: "usdt",
       token: { contractAddress: USDT_CONTRACT },
       spendableBalance: new BigNumber(spendable),
@@ -165,7 +166,7 @@ describe("getSponsoredRetryShortfall", () => {
     ["covers a second TRX rent and both network fees exactly", 2_400_000, null],
     ["is one sun short of them", 2_399_999, "native"],
   ])("checks the TRX balance, not the token's, when it %s", (_label, trx, expected) => {
-    const tokenAccount = usdt(0);
+    const tokenAccount = usdt(1_000_000);
 
     expect(
       getSponsoredRetryShortfall({
@@ -193,6 +194,70 @@ describe("getSponsoredRetryShortfall", () => {
         transaction,
       }),
     ).toBe("native");
+  });
+
+  describe("with the sent token short of the amount", () => {
+    const TRX_RENT = { asset: TRX_FEE_ASSET, amount: 2_000_000n };
+    const trxDeliveryFailed = {
+      ...deliveryFailed,
+      rentPayment: TRX_RENT,
+      boundOffer: TRX_APPROVED_OFFER,
+    };
+    const trxPriceRose = {
+      ...priceRose,
+      rentOrderRejection: {
+        reason: "priceAboveApproved" as const,
+        offered: { ...TRX_RENT, amount: 2_100_000n },
+      },
+      boundOffer: TRX_APPROVED_OFFER,
+    };
+    const atReviewFee = {
+      ...priceRose,
+      rentOrderRejection: { reason: "insufficientBalance" as const },
+    };
+
+    it.each([
+      ["a delivery-failure retry with a TRX rent", trxDeliveryFailed],
+      ["accepting a TRX price rise", trxPriceRose],
+      ["a rent failure at the Review fee", atReviewFee],
+    ])("blocks %s", (_label, state) => {
+      const tokenAccount = usdt(999_999);
+
+      expect(
+        getSponsoredRetryShortfall({
+          state,
+          mainAccount: tronHolding(tokenAccount, 10_000_000),
+          account: tokenAccount,
+          transaction,
+        }),
+      ).toBe("sentToken");
+    });
+
+    it("allows the retry once the amount fits", () => {
+      const tokenAccount = usdt(1_000_000);
+
+      expect(
+        getSponsoredRetryShortfall({
+          state: trxDeliveryFailed,
+          mainAccount: tronHolding(tokenAccount, 10_000_000),
+          account: tokenAccount,
+          transaction,
+        }),
+      ).toBeNull();
+    });
+
+    it("leaves a transfer retry to the transfer's own checks", () => {
+      const tokenAccount = usdt(0);
+
+      expect(
+        getSponsoredRetryShortfall({
+          state: { ...trxDeliveryFailed, failureKind: SPONSORED_FAILURE_KIND.TRANSFER },
+          mainAccount: tronHolding(tokenAccount, 10_000_000),
+          account: tokenAccount,
+          transaction,
+        }),
+      ).toBeNull();
+    });
   });
 
   it("finds the fee token from the paid rent's asset", () => {
@@ -241,7 +306,7 @@ describe("getSponsoredRetryShortfall", () => {
       null,
     ],
   ])("never blocks %s", (_label, failureKind, rentPayment, rentOrderRejection, tx) => {
-    const tokenAccount = usdt(0);
+    const tokenAccount = usdt(1_000_000);
 
     expect(
       getSponsoredRetryShortfall({
@@ -262,6 +327,15 @@ describe("getRefusedOrderShortfall", () => {
     expect(getRefusedOrderShortfall({ boundOffer, failureError: new Error("refused") })).toBe(
       expected,
     );
+  });
+
+  it("names the sent token when the balance no longer covers the transfer", () => {
+    expect(
+      getRefusedOrderShortfall({
+        boundOffer: TRX_APPROVED_OFFER,
+        failureError: new SponsoredAmountShortfallError(),
+      }),
+    ).toBe("sentToken");
   });
 
   it("names TRX when a rent in USDT is short of the TRX it burns", () => {

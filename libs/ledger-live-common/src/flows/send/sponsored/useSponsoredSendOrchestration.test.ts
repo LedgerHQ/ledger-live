@@ -221,7 +221,7 @@ describe("a balance that can't pay the rent once pending sends are counted", () 
     expect(seam.craftEnergyRentTransaction).not.toHaveBeenCalled();
     expect(result.current.state).toMatchObject({
       phase: SPONSORED_PHASE.FAILED,
-      rentOrderRejection: null,
+      rentOrderRejection: { reason: "insufficientBalance" },
       failureError: { name: "SponsoredAmountShortfallError" },
     });
   });
@@ -1831,7 +1831,10 @@ describe("the rent reservation", () => {
     [
       "the transfer",
       () => isAmountCovered.mockReturnValue(false),
-      { rentOrderRejection: null, failureError: { name: "SponsoredAmountShortfallError" } },
+      {
+        rentOrderRejection: { reason: "insufficientBalance" },
+        failureError: { name: "SponsoredAmountShortfallError" },
+      },
     ],
   ])(
     "sends and holds nothing when the balance stops covering %s while the device signs",

@@ -155,7 +155,9 @@ const showableRejection = (
 };
 
 const rejectionOfShortfall = (error: unknown): RentOrderRejection | null =>
-  error instanceof SponsoredRentShortfallError ? { reason: "insufficientBalance" } : null;
+  error instanceof SponsoredRentShortfallError || error instanceof SponsoredAmountShortfallError
+    ? { reason: "insufficientBalance" }
+    : null;
 
 /** The approval a cycle's crafts are bound to. `ceiling` is the first request's cost ceiling: the
  * provider's price margin is read again on every build, and must not loosen what was approved. */

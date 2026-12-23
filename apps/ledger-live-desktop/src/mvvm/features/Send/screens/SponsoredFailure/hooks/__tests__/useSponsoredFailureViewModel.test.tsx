@@ -15,6 +15,7 @@ import {
   createMockTronUsdtAccount,
 } from "../../../Recipient/__integrations__/__fixtures__/accounts";
 import { buildRentReservationOperation } from "@ledgerhq/live-common/flows/send/sponsored/rentReservation";
+import { SponsoredAmountShortfallError } from "@ledgerhq/live-common/flows/send/sponsored/errors";
 import { useSponsoredFailureViewModel } from "../useSponsoredFailureViewModel";
 
 const mockClose = jest.fn();
@@ -49,6 +50,7 @@ let mockSponsoredState: {
   phase: string;
   failureKind: string | null;
   paymentTxId: string | null;
+  failureError?: Error | null;
   rentPayment?: RentPayment | null;
   rentOrderRejection?: RentOrderRejection | null;
   retryLockedUntil?: number | null;
@@ -179,6 +181,58 @@ describe("useSponsoredFailureViewModel", () => {
     result.current.onRetry();
 
     expect(mockRetry).not.toHaveBeenCalled();
+  });
+
+  describe("with the sent USDT short of the amount", () => {
+    const NOT_ENOUGH_USDT = "You don't have enough USDT to cover the amount.";
+    const TRX_OFFER = {
+      asset: TRX_FEE_ASSET,
+      networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+    };
+
+    beforeEach(() => {
+      const feeToken = createMockTronUsdtAccount({
+        balance: new BigNumber(999_999),
+        spendableBalance: new BigNumber(999_999),
+      });
+      mockSendingAccount = feeToken;
+      mockMainAccount = tronHolding(feeToken, 10_000_000);
+      mockTransaction = { amount: new BigNumber(1_000_000), useAllAmount: false };
+    });
+
+    it("reports the refused order as insufficient USDT and keeps Retry off", () => {
+      mockSponsoredState = {
+        phase: "FAILED",
+        failureKind: "RENT_PAYMENT",
+        paymentTxId: null,
+        failureError: new SponsoredAmountShortfallError(),
+        rentOrderRejection: { reason: "insufficientBalance" },
+        boundOffer: TRX_OFFER,
+      };
+      const { result } = renderHook(() => useSponsoredFailureViewModel());
+
+      expect(result.current.message).toBe(NOT_ENOUGH_USDT);
+      expect(result.current.retryDisabled).toBe(true);
+      expect(result.current.retryBlockedMessage).toBe(NOT_ENOUGH_USDT);
+
+      result.current.onRetry();
+
+      expect(mockRetry).not.toHaveBeenCalled();
+    });
+
+    it("keeps Retry off after a delivery failure with a TRX rent", () => {
+      mockSponsoredState = {
+        phase: "FAILED",
+        failureKind: "DELIVERY_FAILED",
+        paymentTxId: "txA",
+        rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+        boundOffer: TRX_OFFER,
+      };
+      const { result } = renderHook(() => useSponsoredFailureViewModel());
+
+      expect(result.current.retryDisabled).toBe(true);
+      expect(result.current.retryBlockedMessage).toBe(NOT_ENOUGH_USDT);
+    });
   });
 
   it("renders the DELIVERY_FAILED message with the paymentTxId interpolated", () => {
