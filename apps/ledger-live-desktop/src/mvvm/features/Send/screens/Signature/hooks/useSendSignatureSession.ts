@@ -12,9 +12,8 @@ import {
   SEND_FLOW_STEP,
   type SendFlowCompletion,
 } from "@ledgerhq/live-common/flows/send/types";
-import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { reportSponsoredTransferOutcome } from "@ledgerhq/live-common/flows/send/sponsored/transferOutcome";
-import { useSponsoredTransferBroadcast } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredTransferBroadcast";
+import { useSponsoredTransfer } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredTransfer";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { mevProtectionSelector } from "~/renderer/reducers/settings";
@@ -106,9 +105,13 @@ export function useSendSignatureSession({
   );
 
   const { state: sponsoredState, actions: sponsoredActions } = useSponsoredSend();
-  const isSponsoredTransfer = sponsoredState.phase === SPONSORED_PHASE.TRANSFER;
-  const broadcastTransfer = useSponsoredTransferBroadcast(broadcast, sponsoredState);
-  const [signedPaymentTxId] = useState(sponsoredState.paymentTxId);
+  const { rentedTransfer, broadcast: broadcastTransfer } = useSponsoredTransfer(
+    broadcast,
+    sponsoredState,
+    sponsoredActions,
+  );
+  const isSponsoredTransfer = rentedTransfer !== null;
+  const signedPaymentTxId = rentedTransfer?.paymentTxId ?? null;
 
   const onFinish = useCallback(
     (completion: SendFlowCompletion, error?: Error) => {
@@ -148,6 +151,7 @@ export function useSendSignatureSession({
     onFinish,
     registerPendingOperation,
     recipientEnsName: state.recipient?.ensName,
+    rentedTransfer,
   });
 
   const onDeviceActionResult = useCallback(
@@ -194,6 +198,8 @@ export function useSendSignatureSession({
     transaction,
     request,
     isSponsoredTransfer,
+    /** The transfer was signed and sent before: it's looked up, and no device is needed. */
+    isSettlingTransfer: rentedTransfer !== null && rentedTransfer.sentOperation !== null,
     sponsoredActions,
     signedPaymentTxId,
     onDeviceActionResult,

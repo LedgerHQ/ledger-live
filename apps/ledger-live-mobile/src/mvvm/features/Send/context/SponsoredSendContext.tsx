@@ -130,11 +130,11 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     [reduxDispatch],
   );
   const releasePendingOperation = useCallback(
-    (mainAccountId: string, operationId: string) => {
+    (mainAccountId: string, txId: string) => {
       reduxDispatch(
         updateAccountWithUpdater({
           accountId: mainAccountId,
-          updater: (acc: Account) => removePendingOperation(acc, operationId),
+          updater: (acc: Account) => removePendingOperation(acc, txId),
         }),
       );
     },

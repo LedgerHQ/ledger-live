@@ -21,10 +21,6 @@ import {
   getPendingNativeSpent,
   getPendingTokenSpent,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/utils";
-import {
-  getPendingRent,
-  resetPendingRentsForTests,
-} from "@ledgerhq/live-common/flows/send/sponsored/pendingRents";
 import type {
   RentReservation,
   useSponsoredSendOrchestration,
@@ -124,12 +120,14 @@ const USDT_QUOTE: SponsoredFeeQuote = {
   value: 3_200_000n,
   originalValue: 6_430_000n,
   networkFees: { rentPayment: 0n, transfer: 0n },
+  topUp: { total: 0n, forPayment: 0n },
 };
 const TRX_QUOTE: SponsoredFeeQuote = {
   feeAsset: TRX_FEE_ASSET,
   value: 2_000_000n,
   originalValue: 6_430_000n,
   networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+  topUp: { total: 0n, forPayment: 0n },
 };
 
 function offer(
@@ -940,16 +938,6 @@ describe("SponsoredSendContext", () => {
     const RENT_PAYMENT: RentPayment = { asset: TRON_USDT_FEE_ASSET, amount: 3_200_000n };
 
     type OrchestrationParams = Parameters<typeof useSponsoredSendOrchestration>[0];
-    type RentPaymentBroadcast = NonNullable<OrchestrationParams["onRentPaymentBroadcast"]>;
-    const BROADCAST: Parameters<RentPaymentBroadcast>[0] = {
-      paymentTxId: "txA",
-      payerAddress: "TPayer",
-      rentPayment: RENT_PAYMENT,
-      orderId: "order-1",
-      receiverAddress: "TReceiver",
-      energyNeeded: 64_285n,
-      paymentExpiresAt: Date.now() + 6 * 60_000,
-    };
     const RESERVATION: RentReservation = {
       paymentTxId: "txA",
       payerAddress: "TPayer",
@@ -966,9 +954,7 @@ describe("SponsoredSendContext", () => {
     async function renderAndGetHandlers() {
       renderHook(() => useSponsoredSend(), { wrapper, initialState: flagOn });
       await act(async () => {});
-      return mockUseSponsoredSendOrchestration.mock.calls.at(-1)?.[0] as OrchestrationParams & {
-        onRentPaymentBroadcast: RentPaymentBroadcast;
-      };
+      return mockUseSponsoredSendOrchestration.mock.calls.at(-1)?.[0] as OrchestrationParams;
     }
 
     const applyAccountUpdates = () =>
@@ -979,24 +965,6 @@ describe("SponsoredSendContext", () => {
 
     beforeEach(() => {
       mockUpdateAccountWithUpdater.mockClear();
-      resetPendingRentsForTests();
-    });
-
-    it("should remember the rent as pending for the account when its payment is broadcast", async () => {
-      const { onRentPaymentBroadcast } = await renderAndGetHandlers();
-
-      await act(async () => {
-        onRentPaymentBroadcast(BROADCAST);
-      });
-
-      expect(getPendingRent("acc_tron")).toMatchObject({
-        mainAccountId: "acc_tron",
-        orderId: "order-1",
-        payerAddress: "TPayer",
-        paymentTxId: "txA",
-        receiverAddress: "TReceiver",
-        energyNeeded: 64_285n,
-      });
     });
 
     it("locks a USDT rent on the USDT sub-account and leaves the TRX balance alone", async () => {
@@ -1032,11 +1000,11 @@ describe("SponsoredSendContext", () => {
       expect(account.subAccounts?.[0]?.pendingOperations).toEqual([]);
     });
 
-    it("unlocks a rent whose payment the provider reports failed", async () => {
-      const { reserveRentPayment, onRentPaymentBroadcast } = await renderAndGetHandlers();
+    it("unlocks a rent once its payment is known to have failed", async () => {
+      const { reserveRentPayment, releasePendingOperation } = await renderAndGetHandlers();
       act(() => reserveRentPayment(RESERVATION));
 
-      act(() => onRentPaymentBroadcast({ ...BROADCAST, reportedFailed: true }));
+      act(() => releasePendingOperation("txA"));
 
       expect(mockUpdateAccountWithUpdater).toHaveBeenCalledTimes(2);
       expect(applyAccountUpdates().subAccounts?.[0]?.pendingOperations).toEqual([]);

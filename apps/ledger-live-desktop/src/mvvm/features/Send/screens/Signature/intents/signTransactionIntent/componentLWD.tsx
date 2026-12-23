@@ -40,6 +40,11 @@ type SignatureBodyProps = Readonly<{
 
 function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
   const { t } = useTranslation();
+  const isTransferBeingChecked = extraProps.sponsoredTransfer && jobState.type === "pending";
+
+  if (isTransferBeingChecked) {
+    return <SignatureLoading title={t("newSendFlow.processingTransaction")} />;
+  }
 
   switch (jobState.type) {
     case "pending":

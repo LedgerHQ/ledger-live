@@ -141,6 +141,7 @@ const APP_NAMESPACE_ALLOWED_KEY_PATHS: ReadonlySet<string> = new Set([
   "discover",
   "ptx",
   "history",
+  "sponsoredRents",
   "PLAYWRIGHT_RUN", // e2e fixtures: localStorage seed (e.g. acceptedTermsVersion) and env overrides
 ]);
 
@@ -256,12 +257,16 @@ const encryptedDataPaths = [
   ["app", "trustchain"],
   ["app", "agentIntentIdentity"],
   ["app", "wallet"],
+  ["app", "sponsoredRents"],
 ] as const;
 
 type EncryptedAppKeyPath = (typeof encryptedDataPaths)[number][1];
 
 /** A failure to decrypt them alone keeps their ciphertext and does not fail the unlock. */
-const OPTIONAL_ENCRYPTED_PATHS: ReadonlySet<EncryptedAppKeyPath> = new Set(["agentIntentIdentity"]);
+const OPTIONAL_ENCRYPTED_PATHS: ReadonlySet<EncryptedAppKeyPath> = new Set([
+  "agentIntentIdentity",
+  "sponsoredRents",
+]);
 
 let unreadablePaths = new Set<string>();
 const pathId = (ns: string, keyPath: string) => `${ns}.${keyPath}`;
@@ -276,6 +281,7 @@ const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
     contacts: contactsInitialState,
     avatar: initialAvatarState,
   }),
+  sponsoredRents: [],
 };
 
 for (const [, keyPath] of encryptedDataPaths) {

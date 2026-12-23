@@ -37,9 +37,20 @@ export const SignatureDeviceActionScreen = () => {
     onLockedDeviceShown,
     onDeviceConfirmationShown,
     isSponsoredTransfer,
+    isSettlingTransfer,
     deviceName,
   } = useSignatureViewModel();
   const { t } = useTranslation();
+
+  if (isSettlingTransfer) {
+    return (
+      <DialogBody className="py-16">
+        <div className="-mt-12 mb-24" data-testid="send-signature-step">
+          <PendingState messageKey="send.steps.confirmation.pending.title" />
+        </div>
+      </DialogBody>
+    );
+  }
 
   if (!account || !transaction || !request) {
     return null;

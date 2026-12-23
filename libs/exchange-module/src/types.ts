@@ -201,9 +201,9 @@ export type IsTronifyEnergyDeliveredParams = {
 
 export type IsTronifyEnergyDeliveredResult = {
   /**
-   * True once the energy available on the TRON account covers `energyNeeded`. It does not tie the
-   * energy to a rent order, and does not mean the swap is ready: the transfer can still owe TRX for
-   * bandwidth.
+   * True once the energy of the latest rent paid from the TRON account has arrived and the energy
+   * available covers `energyNeeded`. Without such a rent it stays false, whatever energy the account
+   * has. It does not mean the swap is ready: the transfer can still owe TRX for bandwidth.
    */
   delivered: boolean;
 };

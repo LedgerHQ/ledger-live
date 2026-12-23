@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
+import type { ExecutorState } from "@features/platform-device-intent";
+import { IDLE_SPONSORED_STATE } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/state";
 import { SPONSORED_PHASE } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { isSendConfirmationRetryable } from "@ledgerhq/live-common/flows/send/presentBroadcastError";
 import type { SignTransactionIntentJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
@@ -7,6 +8,7 @@ import { useSignatureViewModel } from "../useSignatureViewModel";
 
 const mockBroadcast = jest.fn();
 const mockFinishSigning = jest.fn();
+const mockStopSigning = jest.fn();
 const mockOperation = {
   onSigned: jest.fn(),
   onTransactionError: jest.fn(),
@@ -51,9 +53,13 @@ jest.mock("../../../../context/SendFlowContext", () => ({
   }),
 }));
 jest.mock("../../../../context/SendSignatureContext", () => ({
-  useSendSignature: () => ({ finishSigning: mockFinishSigning, stopSigning: jest.fn() }),
+  useSendSignature: () => ({ finishSigning: mockFinishSigning, stopSigning: mockStopSigning }),
 }));
-const mockSponsoredActions = { onTransferSuccess: jest.fn(), onTransferError: jest.fn() };
+const mockSponsoredActions = {
+  sendTransfer: jest.fn(),
+  onTransferSuccess: jest.fn(),
+  onTransferError: jest.fn(),
+};
 let mockSponsoredState: Record<string, unknown> = {};
 jest.mock("../../../../context/SponsoredSendContext", () => ({
   useSponsoredSend: () => ({ state: mockSponsoredState, actions: mockSponsoredActions }),
@@ -72,7 +78,7 @@ const signedJobState = {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockSponsoredState = { phase: SPONSORED_PHASE.IDLE, paymentTxId: null, boundOffer: null };
+  mockSponsoredState = IDLE_SPONSORED_STATE;
 });
 
 describe("useSignatureViewModel broadcast", () => {
@@ -97,6 +103,16 @@ describe("useSignatureViewModel broadcast", () => {
     expect(mockFinishSigning).toHaveBeenCalledTimes(1);
   });
 
+  it("stays on the device screen for a standard send", () => {
+    mockBroadcast.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useSignatureViewModel());
+
+    act(() => result.current.onIntentJobStateChanged(signedJobState));
+    act(() => result.current.onIntentJobComplete());
+
+    expect(result.current.isSettlingTransfer).toBe(false);
+  });
+
   it("keeps a serialized network rejection retryable", async () => {
     mockBroadcast.mockRejectedValueOnce({ name: "NetworkDown", message: "offline" });
     const { result } = renderHook(() => useSignatureViewModel());
@@ -110,29 +126,72 @@ describe("useSignatureViewModel broadcast", () => {
     expect(mockFinishSigning).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    {
-      name: "records the TRX a transfer burns once its energy is rented",
+  describe("for the transfer a rent was paid for", () => {
+    const TRANSFER = {
+      ...IDLE_SPONSORED_STATE,
       phase: SPONSORED_PHASE.TRANSFER,
-      transactionRaw: { family: "tron", sponsoredBurn: "132000" },
-    },
-    {
-      name: "records no burn on a send without a rent",
-      phase: SPONSORED_PHASE.IDLE,
-      transactionRaw: { family: "tron" },
-    },
-  ])("$name", async ({ phase, transactionRaw }) => {
-    mockSponsoredState = { phase, paymentTxId: "rent-tx", boundOffer: TRX_APPROVED_OFFER };
-    mockBroadcast.mockResolvedValueOnce({ id: "op", transactionRaw: { family: "tron" } });
-    const { result } = renderHook(() => useSignatureViewModel());
+      paymentTxId: "rent-tx",
+    };
+    const { signedOperation } = signedJobState as { signedOperation: unknown };
 
-    act(() => result.current.onIntentJobStateChanged(signedJobState));
+    beforeEach(() => {
+      mockSponsoredActions.sendTransfer.mockResolvedValue({ id: "op" });
+    });
 
-    await waitFor(() =>
-      expect(mockOperation.onOperationBroadcasted).toHaveBeenCalledWith({
-        id: "op",
-        transactionRaw,
-      }),
-    );
+    it("sends the signed transfer through the sponsored flow", async () => {
+      mockSponsoredState = TRANSFER;
+      const { result } = renderHook(() => useSignatureViewModel());
+
+      expect(result.current.isSettlingTransfer).toBe(false);
+      act(() => result.current.onIntentJobStateChanged(signedJobState));
+
+      await waitFor(() =>
+        expect(mockSponsoredActions.onTransferSuccess).toHaveBeenCalledWith("rent-tx"),
+      );
+      expect(mockSponsoredActions.sendTransfer).toHaveBeenCalledWith(
+        signedOperation,
+        "rent-tx",
+        mockBroadcast,
+      );
+      expect(mockBroadcast).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["its job ends", (vm: ReturnType<typeof useSignatureViewModel>) => vm.onIntentJobComplete()],
+      [
+        "the device disconnects",
+        (vm: ReturnType<typeof useSignatureViewModel>) =>
+          vm.onExecutorStateChanged({ type: "deviceDisconnected" } as ExecutorState),
+      ],
+    ])("leaves the device screen for the loader once it signed and %s", (_label, end) => {
+      mockSponsoredState = TRANSFER;
+      mockSponsoredActions.sendTransfer.mockReturnValue(new Promise(() => {}));
+      const { result } = renderHook(() => useSignatureViewModel());
+
+      act(() => end(result.current));
+      expect(result.current.isSettlingTransfer).toBe(false);
+      act(() => result.current.onIntentJobStateChanged(signedJobState));
+      expect(result.current.isSettlingTransfer).toBe(false);
+
+      act(() => end(result.current));
+
+      expect(result.current.isSettlingTransfer).toBe(true);
+      expect(mockSponsoredActions.sendTransfer).toHaveBeenCalledTimes(1);
+      act(() => result.current.onUserCancel());
+      expect(mockStopSigning).not.toHaveBeenCalled();
+    });
+
+    it("settles a transfer sent before without asking for another signature", async () => {
+      mockSponsoredState = {
+        ...TRANSFER,
+        unresolvedTransfer: { txId: "txC", signedOperation, sent: null },
+      };
+      const { result } = renderHook(() => useSignatureViewModel());
+
+      expect(result.current.isSettlingTransfer).toBe(true);
+      expect(result.current.request).toBeNull();
+      await waitFor(() => expect(mockFinishSigning).toHaveBeenCalledTimes(1));
+      expect(mockSponsoredActions.sendTransfer).toHaveBeenCalledTimes(1);
+    });
   });
 });

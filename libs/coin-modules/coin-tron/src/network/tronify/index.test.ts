@@ -5,8 +5,8 @@ import { EnergyRentProviderNotConfigured } from "../../types/errors";
 import {
   addTronRentRecord,
   checkEligibility,
-  myPayOrder,
   queryPreorderInfo,
+  tradeInfo,
   uploadHash,
 } from "./index";
 import type { TronifyEnergyOrderParams } from "./types";
@@ -363,29 +363,52 @@ describe("tronify network client", () => {
     });
   });
 
-  describe("myPayOrder", () => {
-    it("POSTs to mypayorder with the payer address and the sourceFlag", async () => {
-      mockedNetwork.mockResolvedValueOnce(envelope({ data: [], pagination: {} }) as never);
+  describe("tradeInfo", () => {
+    // Answered on mainnet on 2026-12-10.
+    const order = {
+      orderId: "bzsysb4q_33o0_xpqh_hy0w_159hduemlcf7",
+      pledgeNum: 15000,
+      salePledgeNum: 15000,
+      freezePledgeNum: 0,
+      orderStatus: "complete",
+      pledgeTxIds: [
+        { pledgeHash: "e0a4346e1191fbbbbb3497d86fdfd335411c09bd3276ad26a5e46ac2f39061d4" },
+      ],
+    };
 
-      await myPayOrder(mockLogger, config, {
-        fromAddress: "TKgh",
-        orderType: "2",
-        page: 1,
-        pageSize: 50,
-      });
+    it("returns the order, asked for by its id alone", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope(order) as never);
 
+      await expect(tradeInfo(mockLogger, config, { orderId: order.orderId })).resolves.toEqual(
+        order,
+      );
       expect(mockedNetwork).toHaveBeenCalledWith(
         expect.objectContaining({
           method: "POST",
-          url: `${TRONIFY_URL}/api/tronRent/mypayorder`,
-          data: {
-            fromAddress: "TKgh",
-            orderType: "2",
-            page: 1,
-            pageSize: 50,
-            sourceFlag: SOURCE_FLAG,
-          },
+          url: `${TRONIFY_URL}/api/tronRent/tradeInfo`,
+          data: { orderId: order.orderId },
         }),
+      );
+    });
+
+    it.each([
+      ["error 105", envelope(null, 105, "order does not exist")],
+      ["an empty success", envelope({})],
+      ["no data", envelope(null)],
+      ["another order", envelope({ ...order, orderId: "order-2" })],
+    ])("knows nothing of the order on %s", async (_label, answer) => {
+      mockedNetwork.mockResolvedValueOnce(answer as never);
+
+      await expect(
+        tradeInfo(mockLogger, config, { orderId: order.orderId }),
+      ).resolves.toBeUndefined();
+    });
+
+    it("rejects on any other error", async () => {
+      mockedNetwork.mockResolvedValueOnce(envelope(null, 500, "busy") as never);
+
+      await expect(tradeInfo(mockLogger, config, { orderId: order.orderId })).rejects.toMatchObject(
+        { name: "TronifyApiError", resCode: 500 },
       );
     });
   });

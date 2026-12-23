@@ -22,6 +22,8 @@ export function useSponsoredPhaseNavigator(): void {
 
   const lastNavigatedPhaseRef = useRef<SponsoredPhase | null>(null);
   useEffect(() => {
+    // A new cycle may fail right away: its screen must open again.
+    if (phase === SPONSORED_PHASE.IDLE) lastNavigatedPhaseRef.current = null;
     if (phase === lastNavigatedPhaseRef.current) return;
     const step = PHASE_TO_STEP[phase];
     if (!step) return;

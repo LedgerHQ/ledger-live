@@ -41,7 +41,13 @@ const mockStatus = {
   setSuccess: jest.fn(),
 };
 const mockClose = jest.fn();
-const mockSponsoredActions = { onTransferSuccess: jest.fn(), onTransferError: jest.fn() };
+const mockSponsoredActions = {
+  sendTransfer: jest.fn((signedOperation: unknown, _paymentTxId: unknown) =>
+    broadcastFn(signedOperation),
+  ),
+  onTransferSuccess: jest.fn(),
+  onTransferError: jest.fn(),
+};
 let mockSponsoredPhase: SponsoredPhase = SPONSORED_PHASE.IDLE;
 
 type TokenCurrency = { id: string };
@@ -336,6 +342,27 @@ describe("useSignatureViewModel", () => {
     ref.current?.finishWithError(new Error("second"));
     expect(mockOperation.onTransactionError).toHaveBeenCalledTimes(2);
     expect(mockNavigation.goToNextStep).toHaveBeenCalledTimes(2);
+  });
+
+  test.each([
+    ["keeps a sponsored transfer's transaction", SPONSORED_PHASE.TRANSFER, true],
+    ["follows any other send's transaction", SPONSORED_PHASE.IDLE, false],
+  ])("after a sync, %s, and reads the new account", (_label, phase, isFirstKept) => {
+    mockSponsoredPhase = phase;
+    const ref = React.createRef<HookApi>();
+    const { rerender } = render(<Harness ref={ref} />);
+    const signed = ref.current?.request?.transaction;
+
+    const { account, transaction } = mockState;
+    mockState = {
+      account: { ...account, account: { ...account.account } },
+      transaction: { ...transaction, transaction: { ...transaction.transaction } },
+    };
+    rerender(<Harness ref={ref} />);
+
+    expect(signed).toBeTruthy();
+    expect(ref.current?.request?.transaction === signed).toBe(isFirstKept);
+    expect(ref.current?.request?.account).toBe(mockState.account.account);
   });
 
   test("routes to the Pay success step on success when launched from Pay", async () => {

@@ -9,10 +9,12 @@ export const IDLE_SPONSORED_STATE: SponsoredState = {
   receiverAddress: null,
   energyNeeded: null,
   paymentTxId: null,
+  energyDelivered: false,
   failureKind: null,
   failureError: null,
   rentOrderRejection: null,
-  retryLockedUntil: null,
+  transferBlock: null,
+  unresolvedTransfer: null,
   reviewedOffer: null,
   boundOffer: null,
 };

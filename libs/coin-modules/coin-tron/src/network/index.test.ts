@@ -4,6 +4,7 @@ import network from "@ledgerhq/live-network";
 import BigNumber from "bignumber.js";
 import type { TronCoinConfig } from "../config";
 import { TronTransactionExpired } from "../types/errors";
+import { decode58Check } from "./format";
 import {
   broadcastHexTron,
   broadcastTron,
@@ -25,9 +26,14 @@ import {
   getBlockWithTransactions,
   getChainParameters,
   getContractUserEnergyRatioConsumption,
+  getCurrentBandwidthPrice,
+  getDatedTrc20Balance,
+  getDatedTrxBalance,
   getDelegatedResource,
+  getEnergyStakeTotals,
   getLastBlock,
   getNextVotingDate,
+  getTransactionById,
   getTransactionInfoByBlockNum,
   getTransactionInfoById,
   getTronAccountNetwork,
@@ -657,6 +663,39 @@ describe("getLastBlock / getBlock / getBlockWithTransactions / getTransactionInf
       getTransactionInfoById(mockLogger, mockConfig, "unknown"),
     ).resolves.toBeUndefined();
   });
+
+  it("getTransactionById returns a known transaction", async () => {
+    const tx = { txID: "tx1", raw_data: { contract: [] }, ret: [{ contractRet: "SUCCESS" }] };
+    mockedNetwork.mockResolvedValueOnce(mockResponse(tx));
+
+    await expect(getTransactionById(mockLogger, mockConfig, "tx1")).resolves.toEqual(tx);
+    expect(mockedNetwork).toHaveBeenCalledWith(expect.objectContaining({ data: { value: "tx1" } }));
+  });
+
+  it("getTransactionById returns undefined for the empty body of an unknown transaction", async () => {
+    mockedNetwork.mockResolvedValueOnce(mockResponse({}));
+
+    await expect(getTransactionById(mockLogger, mockConfig, "unknown")).resolves.toBeUndefined();
+  });
+
+  it.each([
+    ["head", "/wallet/"],
+    ["finalized", "/walletsolidity/"],
+  ] as const)("reads %s state from %s", async (state, path) => {
+    mockedNetwork.mockResolvedValue(
+      mockResponse({ id: "tx1", txID: "tx1", block_header: { raw_data: { number: 1 } } }),
+    );
+
+    await getTransactionById(mockLogger, mockConfig, "tx1", state);
+    await getTransactionInfoById(mockLogger, mockConfig, "tx1", state);
+    await getLastBlock(mockLogger, mockConfig, state);
+
+    expect(mockedNetwork.mock.calls.map(([{ url }]) => url)).toEqual([
+      expect.stringContaining(`${path}gettransactionbyid`),
+      expect.stringContaining(`${path}gettransactioninfobyid`),
+      expect.stringContaining(`${path}getnowblock`),
+    ]);
+  });
 });
 
 describe("fetchTronAccountTxs / fetchTronAccountTxsPage", () => {
@@ -1183,6 +1222,117 @@ describe("getTronAccountNetwork", () => {
     expect(ni.energyUsed.toNumber()).toBe(0);
     expect(ni.energyLimit.toNumber()).toBe(0);
   });
+});
+
+describe("getEnergyStakeTotals", () => {
+  it("returns the network's energy and the stake that shares it", async () => {
+    mockedNetwork.mockResolvedValueOnce(
+      mockResponse({ TotalEnergyLimit: 180000000000, TotalEnergyWeight: 18585927287 }),
+    );
+
+    const totals = await getEnergyStakeTotals(mockLogger, mockConfig, senderBase58);
+
+    expect(totals?.limit.toNumber()).toBe(180000000000);
+    expect(totals?.weight.toNumber()).toBe(18585927287);
+  });
+
+  it.each([{}, { TotalEnergyLimit: 180000000000 }, { TotalEnergyLimit: 1, TotalEnergyWeight: 0 }])(
+    "returns nothing for the incomplete answer %j",
+    async answer => {
+      mockedNetwork.mockResolvedValueOnce(mockResponse(answer));
+
+      await expect(
+        getEnergyStakeTotals(mockLogger, mockConfig, senderBase58),
+      ).resolves.toBeUndefined();
+    },
+  );
+});
+
+describe("getCurrentBandwidthPrice", () => {
+  it("reads the price on every call, so a cached one is never used", async () => {
+    const priced = (value: number) =>
+      mockResponse({ chainParameter: [{ key: "getTransactionFee", value }] });
+    mockedNetwork.mockResolvedValueOnce(priced(1000)).mockResolvedValueOnce(priced(1500));
+
+    await expect(getCurrentBandwidthPrice(mockLogger, mockConfig)).resolves.toBe(1000);
+    await expect(getCurrentBandwidthPrice(mockLogger, mockConfig)).resolves.toBe(1500);
+  });
+
+  it.each([{}, { chainParameter: [] }, { chainParameter: [{ key: "getTransactionFee" }] }])(
+    "gives no fallback price for the incomplete answer %j",
+    async answer => {
+      mockedNetwork.mockResolvedValueOnce(mockResponse(answer));
+
+      await expect(getCurrentBandwidthPrice(mockLogger, mockConfig)).resolves.toBeUndefined();
+    },
+  );
+});
+
+describe("getDatedTrxBalance", () => {
+  it("returns the liquid balance with the time the node gives for it", async () => {
+    mockedNetwork.mockResolvedValueOnce(
+      mockResponse({ balance: 12_345_678, latest_opration_time: 1_796_851_308_000 }),
+    );
+
+    const { balance, asOf } = await getDatedTrxBalance(mockLogger, mockConfig, senderBase58);
+
+    expect(balance.toNumber()).toBe(12_345_678);
+    expect(asOf).toBe(1_796_851_308_000);
+    expect(mockedNetwork).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: `${TRON_BASE_URL}/wallet/getaccount`,
+        data: { address: decode58Check(senderBase58) },
+      }),
+    );
+  });
+
+  it("reads an account the node doesn't know as empty and undated", async () => {
+    mockedNetwork.mockResolvedValueOnce(mockResponse({}));
+
+    const { balance, asOf } = await getDatedTrxBalance(mockLogger, mockConfig, senderBase58);
+
+    expect(balance.toNumber()).toBe(0);
+    expect(asOf).toBeUndefined();
+  });
+});
+
+describe("getDatedTrc20Balance", () => {
+  const HEAD_TIME = 1_796_851_308_000;
+  const read = () => getDatedTrc20Balance(mockLogger, mockConfig, senderBase58, recipientBase58);
+
+  it("returns the balance with the time of the head block it was read at", async () => {
+    mockedNetwork.mockResolvedValueOnce(
+      mockResponse({
+        result: { result: true },
+        constant_result: [(20_000_000).toString(16).padStart(64, "0")],
+        transaction: { raw_data: { expiration: HEAD_TIME + 60_000 } },
+      }),
+    );
+
+    const { balance, asOf } = await read();
+
+    expect(balance.toNumber()).toBe(20_000_000);
+    expect(asOf).toBe(HEAD_TIME);
+  });
+
+  it("leaves the balance undated when the reply has no expiration", async () => {
+    mockedNetwork.mockResolvedValueOnce(
+      mockResponse({ result: { result: true }, constant_result: ["0".repeat(64)] }),
+    );
+
+    await expect(read()).resolves.toMatchObject({ asOf: undefined });
+  });
+
+  it.each([[undefined], [[]], [[""]]])(
+    "rejects the result %j rather than read it as an empty balance",
+    async constant_result => {
+      mockedNetwork.mockResolvedValueOnce(
+        mockResponse({ result: { result: true }, constant_result }),
+      );
+
+      await expect(read()).rejects.toThrow(/Unreadable balance/);
+    },
+  );
 });
 
 describe("getAccountName", () => {

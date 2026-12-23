@@ -23,6 +23,7 @@ export const USDT_APPROVED_OFFER: ApprovedSponsoredOffer = {
   asset: USDT_FEE_ASSET,
   rent: 3_200_000n,
   networkFees: { rentPayment: 0n, transfer: 0n },
+  topUp: { total: 800_000n, forPayment: 400_000n },
   transfer: SPONSORED_TRANSFER,
   comparison: {
     fiatCurrency: getFiatCurrencyByTicker("USD"),
@@ -42,6 +43,7 @@ export const TRX_APPROVED_OFFER: ApprovedSponsoredOffer = {
   asset: TRX_FEE_ASSET,
   rent: 2_000_000n,
   networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+  topUp: { total: 0n, forPayment: 0n },
   transfer: SPONSORED_TRANSFER,
   comparison: {
     fiatCurrency: getFiatCurrencyByTicker("USD"),

@@ -42,6 +42,7 @@ export type TrongridTxType =
   | "FreezeBalanceV2Contract"
   | "UnfreezeBalanceV2Contract"
   | "WithdrawExpireUnfreezeContract"
+  | "DelegateResourceContract"
   | "UnDelegateResourceContract";
 
 export type TrongridTxInfo = {
