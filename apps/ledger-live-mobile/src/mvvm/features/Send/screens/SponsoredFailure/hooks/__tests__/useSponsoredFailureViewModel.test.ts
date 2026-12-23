@@ -134,17 +134,23 @@ describe("useSponsoredFailureViewModel", () => {
     expect(result.current.retryBlockedMessage).toBeNull();
   });
 
-  it("names TRX when the refused rent is paid in it", () => {
+  it("names TRX when the refused rent is paid in it, and keeps Retry off until it fits", () => {
+    const notEnoughTrx =
+      'send.newSendFlow.feePayment.insufficientNativeFunds {"nativeCurrency":"TRX","provider":"Provider"}';
     mockSponsoredState = failed(SPONSORED_FAILURE_KIND.RENT_PAYMENT, {
       rentOrderRejection: { reason: "insufficientBalance" },
-      boundOffer: { asset: TRX_ASSET, networkFees: { rentPayment: 0n, transfer: 0n } },
+      boundOffer: {
+        asset: TRX_ASSET,
+        rent: 2_000_000n,
+        networkFees: { rentPayment: 0n, transfer: 0n },
+      },
     });
 
     const { result } = renderHook(() => useSponsoredFailureViewModel());
 
-    expect(result.current.message).toBe(
-      'send.newSendFlow.feePayment.insufficientNativeFunds {"nativeCurrency":"TRX","provider":"Provider"}',
-    );
+    expect(result.current.message).toBe(notEnoughTrx);
+    expect(result.current.retryDisabled).toBe(true);
+    expect(result.current.retryBlockedMessage).toBe(notEnoughTrx);
   });
 
   it.each([
@@ -175,6 +181,7 @@ describe("useSponsoredFailureViewModel", () => {
       'send.newSendFlow.feePayment.insufficientAmountFunds {"currency":"USDT"}';
     const TRX_OFFER = {
       asset: TRX_ASSET,
+      rent: 2_000_000n,
       networkFees: { rentPayment: 268_000n, transfer: 132_000n },
     };
 
