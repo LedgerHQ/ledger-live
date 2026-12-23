@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -15,9 +15,22 @@ const TOP_LEVEL_VERSIONED = [
   "plugin.json",
   "openclaw.plugin.json",
   ".claude-plugin/plugin.json",
+  "plugins/ledger/.claude-plugin/plugin.json",
   ".cursor-plugin/plugin.json",
 ];
 const MARKETPLACES = [".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json"];
+const CLAUDE_PLUGIN_DIR = "plugins/ledger";
+const DIRECTORY_MAX_TEXT_BYTES = 500 * 1024;
+
+function filesUnder(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, encoding: "utf8" }).filter(rel =>
+    statSync(path.join(dir, rel)).isFile(),
+  );
+}
+
+function isDirectoryFileType(rel: string): boolean {
+  return /\.(md|json|png)$/.test(rel) || rel === "LICENSE";
+}
 
 let target = "";
 
@@ -64,6 +77,7 @@ describe("export-agent-plugin", () => {
       "package.json",
       "plugin.json",
       ".claude-plugin/plugin.json",
+      "plugins/ledger/.claude-plugin/plugin.json",
       ".cursor-plugin/plugin.json",
     ]) {
       expect(readJson(rel).name, rel).toBe("ledger");
@@ -122,9 +136,50 @@ describe("export-agent-plugin", () => {
     for (const icon of [logo, composerIcon]) expect(existsSync(path.join(target, icon))).toBe(true);
   });
 
-  it("points the Anthropic listing icon at a shipped file", () => {
-    const { icon } = readJson(".claude-plugin/plugin.json") as { icon: string };
-    expect(existsSync(path.join(target, icon))).toBe(true);
+  it("points the Anthropic listing icon at a file inside the Claude Code plugin folder", () => {
+    const { icon } = readJson(`${CLAUDE_PLUGIN_DIR}/.claude-plugin/plugin.json`) as {
+      icon: string;
+    };
+    expect(readFileSync(path.join(target, CLAUDE_PLUGIN_DIR, icon))).toEqual(
+      readFileSync(path.join(root, "agent-plugin", "assets/icon.png")),
+    );
+  });
+
+  it("points the Claude Code marketplace at the plugin folder", () => {
+    const { plugins } = readJson(".claude-plugin/marketplace.json") as {
+      plugins: { source: string }[];
+    };
+    expect(plugins.map(plugin => plugin.source)).toEqual([`./${CLAUDE_PLUGIN_DIR}`]);
+    expect(existsSync(path.join(target, CLAUDE_PLUGIN_DIR, ".claude-plugin/plugin.json"))).toBe(
+      true,
+    );
+  });
+
+  it("ships the same skill in the Claude Code plugin folder as under skills/", () => {
+    const pluginSkills = path.join(target, CLAUDE_PLUGIN_DIR, "skills", "wallet-cli-usage");
+    const rootSkills = path.join(target, "skills", "wallet-cli-usage");
+    expect(filesUnder(pluginSkills).sort()).toEqual(filesUnder(rootSkills).sort());
+    for (const rel of filesUnder(rootSkills)) {
+      expect(readFileSync(path.join(pluginSkills, rel), "utf8"), rel).toBe(
+        readFileSync(path.join(rootSkills, rel), "utf8"),
+      );
+    }
+  });
+
+  it("ships the license and a README in the Claude Code plugin folder", () => {
+    expect(readFileSync(path.join(target, CLAUDE_PLUGIN_DIR, "LICENSE"), "utf8")).toBe(
+      readFileSync(path.join(root, "LICENSE"), "utf8"),
+    );
+    expect(existsSync(path.join(target, CLAUDE_PLUGIN_DIR, "README.md"))).toBe(true);
+  });
+
+  it("keeps the Claude Code plugin folder to the plugin directory's file types and size", () => {
+    const files = filesUnder(path.join(target, CLAUDE_PLUGIN_DIR));
+    expect(files.filter(rel => !isDirectoryFileType(rel))).toEqual([]);
+    const textBytes = files
+      .filter(rel => !rel.endsWith(".png"))
+      .reduce((sum, rel) => sum + statSync(path.join(target, CLAUDE_PLUGIN_DIR, rel)).size, 0);
+    expect(textBytes).toBeLessThanOrEqual(DIRECTORY_MAX_TEXT_BYTES);
   });
 
   it("copies the changelog", () => {

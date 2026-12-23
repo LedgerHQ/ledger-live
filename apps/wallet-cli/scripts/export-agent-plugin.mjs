@@ -10,6 +10,10 @@
 // what it wrote in .ledger-plugin-files and deletes what the previous export listed but
 // this one no longer writes, so a file removed from agent-plugin/ leaves agent-skills too.
 //
+// Anthropic's plugin directory accepts plugins/ledger alone, so it carries its own skill,
+// icon and license. The root .claude-plugin/plugin.json stays for Codex 0.140 and 0.141,
+// which find the plugin only through it.
+//
 // Usage:
 //   node ./scripts/export-agent-plugin.mjs <target-dir> [version]
 
@@ -32,6 +36,7 @@ const TOP_LEVEL_VERSIONED = new Set([
   "plugin.json",
   "openclaw.plugin.json",
   ".claude-plugin/plugin.json",
+  "plugins/ledger/.claude-plugin/plugin.json",
   ".cursor-plugin/plugin.json",
 ]);
 const PER_PLUGIN_VERSIONED = new Set([".claude-plugin/marketplace.json"]);
@@ -39,6 +44,11 @@ const PER_PLUGIN_VERSIONED = new Set([".claude-plugin/marketplace.json"]);
 // agent-skills' README, and the manual smoke checklist, which is internal.
 const NOT_EXPORTED = new Set(["README.md", "tests"]);
 const EXPORTED_LIST = ".ledger-plugin-files";
+const CLAUDE_PLUGIN_DIR = "plugins/ledger";
+const COPIED_INTO_CLAUDE_PLUGIN = new Map([
+  [`${CLAUDE_PLUGIN_DIR}/.claude-plugin/icon.png`, path.join(pluginDir, "assets/icon.png")],
+  [`${CLAUDE_PLUGIN_DIR}/LICENSE`, path.join(root, "LICENSE")],
+]);
 
 // The sources carry no version, so a release can never leave a stale one behind.
 function withVersion(manifest, version, rel) {
@@ -57,7 +67,7 @@ function withVersion(manifest, version, rel) {
 
 // Every other file, such as the icon, is copied as raw bytes.
 async function exportedContent(rel, version) {
-  const source = path.join(pluginDir, rel);
+  const source = COPIED_INTO_CLAUDE_PLUGIN.get(rel) ?? path.join(pluginDir, rel);
   if (TOP_LEVEL_VERSIONED.has(rel)) {
     const manifest = JSON.parse(await readFile(source, "utf8"));
     return JSON.stringify(withVersion(manifest, version, rel), null, 2) + "\n";
@@ -97,9 +107,12 @@ async function main() {
   const version =
     versionArg || JSON.parse(await readFile(path.join(root, "package.json"), "utf8")).version;
   assertSkillVersion(version);
-  const files = (
-    await collectSkillFiles(pluginDir, { boundary: pluginDir, label: "agent-plugin" })
-  ).filter(rel => !NOT_EXPORTED.has(rel.split("/")[0]));
+  const files = [
+    ...(await collectSkillFiles(pluginDir, { boundary: pluginDir, label: "agent-plugin" })).filter(
+      rel => !NOT_EXPORTED.has(rel.split("/")[0]),
+    ),
+    ...COPIED_INTO_CLAUDE_PLUGIN.keys(),
+  ];
 
   const exported = new Set(files);
   for (const rel of await previousExport(targetDir)) {
@@ -112,16 +125,18 @@ async function main() {
   }
   await writeFile(path.join(targetDir, EXPORTED_LIST), [...files].sort().join("\n") + "\n", "utf8");
 
-  execFileSync(
-    process.execPath,
-    [
-      path.join(scriptsDir, "export-standalone-skill.mjs"),
-      skillDir,
-      path.join(targetDir, "skills", STANDALONE_SKILL_NAME),
-      version,
-    ],
-    { stdio: "inherit" },
-  );
+  for (const skillsDir of ["skills", `${CLAUDE_PLUGIN_DIR}/skills`]) {
+    execFileSync(
+      process.execPath,
+      [
+        path.join(scriptsDir, "export-standalone-skill.mjs"),
+        skillDir,
+        path.join(targetDir, skillsDir, STANDALONE_SKILL_NAME),
+        version,
+      ],
+      { stdio: "inherit" },
+    );
+  }
 
   console.log(
     `Exported the agent plugin ${version} (${files.length} file(s) and the skill) to ${targetDir}.`,
