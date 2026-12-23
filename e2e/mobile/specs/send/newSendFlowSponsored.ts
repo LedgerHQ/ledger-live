@@ -129,16 +129,12 @@ async function reachAmountStep(transaction: TransactionType) {
 }
 
 async function signRentPayment(fake: FakeTronify) {
-  // Speculinho drops a pending /apdu after 30s, so the device approval must not wait on the app prompt.
-  await Promise.all([
-    app.newSend.waitForRentSignature(),
-    expectRentOrderedFromFake(fake).then(() =>
-      app.speculos.signTronRentPayment({
-        amount: FAKE_TRONIFY_RENT.quoted,
-        payee: TRONIFY_E2E_PAYEES[0],
-      }),
-    ),
-  ]);
+  await app.newSend.waitForRentSignature();
+  await expectRentOrderedFromFake(fake);
+  await app.speculos.signTronRentPayment({
+    amount: FAKE_TRONIFY_RENT.quoted,
+    payee: TRONIFY_E2E_PAYEES[0],
+  });
   await app.speculos.resetSpeculosEvents();
   await app.newSend.expectSponsoredPolling();
 }
