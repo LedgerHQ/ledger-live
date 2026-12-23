@@ -211,41 +211,59 @@ export const AGENT_MARK_SHAPES: readonly (readonly AgentMarkCircle[])[] = [
 
 type MarkColours = readonly [highlight: string, rest: string];
 
-type HalftoneColours = Readonly<{ light: string; dark: string }>;
+export type DotFieldTones = Readonly<{ base: string; shape: string }>;
 
 export const AGENT_MARK_PALETTES: readonly Readonly<{
   light: MarkColours;
   dark: MarkColours;
-  halftone: HalftoneColours;
+  dotField: Readonly<{ light: DotFieldTones; dark: DotFieldTones }>;
 }>[] = [
   {
     light: ["#CFEDC9", "#86D177"],
     dark: ["#25431F", "#86D177"],
-    halftone: { light: "#CFEDC9", dark: "#25431F" },
+    dotField: {
+      light: { base: "#CFEDC9", shape: "#86D177" },
+      dark: { base: "#25431F", shape: "#86D177" },
+    },
   },
   {
     light: ["#B380DD", "#DDB3FF"],
     dark: ["#6A3794", "#DDB3FF"],
-    halftone: { light: "#DDB3FF", dark: "#6A3794" },
+    dotField: {
+      light: { base: "#DDB3FF", shape: "#B380DD" },
+      dark: { base: "#6A3794", shape: "#DDB3FF" },
+    },
   },
   {
     light: ["#FF702A", "#FFC2A4"],
     dark: ["#FF702A", "#7F2900"],
-    halftone: { light: "#FFC2A4", dark: "#7F2900" },
+    dotField: {
+      light: { base: "#FFC2A4", shape: "#FF702A" },
+      dark: { base: "#7F2900", shape: "#FF702A" },
+    },
   },
   {
     light: ["#2B9484", "#C1E5DC"],
     dark: ["#2B9484", "#C1E5DC"],
-    halftone: { light: "#C1E5DC", dark: "#2B9484" },
+    dotField: {
+      light: { base: "#C1E5DC", shape: "#2B9484" },
+      dark: { base: "#C1E5DC", shape: "#2B9484" },
+    },
   },
   {
     light: ["#678697", "#D6DFE6"],
     dark: ["#678697", "#D6DFE6"],
-    halftone: { light: "#D6DFE6", dark: "#678697" },
+    dotField: {
+      light: { base: "#D6DFE6", shape: "#678697" },
+      dark: { base: "#D6DFE6", shape: "#678697" },
+    },
   },
   {
     light: ["#D46986", "#FBCFD8"],
     dark: ["#D46986", "#FBCFD8"],
-    halftone: { light: "#FBCFD8", dark: "#D46986" },
+    dotField: {
+      light: { base: "#FBCFD8", shape: "#D46986" },
+      dark: { base: "#FBCFD8", shape: "#D46986" },
+    },
   },
 ];

@@ -70,8 +70,9 @@ function LayoutAnimationConfig({ children }) {
 module.exports = {
   __esModule: true,
   css: { create: passthroughValue, keyframes: passthroughValue },
+  cancelAnimation: jest.fn(),
   cubicBezier: () => "cubic-bezier",
-  Easing: { bezier: () => passthroughValue },
+  Easing: { bezier: () => passthroughValue, linear: passthroughValue },
   default: { View: AnimatedView, ScrollView: AnimatedScrollView, Text: "Text" },
   FadeIn: chainable(),
   FadeInUp: chainable(),
@@ -86,6 +87,7 @@ module.exports = {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   withDelay: jest.fn((_delayMs, animation) => animation),
+  withRepeat: jest.fn(passthroughValue),
   withSpring: passthroughValue,
   withTiming: jest.fn(passthroughValue),
 };
