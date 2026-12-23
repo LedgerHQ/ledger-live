@@ -1,8 +1,8 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { getEnv, setEnv } from "@shared/env";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared";
 import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
+import { byCodeUnit } from "@ledgerhq/live-e2e-shared/exclusiveLock/byCodeUnit";
 import {
   accountLockKey,
   acquireExclusiveLock,
@@ -39,6 +39,7 @@ type SpecLockState = {
   lockedKeys?: readonly string[];
   failure?: unknown;
   busy: boolean;
+  appBroadcastDisabled: boolean;
 };
 
 const SPEC_LOCK_STATE = Symbol.for("@ledgerhq/e2e-mobile-v2/specExclusiveLock");
@@ -58,13 +59,19 @@ function specLockState(): SpecLockState {
     cid: "0-0",
     label: "unknown spec",
     busy: false,
+    appBroadcastDisabled: process.env.DISABLE_TRANSACTION_BROADCAST !== "0",
   };
   Reflect.set(globalThis, SPEC_LOCK_STATE, created);
   return created;
 }
 
 /** Only `DISABLE_TRANSACTION_BROADCAST=0` lets the app broadcast; a spec may still turn it off. */
-const isAppBroadcastDisabled = () => Boolean(getEnv("DISABLE_TRANSACTION_BROADCAST"));
+const isAppBroadcastDisabled = () => specLockState().appBroadcastDisabled;
+
+/** Called while the spec file loads: the app never broadcasts, whatever the run allows. */
+export function disableAppBroadcast(): void {
+  specLockState().appBroadcastDisabled = true;
+}
 
 const accountsToLock = (): Account[] =>
   isAppBroadcastDisabled() ? [] : specLockState().appAccounts;
@@ -84,7 +91,7 @@ const declaredLockKeys = (): DeclaredLockKeys => {
 };
 
 const allKeys = (keys: DeclaredLockKeys): string[] =>
-  [...new Set([...keys.appAccounts, ...keys.cliAccounts, ...keys.resources])].toSorted();
+  [...new Set([...keys.appAccounts, ...keys.cliAccounts, ...keys.resources])].toSorted(byCodeUnit);
 
 const enumAccounts = (): Account[] =>
   Object.values(Account).filter((value: unknown): value is Account => value instanceof Account);
@@ -210,7 +217,6 @@ export async function lockSpecBeforeItLoads(
   const state = specLockState();
   state.cid = cid;
   state.label = holderLabel(caps, specs);
-  setEnv("DISABLE_TRANSACTION_BROADCAST", process.env.DISABLE_TRANSACTION_BROADCAST !== "0");
   takeExclusiveLockWaitedMs();
 
   const keys = caps["custom:exclusiveLock"]?.keys;
@@ -251,7 +257,7 @@ class SpecLoadedGate extends RegExp {
   }
 }
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** Mocha's own conversion of a `grep` option, e.g. "/send/i" from `--mochaOpts.grep`. */
 function userFilterOf(mochaOpts: WebdriverIO.MochaOpts): RegExp | undefined {
