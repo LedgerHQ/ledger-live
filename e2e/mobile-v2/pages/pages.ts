@@ -7,6 +7,7 @@ import { MainNavigationPage } from "@e2e-mobile/pages/main-navigation.page";
 import { SettingsPage } from "@e2e-mobile/pages/settings.page";
 import { SettingsHelpPage } from "@e2e-mobile/pages/settings-help.page";
 import { SettingsGeneralPage } from "@e2e-mobile/pages/settings-general.page";
+import { NewSettingsPage } from "@e2e-mobile/pages/new-settings.page";
 import { PasswordEntryPage } from "@e2e-mobile/pages/password-entry.page";
 import { AppLockPage } from "@e2e-mobile/pages/app-lock.page";
 import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
@@ -33,6 +34,7 @@ class Pages {
   private readonly settingsInstance = Pages.LAZY_INIT(SettingsPage);
   private readonly settingsHelpInstance = Pages.LAZY_INIT(SettingsHelpPage);
   private readonly settingsGeneralInstance = Pages.LAZY_INIT(SettingsGeneralPage);
+  private readonly newSettingsInstance = Pages.LAZY_INIT(NewSettingsPage);
   private readonly passwordEntryInstance = Pages.LAZY_INIT(PasswordEntryPage);
   private readonly appLockInstance = Pages.LAZY_INIT(AppLockPage);
   private readonly accountInstance = Pages.LAZY_INIT(AccountPage);
@@ -75,6 +77,10 @@ class Pages {
 
   public get settingsGeneral() {
     return this.settingsGeneralInstance();
+  }
+
+  public get newSettings() {
+    return this.newSettingsInstance();
   }
 
   public get passwordEntry() {
