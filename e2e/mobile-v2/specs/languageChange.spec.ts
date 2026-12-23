@@ -1,18 +1,12 @@
 import pages from "@e2e-mobile/pages/pages";
-import type { TranslatedRow } from "@e2e-mobile/pages/settings-general.page";
+import type { AppliedLanguage } from "@e2e-mobile/pages/settings-general.page";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
-import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
-import { newSettingsLabels } from "@e2e-mobile/utils/NewSettingsUtils";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { isSmokeRun } from "@e2e-mobile/utils/TestFilter";
 
-type LanguageCase = {
-  locale: string;
+type LanguageCase = AppliedLanguage & {
   lang: string;
-  localization: string;
-  characterSet: RegExp;
-  translatedLabels: { row: TranslatedRow; text: string }[];
   tags: string[];
 };
 
@@ -73,22 +67,7 @@ describe("Settings", () => {
 
       await pages.settingsGeneral.navigateToLanguageSelect();
       await pages.settingsGeneral.selectLanguage(l10n.locale);
-      if (isFeatureEnabled("newSettings")) {
-        const labels = newSettingsLabels(l10n.locale);
-        await pages.newSettings.expectLocalizedText(labels.section);
-        await pages.newSettings.expectGeneralOption("language", labels.language);
-        await pages.newSettings.expectGeneralOption("currency", labels.currency);
-        await pages.newSettings.expectGeneralOption("dateFormat", labels.dateFormat);
-        return;
-      }
-      await pages.settingsGeneral.expectLocalizedText(l10n.localization);
-      await pages.settingsGeneral.expectCharacterSet("currency", l10n.characterSet);
-      for (const label of l10n.translatedLabels) {
-        await pages.settingsGeneral.expectTranslatedRow({
-          row: label.row,
-          expectedText: label.text,
-        });
-      }
+      await pages.settingsGeneral.expectLanguageApplied(l10n);
     });
   }
 });

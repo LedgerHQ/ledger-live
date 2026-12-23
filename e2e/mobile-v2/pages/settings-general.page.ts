@@ -4,6 +4,7 @@ import { AppLockPage } from "@e2e-mobile/pages/app-lock.page";
 import { NewSettingsPage } from "@e2e-mobile/pages/new-settings.page";
 import { sendToHomeAndBack } from "@e2e-mobile/utils/DeviceUtils";
 import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
+import { newSettingsLabels } from "@e2e-mobile/utils/NewSettingsUtils";
 import { step } from "@wdio/allure-reporter";
 
 const REVAMPED_LOCK_GRACE_MS = INTERVAL.long;
@@ -13,6 +14,13 @@ export type TranslatedRow = "language" | "currency" | "dateFormat";
 type TranslatedRowOptions = {
   row: TranslatedRow;
   expectedText: string;
+};
+
+export type AppliedLanguage = {
+  locale: string;
+  localization: string;
+  characterSet: RegExp;
+  translatedLabels: { row: TranslatedRow; text: string }[];
 };
 
 export class SettingsGeneralPage {
@@ -89,19 +97,37 @@ export class SettingsGeneralPage {
     });
   }
 
-  async expectLocalizedText(text: string) {
+  async expectLanguageApplied(language: AppliedLanguage) {
+    await step(`Expect the General settings to be in ${language.locale}`, async () => {
+      if (isFeatureEnabled("newSettings")) {
+        const labels = newSettingsLabels(language.locale);
+        await this.newSettings.expectLocalizedText(labels.section);
+        await this.newSettings.expectGeneralOption("language", labels.language);
+        await this.newSettings.expectGeneralOption("currency", labels.currency);
+        await this.newSettings.expectGeneralOption("dateFormat", labels.dateFormat);
+        return;
+      }
+      await this.expectLocalizedText(language.localization);
+      await this.expectCharacterSet("currency", language.characterSet);
+      for (const label of language.translatedLabels) {
+        await this.expectTranslatedRow({ row: label.row, expectedText: label.text });
+      }
+    });
+  }
+
+  private async expectLocalizedText(text: string) {
     await step(`Expect localized text ${text}`, async () => {
       await this.localizedText(text).expectVisible();
     });
   }
 
-  async expectCharacterSet(row: TranslatedRow, pattern: RegExp) {
+  private async expectCharacterSet(row: TranslatedRow, pattern: RegExp) {
     await step(`Expect character set ${pattern} in ${row}`, async () => {
       await this.translatedRows[row].expectAccessibilityLabel(pattern);
     });
   }
 
-  async expectTranslatedRow(options: TranslatedRowOptions) {
+  private async expectTranslatedRow(options: TranslatedRowOptions) {
     const { row, expectedText } = options;
     await step(`Expect translated row ${row} to be ${expectedText}`, async () => {
       await this.translatedRows[row].expectAccessibilityLabel(expectedText);
