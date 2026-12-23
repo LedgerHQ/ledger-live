@@ -1,6 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { finishedLockAttempt, ranNoTests } from "@e2e-mobile/utils/ExclusiveLockAttempts";
 
 export type SpecTiming = {
   duration: number;
@@ -37,11 +38,13 @@ export class TimingService {
   onWorkerEnd(cid: string, _exitCode: number, specs: string[]): void {
     const startTime = this.startTimes.get(cid);
     this.startTimes.delete(cid);
-    if (startTime === undefined || specs.length === 0) {
+    const lockAttempt = finishedLockAttempt(cid);
+    if (startTime === undefined || specs.length === 0 || ranNoTests(lockAttempt)) {
       return;
     }
 
-    const duration = Math.max(0, Date.now() - startTime);
+    const lockWaitMs = lockAttempt?.outcome === "ran" ? lockAttempt.waitedMs : 0;
+    const duration = Math.max(0, Date.now() - startTime - lockWaitMs);
     for (const spec of specs) {
       const specPath = spec.startsWith("file://") ? fileURLToPath(spec) : spec;
       const specName = path.basename(specPath, ".spec.ts");
