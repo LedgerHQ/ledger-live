@@ -110,6 +110,31 @@ describe("getAccountShape", () => {
     );
   });
 
+  it("rebuilds the history of an account the generic bridge synced", async () => {
+    const accountId = `js:2:elrond:${address}:`;
+
+    const legacyTokenSend = {
+      ...failedOperation,
+      id: `${accountId}-h-send-OUT`,
+      hash: "h-send",
+      subOperations: [],
+    } as MultiversXOperation;
+
+    const genericTokenSend = { ...legacyTokenSend, id: `${accountId}-h-send-FEES` };
+    const genericOnlyRow = { ...legacyTokenSend, id: `${accountId}-h-fees-FEES`, hash: "h-fees" };
+    jest.mocked(getEGLDOperations).mockResolvedValue([legacyTokenSend]);
+
+    const shape = await sync({
+      ...storedAccount,
+      syncHash: "generic-hash",
+      operations: [genericTokenSend, genericOnlyRow],
+    } as Account);
+
+    expect(getEGLDOperations).toHaveBeenCalledTimes(1);
+    expect(getEGLDOperations).toHaveBeenCalledWith(accountId, address, 0, expect.anything());
+    expect(shape.operations?.map(op => op.id)).toEqual([legacyTokenSend.id]);
+  });
+
   it("keeps the corrected token operations on the stored parent operations", async () => {
     const synced = await applySync({
       ...storedAccount,

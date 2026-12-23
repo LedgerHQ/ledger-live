@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
+import BigNumber from "bignumber.js";
 import type { AssetInfo, Operation } from "@ledgerhq/coin-module-framework/api/types";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
@@ -63,6 +64,9 @@ describe("multiversx bridge", () => {
       [{ mode: "claimRewards" }, "claimRewards"],
       [{ mode: "withdraw" }, "withdraw"],
       [{ mode: "reDelegateRewards" }, "reDelegateRewards"],
+      [{ mode: "undelegate" }, "unDelegate"],
+      [{ mode: "claimReward" }, "claimRewards"],
+      [{ mode: "compoundReward" }, "reDelegateRewards"],
     ])("maps %o to %s", (transaction, expected) => {
       expect(computeIntentType(transaction)).toBe(expected);
     });
@@ -192,20 +196,59 @@ describe("multiversx bridge", () => {
   });
 
   describe("describeOptimisticOperation", () => {
+    const DELEGATION_CONTRACT = "erd1qqqqqqqqqqqqqpgqxwakt2g7u9atsnr03gqcgmhcv38pt7mkd94q6shuwt";
+    const amount = new BigNumber(1000);
+    const transaction = { amount, recipient: DELEGATION_CONTRACT };
+
+    function describeMode(mode: string) {
+      return describeOptimisticOperation(mode, {} as never, transaction);
+    }
+
     it.each([
+      ["undelegate", "UNDELEGATE"],
+      ["claimReward", "REWARD"],
+      ["compoundReward", "DELEGATE"],
       ["unDelegate", "UNDELEGATE"],
       ["claimRewards", "REWARD"],
       ["reDelegateRewards", "DELEGATE"],
     ])("keeps %s as %s and locks no amount", (mode, type) => {
-      const described = describeOptimisticOperation(mode);
+      const described = describeMode(mode);
 
       expect(described?.type).toBe(type);
       expect(described?.value?.isZero()).toBe(true);
     });
 
-    it.each(["send", "delegate", "withdraw"])("keeps the generic row for %s", mode => {
-      expect(describeOptimisticOperation(mode)).toBeUndefined();
+    it.each(["delegate", "undelegate", "claimReward", "compoundReward", "withdraw"])(
+      "gives the %s row its amount and delegation contract",
+      mode => {
+        expect(describeMode(mode)?.extra).toEqual({ amount, contract: DELEGATION_CONTRACT });
+      },
+    );
+
+    it("keeps the delegated amount and the generic type of a delegate", () => {
+      const described = describeMode("delegate");
+
+      expect(described?.type).toBeUndefined();
+      expect(described?.value).toBeUndefined();
     });
+
+    it("records no value for a withdraw that carries the unbonded amount", () => {
+      const described = describeMode("withdraw");
+
+      expect(described?.type).toBeUndefined();
+      expect(described?.value?.isZero()).toBe(true);
+    });
+
+    it("keeps the generic row for send", () => {
+      expect(describeMode("send")).toBeUndefined();
+    });
+  });
+
+  it("fetches validators without staking positions", () => {
+    const bridge = multiversxBridge(multiversx);
+
+    expect(bridge.stakingSupported).toBe(true);
+    expect(bridge.usesStakingPositions).toBeUndefined();
   });
 
   it("lets validateIntent report a refused fee estimation", () => {
