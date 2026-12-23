@@ -123,6 +123,21 @@ test.describe("Device onboarding funnel - unseeded device, Ledger Sync offer", (
       await app.portfolio.expectPortfolioEmptyState();
     },
   );
+
+  test(
+    "New seed - close the Ledger Sync offer",
+    { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+    async ({ app, mockServer }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
+      await app.deviceOnboardingFunnel.continueFromIntro();
+      await app.deviceOnboardingFunnel.setUpAsNewSeed(mockServer);
+
+      await app.deviceOnboardingFunnel.expectLedgerSyncOffer();
+      await app.deviceOnboardingFunnel.closeLedgerSyncOffer();
+      await app.deviceOnboardingFunnel.exploreNow();
+      await app.portfolio.expectPortfolioEmptyState();
+    },
+  );
 });
 
 test.describe("Device onboarding funnel - unseeded device, restore", () => {
@@ -136,6 +151,26 @@ test.describe("Device onboarding funnel - unseeded device, restore", () => {
       await app.deviceOnboardingFunnel.continueFromIntro();
 
       await app.deviceOnboardingFunnel.restoreFromSeed(mockServer);
+
+      await app.deviceOnboardingFunnel.exploreNow();
+      await app.portfolio.expectPortfolioEmptyState();
+    },
+  );
+});
+
+test.describe("Device onboarding funnel - unseeded device, Recover restore", () => {
+  test.use({
+    ...UNSEEDED_DEVICE,
+    featureFlags: deviceOnboardingUnseededFlags({ recoverPitch: true }),
+  });
+
+  test(
+    "Restore - close the Recover restore screen, then use the words",
+    { tag: FUNNEL_TAGS, annotation: { type: "TMS", description: TMS_TO_ASSIGN } },
+    async ({ app, mockServer }) => {
+      await app.deviceOnboardingFunnel.startFromFreshInstall();
+      await app.deviceOnboardingFunnel.continueFromIntro();
+      await app.deviceOnboardingFunnel.restoreFromSeedAfterClosingRecover(mockServer);
 
       await app.deviceOnboardingFunnel.exploreNow();
       await app.portfolio.expectPortfolioEmptyState();

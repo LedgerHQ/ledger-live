@@ -30,7 +30,6 @@ export class DeviceOnboardingFunnelPage extends AppPage {
   private readonly recoverDetailRemind = this.page.getByTestId(recoverNewSeedTestIds.sheetRemind);
   private readonly recoverRestoreScreen = this.page.getByTestId(recoverRestoreTestIds.screen);
   private readonly recoverRestoreClose = this.page.getByTestId(recoverRestoreTestIds.close);
-  private readonly recoverRestoreContinue = this.page.getByTestId(recoverRestoreTestIds.continue);
   private readonly syncOfferScreen = this.page.getByTestId(syncOfferTestIds.screen);
   private readonly syncOfferSkip = this.page.getByTestId(syncOfferTestIds.skip);
   private readonly syncOfferQuit = this.page.getByTestId(syncOfferTestIds.quit);
@@ -132,6 +131,19 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     await mockServer.moveToOnboardingStep("ready", true);
   }
 
+  @step("Close the Recover restore screen, then restore from a Secret Recovery Phrase")
+  async restoreFromSeedAfterClosingRecover(mockServer: MockServerDevicePage) {
+    await mockServer.moveToOnboardingStep("setupChoice");
+    await this.expectSetupStage("setupChoice");
+    await mockServer.moveToOnboardingStep("recoverRestore");
+    await this.expectRecoverRestore();
+    await this.closeRecoverRestore();
+    await this.expectSetupStage("restore");
+    await mockServer.moveToOnboardingStep("restoreSeed");
+    await this.expectSetupStageDescription("restore", "recoveryPhrase");
+    await mockServer.moveToOnboardingStep("ready", true);
+  }
+
   @step("Expect the Recover pitch")
   async expectRecoverPitch() {
     await expect(this.recoverScreen).toBeVisible({ timeout: TIMEOUT.xlarge });
@@ -161,11 +173,7 @@ export class DeviceOnboardingFunnelPage extends AppPage {
   @step("Close the Recover restore screen")
   async closeRecoverRestore() {
     await this.recoverRestoreClose.click();
-  }
-
-  @step("Restore with the words from the Recover restore screen")
-  async continueRecoverRestore() {
-    await this.recoverRestoreContinue.click();
+    await expect(this.recoverRestoreScreen).toBeHidden();
   }
 
   @step("Expect the Ledger Sync offer")
