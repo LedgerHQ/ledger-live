@@ -574,6 +574,9 @@ describe("DeviceOnboardingFunnel", () => {
         context: unseededContext({ ...context, checksPaused: true }),
       });
 
+      expect(screen.getByText("Pause setup now?")).toBeVisible();
+      expect(screen.queryByText("Start Genuine Check")).toBeNull();
+
       await user.click(screen.getByRole("button", { name: "Continue setup" }));
       expect(run.send).toHaveBeenCalledTimes(2);
       expect(run.send).toHaveBeenLastCalledWith({ type: "RETRY" });
