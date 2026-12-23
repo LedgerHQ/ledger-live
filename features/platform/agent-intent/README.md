@@ -67,7 +67,7 @@ encrypted relay. With the identity `ready`:
    rejection, profile call or delivery, also when one was already running
    (`AgentEnrollmentClosedError`):
    - `connect()` before any device work, so an unreachable agent stops the flow early;
-   - `runDeviceSteps(session, { identity, environment, ledgerSync, app16 })` in one Device Intent
+   - `runDeviceSteps(session, { identity, environment, ledgerSync, app16, name })` in one Device Intent
      session, on the link's environment (`AgentEnvironmentMismatchError` otherwise): the agent's
      App-18 stream, then, for an enrollment the user shares accounts with, its Ledger Sync access:
      the latest Ledger Sync generation, open and holding the agent
@@ -79,10 +79,18 @@ encrypted relay. With the identity `ready`:
      started for the agent on this trustchain, by this request or another, also before a restart: a
      completion without access would hide access the agent may hold. The Ledger Sync context is
      checked before any device step. An agent the web app left in its shared App-18 stream is
-     refused, with or without its own stream;
-   - `saveProfile({ iconRef })`, once the device steps succeeded (`AgentDeviceStepsMissingError`
-     before, `AgentDeviceStepsRunningError` while they run, `AgentEnrollmentRejectedError` after a
-     rejection): creates the BFF profile, or updates
+     refused, with or without its own stream. `name` is the name the user confirmed (the link's
+     when absent), checked by the link's own name rules (`agentNameProblem`,
+     `AgentNameUnsupportedError`) before any device step: the device saves it as the agent's
+     App-18 and App-16 member name, and the profile takes it too, while the signed link keeps its
+     own name for the agent's channel. Within this enrollment, once a device step may have written
+     a name, later runs keep it and `fixedName()` returns it, also after a failed run, so the app
+     can lock the name; the result's `name` is the one the steps used. An agent App-18 or Ledger
+     Sync already holds keeps its member name there, since it is not added again;
+   - `saveProfile({ iconRef, description })`, once the device steps succeeded
+     (`AgentDeviceStepsMissingError` before, `AgentDeviceStepsRunningError` while they run,
+     `AgentEnrollmentRejectedError` after a rejection, `AgentDescriptionUnsupportedError` for a
+     description the link's rules would refuse): creates the BFF profile, or updates
      it for a recovery (and creates it when it was deleted). A failed create updates the profile a
      lost response may have left. Its failure never undoes the device steps;
    - `deliver()`: the completion, with account access or without it. Without it, it waits for a

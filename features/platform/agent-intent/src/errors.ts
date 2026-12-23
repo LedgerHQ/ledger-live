@@ -1,3 +1,5 @@
+import type { AgentNameProblem } from "./agents/agentLink";
+
 export class AgentIntentError extends Error {
   override name: string = "AgentIntentError";
 }
@@ -122,6 +124,24 @@ export class AgentNameTooLongError extends AgentIntentError {
   constructor() {
     super(
       "The agent's name takes more bytes than a Ledger device accepts: ask the agent for a shorter name",
+    );
+  }
+}
+
+/** A name the user confirmed for the agent, refused before any device step. */
+export class AgentNameUnsupportedError extends AgentIntentError {
+  override name = "AgentNameUnsupportedError" as const;
+  constructor(readonly problem: AgentNameProblem) {
+    super(`A Ledger device or Ledger Wallet can't keep this agent name (${problem})`);
+  }
+}
+
+/** A description the user changed, refused before the profile is saved. */
+export class AgentDescriptionUnsupportedError extends AgentIntentError {
+  override name = "AgentDescriptionUnsupportedError" as const;
+  constructor() {
+    super(
+      "The agent's description must be 1 to 280 characters, without control characters or malformed Unicode",
     );
   }
 }
