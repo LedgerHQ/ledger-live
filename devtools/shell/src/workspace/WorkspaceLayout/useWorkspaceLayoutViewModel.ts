@@ -1,13 +1,10 @@
 import { useMemo, useState, type ReactNode } from "react";
-import type { DevToolsConfig, Tool, ToolId } from "@devtools/registry";
+import type { DevToolsConfig } from "@devtools/registry";
 import { useToolCatalog } from "../../hooks";
 import { usePinnedTools } from "../hooks/usePinnedTools";
 import { useWorkspaceNavigation } from "../hooks/useWorkspaceNavigation";
-import {
-  workspaceNavigationInitialState,
-  type WorkspaceNavigationState,
-} from "../state/workspaceNavigationSlice";
-import { normalizeWorkspaceState } from "../url";
+import type { WorkspaceNavigationChange, WorkspaceNavigationState } from "../state/types";
+import type { KnownTools } from "../url";
 import { sidebarGroups } from "../utils/sidebarGroups";
 import type { WorkspaceStatus } from "../components/WorkspaceTopBar/WorkspaceTopBar";
 
@@ -17,26 +14,34 @@ export type WorkspaceLayoutProps = Readonly<{
   /** What the host puts in the settings popover. */
   settings?: ReactNode;
   status?: WorkspaceStatus;
+  /** The host owns the navigation when set, and `onNavigationChange` reports every change. */
+  navigation?: WorkspaceNavigationState;
+  onNavigationChange?: (next: WorkspaceNavigationState, change: WorkspaceNavigationChange) => void;
+  /** The navigation the workspace starts from when it keeps it in memory. */
   defaultNavigation?: WorkspaceNavigationState;
 }>;
-
-export const navigationInCatalog = (
-  navigation: WorkspaceNavigationState,
-  findTool: (id: ToolId) => Tool | undefined,
-): WorkspaceNavigationState =>
-  normalizeWorkspaceState(navigation, { has: id => findTool(id) !== undefined });
 
 export function useWorkspaceLayoutViewModel({
   config,
   theme,
   settings,
   status,
+  navigation: controlledNavigation,
+  onNavigationChange,
   defaultNavigation,
 }: WorkspaceLayoutProps) {
   const catalog = useToolCatalog(config, "web");
-  const navigation = useWorkspaceNavigation(
-    navigationInCatalog(defaultNavigation ?? workspaceNavigationInitialState, catalog.findTool),
+  const { findTool } = catalog;
+  const knownTools = useMemo<KnownTools>(
+    () => ({ has: id => findTool(id) !== undefined }),
+    [findTool],
   );
+  const navigation = useWorkspaceNavigation({
+    navigation: controlledNavigation,
+    defaultNavigation,
+    onNavigationChange,
+    knownTools,
+  });
   const { pinnedToolIds } = usePinnedTools();
   const [isSearchOpen, setSearchOpen] = useState(false);
 

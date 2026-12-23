@@ -2,8 +2,11 @@ import type { TransportProtocol } from "@devtools/transport";
 import { z } from "zod";
 
 export const DeviceSchema = z.object({
+  /** The relay session uid, the value a tool targets. */
   id: z.string(),
   name: z.string(),
+  /** The id the app registered with, such as `lld`. Stable across reconnections. */
+  appId: z.string().optional(),
 });
 
 export type Device = z.infer<typeof DeviceSchema>;
