@@ -697,9 +697,11 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
     const activated = usdtBalance() !== undefined || opts.trxBalanceSun !== undefined;
     const freeNet =
       activated && upstream.freeNetLimit === undefined ? { freeNetLimit: FREE_NET_LIMIT } : {};
+    // The test account also sends real transfers, so its free bandwidth left varies by run.
     return {
       ...upstream,
       ...freeNet,
+      freeNetUsed: 0,
       EnergyLimit: rented,
       EnergyUsed: 0,
       TotalEnergyLimit: Number(ENERGY_STAKE_TOTALS.limit),
