@@ -54,7 +54,11 @@ let mockSponsoredState: {
   rentPayment?: RentPayment | null;
   rentOrderRejection?: RentOrderRejection | null;
   retryLockedUntil?: number | null;
-  boundOffer?: { asset: SponsoredFeeAsset; networkFees: SponsoredFeeQuote["networkFees"] } | null;
+  boundOffer?: {
+    asset: SponsoredFeeAsset;
+    rent: bigint;
+    networkFees: SponsoredFeeQuote["networkFees"];
+  } | null;
 };
 let mockMainAccount: Account | null = null;
 
@@ -115,20 +119,28 @@ describe("useSponsoredFailureViewModel", () => {
     );
   });
 
-  it("names TRX when the refused rent is paid in it", () => {
-    mockMainAccount = tronHolding(createMockTronUsdtAccount());
+  it("names TRX when the refused rent is paid in it, and keeps Retry off until it fits", () => {
+    const feeToken = createMockTronUsdtAccount();
+    mockSendingAccount = feeToken;
+    mockMainAccount = tronHolding(feeToken);
+    mockTransaction = { amount: new BigNumber(0), useAllAmount: false };
     mockSponsoredState = {
       phase: "FAILED",
       failureKind: "RENT_PAYMENT",
       paymentTxId: null,
       rentOrderRejection: { reason: "insufficientBalance" },
-      boundOffer: { asset: TRX_FEE_ASSET, networkFees: { rentPayment: 0n, transfer: 0n } },
+      boundOffer: {
+        asset: TRX_FEE_ASSET,
+        rent: 2_000_000n,
+        networkFees: { rentPayment: 0n, transfer: 0n },
+      },
     };
     const { result } = renderHook(() => useSponsoredFailureViewModel());
+    const notEnoughTrx = "You don't have enough TRX to pay the network fees with Provider.";
 
-    expect(result.current.message).toBe(
-      "You don't have enough TRX to pay the network fees with Provider.",
-    );
+    expect(result.current.message).toBe(notEnoughTrx);
+    expect(result.current.retryDisabled).toBe(true);
+    expect(result.current.retryBlockedMessage).toBe(notEnoughTrx);
   });
 
   it("shows the new price of an order above the approved fee and offers to accept it", () => {
@@ -187,6 +199,7 @@ describe("useSponsoredFailureViewModel", () => {
     const NOT_ENOUGH_USDT = "You don't have enough USDT to cover the amount.";
     const TRX_OFFER = {
       asset: TRX_FEE_ASSET,
+      rent: 2_000_000n,
       networkFees: { rentPayment: 268_000n, transfer: 132_000n },
     };
 
@@ -339,6 +352,7 @@ describe("useSponsoredFailureViewModel", () => {
         rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
         boundOffer: {
           asset: TRX_FEE_ASSET,
+          rent: 2_000_000n,
           networkFees: { rentPayment: 268_000n, transfer: 132_000n },
         },
       };

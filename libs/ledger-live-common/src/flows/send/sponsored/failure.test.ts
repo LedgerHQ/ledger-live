@@ -196,6 +196,42 @@ describe("getSponsoredRetryShortfall", () => {
     ).toBe("native");
   });
 
+  describe("after an order refused for a short balance", () => {
+    const refused = {
+      ...priceRose,
+      rentOrderRejection: { reason: "insufficientBalance" as const },
+    };
+
+    it.each<[string, number, "feeToken" | null]>([
+      ["blocks the retry while the fee token can't pay the approved rent", 4_199_999, "feeToken"],
+      ["allows it once the approved rent fits", 4_200_000, null],
+    ])("%s", (_label, spendable, expected) => {
+      const tokenAccount = usdt(spendable);
+
+      expect(
+        getSponsoredRetryShortfall({
+          state: refused,
+          mainAccount: tronHolding(tokenAccount),
+          account: tokenAccount,
+          transaction,
+        }),
+      ).toBe(expected);
+    });
+
+    it("blocks the retry while TRX can't pay a rent paid in it", () => {
+      const tokenAccount = usdt(1_000_000);
+
+      expect(
+        getSponsoredRetryShortfall({
+          state: { ...refused, boundOffer: TRX_APPROVED_OFFER },
+          mainAccount: tronHolding(tokenAccount, 2_399_999),
+          account: tokenAccount,
+          transaction,
+        }),
+      ).toBe("native");
+    });
+  });
+
   describe("with the sent token short of the amount", () => {
     const TRX_RENT = { asset: TRX_FEE_ASSET, amount: 2_000_000n };
     const trxDeliveryFailed = {
@@ -214,6 +250,7 @@ describe("getSponsoredRetryShortfall", () => {
     const atReviewFee = {
       ...priceRose,
       rentOrderRejection: { reason: "insufficientBalance" as const },
+      boundOffer: TRX_APPROVED_OFFER,
     };
 
     it.each([

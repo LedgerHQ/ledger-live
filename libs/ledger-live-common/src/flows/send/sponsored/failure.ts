@@ -78,14 +78,23 @@ type RetryRentState = Pick<
 
 const NO_NETWORK_FEES = { rentPayment: 0n, transfer: 0n };
 
+function rentOrderedAfterRefusal({
+  rentOrderRejection,
+  boundOffer,
+}: RetryRentState): RentPayment | null {
+  if (rentOrderRejection?.reason === "priceAboveApproved") return rentOrderRejection.offered;
+  if (rentOrderRejection?.reason === "insufficientBalance" && boundOffer) {
+    return { asset: boundOffer.asset, amount: boundOffer.rent };
+  }
+  return null;
+}
+
 function rentOrderedOnRetry(state: RetryRentState): RentPayment | null {
   switch (state.failureKind) {
     case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
       return state.rentPayment;
     case SPONSORED_FAILURE_KIND.RENT_PAYMENT:
-      return state.rentOrderRejection?.reason === "priceAboveApproved"
-        ? state.rentOrderRejection.offered
-        : null;
+      return rentOrderedAfterRefusal(state);
     default:
       return null;
   }
@@ -95,7 +104,7 @@ function rentOrderedOnRetry(state: RetryRentState): RentPayment | null {
  * Retrying a delivery failure pays a second rent while the first is only a pending reservation,
  * which coin-tron's on-chain balance check can't see; the payer's pending ops include it.
  * Accepting a price rise binds that price for every later Retry, so it must fit before it's
- * offered. The amount is checked too: a rent paid in the native asset leaves it unchecked. */
+ * offered. A refused order is first checked again at the approved rent. The amount is checked too: a rent paid in the native asset leaves it unchecked. */
 export function getSponsoredRetryShortfall({
   state,
   mainAccount,
