@@ -10,12 +10,29 @@ import type { DeviceOnboardingFlowHostProps } from "LLD/features/DeviceOnboardin
 import { FUNNEL_PLATFORM } from "LLD/features/DeviceOnboarding/funnelPlatform";
 import { useRecoverNewSeedActions } from "LLD/features/DeviceOnboarding/hooks/useRecoverNewSeedActions";
 import { useRecoverNewSeedAvailable } from "LLD/features/DeviceOnboarding/hooks/useRecoverNewSeedAvailable";
+import { useRecoverNewSeedOpen } from "LLD/features/DeviceOnboarding/components/RecoverNewSeedRoutes";
 import { useRecoverRestoreAvailable } from "LLD/features/DeviceOnboarding/hooks/useRecoverRestoreAvailable";
 import { useUnseededLedgerSyncEligibility } from "LLD/features/DeviceOnboarding/hooks/useUnseededLedgerSyncEligibility";
 import { useUnseededDoneTracking } from "LLD/features/DeviceOnboarding/hooks/useUnseededDoneTracking";
 import { useUnseededSuccessFinish } from "LLD/features/DeviceOnboarding/hooks/useUnseededSuccessFinish";
 import type { DeviceOnboardingFunnelProps } from "./DeviceOnboardingFunnel";
 import { useRunLedgerDevice } from "./useRunLedgerDevice";
+
+function recoverExits(
+  actions: ReturnType<typeof useRecoverNewSeedActions>,
+  applyExits: DeviceOnboardingFunnelProps["applyExits"],
+  dismiss: () => void,
+  onContinue: () => void,
+) {
+  if (!applyExits) {
+    return { onClose: dismiss, onRemindLater: onContinue, onOpenLiveApp: dismiss };
+  }
+  return {
+    onClose: actions.closePitch,
+    onRemindLater: actions.remindLater,
+    onOpenLiveApp: actions.openRecover,
+  };
+}
 
 export function useUnseededPostSetup({
   run,
@@ -47,29 +64,32 @@ export function useUnseededPostSetup({
     recoverRestoreAvailable,
     context?.currentSetupStep,
   );
+  const recoverOpen = useRecoverNewSeedOpen();
   const funnel = useUnseededFunnelTracking({
     machineState: restoreDismissal.visibleState,
     machineContext: applyExits ? (context ?? null) : null,
-    focused: true,
+    focused: !recoverOpen,
     actorRef: run.actorRef,
     platform: FUNNEL_PLATFORM,
     ledgerSyncEligible: sync.eligible,
   });
+  const firmwareKind = context?.firmware?.kind ?? null;
   const trackUnseededDone = useUnseededDoneTracking({
     funnel,
-    firmwareKind: context?.firmware?.kind ?? null,
+    firmwareKind,
     syncOffered: sync.offered,
   });
   const onContinue = useCallback(() => setPastRecover(true), []);
-  const { showsDetail, remindLater, openRecover } = useRecoverNewSeedActions({
+  const recover = useRecoverNewSeedActions({
     funnel,
+    firmwareKind,
     device,
     wasReadOnlyAtEntry,
-    trackUnseededDone,
     onContinue,
   });
   const finish = useUnseededSuccessFinish({
     device,
+    deviceSaved: recover.deviceSaved,
     wasReadOnlyAtEntry,
     sawRecoverPitch: pastRecover,
     trackUnseededDone,
@@ -83,10 +103,9 @@ export function useUnseededPostSetup({
       status: "recoverNewSeed",
       recoverNewSeed: {
         funnel,
-        showsDetail,
+        showsDetail: recover.showsDetail,
         onSkip: onContinue,
-        onRemindLater: applyExits ? remindLater : onContinue,
-        onOpenLiveApp: applyExits ? openRecover : dismiss,
+        ...recoverExits(recover, applyExits, dismiss, onContinue),
       },
     };
   } else if (done?.status === "success") {

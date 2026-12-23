@@ -55,7 +55,6 @@ function renderPitch({
   suspendSheets?: boolean;
 } = {}) {
   const handlers = {
-    trackUnseededDone: jest.fn(),
     onContinue: jest.fn(),
     onClose: jest.fn(),
   };
@@ -92,14 +91,13 @@ function renderPitch({
 
 describe("RecoverNewSeed (desktop)", () => {
   it("goes on when the user skips, and leaves the onboarding as it is", async () => {
-    const { user, store, onContinue, trackUnseededDone } = renderPitch();
+    const { user, store, onContinue } = renderPitch();
 
     await user.click(
       screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.skip") }),
     );
 
     expect(onContinue).toHaveBeenCalledTimes(1);
-    expect(trackUnseededDone).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
     expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
   });
@@ -146,7 +144,6 @@ describe("RecoverNewSeed (desktop)", () => {
         device={stax}
         wasReadOnlyAtEntry
         suspendSheets
-        trackUnseededDone={rest.trackUnseededDone}
         onContinue={rest.onContinue}
         onClose={rest.onClose}
       />,
@@ -157,7 +154,7 @@ describe("RecoverNewSeed (desktop)", () => {
 
   describe("opening Recover", () => {
     it("opens the detail dialog first with the flag on, without leaving yet", async () => {
-      const { user, trackUnseededDone } = renderPitch({ detailedDrawer: true });
+      const { user, store } = renderPitch({ detailedDrawer: true });
 
       await user.click(
         screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
@@ -165,18 +162,17 @@ describe("RecoverNewSeed (desktop)", () => {
 
       expect(screen.getByTestId(recoverNewSeedTestIds.sheet)).toBeVisible();
       expect(mockNavigate).not.toHaveBeenCalled();
-      expect(trackUnseededDone).not.toHaveBeenCalled();
+      expect(store.getState().settings.hasCompletedOnboarding).toBe(false);
     });
 
-    it("completes the onboarding and lands on the touchscreen Recover page for a Stax", async () => {
-      const { user, store, trackUnseededDone } = renderPitch({ device: stax });
+    it("saves the Stax and opens Recover over setup", async () => {
+      const { user, store } = renderPitch({ device: stax });
 
       await user.click(
         screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.protect") }),
       );
 
       const { settings } = store.getState();
-      expect(trackUnseededDone).toHaveBeenCalledTimes(1);
       expect(settings.hasCompletedOnboarding).toBe(true);
       expect(settings.lastOnboardedDevice).toEqual(stax);
       expect(settings.hasBeenUpsoldRecover).toBe(true);
@@ -185,11 +181,19 @@ describe("RecoverNewSeed (desktop)", () => {
       expect(mockNavigate).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringMatching(/^\/recover\/.*ajs_recover_campaign=touchscreen-onboarding/),
+        {
+          state: {
+            deviceOnboardingLocation: expect.any(Object),
+            newSeedCompletion: expect.objectContaining({ wasReadOnlyAtEntry: true }),
+            setupDevice: stax,
+            deviceId: stax.deviceId,
+          },
+        },
       );
     });
 
     it("opens the same page from Get started now, with the flag on", async () => {
-      const { user, store, trackUnseededDone } = renderPitch({
+      const { user, store } = renderPitch({
         device: stax,
         detailedDrawer: true,
       });
@@ -201,10 +205,10 @@ describe("RecoverNewSeed (desktop)", () => {
         screen.getByRole("button", { name: t("deviceOnboarding.karaoke.recover.sheet.start") }),
       );
 
-      expect(trackUnseededDone).toHaveBeenCalledTimes(1);
       expect(store.getState().settings.hasCompletedOnboarding).toBe(true);
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringMatching(/^\/recover\/.*ajs_recover_campaign=touchscreen-onboarding/),
+        { state: expect.objectContaining({ setupDevice: stax }) },
       );
     });
 
@@ -218,6 +222,7 @@ describe("RecoverNewSeed (desktop)", () => {
       expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
       expect(mockNavigate).toHaveBeenCalledWith(
         expect.stringMatching(/^\/recover\/.*ajs_recover_campaign=recover-launch/),
+        { state: expect.objectContaining({ setupDevice: nanoX }) },
       );
     });
 

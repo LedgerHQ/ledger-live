@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo } from "react";
 import { useSelector } from "LLD/hooks/redux";
 import { useNavigate, useLocation, useParams, type Location } from "react-router";
+import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import type { UnseededFunnel } from "@features/flow-device-onboarding";
+import type { FirmwareCheck } from "@features/platform-device-onboarding";
 import { useRemoteLiveAppManifest } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 import { useOnboardingStatePolling } from "@ledgerhq/live-common/onboarding/hooks/useOnboardingStatePolling";
 import { OnboardingStep } from "@ledgerhq/live-common/hw/extractOnboardingState";
@@ -30,6 +33,13 @@ export type RecoverComponentParams = {
 
 export type RecoverState = {
   fromOnboarding?: boolean;
+  deviceOnboardingLocation?: Location;
+  newSeedCompletion?: Readonly<{
+    wasReadOnlyAtEntry: boolean;
+    funnel: UnseededFunnel | null;
+    firmwareKind: FirmwareCheck["kind"] | null;
+  }>;
+  setupDevice?: Device;
   deviceId?: string;
   restoreDeviceModelId?: DeviceModelId;
   seedConfiguration?: SeedOriginType;
@@ -81,7 +91,8 @@ export default function RecoverPlayer() {
   const availableOnDesktop = recoverConfig?.enabled && recoverConfig?.params?.availableOnDesktop;
   const currency = currencySettings.ticker;
 
-  const device = useSelector(getCurrentDevice);
+  const currentDevice = useSelector(getCurrentDevice);
+  const device = state?.setupDevice ?? currentDevice;
   const devModeEnabled = useSelector(developerModeSelector);
 
   const { onboardingState } = useOnboardingStatePolling({
