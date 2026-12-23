@@ -9,7 +9,8 @@ import {
   resetTrustchainStore,
 } from "@ledgerhq/ledger-key-ring-protocol/store";
 import { withDeviceOnLedgerSyncApp } from "../trustchain/withDeviceOnLedgerSyncApp";
-import { DevTools, type DevToolsConfig } from "@devtools/shell";
+import type { DevToolsConfig } from "@devtools/shell";
+import { WorkspaceLayout } from "@devtools/shell/workspace";
 import {
   useFeatureFlagsToolProps,
   useEnvDevToolProps,
@@ -18,7 +19,7 @@ import {
   useCloudSyncDevToolProps,
 } from "@devtools/bindings";
 import type { Trustchain, MemberCredentials } from "@ledgerhq/ledger-key-ring-protocol/types";
-import { TransportPanel } from "@devtools/transport-panel";
+import { ConnectionSettings, ConnectionStatus } from "@devtools/transport-panel";
 import {
   buildTransport,
   buildCopyStoreProtocol,
@@ -48,6 +49,19 @@ function onConnectedDevicesChange(devices: Device[]) {
   setDevices(devices);
   wire.setTarget(pickPairingTarget(devices, wire.getState().target));
 }
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function subscribeToColorScheme(onChange: () => void) {
+  const query = window.matchMedia(DARK_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+const useSystemTheme = () =>
+  useSyncExternalStore(subscribeToColorScheme, () =>
+    window.matchMedia(DARK_QUERY).matches ? "dark" : "light",
+  );
 
 /** The tools of the DevTools page, wired to the web tools store. */
 export function useDevToolsPageConfig(): DevToolsConfig {
@@ -122,17 +136,19 @@ export function useDevToolsPageConfig(): DevToolsConfig {
 }
 
 export default function DevToolsPage() {
+  const theme = useSystemTheme();
   const devices = useConnectedDevices();
   const config = useDevToolsPageConfig();
   const wireState = useSyncExternalStore(wire.subscribe, wire.getState, wire.getState);
 
   return (
     <ThemeProvider colorScheme="system">
-      <div className="flex h-screen flex-col bg-canvas px-16 pt-8 pb-16">
-        <DevTools
+      <div className="flex h-screen bg-canvas">
+        <WorkspaceLayout
           config={config}
-          footer={
-            <TransportPanel
+          theme={theme}
+          settings={
+            <ConnectionSettings
               transport={wire.transport}
               hubUrl={wireState.hubUrl}
               setHubUrl={wire.setHubUrl}
@@ -142,6 +158,9 @@ export default function DevToolsPage() {
               devices={devices}
             />
           }
+          status={{
+            trigger: <ConnectionStatus transport={wire.transport} target={wireState.target} />,
+          }}
         />
       </div>
     </ThemeProvider>
