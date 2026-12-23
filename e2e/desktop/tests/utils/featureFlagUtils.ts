@@ -1,4 +1,5 @@
 import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJsonUtils";
+import { PERPS_LIVE_APP_MANIFEST_ID } from "@ledgerhq/live-e2e-shared/perps/perpsLiveAppManifest";
 import { Page } from "@playwright/test";
 
 import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
@@ -73,11 +74,7 @@ export const FF_BORROW_DESKTOP = {
   },
 } satisfies PartialFeatures;
 
-const PERPS_LIVE_APP_STG_MANIFEST_ID = "perps-live-app-stg";
-const PERPS_LIVE_APP_MANIFEST_ID =
-  process.env.PERPS_LIVE_APP_MANIFEST_ID || PERPS_LIVE_APP_STG_MANIFEST_ID;
-export const IS_PERPS_LIVE_APP_STAGING =
-  PERPS_LIVE_APP_MANIFEST_ID === PERPS_LIVE_APP_STG_MANIFEST_ID;
+export { IS_PERPS_LIVE_APP_STAGING } from "@ledgerhq/live-e2e-shared/perps/perpsLiveAppManifest";
 
 export const FF_PERPS_DESKTOP = {
   ptxPerpsLiveApp: {

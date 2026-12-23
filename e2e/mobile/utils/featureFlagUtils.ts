@@ -1,4 +1,5 @@
 import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJsonUtils";
+import { PERPS_LIVE_APP_MANIFEST_ID } from "@ledgerhq/live-e2e-shared/perps/perpsLiveAppManifest";
 
 import type { PartialFeatures } from "@shared/feature-flags";
 
@@ -113,6 +114,18 @@ export const FF_CONTACTS_ENABLED = {
     enabled: true,
     params: { newBadge: false, eligibleAddressFamilies: ["evm", "tron"] },
   },
+} satisfies PartialFeatures;
+
+export { IS_PERPS_LIVE_APP_STAGING } from "@ledgerhq/live-e2e-shared/perps/perpsLiveAppManifest";
+
+export const FF_PERPS_MOBILE = {
+  ptxPerpsLiveAppMobile: {
+    enabled: true,
+    params: { manifest_id: PERPS_LIVE_APP_MANIFEST_ID },
+  },
+  currencyHypercore: { enabled: true },
+  // The services entry point hides the Portfolio Perps entry.
+  entryPointsServices: { enabled: false },
 } satisfies PartialFeatures;
 
 export const getMergedFeatureFlags = ({

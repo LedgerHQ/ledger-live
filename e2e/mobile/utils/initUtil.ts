@@ -17,7 +17,7 @@ import { showSpeculosScreen } from "@ledgerhq/live-e2e-shared/speculosScreen";
 import { sanitizeError } from "@ledgerhq/live-e2e-shared/index";
 import { TEST_TIMEOUT } from "@e2e/utils/timeouts";
 
-import type { UserdataOptions } from "@e2e/utils/userdata";
+import type { RawAccount, UserdataOptions } from "@e2e/utils/userdata";
 
 import type { PartialFeatures } from "@shared/feature-flags";
 
@@ -64,6 +64,11 @@ export type InitOptions = {
   testedCurrencies?: string[];
   featureFlags?: PartialFeatures;
   speculosForSetupOnly?: boolean;
+  /** Seeds webview localStorage before load, for hosts with this prefix. */
+  webviewLocalStorage?: {
+    hostnamePrefix: string;
+    entries: (loadedAccounts: RawAccount[]) => Record<string, string>;
+  };
 };
 
 const canUseGeneratedUserdata = (cmd: CliCommand) => cmd.canUseGeneratedUserdata?.() ?? false;

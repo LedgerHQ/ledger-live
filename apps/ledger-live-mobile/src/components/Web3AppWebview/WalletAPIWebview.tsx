@@ -22,6 +22,10 @@ import GenericErrorBottomModal from "~/components/GenericErrorBottomModal";
 import { E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT } from "~/e2e/webviewNetworkLogCapture";
 import { webviewLogStore } from "~/e2e/webviewLogStore";
 import {
+  buildWebviewLocalStorageSeedScript,
+  webviewLocalStorageSeedStore,
+} from "~/e2e/webviewLocalStorageSeed";
+import {
   WEBVIEW_ANALYTICS_CAPTURE_SCRIPT,
   composeInjectedJavaScript,
 } from "~/analytics/webviewAnalyticsCapture";
@@ -161,6 +165,9 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           injectedJavaScriptBeforeContentLoaded={composeInjectedJavaScript(
             getDappInjectedJavaScript(manifest.dapp?.provider),
             analyticsConsoleEnabled ? WEBVIEW_ANALYTICS_CAPTURE_SCRIPT : undefined,
+            Config.DETOX
+              ? buildWebviewLocalStorageSeedScript(webviewLocalStorageSeedStore.get())
+              : undefined,
           )}
           injectedJavaScript={Config.DETOX ? E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT : undefined}
           {...webviewProps}
