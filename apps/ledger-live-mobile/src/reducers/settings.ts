@@ -306,7 +306,21 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
     hasInstalledAnyApp: (action as Action<SettingsSetHasInstalledAnyAppPayload>).payload,
   }),
 
-  [SettingsActionTypes.SETTINGS_SET_READONLY_MODE]: (state, action) => ({
+  [SettingsActionTypes.SETTINGS_SET_READONLY_MODE]: (state, action) => {
+    const next = (action as Action<SettingsSetReadOnlyModePayload>).payload;
+    if (!state.readOnlyModeEnabled && next) {
+      return state;
+    }
+    return {
+      ...state,
+      readOnlyModeEnabled: next,
+    };
+  },
+
+  [SettingsActionTypes.SETTINGS_EXIT_READONLY_MODE]: state =>
+    state.readOnlyModeEnabled ? { ...state, readOnlyModeEnabled: false } : state,
+
+  [SettingsActionTypes.SETTINGS_FORCE_SET_READONLY_MODE]: (state, action) => ({
     ...state,
     readOnlyModeEnabled: (action as Action<SettingsSetReadOnlyModePayload>).payload,
   }),

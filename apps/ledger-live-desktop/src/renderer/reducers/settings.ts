@@ -128,6 +128,7 @@ export type SettingsState = {
   hasBeenRedirectedToPostOnboarding: boolean;
   onboardingUseCase: OnboardingUseCase | null;
   lastOnboardedDevice: Device | null;
+  hasLeftReadOnlyMode: boolean;
   alwaysShowMemoTagInfo: boolean;
   anonymousUserNotifications: { LNSUpsell?: number } & Record<string, number>;
   hasSeenQ2Tour: boolean;
@@ -213,6 +214,7 @@ export const INITIAL_STATE: SettingsState = {
   hasBeenRedirectedToPostOnboarding: true, // will be set to false at the end of an onboarding, not false by default to avoid redirection for existing users
   onboardingUseCase: null,
   lastOnboardedDevice: null,
+  hasLeftReadOnlyMode: false,
   alwaysShowMemoTagInfo: true,
   anonymousUserNotifications: {},
   hasSeenQ2Tour: false,
@@ -310,12 +312,16 @@ const handlers: SettingsHandlers = {
     ...state,
     lastSeenDevice: null,
     lastOnboardedDevice: null,
+    hasLeftReadOnlyMode: false,
     devicesModelList: [],
   }),
   SAVE_SETTINGS: (state, { payload }) => {
     if (!payload) return state;
     const filteredPayload = filterValidSettings(payload);
-    const rest = filteredPayload;
+    const rest =
+      state.hasLeftReadOnlyMode && filteredPayload.hasLeftReadOnlyMode === false
+        ? { ...filteredPayload, hasLeftReadOnlyMode: true }
+        : filteredPayload;
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
     const changed = (Object.keys(rest) as (keyof typeof rest)[]).some(
@@ -328,9 +334,18 @@ const handlers: SettingsHandlers = {
 
   FETCH_SETTINGS: (state, { payload: settings }) => {
     const filteredSettings = filterValidSettings(settings);
+    const hasValidLastSeen =
+      !!filteredSettings.lastSeenDevice &&
+      Object.values(DeviceModelId).includes(filteredSettings.lastSeenDevice.modelId);
+    const hasLeftReadOnlyMode =
+      state.hasLeftReadOnlyMode ||
+      Boolean(filteredSettings.hasLeftReadOnlyMode) ||
+      !!filteredSettings.lastOnboardedDevice ||
+      hasValidLastSeen;
     return {
       ...state,
       ...filteredSettings,
+      hasLeftReadOnlyMode,
       loaded: true,
     };
   },
@@ -338,11 +353,18 @@ const handlers: SettingsHandlers = {
     ...state,
     dismissedBanners: [...state.dismissedBanners, bannerId],
   }),
-  LAST_SEEN_DEVICE_INFO: (state, { payload }) => ({
-    ...state,
-    lastSeenDevice: Object.assign({}, state.lastSeenDevice, payload.lastSeenDevice),
-    latestFirmware: payload.latestFirmware,
-  }),
+  LAST_SEEN_DEVICE_INFO: (state, { payload }) => {
+    const nextLastSeenDevice = Object.assign({}, state.lastSeenDevice, payload.lastSeenDevice);
+    const isValidModelId =
+      !!nextLastSeenDevice?.modelId &&
+      Object.values(DeviceModelId).includes(nextLastSeenDevice.modelId);
+    return {
+      ...state,
+      lastSeenDevice: nextLastSeenDevice,
+      latestFirmware: payload.latestFirmware,
+      hasLeftReadOnlyMode: state.hasLeftReadOnlyMode || isValidModelId,
+    };
+  },
   LAST_SEEN_DEVICE: (state, { payload }) => ({
     ...state,
     lastSeenDevice: state.lastSeenDevice
@@ -443,6 +465,7 @@ const handlers: SettingsHandlers = {
   SET_LAST_ONBOARDED_DEVICE: (state: SettingsState, { payload }) => ({
     ...state,
     lastOnboardedDevice: payload,
+    hasLeftReadOnlyMode: state.hasLeftReadOnlyMode || payload !== null,
   }),
 
   [PURGE_EXPIRED_ANONYMOUS_USER_NOTIFICATIONS]: (state, { payload: { now } }) => {
@@ -806,4 +829,6 @@ export const hasClickedRecoverSelector = (state: State) => state.settings.hasCli
 // Last onboarded device is the device set when a user goes through the onboarding flow.
 // Last seen device is the device set when a user performs a device action (e.g. pairing, firmware update, etc.).
 export const hasOnboardedDeviceSelector = (state: State) =>
-  !!lastOnboardedDeviceSelector(state) || lastSeenDeviceSelector(state) !== null;
+  state.settings.hasLeftReadOnlyMode ||
+  !!lastOnboardedDeviceSelector(state) ||
+  lastSeenDeviceSelector(state) !== null;

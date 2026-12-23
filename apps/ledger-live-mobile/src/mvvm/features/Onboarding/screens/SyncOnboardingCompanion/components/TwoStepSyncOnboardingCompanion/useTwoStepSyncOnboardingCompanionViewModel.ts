@@ -12,7 +12,7 @@ import {
   setHasOrderedNano,
   setIsOnboardingFlow,
   setIsOnboardingFlowReceiveSuccess,
-  setReadOnlyMode,
+  exitReadOnlyMode,
 } from "~/actions/settings";
 import { RootNavigation } from "~/components/RootNavigator/types/helpers";
 import { COMPANION_STATE, CompanionStep, SEED_STATE } from "../../types";
@@ -61,7 +61,7 @@ export const useTwoStepSyncOnboardingCompanionViewModel = ({
   });
 
   const handleOnboardingDoneState = useCallback(() => {
-    dispatchRedux(setReadOnlyMode(false));
+    dispatchRedux(exitReadOnlyMode("sync_onboarding"));
     dispatchRedux(setHasOrderedNano(false));
     dispatchRedux(completeOnboarding());
   }, [dispatchRedux]);

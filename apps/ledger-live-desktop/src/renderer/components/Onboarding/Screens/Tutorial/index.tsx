@@ -344,7 +344,7 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
         hasCompletedOnboarding: true,
       }),
     );
-    dispatch(setLastOnboardedDevice(connectedDevice));
+    dispatch(setLastOnboardedDevice(connectedDevice, "seeded_onboarding"));
     dispatch(setOnboardingUseCase(useCase));
     dispatch(setHasRedirectedToPostOnboarding(false));
     dispatch(setHasBeenUpsoldRecover(false));

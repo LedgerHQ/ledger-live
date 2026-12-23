@@ -12,7 +12,8 @@ import {
   setHasInstalledAnyApp,
   setHasOrderedNano,
   setLastConnectedDevice,
-  setReadOnlyMode,
+  exitReadOnlyMode,
+  forceSetReadOnlyMode,
 } from "~/actions/settings";
 import { useManagerDeviceAction } from "~/hooks/deviceActions";
 import { HOOKS_TRACKING_LOCATIONS } from "~/analytics/hooks/variables";
@@ -32,7 +33,7 @@ const ConnectDevice = ({ onSuccess, keepReadOnlyMode = false }: Props) => {
   const requestToSetHeaderOptions = useCallback(() => undefined, []);
 
   const leaveReadOnlyMode = useCallback(() => {
-    if (!keepReadOnlyMode) dispatch(setReadOnlyMode(false));
+    if (!keepReadOnlyMode) dispatch(exitReadOnlyMode("seeded_onboarding"));
   }, [dispatch, keepReadOnlyMode]);
 
   const onSelectDevice = useCallback(
@@ -76,6 +77,7 @@ const ConnectDevice = ({ onSuccess, keepReadOnlyMode = false }: Props) => {
           requestToSetHeaderOptions={requestToSetHeaderOptions}
           isChoiceDrawerDisplayedOnAddDevice={false}
           keepReadOnlyMode={keepReadOnlyMode}
+          readOnlyModeExitSource="seeded_onboarding"
         />
       </Flex>
       {device ? (
@@ -94,7 +96,7 @@ const ConnectDevice = ({ onSuccess, keepReadOnlyMode = false }: Props) => {
           type="color"
           outline
           onPress={() => {
-            leaveReadOnlyMode();
+            if (!keepReadOnlyMode) dispatch(forceSetReadOnlyMode(false));
             dispatch(setHasOrderedNano(false));
             onSuccess();
           }}

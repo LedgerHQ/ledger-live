@@ -15,7 +15,7 @@ import { initialWebviewState } from "../Web3AppWebview/helpers";
 import HeaderTitle from "../HeaderTitle";
 import { InfoPanel } from "../WebPlatformPlayer/InfoPanel";
 import { RightHeader } from "../WebPlatformPlayer/RightHeader";
-import { completeOnboarding, setHasOrderedNano, setReadOnlyMode } from "~/actions/settings";
+import { completeOnboarding, setHasOrderedNano, exitReadOnlyMode } from "~/actions/settings";
 import SafeAreaView from "../SafeAreaView";
 import { useDeeplinkCustomHandlers } from "../WebPlatformPlayer/CustomHandlers";
 import useRecoverStateSync from "./useRecoverStateSync";
@@ -100,7 +100,7 @@ const WebRecoverPlayer = ({ manifest, inputs }: Props) => {
 
   const handleBypassOnboarding = useCallback(() => {
     dispatch(completeOnboarding());
-    dispatch(setReadOnlyMode(false));
+    dispatch(exitReadOnlyMode("recover_bypass"));
     dispatch(setHasOrderedNano(false));
   }, [dispatch]);
 

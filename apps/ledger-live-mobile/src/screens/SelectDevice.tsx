@@ -8,7 +8,7 @@ import { Flex } from "@ledgerhq/native-ui";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import SelectDevice from "~/components/SelectDevice2";
-import { setLastConnectedDevice, setReadOnlyMode } from "~/actions/settings";
+import { setLastConnectedDevice, exitReadOnlyMode } from "~/actions/settings";
 import { useDispatch } from "~/context/hooks";
 import type { ScreenTrackingParams } from "./ConnectDevice";
 
@@ -34,7 +34,7 @@ export default function SelectDeviceScreen({
   const onSelect = useCallback(
     (device: Device) => {
       dispatch(setLastConnectedDevice(device));
-      dispatch(setReadOnlyMode(false));
+      dispatch(exitReadOnlyMode("device_connection"));
       onNavigate(device);
     },
     [dispatch, onNavigate],

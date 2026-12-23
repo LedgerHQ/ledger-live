@@ -5,7 +5,7 @@ import {
   setHasBeenUpsoldProtect,
   setIsReborn,
   setOnboardingHasDevice,
-  setReadOnlyMode,
+  exitReadOnlyMode,
 } from "~/actions/settings";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { hasCompletedOnboardingSelector } from "~/reducers/settings";
@@ -22,7 +22,7 @@ export function completeSeededOnboarding(
     dispatch(setOnboardingHasDevice(true));
   }
   dispatch(completeOnboarding());
-  dispatch(setReadOnlyMode(false));
+  dispatch(exitReadOnlyMode("seeded_onboarding"));
   dispatch(setHasBeenUpsoldProtect(false));
   if (wasReadOnlyAtEntry) {
     dispatch(setHasBeenRedirectedToPostOnboarding(false));

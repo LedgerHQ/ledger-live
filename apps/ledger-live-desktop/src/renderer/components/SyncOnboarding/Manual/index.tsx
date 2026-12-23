@@ -468,7 +468,12 @@ const SyncOnboardingScreen: React.FC<SyncOnboardingScreenProps> = ({
          * user to finish the update.
          * */
         <OsUpdateRecoveryHost>
-          <DeviceAction onResult={onDeviceActionResult} action={action} request={null} />
+          <DeviceAction
+            onResult={onDeviceActionResult}
+            action={action}
+            request={null}
+            readOnlyModeExitSource="sync_onboarding"
+          />
         </OsUpdateRecoveryHost>
       ) : (
         <>

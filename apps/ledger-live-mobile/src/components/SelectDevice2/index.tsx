@@ -16,7 +16,8 @@ import Touchable from "../Touchable";
 import { saveBleDeviceName } from "~/actions/ble";
 import { mapDiscoveredDeviceToKnownDevice, saveKnownDeviceName } from "~/reducers/knownDevices";
 import { updateMainNavigatorVisibility } from "~/actions/appstate";
-import { setReadOnlyMode } from "~/actions/settings";
+import { exitReadOnlyMode } from "~/actions/settings";
+import type { ReadOnlyModeExitSource } from "@features/platform-device-onboarding-analytics";
 import { useSaveDevice } from "LLM/components/DeviceConnection";
 import { BaseComposite, StackNavigatorProps } from "../RootNavigator/types/helpers";
 import { MyLedgerNavigatorStackParamList } from "../RootNavigator/types/MyLedgerNavigator";
@@ -123,6 +124,7 @@ type Props = {
    * If true, selecting a device leaves read-only mode as is, for flows that clear it themselves.
    */
   keepReadOnlyMode?: boolean;
+  readOnlyModeExitSource?: ReadOnlyModeExitSource;
 };
 
 /**
@@ -142,6 +144,7 @@ export default function SelectDevice({
   autoSelectLastConnectedDevice,
   performDeviceLockedCheck = true,
   keepReadOnlyMode = false,
+  readOnlyModeExitSource = "device_connection",
 }: Props) {
   const { t } = useTranslation();
   const lastConnectedDevice = useSelector(lastConnectedDeviceSelector);
@@ -219,9 +222,9 @@ export default function SelectDevice({
         knownDevice: mapDiscoveredDeviceToKnownDevice(discoveredDevice),
       });
       onSelect(device, discoveredDevice);
-      if (!keepReadOnlyMode) dispatch(setReadOnlyMode(false));
+      if (!keepReadOnlyMode) dispatch(exitReadOnlyMode(readOnlyModeExitSource));
     },
-    [dispatch, keepReadOnlyMode, onSelect, saveDevice],
+    [dispatch, keepReadOnlyMode, onSelect, readOnlyModeExitSource, saveDevice],
   );
 
   const checkDeviceStatus = useCallback(
