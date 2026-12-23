@@ -11,6 +11,13 @@ import {
 } from "@ledgerhq/lumen-ui-rnative";
 import type { AddAccountFoundRow, AddAccountNetworkIcon } from "./AddAccountView.types";
 
+export const ADD_ACCOUNT_CARD = {
+  backgroundColor: "surface",
+  borderRadius: "md",
+  paddingHorizontal: "s8",
+  paddingVertical: "s4",
+} as const;
+
 type AddAccountSummaryProps = Readonly<{
   row: AddAccountFoundRow;
   networkIcon: AddAccountNetworkIcon;

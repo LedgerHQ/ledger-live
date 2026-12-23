@@ -18,6 +18,8 @@ import type {
   AddAccountViewProps,
 } from "./AddAccountView.types";
 
+const ACCOUNT_CARD = "h-72 bg-surface px-16 hover:bg-surface-hover active:bg-surface-pressed";
+
 export function AddAccountView({
   visible,
   scanning,
@@ -39,13 +41,14 @@ export function AddAccountView({
         <header className="flex flex-col gap-8">
           <h2 className="heading-4-semi-bold text-base">{scanning.title}</h2>
         </header>
-        <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto [scrollbar-width:none]">
+        <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto [scrollbar-width:none]">
           {scanning.sections.map(section => (
             <React.Fragment key={section.title}>
               <p className="body-2 text-muted">{section.title}</p>
               {section.rows.map(row => (
                 <ListItem
                   key={row.accountUUID}
+                  className={ACCOUNT_CARD}
                   data-testid={`add-account-found-${row.accountUUID}`}
                 >
                   <AccountSummary row={row} networkIcon={scanning.networkIcon} />
@@ -80,14 +83,14 @@ export function AddAccountView({
         <h2 className="heading-4-semi-bold text-base">{title}</h2>
         {notice ? <p className="body-2 text-muted">{notice}</p> : null}
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto [scrollbar-width:none]">
+      <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto [scrollbar-width:none]">
         {sections.map(section => (
           <React.Fragment key={section.title}>
             <p className="body-2 text-muted">{section.title}</p>
             {section.rows.map(row => (
               <ListItem
                 key={row.accountUUID}
-                active={row.selected}
+                className={ACCOUNT_CARD}
                 aria-pressed={row.selected}
                 onClick={() => onToggle(row.accountUUID)}
                 data-testid={`add-account-row-${row.accountUUID}`}

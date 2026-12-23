@@ -1,6 +1,6 @@
 import React from "react";
 import { Checkbox, ListItem, ListItemTrailing } from "@ledgerhq/lumen-ui-rnative";
-import { AddAccountAmounts, AddAccountSummary } from "./AddAccountRowContent";
+import { ADD_ACCOUNT_CARD, AddAccountAmounts, AddAccountSummary } from "./AddAccountRowContent";
 import type {
   AddAccountNetworkIcon,
   AddAccountRow,
@@ -19,7 +19,7 @@ export function AddAccountItem({ row, networkIcon, onToggle }: AddAccountItemPro
       accessibilityRole="checkbox"
       accessibilityState={{ checked: row.selected }}
       onPress={() => onToggle(row.accountUUID)}
-      lx={{ marginHorizontal: "-s8" }}
+      lx={ADD_ACCOUNT_CARD}
       testID={`add-account-row-${row.accountUUID}`}
     >
       <AddAccountSummary row={row} networkIcon={networkIcon} />
