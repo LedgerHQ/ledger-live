@@ -35,31 +35,33 @@ export function createDeviceOnboardingPorts({
       : (activeDeviceSessionSubject.value?.transport ?? null);
 
   return {
-    async openSession() {
-      const reusableTransport = publishedTransport();
-      if (reusableTransport?.sessionId === sessionId) {
-        heldTransport = reusableTransport;
-      } else {
-        heldTransport = wired
-          ? new DeviceManagementKitHIDTransport(dmk, sessionId)
-          : new DeviceManagementKitBLETransport(dmk, sessionId);
-      }
+    openSession() {
+      return new Promise(resolve => {
+        const reusableTransport = publishedTransport();
+        if (reusableTransport?.sessionId === sessionId) {
+          heldTransport = reusableTransport;
+        } else {
+          heldTransport = wired
+            ? new DeviceManagementKitHIDTransport(dmk, sessionId)
+            : new DeviceManagementKitBLETransport(dmk, sessionId);
+        }
 
-      owners.set(heldTransport, owner);
+        owners.set(heldTransport, owner);
 
-      if (wired) {
-        activeHidDeviceSessionSubject.next({
-          transport: heldTransport as DeviceManagementKitHIDTransport,
-        });
-      } else {
-        activeDeviceSessionSubject.next({
-          sessionId,
-          transport: heldTransport as DeviceManagementKitBLETransport,
-        });
-      }
+        if (wired) {
+          activeHidDeviceSessionSubject.next({
+            transport: heldTransport as DeviceManagementKitHIDTransport,
+          });
+        } else {
+          activeDeviceSessionSubject.next({
+            sessionId,
+            transport: heldTransport as DeviceManagementKitBLETransport,
+          });
+        }
 
-      const modelId = dmk.getConnectedDevice({ sessionId }).modelId;
-      return { dmk, sessionId, deviceModelId: modelId };
+        const deviceModelId = dmk.getConnectedDevice({ sessionId }).modelId;
+        resolve({ dmk, sessionId, deviceModelId });
+      });
     },
     currentSessionId() {
       return sessionId;
