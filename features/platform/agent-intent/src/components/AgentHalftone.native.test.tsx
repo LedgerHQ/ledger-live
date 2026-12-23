@@ -35,7 +35,7 @@ describe("AgentHalftone (Native)", () => {
     );
 
     expect(screen.UNSAFE_getByType(AgentDotField).props).toMatchObject({
-      tones: { base: "#DDB3FF", shape: "#B380DD" },
+      tones: ["#DDB3FF", "#B380DD"],
       isFocused: true,
     });
     const page = screen.getByTestId("page");

@@ -50,7 +50,7 @@ const DotStill = memo(function DotStill({
           <Path
             key={path}
             d={path}
-            stroke={mixTones(tones.base, tones.shape, wave)}
+            stroke={mixTones(tones, wave)}
             strokeOpacity={opacity}
             strokeWidth={size}
           />

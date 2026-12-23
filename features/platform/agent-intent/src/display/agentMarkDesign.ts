@@ -211,7 +211,7 @@ export const AGENT_MARK_SHAPES: readonly (readonly AgentMarkCircle[])[] = [
 
 type MarkColours = readonly [highlight: string, rest: string];
 
-export type DotFieldTones = Readonly<{ base: string; shape: string }>;
+export type DotFieldTones = readonly [trough: string, crest: string];
 
 export const AGENT_MARK_PALETTES: readonly Readonly<{
   light: MarkColours;
@@ -221,49 +221,31 @@ export const AGENT_MARK_PALETTES: readonly Readonly<{
   {
     light: ["#CFEDC9", "#86D177"],
     dark: ["#25431F", "#86D177"],
-    dotField: {
-      light: { base: "#CFEDC9", shape: "#86D177" },
-      dark: { base: "#25431F", shape: "#86D177" },
-    },
+    dotField: { light: ["#CFEDC9", "#86D177"], dark: ["#25431F", "#86D177"] },
   },
   {
     light: ["#B380DD", "#DDB3FF"],
     dark: ["#6A3794", "#DDB3FF"],
-    dotField: {
-      light: { base: "#DDB3FF", shape: "#B380DD" },
-      dark: { base: "#6A3794", shape: "#DDB3FF" },
-    },
+    dotField: { light: ["#DDB3FF", "#B380DD"], dark: ["#6A3794", "#DDB3FF"] },
   },
   {
     light: ["#FF702A", "#FFC2A4"],
     dark: ["#FF702A", "#7F2900"],
-    dotField: {
-      light: { base: "#FFC2A4", shape: "#FF702A" },
-      dark: { base: "#7F2900", shape: "#FF702A" },
-    },
+    dotField: { light: ["#FFC2A4", "#FF702A"], dark: ["#7F2900", "#FF702A"] },
   },
   {
     light: ["#2B9484", "#C1E5DC"],
     dark: ["#2B9484", "#C1E5DC"],
-    dotField: {
-      light: { base: "#C1E5DC", shape: "#2B9484" },
-      dark: { base: "#C1E5DC", shape: "#2B9484" },
-    },
+    dotField: { light: ["#C1E5DC", "#2B9484"], dark: ["#C1E5DC", "#2B9484"] },
   },
   {
     light: ["#678697", "#D6DFE6"],
     dark: ["#678697", "#D6DFE6"],
-    dotField: {
-      light: { base: "#D6DFE6", shape: "#678697" },
-      dark: { base: "#D6DFE6", shape: "#678697" },
-    },
+    dotField: { light: ["#D6DFE6", "#678697"], dark: ["#D6DFE6", "#678697"] },
   },
   {
     light: ["#D46986", "#FBCFD8"],
     dark: ["#D46986", "#FBCFD8"],
-    dotField: {
-      light: { base: "#FBCFD8", shape: "#D46986" },
-      dark: { base: "#FBCFD8", shape: "#D46986" },
-    },
+    dotField: { light: ["#FBCFD8", "#D46986"], dark: ["#FBCFD8", "#D46986"] },
   },
 ];

@@ -3,9 +3,10 @@ import { AccessibilityInfo } from "react-native";
 import { act, render, screen, within } from "@testing-library/react-native";
 import { cancelAnimation, makeMutable, withRepeat } from "react-native-reanimated";
 import { Path } from "react-native-svg";
+import type { DotFieldTones } from "../display/agentMarkDesign";
 import { AgentDotField } from "./AgentDotField";
 
-const TONES = { base: "#000000", shape: "#FFFFFF" };
+const TONES: DotFieldTones = ["#000000", "#FFFFFF"];
 
 function dots({ scrolled = 0, isFocused = true, tones = TONES } = {}) {
   return <AgentDotField tones={tones} scrollY={makeMutable(scrolled)} isFocused={isFocused} />;
@@ -53,11 +54,11 @@ describe("AgentDotField (Native)", () => {
     expect(withRepeat).toHaveBeenCalledTimes(1);
   });
 
-  it("should draw the thicker dots nearer the shape tone, also after the agent's image changes", async () => {
+  it("should draw the thicker dots nearer the crest tone, also after the agent's image changes", async () => {
     await renderDots();
     expect(thickestAndThinnest()).toEqual(["rgb(230, 230, 230)", "rgb(0, 0, 0)"]);
 
-    screen.rerender(dots({ tones: { base: "#FF0000", shape: "#0000FF" } }));
+    screen.rerender(dots({ tones: ["#FF0000", "#0000FF"] }));
 
     expect(thickestAndThinnest()).toEqual(["rgb(26, 0, 230)", "rgb(255, 0, 0)"]);
   });

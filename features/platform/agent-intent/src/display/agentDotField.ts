@@ -1,5 +1,7 @@
 // The dot field of agent-intent-frontend `features/agents/avatar/agentDotField.ts`, as stills to
 // cross-fade: a screen without a canvas can't redraw thousands of dots on every frame.
+import type { DotFieldTones } from "./agentMarkDesign";
+
 const SPACING = 6;
 const MIN_SIZE = 1.1;
 const MAX_SIZE = 3.7;
@@ -100,9 +102,8 @@ function hexChannels(hex: string): number[] {
   return [1, 3, 5].map(at => Number.parseInt(hex.slice(at, at + 2), 16));
 }
 
-/** `base` at a wave's trough, `shape` at its crest. */
-export function mixTones(base: string, shape: string, wave: number): string {
-  const crest = hexChannels(shape);
-  const mixed = hexChannels(base).map((value, i) => Math.round(value + (crest[i] - value) * wave));
+export function mixTones([trough, crest]: DotFieldTones, wave: number): string {
+  const top = hexChannels(crest);
+  const mixed = hexChannels(trough).map((value, i) => Math.round(value + (top[i] - value) * wave));
   return `rgb(${mixed.join(", ")})`;
 }

@@ -93,9 +93,9 @@ describe("dotFieldCurtain", () => {
 });
 
 describe("mixTones", () => {
-  it("should go from the base tone at a trough to the shape tone at a crest", () => {
-    expect(mixTones("#25431F", "#86D177", 0)).toBe("rgb(37, 67, 31)");
-    expect(mixTones("#000000", "#FFFFFF", 0.5)).toBe("rgb(128, 128, 128)");
-    expect(mixTones("#25431F", "#86D177", 1)).toBe("rgb(134, 209, 119)");
+  it("should go from the first tone at a trough to the second at a crest", () => {
+    expect(mixTones(["#25431F", "#86D177"], 0)).toBe("rgb(37, 67, 31)");
+    expect(mixTones(["#000000", "#FFFFFF"], 0.5)).toBe("rgb(128, 128, 128)");
+    expect(mixTones(["#25431F", "#86D177"], 1)).toBe("rgb(134, 209, 119)");
   });
 });
