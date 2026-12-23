@@ -205,6 +205,8 @@ export type DeviceOnboardingContext = Omit<
   /** Session whose success screen the user already left. A new session asks again. */
   successAcknowledgedOnSession: DeviceSessionId | null;
   firmware: FirmwareCheck | null;
+  /** Firmware version the user declined or skipped the update on. A device read on another version is checked again. */
+  dismissedFirmwareVersion: string | null;
   returningFromFirmwareUpdate: boolean;
   /**
    * The user left the update screen without updating: the next offer asks to confirm the skip.

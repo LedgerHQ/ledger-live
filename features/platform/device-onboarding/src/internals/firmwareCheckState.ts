@@ -21,3 +21,16 @@ export function firmwareSettled(firmware: FirmwareCheck | null): firmware is Set
 export function firmwareForNewSession(firmware: FirmwareCheck | null): FirmwareCheck | null {
   return firmware !== null && userDismissedFirmwareKinds.has(firmware.kind) ? firmware : null;
 }
+
+export function firmwareForReadVersion(
+  firmware: FirmwareCheck | null,
+  dismissedVersion: string | null,
+  readVersion: string,
+): FirmwareCheck | null {
+  const dismissedOnAnotherVersion =
+    firmware !== null &&
+    userDismissedFirmwareKinds.has(firmware.kind) &&
+    dismissedVersion !== readVersion;
+
+  return dismissedOnAnotherVersion ? null : firmware;
+}

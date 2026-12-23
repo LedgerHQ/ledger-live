@@ -52,6 +52,7 @@ function context(overrides: Partial<DeviceOnboardingContext> = {}): DeviceOnboar
     pollingPaused: false,
     successAcknowledgedOnSession: null,
     firmware: null,
+    dismissedFirmwareVersion: null,
     returningFromFirmwareUpdate: false,
     skipNeedsConfirmation: false,
     currentSetupStep: null,

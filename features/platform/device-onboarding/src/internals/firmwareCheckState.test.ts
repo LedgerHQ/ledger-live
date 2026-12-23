@@ -1,4 +1,8 @@
-import { firmwareForNewSession, firmwareSettled } from "./firmwareCheckState";
+import {
+  firmwareForNewSession,
+  firmwareForReadVersion,
+  firmwareSettled,
+} from "./firmwareCheckState";
 import type { AvailableFirmwareUpdate } from "../types";
 
 describe("firmwareSettled", () => {
@@ -37,5 +41,31 @@ describe("firmwareForNewSession", () => {
         update: { finalFirmware: { version: "2.3.0" } } as AvailableFirmwareUpdate,
       }),
     ).toBeNull();
+  });
+});
+
+describe("firmwareForReadVersion", () => {
+  it.each(["declined", "skipped"] as const)(
+    "keeps %s when the device reads the version it was dismissed on",
+    kind => {
+      expect(firmwareForReadVersion({ kind }, "2.6.1", "2.6.1")).toEqual({ kind });
+    },
+  );
+
+  it.each(["declined", "skipped"] as const)(
+    "resets %s when the device reads another version",
+    kind => {
+      expect(firmwareForReadVersion({ kind }, "2.6.1", "1.4.0")).toBeNull();
+    },
+  );
+
+  it("keeps the other firmware checks whatever the version read", () => {
+    expect(firmwareForReadVersion({ kind: "upToDate" }, "2.6.1", "1.4.0")).toEqual({
+      kind: "upToDate",
+    });
+    expect(firmwareForReadVersion({ kind: "deferred" }, null, "1.4.0")).toEqual({
+      kind: "deferred",
+    });
+    expect(firmwareForReadVersion(null, "2.6.1", "1.4.0")).toBeNull();
   });
 });

@@ -371,6 +371,25 @@ describe("the firmware check", () => {
     expect(stateOf(actor)).toBe("checksSucceeded");
     actor.stop();
   });
+
+  it("offers the update again when a replacement on another version reconnects", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os({ ...unseeded, seVersion: "1.5.0" })],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable, updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.firmwareCheckRuns()).toBe(2);
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    actor.stop();
+  });
 });
 
 describe("the firmware handover", () => {

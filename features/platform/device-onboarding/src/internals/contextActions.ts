@@ -1,5 +1,5 @@
 import { assign } from "xstate";
-import { firmwareForNewSession } from "./firmwareCheckState";
+import { firmwareForNewSession, firmwareForReadVersion } from "./firmwareCheckState";
 import { isSetupStep, isWelcomeStep } from "../types.internals";
 import {
   isRecoveryKeyBackupInProgress,
@@ -35,6 +35,7 @@ export function initialContext(input: DeviceOnboardingInput): DeviceOnboardingCo
     pollingPaused: false,
     successAcknowledgedOnSession: null,
     firmware: null,
+    dismissedFirmwareVersion: null,
     returningFromFirmwareUpdate: false,
     skipNeedsConfirmation: false,
     updateAfterSetup: false,
@@ -109,6 +110,11 @@ export const contextActions = {
       onboardedOnEntry: context.onboardedOnEntry ?? event.state.isOnboarded,
       firmwareVersion: event.firmwareVersion,
       firmwareVersionOnEntry: context.firmwareVersionOnEntry ?? event.firmwareVersion,
+      firmware: firmwareForReadVersion(
+        context.firmware,
+        context.dismissedFirmwareVersion,
+        event.firmwareVersion,
+      ),
       recoveryKeyBackupOpen: recoveryKeyBackupStillOpen(
         context.recoveryKeyBackupOpen,
         event.state.recoveryKeyStatus,
@@ -127,6 +133,11 @@ export const contextActions = {
       onboardedOnEntry: context.onboardedOnEntry ?? event.isOnboarded,
       firmwareVersion: event.firmwareVersion,
       firmwareVersionOnEntry: context.firmwareVersionOnEntry ?? event.firmwareVersion,
+      firmware: firmwareForReadVersion(
+        context.firmware,
+        context.dismissedFirmwareVersion,
+        event.firmwareVersion,
+      ),
     };
   }),
   rememberStart: update({ hasStarted: true }),
@@ -158,16 +169,18 @@ export const contextActions = {
     updateAfterSetup: false,
     skipNeedsConfirmation: false,
   }),
-  rememberFirmwareDeclined: update({
+  rememberFirmwareDeclined: update(({ context }) => ({
     firmware: { kind: "declined" },
+    dismissedFirmwareVersion: context.firmwareVersion,
     updateAfterSetup: false,
     skipNeedsConfirmation: false,
-  }),
-  rememberFirmwareSkipped: update({
+  })),
+  rememberFirmwareSkipped: update(({ context }) => ({
     firmware: { kind: "skipped" },
+    dismissedFirmwareVersion: context.firmwareVersion,
     updateAfterSetup: false,
     skipNeedsConfirmation: false,
-  }),
+  })),
   deferUpdate: update({ firmware: { kind: "deferred" }, updateAfterSetup: true }),
   // The ready step reports the seed, but only DEVICE_STATE_READ set `isOnboarded` so far.
   rememberOnboarded: update(({ event }) => {
