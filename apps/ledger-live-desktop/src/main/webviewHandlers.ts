@@ -1,4 +1,4 @@
-import { app, ipcMain, session, webContents } from "electron";
+import { BrowserWindow, app, ipcMain, session, webContents } from "electron";
 import {
   getReportableOrigin,
   type DomainCheckFrameType,
@@ -20,6 +20,19 @@ import {
   takeAllowedOrigins,
   takeDomainCheckReport,
 } from "./webviewHandlers.helpers";
+import {
+  getPolicyPopupWindowOptions,
+  getWebviewPolicyRules,
+  isPolicyGuestOrigin,
+  isPolicyPopupAllowed,
+  isSameOrigin,
+  scopeWebviewPolicy,
+  takeWebviewPolicy,
+  toBrowserUserAgent,
+  withPolicyPopupHeaders,
+} from "./webviewPolicy.helpers";
+import { loadUserAgentMetadata, overrideUserAgent } from "./browserUserAgent";
+import type { WebviewPolicy } from "~/bridge/webviewPolicy";
 import { CHANNELS, type WebviewBridgeMessage } from "~/bridge/contract";
 import type {
   WebviewAllowedOrigins,
@@ -31,6 +44,17 @@ type WebviewHandlersGlobal = typeof globalThis & {
 };
 
 const webviewHandlersGlobal = globalThis as WebviewHandlersGlobal;
+
+const policyPopupOrigins = new Map<number, string>();
+const browserUserAgentGuests = new Set<number>();
+
+export function hasBrowserUserAgent(contents: Electron.WebContents): boolean {
+  return browserUserAgentGuests.has(contents.id);
+}
+
+export function isWebviewPolicyPopup(contents: Electron.WebContents | null | undefined): boolean {
+  return !!contents && policyPopupOrigins.has(contents.id);
+}
 
 // Electron 42 made guest-side DevTools capture unreliable, so discovery happens
 // app-wide and ownership is re-derived when a Live App <webview> is destroyed.
@@ -151,6 +175,16 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
   // first load (`did-attach-webview` only fires after that load has started).
   let pendingAllowedOrigins: WebviewAllowedOrigins | undefined;
   let pendingDomainCheckReport: WebviewDomainCheckReport | undefined;
+  let pendingWebviewPolicy: WebviewPolicy | undefined;
+
+  const policyPopupByGuest = new Map<number, Electron.BrowserWindow>();
+
+  const closePolicyPopup = (guestId: number) => {
+    const popup = policyPopupByGuest.get(guestId);
+    policyPopupByGuest.delete(guestId);
+    // `close()` can be cancelled by the page's `beforeunload`.
+    if (popup && !popup.isDestroyed()) popup.destroy();
+  };
 
   const domainCheckReportByGuest = new Map<number, GuestDomainCheckReport>();
 
@@ -273,11 +307,17 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
     if (hardenedSessions.has(s)) return;
     hardenedSessions.add(s);
 
+    // Electron grants every request without a handler: keep that, except for policy popups.
+    s.setPermissionRequestHandler((contents, _permission, callback) => {
+      callback(!isWebviewPolicyPopup(contents));
+    });
+
     s.webRequest.onHeadersReceived((details, callback) => {
       // Only harden responses loaded by a guest <webview> to avoid affecting
       // the host renderer or unrelated BrowserViews. `getType()` returns
       // "webview" for guest WebContents.
-      const isWebviewGuest = details.webContents?.getType() === "webview";
+      const isPolicyPopup = isWebviewPolicyPopup(details.webContents);
+      const isWebviewGuest = details.webContents?.getType() === "webview" || isPolicyPopup;
       const isFrameDocument =
         details.resourceType === "mainFrame" || details.resourceType === "subFrame";
       if (!isWebviewGuest || !isFrameDocument) {
@@ -285,8 +325,9 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
         return;
       }
 
+      const responseHeaders = mergeCspHeaders(details.responseHeaders, WEBVIEW_GUEST_CSP);
       callback({
-        responseHeaders: mergeCspHeaders(details.responseHeaders, WEBVIEW_GUEST_CSP),
+        responseHeaders: isPolicyPopup ? withPolicyPopupHeaders(responseHeaders) : responseHeaders,
       });
     });
 
@@ -296,6 +337,18 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
       { urls: ["<all_urls>"], types: ["mainFrame", "subFrame", "xhr", "ping"] },
       (details, callback) => {
         const guest = details.webContents;
+
+        const popupOrigin = guest && policyPopupOrigins.get(guest.id);
+        if (popupOrigin !== undefined) {
+          const isFrame =
+            details.resourceType === "mainFrame" || details.resourceType === "subFrame";
+          const isBlocked =
+            (isFrame && details.url.startsWith("file:")) ||
+            (details.resourceType === "mainFrame" && !isSameOrigin(details.url, popupOrigin));
+          callback(isBlocked ? { cancel: true } : {});
+          return;
+        }
+
         if (guest?.getType() !== "webview") {
           callback({});
           return;
@@ -339,6 +392,7 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
     embedder.on("will-attach-webview", (event, webPreferences, params) => {
       const allowedOrigins = takeAllowedOrigins(webPreferences);
       const domainCheckReport = takeDomainCheckReport(webPreferences);
+      const webviewPolicy = scopeWebviewPolicy(takeWebviewPolicy(webPreferences), params.src);
       const allowed = applyWebviewAttachPolicy(webPreferences, params.src, {
         appDir: __dirname,
         isSrcAllowed: isLiveAppSchemeAllowed,
@@ -348,10 +402,12 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
         event.preventDefault();
         pendingAllowedOrigins = undefined;
         pendingDomainCheckReport = undefined;
+        pendingWebviewPolicy = undefined;
         return;
       }
       pendingAllowedOrigins = allowedOrigins;
       pendingDomainCheckReport = domainCheckReport;
+      pendingWebviewPolicy = webviewPolicy;
     });
   };
 
@@ -399,10 +455,96 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
     );
     pendingDomainCheckReport = undefined;
 
+    const webviewPolicy = pendingWebviewPolicy;
+    pendingWebviewPolicy = undefined;
+    const policyRules = getWebviewPolicyRules(webviewPolicy);
+
+    if (policyRules.browserUserAgent) {
+      const userAgent = toBrowserUserAgent(contents.getUserAgent());
+      contents.setUserAgent(userAgent);
+      if (contents.hostWebContents) loadUserAgentMetadata(contents.hostWebContents);
+      overrideUserAgent(contents, userAgent);
+      browserUserAgentGuests.add(contents.id);
+    }
+
+    const hardenPolicyPopup = (popup: Electron.BrowserWindow, origin: string) => {
+      const popupContents = popup.webContents;
+      const popupContentsId = popupContents.id;
+      policyPopupOrigins.set(popupContentsId, origin);
+      policyPopupByGuest.set(contents.id, popup);
+      popup.once("closed", () => {
+        policyPopupOrigins.delete(popupContentsId);
+        if (policyPopupByGuest.get(contents.id) === popup) policyPopupByGuest.delete(contents.id);
+      });
+
+      popupContents.setUserAgent(contents.getUserAgent());
+      overrideUserAgent(popupContents, contents.getUserAgent());
+      popupContents.setWindowOpenHandler(() => ({ action: "deny" }));
+      popupContents.on("will-attach-webview", event => event.preventDefault());
+
+      const popupMainFrameGuard = (
+        event: Electron.Event<{ url: string; isMainFrame: boolean }>,
+      ) => {
+        if (event.isMainFrame && !isSameOrigin(event.url, origin)) event.preventDefault();
+      };
+      const popupSchemeGuard = (event: Electron.Event<{ url: string }>) => {
+        if (!isLiveAppSchemeAllowed(event.url)) event.preventDefault();
+      };
+      popupContents.on("will-navigate", popupMainFrameGuard);
+      popupContents.on("will-redirect", popupMainFrameGuard);
+      popupContents.on("will-navigate", popupSchemeGuard);
+      popupContents.on("will-redirect", popupSchemeGuard);
+      popupContents.on("will-frame-navigate", popupSchemeGuard);
+      popupContents.on("did-frame-navigate", (_event, url, _code, _status, isMainFrame) => {
+        if (isMainFrame && !isSameOrigin(url, origin)) popup.destroy();
+      });
+    };
+
     // Route same-tab `window.open` attempts: http(s) goes to the user's
     // default browser via `openURL`; everything else (including
     // `itms-apps:`, `javascript:`, malformed URLs) is denied.
-    contents.setWindowOpenHandler(({ url }) => {
+    contents.setWindowOpenHandler(({ url, disposition, postBody }) => {
+      const popupAllowed = isPolicyPopupAllowed(policyRules, {
+        url,
+        disposition,
+        hasPostBody: postBody !== undefined,
+        openerMainFrameUrl: contents.getURL(),
+      });
+      if (popupAllowed && policyRules.popupOrigin) {
+        const popupOrigin = policyRules.popupOrigin;
+        closePolicyPopup(contents.id);
+        const embedder = contents.hostWebContents;
+        const parent = embedder ? BrowserWindow.fromWebContents(embedder) : null;
+        return {
+          action: "allow",
+          outlivesOpener: false,
+          overrideBrowserWindowOptions: {
+            ...getPolicyPopupWindowOptions({ devTools: __DEV__ }),
+            ...(parent ? { parent } : {}),
+          },
+          // Not `did-create-window`: it fires after the first load has started.
+          // Only our options: Electron turns the page's `window.open` features into window options.
+          createWindow: options => {
+            const { webContents: openedContents } = options as {
+              webContents?: Electron.WebContents;
+            };
+            const popup = new BrowserWindow({
+              ...getPolicyPopupWindowOptions({ devTools: __DEV__ }),
+              ...(parent ? { parent } : {}),
+              ...(openedContents ? { webContents: openedContents } : {}),
+            } as Electron.BrowserWindowConstructorOptions);
+            hardenPolicyPopup(popup, popupOrigin);
+            return popup.webContents;
+          },
+        };
+      }
+      if (policyRules.popupOrigin) {
+        console.warn("Denied a webview policy popup", {
+          origin: getLoggableOrigin(url),
+          openerOrigin: getLoggableOrigin(contents.getURL()),
+          disposition,
+        });
+      }
       try {
         const protocol = new URL(url).protocol;
         if (protocol === "https:" || protocol === "http:") {
@@ -417,6 +559,8 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
     contents.once("destroyed", () => {
       allowedOriginsByGuest.delete(contents.id);
       domainCheckReportByGuest.delete(contents.id);
+      closePolicyPopup(contents.id);
+      browserUserAgentGuests.delete(contents.id);
     });
 
     // Block disallowed schemes for:
@@ -439,6 +583,19 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
     contents.on("will-redirect", schemeGuard);
     contents.on("will-frame-navigate", schemeGuard);
 
+    if (policyRules.popupOrigin) {
+      // The popup reaches the guest through `window.opener`.
+      const popupInitiatorGuard = (
+        event: Electron.Event<{ initiator?: Electron.WebFrameMain | null }>,
+      ) => {
+        if (event.initiator && isWebviewPolicyPopup(webContents.fromFrame(event.initiator))) {
+          event.preventDefault();
+        }
+      };
+      contents.on("will-navigate", popupInitiatorGuard);
+      contents.on("will-frame-navigate", popupInitiatorGuard);
+    }
+
     // Early cancels of the main-frame origin check enforced in `onBeforeRequest`.
     const mainFrameOriginGuard = (event: Electron.Event<{ url: string; isMainFrame: boolean }>) => {
       if (event.isMainFrame && !isGuestMainFrameUrlAllowed(contents.id, event.url)) {
@@ -456,6 +613,7 @@ export function setupWebviewHandlers(supportedSchemes: string[]) {
       "did-frame-navigate",
       (_event, url, _httpResponseCode, _httpStatusText, isMainFrame) => {
         if (!isMainFrame) return;
+        if (!isPolicyGuestOrigin(policyRules, url)) closePolicyPopup(contents.id);
         if (isGuestMainFrameUrlAllowed(contents.id, url)) {
           reportIfStrictlyDisallowed(contents.id, url);
           return;

@@ -70,6 +70,7 @@ export default function WebRecoverPlayer({ manifest, inputs, onClose }: RecoverW
           onStateChange={setWebviewState}
           ref={webviewAPIRef}
           customHandlers={customDeeplinkHandlers}
+          webviewPolicy="recover"
         />
       </Wrapper>
     </Container>

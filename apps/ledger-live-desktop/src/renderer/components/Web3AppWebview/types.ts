@@ -2,6 +2,7 @@ import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react/types";
 import { DiscoverDB, WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
 import type { WebContents } from "electron";
+import type { WebviewPolicy } from "~/bridge/webviewPolicy";
 
 export interface WebviewTag extends Electron.WebviewTag {
   contentWindow: WebContents;
@@ -25,6 +26,7 @@ export type WebviewProps = {
   hideLoader?: boolean;
   webviewStyle?: React.CSSProperties;
   Loader?: WebviewLoader;
+  webviewPolicy?: WebviewPolicy;
 };
 
 export type WebviewState = {
