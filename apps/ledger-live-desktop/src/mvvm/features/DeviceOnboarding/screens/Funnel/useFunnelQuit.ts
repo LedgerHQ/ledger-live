@@ -89,6 +89,18 @@ export function useFunnelQuit({
     closeFirmwareHandover?.();
   }, [closeFirmwareHandover]);
 
+  const onContinueSetup = useCallback(() => {
+    continueSetup();
+    if (
+      run.state === "checks.checksIdle" &&
+      run.context?.onboardedOnEntry === false &&
+      run.context.checksPaused &&
+      run.context.genuineFailureKind === "GENUINE_CHECK_REFUSED"
+    ) {
+      run.send({ type: "RETRY" });
+    }
+  }, [continueSetup, run]);
+
   const onQuit = setupQuit({
     confirmsQuit,
     resumingSetupChecks,
@@ -105,7 +117,7 @@ export function useFunnelQuit({
     quitConfirmationOpen,
     holdingLockedScreen,
     stepName,
-    continueSetup,
+    onContinueSetup,
     leaveWithoutSaving,
   );
 
