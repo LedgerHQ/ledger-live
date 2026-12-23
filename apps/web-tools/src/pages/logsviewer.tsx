@@ -784,7 +784,7 @@ function LogsDashboard({
             appearance="accent"
             size="sm"
             className="shrink-0"
-            render={<label />} // NOSONAR: Button passes its children to this element
+            render={({ children, ...props }) => <label {...props}>{children}</label>}
           >
             Load Logs
             <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
@@ -877,7 +877,11 @@ function LogsDashboard({
                   appearance="gray"
                   size="sm"
                   className="self-start"
-                  render={<a download="app.json" href={appJsonHref} />} // NOSONAR: Button passes its children to this element
+                  render={({ children, ...props }) => (
+                    <a {...props} download="app.json" href={appJsonHref}>
+                      {children}
+                    </a>
+                  )}
                 >
                   Export app.json with these accounts
                 </Button>
@@ -894,7 +898,11 @@ function LogsDashboard({
                 appearance="gray"
                 size="sm"
                 className="self-start"
-                render={<a download="apdus" href={apdusHref} />} // NOSONAR: Button passes its children to this element
+                render={({ children, ...props }) => (
+                  <a {...props} download="apdus" href={apdusHref}>
+                    {children}
+                  </a>
+                )}
               >
                 Download apdus
               </Button>
@@ -952,7 +960,7 @@ function EmptyState({ onFiles }: { onFiles: (files: FileList) => void }) {
       </p>
       <Button
         appearance="accent"
-        render={<label />} // NOSONAR: Button passes its children to this element
+        render={({ children, ...props }) => <label {...props}>{children}</label>}
       >
         Load Logs
         <input type="file" onChange={onChange} accept=".json,.txt" className="hidden" />
