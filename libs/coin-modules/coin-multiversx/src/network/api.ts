@@ -253,7 +253,7 @@ export class MultiversXNetworkApi {
   async getRound(round: number): Promise<MultiversXRound> {
     const { data } = await network<MultiversXRound>({
       method: "GET",
-      url: `${this.API_URL}/rounds/${METACHAIN_SHARD}/${round}`,
+      url: `${this.API_URL}/rounds/${METACHAIN_SHARD}/${round}?fields=round,timestamp,timestampMs`,
     });
     return data;
   }

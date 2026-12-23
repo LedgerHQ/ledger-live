@@ -24,6 +24,7 @@ function makeApi(overrides: Partial<MultiversXNetworkApi> = {}): MultiversXNetwo
     getHistory: jest.fn().mockResolvedValue([TX_STUB]),
     getESDTTokensForAddress: jest.fn().mockResolvedValue([]),
     getESDTTransactionsForAddress: jest.fn().mockResolvedValue([]),
+    getRound: jest.fn().mockResolvedValue({ round: 0, timestamp: 0 }),
     ...overrides,
   } as unknown as MultiversXNetworkApi;
 }
@@ -232,6 +233,109 @@ describe("listOperations", () => {
     const result = await listOperations(api, ADDR, { minHeight: 100 });
 
     expect(result.items.map(o => o.tx.hash)).toEqual(["new"]);
+  });
+
+  describe("resume from minHeight", () => {
+    const ROUND_TIMESTAMP = 1700000100;
+
+    it("reads native and token history from the time of the newest stored round", async () => {
+      const getRound = jest.fn().mockResolvedValue({
+        round: 149,
+        timestamp: ROUND_TIMESTAMP,
+        timestampMs: 1700000100600,
+      });
+
+      const getHistory = jest.fn().mockResolvedValue([]);
+      const getESDTTransactionsForAddress = jest.fn().mockResolvedValue([]);
+
+      const api = makeApi({
+        getRound,
+        getHistory,
+        getESDTTransactionsForAddress,
+        getESDTTokensForAddress: jest
+          .fn()
+          .mockResolvedValue([{ identifier: "MEX-455c57" }, { identifier: "USDC-c76f1f" }]),
+      });
+
+      await listOperations(api, ADDR, { minHeight: 150 });
+
+      expect(getRound).toHaveBeenCalledTimes(1);
+      expect(getRound).toHaveBeenCalledWith(149);
+      expect(getHistory).toHaveBeenCalledTimes(1);
+      expect(getHistory).toHaveBeenCalledWith(ADDR, ROUND_TIMESTAMP);
+      expect(getESDTTransactionsForAddress).toHaveBeenCalledTimes(2);
+
+      expect(getESDTTransactionsForAddress).toHaveBeenCalledWith(
+        ADDR,
+        "MEX-455c57",
+        ROUND_TIMESTAMP,
+      );
+
+      expect(getESDTTransactionsForAddress).toHaveBeenCalledWith(
+        ADDR,
+        "USDC-c76f1f",
+        ROUND_TIMESTAMP,
+      );
+    });
+
+    it("keeps every operation at or above minHeight that shares the boundary second", async () => {
+      const api = makeApi({
+        getRound: jest.fn().mockResolvedValue({ round: 149, timestamp: ROUND_TIMESTAMP }),
+        getHistory: jest.fn().mockImplementation(async (_address: string, after: number) => {
+          return [
+            { ...TX_STUB, txHash: "stored", round: 149, timestamp: ROUND_TIMESTAMP },
+            { ...TX_STUB, txHash: "new-a", round: 150, timestamp: ROUND_TIMESTAMP },
+            { ...TX_STUB, txHash: "new-b", round: 150, timestamp: ROUND_TIMESTAMP },
+          ].filter(tx => tx.timestamp >= after);
+        }),
+        getESDTTokensForAddress: jest.fn().mockResolvedValue([{ identifier: "MEX-455c57" }]),
+        getESDTTransactionsForAddress: jest
+          .fn()
+          .mockImplementation(async (_address: string, _token: string, after: number) => {
+            return [
+              { ...TOKEN_TX_STUB, txHash: "stored-token", round: 149, timestamp: ROUND_TIMESTAMP },
+              { ...TOKEN_TX_STUB, txHash: "new-token", round: 150, timestamp: ROUND_TIMESTAMP },
+            ].filter(tx => tx.timestamp >= after);
+          }),
+      });
+
+      const result = await listOperations(api, ADDR, { minHeight: 150 });
+
+      expect(result.items.map(op => op.tx.hash).sort()).toEqual(["new-a", "new-b", "new-token"]);
+    });
+
+    it.each([0, 1])(
+      "reads the whole history without a round lookup at minHeight %i",
+      async minHeight => {
+        const getRound = jest.fn();
+        const getHistory = jest.fn().mockResolvedValue([]);
+        const api = makeApi({ getRound, getHistory });
+
+        await listOperations(api, ADDR, { minHeight });
+
+        expect(getRound).not.toHaveBeenCalled();
+        expect(getHistory).toHaveBeenCalledTimes(1);
+        expect(getHistory).toHaveBeenCalledWith(ADDR, 0);
+      },
+    );
+
+    it("reads from the cursor without a round lookup", async () => {
+      const getRound = jest.fn();
+      const getHistory = jest.fn().mockResolvedValue([]);
+      const api = makeApi({ getRound, getHistory });
+
+      await listOperations(api, ADDR, { minHeight: 150, cursor: "1700000500" });
+
+      expect(getRound).not.toHaveBeenCalled();
+      expect(getHistory).toHaveBeenCalledTimes(1);
+      expect(getHistory).toHaveBeenCalledWith(ADDR, 1700000500);
+    });
+
+    it("propagates a round lookup error", async () => {
+      const api = makeApi({ getRound: jest.fn().mockRejectedValue(new Error("round down")) });
+
+      await expect(listOperations(api, ADDR, { minHeight: 150 })).rejects.toThrow("round down");
+    });
   });
 
   it("propagates a network error instead of swallowing it", async () => {
