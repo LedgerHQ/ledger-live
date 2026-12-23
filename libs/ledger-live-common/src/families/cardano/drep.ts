@@ -24,6 +24,7 @@ export {
   getUndelegationPreparation,
   type UndelegationPreparation,
 } from "@ledgerhq/coin-cardano/logic/undelegationPreparation";
+export { getClaimRewardError } from "@ledgerhq/coin-cardano/logic/claimReward";
 export { isTransactionRejected } from "@ledgerhq/coin-cardano/api/submitTransaction";
 
 /**
