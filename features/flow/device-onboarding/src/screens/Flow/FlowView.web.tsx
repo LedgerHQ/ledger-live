@@ -41,10 +41,10 @@ function OverScreenSheets({
 
 function Connection({ model }: Readonly<{ model: FlowModel }>) {
   if (model.status !== "connecting" && model.status !== "failed") return null;
-  const background = model.title === null ? "bg-black" : "bg-canvas";
+  const theme = model.title === null ? "dark" : "";
 
   return (
-    <div className={`relative isolate flex size-full flex-col ${background}`}>
+    <div className={`relative isolate flex size-full flex-col bg-canvas ${theme}`}>
       {model.onQuit ? (
         <DeviceOnboardingCloseBar
           label={model.closeLabel}
