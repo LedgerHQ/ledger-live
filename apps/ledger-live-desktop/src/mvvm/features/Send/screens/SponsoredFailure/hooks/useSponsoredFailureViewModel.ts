@@ -119,7 +119,8 @@ export function useSponsoredFailureViewModel(): SponsoredFailureViewModel {
 
   let retryBlockedMessage: string | null = null;
   if (retryShortfall) {
-    retryBlockedMessage = shortfallText(retryShortfall);
+    const shortfallReason = shortfallText(retryShortfall);
+    retryBlockedMessage = shortfallReason === message ? null : shortfallReason;
   } else if (retryLocked && state.retryLockedUntil !== null) {
     retryBlockedMessage = t("newSendFlow.sponsoredFailure.retryLocked", {
       time: formatSponsoredRetryTime(state.retryLockedUntil, locale),

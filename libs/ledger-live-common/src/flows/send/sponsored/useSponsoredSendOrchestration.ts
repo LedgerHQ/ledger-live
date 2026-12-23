@@ -559,7 +559,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   const assertCovered = useCallback(
     (rent: RentPayment, { networkFees, transfer }: ApprovedSponsoredOffer) => {
       const shortfall = getRentShortfall(rent, networkFees);
-      if (shortfall) throw new SponsoredRentShortfallError(shortfall);
+      if (shortfall) throw new SponsoredRentShortfallError(shortfall, rent);
       if (!isAmountCovered(transfer.amount)) throw new SponsoredAmountShortfallError();
     },
     [getRentShortfall, isAmountCovered],
