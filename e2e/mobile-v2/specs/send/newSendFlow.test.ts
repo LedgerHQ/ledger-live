@@ -1,6 +1,5 @@
 import pages from "@e2e-mobile/pages/pages";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
-import { FF_NEW_SEND_FLOW_ENABLED } from "@e2e-mobile/utils/featureFlags";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
 import {
   getAccountAddress,
@@ -9,22 +8,24 @@ import {
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { SendScenario, sendFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import type { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
+import type { PartialFeatures } from "@shared/feature-flags";
 
 type NewSendFlowTokenTestOptions = {
   transaction: TransactionType;
   tmsLinks: string[];
   tags: string[];
+  featureFlags?: PartialFeatures;
 };
 
 export function runNewSendFlowTokenTest(options: NewSendFlowTokenTestOptions) {
-  const { transaction, tmsLinks, tags } = options;
+  const { transaction, tmsLinks, tags, featureFlags } = options;
   const { accountToDebit, accountToCredit } = transaction;
 
   describe("New Send Flow - Token Send", () => {
     before(async () => {
       await InitializationManager.initialize({
         speculosApp: accountToDebit.currency.speculosApp,
-        featureFlags: FF_NEW_SEND_FLOW_ENABLED,
+        featureFlags,
         cliCommands: [
           async userdataPath => {
             await liveDataWithAddressCommand(accountToDebit)(userdataPath);

@@ -1,6 +1,7 @@
 import { TokenAccount } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Transaction } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import { runNewSendFlowTokenTest } from "@e2e-mobile/specs/send/newSendFlow.test";
+import { FF_NEW_SEND_FLOW_ENABLED } from "@e2e-mobile/utils/featureFlags";
 
 runNewSendFlowTokenTest({
   transaction: new Transaction({
@@ -20,4 +21,5 @@ runNewSendFlowTokenTest({
     "@ethereum",
     "@family-evm",
   ],
+  featureFlags: { ...FF_NEW_SEND_FLOW_ENABLED },
 });

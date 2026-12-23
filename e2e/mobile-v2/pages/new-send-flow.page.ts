@@ -40,7 +40,7 @@ export class NewSendFlowPage {
 
   async setRecipientAndContinueNewFlow(options: SetRecipientAndContinueOptions) {
     const { address, memoTag } = options;
-    await step("Fill recipient address and continue", async () => {
+    await step(`Fill recipient address and continue: ${address}`, async () => {
       if (!address) throw new Error("Recipient address is not set");
       await this.recipientInput.replaceText(address);
 
@@ -83,13 +83,13 @@ export class NewSendFlowPage {
   }
 
   async waitForSignature() {
-    await step("Wait for signature prompt", async () => {
+    await step("Wait for signature screen or device action loader", async () => {
       await this.signaturePrompt.waitVisible();
     });
   }
 
   async tapViewTransaction() {
-    await step("Tap View transaction on the success screen", async () => {
+    await step("Wait for and tap success confirmation screen", async () => {
       await this.successViewTransaction.waitVisible();
       await this.successViewTransaction.tap();
     });

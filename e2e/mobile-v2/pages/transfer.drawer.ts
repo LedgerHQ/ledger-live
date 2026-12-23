@@ -18,7 +18,7 @@ export class TransferDrawer {
 
   async tapSend() {
     await step("Tap on transfer drawer send action", async () => {
-      await this.drawer.waitVisible();
+      await this.sendButton.waitVisible();
       await this.sendButton.tap();
     });
   }
