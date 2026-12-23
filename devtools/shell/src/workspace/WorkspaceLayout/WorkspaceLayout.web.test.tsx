@@ -94,4 +94,33 @@ describe("WorkspaceLayout", () => {
     expect(screen.getAllByTestId("tool-pane")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Open split" })).toBeDisabled();
   });
+
+  describe("controlled navigation", () => {
+    it("reports the tool a tab focuses as a push, and keeps showing the host's navigation", async () => {
+      const onNavigationChange = jest.fn();
+      renderWorkspace({
+        navigation: { tabs: ["feature-flags", "env"], active: "feature-flags" },
+        onNavigationChange,
+      });
+      expect(await screen.findByText("Feature flags content provided")).toBeVisible();
+
+      await userEvent.click(screen.getByRole("radio", { name: /env/i }));
+
+      expect(onNavigationChange).toHaveBeenCalledWith(
+        { tabs: ["feature-flags", "env"], active: "env" },
+        { history: "push" },
+      );
+      expect(screen.getByText("Feature flags content provided")).toBeVisible();
+    });
+
+    it("shows the host's navigation without the tools the config does not hold, without reporting it", async () => {
+      const onNavigationChange = jest.fn();
+      renderWorkspace({
+        navigation: { tabs: ["gone", "env"], active: "gone" },
+        onNavigationChange,
+      });
+      expect(await screen.findByText("Environment variables content provided")).toBeVisible();
+      expect(onNavigationChange).not.toHaveBeenCalled();
+    });
+  });
 });
