@@ -18,7 +18,7 @@ export const PREVIEW_COPY = {
   recoverReplay: "Replay the pitch",
   recoverSkip: "Skip for now: the funnel goes on",
   recoverRemindLater: "Remind me later: action added, the funnel goes on",
-  recoverOpen: "Open Recover: onboarding completed, Recover page",
+  recoverOpen: "Open Recover: device saved, setup continues on close",
   syncOfferScreen: "Ledger Sync offer",
   syncPhase: "Ledger Sync phase",
   syncPhaseOffer: "Offer",

@@ -18,9 +18,11 @@ export function useRecoverRouteGuardViewModel(): RecoverRouteGuardViewProps {
   const devicesModelList = useSelector(devicesModelListSelector);
   const { state }: Location<RecoverState | null> = useLocation();
   const restoreModel = state?.restoreDeviceModelId;
+  const setupModel = state?.deviceOnboardingLocation && state.setupDevice?.modelId;
+  const activeModel = restoreModel ?? setupModel;
   const shouldBlock = Boolean(
     recoverFeature?.enabled &&
-    isNanoSOnlyWallet(restoreModel ? [restoreModel] : devicesModelList) &&
+    isNanoSOnlyWallet(activeModel ? [activeModel] : devicesModelList) &&
     isLargeScreenUpsellBannerEnabled(largeScreenUpsell, "recover-page-block-nano-s-only"),
   );
 

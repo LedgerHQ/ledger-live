@@ -38,7 +38,7 @@ export type DeviceOnboardingFlowHostProps = Readonly<{
   postSetup:
     | {
         status: "recoverNewSeed";
-        recoverNewSeed: Omit<RecoverNewSeedWebScreenProps, "onClose" | "suspendSheets">;
+        recoverNewSeed: Omit<RecoverNewSeedWebScreenProps, "suspendSheets">;
       }
     | Extract<FlowModel, { status: "success" | "unseededSuccessKaraoke" }>
     | null;

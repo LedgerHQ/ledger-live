@@ -7,6 +7,7 @@ import { useCompletionLanding } from "./useCompletionLanding";
 
 type Input = Readonly<{
   device: Device | null;
+  deviceSaved?: boolean;
   wasReadOnlyAtEntry: boolean;
   /** True once the user has seen the Recover pitch: the landing then offers no second upsell. */
   sawRecoverPitch: boolean;
@@ -16,6 +17,7 @@ type Input = Readonly<{
 /** The one way out of an unseeded funnel: the event, the completion, then the landing. */
 export function useUnseededSuccessFinish({
   device,
+  deviceSaved = false,
   wasReadOnlyAtEntry,
   sawRecoverPitch,
   trackUnseededDone,
@@ -30,13 +32,15 @@ export function useUnseededSuccessFinish({
     if (finishedRef.current) return;
     finishedRef.current = true;
     trackUnseededDone();
-    completeSeededOnboarding({
-      dispatch,
-      device,
-      wasReadOnlyAtEntry,
-      setsOnboardingUseCase: false,
-    });
-    if (sawRecoverPitch) dispatch(setHasBeenUpsoldRecover(true));
+    if (!deviceSaved) {
+      completeSeededOnboarding({
+        dispatch,
+        device,
+        wasReadOnlyAtEntry,
+        setsOnboardingUseCase: false,
+      });
+      if (sawRecoverPitch) dispatch(setHasBeenUpsoldRecover(true));
+    }
     setHasCompleted(true);
-  }, [device, dispatch, sawRecoverPitch, trackUnseededDone, wasReadOnlyAtEntry]);
+  }, [device, deviceSaved, dispatch, sawRecoverPitch, trackUnseededDone, wasReadOnlyAtEntry]);
 }
