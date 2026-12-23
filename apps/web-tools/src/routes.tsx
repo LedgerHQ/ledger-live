@@ -1,7 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import CryptoIcons from "./pages/crypto-icons";
 import DevToolsPage from "./pages/dev-tools";
-import DevToolsPlayground from "./pages/dev-tools-playground";
 import FirmwareAppDeployments from "./pages/firmware-app-deployments";
 import Home from "./pages/index";
 import LldSignatures from "./pages/lld-signatures";
@@ -25,7 +24,6 @@ export const AppRoutes = () => (
     <Route path="/trustchain" element={<Trustchain />} />
     <Route path="/crypto-icons" element={<CryptoIcons />} />
     <Route path="/dev-tools" element={<DevToolsPage />} />
-    <Route path="/dev-tools/playground" element={<DevToolsPlayground />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
