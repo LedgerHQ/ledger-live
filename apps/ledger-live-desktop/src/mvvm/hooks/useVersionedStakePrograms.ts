@@ -48,6 +48,34 @@ export function getVersionedRedirects(
 }
 
 const SOLANA_CURRENCY_ID = "solana";
+const EARN_PLATFORM_IDS: ReadonlySet<string> = new Set([
+  "earn",
+  "earn-stg",
+  "earn-prd-eks",
+  "earn-stg-eks",
+]);
+
+function withSolanaEarnDeposit(
+  stakePrograms: Features["stakePrograms"],
+): Features["stakePrograms"] {
+  const list = stakePrograms.params?.list ?? [];
+  const redirects = stakePrograms.params?.redirects ?? {};
+  const configured = redirects[SOLANA_CURRENCY_ID];
+  const earn =
+    configured && EARN_PLATFORM_IDS.has(configured.platform)
+      ? configured
+      : { platform: "earn" as const, name: "Earn" };
+  const deposit = {
+    ...earn,
+    queryParams: { ...earn.queryParams, intent: "deposit", cryptoAssetId: SOLANA_CURRENCY_ID },
+    opensEarnWithoutManifest: true,
+  };
+
+  return {
+    ...stakePrograms,
+    params: { list, redirects: { ...redirects, [SOLANA_CURRENCY_ID]: deposit } },
+  };
+}
 
 function withoutSolanaEarnRedirect(
   stakePrograms: Features["stakePrograms"],
@@ -79,6 +107,8 @@ export const useVersionedStakePrograms = (): Features["stakePrograms"] | null =>
     }
 
     const versioned = getVersionedRedirects(rawStakePrograms, appVersion);
-    return isSolStakingEnabled ? versioned : withoutSolanaEarnRedirect(versioned);
+    return isSolStakingEnabled
+      ? withSolanaEarnDeposit(versioned)
+      : withoutSolanaEarnRedirect(versioned);
   }, [rawStakePrograms, appVersion, isSolStakingEnabled]);
 };

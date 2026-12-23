@@ -92,7 +92,20 @@ export function useStake() {
       const manifest = !platformId ? null : getManifest(platformId);
 
       if (!platformId || !manifest) {
-        return null;
+        const opensEarn = appDetails && "opensEarnWithoutManifest" in appDetails;
+        if (!opensEarn || getAccountSpendableBalance(account).isZero()) {
+          return null;
+        }
+        return {
+          pathname: "/earn",
+          state: {
+            ...appDetails.queryParams,
+            appId: "earn",
+            accountId: accountToWalletAPIAccount(walletState.accountNames, account, parentAccount)
+              .id,
+            returnTo: returnTo ?? getAccountUrl(account.id),
+          },
+        };
       }
 
       if (getAccountSpendableBalance(account).isZero()) {

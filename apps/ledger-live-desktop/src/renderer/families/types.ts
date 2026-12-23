@@ -258,8 +258,6 @@ export type LLDCoinFamily<
     account: A | TokenAccount;
     parentAccount: A | null | undefined;
     source?: string;
-    /** The actions are those of the account page header: not those a modal or a deep link asks for. */
-    fromAccountPage?: boolean;
   }) => ManageAction[] | null | undefined;
 
   /**

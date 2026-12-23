@@ -10,6 +10,7 @@ import {
   FF_EARN_V2_DESKTOP,
   FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
   FF_ANALYTICS_OPTIN_DISABLED,
+  FF_SOL_EARN_STAKING_DISABLED,
   FF_STAKE_PROGRAMS_MODAL,
   FF_SWAP_TO_EARN_DISABLED,
   FF_SWAP_TO_EARN_ENABLED,
@@ -268,7 +269,7 @@ test.describe("Earn v2", () => {
     test.use({
       settings: NO_LAST_SEEN_DEVICE_SETTINGS,
       speculosApp: account.currency.speculosApp,
-      featureFlags: FF_EARN_V2_DESKTOP,
+      featureFlags: { ...FF_EARN_V2_DESKTOP, ...FF_SOL_EARN_STAKING_DISABLED },
       cliCommands: [liveDataWithAddressCommand(account)],
       speculosForSetupOnly: true,
     });

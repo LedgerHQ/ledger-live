@@ -140,17 +140,33 @@ export function useStake() {
         return null;
       }
 
-      const platformId = getPartnerForCurrency(depositCurrencyId)?.platform;
+      const appDetails = getPartnerForCurrency(depositCurrencyId);
+      const platformId = appDetails?.platform;
       const manifest = !platformId ? null : getManifest(platformId);
 
       if (!platformId || !manifest) {
+        if (appDetails && "opensEarnWithoutManifest" in appDetails) {
+          return {
+            screen: NavigatorName.Earn,
+            params: {
+              screen: ScreenName.Earn,
+              platform: "earn",
+              params: {
+                ...appDetails.queryParams,
+                accountId: walletApiAccount.id,
+                walletAccountId: walletApiAccount.id,
+                ledgerAccountId: account.id,
+              },
+            },
+          };
+        }
         console.warn(
           `useStake(): No platformId (${platformId}) or manifest ${manifest?.id} found for currency ${depositCurrencyId}. Use useStakeDrawer or StakeFlow.`,
         );
         return null;
       }
 
-      const customPartnerParams = getPartnerForCurrency(depositCurrencyId)?.queryParams ?? {};
+      const customPartnerParams = appDetails?.queryParams ?? {};
 
       const earningsAccountId = isTokenAccount(account) ? account.parentId : account.id;
 

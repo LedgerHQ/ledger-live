@@ -27,6 +27,7 @@ import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import { discreetModeSelector } from "~/reducers/settings";
 import { urls } from "~/utils/urls";
+import { useSolanaEarnEntry } from "./useSolanaEarnEntry";
 import { useViewStakePositionDetails } from "./useViewStakePositionDetails";
 
 const STATE_APPEARANCE = {
@@ -107,10 +108,11 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
     [account.currency, stakesWithMeta],
   );
 
-  const onStartDelegating = useCallback(
+  const startDelegationFlow = useCallback(
     () => goToDelegationFlow({ kind: "new" }),
     [goToDelegationFlow],
   );
+  const onStartDelegating = useSolanaEarnEntry(account, startDelegationFlow);
 
   const rows: readonly DelegationRow[] = stakesWithMeta.map((stakeWithMeta, index) => {
     const { stake, meta } = stakeWithMeta;
