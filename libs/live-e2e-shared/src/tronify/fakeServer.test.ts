@@ -147,6 +147,12 @@ async function startUpstream(): Promise<Upstream> {
     let raw = "";
     for await (const chunk of req) raw += chunk;
     calls.push({ method: req.method, url: req.url, body: raw ? JSON.parse(raw) : undefined });
+    // Like the Cloudflare-cached TronGrid: a revalidated read is "not modified", with no body.
+    if (req.headers["if-modified-since"] || req.headers["if-none-match"]) {
+      res.statusCode = 304;
+      res.end();
+      return;
+    }
     const { pathname, searchParams } = new URL(req.url ?? "/", "http://upstream");
     if (pathname === `/v1/accounts/${MALFORMED_ACCOUNT}`) {
       res.end("not json");
@@ -508,6 +514,22 @@ test("should deliver a paid order once its rent lands late", async () => {
 
   assert.equal(await orderStatus(data), "complete");
   assert.equal((await energy()).EnergyLimit, data.pledgeNum);
+});
+
+// OkHttp, the Android app's client, revalidates every GET it cached, the fake's own replies too.
+test("should answer a revalidated read with the rent that landed since", async () => {
+  fake.setScenario("deliveryTimeout");
+  const { data } = await order();
+  await uploadHash(data);
+  fake.landPaidRents();
+
+  const response = await fetch(
+    `${fake.url}/trongrid/wallet/getaccountresource?address=${base58ToHex(PAYER)}`,
+    { headers: { "if-modified-since": new Date().toUTCString(), "if-none-match": '"stale"' } },
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(((await response.json()) as AccountResource).EnergyLimit, data.pledgeNum);
 });
 
 test("should leave an unpaid order undelivered when rents land late", async () => {

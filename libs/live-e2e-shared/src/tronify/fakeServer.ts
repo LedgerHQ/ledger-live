@@ -333,7 +333,9 @@ const isUsdt = (address: unknown): boolean =>
 // The desktop renderer calls cross-origin.
 const CORS_HEADERS = { "access-control-allow-origin": "*" };
 
-// Hop-by-hop and length headers belong to each leg, not to the request.
+// Hop-by-hop and length headers belong to each leg, not to the request. A conditional one would
+// let TronGrid's "not modified" stand for a reply the fake patched: the Android app's client then
+// serves its cached copy, from before a rent landed.
 const UNFORWARDED_HEADERS = new Set([
   "host",
   "connection",
@@ -343,6 +345,11 @@ const UNFORWARDED_HEADERS = new Set([
   "accept-encoding",
   "upgrade",
   "expect",
+  "if-modified-since",
+  "if-none-match",
+  "if-match",
+  "if-unmodified-since",
+  "if-range",
 ]);
 
 type SendOptions = { res: http.ServerResponse; status: number; payload: unknown };
