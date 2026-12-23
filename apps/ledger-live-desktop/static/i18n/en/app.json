@@ -3713,7 +3713,19 @@
       "flow": {
         "select": {
           "title": "Delegate your vote",
+          "dRep": "Delegate to a DRep",
+          "dRepDescription": "Choose who votes on your behalf",
           "current": "Current"
+        },
+        "dRep": {
+          "title": "Choose a DRep",
+          "search": "Search by name or DRep ID",
+          "unnamed": "Unnamed DRep",
+          "lastActive": "Last active {{date}}",
+          "lastActivityUnavailable": "Last activity unavailable",
+          "noResult": "No DRep found",
+          "noResultHint": "Check the name, or enter the complete DRep ID.",
+          "loadError": "The DRep list could not be loaded"
         },
         "review": {
           "title": "Review vote delegation",
