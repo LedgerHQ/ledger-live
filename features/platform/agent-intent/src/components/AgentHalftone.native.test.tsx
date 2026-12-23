@@ -3,7 +3,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react-n
 import { StyleSheet, Text } from "react-native";
 import { makeMutable } from "react-native-reanimated";
 import { AgentHeroAvatar } from "./AgentAvatar";
-import { AgentHalftone, AgentHalftoneScrollView } from "./AgentHalftone";
+import { AgentDotField } from "./AgentDotField";
+import { AgentHalftoneScrollView } from "./AgentHalftone";
 import { HeroScroll } from "./headerCollapse";
 
 function hidden(testID: string) {
@@ -25,48 +26,43 @@ function renderScrolled(ui: React.ReactElement) {
   };
 }
 
-function stopColours() {
-  return screen.UNSAFE_root.findAll(node => node.props.stopOpacity !== undefined, {
-    deep: true,
-  }).map(stop => stop.props.stopColor);
-}
-
 describe("AgentHalftone (Native)", () => {
-  it("should tint the halftone with the palette of the agent", () => {
-    render(<AgentHalftone avatar={{ shape: 2, palette: 2 }} />);
-
-    expect(screen.getByTestId("agent-intent-halftone")).toBeOnTheScreen();
-    expect(new Set(stopColours())).toEqual(new Set(["#DDB3FF"]));
-  });
-
-  it("should draw nothing for an agent without a mark", () => {
-    render(<AgentHalftone avatar={undefined} />);
-
-    expect(screen.queryByTestId("agent-intent-halftone")).toBeNull();
-  });
-
-  it("should scroll the halftone away with the page that starts under the header", () => {
+  it("should keep the dots of the agent's palette in place behind the page that scrolls", () => {
     render(
       <AgentHalftoneScrollView avatar={{ shape: 2, palette: 2 }} headerHeight={56} testID="page">
         <Text>Page</Text>
       </AgentHalftoneScrollView>,
     );
 
+    expect(screen.UNSAFE_getByType(AgentDotField).props).toMatchObject({
+      tones: { base: "#DDB3FF", shape: "#B380DD" },
+      isFocused: true,
+    });
     const page = screen.getByTestId("page");
-    expect(within(page).getByTestId("agent-intent-halftone")).toBeOnTheScreen();
+    expect(within(page).queryByTestId("agent-intent-halftone")).toBeNull();
     expect(within(page).getByText("Page").parent).toHaveStyle({ marginTop: 56 });
   });
 
-  it("should show the page background behind the header only while the content is under it", () => {
+  it("should draw no dots for an agent without a mark", () => {
+    render(
+      <AgentHalftoneScrollView avatar={undefined} headerHeight={56} testID="page">
+        <Text>Page</Text>
+      </AgentHalftoneScrollView>,
+    );
+
+    expect(screen.queryByTestId("agent-intent-halftone")).toBeNull();
+  });
+
+  it("should bring the page background in behind the header as the page collapses", () => {
     const { scrollTo } = renderScrolled(
       <AgentHalftoneScrollView avatar={{ shape: 2, palette: 2 }} headerHeight={56} testID="page">
         <Text>Page</Text>
       </AgentHalftoneScrollView>,
     );
-    expect(screen.getByTestId("agent-intent-header-backdrop")).toHaveStyle({
-      height: 56,
-      opacity: 0,
-    });
+    expect(screen.getByTestId("agent-intent-header-backdrop")).toHaveStyle({ opacity: 0 });
+
+    scrollTo(60);
+    expect(screen.getByTestId("agent-intent-header-backdrop")).toHaveStyle({ opacity: 0.5 });
 
     scrollTo(120);
     expect(screen.getByTestId("agent-intent-header-backdrop")).toHaveStyle({ opacity: 1 });

@@ -15,7 +15,11 @@ import type { AgentDetailViewProps } from "./types";
 import { MoreProposalsFooter } from "../../MoreProposalsFooter";
 
 type ReadyProps = Extract<AgentDetailViewProps, { status: "ready" }>;
-type TopBarProps = Readonly<{ headerHeight: number; scrollY?: AgentPageScroll }>;
+type PageProps = Readonly<{
+  headerHeight: number;
+  scrollY?: AgentPageScroll;
+  isFocused?: boolean;
+}>;
 
 function ApprovalRate({ stats }: Readonly<{ stats: ReadyProps["stats"] }>) {
   const { t } = useTranslation();
@@ -71,7 +75,8 @@ function ReadyDetail({
   onViewHistory,
   headerHeight,
   scrollY,
-}: ReadyProps & TopBarProps) {
+  isFocused,
+}: ReadyProps & PageProps) {
   const { t } = useTranslation();
   return (
     <AgentHalftoneScrollView
@@ -79,6 +84,7 @@ function ReadyDetail({
       headerHeight={headerHeight}
       contentStyle={{ padding: 16, paddingTop: 28, gap: 32 }}
       scrollY={scrollY}
+      isFocused={isFocused}
       hero={
         <Box lx={{ alignItems: "center", gap: "s16" }}>
           <AgentHeroAvatar
@@ -174,7 +180,7 @@ function AgentDetailContent(props: Exclude<AgentDetailViewProps, ReadyProps>) {
   }
 }
 
-export function AgentDetailView(props: AgentDetailViewProps & TopBarProps) {
+export function AgentDetailView(props: AgentDetailViewProps & PageProps) {
   if (props.status === "ready") return <ReadyDetail {...props} />;
   return (
     <View style={{ flex: 1, marginTop: props.headerHeight }}>
