@@ -5,4 +5,5 @@
 export const CryptoDigestAlgorithm = { SHA256: "SHA-256" };
 export const CryptoEncoding = { BASE64: "base64" };
 export const getRandomBytesAsync = jest.fn(() => Promise.resolve(new Uint8Array(32)));
+export const digest = jest.fn(() => Promise.resolve(new ArrayBuffer(32)));
 export const digestStringAsync = jest.fn(() => Promise.resolve("Y29kZS1jaGFsbGVuZ2U="));
