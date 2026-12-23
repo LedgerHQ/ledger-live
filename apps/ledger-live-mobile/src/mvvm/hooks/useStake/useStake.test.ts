@@ -540,6 +540,25 @@ describe("useStake()", () => {
       );
     });
 
+    it("keeps the asset the caller asks to deposit", () => {
+      const { result } = renderHook(() => useStake(), { overrideInitialState: withSolanaRedirect });
+
+      const route = result.current.getRouteParamsForPlatformApp(
+        mockSolanaAccount,
+        walletState,
+        undefined,
+        "ethereum/erc20/usd__coin",
+      );
+
+      expect(route).toEqual(
+        expect.objectContaining({
+          params: expect.objectContaining({
+            params: expect.objectContaining({ cryptoAssetId: "ethereum/erc20/usd__coin" }),
+          }),
+        }),
+      );
+    });
+
     it("answers the No Funds flow, never the Earn deposit, when nothing is spendable", () => {
       const { result } = renderHook(() => useStake(), { overrideInitialState: withSolanaRedirect });
 

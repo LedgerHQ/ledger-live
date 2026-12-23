@@ -38,6 +38,7 @@ function getEarnRouteWithoutManifest(
   walletAccountId: string,
   ledgerAccountId: string,
   currencyId: string,
+  cryptoAssetId?: string,
 ) {
   const earnParams = getEarnDepositParams(appDetails);
   if (!earnParams) {
@@ -52,7 +53,13 @@ function getEarnRouteWithoutManifest(
     params: {
       screen: ScreenName.Earn as const,
       platform: "earn" as const,
-      params: { ...earnParams, accountId: walletAccountId, walletAccountId, ledgerAccountId },
+      params: {
+        ...earnParams,
+        ...(cryptoAssetId ? { cryptoAssetId } : {}),
+        accountId: walletAccountId,
+        walletAccountId,
+        ledgerAccountId,
+      },
     },
   };
 }
@@ -175,6 +182,7 @@ export function useStake() {
           walletApiAccount.id,
           account.id,
           depositCurrencyId,
+          cryptoAssetId,
         );
       }
 
