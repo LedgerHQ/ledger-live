@@ -1,6 +1,7 @@
 import path from "path";
 import { styleText } from "node:util";
 import * as compose from "docker-compose";
+import { GAS_PRICE, TRANSACTION_OPTIONS_TX_HASH_SIGN } from "@ledgerhq/coin-multiversx/constants";
 
 /**
  * Local MultiversX Chain Simulator endpoint (gateway/proxy API + /simulator/* control endpoints).
@@ -13,6 +14,35 @@ const composeOptions = {
   log: Boolean(process.env.DEBUG),
   env: process.env,
 };
+
+export interface TransactionLogs {
+  events: {
+    address: string;
+    identifier: string;
+    topics: (string | null)[];
+  }[];
+}
+
+interface GatewayAccount {
+  data: { account: { nonce: number } };
+}
+interface GatewayConfig {
+  data: { config: { erd_chain_id: string } };
+}
+interface GatewaySend {
+  data?: { txHash?: string };
+}
+interface GatewayTransaction {
+  data: { transaction: { logs?: TransactionLogs } };
+}
+
+interface ContractCall {
+  sender: string;
+  receiver: string;
+  value: bigint;
+  gasLimit: number;
+  data: string;
+}
 
 /**
  * Spawn the chain simulator container. `compose up --wait` blocks until the
@@ -41,14 +71,26 @@ export async function simulatorGet<T>(path: string): Promise<T | null> {
   try {
     const res = await fetch(`${SIMULATOR_URL}${path}`);
     if (!res.ok) return null;
-    return (await res.json()) as T;
+
+    // Contract payouts come as bare numbers, which JSON.parse rounds above 2^53.
+    const text = await res.text();
+    const body = text.replace(/"value":(\d+)/g, '"value":"$1"');
+
+    return JSON.parse(body) as T;
   } catch {
     return null;
   }
 }
 
+/** Why a contract refused a call. The gateway still gives such a transaction the status "success". */
+export function getRefusal(logs?: TransactionLogs): string | undefined {
+  const error = logs?.events.find(event => event.identifier === "signalError");
+
+  return error && Buffer.from(error.topics[1] ?? "", "base64").toString();
+}
+
 /** POST helper against the simulator. Returns parsed JSON. */
-async function simulatorPost<T>(path: string, body?: unknown): Promise<T> {
+export async function simulatorPost<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${SIMULATOR_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -100,6 +142,46 @@ export async function generateBlocksUntilTxProcessed(txHash: string): Promise<vo
   }
   // Fallback: push enough blocks to settle the tx (including cross-shard).
   await generateBlocks(6);
+}
+
+// The simulator skips signature checks by default (`--bypass-txs-signature`).
+async function signNothing(_unsigned: string): Promise<string> {
+  return "00".repeat(64);
+}
+
+/** Send a contract call and wait until it is processed. Throws when it is rejected or refused. */
+export async function callContract(call: ContractCall, sign = signNothing): Promise<void> {
+  const config = await simulatorGet<GatewayConfig>("/network/config");
+  const account = await simulatorGet<GatewayAccount>(`/address/${call.sender}`);
+  if (!config || !account) throw new Error(`cannot read chain id or nonce for ${call.sender}`);
+
+  const unsigned = {
+    nonce: account.data.account.nonce,
+    value: call.value.toString(),
+    receiver: call.receiver,
+    sender: call.sender,
+    gasPrice: GAS_PRICE,
+    gasLimit: call.gasLimit,
+    data: Buffer.from(call.data).toString("base64"),
+    chainID: config.data.config.erd_chain_id,
+    version: 2,
+    options: TRANSACTION_OPTIONS_TX_HASH_SIGN,
+  };
+
+  const signature = await sign(JSON.stringify(unsigned));
+  const sent = await simulatorPost<GatewaySend>("/transaction/send", { ...unsigned, signature });
+  const txHash = sent.data?.txHash;
+  if (!txHash) throw new Error(`${call.data} rejected: ${JSON.stringify(sent)}`);
+
+  await generateBlocksUntilTxProcessed(txHash);
+
+  const processed = await simulatorGet<GatewayTransaction>(
+    `/transaction/${txHash}?withResults=true`,
+  );
+
+  if (!processed) throw new Error(`cannot read transaction ${txHash}`);
+  const refusal = getRefusal(processed.data.transaction.logs);
+  if (typeof refusal === "string") throw new Error(`${call.data} refused: ${refusal}`);
 }
 
 /**

@@ -25,17 +25,18 @@ export interface MultiversXBridges {
   getAddress: GetAddressFn;
 }
 
-/** Map a GenericTransaction onto the legacy MultiversX transaction (send + ESDT only). */
+/** Map a GenericTransaction onto the legacy MultiversX transaction. */
 function genericToMultiversxTransaction(gt: GenericTransaction): Transaction {
   return {
     family: "multiversx",
-    mode: "send",
+    // The legacy bridge accepts the generic mode names, its transaction type does not list them.
+    mode: gt.mode as Transaction["mode"],
     amount: gt.amount ?? new BigNumber(0),
     recipient: gt.recipient,
     useAllAmount: gt.useAllAmount ?? false,
     subAccountId: gt.subAccountId,
     fees: null,
-    // prepareTransaction overrides this (ESDT_TRANSFER for tokens); MIN for native.
+    // prepareTransaction overrides this for tokens and staking; MIN for native sends.
     gasLimit: MIN_GAS_LIMIT,
   };
 }
@@ -148,4 +149,10 @@ export async function getBridges(
     accountBridge: await getCoinFrameworkAccountBridge("multiversx", "local", customSigner),
     getAddress,
   };
+}
+
+export function toEvenHex(n: bigint): string {
+  const hex = n.toString(16);
+
+  return hex.length % 2 ? `0${hex}` : hex;
 }

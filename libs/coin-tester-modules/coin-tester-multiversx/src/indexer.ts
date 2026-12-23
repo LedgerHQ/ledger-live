@@ -4,8 +4,11 @@ import {
   SIMULATOR_URL,
   generateBlocks,
   generateBlocksUntilTxProcessed,
+  getRefusal,
   simulatorGet,
+  type TransactionLogs,
 } from "./chainSimulator";
+import { SERVICE_FEE, getDelegations, getTotalActiveStake, toBech32, toBigInt } from "./delegation";
 import { MULTIVERSX_API_URL, MULTIVERSX_DELEGATION_API_URL } from "./fixtures";
 
 /**
@@ -36,12 +39,45 @@ interface TrackedTx {
   esdtIdentifier?: string;
   /** Decoded ESDT amount (decimal string) for the token sub-account operation value. */
   tokenValue?: string;
+  stakingFunction?: string;
+  /** EGLD moved by the delegation contract, in the aggregator's `operations` shape. */
+  operations: ApiTransfer[];
 }
 
+interface ApiTransfer {
+  action: "transfer";
+  type: "egld";
+  sender: string;
+  receiver: string;
+  value: string;
+}
+
+interface ContractResult {
+  sender: string;
+  receiver: string;
+  value: string;
+  isRefund?: boolean;
+}
+
+const STAKING_FUNCTIONS = new Set([
+  "delegate",
+  "unDelegate",
+  "claimRewards",
+  "reDelegateRewards",
+  "withdraw",
+]);
+
 let trackedTxs: TrackedTx[] = [];
+let delegationContract: string | undefined;
 
 export function resetIndexer(): void {
   trackedTxs = [];
+  delegationContract = undefined;
+}
+
+/** Serve this contract on the delegation API, read live from the simulator. */
+export function setDelegationContract(contract: string): void {
+  delegationContract = contract;
 }
 
 // --- Gateway response shapes (subset we read) ---
@@ -68,6 +104,8 @@ interface GatewayTxResponse {
       fee?: string;
       data?: string;
       gasLimit?: number;
+      logs?: TransactionLogs;
+      smartContractResults?: ContractResult[];
     };
   };
 }
@@ -85,6 +123,48 @@ function decodeEsdtTransfer(dataBase64?: string): { identifier: string; value: s
   const identifier = Buffer.from(tokenHex, "hex").toString("utf8");
   const value = BigInt(`0x${amountHex}`).toString();
   return { identifier, value };
+}
+
+function decodeStakingFunction(dataBase64?: string): string | undefined {
+  if (!dataBase64) return undefined;
+
+  const [name] = Buffer.from(dataBase64, "base64").toString("utf8").split("@");
+
+  return STAKING_FUNCTIONS.has(name) ? name : undefined;
+}
+
+// The simulator reports claim and withdraw payouts as contract results, compounds only as an event.
+function getEgldTransfers(tx: {
+  smartContractResults?: ContractResult[];
+  logs?: TransactionLogs;
+}): ApiTransfer[] {
+  const results = (tx.smartContractResults ?? [])
+    .filter(result => !result.isRefund)
+    .map(({ sender, receiver, value }) => ({ sender, receiver, value: BigInt(value || "0") }));
+
+  const events = (tx.logs?.events ?? [])
+    .filter(event => event.identifier === "transferValueOnly")
+    .map(event => {
+      const [value, receiver] = event.topics;
+
+      return {
+        sender: event.address,
+        receiver: toBech32(receiver ?? ""),
+        value: toBigInt(value ?? ""),
+      };
+    });
+
+  return [...results, ...events]
+    .filter(transfer => transfer.value > 0n)
+    .map(transfer => {
+      return {
+        action: "transfer",
+        type: "egld",
+        sender: transfer.sender,
+        receiver: transfer.receiver,
+        value: transfer.value.toString(),
+      };
+    });
 }
 
 /** Fetch a processed transaction, advancing blocks (bounded) until it reaches a final status. */
@@ -111,6 +191,7 @@ async function trackBroadcastTx(txHash: string): Promise<void> {
   if (!tx) return;
 
   const esdt = decodeEsdtTransfer(tx.data);
+  const refusal = getRefusal(tx.logs);
 
   trackedTxs.push({
     txHash,
@@ -118,7 +199,7 @@ async function trackBroadcastTx(txHash: string): Promise<void> {
     receiver: tx.receiver,
     value: tx.value ?? "0",
     fee: tx.fee ?? "0",
-    status: tx.status ?? "success",
+    status: typeof refusal === "string" ? "fail" : (tx.status ?? "success"),
     round: tx.round ?? 0,
     miniBlockHash: tx.miniblockHash ?? "",
     timestamp: tx.timestamp,
@@ -127,6 +208,8 @@ async function trackBroadcastTx(txHash: string): Promise<void> {
     data: tx.data,
     esdtIdentifier: esdt?.identifier,
     tokenValue: esdt?.value,
+    stakingFunction: decodeStakingFunction(tx.data),
+    operations: getEgldTransfers(tx),
   });
 }
 
@@ -134,7 +217,7 @@ async function trackBroadcastTx(txHash: string): Promise<void> {
 function toApiTransaction(tx: TrackedTx): Record<string, unknown> {
   // For ESDT transfers the aggregator exposes a decoded `action`; the coin module's
   // operation mapper reads the transferred amount from `action.arguments.transfers`.
-  const action =
+  const esdtAction =
     tx.esdtIdentifier && tx.tokenValue
       ? {
           category: "esdt",
@@ -142,6 +225,12 @@ function toApiTransaction(tx: TrackedTx): Record<string, unknown> {
           arguments: { transfers: [{ token: tx.esdtIdentifier, value: tx.tokenValue }] },
         }
       : undefined;
+
+  const stakingAction = tx.stakingFunction
+    ? { category: "stake", name: tx.stakingFunction }
+    : undefined;
+
+  const action = esdtAction ?? stakingAction;
 
   return {
     txHash: tx.txHash,
@@ -158,6 +247,7 @@ function toApiTransaction(tx: TrackedTx): Record<string, unknown> {
     ...(tx.data ? { data: tx.data } : {}),
     ...(tx.tokenValue ? { tokenValue: tx.tokenValue } : {}),
     ...(action ? { action } : {}),
+    ...(tx.operations.length > 0 && { operations: tx.operations }),
   };
 }
 
@@ -303,11 +393,37 @@ export function initMswHandlers(): () => void {
       return HttpResponse.json({ data: { txHash } });
     }),
 
-    // --- Delegation API: no staking in this tester ---
-    http.get(`${MULTIVERSX_DELEGATION_API_URL}/providers`, () => HttpResponse.json([])),
-    http.get(`${MULTIVERSX_DELEGATION_API_URL}/accounts/:address/delegations`, () =>
-      HttpResponse.json([]),
-    ),
+    // --- Delegation API: the scenario's contract, read live from the simulator ---
+    http.get(`${MULTIVERSX_DELEGATION_API_URL}/providers`, async () => {
+      if (!delegationContract) return HttpResponse.json([]);
+
+      const totalActiveStake = await getTotalActiveStake(delegationContract);
+
+      return HttpResponse.json([
+        {
+          contract: delegationContract,
+          serviceFee: SERVICE_FEE.toString(),
+          totalActiveStake,
+          aprValue: 0,
+          identity: {
+            key: "coin-tester",
+            name: "Coin tester provider",
+            avatar: "",
+            description: "",
+            twitter: "",
+            url: "",
+          },
+        },
+      ]);
+    }),
+    http.get(`${MULTIVERSX_DELEGATION_API_URL}/accounts/:address/delegations`, async info => {
+      if (!delegationContract) return HttpResponse.json([]);
+
+      const address = String(info.params.address);
+      const delegations = await getDelegations(delegationContract, address);
+
+      return HttpResponse.json(delegations);
+    }),
   );
 
   server.listen({

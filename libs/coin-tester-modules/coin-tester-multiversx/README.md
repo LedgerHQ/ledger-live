@@ -42,11 +42,29 @@ Requires Docker. The coin module must be built first (`pnpm --filter coin-multiv
   `GenericTransaction` in `helpers.ts`; the generic-adapter path drives the Alpaca `createApi`
   through the generic coin framework. Both share one scenario and one local signer.
 - **Covered**:
-  - Both strategies: send native EGLD, send-max EGLD, send ESDT, send-all ESDT (tokens). No staking.
+  - Both strategies: send native EGLD, send-max EGLD, send ESDT, send-all ESDT (tokens).
+  - Both strategies: delegate, claim rewards, compound rewards, undelegate, withdraw (`multiversxStaking.ts`).
 - **ESDT funding**: `setup()` advances past the ESDT enable epoch, issues a fungible token from a
   throwaway account (to register it in the ESDT system contract), then credits the scenario account
   via `set-state pairs` (the `ELRONDesdt<id>` trie key with an `ESDigest` protobuf value) — so the
   account gets the token with no extra operation/EGLD change. See `esdt.ts`.
+
+### Staking
+
+What is real:
+
+- **Delegation contract**: `setup()` creates a staking provider through the delegation manager, then
+  merges a genesis validator into it, the same steps as the simulator's `examples/staking/staking.py`.
+  Delegate, undelegate, claim, compound and withdraw all run on that contract. See `delegation.ts`.
+- **Validators**: a provider may own at most 10% of them, so `docker-compose.yml` starts 10. With
+  fewer, the merge is refused and the contract never earns rewards.
+- **Rewards**: the merged validator earns them at each epoch end. Epochs are 20 blocks, so the
+  scenario advances epochs before claiming, compounding and withdrawing (unbond period: 3 epochs).
+
+What is faked, in `indexer.ts`, because the real services read Elasticsearch and the simulator has none:
+
+- **Delegation API** (`/providers`, `/accounts/:address/delegations`): served by MSW from live contract queries.
+- **History**: the staking `action` and the EGLD transfers (`operations`) of the tracked transactions.
 
 ### Required live-common wiring for the generic-adapter strategy
 

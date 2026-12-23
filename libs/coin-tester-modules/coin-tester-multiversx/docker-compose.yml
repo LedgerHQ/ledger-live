@@ -13,7 +13,11 @@ services:
     # intra-shard and settle in one block, keeping the scenario deterministic
     # (cross-shard settlement timing otherwise makes captured tx state flaky).
     # The entrypoint is `./chainsimulator`, so this is appended as a flag.
-    command: ["--num-of-shards", "1"]
+    #
+    # A provider may own at most 10% of the validators, so merging one into the staking
+    # scenario's delegation contract needs at least 10 of them.
+    command:
+      ["--num-of-shards", "1", "--num-validators-per-shard", "9", "--num-validators-meta", "1"]
     # `compose up --wait` blocks until this healthcheck reports `healthy`, so the
     # spawn helper needs no in-process readiness polling. Probing /network/config
     # is enough: it only answers once the node is primed.
