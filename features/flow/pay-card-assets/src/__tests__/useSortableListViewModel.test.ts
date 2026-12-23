@@ -118,6 +118,21 @@ describe("useSortableListViewModel", () => {
     expect(result.current.gridKey).toBe(0);
   });
 
+  it("keeps every dropped item pending until the first moved order reaches data", () => {
+    const { result, renderItem, onReorder, rerender } = renderViewModel();
+
+    act(() => result.current.onDragEnd({ key: "btc", fromIndex: 0, toIndex: 2 }));
+    act(() => result.current.onDragEnd({ key: "eth", fromIndex: 1, toIndex: 0 }));
+
+    expect(renderedInfo(result, renderItem, 0)).toMatchObject({ isMovePending: true });
+    expect(renderedInfo(result, renderItem, 1)).toMatchObject({ isMovePending: true });
+
+    rerender({ data: [rows[1], rows[2], rows[0]], keyExtractor, renderItem, onReorder });
+
+    expect(renderedInfo(result, renderItem, 0)).toMatchObject({ isMovePending: false });
+    expect(renderedInfo(result, renderItem, 2)).toMatchObject({ isMovePending: false });
+  });
+
   it("rebuilds the grid and clears the marks when the consumer refuses the move", () => {
     const { result, renderItem } = renderViewModel({ onReorder: () => false });
 
