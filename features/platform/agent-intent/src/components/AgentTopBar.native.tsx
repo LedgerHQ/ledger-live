@@ -50,18 +50,17 @@ export function AgentTopBarTitle({
       transform: barTitleTransform(collapse),
     };
   });
-  const slot = useAnimatedStyle(() => {
+  const slot = useAnimatedStyle(() => barMarkSlot(headerCollapse(scrollY.get())));
+  const mark = useAnimatedStyle(() => {
     const collapse = headerCollapse(scrollY.get());
     return {
-      ...barMarkSlot(collapse),
       opacity: emptyAtRest ? 1 : collapsedTitleOpacity(collapse),
+      transform: [{ scale: barMarkScale(collapse) }],
     };
   });
-  const mark = useAnimatedStyle(() => ({
-    transform: [{ scale: barMarkScale(headerCollapse(scrollY.get())) }],
-  }));
   return (
     <Animated.View
+      needsOffscreenAlphaCompositing
       testID="agent-intent-top-bar-title"
       style={[
         { flexDirection: "row", alignItems: "center", justifyContent: "center" },
@@ -75,7 +74,11 @@ export function AgentTopBarTitle({
         testID="agent-intent-top-bar-mark"
         style={[{ height: MARK_SIZE, alignItems: "center" }, slot]}
       >
-        <Animated.View style={[{ width: MARK_SIZE, height: MARK_SIZE }, mark]}>
+        <Animated.View
+          needsOffscreenAlphaCompositing
+          testID="agent-intent-top-bar-mark-image"
+          style={[{ width: MARK_SIZE, height: MARK_SIZE }, mark]}
+        >
           <AgentMark avatar={avatar} size={MARK_SIZE} />
         </Animated.View>
       </Animated.View>

@@ -1,5 +1,11 @@
 import React, { type ReactNode, useEffect, useRef, useState } from "react";
-import { Keyboard, Platform, View, type TextInput as NativeTextInput } from "react-native";
+import {
+  BackHandler,
+  Keyboard,
+  Platform,
+  View,
+  type TextInput as NativeTextInput,
+} from "react-native";
 import {
   Banner,
   BottomSheetHeader,
@@ -373,10 +379,22 @@ function AgentProfileSaveButton({
   );
 }
 
+function useCloseSheetOnAndroidBack(onClose: (() => void) | undefined) {
+  useEffect(() => {
+    if (!onClose) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      onClose();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [onClose]);
+}
+
 function AgentProfileEditSheet({
   sheet,
   isNameWrittenByAgent,
 }: Readonly<{ sheet: AgentProfileSheet | undefined; isNameWrittenByAgent: boolean }>) {
+  useCloseSheetOnAndroidBack(sheet?.onCancel);
   return (
     <QueuedBottomSheet
       isRequestingToBeOpened={sheet !== undefined}

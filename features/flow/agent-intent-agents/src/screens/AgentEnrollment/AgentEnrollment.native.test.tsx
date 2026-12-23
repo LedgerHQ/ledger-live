@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, screen, userEvent, waitFor, within } from "@testing-library/react-native";
-import { Keyboard } from "react-native";
+import { BackHandler, Keyboard } from "react-native";
 import { Refresh } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { http, HttpResponse } from "msw";
 import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
@@ -413,6 +413,41 @@ describe("AgentEnrollment (Native)", () => {
     expect(steps.saveProfile).toHaveBeenCalledWith({
       iconRef: expect.stringMatching(/^agent-mark:v1:\d+:\d+$/),
     });
+  });
+
+  it("should close only the edit sheet on Android's back button", async () => {
+    const newestFirstHandlers: (() => boolean | null | undefined)[] = [];
+    const addListener = jest
+      .spyOn(BackHandler, "addEventListener")
+      .mockImplementation((_event, handler) => {
+        const press = () => handler(undefined as never);
+        newestFirstHandlers.unshift(press);
+        const remove = () => newestFirstHandlers.splice(newestFirstHandlers.indexOf(press), 1);
+        return { remove } as unknown as ReturnType<typeof BackHandler.addEventListener>;
+      });
+    const pressBack = () => {
+      let isHandled = false;
+      act(() => {
+        isHandled = [...newestFirstHandlers].some(handler => handler() === true);
+      });
+      return isHandled;
+    };
+    try {
+      const user = userEvent.setup();
+      renderEnrollment({ steps: fakeSteps() });
+      await screen.findByTestId("agent-intent-enrollment-edit-name");
+      expect(pressBack()).toBe(false);
+      await user.press(screen.getByTestId("agent-intent-enrollment-edit-name"));
+      await user.type(screen.getByTestId("agent-intent-enrollment-profile-input"), " v2");
+
+      expect(pressBack()).toBe(true);
+
+      expect(screen.queryByTestId("agent-intent-enrollment-profile-input")).toBeNull();
+      expect(screen.getByText("Portfolio Bot")).toBeVisible();
+      expect(pressBack()).toBe(false);
+    } finally {
+      addListener.mockRestore();
+    }
   });
 
   it("should keep the approval disabled until enrollment is available", async () => {

@@ -111,11 +111,39 @@ describe("AgentAvatar (Native)", () => {
     );
   });
 
+  it("should fade the big image as one layer, so its overlapping circles don't show through", async () => {
+    await renderHero();
+
+    expect(screen.getByTestId("agent-intent-hero-image")).toHaveProp(
+      "needsOffscreenAlphaCompositing",
+      true,
+    );
+  });
+
+  it("should hold every circle of the turning big image in the layer it fades in", async () => {
+    await renderHero();
+
+    const { width, height, padding, margin } = StyleSheet.flatten(
+      screen.getByTestId("agent-intent-hero-image").props.style,
+    );
+    const circleReaches = AGENT_MARK_SHAPES.flat().map(
+      ([x, y]) => (Math.hypot(x - 24, y - 24) + 8) * (96 / 48),
+    );
+    expect(width / 2).toBeGreaterThan(Math.max(...circleReaches));
+    expect(height).toBe(width);
+    expect(width - 2 * padding).toBe(96);
+    expect(margin).toBe(-padding);
+  });
+
   it("should keep the place of the big image empty until the system says whether to reduce motion", async () => {
     render(<AgentHeroAvatar avatar={{ shape: 2, palette: 1 }} size={96} replayLabel="Replay" />);
 
     expect(screen.queryByTestId("agent-intent-avatar")).toBeNull();
-    expect(screen.getByTestId("agent-intent-hero-image")).toHaveStyle({ width: 96, height: 96 });
+    expect(screen.getByTestId("agent-intent-hero-image")).toHaveStyle({
+      width: 128,
+      height: 128,
+      margin: -16,
+    });
 
     await act(async () => {});
 

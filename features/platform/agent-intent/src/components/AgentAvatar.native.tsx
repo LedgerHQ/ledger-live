@@ -132,8 +132,15 @@ export function AgentHeroAvatar({
     />
   );
   const canReplay = avatar && reducedMotion === false;
+  const turnRoom = size / 6;
+  const layerSize = size + 2 * turnRoom;
   return (
-    <Animated.View style={[{ width: size, height: size }, fade]} testID="agent-intent-hero-image">
+    <Animated.View
+      // Android shows the circles' overlaps without this, and crops the layer to this view's box.
+      needsOffscreenAlphaCompositing
+      style={[{ width: layerSize, height: layerSize, padding: turnRoom, margin: -turnRoom }, fade]}
+      testID="agent-intent-hero-image"
+    >
       {canReplay ? (
         <Pressable
           accessibilityRole="button"
