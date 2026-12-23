@@ -398,7 +398,7 @@ describe("AgentEnrollment (Native)", () => {
     renderEnrollment();
 
     expect(await screen.findByTestId("agent-intent-enrollment-approve")).toBeDisabled();
-    expect(screen.getByText("Approving agents in Ledger Wallet is coming soon.")).toBeVisible();
+    expect(screen.queryByText(/coming soon|enrollment\.unavailable/)).toBeNull();
   });
 
   it("should leave without telling the agent when enrollment is not available", async () => {

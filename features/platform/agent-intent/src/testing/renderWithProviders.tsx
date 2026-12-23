@@ -156,7 +156,6 @@ const RESOURCES = {
           savingProfile: "Saving the agent profile…",
           reject: "Reject",
           rejecting: "Rejecting…",
-          unavailable: "Approving agents in Ledger Wallet is coming soon.",
           unreachable: {
             title: "Your agent isn't reachable",
             description: "Make sure its enroll command is still running, then approve again.",

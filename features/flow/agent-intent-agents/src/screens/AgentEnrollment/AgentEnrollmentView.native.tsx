@@ -552,15 +552,6 @@ function ReviewFooter({
   return (
     <Box lx={{ gap: "s16", paddingHorizontal: "s16", paddingVertical: "s24" }}>
       {problem ? <ProblemBanner problem={problem} onContinue={onContinue} /> : null}
-      {canApprove ? null : (
-        <Text
-          typography="body3"
-          lx={{ color: "muted", textAlign: "center" }}
-          testID="agent-intent-enrollment-unavailable"
-        >
-          {t("agentIntent.enrollment.unavailable")}
-        </Text>
-      )}
       <Button
         appearance="base"
         size="lg"
