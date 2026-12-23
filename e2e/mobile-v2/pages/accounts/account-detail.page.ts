@@ -44,6 +44,14 @@ export class AccountDetailPage {
     });
   }
 
+  async tapSend(currencyId: string) {
+    await step("Tap on send", async () => {
+      await this.heroAction("transfer").tap();
+      await this.transferDrawer.tapSend();
+      await this.transferDrawer.pickAsset(currencyId);
+    });
+  }
+
   async openSettings() {
     await step("Open account settings", async () => {
       await this.settingsButton.tap();
