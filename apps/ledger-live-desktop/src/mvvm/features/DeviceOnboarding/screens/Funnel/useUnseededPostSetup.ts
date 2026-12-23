@@ -70,6 +70,7 @@ export function useUnseededPostSetup({
   });
   const finish = useUnseededSuccessFinish({
     device,
+    seedPath: context?.seedPath ?? null,
     wasReadOnlyAtEntry,
     sawRecoverPitch: pastRecover,
     trackUnseededDone,

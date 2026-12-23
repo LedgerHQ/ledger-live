@@ -119,10 +119,12 @@ function renderFunnel(
 }
 
 function finishSetup(
-  seedPath: SeedPath,
+  seedPath: SeedPath | null,
   {
     applyExits = true,
     recover = false,
+    wasReadOnlyAtEntry = false,
+    hasBeenUpsoldRecover = false,
     detail = false,
     offerLedgerSync = false,
     connected = true,
@@ -143,15 +145,20 @@ function finishSetup(
     } as FakeRun["snapshot"],
   });
   const onDismissFunnel = jest.fn();
-  const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry: false });
+  const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry });
   const { rerender, store } = render(<DeviceOnboardingFunnel {...props} />, {
     initialState: {
       ...withFlagOverrides({
-        protectServicesDesktop: { enabled: recover },
+        protectServicesDesktop: { enabled: true },
+        recoverUpsellPostOnboarding: { enabled: true },
         recoverDetailedDrawerOnboarding: { enabled: detail },
         deviceOnboarding: { enabled: true, params: { recover, offerLedgerSync } },
       }),
-      settings: { hasCompletedOnboarding: false, hasBeenUpsoldRecover: false },
+      settings: {
+        hasCompletedOnboarding: false,
+        hasBeenUpsoldRecover,
+        onboardingUseCase: null,
+      },
     },
   });
   expect(screen.getByTestId("device-onboarding-setup")).toBeVisible();
@@ -445,6 +452,46 @@ describe("DeviceOnboardingFunnel", () => {
           expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
         ],
       ]);
+    });
+
+    it.each([
+      [SeedPath.NewSeed, "lld-onboarding-24"],
+      [SeedPath.RestorePhrase, "lld-restore-24"],
+      [SeedPath.RecoveryKey, "lld-restore-24"],
+      [SeedPath.Recover, "lld-onboarding-24"],
+      [null, "lld-onboarding-24"],
+    ] as const)(
+      "should open the Recover upsell after %s when in-flow Recover is off",
+      async (seedPath, source) => {
+        finishSetup(seedPath, {
+          recover: false,
+          wasReadOnlyAtEntry: true,
+          hasBeenUpsoldRecover: true,
+        });
+        expect(screen.queryByTestId(recoverNewSeedTestIds.screen)).toBeNull();
+        advancePhrase();
+        await act(async () => {
+          fireEvent.click(explore());
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(
+          expect.stringContaining(`?redirectTo=upsell&source=${source}&`),
+        );
+      },
+    );
+
+    it("should skip the final upsell after a restore when in-flow Recover is on", async () => {
+      const { store } = finishSetup(SeedPath.RestorePhrase, {
+        recover: true,
+        wasReadOnlyAtEntry: true,
+      });
+      advancePhrase();
+      await act(async () => {
+        fireEvent.click(explore());
+      });
+
+      expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
+      expect(mockNavigate).not.toHaveBeenCalledWith(expect.stringContaining("/recover/"));
     });
 
     it("should remember the Recover pitch when skipping it before new seed success", () => {

@@ -1,26 +1,30 @@
 import { useCallback, useRef, useState } from "react";
-import type { Device } from "@ledgerhq/live-common/hw/actions/types";
+import { SeedPath } from "@features/platform-device-onboarding";
 import { useDispatch } from "LLD/hooks/redux";
-import { setHasBeenUpsoldRecover } from "~/renderer/actions/settings";
+import { setHasBeenUpsoldRecover, setOnboardingUseCase } from "~/renderer/actions/settings";
+import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
+import type { UnseededSuccessProps } from "../components/Success/types";
 import { completeSeededOnboarding } from "../utils/completeSeededOnboarding";
 import { useCompletionLanding } from "./useCompletionLanding";
+import { useRecoverInOnboarding } from "./useRecoverInOnboarding";
 
-type Input = Readonly<{
-  device: Device | null;
-  wasReadOnlyAtEntry: boolean;
-  /** True once the user has seen the Recover pitch: the landing then offers no second upsell. */
-  sawRecoverPitch: boolean;
-  trackUnseededDone: () => void;
-}>;
+function recoverUpsellUseCase(seedPath: SeedPath | null): OnboardingUseCase {
+  return seedPath === SeedPath.RestorePhrase || seedPath === SeedPath.RecoveryKey
+    ? OnboardingUseCase.recoveryPhrase
+    : OnboardingUseCase.setupDevice;
+}
 
 /** The one way out of an unseeded funnel: the event, the completion, then the landing. */
 export function useUnseededSuccessFinish({
   device,
+  seedPath,
   wasReadOnlyAtEntry,
   sawRecoverPitch,
   trackUnseededDone,
-}: Input): () => void {
+}: UnseededSuccessProps): () => void {
   const dispatch = useDispatch();
+  const recoverInOnboarding = useRecoverInOnboarding();
+  const skipRecoverUpsell = sawRecoverPitch || (wasReadOnlyAtEntry && recoverInOnboarding);
   const finishedRef = useRef(false);
   const [hasCompleted, setHasCompleted] = useState(false);
 
@@ -36,7 +40,11 @@ export function useUnseededSuccessFinish({
       wasReadOnlyAtEntry,
       setsOnboardingUseCase: false,
     });
-    if (sawRecoverPitch) dispatch(setHasBeenUpsoldRecover(true));
+    if (skipRecoverUpsell) {
+      dispatch(setHasBeenUpsoldRecover(true));
+    } else if (wasReadOnlyAtEntry) {
+      dispatch(setOnboardingUseCase(recoverUpsellUseCase(seedPath)));
+    }
     setHasCompleted(true);
-  }, [device, dispatch, sawRecoverPitch, trackUnseededDone, wasReadOnlyAtEntry]);
+  }, [device, dispatch, seedPath, skipRecoverUpsell, trackUnseededDone, wasReadOnlyAtEntry]);
 }

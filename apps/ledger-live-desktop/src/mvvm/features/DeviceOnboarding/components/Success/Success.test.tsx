@@ -75,8 +75,13 @@ afterEach(() => {
 });
 
 function renderScreen(
-  { Screen, seedPath, onboardingUseCase }: (typeof screens)[number],
-  { wasReadOnlyAtEntry = true, sawRecoverPitch = false, recoverUpsellEnabled = false } = {},
+  { Screen, seedPath }: (typeof screens)[number],
+  {
+    wasReadOnlyAtEntry = true,
+    sawRecoverPitch = false,
+    recoverInOnboarding = false,
+    recoverUpsellEnabled = false,
+  } = {},
 ) {
   const funnel: UnseededFunnel = {
     props: unseededProps(DmkDeviceModelId.STAX, seedPath),
@@ -92,6 +97,7 @@ function renderScreen(
     return (
       <Screen
         device={stax}
+        seedPath={seedPath}
         wasReadOnlyAtEntry={wasReadOnlyAtEntry}
         sawRecoverPitch={sawRecoverPitch}
         trackUnseededDone={trackUnseededDone}
@@ -102,6 +108,7 @@ function renderScreen(
     userEventOptions: { advanceTimers: jest.advanceTimersByTime },
     initialState: {
       ...withFlagOverrides({
+        deviceOnboarding: { enabled: true, params: { recover: recoverInOnboarding } },
         recoverUpsellPostOnboarding: {
           enabled: recoverUpsellEnabled,
           params: { deviceIds: [DeviceModelId.stax] },
@@ -112,7 +119,7 @@ function renderScreen(
         lastOnboardedDevice: null,
         hasBeenUpsoldRecover: false,
         hasBeenRedirectedToPostOnboarding: true,
-        onboardingUseCase,
+        onboardingUseCase: null,
       },
     },
   });
@@ -139,7 +146,7 @@ describe.each(screens)("$name (desktop)", scenario => {
     expect(mockOpenPostOnboarding).not.toHaveBeenCalled();
   });
 
-  it("sends onboarding_done once, completes the onboarding and keeps the use case", async () => {
+  it("sends onboarding_done once, completes the onboarding and saves the use case", async () => {
     const { store, user, finishButton } = renderScreen(scenario);
 
     await user.click(finishButton);
@@ -200,7 +207,19 @@ describe.each(screens)("$name (desktop)", scenario => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it("offers Recover to an eligible user who did not see the pitch", async () => {
+  it("should open post-onboarding without an upsell when in-flow Recover is enabled even without a pitch", async () => {
+    const { user, finishButton } = renderScreen(scenario, {
+      recoverUpsellEnabled: true,
+      recoverInOnboarding: true,
+    });
+
+    await user.click(finishButton);
+
+    expect(mockOpenPostOnboarding).toHaveBeenCalledTimes(1);
+    expect(mockOpenRecover).not.toHaveBeenCalled();
+  });
+
+  it("offers Recover to an eligible user when in-flow Recover is disabled", async () => {
     const { store, user, finishButton } = renderScreen(scenario, { recoverUpsellEnabled: true });
 
     await user.click(finishButton);
