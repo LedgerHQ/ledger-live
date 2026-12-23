@@ -6,7 +6,10 @@ import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { track } from "@shared/analytics";
 import type { InitializationInput } from "LLD/components/DeviceIntentExecutor";
 import { CONNECTION_TYPES } from "~/renderer/analytics/hooks/variables";
-import { installLanguageIntentPlatformDefinition } from "./installLanguageIntent";
+import {
+  installLanguageIntentPlatformDefinition,
+  type InstallLanguageJobState,
+} from "./installLanguageIntent";
 import type {
   DeviceLanguageDialogProps,
   DeviceLanguageDialogStep,
@@ -60,6 +63,26 @@ export function useDeviceLanguageDialogViewModel({
     [device],
   );
 
+  const onJobStateChanged = useCallback(
+    (jobState: InstallLanguageJobState) => {
+      if (jobState.type === "error") onInstallError(jobState.error);
+    },
+    [onInstallError],
+  );
+
+  const createInstallIntent = useCallback(
+    () =>
+      createIntent(
+        installLanguageIntentPlatformDefinition,
+        { language },
+        { onResult: onInstalled, onJobStateChanged, onJobError: onInstallError },
+      ),
+    [language, onInstallError, onInstalled, onJobStateChanged],
+  );
+
+  const [intent, setIntent] = useState(createInstallIntent);
+  const onRetry = useCallback(() => setIntent(createInstallIntent()), [createInstallIntent]);
+
   const dmkModelId =
     device.modelId in ledgerToDmkDeviceIdMap
       ? ledgerToDmkDeviceIdMap[device.modelId as keyof typeof ledgerToDmkDeviceIdMap]
@@ -70,18 +93,11 @@ export function useDeviceLanguageDialogViewModel({
     [dmkModelId],
   );
 
-  const intent = useMemo(
-    () =>
-      createIntent(
-        installLanguageIntentPlatformDefinition,
-        { language },
-        { onResult: onInstalled, onJobError: onInstallError },
-      ),
-    [language, onInstallError, onInstalled],
-  );
-
   const closeLabel = t("common.close");
-  const extraProps = useMemo(() => ({ language, closeLabel }), [language, closeLabel]);
+  const extraProps = useMemo(
+    () => ({ language, closeLabel, onRetry }),
+    [language, closeLabel, onRetry],
+  );
 
   return {
     step,

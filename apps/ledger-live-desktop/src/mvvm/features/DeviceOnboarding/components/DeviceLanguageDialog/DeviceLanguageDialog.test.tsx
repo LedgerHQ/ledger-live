@@ -100,12 +100,12 @@ describe("DeviceLanguageDialog", () => {
 
     const lastCall = mockDeviceIntentExecutor.mock.calls.at(-1)?.[0] as {
       intent: {
-        onResult?: (result: { installed: true }) => void;
-        onJobError?: (error: unknown) => void;
+        onResult?: (result: undefined) => void;
+        onJobStateChanged?: (state: { type: "error"; error: Error }) => void;
       };
     };
 
-    lastCall.intent.onResult?.({ installed: true });
+    lastCall.intent.onResult?.(undefined);
     expect(track).toHaveBeenCalledWith("Page SyncOnboarding LanguageInstalled", {
       selectedLanguage: "french",
     });
@@ -113,7 +113,10 @@ describe("DeviceLanguageDialog", () => {
     const refusedError = Object.assign(new Error("refused"), {
       name: "LanguageInstallRefusedOnDevice",
     });
-    lastCall.intent.onJobError?.(refusedError);
+    lastCall.intent.onJobStateChanged?.({ type: "error", error: refusedError });
+    expect(track).toHaveBeenCalledWith("Page SyncOnboarding LanguageInstallError", {
+      error: refusedError,
+    });
     expect(track).toHaveBeenCalledWith("User refused languageInstall on device", {
       deviceType: DeviceModelId.stax,
       connectionType: "USB",

@@ -18,12 +18,14 @@ import { Check, InformationFill } from "@ledgerhq/lumen-ui-react/symbols";
 import { InfoState } from "@shared/ui-info-state";
 import { useTranslation } from "react-i18next";
 import { DeviceBlocker } from "~/renderer/components/DeviceAction/DeviceBlocker";
+import TranslatedError from "~/renderer/components/TranslatedError";
 
 export type InstallLanguageJobState =
   | { type: "loading" }
   | { type: "device-permission-requested" }
   | { type: "progress"; progress: number }
-  | { type: "installed" };
+  | { type: "installed" }
+  | { type: "error"; error: Error };
 
 export type InstallLanguageIntentInput = Readonly<{
   language: Language;
@@ -32,14 +34,15 @@ export type InstallLanguageIntentInput = Readonly<{
 export type InstallLanguageIntentExtraProps = Readonly<{
   language: Language;
   closeLabel: string;
-}>;
-
-export type InstallLanguageIntentResult = Readonly<{
-  installed: true;
+  onRetry: () => void;
 }>;
 
 async function uninstallAllLanguages(transport: Transport) {
   await transport.send(0xe0, 0x33, 0xff, 0x00, undefined, [0x9000, 0x5501]);
+}
+
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
 }
 
 export const installLanguageJob: Job<InstallLanguageJobState, InstallLanguageIntentInput> = ({
@@ -49,6 +52,12 @@ export const installLanguageJob: Job<InstallLanguageJobState, InstallLanguageInt
 }) =>
   new Observable<InstallLanguageJobState>(subscriber => {
     let cancelled = false;
+    const emitError = (error: unknown) => {
+      if (cancelled) return;
+      subscriber.next({ type: "error", error: toError(error) });
+      subscriber.complete();
+    };
+
     subscriber.next({ type: "loading" });
 
     const run = async () => {
@@ -75,7 +84,7 @@ export const installLanguageJob: Job<InstallLanguageJobState, InstallLanguageInt
         (pack: LanguagePackage) => pack.language === input.language,
       );
       if (!packs.length) {
-        subscriber.error(new LanguageNotFound(input.language));
+        emitError(new LanguageNotFound(input.language));
         return;
       }
 
@@ -102,15 +111,15 @@ export const installLanguageJob: Job<InstallLanguageJobState, InstallLanguageInt
         const statusStr = status.toString(16);
 
         if (status === StatusCodes.USER_REFUSED_ON_DEVICE) {
-          subscriber.error(new LanguageInstallRefusedOnDevice(statusStr));
+          emitError(new LanguageInstallRefusedOnDevice(statusStr));
           return;
         }
         if (status === StatusCodes.NOT_ENOUGH_SPACE) {
-          subscriber.error(new ManagerNotEnoughSpaceError());
+          emitError(new ManagerNotEnoughSpaceError());
           return;
         }
         if (status !== StatusCodes.OK) {
-          subscriber.error(new TransportError("Unexpected device response", statusStr));
+          emitError(new TransportError("Unexpected device response", statusStr));
           return;
         }
 
@@ -122,16 +131,14 @@ export const installLanguageJob: Job<InstallLanguageJobState, InstallLanguageInt
       subscriber.complete();
     };
 
-    run().catch(error => {
-      if (!cancelled) subscriber.error(error);
-    });
+    run().catch(emitError);
 
     return () => {
       cancelled = true;
     };
   });
 
-function InstallLanguageIntentComponent({
+export function InstallLanguageIntentComponent({
   jobState,
   extraProps,
   onClose,
@@ -178,6 +185,26 @@ function InstallLanguageIntentComponent({
           description={`${percent}%`}
         />
       </>
+    );
+  }
+
+  if (jobState.type === "error") {
+    return (
+      <InfoState
+        preset="error"
+        size="hug"
+        title={<TranslatedError error={jobState.error} field="title" />}
+        description={<TranslatedError error={jobState.error} field="description" />}
+        primaryCta={{
+          label: t("common.retry"),
+          onPress: extraProps.onRetry,
+        }}
+        secondaryCta={{
+          label: extraProps.closeLabel,
+          onPress: onClose,
+        }}
+        testID="device-onboarding-language-error"
+      />
     );
   }
 
