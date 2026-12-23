@@ -12,15 +12,13 @@ export const recoverHandler: DeeplinkHandler<"recover"> = (route, context) => {
   const appId = path || recoverAppId || "";
   const targetPath = `/recover/${appId}`;
   if (targetPath !== currentPathname) return navigate(targetPath, undefined, search);
-
   const previous = recoverState(currentLocationState);
   if (search !== currentSearch) {
-    if (previous.restoreDeviceModelId && previous.deviceId) {
+    if (previous.deviceOnboardingLocation || (previous.restoreDeviceModelId && previous.deviceId)) {
       return navigate(targetPath, previous, search, { replace: true });
     }
     return navigate(targetPath, undefined, search);
   }
-
   navigate(targetPath, { ...previous, recoverDeeplinkAt: String(Date.now()) }, search);
 };
 

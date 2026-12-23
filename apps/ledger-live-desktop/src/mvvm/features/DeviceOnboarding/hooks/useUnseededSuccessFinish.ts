@@ -18,10 +18,11 @@ function recoverUpsellUseCase(seedPath: SeedPath | null): OnboardingUseCase {
 export function useUnseededSuccessFinish({
   device,
   seedPath,
+  deviceSaved = false,
   wasReadOnlyAtEntry,
   sawRecoverPitch,
   trackUnseededDone,
-}: UnseededSuccessProps): () => void {
+}: UnseededSuccessProps & { deviceSaved?: boolean }): () => void {
   const dispatch = useDispatch();
   const recoverInOnboarding = useRecoverInOnboarding();
   const skipRecoverUpsell =
@@ -36,17 +37,27 @@ export function useUnseededSuccessFinish({
     if (finishedRef.current) return;
     finishedRef.current = true;
     trackUnseededDone();
-    completeSeededOnboarding({
-      dispatch,
-      device,
-      wasReadOnlyAtEntry,
-      setsOnboardingUseCase: false,
-    });
-    if (skipRecoverUpsell) {
-      dispatch(setHasBeenUpsoldRecover(true));
-    } else if (wasReadOnlyAtEntry) {
-      dispatch(setOnboardingUseCase(recoverUpsellUseCase(seedPath)));
+    if (!deviceSaved) {
+      completeSeededOnboarding({
+        dispatch,
+        device,
+        wasReadOnlyAtEntry,
+        setsOnboardingUseCase: false,
+      });
+      if (skipRecoverUpsell) {
+        dispatch(setHasBeenUpsoldRecover(true));
+      } else if (wasReadOnlyAtEntry) {
+        dispatch(setOnboardingUseCase(recoverUpsellUseCase(seedPath)));
+      }
     }
     setHasCompleted(true);
-  }, [device, dispatch, seedPath, skipRecoverUpsell, trackUnseededDone, wasReadOnlyAtEntry]);
+  }, [
+    device,
+    deviceSaved,
+    dispatch,
+    seedPath,
+    skipRecoverUpsell,
+    trackUnseededDone,
+    wasReadOnlyAtEntry,
+  ]);
 }
