@@ -41,7 +41,7 @@ export function runSendValidAddressTest(options: RunSendValidAddressTestOptions)
         throw new Error("Recipient address is not set");
       }
 
-      await pages.send.navigateToSendScreen(accountToDebit);
+      await pages.account.navigateToSendScreen(accountToDebit);
       await pages.send.setRecipient({ address: recipientAddress, memoTag: transaction.memoTag });
       await pages.send.expectSendRecipientSuccess();
       await pages.send.recipientContinue(transaction.memoTag);

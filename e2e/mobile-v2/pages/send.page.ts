@@ -1,6 +1,4 @@
 import { byId } from "@e2e-mobile/components/ElementHandle";
-import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
-import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { step } from "@wdio/allure-reporter";
 
 type SetRecipientOptions = {
@@ -9,7 +7,6 @@ type SetRecipientOptions = {
 };
 
 export class SendPage {
-  private readonly account = new AccountPage();
   private readonly recipientInput = byId("recipient-input");
   private readonly recipientError = byId("send-recipient-error");
   private readonly recipientContinueEnabledButton = byId("enabled-recipient-continue-button");
@@ -23,18 +20,10 @@ export class SendPage {
   private readonly summaryRecipient = byId("send-summary-recipient");
   private readonly summaryMemoTag = byId("summary-memo-tag");
 
-  async navigateToSendScreen(accountToDebit: Account) {
-    await step("Navigate to send screen", async () => {
-      await this.account.openViaDeeplink();
-      await this.account.goToAccountByName(accountToDebit.accountName);
-      await this.account.tapSendOf(accountToDebit);
-      await this.recipientInput.waitVisible();
-    });
-  }
-
   async setRecipient(options: SetRecipientOptions) {
     const { address, memoTag } = options;
     await step("Set recipient address and optional memo tag", async () => {
+      await this.recipientInput.waitVisible();
       await this.recipientInput.replaceText(address);
       if (memoTag && memoTag !== "noTag") {
         await this.memoTagInput.replaceText(memoTag);

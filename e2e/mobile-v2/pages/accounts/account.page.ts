@@ -70,11 +70,20 @@ export class AccountPage {
     });
   }
 
+  async navigateToSendScreen(account: Account) {
+    const mainAccount = account.parentAccount ?? account;
+    await step(`Open Send for ${account.accountName}`, async () => {
+      await this.openViaDeeplink();
+      await this.goToAccountByName(mainAccount.accountName);
+      await this.tapSendOf(account);
+    });
+  }
+
   async tapSendOf(account: Account) {
     await step(`Tap on send for ${account.accountName}`, async () => {
       const mainAccount = account.parentAccount ?? account;
       if (isFeatureEnabledForCurrency("accountDetail", mainAccount.currency.id)) {
-        await this.accountDetail.tapSend(account.parentAccount ? account.currency.id : undefined);
+        await this.accountDetail.tapSend(account.currency.id);
         return;
       }
       if (account.parentAccount) {

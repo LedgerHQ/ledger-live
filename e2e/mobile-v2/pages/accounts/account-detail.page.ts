@@ -1,6 +1,7 @@
 import { byId } from "@e2e-mobile/components/ElementHandle";
 import { step } from "@wdio/allure-reporter";
 import { TransferDrawer } from "@e2e-mobile/pages/transfer.drawer";
+import { NewSendFlowPage } from "@e2e-mobile/pages/new-send-flow.page";
 
 /** The account screen shown when the `accountDetail` flag is on. */
 export class AccountDetailPage {
@@ -15,6 +16,7 @@ export class AccountDetailPage {
   private readonly removeAccountRow = byId("account-settings-remove-account");
   private readonly removeConfirmButton = byId("account-settings-remove-confirm");
   private readonly transferDrawer = new TransferDrawer();
+  private readonly newSend = new NewSendFlowPage();
   private readonly heroAction = (action: string) => byId(`account-detail-hero-actions-${action}`);
 
   async expectBalanceVisible() {
@@ -44,12 +46,20 @@ export class AccountDetailPage {
     });
   }
 
-  async tapSend(assetIdToPick?: string) {
+  async tapSend(currencyId: string) {
     await step("Tap on send", async () => {
       await this.heroAction("transfer").tap();
       await this.transferDrawer.tapSend();
-      if (assetIdToPick) {
-        await this.transferDrawer.pickAsset(assetIdToPick);
+      const destination = await driver.waitUntil(
+        async () => {
+          if (await this.transferDrawer.isAssetPickerVisible()) return "asset-picker";
+          if (await this.newSend.isFirstStepVisible()) return "send";
+          return false;
+        },
+        { timeoutMsg: "Send opened neither the asset picker nor the first Send screen" },
+      );
+      if (destination === "asset-picker") {
+        await this.transferDrawer.pickAsset(currencyId);
       }
     });
   }

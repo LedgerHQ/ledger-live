@@ -37,11 +37,10 @@ export function runNewSendFlowTokenTest(options: NewSendFlowTokenTestOptions) {
       await addTmsLinks(tmsLinks);
       await addTestTags(tags);
 
-      const { parentAccount } = accountToDebit;
-      if (!parentAccount) {
+      if (!accountToDebit.parentAccount) {
         throw new Error(`${accountToDebit.accountName} has no parent account`);
       }
-      await pages.newSend.navigateToTokenSendScreen(parentAccount.accountName, accountToDebit);
+      await pages.account.navigateToSendScreen(accountToDebit);
       await pages.newSend.setRecipientAndContinueNewFlow({
         address: accountToCredit.address,
         memoTag: transaction.memoTag,

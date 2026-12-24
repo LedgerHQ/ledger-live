@@ -1,6 +1,4 @@
 import { byId } from "@e2e-mobile/components/ElementHandle";
-import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
-import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { step } from "@wdio/allure-reporter";
 
 type SetRecipientAndContinueOptions = {
@@ -9,7 +7,7 @@ type SetRecipientAndContinueOptions = {
 };
 
 export class NewSendFlowPage {
-  private readonly account = new AccountPage();
+  private readonly balanceTypeScreen = byId("balance-type-screen");
   private readonly recipientInput = byId("recipient-input");
   private readonly addressConfirm = byId("new-send-flow-address-confirm");
   private readonly memoInput = byId("send-memo-input");
@@ -22,19 +20,15 @@ export class NewSendFlowPage {
   private readonly signaturePrompt = byId("send-signature-prompt");
   private readonly successViewTransaction = byId("send-confirmation-success-view-transaction");
 
-  async navigateToTokenSendScreen(parentAccountName: string, tokenAccount: Account) {
-    await step("Navigate to token send screen", async () => {
-      await this.account.openViaDeeplink();
-      await this.account.goToAccountByName(parentAccountName);
-      await this.account.tapSendOf(tokenAccount);
-      await this.recipientInput.waitVisible();
-    });
+  async isFirstStepVisible() {
+    return (await this.recipientInput.isVisible()) || (await this.balanceTypeScreen.isVisible());
   }
 
   async setRecipientAndContinueNewFlow(options: SetRecipientAndContinueOptions) {
     const { address, memoTag } = options;
     await step(`Fill recipient address and continue: ${address}`, async () => {
       if (!address) throw new Error("Recipient address is not set");
+      await this.recipientInput.waitVisible();
       await this.recipientInput.replaceText(address);
 
       if (memoTag && memoTag !== "noTag") {
