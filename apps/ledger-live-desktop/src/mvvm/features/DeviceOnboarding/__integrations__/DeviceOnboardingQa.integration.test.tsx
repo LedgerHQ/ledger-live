@@ -1,6 +1,9 @@
 import React from "react";
 import { NEVER } from "rxjs";
 import {
+  AlreadySendingApduError,
+  ApduResponse,
+  CloseAppCommand,
   CommandResultFactory,
   DeviceModelId as DmkDeviceModelId,
   GetAppAndVersionCommand,
@@ -176,7 +179,7 @@ describe("DeviceOnboardingQa", () => {
     expect(screen.getByTestId("device-onboarding-qa-read-only")).toHaveTextContent(
       "Read-only: yes",
     );
-    expect(screen.getByText(t("deviceOnboarding.connection.connecting"))).toBeVisible();
+    expect(screen.queryByText(t("deviceOnboarding.connection.connecting"))).toBeNull();
   });
 
   it("should mount the funnel host when a device was already onboarded", async () => {
@@ -191,6 +194,57 @@ describe("DeviceOnboardingQa", () => {
     await user.click(screen.getByRole("button", { name: copy.connect }));
 
     expect(await screen.findByTestId("device-onboarding-flow-host")).toBeVisible();
+  });
+
+  it("should keep the Stax flow open on 0x6901 until the device answers", async () => {
+    connectMockSeededDevice("stax-session");
+    mockDmk.getConnectedDevice.mockReturnValueOnce({
+      id: "stax-1",
+      name: "Ledger Stax",
+      modelId: DmkDeviceModelId.STAX,
+      sessionId: "stax-session",
+      transport: "web-hid",
+    });
+    const pending = new GetAppAndVersionCommand().parseResponse(
+      new ApduResponse({ data: new Uint8Array(), statusCode: Uint8Array.of(0x69, 0x01) }),
+    );
+    mockDmk.sendCommand
+      .mockClear()
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValueOnce(CommandResultFactory({ data: { name: "Bitcoin", version: "1.0.0" } }));
+    const { user } = renderQa({
+      initialState: withFlagOverrides({
+        deviceOnboarding: { params: { connectSeededDevice: true } },
+      }),
+    });
+
+    await user.click(screen.getByRole("button", { name: copy.connect }));
+
+    expect(await screen.findByLabelText("Continue on your Ledger Stax")).toBeVisible();
+    expect(screen.queryByText(t("deviceOnboarding.connection.connecting"))).toBeNull();
+    expect(mockDmk.sendCommand).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("device-onboarding-unlock-sheet")).toBeNull();
+    expect(
+      await screen.findByTestId("device-onboarding-checks", {}, { timeout: 3000 }),
+    ).toBeVisible();
+    expect(screen.queryByLabelText("Continue on your Ledger Stax")).toBeNull();
+    expect(mockDmk.sendCommand).toHaveBeenCalledWith(
+      expect.objectContaining({ command: expect.any(CloseAppCommand) }),
+    );
+  });
+
+  it("should exit onboarding immediately when the user closes the busy device dialog", async () => {
+    connectMockSeededDevice("busy-session");
+    mockDmk.sendCommand.mockRejectedValueOnce(new AlreadySendingApduError());
+    const { user } = renderQa();
+    await user.click(screen.getByRole("button", { name: copy.connect }));
+    const dialog = await screen.findByLabelText("Continue on your Ledger Nano X");
+
+    await user.click(within(dialog).getByRole("button", { name: /close/i }));
+
+    expect(screen.queryByTestId("device-onboarding-flow-host")).toBeNull();
+    expect(screen.getByRole("button", { name: copy.connect })).toBeVisible();
+    expect(screen.getByTestId("device-onboarding-qa-exit")).toHaveTextContent("Reason: userQuit");
   });
 
   it("should return to the QA panel when the funnel is closed before a device connects", async () => {

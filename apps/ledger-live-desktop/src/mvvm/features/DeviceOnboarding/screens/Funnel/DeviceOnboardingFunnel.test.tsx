@@ -1762,18 +1762,29 @@ describe("DeviceOnboardingFunnel", () => {
   });
 
   describe("first connection and unhandled errors", () => {
-    it("should stay on Connecting instead of flashing Synchronizing on the first connection", () => {
+    it("should keep the initial connection free of text until the device is identified", () => {
       const { rerenderWith } = renderFunnel(fakeRun({ state: null, liveDevice: null }));
 
-      expect(screen.getByText("Connecting to your device")).toBeVisible();
+      expect(screen.queryByRole("heading")).toBeNull();
+      expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
 
       rerenderWith(fakeRun({ state: "readingState", liveDevice: nanoX }));
-      expect(screen.getByText("Connecting to your device")).toBeVisible();
+      expect(screen.queryByRole("heading")).toBeNull();
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
 
       rerenderWith(fakeRun({ state: "routing", liveDevice: nanoX }));
-      expect(screen.getByText("Connecting to your device")).toBeVisible();
+      expect(screen.queryByRole("heading")).toBeNull();
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should show only the device dialog over the blank connection screen", () => {
+      const { rerenderWith } = renderFunnel(fakeRun());
+
+      rerenderWith(fakeRun({ state: "deviceBusy" }));
+
+      expect(screen.getByLabelText("Continue on your Ledger Nano X")).toBeVisible();
+      expect(screen.queryByText("Connecting to your device")).toBeNull();
+      expect(screen.queryByTestId("device-onboarding-flow-close")).toBeNull();
     });
 
     it("should show Failed with Retry when an unhandled error occurs after the device is known", () => {
