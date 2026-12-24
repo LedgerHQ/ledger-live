@@ -540,7 +540,7 @@ export const expectedCurrencyList = [
   {
     type: "CryptoCurrency",
     id: "polygon",
-    ticker: "POL",
+    ticker: "MATIC",
     name: "Polygon",
     family: "ethereum",
     color: "#6d29de",
@@ -549,7 +549,7 @@ export const expectedCurrencyList = [
   {
     type: "CryptoCurrency",
     id: "polygon_amoy",
-    ticker: "POL",
+    ticker: "MATIC",
     name: "Polygon Amoy",
     family: "ethereum",
     color: "#6d29de",
