@@ -9,6 +9,6 @@ There is no `@domain/entity-portfolio`. Nothing stores this data yet, so the res
 
 ## Ids
 
-- `portfolioId` is the redacted `PortfolioId` of `@domain/entity-client-identity`, unwrapped only in [`src/api.ts`](./src/api.ts) to build the URL. Its cache key reads `[PortfolioId:REDACTED]`, so portfolios share one cache entry per endpoint and query. An install has one portfolio. Force a refetch when the store reads others, as the account-portfolio devtool does with a typed id, and never overlap two: even a forced read joins the one in flight and returns its portfolio.
+- `portfolioId` is the redacted `PortfolioId` of `@domain/entity-client-identity`, unwrapped only in [`src/api.ts`](./src/api.ts). Cache keys hold `[PortfolioId:REDACTED]` and a number given to each portfolio on first use, kept in memory only, so two portfolios never share a cache entry nor a request in flight. A new query taking a `portfolioId` sets `serializeQueryArgs: serializePortfolioArgs`.
 - The `Portfolio` payload is kept as the service sent it, its `id` included.
 - `PortfolioAccountId` is the service's account id, distinct from `AccountId` and `AccountUUID`. `PortfolioRegistrationId` names a registration to remove.

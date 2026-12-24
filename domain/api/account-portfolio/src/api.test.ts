@@ -3,6 +3,7 @@ import { PortfolioId } from "@domain/entity-client-identity";
 import { portfolioApi, portfolioApiExtra } from "@shared/api-services";
 import { accountPortfolioApi } from "./api";
 import { PortfolioAccountIdSchema } from "./schema";
+import type { PortfolioReadParams } from "./types";
 
 const portfolioId = PortfolioId.fromString("p1");
 const account = PortfolioAccountIdSchema.parse("acc-1");
@@ -29,6 +30,9 @@ describe("accountPortfolioApi", () => {
           thunk: { extraArgument: portfolioApiExtra({ portfolioServiceUrl: url }) },
         }).concat(portfolioApi.middleware, ...extraMiddleware),
     });
+
+  const cacheKeysOf = (store: ReturnType<typeof makeStore>) =>
+    Object.keys(store.getState()[portfolioApi.reducerPath].queries);
 
   const respond = (body: unknown) => {
     fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -161,8 +165,10 @@ describe("accountPortfolioApi", () => {
 
       const [request] = fetchSpy.mock.calls[0];
       expect(new URL(request.url).pathname).toBe(`/v1/portfolio/${rawId}/balance`);
-      expect(Object.keys(store.getState()[portfolioApi.reducerPath].queries)).toEqual([
-        'getBalance({"portfolioId":"[PortfolioId:REDACTED]"})',
+      expect(cacheKeysOf(store)).toEqual([
+        expect.stringMatching(
+          /^getBalance\(\{"portfolioId":"\[PortfolioId:REDACTED\]","portfolioNumber":\d+\}\)$/,
+        ),
       ]);
       expect(JSON.stringify(store.getState())).not.toContain(rawId);
       expect(args).not.toHaveLength(0);
@@ -183,30 +189,85 @@ describe("accountPortfolioApi", () => {
       expect(args).not.toHaveLength(0);
       expect(JSON.stringify(args)).not.toContain(rawId);
     });
+  });
 
-    it("reads another portfolio from the service when the caller forces a refetch", async () => {
+  describe("cache entries", () => {
+    const FORCED = { forceRefetch: true, subscribe: false } as const;
+    const { getPortfolio, getBalance, getBalanceHistory, getUpdates } =
+      accountPortfolioApi.endpoints;
+
+    const answerWith = (bodyOf: (pathname: string) => unknown) => {
       fetchSpy = jest
         .spyOn(globalThis, "fetch")
-        .mockImplementation(async () => Response.json({ items: [] }));
-      const { store } = makeRecordingStore();
+        .mockImplementation(async input =>
+          Response.json(bodyOf(new URL(new Request(input).url).pathname)),
+        );
+    };
+
+    it("answers concurrent reads of two portfolios each with its own", async () => {
+      answerWith(pathname => ({ id: `answer to ${pathname}` }));
+      const store = makeStore();
       const read = (id: string) =>
         store
-          .dispatch(
-            accountPortfolioApi.endpoints.getBalance.initiate(
-              { portfolioId: PortfolioId.fromString(id) },
-              { forceRefetch: true, subscribe: false },
-            ),
-          )
+          .dispatch(getPortfolio.initiate({ portfolioId: PortfolioId.fromString(id) }, FORCED))
           .unwrap();
 
-      await read("first");
-      await read("second");
+      const portfolios = await Promise.all([read("first"), read("second")]);
 
-      expect(fetchSpy.mock.calls.map(([request]) => new URL(request.url).pathname)).toEqual([
-        "/v1/portfolio/first/balance",
-        "/v1/portfolio/second/balance",
+      expect(portfolios.map(({ id }) => id)).toEqual([
+        "answer to /v1/portfolio/first",
+        "answer to /v1/portfolio/second",
       ]);
-      expect(Object.keys(store.getState()[portfolioApi.reducerPath].queries)).toHaveLength(1);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it("shares one entry between two instances of the same id", async () => {
+      answerWith(() => ({ id: "service-id" }));
+      const store = makeStore();
+      const read = () =>
+        store
+          .dispatch(getPortfolio.initiate({ portfolioId: PortfolioId.fromString("same") }))
+          .unwrap();
+
+      await read();
+      await read();
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(cacheKeysOf(store)).toHaveLength(1);
+    });
+
+    type Store = ReturnType<typeof makeStore>;
+
+    it.each([
+      [
+        "getBalance",
+        (store: Store, params: PortfolioReadParams) =>
+          store.dispatch(getBalance.initiate(params, FORCED)),
+      ],
+      [
+        "getBalanceHistory",
+        (store: Store, params: PortfolioReadParams) =>
+          store.dispatch(getBalanceHistory.initiate(params, FORCED)),
+      ],
+      [
+        "getUpdates",
+        (store: Store, params: PortfolioReadParams) =>
+          store.dispatch(getUpdates.initiate(params, FORCED)),
+      ],
+    ])("keeps the portfolios and the other arguments of %s apart", async (_, read) => {
+      answerWith(() => ({ items: [] }));
+      const store = makeStore();
+      const first = PortfolioId.fromString("first");
+      const second = PortfolioId.fromString("second");
+
+      await Promise.all([
+        read(store, { portfolioId: first }),
+        read(store, { portfolioId: second }),
+        read(store, { portfolioId: first, account }),
+      ]);
+
+      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      expect(cacheKeysOf(store)).toHaveLength(3);
     });
   });
 

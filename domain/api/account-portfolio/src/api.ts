@@ -35,6 +35,24 @@ function portfolioUrl(portfolioId: PortfolioId): string {
   return `/v1/portfolio/${encodeURIComponent(portfolioId.exportPortfolioIdForPortfolioService())}`;
 }
 
+const portfolioNumbers = new Map<string, number>();
+
+function portfolioNumberOf(portfolioId: PortfolioId): number {
+  const id = portfolioId.exportPortfolioIdForPortfolioService();
+  const portfolioNumber = portfolioNumbers.get(id) ?? portfolioNumbers.size + 1;
+  portfolioNumbers.set(id, portfolioNumber);
+  return portfolioNumber;
+}
+
+/** `PortfolioId` serializes to a constant: the number is what tells two portfolios apart in a key. */
+function serializePortfolioArgs<Params extends PortfolioParams>({
+  queryArgs,
+}: {
+  queryArgs: Params;
+}) {
+  return { ...queryArgs, portfolioNumber: portfolioNumberOf(queryArgs.portfolioId) };
+}
+
 function queryWithoutPortfolioId({ portfolioId: _, ...query }: PortfolioReadParams) {
   return query;
 }
@@ -86,6 +104,7 @@ export const accountPortfolioApi = portfolioApi
         queryFn: validatedQuery(PortfolioSchema, ({ portfolioId }: PortfolioParams) =>
           portfolioUrl(portfolioId),
         ),
+        serializeQueryArgs: serializePortfolioArgs,
         providesTags: ["Portfolio"],
       }),
 
@@ -138,6 +157,7 @@ export const accountPortfolioApi = portfolioApi
           url: `${portfolioUrl(params.portfolioId)}/updates`,
           params: queryWithoutPortfolioId(params),
         })),
+        serializeQueryArgs: serializePortfolioArgs,
         providesTags: ["PortfolioUpdates"],
       }),
 
@@ -146,6 +166,7 @@ export const accountPortfolioApi = portfolioApi
           url: `${portfolioUrl(params.portfolioId)}/balance/history`,
           params: queryWithoutPortfolioId(params),
         })),
+        serializeQueryArgs: serializePortfolioArgs,
         providesTags: ["PortfolioBalance"],
       }),
 
@@ -154,6 +175,7 @@ export const accountPortfolioApi = portfolioApi
           url: `${portfolioUrl(params.portfolioId)}/balance`,
           params: queryWithoutPortfolioId(params),
         })),
+        serializeQueryArgs: serializePortfolioArgs,
         providesTags: ["PortfolioBalance"],
       }),
     }),
