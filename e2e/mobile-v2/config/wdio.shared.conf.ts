@@ -14,6 +14,7 @@ import {
 } from "@e2e-mobile/utils/AppiumDrivers";
 
 import { AllureReportingService } from "@e2e-mobile/services/AllureReportingService";
+import { StallWatchdogService } from "@e2e-mobile/services/StallWatchdogService";
 
 import type { ActiveAppInfo } from "webdriverio";
 
@@ -139,6 +140,7 @@ export const baseConfig: WebdriverIO.Config = {
         },
       },
     ]),
+    [StallWatchdogService, { allureResultsDir: ALLURE_RESULTS_DIR }],
     [TimingService, { outputPath: process.env.E2E_TIMING_OUTPUT_FILE }],
     [AllureReportingService, { allureDir: ALLURE_DIR, allureResultsDir: ALLURE_RESULTS_DIR }],
   ],

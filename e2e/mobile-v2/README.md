@@ -88,7 +88,8 @@ E2E_MOBILE_FEATURE_FLAGS=account-detail pnpm nx run lwm-e2e-tests:run:android-st
 A failing test gets a screen recording and the device logs (logcat on Android, the simulator syslog on iOS) attached to its Allure result.
 
 - **Video:** recorded on the last retry only, so on CI it covers the retried attempt. Local runs have no retries and record nothing unless you set `E2E_FORCE_VIDEO=true`, which records every attempt.
-- **Device logs:** always captured locally. On CI they're captured only when `E2E_DEVICE_LOGS=true`, which the WDIO workflow doesn't set yet.
+- **Device logs:** always captured locally. On CI they're captured only when `E2E_DEVICE_LOGS=true`, which the WDIO workflow sets when it builds the AI artifact (`generate_ai_artifacts`).
+- **AI artifact:** with `generate_ai_artifacts`, the workflow runs [`scripts/build-ai-artifact.sh`](scripts/build-ai-artifact.sh) on the raw Allure results and uploads `{ios,android}-ai-analysis`: the latest attempt of every test and, for a test that never passed, its failed attempts with their hook containers and their text attachments under `attachments/`.
 
 ```bash
 E2E_FORCE_VIDEO=true pnpm nx run lwm-e2e-tests:run:android-staging -- --spec specs/my-spec.spec.ts
@@ -101,3 +102,4 @@ For more information on specific topics refer to the following files in the `doc
 - [`architectural-overview.md`](docs/architectural-overview.md) for parallel worker, Appium, and host-bridge architecture.
 - [`context-handling.md`](docs/context-handling.md) for context switching and webview handling.
 - [`troubleshooting.md`](docs/troubleshooting.md) for common errors and their fixes.
+- [`stall-watchdog.md`](docs/stall-watchdog.md) for how a frozen worker is killed, retried and reported.

@@ -59,6 +59,11 @@ on:
         required: false
         type: string
         default: "1"
+      generate_ai_artifacts:
+        description: "Generate AI analysis artifacts"
+        required: false
+        type: boolean
+        default: false
       avd_cores:
         description: "CPU cores per Android emulator"
         required: false
@@ -142,6 +147,11 @@ on:
         required: false
         type: string
         default: "2"
+      generate_ai_artifacts:
+        description: "Generate AI analysis artifacts"
+        required: false
+        type: boolean
+        default: false
       max_shards:
         description: "Maximum number of shards per platform (0 = auto)"
         required: false
@@ -544,6 +554,7 @@ jobs:
           DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
           E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
           E2E_TIMING_OUTPUT_FILE: artifacts/${{ env.E2E_TIMING_PREFIX_ANDROID }}-${{ matrix.shard }}.json
+          E2E_DEVICE_LOGS: ${{ (github.event_name == 'schedule' || inputs.generate_ai_artifacts) && 'true' || 'false' }}
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TEST_FILES: ${{ matrix.files }}
           SEED: ${{ secrets.SEED_QAA_B2C }}
@@ -706,6 +717,7 @@ jobs:
           DISABLE_TRANSACTION_BROADCAST: ${{ inputs.enable_broadcast == true && '0' || '1' }}
           E2E_WDIO_INSTANCES: ${{ inputs.wdio_instances }}
           E2E_TIMING_OUTPUT_FILE: artifacts/${{ env.E2E_TIMING_PREFIX_IOS }}-${{ matrix.shard }}.json
+          E2E_DEVICE_LOGS: ${{ (github.event_name == 'schedule' || inputs.generate_ai_artifacts) && 'true' || 'false' }}
           SHARD_INDEX: ${{ matrix.shard }}
           SHARD_TEST_FILES: ${{ matrix.files }}
           SEED: ${{ secrets.SEED_QAA_B2C }}
@@ -833,6 +845,28 @@ jobs:
         with:
           results-path: ios-test-artifacts/allure/results
           runner: wdio
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) }}
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+          sparse-checkout: e2e/mobile-v2/scripts
+          path: repo
+      - name: Build iOS AI artifact
+        id: ios-ai
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) && hashFiles('repo/e2e/mobile-v2/scripts/build-ai-artifact.sh') != '' }}
+        env:
+          RESULTS: ios-test-artifacts/allure/results
+          OUT: ios-ai
+        run: bash repo/e2e/mobile-v2/scripts/build-ai-artifact.sh
+      - name: Upload iOS AI artifact
+        if: ${{ !cancelled() && steps.ios-ai.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-ai-analysis
+          path: ios-ai
+          retention-days: 7
 
   allure-report-android:
     name: Allure Report Android
@@ -910,6 +944,28 @@ jobs:
         with:
           results-path: android-test-artifacts/allure/results
           runner: wdio
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) }}
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          repository: LedgerHQ/ledger-live
+          persist-credentials: false
+          sparse-checkout: e2e/mobile-v2/scripts
+          path: repo
+      - name: Build Android AI artifact
+        id: android-ai
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) && hashFiles('repo/e2e/mobile-v2/scripts/build-ai-artifact.sh') != '' }}
+        env:
+          RESULTS: android-test-artifacts/allure/results
+          OUT: android-ai
+        run: bash repo/e2e/mobile-v2/scripts/build-ai-artifact.sh
+      - name: Upload Android AI artifact
+        if: ${{ !cancelled() && steps.android-ai.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-ai-analysis
+          path: android-ai
+          retention-days: 7
 
   report-on-slack:
     name: "Test Mobile E2E (WDIO) > Slack Report"

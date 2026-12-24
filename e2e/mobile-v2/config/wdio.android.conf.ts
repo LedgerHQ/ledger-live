@@ -2,6 +2,7 @@ import { baseConfig } from "@e2e-mobile/config/wdio.shared.conf";
 import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
+import { cleanUpStalledWorker } from "@e2e-mobile/services/StallWatchdogService";
 
 const getAppPath = () => {
   const architecture = process.env.CI ? "x86_64" : "arm64-v8a";
@@ -88,7 +89,11 @@ export const config: WebdriverIO.Config = {
    * @param  {object} specs    specs to be run in the worker process
    * @param  {number} retries  number of retries used
    */
-  onWorkerEnd: function (cid, exitCode, specs, retries) {
-    workerPool.release(cid);
+  onWorkerEnd: async function (cid, exitCode, specs, retries) {
+    try {
+      await cleanUpStalledWorker({ cid, exitCode, retries });
+    } finally {
+      workerPool.release(cid);
+    }
   },
 };
