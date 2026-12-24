@@ -855,5 +855,71 @@ describe("getTransactionStatus", () => {
 
       expect(status.amount).toEqual(BigNumber(109));
     });
+
+    describe("withdraw", () => {
+      const accountWithPendingWithdrawals = {
+        ...account,
+        spendableBalance: BigNumber(10),
+        celoResources: {
+          ...account.celoResources,
+          pendingWithdrawals: [
+            { value: BigNumber("6013619235567183811"), time: BigNumber(1), index: 1 },
+            { value: BigNumber(500), time: BigNumber(2), index: 0 },
+          ],
+        },
+      };
+      const withdrawTransaction = {
+        ...transaction,
+        mode: "withdraw" as const,
+        recipient: "",
+        amount: BigNumber(0),
+      };
+
+      it.each([
+        [1, "6013619235567183811"],
+        [0, "500"],
+        [undefined, "500"],
+      ])(
+        "returns the pending withdrawal the contract releases for index %s",
+        async (index, value) => {
+          const status = await getTransactionStatus(accountWithPendingWithdrawals, {
+            ...withdrawTransaction,
+            index,
+          });
+
+          expect(status.amount).toEqual(BigNumber(value));
+        },
+      );
+
+      it("spends only the fees, even when the withdrawal exceeds the spendable balance", async () => {
+        const status = await getTransactionStatus(accountWithPendingWithdrawals, {
+          ...withdrawTransaction,
+          index: 1,
+        });
+
+        expect(status.errors).toEqual({});
+        expect(status.totalSpent).toEqual(BigNumber(2));
+      });
+
+      it("returns NotEnoughBalance when the spendable balance does not cover the fees", async () => {
+        const status = await getTransactionStatus(accountWithPendingWithdrawals, {
+          ...withdrawTransaction,
+          index: 1,
+          fees: BigNumber(11),
+        });
+
+        expect(status.errors.amount?.name).toBe("NotEnoughBalance");
+      });
+
+      it("returns a zero amount when the pending withdrawal is unknown", async () => {
+        const status = await getTransactionStatus(accountWithPendingWithdrawals, {
+          ...withdrawTransaction,
+          index: 7,
+        });
+
+        expect(status.amount).toEqual(BigNumber(0));
+        expect(status.errors).toEqual({});
+      });
+    });
   });
 });
