@@ -104,20 +104,6 @@ export const cosmosDefaults = {
       concurrency: DEFAULT_GET_BLOCK_CONCURRENCY,
     },
   },
-  nyx: {
-    lcd: "https://api.nyx.nodes.guru",
-    minGasPrice: 0,
-    status: {
-      type: "active",
-    },
-    name: "Nyx",
-    unit: { name: "Nyx", code: "NYX", magnitude: 6 },
-    denom: "unyx",
-    getBlock: {
-      pagination: { limit: DEFAULT_GET_BLOCK_PAGINATION_LIMIT },
-      concurrency: DEFAULT_GET_BLOCK_CONCURRENCY,
-    },
-  },
   osmo: {
     lcd: "https://osmo.coin.ledger.com",
     minGasPrice: 0.04,

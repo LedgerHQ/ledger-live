@@ -10,11 +10,9 @@ import Dydx from "./Dydx";
 import Gonka from "./Gonka";
 import Injective from "./Injective";
 import Mantra from "./Mantra";
-import Nyx from "./Nyx";
 import Osmosis from "./Osmosis";
 import Persistence from "./Persistence";
 import SecretNetwork from "./SecretNetwork";
-import Stride from "./Stride";
 import Xion from "./Xion";
 import CosmosBase from "./cosmosBase";
 
@@ -42,14 +40,10 @@ function createChain(currencyId: string): CosmosBase {
       return new Desmos();
     case "dydx":
       return new Dydx();
-    case "nyx":
-      return new Nyx();
     case "persistence":
       return new Persistence();
     case "secret_network":
       return new SecretNetwork();
-    case "stride":
-      return new Stride();
     case "coreum":
       return new Coreum();
     case "injective":
