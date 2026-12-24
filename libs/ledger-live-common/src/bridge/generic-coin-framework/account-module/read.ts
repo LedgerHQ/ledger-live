@@ -7,6 +7,7 @@ import {
 } from "@ledgerhq/account-module-framework";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
+import type { AccountUUID } from "@domain/entity-account";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountModuleRecord } from "@ledgerhq/types-live";
 import { CurrencyRegionRestrictedError } from "../../../errors";
@@ -22,6 +23,7 @@ import {
   type ModuleBridgeOptions,
   type StoredModuleData,
 } from "./host";
+import { underAccountLock } from "./lock";
 import { isInBlock } from "./operations";
 
 export type AccountModuleSnapshot = {
@@ -51,6 +53,7 @@ async function asSyncError(error: Error, currency: CryptoCurrency): Promise<Erro
 }
 
 type ReadInput = {
+  accountUUID: AccountUUID | undefined;
   currency: CryptoCurrency;
   descriptor: AccountDescriptor;
   stored: StoredModuleData | undefined;
@@ -89,7 +92,8 @@ export async function readAccountModule({
   ...input
 }: ReadInput & { kind: string; bridgeApi: ModuleBridgeOptions }): Promise<AccountModuleSnapshot> {
   const module = await getAccountModule(input.currency, kind, bridgeApi);
-  return readModule(module, createAccountData(input.descriptor, input.stored), input);
+  const data = createAccountData(input.descriptor, input.stored);
+  return underAccountLock(input.accountUUID, () => readModule(module, data, input));
 }
 
 export async function readUtxoAccountModule(
@@ -97,10 +101,12 @@ export async function readUtxoAccountModule(
 ): Promise<AccountModuleSnapshot & { freshAddress: DerivedAddress }> {
   const module = await getUtxoAccountModule(input.currency);
   const data = createAccountData(input.descriptor, input.stored);
-  const snapshot = await readModule(module, data, input);
-  const { value: freshAddress } = await module.getFreshAddress(
-    buildContext(input.currency.id),
-    data as never,
-  );
-  return { ...snapshot, freshAddress };
+  return underAccountLock(input.accountUUID, async () => {
+    const snapshot = await readModule(module, data, input);
+    const { value: freshAddress } = await module.getFreshAddress(
+      buildContext(input.currency.id),
+      data as never,
+    );
+    return { ...snapshot, freshAddress };
+  });
 }
