@@ -1,4 +1,4 @@
-import type { AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React, { useMemo } from "react";
 import semver from "semver";
 import { useLocation, useParams } from "react-router";
@@ -38,7 +38,7 @@ import { getWallet40HeaderKey } from "./helpers";
 import Box from "~/renderer/components/Box/Box";
 import { useExchangeBackNavigation } from "LLD/features/Exchange/hooks/useExchangeBackNavigation";
 
-type ExchangeState = { account?: AnyAccountId | WalletApiAccountId; returnTo?: string };
+type ExchangeState = { account?: AnyAccountId; returnTo?: string };
 const LiveAppExchange = ({ appId }: { appId: string }) => {
   const location = useLocation();
   const urlParams = location.state as ExchangeState;
@@ -67,31 +67,23 @@ const LiveAppExchange = ({ appId }: { appId: string }) => {
     manifest,
   });
 
-  /**
-   * Pass correct account ID
-   * Due to Platform SDK account ID not being equivalent to Wallet API account ID
-   */
+  const apiVersion = manifest?.apiVersion;
   const customUrlParams = useMemo(() => {
-    if (
-      urlParams?.account &&
-      manifest?.apiVersion &&
-      semver.satisfies(WALLET_API_VERSION, manifest.apiVersion)
-    ) {
-      const { account: accountId } = urlParams;
-      const account = accounts.find(a => a.id === accountId);
-      if (account) {
-        const parentAccount = isTokenAccount(account)
-          ? getParentAccount(account, accounts)
-          : undefined;
-        urlParams.account = accountToWalletAPIAccount(
-          walletState.accountNames,
-          account,
-          parentAccount,
-        ).id;
-      }
-    }
-    return urlParams;
-  }, [accounts, manifest?.apiVersion, urlParams, walletState.accountNames]);
+    const { account: accountId, ...params }: ExchangeState = urlParams ?? {};
+    const account = accounts.find(a => a.id === accountId);
+    const isWalletApiManifest = !!apiVersion && semver.satisfies(WALLET_API_VERSION, apiVersion);
+
+    if (!account || !isWalletApiManifest) return params;
+
+    const parentAccount = isTokenAccount(account) ? getParentAccount(account, accounts) : undefined;
+    const walletApiAccount = accountToWalletAPIAccount(
+      walletState.accountNames,
+      account,
+      parentAccount,
+    );
+
+    return { ...params, account: walletApiAccount.id };
+  }, [accounts, apiVersion, urlParams, walletState.accountNames]);
 
   const { updateManifests } = useRemoteLiveAppContext();
 
@@ -126,7 +118,6 @@ const LiveAppExchange = ({ appId }: { appId: string }) => {
         <WebPTXPlayer
           basePath="/exchange"
           manifest={manifest}
-          // @ts-expect-error FIXME LIVE-44803 string types harness
           inputs={{
             theme: themeType,
             ...customUrlParams,

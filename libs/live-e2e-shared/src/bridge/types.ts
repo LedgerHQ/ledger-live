@@ -22,6 +22,9 @@ export type BridgePayloads = {
 
 export type OverrideFeatureFlagPayload = { id: FeatureId; value: Feature | undefined };
 
+/** Outcome of the app's first Firebase flags fetch: `pending` when it had not settled in time. */
+export type RemoteFlagsStatus = "fetched" | "failed" | "pending";
+
 export type ServerData =
   | {
       type: "walletAPIResponse";
@@ -51,6 +54,7 @@ export type ServerData =
       id: string;
       payload: string;
     }
+  | { type: "remoteFlagsStatus"; id: string; payload: RemoteFlagsStatus }
   | { type: "contactsImported"; id: string; payload: "" }
   | { type: "localManifestsImported"; id: string; payload: string }
   | { type: "ACK"; id: string }
@@ -65,6 +69,7 @@ export type MessageData<P extends BridgePayloads = BridgePayloads> =
   | { type: "removeKnownSpeculos"; id: string; payload: string }
   | { type: "getLogs"; id: string }
   | { type: "getFlags"; id: string }
+  | { type: "waitRemoteFlags"; id: string }
   | { type: "getEnvs"; id: string }
   | { type: "getPtxHandoff"; id: string }
   | { type: "navigate"; id: string; payload: string }

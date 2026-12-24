@@ -6,7 +6,7 @@
 <!-- For bug fixes: describe the previous behaviour, the fix and the automated check that prevents future regression. -->
 <!-- For features: describe the problem solved and the approach taken. -->
 <!-- For libraries: include a usage code sample. -->
-<!-- When possible, attach screenshots or recordings to help reviewers validate the changes. -->
+<!-- For UI changes: screenshots or a recording are required, with sensitive data blurred. See .agents/skills/pr-screenshots/SKILL.md. -->
 
 ### 🔗 Context
 

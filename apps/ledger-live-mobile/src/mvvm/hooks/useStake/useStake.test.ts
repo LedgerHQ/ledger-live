@@ -5,6 +5,7 @@ import {
   withFlagOverrides,
 } from "@tests/test-renderer";
 import { accountRawToAccountUserData } from "@ledgerhq/live-common/account/index";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import type { WalletState } from "~/reducers/wallet";
 
 import { AccountRaw, TokenAccount } from "@ledgerhq/types-live";
@@ -271,7 +272,7 @@ describe("useStake()", () => {
       balance: new BigNumber(100),
     };
 
-    const URIEncodedParentAccountId = encodeURIComponent(mockEthereumAccount.id);
+    const parentWalletApiAccountId = getWalletApiIdFromAccountId(mockEthereumAccount.id);
 
     expect(
       result.current.getRouteParamsForPlatformApp(
@@ -283,8 +284,8 @@ describe("useStake()", () => {
       expect.objectContaining({
         screen: "PlatformApp",
         params: {
-          accountId: "js:2:ethereum:0x01:",
-          customDappURL: `https://mockdapp.com/?embed=true&chainId=1&accountId=${URIEncodedParentAccountId}`,
+          accountId: parentWalletApiAccountId,
+          customDappURL: `https://mockdapp.com/?embed=true&chainId=1&accountId=${parentWalletApiAccountId}`,
           name: "Mock Dapp v3",
           platform: "mock-dapp-v3",
           walletAccountId: "1a536838-dd18-5e39-b13f-0ba422fb395c",

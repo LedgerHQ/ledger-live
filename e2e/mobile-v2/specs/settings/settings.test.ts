@@ -27,8 +27,7 @@ export function runUserCanExportLogsTest(options: TestMetaOptions) {
       await addTmsLinks(tmsLinks);
       await addTestTags(tags);
 
-      await pages.mainNavigation.navigateToSettings();
-      await pages.settings.navigateToHelpSettings();
+      await pages.mainNavigation.navigateToHelp();
       await pages.settingsHelp.clearExportedLogs();
       await pages.settingsHelp.clickOnExportLogsRow();
       await pages.settingsHelp.verifyLogsAreExported();
