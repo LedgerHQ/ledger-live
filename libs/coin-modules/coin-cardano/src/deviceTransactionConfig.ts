@@ -83,8 +83,9 @@ async function getDeviceTransactionConfig({
   const mainAccount = getMainAccount(account, parentAccount);
   const cardanoResources = (mainAccount as CardanoAccount).cardanoResources;
 
-  // A vote's status rebuilds the body it signs, so its fee matches the deposit shown below.
-  const fees = mode === "voteDelegate" ? status.estimatedFees : transaction.fees;
+  // The status of a vote or a claim rebuilds the body it signs, so its fee is the signed one.
+  const usesStatusFee = mode === "voteDelegate" || mode === "claimReward";
+  const fees = usesStatusFee ? status.estimatedFees : transaction.fees;
   if (fees) {
     fields.push({
       type: "text",

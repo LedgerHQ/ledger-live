@@ -39,6 +39,7 @@ export const formatTransaction = (
   { mode, amount, recipient, useAllAmount, subAccountId, voteTarget }: Transaction,
   mainAccount: Account,
 ): string => {
+  if (mode === "claimReward") return "\n  CLAIMREWARD";
   if (mode === "voteDelegate") return `\n  VOTEDELEGATE ${formatVoteTarget(voteTarget)}`;
 
   const account =

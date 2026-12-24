@@ -2,7 +2,7 @@ import type { Operation } from "@ledgerhq/types-live";
 import { getCardanoAccountFixture } from "../fixtures/accounts";
 import { getDelegationFixture } from "../fixtures/delegation";
 import type { CardanoDelegation } from "../types";
-import { getVoteDelegationEffect } from "./voteDelegationEffect";
+import { getVoteDelegationEffect, isVoteAlreadyInForce } from "./voteDelegationEffect";
 import { ABSTAIN_VOTE_TARGET, type VoteTarget } from "./voteTarget";
 
 const DREP_HEX = "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab";
@@ -147,5 +147,36 @@ describe("getVoteDelegationEffect", () => {
         ).toBe(expected);
       },
     );
+  });
+});
+
+describe("isVoteAlreadyInForce", () => {
+  const isInForce = (
+    target: VoteTarget,
+    delegation: Partial<CardanoDelegation>,
+    operations: Operation[] = [],
+  ) =>
+    isVoteAlreadyInForce(
+      {
+        ...getCardanoAccountFixture({ delegation: getDelegationFixture(delegation) }),
+        operations,
+      },
+      target,
+    );
+
+  it("is true for the DRep of an effective vote", () => {
+    expect(isInForce(DREP, registeredDRep, [vote(AFTER_REGISTRATION)])).toBe(true);
+  });
+
+  it("is true for the current DRep when the effect of the vote is unknown", () => {
+    expect(isInForce(DREP, { dRepHex: DREP_HEX })).toBe(true);
+  });
+
+  it("is false for the current DRep when it registered again after the vote", () => {
+    expect(isInForce(DREP, registeredDRep, [vote(BEFORE_REGISTRATION)])).toBe(false);
+  });
+
+  it("is false for another DRep", () => {
+    expect(isInForce(OTHER_DREP, registeredDRep, [vote(AFTER_REGISTRATION)])).toBe(false);
   });
 });

@@ -1,4 +1,5 @@
 import { FeeNotLoaded } from "@ledgerhq/ledger-wallet-framework/errors";
+import type { Operation } from "@ledgerhq/types-live";
 import { utils as TyphonUtils } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import { buildTransaction } from "../buildTransaction";
@@ -216,6 +217,26 @@ describe("getVoteDelegateTransactionStatus", () => {
       expect(status.errors).toEqual({});
     },
   );
+
+  it("does not warn for the current DRep when it registered again after the vote", async () => {
+    const voteTarget: VoteTarget = { type: "drep", dRepId: KEY_DREP_ID };
+    const account = buildAccount({
+      delegation: {
+        ...registered,
+        dRepHex: `22${ONES}`,
+        dRepRetired: false,
+        dRepRegisteredAt: "2026-08-11T12:33:00.000Z",
+      },
+    });
+    const vote = { date: new Date("2026-06-01T00:00:00.000Z"), extra: { voteTarget } };
+
+    const status = await getVoteDelegateTransactionStatus(
+      { ...account, operations: [vote as unknown as Operation] },
+      voteTx({ voteTarget }),
+    );
+
+    expect(status.warnings).toEqual({});
+  });
 
   it("does not warn when the target differs from the current vote delegation", async () => {
     const status = await getVoteDelegateTransactionStatus(

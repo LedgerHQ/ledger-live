@@ -1,6 +1,6 @@
 import React, { type ComponentProps, useEffect, useState } from "react";
 import { useIsFocused } from "@react-navigation/native";
-import { getCurrentVoteDelegation } from "@ledgerhq/live-common/families/cardano/drep";
+import { isVoteAlreadyInForce } from "@ledgerhq/live-common/families/cardano/drep";
 import type {
   CardanoAccount,
   TransactionStatus,
@@ -11,7 +11,7 @@ import PreventNativeBack from "~/components/PreventNativeBack";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
 import SharedConnectDevice from "~/screens/ConnectDevice";
-import type { CardanoVoteDelegationFlowParamList, PresetVoteTarget } from "./types";
+import type { CardanoVoteDelegationFlowParamList, VoteTarget } from "./types";
 
 type Props = StackNavigatorProps<
   CardanoVoteDelegationFlowParamList,
@@ -21,24 +21,24 @@ type Props = StackNavigatorProps<
 /** Whether a sync since the review changed what the transaction needs. */
 function isReviewOutdated(
   account: AccountLike | null | undefined,
-  voteTarget: PresetVoteTarget,
+  voteTarget: VoteTarget,
   status: TransactionStatus,
 ) {
   if (account?.type !== "Account") return false;
 
-  const { delegation } = (account as CardanoAccount).cardanoResources;
-  const isKeyRegistered = !!delegation?.status;
+  const cardanoAccount = account as CardanoAccount;
+  const isKeyRegistered = !!cardanoAccount.cardanoResources.delegation?.status;
   const paysDeposit = status.deposit !== undefined;
   return (
     account.pendingOperations.length > 0 ||
     isKeyRegistered === paysDeposit ||
-    getCurrentVoteDelegation(delegation).type === voteTarget.type
+    isVoteAlreadyInForce(cardanoAccount, voteTarget)
   );
 }
 
 function SigningAttempt(props: Props) {
   const { navigation, route } = props;
-  const { accountId, voteTarget, status } = route.params;
+  const { accountId, voteTarget, dRepName, status } = route.params;
   const { account } = useAccountScreen(route);
   // Read once: the broadcast adds a pending operation while this screen is still mounted.
   const [isOutdated] = useState(() => isReviewOutdated(account, voteTarget, status));
@@ -48,10 +48,11 @@ function SigningAttempt(props: Props) {
       navigation.popTo(ScreenName.CardanoVoteDelegationReview, {
         accountId,
         voteTarget,
+        dRepName,
         hasAccountChanged: true,
       });
     }
-  }, [accountId, isOutdated, navigation, voteTarget]);
+  }, [accountId, dRepName, isOutdated, navigation, voteTarget]);
 
   if (isOutdated) return null;
 

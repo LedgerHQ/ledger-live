@@ -18,7 +18,7 @@ import { useTargetViewModel } from "./useTargetViewModel";
 
 export default function Target() {
   const { t } = useTranslation();
-  const { targets, onSelect } = useTargetViewModel();
+  const { targets, onSelect, isDRepCurrent, onSelectDRep } = useTargetViewModel();
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
@@ -28,6 +28,23 @@ export default function Target() {
         {...VOTE_DELEGATION_TRACKING}
       />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+        <Card outlined={isDRepCurrent} onPress={onSelectDRep} testID="cardano-vote-target-drep">
+          <CardHeader>
+            <CardLeading>
+              <CardContent>
+                <CardContentTitle>{t("cardano.voteDelegation.flow.target.dRep")}</CardContentTitle>
+                <CardContentDescription numberOfLines={0}>
+                  {t("cardano.voteDelegation.flow.target.dRepDetails")}
+                </CardContentDescription>
+              </CardContent>
+            </CardLeading>
+            {isDRepCurrent ? (
+              <CardTrailing>
+                <Tag label={t("cardano.voteDelegation.current")} appearance="accent" size="sm" />
+              </CardTrailing>
+            ) : null}
+          </CardHeader>
+        </Card>
         {targets.map(({ type, title, description, isCurrent }) => (
           <Card
             key={type}
