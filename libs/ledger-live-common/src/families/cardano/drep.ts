@@ -16,6 +16,7 @@ export {
 } from "@ledgerhq/coin-cardano/logic/currentVoteDelegation";
 export {
   getVoteDelegationEffect,
+  isVoteAlreadyInForce,
   type VoteDelegationEffect,
 } from "@ledgerhq/coin-cardano/logic/voteDelegationEffect";
 export {
