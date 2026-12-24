@@ -2,7 +2,9 @@
 // Node loads a worker_threads script itself, without the TypeScript loader.
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
+const { SourceMap } = require("node:module");
 const path = require("node:path");
+const { fileURLToPath } = require("node:url");
 const { Session } = require("node:inspector");
 const { parentPort, workerData } = require("node:worker_threads");
 
@@ -22,21 +24,54 @@ function frameLabel(frame) {
   return `${frame.function || "<anonymous>"} (${where})`;
 }
 
+function readSourceMap(scriptUrl, sourceMapUrl) {
+  if (!sourceMapUrl) return undefined;
+  try {
+    let payload;
+    if (sourceMapUrl.startsWith("data:")) {
+      const [meta, data] = sourceMapUrl.split(",", 2);
+      payload = meta.endsWith(";base64")
+        ? Buffer.from(data, "base64").toString("utf8")
+        : decodeURIComponent(data);
+    } else {
+      payload = fs.readFileSync(fileURLToPath(new URL(sourceMapUrl, scriptUrl)), "utf8");
+    }
+    return new SourceMap(JSON.parse(payload));
+  } catch {
+    return undefined;
+  }
+}
+
+/** Frames come from the transpiled module; its source map gives the TypeScript line. */
+function toSourceFrame(functionName, location, script) {
+  const transpiled = {
+    function: functionName,
+    filename: script?.url,
+    lineno: location.lineNumber + 1,
+  };
+  const entry = readSourceMap(script?.url, script?.sourceMapURL)?.findEntry(
+    location.lineNumber,
+    location.columnNumber ?? 0,
+  );
+  if (!entry?.originalSource) return transpiled;
+  return { ...transpiled, filename: entry.originalSource, lineno: entry.originalLine + 1 };
+}
+
 function captureFrozenFrames(onFrames) {
   const timer = setTimeout(() => onFrames([]), PAUSE_TIMEOUT_MS);
   try {
     const session = new Session();
     session.connectToMainThread();
-    const urls = new Map();
-    session.on("Debugger.scriptParsed", ({ params }) => urls.set(params.scriptId, params.url));
+    const scripts = new Map();
+    session.on("Debugger.scriptParsed", ({ params }) =>
+      scripts.set(params.scriptId, { url: params.url, sourceMapURL: params.sourceMapURL }),
+    );
     session.once("Debugger.paused", ({ params }) => {
       clearTimeout(timer);
       onFrames(
-        params.callFrames.map(({ functionName, location }) => ({
-          function: functionName,
-          filename: urls.get(location.scriptId),
-          lineno: location.lineNumber + 1,
-        })),
+        params.callFrames.map(({ functionName, location }) =>
+          toSourceFrame(functionName, location, scripts.get(location.scriptId)),
+        ),
       );
     });
     // V8 delivers the pause as an interrupt, so it lands even in a busy JS loop, never in native code.

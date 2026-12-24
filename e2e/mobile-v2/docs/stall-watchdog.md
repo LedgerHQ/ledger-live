@@ -19,7 +19,8 @@ turns "stuck" into "dead".
 2. **Beat.** The worker's main thread posts a beat to the thread every second, carrying the spec,
    the phase and the running test. It beats for the worker's whole life.
 3. **Watch.** `utils/stallWatchdog.thread.cjs` runs on its own thread and event loop. After 90s
-   without a beat it captures the frozen stack through `node:inspector`, writes
+   without a beat it captures the frozen stack through `node:inspector`, maps each frame to its
+   TypeScript line through the module's source map, writes
    `artifacts/stall-watchdog-<cid>.json`, kills the worker's child processes (the iOS screen
    recorder) and SIGKILLs the worker.
 4. **Retry.** WDIO reports the spec as failed and `specFileRetries` runs it again.
