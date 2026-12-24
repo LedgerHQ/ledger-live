@@ -24,14 +24,14 @@ fi
 
 physical_dir() {
   local dir="$1"
-  CDPATH="" cd -P -- "$dir" && pwd -P
+  CDPATH="" cd -P -- "$dir" && printf '%s/' "${PWD%/}"
 }
 
 if [[ -d "$OUT" ]]; then
   results_abs="$(physical_dir "$RESULTS")"
   out_abs="$(physical_dir "$OUT")"
-  work_abs="$(pwd -P)"
-  if [[ "$results_abs/" == "$out_abs/"* || "$work_abs/" == "$out_abs/"* ]]; then
+  work_abs="$(physical_dir .)"
+  if [[ "$results_abs" == "$out_abs"* || "$work_abs" == "$out_abs"* ]]; then
     echo "Error: OUT='$OUT' contains RESULTS or the working directory, refusing to delete it. Aborting." >&2
     exit 1
   fi

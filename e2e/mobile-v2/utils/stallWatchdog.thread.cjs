@@ -61,12 +61,11 @@ function captureFrozenFrames(onFrames) {
       scripts.set(params.scriptId, { url: params.url, sourceMapURL: params.sourceMapURL }),
     );
     session.once("Debugger.paused", ({ params }) => {
-      clearTimeout(timer);
-      onFrames(
-        params.callFrames.map(({ functionName, location }) =>
-          toSourceFrame(functionName, location, scripts.get(location.scriptId)),
-        ),
+      const frames = params.callFrames.map(({ functionName, location }) =>
+        toSourceFrame(functionName, location, scripts.get(location.scriptId)),
       );
+      clearTimeout(timer);
+      onFrames(frames);
     });
     // V8 delivers the pause as an interrupt, so it lands even in a busy JS loop, never in native code.
     session.post("Debugger.enable", () => session.post("Debugger.pause"));
