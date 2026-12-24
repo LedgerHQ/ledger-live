@@ -100,6 +100,22 @@ describe("recording gate", () => {
     expect(isRecording()).toBe(false);
   });
 
+  it("reports under the default service name when the remote config sets none", async () => {
+    await initializeProvider({}, TrackingConsent.GRANTED);
+
+    expect(initialize).toHaveBeenCalledWith(
+      expect.objectContaining({ service: "LLM Remote app production" }),
+    );
+  });
+
+  it("reports under the service name the remote config sets", async () => {
+    await initializeProvider({ serviceName: "Renamed remotely" }, TrackingConsent.GRANTED);
+
+    expect(initialize).toHaveBeenCalledWith(
+      expect.objectContaining({ service: "Renamed remotely" }),
+    );
+  });
+
   it("is not reopened by an older initialization that completes after a newer one", async () => {
     let finishOlder: () => void = () => {};
     initialize.mockReturnValueOnce(new Promise<void>(resolve => (finishOlder = resolve)));

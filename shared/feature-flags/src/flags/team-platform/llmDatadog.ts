@@ -36,7 +36,6 @@ export const llmDatadog = flagWith(
       nativeLongTaskThresholdMs: 0,
       nativeViewTracking: false,
       resourceTracingSamplingRate: 0,
-      serviceName: "Ledger Live Mobile (default)",
       sessionSamplingRate: 0,
       trackBackgroundEvents: false,
       trackFrustrations: true,

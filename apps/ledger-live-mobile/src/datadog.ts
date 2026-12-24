@@ -75,11 +75,13 @@ export const stopDatadogRecording = (): void => {
   recording = false;
 };
 
+const DATADOG_SERVICE = "LLM Remote app production";
+
 const baseConfig = {
   clientToken,
   env: Config.DATADOG_ENV || "",
   site: Config.DATADOG_SITE || "",
-  service: Config.APP_NAME || "",
+  service: DATADOG_SERVICE,
 };
 
 /**
