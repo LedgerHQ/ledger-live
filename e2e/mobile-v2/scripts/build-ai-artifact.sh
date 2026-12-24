@@ -19,8 +19,8 @@ if [[ -z "$OUT" ]]; then
 fi
 
 if [[ -d "$OUT" ]]; then
-  results_abs="$(CDPATH="" cd "$RESULTS" && pwd -P)"
-  out_abs="$(CDPATH="" cd "$OUT" && pwd -P)"
+  results_abs="$(CDPATH="" cd -P "$RESULTS" && pwd -P)"
+  out_abs="$(CDPATH="" cd -P "$OUT" && pwd -P)"
   work_abs="$(pwd -P)"
   if [[ "$results_abs/" == "$out_abs/"* || "$work_abs/" == "$out_abs/"* ]]; then
     echo "Error: OUT='$OUT' contains RESULTS or the working directory, refusing to delete it. Aborting." >&2
