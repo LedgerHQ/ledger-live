@@ -4,6 +4,7 @@ import type {
   FetchBaseQueryMeta,
   QueryReturnValue,
 } from "@reduxjs/toolkit/query";
+import type { PortfolioId } from "@domain/entity-client-identity";
 import { portfolioApi } from "@shared/api-services";
 import type { ZodType } from "zod";
 import {
@@ -29,6 +30,10 @@ import type {
 
 /** Cache tags belong to the use case that owns the data — not to the shared service. */
 export const PORTFOLIO_TAGS = ["Portfolio", "PortfolioBalance", "PortfolioUpdates"] as const;
+
+function portfolioUrl(portfolioId: PortfolioId): string {
+  return `/v1/portfolio/${encodeURIComponent(portfolioId.exportPortfolioIdForPortfolioService())}`;
+}
 
 function queryWithoutPortfolioId({ portfolioId: _, ...query }: PortfolioReadParams) {
   return query;
@@ -78,16 +83,15 @@ export const accountPortfolioApi = portfolioApi
   .injectEndpoints({
     endpoints: build => ({
       getPortfolio: build.query<Portfolio, PortfolioParams>({
-        queryFn: validatedQuery(
-          PortfolioSchema,
-          ({ portfolioId }: PortfolioParams) => `/v1/portfolio/${encodeURIComponent(portfolioId)}`,
+        queryFn: validatedQuery(PortfolioSchema, ({ portfolioId }: PortfolioParams) =>
+          portfolioUrl(portfolioId),
         ),
         providesTags: ["Portfolio"],
       }),
 
       createPortfolio: build.mutation<Portfolio, PortfolioParams>({
         queryFn: validatedQuery(PortfolioSchema, ({ portfolioId }: PortfolioParams) => ({
-          url: `/v1/portfolio/${encodeURIComponent(portfolioId)}`,
+          url: portfolioUrl(portfolioId),
           method: "PUT",
         })),
         invalidatesTags: ["Portfolio"],
@@ -97,7 +101,7 @@ export const accountPortfolioApi = portfolioApi
         queryFn: validatedQuery(
           PortfolioSchema,
           ({ portfolioId, registrations }: AddRegistrationsParams) => ({
-            url: `/v1/portfolio/${encodeURIComponent(portfolioId)}/registrations`,
+            url: `${portfolioUrl(portfolioId)}/registrations`,
             method: "POST",
             body: registrations,
           }),
@@ -109,7 +113,7 @@ export const accountPortfolioApi = portfolioApi
         queryFn: validatedQuery(
           PortfolioSchema,
           ({ portfolioId, registrationIds }: RemoveRegistrationsParams) => ({
-            url: `/v1/portfolio/${encodeURIComponent(portfolioId)}/registrations`,
+            url: `${portfolioUrl(portfolioId)}/registrations`,
             method: "DELETE",
             body: registrationIds,
           }),
@@ -121,7 +125,7 @@ export const accountPortfolioApi = portfolioApi
         queryFn: validatedQuery(
           PortfolioAccountSchema,
           ({ portfolioId, accountId, addresses }: AddAddressesParams) => ({
-            url: `/v1/portfolio/${encodeURIComponent(portfolioId)}/accounts/${encodeURIComponent(accountId)}/addresses`,
+            url: `${portfolioUrl(portfolioId)}/accounts/${encodeURIComponent(accountId)}/addresses`,
             method: "POST",
             body: { type: "account", addresses },
           }),
@@ -131,7 +135,7 @@ export const accountPortfolioApi = portfolioApi
 
       getUpdates: build.query<UpdatesPage, PortfolioReadParams>({
         queryFn: validatedQuery(UpdatesPageSchema, (params: PortfolioReadParams) => ({
-          url: `/v1/portfolio/${encodeURIComponent(params.portfolioId)}/updates`,
+          url: `${portfolioUrl(params.portfolioId)}/updates`,
           params: queryWithoutPortfolioId(params),
         })),
         providesTags: ["PortfolioUpdates"],
@@ -139,7 +143,7 @@ export const accountPortfolioApi = portfolioApi
 
       getBalanceHistory: build.query<BalanceHistoryPage, BalanceHistoryParams>({
         queryFn: validatedQuery(BalanceHistoryPageSchema, (params: BalanceHistoryParams) => ({
-          url: `/v1/portfolio/${encodeURIComponent(params.portfolioId)}/balance/history`,
+          url: `${portfolioUrl(params.portfolioId)}/balance/history`,
           params: queryWithoutPortfolioId(params),
         })),
         providesTags: ["PortfolioBalance"],
@@ -147,7 +151,7 @@ export const accountPortfolioApi = portfolioApi
 
       getBalance: build.query<BalancePage, PortfolioReadParams>({
         queryFn: validatedQuery(BalancePageSchema, (params: PortfolioReadParams) => ({
-          url: `/v1/portfolio/${encodeURIComponent(params.portfolioId)}/balance`,
+          url: `${portfolioUrl(params.portfolioId)}/balance`,
           params: queryWithoutPortfolioId(params),
         })),
         providesTags: ["PortfolioBalance"],

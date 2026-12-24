@@ -2,10 +2,13 @@ import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
 import {
   accountPortfolioApi,
   BALANCE_RANGES,
+  PortfolioAccountIdSchema,
+  PortfolioRegistrationIdSchema,
   type BalanceRange,
   type PortfolioRegistration,
 } from "@domain/api-account-portfolio";
 import { cryptoAssetsApi } from "@domain/api-currency-token";
+import { PortfolioId } from "@domain/entity-client-identity";
 import { applyTokens, fetchTokens, type TokenLookup } from "../portfolioTokens";
 import type { PortfolioAction, PortfolioRequest, PortfolioView } from "./types";
 import { toBalanceView, toHistoryView, toPortfolioView, toUpdatesView } from "./viewMappers";
@@ -74,9 +77,9 @@ async function withResolvedTokens(
 }
 
 const readParams = ({ portfolioId, currency, account, pageToken }: PortfolioRequest) => ({
-  portfolioId,
+  portfolioId: PortfolioId.fromString(portfolioId),
   currency,
-  account,
+  account: PortfolioAccountIdSchema.optional().parse(account),
   token: pageToken || undefined,
 });
 
@@ -85,13 +88,19 @@ export const RUNNERS: Readonly<Record<PortfolioAction, Runner>> = {
   // Portfolio
   getPortfolio: async ({ dispatch, request }) => {
     const body = await dispatch(
-      endpoints.getPortfolio.initiate({ portfolioId: request.portfolioId }, QUERY),
+      endpoints.getPortfolio.initiate(
+        { portfolioId: PortfolioId.fromString(request.portfolioId) },
+        QUERY,
+      ),
     ).unwrap();
     return { body, view: toPortfolioView(body) };
   },
   createPortfolio: async ({ dispatch, request }) => {
     const body = await dispatch(
-      endpoints.createPortfolio.initiate({ portfolioId: request.portfolioId }, MUTATION),
+      endpoints.createPortfolio.initiate(
+        { portfolioId: PortfolioId.fromString(request.portfolioId) },
+        MUTATION,
+      ),
     ).unwrap();
     return { body, view: toPortfolioView(body) };
   },
@@ -99,7 +108,7 @@ export const RUNNERS: Readonly<Record<PortfolioAction, Runner>> = {
     const body = await dispatch(
       endpoints.addRegistrations.initiate(
         {
-          portfolioId: request.portfolioId,
+          portfolioId: PortfolioId.fromString(request.portfolioId),
           registrations: payload as PortfolioRegistration[],
         },
         MUTATION,
@@ -111,8 +120,10 @@ export const RUNNERS: Readonly<Record<PortfolioAction, Runner>> = {
     const body = await dispatch(
       endpoints.removeRegistrations.initiate(
         {
-          portfolioId: request.portfolioId,
-          registrationIds: [...(request.registrationIds ?? [])],
+          portfolioId: PortfolioId.fromString(request.portfolioId),
+          registrationIds: (request.registrationIds ?? []).map(id =>
+            PortfolioRegistrationIdSchema.parse(id),
+          ),
         },
         MUTATION,
       ),
@@ -123,8 +134,8 @@ export const RUNNERS: Readonly<Record<PortfolioAction, Runner>> = {
     const body = await dispatch(
       endpoints.addAddresses.initiate(
         {
-          portfolioId: request.portfolioId,
-          accountId: request.addressAccountId ?? "",
+          portfolioId: PortfolioId.fromString(request.portfolioId),
+          accountId: PortfolioAccountIdSchema.parse(request.addressAccountId ?? ""),
           addresses: [...(request.addresses ?? [])],
         },
         MUTATION,

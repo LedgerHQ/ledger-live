@@ -20,6 +20,7 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@domain/entity-client-identity": "workspace:*",
     "@shared/api-services": "workspace:*",
     "@shared/schema-primitives": "workspace:*",
     "@reduxjs/toolkit": "catalog:",

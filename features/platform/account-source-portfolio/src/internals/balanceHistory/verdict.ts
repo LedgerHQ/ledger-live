@@ -2,7 +2,7 @@ import type {
   AccountBalanceHistory,
   BalanceHistoryRange,
 } from "@domain/entity-account-balance-history";
-import type { BalanceHistoryPoint } from "@domain/api-account-portfolio";
+import type { BalanceHistoryPoint, PortfolioAccountId } from "@domain/api-account-portfolio";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import type { Fiat } from "../fiat";
 import { toAssetHistories } from "./map";
@@ -14,8 +14,8 @@ export type Verdict =
 
 /** Every point names its group's account and network: a group is picked by its account id only. */
 const isOwnedBy =
-  (group: { account_id: string; network: string }) =>
-  (point: { account_id: string; network: string }) =>
+  (group: { account_id: PortfolioAccountId; network: string }) =>
+  (point: { account_id: PortfolioAccountId; network: string }) =>
     point.account_id === group.account_id && point.network === group.network;
 
 /** A failed group, told by its `error` even when it carries points, or one holding another account's points serves none. */

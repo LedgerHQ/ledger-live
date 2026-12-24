@@ -1,11 +1,11 @@
-import type { PortfolioRegistration } from "@domain/api-account-portfolio";
+import type { PortfolioAccountId, PortfolioRegistration } from "@domain/api-account-portfolio";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 
 /** How the service tracks one of our accounts. */
 export type PortfolioAccountRef = {
   readonly registration: PortfolioRegistration;
   /** The id the service lists the account under and reads it by. */
-  readonly serverAccountId: string;
+  readonly serverAccountId: PortfolioAccountId;
 };
 
 /** A registration as we send it or as the service lists it. */

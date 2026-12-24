@@ -1,6 +1,11 @@
-import { configureStore } from "@reduxjs/toolkit";
+import { configureStore, isAction, type Middleware } from "@reduxjs/toolkit";
+import { PortfolioId } from "@domain/entity-client-identity";
 import { portfolioApi, portfolioApiExtra } from "@shared/api-services";
 import { accountPortfolioApi } from "./api";
+import { PortfolioAccountIdSchema } from "./schema";
+
+const portfolioId = PortfolioId.fromString("p1");
+const account = PortfolioAccountIdSchema.parse("acc-1");
 
 const updateView = {
   network: "ethereum",
@@ -15,13 +20,14 @@ const updateView = {
 describe("accountPortfolioApi", () => {
   let fetchSpy: jest.SpyInstance;
 
-  const makeStore = (url = "https://portfolio.test") =>
+  const makeStore = (url = "https://portfolio.test", extraMiddleware: Middleware[] = []) =>
     configureStore({
       reducer: { [portfolioApi.reducerPath]: portfolioApi.reducer },
       middleware: getDefaultMiddleware =>
         getDefaultMiddleware({
+          serializableCheck: false,
           thunk: { extraArgument: portfolioApiExtra({ portfolioServiceUrl: url }) },
-        }).concat(portfolioApi.middleware),
+        }).concat(portfolioApi.middleware, ...extraMiddleware),
     });
 
   const respond = (body: unknown) => {
@@ -43,8 +49,8 @@ describe("accountPortfolioApi", () => {
     const page = await makeStore()
       .dispatch(
         accountPortfolioApi.endpoints.getUpdates.initiate({
-          portfolioId: "p1",
-          account: "acc-1",
+          portfolioId,
+          account,
           currency: "eur",
         }),
       )
@@ -62,7 +68,7 @@ describe("accountPortfolioApi", () => {
     respond(body);
 
     const result = await makeStore().dispatch(
-      accountPortfolioApi.endpoints.getUpdates.initiate({ portfolioId: "p1" }),
+      accountPortfolioApi.endpoints.getUpdates.initiate({ portfolioId }),
     );
 
     expect(result.error).toMatchObject({
@@ -76,7 +82,7 @@ describe("accountPortfolioApi", () => {
     respond({ items: [{ ...updateView, block, senders: ["0xa"], recipients: ["0xb"] }] });
 
     const page = await makeStore()
-      .dispatch(accountPortfolioApi.endpoints.getUpdates.initiate({ portfolioId: "p1" }))
+      .dispatch(accountPortfolioApi.endpoints.getUpdates.initiate({ portfolioId }))
       .unwrap();
 
     expect(page.items[0]).toMatchObject({ block, senders: ["0xa"], recipients: ["0xb"] });
@@ -87,7 +93,7 @@ describe("accountPortfolioApi", () => {
     respond({ items: [{ ...updateView, block }] });
 
     const result = await makeStore().dispatch(
-      accountPortfolioApi.endpoints.getUpdates.initiate({ portfolioId: "p1" }),
+      accountPortfolioApi.endpoints.getUpdates.initiate({ portfolioId }),
     );
 
     expect(result.error).toMatchObject({
@@ -100,7 +106,7 @@ describe("accountPortfolioApi", () => {
     respond({ items: [{ ...updateView, time: "2025-01-01T00:00:00" }] });
 
     const result = await makeStore().dispatch(
-      accountPortfolioApi.endpoints.getUpdates.initiate({ portfolioId: "p1" }),
+      accountPortfolioApi.endpoints.getUpdates.initiate({ portfolioId }),
     );
 
     expect(result.error).toMatchObject({
@@ -122,17 +128,93 @@ describe("accountPortfolioApi", () => {
     });
 
     const result = await makeStore().dispatch(
-      accountPortfolioApi.endpoints.getBalanceHistory.initiate({ portfolioId: "p1" }),
+      accountPortfolioApi.endpoints.getBalanceHistory.initiate({ portfolioId }),
     );
 
     expect(result.error).toMatchObject({ status: "CUSTOM_ERROR" });
+  });
+
+  describe("privacy of the portfolio id", () => {
+    const rawId = "raw-portfolio-id";
+    const secret = PortfolioId.fromString(rawId);
+
+    function makeRecordingStore() {
+      const args: unknown[] = [];
+      const recordArgs: Middleware = () => next => action => {
+        if (isAction(action) && "meta" in action) {
+          const { meta } = action;
+          if (typeof meta === "object" && meta !== null && "arg" in meta) args.push(meta.arg);
+        }
+        return next(action);
+      };
+      const store = makeStore(undefined, [recordArgs]);
+      return { store, args };
+    }
+
+    it("sends the raw id but keeps it out of the cache key, the state and the action args of a read", async () => {
+      respond({ items: [] });
+      const { store, args } = makeRecordingStore();
+
+      await store
+        .dispatch(accountPortfolioApi.endpoints.getBalance.initiate({ portfolioId: secret }))
+        .unwrap();
+
+      const [request] = fetchSpy.mock.calls[0];
+      expect(new URL(request.url).pathname).toBe(`/v1/portfolio/${rawId}/balance`);
+      expect(Object.keys(store.getState()[portfolioApi.reducerPath].queries)).toEqual([
+        'getBalance({"portfolioId":"[PortfolioId:REDACTED]"})',
+      ]);
+      expect(JSON.stringify(store.getState())).not.toContain(rawId);
+      expect(args).not.toHaveLength(0);
+      expect(JSON.stringify(args)).not.toContain(rawId);
+    });
+
+    it("keeps the raw id out of the state and the action args of a write", async () => {
+      respond({ id: "service-id" });
+      const { store, args } = makeRecordingStore();
+
+      await store
+        .dispatch(accountPortfolioApi.endpoints.createPortfolio.initiate({ portfolioId: secret }))
+        .unwrap();
+
+      const [request] = fetchSpy.mock.calls[0];
+      expect(new URL(request.url).pathname).toBe(`/v1/portfolio/${rawId}`);
+      expect(JSON.stringify(store.getState())).not.toContain(rawId);
+      expect(args).not.toHaveLength(0);
+      expect(JSON.stringify(args)).not.toContain(rawId);
+    });
+
+    it("reads another portfolio from the service when the caller forces a refetch", async () => {
+      fetchSpy = jest
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async () => Response.json({ items: [] }));
+      const { store } = makeRecordingStore();
+      const read = (id: string) =>
+        store
+          .dispatch(
+            accountPortfolioApi.endpoints.getBalance.initiate(
+              { portfolioId: PortfolioId.fromString(id) },
+              { forceRefetch: true, subscribe: false },
+            ),
+          )
+          .unwrap();
+
+      await read("first");
+      await read("second");
+
+      expect(fetchSpy.mock.calls.map(([request]) => new URL(request.url).pathname)).toEqual([
+        "/v1/portfolio/first/balance",
+        "/v1/portfolio/second/balance",
+      ]);
+      expect(Object.keys(store.getState()[portfolioApi.reducerPath].queries)).toHaveLength(1);
+    });
   });
 
   it("does not call the service when its url is empty", async () => {
     fetchSpy = jest.spyOn(globalThis, "fetch");
 
     const result = await makeStore("").dispatch(
-      accountPortfolioApi.endpoints.getPortfolio.initiate({ portfolioId: "p1" }),
+      accountPortfolioApi.endpoints.getPortfolio.initiate({ portfolioId }),
     );
 
     expect(result.isError).toBe(true);

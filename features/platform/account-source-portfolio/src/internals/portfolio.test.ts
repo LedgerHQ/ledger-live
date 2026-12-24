@@ -1,3 +1,4 @@
+import { PortfolioRegistrationIdSchema } from "@domain/api-account-portfolio";
 import { DUMMY_PORTFOLIO_ID, PortfolioId } from "@domain/entity-client-identity";
 import { ETH, POLYGON, PORTFOLIO_ID, depsOf, evm, fakeService, synced } from "./fakeService.mock";
 import {
@@ -236,8 +237,13 @@ describe("reconcile", () => {
         ...portfolio,
         registrations: [
           ...(portfolio.registrations ?? []),
-          { id: "dot", type: "account", network: "polkadot", addresses: ["1abc"] },
-          { id: "sol", type: "solana", address: "9x" },
+          {
+            id: PortfolioRegistrationIdSchema.parse("dot"),
+            type: "account",
+            network: "polkadot",
+            addresses: ["1abc"],
+          },
+          { id: PortfolioRegistrationIdSchema.parse("sol"), type: "solana", address: "9x" },
         ],
       },
     });
