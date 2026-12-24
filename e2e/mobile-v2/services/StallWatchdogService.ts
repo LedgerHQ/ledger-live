@@ -90,7 +90,13 @@ function annotateStall(report: StallReport, retried: boolean): void {
 async function deleteOrphanedSession(sessionUrl: string | undefined): Promise<void> {
   if (!sessionUrl) return;
   try {
-    await fetch(sessionUrl, { method: "DELETE", signal: AbortSignal.timeout(SESSION_DELETE_MS) });
+    const response = await fetch(sessionUrl, {
+      method: "DELETE",
+      signal: AbortSignal.timeout(SESSION_DELETE_MS),
+    });
+    if (!response.ok && response.status !== 404) {
+      watchdogLogger.warn(`Could not delete the orphaned Appium session: HTTP ${response.status}`);
+    }
   } catch (error) {
     watchdogLogger.warn(`Could not delete the orphaned Appium session: ${sanitizeError(error)}`);
   }
@@ -167,18 +173,35 @@ function writeStallResult({ report, retried }: PendingStall, resultsDir: string)
   writeFileSync(path.join(resultsDir, `${result.uuid}-result.json`), JSON.stringify(result));
 }
 
+const pendingStalls: PendingStall[] = [];
+
+/**
+ * Launcher side, awaited by the platform configs' `onWorkerEnd` before the device goes back to
+ * the pool: a killed worker's Appium session and Speculos would otherwise reach the next worker.
+ */
+export async function cleanUpStalledWorker(
+  cid: string,
+  exitCode: number,
+  retries: number,
+): Promise<void> {
+  if (exitCode === 0) return;
+  const report = readStallReport(cid);
+  if (!report) return;
+  const retried = retries > 0;
+  annotateStall(report, retried);
+  pendingStalls.push({ report, retried });
+  await Promise.all([deleteOrphanedSession(report.sessionUrl), releaseOrphanedSpeculos()]);
+}
+
 /**
  * Kills a WDIO worker whose event loop froze, so the spec fails and is retried instead of holding
  * the shard until the CI job times out. See docs/stall-watchdog.md.
  * - Worker: arms a watchdog thread and beats with the current spec and phase.
- * - Launcher: when a killed worker left a stall report, releases its Speculos and, once every
- *   retry has run, writes a broken Allure result for the stalled test.
+ * - Launcher: once every retry has run, writes a broken Allure result for each stalled test that
+ *   `cleanUpStalledWorker` recorded.
  */
 export class StallWatchdogService {
   private readonly allureResultsDir: string;
-
-  // Launcher-side state (main process)
-  private readonly pendingStalls: PendingStall[] = [];
 
   // Worker-side state (per worker process)
   private readonly state: WatchdogState = { spec: "<unknown spec>", phase: "idle" };
@@ -200,23 +223,8 @@ export class StallWatchdogService {
     }
   }
 
-  async onWorkerEnd(
-    cid: string,
-    exitCode: number,
-    _specs: string[],
-    retries: number,
-  ): Promise<void> {
-    if (exitCode === 0) return;
-    const report = readStallReport(cid);
-    if (!report) return;
-    const retried = retries > 0;
-    annotateStall(report, retried);
-    this.pendingStalls.push({ report, retried });
-    await Promise.all([deleteOrphanedSession(report.sessionUrl), releaseOrphanedSpeculos()]);
-  }
-
   onComplete(): void {
-    for (const stall of this.pendingStalls) {
+    for (const stall of pendingStalls) {
       try {
         writeStallResult(stall, this.allureResultsDir);
       } catch (error) {

@@ -3,6 +3,7 @@ import { createBridgeToken } from "@e2e-mobile/bridge/server";
 import { WDA_RUNNER_APP_PATH } from "@e2e-mobile/utils/AppiumDrivers";
 import { findFreePort } from "@e2e-mobile/utils/FindFreePort";
 import { WorkerPool } from "@e2e-mobile/workers/WorkerPool";
+import { cleanUpStalledWorker } from "@e2e-mobile/services/StallWatchdogService";
 
 const getAppPath = () => {
   const basePath = "../../apps/ledger-live-mobile/ios/build";
@@ -92,7 +93,8 @@ export const config: WebdriverIO.Config = {
    * @param  {object} specs    specs to be run in the worker process
    * @param  {number} retries  number of retries used
    */
-  onWorkerEnd: function (cid, exitCode, specs, retries) {
+  onWorkerEnd: async function (cid, exitCode, specs, retries) {
+    await cleanUpStalledWorker(cid, exitCode, retries);
     workerPool.release(cid);
   },
 };

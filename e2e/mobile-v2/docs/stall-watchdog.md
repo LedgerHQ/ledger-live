@@ -23,17 +23,18 @@ turns "stuck" into "dead".
    `artifacts/stall-watchdog-<cid>.json`, kills the worker's child processes (the iOS screen
    recorder) and SIGKILLs the worker.
 4. **Retry.** WDIO reports the spec as failed and `specFileRetries` runs it again.
-5. **Annotate and release the Speculos.** `onWorkerEnd` sees the stall report, prints the
-   `::error::[stall-watchdog]` annotation, deletes the worker's Appium session and calls
-   `releaseOrphanedSpeculos`: a killed worker never reaches the teardown that releases its
-   devices, so the retry would find the device's ports taken and hold twice the Speculinho
+5. **Annotate and clean up.** The platform configs' `onWorkerEnd` awaits
+   `cleanUpStalledWorker` before it returns the device to the pool. It reads the stall report,
+   prints the `::error::[stall-watchdog]` annotation, deletes the worker's Appium session and
+   calls `releaseOrphanedSpeculos`: a killed worker never reaches the teardown that releases its
+   devices, so the next worker would find the device's ports taken and hold twice the Speculinho
    instances.
 6. **Report.** The Allure reporter never writes the test that froze. In `onComplete`, once every
    retry has run, the service writes a `broken` result for it: the message names the frozen phase,
    the trace holds the frozen frames, and it gets `tag: stall-watchdog` and `host`. When the freeze
    was inside a test, the result reuses the `historyId`, `fullName`, labels and links of that
-   test's retry (a result that finished after the stall), so a retry that passes clears it. A freeze in a `before all` or `after all` hook
-   is reported at spec level (`<spec>#stall-watchdog`) and stays broken.
+   test's retry (a result that finished after the stall), so a retry that passes clears it. A
+   freeze in a `before all` or `after all` hook is reported at spec level (`<spec>#stall-watchdog`) and stays broken.
 
 ## Phases
 
@@ -59,9 +60,10 @@ The phase is what the worker last started:
 - `Debugger.pause` lands through a V8 interrupt, so a busy JS loop pauses with its frames. A thread
   blocked in native code never pauses: after 5s the watchdog kills it with no JS frames.
 - Stall reports are named by worker cid, which the retry reuses and which repeats between runs, so
-  `onWorkerEnd` deletes a report once read and `onPrepare` deletes the previous run's reports.
-- WDIO frees the worker's slot before `onWorkerEnd` runs, so another worker can start in the
-  ~100ms before the orphaned Speculos is released.
+  `cleanUpStalledWorker` deletes a report once read and `onPrepare` deletes the previous run's
+  reports.
+- WDIO frees the worker's slot before `onWorkerEnd` runs, so the cleanup goes in the platform
+  configs' hook, before `workerPool.release`: a waiting worker gets the device only after it.
 
 ## Local use
 
