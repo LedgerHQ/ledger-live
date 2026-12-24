@@ -73,6 +73,9 @@ on:
       mobile_e2e_plan:
         description: "build_plan for test-mobile-e2e-reusable.yml"
         value: ${{ jobs.nx-affected.outputs.mobile_e2e_plan }}
+      workflow_files:
+        description: "'true' when the pull request changes .github/ or tools/actions/, otherwise 'false'. Empty outside pull requests"
+        value: ${{ jobs.nx-affected.outputs.workflow_files }}
 
 permissions:
   contents: read
@@ -93,6 +96,7 @@ jobs:
       mobile_native_fingerprint_ios: ${{ steps.mobile-e2e-hashes.outputs.native_fingerprint_ios }}
       mobile_native_fingerprint_android: ${{ steps.mobile-e2e-hashes.outputs.native_fingerprint_android }}
       mobile_e2e_plan: ${{ steps.mobile-e2e-plan.outputs.plan }}
+      workflow_files: ${{ steps.workflow-files.outputs.changed }}
     steps:
       - name: Checkout head branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -150,6 +154,15 @@ jobs:
             core.exportVariable("head_branch", newHeadBranch);
             core.exportVariable("base_branch", newBaseBranch);
             core.setOutput("base_ref", "origin/" + newBaseBranch);
+
+      - name: Detect workflow file changes
+        id: workflow-files
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ steps.merge-parent.outputs.sha || steps.clean-refs.outputs.base_ref }}
+        run: |
+          changed_files=$(git diff --name-only "$BASE" HEAD -- .github tools/actions)
+          echo "changed=$([ -n "$changed_files" ] && echo true || echo false)" | tee -a "$GITHUB_OUTPUT"
 
       # Same filters as the mobile Build JS jobs: Nx resolves package versions through node_modules,
       # so the e2e:bundle hash computed below only matches theirs with the same install

@@ -368,9 +368,11 @@ jobs:
 
   test-additional:
     name: "Test Additional"
-    needs: determine-renovate-dirty
+    needs: [determine-renovate-dirty, determine-affected]
     if: ${{ !cancelled() && !github.event.pull_request.head.repo.fork && contains(fromJSON('["success","skipped"]'), needs.determine-renovate-dirty.result) && needs.determine-renovate-dirty.outputs.dirty != 'true' }}
     uses: LedgerHQ/ledger-live/.github/workflows/test-additional.yml@develop
+    with:
+      workflow-files: ${{ needs.determine-affected.outputs.workflow_files }}
     permissions:
       security-events: write
       contents: read
