@@ -244,8 +244,8 @@ catalogs:
       specifier: 5.0.1
       version: 5.0.1
     '@ledgerhq/coin-stellar':
-      specifier: 12.3.12
-      version: 12.3.12
+      specifier: 12.4.0
+      version: 12.4.0
     '@ledgerhq/coin-tezos':
       specifier: 14.3.10
       version: 14.3.10
@@ -24561,7 +24561,7 @@ importers:
         version: link:../coin-modules/coin-stacks
       '@ledgerhq/coin-stellar':
         specifier: 'catalog:'
-        version: 12.3.12(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(debug@4.4.3)
+        version: 12.4.0(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(debug@4.4.3)
       '@ledgerhq/coin-sui':
         specifier: workspace:^
         version: link:../coin-modules/coin-sui
@@ -34079,8 +34079,8 @@ packages:
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
-  '@ledgerhq/coin-stellar@12.3.12':
-    resolution: {integrity: sha512-oEh1x7sWu0G7zei6c9hEY7yxYBmkKXTMAJ8s1Wzb6gkEJ1bd1a/SCPHP978pAeZZJ4plRVKgVaAIrNuJdWd8Hg==}
+  '@ledgerhq/coin-stellar@12.4.0':
+    resolution: {integrity: sha512-rkv7QEZ2Syzx/72BU9sUjONyW7XBlSyyzUEz0IuF4FG/zBjZOHki+UUKv2qvUCmNWg2R4YZl1AGkEMxiNnbZWQ==}
     peerDependencies:
       '@ledgerhq/live-network': ^3.1.0
 
@@ -53711,7 +53711,7 @@ snapshots:
       - typescript
       - utf-8-validate
 
-  '@ledgerhq/coin-stellar@12.3.12(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(debug@4.4.3)':
+  '@ledgerhq/coin-stellar@12.4.0(@ledgerhq/live-network@3.4.1(axios@1.22.0(debug@4.4.3)))(debug@4.4.3)':
     dependencies:
       '@exodus/patch-broken-hermes-typed-arrays': 1.0.0-alpha.1(patch_hash=7deb6c5bd39ee007fca03da7609b2e0dee99dbb9962c3c8715edfd026da0a732)
       '@ledgerhq/coin-module-framework': 13.10.0
