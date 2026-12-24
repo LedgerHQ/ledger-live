@@ -16,6 +16,7 @@ import {
   KeyRingOutdatedError,
   KeyRingPairingClosedError,
   keyRingErrorForDisplay,
+  keyRingTreeNotFoundSource,
   KeyRingTreeNotFoundError,
   toKeyRingError,
 } from "./errors";
@@ -233,5 +234,31 @@ describe("a 4xx of the key ring backend", () => {
   ])("leaves %s out of these categories", (_case, error) => {
     expect(classifyKeyRingError(error)).not.toBe("tree-not-found");
     expect(classifyKeyRingError(error)).not.toBe("not-member");
+  });
+});
+
+describe("keyRingTreeNotFoundSource", () => {
+  it.each([
+    ["a 4xx of the backend", api4xx("No such trustchain 02ab"), "backend"],
+    [
+      "a key ring error mapped from a 4xx",
+      toKeyRingError(api4xx("No such trustchain 02ab")),
+      "backend",
+    ],
+    ["the v1 client error", new TrustchainNotFound(), "client"],
+    ["a mapped v1 client error", toKeyRingError(new TrustchainNotFound()), "client"],
+    ["a v1 client error that lost its prototype", named("TrustchainNotFound"), "client"],
+  ] as const)("tells who reported %s", (_case, error, source) => {
+    expect(keyRingTreeNotFoundSource(error)).toBe(source);
+  });
+
+  it.each([
+    ["a key ring error without cause", new KeyRingTreeNotFoundError()],
+    ["a key ring error that lost its prototype and its cause", named("KeyRingTreeNotFoundError")],
+    ["another category", new TrustchainEjected()],
+    ["another 4xx", api4xx("Not a member of trustchain")],
+    ["an unrelated error", new Error("boom")],
+  ])("tells no source for %s", (_case, error) => {
+    expect(keyRingTreeNotFoundSource(error)).toBeUndefined();
   });
 });

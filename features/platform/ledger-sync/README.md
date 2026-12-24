@@ -17,7 +17,7 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `useRestoreKeyRing` | Reloads the key tree after a rotation; runs on `refetch` only, resolves `restored`, `dropped` or `failed` |
 | `useInitMemberKey` | Gives this instance a member key when it has none |
 | `useLedgerSyncMembers` | The members list of the key tree; errors go to `onError` |
-| `useLedgerSyncErrorRecovery` | Resets, restores or ignores after a members error, by category; `resetOnUnresolvedMembers` (required), `logError` |
+| `useLedgerSyncErrorRecovery` | Resets, restores or ignores after a members error, by category; `logError`, and two required options: `namedTreeNotFound` (`reset`: any `tree-not-found` while the store holds a key tree resets; `ignore`: left to the app, only one `keyRingTreeNotFoundSource` traces to the backend resets) and `unresolvedMembers` (`ignore`: a members `refetch` without a member key never resets; `reset-without-key-tree`: it resets when the store holds no key tree either) |
 | `useOnKeyRingRefreshNeeded` | The `onRefreshNeeded` port of the watcher; `resetOnCategories`, `readTreeIdAt` |
 | `useDestroyLedgerSync` | Deletes the backup and resolves how it ended (`destroyed`, `local-reset`, `unavailable`, `superseded` with `backupDeleted`, true once the Cloud Sync data was deleted, whether or not the key tree was left); `onBeforeReset`, `onAfterReset`, `onError` |
 | `useLedgerSyncServiceStatus` | Health of the key ring backend (through the client) and of Cloud Sync, as a `state` (`disabled`, `checking`, `available`, `failed`); `enabled` (required) |
@@ -30,7 +30,7 @@ Logic only: hooks and functions, no component. Every hook takes the app's `KeyRi
 | `WalletSyncContext`, `useWalletSyncUserState` | The watch loop state; each app mounts the provider |
 | `useLedgerSyncLoadingSettled` | True once the loading step waited for the watch loop |
 | `trackLedgerSyncActivated`, `trackLedgerSyncRejectedOnDevice` | The lifecycle events; the app passes its `flow` |
-| `ledgerSyncErrorForDisplay`, `isLedgerSyncTreeGone` | Error helpers; branch on `classifyKeyRingError` of `@features/platform-key-ring` otherwise |
+| `ledgerSyncErrorForDisplay`, `isLedgerSyncTreeGone` | Error helpers; `isLedgerSyncTreeGone(error, isKeyRingMember, namedTreeNotFound)` answers as the members recovery does under the same policy, so a screen that hides the error on a reset hides it only then; branch on `classifyKeyRingError` of `@features/platform-key-ring` otherwise |
 | `LedgerSyncMembersUnresolvedError` | A members `refetch` without a member key |
 
 ## What stays in the apps

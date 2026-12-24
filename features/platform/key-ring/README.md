@@ -56,7 +56,8 @@ Subpaths:
   `selectKeyRingSecrets`. Results that change the key tree are opaque values the app stores with
   `commitKeyRingTree`.
 - Every operation fails with `KeyRingError`s that keep the protocol message. Callers branch on
-  `classifyKeyRingError`; error screens show `keyRingErrorForDisplay(error)`, which keeps the
+  `classifyKeyRingError`, and on `keyRingTreeNotFoundSource` to tell a missing key tree the
+  backend reported (`backend`) from a session without one (`client`); error screens show `keyRingErrorForDisplay(error)`, which keeps the
   existing translations (both apps translate key ring errors by their v1 names).
 - The member key is generated and read by the key ring runtime of the store, so the thunks, the
   identity provider and the client reach it through that runtime. The runtime keeps the key in the
