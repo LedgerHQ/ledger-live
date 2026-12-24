@@ -13,15 +13,13 @@ import {
 import { UnsupportedMaxSpendableFilter } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { FeeEstimation } from "@ledgerhq/coin-module-framework/api/types";
 import { getMainAccount } from "../../account";
-import { getCoinModuleApi } from "./api";
-import { buildContext } from "./api/context";
 import { createTransaction } from "./createTransaction";
+import { sendIntentsOf } from "./sendIntent";
 import {
   computeUseAllAmount,
   getNativeSpendableAfterPending,
   getPendingNativeSpent,
   getPendingTokenSpent,
-  transactionToIntent,
 } from "./utils";
 import BigNumber from "bignumber.js";
 import { GenericTransaction } from "./types";
@@ -86,9 +84,8 @@ export function genericEstimateMaxSpendable(
   return async ({ account, parentAccount, transaction, filters }) => {
     if (account.type === "TokenAccount") return tokenMaxSpendable(account, filters);
     const mainAccount = getMainAccount(account, parentAccount);
-    const coinModuleApi = await getCoinModuleApi(mainAccount.currency.id, kind);
-    const context = buildContext(mainAccount.currency.id);
     const bridgeApi = await getBridgeApi(mainAccount.currency, network);
+    const toSendIntent = await sendIntentsOf(mainAccount, kind, bridgeApi);
     const funding = filters ? filteredNativeFunding(mainAccount, filters) : undefined;
     const spendable = funding?.spendable ?? mainAccount.spendableBalance;
     const draftTransaction = {
@@ -100,16 +97,10 @@ export function genericEstimateMaxSpendable(
       ...(funding && { pool: funding.pool }),
     };
 
-    const intent = transactionToIntent(
-      mainAccount,
-      draftTransaction,
-      bridgeApi.computeIntentType,
-      intent => coinModuleApi.craftTransactionData(context, intent),
-      bridgeApi.buildIntentData,
-    );
+    const intent = toSendIntent(draftTransaction);
     let estimated: FeeEstimation;
     try {
-      estimated = await coinModuleApi.estimateFees(context, intent);
+      estimated = await intent.estimateFees();
     } catch (error) {
       // The send-max cannot be broadcast, typically because the balance does not cover its fees.
       if (!bridgeApi.validatesRefusedEstimation) throw error;

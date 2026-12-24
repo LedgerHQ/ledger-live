@@ -11,12 +11,10 @@ import { boundByTransaction } from "../boundByTransaction";
 import { resolveOperationHistoryBound } from "../operationHistoryBound";
 import type { OperationCommon } from "../types";
 import { cleanedOperation } from "../utils";
-import { storedModuleDataOf } from "./host";
+import { accountPathOf, storedModuleDataOf } from "./host";
 import { moduleOperationIdOf } from "./legacyHistory";
 import { toLiveOperation } from "./operations";
 import { readUtxoAccountModule } from "./read";
-
-const accountPathOf = (addressPath: string) => addressPath.split("/").slice(0, 3).join("/");
 
 function syncedHeightOf(record: AccountModuleRecord): number {
   const state = record.state as { data: HoldingsAccountState } | undefined;
