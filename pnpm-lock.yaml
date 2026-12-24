@@ -24469,6 +24469,12 @@ importers:
       '@features/platform-wallet-api-signature-cancel':
         specifier: workspace:^
         version: link:../../features/platform/wallet-api-signature-cancel
+      '@ledgerhq/account-module-base':
+        specifier: 'catalog:'
+        version: 0.1.3
+      '@ledgerhq/account-module-framework':
+        specifier: 'catalog:'
+        version: 0.1.3
       '@ledgerhq/asset-aggregation':
         specifier: workspace:^
         version: link:../asset-aggregation

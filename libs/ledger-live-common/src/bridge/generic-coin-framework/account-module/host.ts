@@ -1,0 +1,76 @@
+import type {
+  AccountData,
+  AccountDescriptor,
+  AccountModuleApi,
+  AccountOperation,
+  JsonValue,
+  Versioned,
+} from "@ledgerhq/account-module-framework";
+import {
+  createMemoryHistoryStore,
+  createMemoryStateStore,
+} from "@ledgerhq/account-module-framework";
+import {
+  createBaseAccountModule,
+  type BaseAccountCoinModule,
+  type BaseAccountTypes,
+} from "@ledgerhq/account-module-base";
+import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
+import type { CryptoCurrency } from "@domain/entity-currency-crypto";
+import type { Account, AccountModuleRecord } from "@ledgerhq/types-live";
+import { getCoinModuleApi } from "../api";
+import { moduleHistoryOf, withHistoryChanges, type HistoryChanges } from "./legacyHistory";
+
+export type ModuleBridgeOptions = Pick<BridgeApi, "stakingSupported" | "balanceOptions">;
+
+type SingleAddressModule = AccountModuleApi<BaseAccountTypes>;
+
+const modulesByCoinModule = new WeakMap<object, WeakMap<object, SingleAddressModule>>();
+
+export async function getAccountModule(
+  currency: CryptoCurrency,
+  kind: string,
+  bridgeApi: ModuleBridgeOptions,
+): Promise<SingleAddressModule> {
+  const coinModule = await getCoinModuleApi(currency.id, kind);
+  let modulesByBridgeApi = modulesByCoinModule.get(coinModule);
+  if (!modulesByBridgeApi) {
+    modulesByBridgeApi = new WeakMap();
+    modulesByCoinModule.set(coinModule, modulesByBridgeApi);
+  }
+  let module = modulesByBridgeApi.get(bridgeApi);
+  if (!module) {
+    module = createBaseAccountModule(coinModule as unknown as BaseAccountCoinModule, {
+      includeStakes: bridgeApi.stakingSupported === true,
+      ...(bridgeApi.balanceOptions ? { balanceOptions: bridgeApi.balanceOptions } : {}),
+    }) as SingleAddressModule;
+    modulesByBridgeApi.set(bridgeApi, module);
+  }
+  return module;
+}
+
+export type ModuleAccountData = AccountData<JsonValue> & { changes: () => HistoryChanges };
+
+export type StoredModuleData = {
+  state?: Versioned<JsonValue>;
+  operations: AccountOperation[];
+};
+
+export function storedModuleDataOf(account: Account, address: string): StoredModuleData {
+  return {
+    state: account.accountModule?.state as Versioned<JsonValue> | undefined,
+    operations: moduleHistoryOf(account, address),
+  };
+}
+
+export function createAccountData(
+  descriptor: AccountDescriptor,
+  stored: StoredModuleData | undefined,
+): ModuleAccountData {
+  const { store, changes } = withHistoryChanges(createMemoryHistoryStore(stored?.operations ?? []));
+  return { descriptor, state: createMemoryStateStore(stored?.state), history: store, changes };
+}
+
+export async function exportModuleState(data: ModuleAccountData): Promise<AccountModuleRecord> {
+  return { state: await data.state.get() };
+}

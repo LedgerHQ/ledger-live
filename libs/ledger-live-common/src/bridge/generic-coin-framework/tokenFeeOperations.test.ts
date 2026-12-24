@@ -80,6 +80,20 @@ describe("buildTokenFeeOperations", () => {
     expect(bridgeApi.getAssetFromToken).toHaveBeenCalledWith(USDT_TOKEN, ADDRESS);
   });
 
+  it.each([
+    ["first", ["1601", "0"]],
+    ["last", ["0", "1601"]],
+  ])("charges the fee carried by the %s operation of the transaction", async (_, amounts) => {
+    const result = await buildTokenFeeOperations(
+      amounts.map(feeAmount => operation({ extra: { ...operation().extra, feeAmount } })),
+      ADDRESS,
+      bridgeApi,
+      [],
+    );
+
+    expect(result.map(({ operation: { value } }) => value.toFixed())).toEqual(["1601"]);
+  });
+
   it("matches the payer whatever its case", async () => {
     const result = await buildTokenFeeOperations(
       [operation({ extra: { ...operation().extra, feePayer: "0xabc" } })],

@@ -18,12 +18,15 @@ function isSameAccount(a: string, b: string): boolean {
   return hex.test(a) && hex.test(b) ? a.toLowerCase() === b.toLowerCase() : a === b;
 }
 
-/** The first operation of each transaction whose fee the account paid in another asset. */
+/** The operation that carries the fee of each transaction the account paid in another asset. */
 function nonNativeFeeSources(operations: OperationCommon[], address: string): OperationCommon[] {
   const sources = new Map<string, OperationCommon>();
   for (const op of operations) {
     const { feeAsset, feeAmount, feePayer } = op.extra ?? {};
-    if (sources.has(op.hash) || feeAsset === undefined || typeof feeAmount !== "string") continue;
+    if (feeAsset === undefined || typeof feeAmount !== "string") continue;
+    const known = sources.get(op.hash);
+    const alreadyCarriesFee = !!known && !new BigNumber(known.extra.feeAmount).isZero();
+    if (alreadyCarriesFee) continue;
     if (typeof feePayer === "string" && isSameAccount(feePayer, address)) sources.set(op.hash, op);
   }
   return [...sources.values()];
