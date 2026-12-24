@@ -2221,6 +2221,7 @@
       "assetId": "Asset ID",
       "rewards": "Earned rewards",
       "deposit": "Deposit",
+      "refund": "Refunded deposit",
       "voteDelegatedTo": "Vote delegated to",
       "autoClaimedRewards": "Auto Claimed Rewards",
       "bondedAmount": "Bonded Amount",
@@ -3710,6 +3711,8 @@
       "noConfidenceDescription": "Votes No, except Yes on no-confidence",
       "start": "Start vote delegation",
       "change": "Change vote delegation",
+      "stop": "Stop vote delegation",
+      "recoverDeposit": "Recover deposit",
       "flow": {
         "select": {
           "title": "Delegate your vote",
@@ -3791,6 +3794,31 @@
     "unDelegation": {
       "message": "By un-delegating you will not receive any rewards for current and upcoming epochs",
       "refund": "Stake Registration Deposit Refund",
+      "withdrawnRewards": "Withdrawn rewards",
+      "voteEnds": "This also ends your vote delegation.",
+      "voteMayEnd": "If your vote delegation is still in effect, this also ends it.",
+      "deposit": {
+        "message": "This deregisters your stake key and returns the deposit to your balance.",
+        "stopVoteSuccess": {
+          "title": "Transaction sent",
+          "text": "When the network confirms it, any vote delegation ends and your deposit returns to your balance."
+        },
+        "recoverDepositSuccess": {
+          "title": "Deposit recovery sent",
+          "text": "Your deposit returns to your balance when the network confirms the transaction."
+        },
+        "prepare": {
+          "title": "Prepare deposit recovery",
+          "reason": "Recovering your deposit withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
+          "transaction": "This is a separate transaction. It costs only the network fee and replaces any vote delegation you have. Once it is confirmed, you can stop the vote delegation to recover your deposit.",
+          "pending": "A transaction is waiting for confirmation. Once it is confirmed and your account is synced, come back to recover your deposit.",
+          "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the deposit recovery, then try again.",
+          "success": {
+            "title": "Deposit recovery prepared",
+            "text": "Once the blockchain confirms the transaction and your account is synced, come back and stop the vote delegation to recover your deposit."
+          }
+        }
+      },
       "flow": {
         "title": "Undelegate",
         "steps": {

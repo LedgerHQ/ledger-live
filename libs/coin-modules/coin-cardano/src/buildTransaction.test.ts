@@ -4,6 +4,7 @@ import { buildTransaction } from "./buildTransaction";
 import {
   CardanoInvalidDRepId,
   CardanoMinAmountError,
+  CardanoNotEnoughFunds,
   CardanoSyncRequired,
   CardanoVoteDelegationRequired,
 } from "./errors";
@@ -341,6 +342,22 @@ describe("buildTransaction", () => {
     });
   });
 
+  it("refuses to undelegate without a UTXO, even when the rewards could pay the fee", async () => {
+    const account = getCardanoAccountFixture({
+      delegation: {
+        status: true,
+        deposit: (2e6).toString(),
+        dRepHex: "2",
+        rewards: new BigNumber(10e6),
+      },
+      utxos: [],
+    });
+
+    await expect(
+      buildTransaction(account, { ...txPayload, mode: "undelegate" }),
+    ).rejects.toBeInstanceOf(CardanoNotEnoughFunds);
+  });
+
   describe("delegate transaction", () => {
     it("should build delegate transaction with stake key registration", async () => {
       const account = getCardanoAccountFixture({
@@ -629,6 +646,39 @@ describe("buildTransaction", () => {
         const transaction = await buildTransaction(account, voteTx(ABSTAIN_VOTE_TARGET));
 
         expect(transaction.getInputs().map(i => i.txId)).toEqual(["a".repeat(64), "c".repeat(64)]);
+      });
+    });
+
+    describe("with little ADA", () => {
+      const EXACT_FEE = 170_253;
+      const [defaultUtxo] = getCardanoAccountFixture({}).cardanoResources.utxos;
+      const buildWithUtxos = (amounts: number[], delegation?: Partial<CardanoDelegation>) =>
+        buildTransaction(
+          getCardanoAccountFixture({
+            ...(delegation && { delegation }),
+            utxos: amounts.map((amount, index) => ({
+              ...defaultUtxo,
+              index,
+              amount: new BigNumber(amount),
+            })),
+          }),
+          voteTx(ABSTAIN_VOTE_TARGET),
+        );
+
+      it.each([
+        ["the fee would take all the ADA", [1e6], registered],
+        ["the fee and the deposit would take all the ADA", [2.5e6], undefined],
+      ])("refuses to build when %s", async (_name, amounts, delegation) => {
+        await expect(buildWithUtxos(amounts, delegation)).rejects.toBeInstanceOf(
+          CardanoNotEnoughFunds,
+        );
+      });
+
+      it("builds without change when another UTXO stays unspent", async () => {
+        const transaction = await buildWithUtxos([2e6 + EXACT_FEE, 1.5e6]);
+
+        expect(transaction.getInputs()).toHaveLength(1);
+        expect(transaction.getOutputs()).toHaveLength(0);
       });
     });
 

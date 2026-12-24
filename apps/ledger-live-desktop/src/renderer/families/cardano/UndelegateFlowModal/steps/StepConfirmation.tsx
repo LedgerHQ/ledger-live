@@ -12,6 +12,8 @@ import ErrorDisplay from "~/renderer/components/ErrorDisplay";
 import RetryButton from "~/renderer/components/RetryButton";
 import SuccessDisplay from "~/renderer/components/SuccessDisplay";
 import { multiline } from "~/renderer/styles/helpers";
+import { GOVERNANCE_PROPERTIES } from "../../governanceAnalytics";
+import { COPY } from "../copy";
 import type { StepProps, UndelegateVariant } from "../types";
 
 const Container = styled(Box).attrs(() => ({
@@ -24,16 +26,10 @@ const Container = styled(Box).attrs(() => ({
   justify-content: ${p => (p.shouldSpace ? "space-between" : "center")};
 `;
 
-const VARIANTS = {
-  prepare: {
-    trackingCategory: "Prepare Undelegation Cardano",
-    successKey: "cardano.unDelegation.prepare.success",
-  },
-  undelegate: {
-    trackingCategory: "Undelegation Cardano",
-    successKey: "cardano.unDelegation.flow.steps.confirmation.success",
-  },
-} as const satisfies Record<UndelegateVariant, unknown>;
+const TRACKING_CATEGORIES = {
+  prepare: "Prepare Undelegation Cardano",
+  undelegate: "Undelegation Cardano",
+} as const satisfies Record<UndelegateVariant, string>;
 
 function StepConfirmation({
   t,
@@ -41,13 +37,20 @@ function StepConfirmation({
   error,
   signed,
   variant,
+  kind,
   onPrepareUndelegation,
 }: Readonly<StepProps>) {
-  const { trackingCategory, successKey } = VARIANTS[variant];
+  const { prepareKey } = COPY[kind];
+  const successKey =
+    variant === "prepare" ? (`${prepareKey}.success` as const) : COPY[kind].successKey;
+  const tracking = {
+    category: TRACKING_CATEGORIES[variant],
+    ...(kind !== "undelegate" && GOVERNANCE_PROPERTIES),
+  };
   if (optimisticOperation) {
     return (
       <Container>
-        <TrackScreen category={trackingCategory} name="Step Confirmed" />
+        <TrackScreen {...tracking} name="Step Confirmed" />
         <SyncOneAccountOnMount priority={100} accountId={optimisticOperation.accountId} />
         <SuccessDisplay
           title={<Trans i18nKey={`${successKey}.title`} />}
@@ -59,7 +62,7 @@ function StepConfirmation({
   if (error) {
     return (
       <Container shouldSpace={signed}>
-        <TrackScreen category={trackingCategory} name="Step Confirmation Error" />
+        <TrackScreen {...tracking} name="Step Confirmation Error" />
         {signed ? (
           <BroadcastErrorDisclaimer
             title={<Trans i18nKey="cardano.unDelegation.flow.steps.confirmation.broadcastError" />}
@@ -68,7 +71,7 @@ function StepConfirmation({
         <ErrorDisplay error={error} withExportLogs />
         {signed && isTransactionRejected(error) && onPrepareUndelegation ? (
           <Alert type="primary" mt={4}>
-            <Trans i18nKey="cardano.unDelegation.prepare.rejected" />
+            <Trans i18nKey={`${prepareKey}.rejected`} />
           </Alert>
         ) : null}
       </Container>
@@ -82,6 +85,7 @@ export function StepConfirmationFooter({
   error,
   onClose,
   signed,
+  kind,
   onPrepareUndelegation,
 }: Readonly<StepProps>) {
   return (
@@ -91,7 +95,7 @@ export function StepConfirmationFooter({
       </Button>
       {error && signed && isTransactionRejected(error) && onPrepareUndelegation ? (
         <Button ml={2} onClick={onPrepareUndelegation}>
-          <Trans i18nKey="cardano.unDelegation.prepare.title" />
+          <Trans i18nKey={`${COPY[kind].prepareKey}.title`} />
         </Button>
       ) : null}
       {error ? <RetryButton primary ml={2} onClick={onRetry} /> : null}
