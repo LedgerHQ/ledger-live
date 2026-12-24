@@ -6,7 +6,13 @@ import { liveAppContext as localLiveAppProviderContext } from "@ledgerhq/live-co
 import { LiveAppManifest, Loadable } from "@ledgerhq/live-common/platform/types";
 import { getDappNetworkChainId } from "@ledgerhq/live-common/platform/dapp";
 import { appendQueryParamsToManifestURL } from "@ledgerhq/live-common/wallet-api/utils/appendQueryParamsToManifestURL";
-import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  AnyAccountId,
+  TokenAccount,
+  WalletApiAccountId,
+} from "@ledgerhq/types-live";
 import {
   getAccountCurrency,
   getAccountSpendableBalance,
@@ -35,8 +41,8 @@ const getRemoteLiveAppManifestById = (
 
 function getEarnRouteWithoutManifest(
   appDetails: Parameters<typeof getEarnDepositParams>[0],
-  walletAccountId: string,
-  ledgerAccountId: string,
+  walletAccountId: WalletApiAccountId,
+  ledgerAccountId: AnyAccountId,
   currencyId: string,
   cryptoAssetId?: string,
 ) {
