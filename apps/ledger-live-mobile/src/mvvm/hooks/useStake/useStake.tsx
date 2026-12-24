@@ -208,7 +208,6 @@ export function useStake() {
           platform: manifest.id,
           name: manifest.name,
           accountId: accountIdForManifestVersion,
-          ledgerAccountId: account.id,
           walletAccountId: walletApiAccount.id,
           customDappURL: customDappURL ?? undefined,
         },

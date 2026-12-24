@@ -164,9 +164,7 @@ export type BaseNavigatorStackParamList = {
     currency?: string;
     account?: string;
     accountId?: NonAccountString;
-    ledgerAccountId?: AnyAccountId;
     walletAccountId?: WalletApiAccountId;
-    defaultAccountId?: AnyAccountId;
     defaultCurrencyId?: string;
     defaultTicker?: string;
     customDappURL?: string;
