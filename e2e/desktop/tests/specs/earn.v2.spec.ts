@@ -318,6 +318,7 @@ test.describe("Earn v2", () => {
         await app.earnV2Dashboard.verifyV2DepositFlowVisible();
         await app.earnV2Dashboard.verifyV2DepositAccount(account);
 
+        await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await navigateToEarn(app);
         await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
         await app.earnV2Dashboard.verifyV2DepositFlowVisible();
