@@ -19,8 +19,8 @@ if [[ -z "$OUT" ]]; then
 fi
 
 if [[ -d "$OUT" ]]; then
-  results_abs="$(cd "$RESULTS" && pwd -P)"
-  out_abs="$(cd "$OUT" && pwd -P)"
+  results_abs="$(CDPATH="" cd "$RESULTS" && pwd -P)"
+  out_abs="$(CDPATH="" cd "$OUT" && pwd -P)"
   work_abs="$(pwd -P)"
   if [[ "$results_abs/" == "$out_abs/"* || "$work_abs/" == "$out_abs/"* ]]; then
     echo "Error: OUT='$OUT' contains RESULTS or the working directory, refusing to delete it. Aborting." >&2
@@ -81,7 +81,7 @@ while IFS= read -r file; do
 done < <(jq -r '.files[]' <<<"$index")
 
 while IFS= read -r source; do
-  [[ -n "$source" && -f "$RESULTS/$source" ]] && cp "$RESULTS/$source" "$OUT/attachments/"
+  [[ -n "$source" && "$source" != */* && -f "$RESULTS/$source" && ! -L "$RESULTS/$source" ]] && cp "$RESULTS/$source" "$OUT/attachments/"
 done < <(sort -u <<<"$attachments")
 
 jq '{ statistic }' <<<"$index" >"$OUT/summary.json"
