@@ -22,7 +22,7 @@ export const kaspaDefaults = {
       type: "active",
       features: [{ id: "blockchain_txs", status: "active" }],
     },
-    name: "KASPA",
+    name: "Kaspa",
     unit: { name: "KAS", code: "KAS", magnitude: 8 },
   },
 } satisfies Record<string, KaspaCoinConfig>;

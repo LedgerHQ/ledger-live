@@ -448,7 +448,7 @@ export class Currency {
   });
 
   static readonly VET = new Currency({
-    name: "Vechain",
+    name: "VeChain",
     ticker: "VET",
     id: "vechain",
     speculosApp: AppInfos.VECHAIN,

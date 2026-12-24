@@ -4,16 +4,16 @@ export const klaytn_baobab = currency({
   type: "CryptoCurrency",
   id: "klaytn_baobab",
   coinType: 60,
-  name: "Klaytn Baobab",
+  name: "Kaia Kairos",
   managerAppName: "Ethereum",
-  ticker: "KLAY",
+  ticker: "KAIA",
   scheme: "klaytn_baobab",
   color: "#FF8B00",
   family: "evm",
   units: [
     {
-      name: "KLAY",
-      code: "KLAY",
+      name: "KAIA",
+      code: "KAIA",
       magnitude: 18,
     },
     {
