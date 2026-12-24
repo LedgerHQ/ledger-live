@@ -4,7 +4,6 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const { SourceMap } = require("node:module");
 const path = require("node:path");
-const { fileURLToPath } = require("node:url");
 const { Session } = require("node:inspector");
 const { parentPort, workerData } = require("node:worker_threads");
 
@@ -24,19 +23,14 @@ function frameLabel(frame) {
   return `${frame.function || "<anonymous>"} (${where})`;
 }
 
-function readSourceMap(scriptUrl, sourceMapUrl) {
-  if (!sourceMapUrl) return undefined;
+const INLINE_SOURCE_MAP = "data:application/json;base64,";
+
+/** The TypeScript loader inlines its source maps; other maps are left out. */
+function readSourceMap(sourceMapUrl) {
+  if (!sourceMapUrl?.startsWith(INLINE_SOURCE_MAP)) return undefined;
   try {
-    let payload;
-    if (sourceMapUrl.startsWith("data:")) {
-      const [meta, data] = sourceMapUrl.split(",", 2);
-      payload = meta.endsWith(";base64")
-        ? Buffer.from(data, "base64").toString("utf8")
-        : decodeURIComponent(data);
-    } else {
-      payload = fs.readFileSync(fileURLToPath(new URL(sourceMapUrl, scriptUrl)), "utf8");
-    }
-    return new SourceMap(JSON.parse(payload));
+    const payload = Buffer.from(sourceMapUrl.slice(INLINE_SOURCE_MAP.length), "base64");
+    return new SourceMap(JSON.parse(payload.toString("utf8")));
   } catch {
     return undefined;
   }
@@ -49,7 +43,7 @@ function toSourceFrame(functionName, location, script) {
     filename: script?.url,
     lineno: location.lineNumber + 1,
   };
-  const entry = readSourceMap(script?.url, script?.sourceMapURL)?.findEntry(
+  const entry = readSourceMap(script?.sourceMapURL)?.findEntry(
     location.lineNumber,
     location.columnNumber ?? 0,
   );
