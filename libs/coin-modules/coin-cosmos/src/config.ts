@@ -152,7 +152,7 @@ export const cosmosDefaults = {
     status: {
       type: "active",
     },
-    name: "SecretNetwork",
+    name: "Secret Network",
     unit: { name: "Secret", code: "SCRT", magnitude: 6 },
     denom: "uscrt",
     getBlock: {

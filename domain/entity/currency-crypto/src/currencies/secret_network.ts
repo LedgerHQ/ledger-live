@@ -4,7 +4,7 @@ export const secret_network = currency({
   type: "CryptoCurrency",
   id: "secret_network",
   coinType: 118,
-  name: "SecretNetwork",
+  name: "Secret Network",
   managerAppName: "Cosmos",
   ticker: "SCRT",
   scheme: "secret_network",

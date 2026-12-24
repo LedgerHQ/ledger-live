@@ -4,7 +4,7 @@ export const bittorrent = currency({
   type: "CryptoCurrency",
   id: "bittorrent",
   coinType: 60,
-  name: "Bittorent Chain",
+  name: "BitTorrent Chain",
   managerAppName: "Ethereum",
   ticker: "BTT",
   scheme: "btt",
