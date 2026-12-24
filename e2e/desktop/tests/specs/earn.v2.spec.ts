@@ -309,12 +309,13 @@ test.describe("Earn v2", () => {
       `[${account.currency.testLabel}] - Earn v2 CTA initiates the Earn deposit flow`,
       {
         tag: buildTags({ currencyId: account.currency.id }),
-        annotation: { type: "TMS", description: "B2CQA-4643" },
+        annotation: { type: "TMS", description: "B2CQA-7163" },
       },
       async ({ app }) => {
         await navigateToEarn(app);
         await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
         await app.earnV2Dashboard.verifyV2DepositFlowVisible();
+        await app.earnV2Dashboard.verifyV2DepositAccount(account);
       },
     );
   });
