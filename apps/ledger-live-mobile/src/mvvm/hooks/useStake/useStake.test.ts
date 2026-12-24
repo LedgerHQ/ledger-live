@@ -437,6 +437,42 @@ describe("useStake()", () => {
     } as unknown as Parameters<typeof withFlagOverrides>[0]["stakePrograms"],
   };
 
+  it.each<[string, Record<string, unknown>]>([
+    ["no redirect", {}],
+    ["a partner redirect", { solana: { platform: "stakekit", name: "StakeKit" } }],
+    [
+      "an Earn redirect whose manifest is missing",
+      { solana: { platform: "earn-stg-eks", name: "Earn" } },
+    ],
+  ])(
+    "answers the Earn deposit of a Solana account with %s while ptxEarnSolStaking is enabled",
+    (_config, redirects) => {
+      const { result } = renderHook(() => useStake(), {
+        overrideInitialState: withFlagOverrides({
+          stakePrograms: {
+            enabled: true,
+            params: { list: ["solana"], redirects },
+          } as unknown as Parameters<typeof withFlagOverrides>[0]["stakePrograms"],
+          ptxEarnSolStaking: { enabled: true },
+        }),
+      });
+
+      expect(
+        result.current.getRouteParamsForPlatformApp(mockSolanaAccount, walletState),
+      ).toMatchObject({
+        screen: "EarnNavigator",
+        params: {
+          platform: "earn",
+          params: {
+            intent: "deposit",
+            cryptoAssetId: "solana",
+            ledgerAccountId: mockSolanaAccount.id,
+          },
+        },
+      });
+    },
+  );
+
   describe.each([
     ["disabled", withFlagOverrides({ ...solanaOnEarn, ptxEarnSolStaking: { enabled: false } })],
     ["not set", withFlagOverrides(solanaOnEarn)],
@@ -500,6 +536,25 @@ describe("useStake()", () => {
               accountId: expect.any(String),
               walletAccountId: expect.any(String),
             }),
+          }),
+        }),
+      );
+    });
+
+    it("keeps the asset the caller asks to deposit", () => {
+      const { result } = renderHook(() => useStake(), { overrideInitialState: withSolanaRedirect });
+
+      const route = result.current.getRouteParamsForPlatformApp(
+        mockSolanaAccount,
+        walletState,
+        undefined,
+        "ethereum/erc20/usd__coin",
+      );
+
+      expect(route).toEqual(
+        expect.objectContaining({
+          params: expect.objectContaining({
+            params: expect.objectContaining({ cryptoAssetId: "ethereum/erc20/usd__coin" }),
           }),
         }),
       );

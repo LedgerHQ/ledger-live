@@ -12,6 +12,8 @@ import { fromAccountRaw } from "@ledgerhq/ledger-wallet-framework/serialization/
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { getAccountUrl } from "~/renderer/utils";
 import { parseAnyAccountId } from "@domain/entity-account";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 
 const raw: AccountRaw = {
   id: "js:2:ethereum:0x01:",
@@ -293,5 +295,54 @@ describe("useStake()", () => {
         yieldId: "tron-native-staking",
       },
     });
+  });
+});
+
+describe("useStake() for a Solana account", () => {
+  const solanaAccount = (spendableLamports: number) => {
+    const account = genAccount("solana-use-stake", {
+      currency: getCryptoCurrencyById("solana"),
+    });
+    account.spendableBalance = new BigNumber(spendableLamports);
+    return account;
+  };
+
+  const routeFor = (
+    spendableLamports: number,
+    redirects: Record<string, unknown>,
+    isSolStakingEnabled = true,
+  ) => {
+    const { result } = renderHookWithLiveAppProvider(() => useStake(), {
+      initialState: withFlagOverrides({
+        stakePrograms: {
+          enabled: true,
+          params: { list: ["solana"], redirects },
+        } as unknown as Parameters<typeof withFlagOverrides>[0]["stakePrograms"],
+        ptxEarnSolStaking: { enabled: isSolStakingEnabled },
+      }),
+    });
+    return result.current.getRouteToPlatformApp(solanaAccount(spendableLamports), walletState);
+  };
+
+  it.each<[string, Record<string, unknown>]>([
+    ["no redirect", {}],
+    ["a partner redirect", { solana: { platform: "stakekit", name: "StakeKit" } }],
+    [
+      "an Earn redirect whose manifest is missing",
+      { solana: { platform: "earn-stg-eks", name: "Earn" } },
+    ],
+  ])("routes to the Earn deposit with %s while ptxEarnSolStaking is on", (_config, redirects) => {
+    expect(routeFor(1_000_000_000, redirects)).toEqual({
+      pathname: "/earn",
+      state: expect.objectContaining({ intent: "deposit", cryptoAssetId: "solana" }),
+    });
+  });
+
+  it("answers no route for an account without funds", () => {
+    expect(routeFor(0, {})).toBeNull();
+  });
+
+  it("answers no route without a redirect while ptxEarnSolStaking is off", () => {
+    expect(routeFor(1_000_000_000, {}, false)).toBeNull();
   });
 });
