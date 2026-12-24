@@ -31,9 +31,8 @@ describe("Receive - read-only flows", () => {
     await addTmsLinks(["B2CQA-1858", "B2CQA-1857"]);
     await addTestTags([...deviceTags, "@ethereum", "@family-evm"]);
 
-    const { ticker, name } = Account.ETH_1.currency;
-    await pages.modularDrawer.selectCurrencyByTicker(ticker);
-    await pages.modularDrawer.selectNetwork(name);
+    await pages.modularDrawer.selectCurrency(Account.ETH_1.currency);
+    await pages.modularDrawer.selectNetwork(Account.ETH_1.currency.name);
     await pages.modularDrawer.expectNumberOfAccounts(3);
     await pages.modularDrawer.expectAccountNames([
       Account.ETH_1.accountName,
@@ -54,11 +53,9 @@ describe("Receive - read-only flows", () => {
       await addTmsLinks(["B2CQA-1859"]);
       await addTestTags([...deviceTags, "@ripple", "@family-xrp"]);
 
-      await pages.modularDrawer.selectCurrencyByTicker(Currency.XRP.ticker);
+      await pages.modularDrawer.selectCurrency(Currency.XRP);
       await pages.modularDrawer.selectAccount(Account.XRP_2.accountName);
-      const { address } = Account.XRP_2;
-      if (!address) throw new Error("XRP_2's address was not read during setup");
-      await expectReceiveAddress({ account: Account.XRP_2, address });
+      await expectReceiveAddress({ account: Account.XRP_2, address: Account.XRP_2.address });
     },
   );
 
@@ -70,7 +67,7 @@ describe("Receive - read-only flows", () => {
     ]);
     await addTestTags([...deviceTags, "@smoke", "@ethereum", "@family-evm"]);
 
-    await pages.modularDrawer.selectCurrencyByTicker(Account.ETH_1.currency.ticker);
+    await pages.modularDrawer.selectCurrency(Account.ETH_1.currency);
     await pages.modularDrawer.selectNetwork(Account.ETH_1.currency.name);
     await pages.modularDrawer.selectAccount(Account.ETH_1.accountName);
     const address = await getAccountAddress(Account.ETH_1);

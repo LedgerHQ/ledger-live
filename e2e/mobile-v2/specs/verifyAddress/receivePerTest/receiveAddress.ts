@@ -4,16 +4,17 @@ import type { AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
 type ExpectReceiveAddressOptions = {
   account: AccountType;
   /** The address the receive screen must show. */
-  address?: string;
+  address: string | undefined;
 };
 
 /** What every receive leaves on screen: the new screen shows the address at once, the legacy one after the verify choice. */
 export async function expectReceiveAddress(options: ExpectReceiveAddressOptions) {
   const { account, address } = options;
+  if (!address) throw new Error(`${account.accountName} has no address to check`);
   const mainAccount = account.parentAccount ?? account;
   if (pages.receive.usesNewFlow(mainAccount.currency.id)) {
     await pages.receive.expectAddressShown();
-    if (address) await pages.receive.expectAddress(address);
+    await pages.receive.expectAddress(address);
     return;
   }
   await pages.receive.doNotVerifyAddress();
@@ -21,7 +22,7 @@ export async function expectReceiveAddress(options: ExpectReceiveAddressOptions)
     tickerName: account.currency.ticker,
     accountName: account.accountName,
   });
-  if (address) await pages.receive.expectAddressIsCorrect(address);
+  await pages.receive.expectAddressIsCorrect(address);
 }
 
 /** Closes whichever receive screen is open, so cleanup does not depend on the flow a test reached. */
