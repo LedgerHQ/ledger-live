@@ -562,7 +562,7 @@ function SummaryWords({
             </LText>
           }
         />
-        {!(currentDelegation && currentDelegation.poolId) ? (
+        {!currentDelegation?.status ? (
           <DataField
             label={t("cardano.delegation.stakeKeyRegistrationDeposit")}
             Component={

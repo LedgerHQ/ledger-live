@@ -27,6 +27,7 @@ import {
 } from "./logic";
 import { getClaimRewardError } from "./logic/claimReward";
 import { isVoteRequiredToUndelegate } from "./logic/undelegationPreparation";
+import { getVoteDelegationEffect } from "./logic/voteDelegationEffect";
 import { normalizeVoteTarget, parseDRepId, type VoteTarget } from "./logic/voteTarget";
 import { getNetworkParameters } from "./networks";
 import {
@@ -402,7 +403,10 @@ const buildDelegateTransaction = async ({
     protocolParams.utxoCostPerByte,
   );
 
-  const rewardsWithdrawalCertificate = getRewardWithdrawalCertificate(account);
+  const canWithdrawRewards = getVoteDelegationEffect(account) === "effective";
+  const rewardsWithdrawalCertificate = canWithdrawRewards
+    ? getRewardWithdrawalCertificate(account)
+    : null;
   if (rewardsWithdrawalCertificate) typhonTx.addWithdrawal(rewardsWithdrawalCertificate);
 
   return typhonTx.prepareTransaction({
