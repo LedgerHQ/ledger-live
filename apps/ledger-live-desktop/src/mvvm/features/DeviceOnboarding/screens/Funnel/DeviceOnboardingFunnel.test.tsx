@@ -1534,7 +1534,7 @@ describe("DeviceOnboardingFunnel", () => {
         }),
       );
 
-      expect(screen.getByText("Confirming Ledger OS is safe to use.")).toBeVisible();
+      expect(screen.getByText(t("deviceOnboarding.setup.genuine.description"))).toBeVisible();
 
       rerenderWith(
         fakeRun({
@@ -1544,7 +1544,9 @@ describe("DeviceOnboardingFunnel", () => {
         }),
       );
 
-      expect(screen.getByText("Ledger OS is genuine and safe to use.")).toBeVisible();
+      expect(
+        screen.getByText(t("deviceOnboarding.setup.genuine.successDescription")),
+      ).toBeVisible();
       expect(screen.getByTestId("device-onboarding-setup-stage-success")).toBeVisible();
     });
 
@@ -1601,7 +1603,9 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.getByRole("progressbar")).toHaveAttribute("aria-label", "5/5");
       expect(screen.getByText("Ledger OS version check")).toBeVisible();
       expect(screen.getByTestId("device-onboarding-setup-stage-success")).toBeVisible();
-      expect(screen.queryByText("Your device is not up-to-date")).toBeNull();
+      expect(
+        screen.queryByText(t("deviceOnboarding.setup.checks.notUpToDateDescription")),
+      ).toBeNull();
       expect(screen.queryByText("Checking...")).toBeNull();
     });
 
@@ -1615,7 +1619,9 @@ describe("DeviceOnboardingFunnel", () => {
       );
 
       expect(screen.getByRole("progressbar")).toHaveAttribute("aria-label", "5/5");
-      expect(screen.getByText("Your device is not up-to-date")).toBeVisible();
+      expect(
+        screen.getByText(t("deviceOnboarding.setup.checks.notUpToDateDescription")),
+      ).toBeVisible();
     });
 
     it("should not mark the device as not up-to-date when a failed OS version check is skipped", () => {
@@ -1628,7 +1634,9 @@ describe("DeviceOnboardingFunnel", () => {
       );
 
       expect(screen.getByText("Ledger OS version check")).toBeVisible();
-      expect(screen.queryByText("Your device is not up-to-date")).toBeNull();
+      expect(
+        screen.queryByText(t("deviceOnboarding.setup.checks.notUpToDateDescription")),
+      ).toBeNull();
     });
 
     it("should keep the OS version check on screen while the device reboots after the update", () => {
