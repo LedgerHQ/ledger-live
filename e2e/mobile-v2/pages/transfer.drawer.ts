@@ -2,7 +2,6 @@ import { byId } from "@e2e-mobile/components/ElementHandle";
 import { step } from "@wdio/allure-reporter";
 
 export class TransferDrawer {
-  private readonly drawer = byId("transfer-drawer");
   private readonly receiveButton = byId("transfer-action-receive");
   private readonly sendButton = byId("transfer-action-send");
   private readonly assetPicker = byId("transfer-asset-picker-list");
@@ -11,7 +10,7 @@ export class TransferDrawer {
 
   async tapReceive() {
     await step("Tap on transfer drawer receive action", async () => {
-      await this.drawer.waitVisible();
+      await this.receiveButton.waitVisible();
       await this.receiveButton.tap();
     });
   }
