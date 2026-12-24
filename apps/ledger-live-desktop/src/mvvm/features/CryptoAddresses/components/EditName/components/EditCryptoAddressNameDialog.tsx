@@ -115,9 +115,7 @@ export const EditCryptoAddressNameDialog = ({
         <DialogFooter className="justify-center">
           {isSyncing ? (
             <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="w-full">{confirmButton}</span>
-              </TooltipTrigger>
+              <TooltipTrigger render={<span className="w-full">{confirmButton}</span>} />
               <TooltipContent side="top">
                 {t("cryptoAddresses.editName.syncingTooltip")}
               </TooltipContent>

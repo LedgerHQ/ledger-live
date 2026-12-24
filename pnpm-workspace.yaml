@@ -76,11 +76,11 @@ catalog:
   "@ledgerhq/live-currency-format": 0.17.1
   "@ledgerhq/domain-service": 1.10.2
   "@ledgerhq/evm-tools": 2.1.2
-  "@ledgerhq/lumen-design-core": 0.1.40
+  "@ledgerhq/lumen-design-core": 0.1.41
   "@ledgerhq/lumen-lint-plugin": 0.1.9
-  "@ledgerhq/lumen-ui-react": 0.1.81
-  "@ledgerhq/lumen-ui-rnative": 0.1.82
-  "@ledgerhq/lumen-utils-shared": 0.1.23
+  "@ledgerhq/lumen-ui-react": 0.1.82
+  "@ledgerhq/lumen-ui-rnative": 0.1.83
+  "@ledgerhq/lumen-utils-shared": 0.1.24
   # Wallet API
   "@ledgerhq/wallet-api-client": 1.19.1
   "@ledgerhq/wallet-api-client-react": 1.4.40

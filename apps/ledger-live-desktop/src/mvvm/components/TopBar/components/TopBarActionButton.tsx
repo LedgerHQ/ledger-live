@@ -72,7 +72,7 @@ export function TopBarActionButton({
   return (
     <div className="flex items-center gap-12">
       <Tooltip onOpenChange={handleOpenChange}>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipTrigger render={button} />
         {tooltip && (
           <TooltipContent side="bottom" className={tooltipClassName}>
             {tooltip}

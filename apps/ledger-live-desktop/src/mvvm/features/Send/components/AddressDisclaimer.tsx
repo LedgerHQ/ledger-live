@@ -12,14 +12,16 @@ function AddressDisclaimerComponent() {
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Information
-          size={20}
-          className="text-muted"
-          data-testid="send-address-disclaimer-icon"
-          aria-label={t("newSendFlow.addressDisclaimer.accessibilityLabel")}
-        />
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <Information
+            size={20}
+            className="text-muted"
+            data-testid="send-address-disclaimer-icon"
+            aria-label={t("newSendFlow.addressDisclaimer.accessibilityLabel")}
+          />
+        }
+      />
       <TooltipContent side="bottom">
         <div className="max-w-256">{t("newSendFlow.addressDisclaimer.description")}</div>
       </TooltipContent>

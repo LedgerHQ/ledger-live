@@ -38,23 +38,25 @@ export function EarnCardsView({
     <Box lx={rowStyle}>
       <Box lx={cardWrapperStyle} testID={ASSET_DETAIL_TEST_IDS.availableBalance}>
         <Tooltip onOpenChange={onAvailableBalanceTooltipOpen}>
-          <TooltipTrigger asChild>
-            <Card type="interactive">
-              <CardHeader>
-                <CardLeading>
-                  <CardContent>
-                    <Box lx={tooltipLabelStyle}>
-                      <CardContentDescription>
-                        {t("assetDetail.balanceDetails.availableBalance")}
-                      </CardContentDescription>
-                      <Information size={16} color="muted" />
-                    </Box>
-                    <CardContentTitle>{formattedAvailable}</CardContentTitle>
-                  </CardContent>
-                </CardLeading>
-              </CardHeader>
-            </Card>
-          </TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <Card type="interactive">
+                <CardHeader>
+                  <CardLeading>
+                    <CardContent>
+                      <Box lx={tooltipLabelStyle}>
+                        <CardContentDescription>
+                          {t("assetDetail.balanceDetails.availableBalance")}
+                        </CardContentDescription>
+                        <Information size={16} color="muted" />
+                      </Box>
+                      <CardContentTitle>{formattedAvailable}</CardContentTitle>
+                    </CardContent>
+                  </CardLeading>
+                </CardHeader>
+              </Card>
+            }
+          />
           <TooltipContent
             title={t("assetDetail.balanceDetails.availableBalance")}
             content={

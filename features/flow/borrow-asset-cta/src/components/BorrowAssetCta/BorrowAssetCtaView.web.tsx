@@ -41,8 +41,18 @@ export function BorrowAssetCtaView({
             </CardContent>
           </CardLeading>
           <CardTrailing>
-            <Button appearance="base" size="sm" asChild>
-              <span data-testid={BORROW_ASSET_CTA_TEST_IDS.button}>{actionLabel}</span>
+            <Button
+              appearance="base"
+              size="sm"
+              render={
+                <span
+                  role={undefined}
+                  tabIndex={-1}
+                  data-testid={BORROW_ASSET_CTA_TEST_IDS.button}
+                />
+              }
+            >
+              {actionLabel}
             </Button>
           </CardTrailing>
         </CardHeader>

@@ -16,21 +16,23 @@ export function IssuerLink({ label, explorerUrl, testID }: Props) {
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Link
-          href={explorerUrl}
-          appearance="base"
-          size="inherit"
-          underline={false}
-          onClick={event => {
-            event.preventDefault();
-            openURL(explorerUrl);
-          }}
-          data-testid={testID}
-        >
-          {label}
-        </Link>
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <Link
+            href={explorerUrl}
+            appearance="base"
+            size="inherit"
+            underline={false}
+            onClick={event => {
+              event.preventDefault();
+              openURL(explorerUrl);
+            }}
+            data-testid={testID}
+          >
+            {label}
+          </Link>
+        }
+      />
       <TooltipContent>{t("xrp.addToken.review.viewIssuer")}</TooltipContent>
     </Tooltip>
   );

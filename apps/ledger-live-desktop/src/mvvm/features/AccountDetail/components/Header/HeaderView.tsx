@@ -26,16 +26,18 @@ export function HeaderView({ viewModel }: Props) {
       }
       trailing={
         <Tooltip>
-          <TooltipTrigger asChild>
-            <IconButton
-              appearance="transparent"
-              size="sm"
-              icon={Settings}
-              aria-label={settingsLabel}
-              onClick={onOpenSettings}
-              data-testid="account-detail-header-settings"
-            />
-          </TooltipTrigger>
+          <TooltipTrigger
+            render={
+              <IconButton
+                appearance="transparent"
+                size="sm"
+                icon={Settings}
+                aria-label={settingsLabel}
+                onClick={onOpenSettings}
+                data-testid="account-detail-header-settings"
+              />
+            }
+          />
           <TooltipContent side="bottom">{settingsLabel}</TooltipContent>
         </Tooltip>
       }

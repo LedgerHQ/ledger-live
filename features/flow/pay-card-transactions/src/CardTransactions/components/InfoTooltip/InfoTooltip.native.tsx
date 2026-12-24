@@ -23,16 +23,18 @@ export function InfoTooltip({ title, description, testID }: InfoTooltipProps) {
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <InteractiveIcon
-          icon={Information}
-          size={16}
-          iconType="stroked"
-          accessibilityLabel={description}
-          testID={testID}
-          appearance="base"
-        />
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <InteractiveIcon
+            icon={Information}
+            size={16}
+            iconType="stroked"
+            accessibilityLabel={description}
+            testID={testID}
+            appearance="base"
+          />
+        }
+      />
       <TooltipContent
         title={title}
         content={

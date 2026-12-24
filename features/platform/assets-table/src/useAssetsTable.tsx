@@ -148,9 +148,7 @@ export function useAssetsTable(assets: readonly AssetTableItem[], options?: UseA
             ? {
                 headerTrailingContent: (
                   <Tooltip>
-                    <TooltipTrigger asChild>
-                      <TableInfoIcon />
-                    </TooltipTrigger>
+                    <TooltipTrigger render={<TableInfoIcon />} />
                     <TooltipContent>{t("assets.columns.trendTooltip")}</TooltipContent>
                   </Tooltip>
                 ),

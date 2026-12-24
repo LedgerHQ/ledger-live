@@ -220,9 +220,7 @@ export function NetworkFeesMenu({
 
   const informationIcon = (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Information size={16} className="text-muted" />
-      </TooltipTrigger>
+      <TooltipTrigger render={<Information size={16} className="text-muted" />} />
       <TooltipContent>
         <p>{sponsoredFee ? sponsoredFee.description : networkFeesDescription}</p>
       </TooltipContent>

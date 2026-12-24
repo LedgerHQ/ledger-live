@@ -59,11 +59,13 @@ export function StakingSectionView({
           <div className="flex items-center gap-4 text-muted">
             <span className="body-3">{availableBalanceLabel}</span>
             <Tooltip onOpenChange={onAvailableBalanceTooltipOpen}>
-              <TooltipTrigger asChild>
-                <span className="inline-flex cursor-help">
-                  <Information size={16} />
-                </span>
-              </TooltipTrigger>
+              <TooltipTrigger
+                render={
+                  <span className="inline-flex cursor-help">
+                    <Information size={16} />
+                  </span>
+                }
+              />
               <TooltipContent>{availableBalanceTooltip}</TooltipContent>
             </Tooltip>
           </div>

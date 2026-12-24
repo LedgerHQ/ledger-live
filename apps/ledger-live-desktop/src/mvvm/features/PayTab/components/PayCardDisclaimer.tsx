@@ -12,10 +12,12 @@ export function PayCardDisclaimer({ onOpenCardApp }: PayCardDisclaimerProps) {
   return (
     <p className="mt-24 body-3 text-muted" data-testid="pay-card-disclaimer">
       {t("payTab.cardDisclaimer")}{" "}
-      <Link appearance="inherit" size="inherit" asChild>
-        <button type="button" onClick={onOpenCardApp}>
-          {t("payTab.cardDisclaimerLink")}
-        </button>
+      <Link
+        appearance="inherit"
+        size="inherit"
+        render={<button type="button" onClick={onOpenCardApp} />}
+      >
+        {t("payTab.cardDisclaimerLink")}
       </Link>
     </p>
   );

@@ -25,11 +25,13 @@ export function StatRow({ label, value, tooltip, onTooltipOpenChange }: StatRowP
         <DescriptionItemLabel>{label}</DescriptionItemLabel>
         {tooltip && (
           <Tooltip onOpenChange={onTooltipOpenChange}>
-            <TooltipTrigger asChild>
-              <span className="inline-flex cursor-help text-muted" aria-label={label}>
-                <Information size={16} />
-              </span>
-            </TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <span className="inline-flex cursor-help text-muted" aria-label={label}>
+                  <Information size={16} />
+                </span>
+              }
+            />
             <TooltipContent>{tooltip}</TooltipContent>
           </Tooltip>
         )}

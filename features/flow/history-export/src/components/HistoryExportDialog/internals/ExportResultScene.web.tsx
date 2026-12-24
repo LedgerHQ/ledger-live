@@ -66,7 +66,7 @@ export function ExportResultScene({ variant, onButtonClick }: Props) {
         </div>
       </DialogBody>
       <DialogFooter>
-        {variant === "success" ? <DialogClose asChild>{button}</DialogClose> : button}
+        {variant === "success" ? <DialogClose render={button} /> : button}
       </DialogFooter>
     </DialogContent>
   );

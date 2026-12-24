@@ -63,14 +63,16 @@ export function MarketStatsView({ stats, isLoading, isError, hasData, onTooltipO
                 <DescriptionItemLabel>{stat.label}</DescriptionItemLabel>
                 {stat.tooltip && (
                   <Tooltip onOpenChange={open => onTooltipOpen(stat.key, open)}>
-                    <TooltipTrigger asChild>
-                      <InteractiveIcon
-                        icon={Information}
-                        size={16}
-                        iconType="stroked"
-                        accessibilityLabel={stat.tooltip.title}
-                      />
-                    </TooltipTrigger>
+                    <TooltipTrigger
+                      render={
+                        <InteractiveIcon
+                          icon={Information}
+                          size={16}
+                          iconType="stroked"
+                          accessibilityLabel={stat.tooltip.title}
+                        />
+                      }
+                    />
                     <TooltipContent
                       title={stat.tooltip.title}
                       content={

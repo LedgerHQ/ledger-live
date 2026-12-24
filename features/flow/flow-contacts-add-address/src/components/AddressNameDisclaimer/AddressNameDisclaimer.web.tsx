@@ -13,16 +13,18 @@ export function AddressNameDisclaimer({
 }: AddressNameDisclaimerProps): React.JSX.Element {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <InteractiveIcon
-          aria-label={accessibilityLabel}
-          data-testid="contacts-add-address-name-disclaimer"
-          icon={InformationFill}
-          iconType="filled"
-          size={20}
-          type="button"
-        />
-      </TooltipTrigger>
+      <TooltipTrigger
+        render={
+          <InteractiveIcon
+            aria-label={accessibilityLabel}
+            data-testid="contacts-add-address-name-disclaimer"
+            icon={InformationFill}
+            iconType="filled"
+            size={20}
+            type="button"
+          />
+        }
+      />
       <TooltipContent>
         <div className="max-w-256 text-center">{description}</div>
       </TooltipContent>
