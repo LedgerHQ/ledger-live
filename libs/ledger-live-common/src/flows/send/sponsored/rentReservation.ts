@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { Account, AnyAccountId, Operation } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId, Operation, OperationId } from "@ledgerhq/types-live";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 
 /** Pending OUT op locking the TX-A rent, and the network fee it burns, on the account that pays it
@@ -48,7 +48,7 @@ export function buildRentReservationOperation({
 }
 
 /** Drops a pending op from the account and its sub-accounts; the same account when none has it. */
-export function removePendingOperation(account: Account, operationId: string): Account {
+export function removePendingOperation(account: Account, operationId: OperationId): Account {
   const isKept = (op: Operation) => op.id !== operationId;
   const subAccounts = account.subAccounts?.map(subAccount =>
     subAccount.pendingOperations.every(isKept)

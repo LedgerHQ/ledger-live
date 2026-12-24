@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
-import type { Account, AccountLike, Operation, AccountId } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AccountId, OperationId } from "@ledgerhq/types-live";
 import { getMainAccount } from "../../../account/index";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
@@ -71,7 +71,7 @@ export type UseSponsoredSendSessionParams = Readonly<{
   /** Files an optimistic op on the main account: the app owns the account store. */
   reservePendingOperation: (mainAccountId: AccountId, operation: Operation) => void;
   /** Drops an op filed by `reservePendingOperation`. */
-  releasePendingOperation: (mainAccountId: AccountId, operationId: string) => void;
+  releasePendingOperation: (mainAccountId: AccountId, operationId: OperationId) => void;
 }>;
 
 export type SponsoredSendSession = Readonly<{
@@ -236,7 +236,7 @@ export function useSponsoredSendSession({
 
   // By paymentTxId: a payment can be reported failed after a reset or unmount.
   const reservationsRef = useRef(
-    new Map<string, { mainAccountId: AccountId; operationId: string }>(),
+    new Map<string, { mainAccountId: AccountId; operationId: OperationId }>(),
   );
   const reserveRentPayment = useCallback(
     ({

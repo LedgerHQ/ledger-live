@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import BigNumber from "bignumber.js";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import type { Transaction } from "../../../generated/types";
 import type { SendFlowTransactionActions } from "../types";
 import { amountSent, sponsoredMaxAmount, tokenSpendableAfterPending } from "./feeAsset";
@@ -50,7 +50,7 @@ export type SponsoredFeeSelection = Readonly<{
 }>;
 
 /** The amount a sponsored option turned Max into. */
-type SnappedMax = Readonly<{ accountId: string; amount: BigNumber }>;
+type SnappedMax = Readonly<{ accountId: AnyAccountId; amount: BigNumber }>;
 
 const restoresMax = (tx: Transaction, snapped: SnappedMax | null): boolean =>
   snapped !== null && !tx.useAllAmount && tx.amount.eq(snapped.amount);
