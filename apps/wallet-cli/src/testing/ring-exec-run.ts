@@ -1,0 +1,18 @@
+import "../live-common-setup";
+import { withCommandLifecycleAnalytics } from "../analytics/lifecycle-analytics";
+import { runMain } from "../cli";
+import { disposeWalletCliDmkTransportFully } from "../device/register-dmk-transport";
+import { _setTestResolveAgentSecret } from "../key-ring/agent-secrets";
+import { SECRET_VALUE } from "./agent-secrets-fixture";
+
+_setTestResolveAgentSecret(async (_profileId, name) => {
+  if (name !== "TOKEN") throw new Error(`No granted secret is named "${name}".`);
+  return new TextEncoder().encode(SECRET_VALUE);
+});
+
+const argv = ["ring", "exec", "--profile", "bot", ...process.argv.slice(2)];
+try {
+  process.exitCode = await withCommandLifecycleAnalytics(argv, () => runMain(argv));
+} finally {
+  await disposeWalletCliDmkTransportFully();
+}

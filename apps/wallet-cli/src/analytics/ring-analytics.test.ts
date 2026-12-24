@@ -9,6 +9,7 @@ import {
   trackRingDestroyStarted,
   trackRingDestroyCompleted,
   trackRingDestroyCancelled,
+  trackRingExecStarted,
 } from "./ring-analytics";
 
 // Spy on the real `track` export rather than the mocked analytics module: mock.module is
@@ -126,6 +127,11 @@ describe("ring analytics", () => {
     trackRingDestroyCancelled();
     expect(calls()[0][0]).toBe("ringdestroy_cancelled");
     expect(calls()[0][1]).toEqual({ page: "Ring - Destroy" });
+  });
+
+  it("ring_exec_started carries only the number of secrets", () => {
+    trackRingExecStarted({ secretsCount: 2 });
+    expect(calls()).toEqual([["ring_exec_started", { page: "Ring - Exec", secretsCount: 2 }]]);
   });
 
   it("never forwards key names, file paths, member names, or trustchain ids", () => {

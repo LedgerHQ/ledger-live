@@ -36,6 +36,19 @@ describe("withCommandLifecycleAnalytics", () => {
     expect(typeof trackCalls[1].properties?.durationMs).toBe("number");
   });
 
+  it("ignores flags after -- and still tracks the same flags before it", async () => {
+    const flags = ["--dry-run", "-h", "--foo"];
+
+    await withCommandLifecycleAnalytics(["send", "--json", "--", "cmd", ...flags], async () => 0);
+    expect(events()).toEqual(["command_invoked", "command_completed"]);
+    expect(trackCalls[0].properties).toMatchObject({ dryRun: false, flagsUsed: ["json"] });
+
+    trackCalls.length = 0;
+    await withCommandLifecycleAnalytics(["send", ...flags, "--", "cmd"], async () => 0);
+    expect(events()).toEqual(["help_viewed", "command_invoked", "command_completed"]);
+    expect(trackCalls[1].properties).toMatchObject({ dryRun: true, flagsUsed: ["dry-run", "foo"] });
+  });
+
   it("tracks failed (not completed) on a non-zero return without throwing", async () => {
     const exitCode = await withCommandLifecycleAnalytics(["balances"], async () => 2);
 
