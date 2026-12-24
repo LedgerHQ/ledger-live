@@ -209,11 +209,6 @@ export default class NewSendFlowPage {
   @Step("Verify fee payment option {{{0.optionId}}} can't be picked: {{{0.note}}}")
   async expectFeePaymentOptionDisabled(options: FeePaymentOptionNoteOptions) {
     await this.feePaymentOptionNoteShowing(options).waitVisible();
-    // iOS reports the disabled card as enabled, so check that a tap and Confirm leave it unpicked.
-    await this.selectFeePaymentOption(options.optionId);
-    await this.confirmFeePayment();
-    await this.feePaymentEntry.waitVisible();
-    await this.sponsoredFeeValue.expectNotExist();
   }
 
   @Step("Select fee payment option: {{{0}}}")

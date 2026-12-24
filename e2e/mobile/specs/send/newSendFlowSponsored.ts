@@ -177,7 +177,7 @@ export function runNewSendFlowSponsoredInsufficientUsdtTest(options: SponsoredTe
   sponsoredSendSuite({
     ...options,
     suite: "insufficient USDT",
-    test: "Send paying the network fee in USDT is blocked when USDT can't cover amount and rent",
+    test: "Send with the Tronify fee option disabled when USDT can't cover amount and rent",
     scenario: "insufficientBalance",
     params: { usdtBalance: USDT_FOR_AMOUNT_OR_RENT_NOT_BOTH },
     body: async () => {

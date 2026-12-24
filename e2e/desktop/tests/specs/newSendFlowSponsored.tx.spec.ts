@@ -103,7 +103,7 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
     });
 
     test(
-      `[${label}] - Send - fee paid in USDT - blocked when USDT can't cover amount and rent`,
+      `[${label}] - Send - fee paid in USDT - Tronify option disabled when USDT can't cover amount and rent`,
       testOptions("B2CQA-6706"),
       async ({ app }) => {
         await reachAmountStep({ app, tx });
