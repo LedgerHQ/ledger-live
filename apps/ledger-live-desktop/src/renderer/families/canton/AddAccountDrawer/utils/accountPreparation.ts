@@ -1,6 +1,6 @@
 import { isCantonAccount } from "@ledgerhq/coin-canton/bridge/serialization";
 import { getDefaultAccountName } from "@domain/entity-account-name";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 
 export function getImportableAccounts(selectedAccounts: Account[]): Account[] {
   // Already-onboarded Canton accounts are importable even when unfunded (used=false). LIVE-32985
@@ -12,10 +12,10 @@ export function getImportableAccounts(selectedAccounts: Account[]): Account[] {
 export function prepareAccountsForReonboarding(
   accountToReonboard: Account,
   completedAccount: Account,
-  editedNames: { [accountId: string]: string },
+  editedNames: { [accountId: AnyAccountId]: string },
 ): {
   accounts: Account[];
-  renamings: { [accountId: string]: string };
+  renamings: { [accountId: AnyAccountId]: string };
 } {
   const updatedAccount = {
     ...accountToReonboard,
@@ -35,10 +35,10 @@ export function prepareAccountsForReonboarding(
 export function prepareAccountsForNewOnboarding(
   importableAccounts: Account[],
   completedAccount: Account | undefined,
-  editedNames: { [accountId: string]: string },
+  editedNames: { [accountId: AnyAccountId]: string },
 ): {
   accounts: Account[];
-  renamings: { [accountId: string]: string };
+  renamings: { [accountId: AnyAccountId]: string };
 } {
   const accounts = [...importableAccounts];
   if (completedAccount) {

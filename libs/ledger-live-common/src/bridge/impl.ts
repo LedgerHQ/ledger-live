@@ -15,6 +15,7 @@ import {
   TransactionCommon,
   TransactionSource,
   TransactionStatusCommon,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import { getCoinFrameworkAccountBridge } from "./generic-coin-framework/accountBridge";
 import { getCoinFrameworkCurrencyBridge } from "./generic-coin-framework/currencyBridge";
@@ -163,7 +164,7 @@ function getCachedBridgePromise(family: string): Promise<ResolvedAccountBridge<a
 
 export function getAccountBridgeByFamily(
   family: string,
-  accountId?: string,
+  accountId?: AnyAccountId,
 ): Promise<ResolvedAccountBridge<any>> {
   if (accountId) {
     const { type } = decodeAccountId(accountId);

@@ -6,6 +6,11 @@ import type {
   DeviceInfo,
   FirmwareUpdateContext,
   Operation,
+  AccountId,
+  AnyAccountId,
+  NonAccountString,
+  WalletApiAccountId,
+  OperationId,
 } from "@ledgerhq/types-live";
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
@@ -158,8 +163,10 @@ export type BaseNavigatorStackParamList = {
     mode?: string;
     currency?: string;
     account?: string;
-    accountId?: string;
-    defaultAccountId?: string;
+    accountId?: NonAccountString;
+    ledgerAccountId?: AnyAccountId;
+    walletAccountId?: WalletApiAccountId;
+    defaultAccountId?: AnyAccountId;
     defaultCurrencyId?: string;
     defaultTicker?: string;
     customDappURL?: string;
@@ -180,20 +187,20 @@ export type BaseNavigatorStackParamList = {
   };
   [ScreenName.VerifyAccount]: {
     account: AccountLike;
-    accountId?: string;
-    parentId?: string;
+    accountId?: AnyAccountId;
+    parentId?: AccountId;
     title?: string;
     onSuccess: (_: AccountLike) => void;
     onError: (_: Error) => void;
     onClose: () => void;
   };
   [ScreenName.OperationDetails]: {
-    accountId?: string;
-    parentId?: string | null;
+    accountId?: AnyAccountId;
+    parentId?: AccountId | null;
     operation: Operation;
     disableAllLinks?: boolean;
     isSubOperation?: boolean;
-    key?: string;
+    key?: OperationId;
   };
   [ScreenName.EditDeviceName]: {
     device: Device;
@@ -205,14 +212,14 @@ export type BaseNavigatorStackParamList = {
   [ScreenName.PortfolioOperationHistory]: undefined;
   [ScreenName.Account]: {
     account?: AccountLike;
-    accountId?: string;
-    parentId?: string;
+    accountId?: AnyAccountId;
+    parentId?: AccountId;
     currencyId?: string;
     currencyType?: "CryptoCurrency" | "TokenCurrency";
   };
   [ScreenName.ScanRecipient]: {
-    accountId?: string;
-    parentId?: string;
+    accountId?: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     justScanned?: boolean;
     onScanned?: (address: string) => void;
@@ -220,10 +227,10 @@ export type BaseNavigatorStackParamList = {
   };
   [ScreenName.BleDevicePairingFlow]: undefined;
   [ScreenName.AnalyticsOperations]: {
-    accountsIds: string[];
+    accountsIds: AnyAccountId[];
   };
   [ScreenName.ProviderList]: {
-    accountId: string;
+    accountId: AnyAccountId;
     accountAddress: string;
     currency: CryptoCurrency | TokenCurrency;
     type: "onRamp" | "offRamp";
@@ -315,8 +322,8 @@ export type BaseNavigatorStackParamList = {
   [NavigatorName.CeloManageAssetsNavigator]: {
     params?: {
       account?: AccountLike;
-      accountId?: string | null;
-      parentId?: string | null;
+      accountId?: AnyAccountId | null;
+      parentId?: AccountId | null;
     };
   };
 
@@ -356,7 +363,7 @@ export type BaseNavigatorStackParamList = {
 
   // Xrp
   [ScreenName.XrpAddTokenSelectToken]: {
-    accountId: string;
+    accountId: AnyAccountId;
   };
   [NavigatorName.XrpAddTokenFlow]: NavigatorScreenParams<XrpAddTokenFlowParamList>;
   [NavigatorName.XrpManageTokenFlow]: NavigatorScreenParams<XrpManageTokenFlowParamList>;

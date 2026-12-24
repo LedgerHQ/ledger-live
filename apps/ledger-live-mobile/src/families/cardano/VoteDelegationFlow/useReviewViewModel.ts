@@ -29,7 +29,7 @@ export function useReviewViewModel() {
   const { account } = useAccountScreen(route);
   invariant(account?.type === "Account", "a Cardano account is required");
 
-  const { voteTarget, hasAccountChanged = false } = route.params;
+  const { voteTarget, dRepName, hasAccountChanged = false } = route.params;
   const unit = useAccountUnit(account);
   const accountName = useAccountName(account);
   const bridge = useAccountBridge<Transaction>(account);
@@ -79,19 +79,24 @@ export function useReviewViewModel() {
     navigation.navigate(ScreenName.CardanoVoteDelegationSelectDevice, {
       accountId: account.id,
       voteTarget,
+      dRepName,
       transaction,
       status,
       analyticsPropertyFlow: VOTE_DELEGATION_TRACKING.flow,
       screenTrackingProperties: VOTE_DELEGATION_TRACKING,
     });
-  }, [account.id, canContinue, navigation, status, transaction, voteTarget]);
+  }, [account.id, canContinue, dRepName, navigation, status, transaction, voteTarget]);
 
   const formatAmount = (amount: TransactionStatus["estimatedFees"]) =>
     formatCurrencyUnit(unit, amount, { showCode: true, disableRounding: true, locale });
 
   return {
     accountName,
-    targetName: t(`cardano.voteTarget.${voteTarget.type}`),
+    targetName:
+      voteTarget.type === "drep"
+        ? (dRepName ?? t("cardano.voteDelegation.flow.dRep.unnamed"))
+        : t(`cardano.voteTarget.${voteTarget.type}`),
+    dRepId: voteTarget.type === "drep" ? voteTarget.dRepId : undefined,
     fee: status.estimatedFees.gt(0) ? formatAmount(status.estimatedFees) : undefined,
     deposit: status.deposit ? formatAmount(status.deposit) : undefined,
     hasAccountChanged,

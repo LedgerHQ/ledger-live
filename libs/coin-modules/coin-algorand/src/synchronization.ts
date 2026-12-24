@@ -7,7 +7,13 @@ import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serializat
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 
 import { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { SyncConfig, Account, TokenAccount, OperationType } from "@ledgerhq/types-live";
+import type {
+  SyncConfig,
+  Account,
+  TokenAccount,
+  OperationType,
+  AccountId,
+} from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { computeAlgoMaxSpendable } from "./bridgeLogic";
 import {
@@ -156,7 +162,7 @@ const getOperationAssetId = (transaction: AlgoTransaction): string | undefined =
 
 const mapTransactionToOperation = (
   tx: AlgoTransaction,
-  accountId: string,
+  accountId: AccountId,
   accountAddress: string,
   subAccounts?: TokenAccount[],
 ): AlgorandOperation => {
@@ -196,7 +202,7 @@ const mapTransactionToOperation = (
 
 const mapTransactionToASAOperation = (
   tx: AlgoTransaction,
-  accountId: string,
+  accountId: AccountId,
   accountAddress: string,
 ): AlgorandOperation => {
   const hash = tx.id;
@@ -298,7 +304,7 @@ async function buildSubAccount({
   newTransactions,
   balance,
 }: {
-  parentAccountId: string;
+  parentAccountId: AccountId;
   parentAccountAddress: string;
   token: TokenCurrency;
   initialTokenAccount: TokenAccount;
@@ -347,7 +353,7 @@ async function buildSubAccounts({
   syncConfig,
 }: {
   currency: CryptoCurrency;
-  accountId: string;
+  accountId: AccountId;
   initialAccount: Account | null | undefined;
   initialAccountAddress: string;
   assets: AlgoAsset[];

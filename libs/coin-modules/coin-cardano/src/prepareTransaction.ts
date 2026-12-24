@@ -23,7 +23,8 @@ export const buildPrepareTransaction =
 
     try {
       const cardanoTransaction = await buildTransaction(account, transaction);
-      const transactionAmount = transaction.subAccountId
+      const isTokenSend = !!transaction.subAccountId && transaction.mode !== "claimReward";
+      const transactionAmount = isTokenSend
         ? transaction.amount
         : cardanoTransaction
             .getOutputs()
@@ -39,9 +40,10 @@ export const buildPrepareTransaction =
       // folds the whole balance into the fee; report the real protocol-minimum fee instead. A real
       // send (amount > 0) keeps getFee() so a legitimately dust-folded fee is still disclosed.
       // See LIVE-33176.
-      // A vote delegation always has a zero amount, so it reports the fee it signs.
+      // A vote delegation or a claim always has a zero amount, so it reports the fee it signs.
       const transactionFees =
         transaction.mode !== "voteDelegate" &&
+        transaction.mode !== "claimReward" &&
         !transaction.subAccountId &&
         transactionAmount.isZero()
           ? cardanoTransaction.calculateFee()

@@ -5,7 +5,7 @@ import { useDispatch } from "~/context/hooks";
 import SafeAreaView from "~/components/SafeAreaView";
 import invariant from "invariant";
 import { useTheme } from "@react-navigation/native";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { useSignWithDevice } from "~/logic/screenTransactionHooks";
 import { updateAccountWithUpdater } from "~/actions/accounts";
 import PreventNativeBack from "~/components/PreventNativeBack";
@@ -26,7 +26,7 @@ export default function Validation({ route }: Props) {
     context: "AlgorandOptIn",
     account,
     parentAccount: undefined,
-    updateAccountWithUpdater: (accountId: string, updater: (account: Account) => Account) =>
+    updateAccountWithUpdater: (accountId: AnyAccountId, updater: (account: Account) => Account) =>
       dispatch(updateAccountWithUpdater({ accountId, updater })),
   });
   const { status, transaction, modelId, wired, deviceId } = route.params;

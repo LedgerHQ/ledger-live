@@ -12,6 +12,7 @@ import type {
   OperationRaw,
   TokenAccount,
   TransactionCommon,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import {
@@ -47,7 +48,7 @@ export const toOperationRaw = async (
 
 export const fromOperationRaw = async (
   operationRaw: OperationRaw,
-  accountId: string,
+  accountId: AnyAccountId,
   subAccounts?: TokenAccount[] | null | undefined,
 ): Promise<Operation> => {
   let fromOperationRaw: AccountBridge<TransactionCommon>["fromOperationExtraRaw"] | undefined;
@@ -114,7 +115,7 @@ export const accountRawToAccountUserData = (raw: AccountRaw): AccountUserData =>
   return { id, name };
 };
 
-const inferFamilyFromAccountId: (accountId: string) => string | null | undefined = memoize(
+const inferFamilyFromAccountId: (accountId: AnyAccountId) => string | null | undefined = memoize(
   accountId => {
     try {
       const { currencyId } = decodeAccountId(accountId);

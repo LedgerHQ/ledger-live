@@ -1,3 +1,4 @@
+import type { AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
 import { getAccountIdFromWalletAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import { DeeplinkHandler } from "../types";
 
@@ -27,7 +28,10 @@ export const swapHandler: DeeplinkHandler<"swap"> = (route, { navigate }) => {
     defaultAmountFrom?: string;
     affiliate?: string;
     from?: string;
-    defaultAccountId?: { fromAccountId?: string; toAccountId?: string };
+    defaultAccountId?: {
+      fromAccountId?: AnyAccountId | WalletApiAccountId;
+      toAccountId?: AnyAccountId | WalletApiAccountId;
+    };
   } = {};
 
   if (fromToken) {

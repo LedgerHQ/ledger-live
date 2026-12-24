@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AccountId } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/helpers";
@@ -27,7 +27,7 @@ export type AddressListItemViewModel = Readonly<{
 
 export function useAddressListItemViewModel(
   account: AccountLike,
-  lookupParentAccount: (id: string) => Account | undefined | null,
+  lookupParentAccount: (id: AccountId) => Account | undefined | null,
   onNavigate: (acc: AccountLike, parentAccount?: Account | null) => void,
 ): AddressListItemViewModel {
   const locale = useSelector(localeSelector);

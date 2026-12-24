@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { useTranslation } from "~/context/Locale";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, BackHandler, Platform } from "react-native";
@@ -13,7 +14,7 @@ import { ProviderInterstitial } from "LLM/components/ProviderInterstitial";
 
 type Props = {
   manifest: LiveAppManifest;
-  inputs?: Record<string, string | undefined>;
+  inputs?: Record<string, NonAccountString | undefined>;
 };
 
 const WebReceivePlayer = ({ manifest, inputs }: Props) => {

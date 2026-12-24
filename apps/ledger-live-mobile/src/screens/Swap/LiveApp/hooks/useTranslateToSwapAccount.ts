@@ -7,11 +7,11 @@ import { walletSelector } from "~/reducers/wallet";
 import { isTokenCurrency } from "@ledgerhq/live-common/currencies/helpers";
 
 import { DefaultAccountSwapParamList } from "../../types";
-import type { AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type { AccountLike, TokenAccount, WalletApiAccountId } from "@ledgerhq/types-live";
 
 type SwapLiveUrlParams = {
-  fromAccountId?: string;
-  toAccountId?: string;
+  fromAccountId?: WalletApiAccountId;
+  toAccountId?: WalletApiAccountId;
   toTokenId?: string;
   fromTokenId?: string;
   amountFrom?: string;
@@ -65,10 +65,12 @@ export const useTranslateToSwapAccount = (
     }
 
     if (params.toAccountId) {
+      // @ts-expect-error FIXME LIVE-44804 string types harness
       newParams.toAccountId = params.toAccountId;
     }
 
     if (params.fromAccountId) {
+      // @ts-expect-error FIXME LIVE-44804 string types harness
       newParams.fromAccountId = params.fromAccountId;
     }
 

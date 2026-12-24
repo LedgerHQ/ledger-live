@@ -21,7 +21,7 @@ import { useInitializerActions } from "LLD/components/DeviceIntentExecutor/Conte
 import { useDispatch } from "LLD/hooks/redux";
 import { updateAccountWithUpdater } from "~/renderer/actions/accounts";
 import { getVoteProperties } from "../../governanceAnalytics";
-import type { PredefinedVoteTarget } from "../types";
+import type { VoteTarget } from "../types";
 import { voteDelegationIntentLWDDefinition } from "./intentLWDDefinition";
 import type { VoteDelegationIntentExtraProps } from "./types";
 
@@ -50,7 +50,7 @@ type State =
 
 type Params = Readonly<{
   account: CardanoAccount;
-  voteTarget: PredefinedVoteTarget;
+  voteTarget: VoteTarget;
   onClose: () => void;
 }>;
 

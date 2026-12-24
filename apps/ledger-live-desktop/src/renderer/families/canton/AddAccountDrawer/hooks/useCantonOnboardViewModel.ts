@@ -4,7 +4,7 @@ import { isCantonAccount } from "@ledgerhq/coin-canton/bridge/serialization";
 import { useCurrencyBridge } from "@ledgerhq/live-common/bridge/useCurrencyBridge";
 import { addAccountsAction } from "@ledgerhq/live-common/account/addAccounts";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { useCallback, useEffect, useMemo } from "react";
 import { useTheme } from "styled-components";
@@ -27,7 +27,7 @@ export interface CantonOnboardProps {
   onComplete: (accounts: Account[]) => void;
   isReonboarding?: boolean;
   accountToReonboard?: Account;
-  editedNames?: { [accountId: string]: string };
+  editedNames?: { [accountId: AnyAccountId]: string };
   sessionDevice?: Device;
 }
 

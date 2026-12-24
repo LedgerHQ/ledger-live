@@ -7,7 +7,7 @@
  * This drives the logic of digesting Add Accounts' result and apply the new accounts and account name editions to the underlying stores.
  */
 
-import type { Account, DerivationMode } from "@ledgerhq/types-live";
+import type { Account, DerivationMode, AccountId } from "@ledgerhq/types-live";
 import uniqWith from "lodash/uniqWith";
 import { validateNameEdition } from "@domain/entity-account-name";
 
@@ -116,7 +116,7 @@ export function groupAddAccounts(
 export type AddAccountsProps = {
   existingAccounts: Account[];
   scannedAccounts: Account[];
-  selectedIds: string[];
+  selectedIds: AccountId[];
   renamings: Record<string, string>;
 };
 

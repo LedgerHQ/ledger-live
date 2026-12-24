@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo } from "react";
 import { ListRenderItemInfo } from "react-native";
 import BigNumber from "bignumber.js";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { BottomSheetFlatList, BottomSheetHeader } from "@ledgerhq/lumen-ui-rnative";
 import type { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
 import { QueuedBottomSheet } from "@shared/ui-queued-bottom-sheet";
@@ -15,7 +15,7 @@ import { orderAccountsByIds } from "./orderAccountsByIds";
 type Props = Readonly<{
   isOpen: boolean;
   onClose: () => void;
-  accountIds: string[];
+  accountIds: AnyAccountId[];
 }>;
 
 export function AllAddressesDrawer({ isOpen, onClose, accountIds }: Props) {

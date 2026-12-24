@@ -1,8 +1,9 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import { useRef } from "react";
 
 export function useInitialTransactionPreparation(params: {
   shouldPrepare: boolean;
-  mainAccountId: string;
+  mainAccountId: AccountId;
   recipientAddress: string;
   bridgePending: boolean;
   updateTransactionWithPatch: (patch: Record<string, unknown>) => void;

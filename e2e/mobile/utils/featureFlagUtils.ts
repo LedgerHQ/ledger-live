@@ -142,7 +142,7 @@ export const getMergedFeatureFlags = ({
   const defaultFlags: PartialFeatures = {
     // explicit defaults
     newReceiveFlow: { enabled: false },
-    newSettings: { enabled: false },
+    newSettings: { enabled: true },
     onboardingWidget: {
       enabled: true,
     },

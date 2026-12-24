@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import BigNumber from "bignumber.js";
 import { getMainMessage } from "../../helpers";
@@ -332,7 +333,7 @@ export const parseCosmosOperations = (
  */
 export const txToOps = (
   info: { address: string; unitCode: string },
-  accountId: string,
+  accountId: AccountId,
   txs: CosmosTx[],
 ): CosmosOperation[] =>
   parseCosmosOperations(info, txs).map(op => {

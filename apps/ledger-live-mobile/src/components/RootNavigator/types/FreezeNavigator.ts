@@ -1,26 +1,26 @@
 import { Transaction, TransactionStatus } from "@ledgerhq/live-common/generated/types";
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
-import { Operation } from "@ledgerhq/types-live";
+import { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type FreezeNavigatorParamList = {
   [ScreenName.FreezeInfo]:
     | {
-        accountId?: string;
+        accountId?: AnyAccountId;
         transaction?: Transaction;
       }
     | undefined;
   [ScreenName.FreezeAmount]:
     | {
-        accountId?: string;
+        accountId?: AnyAccountId;
         transaction?: Transaction;
       }
     | undefined;
   [ScreenName.FreezeSelectDevice]: object;
   [ScreenName.FreezeConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -31,13 +31,13 @@ export type FreezeNavigatorParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.FreezeValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.FreezeValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

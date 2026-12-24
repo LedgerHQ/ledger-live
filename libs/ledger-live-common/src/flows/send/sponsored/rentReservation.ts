@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, TokenAccountId } from "@ledgerhq/types-live";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 
 /** Pending OUT op locking the TX-A rent on the payer's fee-token sub-account until sync: the
@@ -11,7 +11,7 @@ export function buildRentReservationOperation({
   rentAmount,
   reservationSequence,
 }: {
-  tokenAccountId: string;
+  tokenAccountId: TokenAccountId;
   payerAddress: string;
   paymentTxId: string;
   rentAmount: bigint;

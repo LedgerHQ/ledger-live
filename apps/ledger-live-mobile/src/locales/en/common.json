@@ -8287,12 +8287,25 @@
       "current": "Current",
       "flow": {
         "target": {
-          "title": "Choose vote delegation"
+          "title": "Choose vote delegation",
+          "dRep": "Delegate to a DRep",
+          "dRepDetails": "Choose who votes on governance actions on your behalf."
+        },
+        "dRep": {
+          "title": "Choose a DRep",
+          "search": "Search by name or DRep ID",
+          "unnamed": "Unnamed DRep",
+          "lastActive": "Last active {{date}}",
+          "lastActivityUnavailable": "Last activity unavailable",
+          "noResult": "No DRep found",
+          "noResultHint": "Check the name, or enter the complete DRep ID.",
+          "loadError": "The DRep list could not be loaded"
         },
         "review": {
           "title": "Review",
           "account": "Account",
           "voteDelegation": "Vote delegation",
+          "dRepId": "DRep ID",
           "networkFee": "Network fee",
           "deposit": "Refundable deposit",
           "depositInfo": "This transaction registers your stake key. The network holds this deposit and returns it when the key is deregistered.",

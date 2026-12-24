@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useState } from "react";
-import { AccountLike } from "@ledgerhq/types-live";
+import { AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import { AppManifest, DiscoverDB } from "../types";
 import { getParentAccount } from "../../account";
 import { SetCurrentAccountHistDb } from "./types";
@@ -30,7 +30,7 @@ export function useDappAccountLogic({
   accounts: AccountLike[];
   currentAccountHistDb?: DiscoverDB["currentAccountHist"];
   setCurrentAccountHistDb?: SetCurrentAccountHistDb;
-  initialAccountId?: string;
+  initialAccountId?: AnyAccountId;
 }) {
   const [initialAccountSelected, setInitialAccountSelected] = useState(false);
   const { currentAccount, setCurrentAccount, setCurrentAccountHist } = useDappCurrentAccount(
