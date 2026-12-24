@@ -26,6 +26,7 @@ import type { AccountCompletionEvent } from "@features/platform-account-discover
 import type { Transaction as WalletAPITransaction } from "@ledgerhq/wallet-api-core";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import type { CoinModuleImpl } from "@ledgerhq/coin-module-framework/api/index";
+import type { HoldingsCoinModuleApi } from "@ledgerhq/account-module-holdings";
 import type BigNumber from "bignumber.js";
 import type Prando from "prando";
 import type { Observable } from "rxjs";
@@ -263,6 +264,8 @@ export type CoinModuleLoader<
    * family's accounts to FullSync, while `loadLocalApi` stays reachable. Served when absent.
    */
   localApiServesAccountData?: boolean;
+  /** Serves the accounts keyed on an extended public key, through the UTXO account module. */
+  loadUtxoCoinModule?: () => Promise<HoldingsCoinModuleApi>;
   /** Kept off `loadLocalApi` so the main coin-module api stays the generic `CoinModuleImpl` contract. */
   loadSponsoredApi?: () => Promise<(currencyId: string) => SponsoredCoinApi>;
   loadStakeDepositEstimate?: () => Promise<(account: A) => Promise<StakeDepositEstimate>>;

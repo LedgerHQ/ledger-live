@@ -63,6 +63,14 @@ export function moduleOperationRef(
   };
 }
 
+/** The outpoints a UTXO operation spends, which the module reads back to detect a replacement. */
+export function spentOutpointsOf(source: { inputs?: unknown } | undefined): string[] | undefined {
+  const inputs = source?.inputs;
+  return Array.isArray(inputs) && inputs.every(input => typeof input === "string")
+    ? inputs
+    : undefined;
+}
+
 type OperationRow = Pick<Operation, "hash"> & { extra?: unknown };
 
 /** For a row built from another one: its reference keeps the type of the source operation. */
@@ -91,7 +99,9 @@ function toModuleOperation(
 ): AccountOperation {
   const date = new Date(row.date);
   const inBlock = !pending && row.blockHeight !== null && row.blockHeight !== undefined;
+  const inputs = spentOutpointsOf(row.extra as { inputs?: unknown } | undefined);
   const details = {
+    ...(inputs ? { inputs } : {}),
     ...(ref.s !== undefined ? { sequence: ref.s } : {}),
     ...(ref.o !== undefined ? { sequenceOwner: ref.o === ADDRESS ? address : ref.o } : {}),
   };

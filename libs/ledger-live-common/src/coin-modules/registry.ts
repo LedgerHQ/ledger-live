@@ -225,6 +225,10 @@ export const loadLocalApiForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadLocalApi?.(),
 );
 
+export const loadUtxoCoinModuleForFamily = makeLoaderCache(family =>
+  loaders.get(family)?.loadUtxoCoinModule?.(),
+);
+
 export const loadSponsoredApiForFamily = makeLoaderCache(family =>
   loaders.get(family)?.loadSponsoredApi?.(),
 );

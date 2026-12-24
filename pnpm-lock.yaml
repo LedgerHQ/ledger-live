@@ -24475,6 +24475,9 @@ importers:
       '@ledgerhq/account-module-framework':
         specifier: 'catalog:'
         version: 0.1.3
+      '@ledgerhq/account-module-holdings':
+        specifier: 'catalog:'
+        version: 0.1.2
       '@ledgerhq/asset-aggregation':
         specifier: workspace:^
         version: link:../asset-aggregation
