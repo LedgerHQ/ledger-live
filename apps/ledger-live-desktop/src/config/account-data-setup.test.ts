@@ -10,7 +10,12 @@ import {
 } from "@domain/api-account-data";
 import { accountUUID, descriptor, sourceIdOf } from "@domain/api-account-data/testing";
 import { accountDataRequested } from "@domain/entity-account-data";
+import {
+  isListedAccountModuleCurrency,
+  setAccountModuleCurrencies,
+} from "@ledgerhq/live-common/bridge/generic-coin-framework/account-module/config";
 import type { Account } from "@ledgerhq/types-live";
+import { setOverride } from "@shared/feature-flags";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
 import reducers from "~/renderer/reducers";
@@ -18,6 +23,7 @@ import { removeAccount, replaceAccounts } from "~/renderer/actions/accounts";
 import { prepareCurrency } from "~/renderer/bridge/cache";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import {
+  accountDataSources,
   addDiscoveredAccounts,
   connectAccounts,
   legacyAccountsOf,
@@ -384,5 +390,30 @@ describe("accountDataTaps", () => {
     expect(first.actions).toEqual(["TEST_ACTION"]);
     expect(second.actions).toEqual([]);
     expect(second.observer.instrument).not.toHaveBeenCalled();
+  });
+});
+
+describe("account module currencies", () => {
+  const litecoin = getCryptoCurrencyById("litecoin");
+
+  afterEach(() => setAccountModuleCurrencies(() => []));
+
+  it("follow the accountModuleAccountSource flag", () => {
+    const store = setup();
+    accountDataSources(store.getState, store.dispatch);
+    const setFlag = (enabled: boolean) =>
+      store.dispatch(
+        setOverride({
+          key: "accountModuleAccountSource",
+          value: { enabled, params: { currencies: ["litecoin"] } },
+        }),
+      );
+    expect(isListedAccountModuleCurrency(litecoin)).toBe(false);
+
+    setFlag(true);
+    expect(isListedAccountModuleCurrency(litecoin)).toBe(true);
+
+    setFlag(false);
+    expect(isListedAccountModuleCurrency(litecoin)).toBe(false);
   });
 });
