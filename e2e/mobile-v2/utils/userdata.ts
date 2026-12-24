@@ -4,6 +4,7 @@ import path from "node:path";
 import cloneDeep from "lodash/cloneDeep";
 import merge from "lodash/merge";
 
+/** An onboarded app with no accounts, the first-use receive verify hint already seen. */
 const BASE_USERDATA = {
   data: {
     settings: {
@@ -56,7 +57,9 @@ const BASE_USERDATA = {
 };
 
 export type UserdataOptions = {
+  /** A file of `userdata/`, merged over the base. */
   userdata?: string;
+  /** Slices of `data` merged over the base and the userdata file; `settings` still wins. */
   appState?: Record<string, unknown>;
   settings?: Record<string, unknown>;
 };
@@ -73,6 +76,7 @@ function buildUserdata({ userdata, appState, settings }: UserdataOptions) {
   );
 }
 
+/** Writes the merged userdata to a temp file of `userdata/temp/` and returns its path. */
 export function writeTempUserdata(options: UserdataOptions): string {
   const tempDir = path.resolve("userdata", "temp");
   mkdirSync(tempDir, { recursive: true });
