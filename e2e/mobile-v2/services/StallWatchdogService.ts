@@ -14,11 +14,13 @@ const BEAT_MS = 1_000;
 const REPORT_DIR = path.resolve("artifacts");
 const REPORT_PREFIX = "stall-watchdog-";
 const THREAD_PATH = path.join(__dirname, "..", "utils", "stallWatchdog.thread.cjs");
+const SESSION_DELETE_MS = 10_000;
 const NO_FRAMES = "no JS frames (blocked in native code)";
 
 type WatchdogState = {
   spec: string;
   phase: string;
+  sessionUrl?: string;
   testTitle?: string;
   testFullName?: string;
 };
@@ -84,11 +86,22 @@ function annotateStall(report: StallReport, retried: boolean): void {
   process.stdout.write(`::error::${escapeWorkflowCommandData(annotation)}\n`);
 }
 
+/** Appium keeps a killed worker's session, which would hold the device's ports for the retry. */
+async function deleteOrphanedSession(sessionUrl: string | undefined): Promise<void> {
+  if (!sessionUrl) return;
+  try {
+    await fetch(sessionUrl, { method: "DELETE", signal: AbortSignal.timeout(SESSION_DELETE_MS) });
+  } catch (error) {
+    watchdogLogger.warn(`Could not delete the orphaned Appium session: ${sanitizeError(error)}`);
+  }
+}
+
 /** The retry's result of the stalled test, whose ids and labels the stall result reuses. */
 function findRetryResult(
   resultsDir: string,
   spec: string,
   testTitle: string,
+  stalledAt: number,
 ): AllureResult | undefined {
   if (!existsSync(resultsDir)) return undefined;
   const candidates = readdirSync(resultsDir)
@@ -100,7 +113,12 @@ function findRetryResult(
         return [];
       }
     })
-    .filter(result => result.name === testTitle && result.fullName?.startsWith(`${spec}#`));
+    .filter(
+      result =>
+        result.name === testTitle &&
+        result.fullName?.startsWith(`${spec}#`) &&
+        (result.stop ?? 0) > stalledAt,
+    );
   return candidates.reduce<AllureResult | undefined>(
     (latest, result) => ((result.stop ?? 0) > (latest?.stop ?? -1) ? result : latest),
     undefined,
@@ -109,12 +127,13 @@ function findRetryResult(
 
 function writeStallResult({ report, retried }: PendingStall, resultsDir: string): void {
   const spec = relativeSpec(report.spec);
-  const retryResult = report.testTitle
-    ? findRetryResult(resultsDir, spec, report.testTitle)
-    : undefined;
+  const stop = Date.parse(report.at);
+  const retryResult =
+    retried && report.testTitle
+      ? findRetryResult(resultsDir, spec, report.testTitle, stop)
+      : undefined;
   const fullName = retryResult?.fullName ?? report.testFullName ?? `${spec}#stall-watchdog`;
   const fallbackId = createHash("sha256").update(fullName).digest("hex");
-  const stop = Date.parse(report.at);
   const outcome = retried
     ? "so the worker was killed and WDIO retried the spec"
     : "so the worker was killed with no retry left";
@@ -193,7 +212,7 @@ export class StallWatchdogService {
     const retried = retries > 0;
     annotateStall(report, retried);
     this.pendingStalls.push({ report, retried });
-    await releaseOrphanedSpeculos();
+    await Promise.all([deleteOrphanedSession(report.sessionUrl), releaseOrphanedSpeculos()]);
   }
 
   onComplete(): void {
@@ -231,6 +250,19 @@ export class StallWatchdogService {
     } catch (error) {
       this.disable(`${sanitizeError(error)}`);
     }
+  }
+
+  before(
+    _capabilities: WebdriverIO.Capabilities,
+    _specs: string[],
+    browser: WebdriverIO.Browser,
+  ): void {
+    const { protocol = "http", hostname, port, path: basePath = "" } = browser.options;
+    if (!hostname || !port || !browser.sessionId) return;
+    const base = basePath.replace(/\/$/, "");
+    this.setState({
+      sessionUrl: `${protocol}://${hostname}:${port}${base}/session/${browser.sessionId}`,
+    });
   }
 
   beforeHook(test: { title?: string }): void {

@@ -24,14 +24,15 @@ turns "stuck" into "dead".
    recorder) and SIGKILLs the worker.
 4. **Retry.** WDIO reports the spec as failed and `specFileRetries` runs it again.
 5. **Annotate and release the Speculos.** `onWorkerEnd` sees the stall report, prints the
-   `::error::[stall-watchdog]` annotation and calls `releaseOrphanedSpeculos`: a killed worker
-   never reaches the teardown that releases its devices, and the retry would hold twice the
-   Speculinho instances.
+   `::error::[stall-watchdog]` annotation, deletes the worker's Appium session and calls
+   `releaseOrphanedSpeculos`: a killed worker never reaches the teardown that releases its
+   devices, so the retry would find the device's ports taken and hold twice the Speculinho
+   instances.
 6. **Report.** The Allure reporter never writes the test that froze. In `onComplete`, once every
    retry has run, the service writes a `broken` result for it: the message names the frozen phase,
    the trace holds the frozen frames, and it gets `tag: stall-watchdog` and `host`. When the freeze
    was inside a test, the result reuses the `historyId`, `fullName`, labels and links of that
-   test's retry, so a retry that passes clears it. A freeze in a `before all` or `after all` hook
+   test's retry (a result that finished after the stall), so a retry that passes clears it. A freeze in a `before all` or `after all` hook
    is reported at spec level (`<spec>#stall-watchdog`) and stays broken.
 
 ## Phases

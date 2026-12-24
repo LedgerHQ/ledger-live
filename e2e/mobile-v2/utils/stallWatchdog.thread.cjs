@@ -57,6 +57,7 @@ function reportAndKill(lastSeenMs, frames) {
     pid: process.pid,
     spec,
     phase,
+    sessionUrl: pollState?.sessionUrl,
     testFullName: pollState?.testFullName,
     testTitle: pollState?.testTitle,
     reason: "event loop frozen",
@@ -83,7 +84,7 @@ function reportAndKill(lastSeenMs, frames) {
 
   try {
     // Children such as the iOS screen recorder would outlive a SIGKILLed worker.
-    spawnSync("pkill", ["-P", String(process.pid)], { stdio: "ignore", timeout: 2_000 });
+    spawnSync("/usr/bin/pkill", ["-P", String(process.pid)], { stdio: "ignore", timeout: 2_000 });
   } catch {
     // ignore
   }
