@@ -64,6 +64,7 @@ The phase is what the worker last started:
   reports.
 - WDIO frees the worker's slot before `onWorkerEnd` runs, so the cleanup goes in the platform
   configs' hook, before `workerPool.release`: a waiting worker gets the device only after it.
+  The retry reuses the cid, so `WorkerPool.acquire` waits for that cid's previous lease first.
 
 ## Local use
 

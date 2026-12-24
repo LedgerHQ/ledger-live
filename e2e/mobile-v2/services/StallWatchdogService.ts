@@ -68,7 +68,11 @@ function readStallReport(cid: string): StallReport | undefined {
     watchdogLogger.warn(`Unreadable stall report ${reportPath}: ${sanitizeError(error)}`);
     return undefined;
   } finally {
-    rmSync(reportPath, { force: true });
+    try {
+      rmSync(reportPath, { force: true });
+    } catch (error) {
+      watchdogLogger.warn(`Could not delete stall report ${reportPath}: ${sanitizeError(error)}`);
+    }
   }
 }
 
@@ -174,6 +178,7 @@ function writeStallResult({ report, retried }: PendingStall, resultsDir: string)
 }
 
 const pendingStalls: PendingStall[] = [];
+const handledReports = new Set<string>();
 
 /**
  * Launcher side, awaited by the platform configs' `onWorkerEnd` before the device goes back to
@@ -187,6 +192,9 @@ export async function cleanUpStalledWorker(
   if (exitCode === 0) return;
   const report = readStallReport(cid);
   if (!report) return;
+  const reportKey = `${report.cid}@${report.at}`;
+  if (handledReports.has(reportKey)) return;
+  handledReports.add(reportKey);
   const retried = retries > 0;
   annotateStall(report, retried);
   pendingStalls.push({ report, retried });
