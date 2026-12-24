@@ -50,6 +50,7 @@ import { FeatureFlags } from "../../exchange/swap/types";
 import { Exchange } from "../../exchange/types";
 import {
   getAccountIdFromWalletAccountId,
+  getWalletApiIdFromAccountId,
   getWalletAPITransactionSignFlowInfos,
 } from "../converters";
 import { AppManifest } from "../types";
@@ -450,15 +451,19 @@ export const handlers = ({
     "custom.exchange.getTransactionStatus": customWrapper<
       GetTransactionStatusWireArgs,
       GetTransactionStatusWireResponse
-    >(
-      // @ts-expect-error FIXME LIVE-44807 string types harness
-      async params => {
-        if (!params) {
-          throw new ServerError(createUnknownError({ message: "params is undefined" }));
-        }
-        return getTransactionStatus(params, { accounts });
-      },
-    ),
+    >(async params => {
+      if (!params) {
+        throw new ServerError(createUnknownError({ message: "params is undefined" }));
+      }
+      const { fromAccountId, toAccountId, ...status } = await getTransactionStatus(params, {
+        accounts,
+      });
+      return {
+        ...status,
+        ...(fromAccountId && { fromAccountId: getWalletApiIdFromAccountId(fromAccountId) }),
+        ...(toAccountId && { toAccountId: getWalletApiIdFromAccountId(toAccountId) }),
+      };
+    }),
 
     ...tronifyHandlers({ accounts, getFeature }),
   }) as const satisfies Handlers;
