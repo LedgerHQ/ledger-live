@@ -46,22 +46,26 @@ export class AccountDetailPage {
     });
   }
 
-  async tapSend(currencyId: string) {
+  async tapSend(currencyId: string, isToken: boolean) {
     await step("Tap on send", async () => {
       await this.heroAction("transfer").tap();
       await this.transferDrawer.tapSend();
-      const destination = await driver.waitUntil(
-        async () => {
-          if (await this.transferDrawer.isAssetPickerVisible()) return "asset-picker";
-          if (await this.newSend.isFirstStepVisible()) return "send";
-          return false;
-        },
-        { timeoutMsg: "Send opened neither the asset picker nor the first Send screen" },
-      );
-      if (destination === "asset-picker") {
+      if (isToken || (await this.sendOpensAssetPicker())) {
         await this.transferDrawer.pickAsset(currencyId);
       }
     });
+  }
+
+  private async sendOpensAssetPicker() {
+    const destination = await driver.waitUntil(
+      async () => {
+        if (await this.transferDrawer.isAssetPickerVisible()) return "asset-picker";
+        if (await this.newSend.isFirstStepVisible()) return "send";
+        return false;
+      },
+      { timeoutMsg: "Send opened neither the asset picker nor the first Send screen" },
+    );
+    return destination === "asset-picker";
   }
 
   async openSettings() {
