@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { Account, SwapOperation } from "@ledgerhq/types-live";
+import type { Account, SwapOperation, TokenAccount } from "@ledgerhq/types-live";
 import { TransactionStatus } from "@ledgerhq/wallet-api-exchange-module";
 import { genAccount } from "../../mock/account";
 import { getMultipleStatus } from "./getStatus";
@@ -124,6 +124,90 @@ describe("updateAccountSwapStatus", () => {
       }),
     ]);
     expect(updated?.swapHistory[0].status).toBe("finished");
+  });
+
+  describe("with a provider requiring an operation id", () => {
+    const SENDER_ID = "js:2:bitcoin:xpub-placeholder:native_segwit";
+    const PAYIN_HASH = "43a618b3";
+
+    const savedEntry = (operationId: string): SwapOperation =>
+      withdrawEntry({ provider: "nearintents", fromAccountId: undefined, operationId });
+
+    beforeEach(() => {
+      mockedGetMultipleStatus.mockResolvedValue([
+        { provider: "nearintents", swapId: SWAP_ID, status: "pending" },
+      ]);
+    });
+
+    it.each([
+      ["a transaction hash", PAYIN_HASH],
+      ["a transaction hash with a hyphen", "ab_cd-ef"],
+    ])("sends %s as operation id, never the account id", async (_, hash) => {
+      const operationId = `${SENDER_ID}-${hash}-OUT`;
+      const [operation] = genAccount("sender", { operationsSize: 1 }).operations;
+      const account: Account = {
+        ...accountWith(savedEntry(operationId)),
+        operations: [{ ...operation, id: operationId, hash }],
+      };
+
+      await updateAccountSwapStatus(account);
+
+      expect(mockedGetMultipleStatus).toHaveBeenCalledWith([
+        { provider: "nearintents", swapId: SWAP_ID, transactionId: hash, operationId: hash },
+      ]);
+    });
+
+    it("sends the transaction hash of a saved swap whose operation is not synced", async () => {
+      await updateAccountSwapStatus(accountWith(savedEntry(`${SENDER_ID}-${PAYIN_HASH}-OUT`)));
+
+      expect(mockedGetMultipleStatus).toHaveBeenCalledWith([
+        { provider: "nearintents", swapId: SWAP_ID, operationId: PAYIN_HASH },
+      ]);
+    });
+
+    describe("when the hash contains hyphens and the operation is not synced", () => {
+      const HASH = "ab_cd-ef";
+      const HEDERA_ID = "js:2:hedera:0.0.1:hederaBip44";
+      const hederaAccount: Account = {
+        ...genAccount("sender", { operationsSize: 0 }),
+        id: HEDERA_ID,
+      };
+
+      it.each(["OUT", "OUT-i0"])("sends the full hash of a main account swap (%s)", async type => {
+        await updateAccountSwapStatus({
+          ...hederaAccount,
+          swapHistory: [savedEntry(`${HEDERA_ID}-${HASH}-${type}`)],
+        });
+
+        expect(mockedGetMultipleStatus).toHaveBeenCalledWith([
+          { provider: "nearintents", swapId: SWAP_ID, operationId: HASH },
+        ]);
+      });
+
+      it.each(["OUT", "OUT-i0"])("sends the full hash of a token account swap (%s)", async type => {
+        const tokenAccountId = `${HEDERA_ID}+hedera%2Fhts%2Fusdc_0.0.2`;
+        const tokenAccount = {
+          type: "TokenAccount",
+          id: tokenAccountId,
+          parentId: HEDERA_ID,
+          operations: [],
+          swapHistory: [savedEntry(`${tokenAccountId}-${HASH}-${type}`)],
+        } as unknown as TokenAccount;
+
+        await updateAccountSwapStatus({ ...hederaAccount, subAccounts: [tokenAccount] });
+
+        expect(mockedGetMultipleStatus).toHaveBeenCalledWith([
+          { provider: "nearintents", swapId: SWAP_ID, operationId: HASH },
+        ]);
+      });
+    });
+
+    it("sends no operation id when the saved one has no transaction hash", async () => {
+      await updateAccountSwapStatus(accountWith(savedEntry(`${SENDER_ID}--OUT`)));
+
+      const [[request]] = mockedGetMultipleStatus.mock.calls[0];
+      expect(request).not.toHaveProperty("operationId");
+    });
   });
 
   describe("isSwapAwaitingPayoutHash", () => {
