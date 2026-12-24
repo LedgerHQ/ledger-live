@@ -11,7 +11,7 @@ import type { AddAccountViewProps } from "./AddAccountView.types";
 export function AddAccountView({
   visible,
   scanning,
-  pageBackground,
+  scanningBackground,
   title,
   sections,
   networkIcon,
@@ -26,7 +26,7 @@ export function AddAccountView({
   return (
     <>
       <Box lx={{ backgroundColor: "canvas" }} style={StyleSheet.absoluteFill} />
-      {pageBackground}
+      {scanning ? scanningBackground : null}
       {scanning ? (
         <AddAccountScanning {...scanning} />
       ) : (

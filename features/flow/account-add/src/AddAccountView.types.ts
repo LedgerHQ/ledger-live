@@ -35,7 +35,7 @@ export type AddAccountScanning = {
 export type AddAccountViewProps = {
   readonly visible: boolean;
   readonly scanning: AddAccountScanning | null;
-  readonly pageBackground?: ReactNode;
+  readonly scanningBackground?: ReactNode;
   readonly title: string;
   readonly sections: readonly AddAccountSection<AddAccountRow>[];
   readonly networkIcon: AddAccountNetworkIcon;

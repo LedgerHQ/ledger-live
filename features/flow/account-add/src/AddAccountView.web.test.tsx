@@ -123,13 +123,13 @@ describe("the add account selection view", () => {
     expect(screen.queryByTestId("add-account-selection")).toBeNull();
   });
 
-  it("should draw the host background behind the scan page and the selection", () => {
+  it("should draw the scanning background behind the scan page", () => {
     render(
       <AddAccountView
         {...viewProps({
           visible: false,
           scanning: scanningProps(),
-          pageBackground: <div data-testid="backdrop" />,
+          scanningBackground: <div data-testid="backdrop" />,
         })}
       />,
     );
@@ -137,9 +137,11 @@ describe("the add account selection view", () => {
     expect(screen.getByTestId("backdrop")).toBeTruthy();
   });
 
-  it("should draw the host background behind the selection", () => {
-    render(<AddAccountView {...viewProps({ pageBackground: <div data-testid="backdrop" /> })} />);
+  it("should not draw the scanning background behind the selection", () => {
+    render(
+      <AddAccountView {...viewProps({ scanningBackground: <div data-testid="backdrop" /> })} />,
+    );
 
-    expect(screen.getByTestId("backdrop")).toBeTruthy();
+    expect(screen.queryByTestId("backdrop")).toBeNull();
   });
 });
