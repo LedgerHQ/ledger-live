@@ -124,7 +124,7 @@ describe("getTransactionStatus", () => {
         provider: "lifi",
         swapId: "swap-1",
         transactionId: "0xhash",
-        operationId: "operation-id",
+        operationId: "0xhash",
       },
       expect.any(String),
     );
@@ -187,7 +187,7 @@ describe("getTransactionStatus", () => {
     );
   });
 
-  it("sends operation identifiers for MoonPay trade status requests", async () => {
+  it("sends the transaction hash as operation id for MoonPay trade status requests", async () => {
     mockedGetCompleteSwapHistory.mockResolvedValueOnce([
       {
         day: new Date("2026-01-02"),
@@ -207,10 +207,25 @@ describe("getTransactionStatus", () => {
         provider: "moonpay_trade",
         swapId: "swap-1",
         transactionId: "0xhash",
-        operationId: "operation-id",
+        operationId: "0xhash",
       },
       expect.any(String),
     );
+  });
+
+  it("sends no operation id when the operation has no transaction hash", async () => {
+    mockedGetCompleteSwapHistory.mockResolvedValueOnce([
+      {
+        day: new Date("2026-01-02"),
+        data: [makeSwapOperation({ operation: makeOperation({ hash: "" }) })],
+      },
+    ]);
+    mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
+
+    await getTransactionStatus({ swapId: "swap-1" }, { accounts: [makeAccount("from")] });
+
+    const [request] = mockedFetchTransactionSwapStatus.mock.calls[0];
+    expect(request).not.toHaveProperty("operationId");
   });
 
   it("keeps unknown remote status as a first-class status", async () => {
@@ -723,7 +738,7 @@ describe("getTransactionStatus", () => {
       expect(response).toMatchObject({ fromAccountId: "from", toAccountId: "to" });
     });
 
-    it("sends the saved operation identifiers for providers that require them (LiFi)", async () => {
+    it("sends the saved transaction hash, never the account id, for providers that require it (LiFi)", async () => {
       mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
 
       await getTransactionStatus(
@@ -736,7 +751,31 @@ describe("getTransactionStatus", () => {
           provider: "lifi",
           swapId: "fusion-1",
           transactionId: "0xsettlement",
-          operationId: "from-0xsettlement-OUT",
+          operationId: "0xsettlement",
+        },
+        expect.any(String),
+      );
+    });
+
+    it("sends the full transaction hash when it contains hyphens", async () => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
+
+      await getTransactionStatus(
+        { swapId: "fusion-1" },
+        {
+          accounts: [
+            senderWithEntry({ provider: "lifi", operationId: "from-ab_cd-ef-OUT" }),
+            makeAccount("to"),
+          ],
+        },
+      );
+
+      expect(mockedFetchTransactionSwapStatus).toHaveBeenCalledWith(
+        {
+          provider: "lifi",
+          swapId: "fusion-1",
+          transactionId: "ab_cd-ef",
+          operationId: "ab_cd-ef",
         },
         expect.any(String),
       );

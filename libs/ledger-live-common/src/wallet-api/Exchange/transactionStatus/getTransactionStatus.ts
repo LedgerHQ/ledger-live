@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { AccountLike, Operation, OperationId } from "@ledgerhq/types-live";
+import type { AccountLike, Operation } from "@ledgerhq/types-live";
 import { flattenAccounts, getAccountCurrency } from "../../../account";
 import getCompleteSwapHistory from "../../../exchange/swap/getCompleteSwapHistory";
 import { swapProviderRequiresOperationId } from "../../../exchange/swap/providersRequiringOperationId";
@@ -19,7 +19,11 @@ import type {
   GetTransactionStatusResponse,
   TransactionStatusValue,
 } from "./types";
-import { findSwapHistoryEntry, getSenderOperation, mapSwapHistoryEntry } from "./swapHistoryEntry";
+import {
+  findSwapHistoryEntry,
+  getSenderOperationHash,
+  mapSwapHistoryEntry,
+} from "./swapHistoryEntry";
 
 export type GetTransactionStatusContext = {
   accounts: AccountLike[];
@@ -50,8 +54,9 @@ export async function getTransactionStatus(
     buildSwapStatusRequest({
       provider,
       swapId: args.swapId,
-      senderOperation:
-        swapOperation?.operation ?? (unsyncedEntry && getSenderOperation(unsyncedEntry.entry)),
+      senderOperationHash:
+        swapOperation?.operation.hash ??
+        (unsyncedEntry && getSenderOperationHash(unsyncedEntry.entry, unsyncedEntry.holder)),
     }),
     getSwapNetwork(accounts, args.swapId, swapOperation),
   );
@@ -135,19 +140,18 @@ async function findSwapOperation(
 function buildSwapStatusRequest({
   provider,
   swapId,
-  senderOperation,
+  senderOperationHash,
 }: {
   provider: string;
   swapId: string;
-  senderOperation: { id: OperationId; hash: string } | undefined;
+  senderOperationHash: string | undefined;
 }): SwapStatusRequest {
   const requiresOperationId = swapProviderRequiresOperationId(provider);
-  // @ts-expect-error FIXME LIVE-44806 string types harness
   return {
     provider,
     swapId,
-    transactionId: requiresOperationId ? senderOperation?.hash : undefined,
-    ...(requiresOperationId && senderOperation ? { operationId: senderOperation.id } : {}),
+    transactionId: requiresOperationId ? senderOperationHash : undefined,
+    ...(requiresOperationId && senderOperationHash ? { operationId: senderOperationHash } : {}),
   };
 }
 
