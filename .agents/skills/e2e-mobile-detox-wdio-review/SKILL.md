@@ -54,7 +54,7 @@ In a Narrowed check, review only the Pairs whose spec, Runner, flows, page objec
 
 Follow each spec into the code it runs: its Runner, then the flows, page object methods and setup it calls. Pairs that share a Runner usually share findings: review the Runner once, then check what each spec passes to it.
 
-1. **Same scope.** The WDIO copy covers the same scenarios, steps and assertions as the Detox spec: same tests, same checks, same device and platform conditions, same TMS ids and tags. A difference in the [closed list](#allowed-differences) below is not a finding; anything else is, including a weaker check, a dropped device gate and a skipped test.
+1. **Same scope.** The WDIO copy covers the same scenarios, steps and assertions as the Detox spec: same tests, same checks, same device and platform conditions, same TMS ids and tags, same lock declarations (`declareBroadcastAccounts`, `declareCliBroadcastAccounts`, `declareSharedResources`) and broadcast opt-out. A difference in the [closed list](#allowed-differences) below is not a finding; anything else is, including a weaker check, a dropped device gate and a skipped test.
 2. **Detox changes carried across.** In a Narrowed check, read `git diff <sha> -- <the Detox files of the Pair>` and check the WDIO copy carries the same change.
 3. **`userdata/` current.** Both sides load the same user data names (`userdata:` in `app.init` and `InitializationManager.initialize`, `skip-onboarding` when none is given), and each file has the same content on both sides: `diff <(jq -S . e2e/mobile/userdata/<name>.json) <(jq -S . e2e/mobile-v2/userdata/<name>.json)`. When a spec picks its user data at runtime, say so in the Notes instead.
 4. **Removed specs.** The WDIO copies whose Detox spec was deleted or renamed, found in step 2.
@@ -92,6 +92,7 @@ The closed list of ways a WDIO spec may differ from its Detox spec without chang
 | `app.init(...)` in `beforeAll` | `InitializationManager.initialize(...)` at the start of `it(...)` | Same user data, Speculos app, CLI commands and feature flags. |
 | `app.<page>.<method>()` | `pages.<page>.<method>()` | Same page and method. |
 | One options object passed to the Runner | Positional arguments | The same values reach the Runner. |
+| `setEnv("DISABLE_TRANSACTION_BROADCAST", true)` | `disableAppBroadcast()` | Always: WDIO does not read `setEnv`, and both keep the app from broadcasting. |
 | A page object or flow method | The same method under another name | It uses the same locators and makes the same check, and is listed in the confirmed renames. |
 
 Confirmed renames (Detox name → WDIO name): none yet.

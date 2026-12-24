@@ -67,7 +67,7 @@ export class AllureReportingService {
     let isLastRetry = false;
     if (this.specFileRetries > 0 && specs.length > 0) {
       const key = specs.join(",");
-      const attempt = this.specAttempts.get(key) ?? 0;
+      const attempt = caps["custom:exclusiveLock"]?.testRuns ?? this.specAttempts.get(key) ?? 0;
       this.specAttempts.set(key, attempt + 1);
       isLastRetry = attempt >= this.specFileRetries;
     }

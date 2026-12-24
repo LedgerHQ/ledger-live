@@ -1,5 +1,6 @@
 import type { PartialFeatures } from "@shared/feature-flags";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
+import type { LockAttemptPlan } from "@e2e-mobile/utils/ExclusiveLockAttempts";
 
 declare global {
   namespace WebdriverIO {
@@ -12,6 +13,8 @@ declare global {
         websocketPort: number;
         wsToken: string;
       };
+      /** Set by ExclusiveLockService before the worker starts. */
+      "custom:exclusiveLock"?: LockAttemptPlan;
       "custom:data"?: {
         isLastRetry: boolean;
         captureBridgeEnv: boolean;

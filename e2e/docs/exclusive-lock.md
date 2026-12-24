@@ -8,7 +8,8 @@ account at once reuse its nonce or UTXOs, and one is rejected. The lock lives in
 ## Declare what a test broadcasts from
 
 What to declare: [E2E conventions](e2e-conventions.md#tests-must-declare-what-they-broadcast-from-or-what-state-they-change). How:
-[Mobile](../mobile/docs/e2e-mobile-conventions.md#tests-that-broadcast-or-change-shared-state-must-declare-it-before-their-describe)
+[Mobile](../mobile/docs/e2e-mobile-conventions.md#tests-that-broadcast-or-change-shared-state-must-declare-it-before-their-describe),
+[Mobile WDIO](../mobile-v2/docs/e2e-mobile-conventions.md#tests-that-broadcast-or-change-shared-state-must-declare-it-while-the-spec-loads)
 and [Desktop](../desktop/docs/e2e-desktop-conventions.md#tests-that-broadcast-or-change-shared-state-must-lock-with-exclusivelockfor).
 
 | Target | Mobile | Desktop | Locked |
@@ -17,18 +18,19 @@ and [Desktop](../desktop/docs/e2e-desktop-conventions.md#tests-that-broadcast-or
 | Account a CLI command broadcasts from | `declareCliBroadcastAccounts` | `cliBroadcastAccounts` | Every run |
 | Shared state, e.g. `PAY_CARD` | `declareSharedResources` | `sharedResources` | Every run |
 
-The app broadcasts on mobile unless `DISABLE_TRANSACTION_BROADCAST` is set, and on desktop when it
-is `0`. CI turns it on for the Monday desktop nightly, the Wednesday iOS nightly, the Friday
-Android nightly, and `enable_broadcast` runs. CLI token approvals broadcast whatever the flag says.
+The app broadcasts only when `DISABLE_TRANSACTION_BROADCAST` is `0`, and a mobile spec can still
+turn it off: Detox with `setEnv`, WDIO with `disableAppBroadcast()`. CI turns it on for the Monday
+desktop nightly, the Wednesday iOS nightly, the Friday Android nightly, and `enable_broadcast` runs,
+WDIO ones included. CLI token approvals broadcast whatever the flag says.
 
 ## How it works
 
 1. **Key.** `<currency id>:<account path>` of the account, or of its parent for a token account.
    `PAY_CARD` uses `pay-card`. A holder of several keys takes them in sorted order, so two holders
    never deadlock.
-2. **When.** Mobile locks in `setup.ts` before the app starts and holds the lock for the whole spec
-   file. Desktop locks in the automatic `exclusiveLock` fixture, before Speculos and the app, for
-   each test.
+2. **When.** Mobile locks before the app starts and holds the lock for the whole spec file: Detox
+   in `setup.ts`, WDIO (`e2e/mobile-v2`) in `beforeSession`. Desktop locks in the automatic
+   `exclusiveLock` fixture, before Speculos and the app, for each test.
 3. **Store.** Each key is one object under `e2e-broadcast-locks/` in the `ledger-live-cache` R2
    bucket. Claims are conditional writes on the object's ETag. The record names the holder
    (`host:pid:uuid`) and a label (platform, spec and test).
@@ -71,7 +73,15 @@ next pass waits for busy locks.
   `jest.environment.ts` skips the deferred file and leaves a marker in
   `artifacts/lock-deferrals`. `jest.config.js` drops the file's results from Allure. The time
   each spec waited for its locks is left out of the shard timings. Mock runs do not defer.
-- Retries (Playwright `retry > 0`, Detox `--retries`) never defer; they wait.
+- **Mobile WDIO.** No passes: `services/ExclusiveLockService.ts` moves a spec whose lock is busy to
+  the end of the shard's spec queue, up to `LOCK_DEFERRAL_PASSES` times, then it waits. It does not
+  defer when nothing else is queued. A spec that declares targets is first loaded without running,
+  to learn its keys, then queued again in front to lock them before the app starts. Neither attempt
+  starts a session or writes Allure results, but WDIO counts each as a skipped spec file, and the
+  run ends with an `[exclusiveLock]` line that counts them and names the deferred specs. Lock waits
+  are left out of the shard timings.
+- Retries (Playwright `retry > 0`, Detox `--retries`, WDIO `specFileRetries`) never defer; they
+  wait.
 - Without R2, a lock never counts as busy, so local runs wait instead of deferring.
 
 ## CI
@@ -93,10 +103,11 @@ still keeps its own tests apart, but no longer keeps other CI machines away. Whe
 `E2E_EXCLUSIVE_LOCK_*` is missing, the check fails the job.
 
 Every run gets time for one full lock wait, since a run without broadcast still locks the Pay card
-and CLI approval accounts. The iOS step's timeout includes 30 extra minutes (60 to 120 min, 120 on
-a broadcast run), and the desktop test step gets 70 min. Android's 90 min already covers it. The
-timeout is on the test step, so the results finished before it are still uploaded. Desktop
-broadcast runs share the `desktop-e2e-broadcast` concurrency group, so two never overlap.
+and CLI approval accounts. The iOS step's timeout includes 30 extra minutes (60 to 120 min, 120 on a
+broadcast run), and the desktop test step gets 70 min. Android's 90 min already covers it. The WDIO
+test steps use the same iOS and Android timeouts. The timeout is on the test step, so the results
+finished before it are still uploaded. Desktop broadcast runs share the `desktop-e2e-broadcast`
+concurrency group, so two never overlap.
 
 ## Reading the logs
 
@@ -107,6 +118,8 @@ hides `info`.
 | --- | --- |
 | `waiting for "<key>", held by <holder> (<label>) [ETag …]` | Another test holds the key. The label names it, and the brackets show the lock record as read: its ETag, age, and whether it was released |
 | `moved to a later pass` | Deferred. The test runs again in the next pass |
+| `moved to the end of the queue` | WDIO: deferred. The spec runs again after the specs queued behind it |
+| `queued again to lock them before the app starts` | WDIO: the spec's first attempt learned what it declares. Its next attempt locks them |
 | `took over "<key>" … its lease expired` | The previous holder died or stalled for over 120 s |
 | `ExclusiveLockLostError` | This holder stalled past its lease, so broadcasts may have overlapped |
 | `ExclusiveLockBusyError` | Waited 30 min without getting the key |
