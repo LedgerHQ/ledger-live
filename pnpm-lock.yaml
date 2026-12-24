@@ -10660,6 +10660,9 @@ importers:
       '@ledgerhq/devices':
         specifier: 8.19.1
         version: 8.19.1
+      '@ledgerhq/e2e-test-filter':
+        specifier: workspace:*
+        version: link:../tooling/filter
       '@ledgerhq/hw-transport':
         specifier: 6.37.1
         version: 6.37.1
