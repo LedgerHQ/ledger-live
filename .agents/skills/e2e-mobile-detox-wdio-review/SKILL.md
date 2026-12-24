@@ -56,7 +56,12 @@ Follow each spec into the code it runs: its Runner, then the flows, page object 
 
 1. **Same scope.** The WDIO copy covers the same scenarios, steps and assertions as the Detox spec: same tests, same checks, same device and platform conditions, same TMS ids and tags. A difference in the [closed list](#allowed-differences) below is not a finding; anything else is, including a weaker check, a dropped device gate and a skipped test.
 2. **Detox changes carried across.** In a Narrowed check, read `git diff <sha> -- <the Detox files of the Pair>` and check the WDIO copy carries the same change.
-3. **`userdata/` current.** Both sides load the same user data names (`userdata:` in `app.init` and `InitializationManager.initialize`, `skip-onboarding` when none is given), and each file has the same content on both sides: `diff <(jq -S . e2e/mobile/userdata/<name>.json) <(jq -S . e2e/mobile-v2/userdata/<name>.json)`. When a spec picks its user data at runtime, say so in the Notes instead.
+3. **User data current.** Both suites start from `BASE_USERDATA` in their `utils/userdata.ts`, then merge over it the `userdata` file, `appState` and `settings` given to `app.init` or `InitializationManager.initialize`. Check that:
+   - `BASE_USERDATA` is the same in `e2e/mobile/utils/userdata.ts` and `e2e/mobile-v2/utils/userdata.ts`. A difference is a finding on every Pair.
+   - Each Pair passes the same `userdata`, `appState` and `settings`.
+   - Each file a Pair names has the same content on both sides: `diff <(jq -S . e2e/mobile/userdata/<name>.json) <(jq -S . e2e/mobile-v2/userdata/<name>.json)`.
+
+   When a spec picks its user data at runtime, say so in the Notes instead.
 4. **Removed specs.** The WDIO copies whose Detox spec was deleted or renamed, found in step 2.
 
 QAA-1888 adds checks 5 to 7 here: artifact parity, Detox leakage, isolation.
