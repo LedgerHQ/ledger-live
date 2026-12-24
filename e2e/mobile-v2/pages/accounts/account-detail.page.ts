@@ -46,26 +46,15 @@ export class AccountDetailPage {
     });
   }
 
-  async tapSend(currencyId: string, isToken: boolean) {
+  async tapSend(currencyId: string, expectsAssetPicker: boolean) {
     await step("Tap on send", async () => {
       await this.heroAction("transfer").tap();
       await this.transferDrawer.tapSend();
-      if (isToken || (await this.sendOpensAssetPicker())) {
+      if (expectsAssetPicker) {
         await this.transferDrawer.pickAsset(currencyId);
       }
+      await this.newSend.expectRecipientStepVisible();
     });
-  }
-
-  private async sendOpensAssetPicker() {
-    const destination = await driver.waitUntil(
-      async () => {
-        if (await this.transferDrawer.isAssetPickerVisible()) return "asset-picker";
-        if (await this.newSend.isFirstStepVisible()) return "send";
-        return false;
-      },
-      { timeoutMsg: "Send opened neither the asset picker nor the first Send screen" },
-    );
-    return destination === "asset-picker";
   }
 
   async openSettings() {

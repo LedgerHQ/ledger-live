@@ -23,10 +23,6 @@ export class TransferDrawer {
     });
   }
 
-  async isAssetPickerVisible() {
-    return await this.assetPicker.isVisible();
-  }
-
   async pickAsset(currencyId: string) {
     await step("Pick asset in the transfer drawer", async () => {
       const row = this.assetPickerRow(currencyId);

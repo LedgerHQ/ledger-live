@@ -83,7 +83,8 @@ export class AccountPage {
     await step(`Tap on send for ${account.accountName}`, async () => {
       const mainAccount = account.parentAccount ?? account;
       if (isFeatureEnabledForCurrency("accountDetail", mainAccount.currency.id)) {
-        await this.accountDetail.tapSend(account.currency.id, account.parentAccount !== undefined);
+        const expectsAssetPicker = account.parentAccount !== undefined;
+        await this.accountDetail.tapSend(account.currency.id, expectsAssetPicker);
         return;
       }
       if (account.parentAccount) {

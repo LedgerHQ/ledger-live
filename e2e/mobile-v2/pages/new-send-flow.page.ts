@@ -7,7 +7,6 @@ type SetRecipientAndContinueOptions = {
 };
 
 export class NewSendFlowPage {
-  private readonly balanceTypeScreen = byId("balance-type-screen");
   private readonly recipientInput = byId("recipient-input");
   private readonly addressConfirm = byId("new-send-flow-address-confirm");
   private readonly memoInput = byId("send-memo-input");
@@ -20,8 +19,10 @@ export class NewSendFlowPage {
   private readonly signaturePrompt = byId("send-signature-prompt");
   private readonly successViewTransaction = byId("send-confirmation-success-view-transaction");
 
-  async isFirstStepVisible() {
-    return (await this.recipientInput.isVisible()) || (await this.balanceTypeScreen.isVisible());
+  async expectRecipientStepVisible() {
+    await step("Expect the recipient step to be visible", async () => {
+      await this.recipientInput.expectVisible();
+    });
   }
 
   async setRecipientAndContinueNewFlow(options: SetRecipientAndContinueOptions) {
