@@ -72,6 +72,8 @@ export function isUtxoAccount(currency: CryptoCurrency, xpub: Xpub | undefined):
   return currency.family === "bitcoin" && xpub !== undefined && isExtendedPublicKey(xpub);
 }
 
+export const accountPathOf = (addressPath: string) => addressPath.split("/").slice(0, 3).join("/");
+
 const utxoModules = new WeakMap<HoldingsCoinModuleApi, HoldingsAccountModuleApi>();
 
 export async function getUtxoAccountModule(
