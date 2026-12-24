@@ -12,6 +12,7 @@ import type {
   StackNavigatorNavigation,
   StackNavigatorProps,
 } from "~/components/RootNavigator/types/helpers";
+import { COPY, getTrackingProperties } from "./deregistration";
 import type { CardanoUndelegationFlowParamList } from "./types";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
@@ -43,34 +44,27 @@ export default function ValidationSuccess({ navigation, route }: Props) {
     });
   }, [account, route.params, navigation]);
 
-  const isPreparation = route.params.transaction?.mode === "voteDelegate";
+  const { kind = "undelegate", transaction } = route.params;
+  const isPreparation = transaction?.mode === "voteDelegate";
+  const { prepareKey, successTitleKey, successDescriptionKey } = COPY[kind];
+  const trackingProperties = getTrackingProperties(kind);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       <TrackScreen
         category={isPreparation ? "CardanoPrepareUndelegation" : "CardanoUndelegation"}
         name="ValidationSuccess"
+        {...trackingProperties}
       />
       <PreventNativeBack />
       <ValidateSuccess
         onClose={onClose}
         onViewDetails={goToOperationDetails}
-        title={
-          <Trans
-            i18nKey={
-              isPreparation
-                ? "cardano.undelegation.prepare.success.title"
-                : "cardano.undelegation.verificationSuccessTitle"
-            }
-          />
-        }
+        eventProperties={trackingProperties}
+        title={<Trans i18nKey={isPreparation ? `${prepareKey}.success.title` : successTitleKey} />}
         description={
           <Trans
-            i18nKey={
-              isPreparation
-                ? "cardano.undelegation.prepare.success.description"
-                : "cardano.delegation.flow.steps.verification.success.text"
-            }
+            i18nKey={isPreparation ? `${prepareKey}.success.description` : successDescriptionKey}
           />
         }
       />

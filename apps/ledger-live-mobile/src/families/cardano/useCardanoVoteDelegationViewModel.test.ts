@@ -190,6 +190,54 @@ describe("useCardanoVoteDelegationViewModel", () => {
     },
   );
 
+  describe("with a registered stake key", () => {
+    const CHANGE = { id: "change", label: "Change vote delegation" };
+    const STOP = { id: "stop", label: "Stop vote delegation" };
+    const RECOVER = { id: "recoverDeposit", label: "Recover deposit" };
+    const registered = { status: true, poolId: undefined };
+    const pool = { status: true, poolId: "pool1" };
+    const retired = { dRepHex: DREP_HEX, dRepRetired: true };
+
+    it.each([
+      ["a vote delegation", { ...registered, dRepHex: "2" }, [CHANGE, STOP]],
+      ["no vote delegation", registered, [RECOVER]],
+      ["a retired DRep", { ...registered, ...retired }, [RECOVER]],
+      ["a pool and a vote delegation", { ...pool, dRepHex: "2" }, [CHANGE]],
+      ["a pool and a retired DRep", { ...pool, ...retired }, []],
+    ])("should show the actions for %s", (_name, delegation, actions) => {
+      expect(render(accountWith(delegation))?.headerActions).toEqual(actions);
+    });
+
+    it("should offer only to stop a vote delegation that cannot be read", () => {
+      const props = render(accountWith({ ...registered, dRepHex: "ff" }));
+
+      expect(props).toMatchObject({ title: "Vote delegation", rows: [], headerActions: [STOP] });
+      expect(props?.emptyState).toBeUndefined();
+    });
+
+    it("should show nothing with a pool when the vote delegation cannot be read", () => {
+      expect(render(accountWith({ ...pool, dRepHex: "ff" }))).toBeNull();
+    });
+
+    it.each([
+      ["Stop vote delegation", { dRepHex: "2" }, STOP.id, "stopVote"],
+      ["Recover deposit", {}, RECOVER.id, "recoverDeposit"],
+    ])("should open the undelegation flow from %s", (button, vote, actionId, kind) => {
+      const account = accountWith({ ...registered, ...vote });
+
+      render(account)?.onSelectHeaderAction(actionId);
+
+      expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.CardanoUndelegationFlow, {
+        screen: ScreenName.CardanoUndelegationSummary,
+        params: { accountId: account.id, kind },
+      });
+      expect(track).toHaveBeenCalledWith(
+        "button_clicked2",
+        expect.objectContaining({ flow: "governance", button }),
+      );
+    });
+  });
+
   it("should show nothing when the vote delegation cannot be read", () => {
     expect(render(accountWith({ dRepHex: "ff" }))).toBeNull();
   });

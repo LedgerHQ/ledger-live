@@ -7,6 +7,7 @@ import ErrorBanner from "~/renderer/components/ErrorBanner";
 import NotEnoughFundsToUnstake from "~/renderer/components/NotEnoughFundsToUnstake";
 import { useMaybeAccountUnit } from "~/renderer/hooks/useAccountUnit";
 import { localeSelector } from "~/renderer/reducers/settings";
+import { COPY } from "../copy";
 import type { StepProps } from "../types";
 
 function StepPrepareSummary({
@@ -15,8 +16,10 @@ function StepPrepareSummary({
   error,
   bridgePending,
   preparation,
+  kind,
   onClose,
 }: Readonly<StepProps>) {
+  const { prepareKey } = COPY[kind];
   const { t } = useTranslation();
   const locale = useSelector(localeSelector);
   const unit = useMaybeAccountUnit(account);
@@ -30,8 +33,8 @@ function StepPrepareSummary({
 
   return (
     <div className="mx-40 flex flex-col gap-16" data-testid="cardano-prepare-undelegation">
-      <span className="body-2 text-base">{t("cardano.unDelegation.prepare.reason")}</span>
-      <span className="body-2 text-base">{t("cardano.unDelegation.prepare.transaction")}</span>
+      <span className="body-2 text-base">{t(`${prepareKey}.reason`)}</span>
+      <span className="body-2 text-base">{t(`${prepareKey}.transaction`)}</span>
       <div className="flex items-center justify-between gap-16">
         <span className="body-2 text-muted">{t("send.steps.details.fees")}</span>
         <span className="body-2-semi-bold text-base" data-testid="cardano-prepare-undelegation-fee">
@@ -44,9 +47,7 @@ function StepPrepareSummary({
             : "-"}
         </span>
       </div>
-      {isPending && (
-        <Banner appearance="info" description={t("cardano.unDelegation.prepare.pending")} />
-      )}
+      {isPending && <Banner appearance="info" description={t(`${prepareKey}.pending`)} />}
       {preparation === "voteNotSynced" && (
         <Banner
           appearance="warning"
