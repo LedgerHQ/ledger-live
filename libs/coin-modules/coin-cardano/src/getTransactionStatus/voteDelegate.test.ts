@@ -91,15 +91,16 @@ describe("getVoteDelegateTransactionStatus", () => {
     expect(status.totalSpent).toEqual(status.estimatedFees.plus(DEPOSIT));
   });
 
-  it("reports the fee of the signed body when leftover change is folded into the fee", async () => {
+  it.each([
+    ["the fee would take all the ADA", registered, 1e6],
+    ["the fee and the deposit would take all the ADA", undefined, 2.5e6],
+  ])("reports CardanoNotEnoughFunds when %s", async (_name, delegation, utxoAmount) => {
     const status = await getVoteDelegateTransactionStatus(
-      buildAccount({ utxoAmount: 2.5e6 }),
+      buildAccount({ utxoAmount, ...(delegation && { delegation }) }),
       voteTx(),
     );
 
-    expect(status.errors).toEqual({});
-    expect(status.estimatedFees).toEqual(new BigNumber(0.5e6));
-    expect(status.totalSpent).toEqual(new BigNumber(2.5e6));
+    expect(status.errors.amount).toBeInstanceOf(CardanoNotEnoughFunds);
   });
 
   it.each([

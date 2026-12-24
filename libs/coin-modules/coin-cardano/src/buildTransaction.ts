@@ -438,6 +438,9 @@ const buildUndelegateTransaction = async ({
 
   if (isVoteRequiredToUndelegate(account)) throw new CardanoVoteDelegationRequired();
 
+  // The refund and the rewards can fund the transaction, but the network requires an input.
+  if (cardanoResources.utxos.length === 0) throw new CardanoNotEnoughFunds();
+
   const rewardsWithdrawalCertificate = getRewardWithdrawalCertificate(account);
   if (rewardsWithdrawalCertificate) typhonTx.addWithdrawal(rewardsWithdrawalCertificate);
 
@@ -478,6 +481,9 @@ function getTyphonDRep(target: VoteTarget): TyphonTypes.DRep {
     }
   }
 }
+
+const sumAda = (outputs: Pick<TyphonTypes.Output, "amount">[]): BigNumber =>
+  outputs.reduce((total, { amount }) => total.plus(amount), new BigNumber(0));
 
 const buildVoteDelegateTransaction = ({
   account,
@@ -522,14 +528,17 @@ const buildVoteDelegateTransaction = ({
     protocolParams.utxoCostPerByte,
   );
 
-  return typhonTx.prepareTransaction({
+  const preparedTx = typhonTx.prepareTransaction({
     inputs: transactionInputs,
     changeAddress,
   });
-};
 
-const sumAda = (outputs: TyphonTypes.Output[]): BigNumber =>
-  outputs.reduce((total, { amount }) => total.plus(amount), new BigNumber(0));
+  // Typhon adds a change too small for an output to the fee. Without a UTXO left, the account could
+  // not recover its deposit.
+  const spentAda = preparedTx.getFee().plus(preparedTx.getAdditionalOutputAda());
+  if (spentAda.gte(sumAda(cardanoResources.utxos))) throw new CardanoNotEnoughFunds();
+  return preparedTx;
+};
 
 const getAvailableAda = (typhonTx: TyphonTransaction): BigNumber =>
   typhonTx.getInputAmount().ada.plus(typhonTx.getAdditionalInputAda());

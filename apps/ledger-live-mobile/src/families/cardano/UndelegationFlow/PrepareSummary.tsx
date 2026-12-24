@@ -1,7 +1,10 @@
 import React from "react";
 import { ScrollView } from "react-native";
 import { Box, Button, Skeleton, Text } from "@ledgerhq/lumen-ui-rnative";
-import type { UndelegationPreparation } from "@ledgerhq/live-common/families/cardano/drep";
+import type {
+  DeregistrationKind,
+  UndelegationPreparation,
+} from "@ledgerhq/live-common/families/cardano/drep";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { TrackScreen } from "@shared/analytics-react";
 import SafeAreaView from "~/components/SafeAreaView";
@@ -10,27 +13,37 @@ import NotEnoughFundFeesAlert from "~/families/shared/StakingErrors/NotEnoughFun
 import { DetailRow } from "~/families/xrp/components/DetailRow";
 import { ErrorBanner } from "~/families/xrp/components/ErrorBanner";
 import { FullTextBanner } from "~/families/xrp/components/FullTextBanner";
+import { COPY, getTrackingProperties } from "./deregistration";
 import { usePrepareSummaryViewModel } from "./usePrepareSummaryViewModel";
 
-type Props = Readonly<{ account: CardanoAccount; preparation: UndelegationPreparation }>;
+type Props = Readonly<{
+  account: CardanoAccount;
+  preparation: UndelegationPreparation;
+  kind: DeregistrationKind;
+}>;
 
-export default function PrepareSummary({ account, preparation }: Props) {
+export default function PrepareSummary({ account, preparation, kind }: Props) {
   const { t } = useTranslation();
-  const viewModel = usePrepareSummaryViewModel(account, preparation);
+  const { prepareKey } = COPY[kind];
+  const viewModel = usePrepareSummaryViewModel(account, preparation, kind);
   const feeFallback = viewModel.isLoading ? <Skeleton lx={{ height: "s16", width: "s64" }} /> : "–";
 
   return (
     <SafeAreaView edges={["left", "right", "bottom"]} isFlex>
-      <TrackScreen category="CardanoPrepareUndelegation" name="Summary" />
+      <TrackScreen
+        category="CardanoPrepareUndelegation"
+        name="Summary"
+        {...getTrackingProperties(kind)}
+      />
       <ScrollView
         contentContainerStyle={{ padding: 16, gap: 16 }}
         testID="cardano-prepare-undelegation"
       >
         <Text typography="body1" lx={{ color: "base" }}>
-          {t("cardano.undelegation.prepare.reason")}
+          {t(`${prepareKey}.reason`)}
         </Text>
         <Text typography="body1" lx={{ color: "base" }}>
-          {t("cardano.undelegation.prepare.transaction")}
+          {t(`${prepareKey}.transaction`)}
         </Text>
         <DetailRow
           label={t("cardano.delegation.networkFees")}
@@ -42,7 +55,7 @@ export default function PrepareSummary({ account, preparation }: Props) {
           <FullTextBanner
             appearance="info"
             title={t("cardano.undelegation.prepare.pending.title")}
-            description={t("cardano.undelegation.prepare.pending.description")}
+            description={t(`${prepareKey}.pending.description`)}
           />
         ) : null}
         {viewModel.isVoteNotSynced ? (
