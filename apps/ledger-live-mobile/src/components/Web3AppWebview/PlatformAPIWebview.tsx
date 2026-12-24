@@ -71,6 +71,7 @@ import {
   E2E_WEBVIEW_NETWORK_LOG_TYPE,
 } from "~/e2e/webviewNetworkLogCapture";
 import { webviewLogStore } from "~/e2e/webviewLogStore";
+import { useWebviewNetworkLog } from "~/e2e/useWebviewNetworkLog";
 import {
   WEBVIEW_ANALYTICS_CAPTURE_SCRIPT,
   composeInjectedJavaScript,
@@ -523,6 +524,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
     useJSONRPCServer(handlers, bridge.session);
 
     const { accept } = bridge;
+    const addWebviewNetworkLog = useWebviewNetworkLog(!isBlockedByDomainCheck);
     const handleMessage = useCallback(
       (e: WebViewMessageEvent) => {
         const data = e.nativeEvent?.data;
@@ -541,7 +543,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           }
           if (Config.DETOX) {
             if (msg.type === E2E_WEBVIEW_NETWORK_LOG_TYPE) {
-              webviewLogStore.addNetworkLog(msg.payload);
+              addWebviewNetworkLog(msg.payload);
               return;
             }
             if (msg.type === E2E_WEBVIEW_CONSOLE_LOG_TYPE) {
@@ -557,7 +559,7 @@ export const PlatformAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           reportDroppedBridgeMessage(manifest, sender),
         )?.receive(data);
       },
-      [accept, allowedDomains, manifest],
+      [accept, addWebviewNetworkLog, allowedDomains, manifest],
     );
 
     const handleError = useCallback(

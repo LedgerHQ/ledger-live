@@ -49,11 +49,8 @@ import {
   E2E_WEBVIEW_CONSOLE_LOG_TYPE,
   E2E_WEBVIEW_NETWORK_LOG_TYPE,
 } from "../../e2e/webviewNetworkLogCapture";
-import {
-  webviewLogStore,
-  type WebviewConsoleLog,
-  type WebviewNetworkLog,
-} from "../../e2e/webviewLogStore";
+import { webviewLogStore, type WebviewConsoleLog } from "../../e2e/webviewLogStore";
+import { useWebviewNetworkLog, type WebviewNetworkMessage } from "../../e2e/useWebviewNetworkLog";
 import { getTrackingRouteLiveAppSource } from "./analytics";
 import {
   reportDomainCheckViolation,
@@ -281,6 +278,7 @@ export function useWebView(
   }, [onDappMessage]);
 
   const { accept } = bridge;
+  const addWebviewNetworkLog = useWebviewNetworkLog(!isBlockedByDomainCheck);
   const onMessage = useCallback(
     (e: WebViewMessageEvent) => {
       const data = e.nativeEvent?.data;
@@ -303,7 +301,7 @@ export function useWebView(
         return;
       }
       if (Config.DETOX && msg?.type === E2E_WEBVIEW_NETWORK_LOG_TYPE) {
-        webviewLogStore.addNetworkLog(msg.payload as WebviewNetworkLog);
+        addWebviewNetworkLog(msg.payload as WebviewNetworkMessage);
         return;
       }
       if (Config.DETOX && msg?.type === E2E_WEBVIEW_CONSOLE_LOG_TYPE) {
@@ -329,7 +327,7 @@ export function useWebView(
         session.receive(data);
       }
     },
-    [accept, allowedDomains, manifest],
+    [accept, addWebviewNetworkLog, allowedDomains, manifest],
   );
 
   const onOpenWindow = useCallback(
