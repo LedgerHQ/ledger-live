@@ -109,6 +109,16 @@ export function moduleOperationIdOf(row: OperationRow, address: string): string 
   return ref ? expandId(ref, row.hash, address) : undefined;
 }
 
+/** False once another path wrote the newest transaction, or when the stored rows were dropped. */
+export function isHistoryOfModule({
+  operations,
+  operationsCount,
+}: Pick<Account, "operations" | "operationsCount">): boolean {
+  if (!operations?.length) return !operationsCount;
+  const newestHash = operations[0].hash;
+  return operations.some(row => row.hash === newestHash && moduleOperationRefOf(row) !== undefined);
+}
+
 function toModuleOperation(
   row: Operation,
   ref: ModuleOperationRef,

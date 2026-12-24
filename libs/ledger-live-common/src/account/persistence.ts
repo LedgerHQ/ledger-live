@@ -1,4 +1,5 @@
 import type { Account, SwapOperation, TokenAccount } from "@ledgerhq/types-live";
+import { isHistoryOfModule } from "../bridge/generic-coin-framework/account-module/legacyHistory";
 
 /**
  * Whether the swap history changed in what is saved: a swap added or removed, or an existing one
@@ -50,6 +51,15 @@ const cardanoPersistedResources = (account: Account): string | undefined =>
     ? JSON.stringify(account.cardanoResources, CARDANO_PERSISTED_KEYS)
     : undefined;
 
+/** The heights and times in the state are left out: saving them would write on every sync. */
+function accountModuleChanged(prev: Account, next: Account): boolean {
+  if (!prev.accountModule && !next.accountModule) return false;
+  return (
+    prev.accountModule?.state?.version !== next.accountModule?.state?.version ||
+    isHistoryOfModule(prev) !== isHistoryOfModule(next)
+  );
+}
+
 /**
  * As many operations, one replaced or re-read with a new fee or outcome: the counts do not tell, so
  * the id and the two fields a re-read can change are compared by index. The same list, unchanged,
@@ -92,6 +102,7 @@ export function accountPersistedStateChanged(prev: Account, next: Account): bool
   }
 
   if (operationsChanged(prev, next)) return true;
+  if (accountModuleChanged(prev, next)) return true;
 
   // swap history
   if (swapHistoryChanged(prev.swapHistory, next.swapHistory)) return true;

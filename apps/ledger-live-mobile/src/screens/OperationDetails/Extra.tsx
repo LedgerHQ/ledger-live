@@ -3,7 +3,7 @@ import { useTranslation } from "~/context/Locale";
 import { Operation } from "@ledgerhq/types-live";
 import Section from "./Section";
 
-const INTERNAL_EXTRA_KEYS = new Set(["inputRefs"]);
+const INTERNAL_EXTRA_KEYS = new Set(["inputRefs", "accountModule"]);
 
 type Props = {
   operation: Operation;

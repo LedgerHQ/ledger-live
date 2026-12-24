@@ -93,6 +93,7 @@ export function clearAccount<T extends AccountLike>(
   familyClean?.(copy);
 
   delete copy.nfts;
+  delete copy.accountModule;
   return copy as T;
 }
 

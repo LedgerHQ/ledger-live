@@ -52,6 +52,33 @@ const createPrivateInfo = (balance: Account["balance"]): PrivateInfoTestShape =>
 
 describe("account persistence predicates", () => {
   describe("accountPersistedStateChanged", () => {
+    describe("with an account module state", () => {
+      const stateAt = (syncedHeight: number, version = 3) => ({
+        state: { version, data: { syncedHeight } },
+      });
+      const base = genAccount("seed", { currency: Ethereum });
+      const [newest, ...others] = base.operations;
+      const synced = {
+        ...base,
+        accountModule: stateAt(10),
+        operations: [{ ...newest, extra: { accountModule: { c: "#-OUT" } } }, ...others],
+      };
+
+      it.each([
+        ["appears", { ...synced, accountModule: undefined }, synced],
+        ["disappears", synced, { ...synced, accountModule: undefined }],
+        ["changes version", synced, { ...synced, accountModule: stateAt(10, 4) }],
+        ["becomes the one of the stored rows", { ...synced, operations: base.operations }, synced],
+      ])("returns true when the state %s", (_, prev, next) => {
+        expect(accountPersistedStateChanged(prev, next)).toBe(true);
+      });
+
+      it("returns false when only its height changes", () => {
+        const next = { ...synced, accountModule: stateAt(11) };
+        expect(accountPersistedStateChanged(synced, next)).toBe(false);
+      });
+    });
+
     it("returns false when only lastSyncDate changed", () => {
       const account = genAccount("seed", { currency: Ethereum });
       const sameWithNewLastSync = {

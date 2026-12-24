@@ -26,7 +26,12 @@ import type { Account, AccountModuleRecord, Xpub } from "@ledgerhq/types-live";
 import bs58 from "bs58";
 import { loadUtxoCoinModuleForFamily } from "../../../coin-modules/registry";
 import { getCoinModuleApi } from "../api";
-import { moduleHistoryOf, withHistoryChanges, type HistoryChanges } from "./legacyHistory";
+import {
+  isHistoryOfModule,
+  moduleHistoryOf,
+  withHistoryChanges,
+  type HistoryChanges,
+} from "./legacyHistory";
 
 export type ModuleBridgeOptions = Pick<BridgeApi, "stakingSupported" | "balanceOptions">;
 
@@ -98,7 +103,9 @@ export type StoredModuleData = {
 
 export function storedModuleDataOf(account: Account, address: string): StoredModuleData {
   return {
-    state: account.accountModule?.state as Versioned<JsonValue> | undefined,
+    state: isHistoryOfModule(account)
+      ? (account.accountModule?.state as Versioned<JsonValue> | undefined)
+      : undefined,
     operations: moduleHistoryOf(account, address),
   };
 }

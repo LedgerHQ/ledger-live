@@ -5,6 +5,7 @@ import {
 } from "@ledgerhq/account-module-framework";
 import type { Account, Operation } from "@ledgerhq/types-live";
 import {
+  isHistoryOfModule,
   moduleHistoryOf,
   moduleOperationIdOf,
   moduleOperationRef,
@@ -209,5 +210,21 @@ describe("withHistoryChanges", () => {
 
     expect(changes()).toEqual({ upserted: [{ ...a, type: "IN" }], removed: ["b", "kept-out"] });
     expect((await store.list()).items.map(op => op.id).sort()).toEqual(["a", moduleOp().id].sort());
+  });
+});
+
+describe("isHistoryOfModule", () => {
+  const fromModule = { hash: "new", extra: { accountModule: { c: "#-OUT" } } };
+  const fromElsewhere = { hash: "new", extra: {} };
+  const older = { hash: "old", extra: {} };
+
+  it.each([
+    ["the newest transaction comes from the module", [fromModule, older], 2, true],
+    ["one of its rows does", [fromElsewhere, fromModule], 2, true],
+    ["another path wrote it", [{ hash: "newer", extra: {} }, fromModule], 2, false],
+    ["the account never had an operation", [], 0, true],
+    ["its operations were dropped", [], 2, false],
+  ])("when %s", (_, operations, operationsCount, expected) => {
+    expect(isHistoryOfModule({ operations, operationsCount } as never)).toBe(expected);
   });
 });

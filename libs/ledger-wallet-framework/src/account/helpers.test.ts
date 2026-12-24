@@ -210,6 +210,12 @@ describe(clearAccount.name, () => {
       expect(clearedAccount.balanceHistoryCache).toEqual(emptyHistoryCache);
     });
 
+    it("should clear the account module state", () => {
+      const accountModule = { state: { version: 3, data: {} } };
+      const clearedAccount = clearAccount({ ...withSubAccounts, accountModule });
+      expect(clearedAccount).not.toHaveProperty("accountModule");
+    });
+
     it("should reset lastSyncDate", () => {
       const clearedAccount = clearAccount(withSubAccounts);
       expect(clearedAccount.lastSyncDate).toEqual(new Date(0));
