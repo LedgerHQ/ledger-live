@@ -81,6 +81,12 @@ describe("loadCommands", () => {
     });
   });
 
+  it("loads the command after --apdu-logs when the registry initialized first", async () => {
+    const { entries, loaded } = fakeEntries();
+    await loadCommands(["--apdu-logs", "swap"], entries);
+    expect(loaded).toEqual(["swap"]);
+  });
+
   it("loads nothing for root help or version", async () => {
     for (const argv of [[], ["--help"], ["--version"]]) {
       const { entries, loaded } = fakeEntries();

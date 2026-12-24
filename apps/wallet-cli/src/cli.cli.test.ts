@@ -67,6 +67,25 @@ const TOP_LEVEL_COMMANDS = [
   "swap",
 ];
 
+describe("wallet-cli --apdu-logs", () => {
+  it("loads the invoked command when the flag precedes it on a cold start", async () => {
+    const res = await runCliCapturingBunli([
+      "--apdu-logs",
+      "account",
+      "discover",
+      "base",
+      "--output",
+      "json",
+    ]);
+
+    expect(res.exitCode).toBe(1);
+    expect(JSON.parse(res.stdout)).toMatchObject({
+      ok: false,
+      error: { command: "account discover", message: expect.stringContaining('Network "base"') },
+    });
+  });
+});
+
 describe("wallet-cli --version", () => {
   it.each([["--version"], ["-v"]])("%s prints the package version", async flag => {
     const res = await runCliCapturingBunli([flag]);
