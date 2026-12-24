@@ -97,6 +97,49 @@ describe("withSourceType", () => {
 });
 
 describe("moduleHistoryOf", () => {
+  const pendingOp = (overrides: Partial<AccountOperation> = {}) =>
+    moduleOp({ id: "0xh1-OUT", block: null, optimistic: true, feesPayer: undefined, ...overrides });
+
+  it("reads the sequence of a pending send from its row", () => {
+    const sent = row(pendingOp(), { transactionSequenceNumber: new BigNumber(12) });
+    const [read] = moduleHistoryOf(account({ pendingOperations: [sent] }), ADDRESS);
+    expect(read).toMatchObject({ id: "0xh1-OUT", optimistic: true, details: { sequence: "12" } });
+  });
+
+  it("reads no sequence from a pending operation that was not sent from here", () => {
+    const received = row(pendingOp({ optimistic: undefined, feesPayer: OTHER }), {
+      transactionSequenceNumber: new BigNumber(12),
+    });
+    const [read] = moduleHistoryOf(account({ pendingOperations: [received] }), ADDRESS);
+    expect(read).not.toHaveProperty("details");
+    expect(read).not.toHaveProperty("optimistic");
+  });
+
+  it("reads a pending row that has no reference", () => {
+    const sent = row(pendingOp(), {
+      transactionSequenceNumber: new BigNumber(12),
+      extra: {},
+    });
+    expect(moduleHistoryOf(account({ pendingOperations: [sent] }), ADDRESS)).toEqual([
+      expect.objectContaining({ id: "0xh1-OUT", optimistic: true, details: { sequence: "12" } }),
+    ]);
+  });
+
+  it("reads back what a pending UTXO send reserves", () => {
+    const details = {
+      inputs: ["tx-0"],
+      replaceable: true,
+      changeAddress: "change",
+      changeIndex: 4,
+    };
+    const op = pendingOp({ details });
+    const sent = row(op, {
+      extra: { inputs: details.inputs, accountModule: moduleOperationRef(op, ADDRESS, "OUT") },
+    });
+    const [read] = moduleHistoryOf(account({ pendingOperations: [sent] }), ADDRESS);
+    expect(read.details).toEqual(details);
+  });
+
   it("reads back what the module reads from its history", () => {
     const op = moduleOp();
 

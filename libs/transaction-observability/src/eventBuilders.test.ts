@@ -258,6 +258,22 @@ describe("outcome events", () => {
     expect(event.txPayload).toEqual({ signature: "0xsig", rawData: { a: 1 } });
   });
 
+  it.each([
+    [
+      { accountModule: { transaction: "0xtx" }, a: 1 },
+      { signature: "0xsig", rawData: { a: 1 } },
+    ],
+    [{ accountModule: { transaction: "0xtx" } }, { signature: "0xsig" }],
+  ])("leaves the crafted transaction of an account module out of a failure", (rawData, payload) => {
+    const event = buildTransactionFailureEvent(common, {
+      stage: TransactionStage.Broadcast,
+      error: new Error("nope"),
+      signedOperation: { signature: "0xsig", rawData } as unknown as SignedOperation,
+    });
+
+    expect(event.txPayload).toEqual(payload);
+  });
+
   it("has no signed payload at the sign stage, since signing never completed", () => {
     const event = buildTransactionFailureEvent(common, {
       stage: TransactionStage.Sign,

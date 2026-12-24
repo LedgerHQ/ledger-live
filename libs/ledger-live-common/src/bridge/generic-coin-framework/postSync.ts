@@ -1,13 +1,18 @@
 import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import { shouldRetainPendingOperation } from "@ledgerhq/ledger-wallet-framework/account/pending";
 import BigNumber from "bignumber.js";
+import { moduleOperationRefOf, spentOutpointsOf } from "./account-module/legacyHistory";
+
+const inputsOf = (op: Operation) =>
+  spentOutpointsOf(op.extra as { inputs?: unknown } | undefined) ?? [];
 
 /**
  * After each sync or scan, remove operations from the pending pools if necessary
  * Operations stay pending if and only if
  *  - they are not confirmed, i.e. their hash does not appear in the operation list
  *  - they are not outdated, i.e. their sequence number is at least greater than the
- *    sequence number of the latest transaction
+ *    sequence number of the latest transaction. A send of a UTXO account has no sequence number:
+ *    it is outdated once a confirmed operation spends one of its inputs
  *  - they are still within the optimistic retention window
  * NOTE Compared to the default behaviour
  *  - pending operations of token accounts are cleaned up, so we don't see both pending and completed
@@ -23,13 +28,21 @@ export function postSync(initial: Account, synced: Account): Account {
   );
   const latestSequence = lastOperation?.transactionSequenceNumber ?? new BigNumber(-1);
 
+  function isOutdated(account: AccountLike, op: Operation): boolean {
+    if (op.transactionSequenceNumber !== undefined) {
+      return !op.transactionSequenceNumber.gt(latestSequence);
+    }
+    if (!moduleOperationRefOf(op)) return true;
+    const inputs = new Set(inputsOf(op));
+    return account.operations.some(o => inputsOf(o).some(input => inputs.has(input)));
+  }
+
   function isPending(account: AccountLike, op: Operation): boolean {
     return (
       // Operation is not confirmed
       !account.operations.some(o => o.hash === op.hash) &&
       // Operation is not outdated
-      op.transactionSequenceNumber !== undefined &&
-      op.transactionSequenceNumber.gt(latestSequence) &&
+      !isOutdated(account, op) &&
       // Operation is still optimistic. Checked against the parent, which owns the nonce space.
       shouldRetainPendingOperation(synced, op)
     );

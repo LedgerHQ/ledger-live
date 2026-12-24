@@ -38,6 +38,15 @@ export function toLiveOperation(
   reviveFamilyExtra?: (extraRaw: OperationExtraRaw) => OperationExtra,
 ): Operation {
   const row = adaptCoreOperationToLiveOperation(accountId, toCoreOperation(op), reviveFamilyExtra);
+  return withModuleReference(row, op, address);
+}
+
+/** The row with what the module reads back from it: its reference, and the inputs it spends. */
+export function withModuleReference(
+  row: Operation,
+  op: AccountOperation,
+  address: string,
+): Operation {
   const inputs = spentOutpointsOf(op.details);
   return {
     ...row,

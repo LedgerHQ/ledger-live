@@ -276,6 +276,13 @@ export type BuildTransactionFailureParams = {
   signedOperation?: SignedOperation;
 };
 
+/** `rawData` without the transaction and the addresses that an account module puts there. */
+export function loggableRawData(rawData: SignedOperation["rawData"]): SignedOperation["rawData"] {
+  if (!rawData || !("accountModule" in rawData)) return rawData;
+  const { accountModule: _accountModule, ...rest } = rawData;
+  return Object.keys(rest).length > 0 ? rest : undefined;
+}
+
 export function buildTransactionFailureEvent(
   common: CommonLogEvent,
   { stage, error, signedOperation }: BuildTransactionFailureParams,
@@ -283,6 +290,7 @@ export function buildTransactionFailureEvent(
   // Unwrapped and renamed once, here, so the category and the reported `error.name` describe
   // the real cause with a readable name, not an RPC envelope or a minified class name.
   const err = withReadableName(toError(unwrapRpcError(error)));
+  const rawData = loggableRawData(signedOperation?.rawData);
   return {
     status: "failure",
     stage,
@@ -292,7 +300,7 @@ export function buildTransactionFailureEvent(
       ? {
           txPayload: {
             signature: signedOperation.signature,
-            ...(signedOperation.rawData ? { rawData: signedOperation.rawData } : {}),
+            ...(rawData ? { rawData } : {}),
           },
         }
       : {}),

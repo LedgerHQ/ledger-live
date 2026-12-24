@@ -37,6 +37,7 @@ export {
   buildTransactionIntentEvent,
   buildTransactionSettlementEvent,
   buildTransactionSuccessEvent,
+  loggableRawData,
   type BuildTransactionFailureParams,
 } from "./eventBuilders";
 

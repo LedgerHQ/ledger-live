@@ -153,4 +153,36 @@ describe("postSync", () => {
 
     expect(postSync(initialAccount, synced).pendingOperations).toEqual([]);
   });
+
+  describe("pending send of a UTXO account", () => {
+    const utxoOp = (hash: string, input: string, date?: Date): Operation => ({
+      ...op(hash, undefined, "OUT", date),
+      extra: { inputs: [input], accountModule: { c: "#-OUT" } },
+    });
+    const pendingAfterSync = (pending: Operation, operations: Operation[]) => {
+      const shape = { operations, pendingOperations: [pending] };
+      return postSync(account(shape), account(shape)).pendingOperations;
+    };
+
+    it("is kept until it confirms", () => {
+      const pending = utxoOp("sent", "tx-0");
+      expect(pendingAfterSync(pending, [utxoOp("other", "tx-1")])).toEqual([pending]);
+      expect(pendingAfterSync(pending, [utxoOp("sent", "tx-0")])).toEqual([]);
+    });
+
+    it("is removed once another confirmed operation spends its input", () => {
+      expect(pendingAfterSync(utxoOp("sent", "tx-0"), [utxoOp("replacement", "tx-0")])).toEqual([]);
+    });
+
+    it("is removed after the retention window", () => {
+      setEnv("OPERATION_OPTIMISTIC_RETENTION", 1000);
+      const stale = utxoOp("sent", "tx-0", new Date(Date.now() - 60_000));
+      expect(pendingAfterSync(stale, [])).toEqual([]);
+    });
+
+    it("is removed when the account module did not send it", () => {
+      const pending = { ...utxoOp("sent", "tx-0"), extra: { inputs: ["tx-0"] } };
+      expect(pendingAfterSync(pending, [])).toEqual([]);
+    });
+  });
 });
