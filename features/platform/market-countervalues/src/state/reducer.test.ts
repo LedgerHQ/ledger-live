@@ -1,4 +1,5 @@
 import {
+  CounterValuePairKeySchema,
   initialState,
   setCountervaluesState,
   wipeCountervalues,
@@ -22,7 +23,8 @@ import {
 } from "./slice";
 
 function loadedState(): CounterValuesState {
-  return { data: { "bitcoin USD": new Map([["latest", 1]]) }, status: {}, cache: {} };
+  const pair = CounterValuePairKeySchema.parse("bitcoin USD");
+  return { data: { [pair]: new Map([["latest", 1]]) }, status: {}, cache: {} };
 }
 
 describe("countervaluesReducer", () => {

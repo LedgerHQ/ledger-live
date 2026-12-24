@@ -12,7 +12,7 @@ import {
 } from "tests/testSetup";
 import { HttpResponse, http, server } from "tests/server";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import type { CounterValuesStateRaw } from "@domain/entity-market-countervalues";
+import { CounterValuesStateRawSchema } from "@domain/entity-market-countervalues";
 import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
@@ -188,12 +188,12 @@ const STAKES_URL = "https://earn.api.live.ledger.com/v3/stakes";
 const FIGMENT_LOGO = "https://validators.example/figment.png";
 const STALE_FOLLOW_UP_MS = 5_000;
 
-const SOL_AT_150_USD = {
+const SOL_AT_150_USD = CounterValuesStateRawSchema.parse({
   status: {
     "USD solana": { oldestDateRequested: "2020-04-22T11:51:36.000Z", timestamp: 1749558512861 },
   },
   "USD solana": { latest: 150 },
-} as unknown as CounterValuesStateRaw;
+});
 
 type StakesRequestItem = Readonly<{ network: string; address: string; fresh?: boolean }>;
 

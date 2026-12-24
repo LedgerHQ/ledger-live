@@ -1,4 +1,6 @@
 import type {
+  CounterValueApiId,
+  CounterValuePairKey,
   CounterValuesCacheView,
   CounterValuesState,
   CounterValuesStateRaw,
@@ -21,6 +23,11 @@ import {
   parseFormattedDate,
 } from "./helpers";
 
+/** `Object.keys`, which TypeScript types as plain strings, keeping the key's brand. */
+function pairKeysOf(record: Record<CounterValuePairKey, unknown>): CounterValuePairKey[] {
+  return Object.keys(record) as CounterValuePairKey[];
+}
+
 /**
  * Heuristic to avoid calling exportCountervalues when the persisted export would be unchanged.
  * Uses status (set of pairs) and cache.stats (oldest/earliest per pair) for history bounds.
@@ -29,8 +36,8 @@ export function hasNewCountervaluesToExport(
   oldState: CounterValuesState,
   newState: CounterValuesState,
 ): boolean {
-  const oldKeys = Object.keys(oldState.status);
-  const newKeys = Object.keys(newState.status);
+  const oldKeys = pairKeysOf(oldState.status);
+  const newKeys = pairKeysOf(newState.status);
   if (oldKeys.length !== newKeys.length) return true;
   const oldSet = new Set(oldKeys);
   for (const id of newKeys) {
@@ -55,9 +62,9 @@ export function exportCountervalues(
   const hourlyLimit = formatCounterValueDay(new Date(Date.now() - datapointRetention.hourly));
   const pairIds = new Set(trackingPairIds(trackingPair));
 
-  const out = { status: { ...status } } as CounterValuesStateRaw;
+  const out: CounterValuesStateRaw = { status: { ...status } };
 
-  for (const path in data) {
+  for (const path of pairKeysOf(data)) {
     if (!(data[path] instanceof Map)) continue; // Skip entries that are not maps
     if (!pairIds.has(path)) continue; // Skip pairs that are not tracked anymore
 
@@ -84,9 +91,10 @@ export function importCountervalues(
   { status, ...rest }: CounterValuesStateRaw,
   settings: CountervaluesSettings,
 ): CounterValuesState {
-  const data: Record<string, RateMap> = {};
+  const data: CounterValuesState["data"] = {};
+  const cache: CounterValuesState["cache"] = {};
 
-  for (const path in rest) {
+  for (const path of pairKeysOf(rest)) {
     const obj = rest[path];
     if (!obj || typeof obj !== "object") continue;
     const map = new Map<string, number>();
@@ -96,24 +104,19 @@ export function importCountervalues(
     }
 
     data[path] = map;
+    cache[path] = generateCache(map, settings, true, undefined);
   }
 
   return {
     data,
     status: status ?? {},
-    cache: Object.entries(data).reduce(
-      (prev, [key, val]) => ({
-        ...prev,
-        [key]: generateCache(key, val, settings, true, undefined),
-      }),
-      {},
-    ),
+    cache,
     checkHolesOnNextLoad: true,
   };
 }
 
 /** Yields the ids of the tracking pairs as stored in the database. */
-export function trackingPairIds(trackingPairs: TrackingPair[]): string[] {
+export function trackingPairIds(trackingPairs: TrackingPair[]): CounterValuePairKey[] {
   return trackingPairs.map(pairId);
 }
 
@@ -272,16 +275,16 @@ export function calculateMany(
 export function applyRatePatches(
   previous: CounterValuesState,
   next: Pick<CounterValuesState, "data" | "cache" | "status">,
-  patches: Array<Record<string, Record<string, unknown>>>,
+  patches: Array<Record<CounterValuePairKey, Record<string, unknown>>>,
   settings: CountervaluesSettings,
 ): CounterValuesState {
   const data = { ...next.data };
   const cache = { ...next.cache };
   const { status } = next;
-  const touched = new Set<string>();
-  const changed = new Set<string>();
+  const touched = new Set<CounterValuePairKey>();
+  const changed = new Set<CounterValuePairKey>();
   for (const patch of patches) {
-    for (const key of Object.keys(patch)) {
+    for (const key of pairKeysOf(patch)) {
       touched.add(key);
       for (const [k, v] of Object.entries(patch[key])) {
         if (typeof v !== "number") continue;
@@ -307,7 +310,7 @@ export function applyRatePatches(
     const kept = cache[pair];
     if (!changed.has(pair) && !checkHoles && kept?.autofillGaps === settings.autofillGaps) continue;
     const previousStats = previous.cache[pair]?.stats;
-    cache[pair] = generateCache(pair, data[pair], settings, checkHoles, previousStats);
+    cache[pair] = generateCache(data[pair], settings, checkHoles, previousStats);
   }
 
   return {
@@ -318,13 +321,15 @@ export function applyRatePatches(
   };
 }
 
-function haveSameEntries<T>(a: Record<string, T>, b: Record<string, T>): boolean {
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every(key => a[key] === b[key]);
+function haveSameEntries<T>(
+  a: Record<CounterValuePairKey, T>,
+  b: Record<CounterValuePairKey, T>,
+): boolean {
+  const keys = pairKeysOf(a);
+  return keys.length === pairKeysOf(b).length && keys.every(key => a[key] === b[key]);
 }
 
 function generateCache(
-  pair: string,
   rateMap: RateMap,
   settings: CountervaluesSettings,
   checkHoles: boolean,
@@ -400,7 +405,7 @@ function generateCache(
 }
 
 export function resolveTrackingPairs(pairs: TrackingPair[]): TrackingPair[] {
-  const trackingPairs: Record<string, TrackingPair> = {};
+  const trackingPairs: Record<CounterValuePairKey, TrackingPair> = {};
 
   for (const pair of pairs) {
     const { from, to } = pair;
@@ -427,7 +432,7 @@ export function resolveTrackingPairs(pairs: TrackingPair[]): TrackingPair[] {
   }
 
   // to reach more deterministic order, notably in API calls, we sort by from/to
-  return Object.keys(trackingPairs)
+  return pairKeysOf(trackingPairs)
     .sort()
     .map(id => trackingPairs[id]);
 }
@@ -435,7 +440,7 @@ export function resolveTrackingPairs(pairs: TrackingPair[]): TrackingPair[] {
 // supportedCryptoIds holds API IDs from /v3/supported/crypto; an empty list disables the filter.
 export function filterSupportedTrackingPairs(
   pairs: TrackingPair[],
-  supportedCryptoIds?: string[],
+  supportedCryptoIds?: CounterValueApiId[],
 ): TrackingPair[] {
   if (!supportedCryptoIds?.length) return pairs;
 

@@ -1,6 +1,8 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import {
+  CounterValueApiIdSchema,
+  CounterValuePairKeySchema,
   CounterValuesStateRawSchema,
   CounterValuesStateSchema,
   CountervaluesSettingsSchema,
@@ -9,9 +11,44 @@ import {
   RateMapSchema,
   TrackingPairSchema,
 } from "./schema";
+import type { CounterValueApiId, CounterValuePairKey, CounterValuesState } from "./types";
 
 const bitcoin = getCryptoCurrencyById("bitcoin");
 const usd = getFiatCurrencyByTicker("USD");
+
+describe("CounterValueApiIdSchema", () => {
+  test("rejects an empty id", () => {
+    expect(CounterValueApiIdSchema.safeParse("polkadot").success).toBe(true);
+    expect(CounterValueApiIdSchema.safeParse("").success).toBe(false);
+  });
+
+  test("refuses a plain string and a currency id at compile time", () => {
+    // @ts-expect-error a plain string is not an API id
+    const fromString: CounterValueApiId = "polkadot";
+    // @ts-expect-error a currency id is not an API id
+    const fromCurrencyId: CounterValueApiId = bitcoin.id;
+
+    expect([fromString, fromCurrencyId]).toEqual(["polkadot", "bitcoin"]);
+  });
+});
+
+describe("CounterValuePairKeySchema", () => {
+  test("rejects an API id passed as a pair key", () => {
+    expect(CounterValuePairKeySchema.safeParse("USD bitcoin").success).toBe(true);
+    expect(CounterValuePairKeySchema.safeParse("bitcoin").success).toBe(false);
+  });
+
+  test("refuses a plain string as a key and as an index at compile time", () => {
+    const state: CounterValuesState = { data: {}, status: {}, cache: {} };
+    // @ts-expect-error a plain string is not a pair key
+    const key: CounterValuePairKey = "USD bitcoin";
+    // @ts-expect-error a plain string does not index the state
+    const entry = state.cache["USD bitcoin"];
+
+    expect(key).toBe("USD bitcoin");
+    expect(entry).toBeUndefined();
+  });
+});
 
 describe("RateGranularitySchema", () => {
   test("accepts the two granularities and nothing else", () => {

@@ -3,6 +3,7 @@ import {
   applyRatePatches,
   incrementPerGranularity,
   pairId,
+  type CounterValuePairKey,
   type CounterValuesState,
   type CountervaluesSettings,
   type PairRateMapCache,
@@ -42,7 +43,7 @@ export async function loadCountervalues(
   const histoToFetch: [
     RateGranularity,
     { from: Currency; to: Currency; startDate: Date },
-    string,
+    CounterValuePairKey,
   ][] = [];
 
   const rateGranularities: RateGranularity[] = ["daily", "hourly"];
@@ -174,7 +175,7 @@ export async function loadCountervalues(
     rates
       .fetchLatest(latestToFetch, batchStrategySolver)
       .then(fetched => {
-        const out: Record<string, { latest: number | null | undefined }> = {};
+        const out: Record<CounterValuePairKey, { latest: number | null | undefined }> = {};
         let hasData = false;
         latestToFetch.forEach((pair, i) => {
           const key = pairId(pair);
@@ -201,7 +202,7 @@ export async function loadCountervalues(
       }),
   ]);
 
-  const updates: Array<Record<string, Record<string, unknown>>> = [];
+  const updates: Array<Record<CounterValuePairKey, Record<string, unknown>>> = [];
   for (const patch of histo) {
     if (patch) {
       updates.push(patch);

@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { CounterValueApiId } from "@domain/entity-market-countervalues";
 import type {
   CounterValueIdsSortedByMarketCapSchema,
   RawRatesResponseSchema,
@@ -11,8 +12,11 @@ import type {
 /** A rates payload as received, inferred from `RawRatesResponseSchema`. */
 export type RawRatesResponse = z.infer<typeof RawRatesResponseSchema>;
 
-/** Rates keyed by date stamp or by currency API id. */
+/** Historical rates, keyed by date stamp. */
 export type RatesResponse = Record<string, number>;
+
+/** Spot rates, keyed by currency API id. */
+export type SpotRatesResponse = Record<CounterValueApiId, number>;
 
 /** A `/v3/spot/simple` payload, inferred from `SpotSimpleResponseSchema`. */
 export type SpotSimpleResponse = z.infer<typeof SpotSimpleResponseSchema>;

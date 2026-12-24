@@ -9,6 +9,11 @@ const eth = getCryptoCurrencyById("ethereum");
 const usd = getFiatCurrencyByTicker("USD");
 const eur = getFiatCurrencyByTicker("EUR");
 
+const remapped = [
+  { currency: getCryptoCurrencyById("assethub_polkadot"), apiId: "polkadot" },
+  { currency: getCryptoCurrencyById("concordium_testnet"), apiId: "concordium" },
+];
+
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Wraps a value as the envelope `dispatch(initiate(...))` resolves to. */
@@ -80,6 +85,20 @@ describe("fetchHistorical", () => {
     expect(seen?.end).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  test.each(remapped)("asks for $currency.id under the id $apiId", async ({ currency, apiId }) => {
+    const fetchHistoricalWindow = jest.fn(() => resolved({ "2018-03-01": 7 }));
+    const rates = createRateSource({ fetchHistoricalWindow, fetchSpotBatch: jest.fn() });
+
+    const out = await rates.fetchHistorical("daily", {
+      from: currency,
+      to: usd,
+      startDate: new Date(Date.now() - 30 * DAY),
+    });
+
+    expect(fetchHistoricalWindow).toHaveBeenCalledWith(expect.objectContaining({ from: apiId }));
+    expect(out).toEqual({ "2018-03-01": 7 });
+  });
+
   test("throws a RateFetchError carrying the status verbatim", async () => {
     const rates = createRateSource({
       fetchHistoricalWindow: () => failed({ status: 422 }),
@@ -140,6 +159,19 @@ describe("fetchLatest", () => {
     expect(calls).toEqual([{ to: "USD", froms: ["bitcoin", "ethereum"] }]);
     expect(out).toEqual([9000, 600]);
   });
+
+  test.each(remapped)(
+    "reads the rate of $currency.id under $apiId",
+    async ({ currency, apiId }) => {
+      const fetchSpotBatch = jest.fn(() => resolved({ [apiId]: 7 }));
+      const rates = createRateSource({ fetchHistoricalWindow: jest.fn(), fetchSpotBatch });
+
+      const out = await rates.fetchLatest([{ from: currency, to: usd, startDate: new Date() }]);
+
+      expect(fetchSpotBatch).toHaveBeenCalledWith({ to: "USD", froms: [apiId] });
+      expect(out).toEqual([7]);
+    },
+  );
 
   test("splits on a change of `to`", async () => {
     const calls: SpotRatesArgs[] = [];

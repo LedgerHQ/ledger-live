@@ -1,5 +1,9 @@
 import type { Currency } from "@domain/entity-currency";
-import { inferCurrencyAPIID, pairId } from "@domain/entity-market-countervalues";
+import {
+  inferCurrencyAPIID,
+  pairId,
+  type CounterValuePairKey,
+} from "@domain/entity-market-countervalues";
 import { RateFetchError } from "./errors";
 import { defaultGranularityRates, formatPerGranularity } from "./internals/granularity";
 import { promiseAllBatched } from "./internals/promiseAllBatched";
@@ -46,7 +50,7 @@ export function createRateSource(fetchers: RateFetchers): RateSource {
     async fetchLatest(pairs, batchStrategySolver) {
       if (pairs.length === 0) return [];
 
-      const rates = new Map<string, number>();
+      const rates = new Map<CounterValuePairKey, number>();
       await promiseAllBatched(
         LATEST_CONCURRENCY,
         batchPairs(pairs, batchStrategySolver),
