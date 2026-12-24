@@ -11,7 +11,7 @@ import {
   getAllFeatureFlags,
   selectRemoteFlagsReady,
 } from "@shared/feature-flags";
-import { subscribeToRemoteFlags } from "~/firebase/remoteConfig";
+import { hasFetchedRemoteFlags } from "~/firebase/remoteConfig";
 import { importStore as importAccountsRaw } from "~/actions/accounts";
 import { importPersistedKeyRingState } from "@features/platform-key-ring";
 import { setContacts } from "@domain/entity-contact";
@@ -32,7 +32,7 @@ import logReport from "~/log-report";
 import { webviewLogStore } from "~/e2e/webviewLogStore";
 import { ptxHandoffStore } from "~/e2e/ptxHandoffStore";
 import { MessageData, ServerData, mockDeviceEventSubject } from "./types";
-import type { RemoteFlagsStatus } from "@ledgerhq/live-e2e-shared/bridge/types";
+import { waitForRemoteFlagsStatus } from "./remoteFlagsStatus";
 import { getAllEnvs, setEnv } from "@shared/env";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import Config from "react-native-config";
@@ -188,35 +188,6 @@ export function init() {
 
 const REMOTE_FLAGS_WAIT_CAP_MS = 10_000;
 
-function whenRemoteFlagsReady(capMs: number): Promise<void> {
-  if (selectRemoteFlagsReady(store.getState())) return Promise.resolve();
-  return new Promise(resolve => {
-    const settle = () => {
-      clearTimeout(timer);
-      unsubscribe();
-      resolve();
-    };
-    const timer = setTimeout(settle, capMs);
-    const unsubscribe = store.subscribe(() => {
-      if (selectRemoteFlagsReady(store.getState())) settle();
-    });
-  });
-}
-
-/** `subscribeToRemoteFlags` calls back at once when a fetch has already succeeded. */
-function hasFetchedRemoteFlags(): boolean {
-  let fetched = false;
-  subscribeToRemoteFlags(() => {
-    fetched = true;
-  })();
-  return fetched;
-}
-
-function remoteFlagsStatus(): RemoteFlagsStatus {
-  if (!selectRemoteFlagsReady(store.getState())) return "pending";
-  return hasFetchedRemoteFlags() ? "fetched" : "failed";
-}
-
 async function onMessage(event: WebSocketMessageEvent) {
   try {
     invariant(typeof event.data === "string", "[E2E Bridge Client]: Message data must be string");
@@ -342,8 +313,15 @@ async function onMessage(event: WebSocketMessageEvent) {
         break;
       }
       case "waitRemoteFlags": {
-        await whenRemoteFlagsReady(REMOTE_FLAGS_WAIT_CAP_MS);
-        postMessage({ type: "remoteFlagsStatus", id: msg.id, payload: remoteFlagsStatus() });
+        const payload = await waitForRemoteFlagsStatus(
+          {
+            isReady: () => selectRemoteFlagsReady(store.getState()),
+            subscribe: listener => store.subscribe(listener),
+            hasFetched: hasFetchedRemoteFlags,
+          },
+          REMOTE_FLAGS_WAIT_CAP_MS,
+        );
+        postMessage({ type: "remoteFlagsStatus", id: msg.id, payload });
         break;
       }
       case "getEnvs": {
