@@ -8,6 +8,7 @@ import { AccountDataSourceIdSchema } from "@domain/entity-account-data";
 import { getEnv } from "@shared/env";
 import type { AccountUUID } from "@domain/entity-account";
 import { FullSyncAccountNotFoundError } from "./errors";
+import { loadAccountReceiveNoticesForFamily } from "../../coin-modules/registry";
 import { toAccountReceive } from "./receive";
 import { toAccountBalances } from "./balance";
 import { toAccountBalanceHistory } from "./balanceHistory";
@@ -27,6 +28,7 @@ export type FullSyncHost = Pick<
 > & {
   /** The legacy account behind an account, if the legacy store holds one. */
   findAccount(accountUUID: AccountUUID): Account | undefined;
+  subscribe?(listener: () => void): () => void;
   blacklistedTokenIds?(): string[];
   confirmationsNb?(currency: Account["currency"]): number;
   trackAnalytics?(event: string, properties: Record<string, unknown>): void;
@@ -42,6 +44,7 @@ const notFound = (accountUUID: AccountUUID) =>
 
 /** Every kind from one `AccountBridge.sync()`, the one the background sync runs: the legacy path. `balance`, `accountExistence` and `accountGate` also answer for accounts the store does not hold (discovery candidates). */
 export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
+  const { subscribe } = host;
   const onLateOperations =
     host.trackAnalytics && trackLateOperations(host.trackAnalytics, "account-data");
   const sync = async ({ accountUUID }: AccountTarget): Promise<Account> => {
@@ -79,6 +82,19 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
     id: AccountDataSourceIdSchema.parse("full-sync"),
     concurrency: getEnv("SYNC_MAX_CONCURRENT"),
     supports: isFullSyncSupported,
+    subscribe: subscribe && {
+      receiveNotices: ({ accountUUID }, onChange) => {
+        let previous = host.findAccount(accountUUID);
+        return subscribe(() => {
+          const current = host.findAccount(accountUUID);
+          const operationsChanged =
+            previous?.operations !== current?.operations ||
+            previous?.pendingOperations !== current?.pendingOperations;
+          previous = current;
+          if (operationsChanged) onChange();
+        });
+      },
+    },
     // One line per kind, mapping the synced account with its own file.
     read: {
       balance: target => syncHeldOrDetached(target).then(toAccountBalances),
@@ -89,6 +105,12 @@ export function createFullSyncSource(host: FullSyncHost): FullSyncSource {
       balanceHistory: (target, query) =>
         sync(target).then(account => toAccountBalanceHistory(account, query)),
       receive: target => sync(target).then(toAccountReceive),
+      receiveNotices: async target => {
+        const account = host.findAccount(target.accountUUID);
+        if (!account) return {};
+        const read = await loadAccountReceiveNoticesForFamily(account.currency.family);
+        return read?.(account) ?? {};
+      },
       accountExistence: target => syncHeldOrDetached(target).then(toAccountExistence),
       accountGate: target => toAccountGate(target, syncHeldOrDetached),
       assetGate: (target, query) => toAssetGate(target, query, sync),

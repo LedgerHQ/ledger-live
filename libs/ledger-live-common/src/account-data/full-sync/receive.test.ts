@@ -142,6 +142,7 @@ describe("toAccountReceive", () => {
     });
     await expect(toAccountReceive(hedera)).resolves.toEqual({
       address: "0.0.1234",
+      isAutoTokenAssociationEnabled: false,
       memo: { type: "text" },
     });
   });
@@ -154,9 +155,25 @@ describe("toAccountReceive", () => {
     });
     await expect(toAccountReceive(hedera)).resolves.toEqual({
       address: "0.0.1234",
+      isAutoTokenAssociationEnabled: false,
       verification: { type: "publicKey", path: "m/44h/3030h/0h/0h/0h", publicKey: "302a" },
       memo: { type: "text" },
     });
+  });
+
+  it("exposes automatic association for a Hedera account that enabled it", async () => {
+    const hedera: HederaAccount = {
+      ...accountOf("hedera"),
+      hederaResources: {
+        maxAutomaticTokenAssociations: -1,
+        isAutoTokenAssociationEnabled: true,
+        delegation: null,
+      },
+    };
+    await expect(toAccountReceive(hedera)).resolves.toHaveProperty(
+      "isAutoTokenAssociationEnabled",
+      true,
+    );
   });
 
   it("tells the senders of a coin whose transfers carry a tag to attach one", async () => {

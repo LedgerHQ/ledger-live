@@ -17,7 +17,7 @@ import type {
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountContext } from "@domain/entity-account-context";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
-import type { AccountReceive } from "@domain/entity-account-receive";
+import type { AccountReceive, AccountReceiveNotices } from "@domain/entity-account-receive";
 import type { AccountExistence } from "@domain/entity-account-existence";
 import type { AccountGate, AssetGate } from "@domain/entity-account-gate";
 import type { TokenCurrency } from "@domain/entity-currency-token";
@@ -241,6 +241,7 @@ export type CoinModuleLoader<
   loadAddressFromKey?: () => Promise<(publicKey: string) => string>;
   /** Where an account receives, when not on the `freshAddress` the device shows. */
   loadAccountReceive?: () => Promise<(account: A) => AccountReceive>;
+  loadAccountReceiveNotices?: () => Promise<(account: A) => AccountReceiveNotices>;
   /** Whether the account was ever used, where `defaultAccountExistence` is wrong. */
   loadAccountExistence?: () => Promise<(account: A) => AccountExistence>;
   /** What the account must do on chain before it transacts, whatever the asset; no gate, and no sync, when absent. */
