@@ -35,8 +35,7 @@ function expandId(ref: ModuleOperationRef, hash: string, address: string): strin
   return ref.c.replace(HASH, hash).replace(ADDRESS, address);
 }
 
-const sameAddress = (a: string | undefined, b: string) =>
-  a !== undefined && a.toLowerCase() === b.toLowerCase();
+const sameAddress = (a: string | undefined, b: string) => a?.toLowerCase() === b.toLowerCase();
 
 function sequenceString(value: unknown): string | undefined {
   if (typeof value === "bigint") return value.toString();

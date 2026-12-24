@@ -1294,11 +1294,11 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
           maxOperations,
         })
       : undefined;
+    const readCoinModuleBalance = () =>
+      stateDriven && !syncFromScratch ? readKnownBalance(false) : readBalance(fullReadOptions());
     const balancePromise = moduleReadPromise
       ? moduleReadPromise.then(read => read.balances)
-      : stateDriven && !syncFromScratch
-        ? readKnownBalance(false)
-        : readBalance(fullReadOptions());
+      : readCoinModuleBalance();
 
     const [blockInfo, firstBalanceRes, validators, readiness, chainSpecificShape, sequence] =
       await Promise.all([
@@ -1826,16 +1826,13 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     // interval, while keeping every sub-account matched so that carry-over still runs. Gated on
     // `discardOld`, the same condition as the parent merge below, so both histories agree.
     const storedSubAccounts = initialAccount?.subAccounts ?? [];
+    const withKeptOperations = (sa: TokenAccount): TokenAccount => {
+      if (discardOld) return { ...sa, operations: [] };
+      if (removedModuleIds.size === 0) return sa;
+      return { ...sa, operations: withoutModuleRemovals(sa.operations) };
+    };
     const mergedSubAccounts = mergeSubAccounts(
-      syncFromScratch
-        ? []
-        : storedSubAccounts.map(sa =>
-            discardOld
-              ? { ...sa, operations: [] }
-              : removedModuleIds.size > 0
-                ? { ...sa, operations: withoutModuleRemovals(sa.operations) }
-                : sa,
-          ),
+      syncFromScratch ? [] : storedSubAccounts.map(withKeptOperations),
       newSubAccounts,
       maxOperations,
     );
