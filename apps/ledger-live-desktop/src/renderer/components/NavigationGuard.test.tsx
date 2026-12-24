@@ -94,7 +94,7 @@ describe("NavigationGuard", () => {
       basename: "",
       navigator: navigatorWithBlock,
       static: false,
-      unstable_useTransitions: false,
+      useTransitions: false,
       future: {},
     };
 
