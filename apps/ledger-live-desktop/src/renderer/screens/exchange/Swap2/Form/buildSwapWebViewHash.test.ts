@@ -9,8 +9,6 @@ const ethAccount = genAccount("eth-1", { currency: ethereum });
 const usdcAccount = genTokenAccount(0, ethAccount, usdcToken);
 
 const NO_ACCOUNTS: SwapDefaultAccounts = {
-  rawFromAccountId: undefined,
-  rawToAccountId: undefined,
   resolvedDefaultFromAccount: undefined,
   resolvedDefaultFromParentAccount: undefined,
   resolvedDefaultToAccount: undefined,
@@ -71,10 +69,13 @@ describe("buildSwapWebViewHash", () => {
     expect(toAccountId).not.toBe(usdcAccount.id);
   });
 
-  it("forwards a raw id untouched when the account could not be resolved", () => {
-    const params = build({}, { ...NO_ACCOUNTS, rawToAccountId: "js:2:ethereum:0xdead:+0xbeef" });
+  it("drops the account ids when no account could be resolved", () => {
+    const unknownAccountId = "js:2:ethereum:0xdead:+0xbeef";
+    const params = build({
+      defaultAccountId: { fromAccountId: unknownAccountId, toAccountId: unknownAccountId },
+    });
 
-    expect(params.get("toAccountId")).toBe("js:2:ethereum:0xdead:+0xbeef");
+    expect(params.toString()).toBe("");
   });
 
   it("strips the account id out of the from path", () => {

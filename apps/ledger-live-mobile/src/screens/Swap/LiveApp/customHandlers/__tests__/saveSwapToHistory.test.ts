@@ -11,9 +11,9 @@ import { saveSwapToHistory, type SwapProps } from "../saveSwapToHistory";
 const sender = genAccount("swap-sender", { currency: getCryptoCurrencyById("ethereum") });
 const bitcoinReceiver = genAccount("swap-receiver", { currency: getCryptoCurrencyById("bitcoin") });
 const usdcReceiver = genTokenAccount(0, sender, usdcToken);
-const accounts: AccountLike[] = [sender, usdcReceiver, bitcoinReceiver];
+const allAccounts: AccountLike[] = [sender, usdcReceiver, bitcoinReceiver];
 
-async function saveSwapTo(receiver: AccountLike) {
+async function saveSwapTo(receiver: AccountLike, accounts = allAccounts) {
   const dispatch = jest.fn();
   const swap = {
     provider: "changelly",
@@ -31,7 +31,7 @@ async function saveSwapTo(receiver: AccountLike) {
 }
 
 describe("saveSwapToHistory", () => {
-  beforeEach(() => accounts.forEach(({ id }) => setWalletApiIdForAccountId(id)));
+  beforeEach(() => allAccounts.forEach(({ id }) => setWalletApiIdForAccountId(id)));
 
   it("saves no token id for a swap received on a main account", async () => {
     const entry = await saveSwapTo(bitcoinReceiver);
@@ -44,5 +44,14 @@ describe("saveSwapToHistory", () => {
     const entry = await saveSwapTo(usdcReceiver);
 
     expect(entry).toMatchObject({ receiverAccountId: usdcReceiver.id, tokenId: usdcToken.id });
+  });
+
+  it.each([
+    { side: "sending", missing: sender, accounts: [bitcoinReceiver] },
+    { side: "receiving", missing: bitcoinReceiver, accounts: [sender] },
+  ])("names a missing $side account by its Wallet API id", async ({ missing, accounts }) => {
+    await expect(saveSwapTo(bitcoinReceiver, accounts)).rejects.toThrow(
+      new Error(`accountId ${getWalletApiIdFromAccountId(missing.id)} unknown`),
+    );
   });
 });
