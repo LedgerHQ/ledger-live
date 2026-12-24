@@ -23,7 +23,8 @@ fi
 [[ "$OUT" == /* ]] || OUT="./$OUT"
 
 physical_dir() {
-  CDPATH="" cd -P -- "$1" && pwd -P
+  local dir="$1"
+  CDPATH="" cd -P -- "$dir" && pwd -P
 }
 
 if [[ -d "$OUT" ]]; then
