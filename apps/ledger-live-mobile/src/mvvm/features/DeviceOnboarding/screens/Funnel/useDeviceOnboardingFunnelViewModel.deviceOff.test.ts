@@ -535,6 +535,28 @@ describe("useDeviceOnboardingFunnelViewModel", () => {
       expect(connect).toHaveBeenCalledWith("device-id");
     });
 
+    it.each([
+      { states: ["deviceBusy", "deviceLocked"] },
+      { states: ["deviceLocked", "readingState", "deviceBusy"] },
+    ])("should reconnect after a drop following $states", ({ states }) => {
+      const connect = jest.fn();
+      useSession.mockReturnValue(session({ state: "readingState", connect }));
+      const { result, rerender } = renderHook(() => useDeviceOnboardingFunnelViewModel());
+
+      for (const state of states) {
+        useSession.mockReturnValue(session({ state, connect }));
+        rerender(undefined);
+        expect(Boolean(result.current.continueOnDevice)).toBe(state === "deviceBusy");
+        expect(Boolean(checksModel(result.current).unlockSheet)).toBe(state === "deviceLocked");
+      }
+
+      useSession.mockReturnValue(session({ state: "awaitingSession", connect }));
+      rerender(undefined);
+      expect(result.current.continueOnDevice).toBeUndefined();
+      expect(checksModel(result.current).powerOnSheet).not.toBeNull();
+      expect(connect).toHaveBeenCalledWith("device-id");
+    });
+
     it("should recover without a failed frame when readingState renders before deviceLocked", () => {
       const connect = jest.fn();
       const statuses: string[] = [];

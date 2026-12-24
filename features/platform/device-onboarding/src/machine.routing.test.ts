@@ -1,6 +1,7 @@
 import {
   AlreadySendingApduError,
   ApduResponse,
+  DeviceBusyError,
   DeviceModelId,
   GetOsVersionCommand,
   UserInteractionRequired,
@@ -139,6 +140,50 @@ describe("routing", () => {
     await waitFor(actor, state => state.matches("awaitingStart"), { timeout: 3000 });
     expect(actor.getSnapshot().context.onboardedOnEntry).toBe(false);
     expect(fake.genuineCheckRuns()).toBe(0);
+  });
+
+  it("should read the replacement session immediately when the previous one was busy", async () => {
+    const { actor, fake } = await launch({
+      osVersion: [{ throws: new DeviceBusyError() }, os(seeded)],
+    });
+    expect(stateOf(actor)).toBe("deviceBusy");
+    fake.sendCommand.mockClear();
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    expect(stateOf(actor)).toBe("readingState");
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await settle();
+
+    expect(stateOf(actor)).toBe("awaitingStart");
+    expect(fake.sendCommand.mock.calls.map(([input]) => input.sessionId)).toEqual([
+      "session-2",
+      "session-2",
+    ]);
+  });
+
+  it("should resume a busy first read on the replacement session after a disconnect", async () => {
+    const { actor } = await launch({
+      osVersion: [
+        { throws: new DeviceBusyError() },
+        { throws: { _tag: "HidTransportSendApduUnknownError", err: "DeviceBusy" } },
+        os(seeded),
+      ],
+    });
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    actor.send({ type: "TRANSPORT_LOST" });
+    expect(stateOf(actor)).toBe("awaitingSession");
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    expect(stateOf(actor)).toBe("readingState");
+    await settle();
+
+    expect(stateOf(actor)).toBe("deviceBusy");
+    expect(actor.getSnapshot().context.onboardedOnEntry).toBeNull();
+    await waitFor(actor, state => state.matches("awaitingStart"), { timeout: 3000 });
+    expect(actor.getSnapshot().context).toMatchObject({
+      sessionId: "session-2",
+      onboardedOnEntry: true,
+    });
   });
 
   it("should allow quitting while a wrapped busy error blocks the first read", async () => {

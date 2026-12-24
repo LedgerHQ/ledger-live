@@ -30,9 +30,7 @@ function toPowerOnSheet(sheet: PowerOnSheetProps | null): PowerOnSheetSlotProps 
 }
 
 /** The funnel model with the app's device and screen types, as the flow package draws it. */
-export function useFlowModel(
-  model: DeviceOnboardingFunnelModel,
-): FlowModel | Extract<DeviceOnboardingFunnelModel, { status: "deviceBusy" }> {
+export function useFlowModel(model: DeviceOnboardingFunnelModel): FlowModel {
   const navigation = useNavigation<NavigationProp<ParamListBase>>();
   const wasReadOnlyAtEntry =
     model.status === "unseededSuccessKaraoke"

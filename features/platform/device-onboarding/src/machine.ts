@@ -51,6 +51,12 @@ function readState(delayMs = 0) {
       }),
     },
     on: {
+      SESSION_CHANGED: {
+        guard: "isReplacementSession",
+        target: "readingState",
+        reenter: true,
+        actions: "startNewSession",
+      },
       DEVICE_STATE_READ: { target: "routing", actions: "rememberDeviceState" },
       DEVICE_STATE_UNREADABLE: { target: "routing", actions: "rememberUnreadableDeviceState" },
       DEVICE_STATE_FAILED: [
@@ -189,6 +195,8 @@ export const deviceOnboardingMachine = setup({
     isOnboarded: ({ context }) => context.isOnboarded,
     onboardedOnEntry: ({ context }) => context.onboardedOnEntry === true,
     offerSync: ({ context }) => context.offerSync,
+    isReplacementSession: ({ context, event }) =>
+      event.type === "SESSION_CHANGED" && event.sessionId !== context.sessionId,
     deviceReadIsBusy: ({ context, event }) =>
       context.onboardedOnEntry === null &&
       event.type === "DEVICE_STATE_FAILED" &&

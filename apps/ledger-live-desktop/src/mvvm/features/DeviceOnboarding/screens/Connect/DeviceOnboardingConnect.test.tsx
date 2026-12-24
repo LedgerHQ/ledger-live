@@ -1,7 +1,13 @@
 import React from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import { AlreadySendingApduError, type TransportIdentifier } from "@ledgerhq/device-management-kit";
 import {
+  AlreadySendingApduError,
+  CommandResultFactory,
+  DeviceStatus,
+  type TransportIdentifier,
+} from "@ledgerhq/device-management-kit";
+import {
+  connectDevice,
   connectNewDevice,
   ConnectNewDeviceUIStateTypes,
   type ConnectNewDeviceInput,
@@ -10,9 +16,14 @@ import {
 import type { DeviceConnectionResult } from "@ledgerhq/live-dmk-shared";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { act } from "@testing-library/react";
-import { Subject } from "rxjs";
+import { NEVER, Subject } from "rxjs";
 import { render, renderHook, screen, waitFor, withFlagOverrides } from "tests/testSetup";
 import { useDeviceOnboardingRun } from "@features/platform-device-onboarding";
+import {
+  createFakeOnboardingDmk,
+  createOsVersionResponse,
+  createSessionStream,
+} from "@features/platform-device-onboarding/testing";
 import DeviceOnboardingSelectDevice from "../SelectDevice";
 import DeviceOnboardingConnect from "./index";
 import { useDeviceOnboardingConnectViewModel } from "./useDeviceOnboardingConnectViewModel";
@@ -34,16 +45,18 @@ const connectedStax = {
   name: "Stax 1A2B",
 };
 
+const session = createSessionStream();
 const mockDmk = {
   listConnectedDevices: jest.fn((): { sessionId: string }[] => []),
   getConnectedDevice: jest.fn(() => connectedStax),
   sendCommand: jest.fn(),
-  getDeviceSessionState: () => ({ subscribe: () => ({ unsubscribe: () => undefined }) }),
+  getDeviceSessionState: () => session.events,
   disconnect: jest.fn(() => Promise.resolve()),
 };
 
 jest.mock("@ledgerhq/live-dmk-desktop", () => ({
   ...jest.requireActual("@ledgerhq/live-dmk-desktop"),
+  connectDevice: jest.fn(),
   connectNewDevice: jest.fn(),
   useDeviceManagementKit: () => mockDmk,
   getDeviceManagementKit: () => mockDmk,
@@ -109,6 +122,12 @@ function WelcomeProbe() {
 const input = (): ConnectNewDeviceInput => jest.mocked(connectNewDevice).mock.calls[0][0];
 
 describe("DeviceOnboardingConnect", () => {
+  beforeEach(() => {
+    const data = createOsVersionResponse({ isOnboarded: true });
+    const fake = createFakeOnboardingDmk({ osVersion: [CommandResultFactory({ data })] });
+    mockDmk.sendCommand.mockImplementation(fake.sendCommand);
+  });
+
   afterEach(() => {
     jest.clearAllMocks();
     mockDmk.listConnectedDevices.mockReturnValue([]);
@@ -228,9 +247,90 @@ describe("DeviceOnboardingConnect", () => {
 
     act(() => input().onConnected(connection("session-1")));
 
-    expect(await screen.findByTestId("device-onboarding-flow-host")).toBeVisible();
+    expect(screen.getByTestId("device-onboarding-flow-host")).toBeVisible();
     expect(screen.queryByTestId("device-onboarding-connect")).not.toBeInTheDocument();
     expect(screen.queryByTestId("device-onboarding-qa-status")).not.toBeInTheDocument();
+    expect(await screen.findByTestId("device-onboarding-checks")).toBeVisible();
+  });
+
+  it.each([
+    { isOnboarded: true, nextScreen: "device-onboarding-checks" },
+    { isOnboarded: false, nextScreen: "device-onboarding-karaoke" },
+  ])(
+    "should keep the same funnel from the busy prompt to $nextScreen",
+    async ({ isOnboarded, nextScreen }) => {
+      const data = createOsVersionResponse({ isOnboarded });
+      const fake = createFakeOnboardingDmk({
+        osVersion: [{ throws: new AlreadySendingApduError() }, CommandResultFactory({ data })],
+      });
+      mockDmk.sendCommand.mockImplementation(fake.sendCommand);
+      const { emit } = renderConnect({
+        ...withFlagOverrides({
+          deviceOnboarding: {
+            enabled: true,
+            params: { connectSeededDevice: true, connectUnseededDevice: true },
+          },
+        }),
+        settingsLanguage: { language: "ja" },
+      });
+
+      act(() => {
+        emit({ type: ConnectNewDeviceUIStateTypes.Done, device: connectedStax });
+        input().onConnected(connection("busy-session"));
+      });
+      const host = screen.getByTestId("device-onboarding-flow-host");
+      expect(screen.queryByTestId("device-onboarding-connect")).toBeNull();
+      expect(screen.queryByTestId("connect-new-device-connected")).toBeNull();
+      expect(screen.queryByText("Connecting to your device")).toBeNull();
+      expect(await screen.findByLabelText("Continue on your Ledger Stax")).toBeVisible();
+      expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
+      expect(screen.queryByTestId(nextScreen)).toBeNull();
+
+      expect(await screen.findByTestId(nextScreen, {}, { timeout: 3000 })).toBeVisible();
+      expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
+      expect(screen.queryByLabelText("Continue on your Ledger Stax")).toBeNull();
+      expect(connectNewDevice).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("should keep the funnel mounted when the device locks before the first read completes", async () => {
+    mockDmk.sendCommand
+      .mockReturnValueOnce(new Promise(() => undefined))
+      .mockRejectedValueOnce(new Error("locked"));
+    renderConnect();
+    act(() => input().onConnected(connection("locked-session")));
+    const host = screen.getByTestId("device-onboarding-flow-host");
+    await waitFor(() => expect(session.watched).toBe(true));
+
+    act(() => session.set(DeviceStatus.LOCKED));
+    expect(await screen.findByTestId("device-onboarding-unlock-sheet")).toBeVisible();
+    expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
+
+    act(() => session.set(DeviceStatus.CONNECTED));
+    expect(await screen.findByTestId("device-onboarding-checks")).toBeVisible();
+    expect(screen.getByTestId("device-onboarding-flow-host")).toBe(host);
+    expect(screen.queryByTestId("device-onboarding-unlock-sheet")).toBeNull();
+  });
+
+  it("should reconnect to the same Ledger if it disconnects during the initial PIN prompt", async () => {
+    jest.mocked(connectDevice).mockReturnValueOnce(NEVER);
+    mockDmk.sendCommand
+      .mockRejectedValueOnce(new AlreadySendingApduError())
+      .mockRejectedValueOnce(new Error("locked"));
+    renderConnect();
+    act(() => input().onConnected(connection("busy-session")));
+    expect(await screen.findByLabelText("Continue on your Ledger Stax")).toBeVisible();
+
+    act(() => session.set(DeviceStatus.LOCKED));
+    expect(await screen.findByTestId("device-onboarding-unlock-sheet")).toBeVisible();
+    act(() => session.set(DeviceStatus.NOT_CONNECTED));
+
+    expect(await screen.findByTestId("device-onboarding-power-on-sheet")).toBeVisible();
+    expect(connectDevice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        knownDevices: [expect.objectContaining({ id: connectedStax.id })],
+      }),
+    );
   });
 
   it("should close onboarding and release the session when the busy dialog is closed", async () => {
@@ -291,12 +391,14 @@ describe("DeviceOnboardingConnect", () => {
       initialState: DEVICE_ONBOARDING_ON,
     });
     act(() => result.current.onConnected(connection("session-1")));
+    await waitFor(() => expect(result.current.funnel).not.toBeNull());
     mockDmk.listConnectedDevices.mockReturnValue([{ sessionId: "session-1" }]);
 
     act(() => result.current.funnel?.onRetry());
     await waitFor(() => expect(mockDmk.disconnect).toHaveBeenCalled());
     mockDmk.disconnect.mockClear();
     act(() => result.current.onConnected(connection("session-1")));
+    await waitFor(() => expect(result.current.funnel).not.toBeNull());
     act(() => result.current.funnel?.onRetry());
 
     await waitFor(() =>

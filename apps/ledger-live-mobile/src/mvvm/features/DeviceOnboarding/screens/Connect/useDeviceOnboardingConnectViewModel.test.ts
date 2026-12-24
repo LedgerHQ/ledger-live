@@ -198,6 +198,8 @@ describe("useDeviceOnboardingConnectViewModel", () => {
       ["deviceLocked", "awaitingSession"],
       ["readingState", "deviceLocked", "awaitingSession"],
       ["deviceLocked", "readingState", "awaitingSession"],
+      ["deviceLocked", "readingState", "deviceBusy", "awaitingSession"],
+      ["deviceBusy", "deviceLocked", "awaitingSession"],
     ])("should pass the lock when the device drops through %s", (...states) => {
       pairThrough(states);
 
@@ -226,6 +228,7 @@ describe("useDeviceOnboardingConnectViewModel", () => {
         ["deviceLocked", "readingState", "routing", "awaitingSession"],
       ],
       ["a drop with no lock before", ["readingState", "awaitingSession"]],
+      ["a busy device without a lock", ["deviceBusy", "awaitingSession"]],
       ["a normal unlock to awaitingStart", ["deviceLocked", "awaitingStart"]],
       ["a normal unlock to checks", ["deviceLocked", "checks.checksIdle"]],
     ])("should not pass a lock after %s", (_, states) => {

@@ -8,6 +8,7 @@ export * from "./hooks/useLatched";
 export * from "./hooks/useRestoreDismissal";
 export * from "./hooks/useSeededFunnelTracking";
 export * from "./hooks/useSessionReconnect";
+export * from "./hooks/useStartupLock";
 export * from "./hooks/useUnseededFunnelTracking";
 export * from "./logic/checksHandlers";
 export * from "./logic/checksPage";

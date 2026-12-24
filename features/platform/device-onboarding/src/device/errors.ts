@@ -30,10 +30,12 @@ export function isCatalogueUnreachable(error: unknown): boolean {
 export function isDeviceBusy(error: unknown): boolean {
   return matchesError(
     error,
-    value =>
-      value._tag === "AlreadySendingApduError" ||
-      value.statusCode === pendingInteractionStatus ||
-      value.errorCode === pendingInteractionStatus.toString(16),
+    ({ _tag: tag, err, statusCode, errorCode }) =>
+      tag === "AlreadySendingApduError" ||
+      tag === "DeviceBusyError" ||
+      (tag === "HidTransportSendApduUnknownError" && err === "DeviceBusy") ||
+      statusCode === pendingInteractionStatus ||
+      errorCode === pendingInteractionStatus.toString(16),
   );
 }
 

@@ -6,11 +6,14 @@ import { useDeviceOnboardingFunnelViewModel } from "./useDeviceOnboardingFunnelV
 import { useFlowModel } from "./useFlowModel";
 
 function FunnelContent() {
-  const model = useFlowModel(useDeviceOnboardingFunnelViewModel());
-  if (model.status === "deviceBusy") {
-    return <ContinueOnDeviceSheet {...model.continueOnDevice} />;
-  }
-  return <FlowScreen model={model} />;
+  const { continueOnDevice, ...funnel } = useDeviceOnboardingFunnelViewModel();
+  const model = useFlowModel(funnel);
+  return (
+    <>
+      <FlowScreen model={model} />
+      {continueOnDevice ? <ContinueOnDeviceSheet {...continueOnDevice} /> : null}
+    </>
+  );
 }
 
 export function DeviceOnboardingFunnel() {

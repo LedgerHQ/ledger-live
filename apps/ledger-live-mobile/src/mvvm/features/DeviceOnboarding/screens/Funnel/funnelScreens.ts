@@ -106,16 +106,6 @@ export function successScreen(actions: ScreenActions): DeviceOnboardingFunnelMod
 
 export function earlyScreen(actions: ScreenActions): DeviceOnboardingFunnelModel | null {
   const { copy, quitConfirmation } = actions;
-  if (actions.liveState === "deviceBusy" && actions.device && !actions.error) {
-    return {
-      status: "deviceBusy",
-      continueOnDevice: {
-        ...toDeviceUnlockSheetProps(actions.device),
-        onQuit: actions.leaveFromHeader,
-      },
-      quitConfirmation: null,
-    };
-  }
   if (
     actions.state === awaitingSessionAfterFirmwareUpdateState &&
     actions.phase !== "resumingChecks"

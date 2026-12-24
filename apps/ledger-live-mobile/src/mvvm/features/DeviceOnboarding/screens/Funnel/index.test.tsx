@@ -1,6 +1,6 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import { act, render, screen } from "@tests/test-renderer";
+import { act, render, screen, within } from "@tests/test-renderer";
 import { i18n } from "~/context/Locale";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import {
@@ -119,11 +119,12 @@ function reconnectBusyDevice() {
   const view = render(<DeviceOnboardingFunnel />);
   useSession.mockReturnValue(session("readingState"));
   view.rerender(<DeviceOnboardingFunnel />);
+  const background = screen.getByTestId(checksTestIds.screen);
 
   const send = jest.fn(() => true);
   useSession.mockReturnValue({ ...session("deviceBusy"), send });
   view.rerender(<DeviceOnboardingFunnel />);
-  return { ...view, send };
+  return { ...view, send, background };
 }
 
 const unlockTitle = i18n.t("deviceIntentExecutor.genericStates.unlockDevice.title", {
@@ -154,22 +155,41 @@ describe("DeviceOnboardingFunnel", () => {
   });
 
   describe("when the device reconnects with a pending request", () => {
-    it("should ask to continue on the device until the checks can start", () => {
-      const { rerender } = reconnectBusyDevice();
-      expect(screen.getByTestId(continueSheet)).toHaveProp("accessibilityState", {
-        expanded: true,
+    it("should keep the same screen mounted while waiting for the device and resuming checks", () => {
+      const { rerender, background } = reconnectBusyDevice();
+      const prompt = screen.getByTestId(continueSheet);
+      expect(prompt).toHaveProp("accessibilityState", { expanded: true });
+      expect(within(prompt).getByText("Continue on your Ledger Stax")).toBeVisible();
+      expect(screen.getByTestId(checksTestIds.allowSheet)).toHaveProp("accessibilityState", {
+        expanded: false,
       });
-      expect(screen.getByText("Continue on your Ledger Stax")).toBeVisible();
       expect(screen.queryByTestId(funnelTestIds.unlockSheet)).toBeNull();
-      expect(screen.queryByTestId(checksTestIds.screen)).toBeNull();
+      expect(screen.getByTestId(checksTestIds.screen)).toBe(background);
 
       useSession.mockReturnValue(session("awaitingStart"));
       rerender(<DeviceOnboardingFunnel />);
       expect(screen.queryByTestId(continueSheet)).toBeNull();
+      expect(screen.getByTestId(checksTestIds.screen)).toBe(background);
       expect(screen.getByTestId(checksTestIds.allowSheet)).toHaveProp("accessibilityState", {
         expanded: false,
       });
       expect(screen.getByText(checksDescription)).toBeVisible();
+    });
+
+    it("should replace the busy prompt with the PIN prompt if the device locks before the first read", () => {
+      const { rerender, background } = reconnectBusyDevice();
+      useSession.mockReturnValue(session("deviceLocked"));
+      rerender(<DeviceOnboardingFunnel />);
+
+      expect(screen.queryByTestId(continueSheet)).toBeNull();
+      expect(screen.getByText(unlockTitle)).toBeVisible();
+      expect(screen.getByTestId(checksTestIds.screen)).toBe(background);
+
+      useSession.mockReturnValue(session("readingState"));
+      rerender(<DeviceOnboardingFunnel />);
+      expect(screen.queryByTestId(funnelTestIds.unlockSheet)).toBeNull();
+      expect(screen.queryByTestId(continueSheet)).toBeNull();
+      expect(screen.getByTestId(checksTestIds.screen)).toBe(background);
     });
 
     it("should quit onboarding when the user closes the prompt", async () => {
