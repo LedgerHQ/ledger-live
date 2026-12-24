@@ -1,9 +1,14 @@
 import { configureStore, isAction, type Middleware } from "@reduxjs/toolkit";
+import { HttpResponse, http } from "msw";
+import { setupServer } from "msw/node";
 import { PortfolioId } from "@domain/entity-client-identity";
 import { portfolioApi, portfolioApiExtra } from "@shared/api-services";
 import { accountPortfolioApi } from "./api";
 import { PortfolioAccountIdSchema } from "./schema";
 import type { PortfolioReadParams } from "./types";
+
+const SERVICE_URL = "https://portfolio.test";
+const server = setupServer();
 
 const portfolioId = PortfolioId.fromString("p1");
 const account = PortfolioAccountIdSchema.parse("acc-1");
@@ -21,7 +26,12 @@ const updateView = {
 describe("accountPortfolioApi", () => {
   let fetchSpy: jest.SpyInstance;
 
-  const makeStore = (url = "https://portfolio.test", extraMiddleware: Middleware[] = []) =>
+  let store: ReturnType<typeof createStore> | undefined;
+  const makeStore = (...args: Parameters<typeof createStore>) => {
+    store = createStore(...args);
+    return store;
+  };
+  const createStore = (url = SERVICE_URL, extraMiddleware: Middleware[] = []) =>
     configureStore({
       reducer: { [portfolioApi.reducerPath]: portfolioApi.reducer },
       middleware: getDefaultMiddleware =>
@@ -43,9 +53,20 @@ describe("accountPortfolioApi", () => {
     );
   };
 
+  const endpoint = jest.fn<Response, [{ request: Request }]>();
+  const requestedPaths = () =>
+    endpoint.mock.calls.map(([{ request }]) => new URL(request.url).pathname);
+
+  beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+  beforeEach(() => {
+    endpoint.mockReset();
+  });
   afterEach(() => {
     fetchSpy?.mockRestore();
+    server.resetHandlers();
+    store?.dispatch(portfolioApi.util.resetApiState());
   });
+  afterAll(() => server.close());
 
   it("puts the portfolio id in the path and returns the payload", async () => {
     respond({ items: [updateView], nextToken: null });
@@ -156,15 +177,15 @@ describe("accountPortfolioApi", () => {
     }
 
     it("sends the raw id but keeps it out of the cache key, the state and the action args of a read", async () => {
-      respond({ items: [] });
+      endpoint.mockImplementation(() => HttpResponse.json({ items: [] }));
+      server.use(http.get(`${SERVICE_URL}/v1/portfolio/:id/balance`, endpoint));
       const { store, args } = makeRecordingStore();
 
       await store
         .dispatch(accountPortfolioApi.endpoints.getBalance.initiate({ portfolioId: secret }))
         .unwrap();
 
-      const [request] = fetchSpy.mock.calls[0];
-      expect(new URL(request.url).pathname).toBe(`/v1/portfolio/${rawId}/balance`);
+      expect(requestedPaths()).toEqual([`/v1/portfolio/${rawId}/balance`]);
       expect(cacheKeysOf(store)).toEqual([
         expect.stringMatching(
           /^getBalance\(\{"portfolioId":"\[PortfolioId:REDACTED\]","portfolioNumber":\d+\}\)$/,
@@ -176,15 +197,15 @@ describe("accountPortfolioApi", () => {
     });
 
     it("keeps the raw id out of the state and the action args of a write", async () => {
-      respond({ id: "service-id" });
+      endpoint.mockImplementation(() => HttpResponse.json({ id: "service-id" }));
+      server.use(http.put(`${SERVICE_URL}/v1/portfolio/:id`, endpoint));
       const { store, args } = makeRecordingStore();
 
       await store
         .dispatch(accountPortfolioApi.endpoints.createPortfolio.initiate({ portfolioId: secret }))
         .unwrap();
 
-      const [request] = fetchSpy.mock.calls[0];
-      expect(new URL(request.url).pathname).toBe(`/v1/portfolio/${rawId}`);
+      expect(requestedPaths()).toEqual([`/v1/portfolio/${rawId}`]);
       expect(JSON.stringify(store.getState())).not.toContain(rawId);
       expect(args).not.toHaveLength(0);
       expect(JSON.stringify(args)).not.toContain(rawId);
@@ -196,12 +217,11 @@ describe("accountPortfolioApi", () => {
     const { getPortfolio, getBalance, getBalanceHistory, getUpdates } =
       accountPortfolioApi.endpoints;
 
-    const answerWith = (bodyOf: (pathname: string) => unknown) => {
-      fetchSpy = jest
-        .spyOn(globalThis, "fetch")
-        .mockImplementation(async input =>
-          Response.json(bodyOf(new URL(new Request(input).url).pathname)),
-        );
+    const answerWith = (bodyOf: (pathname: string) => object) => {
+      endpoint.mockImplementation(({ request }) =>
+        HttpResponse.json(bodyOf(new URL(request.url).pathname)),
+      );
+      server.use(http.get(`${SERVICE_URL}/v1/portfolio/*`, endpoint));
     };
 
     it("answers concurrent reads of two portfolios each with its own", async () => {
@@ -218,7 +238,7 @@ describe("accountPortfolioApi", () => {
         "answer to /v1/portfolio/first",
         "answer to /v1/portfolio/second",
       ]);
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      expect(requestedPaths().sort()).toEqual(["/v1/portfolio/first", "/v1/portfolio/second"]);
     });
 
     it("shares one entry between two instances of the same id", async () => {
@@ -232,7 +252,7 @@ describe("accountPortfolioApi", () => {
       await read();
       await read();
 
-      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(endpoint).toHaveBeenCalledTimes(1);
       expect(cacheKeysOf(store)).toHaveLength(1);
     });
 
@@ -266,7 +286,7 @@ describe("accountPortfolioApi", () => {
         read(store, { portfolioId: first, account }),
       ]);
 
-      expect(fetchSpy).toHaveBeenCalledTimes(3);
+      expect(endpoint).toHaveBeenCalledTimes(3);
       expect(cacheKeysOf(store)).toHaveLength(3);
     });
   });
