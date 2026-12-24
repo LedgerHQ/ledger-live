@@ -6,6 +6,7 @@
   "sideEffects": false,
   "exports": {
     "./copyStore": "./src/copyStore/index.ts",
+    "./logs": "./src/logs/index.ts",
     "./retrieve-connected-devices": "./src/retrieve-connected-devices/index.ts",
     "./package.json": "./package.json"
   },

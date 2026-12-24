@@ -85,3 +85,22 @@ const protocol = createRetrieveConnectedDevicesProtocol({
   setDevices: devices => { /* replace local device list with the incoming snapshot */ },
 });
 ```
+
+## logs
+
+```ts
+import { createLogsHostProtocol, createLogsToolProtocol } from "@devtools/protocols/logs";
+```
+
+Streams the logs of an app to the tools that asked for them. Logs can hold xpubs, account ids and user data, so the host sends none until a tool subscribes, and hosts connect to the relay in dev builds only.
+
+- The tool subscribes while something reads its `remoteLogs`, and renews its subscription every 30 seconds. The host drops a subscription that is no longer renewed, because the relay does not tell it when a tool leaves.
+- The host answers a subscription with a `backlog`, then sends a `batch` of new logs at most every 250 ms. Each message has a size limit; a notice counts the logs left out.
+- Each log travels as its own JSON text, so one that cannot be serialized does not break the others.
+- An app without this protocol never answers: the tool stays on `waiting`.
+
+Known limits, accepted because this only runs in dev builds:
+
+- **Every paired tool receives the logs.** The relay forwards a host message to all the tools paired with that app, so one subscription is enough for the others to receive the logs too. A tool without this protocol also keeps them in its transport history. The `copyStore` state is shared the same way.
+- **No backpressure.** The host sends at most one batch per interval, but does not check that the socket has drained. On a connection too slow for that rate, the batches queue in the memory of the app.
+- **The backlog is serialized in one go.** It takes about 35 ms for 3,000 ordinary logs on a laptop, once per subscription, and longer when many logs are oversized or on a phone.

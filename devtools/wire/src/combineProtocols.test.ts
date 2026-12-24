@@ -89,3 +89,14 @@ describe("combineProtocols — onError", () => {
     expect(() => combined.onError?.(new Error())).not.toThrow();
   });
 });
+
+describe("combineProtocols — unrecordedKinds", () => {
+  it("should gather those of every protocol", () => {
+    const combined = combineProtocols(
+      makeProtocol({ unrecordedKinds: ["a"] }),
+      makeProtocol(),
+      makeProtocol({ unrecordedKinds: ["b"] }),
+    );
+    expect(combined.unrecordedKinds).toEqual(["a", "b"]);
+  });
+});
