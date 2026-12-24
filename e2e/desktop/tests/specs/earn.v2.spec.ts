@@ -11,6 +11,7 @@ import {
   FF_EARN_V2_DESKTOP_WITH_SIMULATOR,
   FF_ANALYTICS_OPTIN_DISABLED,
   FF_SOL_EARN_STAKING_DISABLED,
+  FF_SOL_EARN_STAKING_ENABLED,
   FF_STAKE_PROGRAMS_MODAL,
   FF_SWAP_TO_EARN_DISABLED,
   FF_SWAP_TO_EARN_ENABLED,
@@ -285,6 +286,35 @@ test.describe("Earn v2", () => {
         await navigateToEarn(app);
         await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
         await app.earnV2Dashboard.verifyModalContainerVisible();
+      },
+    );
+  });
+
+  test.describe("CTA to earn staking - SOL", () => {
+    const account = Account.SOL_2;
+
+    test.use({
+      settings: NO_LAST_SEEN_DEVICE_SETTINGS,
+      speculosApp: account.currency.speculosApp,
+      featureFlags: {
+        ...FF_EARN_V2_DESKTOP,
+        ...FF_SOL_EARN_STAKING_ENABLED,
+        ...FF_SWAP_TO_EARN_ENABLED,
+      },
+      cliCommands: [liveDataWithAddressCommand(account)],
+      speculosForSetupOnly: true,
+    });
+
+    test(
+      `[${account.currency.testLabel}] - Earn v2 CTA initiates the Earn deposit flow`,
+      {
+        tag: buildTags({ currencyId: account.currency.id }),
+        annotation: { type: "TMS", description: "B2CQA-4643" },
+      },
+      async ({ app }) => {
+        await navigateToEarn(app);
+        await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
+        await app.earnV2Dashboard.verifyV2DepositFlowVisible();
       },
     );
   });

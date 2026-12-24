@@ -149,7 +149,11 @@ export const FF_EARN_V2_DESKTOP_WITH_SIMULATOR = {
 
 export const FF_SOL_EARN_STAKING_DISABLED = {
   ptxEarnSolStaking: { enabled: false },
-};
+} satisfies PartialFeatures;
+
+export const FF_SOL_EARN_STAKING_ENABLED = {
+  ptxEarnSolStaking: { enabled: true },
+} satisfies PartialFeatures;
 
 export const FF_STAKE_PROGRAMS_MODAL = {
   stakePrograms: {
