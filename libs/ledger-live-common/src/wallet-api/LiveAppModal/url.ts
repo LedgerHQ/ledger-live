@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { getPayload } from "./registry";
 
 const INITIAL_PAYLOAD_URL_LIMIT = 16_000;
@@ -17,7 +18,7 @@ export function buildLiveAppModalURL(options: {
   manifestURL: string;
   path: string;
   requestId: string;
-  inputs: Record<string, string | undefined>;
+  inputs: Record<string, NonAccountString | undefined>;
 }): string | undefined {
   try {
     const base = new URL(options.manifestURL);

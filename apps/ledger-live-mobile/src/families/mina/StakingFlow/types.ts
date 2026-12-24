@@ -4,28 +4,28 @@ import {
   ValidatorInfo,
 } from "@ledgerhq/live-common/families/mina/types";
 import { Device } from "@ledgerhq/types-devices";
-import { Operation } from "@ledgerhq/types-live";
+import { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type MinaStakingFlowParamList = {
   [ScreenName.MinaStakingValidator]: {
-    accountId: string;
+    accountId: AnyAccountId;
     source?: ScreenName;
   };
   [ScreenName.MinaStakingSummary]: {
-    accountId: string;
+    accountId: AnyAccountId;
     validator: ValidatorInfo;
   };
   [ScreenName.MinaStakingSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.MinaStakingConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status?: TransactionStatus;
     appName?: string;
@@ -36,15 +36,15 @@ export type MinaStakingFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.MinaStakingValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
   [ScreenName.MinaStakingValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

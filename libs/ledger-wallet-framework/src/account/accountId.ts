@@ -1,6 +1,13 @@
 import invariant from "invariant";
 import { asDerivationMode } from "../derivation";
-import type { AccountIdParams } from "@ledgerhq/types-live";
+import type {
+  AccountId,
+  AccountIdParams,
+  AnyAccountId,
+  TokenAccountId,
+  TokenCurrencyId,
+  Xpub,
+} from "@ledgerhq/types-live";
 import type { TokenCurrency } from "../types";
 import { getCryptoAssetsStore } from "../cryptoAssetsStore";
 
@@ -9,7 +16,7 @@ function ensureNoColon(value: string, ctx: string): string {
   return value;
 }
 
-export function safeEncodeTokenId(tokenId: string): string {
+export function safeEncodeTokenId(tokenId: TokenCurrencyId): string {
   if (!tokenId) return "";
 
   const URIEncoded = encodeURIComponent(tokenId);
@@ -18,7 +25,7 @@ export function safeEncodeTokenId(tokenId: string): string {
   return dashUnderscoreSafe;
 }
 
-export function safeDecodeTokenId(encodedTokenId: string): string {
+export function safeDecodeTokenId(encodedTokenId: string): TokenCurrencyId {
   if (!encodedTokenId) return "";
 
   const dashUnderscoreUnsafe = encodedTokenId
@@ -29,13 +36,13 @@ export function safeDecodeTokenId(encodedTokenId: string): string {
   return decodedURIComponent;
 }
 
-export function safeEncodeXpubOrAddress(xpubOrAddress: string): string {
+export function safeEncodeXpubOrAddress(xpubOrAddress: Xpub): Xpub {
   if (!xpubOrAddress) return "";
 
   return xpubOrAddress.replace(/::/g, "~!colons!~");
 }
 
-export function safeDecodeXpubOrAddress(encodedXpubOrAddress: string): string {
+export function safeDecodeXpubOrAddress(encodedXpubOrAddress: Xpub): Xpub {
   if (!encodedXpubOrAddress) return "";
 
   return encodedXpubOrAddress.replace(/~!colons!~/g, "::");
@@ -48,7 +55,7 @@ export function encodeAccountId({
   xpubOrAddress,
   derivationMode,
   customData,
-}: AccountIdParams): string {
+}: AccountIdParams): AccountId {
   const base = `${ensureNoColon(type, "type")}:${ensureNoColon(version, "version")}:${ensureNoColon(
     currencyId,
     "currencyId",
@@ -60,13 +67,13 @@ export function encodeAccountId({
 
   return base;
 }
-export function encodeTokenAccountId(accountId: string, token: TokenCurrency): string {
+export function encodeTokenAccountId(accountId: AccountId, token: TokenCurrency): TokenAccountId {
   return accountId + "+" + safeEncodeTokenId(token.id);
 }
 
-export function decodeTokenAccountIdSync(id: string): {
-  accountId: string;
-  tokenId: string;
+export function decodeTokenAccountIdSync(id: AnyAccountId): {
+  accountId: AccountId;
+  tokenId: TokenCurrencyId;
 } {
   const [accountId, tokenId] = id.split("+");
   const decodedTokenId = safeDecodeTokenId(tokenId);
@@ -76,8 +83,8 @@ export function decodeTokenAccountIdSync(id: string): {
   };
 }
 
-export async function decodeTokenAccountId(id: string): Promise<{
-  accountId: string;
+export async function decodeTokenAccountId(id: AnyAccountId): Promise<{
+  accountId: AccountId;
   token: TokenCurrency | undefined;
 }> {
   const store = getCryptoAssetsStore();
@@ -101,7 +108,7 @@ export async function decodeTokenAccountId(id: string): Promise<{
   };
 }
 
-export function decodeAccountId(accountId: string): AccountIdParams {
+export function decodeAccountId(accountId: AnyAccountId): AccountIdParams {
   invariant(typeof accountId === "string", "accountId is not a string");
   const splitted = accountId.split(":");
   invariant(splitted.length >= 5, "invalid size for accountId");

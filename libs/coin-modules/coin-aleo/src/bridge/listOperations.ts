@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import type BigNumber from "bignumber.js";
 import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import type { ListOperationsOptions } from "@ledgerhq/coin-module-framework/api/types";
@@ -17,7 +18,7 @@ export async function listOperations({
 }: {
   currencyId: string;
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   options: ListOperationsOptions;
   config: AleoCoinConfig;
 }): Promise<{

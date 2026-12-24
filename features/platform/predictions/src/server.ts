@@ -1,3 +1,4 @@
+import type { LooseWalletApiAccountId } from "@domain/entity-account";
 import { customWrapper } from "@ledgerhq/wallet-api-server";
 import { z } from "zod";
 import type { PredictionsBindingAnswer } from "./binding";
@@ -84,7 +85,7 @@ export type PredictionsUiHooks = {
    * `accountId` is a Wallet API account id. Rejects with `UserRefusedOnDevice` when the prompt
    * closes unsigned. Once signed, the trading wallet setup shows until `binding.reportSetup`.
    */
-  "binding.sign": (accountId: string) => Promise<PredictionsBindingAnswer>;
+  "binding.sign": (accountId: LooseWalletApiAccountId) => Promise<PredictionsBindingAnswer>;
   /** Resolves once the user closes the setup, or right away when none is open. */
   "binding.reportSetup": (setup: PredictionsSetupOutcome) => Promise<void>;
   /**
@@ -93,7 +94,7 @@ export type PredictionsUiHooks = {
    * as placing until `order.report`.
    */
   "order.sign": (
-    accountId: string,
+    accountId: LooseWalletApiAccountId,
     typedData: PredictionsTypedData,
     display: PredictionsOrderDisplay,
   ) => Promise<PredictionsOrderAnswer>;

@@ -1,3 +1,4 @@
+import type { AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import type {
@@ -15,8 +16,8 @@ import { useAccountScreen } from "LLM/hooks/useAccountScreen";
 type ActionRoute = {
   name: string;
   params: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     neuronId: string;
     transaction: Transaction;
   };
@@ -29,7 +30,7 @@ type Navigation = {
   // screen with its own params and so cannot be widened to a string.
   popTo: (
     screen: ScreenName.InternetComputerNeuronList,
-    params: { accountId: string; parentId?: string },
+    params: { accountId: AnyAccountId; parentId?: AccountId },
   ) => void;
 };
 

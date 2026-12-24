@@ -1,4 +1,4 @@
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, WalletApiAccountId } from "@ledgerhq/types-live";
 
 import type { ResolvedQuotesInput } from "@domain/api-swap";
 
@@ -9,7 +9,7 @@ export type { ResolvedQuotesInput };
 
 function findAccountByWalletAccountId(
   accounts: AccountLike[],
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
 ): AccountLike | undefined {
   const accountId = getAccountIdFromWalletAccountId(walletAccountId);
   return accountId ? accounts.find(account => account.id === accountId) : undefined;

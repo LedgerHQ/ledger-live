@@ -1,6 +1,6 @@
 import { getParentAccount } from "@ledgerhq/live-common/account/index";
 import { getAccountIdFromWalletAccountId } from "@ledgerhq/live-common/wallet-api/converters";
-import { AccountLike, TokenAccount, SwapOperation } from "@ledgerhq/types-live";
+import { AccountLike, TokenAccount, SwapOperation, WalletApiAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { Dispatch } from "redux";
 import { updateAccountWithUpdater } from "~/actions/accounts";
@@ -8,9 +8,9 @@ import { convertToAtomicUnit } from "../utils";
 
 export type SwapProps = {
   provider: string;
-  fromAccountId: string;
-  fromParentAccountId?: string;
-  toAccountId: string;
+  fromAccountId: WalletApiAccountId;
+  fromParentAccountId?: WalletApiAccountId;
+  toAccountId: WalletApiAccountId;
   fromAmount: string;
   toAmount?: string;
   quoteId: string;

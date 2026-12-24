@@ -1,9 +1,13 @@
+import type { AnyAccountId, NonAccountString, WalletApiAccountId } from "@ledgerhq/types-live";
 import { TokenCurrency } from "@domain/entity-currency-token";
 import { ScreenName } from "~/const";
 
 export type EarnLiveAppNavigatorParamList = {
   [ScreenName.Earn]: {
-    accountId?: string;
+    accountId?: NonAccountString;
+    ledgerAccountId?: AnyAccountId;
+    walletAccountId?: WalletApiAccountId;
+    parentAccountId?: WalletApiAccountId;
     action?:
       | "get-funds"
       | "stake"

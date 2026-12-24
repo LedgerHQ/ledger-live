@@ -4,13 +4,13 @@ import type {
   Transaction,
   TransactionStatus,
 } from "@ledgerhq/live-common/families/near/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 
 export type NearUnstakingFlowParamList = {
   [ScreenName.NearUnstakingAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     stakingPosition: NearMappedStakingPosition;
     transaction: Transaction;
     value?: BigNumber;
@@ -21,15 +21,15 @@ export type NearUnstakingFlowParamList = {
     status?: TransactionStatus;
   };
   [ScreenName.NearUnstakingSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.NearUnstakingConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -40,11 +40,11 @@ export type NearUnstakingFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.NearUnstakingValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     error: Error;
   };
   [ScreenName.NearUnstakingValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     result: Operation;
   };
 };

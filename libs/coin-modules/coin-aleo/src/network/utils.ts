@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
@@ -779,7 +780,7 @@ export const patchPublicOperations = async ({
   publicOperations: AleoOperation[];
   privateRecords: AleoPrivateRecord[];
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   viewKey: string;
 }): Promise<AleoOperation[]> => {
   const patchedOperations: AleoOperation[] = [];

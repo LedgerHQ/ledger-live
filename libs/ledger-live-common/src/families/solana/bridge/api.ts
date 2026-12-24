@@ -11,6 +11,8 @@ import type {
   OperationType,
   StakingDelegation,
   StakingUnbonding,
+  TokenCurrencyId,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
@@ -138,9 +140,9 @@ async function buildTokenAccountShapes(currency: CryptoCurrency, address: string
  */
 function tokenIdOfSubAccount(
   account: Account,
-  subAccountId: string,
+  subAccountId: AnyAccountId,
   assetReference: string | undefined,
-): string | undefined {
+): TokenCurrencyId | undefined {
   const token =
     account.subAccounts?.find(sub => sub.id === subAccountId)?.token ??
     account.subAccounts?.find(sub => sub.token?.contractAddress === assetReference)?.token;
@@ -184,7 +186,7 @@ export function getDeviceSignOptions(
     raw,
   } = transaction as {
     templateId?: string;
-    subAccountId?: string;
+    subAccountId?: AnyAccountId;
     recipientTokenAccount?: string;
     recipientWalletAddress?: string;
     userInputType?: string;

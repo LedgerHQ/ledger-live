@@ -1,0 +1,54 @@
+---
+"ledger-live-desktop": minor
+"live-mobile": minor
+"@ledgerhq/wallet-cli": minor
+"@ledgerhq/web-tools": minor
+"@domain/api-currency-token": minor
+"@domain/entity-account": minor
+"@domain/entity-account-descriptor": minor
+"@domain/entity-account-name": minor
+"@features/flow-account-analytics": minor
+"@features/flow-account-detail-settings": minor
+"@features/flow-receive": minor
+"@features/flow-stake-position": minor
+"@features/platform-account-analytics": minor
+"@features/platform-account-source-coin-module": minor
+"@features/platform-account-source-portfolio": minor
+"@features/platform-coin-observability": minor
+"@features/platform-contacts": minor
+"@features/platform-predictions": minor
+"@features/platform-wallet-api-operation-details": minor
+"@ledgerhq/asset-aggregation": minor
+"@ledgerhq/coin-modules-monitoring": minor
+"@ledgerhq/coin-aleo": minor
+"@ledgerhq/coin-algorand": minor
+"@ledgerhq/coin-aptos": minor
+"@ledgerhq/coin-bitcoin": minor
+"@ledgerhq/coin-canton": minor
+"@ledgerhq/coin-cardano": minor
+"@ledgerhq/coin-celo": minor
+"@ledgerhq/coin-concordium": minor
+"@ledgerhq/coin-cosmos": minor
+"@ledgerhq/coin-filecoin": minor
+"@ledgerhq/coin-hedera": minor
+"@ledgerhq/coin-internet_computer": minor
+"@ledgerhq/coin-kaspa": minor
+"@ledgerhq/coin-mina": minor
+"@ledgerhq/coin-module-boilerplate": minor
+"@ledgerhq/coin-multiversx": minor
+"@ledgerhq/coin-near": minor
+"@ledgerhq/coin-polkadot": minor
+"@ledgerhq/coin-stacks": minor
+"@ledgerhq/coin-sui": minor
+"@ledgerhq/coin-ton": minor
+"@ledgerhq/coin-vechain": minor
+"@ledgerhq/coin-zcash": minor
+"@ledgerhq/live-common": minor
+"@ledgerhq/ledger-wallet-framework": minor
+"@ledgerhq/live-wallet": minor
+"@ledgerhq/types-live": minor
+"@ledgerhq/wallet-pnl": minor
+"@shared/schema-primitives": minor
+---
+
+Add a harness around our string types

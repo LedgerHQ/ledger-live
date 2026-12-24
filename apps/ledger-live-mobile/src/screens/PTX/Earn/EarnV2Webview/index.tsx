@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { TrackScreen } from "@shared/analytics-react";
 import { isMinEarnUiVersion } from "@ledgerhq/live-common/domain/isMinEarnUiVersion";
 import { useFeature, useWalletFeaturesConfig } from "@features/platform-feature-flags";
@@ -27,7 +28,7 @@ type WebViewScrollHandler = NonNullable<ComponentProps<typeof WebView>["onScroll
 
 type Props = {
   manifest?: LiveAppManifest;
-  inputs?: Record<string, string | undefined>;
+  inputs?: Record<string, NonAccountString | undefined>;
   isLwm40Enabled?: boolean;
   hideMainNavigator?: boolean;
   appManifestNotFoundError: Error;

@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import type { ComponentProps } from "react";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { DiscoverDB, WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
@@ -9,7 +10,7 @@ export type WebviewProps = {
   currentAccountHistDb?: DiscoverDB["currentAccountHist"];
   setCurrentAccountHistDb?: SetCurrentAccountHistDb;
   currentAccountHistDbLoaded?: boolean;
-  inputs?: Record<string, string | undefined>;
+  inputs?: Record<string, NonAccountString | undefined>;
   onStateChange?: (webviewState: WebviewState) => void;
   allowsBackForwardNavigationGestures?: boolean;
   hideKeyboardAccessoryView?: boolean;

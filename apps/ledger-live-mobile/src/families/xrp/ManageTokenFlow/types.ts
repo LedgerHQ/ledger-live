@@ -1,15 +1,16 @@
+import type { AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type TokenAccountParams = {
-  accountId: string;
-  parentId: string;
+  accountId: AnyAccountId;
+  parentId: AccountId;
 };
 
 // The limit is a base-units string: route params must stay serializable, a BigNumber is not
 type BalanceLimit = Readonly<{ limit: string }>;
 
 export type XrpManageTokenFlowParamList = {
-  [ScreenName.XrpManageTokenList]: { accountId: string };
+  [ScreenName.XrpManageTokenList]: { accountId: AnyAccountId };
   [ScreenName.XrpManageTokenSettings]: TokenAccountParams & {
     balanceLimit?: BalanceLimit;
   };

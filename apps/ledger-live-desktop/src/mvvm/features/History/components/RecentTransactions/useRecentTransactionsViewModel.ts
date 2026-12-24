@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { useCallback, useMemo } from "react";
 import { useNavigate } from "react-router";
 import { useSelector } from "LLD/hooks/redux";
@@ -17,7 +18,7 @@ import type { HistoryTable, OperationRow } from "../../types";
 const RECENT_TRANSACTIONS_COUNT = 3;
 
 export type RecentTransactionsParams = Readonly<{
-  accountIds: readonly string[];
+  accountIds: readonly AnyAccountId[];
   trackingPage: string;
   trackingCurrencyId?: string;
   backPath: string;

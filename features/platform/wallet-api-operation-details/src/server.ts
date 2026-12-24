@@ -1,3 +1,4 @@
+import type { LooseWalletApiAccountId } from "@domain/entity-account";
 import { customWrapper } from "@ledgerhq/wallet-api-server";
 import { z } from "zod";
 
@@ -8,7 +9,10 @@ const openOperationDetailsSchema = z.object({
 });
 
 /** `walletAccountId` is a Wallet API account id, not a Ledger Wallet account id. */
-export type OperationDetailsRequest = { walletAccountId: string; transactionHash: string };
+export type OperationDetailsRequest = {
+  walletAccountId: LooseWalletApiAccountId;
+  transactionHash: string;
+};
 
 export type OperationDetailsUiHooks = {
   /**

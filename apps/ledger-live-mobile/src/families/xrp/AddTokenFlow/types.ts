@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import { ScreenName } from "~/const";
 
@@ -6,16 +7,16 @@ type BalanceLimit = Readonly<{ limit: string }>;
 
 export type XrpAddTokenFlowParamList = {
   [ScreenName.XrpAddTokenReview]: {
-    accountId: string;
+    accountId: AnyAccountId;
     token: TokenCurrency;
     balanceLimit?: BalanceLimit;
   };
   [ScreenName.XrpAddTokenBalanceLimit]: {
-    accountId: string;
+    accountId: AnyAccountId;
     token: TokenCurrency;
     balanceLimit: BalanceLimit;
   };
   [ScreenName.XrpAddTokenConfirmation]: {
-    accountId: string;
+    accountId: AnyAccountId;
   };
 };

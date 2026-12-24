@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { NavigatorName, ScreenName } from "~/const";
@@ -94,7 +95,7 @@ export const accountsByKey = {
   }),
 };
 
-export const createOperation = (accountId: string, type: string) => ({
+export const createOperation = (accountId: AnyAccountId, type: string) => ({
   id: `${accountId}-${type.toLowerCase()}-operation`,
   hash: `${type.toLowerCase()}-operation-hash`,
   type,

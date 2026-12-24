@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AccountId } from "@ledgerhq/types-live";
 import { getMainAccount } from "../../../account/index";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
@@ -66,7 +66,7 @@ export type UseSponsoredSendSessionParams = Readonly<{
   parentAccount: Account | null | undefined;
   transaction: Transaction | null | undefined;
   /** Files an optimistic op on the main account: the app owns the account store. */
-  reservePendingOperation: (mainAccountId: string, operation: Operation) => void;
+  reservePendingOperation: (mainAccountId: AccountId, operation: Operation) => void;
 }>;
 
 export type SponsoredSendSession = Readonly<{

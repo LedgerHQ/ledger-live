@@ -1,7 +1,7 @@
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { GetAccountShape, mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
-import { Operation } from "@ledgerhq/types-live";
+import { Operation, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { type BoilerplateContext, DEFAULT_MAX_TX_QUERY, DEFAULT_MIN_RESERVE } from "../config";
 import { getTransactions } from "../network/indexer";
@@ -10,7 +10,7 @@ import { getAccountInfo, getBlockHeight } from "../network/node";
 import { BoilerplateOperation } from "../network/types";
 
 const operationAdapter =
-  (accountId: string, address: string) =>
+  (accountId: AccountId, address: string) =>
   ({
     meta: { delivered_amount },
     tx: { Fee, hash, inLedger, Account, Destination, Sequence },
@@ -49,7 +49,7 @@ const operationAdapter =
 
 const filterOperations = (
   transactions: BoilerplateOperation[],
-  accountId: string,
+  accountId: AccountId,
   address: string,
 ) => {
   return transactions
