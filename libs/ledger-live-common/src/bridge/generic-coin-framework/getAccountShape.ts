@@ -81,6 +81,7 @@ import { isListedAccountModuleCurrency } from "./account-module/config";
 import { storedModuleDataOf } from "./account-module/host";
 import { toCoreOperation, toLiveOperation } from "./account-module/operations";
 import { moduleOperationIdOf, withSourceType } from "./account-module/legacyHistory";
+import { accountUUIDOf } from "./account-module/lock";
 import { readAccountModule } from "./account-module/read";
 
 function isInternalLiveOp(operation: OperationCommon): boolean {
@@ -1278,6 +1279,16 @@ export function genericGetAccountShape(network: string, kind: string): GetAccoun
     const { maxOperations, pageSize } = resolveOperationHistoryBound(currency.id, network);
     const moduleReadPromise = viaModule
       ? readAccountModule({
+          accountUUID: accountUUIDOf(
+            initialAccount ?? {
+              id: accountId,
+              derivationMode,
+              index: info.index,
+              xpub: rest?.publicKey || address,
+              currency,
+              freshAddress: address,
+            },
+          ),
           currency,
           kind,
           bridgeApi,

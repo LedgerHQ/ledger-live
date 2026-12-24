@@ -24485,6 +24485,9 @@ importers:
       '@features/platform-aggregated-assets':
         specifier: workspace:*
         version: link:../../features/platform/aggregated-assets
+      '@features/platform-coin-modules':
+        specifier: workspace:^
+        version: link:../../features/platform/coin-modules
       '@features/platform-coin-observability':
         specifier: workspace:^
         version: link:../../features/platform/coin-observability

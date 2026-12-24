@@ -47,6 +47,8 @@ export const DEFAULT_METHOD_TIERS: MethodTiers = {
   lastBlock: "sync",
   getBalance: "sync",
   listOperations: "sync",
+  listPendingOperations: "sync",
+  getOperation: "sync",
   getAccountInfo: "sync",
   getNextSequence: "sync",
   getBlock: "sync",

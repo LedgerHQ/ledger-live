@@ -13,6 +13,7 @@ import type { OperationCommon } from "../types";
 import { cleanedOperation } from "../utils";
 import { accountPathOf, storedModuleDataOf } from "./host";
 import { moduleOperationIdOf } from "./legacyHistory";
+import { accountUUIDOf } from "./lock";
 import { toLiveOperation } from "./operations";
 import { readUtxoAccountModule } from "./read";
 
@@ -33,6 +34,16 @@ export function utxoGetAccountShape(network: string, xpub: Xpub): GetAccountShap
     const { maxOperations } = resolveOperationHistoryBound(currency.id, network);
     const cacheWasCleared = !initialAccount?.blockHeight;
     const read = await readUtxoAccountModule({
+      accountUUID: accountUUIDOf(
+        initialAccount ?? {
+          id: accountId,
+          derivationMode,
+          index,
+          xpub,
+          currency,
+          freshAddress: "",
+        },
+      ),
       currency,
       descriptor: {
         network: currency.id,

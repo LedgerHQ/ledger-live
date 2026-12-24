@@ -20,12 +20,15 @@ import {
   type HoldingsAccountModuleApi,
   type HoldingsCoinModuleApi,
 } from "@ledgerhq/account-module-holdings";
+import type { CoinModuleApi } from "@ledgerhq/coin-module-framework/api/types";
+import type { CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import type { BridgeApi } from "@ledgerhq/ledger-wallet-framework/api/types";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { Account, AccountModuleRecord, Xpub } from "@ledgerhq/types-live";
 import bs58 from "bs58";
 import { loadUtxoCoinModuleForFamily } from "../../../coin-modules/registry";
 import { getCoinModuleApi } from "../api";
+import { withMetrics } from "../api/metrics";
 import { a4OptionsOf } from "./a4";
 import {
   isHistoryOfModule,
@@ -82,6 +85,16 @@ export function isUtxoAccount(currency: CryptoCurrency, xpub: Xpub | undefined):
 
 export const accountPathOf = (addressPath: string) => addressPath.split("/").slice(0, 3).join("/");
 
+function withUtxoMetrics(
+  coinModule: HoldingsCoinModuleApi,
+  { id: network, family }: CryptoCurrency,
+): HoldingsCoinModuleApi {
+  return withMetrics(coinModule as unknown as CoinModuleApi<CurrencyConfig>, {
+    network,
+    family,
+  }) as unknown as HoldingsCoinModuleApi;
+}
+
 const utxoModulesByCoinModule = new WeakMap<
   HoldingsCoinModuleApi,
   Map<string, HoldingsAccountModuleApi>
@@ -100,7 +113,7 @@ export async function getUtxoAccountModule(
   let module = modulesByCurrency.get(currency.id);
   if (!module) {
     const a4 = a4OptionsOf(currency.id);
-    module = createHoldingsAccountModule(coinModule, a4 ? { a4 } : {});
+    module = createHoldingsAccountModule(withUtxoMetrics(coinModule, currency), a4 ? { a4 } : {});
     modulesByCurrency.set(currency.id, module);
   }
   return module;
