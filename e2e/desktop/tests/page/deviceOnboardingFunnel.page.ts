@@ -1,6 +1,5 @@
 import { expect } from "@playwright/test";
 import {
-  quitConfirmationTestIds,
   recoverNewSeedTestIds,
   recoverRestoreTestIds,
   setupTestIds,
@@ -39,18 +38,8 @@ export class DeviceOnboardingFunnelPage extends AppPage {
   private readonly skipSyncConfirm = this.page.getByTestId(
     "device-onboarding-skip-ledger-sync-confirm",
   );
-  private readonly skipSyncGoBack = this.page.getByTestId(
-    "device-onboarding-skip-ledger-sync-go-back",
-  );
-  private readonly successScreen = this.page.getByTestId(unseededSuccessKaraokeTestIds.screen);
   private readonly successAction = this.page.getByTestId(unseededSuccessKaraokeTestIds.action);
-  private readonly quitConfirmation = this.page.getByTestId(quitConfirmationTestIds.sheet);
-  private readonly quitContinue = this.page.getByTestId(quitConfirmationTestIds.continue);
-  private readonly quitLeave = this.page.getByTestId(quitConfirmationTestIds.leave);
   private readonly counterfeitDialog = this.page.getByTestId("counterfeit-warning-dialog");
-  private readonly counterfeitContinue = this.page.getByTestId(
-    "counterfeit-warning-continue-button",
-  );
 
   @step("Open the funnel from a fresh install")
   async startFromFreshInstall() {
@@ -82,7 +71,7 @@ export class DeviceOnboardingFunnelPage extends AppPage {
 
   @step("Acknowledge the counterfeit warning")
   async acknowledgeCounterfeitWarning() {
-    await this.counterfeitContinue.click();
+    await this.onboarding.continuePastCounterfeitWarning();
     await expect(this.counterfeitDialog).toBeHidden();
   }
 
@@ -126,9 +115,7 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     await this.expectSetupStage("setupChoice");
     await mockServer.moveToOnboardingStep("setupChoiceRestore");
     await this.expectSetupStage("restore");
-    await mockServer.moveToOnboardingStep("restoreSeed");
-    await this.expectSetupStageDescription("restore", "recoveryPhrase");
-    await mockServer.moveToOnboardingStep("ready", true);
+    await this.enterRecoveryPhrase(mockServer);
   }
 
   @step("Close the Recover restore screen, then restore from a Secret Recovery Phrase")
@@ -139,6 +126,10 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     await this.expectRecoverRestore();
     await this.closeRecoverRestore();
     await this.expectSetupStage("restore");
+    await this.enterRecoveryPhrase(mockServer);
+  }
+
+  private async enterRecoveryPhrase(mockServer: MockServerDevicePage) {
     await mockServer.moveToOnboardingStep("restoreSeed");
     await this.expectSetupStageDescription("restore", "recoveryPhrase");
     await mockServer.moveToOnboardingStep("ready", true);
@@ -192,42 +183,14 @@ export class DeviceOnboardingFunnelPage extends AppPage {
     await this.skipSyncConfirm.click();
   }
 
-  @step("Go back from the Ledger Sync skip dialog")
-  async goBackFromSkipLedgerSync() {
-    await this.skipSyncGoBack.click();
-    await expect(this.skipSyncDialog).toBeHidden();
-  }
-
   @step("Close the Ledger Sync offer")
   async closeLedgerSyncOffer() {
     await this.syncOfferQuit.click();
-  }
-
-  @step("Expect the success screen")
-  async expectSuccess() {
-    await expect(this.successScreen).toBeVisible({ timeout: TIMEOUT.xlarge });
   }
 
   @step("Explore now from the success screen")
   async exploreNow() {
     await expect(this.successAction).toBeVisible({ timeout: TIMEOUT.xlarge });
     await this.successAction.click();
-  }
-
-  @step("Expect the quit confirmation for $0")
-  async expectQuitConfirmation(stepName: string) {
-    await expect(this.quitConfirmation).toBeVisible();
-    await expect(this.quitConfirmation).toContainText(stepName);
-  }
-
-  @step("Continue the setup from the quit confirmation")
-  async continueFromQuitConfirmation() {
-    await this.quitContinue.click();
-    await expect(this.quitConfirmation).toBeHidden();
-  }
-
-  @step("Leave without saving from the quit confirmation")
-  async leaveFromQuitConfirmation() {
-    await this.quitLeave.click();
   }
 }

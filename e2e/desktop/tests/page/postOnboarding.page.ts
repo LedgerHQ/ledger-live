@@ -68,6 +68,11 @@ export class PostOnboardingPage extends AppPage {
     await expect(row).toHaveAttribute("data-post-onboarding-action-completed", "false");
   }
 
+  @step("Expect post-onboarding action $0 to be not listed")
+  async expectActionNotListed(actionId: string) {
+    await expect(this.actionRow(actionId)).toHaveCount(0);
+  }
+
   /** Only a pending row takes a click, so its state stays a hard check before `clickAction`. */
   @step("Expect post-onboarding action $0 to be pending")
   async expectActionPending(actionId: string) {
