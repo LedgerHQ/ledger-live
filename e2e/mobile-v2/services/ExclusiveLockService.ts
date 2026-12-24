@@ -89,14 +89,11 @@ export class ExclusiveLockService {
       );
     }
     const othersQueued = launcherQueues()?.some(queue => queue.length > 0) ?? false;
+    const isRetry = history.testRuns > 0 || history.lastRunFailed;
     const plan: LockAttemptPlan = {
       keys: history.keys,
       canRequeue,
-      mayDefer:
-        canRequeue &&
-        othersQueued &&
-        !history.lastRunFailed &&
-        history.deferrals < LOCK_DEFERRAL_PASSES,
+      mayDefer: canRequeue && othersQueued && !isRetry && history.deferrals < LOCK_DEFERRAL_PASSES,
       testRuns: history.testRuns,
     };
     caps["custom:exclusiveLock"] = plan;
