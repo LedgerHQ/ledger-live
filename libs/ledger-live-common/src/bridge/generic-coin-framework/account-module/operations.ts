@@ -2,7 +2,7 @@ import type { AccountOperation } from "@ledgerhq/account-module-framework";
 import type { Operation as CoreOperation } from "@ledgerhq/coin-module-framework/api/types";
 import type { AccountId, Operation, OperationExtra, OperationExtraRaw } from "@ledgerhq/types-live";
 import { adaptCoreOperationToLiveOperation } from "../utils";
-import { moduleOperationRef } from "./legacyHistory";
+import { moduleOperationRef, spentOutpointsOf } from "./legacyHistory";
 
 export function isInBlock(op: AccountOperation): boolean {
   return op.block !== null && op.optimistic !== true;
@@ -38,10 +38,12 @@ export function toLiveOperation(
   reviveFamilyExtra?: (extraRaw: OperationExtraRaw) => OperationExtra,
 ): Operation {
   const row = adaptCoreOperationToLiveOperation(accountId, toCoreOperation(op), reviveFamilyExtra);
+  const inputs = spentOutpointsOf(op.details);
   return {
     ...row,
     extra: {
       ...(row.extra as Record<string, unknown>),
+      ...(inputs ? { inputs } : {}),
       accountModule: moduleOperationRef(op, address, row.type),
     },
   };

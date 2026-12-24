@@ -21,6 +21,7 @@ import {
   loadSignerForFamily,
   loadStakeDepositEstimateForFamily,
   loadBridgeExtensionsForFamily,
+  loadUtxoCoinModuleForFamily,
 } from "./registry";
 import type { CoinModuleLoader, FamilySetup, MockAccountModule, TransactionModule } from "./types";
 
@@ -210,6 +211,20 @@ describe("loadBridgeExtensionsForFamily", () => {
   it("resolves to empty object when loader exists but loadBridgeExtensions is absent", async () => {
     registerCoinModules([makeLoader("__bare2__")]);
     await expect(loadBridgeExtensionsForFamily("__bare2__")).resolves.toEqual({});
+  });
+});
+
+describe("loadUtxoCoinModuleForFamily", () => {
+  it("resolves to the UTXO coin module of a family that has one", async () => {
+    const coinModule = {} as never;
+    registerCoinModules([
+      makeLoader("__utxo__", { loadUtxoCoinModule: () => Promise.resolve(coinModule) }),
+    ]);
+    await expect(loadUtxoCoinModuleForFamily("__utxo__")).resolves.toBe(coinModule);
+  });
+  it("returns undefined for a family without one", () => {
+    registerCoinModules([makeLoader("__no-utxo__")]);
+    expect(loadUtxoCoinModuleForFamily("__no-utxo__")).toBeUndefined();
   });
 });
 

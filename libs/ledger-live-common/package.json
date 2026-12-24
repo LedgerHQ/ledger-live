@@ -153,6 +153,7 @@
     "@features/platform-wallet-api-signature-cancel": "workspace:^",
     "@ledgerhq/account-module-base": "catalog:",
     "@ledgerhq/account-module-framework": "catalog:",
+    "@ledgerhq/account-module-holdings": "catalog:",
     "@ledgerhq/asset-aggregation": "workspace:^",
     "@ledgerhq/coin-aleo": "workspace:^",
     "@ledgerhq/coin-algorand": "workspace:^",

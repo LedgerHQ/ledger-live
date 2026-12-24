@@ -1,7 +1,9 @@
 import {
   compareNewestFirst,
   type AccountDescriptor,
+  type AccountModuleApi,
   type AccountOperation,
+  type DerivedAddress,
 } from "@ledgerhq/account-module-framework";
 import type { Balance } from "@ledgerhq/coin-module-framework/api/types";
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
@@ -15,6 +17,8 @@ import {
   createAccountData,
   exportModuleState,
   getAccountModule,
+  getUtxoAccountModule,
+  type ModuleAccountData,
   type ModuleBridgeOptions,
   type StoredModuleData,
 } from "./host";
@@ -46,23 +50,18 @@ async function asSyncError(error: Error, currency: CryptoCurrency): Promise<Erro
   return new UnexpectedGetBalanceError("", cause);
 }
 
-export async function readAccountModule({
-  currency,
-  kind,
-  bridgeApi,
-  descriptor,
-  stored,
-  maxOperations,
-}: {
+type ReadInput = {
   currency: CryptoCurrency;
-  kind: string;
-  bridgeApi: ModuleBridgeOptions;
   descriptor: AccountDescriptor;
   stored: StoredModuleData | undefined;
   maxOperations: number | undefined;
-}): Promise<AccountModuleSnapshot> {
-  const module = await getAccountModule(currency, kind, bridgeApi);
-  const data = createAccountData(descriptor, stored);
+};
+
+async function readModule(
+  module: Pick<AccountModuleApi<any>, "readBatch">,
+  data: ModuleAccountData,
+  { currency, stored, maxOperations }: ReadInput,
+): Promise<AccountModuleSnapshot> {
   const full = stored?.state === undefined;
   const read = await module.readBatch(
     buildContext(currency.id),
@@ -82,4 +81,26 @@ export async function readAccountModule({
     full,
     record: await exportModuleState(data),
   };
+}
+
+export async function readAccountModule({
+  kind,
+  bridgeApi,
+  ...input
+}: ReadInput & { kind: string; bridgeApi: ModuleBridgeOptions }): Promise<AccountModuleSnapshot> {
+  const module = await getAccountModule(input.currency, kind, bridgeApi);
+  return readModule(module, createAccountData(input.descriptor, input.stored), input);
+}
+
+export async function readUtxoAccountModule(
+  input: ReadInput,
+): Promise<AccountModuleSnapshot & { freshAddress: DerivedAddress }> {
+  const module = await getUtxoAccountModule(input.currency);
+  const data = createAccountData(input.descriptor, input.stored);
+  const snapshot = await readModule(module, data, input);
+  const { value: freshAddress } = await module.getFreshAddress(
+    buildContext(input.currency.id),
+    data as never,
+  );
+  return { ...snapshot, freshAddress };
 }

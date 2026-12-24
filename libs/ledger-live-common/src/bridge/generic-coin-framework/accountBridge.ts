@@ -20,6 +20,9 @@ import { postSync } from "./postSync";
 import { genericAccountBalances } from "./utils";
 import { genericValidateAddress } from "./validateAddress";
 import { getAccountRawAssignHooks } from "./accountRawAssign";
+import { isListedAccountModuleCurrency } from "./account-module/config";
+import { utxoGetAccountShape } from "./account-module/getUtxoAccountShape";
+import { isUtxoAccount } from "./account-module/host";
 import type { GenericTransaction, CoinFrameworkSigner } from "./types";
 
 export async function getCoinFrameworkAccountBridge(
@@ -36,9 +39,17 @@ export async function getCoinFrameworkAccountBridge(
     fromOperationExtraRaw,
     toOperationExtraRaw,
   } = await getAccountRawAssignHooks(network);
+  const getSingleAddressAccountShape = genericGetAccountShape(network, kind);
   return {
     sync: makeSync({
-      getAccountShape: genericGetAccountShape(network, kind),
+      getAccountShape: (info, syncConfig) => {
+        const xpub = info.initialAccount?.xpub;
+        const getAccountShape =
+          isListedAccountModuleCurrency(info.currency) && isUtxoAccount(info.currency, xpub)
+            ? utxoGetAccountShape(network, xpub)
+            : getSingleAddressAccountShape;
+        return getAccountShape(info, syncConfig);
+      },
       postSync,
       getAccountBalances: genericAccountBalances,
       // Defaults to `false`: the shape already returns the merged list. Left on, the outer

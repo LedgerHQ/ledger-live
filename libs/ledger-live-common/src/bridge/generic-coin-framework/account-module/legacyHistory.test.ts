@@ -141,6 +141,13 @@ describe("moduleHistoryOf", () => {
     expect(history[3].block).toBeNull();
   });
 
+  it("reads back the outpoints a UTXO operation spends", () => {
+    const op = moduleOp();
+    const extra = { ...(row(op).extra as object), inputs: ["0xh0-1"] };
+    const [read] = moduleHistoryOf(account({ operations: [row(op, { extra })] }), ADDRESS);
+    expect(read.details).toMatchObject({ inputs: ["0xh0-1"] });
+  });
+
   it("leaves out a row the module did not write", () => {
     const stored = account({ operations: [row(moduleOp(), { extra: {} })] });
     expect(moduleHistoryOf(stored, ADDRESS)).toEqual([]);
