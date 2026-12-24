@@ -1280,3 +1280,14 @@ export const postSync = (_initial: ZcashAccount, synced: ZcashAccount): ZcashAcc
   releaseRetiredReservations(synced.id, new Set(synced.operations.map(op => op.hash)));
   return reconcileConfirmedPendingOperations(synced);
 };
+
+export const makePostSync =
+  (isShieldedSendEnabled: () => boolean) =>
+  (initial: ZcashAccount, synced: ZcashAccount): ZcashAccount => {
+    const account = postSync(initial, synced);
+    if (isShieldedSendEnabled()) return account;
+    return {
+      ...account,
+      spendableBalance: getTransparentBalance(account.bitcoinResources?.utxos),
+    };
+  };
