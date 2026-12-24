@@ -103,6 +103,7 @@ export function SetupView({
         connection={connection}
         productName={productName}
         suspendSheets={suspendSheets}
+        onQuit={onAskLeave}
       />
       <UpdateOfferSheets {...updateOffer} />
     </Box>

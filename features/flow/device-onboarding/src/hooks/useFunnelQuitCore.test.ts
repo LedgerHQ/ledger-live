@@ -6,6 +6,7 @@ function makeInput(overrides: Partial<FunnelQuitCoreInput> = {}): FunnelQuitCore
     state: "checks.checksIdle",
     confirmsQuit: true,
     send: jest.fn(() => true),
+    leaveFirmwareReconnect: jest.fn(),
     closeFirmwareHandover: jest.fn(),
     onLeaveFinished: jest.fn(),
     onFallbackLeave: jest.fn(),
@@ -84,6 +85,31 @@ describe("useFunnelQuitCore", () => {
   });
 
   describe("confirmation dialog and leaveWithoutSaving", () => {
+    it("should stop a pending firmware reconnect only once on confirmed exit", () => {
+      const input = makeInput({ state: "awaitingSessionAfterFirmwareUpdate" });
+      const { result } = renderHook(() => useFunnelQuitCore(input));
+
+      act(() => result.current.requestQuit());
+      expect(input.leaveFirmwareReconnect).not.toHaveBeenCalled();
+      act(() => {
+        result.current.leaveWithoutSaving();
+        result.current.leaveWithoutSaving();
+      });
+      expect(input.leaveFirmwareReconnect).toHaveBeenCalledTimes(1);
+      expect(input.send).not.toHaveBeenCalled();
+    });
+
+    it("should quit normally if the device reconnects before the user confirms", () => {
+      const input = makeInput({ state: "awaitingSessionAfterFirmwareUpdate" });
+      const { result, rerender } = renderHook(useFunnelQuitCore, { initialProps: input });
+
+      act(() => result.current.requestQuit());
+      rerender({ ...input, state: "readingState" });
+      act(() => result.current.leaveWithoutSaving());
+      expect(input.send).toHaveBeenCalledWith({ type: "QUIT" });
+      expect(input.leaveFirmwareReconnect).not.toHaveBeenCalled();
+    });
+
     it("opens on requestQuit and closes on continueSetup", () => {
       const input = makeInput();
       const { result } = renderHook(() => useFunnelQuitCore(input));

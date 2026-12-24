@@ -1,7 +1,7 @@
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { Device } from "@ledgerhq/types-devices";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type AddAccountsNavigatorParamList = {
@@ -25,7 +25,7 @@ export type AddAccountsNavigatorParamList = {
   [ScreenName.EditAccountName]:
     | {
         account?: Account;
-        accountId?: string;
+        accountId?: AnyAccountId;
         accountName?: string;
         onAccountNameChange?: (name: string, changedAccount: Account) => void;
       }

@@ -1,4 +1,4 @@
-import { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
+import { Account, AccountLike, SignedOperation, WalletApiAccountId } from "@ledgerhq/types-live";
 import { getAccountIdFromWalletAccountId } from "../converters";
 import { getMainAccount, getParentAccount, makeEmptyTokenAccount } from "../../account/index";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
@@ -6,7 +6,7 @@ import { WalletAPIContext } from "./context";
 
 export async function broadcastTransactionLogic(
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
   signedOperation: SignedOperation,
   uiNavigation: (
     account: AccountLike,

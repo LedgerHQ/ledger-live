@@ -1,34 +1,34 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/cardano/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { StakePool } from "@ledgerhq/live-common/families/cardano/staking";
 import { ScreenName } from "~/const";
 
 export type CardanoDelegationFlowParamList = {
   [ScreenName.CardanoDelegationStarted]: {
-    accountId: string;
+    accountId: AnyAccountId;
   };
   [ScreenName.CardanoDelegationSummary]: {
-    accountId: string;
+    accountId: AnyAccountId;
     pool?: StakePool;
     transaction?: Transaction;
     skipStartedStep?: boolean;
   };
   [ScreenName.CardanoDelegationPoolSelect]: {
-    accountId: string;
+    accountId: AnyAccountId;
     pool?: StakePool;
     transaction?: Transaction;
   };
   [ScreenName.CardanoDelegationSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.CardanoDelegationConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -39,13 +39,13 @@ export type CardanoDelegationFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CardanoDelegationValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
   [ScreenName.CardanoDelegationValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

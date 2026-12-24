@@ -1,4 +1,4 @@
-import { Account, AccountLike, AnyMessage } from "@ledgerhq/types-live";
+import { Account, AccountLike, AnyMessage, WalletApiAccountId } from "@ledgerhq/types-live";
 import { getWalletAccount } from "@ledgerhq/coin-bitcoin/getWalletAccount";
 import { getAccountIdFromWalletAccountId } from "../converters";
 import { isAccount } from "../../account/index";
@@ -31,7 +31,7 @@ function getMessageSignPath(account: Account, path: string): string | undefined 
 
 export async function signMessageLogic(
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
   message: string,
   uiNavigation: (account: AccountLike, message: AnyMessage) => Promise<Buffer>,
   path?: string,

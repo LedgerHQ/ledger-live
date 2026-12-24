@@ -1,6 +1,6 @@
 import { getEnv } from "@shared/env";
 import { getParentAccount } from "@ledgerhq/ledger-wallet-framework/account/index";
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { AccountLike, WalletApiAccountId } from "@ledgerhq/types-live";
 
 import { fetchAndMergeProviderData } from "../../../exchange/providers/swap";
 import { getAccountIdFromWalletAccountId, getWalletApiIdFromAccountId } from "../../converters";
@@ -77,7 +77,10 @@ export type GetQuotesContext = {
   onFeeEstimationFailed?: (error: unknown) => void;
 };
 
-function getParentCurrencyId(accounts: AccountLike[], walletAccountId: string): string | undefined {
+function getParentCurrencyId(
+  accounts: AccountLike[],
+  walletAccountId: WalletApiAccountId,
+): string | undefined {
   const accountId = getAccountIdFromWalletAccountId(walletAccountId);
   const account =
     (accountId ? accounts.find(acc => acc.id === accountId) : undefined) ??

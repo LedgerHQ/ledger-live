@@ -5,7 +5,7 @@ import { useSelector } from "LLD/hooks/redux";
 import { useCountervaluesCache } from "@features/platform-market-countervalues";
 import { useBridgeSync, useBridgeSyncState } from "@ledgerhq/live-common/bridge/react/index";
 import { accountsOpToCSV } from "@ledgerhq/live-common/csvExport";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AccountId } from "@ledgerhq/types-live";
 import logger from "~/renderer/logger";
 import { counterValueCurrencySelector } from "~/renderer/reducers/settings";
 import { walletSelector } from "~/renderer/reducers/wallet";
@@ -28,7 +28,7 @@ export function useOperationsCsvExporter() {
   const syncState = useBridgeSyncState();
 
   const syncAccounts = useCallback(
-    (accountIds: readonly string[]) => {
+    (accountIds: readonly AccountId[]) => {
       sync({
         type: "SYNC_SOME_ACCOUNTS",
         accountIds: [...accountIds],

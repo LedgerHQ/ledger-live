@@ -9,7 +9,7 @@ import { TransactionStatus } from "@ledgerhq/live-e2e-shared/enum/TransactionSta
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { declareBroadcastAccounts } from "@e2e/helpers/exclusiveLock";
 import invariant from "invariant";
-import { FF_DISABLE_NEW_SEND_FLOW } from "@e2e/utils/featureFlagUtils";
+import { FF_DISABLE_NEW_SEND_FLOW, FF_LEDGER_SYNC_DISABLED } from "@e2e/utils/featureFlagUtils";
 import { describeIfNanoSSupports } from "@e2e/helpers/commonHelpers";
 import type { RunSendTestBaseOptions } from "@e2e/specs/send/send";
 
@@ -168,7 +168,7 @@ export function runAddSubAccountTest(testConfig: {
     beforeAll(async () => {
       await app.init({
         speculosApp: asset.currency.speculosApp,
-        featureFlags: FF_DISABLE_NEW_SEND_FLOW,
+        featureFlags: { ...FF_DISABLE_NEW_SEND_FLOW, ...FF_LEDGER_SYNC_DISABLED },
       });
       await app.mainNavigation.waitForWallet40Ready();
     });
@@ -180,7 +180,6 @@ export function runAddSubAccountTest(testConfig: {
     tags.forEach(tag => $Tag(tag));
     it(`[${asset.currency.testLabel}] - Add sub-account - without parent`, async () => {
       await app.portfolio.addAccount();
-      await app.addAccount.importWithYourLedger();
       await app.modularDrawer.selectCurrency(asset.currency);
       if (networks) {
         await app.modularDrawer.validateNetworksScreen(networks);

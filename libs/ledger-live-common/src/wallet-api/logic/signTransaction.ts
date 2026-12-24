@@ -1,4 +1,10 @@
-import { Account, AccountBridge, AccountLike, SignedOperation } from "@ledgerhq/types-live";
+import {
+  Account,
+  AccountBridge,
+  AccountLike,
+  SignedOperation,
+  WalletApiAccountId,
+} from "@ledgerhq/types-live";
 import {
   getWalletAPITransactionSignFlowInfos,
   getAccountIdFromWalletAccountId,
@@ -18,7 +24,7 @@ import { withLiveAppContext } from "../blindSigningContext";
 
 export async function signTransactionLogic(
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
   transaction: WalletAPITransaction,
   uiNavigation: (
     account: AccountLike,

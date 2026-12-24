@@ -1,3 +1,4 @@
+import { step } from "@wdio/allure-reporter";
 import {
   activateContractData,
   goToSettings,
@@ -26,7 +27,9 @@ export class SpeculosPage {
   }
 
   async signSendTransaction(tx: TransactionType) {
-    await signSendTransaction(tx);
+    await step(`Sign Send Transaction on Speculos ${tx.amount}`, async () => {
+      await signSendTransaction(tx);
+    });
   }
 
   async signDelegationTransaction(delegation: DelegateType) {

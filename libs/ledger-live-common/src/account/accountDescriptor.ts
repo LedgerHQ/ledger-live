@@ -4,7 +4,7 @@ import { AccountDescriptorSchema, type AccountDescriptor } from "@domain/entity-
 import type { AccountContext } from "@domain/entity-account-context";
 import type { CompositeAccountKey } from "../coin-modules/types";
 import { CryptoCurrencyIdSchema } from "@domain/entity-currency-crypto";
-import type { Account, DerivationMode } from "@ledgerhq/types-live";
+import type { Account, DerivationMode, AnyAccountId, Xpub } from "@ledgerhq/types-live";
 import {
   asDerivationMode,
   derivationModeSupportsIndex,
@@ -55,7 +55,7 @@ export type LegacyAccountFields = {
   currencyId: string;
   derivationMode: DerivationMode;
   index: number;
-  xpub?: string;
+  xpub?: Xpub;
   freshAddress?: string;
   /** The last field of the legacy id: the account context a family keeps there (Aleo: the view key). */
   customData?: string;
@@ -84,7 +84,7 @@ export class InvalidAccountKeyError extends Error {
 
 const HEX_PUBLIC_KEY = /^([0-9a-f]{2})+$/i;
 
-function assertPublicKey(key: string, currencyId: string): void {
+function assertPublicKey(key: Xpub, currencyId: string): void {
   if (!HEX_PUBLIC_KEY.test(key)) {
     throw new InvalidAccountKeyError(`${currencyId} accounts are keyed on a hex public key`);
   }
@@ -111,7 +111,7 @@ export class UnsupportedAddressFromKeyError extends Error {
 }
 
 /** The address an account is read at: its key, or the address its family computes from its public key. */
-export async function addressFromKey(currencyId: string, key: string): Promise<Address> {
+export async function addressFromKey(currencyId: string, key: Xpub): Promise<Address> {
   const family = getCryptoCurrencyById(currencyId).family;
   const compositeKey = getCompositeAccountKey(family);
   if (compositeKey)
@@ -139,7 +139,7 @@ export function keyIsReceiveAddress({ type, network }: AccountDescriptor): boole
 
 function compositeKeyParts(
   compositeKey: CompositeAccountKey,
-  key: string,
+  key: Xpub,
   currencyId: string,
 ): { freshAddress: string; seedIdentifier: string } {
   const parts = compositeKey.partsOf(key);
@@ -307,7 +307,7 @@ const REDACTED = "[redacted]";
 const LEGACY_ID_FIELDS = 5;
 
 /** The legacy account id with its custom data hidden (Aleo: the view key), for display only. */
-export function redactAccountId(accountId: string): string {
+export function redactAccountId(accountId: AnyAccountId): string {
   const fields = accountId.split(":");
   if (fields.length <= LEGACY_ID_FIELDS) return accountId;
   // Custom data may hold an unescaped "+": a token suffix after it cannot be told apart, so it goes too.

@@ -21,6 +21,7 @@ export type UnseededFunnelInput = {
   liveMachineState: string | null;
   restoreDismissal: RestoreDismissal;
   onboardedOnEntry: boolean | null;
+  resumingSetupChecks?: boolean;
   /** The Nano holds its OS update until it is seeded, so it shows the OS check as its last step. */
   updateAfterSetup?: boolean;
   /** The device is seeded: a check now is the OS check held back until setup. */
@@ -72,6 +73,7 @@ export function useUnseededFunnelViewModel(input: UnseededFunnelInput): Unseeded
     device,
     machineState,
     visibleState,
+    resumingSetupChecks: input.resumingSetupChecks,
     currentStep: input.currentStep,
     seeded: input.seeded === true,
     hasSetupProgress,

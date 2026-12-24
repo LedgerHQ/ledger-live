@@ -13,6 +13,7 @@ import {
   checksScreenForPhase,
   deviceLockedState,
   isDeviceOffWhileHeld,
+  isResumingSetupChecks,
   lastSavedStepName,
   phaseOf,
   unseededChecksTracking,
@@ -117,13 +118,17 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   const locked = machineState === deviceLockedState;
   const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
   const returningFromFirmwareUpdate = onboarding.context?.returningFromFirmwareUpdate === true;
-  const deviceOffDuringChecks = isDeviceOffWhileHeld({
+  const checksResume = {
     machineState,
-    held: heldState,
     onboardedOnEntry,
-    hasLiveDevice: onboarding.liveDevice !== null,
     returningFromFirmwareUpdate,
     heldBackUpdatePending,
+  };
+  const resumingSetupChecks = isResumingSetupChecks(checksResume);
+  const deviceOffDuringChecks = isDeviceOffWhileHeld({
+    ...checksResume,
+    held: heldState,
+    hasLiveDevice: onboarding.liveDevice !== null,
   });
   const holdingPreviousScreen = holdingLockedScreen || deviceOffDuringChecks;
   const shownState = holdingPreviousScreen ? (heldState?.state ?? machineState) : machineState;
@@ -173,6 +178,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     trackAbort,
     confirmsQuit,
     unseeded,
+    resumingSetupChecks,
     seedPath,
     dismissRestore,
     closeFirmwareHandover,
@@ -228,7 +234,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     heldBackUpdatePending,
   );
   const waitingForUpdatedDevice =
-    phase === "resumingChecks" && machineState === awaitingSessionAfterFirmwareUpdateState;
+    returningFromFirmwareUpdate && machineState === awaitingSessionAfterFirmwareUpdateState;
   const {
     reconnect,
     reconnectToLiveDevice,
@@ -236,6 +242,7 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     reconnectFailed,
     retryAfterFailure,
   } = useDeviceOffRecovery({ onboarding, deviceOffDuringChecks, waitingForUpdatedDevice });
+  const showPowerOnAfterUpdate = waitedLongForDeviceAfterUpdate && !resumingSetupChecks;
   const screenState = checksScreenForPhase(
     phase,
     shownState,
@@ -244,22 +251,12 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   );
   const device = onboarding.liveDevice;
   const closeLabel = t("deviceOnboarding.checks.close");
-  const quitConfirmation = quitConfirmationWhileUnlocked(
-    confirmsQuit,
-    quitConfirmationOpen,
-    holdingLockedScreen,
-    onboardedOnEntry === true
-      ? t("deviceOnboarding.quitConfirmation.steps.checks")
-      : lastSavedStepName(onboarding.state, onboarding.context?.currentSetupStep, t),
-    continueSetup,
-    leaveWithoutSaving,
-  );
   const suspendSheets =
     holdingLockedScreen ||
     deviceOffDuringChecks ||
-    waitedLongForDeviceAfterUpdate ||
+    showPowerOnAfterUpdate ||
     reconnectFailed ||
-    quitConfirmation?.isOpen === true;
+    (confirmsQuit && quitConfirmationOpen);
   const {
     showsRecoverDetail,
     recoverAvailable,
@@ -284,11 +281,22 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     restoreShown,
   });
 
+  const onSetupQuit = setupQuit({
+    confirmsQuit,
+    resumingSetupChecks,
+    liveState: machineState,
+    state: onboarding.state,
+    requestQuit,
+    leaveFirmwareReconnect,
+    closeFirmwareHandover,
+    quitMachine,
+  });
   const unseededSetup = useUnseededFunnelViewModel({
     machineState: shownState,
     liveMachineState: machineState,
     restoreDismissal,
     onboardedOnEntry,
+    resumingSetupChecks,
     updateAfterSetup: holdsUpdateUntilSetup(onboarding.snapshot?.context),
     seeded: onboarding.snapshot?.context.isOnboarded === true,
     funnelRecoversDrop: deviceOffDuringChecks,
@@ -316,18 +324,25 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
     suspendSheets,
     reconnect: reconnectToLiveDevice,
     send,
-    onQuit: setupQuit({
-      confirmsQuit,
-      liveState: machineState,
-      state: onboarding.state,
-      requestQuit,
-      leaveFirmwareReconnect,
-      closeFirmwareHandover,
-      quitMachine,
-    }),
+    onQuit: onSetupQuit,
   });
   dismissRestoreRef.current = restoreDismiss(unseededSetup);
 
+  const currentSetupStep = onboarding.context?.currentSetupStep;
+  const holdingChecks =
+    currentSetupStep == null &&
+    unseededSetup?.status === "setup" &&
+    unseededSetup.setup.stage.kind === "checks";
+  const quitConfirmation = quitConfirmationWhileUnlocked(
+    confirmsQuit,
+    quitConfirmationOpen,
+    holdingLockedScreen,
+    onboardedOnEntry === true || resumingSetupChecks || holdingChecks
+      ? t("deviceOnboarding.quitConfirmation.steps.checks")
+      : lastSavedStepName(machineState, currentSetupStep, t),
+    continueSetup,
+    leaveWithoutSaving,
+  );
   const screen = {
     state: shownState,
     liveState: machineState,
@@ -401,12 +416,10 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   if (nextHeld !== heldState) setHeldState(nextHeld);
 
   return checksWhileDeviceOff(withUnlockSheet(built, holdingLockedScreen, locked, device), {
-    active: deviceOffDuringChecks || waitedLongForDeviceAfterUpdate || reconnectFailed,
+    active: deviceOffDuringChecks || showPowerOnAfterUpdate || reconnectFailed,
     device,
     quitConfirmationOpen: quitConfirmation?.isOpen === true,
-    onQuit: screen.withCloseClick(
-      waitingForUpdatedDevice ? leaveFirmwareReconnect : leaveFromHeader,
-    ),
+    onQuit: screen.withCloseClick(waitingForUpdatedDevice ? onSetupQuit : leaveFromHeader),
     onRetry: reconnectFailed ? retryAfterFailure : null,
   });
 }

@@ -11,6 +11,7 @@ import type { WorkspaceSidebarViewModel } from "./useWorkspaceSidebarViewModel";
 
 export function WorkspaceSidebarView({
   navRef,
+  isRail,
   groups,
   theme,
   active,
@@ -47,6 +48,7 @@ export function WorkspaceSidebarView({
               groupKey={group.key}
               title={group.title}
               tools={group.tools}
+              isRail={isRail}
               isExpanded={isGroupExpanded(group.key)}
               onToggle={() => pressGroup(group.key)}
               focusedToolId={focusedToolId}
@@ -56,9 +58,7 @@ export function WorkspaceSidebarView({
             />
           ))}
         </SideBarLeading>
-        <SideBarTrailing>
-          <SideBarCollapseToggle />
-        </SideBarTrailing>
+        <SideBarTrailing>{!isRail && <SideBarCollapseToggle />}</SideBarTrailing>
       </SideBar>
     </div>
   );

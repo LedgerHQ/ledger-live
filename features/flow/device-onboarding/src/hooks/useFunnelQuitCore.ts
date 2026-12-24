@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isFirmwareUpdateDelegated } from "@features/platform-device-onboarding";
+import { awaitingSessionAfterFirmwareUpdateState } from "../logic/sessionStates";
 
 export type FunnelQuitCoreInput = Readonly<{
   state: string | null;
   confirmsQuit: boolean;
   send: (event: { type: "QUIT" }) => boolean;
+  leaveFirmwareReconnect: () => void;
   closeFirmwareHandover?: () => void;
   onLeaveFinished: () => void;
   onFallbackLeave: () => void;
@@ -22,6 +24,7 @@ export function useFunnelQuitCore({
   state,
   confirmsQuit,
   send,
+  leaveFirmwareReconnect,
   closeFirmwareHandover,
   onLeaveFinished,
   onFallbackLeave,
@@ -65,6 +68,11 @@ export function useFunnelQuitCore({
       return;
     }
 
+    if (state === awaitingSessionAfterFirmwareUpdateState) {
+      leaveFirmwareReconnect();
+      return;
+    }
+
     if (isFirmwareUpdateDelegated(state)) {
       closeFirmwareHandover?.();
     }
@@ -72,7 +80,14 @@ export function useFunnelQuitCore({
     if (!send({ type: "QUIT" })) {
       onFallbackLeave();
     }
-  }, [closeFirmwareHandover, onFallbackLeave, onLeaveFinished, send, state]);
+  }, [
+    closeFirmwareHandover,
+    leaveFirmwareReconnect,
+    onFallbackLeave,
+    onLeaveFinished,
+    send,
+    state,
+  ]);
 
   const quitMachine = useCallback(() => {
     if (quitSentRef.current) return;

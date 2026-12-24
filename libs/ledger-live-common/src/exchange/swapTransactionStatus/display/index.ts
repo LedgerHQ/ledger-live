@@ -13,7 +13,7 @@ import type { SwapTransactionStatusControllerViewModel } from "../hooks/useSwapT
 import type { SwapTransactionStatusParams } from "../types";
 import type { CryptoCurrency, ExplorerView } from "@domain/entity-currency-crypto";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import type { TransactionStatusValue } from "@ledgerhq/wallet-api-exchange-module";
 import { HYPERCORE_CURRENCY_ID, PERPS_SWAPKIT_PROVIDER } from "../../../wallet-api/Perps/constants";
 
@@ -169,7 +169,7 @@ export function isSwapPayoutOperation(
 
 export function resolveSwapTransactionStatusAccountLike(
   accounts: AccountLike[],
-  accountId: string | undefined,
+  accountId: AnyAccountId | undefined,
 ): ResolvedSwapTransactionStatusAccountLike | undefined {
   if (!accountId) return undefined;
   const account = accounts.find(a => a.id === accountId);

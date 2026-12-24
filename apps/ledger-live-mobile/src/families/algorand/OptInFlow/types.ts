@@ -1,23 +1,23 @@
 import { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/algorand/types";
 import type { DeviceModelId } from "@ledgerhq/devices";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type AlgorandOptInFlowParamList = {
   [ScreenName.AlgorandOptInSelectToken]: {
-    accountId: string;
+    accountId: AnyAccountId;
   };
   [ScreenName.AlgorandOptInSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction | null;
     status?: TransactionStatus;
   };
   [ScreenName.AlgorandOptInConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -28,7 +28,7 @@ export type AlgorandOptInFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.AlgorandOptInSummary]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     modelId: DeviceModelId;
     wired: boolean;
@@ -36,13 +36,13 @@ export type AlgorandOptInFlowParamList = {
     status: TransactionStatus;
   };
   [ScreenName.AlgorandOptInValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
   [ScreenName.AlgorandOptInValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

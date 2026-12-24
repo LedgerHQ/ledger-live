@@ -1,7 +1,13 @@
 import { track } from "@shared/analytics";
 import { useCallback, useMemo } from "react";
 import { useNavigation } from "@react-navigation/native";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  Operation,
+  AnyAccountId,
+  OperationId,
+} from "@ledgerhq/types-live";
 import { flattenAccounts } from "@ledgerhq/ledger-wallet-framework/account/helpers";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { useSelector } from "~/context/hooks";
@@ -16,7 +22,7 @@ import { useIsPendingOperation } from "../../screens/OperationsList/hooks/useOpe
 export const MAX_PREVIEW_OPERATIONS = 3;
 
 export type RecentOperationsParams = Readonly<{
-  accountIds: readonly string[];
+  accountIds: readonly AnyAccountId[];
   trackingPage: string;
   trackingCurrencyId?: string;
   /** Replaces the default payload of the header click (a page with its own tracking plan). */
@@ -29,10 +35,10 @@ type ResolvedAccount = Readonly<{ account: AccountLike; parentAccount: Account |
 
 export type RecentOperationsViewModel = Readonly<{
   operations: Operation[];
-  pendingOperationIds: ReadonlySet<string>;
+  pendingOperationIds: ReadonlySet<OperationId>;
   accountByAddress: Map<string, AccountLike>;
   lastSeenTs: number | null;
-  findAccount: (accountId: string) => ResolvedAccount | null;
+  findAccount: (accountId: AnyAccountId) => ResolvedAccount | null;
   onHeaderPress: () => void;
   operationTracking: Readonly<Record<string, unknown>> | undefined;
   hasData: boolean;
@@ -72,7 +78,7 @@ export function useRecentOperationsViewModel({
 
   const accountIdsKey = accountIds.join(",");
   const allowedIds = useMemo(
-    () => new Set(accountIdsKey ? accountIdsKey.split(",") : []),
+    () => new Set<AnyAccountId>(accountIdsKey ? accountIdsKey.split(",") : []),
     [accountIdsKey],
   );
 
@@ -144,7 +150,7 @@ export function useRecentOperationsViewModel({
   }, [rootAccounts]);
 
   const findAccount = useCallback(
-    (accountId: string): ResolvedAccount | null => {
+    (accountId: AnyAccountId): ResolvedAccount | null => {
       const account = flattenedRootAccounts.find(a => a.id === accountId);
       if (!account) return null;
       const parentAccount: Account | undefined =

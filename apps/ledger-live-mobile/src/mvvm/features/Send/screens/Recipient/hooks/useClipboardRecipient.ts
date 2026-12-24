@@ -3,7 +3,7 @@ import { useRecipientSearchState } from "@ledgerhq/live-common/flows/send/recipi
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
@@ -28,7 +28,7 @@ type UseClipboardRecipientProps = Readonly<{
   account?: AccountLike;
   parentAccount?: Account | null;
   transaction?: Transaction | null;
-  currentAccountId?: string;
+  currentAccountId?: AnyAccountId;
   recipientSupportsDomain: boolean;
 }>;
 

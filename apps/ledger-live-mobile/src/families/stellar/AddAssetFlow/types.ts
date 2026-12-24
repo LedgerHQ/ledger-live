@@ -1,24 +1,24 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/stellar/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { DeviceModelId } from "@ledgerhq/types-devices";
 import { ScreenName } from "~/const";
 
 export type StellarAddAssetFlowParamList = {
   [ScreenName.StellarAddAssetSelectAsset]: {
-    accountId: string;
+    accountId: AnyAccountId;
   };
   [ScreenName.StellarAddAssetSelectDevice]: {
     device?: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
   };
   [ScreenName.StellarAddAssetConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     appName?: string;
@@ -28,7 +28,7 @@ export type StellarAddAssetFlowParamList = {
     analyticsPropertyFlow?: string;
   };
   [ScreenName.StellarAddAssetValidation]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     modelId: DeviceModelId;
     wired: boolean;
@@ -36,15 +36,15 @@ export type StellarAddAssetFlowParamList = {
     status: TransactionStatus;
   };
   [ScreenName.StellarAddAssetValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
   [ScreenName.StellarAddAssetValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

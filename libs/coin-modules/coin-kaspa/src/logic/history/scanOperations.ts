@@ -1,5 +1,5 @@
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
-import { Operation } from "@ledgerhq/types-live";
+import { Operation, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { ApiResponseTransaction } from "../../types";
 import { getAllTransactions } from "./getAllTransactions";
@@ -88,7 +88,7 @@ export function parseKaspaTransfer(
 export function transactionToOperation(
   tx: ApiResponseTransaction,
   addressSet: Set<string>,
-  accountId: string,
+  accountId: AccountId,
 ): Operation {
   const t = parseKaspaTransfer(tx, addressSet);
   return {
@@ -109,7 +109,7 @@ export function transactionToOperation(
 
 export async function scanOperations(
   addresses: string[],
-  accountId: string,
+  accountId: AccountId,
   afterValue: number = 1,
 ): Promise<Operation[]> {
   const operations: Operation[] = [];

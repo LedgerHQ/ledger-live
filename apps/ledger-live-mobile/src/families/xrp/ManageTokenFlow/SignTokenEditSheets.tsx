@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React from "react";
 import type { InfoStateProps } from "@shared/ui-info-state";
 import TranslatedError from "~/components/TranslatedError";
@@ -11,7 +12,7 @@ import type { useSignTokenEdit } from "./useSignTokenEdit";
 
 type ViewModel = ReturnType<typeof useSignTokenEdit>;
 
-type Props = Readonly<{ viewModel: ViewModel; accountId: string }>;
+type Props = Readonly<{ viewModel: ViewModel; accountId: AnyAccountId }>;
 
 const TRACK_NAMES: Record<SignInfoStep, string> = {
   broadcasting: "EditBroadcasting",

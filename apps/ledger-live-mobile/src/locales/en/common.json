@@ -5,18 +5,15 @@
       "pending": "Completing accounts…"
     },
     "flow": {
-      "scanning": "Looking for accounts…",
-      "selecting": "Select accounts",
-      "found": "{{count}} accounts",
-      "found_one": "{{count}} account",
-      "continue": "Continue",
+      "scanning": "Checking the blockchain...",
+      "selecting": "Select the accounts you want to add",
+      "found": "We found {{count}} accounts",
+      "found_one": "We found {{count}} account",
+      "continue": "Confirm",
       "continueShareViewKey_one": "Share view key",
       "continueShareViewKey_other": "Share view keys",
-      "rescan": "Scan again",
-      "back": "Back",
-      "stop": "Stop",
-      "used": "Used",
-      "new": "New",
+      "stop": "Stop scanning",
+      "newAccount": "New account",
       "nothingToAdd": "No accounts to add",
       "alreadyEmpty": "This account is already in your wallet",
       "regionRestricted": "This asset is not available in your region",
@@ -1561,6 +1558,10 @@
     "CardanoInvalidProtoParams": {
       "title": "Cardano invalid protocol parameters",
       "description": "ADA transactions are temporarily unavailable. Please resync your account and try again or contact Support if you need assistance."
+    },
+    "CardanoVoteDelegationRequired": {
+      "title": "Vote delegation required",
+      "description": "Set your vote delegation to Abstain before you undelegate. Cardano allows the withdrawal of rewards only when a vote delegation is in effect."
     },
     "CardanoSyncRequired": {
       "title": "Account sync required",
@@ -7309,6 +7310,19 @@
       "description": "Restart the update.",
       "restart": "Restart OS update"
     },
+    "rebootTimedOut": {
+      "title": "Connection timed out",
+      "turnOff": {
+        "powerButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the power button until it turns off.",
+        "leftButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the left button until it turns off.",
+        "unplugOnly": "1. If your Ledger is plugged in via USB, unplug the cable."
+      },
+      "reconnect": {
+        "leftButton": "2. Press and hold the left button while you connect your Ledger to a USB cable until the <bold>Bootloader</bold> screen appears.",
+        "powerButton": "2. Press and hold the power button while you connect your Ledger to a USB cable until the <bold>Update Mode</bold> screen appears."
+      },
+      "continueOnDesktop": "You may need to continue your update from the Ledger Wallet desktop app via USB. If you have a device backup on mobile, you can reinstall it from My Ledger once the update is complete."
+    },
     "unexpectedError": {
       "title": "Something went wrong",
       "description": "The OS update could not continue. Contact <supportLink>Ledger support</supportLink> if the problem persists."
@@ -8303,9 +8317,23 @@
       "undelegate": "Undelegate",
       "undelegationMessage": "By un-delegating you will not receive any rewards for current and upcoming epochs",
       "verificationSuccessTitle": "You have successfully undelegated your assets",
-      "dRepDelegationSelfTransactionDrawer": {
-        "title": "Prepare Undelegation",
-        "description": "To close your staking account and reclaim your ADA deposit:\n\nCardano’s governance now requires you to define your voting status before you can undelegate.\n\nThis step involves a send transaction to your own Ledger address that simply serves to register your choice to abstain from voting. It will cost only the standard network fee and your ADA stays in your wallet.\n\nOnce this preference is recorded, you will be able to undelegate as usual."
+      "prepare": {
+        "title": "Prepare undelegation",
+        "reason": "Undelegating withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
+        "transaction": "This is a separate transaction. It costs only the network fee and replaces any vote delegation you have. Once it is confirmed, you can undelegate.",
+        "pending": {
+          "title": "A transaction is waiting for confirmation",
+          "description": "Once it is confirmed and your account is synced, come back to undelegate."
+        },
+        "voteNotSynced": {
+          "title": "Your history already contains an Abstain vote",
+          "description": "Your account does not show it yet. Sync your account and wait before you continue. Another transaction costs another network fee."
+        },
+        "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the undelegation, then try again.",
+        "success": {
+          "title": "Undelegation prepared",
+          "description": "Once the blockchain confirms the transaction and your account is synced, come back to undelegate."
+        }
       }
     },
     "delegation": {

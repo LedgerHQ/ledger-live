@@ -13,35 +13,46 @@ const AccountsWarning = ({
   warningReason,
   currency,
   emptyAccount,
+  cannotAdd,
   navigateToEditAccountName,
   navigateToFundAccount,
   isAccountSelectionFlow,
 }: AccountsWarningProps) => {
   const source = useSelector(modularDialogSourceSelector);
-  const { emptyAccountWarning, noAssociatedAccountsWarning, noAccountsAddedWarning } =
-    useWarningConfig(
-      currency,
-      navigateToEditAccountName,
-      navigateToFundAccount,
-      isAccountSelectionFlow,
-      emptyAccount,
-    );
+  const {
+    emptyAccountWarning,
+    noAssociatedAccountsWarning,
+    noAccountsAddedWarning,
+    noAccountsToAddWarning,
+  } = useWarningConfig(
+    currency,
+    navigateToEditAccountName,
+    navigateToFundAccount,
+    isAccountSelectionFlow,
+    emptyAccount,
+    cannotAdd?.message,
+  );
 
   const mapReasonToContent = {
     [WARNING_REASON.NO_ASSOCIATED_ACCOUNTS]: noAssociatedAccountsWarning,
     [WARNING_REASON.ALREADY_EMPTY_ACCOUNT]: emptyAccountWarning,
     [WARNING_REASON.NO_ACCOUNTS_ADDED]: noAccountsAddedWarning,
+    [WARNING_REASON.NO_ACCOUNTS_TO_ADD]: noAccountsToAddWarning,
   } satisfies Record<WarningReason, unknown>;
 
   const warning = mapReasonToContent[warningReason];
+  const trackedReason =
+    warningReason === WARNING_REASON.NO_ACCOUNTS_TO_ADD ? cannotAdd?.reason : warningReason;
 
   return (
     <Flex flexDirection="column" height="100%" alignItems="center">
-      <TrackAddAccountScreen
-        page={ADD_ACCOUNT_PAGE_NAME.CANT_ADD_NEW_ACCOUNT}
-        source={source}
-        reason={warningReason}
-      />
+      {trackedReason ? (
+        <TrackAddAccountScreen
+          page={ADD_ACCOUNT_PAGE_NAME.CANT_ADD_NEW_ACCOUNT}
+          source={source}
+          reason={trackedReason}
+        />
+      ) : null}
       <Flex flexDirection="column" alignItems="center" flexShrink={0} width={420}>
         <IconContainer icon={warning.icon} />
         <Text

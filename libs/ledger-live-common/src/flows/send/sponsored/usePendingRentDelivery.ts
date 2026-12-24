@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import { useEffect, useRef, useState } from "react";
 import { log } from "@ledgerhq/logs";
 import type { SponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
@@ -24,15 +25,15 @@ export function usePendingRentDelivery({
   seam,
   idle,
 }: Readonly<{
-  mainAccountId: string | null;
+  mainAccountId: AccountId | null;
   seam: SponsoredCoinApi | null;
   idle: boolean;
 }>): PendingRentDelivery {
   // Keyed by account so a switch can't show the previous account's state for a render.
   const [arrivingFor, setArrivingFor] = useState<string | null>(null);
-  const [delivered, setDelivered] = useState<{ mainAccountId: string; at: number } | null>(null);
+  const [delivered, setDelivered] = useState<{ mainAccountId: AccountId; at: number } | null>(null);
   // The rent last watched, to tell its landing, seen by another Send, from its expiry.
-  const watchedRef = useRef<{ mainAccountId: string; paymentTxId: string } | null>(null);
+  const watchedRef = useRef<{ mainAccountId: AccountId; paymentTxId: string } | null>(null);
 
   // A rent can be recorded after the first read: the in-flight submit of a flow reset meanwhile.
   const [recordVersion, setRecordVersion] = useState(0);

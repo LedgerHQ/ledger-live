@@ -1,7 +1,8 @@
 import { byId, byIdMatching, byText } from "@e2e-mobile/components/ElementHandle";
 import { AccountDetailPage } from "@e2e-mobile/pages/accounts/account-detail.page";
 import { openDeeplink } from "@e2e-mobile/utils/DeeplinkUtils";
-import { isFeatureEnabled } from "@e2e-mobile/utils/featureFlags";
+import { isFeatureEnabled, isFeatureEnabledForCurrency } from "@e2e-mobile/utils/featureFlags";
+import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { step } from "@wdio/allure-reporter";
 
 export class AccountPage {
@@ -13,6 +14,11 @@ export class AccountPage {
   private readonly accountDeleteRow = byId("account-settings-delete-row");
   private readonly accountDeleteConfirm = byId("delete-account-confirmation-button");
   private readonly accountScreenScrollView = byId("account-screen-scrollView");
+  private readonly receiveButton = byId("account-quick-action-button-receive");
+  private readonly sendButton = byId("account-quick-action-button-send");
+  private readonly expandTokenListButton = byId("enabled-account-expand-token-list");
+  private readonly subAccountRow = (ticker: string) => byId(`subAccount-row-name-${ticker}`);
+  private readonly firstSubAccountRow = byIdMatching(/^subAccount-row-name-.*/).first;
   private readonly accountAdvancedLogRow = byId("account-advanced-log-row");
   private readonly accountAdvancedLogs = byId("account-advanced-logs");
   private readonly anyOperationRow = byIdMatching(/operation-row-.*/);
@@ -40,6 +46,43 @@ export class AccountPage {
   async goToAccountByName(name: string) {
     await step(`Go to the account with the name ${name}`, async () => {
       await this.accountTitle(name).tap();
+    });
+  }
+
+  async navigateToTokenInAccount(subAccount: Account) {
+    await step(`Navigate to token in account ${subAccount.accountName}`, async () => {
+      const row = this.subAccountRow(subAccount.currency.ticker);
+      await this.accountScreenScrollView.waitVisible();
+      // ElementHandle.scrollTo never scrolls back, so stop above a folded list's button
+      await this.firstSubAccountRow.scrollTo(this.accountScreenScrollView);
+      if (!(await row.isExisting())) {
+        await this.expandTokenListButton.tap({ scrollIn: this.accountScreenScrollView });
+      }
+      await row.scrollTo(this.accountScreenScrollView);
+      await row.tap();
+      await row.waitNotExist();
+    });
+  }
+
+  async tapSend() {
+    await step("Tap on send button", async () => {
+      await this.sendButton.tap({ scrollIn: this.accountScreenScrollView });
+    });
+  }
+
+  async tapSendOf(account: Account) {
+    await step(`Tap on send for ${account.accountName}`, async () => {
+      await this.accountDetail.tapSend(account.currency.id);
+    });
+  }
+
+  async tapReceive(currencyId: string) {
+    await step("Tap on receive button", async () => {
+      if (isFeatureEnabledForCurrency("accountDetail", currencyId)) {
+        await this.accountDetail.tapReceive();
+        return;
+      }
+      await this.receiveButton.tap({ scrollIn: this.accountScreenScrollView });
     });
   }
 

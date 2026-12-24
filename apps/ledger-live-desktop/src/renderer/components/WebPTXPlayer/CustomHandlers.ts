@@ -7,7 +7,7 @@ import {
   WalletAPICustomHandlers,
   AccountIdFormatsResponse,
 } from "@ledgerhq/live-common/wallet-api/types";
-import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import type { Dispatch } from "redux";
 import React, { useCallback, useMemo } from "react";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
@@ -113,7 +113,7 @@ export function usePTXCustomHandlers(manifest: WebviewProps["manifest"], account
   const flags = useMemo(() => ({ wallet40Ux: isEnabled }), [isEnabled]);
 
   const getAccount = useCallback(
-    async (accountId: string): Promise<AccountLike | null> => {
+    async (accountId: AnyAccountId): Promise<AccountLike | null> => {
       const foundAccount = accounts.find(acc => acc.id === accountId);
 
       if (foundAccount) {

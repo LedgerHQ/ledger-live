@@ -1,3 +1,4 @@
+import type { AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
 import React, { useMemo } from "react";
 import semver from "semver";
 import { useLocation, useParams } from "react-router";
@@ -37,7 +38,7 @@ import { getWallet40HeaderKey } from "./helpers";
 import Box from "~/renderer/components/Box/Box";
 import { useExchangeBackNavigation } from "LLD/features/Exchange/hooks/useExchangeBackNavigation";
 
-type ExchangeState = { account?: string; returnTo?: string };
+type ExchangeState = { account?: AnyAccountId | WalletApiAccountId; returnTo?: string };
 const LiveAppExchange = ({ appId }: { appId: string }) => {
   const location = useLocation();
   const urlParams = location.state as ExchangeState;
@@ -125,6 +126,7 @@ const LiveAppExchange = ({ appId }: { appId: string }) => {
         <WebPTXPlayer
           basePath="/exchange"
           manifest={manifest}
+          // @ts-expect-error FIXME LIVE-44803 string types harness
           inputs={{
             theme: themeType,
             ...customUrlParams,

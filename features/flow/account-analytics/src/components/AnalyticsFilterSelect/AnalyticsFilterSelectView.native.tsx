@@ -19,6 +19,7 @@ import type { AnalyticsFilterOptionMeta } from "../AnalyticsFilters/AnalyticsFil
 import { ANALYTICS_FILTER_VARIANTS } from "./analyticsFilterVariants";
 import type { AnalyticsFilterSelectProps } from "./AnalyticsFilterSelect.types";
 import { matchAnalyticsFilterOption } from "./matchAnalyticsFilterOption";
+import { truncateLabel } from "./truncateLabel";
 import type { AnalyticsFilterSelectViewModel } from "./useAnalyticsFilterSelectViewModel";
 
 type AnalyticsFilterSelectViewProps = Omit<
@@ -47,7 +48,7 @@ function SearchableSheetContent({
       {/* Same side padding as Lumen's sheet scrollables, which the list below gets on its own. */}
       <Box lx={{ paddingHorizontal: "s16" }}>
         <BottomSheetHeader />
-        <Box lx={{ paddingRight: "s8" }}>
+        <Box lx={{ paddingEnd: "s8" }}>
           <SelectListSearch
             ref={inputRef}
             testID={`${testId}-search`}
@@ -69,7 +70,7 @@ function SearchableSheetContent({
         <SelectListEmptyState
           testID={`${testId}-no-results`}
           title={noResultsTitle}
-          lx={{ paddingRight: "s8" }}
+          lx={{ paddingEnd: "s8" }}
         />
       </BottomSheetScrollView>
     </>
@@ -93,7 +94,7 @@ export function AnalyticsFilterSelectView({
   );
   const options = (
     <SelectListContent
-      lx={{ paddingRight: "s8", paddingBottom: "s24" }}
+      lx={{ paddingEnd: "s8", paddingBottom: "s24" }}
       renderItem={item => {
         const meta = items.find(option => option.value === item.value)?.meta;
         return (
@@ -121,7 +122,7 @@ export function AnalyticsFilterSelectView({
         leadingContent={selectedMeta ? renderIcon(selectedMeta) : undefined}
         onPress={sheet.open}
       >
-        {triggerLabel}
+        {truncateLabel(triggerLabel)}
       </MediaButton>
       {searchable ? (
         <QueuedBottomSheet

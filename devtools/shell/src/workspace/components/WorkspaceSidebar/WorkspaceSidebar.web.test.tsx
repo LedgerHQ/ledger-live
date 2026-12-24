@@ -31,6 +31,7 @@ function renderSidebar(props: Partial<Parameters<typeof WorkspaceSidebar>[0]> = 
   const onOpenInSplit = jest.fn();
   const view = render(
     <WorkspaceSidebar
+      variant="large"
       groups={groups}
       theme="dark"
       onOpen={onOpen}

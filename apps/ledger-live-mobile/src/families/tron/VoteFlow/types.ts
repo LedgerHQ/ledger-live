@@ -1,29 +1,29 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/tron/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 
 export type TronVoteFlowParamList = {
   [ScreenName.VoteStarted]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
   };
   [ScreenName.VoteSelectValidator]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     fromStep2?: boolean;
   };
   [ScreenName.VoteCast]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
   };
   [ScreenName.VoteConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     appName?: string;
@@ -34,21 +34,21 @@ export type TronVoteFlowParamList = {
   };
   [ScreenName.VoteSelectDevice]: {
     device?: Device;
-    parentId?: string;
-    accountId: string;
+    parentId?: AccountId;
+    accountId: AnyAccountId;
     transaction: Transaction;
     status: TransactionStatus;
   };
   [ScreenName.VoteValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.VoteValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
