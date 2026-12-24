@@ -18,10 +18,12 @@ if [[ -z "$OUT" ]]; then
   exit 1
 fi
 
+# A bare "-" means $OLDPWD to cd, so every relative path goes through "./".
+[[ "$RESULTS" == /* ]] || RESULTS="./$RESULTS"
+[[ "$OUT" == /* ]] || OUT="./$OUT"
+
 physical_dir() {
-  local dir="$1"
-  [[ "$dir" == /* ]] || dir="./$dir"
-  CDPATH="" cd -P -- "$dir" && pwd -P
+  CDPATH="" cd -P -- "$1" && pwd -P
 }
 
 if [[ -d "$OUT" ]]; then
