@@ -35,13 +35,14 @@ describe("useUnsupportedFirmwareVersionViewModel", () => {
     });
   });
 
-  it("GIVEN an unsupported firmware state WHEN calling onUpdateLedgerOs THEN it opens the firmware update", () => {
+  it("GIVEN an unsupported firmware state WHEN calling onUpdateLedgerOs THEN it opens the firmware update and closes via onCancel", () => {
     // GIVEN
+    const onCancel = jest.fn();
     const { result } = renderHook(
       () =>
         useUnsupportedFirmwareVersionViewModel({
           device: initializerDevice,
-          onCancel: jest.fn(),
+          onCancel,
         }),
       { wrapper },
     );
@@ -50,6 +51,7 @@ describe("useUnsupportedFirmwareVersionViewModel", () => {
     result.current.onUpdateLedgerOs();
 
     // THEN
+    expect(mockedUseInitializerActions).toHaveBeenCalledWith(onCancel);
     expect(openMyLedgerFirmwareUpdate).toHaveBeenCalledTimes(1);
     expect(mockedTrackConnectAppButtonClicked).toHaveBeenCalledWith({
       sourceFlow: "my_ledger",

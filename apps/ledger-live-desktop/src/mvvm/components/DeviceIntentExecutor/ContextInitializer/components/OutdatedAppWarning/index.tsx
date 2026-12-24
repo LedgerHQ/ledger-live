@@ -13,8 +13,8 @@ type OutdatedAppWarningProps = BaseInitializerStateProps<
   Extract<EnsureAppReadyState, { type: AppInteractionRequiredStateType.OutdatedAppWarning }>
 >;
 
-export function OutdatedAppWarning({ state, device }: OutdatedAppWarningProps) {
-  const viewModel = useOutdatedAppWarningViewModel({ state, device });
+export function OutdatedAppWarning({ state, device, onCancel }: OutdatedAppWarningProps) {
+  const viewModel = useOutdatedAppWarningViewModel({ state, device, onCancel });
 
   return (
     <>

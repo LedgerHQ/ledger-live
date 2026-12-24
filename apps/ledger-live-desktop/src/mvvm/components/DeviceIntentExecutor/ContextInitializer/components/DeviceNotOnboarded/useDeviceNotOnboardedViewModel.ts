@@ -6,11 +6,12 @@ import { useInitializerActions } from "../../hooks/useInitializerActions";
 
 type Params = Readonly<{
   device: InitializerDevice;
+  onCancel: () => void;
 }>;
 
-export function useDeviceNotOnboardedViewModel({ device }: Params) {
+export function useDeviceNotOnboardedViewModel({ device, onCancel }: Params) {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
-  const { openOnboarding } = useInitializerActions();
+  const { openOnboarding } = useInitializerActions(onCancel);
 
   const onSetupDevice = useCallback(() => {
     trackConnectAppButtonClicked({

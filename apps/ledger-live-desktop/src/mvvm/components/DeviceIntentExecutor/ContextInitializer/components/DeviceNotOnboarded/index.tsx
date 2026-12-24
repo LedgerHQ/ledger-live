@@ -10,8 +10,8 @@ type DeviceNotOnboardedProps = BaseInitializerStateProps<
   Extract<EnsureAppReadyState, { type: BlockingStateType.DeviceNotOnboarded }>
 >;
 
-export function DeviceNotOnboarded({ device }: DeviceNotOnboardedProps) {
-  const viewModel = useDeviceNotOnboardedViewModel({ device });
+export function DeviceNotOnboarded({ device, onCancel }: DeviceNotOnboardedProps) {
+  const viewModel = useDeviceNotOnboardedViewModel({ device, onCancel });
 
   return (
     <>
