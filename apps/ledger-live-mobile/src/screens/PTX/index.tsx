@@ -1,17 +1,16 @@
-import type { NonAccountString } from "@ledgerhq/types-live";
+import type { WalletApiAccountId } from "@ledgerhq/types-live";
 import { TrackScreen } from "@shared/analytics-react";
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "~/context/hooks";
 import storage from "LLM/storage";
 import semver from "semver";
-import { getParentAccount, isTokenAccount } from "@ledgerhq/live-common/account/index";
 import { useLocalLiveAppManifest } from "@ledgerhq/live-common/wallet-api/LocalLiveAppProvider/index";
 import {
   useRemoteLiveAppContext,
   useRemoteLiveAppManifest,
 } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 
-import { accountToWalletAPIAccount } from "@ledgerhq/live-common/wallet-api/converters";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import { useProviderInterstitalEnabled } from "@ledgerhq/live-common/hooks/useShowProviderLoadingTransition";
 import { useNavigation } from "@react-navigation/native";
 import { useTheme } from "styled-components/native";
@@ -25,7 +24,6 @@ import { ScreenName } from "~/const";
 import { flattenAccountsSelector } from "~/reducers/accounts";
 import { useInternalAppIds } from "@ledgerhq/live-common/hooks/useInternalAppIds";
 import { INTERNAL_APP_IDS, WALLET_API_VERSION } from "@ledgerhq/live-common/wallet-api/constants";
-import { walletSelector } from "~/reducers/wallet";
 import useEnv from "@features/platform-env";
 import { counterValueCurrencySelector, discreetModeSelector } from "~/reducers/settings";
 import { useSettings } from "~/hooks";
@@ -39,11 +37,17 @@ export type Props = StackNavigatorProps<
   config?: BackConfig;
 };
 
-type WithInputAccount<Params> = Params extends unknown
-  ? Omit<Params, "platform" | "account"> & { account?: NonAccountString }
-  : never;
+type ExchangeBuyParams = NonNullable<PtxNavigatorParamList[ScreenName.ExchangeBuy]>;
 
-type PtxInputs = WithInputAccount<NonNullable<Props["route"]["params"]>>;
+type PtxInputs = Omit<
+  ExchangeBuyParams,
+  | "platform"
+  | "account"
+  | "defaultAccountId"
+  | "parentId"
+  | "returnToPreviousScreenOnClose"
+  | "goBackOnAccountRequestCancel"
+> & { account?: WalletApiAccountId };
 
 const appManifestNotFoundError = new Error("App not found"); // FIXME move this elsewhere.
 
@@ -51,7 +55,7 @@ export function PtxScreen({ route, config }: Props) {
   const flattenedAccounts = useSelector(flattenAccountsSelector);
   const devMode = useEnv("MANAGER_DEV_MODE").toString();
   const { theme } = useTheme();
-  const { platform, ...params } = route.params || {};
+  const platform = route.params?.platform;
   const goBackOnAccountRequestCancel = (
     route.params as { goBackOnAccountRequestCancel?: boolean } | undefined
   )?.goBackOnAccountRequestCancel;
@@ -73,43 +77,35 @@ export function PtxScreen({ route, config }: Props) {
   const { ticker: currencyTicker } = useSelector(counterValueCurrencySelector);
   const manifest = localManifest || remoteManifest;
   const internalAppIds = useInternalAppIds() || INTERNAL_APP_IDS;
-  const walletState = useSelector(walletSelector);
   const discreetMode = useSelector(discreetModeSelector);
 
   const providerInterstitialEnabled = useProviderInterstitalEnabled({
     manifest,
   });
 
-  /**
-   * Pass correct account ID
-   * Due to Platform SDK account ID not being equivalent to Wallet API account ID
-   */
+  const apiVersion = manifest?.apiVersion;
+  // The live app only knows Wallet API account ids, so app account ids must not reach it.
   const customParams = useMemo((): PtxInputs => {
-    if (
-      "account" in params &&
-      params?.account &&
-      manifest?.apiVersion &&
-      semver.satisfies(WALLET_API_VERSION, manifest.apiVersion)
-    ) {
-      const { account: accountId } = params;
-      // Use flattened accounts so token account ids resolve (shallow list only has parent accounts)
-      const account = flattenedAccounts.find(a => a.id === accountId);
-      if (account) {
-        const parentAccount = isTokenAccount(account)
-          ? getParentAccount(account, flattenedAccounts)
-          : undefined;
-        params.account = accountToWalletAPIAccount(
-          walletState.accountNames,
-          account,
-          parentAccount,
-        ).id;
-      }
-    }
+    const {
+      platform: _platform,
+      account: accountId,
+      defaultAccountId: _defaultAccountId,
+      parentId: _parentId,
+      returnToPreviousScreenOnClose: _returnToPreviousScreenOnClose,
+      goBackOnAccountRequestCancel: _goBackOnAccountRequestCancel,
+      goToURL,
+      ...rest
+    }: ExchangeBuyParams = route.params || {};
+    const inputs = { ...rest, goToURL: goToURL && decodeURIComponent(goToURL) };
 
-    if (params?.goToURL) params.goToURL = decodeURIComponent(params.goToURL);
+    // Token account ids only resolve in the flattened accounts.
+    const account = flattenedAccounts.find(a => a.id === accountId);
+    const isWalletApiManifest = !!apiVersion && semver.satisfies(WALLET_API_VERSION, apiVersion);
 
-    return params;
-  }, [walletState.accountNames, flattenedAccounts, manifest?.apiVersion, params]);
+    if (!account || !isWalletApiManifest) return inputs;
+
+    return { ...inputs, account: getWalletApiIdFromAccountId(account.id) };
+  }, [flattenedAccounts, apiVersion, route.params]);
 
   /**
    * Given the user is on an internal app (webview url is owned by LL) we must reset the session
@@ -134,7 +130,6 @@ export function PtxScreen({ route, config }: Props) {
       <TrackScreen category="Platform" name="App" />
       <WebPTXPlayer
         manifest={manifest}
-        // @ts-expect-error FIXME LIVE-44815 string types harness
         inputs={{
           theme,
           lang: language,

@@ -1,5 +1,9 @@
 import React from "react";
 import { render } from "@tests/test-renderer";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
+import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import {
   useRemoteLiveAppContext,
   useRemoteLiveAppManifest,
@@ -118,5 +122,75 @@ describe("PtxScreen — onAccountRequestCancel wiring", () => {
     capturedProps.current?.onAccountRequestCancel?.();
 
     expect(mockGoBack).not.toHaveBeenCalled();
+  });
+});
+
+describe("PtxScreen — live app account input", () => {
+  const ethereum = getCryptoCurrencyById("ethereum");
+  const parent = genAccount("ptx-parent", { currency: ethereum, subAccountsCount: 0 });
+  const tokenAccount = genTokenAccount(0, parent, usdcToken);
+  const account = { ...parent, subAccounts: [tokenAccount] };
+
+  const renderWithAccount = (params: Record<string, unknown>) => {
+    render(<PtxScreen {...makeProps(params)} />, {
+      overrideInitialState: state => ({
+        ...state,
+        accounts: { ...state.accounts, active: [account] },
+      }),
+    });
+    return capturedProps.current?.inputs;
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    capturedProps.current = undefined;
+    jest.mocked(useLocalLiveAppManifest).mockReturnValue(undefined);
+    jest.mocked(useRemoteLiveAppManifest).mockReturnValue(STUB_MANIFEST);
+    jest.mocked(useRemoteLiveAppContext).mockReturnValue({
+      state: { isLoading: false },
+    } as ReturnType<typeof useRemoteLiveAppContext>);
+  });
+
+  it.each([
+    ["a main account", account.id],
+    ["a token account", tokenAccount.id],
+  ])("passes the Wallet API id of %s", (_, accountId) => {
+    const inputs = renderWithAccount({ account: accountId, mode: "onRamp" });
+
+    expect(inputs).toMatchObject({
+      account: getWalletApiIdFromAccountId(accountId),
+      mode: "onRamp",
+    });
+  });
+
+  it("does not pass an account that is not found", () => {
+    const inputs = renderWithAccount({ account: "unknown-account-id" });
+
+    expect(inputs).not.toHaveProperty("account");
+  });
+
+  it("does not pass an account when the manifest is not a Wallet API one", () => {
+    jest.mocked(useRemoteLiveAppManifest).mockReturnValue({
+      ...STUB_MANIFEST,
+      apiVersion: "^1.0.0",
+    });
+
+    const inputs = renderWithAccount({ account: account.id });
+
+    expect(inputs).not.toHaveProperty("account");
+  });
+
+  it("does not pass the params used by the navigation only", () => {
+    const inputs = renderWithAccount({
+      defaultAccountId: account.id,
+      parentId: account.id,
+      returnToPreviousScreenOnClose: true,
+      goBackOnAccountRequestCancel: true,
+    });
+
+    expect(inputs).not.toHaveProperty("defaultAccountId");
+    expect(inputs).not.toHaveProperty("parentId");
+    expect(inputs).not.toHaveProperty("returnToPreviousScreenOnClose");
+    expect(inputs).not.toHaveProperty("goBackOnAccountRequestCancel");
   });
 });
