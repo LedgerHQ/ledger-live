@@ -44,11 +44,13 @@ export class AccountDetailPage {
     });
   }
 
-  async tapSend(currencyId: string) {
+  async tapSend(assetIdToPick?: string) {
     await step("Tap on send", async () => {
       await this.heroAction("transfer").tap();
       await this.transferDrawer.tapSend();
-      await this.transferDrawer.pickAsset(currencyId);
+      if (assetIdToPick) {
+        await this.transferDrawer.pickAsset(assetIdToPick);
+      }
     });
   }
 

@@ -29,6 +29,10 @@ export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },
 } satisfies PartialFeatures;
 
+export const FF_NEW_SEND_FLOW_DISABLED = {
+  newSendFlow: { enabled: false },
+} satisfies PartialFeatures;
+
 export const FF_NEW_SEND_FLOW_ENABLED = {
   newSendFlow: {
     enabled: true,

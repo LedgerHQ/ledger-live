@@ -1,10 +1,7 @@
 import pages from "@e2e-mobile/pages/pages";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
-import {
-  getAccountAddress,
-  liveDataWithAddressCommand,
-} from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
+import { liveDataWithRecipientAddressCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { SendScenario, sendFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import type { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
@@ -26,13 +23,7 @@ export function runNewSendFlowTokenTest(options: NewSendFlowTokenTestOptions) {
       await InitializationManager.initialize({
         speculosApp: accountToDebit.currency.speculosApp,
         featureFlags,
-        cliCommands: [
-          async userdataPath => {
-            await liveDataWithAddressCommand(accountToDebit)(userdataPath);
-            accountToCredit.address = await getAccountAddress(accountToCredit);
-            transaction.recipientAddress = accountToCredit.address;
-          },
-        ],
+        cliCommands: [liveDataWithRecipientAddressCommand(transaction)],
       });
 
       await pages.mainNavigation.waitForWallet40Ready();

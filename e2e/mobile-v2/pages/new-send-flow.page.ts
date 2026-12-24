@@ -1,6 +1,5 @@
 import { byId } from "@e2e-mobile/components/ElementHandle";
 import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
-import { isFeatureEnabledForCurrency } from "@e2e-mobile/utils/featureFlags";
 import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { step } from "@wdio/allure-reporter";
 
@@ -27,13 +26,7 @@ export class NewSendFlowPage {
     await step("Navigate to token send screen", async () => {
       await this.account.openViaDeeplink();
       await this.account.goToAccountByName(parentAccountName);
-      const mainAccount = tokenAccount.parentAccount ?? tokenAccount;
-      if (isFeatureEnabledForCurrency("accountDetail", mainAccount.currency.id)) {
-        await this.account.tapSendOf(tokenAccount);
-      } else {
-        await this.account.navigateToTokenInAccount(tokenAccount);
-        await this.account.tapSend();
-      }
+      await this.account.tapSendOf(tokenAccount);
       await this.recipientInput.waitVisible();
     });
   }
