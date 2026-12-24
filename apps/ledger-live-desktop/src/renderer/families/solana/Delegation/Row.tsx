@@ -216,7 +216,11 @@ export function Row({
         <DropDown items={stakeActions} renderItem={ManageDropDownItem} onChange={onSelect}>
           {({ isOpen }) => {
             return (
-              <ManageButton type="button" aria-expanded={Boolean(isOpen)}>
+              <ManageButton
+                type="button"
+                aria-expanded={Boolean(isOpen)}
+                data-testid={`solana-delegation-row-${stake.positionId}-manage`}
+              >
                 <Trans i18nKey="common.manage" />
                 <span
                   style={{
