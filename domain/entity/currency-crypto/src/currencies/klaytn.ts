@@ -4,16 +4,17 @@ export const klaytn = currency({
   type: "CryptoCurrency",
   id: "klaytn",
   coinType: 60,
-  name: "Klaytn",
+  name: "Kaia",
   managerAppName: "Ethereum",
-  ticker: "KLAY",
+  ticker: "KAIA",
   scheme: "klaytn",
   color: "#FF8B00",
   family: "evm",
+  keywords: ["kaia", "klaytn", "klay"],
   units: [
     {
-      name: "KLAY",
-      code: "KLAY",
+      name: "KAIA",
+      code: "KAIA",
       magnitude: 18,
     },
     {

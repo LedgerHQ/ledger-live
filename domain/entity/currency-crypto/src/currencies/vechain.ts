@@ -4,7 +4,7 @@ export const vechain = currency({
   type: "CryptoCurrency",
   id: "vechain",
   coinType: 818,
-  name: "Vechain",
+  name: "VeChain",
   managerAppName: "VeChain",
   ticker: "VET",
   scheme: "vechain",
