@@ -57,7 +57,6 @@ export function EvmStakingDrawerBody({
               name: manifest.name,
               accountId: accountIdForManifestVersion,
               walletAccountId: walletApiAccountId,
-              ledgerAccountId: accountId,
               ...(customDappURL ? { customDappURL } : {}),
             },
           });
