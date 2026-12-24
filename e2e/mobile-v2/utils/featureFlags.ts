@@ -2,6 +2,7 @@ import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJs
 import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
 
 const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
+  newSettings: { enabled: true },
   brazePushNotifications: { enabled: false },
   releaseTour: { enabled: false },
   addAccountDeviceIntent: { enabled: false },
