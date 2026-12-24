@@ -1,7 +1,4 @@
 import { byId } from "@e2e-mobile/components/ElementHandle";
-import { AccountPage } from "@e2e-mobile/pages/accounts/account.page";
-import { isFeatureEnabledForCurrency } from "@e2e-mobile/utils/featureFlags";
-import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { step } from "@wdio/allure-reporter";
 
 type SetRecipientAndContinueOptions = {
@@ -10,7 +7,6 @@ type SetRecipientAndContinueOptions = {
 };
 
 export class NewSendFlowPage {
-  private readonly account = new AccountPage();
   private readonly recipientInput = byId("recipient-input");
   private readonly addressConfirm = byId("new-send-flow-address-confirm");
   private readonly memoInput = byId("send-memo-input");
@@ -23,18 +19,9 @@ export class NewSendFlowPage {
   private readonly signaturePrompt = byId("send-signature-prompt");
   private readonly successViewTransaction = byId("send-confirmation-success-view-transaction");
 
-  async navigateToTokenSendScreen(parentAccountName: string, tokenAccount: Account) {
-    await step("Navigate to token send screen", async () => {
-      await this.account.openViaDeeplink();
-      await this.account.goToAccountByName(parentAccountName);
-      const mainAccount = tokenAccount.parentAccount ?? tokenAccount;
-      if (isFeatureEnabledForCurrency("accountDetail", mainAccount.currency.id)) {
-        await this.account.tapSendOf(tokenAccount);
-      } else {
-        await this.account.navigateToTokenInAccount(tokenAccount);
-        await this.account.tapSend();
-      }
-      await this.recipientInput.waitVisible();
+  async expectRecipientStepVisible() {
+    await step("Expect the recipient step to be visible", async () => {
+      await this.recipientInput.expectVisible();
     });
   }
 
@@ -42,6 +29,7 @@ export class NewSendFlowPage {
     const { address, memoTag } = options;
     await step(`Fill recipient address and continue: ${address}`, async () => {
       if (!address) throw new Error("Recipient address is not set");
+      await this.recipientInput.waitVisible();
       await this.recipientInput.replaceText(address);
 
       if (memoTag && memoTag !== "noTag") {

@@ -1,6 +1,7 @@
 import { byId } from "@e2e-mobile/components/ElementHandle";
 import { step } from "@wdio/allure-reporter";
 import { TransferDrawer } from "@e2e-mobile/pages/transfer.drawer";
+import { NewSendFlowPage } from "@e2e-mobile/pages/new-send-flow.page";
 
 /** The account screen shown when the `accountDetail` flag is on. */
 export class AccountDetailPage {
@@ -15,6 +16,7 @@ export class AccountDetailPage {
   private readonly removeAccountRow = byId("account-settings-remove-account");
   private readonly removeConfirmButton = byId("account-settings-remove-confirm");
   private readonly transferDrawer = new TransferDrawer();
+  private readonly newSend = new NewSendFlowPage();
   private readonly heroAction = (action: string) => byId(`account-detail-hero-actions-${action}`);
 
   async expectBalanceVisible() {
@@ -44,11 +46,14 @@ export class AccountDetailPage {
     });
   }
 
-  async tapSend(currencyId: string) {
+  async tapSend(currencyId: string, expectsAssetPicker: boolean) {
     await step("Tap on send", async () => {
       await this.heroAction("transfer").tap();
       await this.transferDrawer.tapSend();
-      await this.transferDrawer.pickAsset(currencyId);
+      if (expectsAssetPicker) {
+        await this.transferDrawer.pickAsset(currencyId);
+      }
+      await this.newSend.expectRecipientStepVisible();
     });
   }
 
