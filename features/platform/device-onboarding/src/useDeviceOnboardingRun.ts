@@ -491,7 +491,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
     status,
     device,
     liveDevice,
-    state,
+    state: state === "deviceBusyFailurePending" ? "deviceBusy" : state,
     context,
     snapshot,
     exit,

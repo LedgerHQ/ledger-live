@@ -39,7 +39,19 @@ function stepIs(...steps: OnboardingStep[]) {
 const stopsHere = {};
 const busyPollIntervalMs = 1000;
 
-function readState(delayMs = 0) {
+const readReplacementSession = {
+  guard: "isReplacementSession",
+  target: "readingState",
+  reenter: true,
+  actions: "startNewSession",
+} as const;
+
+const waitForBusyDisconnect = {
+  guard: "deviceReadIsDisconnect",
+  target: "deviceBusyFailurePending",
+} as const;
+
+function readState({ pollBusy = false } = {}) {
   return {
     invoke: {
       src: "readDeviceState",
@@ -47,20 +59,16 @@ function readState(delayMs = 0) {
         dmk: context.dmk,
         sessionId: context.sessionId,
         initialRead: context.onboardedOnEntry === null,
-        delayMs,
+        delayMs: pollBusy ? busyPollIntervalMs : 0,
       }),
     },
     on: {
-      SESSION_CHANGED: {
-        guard: "isReplacementSession",
-        target: "readingState",
-        reenter: true,
-        actions: "startNewSession",
-      },
+      SESSION_CHANGED: readReplacementSession,
       DEVICE_STATE_READ: { target: "routing", actions: "rememberDeviceState" },
       DEVICE_STATE_UNREADABLE: { target: "routing", actions: "rememberUnreadableDeviceState" },
       DEVICE_STATE_FAILED: [
         { guard: "deviceReadIsBusy", target: "deviceBusy", reenter: true },
+        ...(pollBusy ? [waitForBusyDisconnect] : []),
         { target: "legacyFallback" },
       ],
       DEVICE_IN_BOOTLOADER: "bootloaderRecovery",
@@ -201,6 +209,8 @@ export const deviceOnboardingMachine = setup({
       context.onboardedOnEntry === null &&
       event.type === "DEVICE_STATE_FAILED" &&
       isDeviceBusy(event.output),
+    deviceReadIsDisconnect: ({ event }) =>
+      event.type === "DEVICE_STATE_FAILED" && isDeviceDisconnected(event.output),
     genuineFailureIsDisconnect: ({ event }) =>
       (event.type === "GENUINE_CHECK_FAILED" || event.type === "SECURE_CHANNEL_LOST") &&
       isDeviceDisconnected(event.failure),
@@ -242,7 +252,11 @@ export const deviceOnboardingMachine = setup({
   output: ({ context, event }) => exitContract(context, event.output),
   states: {
     readingState: readState(),
-    deviceBusy: readState(busyPollIntervalMs),
+    deviceBusy: readState({ pollBusy: true }),
+    deviceBusyFailurePending: {
+      after: { sessionSettle: "legacyFallback" },
+      on: { SESSION_CHANGED: readReplacementSession },
+    },
 
     routing: {
       always: [

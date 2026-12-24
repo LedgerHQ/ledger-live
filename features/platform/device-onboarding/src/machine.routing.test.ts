@@ -10,6 +10,7 @@ import { waitFor } from "xstate";
 import { EarlyCheckToggle } from "./device/toggleEarlyCheckCommand";
 import { settle } from "./__tests__/actorHarness";
 import {
+  deviceDisconnected,
   deviceRefusal,
   exitOf,
   expectChecksPassed,
@@ -184,6 +185,32 @@ describe("routing", () => {
       sessionId: "session-2",
       onboardedOnEntry: true,
     });
+  });
+
+  it("should read a replacement session while the busy device's disconnect is pending", async () => {
+    const { actor } = await launch({
+      osVersion: [{ throws: new DeviceBusyError() }, os(seeded)],
+    });
+    actor.send({ type: "DEVICE_STATE_FAILED", output: deviceDisconnected.fails });
+    expect(stateOf(actor)).toBe("deviceBusyFailurePending");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await settle();
+
+    expect(stateOf(actor)).toBe("awaitingStart");
+    expect(actor.getSnapshot().context.sessionId).toBe("session-2");
+  });
+
+  it("should fall back if the busy device's disconnect is never confirmed", async () => {
+    const { actor } = await launch(
+      { osVersion: [{ throws: new DeviceBusyError() }] },
+      { sessionSettleMs: 50 },
+    );
+    actor.send({ type: "DEVICE_STATE_FAILED", output: deviceDisconnected.fails });
+    expect(stateOf(actor)).toBe("deviceBusyFailurePending");
+
+    await waitFor(actor, state => state.matches("legacyFallback"), { timeout: 1000 });
+    expect(exitOf(actor)).toMatchObject({ reason: "legacyFallback" });
   });
 
   it("should allow quitting while a wrapped busy error blocks the first read", async () => {
