@@ -458,7 +458,6 @@ describe("DeviceOnboardingFunnel", () => {
       [SeedPath.NewSeed, "lld-onboarding-24"],
       [SeedPath.RestorePhrase, "lld-restore-24"],
       [SeedPath.RecoveryKey, "lld-restore-24"],
-      [SeedPath.Recover, "lld-onboarding-24"],
       [null, "lld-onboarding-24"],
     ] as const)(
       "should open the Recover upsell after %s when in-flow Recover is off",
@@ -480,19 +479,23 @@ describe("DeviceOnboardingFunnel", () => {
       },
     );
 
-    it("should skip the final upsell after a restore when in-flow Recover is on", async () => {
-      const { store } = finishSetup(SeedPath.RestorePhrase, {
-        recover: true,
-        wasReadOnlyAtEntry: true,
-      });
-      advancePhrase();
-      await act(async () => {
-        fireEvent.click(explore());
-      });
+    it.each([
+      { seedPath: SeedPath.RestorePhrase, recover: true },
+      { seedPath: SeedPath.Recover, recover: true },
+      { seedPath: SeedPath.Recover, recover: false },
+    ])(
+      "should skip the final upsell after $seedPath with recover=$recover",
+      async ({ seedPath, recover }) => {
+        const { store } = finishSetup(seedPath, { recover, wasReadOnlyAtEntry: true });
+        advancePhrase();
+        await act(async () => {
+          fireEvent.click(explore());
+        });
 
-      expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
-      expect(mockNavigate).not.toHaveBeenCalledWith(expect.stringContaining("/recover/"));
-    });
+        expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
+        expect(mockNavigate).not.toHaveBeenCalledWith(expect.stringContaining("/recover/"));
+      },
+    );
 
     it("should remember the Recover pitch when skipping it before new seed success", () => {
       const { store } = finishSetup(SeedPath.NewSeed, { recover: true });

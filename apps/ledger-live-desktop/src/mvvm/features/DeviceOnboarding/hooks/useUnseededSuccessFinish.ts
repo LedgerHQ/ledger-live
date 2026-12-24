@@ -24,7 +24,9 @@ export function useUnseededSuccessFinish({
 }: UnseededSuccessProps): () => void {
   const dispatch = useDispatch();
   const recoverInOnboarding = useRecoverInOnboarding();
-  const skipRecoverUpsell = sawRecoverPitch || (wasReadOnlyAtEntry && recoverInOnboarding);
+  const skipRecoverUpsell =
+    sawRecoverPitch ||
+    (wasReadOnlyAtEntry && (recoverInOnboarding || seedPath === SeedPath.Recover));
   const finishedRef = useRef(false);
   const [hasCompleted, setHasCompleted] = useState(false);
 
