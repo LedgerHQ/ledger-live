@@ -32,10 +32,6 @@ export class SettingsPage {
 
   async navigateToHelpSettings() {
     await step("Go to Help Settings", async () => {
-      if (isFeatureEnabled("newSettings")) {
-        await this.newSettings.goToHelp();
-        return;
-      }
       await this.helpSettingsButton.tap();
     });
   }

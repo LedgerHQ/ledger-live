@@ -6,8 +6,6 @@ export type NewSettingsSection = "general" | "security";
 
 export type GeneralSelectRow = "language" | "dateFormat" | "currency";
 
-export type HelpRow = "support" | "academy" | "saveLogs" | "status" | "clearCache";
-
 const SECTION_ROOT_TEST_IDS: Record<NewSettingsSection, string> = {
   general: "settings-general",
   security: "settings-security",
@@ -24,35 +22,11 @@ export class NewSettingsPage {
     byId(`settings-general-${row}-sheet-option-${value}`);
   private readonly appLockToggle = byId("setting-appLock-toggle");
   private readonly localizedText = (text: string) => byText(text);
-  private readonly homeScreen = byId("settings-home");
-  private readonly backButton = byId("navigation-header-back-button");
-  private readonly myWalletHelpAction = byId("my-wallet-quick-action-help");
-  private readonly helpScreen = byId("my-wallet-help-screen");
-  private readonly helpRow = (row: HelpRow) => byId(`settings-help-${row}`);
 
   async goToSection(section: NewSettingsSection) {
     await step(`Open Settings section ${section}`, async () => {
       await this.sectionRow(section).tap();
       await this.sectionRoot(section).waitVisible(TIMEOUT.medium);
-    });
-  }
-
-  async goToHelp() {
-    await step("Open Help from My Wallet", async () => {
-      await this.homeScreen.waitVisible(TIMEOUT.medium);
-      await driver.waitUntil(async () => (await this.backButton.count()) === 1, {
-        timeout: TIMEOUT.medium,
-        timeoutMsg: "My Wallet's header is still on screen under Settings",
-      });
-      await this.backButton.tap();
-      await this.myWalletHelpAction.tap();
-      await this.helpScreen.waitVisible(TIMEOUT.medium);
-    });
-  }
-
-  async tapHelpRow(row: HelpRow) {
-    await step(`Tap Help row ${row}`, async () => {
-      await this.helpRow(row).tap();
     });
   }
 

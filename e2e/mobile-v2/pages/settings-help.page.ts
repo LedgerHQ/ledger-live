@@ -1,6 +1,6 @@
 import path from "node:path";
+import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { byId } from "@e2e-mobile/components/ElementHandle";
-import { NewSettingsPage } from "@e2e-mobile/pages/new-settings.page";
 import {
   readFileAsString,
   removeFileIfExists,
@@ -13,8 +13,9 @@ const EXPORTED_LOGS_PATH = path.resolve(__dirname, "../artifacts/ledgerwallet-lo
 
 export class SettingsHelpPage {
   // components
-  private readonly newSettings = new NewSettingsPage();
   private readonly exportLogsRow = byId("export-logs-row");
+  private readonly helpScreen = byId("my-wallet-help-screen");
+  private readonly saveLogsRow = byId("settings-help-saveLogs");
 
   // steps
   async clearExportedLogs() {
@@ -26,7 +27,8 @@ export class SettingsHelpPage {
   async clickOnExportLogsRow() {
     await step("Click on Export Logs Row", async () => {
       if (isFeatureEnabled("newSettings")) {
-        await this.newSettings.tapHelpRow("saveLogs");
+        await this.helpScreen.waitVisible(TIMEOUT.medium);
+        await this.saveLogsRow.tap();
         return;
       }
       await this.exportLogsRow.tap();
