@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import type { AccountLike, SwapOperation, OperationId } from "@ledgerhq/types-live";
+import type { AccountLike, SwapOperation } from "@ledgerhq/types-live";
 import { accountWithMandatoryTokens, getAccountCurrency } from "../../../account";
 import { getHashFromOperationId } from "../../../exchange/swap/getHashFromOperationId";
 import { getSavedTokenId } from "../../../exchange/swap/getSavedTokenId";
@@ -72,14 +72,13 @@ async function getReceivingAccount(
   return tokenAccount ?? savedReceiver;
 }
 
-export function getSenderOperation(
+export function getSenderOperationHash(
   entry: SwapOperation,
-  holder?: AccountLike,
-): { id: OperationId; hash: string } | undefined {
-  const hash = isPerpsWithdrawEntry(entry)
+  holder: AccountLike,
+): string | undefined {
+  return isPerpsWithdrawEntry(entry)
     ? undefined
     : getHashFromOperationId(entry.operationId, holder);
-  return hash ? { id: entry.operationId, hash } : undefined;
 }
 
 function isPerpsWithdrawEntry(entry: SwapOperation): boolean {
@@ -91,7 +90,7 @@ function getOperationHash(
   holder: AccountLike,
   remoteStatus: SwapStatus | undefined,
 ): string | undefined {
-  if (!isPerpsWithdrawEntry(entry)) return getSenderOperation(entry, holder)?.hash;
+  if (!isPerpsWithdrawEntry(entry)) return getSenderOperationHash(entry, holder);
   // The payout tx, for the explorer link: anchored already, or returned by the swap status.
   return entry.operationId || remoteStatus?.txHash;
 }
