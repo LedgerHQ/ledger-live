@@ -108,7 +108,7 @@ A test MUST declare the QAA account it broadcasts from, with the app or with a C
 
 It MUST declare the debited account, e.g. `accountToDebit` or `delegation.account`, not the credited one. A token account locks its parent, since both spend from the same address. A test that always disables app broadcast declares no app account.
 
-See [Desktop](../desktop/docs/e2e-desktop-conventions.md#tests-that-broadcast-or-change-shared-state-must-lock-with-exclusivelockfor) and [Mobile](../mobile/docs/e2e-mobile-conventions.md#tests-that-broadcast-or-change-shared-state-must-declare-it-before-their-describe) for how each client declares them, and [Exclusive lock](exclusive-lock.md) for how the lock works and how to read its logs.
+See [Desktop](../desktop/docs/e2e-desktop-conventions.md#tests-that-broadcast-or-change-shared-state-must-lock-with-exclusivelockfor), [Mobile](../mobile/docs/e2e-mobile-conventions.md#tests-that-broadcast-or-change-shared-state-must-declare-it-before-their-describe) and [Mobile WDIO](../mobile-v2/docs/e2e-mobile-conventions.md#tests-that-broadcast-or-change-shared-state-must-declare-it-while-the-spec-loads) for how each client declares them, and [Exclusive lock](exclusive-lock.md) for how the lock works and how to read its logs.
 
 ### Ambiguous parameters MUST use one options object
 
