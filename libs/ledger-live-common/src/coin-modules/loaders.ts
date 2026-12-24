@@ -94,6 +94,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
     loadMockBridge: () => import("../families/bitcoin/bridge/mock").then(m => m.default),
     loadBridgeApi: () => import("../families/bitcoin/bridge/api").then(m => m.default),
     loadBridgeExtensions: () => import("../families/bitcoin/bridgeExtensions").then(m => m.default),
+    loadAccountRawAssign: () => import("../families/bitcoin/accountRawAssign").then(m => m.default),
   },
   {
     family: "canton",

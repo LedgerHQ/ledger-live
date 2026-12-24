@@ -1,6 +1,7 @@
 import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
 import { shouldRetainPendingOperation } from "@ledgerhq/ledger-wallet-framework/account/pending";
 import BigNumber from "bignumber.js";
+import { isUtxoAccount } from "./account-module/host";
 import { moduleOperationRefOf, spentOutpointsOf } from "./account-module/legacyHistory";
 
 const inputsOf = (op: Operation) =>
@@ -32,8 +33,9 @@ export function postSync(initial: Account, synced: Account): Account {
     if (op.transactionSequenceNumber !== undefined) {
       return !op.transactionSequenceNumber.gt(latestSequence);
     }
-    if (!moduleOperationRefOf(op)) return true;
     const inputs = new Set(inputsOf(op));
+    const isLegacyUtxoSend = inputs.size > 0 && isUtxoAccount(synced.currency, synced.xpub);
+    if (!moduleOperationRefOf(op) && !isLegacyUtxoSend) return true;
     return account.operations.some(o => inputsOf(o).some(input => inputs.has(input)));
   }
 

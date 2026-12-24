@@ -18,6 +18,7 @@ import {
   AnyAccountId,
 } from "@ledgerhq/types-live";
 import { getCoinFrameworkAccountBridge } from "./generic-coin-framework/accountBridge";
+import { genericBroadcast } from "./generic-coin-framework/broadcast";
 import { getCoinFrameworkCurrencyBridge } from "./generic-coin-framework/currencyBridge";
 import { isGenericCoinFrameworkFamily } from "./generic-coin-framework/genericCoinFrameworkFamilies";
 import { isAccountModuleCurrency } from "./generic-coin-framework/account-module/config";
@@ -152,6 +153,21 @@ export const getCurrencyBridge = (currency: CryptoCurrency): Promise<CurrencyBri
   return currencyBridgePromiseCache[key];
 };
 
+/** A transaction the account module signed stays its own to broadcast once the currency is unlisted. */
+function withBroadcastOfModuleTransactions(
+  bridge: AccountBridge<any>,
+  family: string,
+): AccountBridge<any> {
+  const broadcastWithModule = genericBroadcast(family, "local");
+  return {
+    ...bridge,
+    broadcast: arg =>
+      arg.signedOperation.rawData?.accountModule === undefined
+        ? bridge.broadcast(arg)
+        : broadcastWithModule(arg),
+  };
+}
+
 async function buildAccountBridge(
   family: string,
   currency?: CryptoCurrency,
@@ -165,7 +181,7 @@ async function buildAccountBridge(
     if (!setup?.bridge) {
       throw new CurrencyNotSupported("account bridge not found " + family);
     }
-    rawBridge = setup.bridge.accountBridge;
+    rawBridge = withBroadcastOfModuleTransactions(setup.bridge.accountBridge, family);
   }
   return wrapAccountBridge(rawBridge, family);
 }
