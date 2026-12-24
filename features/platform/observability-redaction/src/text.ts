@@ -6,20 +6,21 @@ import {
   isBase64UrlIdentifier,
 } from "./internals/identifiers";
 
+// An id can follow the escape of another character, as in `%20js:2:…`, and be encoded more than once.
 const ACCOUNT_ID =
-  /\b([a-z]\w*:\d+:[\w-]+:)[^\s:"'`,;()[\]{}<>]+(:[^\s:"'`,;()[\]{}<>]*)?(:[^\s"'`,;()[\]{}<>]*)?/gi;
-// An id can follow the escape of another character, as in `accountId%3Djs%3A2%3A…`.
+  /(?<=\b|%(?:25)*[\dA-F]{2})([a-z]\w*:\d+:[\w-]+:)[^\s:"'`,;()[\]{}<>]+(:[^\s:"'`,;()[\]{}<>]*)?(:[^\s"'`,;()[\]{}<>]*)?/gi;
 const ENCODED_ACCOUNT_ID =
-  /(?<=\b|%[\dA-F]{2})[a-z]\w*%3A\d+%3A[\w-]+%3A[^\s:"'`,;()[\]{}<>&#?/=]+/gi;
+  /(?<=\b|%(?:25)*[\dA-F]{2})[a-z]\w*%(?:25)*3A\d+%(?:25)*3A[\w-]+%(?:25)*3A[^\s:"'`,;()[\]{}<>&#?/=]+/gi;
 const ALPHANUMERIC_RUN = new RegExp(
   String.raw`[\dA-Za-z]{${MIN_ALPHANUMERIC_IDENTIFIER_LENGTH},}`,
   "g",
 );
 // By shape, as each coin has its own prefix: xpub, Ltub, dgub, drkv… Its 82 bytes always make 111 or
-// 112 base58 characters, where a Byron address of Cardano has 104.
+// 112 base58 characters, where a Byron address of Cardano has 104. The run can also hold the end of
+// an escape before the key, as in `%3Dxpub…` or `\nxpub…`.
 // The hexadecimal of a transaction has that shape too where it holds no 0, even after the x of 0x.
 const EXTENDED_PUBLIC_KEY =
-  /(?<![1-9A-HJ-NP-Za-km-z])(?!x?[\dA-Fa-f]{99})[1-9A-HJ-NP-Za-km-z]{111,112}(?![1-9A-HJ-NP-Za-km-z])/g;
+  /(?<![1-9A-HJ-NP-Za-km-z])(?!x?[\dA-Fa-f]{99})[1-9A-HJ-NP-Za-km-z]{111,116}(?![1-9A-HJ-NP-Za-km-z])/g;
 const BASE64URL_RUN = new RegExp(String.raw`[\w-]{${MIN_BASE64URL_IDENTIFIER_LENGTH},}`, "g");
 
 const scrubAccountId = (
@@ -33,7 +34,10 @@ const scrubAccountId = (
 };
 
 const scrubEncodedAccountId = (encodedId: string): string =>
-  encodedId.replace(/%3A/gi, ":").replace(ACCOUNT_ID, scrubAccountId).replaceAll(":", "%3A");
+  encodedId
+    .replace(/%(?:25)*3A/gi, ":")
+    .replace(ACCOUNT_ID, scrubAccountId)
+    .replaceAll(":", "%3A");
 
 /**
  * Replaces each identifier of a free text, such as an error message or a stack, with `[redacted]`:

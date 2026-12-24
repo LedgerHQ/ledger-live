@@ -88,6 +88,31 @@ describe("scrubAccountIdentifiers", () => {
       "ledgerlive%3A%2F%2Fearn%3FaccountId%3Djs%3A2%3Aethereum%3A[redacted]%3A",
     ],
     [
+      "an account id after an encoded space",
+      `no%20account%20js:2:ethereum:${EVM_ADDRESS}:`,
+      "no%20account%20js:2:ethereum:[redacted]:",
+    ],
+    [
+      "an account id encoded twice",
+      "accountId%253Djs%253A2%253Aaleo%253Aaleo1address%253Aaleo%253AAViewKey1secret",
+      "accountId%253Djs%3A2%3Aaleo%3A[redacted]%3Aaleo%3A[redacted]",
+    ],
+    [
+      "an extended public key after an encoded delimiter",
+      `GET /sync?q=xpub%3D${FULL_LENGTH_EXTENDED_KEY}%2Fstatus`,
+      "GET /sync?q=xpub%[redacted]%2Fstatus",
+    ],
+    [
+      "a 112-character extended public key after an escaped line break",
+      String.raw`{"message":"invalid key\n${FULL_LENGTH_EXTENDED_KEY}Z"}`,
+      String.raw`{"message":"invalid key\[redacted]"}`,
+    ],
+    [
+      "a 112-character extended public key after a delimiter encoded twice",
+      `GET /sync?q=xpub%253D${FULL_LENGTH_EXTENDED_KEY}Z`,
+      "GET /sync?q=xpub%[redacted]",
+    ],
+    [
       "an extended public key next to a character it cannot hold",
       `key%20${FULL_LENGTH_EXTENDED_KEY}0`,
       "key%20[redacted]0",
@@ -99,8 +124,8 @@ describe("scrubAccountIdentifiers", () => {
   it.each([
     ["a transaction hash", `rejected tx 0x${"ab12".repeat(16)}`],
     ["a signed transaction", `rejected tx 0x${"02f8b20181a0843b".repeat(20)}`],
-    ["a long hexadecimal run without a zero", `rejected tx ${"12ab34cd".repeat(13)}`],
-    ["a prefixed hexadecimal run without a zero", `rejected tx 0x${"12AB34CD".repeat(13)}`],
+    ["a long hexadecimal run without a zero", `rejected tx ${"12ab34cd".repeat(14)}`],
+    ["a prefixed hexadecimal run without a zero", `rejected tx 0x${"12AB34CD".repeat(14)}`],
     ["a bare address", `no balance for ${EVM_ADDRESS}`],
     [
       "a Byron address of Cardano",
