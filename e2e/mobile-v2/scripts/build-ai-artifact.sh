@@ -1,19 +1,34 @@
 #!/usr/bin/env bash
 # Builds a filtered artifact directory for AI analysis from raw Allure results.
-# Keeps the final attempt of every test, plus the text attachments of tests that never passed.
+# Keeps the latest attempt of every test and, when it failed, its failed attempts with their
+# hook containers and text attachments.
 set -euo pipefail
 shopt -s nullglob
 
 RESULTS="${RESULTS:-e2e/mobile-v2/artifacts/allure/results}"
 OUT="${OUT:-e2e/mobile-v2/artifacts/artifacts-ai}"
 
-if [[ -z "$OUT" || "$OUT" == "/" || "$OUT" == "." || "$(realpath "$OUT" 2>/dev/null || echo "$OUT")" == "$(realpath "$RESULTS")" ]]; then
-  echo "Error: OUT='$OUT' is unsafe to delete. Aborting." >&2
+if [[ ! -d "$RESULTS" ]]; then
+  echo "No results directory $RESULTS, skipping AI artifact build." >&2
+  exit 0
+fi
+
+if [[ -z "$OUT" ]]; then
+  echo "Error: OUT is empty. Aborting." >&2
   exit 1
 fi
 
+if [[ -d "$OUT" ]]; then
+  results_abs="$(cd "$RESULTS" && pwd -P)"
+  out_abs="$(cd "$OUT" && pwd -P)"
+  if [[ "$results_abs/" == "$out_abs/"* ]]; then
+    echo "Error: OUT='$OUT' contains RESULTS='$RESULTS', refusing to delete it. Aborting." >&2
+    exit 1
+  fi
+fi
+
 rm -rf "$OUT"
-mkdir -p "$OUT/attachments"
+mkdir -p "$OUT"
 
 for f in environment.properties categories.json executor.json; do
   [[ -f "$RESULTS/$f" ]] && cp "$RESULTS/$f" "$OUT/"
@@ -25,47 +40,47 @@ if [[ ${#results[@]} -eq 0 ]]; then
   exit 0
 fi
 
-containers=("$RESULTS"/*-container.json)
-if [[ ${#containers[@]} -eq 0 ]]; then
-  containers=(/dev/null)
-fi
+TEXT_ATTACHMENTS='[.. | .attachments? // empty | .[]
+  | select((.type // "") | (startswith("image/") or startswith("video/")) | not)
+  | .source]'
 
-index=$(jq -n --slurpfile containers <(cat "${containers[@]}") '
+index=$(jq -n '
   def testId: .historyId // .fullName // .name;
-  def textAttachments:
-    [.. | .attachments? // empty | .[]
-      | select((.type // "") | (startswith("image/") or startswith("video/")) | not)
-      | .source];
+  def isFailure: .status == "failed" or .status == "broken";
 
   [inputs | { file: input_filename, result: . }]
   | group_by(.result | testId)
   | map(
-      (map(select(.result.status == "passed")) | max_by(.result.stop // 0)) as $passed
+      max_by(.result.stop // 0) as $final
       | {
-          final: ($passed // max_by(.result.stop // 0)),
-          failedAttempts: (if $passed then [] else
-            map(.result | select(.status == "failed" or .status == "broken")) end)
+          final: $final,
+          failedAttempts: (if ($final.result | isFailure) then map(select(.result | isFailure)) else [] end)
         })
-  | [.[].failedAttempts[].uuid] as $failedUuids
   | {
-      files: map(.final.file),
-      attachments: (
-        [.[].failedAttempts[] | textAttachments[]]
-        + [$containers[]
-            | select(any(.children[]?; . as $child | $failedUuids | index($child)))
-            | (.befores // [], .afters // []) | textAttachments[]]
-        | unique),
+      files: ([.[].final.file] + [.[].failedAttempts[].file] | unique),
+      failedUuids: [.[].failedAttempts[].result.uuid],
+      attachments: ([.[].failedAttempts[].result | '"$TEXT_ATTACHMENTS"'[]] | unique),
       statistic: (map(.final.result.status)
         | reduce .[] as $status ({ total: 0 }; .total += 1 | .[$status] += 1))
     }
 ' "${results[@]}")
+
+failed_uuids=$(jq -c '.failedUuids' <<<"$index")
+attachments=$(jq -r '.attachments[]' <<<"$index")
+
+for container in "$RESULTS"/*-container.json; do
+  if jq -e --argjson uuids "$failed_uuids" 'any(.children[]?; IN($uuids[]))' "$container" >/dev/null; then
+    cp "$container" "$OUT/"
+    attachments+=$'\n'$(jq -r "(.befores // []) + (.afters // []) | ${TEXT_ATTACHMENTS}[]" "$container")
+  fi
+done
 
 while IFS= read -r file; do
   cp "$file" "$OUT/"
 done < <(jq -r '.files[]' <<<"$index")
 
 while IFS= read -r source; do
-  [[ -f "$RESULTS/$source" ]] && cp "$RESULTS/$source" "$OUT/attachments/"
-done < <(jq -r '.attachments[]' <<<"$index")
+  [[ -n "$source" && -f "$RESULTS/$source" ]] && cp "$RESULTS/$source" "$OUT/"
+done < <(sort -u <<<"$attachments")
 
 jq '{ statistic }' <<<"$index" >"$OUT/summary.json"

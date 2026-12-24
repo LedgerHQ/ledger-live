@@ -65,6 +65,8 @@ function readStallReport(cid: string): StallReport | undefined {
   } catch (error) {
     watchdogLogger.warn(`Unreadable stall report ${reportPath}: ${sanitizeError(error)}`);
     return undefined;
+  } finally {
+    rmSync(reportPath, { force: true });
   }
 }
 
@@ -111,7 +113,7 @@ function writeStallResult({ report, retried }: PendingStall, resultsDir: string)
     ? findRetryResult(resultsDir, spec, report.testTitle)
     : undefined;
   const fullName = retryResult?.fullName ?? report.testFullName ?? `${spec}#stall-watchdog`;
-  const fallbackId = createHash("md5").update(fullName).digest("hex");
+  const fallbackId = createHash("sha256").update(fullName).digest("hex");
   const stop = Date.parse(report.at);
   const outcome = retried
     ? "so the worker was killed and WDIO retried the spec"

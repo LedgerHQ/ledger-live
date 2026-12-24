@@ -1,5 +1,6 @@
 // Watchdog thread for StallWatchdogService, see docs/stall-watchdog.md. Plain CommonJS:
 // Node loads a worker_threads script itself, without the TypeScript loader.
+const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { Session } = require("node:inspector");
@@ -76,6 +77,13 @@ function reportAndKill(lastSeenMs, frames) {
       2,
       `[stall-watchdog] event loop frozen for ${report.staleSeconds}s (phase "${phase}"), killing worker ${cid}\n`,
     );
+  } catch {
+    // ignore
+  }
+
+  try {
+    // Children such as the iOS screen recorder would outlive a SIGKILLed worker.
+    spawnSync("pkill", ["-P", String(process.pid)], { stdio: "ignore", timeout: 2_000 });
   } catch {
     // ignore
   }

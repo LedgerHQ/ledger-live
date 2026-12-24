@@ -20,7 +20,8 @@ turns "stuck" into "dead".
    the phase and the running test. It beats for the worker's whole life.
 3. **Watch.** `utils/stallWatchdog.thread.cjs` runs on its own thread and event loop. After 90s
    without a beat it captures the frozen stack through `node:inspector`, writes
-   `artifacts/stall-watchdog-<cid>.json` and SIGKILLs the worker.
+   `artifacts/stall-watchdog-<cid>.json`, kills the worker's child processes (the iOS screen
+   recorder) and SIGKILLs the worker.
 4. **Retry.** WDIO reports the spec as failed and `specFileRetries` runs it again.
 5. **Annotate and release the Speculos.** `onWorkerEnd` sees the stall report, prints the
    `::error::[stall-watchdog]` annotation and calls `releaseOrphanedSpeculos`: a killed worker
@@ -56,8 +57,10 @@ The phase is what the worker last started:
   the retry's result is found by spec path and test title.
 - `Debugger.pause` lands through a V8 interrupt, so a busy JS loop pauses with its frames. A thread
   blocked in native code never pauses: after 5s the watchdog kills it with no JS frames.
-- Stall reports are named by worker cid, which repeats between runs, so `onPrepare` deletes the
-  previous run's reports.
+- Stall reports are named by worker cid, which the retry reuses and which repeats between runs, so
+  `onWorkerEnd` deletes a report once read and `onPrepare` deletes the previous run's reports.
+- WDIO frees the worker's slot before `onWorkerEnd` runs, so another worker can start in the
+  ~100ms before the orphaned Speculos is released.
 
 ## Local use
 

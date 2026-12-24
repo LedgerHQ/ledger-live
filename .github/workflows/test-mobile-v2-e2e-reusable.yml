@@ -854,13 +854,14 @@ jobs:
           sparse-checkout: e2e/mobile-v2/scripts
           path: repo
       - name: Build iOS AI artifact
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) }}
+        id: ios-ai
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) && hashFiles('repo/e2e/mobile-v2/scripts/build-ai-artifact.sh') != '' }}
         env:
           RESULTS: ios-test-artifacts/allure/results
           OUT: ios-ai
         run: bash repo/e2e/mobile-v2/scripts/build-ai-artifact.sh
       - name: Upload iOS AI artifact
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) }}
+        if: ${{ !cancelled() && steps.ios-ai.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios-ai-analysis
@@ -952,13 +953,14 @@ jobs:
           sparse-checkout: e2e/mobile-v2/scripts
           path: repo
       - name: Build Android AI artifact
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) }}
+        id: android-ai
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) && hashFiles('repo/e2e/mobile-v2/scripts/build-ai-artifact.sh') != '' }}
         env:
           RESULTS: android-test-artifacts/allure/results
           OUT: android-ai
         run: bash repo/e2e/mobile-v2/scripts/build-ai-artifact.sh
       - name: Upload Android AI artifact
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.generate_ai_artifacts == true) }}
+        if: ${{ !cancelled() && steps.android-ai.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-ai-analysis
