@@ -9,6 +9,7 @@ import type {
   TransactionSource,
   TransactionCommon,
 } from "@ledgerhq/types-live";
+import { loggableRawData } from "@ledgerhq/transaction-observability";
 import { getEnv } from "@shared/env";
 import { formatOperation, getMainAccount } from "../account/index";
 import { getAccountBridge } from "../bridge/index";
@@ -102,13 +103,14 @@ export const useBroadcast = ({
           return operation;
         } catch (err) {
           const error = toError(err);
+          const rawData = loggableRawData(signedOperation.rawData);
           if (logger) {
             logger({
               status: "failure",
               error,
               txPayload: {
                 signature: signedOperation.signature,
-                ...(signedOperation.rawData ? { rawData: signedOperation.rawData } : {}),
+                ...(rawData ? { rawData } : {}),
               },
               ...commonLogEvent,
             });

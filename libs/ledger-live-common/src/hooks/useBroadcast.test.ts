@@ -131,6 +131,27 @@ describe("useBroadcast", () => {
     });
   });
 
+  it("leaves the crafted transaction of an account module out of the failure log", async () => {
+    const logger = jest.fn();
+    mockBroadcast.mockRejectedValue(new Error("Broadcast failed"));
+    setEnv("DISABLE_TRANSACTION_BROADCAST", false);
+    const account = { id: "id", type: "Account", currency: { id: "bitcoin", family: "bitcoin" } };
+    const { result } = renderHook(() => useBroadcast({ account, logger } as any));
+
+    await act(async () => {
+      await expect(
+        result.current({
+          signature: "signed-transaction",
+          rawData: { accountModule: { transaction: "crafted" } },
+        } as any),
+      ).rejects.toThrow("Broadcast failed");
+    });
+
+    expect(logger).toHaveBeenCalledWith(
+      expect.objectContaining({ txPayload: { signature: "signed-transaction" } }),
+    );
+  });
+
   it("derives isTestnet from the currency model (true for a testnet currency)", async () => {
     const logger = jest.fn();
     mockBroadcast.mockResolvedValue({ id: "operation-id", date: new Date(2026, 3, 24) });

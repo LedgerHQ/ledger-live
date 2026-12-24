@@ -1,15 +1,10 @@
 import { Observable } from "rxjs";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import type { Account, DeviceId, SignOperationEvent, AccountBridge } from "@ledgerhq/types-live";
-import { getCoinModuleApi } from "./api";
-import { buildContext } from "./api/context";
+import { isUtxoAccount } from "./account-module/host";
 import { getBridgeApi } from "./bridge";
-import {
-  bigNumberToBigIntDeep,
-  buildOptimisticOperation,
-  nextSequenceWithPending,
-  transactionToIntent,
-} from "./utils";
+import { craftOf } from "./craft";
+import { bigNumberToBigIntDeep, buildOptimisticOperation } from "./utils";
 import { FeeNotLoaded } from "@ledgerhq/ledger-wallet-framework/errors";
 import { type GetAddressResult } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { log } from "@ledgerhq/logs";
@@ -33,10 +28,9 @@ export const genericSignOperation =
   }): Observable<SignOperationEvent> =>
     new Observable(o => {
       async function main() {
-        const coinModuleApi = await getCoinModuleApi(account.currency.id, kind);
-        const context = buildContext(account.currency.id);
         const bridgeApi = await getBridgeApi(account.currency, network);
         if (!transaction.fees) throw new FeeNotLoaded();
+        const craft = await craftOf(account, kind, bridgeApi);
         const customFees = bigNumberToBigIntDeep({
           value: transaction.fees ?? new BigNumber(0),
           parameters: {
@@ -69,33 +63,11 @@ export const genericSignOperation =
             ...deviceSignOptions,
           })) as GetAddressResult;
 
-          const transactionIntent = transactionToIntent(
-            account,
-            { ...transaction },
-            bridgeApi.computeIntentType,
-            intent => coinModuleApi.craftTransactionData(context, intent),
-            bridgeApi.buildIntentData,
-          );
-          transactionIntent.senderPublicKey = publicKey;
-
-          if (typeof transactionIntent.sequence !== "bigint" || transactionIntent.sequence < 0n) {
-            // The network sequence source lags behind a just-broadcast tx, so combine it with
-            // locally-tracked pending operations to avoid reusing a nonce on rapid consecutive sends.
-            const networkSequence = await coinModuleApi.getNextSequence(
-              context,
-              transactionIntent.sender,
-            );
-            transactionIntent.sequence = nextSequenceWithPending(
-              account.pendingOperations ?? [],
-              networkSequence,
-            );
-          }
-
           /* Craft unsigned blob via coin-framework */
-          const { transaction: unsigned } = await coinModuleApi.craftTransaction(
-            context,
-            transactionIntent,
-            { customFees },
+          const { unsigned, sequence, inputPaths, combine } = await craft(
+            transaction,
+            publicKey,
+            customFees,
           );
 
           /* Notify UI that the device is now showing the tx */
@@ -104,14 +76,15 @@ export const genericSignOperation =
           const txnSig = await signer.signTransaction(derivationPath, unsigned, {
             ...transaction.recipientDomain,
             ...deviceSignOptions,
+            ...(inputPaths ? { inputPaths } : {}),
             derivationMode: account.derivationMode,
           });
           return {
             // What the device signed can differ from what was crafted (see `applyDeviceSignResult`).
             unsigned: bridgeApi.applyDeviceSignResult?.(unsigned, deviceSignOptions) ?? unsigned,
             txnSig,
-            publicKey,
-            sequence: transactionIntent.sequence,
+            sequence,
+            combine,
           };
         });
 
@@ -120,20 +93,17 @@ export const genericSignOperation =
         o.next({ type: "device-signature-granted" });
 
         /* Combine payload + signature for broadcast */
-        const combined = await coinModuleApi.combine(
-          context,
-          signedInfo.unsigned,
-          [signedInfo.txnSig],
-          {
-            pubkey: signedInfo.publicKey,
-          },
-        );
+        const combined = await signedInfo.combine(signedInfo.unsigned, signedInfo.txnSig);
         const operation = buildOptimisticOperation(
           account,
           transaction,
           signedInfo.sequence,
           bridgeApi.describeOptimisticOperation,
         );
+        // The inputs identify the pending sends of a UTXO account, which has no sequence.
+        if (signedInfo.sequence === undefined && isUtxoAccount(account.currency, account.xpub)) {
+          delete operation.transactionSequenceNumber;
+        }
         if (!operation.id) {
           log("Generic coin-framework", "buildOptimisticOperation", operation);
         }
@@ -143,7 +113,7 @@ export const genericSignOperation =
           type: "signed",
           signedOperation: {
             operation,
-            signature: combined,
+            ...combined,
           },
         });
       }

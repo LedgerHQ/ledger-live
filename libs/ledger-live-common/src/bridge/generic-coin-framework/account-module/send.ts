@@ -2,6 +2,7 @@ import {
   toJsonBalance,
   type AccountContext,
   type AccountModuleApi,
+  type AccountOperation,
   type JsonValue,
   type Versioned,
 } from "@ledgerhq/account-module-framework";
@@ -20,6 +21,7 @@ import {
   storedModuleDataOf,
   type ModuleAccountData,
 } from "./host";
+import { spentOutpointsOf } from "./legacyHistory";
 
 export type BoundAccountModule = {
   module: AccountModuleApi<any>;
@@ -60,38 +62,62 @@ async function bindSingleAddress(
 
 async function bindUtxo(account: Account, xpub: Xpub): Promise<BoundAccountModule> {
   const { currency, index, freshAddressPath } = account;
-  const module = await getUtxoAccountModule(currency);
-  const context = buildContext(currency.id);
-  const stored = storedModuleDataOf(account, xpub);
-  const data = createAccountData(
-    {
-      network: currency.id,
-      index,
-      key: xpub,
-      derivationPath: accountPathOf(freshAddressPath),
-    },
-    stored,
-  );
-  if (stored.state === undefined) {
-    const read = await module.readBatch(
-      context,
-      data as never,
-      { balances: true },
-      { refresh: true },
-    );
-    if (read.failures?.balances) throw read.failures.balances.error;
-  }
-  return { module, context, data };
+  return {
+    module: await getUtxoAccountModule(currency),
+    context: buildContext(currency.id),
+    data: createAccountData(
+      {
+        network: currency.id,
+        index,
+        key: xpub,
+        derivationPath: accountPathOf(freshAddressPath),
+      },
+      storedModuleDataOf(account, xpub),
+    ),
+  };
 }
 
-/** The account module of an account whose currency is listed, on a copy of the account's data. */
+/** The account module of an account, on a copy of the account's data. Makes no network call. */
+export async function bindAccountModule(
+  account: Account,
+  kind: string,
+  bridgeApi: BridgeApi,
+): Promise<BoundAccountModule> {
+  return isUtxoAccount(account.currency, account.xpub)
+    ? bindUtxo(account, account.xpub)
+    : bindSingleAddress(account, kind, bridgeApi);
+}
+
+/** The account module of an account whose currency is listed, with a state to send from. */
 export async function accountModuleOf(
   account: Account,
   kind: string,
   bridgeApi: BridgeApi,
 ): Promise<BoundAccountModule | undefined> {
   if (!isListedAccountModuleCurrency(account.currency)) return undefined;
-  return isUtxoAccount(account.currency, account.xpub)
-    ? bindUtxo(account, account.xpub)
-    : bindSingleAddress(account, kind, bridgeApi);
+  const bound = await bindAccountModule(account, kind, bridgeApi);
+  const { module, context, data } = bound;
+  if ((await data.state.get()) === undefined) {
+    const read = await module.readBatch(context, data, { balances: true }, { refresh: true });
+    if (read.failures?.balances) throw read.failures.balances.error;
+  }
+  return bound;
+}
+
+/** The derivation path of each output `operation` spends, in order. */
+export async function inputPathsOf(
+  { module, context, data }: BoundAccountModule,
+  operation: AccountOperation,
+): Promise<string[] | undefined> {
+  const inputs = spentOutpointsOf(operation.details);
+  if (!module.getHoldings || !inputs) return undefined;
+  const { value: holdings } = await module.getHoldings(context, data);
+  const paths = new Map<string, string>(
+    holdings.map(({ txid, vout, derivationPath }) => [`${txid}-${vout}`, derivationPath]),
+  );
+  return inputs.map(input => {
+    const path = paths.get(input);
+    if (path === undefined) throw new Error(`No derivation path for input ${input}`);
+    return path;
+  });
 }

@@ -4,7 +4,12 @@ import type {
   HoldingsCoinModuleApi,
 } from "@ledgerhq/account-module-holdings";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import type { Account } from "@ledgerhq/types-live";
+import { addPendingOperation } from "@ledgerhq/ledger-wallet-framework/account/pending";
+import type { Account, Operation, SignedOperation } from "@ledgerhq/types-live";
+import { lastValueFrom } from "rxjs";
+import { genericBroadcast } from "../broadcast";
+import { postSync } from "../postSync";
+import { genericSignOperation } from "../signOperation";
 import { registerCoinModules, resetCoinModulesForTests } from "../../../coin-modules/registry";
 import { genericEstimateMaxSpendable } from "../estimateMaxSpendable";
 import { genericGetTransactionStatus } from "../getTransactionStatus";
@@ -47,6 +52,27 @@ const validateIntent = jest.fn(async (_: unknown, intent: Intent) => {
   };
 });
 
+const craftTransaction = jest.fn(async (_: unknown, intent: Intent & { recipient: string }) => {
+  const inputs: string[] = [];
+  let funds = 0n;
+  for (const { holdingId, value } of [...intent.data.candidates].reverse()) {
+    if (funds >= intent.amount + FEE) break;
+    inputs.push(holdingId.replace(":", "-"));
+    funds += value;
+  }
+  return {
+    transaction: `tx(${inputs.join("+")})`,
+    details: {
+      inputs,
+      fee: FEE,
+      amount: intent.amount,
+      senders: [],
+      recipients: [intent.recipient],
+      replaceable: true,
+    },
+  };
+});
+
 const blockAt = (height: number) => ({ height, hash: `b${height}`, time: new Date(height * 1000) });
 const coinModule = {
   lastBlock: async () => blockAt(100),
@@ -57,6 +83,10 @@ const coinModule = {
   listPendingOperations: async () => [],
   estimateFees,
   validateIntent,
+  craftTransaction,
+  combine: async (_: unknown, unsigned: string, [signature]: string[]) =>
+    `${unsigned}/${signature}`,
+  broadcast: async (_: unknown, signed: string) => `h-${signed}`,
 } as unknown as HoldingsCoinModuleApi;
 
 const utxo = (txid: string, index: number, value: string) => ({
@@ -186,5 +216,92 @@ describe("preparation of a send from an account keyed on an extended public key"
     await expect(prepareAndCheck(newAccount({ accountModule: undefined }), send)).rejects.toThrow(
       "offline",
     );
+  });
+});
+
+describe("signature and broadcast of a send from an extended public key", () => {
+  const signer = {
+    getAddress: jest.fn(async () => ({ address: "addr-0-2", publicKey: "public-key" })),
+    signTransaction: jest.fn(async (..._args: unknown[]) => "device-signature"),
+  };
+
+  beforeAll(() =>
+    registerCoinModules([
+      {
+        family: "bitcoin",
+        supportedCoins: [],
+        loadUtxoCoinModule: async () => coinModule,
+      } as never,
+    ]),
+  );
+  afterAll(() => resetCoinModulesForTests());
+  beforeEach(() => jest.clearAllMocks());
+
+  async function sign(account: Account, amount: number): Promise<SignedOperation> {
+    const transaction = await genericPrepareTransaction("bitcoin", "local")(account, {
+      ...send,
+      amount: new BigNumber(amount),
+    });
+    const signOperation = genericSignOperation("bitcoin", "local")(async (_, run) => run(signer));
+    const event = await lastValueFrom(signOperation({ account, transaction, deviceId: "" }));
+    if (event.type !== "signed") throw new Error(`Unexpected event ${event.type}`);
+    return event.signedOperation;
+  }
+
+  async function sendAmount(account: Account, amount: number): Promise<Operation> {
+    const signedOperation = await sign(account, amount);
+    return genericBroadcast("bitcoin", "local")({ account, signedOperation });
+  }
+
+  const signedPaths = () =>
+    signer.signTransaction.mock.calls.map(([, , options]) => options as { inputPaths: string[] });
+
+  it("gives the device one path per input, in the order of the transaction", async () => {
+    await sign(newAccount(), 700);
+    expect(craftTransaction.mock.results).toHaveLength(1);
+    expect(signedPaths()).toEqual([
+      expect.objectContaining({ inputPaths: ["84'/0'/0'/0/1", "84'/0'/0'/0/0"] }),
+    ]);
+  });
+
+  it("fails before the device signs when an input is not the account's", async () => {
+    craftTransaction.mockResolvedValueOnce({
+      transaction: "tx",
+      details: {
+        inputs: ["unknown-0"],
+        fee: FEE,
+        amount: 1n,
+        senders: [],
+        recipients: [],
+        replaceable: true,
+      },
+    });
+    await expect(sign(newAccount(), 100)).rejects.toThrow("No derivation path for input unknown-0");
+    expect(signer.signTransaction).not.toHaveBeenCalled();
+  });
+
+  it("keeps the inputs and the change address on the pending row, without a sequence", async () => {
+    const row = await sendAmount(newAccount(), 300);
+    expect(row.transactionSequenceNumber).toBeUndefined();
+    expect(row.extra).toMatchObject({
+      inputs: ["second-0"],
+      accountModule: { c: "#-OUT", r: 1, ca: "addr-1-0", ci: 0 },
+    });
+  });
+
+  it("keeps two sends without a sync, on different inputs and change addresses", async () => {
+    const account = newAccount();
+    const first = await sendAmount(account, 300);
+    const afterFirst = addPendingOperation(account, first);
+    const second = await sendAmount(afterFirst, 500);
+    const { pendingOperations } = addPendingOperation(afterFirst, second);
+
+    expect(pendingOperations).toEqual([second, first]);
+    expect(second.extra).toMatchObject({
+      inputs: ["first-0"],
+      accountModule: { ca: "addr-1-1", ci: 1 },
+    });
+    const pending = { ...account, pendingOperations };
+    expect(postSync(pending, pending).pendingOperations).toEqual([second, first]);
   });
 });

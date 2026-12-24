@@ -17,6 +17,11 @@ export type ModuleOperationRef = {
   t?: string;
   /** Pending, and not sent from this app. */
   n?: 1;
+  /** Pending send of a UTXO account: it can be replaced. */
+  r?: 1;
+  /** Pending send of a UTXO account: its change address, and the index of it. */
+  ca?: string;
+  ci?: number;
 };
 
 const HASH = "#";
@@ -44,6 +49,19 @@ function sequenceString(value: unknown): string | undefined {
   return undefined;
 }
 
+function pendingUtxoRef({
+  block,
+  details,
+}: AccountOperation): Pick<ModuleOperationRef, "r" | "ca" | "ci"> {
+  if (block !== null || !details) return {};
+  const { replaceable, changeAddress, changeIndex } = details;
+  return {
+    ...(replaceable === true ? { r: 1 as const } : {}),
+    ...(typeof changeAddress === "string" ? { ca: changeAddress } : {}),
+    ...(typeof changeIndex === "number" ? { ci: changeIndex } : {}),
+  };
+}
+
 export function moduleOperationRef(
   op: AccountOperation,
   address: string,
@@ -60,6 +78,7 @@ export function moduleOperationRef(
     ...(sequence !== undefined && typeof owner === "string" ? { o: ADDRESS } : {}),
     ...(op.type !== rowType ? { t: op.type } : {}),
     ...(op.block === null && op.optimistic !== true ? { n: 1 as const } : {}),
+    ...pendingUtxoRef(op),
   };
 }
 
@@ -100,9 +119,14 @@ function toModuleOperation(
   const date = new Date(row.date);
   const inBlock = !pending && row.blockHeight !== null && row.blockHeight !== undefined;
   const inputs = spentOutpointsOf(row.extra as { inputs?: unknown } | undefined);
+  const sentFromHere = pending && ref.n !== 1;
+  const sequence = ref.s ?? (sentFromHere ? row.transactionSequenceNumber?.toFixed() : undefined);
   const details = {
     ...(inputs ? { inputs } : {}),
-    ...(ref.s !== undefined ? { sequence: ref.s } : {}),
+    ...(sequence !== undefined ? { sequence } : {}),
+    ...(ref.r ? { replaceable: true } : {}),
+    ...(ref.ca !== undefined ? { changeAddress: ref.ca } : {}),
+    ...(ref.ci !== undefined ? { changeIndex: ref.ci } : {}),
     ...(ref.o !== undefined ? { sequenceOwner: ref.o === ADDRESS ? address : ref.o } : {}),
   };
   return {
@@ -121,7 +145,7 @@ function toModuleOperation(
       : null,
     date,
     failed: row.hasFailed === true,
-    ...(pending && ref.n !== 1 ? { optimistic: true } : {}),
+    ...(sentFromHere ? { optimistic: true } : {}),
     ...(Object.keys(details).length > 0 ? { details } : {}),
   };
 }
@@ -143,6 +167,13 @@ export function moduleHistoryOf(account: Account, address: string): AccountOpera
   add(account.operations, false);
   for (const sub of account.subAccounts ?? []) add(sub.pendingOperations, true);
   add(account.pendingOperations, true);
+  // Sent before the currency was listed, or signed for a dApp: they use a sequence number too.
+  for (const row of account.pendingOperations ?? []) {
+    const id = `${row.hash}-${row.type}`;
+    if (!moduleOperationRefOf(row) && !byId.has(id)) {
+      byId.set(id, toModuleOperation(row, {}, id, address, true));
+    }
+  }
   return [...byId.values()];
 }
 

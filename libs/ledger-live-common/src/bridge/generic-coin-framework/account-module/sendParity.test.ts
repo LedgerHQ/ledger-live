@@ -5,10 +5,14 @@ import type {
   FeeEstimation,
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/types";
-import type { Account, Operation, TokenAccount } from "@ledgerhq/types-live";
+import { addPendingOperation } from "@ledgerhq/ledger-wallet-framework/account/pending";
+import type { Account, Operation, SignedOperation, TokenAccount } from "@ledgerhq/types-live";
+import { lastValueFrom } from "rxjs";
+import { genericBroadcast } from "../broadcast";
 import { genericEstimateMaxSpendable } from "../estimateMaxSpendable";
 import { genericGetTransactionStatus } from "../getTransactionStatus";
 import { genericPrepareTransaction } from "../prepareTransaction";
+import { genericSignOperation } from "../signOperation";
 import type { GenericTransaction } from "../types";
 import { getAccountModule } from "./host";
 
@@ -26,6 +30,11 @@ const mockCoinModule = {
     type: "calldata",
     value: `${intent.recipient}:${intent.amount}`,
   })),
+  craftTransaction: jest.fn(),
+  combine: jest.fn(async (_: unknown, unsigned: string, [signature]: string[]) =>
+    [unsigned, signature].join("/"),
+  ),
+  broadcast: jest.fn(),
   estimateFees: jest.fn(),
   validateIntent: jest.fn(),
   getBalance: jest.fn(),
@@ -260,5 +269,144 @@ describe("send of a listed currency, compared with the coin module path", () => 
     await prepareAndCheck(newAccount(), nativeSend);
     await genericEstimateMaxSpendable("evm", "local")({ account: newAccount() });
     expect(getAccountModule).not.toHaveBeenCalled();
+  });
+});
+
+describe("signature and broadcast of a listed currency, compared with the coin module path", () => {
+  const signer = {
+    getAddress: jest.fn(async () => ({ address: ME, publicKey: "public-key" })),
+    signTransaction: jest.fn(async () => "device-signature"),
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers({ now: new Date("2026-01-01"), doNotFake: ["nextTick", "setImmediate"] });
+    for (const key of Object.keys(mockBridgeApi)) delete mockBridgeApi[key];
+    mockBridgeApi.getAssetFromToken = () => ({
+      type: "erc20",
+      assetReference: USDT,
+      assetOwner: ME,
+    });
+    mockCoinModule.estimateFees.mockResolvedValue({ value: FEE, parameters: { gasLimit: 21n } });
+    mockCoinModule.validateIntent.mockImplementation(validate);
+    mockCoinModule.getNextSequence.mockResolvedValue(7n);
+    mockCoinModule.craftTransaction.mockImplementation(
+      async (_: unknown, { asset, amount, sequence, recipient }: TransactionIntent) => ({
+        transaction: [asset.type, amount, sequence, recipient].join("|"),
+      }),
+    );
+    mockCoinModule.broadcast.mockImplementation(
+      async (_: unknown, signed: string) => `h-${signed}`,
+    );
+  });
+  afterEach(() => jest.useRealTimers());
+
+  async function sign(account: Account, transaction: GenericTransaction): Promise<SignedOperation> {
+    const signOperation = genericSignOperation("evm", "local")(async (_, run) => run(signer));
+    const event = await lastValueFrom(signOperation({ account, transaction, deviceId: "" }));
+    if (event.type !== "signed") throw new Error(`Unexpected event ${event.type}`);
+    return event.signedOperation;
+  }
+
+  const broadcast = (account: Account, signedOperation: SignedOperation) =>
+    genericBroadcast("evm", "local")({ account, signedOperation });
+
+  async function send(account: Account, transaction: GenericTransaction) {
+    const prepared = await genericPrepareTransaction("evm", "local")(account, transaction);
+    const signed = await sign(account, prepared);
+    return { signed, row: await broadcast(account, signed) };
+  }
+
+  const withoutReference = ({ extra, ...row }: Operation) => {
+    const { accountModule: _accountModule, ...rest } = extra as Record<string, unknown>;
+    return { ...row, extra: rest };
+  };
+
+  const queued = { ...pendingSend("account", 200, 5), transactionSequenceNumber: new BigNumber(9) };
+
+  it.each([
+    ["a native send", newAccount(), nativeSend],
+    ["a native send-max", newAccount(), { ...nativeSend, useAllAmount: true }],
+    ["a native send after a pending one", newAccount([queued]), nativeSend],
+    ["a token send", newAccount(), tokenSend],
+    ["a token send-max", newAccount(), { ...tokenSend, useAllAmount: true }],
+    ["a sponsored fee", newAccount(), { ...nativeSend, sponsored: true }],
+    [
+      "a sequence set by the user",
+      newAccount([queued]),
+      { ...nativeSend, nonce: new BigNumber(8) },
+    ],
+  ])("signs and broadcasts %s alike", async (_, account, transaction) => {
+    const [viaCoinModule, viaAccountModule] = await bothPaths(() =>
+      send(account, transaction as GenericTransaction),
+    );
+
+    expect(viaAccountModule.signed.signature).toBe(viaCoinModule.signed.signature);
+    expect(viaAccountModule.signed.operation).toEqual(viaCoinModule.signed.operation);
+    expect(withoutReference(viaAccountModule.row)).toEqual(viaCoinModule.row);
+    const [fees, moduleFees] = mockCoinModule.craftTransaction.mock.calls.map(call => call[2]);
+    expect(moduleFees).toEqual(fees);
+    const [sent, moduleSent] = mockCoinModule.broadcast.mock.calls;
+    expect(moduleSent.slice(1)).toEqual(sent.slice(1));
+    const [device, moduleDevice] = signer.signTransaction.mock.calls;
+    expect(moduleDevice).toEqual(device);
+  });
+
+  it("signs the reviewed amount of a send-max", async () => {
+    mockListed = true;
+    const reviewed = { ...nativeSend, useAllAmount: true, amount: new BigNumber(640) };
+    const { signature } = await sign(newAccount(), { ...reviewed, fees: new BigNumber(5) });
+    expect(signature).toContain("native|640|");
+  });
+
+  it("keeps the crafted transaction off the signed operation of an unlisted currency", async () => {
+    mockListed = false;
+    const { signed, row } = await send(newAccount(), nativeSend);
+    expect(signed).not.toHaveProperty("rawData");
+    expect(row.extra).not.toHaveProperty("accountModule");
+    expect(getAccountModule).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["native", nativeSend],
+    ["token", tokenSend],
+  ])("gives two %s sends without a sync two sequence numbers", async (_, transaction) => {
+    mockListed = true;
+    const account = newAccount();
+    const { row: first } = await send(account, transaction as GenericTransaction);
+    const { row: second } = await send(
+      addPendingOperation(account, first),
+      transaction as GenericTransaction,
+    );
+    expect(first.transactionSequenceNumber?.toNumber()).toBe(7);
+    expect(second.transactionSequenceNumber?.toNumber()).toBe(8);
+  });
+
+  it("broadcasts with the account module after a restart, once unlisted, without a read", async () => {
+    mockListed = true;
+    const account = newAccount();
+    const prepared = await genericPrepareTransaction("evm", "local")(account, nativeSend);
+    const { signature, operation, rawData } = await sign(account, prepared);
+    const restored = { signature, operation, rawData: JSON.parse(JSON.stringify(rawData)) };
+    mockListed = false;
+
+    const row = await broadcast(account, restored);
+
+    expect(row.extra).toMatchObject({ accountModule: { c: "#-OUT" } });
+    expect(row.hash).toBe(`h-${signature}`);
+    expect(mockCoinModule.getBalance).not.toHaveBeenCalled();
+  });
+
+  it("rejects when the broadcast fails", async () => {
+    mockListed = true;
+    mockCoinModule.broadcast.mockRejectedValue(new Error("refused by the node"));
+    await expect(send(newAccount(), nativeSend)).rejects.toThrow("refused by the node");
+  });
+
+  it("combines what the device signed when it differs from what was crafted", async () => {
+    mockBridgeApi.applyDeviceSignResult = (unsigned: string) => `${unsigned}-by-device`;
+    const [viaCoinModule, viaAccountModule] = await bothPaths(() => send(newAccount(), nativeSend));
+    expect(viaAccountModule.signed.signature).toContain("-by-device/device-signature");
+    expect(viaAccountModule.signed.signature).toBe(viaCoinModule.signed.signature);
   });
 });
