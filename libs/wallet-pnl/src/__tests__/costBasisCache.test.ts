@@ -63,6 +63,8 @@ describe("costBasisCache — memoisation policy (key = accountId | fiat | lastOp
       const inUsd = getCostBasis(scenario.heldAccount, USD, usdHistoryOnly);
 
       expect(inUsd).not.toBe(inEur);
+      expect(inEur.totalCostInCounterValue.gt(0)).toBe(true);
+      expect(inUsd.totalCostInCounterValue).toEqual(inEur.totalCostInCounterValue);
     });
   });
 

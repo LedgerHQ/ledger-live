@@ -38,7 +38,7 @@ describe("CounterValuePairKeySchema", () => {
     expect(CounterValuePairKeySchema.safeParse("bitcoin").success).toBe(false);
   });
 
-  test.each([" ", "USD ", " bitcoin"])("rejects %j, which misses an id", key => {
+  test.each(["", " ", "  ", "USD ", " bitcoin"])("rejects %j, which misses an id", key => {
     expect(CounterValuePairKeySchema.safeParse(key).success).toBe(false);
   });
 
@@ -151,6 +151,18 @@ describe("CounterValuesStateRawSchema", () => {
     };
 
     expect(CounterValuesStateRawSchema.parse(raw)).toEqual(raw);
+  });
+
+  test("strips the fields a status entry does not know", () => {
+    const parsed = CounterValuesStateRawSchema.parse({
+      status: { "USD bitcoin": { timestamp: 1, unknown: true } },
+      "USD bitcoin": { "2024-01-01": 50000 },
+    });
+
+    expect(parsed).toEqual({
+      status: { "USD bitcoin": { timestamp: 1 } },
+      "USD bitcoin": { "2024-01-01": 50000 },
+    });
   });
 
   test("rejects a pair entry that is not a map of numbers", () => {

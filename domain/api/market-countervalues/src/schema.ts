@@ -15,8 +15,8 @@ export type RawRatesResponse = z.infer<typeof RawRatesResponseSchema>;
 /** Historical rates, keyed by date stamp. */
 export type RatesResponse = Record<string, number>;
 
-/** Spot rates, keyed by currency API id. */
-export type SpotRatesResponse = Record<CounterValueApiId, number>;
+/** Spot rates, keyed by currency API id; a currency the service has no rate for is missing. */
+export type SpotRatesResponse = Partial<Record<CounterValueApiId, number>>;
 
 /** A `/v3/spot/simple` payload, inferred from `SpotSimpleResponseSchema`. */
 export type SpotSimpleResponse = z.infer<typeof SpotSimpleResponseSchema>;

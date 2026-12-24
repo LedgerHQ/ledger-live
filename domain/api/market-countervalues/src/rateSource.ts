@@ -50,7 +50,7 @@ export function createRateSource(fetchers: RateFetchers): RateSource {
     async fetchLatest(pairs, batchStrategySolver) {
       if (pairs.length === 0) return [];
 
-      const rates = new Map<CounterValuePairKey, number>();
+      const rates = new Map<CounterValuePairKey, number | undefined>();
       await promiseAllBatched(
         LATEST_CONCURRENCY,
         batchPairs(pairs, batchStrategySolver),

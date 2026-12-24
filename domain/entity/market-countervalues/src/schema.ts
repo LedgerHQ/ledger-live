@@ -7,7 +7,7 @@ export const CounterValueApiIdSchema = z.string().min(1).brand<"CounterValueApiI
 /** Key of a pair of currencies in the countervalues state: `"<to API id> <from API id>"`. */
 export const CounterValuePairKeySchema = z
   .string()
-  .regex(/^.+ .+$/)
+  .refine(key => key.slice(1, -1).includes(" "), "Expected an API id on each side of a space")
   .brand<"CounterValuePairKey">();
 
 /** Resolution of a rate datapoint: one per day, or one per hour. */
@@ -77,9 +77,13 @@ export const CounterValuesStateSchema = z.object({
  * Flat on purpose: each value must stay under 2MB so Android does not glitch.
  */
 export const CounterValuesStateRawSchema = z
-  .intersection(
-    z.object({ status: CounterValuesStatusSchema }),
-    z.looseRecord(CounterValuePairKeySchema, RateMapRawSchema),
+  .object({ status: CounterValuesStatusSchema })
+  .catchall(RateMapRawSchema)
+  .pipe(
+    z.intersection(
+      z.object({ status: CounterValuesStatusSchema }),
+      z.looseRecord(CounterValuePairKeySchema, RateMapRawSchema),
+    ),
   )
   .refine(
     raw =>

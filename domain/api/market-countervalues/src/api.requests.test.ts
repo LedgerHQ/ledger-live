@@ -100,6 +100,19 @@ describe("request shape", () => {
 
     expect(result.data).toEqual({ bitcoin: 9000, litecoin: 50 });
   });
+
+  test("getCounterValueIdsSortedByMarketCap keeps the order of the service", async () => {
+    const ids = ["litecoin", "bitcoin", "ethereum"];
+    fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue(json(ids));
+    const store = makeStore();
+
+    const result = await store.dispatch(
+      marketCountervaluesApi.endpoints.getCounterValueIdsSortedByMarketCap.initiate(),
+    );
+
+    expect(fetchSpy.mock.calls[0][0].url).toBe("https://cvs.test/v3/supported/crypto");
+    expect(result.data).toEqual(ids);
+  });
 });
 
 describe("retry policy, measured", () => {
