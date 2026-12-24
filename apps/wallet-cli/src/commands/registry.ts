@@ -83,7 +83,7 @@ export const COMMANDS: readonly CommandEntry[] = [
     name: "ring",
     description:
       "Ledger Key Ring — trustless, hardware-rooted encryption for files and text (LKRP)",
-    subcommands: ["init", "encrypt", "decrypt", "keys", "destroy"],
+    subcommands: ["init", "encrypt", "decrypt", "keys", "destroy", "secrets", "get"],
     load: () => import("./ring/index").then(m => m.default),
   },
   {

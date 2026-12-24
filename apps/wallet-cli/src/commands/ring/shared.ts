@@ -6,6 +6,11 @@ import { outputOption, resolveOutputFormat, resolveUserPath } from "../inputs";
 import { writeSecureFile } from "../../shared/secure-file";
 import { writeStderr } from "../../shared/ui";
 import { createCommandOutput, type CommandOutput } from "../../output";
+import { PROFILE_ID_MESSAGE, PROFILE_ID_RE } from "../../agent-intent/profile-format";
+
+export const agentProfileOption = option(z.string().regex(PROFILE_ID_RE, PROFILE_ID_MESSAGE), {
+  description: "Agent Intent profile that was granted the secrets",
+});
 
 export type RingCryptoOptions = {
   out: CommandOutput;

@@ -17,6 +17,7 @@ import { CliProcessExitError } from "./cli-process-exit-error";
 import { type DeviceState, isTerminalDeviceState, renderDeviceState } from "./device/device-state";
 import { type UsbAccessEvidence, usbAccessHint } from "./device/usb-access-evidence";
 import { WalletCliDeviceError } from "./device/wallet-cli-device-error";
+import type { AgentSecretSummary } from "./key-ring/agent-secrets";
 import { KeychainUnavailableError } from "./key-ring/keychain-unavailable-error";
 import { HumanFormatter } from "./wallet/formatter/human";
 import { JsonFormatter } from "./wallet/formatter/json";
@@ -252,6 +253,8 @@ export interface CommandOutput {
   ringEncrypt(result: { dest: string; bytes: number }): void;
   /** Output decrypt-to-file result (human: ✔ line; json: envelope with output path). */
   ringDecrypt(result: { dest: string }): void;
+  /** Output granted agent secrets, never their values (human: table; json: envelope). */
+  ringSecrets(secrets: readonly AgentSecretSummary[]): void;
 
   // ---- Agent Intent ----
 
@@ -842,6 +845,26 @@ class HumanCommandOutput implements CommandOutput {
 
   ringDecrypt({ dest }: { dest: string }): void {
     writeStdout(`${colors.green("✔")} Written to ${dest}`);
+  }
+
+  ringSecrets(secrets: readonly AgentSecretSummary[]): void {
+    if (secrets.length === 0) {
+      writeStdout(colors.dim("No secrets granted to this agent."));
+      return;
+    }
+    const header = ["ID", "NAME", "TYPE", "USERNAME / KEY NAME"];
+    const rows = secrets.map(secret =>
+      (secret.status === "available"
+        ? [secret.id, secret.name, secret.type, secret.username ?? secret.keyName ?? ""]
+        : [secret.id, `(${secret.status})`, "", ""]
+      ).map(stripControlChars),
+    );
+    const widths = header.map((title, i) =>
+      Math.max(title.length, ...rows.map(row => row[i].length)),
+    );
+    const format = (row: string[]) => row.map((cell, i) => cell.padEnd(widths[i])).join("  ");
+    writeStdout(colors.bold(format(header).trimEnd()));
+    for (const row of rows) writeStdout(format(row).trimEnd());
   }
 
   agentIntentProfiles(profiles: readonly AgentIntentProfileMeta[]): void {
@@ -1587,6 +1610,25 @@ class JsonCommandOutput implements CommandOutput {
 
   ringDecrypt({ dest }: { dest: string }): void {
     this._writeNdjson(this._envelope({ output: dest }));
+  }
+
+  ringSecrets(secrets: readonly AgentSecretSummary[]): void {
+    this._writeNdjson(
+      this._envelope({
+        secrets: secrets.map(secret =>
+          secret.status === "available"
+            ? {
+                id: secret.id,
+                status: secret.status,
+                type: secret.type,
+                name: secret.name,
+                username: secret.username,
+                key_name: secret.keyName,
+              }
+            : { id: secret.id, status: secret.status },
+        ),
+      }),
+    );
   }
 
   agentIntentProfiles(profiles: readonly AgentIntentProfileMeta[]): void {
