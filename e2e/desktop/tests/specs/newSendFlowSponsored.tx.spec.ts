@@ -187,4 +187,20 @@ test.describe("Send - new flow - fee paid in USDT with Tronify", owner, () => {
       },
     );
   });
+
+  test.describe("user Tronify does not serve", () => {
+    test.use({ tronifyScenario: { scenario: "blocked" } });
+
+    test(
+      `[${label}] - Send - no Tronify offer, only the standard fee`,
+      testOptions("B2CQA-7173"),
+      async ({ app, tronify }) => {
+        await reachAmountStep({ app, tx });
+        await app.newSendFlow.fillCryptoAmount(tx.amount);
+        await tronify.expectEligibilityChecked();
+        await app.newSendFlow.expectNetworkFeesLocked();
+        await tronify.expectOneEligibilityCheckAndNoRent();
+      },
+    );
+  });
 });

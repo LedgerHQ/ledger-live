@@ -66,6 +66,7 @@ export function upstreamTronGrid(): string {
 export const RENT_QUOTE_PATH = "/api/tronRent/queryPreorderInfo";
 export const RENT_ORDER_PATH = "/api/tronRent/addTronRentRecord";
 export const RENT_PAYMENT_UPLOAD_PATH = "/api/tronRent/uploadHash";
+export const ELIGIBILITY_PATH = "/api/tronRent/checkEligibility";
 const FAKE_POLL_MS = 250;
 
 type PollUntilOptions = { done: () => boolean; timeoutMs: number; failure: string };
@@ -98,6 +99,32 @@ export async function expectRentOrderedFromFake(
     timeoutMs,
     failure: `fake Tronify got no rent order and TronGrid call in ${timeoutMs} ms: refusing to sign a TX-A for the real services`,
   });
+}
+
+export async function expectEligibilityCheckedByFake(
+  fake: Pick<FakeTronify, "log">,
+  timeoutMs = 30_000,
+): Promise<void> {
+  await pollUntil({
+    done: () => fake.log().some(({ path }) => path.startsWith(ELIGIBILITY_PATH)),
+    timeoutMs,
+    failure: `fake Tronify got no eligibility check in ${timeoutMs} ms`,
+  });
+}
+
+/** Throws unless the app asked Tronify once whether it serves the user, and asked for no rent. */
+export function expectOneEligibilityCheckAndNoRentFromFake(fake: Pick<FakeTronify, "log">): void {
+  const count = (prefix: string) => fake.log().filter(({ path }) => path.startsWith(prefix)).length;
+  const seen = {
+    eligibilityChecks: count(ELIGIBILITY_PATH),
+    quotes: count(RENT_QUOTE_PATH),
+    orders: count(RENT_ORDER_PATH),
+  };
+  if (seen.eligibilityChecks !== 1 || seen.quotes !== 0 || seen.orders !== 0) {
+    throw new Error(
+      `fake Tronify expected one eligibility check and no rent, got ${JSON.stringify(seen)}`,
+    );
+  }
 }
 
 type UsdtTransferOptions = {
@@ -142,6 +169,7 @@ const SCENARIOS = [
   "overCap",
   "memo",
   "insufficientBalance",
+  "blocked",
 ] as const;
 
 export type FakeTronifyScenario = (typeof SCENARIOS)[number];
@@ -538,7 +566,7 @@ export async function startFakeTronify(opts: FakeTronifyOptions): Promise<FakeTr
   function tronify(endpoint: string, body: unknown) {
     switch (endpoint) {
       case "checkEligibility":
-        return success({ blocked: false });
+        return success({ blocked: scenario === "blocked" });
       case "queryPreorderInfo":
         return scenario === "quoteError"
           ? failure("no energy for sale")

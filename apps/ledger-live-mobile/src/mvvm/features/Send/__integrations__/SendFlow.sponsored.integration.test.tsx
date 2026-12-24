@@ -678,11 +678,17 @@ describe("Sponsored send flow integration tests", () => {
     prepareTransaction.mockRestore();
   });
 
-  it("should send with the standard fee while the sponsored fee isn't picked", async () => {
-    const { user } = renderSponsoredSend(100 * ONE_USDT);
+  it.each([
+    ["while the sponsored fee isn't picked", "allowed"],
+    ["when Tronify doesn't serve the user", "blocked"],
+  ] as const)("should send with the standard fee %s", async (_case, verdict) => {
+    const { user } = renderSponsoredSend(100 * ONE_USDT, {
+      beforeRender: () => jest.mocked(seam.checkEligibility).mockResolvedValue(verdict),
+    });
 
     await reviewHalfTheBalance(user, { sponsored: false });
 
+    expect(seam.checkEligibility).toHaveBeenCalled();
     expect(await screen.findByTestId("device-intent-executor-transfer")).toBeOnTheScreen();
     expect(executor("transfer").intentComponentExtraProps).toEqual({
       sponsoredTransfer: false,
