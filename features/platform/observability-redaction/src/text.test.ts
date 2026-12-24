@@ -4,7 +4,7 @@ const EXTENDED_PUBLIC_KEY = "xpub6TestExtendedPublicKeyForUnitTests0123456789";
 const EVM_ADDRESS = `0x${"a1b2".repeat(10)}`;
 const URL_SAFE_TON_ADDRESS = `UQ${"Ab3Cd4Ef".repeat(4)}-Gh5_Ij6`;
 const BTC_ACCOUNT_ID = `js:2:bitcoin:${EXTENDED_PUBLIC_KEY}:native_segwit`;
-const FULL_LENGTH_EXTENDED_KEY = `xpub6${"TestKey".repeat(15)}`;
+const FULL_LENGTH_EXTENDED_KEY = `xpub6C${"TestKey".repeat(15)}`;
 const HERMES_STACK_FRAME =
   "at save (address at /private/var/containers/Bundle/Application/8EBB0360-533D-4555-8529-9D86765DBFD4/ledgerlivemobile.app/main.jsbundle:1:30494141)";
 
@@ -64,7 +64,7 @@ describe("scrubAccountIdentifiers", () => {
     ],
     [
       "an extended public key whose prefix is not xpub",
-      `invalid key drkv${"TestKey".repeat(15)}`,
+      `invalid key drkv12${"TestKey".repeat(15)}`,
       "invalid key [redacted]",
     ],
     [
@@ -102,6 +102,10 @@ describe("scrubAccountIdentifiers", () => {
     ["a long hexadecimal run without a zero", `rejected tx ${"12ab34cd".repeat(13)}`],
     ["a prefixed hexadecimal run without a zero", `rejected tx 0x${"12AB34CD".repeat(13)}`],
     ["a bare address", `no balance for ${EVM_ADDRESS}`],
+    [
+      "a Byron address of Cardano",
+      "no balance for DdzFFzCqrhst6mdc3hmFeWu77FZdYNjV7tTGVtEBXQzE3iCqyZWn9SSWCBrjRbbhj94VHAyGU96khi8qGM1B29nGs1jZRZEWKg2MwbVb",
+    ],
     ["an encoded URL", "GET /open?url=https%3A%2F%2Fexample.com%3A443%2Ftokens"],
     ["a stack frame", HERMES_STACK_FRAME],
   ])("should keep %s", (_, text) => {

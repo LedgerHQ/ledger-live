@@ -114,7 +114,7 @@ describe("recording gate", () => {
   });
 });
 
-const EXTENDED_KEY = `xpub6${"TestKey".repeat(15)}`;
+const EXTENDED_KEY = `xpub6C${"TestKey".repeat(15)}`;
 const ACCOUNT_ID = `js:2:bitcoin:${EXTENDED_KEY}:native_segwit`;
 const REDACTED_ACCOUNT_ID = "js:2:bitcoin:[redacted]:native_segwit";
 

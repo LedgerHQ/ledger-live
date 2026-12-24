@@ -15,10 +15,11 @@ const ALPHANUMERIC_RUN = new RegExp(
   String.raw`[\dA-Za-z]{${MIN_ALPHANUMERIC_IDENTIFIER_LENGTH},}`,
   "g",
 );
-// By shape, a base58 run, as each coin has its own prefix: xpub, Ltub, dgub, drkv…
+// By shape, as each coin has its own prefix: xpub, Ltub, dgub, drkv… Its 82 bytes always make 111 or
+// 112 base58 characters, where a Byron address of Cardano has 104.
 // The hexadecimal of a transaction has that shape too where it holds no 0, even after the x of 0x.
 const EXTENDED_PUBLIC_KEY =
-  /(?<![1-9A-HJ-NP-Za-km-z])(?!x?[\dA-Fa-f]{99})[1-9A-HJ-NP-Za-km-z]{100,115}(?![1-9A-HJ-NP-Za-km-z])/g;
+  /(?<![1-9A-HJ-NP-Za-km-z])(?!x?[\dA-Fa-f]{99})[1-9A-HJ-NP-Za-km-z]{111,112}(?![1-9A-HJ-NP-Za-km-z])/g;
 const BASE64URL_RUN = new RegExp(String.raw`[\w-]{${MIN_BASE64URL_IDENTIFIER_LENGTH},}`, "g");
 
 const scrubAccountId = (

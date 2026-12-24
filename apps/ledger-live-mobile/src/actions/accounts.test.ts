@@ -134,7 +134,7 @@ describe("importStore", () => {
 
   it("reports an account it cannot decode without its extended key", async () => {
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
-    const extendedKey = `xpub6${"TestKey".repeat(15)}`;
+    const extendedKey = `xpub6C${"TestKey".repeat(15)}`;
     mockDecode.mockRejectedValueOnce(new Error("invalid account"));
 
     await runImportStore({

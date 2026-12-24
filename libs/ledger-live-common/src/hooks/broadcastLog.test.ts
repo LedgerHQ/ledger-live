@@ -75,7 +75,7 @@ describe("toBroadcastFailureLog", () => {
   });
 
   it("redacts account ids and extended keys from the error properties", () => {
-    const extendedKey = `xpub6${"TestKey".repeat(15)}`;
+    const extendedKey = `xpub6C${"TestKey".repeat(15)}`;
     const error = Object.assign(new Error("failed"), {
       accountId: `js:2:bitcoin:${extendedKey}:native_segwit`,
       key: extendedKey,

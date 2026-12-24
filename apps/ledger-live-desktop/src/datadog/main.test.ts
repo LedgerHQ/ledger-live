@@ -424,7 +424,7 @@ describe("datadog main", () => {
     });
 
     it("redacts account ids and extended keys from the text of an error", () => {
-      const extendedKey = `xpub6${"TestKey".repeat(15)}`;
+      const extendedKey = `xpub6C${"TestKey".repeat(15)}`;
       const event = errorEvent({
         message: `no address for js:2:bitcoin:${extendedKey}:native_segwit`,
         stack: `Error: invalid key ${extendedKey}`,
