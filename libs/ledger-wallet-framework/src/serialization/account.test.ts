@@ -473,3 +473,25 @@ describe("account serialization — balances", () => {
     expect(toAccountRaw(account).balances).toBeUndefined();
   });
 });
+
+describe("account serialization — account module state", () => {
+  it("keeps the state through a save and a load, without a family hook", async () => {
+    const account = genAccount("account-module-acc", { currency: ethereum });
+    account.subAccounts = [];
+    account.accountModule = { state: { version: 3, data: { syncedHeight: 12 } } };
+
+    const back = await fromAccountRaw(JSON.parse(JSON.stringify(toAccountRaw(account))));
+
+    expect(back.accountModule).toEqual(account.accountModule);
+  });
+
+  it("adds nothing to an account without a state", async () => {
+    const account = genAccount("no-account-module-acc", { currency: ethereum });
+    account.subAccounts = [];
+
+    const raw = toAccountRaw(account);
+
+    expect(raw).not.toHaveProperty("accountModule");
+    expect(await fromAccountRaw(raw)).not.toHaveProperty("accountModule");
+  });
+});

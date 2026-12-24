@@ -323,6 +323,7 @@ export type AccountRaw = {
   swapHistory?: SwapOperationRaw[];
   sellOperationIds?: OperationId[];
   syncHash?: string | undefined;
+  accountModule?: AccountModuleRecord;
   nfts?: ProtoNFTRaw[];
 };
 

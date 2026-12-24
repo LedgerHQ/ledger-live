@@ -1,5 +1,5 @@
 import type { Account } from "@ledgerhq/types-live";
-import { defaultBridgeExtensions } from "./defaultBridgeExtensions";
+import { defaultBridgeExtensions, defaultClearAccount } from "./defaultBridgeExtensions";
 
 describe("defaultBridgeExtensions", () => {
   const account = {} as Account;
@@ -25,5 +25,20 @@ describe("defaultBridgeExtensions", () => {
     await expect(defaultBridgeExtensions.hasMinimumFundsToSpeedUp({} as never)).resolves.toBe(
       false,
     );
+  });
+});
+
+describe("defaultClearAccount", () => {
+  it("clears the account module state with the operations", () => {
+    const account = {
+      type: "Account",
+      operations: [{}],
+      accountModule: { state: { version: 3, data: {} } },
+    } as unknown as Account;
+
+    const cleared = defaultClearAccount(account);
+
+    expect(cleared.operations).toEqual([]);
+    expect(cleared).not.toHaveProperty("accountModule");
   });
 });

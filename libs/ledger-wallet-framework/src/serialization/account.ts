@@ -60,13 +60,22 @@ function applyAssignFromTokenAccountRaw(
 
 // Isolated so the optional-field checks don't add to `fromAccountRaw`'s own complexity.
 function applyOptionalFromRaw(raw: AccountRaw, res: Account): void {
-  const { swapHistory, sellOperationIds, nfts, readiness, sequence, historyRecheck } = raw;
+  const {
+    swapHistory,
+    sellOperationIds,
+    nfts,
+    readiness,
+    sequence,
+    historyRecheck,
+    accountModule,
+  } = raw;
   if (swapHistory) res.swapHistory = swapHistory.map(fromSwapOperationRaw);
   if (sellOperationIds) res.sellOperationIds = sellOperationIds;
   if (nfts) res.nfts = nfts.map(n => fromNFTRaw(n));
   if (readiness) res.readiness = readiness;
   if (sequence !== undefined) res.sequence = sequence;
   if (historyRecheck !== undefined) res.historyRecheck = historyRecheck;
+  if (accountModule) res.accountModule = accountModule;
 }
 
 export async function fromAccountRaw(
@@ -228,6 +237,7 @@ export function toAccountRaw(account: Account, toFamilyRaw?: ToFamiliyRaw): Acco
     readiness,
     sequence,
     historyRecheck,
+    accountModule,
   } = account;
 
   const convertOperation = (op: Operation) =>
@@ -308,6 +318,10 @@ export function toAccountRaw(account: Account, toFamilyRaw?: ToFamiliyRaw): Acco
 
   if (historyRecheck !== undefined) {
     res.historyRecheck = historyRecheck;
+  }
+
+  if (accountModule) {
+    res.accountModule = accountModule;
   }
 
   return res;
