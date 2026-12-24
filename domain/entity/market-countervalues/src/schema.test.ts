@@ -38,6 +38,10 @@ describe("CounterValuePairKeySchema", () => {
     expect(CounterValuePairKeySchema.safeParse("bitcoin").success).toBe(false);
   });
 
+  test.each([" ", "USD ", " bitcoin"])("rejects %j, which misses an id", key => {
+    expect(CounterValuePairKeySchema.safeParse(key).success).toBe(false);
+  });
+
   test("refuses a plain string as a key and as an index at compile time", () => {
     const state: CounterValuesState = { data: {}, status: {}, cache: {} };
     // @ts-expect-error a plain string is not a pair key
@@ -157,6 +161,15 @@ describe("CounterValuesStateRawSchema", () => {
 
     expect(result.success).toBe(false);
   });
+
+  test.each([{ "2024-01-01": "bad" }, { "2024-01-01": 50000 }])(
+    "rejects %j under a key that is not a pair key",
+    rates => {
+      expect(CounterValuesStateRawSchema.safeParse({ status: {}, bitcoin: rates }).success).toBe(
+        false,
+      );
+    },
+  );
 });
 
 describe("CountervaluesSettingsSchema", () => {

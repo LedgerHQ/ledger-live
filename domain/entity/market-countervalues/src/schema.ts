@@ -5,7 +5,10 @@ import { CurrencySchema } from "@domain/entity-currency";
 export const CounterValueApiIdSchema = z.string().min(1).brand<"CounterValueApiId">();
 
 /** Key of a pair of currencies in the countervalues state: `"<to API id> <from API id>"`. */
-export const CounterValuePairKeySchema = z.string().includes(" ").brand<"CounterValuePairKey">();
+export const CounterValuePairKeySchema = z
+  .string()
+  .regex(/^.+ .+$/)
+  .brand<"CounterValuePairKey">();
 
 /** Resolution of a rate datapoint: one per day, or one per hour. */
 export const RateGranularitySchema = z.enum(["daily", "hourly"]);
@@ -73,10 +76,18 @@ export const CounterValuesStateSchema = z.object({
  * Serialized {@link CounterValuesStateSchema}, one key per pair plus `status`.
  * Flat on purpose: each value must stay under 2MB so Android does not glitch.
  */
-export const CounterValuesStateRawSchema = z.intersection(
-  z.object({ status: CounterValuesStatusSchema }),
-  z.looseRecord(CounterValuePairKeySchema, RateMapRawSchema),
-);
+export const CounterValuesStateRawSchema = z
+  .intersection(
+    z.object({ status: CounterValuesStatusSchema }),
+    z.looseRecord(CounterValuePairKeySchema, RateMapRawSchema),
+  )
+  .refine(
+    raw =>
+      Object.keys(raw).every(
+        key => key === "status" || CounterValuePairKeySchema.safeParse(key).success,
+      ),
+    "Every key but status must be a pair key",
+  );
 
 /** User configuration driving the countervalues logic. */
 export const CountervaluesSettingsSchema = z.object({
