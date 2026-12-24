@@ -395,7 +395,7 @@ export function useDeviceOnboardingFlowHostViewModel(
   const funnelProps = unseededFunnelProps ?? seeded.funnelProps;
 
   const isSeeded = onboardedOnEntry === true;
-  const { onQuit, quitConfirmation, quitRequested } = useFunnelQuit({
+  const { onQuit, quitConfirmation, quitRequested, retryGenuineCheckOnContinue } = useFunnelQuit({
     run,
     resumingSetupChecks,
     applyExits,
@@ -546,7 +546,7 @@ export function useDeviceOnboardingFlowHostViewModel(
       setup: {
         device: onboardingDevice,
         stage: visibleStage,
-        checks: toSetupChecksFor(run, osCheck),
+        checks: retryGenuineCheckOnContinue ? null : toSetupChecksFor(run, osCheck),
         reportsRecoveryKey,
         suspendSheets: screenSuspendSheets,
         connection,

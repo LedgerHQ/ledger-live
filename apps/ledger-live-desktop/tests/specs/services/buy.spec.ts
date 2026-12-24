@@ -18,6 +18,8 @@ test.use({
   },
 });
 
+const BITCOIN_ACCOUNT_WALLET_API_ID = "2d23ca2a-069e-579f-b13d-05bc706c7583";
+
 let testServerIsRunning = false;
 
 test.beforeAll(async () => {
@@ -25,6 +27,7 @@ test.beforeAll(async () => {
   testServerIsRunning = await LiveAppWebview.startLiveApp("dummy-ptx-app/public", {
     name: "Buy App",
     id: BUY_SELL_UI_APP_ID,
+    apiVersion: "^2.0.0",
     permissions: ["account.request"],
   });
 
@@ -109,7 +112,7 @@ test("Buy / Sell @smoke", async ({ page, electronApp }) => {
     await accountPage.navigateToBuy();
     await liveAppWebview.waitForText("theme: dark");
     await liveAppWebview.waitForText("currency: bitcoin");
-    await liveAppWebview.waitForText("account: mock:1:bitcoin:true_bitcoin_0:");
+    await liveAppWebview.waitForText(`account: ${BITCOIN_ACCOUNT_WALLET_API_ID}`);
     await liveAppWebview.waitForText("lang: en");
     await liveAppWebview.waitForText("locale: en-US");
     await liveAppWebview.waitForText("currencyTicker: USD");
@@ -122,7 +125,7 @@ test("Buy / Sell @smoke", async ({ page, electronApp }) => {
     await accountPage.navigateToSell();
     await liveAppWebview.waitForText("theme: dark");
     await liveAppWebview.waitForText("currency: bitcoin");
-    await liveAppWebview.waitForText("account: mock:1:bitcoin:true_bitcoin_0:");
+    await liveAppWebview.waitForText(`account: ${BITCOIN_ACCOUNT_WALLET_API_ID}`);
     await liveAppWebview.waitForText("lang: en");
     await liveAppWebview.waitForText("locale: en-US");
     await liveAppWebview.waitForText("currencyTicker: USD");

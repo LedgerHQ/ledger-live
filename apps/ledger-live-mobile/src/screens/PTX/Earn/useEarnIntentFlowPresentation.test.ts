@@ -31,6 +31,9 @@ const renderPresentation = (webviewUrl?: string, webviewUrlRef = { current: webv
     },
   });
 
+const stepUrl = (view: string) => `https://earn.test/v2/ios/deposit?intent=deposit&view=${view}`;
+const lastHeaderTitle = () => mockSetOptions.mock.calls.at(-1)?.[0].headerTitle;
+
 beforeEach(() => {
   mockNavigate.mockClear();
   mockSetOptions.mockClear();
@@ -66,6 +69,37 @@ describe("useEarnIntentFlowPresentation", () => {
 
     expect(mockSetOptions).not.toHaveBeenCalled();
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  describe("header title across the deposit steps", () => {
+    it("should hide the title on the provider step and restore it back on the amount step", () => {
+      const webviewUrlRef = { current: stepUrl("amount") };
+      const { rerender } = renderPresentation(stepUrl("amount"), webviewUrlRef);
+      const showUrl = (webviewUrl: string) =>
+        rerender({ hideMainNavigator: true, webviewUrl, webviewUrlRef, canvasColor: "#000000" });
+      const title = lastHeaderTitle();
+
+      showUrl(stepUrl("provider"));
+      expect(lastHeaderTitle()).toBe("");
+      expect(mockSetOptions.mock.calls.at(-1)?.[0].headerShown).toBe(true);
+
+      showUrl(stepUrl("amount"));
+      expect(title).toBeTruthy();
+      expect(lastHeaderTitle()).toBe(title);
+    });
+
+    it.each([
+      ["the approval step", stepUrl("approval")],
+      [
+        "the provider step of the v1 deposit screen",
+        "https://earn.test/ios/deposit?intent=deposit&view=select-provider",
+      ],
+      ["another intent", "https://earn.test/v2/ios/withdraw?intent=withdraw&view=provider"],
+    ])("should keep the title on %s", (_step, url) => {
+      renderPresentation(url);
+
+      expect(lastHeaderTitle()).toBeTruthy();
+    });
   });
 
   describe("debounced return to the Earn tab", () => {

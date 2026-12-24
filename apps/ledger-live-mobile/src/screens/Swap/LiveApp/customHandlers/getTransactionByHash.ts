@@ -1,6 +1,6 @@
 import { getMainAccount, getParentAccount } from "@ledgerhq/live-common/account/index";
 import { getAccountIdFromWalletAccountId } from "@ledgerhq/live-common/wallet-api/converters";
-import { AccountLike } from "@ledgerhq/types-live";
+import { AccountLike, WalletApiAccountId } from "@ledgerhq/types-live";
 import { getNodeApi } from "@ledgerhq/coin-evm/network";
 import type { EvmConfigInfo } from "@ledgerhq/coin-evm/config";
 import { buildContext } from "@ledgerhq/live-common/bridge/generic-coin-framework/api/context";
@@ -11,7 +11,7 @@ export function getTransactionByHash(accounts: AccountLike[]) {
   }: {
     params: {
       transactionHash: string;
-      fromAccountId: string;
+      fromAccountId: WalletApiAccountId;
       SWAP_VERSION: string;
     };
   }): Promise<

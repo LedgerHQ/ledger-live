@@ -14,7 +14,7 @@ import {
   getTransactionStatus,
   type GetTransactionStatusResponse,
 } from "../../../wallet-api/Exchange/transactionStatus/index";
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 
 const SOFT_DEADLINE_MS = 5_000;
 const ACCOUNT_SYNC_INTERVAL_MS = 10_000;
@@ -169,7 +169,7 @@ function useOnChainConfirmationSignal({
   onLegStatusesChanged,
 }: {
   accounts: AccountLike[];
-  fromAccountId: string | undefined;
+  fromAccountId: AnyAccountId | undefined;
   operationHash: string | undefined;
   providerStatus: GetTransactionStatusResponse["status"];
   enabled: boolean;
@@ -219,8 +219,8 @@ function useOnChainConfirmationSignal({
 
 function resolveSyncAccountId(
   accounts: AccountLike[],
-  accountId: string | undefined,
-): string | undefined {
+  accountId: AnyAccountId | undefined,
+): AnyAccountId | undefined {
   if (!accountId) return undefined;
   const account = accounts.find(a => a.id === accountId);
   if (!account) return accountId;

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo } from "react";
-import { Account, AccountLike } from "@ledgerhq/types-live";
+import { Account, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import { VirtualList } from "LLD/components/VirtualList";
 import {
   AccountRow,
@@ -64,7 +64,7 @@ export const SelectAccountList = ({
   }, [detailedAccounts, locale, discreet, counterValueCurrency]);
 
   const onAccountClick = useCallback(
-    (accountId: string) => {
+    (accountId: AnyAccountId) => {
       const trackAccountClick = (name: string) => {
         trackModularDialogEvent("account_clicked", {
           currency: name,

@@ -15,6 +15,8 @@ import { AccountsPage } from "@e2e-mobile/pages/accounts/accounts.page";
 import { AddAccountDrawer } from "@e2e-mobile/pages/accounts/add-account.drawer";
 import { AssetAccountsPage } from "@e2e-mobile/pages/accounts/asset-accounts.page";
 import { ReceivePage } from "@e2e-mobile/pages/receive.page";
+import { NewSendFlowPage } from "@e2e-mobile/pages/new-send-flow.page";
+import { OperationDetailsPage } from "@e2e-mobile/pages/operation-details.page";
 
 class Pages {
   private static readonly LAZY_INIT = <T>(PageClass: new () => T) => {
@@ -42,6 +44,8 @@ class Pages {
   private readonly addAccountInstance = Pages.LAZY_INIT(AddAccountDrawer);
   private readonly assetAccountsInstance = Pages.LAZY_INIT(AssetAccountsPage);
   private readonly receiveInstance = Pages.LAZY_INIT(ReceivePage);
+  private readonly newSendInstance = Pages.LAZY_INIT(NewSendFlowPage);
+  private readonly operationDetailsInstance = Pages.LAZY_INIT(OperationDetailsPage);
 
   public get speculos() {
     return this.speculosPageInstance();
@@ -109,6 +113,14 @@ class Pages {
 
   public get receive() {
     return this.receiveInstance();
+  }
+
+  public get newSend() {
+    return this.newSendInstance();
+  }
+
+  public get operationDetails() {
+    return this.operationDetailsInstance();
   }
 }
 

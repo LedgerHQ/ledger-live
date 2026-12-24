@@ -1,6 +1,6 @@
 import { Currency } from "@domain/entity-currency";
 import { Device, DeviceModelId } from "@ledgerhq/types-devices";
-import { AccountLike } from "@ledgerhq/types-live";
+import { AccountLike, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { NavigatorScreenParams } from "@react-navigation/native";
 import type { NavigatorName, ScreenName } from "~/const";
 import { DeviceSelectionNavigatorParamsList } from "LLM/features/DeviceSelection/types";
@@ -13,8 +13,8 @@ export type ReceiveFundsStackParamList = {
   };
   [ScreenName.ReceiveConnectDevice]: {
     account?: AccountLike;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     notSkippable?: boolean;
     title?: string;
     appName?: string;
@@ -23,8 +23,8 @@ export type ReceiveFundsStackParamList = {
   };
   [ScreenName.ReceiveVerifyAddress]: {
     account?: AccountLike;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     modelId: DeviceModelId;
     wired: boolean;
     device?: Device;
@@ -35,8 +35,8 @@ export type ReceiveFundsStackParamList = {
   };
   [ScreenName.ReceiveConfirmation]: {
     account?: AccountLike;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     modelId?: DeviceModelId;
     verified?: boolean;
     wired?: boolean;

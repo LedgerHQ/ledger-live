@@ -18,6 +18,8 @@ import type {
   OperationType,
   StakingDelegation,
   StakingUnbonding,
+  AnyAccountId,
+  OperationId,
 } from "@ledgerhq/types-live";
 import { isStakingAccount } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
@@ -105,7 +107,7 @@ const BUY_DEEPLINK = "ledgerlive://buy";
  */
 export function addAccountToBuyLinks(
   errors: Record<string, Error>,
-  accountId: string,
+  accountId: AnyAccountId,
 ): Record<string, Error> {
   for (const error of Object.values(errors)) {
     const holder = error as { links?: unknown };
@@ -123,7 +125,7 @@ export function addAccountToBuyLinks(
   return errors;
 }
 
-function withBuyAccount(link: string, accountId: string): string {
+function withBuyAccount(link: string, accountId: AnyAccountId): string {
   const queryStart = link.indexOf("?");
   const base = queryStart === -1 ? link : link.slice(0, queryStart);
   // Exact host match, so a hypothetical `ledgerlive://buyback` is not treated as the buy flow.
@@ -702,7 +704,7 @@ function getDelegationIntentFields(
  * as the A4 client numbers the operations it builds from one transaction.
  */
 export function withDistinctOperationIds<T extends OperationCommon>(operations: T[]): T[] {
-  const occurrences = new Map<string, number>();
+  const occurrences = new Map<OperationId, number>();
   return operations.map(operation => {
     if (!operation.id) return operation;
     const repeat = occurrences.get(operation.id) ?? 0;
@@ -1010,7 +1012,7 @@ export function isIncomingCoreOp(operation: CoreOperation): boolean {
 }
 
 export function adaptCoreOperationToLiveOperation(
-  accountId: string,
+  accountId: AnyAccountId,
   op: CoreOperation,
   reviveFamilyExtra?: (extraRaw: OperationExtraRaw) => OperationExtra,
   feesPayerRule?: FeesPayerRule,

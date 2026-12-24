@@ -7,14 +7,14 @@ import { updateAccountWithUpdater } from "~/actions/accounts";
 import { accountsSelector } from "~/reducers/accounts";
 import { blacklistedTokenIdsSelector } from "~/reducers/settings";
 import { prepareCurrency, hydrateCurrency } from "./cache";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 
 export const BridgeSyncProvider = ({ children }: { children: React.ReactNode }) => {
   const accounts = useSelector(accountsSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const dispatch = useDispatch();
   const updateAccount = useCallback(
-    (accountId: string, updater: (arg0: Account) => Account) =>
+    (accountId: AnyAccountId, updater: (arg0: Account) => Account) =>
       dispatch(updateAccountWithUpdater({ accountId, updater })),
     [dispatch],
   );

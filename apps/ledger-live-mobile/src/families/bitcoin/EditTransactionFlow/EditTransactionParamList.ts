@@ -6,7 +6,13 @@ import type {
 } from "@ledgerhq/live-common/families/bitcoin/types";
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/generated/types";
 import type { Device } from "@ledgerhq/types-devices";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  Operation,
+  AccountId,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import type { ScreenName } from "~/const";
 
 export type BitcoinEditTransactionParamList = {
@@ -19,8 +25,8 @@ export type BitcoinEditTransactionParamList = {
     parentAccount: Account | undefined | null;
   };
   [ScreenName.EditTransactionSummary]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId?: string;
     transaction: Transaction;
     transactionRaw?: TransactionRaw;
@@ -33,8 +39,8 @@ export type BitcoinEditTransactionParamList = {
     editType: EditType;
   };
   [ScreenName.BitcoinEditCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: BitcoinTransaction;
     status?: BitcoinTransactionStatus;
     currentNavigation: ScreenName.EditTransactionSummary;
@@ -44,16 +50,16 @@ export type BitcoinEditTransactionParamList = {
     setSatPerByte?: (_: BigNumber) => void;
   };
   [ScreenName.SendSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
   };
   [ScreenName.SendConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -64,8 +70,8 @@ export type BitcoinEditTransactionParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.SendValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
@@ -75,7 +81,7 @@ export type BitcoinEditTransactionParamList = {
     | {
         error?: Error;
         account?: AccountLike;
-        accountId?: string;
-        parentId?: string;
+        accountId?: AnyAccountId;
+        parentId?: AccountId;
       };
 };

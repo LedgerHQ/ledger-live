@@ -1,6 +1,6 @@
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import { encodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
-import type { Operation, OperationType } from "@ledgerhq/types-live";
+import type { Operation, OperationType, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import {
   HARDCODED_BLOCK_HEIGHT,
@@ -85,7 +85,7 @@ function createStakingRewardOperation({
 }: {
   stakingReward: BigNumber;
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   commonData: ReturnType<typeof getCommonMirrorOperationData>;
 }): Operation<HederaOperationExtra> | null {
   if (stakingReward.lte(0)) {
@@ -137,7 +137,7 @@ async function processERC20TokenTransfer({
 }: {
   enrichedERC20Transfer: EnrichedERC20Transfer;
   evmAddress: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   commonData: ReturnType<typeof getCommonMirrorOperationData>;
 }): Promise<{
   coinOperation: Operation<HederaOperationExtra> | undefined;
@@ -231,7 +231,7 @@ async function processHTSTokenTransfers({
 }: {
   rawTx: HederaMirrorTransaction;
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   commonData: ReturnType<typeof getCommonMirrorOperationData>;
 }): Promise<{
   coinOperation: Operation<HederaOperationExtra> | undefined;
@@ -343,7 +343,7 @@ function processCoinTransfers({
 }: {
   rawTx: HederaMirrorTransaction;
   address: string;
-  ledgerAccountId: string;
+  ledgerAccountId: AccountId;
   commonData: ReturnType<typeof getCommonMirrorOperationData>;
   mirrorTokens: HederaMirrorToken[];
   stakingReward: BigNumber;
@@ -421,7 +421,7 @@ async function processTransactionItem(
     mergedTx: MergedTransaction;
     address: string;
     evmAddress: string;
-    ledgerAccountId: string;
+    ledgerAccountId: AccountId;
     mirrorTokens: HederaMirrorToken[];
     useEncodedHash: boolean;
     useSyntheticBlocks: boolean;

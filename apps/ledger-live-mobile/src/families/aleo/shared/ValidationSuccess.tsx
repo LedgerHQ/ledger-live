@@ -2,7 +2,7 @@ import { TrackScreen } from "@shared/analytics-react";
 import React, { useCallback } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTheme } from "@react-navigation/native";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AnyAccountId } from "@ledgerhq/types-live";
 import PreventNativeBack from "~/components/PreventNativeBack";
 import ValidateSuccess from "~/components/ValidateSuccess";
 import { ScreenName } from "~/const";
@@ -11,7 +11,7 @@ import type { StackNavigatorNavigation } from "~/components/RootNavigator/types/
 
 type Props = Readonly<{
   navigation: StackNavigatorNavigation<BaseNavigatorStackParamList>;
-  accountId: string;
+  accountId: AnyAccountId;
   result: Operation;
   category: string;
   flow: string;

@@ -1,6 +1,6 @@
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
 import type { CardanoCoinConfig } from "./config";
-import type { OperationType } from "@ledgerhq/types-live";
+import type { OperationType, Xpub } from "@ledgerhq/types-live";
 import { Bip32PublicKey } from "@stricahq/bip32ed25519";
 import {
   utils as TyphonUtils,
@@ -300,7 +300,7 @@ export function getTokenDiff(
   );
 }
 
-export function getAccountStakeCredential(xpub: string, index: number): StakeCredential {
+export function getAccountStakeCredential(xpub: Xpub, index: number): StakeCredential {
   const accountXPubKey = getExtendedPublicKeyFromHex(xpub);
   const keyPath = getCredentialKey(
     accountXPubKey,

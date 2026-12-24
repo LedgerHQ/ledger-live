@@ -1,3 +1,4 @@
+import type { AnyAccountId, TokenAccountId } from "./brandedStrings";
 import type BigNumber from "bignumber.js";
 import type { Unit } from "./currency";
 import type { DomainServiceResolution } from "./domain";
@@ -111,7 +112,7 @@ export type TransactionCommon = {
   recipient: string;
   recipientDomain?: DomainServiceResolution;
   useAllAmount?: boolean;
-  subAccountId?: string | null | undefined;
+  subAccountId?: AnyAccountId | null | undefined;
   feesStrategy?: "slow" | "medium" | "fast" | "custom" | null | undefined;
 };
 
@@ -165,7 +166,7 @@ export type TransactionStatusCommon = {
   // should the recipient be non editable
   recipientIsReadOnly?: boolean | undefined;
   // Account (sub-account) responsible for paying fees
-  feeCurrencyAccountId?: string | null | undefined;
+  feeCurrencyAccountId?: TokenAccountId | null | undefined;
 };
 /**
  *
@@ -179,7 +180,7 @@ export type TransactionStatusCommonRaw = {
   useAllAmount?: boolean;
   recipientIsReadOnly?: boolean | undefined;
   // Account (sub-account) responsible for paying fees
-  feeCurrencyAccountId?: string | null | undefined;
+  feeCurrencyAccountId?: TokenAccountId | null | undefined;
 };
 
 export type TransactionEditType = "cancel" | "speedup";

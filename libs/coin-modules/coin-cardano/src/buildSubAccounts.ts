@@ -6,7 +6,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import { utils as TyphonUtils } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import groupBy from "lodash/groupBy";
@@ -50,7 +50,7 @@ const mapTxToTokenAccountOperation = async ({
   newTransactions,
   accountCredentialsMap,
 }: {
-  parentAccountId: string;
+  parentAccountId: AccountId;
   parentCurrency: CryptoCurrency;
   newTransactions: Array<APITransaction>;
   accountCredentialsMap: Record<string, PaymentCredential>;
@@ -117,7 +117,7 @@ export async function buildSubAccounts({
   accountCredentialsMap,
 }: {
   initialAccount: Account | undefined;
-  parentAccountId: string;
+  parentAccountId: AccountId;
   parentCurrency: CryptoCurrency;
   newTransactions: Array<APITransaction>;
   tokens: Array<Token>;

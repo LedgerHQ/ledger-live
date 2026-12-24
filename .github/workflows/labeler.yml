@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
-      - name: Update PR title from labels
+      - name: Update PR title and assignee
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -52,6 +52,16 @@ jobs:
                 repo: context.repo.repo,
                 pull_number: pr.number,
                 title: newTitle,
+              });
+            }
+
+            const authorIsBot = pr.user.type === 'Bot';
+            if (pr.assignees.length === 0 && !authorIsBot) {
+              await github.rest.issues.addAssignees({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: pr.number,
+                assignees: [pr.user.login],
               });
             }
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0

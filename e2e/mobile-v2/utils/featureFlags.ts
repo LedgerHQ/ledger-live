@@ -2,6 +2,7 @@ import { parseExtraFeatureFlags } from "@ledgerhq/live-e2e-shared/featureFlagsJs
 import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
 
 const DEFAULT_FEATURE_FLAGS: PartialFeatures = {
+  newSettings: { enabled: true },
   brazePushNotifications: { enabled: false },
   releaseTour: { enabled: false },
   addAccountDeviceIntent: { enabled: false },
@@ -27,6 +28,27 @@ export const FF_LEDGER_SYNC_DISABLED = {
 
 export const FF_PASSWORD_REVAMP = {
   lwmPasswordRevamp: { enabled: true },
+} satisfies PartialFeatures;
+
+export const FF_NEW_SEND_FLOW_ENABLED = {
+  newSendFlow: {
+    enabled: true,
+    params: {
+      families: [
+        "cosmos",
+        "polkadot",
+        "evm",
+        "algorand",
+        "solana",
+        "tron",
+        "stellar",
+        "xrp",
+        "aleo",
+      ],
+      excludedCurrencyIds: [],
+    },
+  },
+  newSendFlowFirstInteractionBanner: { enabled: true },
 } satisfies PartialFeatures;
 
 /** Keyed by the value of `E2E_MOBILE_FEATURE_FLAGS`; an unknown value selects no preset. */

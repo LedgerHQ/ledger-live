@@ -1,5 +1,5 @@
 import type BigNumber from "bignumber.js";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type {
@@ -16,15 +16,15 @@ export type MultiversXWithdrawFlowParamList = {
     amount: BigNumber;
   };
   [ScreenName.MultiversXWithdrawSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.MultiversXWithdrawConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -35,13 +35,13 @@ export type MultiversXWithdrawFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.MultiversXWithdrawValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
   [ScreenName.MultiversXWithdrawValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

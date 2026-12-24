@@ -13,12 +13,13 @@ import { localeSelector } from "~/renderer/reducers/settings";
 import { getVoteProperties } from "../../governanceAnalytics";
 import { StepScreen } from "../components/StepScreen";
 import { VoteDelegationSignature } from "../Signature";
-import type { PredefinedVoteTarget } from "../types";
+import type { VoteTarget } from "../types";
 import { useReviewVoteDelegationViewModel } from "./useReviewVoteDelegationViewModel";
 
 type Props = Readonly<{
   account: CardanoAccount;
-  voteTarget: PredefinedVoteTarget;
+  voteTarget: VoteTarget;
+  dRepName?: string;
   onBack: () => void;
   onClose: () => void;
 }>;
@@ -33,16 +34,16 @@ type RowProps = Readonly<{
 function Row({ label, description, children, testID }: RowProps) {
   return (
     <div className="flex flex-col gap-4" data-testid={testID}>
-      <div className="flex items-center justify-between gap-16">
-        <span className="body-2 text-muted">{label}</span>
-        <span className="body-2-semi-bold text-base">{children}</span>
+      <div className="flex items-start justify-between gap-16">
+        <span className="shrink-0 body-2 text-muted">{label}</span>
+        <span className="min-w-0 text-end body-2-semi-bold break-words text-base">{children}</span>
       </div>
-      {description ? <span className="body-3 text-muted">{description}</span> : null}
+      {description ? <span className="body-3 break-words text-muted">{description}</span> : null}
     </div>
   );
 }
 
-export function ReviewVoteDelegation({ account, voteTarget, onBack, onClose }: Props) {
+export function ReviewVoteDelegation({ account, voteTarget, dRepName, onBack, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const locale = useSelector(localeSelector);
   const unit = useAccountUnit(account);
@@ -85,10 +86,16 @@ export function ReviewVoteDelegation({ account, voteTarget, onBack, onClose }: P
       ) : null}
       <Row
         label={t("cardano.voteDelegation.flow.review.target")}
-        description={t(`cardano.voteDelegation.${voteTarget.type}Description`)}
+        description={
+          voteTarget.type === "drep"
+            ? voteTarget.dRepId
+            : t(`cardano.voteDelegation.${voteTarget.type}Description`)
+        }
         testID="cardano-vote-review-target"
       >
-        {t(`cardano.voteTarget.${voteTarget.type}`)}
+        {voteTarget.type === "drep"
+          ? (dRepName ?? t("cardano.voteDelegation.flow.dRep.unnamed"))
+          : t(`cardano.voteTarget.${voteTarget.type}`)}
       </Row>
       <Divider />
       <Row

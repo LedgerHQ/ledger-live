@@ -4,7 +4,7 @@ import {
   OPERATION_TYPE_OUT_FAMILY,
   OPERATION_TYPE_STAKE_FAMILY,
 } from "@ledgerhq/ledger-wallet-framework/operation";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId } from "@ledgerhq/types-live";
 import type { Operation as CoreOperation } from "@ledgerhq/coin-module-framework/api/types";
 import {
   adaptCoreOperationToLiveOperation,
@@ -164,7 +164,7 @@ function debitFeesOnce(
 
 /** `operations` must come from `findCoinFrameworkOperations`, which validates `value` and `fees`. */
 export function fromCoinFrameworkOperations(
-  accountId: string,
+  accountId: AccountId,
   a4Op: A4OperationView,
   operations: A4CoinFrameworkOperation[],
   reviveFamilyExtra?: AccountRawAssignHooks["fromOperationExtraRaw"],

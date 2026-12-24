@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import BigNumber from "bignumber.js";
 import { useHeaderHeight } from "@react-navigation/elements";
 import { useFocusEffect } from "@react-navigation/native";
 import { track } from "@shared/analytics";
+import {
+  useCalculateCountervalueCallback,
+  useCountervaluesPolling,
+} from "@features/platform-market-countervalues";
+import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
+import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import {
   type AddAccountFlowProps,
   type CannotAddReason,
@@ -26,12 +33,19 @@ import {
   legacyAccountsOf,
   legacyScanRules,
   needsCompletion,
+  readDiscoveredAccount,
   syncDiscoveredAccounts,
 } from "~/config/account-data-setup";
 import { prepareCurrency } from "~/bridge/cache";
+import { useLocale } from "~/context/Locale";
+import { addExtraSessionTrackingPair } from "~/reducers/countervaluesExtraSessionTracking";
 import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 import { ScreenName } from "~/const";
-import { readOnlyModeEnabledSelector } from "~/reducers/settings";
+import {
+  counterValueCurrencySelector,
+  discreetModeSelector,
+  readOnlyModeEnabledSelector,
+} from "~/reducers/settings";
 import { modularDrawerSourceSelector } from "~/reducers/modularDrawer";
 import { accountNameWithDefaultSelector, walletSelector } from "~/reducers/wallet";
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
@@ -86,6 +100,47 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
   useEffect(() => {
     prepareCurrency(currency).catch(ignoreFailure);
   }, [currency]);
+
+  const counterValueCurrency = useSelector(counterValueCurrencySelector);
+  const toCountervalue = useCalculateCountervalueCallback({ to: counterValueCurrency });
+  const { locale } = useLocale();
+  const discreet = useSelector(discreetModeSelector);
+  const { poll } = useCountervaluesPolling();
+
+  useEffect(() => {
+    dispatch(
+      addExtraSessionTrackingPair({
+        from: currency,
+        to: counterValueCurrency,
+        startDate: new Date(),
+      }),
+    );
+    // As in CounterValue: the debounced settings must hold the pair before the poll.
+    const timeout = setTimeout(poll, 2000);
+    return () => clearTimeout(timeout);
+  }, [counterValueCurrency, currency, dispatch, poll]);
+
+  const readAccount = useCallback(
+    (descriptor: Descriptor, signal: AbortSignal) =>
+      readDiscoveredAccount(descriptor, store.getState, dispatch, signal),
+    [dispatch, store],
+  );
+
+  const formatAccount = useCallback<NonNullable<FlowProps["formatAccount"]>>(
+    ({ address, balance }) => {
+      const amount = new BigNumber(balance);
+      const countervalue = toCountervalue(currency, amount);
+      const options = { showCode: true, locale, discreet };
+      return {
+        address: formatAddress(address),
+        amount: formatCurrencyUnit(currency.units[0], amount, options),
+        countervalue: countervalue
+          ? formatCurrencyUnit(counterValueCurrency.units[0], countervalue, options)
+          : undefined,
+      };
+    },
+    [counterValueCurrency, currency, discreet, locale, toCountervalue],
+  );
 
   useEffect(() => {
     unmounted.current = false;
@@ -226,6 +281,8 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       add,
       buildSetupInput,
       scanRules: legacyScanRules,
+      readAccount,
+      formatAccount,
     }),
     [
       add,
@@ -234,10 +291,12 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       currency,
       device,
       executorSlot,
+      formatAccount,
       handleAlreadyEmpty,
       handleCannotAdd,
       handleComplete,
       leave,
+      readAccount,
       source,
     ],
   );

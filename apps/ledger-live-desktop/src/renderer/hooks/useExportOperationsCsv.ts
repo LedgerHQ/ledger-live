@@ -1,10 +1,10 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AccountId } from "@ledgerhq/types-live";
 import { useOperationsCsvExporter } from "~/renderer/hooks/useOperationsCsvExporter";
 
 type UseExportOperationsCsvArgs = {
   accounts: Account[];
-  checkedIds: string[];
+  checkedIds: AccountId[];
   onSuccess?: () => void;
   onError?: () => void;
 };

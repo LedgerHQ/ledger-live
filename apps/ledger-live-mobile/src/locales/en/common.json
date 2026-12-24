@@ -13,8 +13,7 @@
       "continueShareViewKey_one": "Share view key",
       "continueShareViewKey_other": "Share view keys",
       "stop": "Stop scanning",
-      "used": "Used",
-      "new": "New",
+      "newAccount": "New account",
       "nothingToAdd": "No accounts to add",
       "alreadyEmpty": "This account is already in your wallet",
       "regionRestricted": "This asset is not available in your region",
@@ -7311,6 +7310,19 @@
       "description": "Restart the update.",
       "restart": "Restart OS update"
     },
+    "rebootTimedOut": {
+      "title": "Connection timed out",
+      "turnOff": {
+        "powerButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the power button until it turns off.",
+        "leftButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the left button until it turns off.",
+        "unplugOnly": "1. If your Ledger is plugged in via USB, unplug the cable."
+      },
+      "reconnect": {
+        "leftButton": "2. Press and hold the left button while you connect your Ledger to a USB cable until the <bold>Bootloader</bold> screen appears.",
+        "powerButton": "2. Press and hold the power button while you connect your Ledger to a USB cable until the <bold>Update Mode</bold> screen appears."
+      },
+      "continueOnDesktop": "You may need to continue your update from the Ledger Wallet desktop app via USB. If you have a device backup on mobile, you can reinstall it from My Ledger once the update is complete."
+    },
     "unexpectedError": {
       "title": "Something went wrong",
       "description": "The OS update could not continue. Contact <supportLink>Ledger support</supportLink> if the problem persists."
@@ -8275,12 +8287,25 @@
       "current": "Current",
       "flow": {
         "target": {
-          "title": "Choose vote delegation"
+          "title": "Choose vote delegation",
+          "dRep": "Delegate to a DRep",
+          "dRepDetails": "Choose who votes on governance actions on your behalf."
+        },
+        "dRep": {
+          "title": "Choose a DRep",
+          "search": "Search by name or DRep ID",
+          "unnamed": "Unnamed DRep",
+          "lastActive": "Last active {{date}}",
+          "lastActivityUnavailable": "Last activity unavailable",
+          "noResult": "No DRep found",
+          "noResultHint": "Check the name, or enter the complete DRep ID.",
+          "loadError": "The DRep list could not be loaded"
         },
         "review": {
           "title": "Review",
           "account": "Account",
           "voteDelegation": "Vote delegation",
+          "dRepId": "DRep ID",
           "networkFee": "Network fee",
           "deposit": "Refundable deposit",
           "depositInfo": "This transaction registers your stake key. The network holds this deposit and returns it when the key is deregistered.",

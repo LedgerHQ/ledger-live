@@ -1,6 +1,6 @@
 import { log } from "@ledgerhq/logs";
 import { atomicQueue } from "@ledgerhq/live-common/promise";
-import type { Account, AccountRaw, PostOnboardingState } from "@ledgerhq/types-live";
+import type { Account, AccountRaw, PostOnboardingState, AccountId } from "@ledgerhq/types-live";
 import type {
   CounterValuesStateRaw,
   RateMapRaw,
@@ -157,7 +157,7 @@ export async function saveKnownDevices(obj: PersistedKnownDevicesState): Promise
 
 type StoredAccount = { data: AccountRaw; version: number };
 
-const formatAccountDBKey = (id: string): string => `${ACCOUNTS_DB_PREFIX}${id}`;
+const formatAccountDBKey = (id: AccountId): string => `${ACCOUNTS_DB_PREFIX}${id}`;
 
 /** get Db accounts keys */
 function onlyAccountsKeys(keys: string[]): Array<string> {
@@ -178,7 +178,7 @@ async function unsafeGetAccounts(): Promise<{
     let active = Array.isArray(stored) ? stored : [];
 
     if (keys.includes(ACCOUNTS_KEY_SORT)) {
-      const ids = (await storage.get(ACCOUNTS_KEY_SORT)) as string[];
+      const ids = (await storage.get(ACCOUNTS_KEY_SORT)) as AccountId[];
       active = active
         .map<[StoredAccount, number]>(a => [a, ids.indexOf(a.data.id)])
         .sort((a, b) => a[1] - b[1])
@@ -205,7 +205,7 @@ async function unsafeSaveAccounts(
   },
   stats?:
     | {
-        changed: string[];
+        changed: AccountId[];
       }
     | null
     | undefined,

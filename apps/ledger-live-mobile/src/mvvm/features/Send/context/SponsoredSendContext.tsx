@@ -7,7 +7,7 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import type { Account, Operation, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, Operation, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import type BigNumber from "bignumber.js";
 import { useFeature } from "@features/platform-feature-flags";
 import { track } from "@shared/analytics";
@@ -110,7 +110,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
 
   const reduxDispatch = useDispatch();
   const reservePendingOperation = useCallback(
-    (mainAccountId: string, op: Operation) => {
+    (mainAccountId: AccountId, op: Operation) => {
       reduxDispatch(
         updateAccountWithUpdater({
           accountId: mainAccountId,

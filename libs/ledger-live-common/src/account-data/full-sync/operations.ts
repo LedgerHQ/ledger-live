@@ -1,4 +1,4 @@
-import type { Account, Operation } from "@ledgerhq/types-live";
+import type { Account, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import {
   AccountOperationSchema,
   type AccountOperation,
@@ -91,7 +91,7 @@ export function toAccountOperations(
   confirmationsNb = 1,
 ): AccountOperationsPage {
   const nativeId = account.currency.id;
-  const assetIdOf = new Map<string, string>([[account.id, nativeId]]);
+  const assetIdOf = new Map<AnyAccountId, string>([[account.id, nativeId]]);
   for (const token of account.subAccounts ?? []) assetIdOf.set(token.id, token.token.id);
 
   // A pending operation already confirmed may carry another id: matched by hash, as the legacy lists do.
@@ -105,7 +105,7 @@ export function toAccountOperations(
   }
 
   const groups: Group[] = [];
-  const seen = new Set<string>();
+  const seen = new Set<OperationId>();
   // A malformed legacy operation is left out rather than failing the account's whole read.
   const row = (
     assetId: string,

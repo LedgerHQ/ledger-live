@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { Account, AccountLike } from "@ledgerhq/types-live";
+import { Account, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import { AccountVirtualList } from "../AccountVirtualList";
 import { useModularDialogAnalytics } from "../../../../analytics/useModularDialogAnalytics";
 import { MODULAR_DIALOG_PAGE_NAME } from "../../../../analytics/modularDialog.types";
@@ -62,7 +62,7 @@ export const AccountSelectorContent = ({
     });
   };
 
-  const onAccountClick = (accountId: string) => {
+  const onAccountClick = (accountId: AnyAccountId) => {
     const currencyAccount = accounts.find(({ account }) => account.id === accountId);
     if (currencyAccount) {
       onAccountSelected(currencyAccount.account);

@@ -1,5 +1,5 @@
 import { Checkbox, Flex, IconBox, Text } from "@ledgerhq/native-ui";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AccountId } from "@ledgerhq/types-live";
 import React from "react";
 import SelectableAccountsList from "~/components/SelectableAccountsList";
 import { Trans } from "~/context/Locale";
@@ -7,7 +7,7 @@ import LedgerIcon from "~/icons/Ledger";
 
 interface OnboardLayoutProps {
   readonly accounts: Account[];
-  readonly selectedIds: string[];
+  readonly selectedIds: AccountId[];
   readonly isReonboarding: boolean;
   readonly children?: React.ReactNode;
 }

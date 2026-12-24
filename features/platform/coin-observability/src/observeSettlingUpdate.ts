@@ -1,3 +1,4 @@
+import type { LooseAnyAccountId } from "@domain/entity-account";
 import { readCoinObservabilityConfig } from "./config";
 import {
   settledPendingOperations,
@@ -20,9 +21,9 @@ export function observeSettlingUpdate<
   L extends SettlementAccount<Op>,
   A extends SettlementMainAccount<L>,
 >(
-  accountId: string,
+  accountId: LooseAnyAccountId,
   updater: AccountUpdater<A>,
-  apply: (accountId: string, updater: AccountUpdater<A>) => void,
+  apply: (accountId: LooseAnyAccountId, updater: AccountUpdater<A>) => void,
   observer: SettlementObserver<A, L, Op>,
 ): void {
   if (!readCoinObservabilityConfig()) {

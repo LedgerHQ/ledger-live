@@ -1,3 +1,4 @@
+import type { LooseAnyAccountId } from "@domain/entity-account";
 export const MAX_ACCOUNT_NAME_LENGTH = 50;
 
 // Tradeoff, see README: keep this map tiny. If more coins need it, find another approach.
@@ -8,7 +9,7 @@ const ACCOUNT_NAME_PREFIX_BY_CURRENCY_ID = new Map([
 ]);
 
 export type AccountForName = {
-  id: string;
+  id: LooseAnyAccountId;
   type: string;
   currency?: { id?: string; name: string };
   index?: number;

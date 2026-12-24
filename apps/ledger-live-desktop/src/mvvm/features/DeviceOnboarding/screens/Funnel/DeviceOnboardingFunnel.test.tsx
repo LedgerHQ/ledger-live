@@ -561,6 +561,48 @@ describe("DeviceOnboardingFunnel", () => {
       expect(run.send).not.toHaveBeenCalled();
     });
 
+    it("should retry a rejected Genuine Check when the user continues setup", async () => {
+      const context = unseededContext({ genuineFailureKind: "GENUINE_CHECK_REFUSED" });
+      const run = fakeRun({ state: "checks.genuineFailed", context });
+      const { rerenderWith, user } = renderFunnel(run);
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(run.send).toHaveBeenCalledWith({ type: "CLOSE" });
+      rerenderWith({
+        ...run,
+        state: "checks.checksIdle",
+        context: unseededContext({ ...context, checksPaused: true }),
+      });
+
+      expect(screen.getByText("Pause setup now?")).toBeVisible();
+      expect(screen.queryByText("Start Genuine Check")).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "Continue setup" }));
+      expect(run.send).toHaveBeenCalledTimes(2);
+      expect(run.send).toHaveBeenLastCalledWith({ type: "RETRY" });
+
+      rerenderWith({ ...run, state: "checks.genuineCheck.awaitingApproval" });
+      expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
+    });
+
+    it("should keep other check failures paused when the user continues setup", async () => {
+      const run = fakeRun({
+        state: "checks.checksIdle",
+        context: unseededContext({
+          checksPaused: true,
+          genuineFailureKind: "GENUINE_CHECK_FAILED",
+        }),
+      });
+      const { user } = renderFunnel(run);
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(screen.getByRole("button", { name: "Continue setup" }));
+
+      expect(run.send).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Start Genuine Check" })).toBeVisible();
+    });
+
     it("sends QUIT once on Leave without saving, even on double click", () => {
       const run = fakeRun({
         state: "setup.inProgress",

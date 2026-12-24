@@ -14,7 +14,13 @@ import {
 import { getAccountCurrency } from "@ledgerhq/live-common/account/helpers";
 import useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge";
-import { Account, AccountLike, Operation, TransactionCommon } from "@ledgerhq/types-live";
+import {
+  Account,
+  AccountLike,
+  Operation,
+  TransactionCommon,
+  AccountId,
+} from "@ledgerhq/types-live";
 import { Transaction } from "@ledgerhq/live-common/generated/types";
 import logger from "~/renderer/logger";
 import Stepper from "~/renderer/components/Stepper";
@@ -67,7 +73,7 @@ type StateProps = {
   accounts: Account[];
   closeModal: (a: string) => void;
   openModal: (b: string, a: unknown) => void;
-  updateAccountWithUpdater: (b: string, a: (a: Account) => Account) => void;
+  updateAccountWithUpdater: (b: AccountId, a: (a: Account) => Account) => void;
 };
 type Props = {} & OwnProps & StateProps;
 

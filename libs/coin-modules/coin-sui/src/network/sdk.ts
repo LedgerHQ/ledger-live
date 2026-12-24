@@ -11,7 +11,7 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { makeLRUCache, type CacheRes } from "@ledgerhq/live-network/cache";
-import type { Operation, OperationType } from "@ledgerhq/types-live";
+import type { Operation, OperationType, AccountId } from "@ledgerhq/types-live";
 import { getInputObjects } from "@mysten/ledger-signer";
 import type { ClientWithCoreApi } from "@mysten/sui/client";
 import type { SuiGrpcClient } from "@mysten/sui/grpc";
@@ -607,7 +607,7 @@ export const getOperationCoinType = (transaction: SuiTransactionResponse): strin
  * Map the Sui history transaction to a Ledger Live Operation
  */
 export function transactionToOperation(
-  accountId: string,
+  accountId: AccountId,
   address: string,
   transaction: SuiTransactionResponse,
 ): Operation {
@@ -948,7 +948,7 @@ export const getLastBlock = (context: SuiResolvedContext): Promise<MinimalCheckp
  */
 export const getOperations = async (
   context: SuiResolvedContext,
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   cursor?: string | null,
 ): Promise<Operation[]> => {

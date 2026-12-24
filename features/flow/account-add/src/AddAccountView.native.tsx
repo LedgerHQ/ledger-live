@@ -5,6 +5,7 @@ import { AddAccountActions } from "./AddAccountActions";
 import { AddAccountHeader } from "./AddAccountHeader";
 import { AddAccountItem } from "./AddAccountItem";
 import { AddAccountScanning } from "./AddAccountScanning";
+import { AddAccountSectionTitle } from "./AddAccountSectionTitle";
 import type { AddAccountViewProps } from "./AddAccountView.types";
 
 export function AddAccountView({
@@ -12,7 +13,8 @@ export function AddAccountView({
   scanning,
   pageBackground,
   title,
-  rows,
+  sections,
+  networkIcon,
   notice,
   continueLabel,
   canContinue,
@@ -31,9 +33,19 @@ export function AddAccountView({
         <Box lx={{ flex: 1 }} testID="add-account-selection">
           <AddAccountHeader title={title} notice={notice} />
           <ScrollView style={{ flex: 1 }} testID="add-account-rows">
-            <Box lx={{ paddingHorizontal: "s16" }}>
-              {rows.map(row => (
-                <AddAccountItem key={row.accountUUID} row={row} onToggle={onToggle} />
+            <Box lx={{ paddingHorizontal: "s16", paddingTop: "s8", gap: "s12" }}>
+              {sections.map(section => (
+                <React.Fragment key={section.id}>
+                  <AddAccountSectionTitle title={section.title} />
+                  {section.rows.map(row => (
+                    <AddAccountItem
+                      key={row.accountUUID}
+                      row={row}
+                      networkIcon={networkIcon}
+                      onToggle={onToggle}
+                    />
+                  ))}
+                </React.Fragment>
               ))}
             </Box>
           </ScrollView>

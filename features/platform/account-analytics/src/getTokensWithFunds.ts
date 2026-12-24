@@ -1,3 +1,4 @@
+import type { LooseAccountId, LooseAnyAccountId } from "@domain/entity-account";
 type Balance = {
   gt: (value: number) => boolean;
 };
@@ -10,8 +11,8 @@ type FundsCurrency = {
 
 type FundsAccount = {
   type?: string;
-  id?: string;
-  parentId?: string;
+  id?: LooseAnyAccountId;
+  parentId?: LooseAccountId;
   balance?: Balance;
   currency?: FundsCurrency;
   token?: { ticker: string; id: string };

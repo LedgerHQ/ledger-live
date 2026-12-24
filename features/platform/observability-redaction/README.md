@@ -17,6 +17,7 @@ own SDK wiring.
     or `owner_address`. A key ending in `type` or `currency`, such as `walletType`, only describes
     one: its value is redacted only when it holds an identifier itself;
   - the value of a `token` query parameter, which holds a credential;
+  - the `search` value of a DRep list, which tells whom the user may give their vote to;
   - any path segment, query value or fragment segment holding an account id (`js:2:bitcoin:…`,
     encoded or not), an alphanumeric run of 25 characters or more that mixes letters and digits
     (addresses, extended public keys, transaction hashes), or a URL-safe base64 run of 40
