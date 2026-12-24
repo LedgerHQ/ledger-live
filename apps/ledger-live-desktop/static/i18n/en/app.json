@@ -3297,8 +3297,8 @@
       }
     },
     "skipLedgerSync": {
-      "title": "Skip enabling sync?",
-      "description": "If you skip, you'll have to manually re-add all your crypto accounts if you ever switch to a new phone or computer. You can always enable it later from your Ledger Wallet settings.",
+      "title": "Are you sure?",
+      "description": "If you change phone or use Ledger Wallet on another phone or computer, you'll need to sync your accounts manually. Please note that you can always enable or disable it from your settings",
       "confirm": "Yes, skip",
       "goBack": "No, go back",
       "enableSync": "No, enable sync"
@@ -3385,22 +3385,22 @@
         },
         "recoveryKey": {
           "title": "Ledger Recovery Key",
-          "description": "Keep a private spare key to your wallet. Your Secret Recovery Phrase is encrypted and backed up completely offline on a PIN-protected card, so you can restore access with a tap if your Ledger device is lost, damaged or replaced.",
+          "description": "Ledger Recovery Key is a private spare key to your wallet. Your Secret Recovery Phrase is encrypted and backed up completely offline on a PIN-protected card, so you can restore access with a tap if your Ledger device is lost, damaged or replaced.",
           "inTheBox": "A Recovery Key is included in the box of your device.",
           "learnHowToUse": "Learn how to use"
         }
       },
       "title": "Continue on your Ledger device",
       "checks": {
-        "title": "Genuine & OS check",
-        "description": "Verifying your device",
-        "successDescription": "Your device is genuine and safe to use",
-        "notUpToDateDescription": "Your device is not up-to-date"
+        "title": "Ledger Genuine Check",
+        "description": "Verifying your Ledger OS...",
+        "successDescription": "Ledger OS checked and up to date",
+        "notUpToDateDescription": "Ledger OS checked but not up to date"
       },
       "genuine": {
         "title": "Ledger Genuine Check",
-        "description": "Confirming Ledger OS is safe to use.",
-        "successDescription": "Ledger OS is genuine and safe to use."
+        "description": "Verifying your device…",
+        "successDescription": "Ledger OS checked."
       },
       "osCheck": {
         "title": "Ledger OS version check",
@@ -3420,7 +3420,7 @@
       "security": {
         "title": "Security setup",
         "description": "Secret Recovery Phrase",
-        "recoveryKeyDescription": "Recovery Key"
+        "recoveryKeyDescription": "Ledger Recovery Key"
       },
       "restore": {
         "title": "Restore access",
@@ -3429,8 +3429,8 @@
     },
     "selectDevice": {
       "title": "Select your Ledger device",
-      "touchscreen": "Touchscreen signers",
-      "nano": "Ledger Nano classics"
+      "touchscreen": "Touchscreen devices",
+      "nano": "Ledger Nano devices"
     }
   },
   "deviceRename": {
