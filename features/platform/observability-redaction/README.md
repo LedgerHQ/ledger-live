@@ -29,9 +29,10 @@ own SDK wiring.
   with `[redacted]`: the address and custom data of an account id
   (`js:2:bitcoin:[redacted]:native_segwit`), and the same alphanumeric and base64 runs as above.
   Scrubbing a scrubbed text changes nothing.
-- `scrubAccountIdentifiers(text)` replaces only the account ids, URL-encoded or not, and the base58
-  extended public keys of a free text. It keeps bare addresses, transaction hashes and signed
-  transactions, which a failure is investigated with.
+- `scrubAccountIdentifiers(text)` replaces only the account ids, the account descriptors
+  (`account:2:address:ethereum:[redacted]`), both URL-encoded or not, and the base58 extended public
+  keys of a free text. It keeps bare addresses, transaction hashes and signed transactions, which a
+  failure is investigated with.
 
 ## Consumers
 

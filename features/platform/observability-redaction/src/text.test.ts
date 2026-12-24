@@ -88,6 +88,16 @@ describe("scrubAccountIdentifiers", () => {
       "ledgerlive%3A%2F%2Fearn%3FaccountId%3Djs%3A2%3Aethereum%3A[redacted]%3A",
     ],
     [
+      "the key and the path of an account descriptor",
+      `no source for account:2:address:ethereum:${EVM_ADDRESS}:m/44h/60h/0h/0/0`,
+      "no source for account:2:address:ethereum:[redacted]",
+    ],
+    [
+      "the key and the path of an encoded account descriptor",
+      `GET /sync?id=account%3A2%3Aaddress%3Aethereum%3A${EVM_ADDRESS}%3Am%2F44h%2F60h%2F0h%2F0%2F0&limit=1`,
+      "GET /sync?id=account%3A2%3Aaddress%3Aethereum%3A[redacted]&limit=1",
+    ],
+    [
       "an account id after an encoded space",
       `no%20account%20js:2:ethereum:${EVM_ADDRESS}:`,
       "no%20account%20js:2:ethereum:[redacted]:",
@@ -139,7 +149,7 @@ describe("scrubAccountIdentifiers", () => {
 
   it("should change nothing in a scrubbed text", () => {
     const scrubbed = scrubAccountIdentifiers(
-      `${BTC_ACCOUNT_ID} ${encodeURIComponent(BTC_ACCOUNT_ID)} ${FULL_LENGTH_EXTENDED_KEY}`,
+      `${BTC_ACCOUNT_ID} ${encodeURIComponent(BTC_ACCOUNT_ID)} ${FULL_LENGTH_EXTENDED_KEY} account:2:address:ethereum:${EVM_ADDRESS}:m/44h`,
     );
     expect(scrubAccountIdentifiers(scrubbed)).toBe(scrubbed);
   });

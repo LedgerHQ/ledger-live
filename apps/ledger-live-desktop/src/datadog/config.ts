@@ -87,6 +87,12 @@ function rewriteAsarUrlsRecursive(value: unknown, seen: Set<object>): void {
   }
 }
 
+function scrubEventText(ev: Record<string, unknown>): void {
+  if (typeof ev.message === "string") ev.message = scrubAccountIdentifiers(ev.message);
+  const error = ev.error as ReportedError | undefined;
+  if (error) scrubErrorText(error);
+}
+
 function scrubEvent(ev: Record<string, unknown>): void {
   if ("server_name" in ev) delete ev.server_name;
 
@@ -98,9 +104,7 @@ function scrubEvent(ev: Record<string, unknown>): void {
     console.warn("Datadog: asar URL rewrite failed (best-effort):", e);
   }
 
-  if (typeof ev.message === "string") ev.message = scrubAccountIdentifiers(ev.message);
-  const error = ev.error as ReportedError | undefined;
-  if (error) scrubErrorText(error);
+  scrubEventText(ev);
 
   const resource = ev.resource as Record<string, unknown> | undefined;
   if (resource && typeof resource.url === "string") {

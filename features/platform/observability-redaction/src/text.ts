@@ -8,7 +8,7 @@ import {
 
 // An id can follow the escape of another character, as in `%20js:2:…`, and be encoded more than once.
 const ACCOUNT_ID =
-  /(?<=\b|%(?:25)*[\dA-F]{2})([a-z]\w*:\d+:[\w-]+:)[^\s:"'`,;()[\]{}<>]+(:[^\s:"'`,;()[\]{}<>]*)?(:[^\s"'`,;()[\]{}<>]*)?/gi;
+  /(?<=\b|%(?:25)*[\dA-F]{2})[a-z]\w*:\d+:[\w-]+:[^\s:"'`,;()[\]{}<>][^\s"'`,;()[\]{}<>]*/gi;
 const ENCODED_ACCOUNT_ID =
   /(?<=\b|%(?:25)*[\dA-F]{2})[a-z]\w*%(?:25)*3A\d+%(?:25)*3A[\w-]+%(?:25)*3A[^\s:"'`,;()[\]{}<>&#?/=]+/gi;
 const ALPHANUMERIC_RUN = new RegExp(
@@ -23,14 +23,23 @@ const EXTENDED_PUBLIC_KEY =
   /(?<![1-9A-HJ-NP-Za-km-z])(?!x?[\dA-Fa-f]{99})[1-9A-HJ-NP-Za-km-z]{111,116}(?![1-9A-HJ-NP-Za-km-z])/g;
 const BASE64URL_RUN = new RegExp(String.raw`[\w-]{${MIN_BASE64URL_IDENTIFIER_LENGTH},}`, "g");
 
-const scrubAccountId = (
-  _match: string,
-  prefix: string,
-  derivationMode = "",
-  customData = "",
-): string => {
-  const redactedCustomData = customData ? `:${REDACTED}` : "";
-  return `${prefix}${REDACTED}${derivationMode}${redactedCustomData}`;
+const DESCRIPTOR_TYPES = new Set(["utxo", "address"]);
+
+// `account:2:<type>:<network>:<key>:<path>`
+const scrubAccountDescriptor = (descriptor: string): string => {
+  const [purpose, version, type, network, key] = descriptor.split(":");
+  return key ? [purpose, version, type, network, REDACTED].join(":") : descriptor;
+};
+
+// `js:2:<currency>:<address>:<derivation mode>[:<custom data>]`
+const scrubAccountId = (accountId: string): string => {
+  const [type, version, currency, , derivationMode, ...customData] = accountId.split(":");
+  if (DESCRIPTOR_TYPES.has(currency)) return scrubAccountDescriptor(accountId);
+
+  const scrubbed = [type, version, currency, REDACTED];
+  if (derivationMode !== undefined) scrubbed.push(derivationMode);
+  if (customData.length > 0) scrubbed.push(REDACTED);
+  return scrubbed.join(":");
 };
 
 const scrubEncodedAccountId = (encodedId: string): string =>
@@ -56,9 +65,9 @@ export function scrubText(text: string): string {
 
 /**
  * Replaces only what identifies a whole account with `[redacted]`: the address and the custom data
- * of an account id, URL-encoded or not, and a base58 extended public key. Unlike `scrubText`, it
- * keeps the bare addresses, transaction hashes and signed transactions that a failure is
- * investigated with.
+ * of an account id, the key and the path of an account descriptor, both URL-encoded or not, and a
+ * base58 extended public key. Unlike `scrubText`, it keeps the bare addresses, transaction hashes and
+ * signed transactions that a failure is investigated with.
  */
 export function scrubAccountIdentifiers(text: string): string {
   return text
