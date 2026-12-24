@@ -18,9 +18,15 @@ if [[ -z "$OUT" ]]; then
   exit 1
 fi
 
+physical_dir() {
+  local dir="$1"
+  [[ "$dir" == /* ]] || dir="./$dir"
+  CDPATH="" cd -P -- "$dir" && pwd -P
+}
+
 if [[ -d "$OUT" ]]; then
-  results_abs="$(CDPATH="" cd -P "$RESULTS" && pwd -P)"
-  out_abs="$(CDPATH="" cd -P "$OUT" && pwd -P)"
+  results_abs="$(physical_dir "$RESULTS")"
+  out_abs="$(physical_dir "$OUT")"
   work_abs="$(pwd -P)"
   if [[ "$results_abs/" == "$out_abs/"* || "$work_abs/" == "$out_abs/"* ]]; then
     echo "Error: OUT='$OUT' contains RESULTS or the working directory, refusing to delete it. Aborting." >&2
