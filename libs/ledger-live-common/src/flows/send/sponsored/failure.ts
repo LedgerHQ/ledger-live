@@ -1,7 +1,9 @@
 import type { Account, AccountLike } from "@ledgerhq/types-live";
 import type { RentPayment } from "../../../bridge/generic-coin-framework/sponsored";
 import type { Transaction } from "../../../generated/types";
-import { findFeeTokenAccount, formatRentPayment, isSponsoredFeeUnaffordable } from "./feeAsset";
+import { SponsoredAmountShortfallError, SponsoredRentShortfallError } from "./errors";
+import { amountSent, formatRentPayment, tokenSpendableAfterPending } from "./feeAsset";
+import { getRentShortfall, type SponsoredShortfall } from "./offerAffordability";
 import { SPONSORED_FAILURE_KIND, type SponsoredState } from "./types";
 
 export const SPONSORED_FAILURE_MESSAGE = {
@@ -66,27 +68,47 @@ export function formatSponsoredRetryTime(retryLockedUntil: number, locale: strin
   );
 }
 
-type RetryRentState = Pick<SponsoredState, "failureKind" | "rentPayment" | "rentOrderRejection">;
+/** What a failed sponsored send lacks: a rent's shortfall, or the sent token for the amount. */
+export type SponsoredFailureShortfall = SponsoredShortfall | "sentToken";
+
+type RetryRentState = Pick<
+  SponsoredState,
+  "failureKind" | "rentPayment" | "rentOrderRejection" | "boundOffer" | "failureError"
+>;
+
+const NO_NETWORK_FEES = { rentPayment: 0n, transfer: 0n };
+
+function rentOrderedAfterRefusal({
+  rentOrderRejection,
+  boundOffer,
+  failureError,
+}: RetryRentState): RentPayment | null {
+  if (rentOrderRejection?.reason === "priceAboveApproved") return rentOrderRejection.offered;
+  if (failureError instanceof SponsoredRentShortfallError) return failureError.rent;
+  if (rentOrderRejection?.reason === "insufficientBalance" && boundOffer) {
+    return { asset: boundOffer.asset, amount: boundOffer.rent };
+  }
+  return null;
+}
 
 function rentOrderedOnRetry(state: RetryRentState): RentPayment | null {
   switch (state.failureKind) {
     case SPONSORED_FAILURE_KIND.DELIVERY_FAILED:
       return state.rentPayment;
     case SPONSORED_FAILURE_KIND.RENT_PAYMENT:
-      return state.rentOrderRejection?.reason === "priceAboveApproved"
-        ? state.rentOrderRejection.offered
-        : null;
+      return rentOrderedAfterRefusal(state);
     default:
       return null;
   }
 }
 
-/** Retrying a delivery failure pays a second rent while the first is only a pending reservation,
- * which coin-tron's on-chain balance check can't see; the fee token's pending ops include it.
+/** What ordering the rent again on Retry would lack; null when it can be paid, or orders none.
+ * Retrying a delivery failure pays a second rent while the first is only a pending reservation,
+ * which coin-tron's on-chain balance check can't see; the payer's pending ops include it.
  * Accepting a price rise binds that price for every later Retry, so it must fit before it's
- * offered. The token account comes from the rent's own asset: the live quote drops its asset once
- * the option is withdrawn, which would read as unaffordable. */
-export function isSponsoredRetryUnaffordable({
+ * offered. A refused order is checked again at the rent it was refused at, else the approved one.
+ * The amount is checked too: a rent paid in the native asset leaves it unchecked. */
+export function getSponsoredRetryShortfall({
   state,
   mainAccount,
   account,
@@ -96,16 +118,38 @@ export function isSponsoredRetryUnaffordable({
   mainAccount: Account | null;
   account: AccountLike | null | undefined;
   transaction: Transaction | null | undefined;
-}>): boolean {
+}>): SponsoredFailureShortfall | null {
+  if (!mainAccount || !account || !transaction) return null;
   const rent = rentOrderedOnRetry(state);
-  if (!account || !transaction || !rent) return false;
-  return isSponsoredFeeUnaffordable({
-    account,
-    transaction,
-    feeAsset: rent.asset,
-    feeTokenAccount: findFeeTokenAccount(mainAccount, rent.asset),
-    rentValue: rent.amount,
-  });
+  const rentShortfall =
+    rent &&
+    getRentShortfall({
+      mainAccount,
+      account,
+      transaction,
+      rent,
+      networkFees: state.boundOffer?.networkFees ?? NO_NETWORK_FEES,
+    });
+  if (rentShortfall) return rentShortfall;
+  const ordersRent =
+    state.failureKind === SPONSORED_FAILURE_KIND.RENT_PAYMENT ||
+    state.failureKind === SPONSORED_FAILURE_KIND.DELIVERY_FAILED;
+  const amountShort =
+    account.type === "TokenAccount" &&
+    tokenSpendableAfterPending(account).lt(amountSent(account, transaction));
+  return ordersRent && amountShort ? "sentToken" : null;
+}
+
+/** What the payer lacks when the order is refused for an insufficient balance. The provider's own
+ * refusal doesn't say, so it's taken as the asset the rent is paid in. */
+export function getRefusedOrderShortfall(
+  state: Pick<SponsoredState, "boundOffer" | "failureError">,
+): SponsoredFailureShortfall {
+  if (state.failureError instanceof SponsoredRentShortfallError) {
+    return state.failureError.shortfall;
+  }
+  if (state.failureError instanceof SponsoredAmountShortfallError) return "sentToken";
+  return state.boundOffer?.asset.type === "native" ? "native" : "feeToken";
 }
 
 /** The paid rent's ticker, then the bound option's before anything is paid, then the live one's. */

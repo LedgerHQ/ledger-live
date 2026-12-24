@@ -21,6 +21,7 @@ const mockDispatch = jest.fn();
 const mockReset = jest.fn();
 let mockTransaction: MockTransaction;
 let mockPhase: SponsoredPhase;
+let mockMainAccount: ReturnType<typeof tronAccount>;
 let mockRentPayment: { asset: unknown; amount: bigint } | null;
 let mockIsSigning: boolean;
 let mockRentArriving: boolean;
@@ -143,6 +144,12 @@ const feeTokenAccount = {
   spendableBalance: new BigNumber(10_000_000),
   pendingOperations: [],
 };
+const tronAccount = (spendable = 100_000_000) => ({
+  id: "tron",
+  type: "Account",
+  spendableBalance: new BigNumber(spendable),
+  pendingOperations: [],
+});
 const usdtOffer = (overrides: Record<string, unknown> = {}) => ({
   id: "tronify",
   feeAsset: USDT_ASSET,
@@ -196,6 +203,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockTransaction = { amount: new BigNumber(1_000_000), useAllAmount: false };
   mockPhase = SPONSORED_PHASE.IDLE;
+  mockMainAccount = tronAccount();
   mockRentPayment = null;
   mockIsSigning = false;
   mockRentArriving = false;
@@ -208,7 +216,7 @@ beforeEach(() => {
   mockValueInFiat = NO_FIAT;
   const actions = { reset: mockReset };
   (useSponsoredSendSession as jest.Mock).mockImplementation(() => ({
-    mainAccount: { id: "tron" },
+    mainAccount: mockMainAccount,
     seam: mockHasSeam ? SEAM : null,
     eligibility: mockEligibility,
     intent: INTENT,
@@ -254,6 +262,7 @@ describe("SponsoredSendProvider", () => {
       const { result } = renderContext();
 
       expect(result.current.value.eligibilityPending).toBe(expected);
+      expect(result.current.value.sponsorshipAllowed).toBe(eligibility === "allowed");
     },
   );
 
@@ -261,7 +270,7 @@ describe("SponsoredSendProvider", () => {
     const { result } = renderContext();
 
     expect(result.current.value).toMatchObject({
-      mainAccount: { id: "tron" },
+      mainAccount: mockMainAccount,
       providerName: "Provider",
       providerTermsUrl: "https://provider.example/terms",
       waivesErrorKeys: ["gasPrice"],
@@ -273,7 +282,9 @@ describe("SponsoredSendProvider", () => {
       committedOffer: null,
       approvedOffer: null,
       feeTokenAccount: null,
-      sponsoredUnaffordable: false,
+      shortfalls: {},
+      sponsoredShortfall: null,
+      sponsorshipAllowed: true,
     });
     expect(result.current.value.offers.map(offer => offer.id)).toEqual(["tronify", "tronify-trx"]);
   });
@@ -308,7 +319,7 @@ describe("SponsoredSendProvider", () => {
 
   it("ignores a pick while no seam has resolved", () => {
     (useSponsoredSendSession as jest.Mock).mockImplementation(() => ({
-      mainAccount: { id: "tron" },
+      mainAccount: mockMainAccount,
       seam: null,
       intent: null,
       intentFailed: false,
@@ -369,9 +380,20 @@ describe("SponsoredSendProvider", () => {
     expect(result.current.value.nudgeSavingsFiatFormatted).toBeNull();
   });
 
+  it("nudges towards USDT once the account can't pay the cheaper TRX option", () => {
+    mockValueInFiat = WITH_FIAT;
+    mockEstimatedFees = new BigNumber(13_000_000);
+    mockMainAccount = tronAccount(2_399_999);
+    const { result } = renderContext();
+
+    expect(result.current.value.shortfalls).toEqual({ "tronify-trx": "native" });
+    expect(result.current.value.nudgeOfferId).toBe("tronify");
+    expect(result.current.value.nudgeSavingsFiatFormatted).toMatch(/^0\.8\sEUR$/);
+  });
+
   it("withdraws the option when the intent build fails", () => {
     (useSponsoredSendSession as jest.Mock).mockImplementation(() => ({
-      mainAccount: { id: "tron" },
+      mainAccount: mockMainAccount,
       seam: SEAM,
       intent: null,
       intentFailed: true,
@@ -475,14 +497,14 @@ describe("SponsoredSendProvider", () => {
   it("flags a sponsored pick the fee token can't cover, and blocks nothing on the standard fee", () => {
     mockTransaction = { amount: new BigNumber(9_000_000), useAllAmount: false };
     const { result, rerender } = renderContext();
-    expect(result.current.value.sponsoredUnaffordable).toBe(false);
+    expect(result.current.value.sponsoredShortfall).toBeNull();
 
     act(() => result.current.value.selectOption("tronify"));
     applyUpdates();
     rerender({});
 
     expect(result.current.selected).toBe(true);
-    expect(result.current.value.sponsoredUnaffordable).toBe(true);
+    expect(result.current.value.sponsoredShortfall).toBe("feeToken");
   });
 
   it("reverts to the standard fee when the committed offer is withdrawn", () => {
@@ -697,6 +719,20 @@ describe("SponsoredSendProvider", () => {
     expect(action.payload.accountId).toBe("tron");
     const updated = action.payload.updater({ id: "tron", pendingOperations: [] });
     expect(updated.pendingOperations).toEqual([op]);
+  });
+
+  it("drops a released TX-A reservation from the main account through the store", () => {
+    renderContext();
+    const { releasePendingOperation } = (useSponsoredSendSession as jest.Mock).mock.calls[0][0];
+
+    releasePendingOperation("tron", "op");
+
+    const { accountId, updater } = mockDispatch.mock.calls[0][0].payload;
+    expect(accountId).toBe("tron");
+    expect(updater({ id: "tron", pendingOperations: [{ id: "op" }, { id: "other" }] })).toEqual({
+      id: "tron",
+      pendingOperations: [{ id: "other" }],
+    });
   });
 
   describe("Max with the sponsored fee", () => {

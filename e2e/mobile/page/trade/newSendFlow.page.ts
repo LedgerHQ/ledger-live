@@ -26,6 +26,11 @@ type FeePaymentOptionFeeOptions = {
   fee: string;
 };
 
+type FeePaymentOptionNoteOptions = {
+  optionId: string;
+  note: string;
+};
+
 type ExpectMemoRejectsNonNumericInputOptions = {
   rawInput: string;
   expectedSanitizedValue?: string;
@@ -48,13 +53,9 @@ export default class NewSendFlowPage {
   private readonly signaturePrompt = byId("send-signature-prompt");
   private readonly successViewTransaction = byId("send-confirmation-success-view-transaction");
 
-  private readonly amountContinueDisabledButton = byId("disabled-amount-continue-button");
   private readonly amountInput = byId("amount-input");
   private readonly successConfirmation = byId("send-confirmation-success");
-  private readonly sponsoredFeeNudge = byId("send-sponsored-fee-nudge");
   private readonly sponsoredFeeValue = byId("send-sponsored-fee-value");
-  private readonly sponsoredFeeErrorShowing = (text: string) =>
-    byIdAndText({ id: "send-sponsored-fee-error", text: wholeTextContaining(text) });
   private readonly feePaymentEntry = byId("send-fee-payment-entry");
   private readonly feePaymentPendingSpinner = byId("send-fee-payment-pending-spinner");
   private readonly networkFeesValue = byId("send-network-fees-value");
@@ -68,6 +69,10 @@ export default class NewSendFlowPage {
   private readonly feePaymentOptionFeeShowing = (options: FeePaymentOptionFeeOptions) => {
     const { optionId, fee } = options;
     return byIdWithDescendantText({ id: `send-fee-payment-option-${optionId}-fee`, text: fee });
+  };
+  private readonly feePaymentOptionNoteShowing = (options: FeePaymentOptionNoteOptions) => {
+    const { optionId, note } = options;
+    return byIdAndText({ id: `send-fee-payment-option-${optionId}-note`, text: note });
   };
   private readonly sponsoredRentSignaturePrompt = byId("send-sponsored-rent-signature-prompt");
   private readonly sponsoredPolling = byId("send-sponsored-polling");
@@ -186,16 +191,6 @@ export default class NewSendFlowPage {
     await this.amountContinueButton.tap();
   }
 
-  @Step("Verify review button is disabled")
-  async expectReviewDisabled() {
-    await this.amountContinueDisabledButton.waitVisible();
-  }
-
-  @Step("Verify the sponsored fee offer is shown")
-  async expectSponsoredNudgeVisible() {
-    await this.sponsoredFeeNudge.waitVisible();
-  }
-
   @Step("Open the fee payment options")
   async openFeePayment() {
     // The entry shows, disabled, while the eligibility check is out: a tap then opens nothing.
@@ -209,6 +204,11 @@ export default class NewSendFlowPage {
   @Step("Verify fee payment option {{{0.optionId}}} costs {{{0.fee}}}")
   async expectFeePaymentOptionFee(options: FeePaymentOptionFeeOptions) {
     await this.feePaymentOptionFeeShowing(options).waitVisible();
+  }
+
+  @Step("Verify fee payment option {{{0.optionId}}} can't be picked: {{{0.note}}}")
+  async expectFeePaymentOptionDisabled(options: FeePaymentOptionNoteOptions) {
+    await this.feePaymentOptionNoteShowing(options).waitVisible();
   }
 
   @Step("Select fee payment option: {{{0}}}")
@@ -232,11 +232,6 @@ export default class NewSendFlowPage {
   @Step("Verify the network fee is paid with the sponsored option")
   async expectSponsoredFeeSelected() {
     await this.sponsoredFeeValue.waitVisible();
-  }
-
-  @Step("Verify sponsored fee error: {{{0}}}")
-  async expectSponsoredFeeError(message: string) {
-    await this.sponsoredFeeErrorShowing(message).waitVisible();
   }
 
   @Step("Verify the paid rent is shown as arriving")
