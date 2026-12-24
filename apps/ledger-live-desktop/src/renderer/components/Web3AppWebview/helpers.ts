@@ -16,6 +16,7 @@ import {
   serializeAllowedOrigins,
   serializeDomainCheckReport,
 } from "~/bridge/webviewAllowedOrigins";
+import { serializeWebviewPolicy, type WebviewPolicy } from "~/bridge/webviewPolicy";
 import { SetCurrentAccountHistDb } from "@ledgerhq/live-common/wallet-api/react/types";
 import { useDAppManifestCurrencyIds } from "@ledgerhq/live-common/wallet-api/react/useDAppManifestCurrencyIds";
 import { WalletAPIServer } from "@ledgerhq/live-common/wallet-api/types";
@@ -51,6 +52,7 @@ type UseWebviewStateParams = {
    * and loadURL rejects other URLs (lldWebviewManifestDomainCheck)
    */
   manifestDomainCheckEnabled?: boolean;
+  webviewPolicy?: WebviewPolicy;
 };
 
 type WebviewPartition = {
@@ -84,7 +86,7 @@ type UseWebviewStateReturn = {
   webviewState: WebviewState;
   webviewProps: {
     src: string;
-    /** Carries the allowed main-frame origins and the domain check report context to main */
+    /** Carries the allowed origins, the domain check report and the webview policy to main */
     webpreferences: string;
   };
   webviewRef: RefObject<WebviewTag | null>;
@@ -99,7 +101,7 @@ export function useWebviewState(
   serverRef?: RefObject<WalletAPIServer | undefined>,
 ): UseWebviewStateReturn {
   const webviewRef = useRef<WebviewTag>(null);
-  const { manifest, inputs, manifestDomainCheckEnabled } = params;
+  const { manifest, inputs, manifestDomainCheckEnabled, webviewPolicy } = params;
   const { url: initialURL, rejectedGoToURL } = useMemo(
     () =>
       resolveInitialURL(inputs, manifest, { enforceManifestDomains: manifestDomainCheckEnabled }),
@@ -347,8 +349,9 @@ export function useWebviewState(
           manifestDomainCheckEnabled ? (manifest.domains ?? []) : UNRESTRICTED_ORIGINS,
         ),
         serializeDomainCheckReport({ manifestId: manifest.id, domains: manifest.domains ?? [] }),
+        ...(webviewPolicy ? [serializeWebviewPolicy(webviewPolicy)] : []),
       ].join(","),
-    [manifest.domains, manifest.id, manifestDomainCheckEnabled],
+    [manifest.domains, manifest.id, manifestDomainCheckEnabled, webviewPolicy],
   );
 
   const props = {

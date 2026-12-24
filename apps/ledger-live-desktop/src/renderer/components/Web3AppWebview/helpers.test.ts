@@ -10,6 +10,7 @@ import {
   serializeAllowedOrigins,
   serializeDomainCheckReport,
 } from "~/bridge/webviewAllowedOrigins";
+import { serializeWebviewPolicy } from "~/bridge/webviewPolicy";
 import { isUrlAllowedByManifestDomains } from "@ledgerhq/live-common/wallet-api/manifestDomainUtils";
 import {
   reportBlockedInitialLoad,
@@ -304,6 +305,20 @@ describe("useWebviewState", () => {
         [
           serializeAllowedOrigins(UNRESTRICTED_ORIGINS),
           serializeDomainCheckReport({ manifestId: "test-app", domains: ["https://example.com"] }),
+        ].join(","),
+      );
+    });
+
+    it("carries the webview policy only when one is given", () => {
+      const { result } = renderHook(() =>
+        useWebviewState({ manifest: mockManifest, webviewPolicy: "recover" }, null),
+      );
+
+      expect(result.current.webviewProps.webpreferences).toBe(
+        [
+          serializeAllowedOrigins(UNRESTRICTED_ORIGINS),
+          serializeDomainCheckReport({ manifestId: "test-app", domains: ["https://example.com"] }),
+          serializeWebviewPolicy("recover"),
         ].join(","),
       );
     });

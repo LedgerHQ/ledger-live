@@ -1,4 +1,4 @@
-import { app, ipcMain, session, webContents } from "electron";
+import { BrowserWindow, app, ipcMain, session, webContents } from "electron";
 import { closeTrackedWebviewDevTools, setupWebviewHandlers } from "./webviewHandlers";
 import {
   UNRESTRICTED_ORIGINS,
@@ -6,8 +6,44 @@ import {
   serializeDomainCheckReport,
 } from "~/bridge/webviewAllowedOrigins";
 import { CHANNELS } from "~/bridge/contract";
+import { serializeWebviewPolicy } from "~/bridge/webviewPolicy";
+import { openURL } from "./openURL";
+import { overrideUserAgent } from "./browserUserAgent";
+
+jest.mock("./openURL", () => ({ openURL: jest.fn() }));
+jest.mock("./browserUserAgent", () => ({
+  loadUserAgentMetadata: jest.fn(),
+  overrideUserAgent: jest.fn(),
+}));
 
 jest.mock("electron", () => ({
+  BrowserWindow: Object.assign(
+    jest.fn().mockImplementation(() => {
+      const listeners = new Map<string, Array<(...args: unknown[]) => void>>();
+      let destroyed = false;
+      return {
+        webContents: {
+          id: 500,
+          on: jest.fn((name: string, listener: (...args: unknown[]) => void) => {
+            listeners.set(name, [...(listeners.get(name) ?? []), listener]);
+          }),
+          setUserAgent: jest.fn(),
+          setWindowOpenHandler: jest.fn(),
+          listeners,
+        },
+        once: jest.fn((name: string, listener: (...args: unknown[]) => void) => {
+          listeners.set(`window:${name}`, [listener]);
+        }),
+        isDestroyed: jest.fn(() => destroyed),
+        close: jest.fn(),
+        destroy: jest.fn(() => {
+          destroyed = true;
+          for (const listener of listeners.get("window:closed") ?? []) listener();
+        }),
+      };
+    }),
+    { fromWebContents: jest.fn(() => null) },
+  ),
   app: {
     on: jest.fn(),
     getVersion: jest.fn(() => "2.130.0"),
@@ -17,6 +53,7 @@ jest.mock("electron", () => ({
   },
   session: {
     defaultSession: {
+      setPermissionRequestHandler: jest.fn(),
       webRequest: {
         onHeadersReceived: jest.fn(),
         onBeforeRequest: jest.fn(),
@@ -25,6 +62,7 @@ jest.mock("electron", () => ({
   },
   webContents: {
     getAllWebContents: jest.fn(() => []),
+    fromFrame: jest.fn(),
   },
 }));
 
@@ -1024,5 +1062,292 @@ describe("guest DevTools tracking", () => {
     expect(devtools.close).toHaveBeenCalledTimes(1);
 
     cleanup(devtools);
+  });
+});
+
+describe("recover webview policy", () => {
+  const RECOVER_URL = "https://protect-frontend.recover.ledger.com/checkout";
+  const APPLE_PAY_URL = "https://pay.apple.com/applepaycode?session=abc";
+  const ELECTRON_USER_AGENT =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) ledger-live-desktop/2.140.0 Chrome/140.0.7339.249 Electron/45.8.2 Safari/537.36";
+
+  type PopupWindow = {
+    webContents: {
+      id: number;
+      loadURL: jest.Mock;
+      setUserAgent: jest.Mock;
+      setWindowOpenHandler: jest.Mock;
+      listeners: Map<string, Array<(...args: unknown[]) => void>>;
+    };
+    close: jest.Mock;
+    destroy: jest.Mock;
+  };
+  type OpenHandler = (details: { url: string; disposition: string; postBody?: unknown }) => {
+    action: string;
+    createWindow?: (options: Record<string, unknown>) => unknown;
+    overrideBrowserWindowOptions?: Electron.BrowserWindowConstructorOptions;
+  };
+
+  const makePolicyGuest = (id: number, url: string) => ({
+    id,
+    hostWebContents: undefined,
+    getType: jest.fn(() => "webview"),
+    getURL: jest.fn(() => url),
+    getUserAgent: jest.fn(() => ELECTRON_USER_AGENT),
+    setUserAgent: jest.fn(),
+    on: jest.fn(),
+    once: jest.fn(),
+    setWindowOpenHandler: jest.fn(),
+    loadURL: jest.fn(() => Promise.resolve()),
+  });
+
+  const attach = (webpreferences: string, url = RECOVER_URL) => {
+    const embedder = makeWindow();
+    const created = (jest.mocked(app.on) as jest.Mock).mock.calls.find(
+      ([eventName]) => eventName === "web-contents-created",
+    )?.[1] as WebContentsCreatedHandler;
+    created({} as Electron.Event, embedder as unknown as Electron.WebContents);
+    const willAttach = embedder.on.mock.calls.find(
+      ([eventName]) => eventName === "will-attach-webview",
+    )?.[1] as (event: unknown, webPreferences: Record<string, string>, params: unknown) => void;
+    const webPreferences = Object.fromEntries(webpreferences.split(",").map(e => e.split("=")));
+    willAttach({ preventDefault: jest.fn() }, webPreferences, { src: url });
+
+    const guest = makePolicyGuest(7, url);
+    created({} as Electron.Event, guest as unknown as Electron.WebContents);
+    const openHandler = guest.setWindowOpenHandler.mock.calls[0][0] as OpenHandler;
+    return { guest, openHandler };
+  };
+
+  const openerless = { id: 400 };
+
+  const recoverPreferences = [
+    serializeAllowedOrigins(UNRESTRICTED_ORIGINS),
+    serializeWebviewPolicy("recover"),
+  ].join(",");
+
+  const openPopup = (openHandler: OpenHandler) => {
+    const response = openHandler({ url: APPLE_PAY_URL, disposition: "new-window" });
+    response.createWindow?.({ ...response.overrideBrowserWindowOptions, webContents: openerless });
+    return jest.mocked(BrowserWindow).mock.results.at(-1)?.value as PopupWindow;
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    delete (globalThis as typeof globalThis & { __ledgerLiveWebviewHandlersSetup__?: boolean })
+      .__ledgerLiveWebviewHandlersSetup__;
+    setupWebviewHandlers(["ledgerlive"]);
+  });
+
+  it("keeps the default user agent and popup routing without a policy", () => {
+    const { guest, openHandler } = attach(serializeAllowedOrigins(UNRESTRICTED_ORIGINS));
+
+    expect(guest.setUserAgent).not.toHaveBeenCalled();
+    expect(overrideUserAgent).not.toHaveBeenCalled();
+    expect(openHandler({ url: APPLE_PAY_URL, disposition: "new-window" })).toEqual({
+      action: "deny",
+    });
+    expect(openURL).toHaveBeenCalledWith(APPLE_PAY_URL);
+  });
+
+  it("gives the Recover guest and its frames a browser user agent", () => {
+    const { guest } = attach(recoverPreferences);
+
+    const browserUserAgent = expect.not.stringMatching(/Electron|ledger-live-desktop/);
+    expect(guest.setUserAgent).toHaveBeenCalledWith(browserUserAgent);
+    expect(overrideUserAgent).toHaveBeenCalledWith(guest, browserUserAgent);
+  });
+
+  it("opens Apple Pay from Recover as a hardened child window", () => {
+    const { openHandler } = attach(recoverPreferences);
+
+    const response = openHandler({ url: APPLE_PAY_URL, disposition: "new-window" });
+
+    expect(response).toMatchObject({
+      action: "allow",
+      outlivesOpener: false,
+      overrideBrowserWindowOptions: {
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+      },
+    });
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
+  it("gives the popup and its frames the guest's user agent before its first load", () => {
+    const { guest, openHandler } = attach(recoverPreferences);
+    guest.getUserAgent.mockReturnValue("browser user agent");
+
+    const popup = openPopup(openHandler);
+
+    expect(popup.webContents.setUserAgent).toHaveBeenCalledWith("browser user agent");
+    expect(overrideUserAgent).toHaveBeenCalledWith(popup.webContents, "browser user agent");
+  });
+
+  it("routes every other Recover popup as before", () => {
+    const { openHandler } = attach(recoverPreferences);
+
+    expect(openHandler({ url: "https://example.com/", disposition: "new-window" })).toEqual({
+      action: "deny",
+    });
+    expect(openURL).toHaveBeenCalledWith("https://example.com/");
+  });
+
+  it("builds the popup from its own options only, on the opened WebContents", () => {
+    const { openHandler } = attach(recoverPreferences);
+    const response = openHandler({ url: APPLE_PAY_URL, disposition: "new-window" });
+
+    response.createWindow?.({
+      alwaysOnTop: true,
+      frame: false,
+      closable: false,
+      x: 0,
+      webContents: openerless,
+    });
+
+    const options = jest.mocked(BrowserWindow).mock.calls.at(-1)?.[0];
+    expect(options).toMatchObject({ webContents: openerless, webPreferences: { sandbox: true } });
+    expect(options).not.toHaveProperty("alwaysOnTop");
+    expect(options).not.toHaveProperty("frame");
+    expect(options).not.toHaveProperty("closable");
+    expect(options).not.toHaveProperty("x");
+  });
+
+  it("drops the policy of a guest created outside the Recover origins", () => {
+    const { guest, openHandler } = attach(recoverPreferences, "https://evil.com/");
+
+    expect(guest.setUserAgent).not.toHaveBeenCalled();
+    expect(overrideUserAgent).not.toHaveBeenCalled();
+    expect(openHandler({ url: APPLE_PAY_URL, disposition: "new-window" })).toEqual({
+      action: "deny",
+    });
+  });
+
+  it("blocks guest navigations started by the popup", () => {
+    const { guest, openHandler } = attach(recoverPreferences);
+    const popup = openPopup(openHandler);
+    const popupFrame = {};
+    jest
+      .mocked(webContents.fromFrame)
+      .mockImplementation(
+        frame =>
+          (frame === popupFrame ? popup.webContents : undefined) as unknown as Electron.WebContents,
+      );
+
+    const navigate = (initiator: unknown) => {
+      const preventDefault = jest.fn();
+      for (const [name, listener] of guest.on.mock.calls) {
+        if (name === "will-navigate" || name === "will-frame-navigate") {
+          listener({ url: RECOVER_URL, isMainFrame: true, initiator, preventDefault });
+        }
+      }
+      return preventDefault;
+    };
+
+    expect(navigate(popupFrame)).toHaveBeenCalled();
+    expect(navigate({})).not.toHaveBeenCalled();
+    expect(navigate(null)).not.toHaveBeenCalled();
+  });
+
+  it("disables device APIs in the popup documents", () => {
+    const { openHandler } = attach(recoverPreferences);
+    const popup = openPopup(openHandler);
+    const onHeadersReceived = jest.mocked(session.defaultSession.webRequest.onHeadersReceived).mock
+      .calls[0][0] as unknown as (details: unknown, callback: jest.Mock) => void;
+    const callback = jest.fn();
+
+    onHeadersReceived(
+      {
+        resourceType: "mainFrame",
+        responseHeaders: { "permissions-policy": ["hid=*"] },
+        webContents: { id: popup.webContents.id, getType: () => "window" },
+      },
+      callback,
+    );
+
+    const { responseHeaders } = callback.mock.calls[0][0];
+    expect(responseHeaders["Permissions-Policy"]).toEqual([
+      "hid=*",
+      "hid=(), usb=(), serial=(), bluetooth=()",
+    ]);
+    expect(responseHeaders).not.toHaveProperty("permissions-policy");
+  });
+
+  it("denies Apple Pay when the Recover guest left its own origins", () => {
+    const { guest, openHandler } = attach(recoverPreferences);
+    guest.getURL.mockReturnValue("https://evil.com/");
+
+    expect(openHandler({ url: APPLE_PAY_URL, disposition: "new-window" })).toEqual({
+      action: "deny",
+    });
+  });
+
+  it("locks the popup to the Apple Pay origin", () => {
+    const { openHandler } = attach(recoverPreferences);
+    const popup = openPopup(openHandler);
+    const [, listener] = getBeforeRequest();
+    const popupContents = { id: popup.webContents.id, getType: () => "window" };
+    const callback = jest.fn();
+
+    listener(
+      { url: APPLE_PAY_URL, resourceType: "mainFrame", webContents: popupContents },
+      callback,
+    );
+    listener(
+      { url: "https://evil.com/", resourceType: "mainFrame", webContents: popupContents },
+      callback,
+    );
+    listener(
+      { url: "file:///etc/hosts", resourceType: "subFrame", webContents: popupContents },
+      callback,
+    );
+
+    expect(callback.mock.calls).toEqual([[{}], [{ cancel: true }], [{ cancel: true }]]);
+
+    const preventDefault = jest.fn();
+    for (const guard of popup.webContents.listeners.get("will-navigate") ?? []) {
+      guard({ url: "https://evil.com/", isMainFrame: true, preventDefault });
+    }
+    expect(preventDefault).toHaveBeenCalled();
+
+    const popupOpenHandler = popup.webContents.setWindowOpenHandler.mock.calls[0][0];
+    expect(popupOpenHandler({ url: APPLE_PAY_URL })).toEqual({ action: "deny" });
+  });
+
+  it("denies every permission request from the popup only", () => {
+    const { openHandler } = attach(recoverPreferences);
+    const popup = openPopup(openHandler);
+    const permissionHandler = jest.mocked(session.defaultSession.setPermissionRequestHandler).mock
+      .calls[0][0] as unknown as (contents: unknown, permission: string, cb: jest.Mock) => void;
+    const callback = jest.fn();
+
+    permissionHandler(popup.webContents, "hid", callback);
+    permissionHandler({ id: 1 }, "hid", callback);
+
+    expect(callback.mock.calls).toEqual([[false], [true]]);
+  });
+
+  it("closes the popup when a new one opens and when the guest goes away", () => {
+    const { guest, openHandler } = attach(recoverPreferences);
+    const first = openPopup(openHandler);
+    const second = openPopup(openHandler);
+
+    expect(first.destroy).toHaveBeenCalled();
+
+    const destroyed = guest.once.mock.calls.find(([name]) => name === "destroyed")?.[1];
+    destroyed();
+
+    expect(second.destroy).toHaveBeenCalled();
+  });
+
+  it("closes the popup when the guest main frame leaves the Recover origins", () => {
+    const { guest, openHandler } = attach(recoverPreferences);
+    const popup = openPopup(openHandler);
+
+    for (const [name, listener] of guest.on.mock.calls) {
+      if (name === "did-frame-navigate") listener({}, "https://evil.com/", 200, "OK", true);
+    }
+
+    expect(popup.destroy).toHaveBeenCalled();
+    expect(popup.close).not.toHaveBeenCalled();
   });
 });
