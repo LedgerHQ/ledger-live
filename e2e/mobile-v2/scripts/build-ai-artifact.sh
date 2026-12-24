@@ -61,7 +61,8 @@ index=$(jq -n '
       failedUuids: [.[].failedAttempts[].result.uuid],
       attachments: ([.[].failedAttempts[].result | '"$TEXT_ATTACHMENTS"'[]] | unique),
       statistic: (map(.final.result.status)
-        | reduce .[] as $status ({ total: 0 }; .total += 1 | .[$status] += 1))
+        | reduce .[] as $status ({ total: 0, passed: 0, failed: 0, broken: 0, skipped: 0, unknown: 0 };
+          .total += 1 | .[$status] += 1))
     }
 ' "${results[@]}")
 

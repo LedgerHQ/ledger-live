@@ -88,7 +88,7 @@ export const config: WebdriverIO.Config = {
    * @param  {number} retries  number of retries used
    */
   onWorkerEnd: async function (cid, exitCode, specs, retries) {
-    await cleanUpStalledWorker(cid, exitCode, retries);
+    await cleanUpStalledWorker({ cid, exitCode, retries });
     workerPool.release(cid);
   },
 };

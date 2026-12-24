@@ -17,6 +17,7 @@ const execFileAsync = promisify(execFile);
 const ARTIFACTS_DIR = path.resolve("artifacts");
 const INSTANCE_FILE_PREFIX = "speculos-instances.";
 const INSTANCE_FILE_SUFFIX = ".json";
+const DOCKER_RM_TIMEOUT_MS = 30_000;
 
 const trackingLogger = logger("Speculos tracking");
 
@@ -95,7 +96,7 @@ async function releaseSpeculos(deviceId: string): Promise<void> {
     return;
   }
   try {
-    await execFileAsync("docker", ["rm", "-f", deviceId]);
+    await execFileAsync("docker", ["rm", "-f", deviceId], { timeout: DOCKER_RM_TIMEOUT_MS });
   } catch (error) {
     // Docker says the container is gone, so there is nothing left to release.
     const stderr = error instanceof Error && "stderr" in error ? String(error.stderr) : "";

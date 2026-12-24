@@ -107,12 +107,19 @@ async function deleteOrphanedSession(sessionUrl: string | undefined): Promise<vo
 }
 
 /** The retry's result of the stalled test, whose ids and labels the stall result reuses. */
-function findRetryResult(
-  resultsDir: string,
-  spec: string,
-  testTitle: string,
-  stalledAt: number,
-): AllureResult | undefined {
+type FindRetryResultOptions = {
+  resultsDir: string;
+  spec: string;
+  testTitle: string;
+  stalledAt: number;
+};
+
+function findRetryResult({
+  resultsDir,
+  spec,
+  testTitle,
+  stalledAt,
+}: FindRetryResultOptions): AllureResult | undefined {
   if (!existsSync(resultsDir)) return undefined;
   const candidates = readdirSync(resultsDir)
     .filter(file => file.endsWith("-result.json"))
@@ -140,7 +147,7 @@ function writeStallResult({ report, retried }: PendingStall, resultsDir: string)
   const stop = Date.parse(report.at);
   const retryResult =
     retried && report.testTitle
-      ? findRetryResult(resultsDir, spec, report.testTitle, stop)
+      ? findRetryResult({ resultsDir, spec, testTitle: report.testTitle, stalledAt: stop })
       : undefined;
   const fullName = retryResult?.fullName ?? report.testFullName ?? `${spec}#stall-watchdog`;
   const fallbackId = createHash("sha256").update(fullName).digest("hex");
@@ -184,11 +191,13 @@ const handledReports = new Set<string>();
  * Launcher side, awaited by the platform configs' `onWorkerEnd` before the device goes back to
  * the pool: a killed worker's Appium session and Speculos would otherwise reach the next worker.
  */
-export async function cleanUpStalledWorker(
-  cid: string,
-  exitCode: number,
-  retries: number,
-): Promise<void> {
+type StalledWorkerEnd = { cid: string; exitCode: number; retries: number };
+
+export async function cleanUpStalledWorker({
+  cid,
+  exitCode,
+  retries,
+}: StalledWorkerEnd): Promise<void> {
   if (exitCode === 0) return;
   const report = readStallReport(cid);
   if (!report) return;
