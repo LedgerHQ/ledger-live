@@ -7,6 +7,7 @@ import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAs
 import type { Account, Operation } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { CurrencyRegionRestrictedError } from "../../../errors";
+import { fetchA4Operations } from "../a4/client/operations";
 import { ensureA4Registered } from "../a4/client/registration";
 import { genericGetAccountShape } from "../getAccountShape";
 import { ME, NATIVE, OTHER, USDT, coreOperation } from "./storage.fixtures";
@@ -21,10 +22,14 @@ jest.mock("./config", () => ({
 }));
 
 jest.mock("../a4/client/registration", () => ({ ensureA4Registered: jest.fn() }));
+jest.mock("../a4/client/operations", () => ({
+  fetchA4Operations: jest.fn(async () => ({ operations: [], bounded: false })),
+}));
+let mockReadA4 = false;
 jest.mock("../a4/config", () => ({
   ...jest.requireActual("../a4/config"),
   resolveA4ChainConfig: () => ({
-    read: false,
+    read: mockReadA4,
     register: true,
     environment: "prd",
     maxDcRoamRetries: 0,
@@ -37,7 +42,7 @@ jest.mock("../operationHistoryBound", () => ({
 
 const mockConfig = jest.fn();
 jest.mock("../api/context", () => ({
-  buildContext: () => ({ config: mockConfig, logger: undefined }),
+  buildContext: () => ({ config: mockConfig, logger: () => {} }),
 }));
 
 const mockChain = {
@@ -132,9 +137,16 @@ const tokenSend = [
   coreOperation({ hash: "0xtokenout", height: 14, type: "OUT", value: 2n, asset: usdtAsset }, 1),
 ];
 
+const realFetch = globalThis.fetch;
+afterAll(() => {
+  globalThis.fetch = realFetch;
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
+  globalThis.fetch = jest.fn().mockRejectedValue(new Error("no network"));
   mockListed = true;
+  mockReadA4 = false;
   mockConfig.mockResolvedValue({});
   Object.assign(mockChain, {
     height: 100,
@@ -222,12 +234,18 @@ describe("a listed currency", () => {
     expect(hashesOf(second.operations)).toEqual(["0xreceived", "0xsent"]);
   });
 
-  it("does not register with A4", async () => {
+  it.each([
+    ["registerOnly", false],
+    ["enabled", true],
+  ])("never calls the current A4 client in %s, unlike an unlisted one", async (_, readA4) => {
+    mockReadA4 = readA4;
     await sync();
     expect(ensureA4Registered).not.toHaveBeenCalled();
+    expect(fetchA4Operations).not.toHaveBeenCalled();
     mockListed = false;
     await sync();
     expect(ensureA4Registered).toHaveBeenCalled();
+    expect(fetchA4Operations).toHaveBeenCalledTimes(readA4 ? 1 : 0);
   });
 });
 

@@ -3,6 +3,7 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getCoinModuleApi } from "../api";
 import { createHoldingsAccountModule } from "@ledgerhq/account-module-holdings";
 import { registerCoinModules, resetCoinModulesForTests } from "../../../coin-modules/registry";
+import { a4OptionsOf } from "./a4";
 import { getAccountModule, getUtxoAccountModule, isUtxoAccount } from "./host";
 
 jest.mock("@ledgerhq/account-module-base", () => ({
@@ -11,10 +12,12 @@ jest.mock("@ledgerhq/account-module-base", () => ({
 jest.mock("@ledgerhq/account-module-holdings", () => ({
   createHoldingsAccountModule: jest.fn(() => ({})),
 }));
+jest.mock("./a4", () => ({ a4OptionsOf: jest.fn() }));
 jest.mock("../api", () => ({ getCoinModuleApi: jest.fn() }));
 
 const ethereum = getCryptoCurrencyById("ethereum");
 const bridgeApi = {};
+const a4 = { baseUrl: "https://a4.test", mode: "off" } as const;
 
 describe("getAccountModule", () => {
   beforeEach(() => {
@@ -48,6 +51,16 @@ describe("getAccountModule", () => {
       balanceOptions,
     });
   });
+
+  it("gives the module the A4 options of the currency", async () => {
+    jest.mocked(a4OptionsOf).mockReturnValueOnce(a4);
+    await getAccountModule(ethereum, "local", bridgeApi);
+    expect(a4OptionsOf).toHaveBeenCalledWith("ethereum");
+    expect(createBaseAccountModule).toHaveBeenCalledWith(expect.anything(), {
+      includeStakes: false,
+      a4,
+    });
+  });
 });
 
 const bitcoin = getCryptoCurrencyById("bitcoin");
@@ -75,11 +88,20 @@ describe("getUtxoAccountModule", () => {
   });
   afterAll(() => resetCoinModulesForTests());
 
-  it("shares one module between the currencies of a family", async () => {
-    registerBitcoin(async () => ({}) as never);
+  it("creates one module per currency of a family, each with its A4 options", async () => {
+    const coinModule = {} as never;
+    registerBitcoin(async () => coinModule);
+    jest.mocked(a4OptionsOf).mockReturnValueOnce(a4).mockReturnValueOnce(undefined);
     const first = await getUtxoAccountModule(bitcoin);
-    expect(await getUtxoAccountModule(getCryptoCurrencyById("litecoin"))).toBe(first);
-    expect(createHoldingsAccountModule).toHaveBeenCalledTimes(1);
+    const litecoin = await getUtxoAccountModule(getCryptoCurrencyById("litecoin"));
+
+    expect(litecoin).not.toBe(first);
+    expect(await getUtxoAccountModule(bitcoin)).toBe(first);
+    expect(jest.mocked(a4OptionsOf).mock.calls).toEqual([["bitcoin"], ["litecoin"]]);
+    expect(jest.mocked(createHoldingsAccountModule).mock.calls).toEqual([
+      [coinModule, { a4 }],
+      [coinModule, {}],
+    ]);
   });
 
   it("fails for a family with no UTXO coin module", async () => {

@@ -26,6 +26,7 @@ import type { Account, AccountModuleRecord, Xpub } from "@ledgerhq/types-live";
 import bs58 from "bs58";
 import { loadUtxoCoinModuleForFamily } from "../../../coin-modules/registry";
 import { getCoinModuleApi } from "../api";
+import { a4OptionsOf } from "./a4";
 import {
   isHistoryOfModule,
   moduleHistoryOf,
@@ -52,9 +53,11 @@ export async function getAccountModule(
   }
   let module = modulesByBridgeApi.get(bridgeApi);
   if (!module) {
+    const a4 = a4OptionsOf(currency.id);
     module = createBaseAccountModule(coinModule as unknown as BaseAccountCoinModule, {
       includeStakes: bridgeApi.stakingSupported === true,
       ...(bridgeApi.balanceOptions ? { balanceOptions: bridgeApi.balanceOptions } : {}),
+      ...(a4 ? { a4 } : {}),
     }) as SingleAddressModule;
     modulesByBridgeApi.set(bridgeApi, module);
   }
@@ -79,17 +82,26 @@ export function isUtxoAccount(currency: CryptoCurrency, xpub: Xpub | undefined):
 
 export const accountPathOf = (addressPath: string) => addressPath.split("/").slice(0, 3).join("/");
 
-const utxoModules = new WeakMap<HoldingsCoinModuleApi, HoldingsAccountModuleApi>();
+const utxoModulesByCoinModule = new WeakMap<
+  HoldingsCoinModuleApi,
+  Map<string, HoldingsAccountModuleApi>
+>();
 
 export async function getUtxoAccountModule(
   currency: CryptoCurrency,
 ): Promise<HoldingsAccountModuleApi> {
   const coinModule = await loadUtxoCoinModuleForFamily(currency.family);
   if (!coinModule) throw new Error(`No UTXO coin module for the ${currency.family} family`);
-  let module = utxoModules.get(coinModule);
+  let modulesByCurrency = utxoModulesByCoinModule.get(coinModule);
+  if (!modulesByCurrency) {
+    modulesByCurrency = new Map();
+    utxoModulesByCoinModule.set(coinModule, modulesByCurrency);
+  }
+  let module = modulesByCurrency.get(currency.id);
   if (!module) {
-    module = createHoldingsAccountModule(coinModule);
-    utxoModules.set(coinModule, module);
+    const a4 = a4OptionsOf(currency.id);
+    module = createHoldingsAccountModule(coinModule, a4 ? { a4 } : {});
+    modulesByCurrency.set(currency.id, module);
   }
   return module;
 }
