@@ -53,6 +53,46 @@ export function transfer({ hash, height, type = "IN", value = 1n, asset = NATIVE
   } as unknown as CoreOperation;
 }
 
+type OperationInput = {
+  hash: string;
+  height: number;
+  type: string;
+  value: bigint;
+  asset?: unknown;
+  from?: string;
+  to?: string;
+  fees?: bigint;
+  feesAsset?: unknown;
+  feesPayer?: string | null;
+  failed?: boolean;
+  memo?: unknown;
+  details?: Record<string, unknown>;
+};
+
+export function coreOperation(input: OperationInput, index = 0): CoreOperation {
+  const { hash, height, type, value, asset = NATIVE, from = ME, to = OTHER } = input;
+  const { fees = 5n, feesAsset, feesPayer = from, failed = false, memo, details } = input;
+  return {
+    id: `${hash}-${type}-${index}`,
+    type,
+    value,
+    asset,
+    senders: [from],
+    recipients: [to],
+    memo,
+    details,
+    tx: {
+      hash,
+      block: blockAt(height),
+      fees,
+      feesAsset,
+      feesPayer: feesPayer ?? undefined,
+      date: new Date(height * 1000),
+      failed,
+    },
+  } as CoreOperation;
+}
+
 export function utxoTransaction(hash: string, height: number, inputs: Party[], outputs: Party[]) {
   return {
     id: hash,

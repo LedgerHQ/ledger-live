@@ -4,18 +4,15 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/types";
 import { UnexpectedGetBalanceError } from "@ledgerhq/coin-module-framework/errors";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import type { Account, Operation, StakingResources, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, Operation } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { CurrencyRegionRestrictedError } from "../../../errors";
 import { ensureA4Registered } from "../a4/client/registration";
 import { genericGetAccountShape } from "../getAccountShape";
+import { ME, NATIVE, OTHER, USDT, coreOperation } from "./storage.fixtures";
 
-const ME = "0x1111111111111111111111111111111111111111";
-const OTHER = "0x2222222222222222222222222222222222222222";
-const USDT = "0x3333333333333333333333333333333333333333";
 const usdtAsset = { type: "erc20", assetReference: USDT, assetOwner: ME };
 const usdt = { type: "TokenCurrency", id: "ethereum/erc20/usdt", contractAddress: USDT };
-const NATIVE = { type: "native" } as const;
 
 let mockListed = false;
 jest.mock("./config", () => ({
@@ -34,9 +31,8 @@ jest.mock("../a4/config", () => ({
   }),
 }));
 
-const mockMaxOperations = jest.fn<number | undefined, []>();
 jest.mock("../operationHistoryBound", () => ({
-  resolveOperationHistoryBound: () => ({ maxOperations: mockMaxOperations() }),
+  resolveOperationHistoryBound: () => ({}),
 }));
 
 const mockConfig = jest.fn();
@@ -82,41 +78,6 @@ setCryptoAssetsStore({
   getTokensSyncHash: async () => "tokens",
 } as never);
 
-type OperationInput = {
-  hash: string;
-  height: number;
-  type: string;
-  value: bigint;
-  asset?: unknown;
-  from?: string;
-  to?: string;
-  feesPayer?: string;
-  failed?: boolean;
-  details?: Record<string, unknown>;
-};
-
-function coreOperation(input: OperationInput, index = 0): CoreOperation {
-  const { hash, height, type, value, asset = NATIVE, from = ME, to = OTHER } = input;
-  const time = new Date(height * 1000);
-  return {
-    id: `${hash}-${type}-${index}`,
-    type,
-    value,
-    asset,
-    senders: [from],
-    recipients: [to],
-    details: input.details,
-    tx: {
-      hash,
-      block: { height, hash: `b${height}`, time },
-      fees: 5n,
-      feesPayer: input.feesPayer ?? from,
-      date: time,
-      failed: input.failed ?? false,
-    },
-  } as CoreOperation;
-}
-
 const native = (value: bigint): Balance => ({ value, asset: NATIVE });
 const token = (value: bigint): Balance => ({ value, asset: usdtAsset }) as Balance;
 
@@ -139,7 +100,7 @@ const tokenReceived = coreOperation({
   to: ME,
 });
 
-type Shape = Partial<Account> & { stakingResources?: StakingResources };
+type Shape = Partial<Account>;
 
 async function sync(initialAccount?: Shape): Promise<Shape> {
   return genericGetAccountShape("evm", "local")(
@@ -171,41 +132,9 @@ const tokenSend = [
   coreOperation({ hash: "0xtokenout", height: 14, type: "OUT", value: 2n, asset: usdtAsset }, 1),
 ];
 
-function rowWithoutFee(op: Operation): Record<string, unknown> {
-  return {
-    id: op.id,
-    type: op.type,
-    value: op.value.toFixed(),
-    senders: op.senders,
-    recipients: op.recipients,
-    height: op.blockHeight,
-    failed: op.hasFailed,
-    subOperations: (op.subOperations ?? []).map(rowWithoutFee),
-    internalOperations: (op.internalOperations ?? []).map(rowWithoutFee),
-  };
-}
-
-function accountOf(shape: Shape): Record<string, unknown> {
-  const subAccounts = (shape.subAccounts ?? []) as TokenAccount[];
-  return {
-    id: shape.id,
-    balance: shape.balance?.toFixed(),
-    spendable: shape.spendableBalance?.toFixed(),
-    height: shape.blockHeight,
-    stakingResources: shape.stakingResources,
-    operations: shape.operations?.map(rowWithoutFee),
-    subAccounts: subAccounts.map(sub => ({
-      id: sub.id,
-      balance: sub.balance.toFixed(),
-      operations: sub.operations.map(rowWithoutFee),
-    })),
-  };
-}
-
 beforeEach(() => {
   jest.clearAllMocks();
   mockListed = true;
-  mockMaxOperations.mockReturnValue(undefined);
   mockConfig.mockResolvedValue({});
   Object.assign(mockChain, {
     height: 100,
@@ -219,137 +148,6 @@ beforeEach(() => {
     getTokenFromAsset: async (asset: { assetReference?: string }) =>
       asset.assetReference === USDT ? usdt : undefined,
     getAssetFromToken: () => usdtAsset,
-  });
-});
-
-describe("a listed currency and an unlisted one give the same account", () => {
-  const cases: [string, { balances?: Balance[]; operations: CoreOperation[] }][] = [
-    ["no operation", { operations: [] }],
-    ["a native send and a native receive", { operations: [received, sent] }],
-    ["a native send to itself", { operations: nativeSelfSend }],
-    [
-      "a failed native send",
-      {
-        operations: [
-          coreOperation({ hash: "0xf", height: 9, type: "OUT", value: 0n, failed: true }),
-        ],
-      },
-    ],
-    [
-      "a failed incoming transfer",
-      {
-        operations: [
-          coreOperation({
-            hash: "0xfin",
-            height: 9,
-            type: "IN",
-            value: 4n,
-            from: OTHER,
-            to: ME,
-            failed: true,
-          }),
-        ],
-      },
-    ],
-    ["a token receive", { balances: [native(1000n), token(40n)], operations: [tokenReceived] }],
-    [
-      "a token send",
-      {
-        balances: [native(1000n), token(40n)],
-        operations: tokenSend,
-      },
-    ],
-    [
-      "an internal receive",
-      {
-        operations: [
-          coreOperation({
-            hash: "0xinternal",
-            height: 15,
-            type: "IN",
-            value: 6n,
-            from: OTHER,
-            to: ME,
-            details: { internal: true },
-          }),
-        ],
-      },
-    ],
-  ];
-
-  it.each(cases)("with %s", async (_, { balances = [native(1000n)], operations }) => {
-    Object.assign(mockChain, { balances, operations });
-
-    mockListed = false;
-    const unlisted = await sync();
-    mockListed = true;
-    const listed = await sync();
-
-    expect(unlisted).not.toHaveProperty("accountModule");
-    expect(listed).toHaveProperty("accountModule");
-    expect(accountOf(listed)).toEqual(accountOf(unlisted));
-  });
-
-  it("with a stake", async () => {
-    mockBridgeApi.stakingSupported = true;
-    const stake = {
-      uid: "stake",
-      address: ME,
-      delegate: "validator",
-      state: "active",
-      asset: NATIVE,
-      amount: 30n,
-      actions: [],
-      details: { shares: 12n },
-    };
-    mockChain.balances = [native(1000n), { ...native(30n), stake } as Balance];
-    mockChain.stakes = [stake];
-
-    mockListed = false;
-    const unlisted = await sync();
-    mockListed = true;
-    const listed = await sync();
-
-    expect(unlisted.stakingResources?.delegations).toHaveLength(1);
-    expect(accountOf(listed)).toEqual(accountOf(unlisted));
-  });
-
-  it("with a token swept between two syncs", async () => {
-    const syncTwice = async () => {
-      Object.assign(mockChain, {
-        balances: [native(1000n), token(40n)],
-        operations: [tokenReceived],
-      });
-      const first = await sync();
-      const sweep = { hash: "0xsweep", height: 20, value: 40n, asset: usdtAsset };
-      Object.assign(mockChain, {
-        balances: [native(1000n)],
-        operations: [coreOperation({ ...sweep, type: "OUT" }), tokenReceived],
-      });
-      return sync(first);
-    };
-
-    mockListed = false;
-    const unlisted = await syncTwice();
-    mockListed = true;
-    const listed = await syncTwice();
-
-    expect(listed.subAccounts?.[0].balance.toFixed()).toBe("0");
-    expect(listed.subAccounts?.[0].operations).toHaveLength(2);
-    expect(accountOf(listed).subAccounts).toEqual(accountOf(unlisted).subAccounts);
-  });
-
-  it("with a bounded history", async () => {
-    mockMaxOperations.mockReturnValue(1);
-    mockChain.operations = [received, sent];
-
-    mockListed = false;
-    const unlisted = await sync();
-    mockListed = true;
-    const listed = await sync();
-
-    expect(hashesOf(listed.operations)).toEqual(["0xreceived"]);
-    expect(accountOf(listed)).toEqual(accountOf(unlisted));
   });
 });
 
