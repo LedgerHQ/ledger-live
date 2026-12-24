@@ -33,8 +33,10 @@ export const importStore = async (rawAccounts: { active: StoredAccount[] }) => {
         accountModel.decode({ data, version: migrationVersionOf(storedAccount) }).catch(error => {
           if (error instanceof Error) {
             logger.critical(error);
+            // The stored data is not validated: its id can be missing.
             console.error(
-              `Critical: Failed to decode account ${scrubAccountIdentifiers(data.id)}:`,
+              "Critical: Failed to decode account",
+              scrubAccountIdentifiers(String(data.id)),
               error.message,
             );
           }

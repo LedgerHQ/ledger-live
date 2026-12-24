@@ -8,6 +8,9 @@ import {
 
 const ACCOUNT_ID =
   /\b([a-z]\w*:\d+:[\w-]+:)[^\s:"'`,;()[\]{}<>]+(:[^\s:"'`,;()[\]{}<>]*)?(:[^\s"'`,;()[\]{}<>]*)?/gi;
+// An id can follow the escape of another character, as in `accountId%3Djs%3A2%3A…`.
+const ENCODED_ACCOUNT_ID =
+  /(?<=\b|%[\dA-F]{2})[a-z]\w*%3A\d+%3A[\w-]+%3A[^\s:"'`,;()[\]{}<>&#?/=]+/gi;
 const ALPHANUMERIC_RUN = new RegExp(
   String.raw`[\dA-Za-z]{${MIN_ALPHANUMERIC_IDENTIFIER_LENGTH},}`,
   "g",
@@ -28,6 +31,9 @@ const scrubAccountId = (
   return `${prefix}${REDACTED}${derivationMode}${redactedCustomData}`;
 };
 
+const scrubEncodedAccountId = (encodedId: string): string =>
+  encodedId.replace(/%3A/gi, ":").replace(ACCOUNT_ID, scrubAccountId).replaceAll(":", "%3A");
+
 /**
  * Replaces each identifier of a free text, such as an error message or a stack, with `[redacted]`:
  * - the address and the custom data of an account id (`js:2:bitcoin:[redacted]:native_segwit`);
@@ -45,9 +51,13 @@ export function scrubText(text: string): string {
 
 /**
  * Replaces only what identifies a whole account with `[redacted]`: the address and the custom data
- * of an account id, and a base58 extended public key. Unlike `scrubText`, it keeps the bare addresses,
- * transaction hashes and signed transactions that a failure is investigated with.
+ * of an account id, URL-encoded or not, and a base58 extended public key. Unlike `scrubText`, it
+ * keeps the bare addresses, transaction hashes and signed transactions that a failure is
+ * investigated with.
  */
 export function scrubAccountIdentifiers(text: string): string {
-  return text.replace(ACCOUNT_ID, scrubAccountId).replace(EXTENDED_PUBLIC_KEY, REDACTED);
+  return text
+    .replace(ACCOUNT_ID, scrubAccountId)
+    .replace(ENCODED_ACCOUNT_ID, scrubEncodedAccountId)
+    .replace(EXTENDED_PUBLIC_KEY, REDACTED);
 }

@@ -70,7 +70,22 @@ describe("scrubAccountIdentifiers", () => {
     [
       "the extended public key of an encoded account id",
       `GET /tokens?id=js%3A2%3Abitcoin%3A${FULL_LENGTH_EXTENDED_KEY}%3Anative_segwit`,
-      "GET /tokens?id=js%3A2%3Abitcoin%[redacted]%3Anative_segwit",
+      "GET /tokens?id=js%3A2%3Abitcoin%3A[redacted]%3Anative_segwit",
+    ],
+    [
+      "the address of an encoded account id",
+      `GET /tokens?id=js%3A2%3Aethereum%3A${EVM_ADDRESS}%3A&limit=10 failed`,
+      "GET /tokens?id=js%3A2%3Aethereum%3A[redacted]%3A&limit=10 failed",
+    ],
+    [
+      "the address and the custom data of an encoded account id",
+      "no balance for js%3a2%3aaleo%3aaleo1address%3aaleo%3aAViewKey1secret",
+      "no balance for js%3A2%3Aaleo%3A[redacted]%3Aaleo%3A[redacted]",
+    ],
+    [
+      "an account id in an encoded query",
+      `ledgerlive%3A%2F%2Fearn%3FaccountId%3Djs%3A2%3Aethereum%3A${EVM_ADDRESS}%3A`,
+      "ledgerlive%3A%2F%2Fearn%3FaccountId%3Djs%3A2%3Aethereum%3A[redacted]%3A",
     ],
     [
       "an extended public key next to a character it cannot hold",
@@ -87,13 +102,16 @@ describe("scrubAccountIdentifiers", () => {
     ["a long hexadecimal run without a zero", `rejected tx ${"12ab34cd".repeat(13)}`],
     ["a prefixed hexadecimal run without a zero", `rejected tx 0x${"12AB34CD".repeat(13)}`],
     ["a bare address", `no balance for ${EVM_ADDRESS}`],
+    ["an encoded URL", "GET /open?url=https%3A%2F%2Fexample.com%3A443%2Ftokens"],
     ["a stack frame", HERMES_STACK_FRAME],
   ])("should keep %s", (_, text) => {
     expect(scrubAccountIdentifiers(text)).toBe(text);
   });
 
   it("should change nothing in a scrubbed text", () => {
-    const scrubbed = scrubAccountIdentifiers(`${BTC_ACCOUNT_ID} ${FULL_LENGTH_EXTENDED_KEY}`);
+    const scrubbed = scrubAccountIdentifiers(
+      `${BTC_ACCOUNT_ID} ${encodeURIComponent(BTC_ACCOUNT_ID)} ${FULL_LENGTH_EXTENDED_KEY}`,
+    );
     expect(scrubAccountIdentifiers(scrubbed)).toBe(scrubbed);
   });
 });
