@@ -155,6 +155,8 @@ export type HistoryRecheck = {
   failedSince?: number;
 };
 
+export type AccountModuleRecord = { state?: { version: number; data: unknown } };
+
 /**
  * Legacy: new code takes an `AccountDescriptor` and reads `account-*` entities, see https://github.com/LedgerHQ/ledger-live/tree/develop/docs/account-models.
  *
@@ -256,6 +258,7 @@ export type Account = {
   sellOperationIds?: OperationId[];
   // Hash used to discard tx history on sync
   syncHash?: string | undefined;
+  accountModule?: AccountModuleRecord;
   // Array of NFTs computed by diffing NFTOperations ordered from newest to oldest
   nfts?: ProtoNFT[];
 };
