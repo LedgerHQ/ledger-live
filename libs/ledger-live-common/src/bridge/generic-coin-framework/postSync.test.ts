@@ -1,3 +1,4 @@
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account, Operation, OperationType, TokenAccount } from "@ledgerhq/types-live";
 import { getEnvDefault, setEnv } from "@shared/env";
 import { postSync } from "./postSync";
@@ -25,7 +26,8 @@ type AccountShape = Partial<Omit<Account, "subAccounts">> & {
   subAccounts?: Partial<TokenAccount>[];
 };
 
-const account = (shape: AccountShape) => shape as Account;
+const account = (shape: AccountShape) =>
+  ({ currency: getCryptoCurrencyById("ethereum"), ...shape }) as Account;
 
 describe("postSync", () => {
   afterEach(() => {
@@ -178,6 +180,27 @@ describe("postSync", () => {
       setEnv("OPERATION_OPTIMISTIC_RETENTION", 1000);
       const stale = utxoOp("sent", "tx-0", new Date(Date.now() - 60_000));
       expect(pendingAfterSync(stale, [])).toEqual([]);
+    });
+
+    describe("sent by the legacy bridge", () => {
+      const xpub =
+        "xpub6CUGRUonZSQ4TWtTMmzXdrXDtypWKiKrhko4egpiMZbpiaQL2jkwSB1icqYh2cfDfVxdx4df189oLKnC5fSwqPfgyP3hooxujYzAu3fDVmz";
+      const legacyOp = (extra: object) => ({ ...utxoOp("sent", "tx-0"), extra });
+      const pendingAfterBitcoinSync = (pending: Operation, operations: Operation[]) => {
+        const currency = getCryptoCurrencyById("bitcoin");
+        const shape = { currency, xpub, operations, pendingOperations: [pending] };
+        return postSync(account(shape), account(shape)).pendingOperations;
+      };
+
+      it("is kept until a confirmed operation spends its input", () => {
+        const pending = legacyOp({ inputs: ["tx-0"] });
+        expect(pendingAfterBitcoinSync(pending, [utxoOp("other", "tx-1")])).toEqual([pending]);
+        expect(pendingAfterBitcoinSync(pending, [utxoOp("replacement", "tx-0")])).toEqual([]);
+      });
+
+      it("is removed when its inputs are unknown", () => {
+        expect(pendingAfterBitcoinSync(legacyOp({}), [])).toEqual([]);
+      });
     });
 
     it("is removed when the account module did not send it", () => {

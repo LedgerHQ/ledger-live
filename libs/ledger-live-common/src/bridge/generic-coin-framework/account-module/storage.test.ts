@@ -8,15 +8,9 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/types";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { clearAccount } from "@ledgerhq/ledger-wallet-framework/account/helpers";
-import { emptyHistoryCache } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
-import {
-  fromAccountRaw,
-  toAccountRaw,
-  type FromFamiliyRaw,
-  type ToFamiliyRaw,
-} from "@ledgerhq/ledger-wallet-framework/serialization/account";
-import type { Account, AccountRaw, Operation } from "@ledgerhq/types-live";
+import { fromAccountRaw } from "@ledgerhq/ledger-wallet-framework/serialization/account";
+import type { Account } from "@ledgerhq/types-live";
 import { registerCoinModules, resetCoinModulesForTests } from "../../../coin-modules/registry";
 import { adaptOperations as algorand } from "../../../families/algorand/bridge/api";
 import { adaptOperations as hedera } from "../../../families/hedera/bridge/api";
@@ -26,13 +20,24 @@ import { adaptOperations as xrp } from "../../../families/xrp/bridge/api";
 import { getCoinFrameworkAccountBridge } from "../accountBridge";
 import { getAccountRawAssignHooks } from "../accountRawAssign";
 import { moduleHistoryOf } from "./legacyHistory";
+import {
+  ME,
+  OTHER,
+  USDT,
+  XPUB,
+  NATIVE,
+  blockAt,
+  hashesOf,
+  newAccount,
+  pendingSend,
+  rowsOf,
+  save,
+  transfer,
+  utxoTransaction,
+  type Hooks,
+  type Party,
+} from "./storage.fixtures";
 
-const ME = "0x1111111111111111111111111111111111111111";
-const OTHER = "0x2222222222222222222222222222222222222222";
-const USDT = "0x3333333333333333333333333333333333333333";
-const XPUB =
-  "xpub6CUGRUonZSQ4TWtTMmzXdrXDtypWKiKrhko4egpiMZbpiaQL2jkwSB1icqYh2cfDfVxdx4df189oLKnC5fSwqPfgyP3hooxujYzAu3fDVmz";
-const NATIVE = { type: "native" } as const;
 const usdtAsset = { type: "erc20", assetReference: USDT, assetOwner: ME };
 const usdt = {
   type: "TokenCurrency",
@@ -60,8 +65,6 @@ jest.mock("../operationHistoryBound", () => ({
 jest.mock("../api/context", () => ({ buildContext: () => ({ config: async () => ({}) }) }));
 jest.mock("../signer", () => ({ getSigner: async () => ({}) }));
 
-type Party = { address: string; value: bigint; holdingId?: string };
-
 function concerns({ tx, senders, recipients }: CoreOperation, address: string): boolean {
   const { inputs = [], outputs = [] } =
     (tx as { holdings?: { inputs: Party[]; outputs: Party[] } }).holdings ?? {};
@@ -85,7 +88,6 @@ const listOperations = jest.fn(
     return { items: items.slice(start, start + PAGE), next };
   },
 );
-const blockAt = (height: number) => ({ height, hash: `b${height}`, time: new Date(height * 1000) });
 const mockCoinModule = {
   lastBlock: async () => blockAt(chain.height),
   getBlockInfo: async (_: unknown, height: number) => blockAt(height),
@@ -111,52 +113,6 @@ setCryptoAssetsStore({
   findTokenByAddressInCurrency: async () => undefined,
   getTokensSyncHash: async () => "tokens",
 } as never);
-
-type Transfer = { hash: string; height: number; type?: string; value?: bigint; asset?: unknown };
-
-function transfer({ hash, height, type = "IN", value = 1n, asset = NATIVE }: Transfer) {
-  const outgoing = type !== "IN";
-  const from = outgoing ? ME : OTHER;
-  return {
-    id: `${hash}-${type}-${JSON.stringify(asset).length}`,
-    type,
-    value,
-    asset,
-    senders: [from],
-    recipients: [outgoing ? OTHER : ME],
-    details: outgoing ? { sequence: BigInt(height) } : undefined,
-    tx: {
-      hash,
-      block: blockAt(height),
-      fees: 5n,
-      feesPayer: from,
-      date: new Date(height * 1000),
-      failed: false,
-    },
-  } as unknown as CoreOperation;
-}
-
-function utxoTransaction(hash: string, height: number, inputs: Party[], outputs: Party[]) {
-  return {
-    id: hash,
-    type: "NONE",
-    senders: [],
-    recipients: [],
-    value: 0n,
-    asset: NATIVE,
-    tx: {
-      hash,
-      fees: 10n,
-      date: new Date(height * 1000),
-      failed: false,
-      block: blockAt(height),
-      holdings: {
-        inputs,
-        outputs: outputs.map((output, index) => ({ ...output, holdingId: `${hash}:${index}` })),
-      },
-    },
-  } as unknown as CoreOperation;
-}
 
 const utxoReceive = (hash: string, height: number) =>
   utxoTransaction(
@@ -202,39 +158,12 @@ const cases: [string, Case][] = [
   ["an extended public key", utxo],
 ];
 
-function newAccount({ overrides }: Case): Account {
-  return {
-    type: "Account",
-    derivationMode: "",
-    index: 0,
-    seedIdentifier: "seed",
-    used: true,
-    balance: new BigNumber(0),
-    spendableBalance: new BigNumber(0),
-    creationDate: new Date(0),
-    lastSyncDate: new Date(0),
-    blockHeight: 0,
-    operationsCount: 0,
-    operations: [],
-    pendingOperations: [],
-    subAccounts: [],
-    swapHistory: [],
-    balanceHistoryCache: emptyHistoryCache,
-    ...overrides,
-  } as Account;
-}
-
 async function sync({ network }: Case, account: Account): Promise<Account> {
   listOperations.mockClear();
   const bridge = await getCoinFrameworkAccountBridge(network, "local");
   const update = await firstValueFrom(bridge.sync(account, { paginationConfig: {} }));
   return update(account);
 }
-
-type Hooks = FromFamiliyRaw & ToFamiliyRaw;
-
-const save = (account: Account, hooks: Hooks): AccountRaw =>
-  JSON.parse(JSON.stringify(toAccountRaw(account, hooks)));
 
 async function restart({ network }: Case, account: Account): Promise<Account> {
   const hooks = (await getAccountRawAssignHooks(network)) as Hooks;
@@ -246,16 +175,6 @@ const requestsOfUsedAddress = () =>
 const lowestHeightRead = () =>
   Math.min(...requestsOfUsedAddress().map(([, , { minHeight }]) => minHeight ?? 0));
 const readWholeHistory = () => lowestHeightRead() === 0;
-
-const rowsOf = ({ operations }: Account) =>
-  operations.map(({ id, type, value, fee, blockHeight }) => [
-    id,
-    type,
-    value.toFixed(),
-    fee.toFixed(),
-    blockHeight,
-  ]);
-const hashesOf = ({ operations }: Account) => operations.map(({ hash }) => hash);
 
 const history = ({ operationAt }: Case, count: number) =>
   Array.from({ length: count }, (_, i) => operationAt(`tx${count - i}`, 1_000 - i));
@@ -491,24 +410,6 @@ describe("an account keyed on a single address", () => {
     });
   });
 });
-
-function pendingSend(account: Account, overrides: Partial<Operation>): Operation {
-  return {
-    id: `${account.id}-pending-OUT`,
-    hash: "pending",
-    type: "OUT",
-    accountId: account.id,
-    value: new BigNumber(310),
-    fee: new BigNumber(10),
-    senders: [],
-    recipients: [OTHER],
-    blockHash: null,
-    blockHeight: null,
-    date: new Date(),
-    extra: {},
-    ...overrides,
-  } as Operation;
-}
 
 describe("an account keyed on an extended public key", () => {
   it("resumes after a load through the legacy bridge", async () => {

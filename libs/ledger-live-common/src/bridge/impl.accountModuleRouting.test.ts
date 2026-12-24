@@ -4,7 +4,11 @@ import { coinModuleLoaders } from "../coin-modules/loaders";
 import { registerCoinModules, resetCoinModulesForTests } from "../coin-modules/registry";
 import { bitcoinConfig } from "../families/bitcoin/config";
 import { nearConfig } from "../families/near/config";
+import type { SignedOperation } from "@ledgerhq/types-live";
+import { broadcast as legacyBroadcast } from "@ledgerhq/coin-bitcoin/broadcast";
+import { genAccount } from "../mock/account";
 import { getCoinFrameworkAccountBridge } from "./generic-coin-framework/accountBridge";
+import { genericBroadcast } from "./generic-coin-framework/broadcast";
 import {
   isListedAccountModuleCurrency,
   setAccountModuleCurrencies,
@@ -17,6 +21,14 @@ jest.mock("./generic-coin-framework/accountBridge", () => ({
 }));
 jest.mock("./generic-coin-framework/currencyBridge", () => ({
   getCoinFrameworkCurrencyBridge: jest.fn(async () => ({})),
+}));
+
+const mockModuleBroadcast = jest.fn(async () => ({ hash: "module" }));
+jest.mock("./generic-coin-framework/broadcast", () => ({
+  genericBroadcast: jest.fn(() => mockModuleBroadcast),
+}));
+jest.mock("@ledgerhq/coin-bitcoin/broadcast", () => ({
+  broadcast: jest.fn(async () => ({ hash: "legacy" })),
 }));
 
 const genericAccountBridge = jest.mocked(getCoinFrameworkAccountBridge);
@@ -126,5 +138,24 @@ describe("account module routing", () => {
 
     expect(getCurrencyBridge(LITECOIN)).not.toBe(currencyBridge);
     expect(accountBridgeOf(LITECOIN)).not.toBe(accountBridge);
+  });
+
+  it.each([
+    ["its account module signed", { accountModule: {} }, "module"],
+    ["its legacy bridge signed", undefined, "legacy"],
+  ])("broadcasts, for an unlisted currency, a transaction %s", async (_, rawData, sender) => {
+    const account = genAccount("sender", { currency: BITCOIN });
+    const signedOperation = { signature: "", operation: account.operations[0], rawData };
+    const bridge = await accountBridgeOf(BITCOIN);
+
+    const sent = await bridge.broadcast({
+      account,
+      signedOperation: signedOperation as SignedOperation,
+    });
+
+    expect(sent.hash).toBe(sender);
+    expect(genericBroadcast).toHaveBeenCalledWith("bitcoin", "local");
+    expect(mockModuleBroadcast).toHaveBeenCalledTimes(sender === "module" ? 1 : 0);
+    expect(legacyBroadcast).toHaveBeenCalledTimes(sender === "legacy" ? 1 : 0);
   });
 });
