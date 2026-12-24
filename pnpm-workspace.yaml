@@ -141,7 +141,6 @@ catalog:
   "@rsbuild/core": 2.3.9
   "@rsbuild/plugin-node-polyfill": 1.4.6
   "@rsbuild/plugin-react": 2.1.1
-  "@rsbuild/plugin-styled-components": 1.7.0
   "@rsdoctor/core": 2.0.4
   "@rspack/cli": 2.3.7
   "@rspack/core": 2.3.7
@@ -242,7 +241,6 @@ catalog:
   "@radix-ui/react-dialog": 1.1.15
   "@radix-ui/react-dropdown-menu": 2.1.16
   "@radix-ui/react-slot": 1.2.4
-  "@radix-ui/react-select": 2.2.6
   "@radix-ui/react-tooltip": 1.2.8
   "@tanstack/react-table": 8.21.3
   "@playwright/test": 1.63.0
