@@ -16,6 +16,7 @@ const {
   findDevtoolsImportViolations,
   findDevtoolsHostViolations,
   findDevtoolsWorkspaceViolations,
+  findWebToolsPageViolations,
   formatDevtoolsImportViolation,
   formatDevtoolsHostViolation,
   sourceFiles,
@@ -33,6 +34,7 @@ const {
   DEVTOOLS_LAZY_IMPORTS,
   DEVTOOLS_HOST_APPS,
   DEVTOOLS_WORKSPACE,
+  WEB_TOOLS_PAGES,
 } = require("./constraints");
 const {
   isLintBoundariesInput,
@@ -1838,5 +1840,81 @@ test("devtools workspace: a shell file outside src/workspace may not import from
       "devtools/shell/src/DevTools/DevTools.tsx:1 ../workspace/WorkspaceLayout",
       "devtools/shell/src/index.ts:1 ./workspace",
     ],
+  );
+});
+
+/**
+ * @param {import("node:test").TestContext} t
+ * @param {Record<string, string>} files relative to `apps/web-tools/src`
+ */
+function webToolsPageViolations(t, files) {
+  const root = makeTmpWorkspace(
+    Object.fromEntries(
+      Object.entries({ "routes.tsx": "", "pages/index.tsx": "", ...files }).map(
+        ([file, content]) => [`apps/web-tools/src/${file}`, content],
+      ),
+    ),
+  );
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  return findWebToolsPageViolations(root, WEB_TOOLS_PAGES);
+}
+
+test("web-tools pages: a new page file or folder is rejected", t => {
+  assert.deepEqual(
+    webToolsPageViolations(t, { "pages/foo.tsx": "", "pages/bar/index.tsx": "" }).sort(),
+    ["apps/web-tools/src/pages/bar/index.tsx", "apps/web-tools/src/pages/foo.tsx"],
+  );
+});
+
+test("web-tools pages: allowed pages pass, and the missing ones are not required", t => {
+  assert.deepEqual(
+    webToolsPageViolations(t, {
+      "routes.tsx": `
+        import { Route } from "react-router-dom";
+        import Home from "./pages/index";
+        import SameHome from "./pages";
+        import Trustchain from "./pages/trustchain";
+        import PnlCalculator from "./pages/pnl-calculator/index.tsx";
+      `,
+      "pages/trustchain.tsx": "",
+      "pages/pnl-calculator/index.tsx": "",
+    }),
+    [],
+  );
+});
+
+test("web-tools pages: helpers, tests and folders without an index are not pages", t => {
+  assert.deepEqual(
+    webToolsPageViolations(t, {
+      "pages/useWorkspaceUrl.ts": "",
+      "pages/index.test.tsx": "",
+      "pages/__tests__/useWorkspaceUrl.test.tsx": "",
+    }),
+    [],
+  );
+});
+
+test("web-tools pages: routes may not import a page from anywhere else", t => {
+  assert.deepEqual(
+    webToolsPageViolations(t, {
+      "routes.tsx": [
+        'import Foo from "./components/Foo";',
+        'const Bar = lazy(() => import("./pages/pnl-calculator/Bar"));',
+      ].join("\n"),
+    }),
+    [
+      "apps/web-tools/src/routes.tsx:1  →  ./components/Foo",
+      "apps/web-tools/src/routes.tsx:2  →  ./pages/pnl-calculator/Bar",
+    ],
+  );
+});
+
+test("lint:boundaries inputs hash the web-tools pages and routes", () => {
+  const { folder, routes } = WEB_TOOLS_PAGES;
+  assert.deepEqual(
+    [routes, `${folder}/foo.tsx`, `${folder}/foo/index.tsx`].filter(
+      file => !isLintBoundariesInput(file),
+    ),
+    [],
   );
 });

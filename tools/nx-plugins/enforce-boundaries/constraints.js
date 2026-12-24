@@ -219,6 +219,30 @@ const DEVTOOLS_WORKSPACE = {
 const DEVTOOLS_WORKSPACE_RULE =
   "No file under the DEVTOOLS_WORKSPACE `checkedRoots` (Desktop, Mobile, `devtools/`) may import `@devtools/shell/workspace`, or a file of its folder by relative path, unless it is in that folder: Desktop and Mobile never bundle the Browser workspace, which only `apps/web-tools` imports.";
 
+/**
+ * The pages folder of `apps/web-tools`, the file that routes to them and the only pages allowed;
+ * see `WEB_TOOLS_PAGES_RULE`. A listed page may be gone: remove its line, never add one.
+ */
+const WEB_TOOLS_PAGES = {
+  folder: "apps/web-tools/src/pages",
+  routes: "apps/web-tools/src/routes.tsx",
+  allowed: [
+    "crypto-icons",
+    "dev-tools",
+    "firmware-app-deployments",
+    "index",
+    "lld-signatures",
+    "logsviewer",
+    "networkTroubleshoot",
+    "pnl-calculator",
+    "sync",
+    "trustchain",
+  ],
+};
+
+const WEB_TOOLS_PAGES_RULE =
+  "apps/web-tools takes no new page: it only hosts the DevTools shell. Create a devtool under `devtools/` instead, see devtools/README.md. A page is a `.tsx` file or a folder with an `index.tsx` directly under the WEB_TOOLS_PAGES `folder`, and `routes` may import relative paths only from the `allowed` pages.";
+
 module.exports = {
   DEP_CONSTRAINTS,
   BOUNDARY_EXCEPTIONS,
@@ -237,4 +261,6 @@ module.exports = {
   DEVTOOLS_HOST_FOLDER_RULE,
   DEVTOOLS_WORKSPACE,
   DEVTOOLS_WORKSPACE_RULE,
+  WEB_TOOLS_PAGES,
+  WEB_TOOLS_PAGES_RULE,
 };
