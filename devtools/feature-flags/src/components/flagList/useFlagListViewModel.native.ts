@@ -6,6 +6,7 @@ import type { ToolBarProps } from "../toolBar/ToolBar";
 export interface FlagListViewProps {
   readonly toolBarProps: ToolBarProps;
   readonly sortedFlagIds: FeatureId[];
+  readonly firebaseProject?: string;
 }
 
 export function useFlagListViewModel(props: FeatureFlagsToolProps): FlagListViewProps {
@@ -35,5 +36,6 @@ export function useFlagListViewModel(props: FeatureFlagsToolProps): FlagListView
       setSort,
     },
     sortedFlagIds,
+    firebaseProject: props.firebaseProject,
   };
 }

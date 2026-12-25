@@ -6,5 +6,6 @@ export default createDualPlatformKnipConfig({
   entry: [],
   additionalProjectExcludes: [
     "src/screens/DeviceOnboardingQaTool/DeviceOnboardingQaToolView.types.ts",
+    "src/screens/AddAccountTool/AddAccountToolView.types.ts",
   ],
 });

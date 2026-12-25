@@ -1,6 +1,9 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
+import { setAvatar } from "@domain/entity-avatar";
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
 import { setContacts } from "@domain/entity-contact";
 import { mockContact, mockContactAddress, mockMeContact } from "@domain/entity-contact/schema.mock";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import { act, renderHook, waitFor, withFlagOverrides } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
 import { useContactsLedgerSyncStatus } from "../../hooks/useContactsLedgerSyncStatus";
@@ -204,5 +207,60 @@ describe("useContactDetailScreenViewModel", () => {
 
     expect(mockPopTo).toHaveBeenCalledWith(ScreenName.MyWalletContacts);
     expect(mockGoBack).not.toHaveBeenCalled();
+  });
+
+  describe("meAvatarUrl", () => {
+    const renderViewModel = (isAvatarEnabled: boolean) => {
+      const me = mockMeContact();
+      mockedUseRoute.mockReturnValue({
+        key: ScreenName.MyWalletContactDetail,
+        name: ScreenName.MyWalletContactDetail,
+        params: { contactId: me.id },
+      });
+      mockedUseNavigation.mockReturnValue({
+        navigate: jest.fn(),
+        goBack: mockGoBack,
+        replace: mockReplace,
+        canGoBack: jest.fn(() => true),
+      } as never);
+
+      return renderHook(() => useContactDetailScreenViewModel(), {
+        overrideInitialState: withFlagOverrides(
+          {
+            lwmContacts: {
+              enabled: true,
+              params: { newBadge: false, eligibleAddressFamilies: ["evm"] },
+            },
+            avatar: { enabled: isAvatarEnabled },
+          },
+          state => ({ ...state, contacts: { contacts: [me] } }),
+        ),
+      });
+    };
+
+    const readyPageProps = (viewModel: ReturnType<typeof useContactDetailScreenViewModel>) => {
+      if (viewModel.status !== "ready") throw new Error("view model is not ready");
+      return viewModel.pageProps;
+    };
+
+    it("should give the page the chosen avatar url when the avatar flag is on", () => {
+      const { result, store } = renderViewModel(true);
+
+      act(() => {
+        store.dispatch(setAvatar(mockAvatar()));
+      });
+
+      expect(readyPageProps(result.current).meAvatarUrl).toBe(CHOSEN_AVATAR_TEST_URL);
+    });
+
+    it("should give the page the default avatar url when the avatar flag is off", () => {
+      const { result, store } = renderViewModel(false);
+
+      act(() => {
+        store.dispatch(setAvatar(mockAvatar()));
+      });
+
+      expect(readyPageProps(result.current).meAvatarUrl).toBe(DEFAULT_AVATAR_TEST_URL);
+    });
   });
 });

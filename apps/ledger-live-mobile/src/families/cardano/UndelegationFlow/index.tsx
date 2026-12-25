@@ -6,11 +6,11 @@ import { useTheme } from "@react-navigation/native";
 import { getStackNavigatorConfig } from "~/navigation/navigatorConfig";
 import StepHeader from "~/components/StepHeader";
 import { ScreenName } from "~/const";
-import UndelegationSummary from "./01-Summary";
+import ConnectDevice from "./ConnectDevice";
+import Summary from "./Summary";
 import UndelegationValidationError from "./03-ValidationError";
 import UndelegationValidationSuccess from "./03-ValidationSuccess";
 import SelectDevice from "~/screens/SelectDevice";
-import ConnectDevice from "~/screens/ConnectDevice";
 import { CardanoUndelegationFlowParamList } from "./types";
 import { useNotificationsPrompt } from "LLM/features/NotificationsPrompt";
 
@@ -28,13 +28,7 @@ function UndelegationFlow() {
         gestureEnabled: Platform.OS === "ios",
       }}
     >
-      <Stack.Screen
-        name={ScreenName.CardanoUndelegationSummary}
-        component={UndelegationSummary}
-        options={() => ({
-          headerTitle: () => <StepHeader title={t("cardano.undelegation.undelegate")} />,
-        })}
-      />
+      <Stack.Screen name={ScreenName.CardanoUndelegationSummary} component={Summary} />
       <Stack.Screen
         name={ScreenName.CardanoUndelegationSelectDevice}
         component={SelectDevice}
@@ -84,11 +78,12 @@ function UndelegationFlow() {
           headerRight: undefined,
           gestureEnabled: false,
         }}
-        listeners={{
+        listeners={({ route }) => ({
           beforeRemove: () => {
-            notifyFlowCompleted("stake");
+            const isPreparation = route.params.transaction.mode === "voteDelegate";
+            if (!isPreparation) notifyFlowCompleted("stake");
           },
-        }}
+        })}
       />
     </Stack.Navigator>
   );

@@ -13,7 +13,14 @@ describe("ContactsSavedContactListItem", () => {
 
     render(
       <ContactsSavedContactListItem
-        contact={{ contactId, name: "Ada", isMe: false, initial: "A", addressCount: 2 }}
+        contact={{
+          contactId,
+          name: "Ada",
+          isMe: false,
+          initial: "A",
+          addressCount: 2,
+          avatarUrl: undefined,
+        }}
         addressCountLabel="2 addresses"
         onOpen={jest.fn()}
       />,
@@ -29,7 +36,14 @@ describe("ContactsSavedContactListItem", () => {
 
     render(
       <ContactsSavedContactListItem
-        contact={{ contactId, name: "Ada", isMe: false, initial: "A", addressCount: 2 }}
+        contact={{
+          contactId,
+          name: "Ada",
+          isMe: false,
+          initial: "A",
+          addressCount: 2,
+          avatarUrl: undefined,
+        }}
         addressCountLabel="2 addresses"
         onOpen={onOpen}
       />,

@@ -110,6 +110,7 @@ on:
           - defaults
           - account-detail
           - new-receive
+          - new-settings
         default: defaults
       feature_flags_json:
         description: "JSON to override feature flags"
@@ -586,9 +587,9 @@ jobs:
       LANGUAGE: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       SPECULOS_DEVICE: ${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device }}
-      # nanoS needs the pinned Speculinho snapshot. Keyed on the resolved device, not inputs.speculos_device,
+      # nanoS needs the LNS Speculinho image. Keyed on the resolved device, not inputs.speculos_device,
       # which is empty on nightlies. Keep the tag in sync with the Android job.
-      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device == 'nanoS' && 'speculos-38ccc68068db-coinapps-35bfc32' || 'latest' }}
+      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device == 'nanoS' && 'lns-latest' || 'latest' }}
       # Device logs only feed the AI artifact, so stream them only when that artifact is built.
       E2E_DEVICE_LOGS: ${{ ((github.event_name == 'schedule' && !inputs.ci_smoke) || inputs.generate_ai_artifacts) && 'true' || 'false' }}
     outputs:
@@ -647,16 +648,16 @@ jobs:
         timeout-minutes: 10
         run: pnpm i --filter="ledger-live-mobile-e2e-tests..." --frozen-lockfile --unsafe-perm --ignore-scripts
 
+      # Build the Detox framework cache for iOS before running tests
+      # See https://wix.github.io/Detox/docs/cli/build-framework-cache
+      - name: Build Detox iOS Framework Cache
+        run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests:build:ios:framework-cache
+
       - name: Boot iOS Simulator in Background
         uses: LedgerHQ/ledger-live/tools/actions/composites/boot-ios-simulators-background@develop
         with:
           worker_count: 3
           artifacts_root: ${{ env.MOBILE_ARTIFACTS_ROOT }}
-
-      # Build the Detox framework cache for iOS before running tests
-      # See https://wix.github.io/Detox/docs/cli/build-framework-cache
-      - name: Build Detox iOS Framework Cache
-        run: GITHUB_STEP_SUMMARY=/dev/null pnpm exec nx run ledger-live-mobile-e2e-tests:build:ios:framework-cache
 
       - name: Download Native Build
         uses: LedgerHQ/ledger-live/tools/actions/composites/cache/download@develop
@@ -824,7 +825,7 @@ jobs:
       LC_ALL: en_US.UTF-8
       SPECULOS_DEVICE: ${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device }}
       # Same nanoS snapshot rule as the iOS job.
-      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device == 'nanoS' && 'speculos-38ccc68068db-coinapps-35bfc32' || 'latest' }}
+      SPECULOS_IMAGE_TAG: ghcr.io/ledgerhq/speculos:${{ fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device == 'nanoS' && 'lns-latest' || 'latest' }}
       # Device logs only feed the AI artifact, so stream them only when that artifact is built.
       E2E_DEVICE_LOGS: ${{ ((github.event_name == 'schedule' && !inputs.ci_smoke) || inputs.generate_ai_artifacts) && 'true' || 'false' }}
     outputs:
@@ -1497,12 +1498,6 @@ jobs:
       SLACK_TOKEN: ${{ secrets.SLACK_BOT_USER_OAUTH_ACCESS_TOKEN }}
       REF: ${{ inputs.ref || github.ref_name }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      HEADER_DEVICES: >-
-        ${{ inputs.tests_type == 'Android Only'
-          && format('Android:{0}', fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device)
-          || (inputs.tests_type == 'iOS Only'
-            && format('iOS:{0}', fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device)
-            || format('iOS:{0} / Android:{1}', fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).ios_device, fromJSON(inputs.build_plan || needs.determine-builds.outputs.plan).android_device)) }}
       # A platform's label is blanked out when tests_type excludes it; the e2e-slack-report
       # composite then drops that row entirely (and its status stops driving the color).
       IOS_LABEL: ${{ inputs.tests_type != 'Android Only' && 'iOS' || '' }}
@@ -1519,7 +1514,6 @@ jobs:
           product: "Ledger Live Mobile E2E"
           ref: ${{ env.REF }}
           smoke_tests: ${{ inputs.smoke_tests }}
-          header_devices: ${{ env.HEADER_DEVICES }}
           run_url: ${{ env.RUN_URL }}
           row1_emoji: "🍏"
           row1_label: ${{ env.IOS_LABEL }}

@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { EXCLUSIONS } from "./exclusions.mjs";
 import { RULES } from "./rules/index.mjs";
-import { checkProject, findProjectRoots, isExcluded } from "./validate.mjs";
+import { checkProject, checkReadmes, findProjectRoots, isExcluded } from "./validate.mjs";
 
 const WORKSPACE_ROOT = path.resolve(import.meta.dirname, "../../..");
 
@@ -74,6 +74,24 @@ test("an exclusion scoped to some rules leaves the others enforced", () => {
     checkProject("/ws", "apps/desktop", rules, exclusions).map(v => v.rule),
     ["fmt"],
   );
+});
+
+test("every workspace package passes the README checks", () => {
+  assert.deepEqual(checkReadmes(WORKSPACE_ROOT, findProjectRoots(WORKSPACE_ROOT)), []);
+});
+
+test("the README checks report a package without a README, under the hygiene rule", () => {
+  const root = workspace({ "shared/pkg/package.json": "{}", "libs/pkg/package.json": "{}" });
+  assert.deepEqual(
+    checkReadmes(root, ["shared/pkg", "libs/pkg"]).map(({ rule, file }) => ({ rule, file })),
+    [{ rule: "hygiene", file: "shared/pkg/README.md" }],
+  );
+});
+
+test("an exclusion of the hygiene rule exempts a package from the README checks", () => {
+  const root = workspace({ "shared/pkg/package.json": "{}" });
+  const exclusions = { "shared/pkg": { rules: ["hygiene"], reason: "r" } };
+  assert.deepEqual(checkReadmes(root, ["shared/pkg"], exclusions), []);
 });
 
 test("every exclusion names an existing directory and states its exit condition", () => {

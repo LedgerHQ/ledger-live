@@ -1,7 +1,7 @@
 # @domain/entity-account-data
 
 > [!CAUTION]
-> **Status: UNSTABLE** — API may change while the first entities plug in.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The registry of the kinds an account can be asked for, and the status of each read. The data itself lives in each `@domain/entity-account-<kind>`.
 

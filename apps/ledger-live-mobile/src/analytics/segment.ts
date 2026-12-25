@@ -40,6 +40,7 @@ import { getEnv } from "@shared/env";
 import { getAndroidArchitecture, getAndroidVersionCode } from "../logic/cleanBuildVersion";
 import { userIdSelector, isDummyUserId } from "@domain/entity-client-identity";
 import { selectContacts } from "@domain/entity-contact";
+import { selectIsLedgerSyncActive } from "@domain/entity-key-ring";
 import { buildContactsGlobalProperties } from "@features/platform-contacts";
 import { getContentAbTestTracking } from "@features/platform-content-ab-tests";
 import { getNewSettingsTrackingValue } from "@features/flow-settings";
@@ -239,7 +240,7 @@ const getLedgerSyncAttributes = (state: State) => {
 
   return {
     hasLedgerSync: !!ledgerSync?.enabled,
-    ledgerSyncActivated: !!state.trustchain.trustchain?.rootId,
+    ledgerSyncActivated: selectIsLedgerSyncActive(state),
     ledger_sync_revamp: !!ledgerSyncOptimisation?.enabled,
     ledger_sync_die: !!ledgerSyncDie?.enabled,
   };
@@ -580,6 +581,7 @@ const extraProperties = async (store: AppStore) => {
     ...onboardingCounterfeitWarningAttributes,
     entryPointsServices,
     assetNewsFf: { enabled: analyticsFeatureFlagMethod?.("assetNews")?.enabled ?? false },
+    avatarFf: { enabled: analyticsFeatureFlagMethod?.("avatar")?.enabled ?? false },
     agentIntent,
     newReceive,
     accountDetail,

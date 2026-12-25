@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
-import type { Account, AccountLike, SignedOperation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, SignedOperation, AnyAccountId } from "@ledgerhq/types-live";
 import { useFeatureFlags } from "@features/platform-feature-flags";
 import type { Feature, FeatureId } from "@shared/feature-flags";
 import { getAccountCurrency, getParentAccount } from "../../../account/index";
@@ -92,7 +92,7 @@ export type PerpsDepositExecutionDeps = Readonly<{
     confirm: CompleteExchangeAction;
     sign: TransactionAction;
   }>;
-  updateAccount: (accountId: string, updater: (account: Account) => Account) => void;
+  updateAccount: (accountId: AnyAccountId, updater: (account: Account) => Account) => void;
   broadcastLogger?: (event: LogEvent) => void;
   track: PerpsDepositTrack;
   /** The deposit is not recorded or reported to the live app, and the swap is reported cancelled. */

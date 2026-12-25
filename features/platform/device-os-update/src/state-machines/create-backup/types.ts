@@ -11,6 +11,7 @@ export type CreateBackupStateMachineInput = {
   connectedDevice: ConnectedDevice;
   storage: DeviceBackupStorage;
   parentRef: OsUpdatesOrchestratorStateMachineActorRef;
+  deprecatedApps: string[];
   unlockTimeout?: number;
 };
 

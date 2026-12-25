@@ -27,10 +27,8 @@ import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import { discreetModeSelector } from "~/reducers/settings";
 import { urls } from "~/utils/urls";
-import {
-  useViewStakePositionDetails,
-  VIEW_STAKE_POSITION_DETAILS,
-} from "./useViewStakePositionDetails";
+import { useSolanaEarnEntry } from "./useSolanaEarnEntry";
+import { useViewStakePositionDetails } from "./useViewStakePositionDetails";
 
 const STATE_APPEARANCE = {
   active: "success",
@@ -74,18 +72,26 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
     (rowId: string, actionId: string) => {
       const stakeWithMeta = stakesWithMeta.find((item, index) => rowIdOf(item, index) === rowId);
       if (!stakeWithMeta) return;
-      if (actionId === VIEW_STAKE_POSITION_DETAILS) {
-        const { positionId } = stakeWithMeta.stake;
-        if (positionId) viewDetails?.(positionId);
-        return;
-      }
       goToDelegationFlow({
         kind: "change",
         stakeWithMeta,
         stakeAction: actionId as StakeAction,
       });
     },
-    [goToDelegationFlow, stakesWithMeta, viewDetails],
+    [goToDelegationFlow, stakesWithMeta],
+  );
+
+  const onOpenRow = useCallback(
+    (rowId: string) => {
+      const stake = stakesWithMeta.find((item, index) => rowIdOf(item, index) === rowId)?.stake;
+      // A deactivating stake keeps the row sheet: its Reactivate action is not in the details sheet.
+      if (!stake?.positionId || !viewDetails || solanaActivationState(stake) === "deactivating") {
+        return false;
+      }
+      viewDetails(stake.positionId);
+      return true;
+    },
+    [stakesWithMeta, viewDetails],
   );
 
   const onOpenValidator = useCallback(
@@ -102,10 +108,11 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
     [account.currency, stakesWithMeta],
   );
 
-  const onStartDelegating = useCallback(
+  const startDelegationFlow = useCallback(
     () => goToDelegationFlow({ kind: "new" }),
     [goToDelegationFlow],
   );
+  const onStartDelegating = useSolanaEarnEntry(account, startDelegationFlow);
 
   const rows: readonly DelegationRow[] = stakesWithMeta.map((stakeWithMeta, index) => {
     const { stake, meta } = stakeWithMeta;
@@ -135,9 +142,6 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
         available: { value: formatAmount(withdrawable), sensitive: true },
       },
       actions: [
-        ...(viewDetails && stake.positionId
-          ? [{ id: VIEW_STAKE_POSITION_DETAILS, label: t("stakePosition.entry.viewDetails") }]
-          : []),
         ...solanaStakeActions(stake).map(action => ({
           id: action,
           label: t(`solana.delegation.actions.${action}`),
@@ -167,6 +171,7 @@ export const useSolanaDelegationsViewModel = (account: SolanaAccount): AccountDe
     rowActionsLabel: t("common.seeMore"),
     openValidatorLabel: t("delegation.validator"),
     onOpenValidator,
+    onOpenRow,
     onSelectRowAction,
     onSelectHeaderAction: onStartDelegating,
     onStartDelegating,

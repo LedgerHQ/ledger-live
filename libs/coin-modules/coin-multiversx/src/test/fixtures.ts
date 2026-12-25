@@ -8,6 +8,7 @@ import type { MultiversXAccount, MultiversXDelegation, Transaction } from "../ty
 export const ACCOUNT_ADDRESS = "erd1vgfp3g7azqjx4wsmtt7067m0l62v3psmqzr24j6xvywj2tlz0gesvyzsq2";
 export const OTHER_ADDRESS = "erd1pm3gje2lmd5vyldcvuy6jpxgde4rapjpujvujkee6a7jw2zmh4tqre796z";
 export const DELEGATION_CONTRACT = "erd1qqqqqqqqqqqqqqqpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqplllst77y4l";
+export const STAKING_PROVIDER = "erd1qqqqqqqqqqqqqqqpqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqhllllsajxzat";
 
 export const MEX_TOKEN = {
   type: "TokenCurrency",

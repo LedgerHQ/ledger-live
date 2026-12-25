@@ -15,12 +15,63 @@ import {
   getBech32PoolId,
   getBipPathString,
 } from "./logic";
+import { normalizeVoteTarget, type VoteTarget } from "./logic/voteTarget";
 import { CardanoAccount, Transaction, TransactionStatus } from "./types";
+
+/** The DRep value as the Cardano app (8.0.10+) renders it. */
+function getDeviceDRepLabel(target: VoteTarget): string {
+  switch (target.type) {
+    case "drep":
+      return target.dRepId;
+    case "abstain":
+      return "Abstain";
+    case "noConfidence":
+      return "No Confidence";
+  }
+}
+
+function getStakingKeyField(account: Account): DeviceTransactionField {
+  const stakeCredential = getAccountStakeCredential(account.xpub as string, account.index);
+  return {
+    type: "text",
+    label: "Staking key",
+    value: getBipPathString({
+      account: stakeCredential.path.account,
+      chain: stakeCredential.path.chain,
+      index: stakeCredential.path.index,
+    }),
+  };
+}
+
+function getVoteDelegateFields(
+  account: Account,
+  transaction: Transaction,
+  status: TransactionStatus,
+): DeviceTransactionField[] {
+  const fields: DeviceTransactionField[] = [getStakingKeyField(account)];
+  if (status.deposit) {
+    fields.push({
+      type: "text",
+      label: "Deposit",
+      value: formatCurrencyUnit(getAccountCurrency(account).units[0], status.deposit, {
+        showCode: true,
+        disableRounding: true,
+      }),
+    });
+  }
+  fields.push({
+    type: "text",
+    label: "DRep",
+    value: getDeviceDRepLabel(normalizeVoteTarget(transaction.voteTarget)),
+  });
+  return fields;
+}
 
 async function getDeviceTransactionConfig({
   account,
   transaction,
   parentAccount,
+  status,
 }: {
   account: AccountLike;
   parentAccount: Account | null | undefined;
@@ -32,7 +83,9 @@ async function getDeviceTransactionConfig({
   const mainAccount = getMainAccount(account, parentAccount);
   const cardanoResources = (mainAccount as CardanoAccount).cardanoResources;
 
-  const { fees } = transaction;
+  // The status of a vote or a claim rebuilds the body it signs, so its fee is the signed one.
+  const usesStatusFee = mode === "voteDelegate" || mode === "claimReward";
+  const fees = usesStatusFee ? status.estimatedFees : transaction.fees;
   if (fees) {
     fields.push({
       type: "text",
@@ -103,32 +156,16 @@ async function getDeviceTransactionConfig({
       });
     }
   } else if (mode === "delegate" && account.type === "Account") {
-    const stakeCredential = getAccountStakeCredential(account.xpub as string, account.index);
-    fields.push({
-      type: "text",
-      label: "Staking key",
-      value: getBipPathString({
-        account: stakeCredential.path.account,
-        chain: stakeCredential.path.chain,
-        index: stakeCredential.path.index,
-      }),
-    });
+    fields.push(getStakingKeyField(account));
     fields.push({
       type: "text",
       label: "Delegate stake to",
       value: getBech32PoolId(transaction.poolId as string, account.currency.id),
     });
+  } else if (mode === "voteDelegate" && account.type === "Account") {
+    fields.push(...getVoteDelegateFields(account, transaction, status));
   } else if (mode === "undelegate" && account.type === "Account") {
-    const stakeCredential = getAccountStakeCredential(account.xpub as string, account.index);
-    fields.push({
-      type: "text",
-      label: "Staking key",
-      value: getBipPathString({
-        account: stakeCredential.path.account,
-        chain: stakeCredential.path.chain,
-        index: stakeCredential.path.index,
-      }),
-    });
+    fields.push(getStakingKeyField(account));
   }
 
   return fields;

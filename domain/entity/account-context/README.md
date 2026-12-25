@@ -1,7 +1,7 @@
 # @domain/entity-account-context
 
 > [!CAUTION]
-> **Status: UNSTABLE** — New package, API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 What an account needs beside its `AccountDescriptor` to be read in full. The descriptor is the account's identity, shared and logged; a secret such as the Aleo view key never goes in it (see [ADR-0002 discussion](https://github.com/LedgerHQ/architecture-as-code/pull/587#issuecomment-7133386155)), so it lives here, keyed by `AccountUUID`.
 

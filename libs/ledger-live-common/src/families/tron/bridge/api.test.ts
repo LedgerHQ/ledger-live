@@ -54,7 +54,7 @@ describe("tron bridge", () => {
     it("returns the zeroed defaults for an unactivated address", async () => {
       (fetchTronAccount as jest.Mock).mockResolvedValue([]);
 
-      const shape = await buildAccountShape("TUnactivated");
+      const shape = await buildAccountShape("tron", "TUnactivated");
 
       expect(shape).toEqual({ tronResources: expect.anything() });
       expect(isAccountEmpty(shape as { tronResources: never })).toBe(true);

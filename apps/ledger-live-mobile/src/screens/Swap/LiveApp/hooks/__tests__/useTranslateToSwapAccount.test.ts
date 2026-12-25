@@ -55,12 +55,31 @@ describe("useTranslateToSwapAccount", () => {
     expect(result.current.toTokenId).toBe(usdcToken.id);
   });
 
-  test("forwards explicit account ids without an account", () => {
+  test("forwards ids that match no app account", () => {
     const { result } = renderHook(() =>
       useTranslateToSwapAccount({ toAccountId: "to", fromAccountId: "from" }),
     );
 
     expect(result.current).toEqual({ toAccountId: "to", fromAccountId: "from" });
+  });
+
+  test("converts app account ids to Wallet API ids", () => {
+    const tokenAccount = makeEmptyTokenAccount(parent, usdcToken);
+    const account = { ...parent, subAccounts: [tokenAccount] };
+    const { result } = renderHook(
+      () => useTranslateToSwapAccount({ toAccountId: tokenAccount.id, fromAccountId: account.id }),
+      {
+        overrideInitialState: state => ({
+          ...state,
+          accounts: { ...state.accounts, active: [account] },
+        }),
+      },
+    );
+
+    expect(result.current).toEqual({
+      toAccountId: walletApi.getWalletApiIdFromAccountId(tokenAccount.id),
+      fromAccountId: parentWalletApiId,
+    });
   });
 
   test("sends toCurrencyId for a native currency without an account", () => {

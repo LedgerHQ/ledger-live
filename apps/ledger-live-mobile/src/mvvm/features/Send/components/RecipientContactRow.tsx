@@ -1,17 +1,23 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
-import { ContactAvatar } from "@features/platform-contacts";
+import { ContactAvatar, type ContactAvatarProps } from "@features/platform-contacts";
 import type { RecipientHeaderContact } from "@ledgerhq/live-common/flows/send/recipient/utils/getRecipientHeaderPresentation";
 import type { ContactId } from "@domain/entity-contact";
 
 type RecipientContactRowProps = Readonly<{
   contact: RecipientHeaderContact;
+  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
   label: string;
   value: string;
 }>;
 
-export function RecipientContactRow({ contact, label, value }: RecipientContactRowProps) {
+export function RecipientContactRow({
+  contact,
+  meAvatarUrl,
+  label,
+  value,
+}: RecipientContactRowProps) {
   const styles = useStyleSheet(
     theme => ({
       row: {
@@ -43,6 +49,7 @@ export function RecipientContactRow({ contact, label, value }: RecipientContactR
         contactId={contact.id as ContactId}
         name={contact.name}
         isMe={contact.isMe}
+        meAvatarUrl={meAvatarUrl}
         size="xs"
         testID="recipient-contact-avatar"
       />

@@ -21,10 +21,13 @@ export type ContextMenuProviderValue = {
   readonly direction: NavDirection;
   readonly navigateTo: (view: ContextMenuView) => void;
   readonly goBack: () => void;
+  readonly openAvatarPicker: () => void;
 };
 
 export type ContextMenuViewProps = {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly contextValue: ContextMenuProviderValue;
+  readonly isAvatarPickerOpen: boolean;
+  readonly onCloseAvatarPicker: () => void;
 };

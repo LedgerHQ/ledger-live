@@ -1,3 +1,4 @@
+import type { AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { appendQueryParamsToDappURL } from "@ledgerhq/live-common/wallet-api/utils/appendQueryParamsToDappURL";
@@ -13,8 +14,8 @@ import { ListProvider } from "./types";
 
 interface Props {
   providers: ListProvider[];
-  accountId: string;
-  walletApiAccountId: string;
+  accountId: AnyAccountId;
+  walletApiAccountId: WalletApiAccountId;
   onClose(callback: () => void): void;
 }
 
@@ -56,7 +57,6 @@ export function EvmStakingDrawerBody({
               name: manifest.name,
               accountId: accountIdForManifestVersion,
               walletAccountId: walletApiAccountId,
-              ledgerAccountId: accountId,
               ...(customDappURL ? { customDappURL } : {}),
             },
           });

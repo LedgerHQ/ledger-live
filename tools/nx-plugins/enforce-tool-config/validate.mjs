@@ -1,7 +1,8 @@
 // Checks that a package's tool configs conform to the support/ convention, one rule per tool.
 //
 // Run for one package (the inferred `lint:tool-config` target passes its project root) or for all
-// workspace packages at once (no argument), which is handy to audit the workspace.
+// workspace packages at once (no argument), which is handy to audit the workspace. With
+// `--readmes` it checks the READMEs of the layers instead, for the given packages or all of them.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -11,6 +12,7 @@ import {
   buildPackageJsonWorkspacesMatcher,
 } from "nx/src/plugins/package-json/index.js";
 import { EXCLUSIONS } from "./exclusions.mjs";
+import { checkReadme } from "./rules/hygiene.mjs";
 import { RULES } from "./rules/index.mjs";
 
 // Build outputs and installs: they hold copied package.json files that are not packages.
@@ -48,6 +50,25 @@ export function checkProject(workspaceRoot, projectRoot, rules = RULES, exclusio
       rule
         .check({ workspaceRoot, projectRoot })
         .map(violation => ({ rule: rule.name, ...violation })),
+    );
+}
+
+/**
+ * Runs the README checks of the hygiene rule for every project it does not exempt.
+ *
+ * @param {string} workspaceRoot
+ * @param {string[]} projectRoots
+ * @param {typeof EXCLUSIONS} exclusions
+ * @returns {Array<{ rule: string, file: string, message: string }>}
+ */
+export function checkReadmes(workspaceRoot, projectRoots, exclusions = EXCLUSIONS) {
+  return projectRoots
+    .filter(projectRoot => !isExcluded(projectRoot, "hygiene", exclusions))
+    .flatMap(projectRoot =>
+      checkReadme({ workspaceRoot, projectRoot }).map(violation => ({
+        rule: "hygiene",
+        ...violation,
+      })),
     );
 }
 
@@ -98,14 +119,22 @@ export function findProjectRoots(workspaceRoot) {
 function main() {
   const workspaceRoot = process.cwd();
   const args = process.argv.slice(2);
-  const projectRoots = args.length > 0 ? args : findProjectRoots(workspaceRoot);
+  const readmesOnly = args.includes("--readmes");
+  const packages = args.filter(arg => arg !== "--readmes");
+  const projectRoots = packages.length > 0 ? packages : findProjectRoots(workspaceRoot);
 
-  const violations = projectRoots.flatMap(root =>
-    checkProject(workspaceRoot, root).map(violation => ({ root, ...violation })),
-  );
+  const violations = readmesOnly
+    ? checkReadmes(workspaceRoot, projectRoots).map(violation => ({ root: "", ...violation }))
+    : projectRoots.flatMap(root =>
+        checkProject(workspaceRoot, root).map(violation => ({ root, ...violation })),
+      );
 
   if (violations.length === 0) {
-    console.log(`✓ tool config ok (${projectRoots.length} package(s), ${RULES.length} rule(s))`);
+    console.log(
+      readmesOnly
+        ? `✓ readmes ok (${projectRoots.length} package(s))`
+        : `✓ tool config ok (${projectRoots.length} package(s), ${RULES.length} rule(s))`,
+    );
     return;
   }
 

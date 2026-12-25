@@ -1,6 +1,6 @@
 import React from "react";
 import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
-import type { LedgerSyncJobState } from "@features/platform-intent-wallet-sync";
+import type { KeyRingJobState } from "@features/platform-key-ring";
 import { InfoState } from "@shared/ui-info-state";
 import { Trans } from "~/context/Locale";
 import ModalLock from "~/components/ModalLock";
@@ -8,7 +8,7 @@ import { ContinueOnDevice } from "LLM/components/DeviceIntentExecutor/components
 import { LoadingContent } from "LLM/components/DeviceIntentExecutor/components/DeviceGenericStates/LoadingContent";
 
 type LedgerSyncJobStateLWMProps = Readonly<{
-  jobState: LedgerSyncJobState | undefined;
+  jobState: KeyRingJobState | undefined;
   onClose: () => void;
   /** Prefixes every testID, so each intent keeps its own. */
   testID: string;

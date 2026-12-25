@@ -59,7 +59,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "axios": "catalog:",
     "bs58check": "catalog:",
     "jest": "catalog:",

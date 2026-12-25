@@ -10,6 +10,7 @@ import { LedgerWalletAddressesCard } from "./components/LedgerWalletAddressesCar
 
 export function ContactDetailView({
   contact,
+  meAvatarUrl,
   onAddAddress,
   ledgerWalletAccountsIntent,
   onOpenLedgerWalletAccounts,
@@ -27,7 +28,11 @@ export function ContactDetailView({
         contentContainerStyle={{ flexGrow: 1, paddingBottom: bottom }}
         showsVerticalScrollIndicator={false}
       >
-        <ContactDetailHeader contact={contact} onAddAddress={onAddAddress} />
+        <ContactDetailHeader
+          contact={contact}
+          meAvatarUrl={meAvatarUrl}
+          onAddAddress={onAddAddress}
+        />
         {ledgerWalletAccountsIntent && onOpenLedgerWalletAccounts ? (
           <LedgerWalletAddressesCard
             intent={ledgerWalletAccountsIntent}

@@ -67,7 +67,7 @@ const AMOUNT_OPTIONAL_TYPES = new Set([
 const MIN_DELEGATION = BigInt(MIN_DELEGATION_AMOUNT.toFixed(0));
 
 const FORMATTED_MIN_DELEGATION = formatCurrencyUnit(
-  multiversxDefaults.multiversx.unit,
+  multiversxDefaults.elrond.unit,
   MIN_DELEGATION_AMOUNT,
   { showCode: true },
 );
@@ -122,21 +122,11 @@ async function getEstimatedFees(
   return estimation.value;
 }
 
-/** Recipient rule — not required for claimRewards/reDelegateRewards/withdraw. */
 function validateRecipient(
   intent: TransactionIntent | StakingTransactionIntent,
-  txType: string,
   assetType: string,
-  isClaimRewards: boolean,
   isStaking: boolean,
 ): Error | undefined {
-  const recipientRequired =
-    !isClaimRewards &&
-    txType !== "reDelegateRewards" &&
-    txType !== "withdraw" &&
-    txType !== "stake.withdraw";
-  if (!recipientRequired) return undefined;
-
   if (!intent.recipient) return new RecipientRequired();
   if (intent.sender === intent.recipient && assetType === "native" && !isStaking) {
     return new InvalidAddressBecauseDestinationIsAlsoSource();
@@ -171,7 +161,9 @@ async function isRemainingDelegationBelowMinimum(
   intent: TransactionIntent | StakingTransactionIntent,
   amount: bigint,
 ): Promise<boolean> {
-  const stakes = await getStakes(api, intent.sender);
+  const stakes = await getStakes(api, intent.sender).catch(() => undefined);
+  if (!stakes) return false;
+
   const delegation = stakes.items.find(
     stake => stake.state === "active" && stake.delegate === intent.recipient,
   );
@@ -241,7 +233,7 @@ async function validateNativeSpend(
  * Validate a MultiversX transaction intent.
  *
  * Rules:
- * - recipient required and valid for send/delegate
+ * - recipient required and valid for every type
  * - amount > 0 for send, delegate and ESDT transfers, unless sending max
  * - for native: amount + fees <= spendable
  * - for ESDT: token amount <= esdt balance AND fees (native) <= native spendable
@@ -259,7 +251,6 @@ export async function validateIntent(
 
   const txType = intent.type;
   const assetType = intent.asset.type;
-  const isClaimRewards = txType === "claimRewards";
   const isStaking = STAKING_TYPES.has(txType);
   const useAllAmount = (intent as TransactionIntent).useAllAmount === true;
   const isAmountRequired = !useAllAmount && !AMOUNT_OPTIONAL_TYPES.has(txType);
@@ -277,7 +268,7 @@ export async function validateIntent(
   const estimatedFees = await getEstimatedFees(pricedIntent, customFees, gasLimitTooLow);
 
   const errors: Record<string, Error> = {};
-  const recipientError = validateRecipient(intent, txType, assetType, isClaimRewards, isStaking);
+  const recipientError = validateRecipient(intent, assetType, isStaking);
   if (recipientError) errors.recipient = recipientError;
   if (gasLimitTooLow) errors.gasLimit = new GasLessThanEstimate();
 

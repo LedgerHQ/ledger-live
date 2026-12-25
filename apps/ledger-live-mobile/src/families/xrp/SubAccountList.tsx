@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React from "react";
 import { useNavigation } from "@react-navigation/native";
 import type { ParamListBase } from "@react-navigation/native";
@@ -9,7 +10,7 @@ import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/
 import { useTranslation } from "~/context/Locale";
 import { navigateToAddToken } from "./utils";
 
-function AddTokenButton({ accountId }: Readonly<{ accountId: string }>) {
+function AddTokenButton({ accountId }: Readonly<{ accountId: AnyAccountId }>) {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
 
@@ -28,7 +29,7 @@ function AddTokenButton({ accountId }: Readonly<{ accountId: string }>) {
   );
 }
 
-function Placeholder({ accountId }: Readonly<{ accountId: string }>) {
+function Placeholder({ accountId }: Readonly<{ accountId: AnyAccountId }>) {
   const { t } = useTranslation();
 
   return (

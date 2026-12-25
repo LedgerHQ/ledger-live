@@ -13,6 +13,8 @@ import { createSocketFactory } from "./socketFactory.ts";
 import { createTimer } from "./timer.ts";
 import { createEnvelope } from "./envelope.ts";
 
+const STABLE_CONNECTION_MS = 5000;
+
 const isEnvelope = <M extends MessageMap>(value: unknown): value is Envelope<M> =>
   typeof value === "object" && value !== null && "kind" in value && "payload" in value;
 
@@ -43,6 +45,7 @@ export function createTransport<M extends MessageMap>(
   let origin = config.origin;
   let seq = 0;
   let lastError: Error | undefined;
+  let openedAt: number | undefined;
   let history: ReadonlyArray<Envelope<M>> = [];
   const listeners = new Set<() => void>();
 
@@ -68,6 +71,14 @@ export function createTransport<M extends MessageMap>(
     emit();
   }
 
+  /** A connection the relay drops right after the upgrade (bad token or identity) keeps counting attempts. */
+  function scheduleReconnect() {
+    const wasStable = openedAt !== undefined && Date.now() - openedAt >= STABLE_CONNECTION_MS;
+    openedAt = undefined;
+    if (wasStable) timer.reset();
+    timer.start();
+  }
+
   function record(env: Envelope<M>) {
     if (historyLimit <= 0) return;
     history = [...history, env].slice(-historyLimit);
@@ -85,6 +96,7 @@ export function createTransport<M extends MessageMap>(
         s.onopen = () => {
           if (socket !== s) return;
           timer.stop();
+          openedAt = Date.now();
           setStatus("open");
           protocol.onOpen?.(transport);
         };
@@ -116,14 +128,14 @@ export function createTransport<M extends MessageMap>(
           setStatus("error");
           protocol.onError?.(lastError);
           protocol.onClose?.();
-          timer.start();
+          scheduleReconnect();
         };
         s.onclose = () => {
           if (socket !== s) return;
           socket = null;
           setStatus("closed");
           protocol.onClose?.();
-          timer.stop();
+          scheduleReconnect();
         };
       } catch (err) {
         lastError = new Error("websocket connection error", { cause: err });
@@ -137,6 +149,7 @@ export function createTransport<M extends MessageMap>(
     disconnect() {
       const local = socket;
       socket = null;
+      openedAt = undefined;
       local?.close();
       setStatus("closed");
       protocol.onClose?.();

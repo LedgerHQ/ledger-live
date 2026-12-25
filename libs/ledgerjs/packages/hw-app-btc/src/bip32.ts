@@ -12,8 +12,8 @@
 import bippath from "bip32-path";
 import bs58check from "bs58check";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
-import { hmac } from "@noble/hashes/hmac";
-import { sha512 } from "@noble/hashes/sha2";
+import { hmac } from "@noble/hashes/hmac.js";
+import { sha512 } from "@noble/hashes/sha2.js";
 
 export function pathElementsToBuffer(paths: number[]): Buffer {
   const buffer = Buffer.alloc(1 + paths.length * 4);

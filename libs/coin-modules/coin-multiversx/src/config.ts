@@ -26,7 +26,7 @@ export const setCoinConfig = coinConfig.setCoinConfig.bind(coinConfig);
 export const getCoinConfig = coinConfig.getCoinConfig.bind(coinConfig);
 
 export const multiversxDefaults = {
-  multiversx: {
+  elrond: {
     status: {
       type: "active",
       features: [
@@ -36,5 +36,7 @@ export const multiversxDefaults = {
     },
     name: "MultiversX",
     unit: { name: "EGLD", code: "EGLD", magnitude: 18 },
+    apiEndpoint: "https://elrond.coin.ledger.com",
+    delegationApiEndpoint: "https://delegations-elrond.coin.ledger.com",
   },
 } satisfies Record<string, CurrencyConfig & Partial<MultiversXCoinConfig>>;

@@ -1,7 +1,7 @@
 import { Icons } from "@ledgerhq/react-ui";
 import { FormattedAccountItem } from "../../components/FormattedAccountItem";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import React, { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -19,6 +19,7 @@ export const useWarningConfig = (
   navigateToFundAccount: (account: Account) => void,
   isAccountSelectionFlow: boolean,
   emptyAccount?: Account,
+  cannotAddMessage?: string,
 ) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ export const useWarningConfig = (
   const formattedAccount = emptyAccount ? formatter(emptyAccount) : null;
 
   const handleAccountClick = useCallback(
-    (accountId: string) => {
+    (accountId: AnyAccountId) => {
       navigate(getAccountUrl(accountId));
       setDrawer();
     },
@@ -104,7 +105,24 @@ export const useWarningConfig = (
     secondaryAction: null,
   };
 
-  return { noAccountsAddedWarning, emptyAccountWarning, noAssociatedAccountsWarning };
+  const noAccountsToAddWarning = {
+    icon: <Icons.WarningFill size="L" color="warning.c70" />,
+    title: t("modularAssetDrawer.scanAccounts.warning.title", { currency: currency.name }),
+    description: cannotAddMessage,
+    accountRow: null,
+    primaryAction: {
+      text: t("modularAssetDrawer.scanAccounts.warning.close"),
+      onClick: handleClose,
+    },
+    secondaryAction: null,
+  };
+
+  return {
+    noAccountsAddedWarning,
+    emptyAccountWarning,
+    noAssociatedAccountsWarning,
+    noAccountsToAddWarning,
+  };
 };
 
 const getUrl = (currency: CryptoCurrency) => {

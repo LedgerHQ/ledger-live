@@ -4,7 +4,6 @@ import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import { fromDescriptorPath } from "@domain/entity-derivation-path";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountCompletionEvent } from "@features/platform-account-discovery/descriptor";
-import { toLegacyAccount } from "../../account/accountDescriptor";
 import type { CompleteAccountDescriptors } from "../../coin-modules/types";
 import type { Resolver as AddressResolver } from "../../hw/getAddress/types";
 import type { Resolver as ViewKeyResolver } from "./hw/getViewKey/types";
@@ -36,7 +35,6 @@ export function createCompleteAccountDescriptors(
     const { address } = await resolveAddress(transport, {
       currency,
       path,
-      derivationMode: toLegacyAccount(source).derivationMode,
     });
     if (address !== source.key) {
       const error = new CompletionAccountMismatchError(

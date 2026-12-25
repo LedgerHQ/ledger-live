@@ -15,6 +15,9 @@ export const EXIT_ACTION_BY_STATE = {
 
 export const EARN_MORE_STATES: ReadonlySet<StakePositionState> = new Set(["active", "activating"]);
 
+/** A deactivated position can be delegated again: the host runs that flow, the dialog only offers it. */
+export const REACTIVATE_STATES: ReadonlySet<StakePositionState> = new Set(["inactive"]);
+
 export const APY_ROW_STATES: ReadonlySet<StakePositionState> = new Set([
   "active",
   "activating",

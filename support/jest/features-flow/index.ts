@@ -18,14 +18,18 @@ const flowPath = (file: string) => joinPresetPath(import.meta.dirname, file);
 // real values the views pass around, so SWC has to compile them instead of a stub standing in —
 // unlike the component barrels the core maps, which only need to render a DOM node. Entries match
 // the pnpm store directory names.
-const transformAllowlist = ["@ledgerhq\\+lumen-utils-shared", "@ledgerhq\\+lumen-design-core"];
+const transformAllowlist = [
+  "@ledgerhq\\+lumen-utils-shared",
+  "@ledgerhq\\+lumen-design-core",
+  "@noble\\+",
+];
 const transformIgnorePatterns = [`node_modules/.pnpm/(?!(${transformAllowlist.join("|")}))`];
 
 // The core's react-native, Lumen and image stubs, then the native modules a flow reaches.
 const flowNativeMocks: Record<string, string> = deepFreeze({
   ...nativeMocks,
   "^react-native-reanimated$": flowPath("mocks/reanimated.cts"),
-  "^react-native-draggable-flatlist$": flowPath("mocks/draggable-flatlist.cts"),
+  "^react-native-sortables$": flowPath("mocks/react-native-sortables.cts"),
   "^react-native-svg(/.*)?$": flowPath("mocks/react-native-svg.cts"),
   "^react-native-fast-crypto$": flowPath("mocks/fast-crypto.cts"),
   "^expo-clipboard$": flowPath("mocks/expo-clipboard.cts"),

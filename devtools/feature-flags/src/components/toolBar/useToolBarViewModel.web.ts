@@ -2,7 +2,26 @@ import { useMemo } from "react";
 import type { FlagFilter } from "../../types";
 import { FILTERS } from "../../hooks/useFeatureFlagsFilters";
 import type { SortCategory, SortDirection } from "../../hooks";
-import type { FilterOption, ToolBarInput, ToolBarViewProps } from "./types";
+import type {
+  FilterOption,
+  SortOption,
+  SortOptionKey,
+  ToolBarInput,
+  ToolBarViewProps,
+} from "./types";
+
+const SORT_OPTIONS: readonly SortOption[] = [
+  { key: "name-asc", category: "name", direction: "asc", label: "Name (A→Z)" },
+  { key: "name-desc", category: "name", direction: "desc", label: "Name (Z→A)" },
+  { key: "overridden-asc", category: "overridden", direction: "asc", label: "Overridden first" },
+  { key: "overridden-desc", category: "overridden", direction: "desc", label: "Overridden last" },
+  { key: "enabled-asc", category: "enabled", direction: "asc", label: "Enabled first" },
+  { key: "enabled-desc", category: "enabled", direction: "desc", label: "Disabled first" },
+];
+
+function getSortOptionKey(category: SortCategory, direction: SortDirection): SortOptionKey {
+  return `${category}-${direction}`;
+}
 
 const FILTER_LABELS: Record<FlagFilter, string> = {
   all: "All",
@@ -18,15 +37,9 @@ const FILTER_LABELS_SHORT: Record<FlagFilter, string> = {
   overridden: "Over",
 };
 
-const SORT_CATEGORY_LABELS: Record<SortCategory, (direction: SortDirection) => string> = {
-  name: direction => (direction === "asc" ? "A→Z" : "Z→A"),
-  overridden: direction => (direction === "asc" ? "Overridden first" : "Overriden last"),
-  enabled: direction => (direction === "asc" ? "Enabled first" : "Enabled last"),
-};
-
 export function useToolBarViewModel({ filters, sort, actions }: ToolBarInput): ToolBarViewProps {
   const { search, setSearch, filter, setFilter, counts } = filters;
-  const { category, direction, cycleCategory, toggleDirection } = sort;
+  const { category, direction, setSort } = sort;
   const { clearAllOverrides, exportOverrides, importOverrides } = actions;
 
   const filterOptions = useMemo<FilterOption[]>(
@@ -40,16 +53,24 @@ export function useToolBarViewModel({ filters, sort, actions }: ToolBarInput): T
     [counts],
   );
 
+  const sortValue = getSortOptionKey(category, direction);
+  const sortLabel = SORT_OPTIONS.find(option => option.key === sortValue)?.label ?? "Sort";
+
   return {
     search,
     onSearchChange: e => setSearch(e.target.value),
     filter,
     onFilterChange: value => setFilter(value),
     filterOptions,
-    sortLabel: SORT_CATEGORY_LABELS[category](direction),
-    sortDirection: direction,
-    onCycleCategory: cycleCategory,
-    onToggleDirection: toggleDirection,
+    sortLabel,
+    sortValue,
+    sortOptions: SORT_OPTIONS,
+    onSortChange: value => {
+      const selected = SORT_OPTIONS.find(option => option.key === value);
+      if (selected) {
+        setSort(selected.category, selected.direction);
+      }
+    },
     onExport: exportOverrides,
     onImport: importOverrides,
     onClearAll: clearAllOverrides,

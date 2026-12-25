@@ -9,3 +9,9 @@ export type UnseededSuccessViewProps = Readonly<{
   actionLabel: string;
   onAction: () => void;
 }>;
+
+export type UnseededSuccessWebViewProps = Readonly<
+  UnseededSuccessViewProps & {
+    autoAdvanceMs: number;
+  }
+>;

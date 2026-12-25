@@ -21,29 +21,32 @@ describe("createTransaction", () => {
     });
   });
 
-  it("seeds a Filecoin send without a nonce, so signing reads the account sequence", () => {
-    const account = {
-      type: "Account",
-      currency: getCryptoCurrencyById("filecoin"),
-    } as unknown as Account;
+  it.each(["filecoin", "polkadot"])(
+    "seeds a %s send without a nonce, so signing reads the account sequence",
+    currencyId => {
+      const account = {
+        type: "Account",
+        currency: getCryptoCurrencyById(currencyId),
+      } as unknown as Account;
 
-    const transaction = createTransaction(account);
+      const transaction = createTransaction(account);
 
-    expect(transaction).toEqual({
-      family: "filecoin",
-      amount: new BigNumber(0),
-      recipient: "",
-      fees: null,
-      useAllAmount: false,
-      mode: "send",
-    });
-    expect(transaction).not.toHaveProperty("nonce");
-  });
+      expect(transaction).toEqual({
+        family: currencyId,
+        amount: new BigNumber(0),
+        recipient: "",
+        fees: null,
+        useAllAmount: false,
+        mode: "send",
+      });
+      expect(transaction).not.toHaveProperty("nonce");
+    },
+  );
 
   // The legacy send flows only render the "Max" switch when `useAllAmount` is a boolean, so a family
   // seeding a transaction without it silently loses send-max. XRP never offered it; hypercore has no
   // send flow.
-  it.each(["ethereum", "stellar", "tezos", "tron", "casper", "solana", "filecoin"])(
+  it.each(["ethereum", "stellar", "tezos", "tron", "casper", "solana", "filecoin", "polkadot"])(
     "seeds useAllAmount for %s, so the legacy send flows render the Max switch",
     currencyId => {
       LiveConfig.setConfig({

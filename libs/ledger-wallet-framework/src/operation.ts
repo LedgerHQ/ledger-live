@@ -2,7 +2,14 @@ import invariant from "invariant";
 import BigNumber from "bignumber.js";
 import { getEnv } from "@ledgerhq/live-env";
 import { getCurrenciesResolver } from "./currencies/resolver";
-import type { Account, AccountLike, NFTStandard, Operation } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  AnyAccountId,
+  NFTStandard,
+  Operation,
+  OperationId,
+} from "@ledgerhq/types-live";
 import { encodeERC1155OperationId, encodeERC721OperationId } from "./nft/nftOperationId";
 import { decodeAccountId } from "./account/accountId";
 import { encodeNftId } from "./nft/nftId";
@@ -17,7 +24,7 @@ const nftOperationIdEncoderPerStandard: Record<NFTStandard, (...args: any[]) => 
 
 export function findOperationInAccount(
   { operations, pendingOperations }: AccountLike,
-  operationId: string,
+  operationId: OperationId,
 ): Operation | null | undefined {
   for (let i = 0; i < operations.length; i++) {
     const op = operations[i];
@@ -61,12 +68,16 @@ export function findOperationInAccount(
   return null;
 }
 
-export function encodeOperationId(accountId: string, hash: string, type: string): string {
+export function encodeOperationId(
+  accountId: AnyAccountId,
+  hash: string,
+  type: string,
+): OperationId {
   return `${accountId}-${hash}-${type}`;
 }
 
-export function decodeOperationId(id: string): {
-  accountId: string;
+export function decodeOperationId(id: OperationId): {
+  accountId: AnyAccountId;
   hash: string;
   type: string;
 } {
@@ -79,16 +90,16 @@ export function decodeOperationId(id: string): {
 }
 
 export function encodeSubOperationId(
-  accountId: string,
+  accountId: AnyAccountId,
   hash: string,
   type: string,
   index: string | number,
-): string {
+): OperationId {
   return `${accountId}-${hash}-${type}-i${index}`;
 }
 
-export function decodeSubOperationId(id: string): {
-  accountId: string;
+export function decodeSubOperationId(id: OperationId): {
+  accountId: AnyAccountId;
   hash: string;
   type: string;
   index: number;

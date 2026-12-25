@@ -25,6 +25,7 @@ const onAccountSelected =
       source,
     };
 
+    // @ts-expect-error FIXME LIVE-44812 string types harness
     navigationRef.current?.navigate(...getReceiveRoute(confirmationParams, getState()));
   };
 

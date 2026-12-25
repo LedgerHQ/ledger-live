@@ -3,7 +3,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogBody,
-  DialogBodyStickyContent,
   DialogFooter,
   Switch,
   Button,
@@ -55,24 +54,22 @@ export function FlagDetailsDialog({
       <DialogContent className="w-[600px]">
         <DialogHeader title={display.id} description="Feature Flags" onClose={onClose} />
         <DialogBody className="flex flex-col gap-16">
-          <DialogBodyStickyContent>
-            <div className="flex items-center gap-16">
-              <div className="flex gap-8 items-center w-full bg-canvas-muted p-16 rounded-md">
-                <Switch selected={display.resolved.enabled} onChange={toggleFeatureFlag} />
-                <div className="flex flex-col">
-                  <span className="body-2 text-base">
-                    {display.resolved.enabled ? "Enabled" : "Disabled"}
-                  </span>
-                  <span className="body-4 text-muted">Local Override takes priority</span>
-                </div>
-              </div>
+          <div className="flex items-center justify-between gap-16 rounded-md bg-muted px-16 py-12">
+            <div className="flex flex-col">
+              <span className="body-2-semi-bold text-base">
+                {display.resolved.enabled ? "Enabled" : "Disabled"}
+              </span>
+              <span className="body-4 text-muted">Local Override takes priority</span>
+            </div>
+            <div className="flex items-center gap-12">
               {display.isOverridden && (
-                <Button appearance="gray" className="body-2 py-8" onClick={handleRestore}>
+                <Button appearance="gray" size="sm" onClick={handleRestore}>
                   Restore
                 </Button>
               )}
+              <Switch selected={display.resolved.enabled} onChange={toggleFeatureFlag} />
             </div>
-          </DialogBodyStickyContent>
+          </div>
           <FlagJsonEditor
             value={currentJsonFlag}
             onChange={setCurrentJsonFlag}

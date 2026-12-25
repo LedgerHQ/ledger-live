@@ -9,10 +9,12 @@ import { getRecipientSearchPrefillValue } from "@ledgerhq/live-common/flows/send
 import { getMemoFamilyCurrencyId } from "@ledgerhq/live-common/flows/send/utils/memoFamilyCurrencyId";
 import { getRecipientHeaderPresentation } from "@ledgerhq/live-common/flows/send/recipient/utils/getRecipientHeaderPresentation";
 import type { RecipientHeaderContact } from "@ledgerhq/live-common/flows/send/recipient/utils/getRecipientHeaderPresentation";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   isEligibleAddressCurrency,
   useContactsFeature,
   useContactDisplayName,
+  type ContactAvatarProps,
 } from "@features/platform-contacts";
 import { selectContacts } from "@domain/entity-contact";
 import { useFeature } from "@features/platform-feature-flags";
@@ -55,6 +57,7 @@ type UseSendHeaderModelResult = Readonly<{
   handleScanPicked: (code: string) => void;
   isScannerOpen: boolean;
   recipientContact: RecipientHeaderContact | undefined;
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   recipientPlaceholder: string;
   showBackButton: boolean;
   showRecipientInput: boolean;
@@ -154,6 +157,7 @@ export function useSendHeaderModel({
     excludedCurrencyIds,
   } = useContactsFeature("desktop");
   const contacts = useSelector(selectContacts);
+  const meAvatarUrl = useMyAvatarUrl();
 
   const currencyName = state.account.currency?.ticker ?? "";
   const memoCurrencyId = getMemoFamilyCurrencyId(state.account.currency);
@@ -502,6 +506,7 @@ export function useSendHeaderModel({
     handleScanPicked,
     isScannerOpen: showScanner,
     recipientContact: recipientHeader.contact,
+    meAvatarUrl,
     recipientPlaceholder,
     showBackButton,
     showMemoControls,

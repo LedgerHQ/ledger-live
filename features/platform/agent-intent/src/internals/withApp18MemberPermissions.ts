@@ -6,11 +6,6 @@ import { APP_18_MEMBER_PERMISSIONS } from "./constants";
 
 type GetOrCreateTrustchain = TrustchainSDK["getOrCreateTrustchain"];
 
-// Remove once the wallet pins the LKRP of ts-libs#205: the pinned one ignores this option.
-type CallbacksWithPermissions = GetOrCreateTrustchainCallbacks & {
-  softwareMemberPermissions: number;
-};
-
 // Other methods run bound to the wrapped SDK, so both share its cached logins.
 export function withApp18MemberPermissions<
   Sdk extends Pick<TrustchainSDK, "getOrCreateTrustchain">,
@@ -22,7 +17,7 @@ export function withApp18MemberPermissions<
     topic,
     currentTrustchain,
   ) => {
-    const pinned: CallbacksWithPermissions = {
+    const pinned: GetOrCreateTrustchainCallbacks = {
       ...callbacks,
       softwareMemberPermissions: APP_18_MEMBER_PERMISSIONS,
     };

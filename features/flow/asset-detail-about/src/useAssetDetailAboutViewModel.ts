@@ -60,7 +60,9 @@ export function useAssetDetailAboutViewModel({
   const onOpenLink = useCallback(
     (id: AboutLinkId, url: string) => {
       track("button_clicked", { button: LINK_BUTTONS[id], page: TRACKING_PAGE, asset: ledgerId });
-      openLink(url);
+      openLink(url, {
+        inApp: { enableBarCollapsing: true, showTitle: true, enableDefaultShareMenuItem: true },
+      });
     },
     [ledgerId, openLink],
   );

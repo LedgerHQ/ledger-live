@@ -47,6 +47,7 @@ export function buildAccountBridge(
   const sync = makeSync({
     getAccountShape: makeGetAccountShape(signerContext, context),
     postSync: postSyncPatch,
+    shouldMergeOps: false,
   });
 
   const getAddress = resolver(signerContext);

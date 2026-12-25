@@ -1,4 +1,4 @@
-import { Account } from "@ledgerhq/types-live";
+import { Account, AccountId } from "@ledgerhq/types-live";
 import { Unit } from "@domain/entity-currency-unit";
 import BigNumber from "bignumber.js";
 
@@ -15,7 +15,7 @@ export interface FormattedAccount {
   discreet?: boolean;
   // Other properties
   protocol: string;
-  id: string;
+  id: AccountId;
   name: string;
   ticker: string;
 }

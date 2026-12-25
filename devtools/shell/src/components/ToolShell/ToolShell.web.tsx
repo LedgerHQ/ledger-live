@@ -18,7 +18,7 @@ export function ToolShell({ tool }: ToolShellProps) {
   return (
     <div
       data-testid="devtools-tool"
-      className={`scrollbar-custom min-h-0 flex-1 overflow-y-auto ${CARD_ELEVATION_CLASSES}`}
+      className={`scrollbar-custom flex min-h-0 flex-1 flex-col overflow-y-auto ${CARD_ELEVATION_CLASSES}`}
     >
       <Suspense fallback={<Loading />}>
         <Component {...toolProps} />

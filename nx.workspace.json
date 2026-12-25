@@ -246,9 +246,6 @@
         "env": "DEBUG_UPDATE"
       },
       {
-        "env": "DEBUG_SKELETONS"
-      },
-      {
         "env": "DEBUG_FIRMWARE_UPDATE"
       },
       {

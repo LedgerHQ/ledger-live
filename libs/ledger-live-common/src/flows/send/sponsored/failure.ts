@@ -102,15 +102,16 @@ export function isSponsoredRetryUnaffordable({
   return isSponsoredFeeUnaffordable({
     account,
     transaction,
+    feeAsset: rent.asset,
     feeTokenAccount: findFeeTokenAccount(mainAccount, rent.asset),
     rentValue: rent.amount,
   });
 }
 
-/** The paid rent's ticker, falling back to the live quote's before anything is paid. */
+/** The paid rent's ticker, then the bound option's before anything is paid, then the live one's. */
 export function getSponsoredFailureFeeTicker(
-  state: Pick<SponsoredState, "rentPayment">,
-  quoteTicker: string,
+  state: Pick<SponsoredState, "rentPayment" | "boundOffer">,
+  liveTicker: string,
 ): string {
-  return state.rentPayment?.asset.unit?.code ?? quoteTicker;
+  return state.rentPayment?.asset.unit?.code ?? state.boundOffer?.asset.unit?.code ?? liveTicker;
 }

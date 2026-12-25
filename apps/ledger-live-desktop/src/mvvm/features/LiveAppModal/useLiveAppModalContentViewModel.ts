@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { useEffect, useMemo } from "react";
 import {
   useRemoteLiveAppContext,
@@ -32,7 +33,7 @@ export type ExtraInputs = Record<string, string | undefined> | null;
 
 export interface LiveAppModalContentViewModel {
   manifest: LiveAppManifest | undefined;
-  inputs: Record<string, string | undefined>;
+  inputs: Record<string, NonAccountString | undefined>;
   customHandlers: WalletAPICustomHandlers;
   refreshManifests: () => void;
 }

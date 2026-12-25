@@ -280,7 +280,7 @@ describe("PreChecksStateMachine", () => {
       await completeDeviceAction([]);
 
       expect(actor.getSnapshot().status).toBe("done");
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
     });
 
     it("should go through GoToDashboard and back to WaitForAppAndVersion when the running app is not the dashboard", async () => {
@@ -294,7 +294,7 @@ describe("PreChecksStateMachine", () => {
 
       await completeDeviceAction(DASHBOARD_APP);
       await completeDeviceAction([]);
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
     });
 
     it.each([
@@ -321,7 +321,7 @@ describe("PreChecksStateMachine", () => {
 
         await completeDeviceAction(DASHBOARD_APP);
         await completeDeviceAction([]);
-        expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+        expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
         expect(getDeviceSessionState).not.toHaveBeenCalled();
       },
     );
@@ -359,7 +359,7 @@ describe("PreChecksStateMachine", () => {
 
       await start({ osUpdates: [] });
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.PerformOsUpdates);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.PerformOsUpdates);
       expect(getBackup).not.toHaveBeenCalled();
     });
 
@@ -368,7 +368,7 @@ describe("PreChecksStateMachine", () => {
 
       await start({ osUpdates: [] });
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.PerformOsUpdates);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.PerformOsUpdates);
       expect(getBackup).not.toHaveBeenCalled();
     });
 
@@ -380,7 +380,7 @@ describe("PreChecksStateMachine", () => {
       await completeDeviceAction(DASHBOARD_APP);
       await completeDeviceAction([]);
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
       expect(batteryCommandCalls()).toHaveLength(0);
     });
 
@@ -390,7 +390,7 @@ describe("PreChecksStateMachine", () => {
 
       await completeDeviceAction(DASHBOARD_APP);
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.RestoreBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.RestoreBackup);
       expect(getBackup).toHaveBeenCalledWith(DeviceModelId.STAX);
     });
 
@@ -399,7 +399,7 @@ describe("PreChecksStateMachine", () => {
 
       await completeDeviceAction(DASHBOARD_APP);
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.Completed);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.Completed);
     });
 
     it("should emit DEVICE_LOCKED only once while consecutive snapshots require unlocking", async () => {
@@ -505,7 +505,7 @@ describe("PreChecksStateMachine", () => {
       await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
       await settle();
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
     });
 
     it("should send STOP to the parent when cancel is called on the BATTERY_TOO_LOW state", async () => {
@@ -564,7 +564,10 @@ describe("PreChecksStateMachine", () => {
       await completeDeviceAction([]);
 
       expect(sentStateTypes()).not.toContain(PreChecksStateType.DEPRECATED_APPS_WARNING);
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output).toEqual({
+        nextAction: PreChecksNextAction.CreateBackup,
+        deprecatedApps: [],
+      });
     });
 
     it("should emit AWAITING_ALLOW_SECURE_CONNECTION while the device asks for the secure connection", async () => {
@@ -596,14 +599,17 @@ describe("PreChecksStateMachine", () => {
       expect(actor.getSnapshot().status).toBe("active");
     });
 
-    it("should resolve CreateBackup once the user continues despite the deprecated apps", async () => {
+    it("should resolve CreateBackup with the deprecated apps once the user continues despite them", async () => {
       await reachDeprecatedAppsCheck();
       await completeDeviceAction(["Zcash"]);
 
       sentStatesOfType(PreChecksStateType.DEPRECATED_APPS_WARNING)[0].continue();
       await settle();
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output).toEqual({
+        nextAction: PreChecksNextAction.CreateBackup,
+        deprecatedApps: ["Zcash"],
+      });
     });
 
     it("should emit LOADING once the user continues, while the battery is read", async () => {
@@ -716,7 +722,7 @@ describe("PreChecksStateMachine", () => {
       await jest.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
       await settle();
 
-      expect(actor.getSnapshot().output).toBe(PreChecksNextAction.CreateBackup);
+      expect(actor.getSnapshot().output?.nextAction).toBe(PreChecksNextAction.CreateBackup);
       expect(deviceActionRuns).toHaveLength(2);
     });
 

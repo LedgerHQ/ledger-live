@@ -1,7 +1,7 @@
 # @domain/entity-account-balance-history
 
 > [!CAUTION]
-> **Status: UNSTABLE** — API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The `balanceHistory` kind: the balance of each asset of an account over a range, for graphs and PnL.
 

@@ -2,8 +2,8 @@ import React from "react";
 import { render as renderWithoutI18n, screen } from "@testing-library/react-native";
 import { ContactsI18nTestProvider } from "../../testing/ContactsI18nTestProvider";
 import { ContactIdSchema, DEFAULT_ME_CONTACT_ID } from "@domain/entity-contact";
+import { getDefaultAvatarUrl } from "@features/platform-avatar";
 import { ContactAvatar } from ".";
-import { ME_AVATAR_URL } from "../MeAvatar/meAvatarUrl";
 
 const render = (ui: React.ReactElement) =>
   renderWithoutI18n(ui, { wrapper: ContactsI18nTestProvider });
@@ -61,8 +61,9 @@ describe("ContactAvatar", () => {
     expect(screen.getByTestId(`contacts-avatar-${contactId}`)).toHaveProp("size", size);
   });
 
-  it("should render the Me avatar for the Me contact", () => {
+  it("should render the chosen avatar for the Me contact", () => {
     const contactId = ContactIdSchema.parse(DEFAULT_ME_CONTACT_ID);
+    const chosenUrl = "https://cdn.test/chosen.png";
 
     render(
       <ContactAvatar
@@ -70,6 +71,7 @@ describe("ContactAvatar", () => {
         contactId={contactId}
         name="My Wallet"
         size="xl"
+        meAvatarUrl={chosenUrl}
         testID="contacts-detail-me-avatar"
       />,
     );
@@ -79,8 +81,34 @@ describe("ContactAvatar", () => {
     expect(avatar).toBeVisible();
     expect(avatar).toHaveProp("size", "xl");
     expect(avatar).toHaveProp("appearance", "thin");
-    expect(avatar).toHaveProp("src", ME_AVATAR_URL);
+    expect(avatar).toHaveProp("src", chosenUrl);
     expect(avatar).toHaveProp("alt", "My Wallet (Me)");
     expect(avatar.props).not.toHaveProperty("fallbackText");
+  });
+
+  it("should render the default avatar for the Me contact when no avatar is given", () => {
+    const contactId = ContactIdSchema.parse(DEFAULT_ME_CONTACT_ID);
+
+    render(<ContactAvatar isMe contactId={contactId} name="My Wallet" testID="me-avatar" />);
+
+    expect(screen.getByTestId("me-avatar")).toHaveProp("src", getDefaultAvatarUrl());
+  });
+
+  it("should keep the initials of a saved contact when an avatar url is given", () => {
+    const contactId = ContactIdSchema.parse("contact-elodie");
+
+    render(
+      <ContactAvatar
+        isMe={false}
+        contactId={contactId}
+        name="élodie"
+        meAvatarUrl="https://cdn.test/chosen.png"
+      />,
+    );
+
+    const avatar = screen.getByTestId(`contacts-avatar-${contactId}`);
+
+    expect(avatar).toHaveProp("fallbackText", "É");
+    expect(avatar.props).not.toHaveProperty("src");
   });
 });

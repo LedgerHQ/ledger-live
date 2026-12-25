@@ -38,13 +38,9 @@ export type GlobalModalData = {
     account: Account;
   };
   MODAL_PROTECT_DISCOVER: undefined;
-  MODAL_RELEASE_NOTES: undefined;
   MODAL_SYSTEM_LANGUAGE_AVAILABLE: {
     osLanguage: Language;
     currentLanguage: Language;
-  };
-  MODAL_TERM_OF_USE_UPDATE: {
-    acceptTerms: () => void;
   };
   MODAL_STUB: undefined;
   MODAL_BLACKLIST_TOKEN: {

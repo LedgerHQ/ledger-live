@@ -4,6 +4,7 @@ import {
   type PerpsSignRequest,
   type PerpsWithdrawUiParams,
 } from "@ledgerhq/live-common/wallet-api/Perps/server";
+import { track } from "@shared/analytics";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import type { WalletAPICustomHandlers } from "@ledgerhq/live-common/wallet-api/types";
 import type { AccountLike } from "@ledgerhq/types-live";
@@ -111,6 +112,7 @@ export function usePerpsHandlers(
         "withdraw.execute": uiWithdrawExecute,
         "migration.execute": uiMigrationExecute,
       },
+      track,
     });
   }, [accounts, uiSigningExecute, uiDepositExecute, uiWithdrawExecute, uiMigrationExecute]);
 }

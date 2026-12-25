@@ -43,7 +43,6 @@
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
     "@types/semver": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

@@ -5,6 +5,7 @@ export function useSkipLedgerSyncDialogViewModel({
   isOpen,
   onClose,
   onClosePressed,
+  onGoBackPressed,
   onActivate,
   onSkip,
   declineAction = "goBack",
@@ -29,7 +30,12 @@ export function useSkipLedgerSyncDialogViewModel({
       onClosePressed();
       onClose();
     },
-    onGoBack: enablesSync ? onActivate : onClose,
+    onGoBack: enablesSync
+      ? onActivate
+      : () => {
+          onGoBackPressed?.();
+          onClose();
+        },
     onConfirmSkip: onSkip,
   };
 }

@@ -2,7 +2,12 @@ import { track } from "@shared/analytics";
 import { Track } from "@shared/analytics-react";
 import { useFeature } from "@features/platform-feature-flags";
 import { Box, ChipTabs, Flex, Icons, ScrollListContainer, Text } from "@ledgerhq/native-ui";
-import { EthStakingProvider, EthStakingProviderCategory } from "@ledgerhq/types-live";
+import {
+  EthStakingProvider,
+  EthStakingProviderCategory,
+  AnyAccountId,
+  WalletApiAccountId,
+} from "@ledgerhq/types-live";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "~/context/Locale";
 import { Linking, Pressable, View } from "react-native";
@@ -51,10 +56,10 @@ export function EvmStakingDrawer() {
 }
 
 interface Props {
-  accountId: string;
+  accountId: AnyAccountId;
   has32Eth: boolean;
   providers: EthStakingProvider[];
-  walletApiAccountId: string;
+  walletApiAccountId: WalletApiAccountId;
 }
 
 function Content({ accountId, has32Eth, providers, walletApiAccountId }: Props) {

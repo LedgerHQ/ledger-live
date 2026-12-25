@@ -12,7 +12,7 @@ import {
   initialContext,
   type ExitOutput,
 } from "./internals/contextActions";
-import { isDeviceDisconnected } from "./device/errors";
+import { isDeviceBusy, isDeviceDisconnected } from "./device/errors";
 import { EarlyCheckToggle } from "./device/toggleEarlyCheckCommand";
 import { isTouchscreen } from "./internals/deviceModel";
 import { firmwareSettled } from "./internals/firmwareCheckState";
@@ -37,6 +37,45 @@ function stepIs(...steps: OnboardingStep[]) {
 }
 
 const stopsHere = {};
+const busyPollIntervalMs = 1000;
+
+const readReplacementSession = {
+  guard: "isReplacementSession",
+  target: "readingState",
+  reenter: true,
+  actions: "startNewSession",
+} as const;
+
+const waitForBusyDisconnect = {
+  guard: "deviceReadIsDisconnect",
+  target: "deviceBusyFailurePending",
+} as const;
+
+function readState({ pollBusy = false } = {}) {
+  return {
+    invoke: {
+      src: "readDeviceState",
+      input: ({ context }: { context: DeviceOnboardingContext }) => ({
+        dmk: context.dmk,
+        sessionId: context.sessionId,
+        initialRead: context.onboardedOnEntry === null,
+        delayMs: pollBusy ? busyPollIntervalMs : 0,
+      }),
+    },
+    on: {
+      SESSION_CHANGED: readReplacementSession,
+      DEVICE_STATE_READ: { target: "routing", actions: "rememberDeviceState" },
+      DEVICE_STATE_UNREADABLE: { target: "routing", actions: "rememberUnreadableDeviceState" },
+      DEVICE_STATE_FAILED: [
+        { guard: "deviceReadIsBusy", target: "deviceBusy", reenter: true },
+        ...(pollBusy ? [waitForBusyDisconnect] : []),
+        { target: "legacyFallback" },
+      ],
+      DEVICE_IN_BOOTLOADER: "bootloaderRecovery",
+      DEVICE_IN_OSU: "bootloaderRecovery",
+    },
+  } as const;
+}
 
 const firmwareUpdateDelegated = {
   on: {
@@ -164,6 +203,14 @@ export const deviceOnboardingMachine = setup({
     isOnboarded: ({ context }) => context.isOnboarded,
     onboardedOnEntry: ({ context }) => context.onboardedOnEntry === true,
     offerSync: ({ context }) => context.offerSync,
+    isReplacementSession: ({ context, event }) =>
+      event.type === "SESSION_CHANGED" && event.sessionId !== context.sessionId,
+    deviceReadIsBusy: ({ context, event }) =>
+      context.onboardedOnEntry === null &&
+      event.type === "DEVICE_STATE_FAILED" &&
+      isDeviceBusy(event.output),
+    deviceReadIsDisconnect: ({ event }) =>
+      event.type === "DEVICE_STATE_FAILED" && isDeviceDisconnected(event.output),
     genuineFailureIsDisconnect: ({ event }) =>
       (event.type === "GENUINE_CHECK_FAILED" || event.type === "SECURE_CHANNEL_LOST") &&
       isDeviceDisconnected(event.failure),
@@ -204,18 +251,11 @@ export const deviceOnboardingMachine = setup({
   },
   output: ({ context, event }) => exitContract(context, event.output),
   states: {
-    readingState: {
-      invoke: {
-        src: "readDeviceState",
-        input: ({ context }) => ({ dmk: context.dmk, sessionId: context.sessionId }),
-      },
-      on: {
-        DEVICE_STATE_READ: { target: "routing", actions: "rememberDeviceState" },
-        DEVICE_STATE_UNREADABLE: { target: "routing", actions: "rememberUnreadableDeviceState" },
-        DEVICE_STATE_FAILED: "legacyFallback",
-        DEVICE_IN_BOOTLOADER: "bootloaderRecovery",
-        DEVICE_IN_OSU: "bootloaderRecovery",
-      },
+    readingState: readState(),
+    deviceBusy: readState({ pollBusy: true }),
+    deviceBusyFailurePending: {
+      after: { sessionSettle: "legacyFallback" },
+      on: { SESSION_CHANGED: readReplacementSession },
     },
 
     routing: {

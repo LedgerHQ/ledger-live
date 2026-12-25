@@ -1,5 +1,10 @@
 import React from "react";
 import { Route, Routes } from "react-router";
+import { DeviceModelId } from "@ledgerhq/devices";
+import type { DeviceInfo, DeviceModelInfo } from "@ledgerhq/types-live";
+import { initialIdentitiesState, UserId } from "@domain/entity-client-identity";
+import { settingsLanguageInitialState } from "@features/platform-settings-language";
+import { settingsPrivacyInitialState } from "@features/platform-settings-privacy";
 import { track, trackPage } from "@shared/analytics";
 import { LinkingProvider } from "@shared/linking";
 import { SettingsRoute } from "LLD/features/Settings";
@@ -14,20 +19,35 @@ jest.mock("@ledgerhq/lumen-ui-react", () => ({
   toast: { success: (options: unknown) => mockToastSuccess(options) },
 }));
 
+const EQUIPMENT_ID = "7c1e0f4a-3b52-4d1c-9a55-0f6b2f0e8d11";
+
+const LAST_SEEN_DEVICE = {
+  modelId: DeviceModelId.stax,
+  deviceInfo: { version: "1.6.1" } as DeviceInfo,
+  apps: [],
+};
+
 type RenderAboutOptions = Readonly<{
   isFlagEnabled?: boolean;
   developerMode?: boolean;
   isRatingsPromptEnabled?: boolean;
+  isTrackingEnabled?: boolean;
+  language?: string;
+  lastSeenDevice?: DeviceModelInfo | null;
 }>;
 
 function renderAbout({
   isFlagEnabled = true,
   developerMode = false,
   isRatingsPromptEnabled = false,
+  isTrackingEnabled = false,
+  language = "en",
+  lastSeenDevice = null,
 }: RenderAboutOptions = {}) {
   const openExternal = jest.fn();
+  const onLinkOpened = jest.fn();
   const rendered = render(
-    <LinkingProvider config={{ openExternal }}>
+    <LinkingProvider config={{ openExternal, onLinkOpened }}>
       <Routes>
         <Route
           path="/settings/*"
@@ -42,11 +62,14 @@ function renderAbout({
           newSettings: { enabled: isFlagEnabled },
           ratingsPrompt: { enabled: isRatingsPromptEnabled },
         }),
-        settings: { ...SETTINGS_INITIAL_STATE, developerMode },
+        settings: { ...SETTINGS_INITIAL_STATE, developerMode, lastSeenDevice },
+        settingsLanguage: { ...settingsLanguageInitialState, language },
+        settingsPrivacy: { ...settingsPrivacyInitialState, analytics: isTrackingEnabled },
+        identities: { ...initialIdentitiesState, userId: UserId.fromString(EQUIPMENT_ID) },
       },
     },
   );
-  return { ...rendered, openExternal };
+  return { ...rendered, openExternal, onLinkOpened };
 }
 
 async function tapVersion(user: ReturnType<typeof renderAbout>["user"], times: number) {
@@ -130,6 +153,57 @@ describe("About section with newSettings on", () => {
     expect(jest.mocked(track)).toHaveBeenCalledWith("button_clicked", {
       button: "give us feedback",
       page: "Page Settings About",
+    });
+  });
+
+  describe("feedback form URL", () => {
+    async function openFeedbackForm(options: RenderAboutOptions = {}) {
+      const { user, openExternal } = renderAbout({ isRatingsPromptEnabled: true, ...options });
+      await user.click(screen.getByTestId("settings-about-feedback"));
+      return new URL(openExternal.mock.calls[0][0]);
+    }
+
+    it("sends the app, system and device context", async () => {
+      const url = await openFeedbackForm({
+        isTrackingEnabled: true,
+        language: "fr",
+        lastSeenDevice: LAST_SEEN_DEVICE,
+      });
+
+      expect(Object.fromEntries(url.searchParams)).toMatchObject({
+        app_language: "fr",
+        platform_os: "darwin",
+        platform_version: "23.0.0",
+        model_id: "stax",
+        firmware_version: "1.6.1",
+        equipment_id: EQUIPMENT_ID,
+      });
+      expect(url.hash).toBe(`#app_version=${__APP_VERSION__}`);
+    });
+
+    it("reports only the origin of the form URL to the link analytics", async () => {
+      const { user, onLinkOpened } = renderAbout({
+        isRatingsPromptEnabled: true,
+        isTrackingEnabled: true,
+      });
+
+      await user.click(screen.getByTestId("settings-about-feedback"));
+
+      expect(onLinkOpened).toHaveBeenCalledTimes(1);
+      expect(onLinkOpened).toHaveBeenCalledWith("https://form.typeform.com");
+    });
+
+    it("leaves the equipment id out when the tracking is off", async () => {
+      const url = await openFeedbackForm({ isTrackingEnabled: false });
+
+      expect(url.searchParams.has("equipment_id")).toBe(false);
+    });
+
+    it("sends empty device params when no device was ever connected", async () => {
+      const url = await openFeedbackForm({ lastSeenDevice: null });
+
+      expect(url.searchParams.get("model_id")).toBe("");
+      expect(url.searchParams.get("firmware_version")).toBe("");
     });
   });
 

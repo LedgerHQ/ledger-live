@@ -7,7 +7,7 @@ import { useSelector } from "LLD/hooks/redux";
 import { shallowEqual } from "react-redux";
 import type { RecentAddressesState } from "@domain/entity-recent-addresses";
 import type { WSState } from "@domain/entity-wallet-sync";
-import type { Account, AccountLike, AccountUserData } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AccountUserData, AnyAccountId } from "@ledgerhq/types-live";
 import type { State } from ".";
 import type { WalletState } from "./wallet.core";
 
@@ -21,12 +21,12 @@ export {
 
 export const walletSelector = (state: State): WalletState => state.wallet;
 
-export const setAccountName = (accountId: string, name: string) =>
+export const setAccountName = (accountId: AnyAccountId, name: string) =>
   setAccountNameRTK({ accountId, name });
 
 export const accountNameSelector = (
   state: WalletState,
-  params: { accountId: string },
+  params: { accountId: AnyAccountId },
 ): string | undefined => entityAccountNameSelector(state.accountNames, params);
 
 export const accountNameWithDefaultSelector = (state: WalletState, account: AccountLike): string =>

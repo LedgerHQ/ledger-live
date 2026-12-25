@@ -53,8 +53,7 @@
     "@swc/core": "catalog:",
     "typescript": "catalog:",
     "oxlint": "catalog:",
-    "oxfmt": "catalog:",
-    "@typescript/native": "catalog:"
+    "oxfmt": "catalog:"
   },
   "nx": {
     "targets": {

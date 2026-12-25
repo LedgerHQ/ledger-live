@@ -1,10 +1,10 @@
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 
 const UNKNOWN_ACCOUNT_INDEX = Number.MAX_SAFE_INTEGER;
 
 export function orderAccountsByIds(
   accounts: readonly Account[],
-  accountIds: readonly string[],
+  accountIds: readonly AnyAccountId[],
 ): Account[] {
   const indexById = new Map(accountIds.map((id, index) => [id, index]));
   return [...accounts].sort(

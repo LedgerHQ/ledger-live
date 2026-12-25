@@ -18,6 +18,7 @@ import { verifyAppValidationStakeInfo, verifyStakeOperationDetailsInfo } from "@
 import {
   FF_BABYLON_STAKING_ENABLED,
   FF_MINA_STAKING_ENABLED,
+  FF_SOL_EARN_STAKING_DISABLED,
   FF_TEZOS_STAKING_ENABLED,
 } from "@e2e/utils/featureFlagUtils";
 import type { PartialFeatures } from "@shared/feature-flags";
@@ -29,6 +30,7 @@ import type { TestMetaOptions } from "@e2e/models/testOptions";
 
 const DELEGATE_FEATURE_FLAGS = new Map<string, PartialFeatures>([
   [Currency.BABY.id, FF_BABYLON_STAKING_ENABLED],
+  [Currency.SOL.id, FF_SOL_EARN_STAKING_DISABLED],
 ]);
 
 const beforeAllFunction = async (delegation: DelegateType, featureFlags?: PartialFeatures) => {

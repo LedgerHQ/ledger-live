@@ -12,7 +12,7 @@ import { useAccountBridge } from "@ledgerhq/live-common/bridge/useAccountBridge"
 import { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { isOldestPendingOperation } from "@ledgerhq/live-common/operation";
 import { getEnv } from "@shared/env";
-import { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import { Account, AccountLike, Operation, AccountId } from "@ledgerhq/types-live";
 import { TFunction } from "i18next";
 import invariant from "invariant";
 import React, { useCallback, useEffect, useState } from "react";
@@ -58,7 +58,7 @@ type StateProps = {
   t: TFunction;
   closeModal: (a: string) => void;
   openModal: (b: string, a: unknown) => void;
-  updateAccountWithUpdater: (b: string, a: (a: Account) => Account) => void;
+  updateAccountWithUpdater: (b: AccountId, a: (a: Account) => Account) => void;
 };
 
 export type Props = OwnProps & StateProps;

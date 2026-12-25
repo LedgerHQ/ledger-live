@@ -1,22 +1,22 @@
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { NavigatorName, ScreenName } from "~/const";
 
 export type AccountSettingsNavigatorParamList = {
   [ScreenName.AccountSettingsMain]: {
-    accountId: string;
+    accountId: AnyAccountId;
     hasOtherAccountsForThisCrypto?: boolean;
   };
   [ScreenName.EditAccountName]:
     | {
         account?: Account;
-        accountId?: string;
+        accountId?: AnyAccountId;
         accountName?: string;
         onAccountNameChange?: (name: string, changedAccount: Account) => void;
       }
     | undefined;
   [ScreenName.AdvancedLogs]?: {
-    accountId: string;
+    accountId: AnyAccountId;
   };
   [ScreenName.CurrencySettings]: {
     currencyId: string;

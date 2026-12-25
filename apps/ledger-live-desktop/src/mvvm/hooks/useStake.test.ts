@@ -3,6 +3,7 @@ import BigNumber from "bignumber.js";
 import { renderHookWithLiveAppProvider, withFlagOverrides } from "tests/testSetup";
 
 import { accountRawToAccountUserData } from "@ledgerhq/live-common/account/index";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import type { WalletState } from "~/renderer/reducers/wallet";
 
 import { AccountRaw, TokenAccount } from "@ledgerhq/types-live";
@@ -11,6 +12,8 @@ import { fromAccountRaw } from "@ledgerhq/ledger-wallet-framework/serialization/
 import { setCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { getAccountUrl } from "~/renderer/utils";
 import { parseAnyAccountId } from "@domain/entity-account";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 
 const raw: AccountRaw = {
   id: "js:2:ethereum:0x01:",
@@ -223,7 +226,7 @@ describe("useStake()", () => {
       balance: new BigNumber(100),
     };
 
-    const URIEncodedParentAccountId = encodeURIComponent(mockEthereumAccount.id);
+    const parentWalletApiAccountId = getWalletApiIdFromAccountId(mockEthereumAccount.id);
 
     expect(
       result.current.getRouteToPlatformApp(
@@ -236,8 +239,8 @@ describe("useStake()", () => {
         pathname: "/platform/mock-dapp-v3",
         state: {
           appId: "mock-dapp-v3",
-          accountId: "js:2:ethereum:0x01:",
-          customDappUrl: `https://mockdapp.com/?embed=true&chainId=1&accountId=${URIEncodedParentAccountId}`,
+          accountId: parentWalletApiAccountId,
+          customDappUrl: `https://mockdapp.com/?embed=true&chainId=1&accountId=${parentWalletApiAccountId}`,
           name: "Mock Dapp v3",
           walletAccountId: "1a536838-dd18-5e39-b13f-0ba422fb395c",
           returnTo: getAccountUrl("js:2:ethereum:0x01:usdt:", "js:2:ethereum:0x01:"),
@@ -292,5 +295,54 @@ describe("useStake()", () => {
         yieldId: "tron-native-staking",
       },
     });
+  });
+});
+
+describe("useStake() for a Solana account", () => {
+  const solanaAccount = (spendableLamports: number) => {
+    const account = genAccount("solana-use-stake", {
+      currency: getCryptoCurrencyById("solana"),
+    });
+    account.spendableBalance = new BigNumber(spendableLamports);
+    return account;
+  };
+
+  const routeFor = (
+    spendableLamports: number,
+    redirects: Record<string, unknown>,
+    isSolStakingEnabled = true,
+  ) => {
+    const { result } = renderHookWithLiveAppProvider(() => useStake(), {
+      initialState: withFlagOverrides({
+        stakePrograms: {
+          enabled: true,
+          params: { list: ["solana"], redirects },
+        } as unknown as Parameters<typeof withFlagOverrides>[0]["stakePrograms"],
+        ptxEarnSolStaking: { enabled: isSolStakingEnabled },
+      }),
+    });
+    return result.current.getRouteToPlatformApp(solanaAccount(spendableLamports), walletState);
+  };
+
+  it.each<[string, Record<string, unknown>]>([
+    ["no redirect", {}],
+    ["a partner redirect", { solana: { platform: "stakekit", name: "StakeKit" } }],
+    [
+      "an Earn redirect whose manifest is missing",
+      { solana: { platform: "earn-stg-eks", name: "Earn" } },
+    ],
+  ])("routes to the Earn deposit with %s while ptxEarnSolStaking is on", (_config, redirects) => {
+    expect(routeFor(1_000_000_000, redirects)).toEqual({
+      pathname: "/earn",
+      state: expect.objectContaining({ intent: "deposit", cryptoAssetId: "solana" }),
+    });
+  });
+
+  it("answers no route for an account without funds", () => {
+    expect(routeFor(0, {})).toBeNull();
+  });
+
+  it("answers no route without a redirect while ptxEarnSolStaking is off", () => {
+    expect(routeFor(1_000_000_000, {}, false)).toBeNull();
   });
 });

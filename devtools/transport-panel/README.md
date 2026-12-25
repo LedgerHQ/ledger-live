@@ -28,10 +28,12 @@ transport-panel/
 ├── src/
 │   ├── components/
 │   │   ├── TransportStateIndicator/   # status pill
+│   │   ├── ConnectionStatus/          # compact status tag (container, view model, view)
 │   │   ├── TransportPanelContent/     # message history content
 │   │   ├── HistoryLine/               # single history entry
 │   │   └── TransportDebug/            # debug view
 │   ├── hooks/                         # useTransportState, useTransportSend, useHistoryLine
+│   ├── utils/                         # status appearance and app labels shared by the tags
 │   ├── TransportPanel.web.tsx
 │   ├── TransportPanel.native.tsx
 │   ├── types.ts

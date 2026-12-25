@@ -35,7 +35,7 @@ import type {
   Transaction as KaspaTransaction,
   TransactionStatus as KaspaTransactionStatus,
 } from "@ledgerhq/live-common/families/kaspa/types";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { ScreenName } from "~/const";
 import type {
@@ -60,8 +60,8 @@ export type SwapNavigatorParamList = {
     fromPendingOperation?: true;
   };
   [ScreenName.AlgorandEditMemo]: {
-    accountId?: string;
-    parentId?: string;
+    accountId?: AnyAccountId;
+    parentId?: AccountId;
     account: AlgorandAccount;
     transaction: AlgorandTransaction;
     status?: AlgorandTransactionStatus;
@@ -69,8 +69,8 @@ export type SwapNavigatorParamList = {
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.BitcoinEditCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: BitcoinTransaction;
     status?: BitcoinTransactionStatus;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
@@ -79,23 +79,23 @@ export type SwapNavigatorParamList = {
     setSatPerByte?: (_: BigNumber) => void;
   };
   [ScreenName.CardanoEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: CardanoAccount;
     transaction: CardanoTransaction;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.EvmCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: EvmTransaction;
     gasOptions?: GasOptions;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.EvmEditGasLimit]: {
-    accountId: string;
+    accountId: AnyAccountId;
     setGasLimit: (_: BigNumber) => void;
     gasLimit?: BigNumber | null;
     transaction: EvmTransaction;
@@ -103,8 +103,8 @@ export type SwapNavigatorParamList = {
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.KaspaEditCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: KaspaTransaction;
     status?: KaspaTransactionStatus;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
@@ -113,8 +113,8 @@ export type SwapNavigatorParamList = {
     setSompiPerByte?: (_: BigNumber) => void;
   };
   [ScreenName.StellarEditMemoValue]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: Account;
     transaction: StellarTransaction;
     memoType?: string;
@@ -122,46 +122,46 @@ export type SwapNavigatorParamList = {
     nextNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
   };
   [ScreenName.StellarEditCustomFees]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: StellarTransaction;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.CosmosFamilyEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: CosmosAccount;
     transaction: CosmosTransaction;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.HederaEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: Account;
     transaction: HederaGenericTransaction;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.XrpEditTag]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: RippleTransaction;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.SolanaEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: SolanaAccount;
     transaction: SolanaTransaction;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.StellarEditMemoType]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: Account;
     transaction: StellarTransaction;
     memoType?: string;
@@ -169,23 +169,23 @@ export type SwapNavigatorParamList = {
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.InternetComputerEditMemo]: {
-    accountId: string;
+    accountId: AnyAccountId;
     account: Account;
-    parentId?: string;
+    parentId?: AccountId;
     transaction: ICPTransaction;
     currentNavigation: ScreenName.SignTransactionSummary;
   };
   [ScreenName.MinaEditMemo]: {
-    accountId: string;
+    accountId: AnyAccountId;
     account: Account;
-    parentId?: string;
+    parentId?: AccountId;
     transaction: MinaTransaction;
     currentNavigation: ScreenName.SignTransactionSummary;
   };
 
   [ScreenName.StacksEditMemo]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     account: Account;
     transaction: StacksTransaction;
     memoType?: string;
@@ -193,17 +193,17 @@ export type SwapNavigatorParamList = {
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.CasperEditTransferId]: {
-    accountId: string;
+    accountId: AnyAccountId;
     account: Account;
-    parentId?: string;
+    parentId?: AccountId;
     transaction: CasperTransaction;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;
   };
   [ScreenName.TonEditComment]: {
-    accountId: string;
+    accountId: AnyAccountId;
     account: Account;
-    parentId?: string;
+    parentId?: AccountId;
     transaction: TonTransaction;
     currentNavigation: ScreenName.SignTransactionSummary | ScreenName.SendSummary;
     nextNavigation: ScreenName.SignTransactionSelectDevice | ScreenName.SendSelectDevice;

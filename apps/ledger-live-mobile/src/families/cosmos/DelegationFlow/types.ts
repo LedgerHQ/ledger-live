@@ -3,7 +3,7 @@ import type {
   Transaction,
   TransactionStatus,
 } from "@ledgerhq/live-common/families/cosmos/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ParamListBase, RouteProp } from "@react-navigation/native";
 import BigNumber from "bignumber.js";
@@ -11,11 +11,11 @@ import { ScreenName } from "~/const";
 
 export type CosmosDelegationFlowParamList = {
   [ScreenName.CosmosDelegationStarted]: {
-    accountId: string;
+    accountId: AnyAccountId;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.CosmosDelegationValidator]: {
-    accountId: string;
+    accountId: AnyAccountId;
     validator?: CosmosValidatorItem;
     transaction?: Transaction;
     fromSelectAmount?: boolean;
@@ -23,14 +23,14 @@ export type CosmosDelegationFlowParamList = {
     skipStartedStep?: boolean;
   };
   [ScreenName.CosmosDelegationValidatorSelect]: {
-    accountId: string;
+    accountId: AnyAccountId;
     validator?: CosmosValidatorItem;
     transaction?: Transaction;
     fromSelectAmount?: boolean;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.CosmosDelegationAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
     status: TransactionStatus;
     validator: CosmosValidatorItem | undefined;
@@ -44,8 +44,8 @@ export type CosmosDelegationFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.CosmosDelegationSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     validatorName?: CosmosValidatorItem["name"];
@@ -53,8 +53,8 @@ export type CosmosDelegationFlowParamList = {
   };
   [ScreenName.CosmosDelegationConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -66,14 +66,14 @@ export type CosmosDelegationFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.CosmosDelegationValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.CosmosDelegationValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

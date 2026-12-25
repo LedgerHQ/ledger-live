@@ -124,6 +124,12 @@ features/flow/flow-contacts-detail/                       @ledgerhq/wallet-xp
 features/flow/flow-contacts-introduction/                @ledgerhq/wallet-xp
 features/flow/flow-contacts-list/                         @ledgerhq/wallet-xp
 
+# Wallet — Avatar
+domain/api/avatar/                                       @ledgerhq/wallet-xp
+domain/entity/avatar/                                    @ledgerhq/wallet-xp
+features/platform/avatar/                                @ledgerhq/wallet-xp
+features/flow/avatar-picker/                             @ledgerhq/wallet-xp
+
 # Wallet — Pay Card
 features/flow/pay-card/                                  @ledgerhq/wallet-xp
 features/flow/pay-balance/                               @ledgerhq/wallet-xp
@@ -206,6 +212,7 @@ domain/api/ofac/                                         @ledgerhq/wallet-xp
 /shared/ui-queued-bottom-sheet/                          @ledgerhq/wallet-xp
 /shared/ui-app-unavailable/                              @ledgerhq/wallet-xp
 /shared/ui-floating-button/                              @ledgerhq/wallet-xp
+/shared/ui-animated-logo/                                @ledgerhq/wallet-xp
 /shared/trend/                                           @ledgerhq/wallet-xp
 
 # Wallet — devtools
@@ -259,6 +266,7 @@ libs/ledger-live-common/src/intents/                                @ledgerhq/co
 libs/ledger-live-common/src/transaction/                            @ledgerhq/coin-integration
 libs/ledger-live-common/src/walletConnect/                          @ledgerhq/coin-integration
 libs/ledger-services/                                               @ledgerhq/coin-integration
+features/platform/coin-modules/                                     @ledgerhq/coin-integration
 features/platform/coin-observability/                               @ledgerhq/coin-integration
 features/platform/account-source-coin-module/                       @ledgerhq/coin-integration
 features/platform/account-private-info/                             @ledgerhq/coin-integration
@@ -382,7 +390,6 @@ libs/live-signer-zcash/                                                  @ledger
 libs/coin-modules/coin-hedera/                                           @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-aleo/                                             @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-algorand/                                         @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
-libs/coin-modules/coin-icon/                                             @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-multiversx/                                       @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/coin-modules/coin-casper/                                           @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
 libs/live-signer-aleo/                                                   @ledgerhq/ledger-partner-blockydevs @ledgerhq/ledger-third-party-leads
@@ -481,7 +488,7 @@ apps/ledger-live-desktop/src/mvvm/features/Portfolio/components/BorrowEntryPoint
 libs/transaction-observability/src/earn*                                     @ledgerhq/earn
 libs/transaction-observability/src/borrow*                                   @ledgerhq/earn
 libs/transaction-observability/src/staking*                                  @ledgerhq/earn
-libs/transaction-observability/src/txLifecycleProducts.ts                    @ledgerhq/earn
+libs/transaction-observability/src/txLifecycle*                              @ledgerhq/earn
 apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/components/EarnBanner/ @ledgerhq/earn
 apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/hooks/useEarnBannerViewModel.ts @ledgerhq/earn
 apps/ledger-live-desktop/src/mvvm/features/SwapTransactionStatusDialog/__tests__/useEarnBannerViewModel.test.ts @ledgerhq/earn

@@ -84,7 +84,6 @@ export function ContactsList({
         {me ? (
           <ContactsMeListItem
             contact={me}
-
             formatAddressCount={labels.formatAddressCount}
             onOpen={onOpenMe}
           />

@@ -1,5 +1,5 @@
 import React, { useCallback, useContext, useState } from "react";
-import { useNavigate } from "react-router";
+import { useOnboardingNavigate } from "../../useOnboardingNavigate";
 import { useTranslation, Trans } from "react-i18next";
 import { Flex, Text } from "@ledgerhq/react-ui";
 import { DeviceModelId } from "@ledgerhq/devices";
@@ -114,7 +114,7 @@ const trackUseCaseButtonClicked = (
 export function SelectUseCase({ setUseCase, setOpenedPedagogyModal }: Props) {
   const { t } = useTranslation();
   const { deviceModelId } = useContext(OnboardingContext);
-  const navigate = useNavigate();
+  const navigate = useOnboardingNavigate();
   const dispatch = useDispatch();
   const servicesConfig = useFeature("protectServicesDesktop");
   const counterfeitWarningFeature = useFeature("lwdOnboardingCounterfeitWarning");

@@ -16,7 +16,7 @@
  ********************************************************************************/
 import invariant from "invariant";
 import bs58check from "bs58check";
-import { blake2b } from "@noble/hashes/blake2";
+import { blake2b } from "@noble/hashes/blake2.js";
 import type Transport from "@ledgerhq/hw-transport";
 export const TezosCurves = {
   ED25519: 0x00,

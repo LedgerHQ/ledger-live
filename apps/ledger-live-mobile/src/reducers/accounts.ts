@@ -10,6 +10,8 @@ import {
   AccountRaw,
   AccountUserData,
   TokenAccount,
+  AccountId,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
@@ -240,7 +242,7 @@ export const accountSelector = createSelector(
   accountsSelector,
   (
     _: State,
-    { accountId, parentAccount }: { accountId?: string | null; parentAccount?: Account },
+    { accountId, parentAccount }: { accountId?: AnyAccountId | null; parentAccount?: Account },
   ) => [accountId, parentAccount] as const,
   (accounts, [accountId, parentAccount]) => accounts.find(a => a.id === accountId) || parentAccount,
 );
@@ -254,8 +256,8 @@ export const accountScreenSelector =
   (route?: {
     params?: {
       account?: AccountLike;
-      accountId?: string | null;
-      parentId?: string | null;
+      accountId?: AnyAccountId | null;
+      parentId?: AccountId | null;
     };
   }) =>
   (state: State) => {

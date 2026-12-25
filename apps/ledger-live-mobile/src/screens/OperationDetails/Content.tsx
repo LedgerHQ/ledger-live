@@ -9,7 +9,7 @@ import {
   useRoute,
   useTheme,
 } from "@react-navigation/native";
-import type { Account, Operation, AccountLike } from "@ledgerhq/types-live";
+import type { Account, Operation, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import { getFeesUnit } from "@ledgerhq/live-common/account/index";
 import {
   getOperationAmountNumber,
@@ -110,7 +110,7 @@ export default function Content({
 
   const onPress = useCallback(() => {
     const isThisAccountPage = ({ name, params }: RouteLike) => {
-      const accountId = (params as { accountId?: string } | undefined)?.accountId;
+      const accountId = (params as { accountId?: AnyAccountId } | undefined)?.accountId;
       return (
         (name === ScreenName.AccountDetail || name === ScreenName.Account) &&
         (accountId === account.id || accountId === parentAccount?.id)
