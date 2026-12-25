@@ -113,7 +113,7 @@ describe("isEditableOperation", () => {
     it("returns false for the send as soon as the sell is broadcast, before any sync", () => {
       const sell = makeOperation({ id: "sell", hash: "d", extra: { inputs: ["a-1"] } });
       const beforeSell = makeAccount({
-        id: send.accountId,
+        id: "js:2:bitcoin:xpub:native_segwit",
         pendingOperations: [send],
       });
 

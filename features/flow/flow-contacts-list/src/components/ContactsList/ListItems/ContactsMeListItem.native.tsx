@@ -34,6 +34,7 @@ export function ContactsMeListItem({
           contactId={contact.contactId}
           name={contact.name}
           isMe={contact.isMe}
+          meAvatarUrl={contact.avatarUrl}
           size="md"
           testID="contacts-me-avatar"
         />

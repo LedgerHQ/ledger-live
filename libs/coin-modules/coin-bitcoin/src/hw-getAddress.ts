@@ -2,15 +2,56 @@ import {
   getAddressFormatDerivationMode,
   type GetAddressOptions,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
+import type { DerivationMode } from "@ledgerhq/types-live";
 import { UnsupportedDerivation } from "@ledgerhq/ledger-wallet-framework/errors";
 import { AddressFormat, BitcoinAddress, SignerContext } from "./signer";
 import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
+import { requestsCashAddr } from "./getAddressParams";
+
+const FORMAT_BY_PURPOSE: Readonly<Record<string, AddressFormat>> = {
+  "44": "legacy",
+  "49": "p2sh",
+  "84": "bech32",
+  "86": "bech32m",
+};
+
+const getFormatFromPath = (path: string): AddressFormat | undefined => {
+  const purpose = path
+    .replace(/^m\//, "")
+    .split("/")[0]
+    ?.replace(/['hH]$/, "");
+  return purpose === undefined ? undefined : FORMAT_BY_PURPOSE[purpose];
+};
+
+const ADDRESS_FORMATS: ReadonlySet<string> = new Set([
+  "legacy",
+  "p2sh",
+  "bech32",
+  "bech32m",
+  "cashaddr",
+]);
+
+const isAddressFormat = (format: string): format is AddressFormat => ADDRESS_FORMATS.has(format);
+
+const getFormatFromMode = (derivationMode: DerivationMode | undefined): AddressFormat => {
+  if (derivationMode === undefined) return "legacy";
+  const format = getAddressFormatDerivationMode(derivationMode);
+  return isAddressFormat(format) ? format : "legacy";
+};
+
+const resolveFormat = (options: GetAddressOptions): AddressFormat => {
+  if (requestsCashAddr(options)) return "cashaddr";
+  const { path, derivationMode } = options;
+  const modeFormat = getFormatFromMode(derivationMode);
+  if (modeFormat === "cashaddr") return modeFormat;
+  return getFormatFromPath(path) ?? modeFormat;
+};
 
 const resolver = (signerContext: SignerContext, logger: Logger): GetAddressFn => {
   return async (deviceId: string, options: GetAddressOptions) => {
-    const { currency, path, verify, derivationMode, forceFormat } = options;
-    const format = (forceFormat as AddressFormat) || getAddressFormatDerivationMode(derivationMode);
+    const { currency, path, verify } = options;
+    const format = resolveFormat(options);
 
     let result: BitcoinAddress;
     try {

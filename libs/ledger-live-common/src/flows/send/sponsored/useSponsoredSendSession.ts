@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/index";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AccountId } from "@ledgerhq/types-live";
 import { getMainAccount } from "../../../account/index";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
@@ -66,7 +66,7 @@ export type UseSponsoredSendSessionParams = Readonly<{
   parentAccount: Account | null | undefined;
   transaction: Transaction | null | undefined;
   /** Files an optimistic op on the main account: the app owns the account store. */
-  reservePendingOperation: (mainAccountId: string, operation: Operation) => void;
+  reservePendingOperation: (mainAccountId: AccountId, operation: Operation) => void;
 }>;
 
 export type SponsoredSendSession = Readonly<{
@@ -78,6 +78,8 @@ export type SponsoredSendSession = Readonly<{
   eligibility: SponsoredEligibility;
   /** The builder rejected the current transaction, so no quote is coming until the next edit. */
   intentFailed: boolean;
+  /** The intent is being rebuilt: it lands, or `intentFailed` is set. */
+  intentPending: boolean;
   state: SponsoredState;
   actions: SponsoredSendActions;
   /** A rent paid outside the active flow hasn't landed: the sponsored option stays off, or it would pay twice. */
@@ -363,6 +365,8 @@ export function useSponsoredSendSession({
     actions.reset();
   }, [rentIntentKey, actions]);
 
+  const intentPending = !!seam && !!mainAccount && !!intentTransaction && !intent && !intentFailed;
+
   return useMemo(
     () => ({
       mainAccount,
@@ -370,6 +374,7 @@ export function useSponsoredSendSession({
       eligibility,
       intent,
       intentFailed,
+      intentPending,
       state,
       actions,
       rentArriving,
@@ -381,6 +386,7 @@ export function useSponsoredSendSession({
       eligibility,
       intent,
       intentFailed,
+      intentPending,
       state,
       actions,
       rentArriving,

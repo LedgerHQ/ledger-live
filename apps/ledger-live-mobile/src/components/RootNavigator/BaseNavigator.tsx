@@ -105,6 +105,7 @@ import { AgentIntentNavigator } from "LLM/features/AgentIntent";
 import BackupHubNavigator from "LLM/features/BackupHub/Navigator";
 import DiscoverNavigator from "./DiscoverNavigator";
 import AddAccountsV2Navigator from "LLM/features/Accounts/Navigator";
+import { getAddAccountsScreenOptions } from "LLM/features/Accounts/getAddAccountsScreenOptions";
 import DeviceSelectionNavigator from "LLM/features/DeviceSelection/Navigator";
 import AssetDetailNavigator from "LLM/features/AssetDetail/Navigator";
 import AssetsListNavigator from "LLM/features/Assets/Navigator";
@@ -725,7 +726,7 @@ export default function BaseNavigator() {
         <Stack.Screen
           name={NavigatorName.AddAccounts}
           component={AddAccountsV2Navigator}
-          options={{ headerShown: false }}
+          options={({ route }) => getAddAccountsScreenOptions(route)}
         />
 
         <Stack.Screen

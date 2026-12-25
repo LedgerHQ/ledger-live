@@ -1,7 +1,12 @@
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
-import { getEnv } from "@ledgerhq/live-env";
-import type { OperationType, SignedOperation, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  OperationType,
+  SignedOperation,
+  TokenAccount,
+  AccountId,
+  TokenAccountId,
+} from "@ledgerhq/types-live";
 import {
   Address,
   ApiNetworkProvider,
@@ -20,26 +25,25 @@ import {
   MULTIVERSX_DUMMY_ADDRESS,
   MULTIVERSX_STAKING_POOL,
 } from "../constants";
+import { multiversxDefaults } from "../config";
 import {
   ESDTToken,
   MultiversXApiTransaction,
   MultiversXDelegation,
   MultiversXOperation,
   MultiversXProvider,
-  MultiversXTransactionOperation,
   MultiversXTransferOptions,
   Transaction,
 } from "../types";
 import { BinaryUtils } from "../utils/binary.utils";
 import { MultiversXNetworkApi } from "./api";
 import { MultiversXAccount } from "./dtos/multiversx-account";
-const api = new MultiversXNetworkApi(
-  getEnv("MULTIVERSX_API_ENDPOINT"),
-  getEnv("MULTIVERSX_DELEGATION_API_ENDPOINT"),
-);
+
+const { apiEndpoint, delegationApiEndpoint } = multiversxDefaults.elrond;
+const api = new MultiversXNetworkApi(apiEndpoint, delegationApiEndpoint);
 
 const networkConfig = { clientName: "ledger-live" };
-const proxy = new ApiNetworkProvider(getEnv("MULTIVERSX_API_ENDPOINT"), networkConfig);
+const proxy = new ApiNetworkProvider(apiEndpoint, networkConfig);
 
 /**
  * Get account balances and nonce
@@ -137,13 +141,13 @@ function getESDTOperationValue(
 }
 
 function getStakingAmount(transaction: MultiversXApiTransaction, address: string): BigNumber {
-  const operation: MultiversXTransactionOperation | undefined = transaction.operations?.find(
-    ({ sender, receiver, action, type }) =>
-      action === "transfer" &&
-      type === "egld" &&
-      sender === transaction.receiver &&
-      (receiver === address || receiver === MULTIVERSX_STAKING_POOL),
+  const transfers = (transaction.operations ?? []).filter(
+    ({ sender, action, type }) =>
+      action === "transfer" && type === "egld" && sender === transaction.receiver,
   );
+  const operation =
+    transfers.find(({ receiver }) => receiver === address) ??
+    transfers.find(({ receiver }) => receiver === MULTIVERSX_STAKING_POOL);
 
   let dataDecoded;
   switch (transaction.mode) {
@@ -158,7 +162,7 @@ function getStakingAmount(transaction: MultiversXApiTransaction, address: string
     case "claimRewards":
     case "withdraw":
     default:
-      return new BigNumber(operation?.value ?? new BigNumber(0));
+      return new BigNumber(operation?.value ?? 0);
   }
 }
 
@@ -190,7 +194,7 @@ function getEGLDOperationValue(transaction: MultiversXApiTransaction, address: s
  * Map the MultiversX history transaction to a Ledger Live Operation
  */
 function transactionToEGLDOperation(
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   transaction: MultiversXApiTransaction,
   subAccounts: TokenAccount[],
@@ -262,7 +266,7 @@ const getESDTOperationType = (
 };
 
 const transactionToESDTOperation = (
-  tokenAccountId: string,
+  tokenAccountId: TokenAccountId,
   addr: string,
   transaction: MultiversXApiTransaction,
   tokenIdentifier?: string,
@@ -297,7 +301,7 @@ const transactionToESDTOperation = (
  * Fetch operation list
  */
 export const getEGLDOperations = async (
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   startAt: number,
   subAccounts: TokenAccount[],
@@ -323,7 +327,7 @@ export const hasESDTTokens = async (address: string): Promise<boolean> => {
 };
 
 export const getESDTOperations = async (
-  tokenAccountId: string,
+  tokenAccountId: TokenAccountId,
   address: string,
   tokenIdentifier: string,
   startAt: number,

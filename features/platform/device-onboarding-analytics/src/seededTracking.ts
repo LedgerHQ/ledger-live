@@ -1,16 +1,17 @@
 import { track } from "@shared/analytics";
 import type { DeviceOnboardingContext, FirmwareCheck } from "@features/platform-device-onboarding";
-import { seededProps, withSource, type DeviceModelId } from "./funnelTracking";
+import { seededProps, withSource, type DeviceModelId, type FunnelPlatform } from "./funnelTracking";
 import { yesNo, type YesNo } from "./internals/yesNo";
 
 export type FirmwareUpdateAvailability = YesNo | "unknown";
 
-export type SeededStart = Readonly<{
-  deviceType: DeviceModelId;
-  firmwareVersion?: string | null;
-  firmwareVersionOnEntry?: string | null;
-  ledgerSyncEligible: boolean;
-}>;
+export type SeededStart = FunnelPlatform &
+  Readonly<{
+    deviceType: DeviceModelId;
+    firmwareVersion?: string | null;
+    firmwareVersionOnEntry?: string | null;
+    ledgerSyncEligible: boolean;
+  }>;
 
 export type SeededResult = SeededStart &
   Readonly<{
@@ -22,10 +23,12 @@ export type SeededResult = SeededStart &
 export function toSeededResult(
   context: DeviceOnboardingContext,
   firmwareUpdateStarted: boolean,
+  platform?: string,
 ): SeededResult | null {
   if (context.onboardedOnEntry !== true) return null;
   const firmwareCheck = context.firmware?.kind ?? null;
   return {
+    ...(platform ? { platform } : {}),
     deviceType: context.deviceModelId,
     firmwareVersion: context.firmwareVersion,
     firmwareVersionOnEntry: context.firmwareVersionOnEntry,

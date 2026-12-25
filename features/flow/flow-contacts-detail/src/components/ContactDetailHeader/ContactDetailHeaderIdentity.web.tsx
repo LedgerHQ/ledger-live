@@ -1,10 +1,12 @@
 import React from "react";
+import type { ContactAvatarProps } from "@features/platform-contacts";
 import type { ContactDetailViewProps } from "../../ContactDetailView.types";
 import { ContactDetailAvatar } from "../ContactDetailAvatar";
 import { ContactDetailName } from "../ContactDetailName";
 
 type ContactDetailHeaderIdentityProps = Readonly<{
   contact: ContactDetailViewProps["contact"];
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   name: string;
   addressCount: string;
   isCollapsed: boolean;
@@ -13,6 +15,7 @@ type ContactDetailHeaderIdentityProps = Readonly<{
 
 export function ContactDetailHeaderIdentity({
   contact,
+  meAvatarUrl,
   name,
   addressCount,
   isCollapsed,
@@ -27,7 +30,7 @@ export function ContactDetailHeaderIdentity({
       >
         <ContactDetailAvatar
           contact={contact}
-
+          meAvatarUrl={meAvatarUrl}
           size={isCollapsed ? "md" : "xl"}
         />
       </div>

@@ -43,15 +43,36 @@ export default function ValidationSuccess({ navigation, route }: Props) {
     });
   }, [account, route.params, navigation]);
 
+  const isPreparation = route.params.transaction?.mode === "voteDelegate";
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <TrackScreen category="CardanoUndelegation" name="ValidationSuccess" />
+      <TrackScreen
+        category={isPreparation ? "CardanoPrepareUndelegation" : "CardanoUndelegation"}
+        name="ValidationSuccess"
+      />
       <PreventNativeBack />
       <ValidateSuccess
         onClose={onClose}
         onViewDetails={goToOperationDetails}
-        title={<Trans i18nKey="cardano.undelegation.verificationSuccessTitle" />}
-        description={<Trans i18nKey="cardano.delegation.flow.steps.verification.success.text" />}
+        title={
+          <Trans
+            i18nKey={
+              isPreparation
+                ? "cardano.undelegation.prepare.success.title"
+                : "cardano.undelegation.verificationSuccessTitle"
+            }
+          />
+        }
+        description={
+          <Trans
+            i18nKey={
+              isPreparation
+                ? "cardano.undelegation.prepare.success.description"
+                : "cardano.delegation.flow.steps.verification.success.text"
+            }
+          />
+        }
       />
     </View>
   );

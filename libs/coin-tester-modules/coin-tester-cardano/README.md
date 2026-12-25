@@ -7,7 +7,7 @@ This package contains the deterministic testing infrastructure for Cardano in Le
 
 ## Features
 
-- Deterministic testing scenarios for Cardano: ADA and native-token sends, token minting, refused sends
+- Deterministic testing scenarios for Cardano: ADA and native-token sends, vote delegation, token minting, refused sends
 - Local signer written in Typescript
 - Yaci DevKit devnet (cardano-node 11.0.1) at protocol version 11.0, the version mainnet, preprod and preview ran when it was pinned ([LIVE-38485](https://ledgerhq.atlassian.net/browse/LIVE-38485))
 
@@ -26,9 +26,9 @@ await executeScenario(scenarioCardano);
 | Scenarios | Currency | Backend |
 | --- | --- | --- |
 | `cardano`, `cardanoToken` | `cardano` (mainnet addresses) | In-memory MSW mock of the Strica API (`src/indexer.ts`). No node runs. |
-| `cardanoYaci`, `cardanoTokenYaci`, and the `devnet`, `mintToken`, `negativeCases` suites | `cardano_testnet` | Local Yaci DevKit devnet, not preprod or preview. |
+| `cardanoYaci`, `cardanoTokenYaci`, `cardanoVoteYaci`, and the `devnet`, `mintToken`, `negativeCases` suites | `cardano_testnet` | Local Yaci DevKit devnet, not preprod or preview. |
 
-Staking (delegate, undelegate) runs on the mock only.
+`cardanoVoteYaci` runs on the legacy bridge, the one the apps ship for Cardano: only it builds a vote delegation. Its signer signs with the payment key and the stake key. Pool delegation (delegate, undelegate) runs on the mock only.
 
 ## Verified contract of the pinned image
 
@@ -42,6 +42,10 @@ Measured on 2026-11-23 on `bloxbean/yaci-cli:0.12.0`, pinned by digest in `docke
 | Node mode | `companion`. In the image's default `haskell-only` mode every faucet top-up answers 500 on protocol 11 ([yaci-devkit#184](https://github.com/bloxbean/yaci-devkit/issues/184)) |
 | Boot | healthy in 20 to 29 s |
 | Reset | 22 to 24 s; a stalled store adds yaci-devkit's 60 s wait for it |
+| Transaction CBOR | Not stored: `/txs/{hash}/cbor` answers 404, and `STORE_TRANSACTION_SAVE_CBOR` has no effect on the native store. The indexer reads a transaction's certificates from `/stake/registrations`, `/stake/deregistrations` and `/governance/delegation-votes`. These hold no pool delegation, so a transaction with a pool delegation and a vote delegation can appear as `DELEGATE_VOTE` |
+| Stake key state | `/accounts/{stake}` answers the same for a registered and an unregistered key. The indexer reads registration from the stake history |
+| History paging | `/stake/*` and `/governance-state/dreps` count pages from 1; page 0 repeats page 1. `/governance/delegation-votes` serves its first rows on page 1: the vote scenario reads its votes there |
+| Genesis DRep | One active key-hash DRep, listed by `/governance-state/dreps` |
 
 To move to a newer protocol version, change the image tag and its digest in `docker-compose.yml`, then update the expected version in `src/devnet.test.ts`. Drop `nodeMode: companion` once the new image fixes yaci-devkit#184.
 

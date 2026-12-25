@@ -5,7 +5,7 @@ import SafeAreaView from "~/components/SafeAreaView";
 import { useNavigation } from "@react-navigation/native";
 import { WebViewMessageEvent } from "react-native-webview";
 import { useTranslation } from "~/context/Locale";
-import { useDispatch } from "~/context/hooks";
+import { useDispatch, useSelector } from "~/context/hooks";
 
 import Button from "~/components/wrappedUi/Button";
 import logger from "../../logger";
@@ -13,7 +13,8 @@ import DebugURLDrawer from "./DebugURLDrawer";
 import { PurchaseMessage } from "./types";
 import DebugMessageDrawer from "./DebugMessageDrawer";
 import WebViewScreen from "~/components/WebViewScreen";
-import { completeOnboarding, setReadOnlyMode } from "~/actions/settings";
+import { completeOnboarding } from "~/actions/settings";
+import { hasCompletedOnboardingSelector } from "~/reducers/settings";
 import { urls } from "~/utils/urls";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
 
@@ -21,6 +22,7 @@ const PurchaseDevice = () => {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const dispatch = useDispatch();
+  const hasCompletedOnboarding = useSelector(hasCompletedOnboardingSelector);
   const buyDeviceFromLive = useFeature("buyDeviceFromLive");
 
   const defaultURL = useLocalizedUrl(urls.reborn);
@@ -51,12 +53,11 @@ const PurchaseDevice = () => {
 
   const handleOnboardingStates = useCallback(
     (data: PurchaseMessage) => {
-      if (data.type === "ledgerLiveOrderSuccess") {
-        dispatch(setReadOnlyMode(true));
+      if (data.type === "ledgerLiveOrderSuccess" && !hasCompletedOnboarding) {
         dispatch(completeOnboarding());
       }
     },
-    [dispatch],
+    [dispatch, hasCompletedOnboarding],
   );
 
   const handleMessage = useCallback(

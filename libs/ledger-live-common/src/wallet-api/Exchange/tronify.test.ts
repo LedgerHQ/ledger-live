@@ -300,6 +300,7 @@ describe("getTronifyQuote", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockGetSponsoredCoinApi.mockResolvedValue({
+      feeOptionId: "tronify",
       estimateSponsoredFeeQuote,
       checkEligibility,
     } as never);
@@ -328,7 +329,13 @@ describe("getTronifyQuote", () => {
       value: "2310000",
       originalValue: "13500000",
     });
-    expect(estimateSponsoredFeeQuote).toHaveBeenCalledWith(INTENT);
+    expect(estimateSponsoredFeeQuote).toHaveBeenCalledWith(INTENT, "tronify");
+  });
+
+  it("quotes the USDT option even when asked for another", async () => {
+    await quote({ ...quoteParams(), feeOptionId: "tronify-trx" } as never);
+
+    expect(estimateSponsoredFeeQuote).toHaveBeenCalledWith(INTENT, "tronify");
   });
 
   it("builds the TRC-20 send intent on the TRON account, as the Send flow does", async () => {
@@ -544,6 +551,7 @@ describe("createTronifyRentRecord", () => {
   const TRANSACTION = { txID: "ab12", raw_data_hex: "0a02beef" };
 
   const TRONIFY_OPTION = { id: "tronify", feeAsset: { type: "trc20" } };
+  const TRONIFY_TRX_OPTION = { id: "tronify-trx", feeAsset: { type: "native" } };
   const STANDARD_OPTION = { id: "standard", feeAsset: { type: "native" } };
 
   const listFeeOptions = jest.fn();
@@ -669,8 +677,30 @@ describe("createTronifyRentRecord", () => {
       payCoinAmt: "2.31",
       energyNeeded: "64285",
     });
-    expect(buildEnergyRentRequest).toHaveBeenCalledWith(INTENT, 2_310_000n);
-    expect(craftEnergyRentTransaction).toHaveBeenCalledWith(REQUEST);
+    expect(buildEnergyRentRequest).toHaveBeenCalledWith(INTENT, 2_310_000n, "tronify");
+    expect(craftEnergyRentTransaction).toHaveBeenCalledWith(REQUEST, "tronify");
+  });
+
+  it.each([
+    ["both Tronify options are listed", {}],
+    ["the request asks for the TRX option", { feeOptionId: "tronify-trx" }],
+  ])("orders the USDT option when %s", async (_label, extra) => {
+    listFeeOptions.mockResolvedValue([TRONIFY_OPTION, TRONIFY_TRX_OPTION, STANDARD_OPTION]);
+
+    await createRecord(rentParams(extra));
+
+    expect(buildEnergyRentRequest).toHaveBeenCalledWith(INTENT, 2_310_000n, "tronify");
+    expect(craftEnergyRentTransaction).toHaveBeenCalledWith(REQUEST, "tronify");
+  });
+
+  it("rejects a transfer only the TRX option is listed for", async () => {
+    listFeeOptions.mockResolvedValue([TRONIFY_TRX_OPTION, STANDARD_OPTION]);
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      cause: "TRONIFY_UNSUPPORTED_TRANSFER",
+    });
+    expect(buildEnergyRentRequest).not.toHaveBeenCalled();
+    expectNoOrder();
   });
 
   it("builds the TRC-20 send intent on the TRON account, as the Send flow does", async () => {

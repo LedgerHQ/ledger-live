@@ -251,7 +251,6 @@ export const scenarioBitcoin: Scenario<BtcTransaction, BitcoinAccount> = {
     const { address, publicKey } = await getAddress("", {
       path: "49'/1'/0'/0/0",
       currency: BITCOIN,
-      derivationMode: "segwit",
     });
     const xpubVersion = getNetworkParameters(BITCOIN.id).xpubVersion.readUInt32BE(0);
 

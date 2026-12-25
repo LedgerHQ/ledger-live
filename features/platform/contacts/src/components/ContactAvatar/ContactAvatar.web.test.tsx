@@ -2,6 +2,7 @@ import React from "react";
 import { render as renderWithoutI18n, screen } from "@testing-library/react";
 import { ContactsI18nTestProvider } from "../../testing/ContactsI18nTestProvider";
 import { ContactIdSchema, DEFAULT_ME_CONTACT_ID } from "@domain/entity-contact";
+import { getDefaultAvatarUrl } from "@features/platform-avatar";
 import { ContactAvatar } from ".";
 
 const render = (ui: React.ReactElement) =>
@@ -52,8 +53,9 @@ describe("ContactAvatar", () => {
     },
   );
 
-  it("should render the Me profile image instead of a generated initial", () => {
+  it("should render the chosen avatar for the Me contact instead of a generated initial", () => {
     const contactId = ContactIdSchema.parse(DEFAULT_ME_CONTACT_ID);
+    const chosenUrl = "https://cdn.test/chosen.png";
 
     render(
       <ContactAvatar
@@ -61,6 +63,7 @@ describe("ContactAvatar", () => {
         contactId={contactId}
         name="My Wallet"
         size="xl"
+        meAvatarUrl={chosenUrl}
         testID="contacts-detail-me-avatar"
       />,
     );
@@ -69,6 +72,33 @@ describe("ContactAvatar", () => {
 
     expect(avatar).toBeVisible();
     expect(avatar).not.toHaveTextContent("M");
+    expect(avatar).toHaveAttribute("src", chosenUrl);
+  });
+
+  it("should render the default avatar for the Me contact when no avatar is given", () => {
+    const contactId = ContactIdSchema.parse(DEFAULT_ME_CONTACT_ID);
+
+    render(<ContactAvatar isMe contactId={contactId} name="My Wallet" testID="me-avatar" />);
+
+    expect(screen.getByTestId("me-avatar")).toHaveAttribute("src", getDefaultAvatarUrl());
+  });
+
+  it("should keep the initials of a saved contact when an avatar url is given", () => {
+    const contactId = ContactIdSchema.parse("contact-elodie");
+
+    render(
+      <ContactAvatar
+        isMe={false}
+        contactId={contactId}
+        name="élodie Martin"
+        meAvatarUrl="https://cdn.test/chosen.png"
+      />,
+    );
+
+    const avatar = screen.getByRole("img", { name: "élodie Martin" });
+
+    expect(avatar).toHaveTextContent("ÉM");
+    expect(avatar).not.toHaveAttribute("src");
   });
 
   it("should support a decorative avatar without an accessible label", () => {

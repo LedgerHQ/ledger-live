@@ -47,7 +47,6 @@
     "bigint-buffer": "*",
     "bignumber.js": "9.1.2",
     "command-line-args": "5.2.1",
-    "lodash": "catalog:",
     "readable-stream": "^4.7.0",
     "rxjs": "catalog:"
   },
@@ -55,14 +54,12 @@
     "@pnpm/exportable-manifest": "1000.0.7",
     "@pnpm/read-project-manifest": "1000.0.11",
     "@types/command-line-args": "5.2.3",
-    "@types/lodash": "catalog:",
     "@types/node": "catalog:",
     "axios": "catalog:",
     "@rslib/core": "catalog:",
     "yaml": "2.8.1",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "zx": "catalog:"
   },

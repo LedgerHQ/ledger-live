@@ -1,73 +1,58 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { ScanAccountsIntentJobState } from "@features/platform-intent-scan-accounts";
-import type { ScannedAccount } from "@features/platform-account-discovery";
 import { ScanAccountsIntentView } from "./ScanAccountsIntentView";
+import { createScanGate, type ScanGate } from "./scanGate";
 
-type JobState = ScanAccountsIntentJobState<ScannedAccount>;
-
-const items = (count: number) => Array.from({ length: count }, () => ({}) as ScannedAccount);
-
-function setup(jobState: JobState | undefined) {
-  const onStop = jest.fn();
-  render(
+function setup(gate?: ScanGate) {
+  const onGateCancel = jest.fn();
+  const { container } = render(
     <ScanAccountsIntentView
-      jobState={jobState}
-      extraProps={{
-        title: "Scanning",
-        foundLabel: count => `${count} found`,
-        stopLabel: "Stop",
-        onStop,
-      }}
+      jobState={{ type: "scanning", items: [], stop: jest.fn() }}
+      extraProps={{ gate, onGateCancel }}
     />,
   );
-  return { onStop };
+  return { container, onGateCancel };
 }
 
 describe("the scan view", () => {
-  it("shows only the title before the job reports", () => {
-    setup(undefined);
+  it("shows nothing without a gate, since the flow shows the scan on its own page", () => {
+    const { container } = setup();
 
-    expect(screen.getByText("Scanning")).toBeTruthy();
-    expect(screen.queryByText(/found/)).toBeNull();
-    expect(screen.queryByTestId("add-account-stop")).toBeNull();
+    expect(container.innerHTML).toBe("");
   });
 
-  it("offers to stop before the first account is found", () => {
-    setup({ type: "scanning", items: [], stop: jest.fn() });
+  describe("with a gate before the scan", () => {
+    const Gate = ({ onAllow, onCancel }: { onAllow: () => void; onCancel: () => void }) => (
+      <div>
+        <button onClick={onAllow}>Allow</button>
+        <button onClick={onCancel}>Refuse</button>
+      </div>
+    );
 
-    expect(screen.queryByText(/found/)).toBeNull();
-    expect(screen.getByTestId("add-account-stop")).toBeTruthy();
-  });
+    it("shows the gate until it is allowed, then nothing", () => {
+      const gate = createScanGate(Gate);
+      const { container } = setup(gate);
 
-  it("counts accounts as they are found", () => {
-    setup({ type: "scanning", items: items(1), stop: jest.fn() });
+      fireEvent.click(screen.getByText("Allow"));
 
-    expect(screen.getByText("1 found")).toBeTruthy();
-  });
+      expect(gate.isAllowed()).toBe(true);
+      expect(container.innerHTML).toBe("");
+    });
 
-  it("stops the scan and tells the flow", () => {
-    const stop = jest.fn();
-    const { onStop } = setup({ type: "scanning", items: items(3), stop });
+    it("tells the flow when the gate is refused", () => {
+      const { onGateCancel } = setup(createScanGate(Gate));
 
-    expect(screen.getByText("3 found")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("add-account-stop"));
+      fireEvent.click(screen.getByText("Refuse"));
 
-    expect(stop).toHaveBeenCalledTimes(1);
-    expect(onStop).toHaveBeenCalledTimes(1);
-  });
+      expect(onGateCancel).toHaveBeenCalledTimes(1);
+    });
 
-  it("keeps the count and drops stop once the scan is done", () => {
-    setup({ type: "done", items: items(2) });
+    it("does not show a gate that was already allowed", () => {
+      const gate = createScanGate(Gate);
+      gate.allow();
+      setup(gate);
 
-    expect(screen.getByText("2 found")).toBeTruthy();
-    expect(screen.queryByTestId("add-account-stop")).toBeNull();
-  });
-
-  it("keeps the accounts found before an error and drops stop", () => {
-    setup({ type: "error", error: new Error("boom"), items: items(2) });
-
-    expect(screen.getByText("2 found")).toBeTruthy();
-    expect(screen.queryByTestId("add-account-stop")).toBeNull();
+      expect(screen.queryByText("Allow")).toBeNull();
+    });
   });
 });

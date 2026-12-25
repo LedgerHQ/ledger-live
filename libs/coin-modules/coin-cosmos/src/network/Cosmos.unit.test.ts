@@ -105,7 +105,7 @@ describe("CosmosApi", () => {
       );
 
       const account = await cosmosApi.getAccount("addr");
-      expect(account.accountNumber).toEqual(2);
+      expect(account.accountNumber).toEqual("2");
       expect(account.sequence).toEqual(42);
       expect(account.pubKey).toEqual("k2");
       expect(account.pubKeyType).toEqual("type2");
@@ -123,7 +123,7 @@ describe("CosmosApi", () => {
 
       const account = await cosmosApi.getAccount("addr");
       expect(account).toEqual({
-        accountNumber: 1,
+        accountNumber: "1",
         sequence: 0,
         pubKey: "k",
         pubKeyType: "type",
@@ -148,11 +148,35 @@ describe("CosmosApi", () => {
 
       const ethermintAccount = await cosmosApi.getAccount("addr");
       expect(ethermintAccount).toEqual({
-        accountNumber: 2,
+        accountNumber: "2",
         sequence: 3,
         pubKey: "k2",
         pubKeyType: "type2",
       });
+    });
+
+    it("keeps an account number above 2^53 exact", async () => {
+      // VERONA (Cosmos SDK 0.55) numbers new accounts from 2^63.
+      mockAxiosResponse({
+        account: {
+          "@type": "/cosmos.auth.v1beta1.BaseAccount",
+          account_number: "9223372036978232597",
+          sequence: "4",
+          pub_key: { key: "k", "@type": "type" },
+        },
+      });
+
+      const account = await cosmosApi.getAccount("addr");
+      expect(account.accountNumber).toEqual("9223372036978232597");
+      expect(account.sequence).toEqual(4);
+    });
+
+    it("should return default account number if network fails", async () => {
+      mockedNetwork.mockImplementation(() => {
+        throw new Error();
+      });
+      const account = await cosmosApi.getAccount("addr");
+      expect(account.accountNumber).toEqual("0");
     });
 
     it("should return default sequence value if network fails", async () => {
@@ -313,183 +337,6 @@ describe("CosmosApi", () => {
         throw new Error();
       });
       await expect(cosmosApi.simulate([])).rejects.toThrow();
-    });
-  });
-
-  describe("getTransactions", () => {
-    it("should return both recipient and sender tx", async () => {
-      // @ts-expect-error method is mocked
-      network.mockImplementation((networkOptions: { method: string; url: string }) => {
-        if (networkOptions.url.includes("recipient")) {
-          return Promise.resolve({
-            data: {
-              pagination: { total: 1 },
-              tx_responses: [
-                {
-                  txhash: "recipienthash",
-                },
-              ],
-            },
-          });
-        } else if (networkOptions.url.includes("sender")) {
-          return Promise.resolve({
-            data: {
-              pagination: { total: 1 },
-              tx_responses: [
-                {
-                  txhash: "senderhash",
-                },
-              ],
-            },
-          });
-        } else if (networkOptions.url.includes("node_info")) {
-          return Promise.resolve({
-            data: {
-              application_version: {
-                cosmos_sdk_version: "0.44.0",
-              },
-            },
-          });
-        } else {
-          return Promise.resolve({
-            data: {
-              pagination: { total: 0 },
-              tx_responses: [],
-            },
-          });
-        }
-      });
-      const txs = await cosmosApi.getTransactions("address", 50);
-      expect(txs).toEqual([{ txhash: "senderhash" }, { txhash: "recipienthash" }]);
-    });
-
-    it("should return every pages of transactions", async () => {
-      const simulatedTotal = 500;
-      // @ts-expect-error method is mocked
-      network.mockImplementation((networkOptions: { method: string; url: string }) => {
-        if (networkOptions.url.includes("recipient") || networkOptions.url.includes("sender")) {
-          const pageOffset: string = networkOptions.url
-            .split("pagination.offset=")[1]
-            .split("&")[0];
-
-          const pageSize = Number(networkOptions.url.split("pagination.limit=")[1].split("&")[0]);
-
-          return Promise.resolve({
-            data: {
-              pagination: { total: simulatedTotal },
-              tx_responses: Array(pageSize)
-                .fill({})
-                .map((_, i) => ({
-                  txhash: `${pageOffset}_${i}`,
-                })),
-            },
-          });
-        } else if (networkOptions.url.includes("node_info")) {
-          return Promise.resolve({
-            data: {
-              application_version: {
-                cosmos_sdk_version: "0.44.0",
-              },
-            },
-          });
-        }
-      });
-      const txs = await cosmosApi.getTransactions("address", 10);
-      // sender + recipient
-      expect(txs.length).toEqual(simulatedTotal * 2);
-    });
-
-    // Both messages are real, captured from cosmoshub/injective mainnet LCDs.
-    it.each([
-      [
-        "a page past the last",
-        "failed to search for txs: page should be within [1, 1] range, given 2",
-      ],
-      [
-        "a tx the node cannot decode",
-        "unable to resolve type URL /tendermint.liquidity.v1beta1.MsgDepositWithinBatch: tx parse error",
-      ],
-    ])("keeps the pages already fetched when %s fails", async (_label, message) => {
-      // @ts-expect-error method is mocked
-      network.mockImplementation((networkOptions: { url: string }) => {
-        if (networkOptions.url.includes("node_info")) {
-          return Promise.resolve({
-            data: { application_version: { cosmos_sdk_version: "0.50.1" } },
-          });
-        }
-        if (networkOptions.url.includes("page=1")) {
-          return Promise.resolve({
-            data: {
-              total: "50",
-              tx_responses: [{ txhash: "a" }, { txhash: "b" }, { txhash: "c" }],
-            },
-          });
-        }
-        return Promise.reject(new Error(message));
-      });
-
-      const txs = await cosmosApi.getTransactions("address", 10);
-
-      // kept, not dropped to []
-      expect(txs.length).toEqual(6);
-    });
-
-    it("does not stop early when the node caps the page size below the requested limit", async () => {
-      // CometBFT clamps per_page to 100, so asking for 150 yields short-but-not-last pages.
-      const simulatedTotal = 250;
-      const serverCap = 100;
-      // @ts-expect-error method is mocked
-      network.mockImplementation((networkOptions: { url: string }) => {
-        if (networkOptions.url.includes("node_info")) {
-          return Promise.resolve({
-            data: { application_version: { cosmos_sdk_version: "0.50.1" } },
-          });
-        }
-        const page = Number(networkOptions.url.split("page=")[1].split("&")[0]);
-        const served = Math.max(0, Math.min(serverCap, simulatedTotal - (page - 1) * serverCap));
-        return Promise.resolve({
-          data: {
-            total: String(simulatedTotal),
-            tx_responses: Array.from({ length: served }, (_, i) => ({ txhash: `${page}_${i}` })),
-          },
-        });
-      });
-
-      const txs = await cosmosApi.getTransactions("address", 150);
-
-      // sender + recipient, not truncated at the first short page
-      expect(txs.length).toEqual(simulatedTotal * 2);
-    });
-
-    it("stops instead of looping forever when a node serves an empty page under its own total", async () => {
-      // `total` is the index's count; a node can serve fewer than it counts and answer 200 with
-      // `tx_responses: null` rather than 500. The loop only advances on txs, so no progress here
-      // means it never reaches `total`. The cap below stands in for "forever".
-      const callCap = 20;
-      let pageFetches = 0;
-      // @ts-expect-error method is mocked
-      network.mockImplementation((networkOptions: { url: string }) => {
-        if (networkOptions.url.includes("node_info")) {
-          return Promise.resolve({
-            data: { application_version: { cosmos_sdk_version: "0.50.1" } },
-          });
-        }
-        pageFetches += 1;
-        if (pageFetches > callCap) return Promise.reject(new Error("looped past the cap"));
-        const page = Number(networkOptions.url.split("page=")[1].split("&")[0]);
-        return Promise.resolve({
-          data: {
-            total: "50",
-            tx_responses: page === 1 ? [{ txhash: "a" }, { txhash: "b" }] : null,
-          },
-        });
-      });
-
-      const txs = await cosmosApi.getTransactions("address", 100);
-
-      // one full page + one empty page, per stream
-      expect(pageFetches).toEqual(4);
-      expect(txs).toEqual([{ txhash: "a" }, { txhash: "b" }, { txhash: "a" }, { txhash: "b" }]);
     });
   });
 
@@ -871,7 +718,7 @@ describe("CosmosApi", () => {
     });
   });
 
-  describe("getAccountInfo", () => {
+  describe("getStakingPositions x/epoching merge", () => {
     const babylonAddress = "bbn1uwpws077a0a9pclapv3f2fyj5u0mlh6ewmds8n";
     const babylonDenom = "ubbn";
 
@@ -898,7 +745,7 @@ describe("CosmosApi", () => {
       ],
     };
 
-    const mockAccountInfoRoutes = (opts: {
+    const mockStakingRoutes = (opts: {
       height?: number;
       epochs?: string[];
       epochBoundary?: string;
@@ -932,35 +779,14 @@ describe("CosmosApi", () => {
           }
           return respond({ msgs, pagination: { next_key: null, total: String(msgs.length) } });
         }
-        if (url.includes("node_info")) {
-          return respond({ application_version: { cosmos_sdk_version: "0.50.0" } });
-        }
         if (url.includes("blocks/latest")) {
           return respond({ block: { header: { height: String(height) } } });
-        }
-        if (url.includes("/auth/")) {
-          return respond({
-            account: {
-              "@type": "/cosmos.auth.v1beta1.BaseAccount",
-              account_number: "1",
-              sequence: "1",
-            },
-          });
-        }
-        if (url.includes("/bank/")) {
-          return respond({ balances: [{ denom: "ubbn", amount: "70" }] });
-        }
-        if (url.includes("/tx/v1beta1/txs")) {
-          return respond({ tx_responses: [], total: "0" });
         }
         if (url.includes("/redelegations")) {
           return respond({ redelegation_responses: [] });
         }
         if (url.includes("/unbonding_delegations")) {
           return respond({ unbonding_responses: unbondings });
-        }
-        if (url.includes("/withdraw_address")) {
-          return respond({ withdraw_address: babylonAddress });
         }
         if (url.includes("/rewards")) {
           return respond({ rewards: [] });
@@ -983,9 +809,9 @@ describe("CosmosApi", () => {
     };
 
     it("merges queued epoching staking messages into babylon positions", async () => {
-      mockAccountInfoRoutes({ msgs: [queuedDelegate, queuedUndelegate, queuedForeignDelegate] });
+      mockStakingRoutes({ msgs: [queuedDelegate, queuedUndelegate, queuedForeignDelegate] });
       const babylonApi = new CosmosAPI("babylon");
-      const result = await babylonApi.getAccountInfo(babylonAddress, babylonDenom);
+      const result = await babylonApi.getStakingPositions(babylonAddress, babylonDenom);
 
       expect(result.delegations).toEqual([
         expect.objectContaining({
@@ -1005,14 +831,12 @@ describe("CosmosApi", () => {
           amount: new BigNumber(10),
         }),
       ]);
-      // enrichment only — the bank balance must be untouched (guards against double-counting)
-      expect(result.balances).toEqual(new BigNumber(70));
     });
 
     it("does not merge when the epoch changes during the queue fetch", async () => {
-      mockAccountInfoRoutes({ epochs: ["5", "6"], msgs: [queuedDelegate] });
+      mockStakingRoutes({ epochs: ["5", "6"], msgs: [queuedDelegate] });
       const babylonApi = new CosmosAPI("babylon");
-      const result = await babylonApi.getAccountInfo(babylonAddress, babylonDenom);
+      const result = await babylonApi.getStakingPositions(babylonAddress, babylonDenom);
 
       expect(result.delegations).toEqual([
         expect.objectContaining({
@@ -1024,34 +848,33 @@ describe("CosmosApi", () => {
     });
 
     it("does not merge when the block height is past the epoch boundary", async () => {
-      mockAccountInfoRoutes({ height: 999, epochBoundary: "360", msgs: [queuedDelegate] });
+      mockStakingRoutes({ height: 999, epochBoundary: "360", msgs: [queuedDelegate] });
       const babylonApi = new CosmosAPI("babylon");
-      const result = await babylonApi.getAccountInfo(babylonAddress, babylonDenom);
+      const result = await babylonApi.getStakingPositions(babylonAddress, babylonDenom);
 
       expect(result.delegations).toEqual([expect.objectContaining({ amount: new BigNumber(50) })]);
     });
 
     it("does not merge when the block height equals the epoch boundary", async () => {
       // at the boundary block the queue has already executed into the on-chain delegations
-      mockAccountInfoRoutes({ height: 360, epochBoundary: "360", msgs: [queuedDelegate] });
+      mockStakingRoutes({ height: 360, epochBoundary: "360", msgs: [queuedDelegate] });
       const babylonApi = new CosmosAPI("babylon");
-      const result = await babylonApi.getAccountInfo(babylonAddress, babylonDenom);
+      const result = await babylonApi.getStakingPositions(babylonAddress, babylonDenom);
 
       expect(result.delegations).toEqual([expect.objectContaining({ amount: new BigNumber(50) })]);
     });
 
-    it("keeps the babylon sync alive when the epoching endpoint fails", async () => {
-      mockAccountInfoRoutes({ epochingError: true, msgs: [queuedDelegate] });
+    it("keeps the babylon positions when the epoching endpoint fails", async () => {
+      mockStakingRoutes({ epochingError: true, msgs: [queuedDelegate] });
       const babylonApi = new CosmosAPI("babylon");
-      const result = await babylonApi.getAccountInfo(babylonAddress, babylonDenom);
+      const result = await babylonApi.getStakingPositions(babylonAddress, babylonDenom);
 
-      expect(result.balances).toEqual(new BigNumber(70));
       expect(result.delegations).toEqual([expect.objectContaining({ amount: new BigNumber(50) })]);
     });
 
     it("never requests epoching endpoints for non-epoched chains", async () => {
-      mockAccountInfoRoutes({});
-      await cosmosApi.getAccountInfo("cosmos1myaddress", "uatom");
+      mockStakingRoutes({});
+      await cosmosApi.getStakingPositions("cosmos1myaddress", "uatom");
 
       const requestedUrls = mockedNetwork.mock.calls.map(([options]) => options.url);
       expect(requestedUrls.length).toBeGreaterThan(0);
@@ -1060,11 +883,11 @@ describe("CosmosApi", () => {
 
     it("re-anchors a processed babylon unbonding to the fast-unbonding period, not the chain's 21-day completion_time", async () => {
       const height = 4_016_182; // 22 blocks past the unbonding's creation_height (4016160)
-      mockAccountInfoRoutes({ height, unbondings: [processedUnbonding] });
+      mockStakingRoutes({ height, unbondings: [processedUnbonding] });
       const babylonApi = new CosmosAPI("babylon");
 
       const before = Date.now();
-      const result = await babylonApi.getAccountInfo(babylonAddress, babylonDenom);
+      const result = await babylonApi.getStakingPositions(babylonAddress, babylonDenom);
       const after = Date.now();
 
       const DAY_MS = 86_400_000;
@@ -1077,9 +900,9 @@ describe("CosmosApi", () => {
     });
 
     it("keeps the chain completion_time on non-epoched chains (no re-anchor)", async () => {
-      mockAccountInfoRoutes({ unbondings: [processedUnbonding] });
+      mockStakingRoutes({ unbondings: [processedUnbonding] });
 
-      const result = await cosmosApi.getAccountInfo("cosmos1myaddress", "uatom");
+      const result = await cosmosApi.getStakingPositions("cosmos1myaddress", "uatom");
 
       expect(result.unbondings).toEqual([
         expect.objectContaining({
@@ -1094,10 +917,10 @@ describe("CosmosApi", () => {
         validator_address: "bbnvaloper1active",
         entries: [{ initial_balance: "500000", completion_time: "2026-08-10T07:10:27.684611546Z" }],
       };
-      mockAccountInfoRoutes({ height: 4_016_182, unbondings: [malformed] });
+      mockStakingRoutes({ height: 4_016_182, unbondings: [malformed] });
       const babylonApi = new CosmosAPI("babylon");
 
-      const [unbonding] = (await babylonApi.getAccountInfo(babylonAddress, babylonDenom))
+      const [unbonding] = (await babylonApi.getStakingPositions(babylonAddress, babylonDenom))
         .unbondings;
       expect(unbonding.completionDate).toEqual(new Date("2026-08-10T07:10:27.684611546Z"));
       expect(Number.isNaN(unbonding.completionDate.getTime())).toBe(false);

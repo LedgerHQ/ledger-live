@@ -1,26 +1,26 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/polkadot/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type PolkadotSimpleOperationFlowParamList = {
   [ScreenName.PolkadotSimpleOperationStarted]: {
     transaction?: Transaction | null;
     mode: "chill" | "withdrawUnbonded" | "setController";
-    accountId?: string;
+    accountId?: AnyAccountId;
   };
   [ScreenName.PolkadotSimpleOperationSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     mode: "chill" | "withdrawUnbonded" | "setController";
     transaction?: Transaction | null;
     status?: TransactionStatus;
   };
   [ScreenName.PolkadotSimpleOperationConnectDevice]: {
     device: Device;
-    accountId: string;
+    accountId: AnyAccountId;
     mode: "chill" | "withdrawUnbonded" | "setController";
-    parentId?: string;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -31,14 +31,14 @@ export type PolkadotSimpleOperationFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.PolkadotSimpleOperationValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     mode: "chill" | "withdrawUnbonded" | "setController";
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.PolkadotSimpleOperationValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     mode: "chill" | "withdrawUnbonded" | "setController";
     deviceId: string;
     transaction: Transaction;

@@ -1,6 +1,6 @@
 import { AuthorizeStatus, OnboardStatus } from "@ledgerhq/coin-canton/types";
 import { Alert, Flex, InfiniteLoader, Text } from "@ledgerhq/native-ui";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AccountId } from "@ledgerhq/types-live";
 import React from "react";
 import { Trans, useTranslation } from "~/context/Locale";
 import { ErrorSection } from "./ErrorSection";
@@ -16,7 +16,7 @@ export interface ContentSectionViewModel {
 interface ContentSectionProps {
   readonly isProcessing: boolean;
   readonly accounts: Account[];
-  readonly selectedIds: string[];
+  readonly selectedIds: AccountId[];
   readonly isReonboarding: boolean;
   readonly error: Error | null;
   readonly onRetry: () => void;

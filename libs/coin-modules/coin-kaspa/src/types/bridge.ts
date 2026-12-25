@@ -4,11 +4,12 @@ import type {
   TransactionCommonRaw,
   TransactionStatusCommon,
   TransactionStatusCommonRaw,
+  Xpub,
 } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 
 export type KaspaAccount = Account & {
-  xpub: string;
+  xpub: Xpub;
   lastSyncTimestamp: number;
   activeAddressCount: number; // good to approximate the fee
   nextChangeAddress: string;

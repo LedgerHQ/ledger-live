@@ -48,7 +48,12 @@ export function useRecoverNewSeedActions({
 
   const openRecover = useCallback(() => {
     trackUnseededDone();
-    completeSeededOnboarding({ dispatch, device, wasReadOnlyAtEntry });
+    completeSeededOnboarding({
+      dispatch,
+      device,
+      wasReadOnlyAtEntry,
+      setsOnboardingUseCase: false,
+    });
     dispatch(setHasBeenUpsoldRecover(true));
     navigate(recoverPath ?? "/");
   }, [device, dispatch, navigate, recoverPath, trackUnseededDone, wasReadOnlyAtEntry]);

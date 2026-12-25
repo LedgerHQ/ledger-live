@@ -6,11 +6,11 @@ import type { AddAccountFlowProps } from "@features/flow-account-add";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { track } from "@shared/analytics";
 import { act, render } from "@tests/test-renderer";
-import { connectAccounts } from "~/config/account-data-setup";
+import { connectAccounts, syncDiscoveredAccounts } from "~/config/account-data-setup";
 import { prepareCurrency } from "~/bridge/cache";
 import { replaceAccounts } from "~/actions/accounts";
 import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
-import { ScreenName } from "~/const";
+import { NavigatorName, ScreenName } from "~/const";
 import AddAccountOnExecutor from ".";
 import type { Props } from "./useAddAccountOnExecutorViewModel";
 
@@ -35,6 +35,11 @@ jest.mock("@react-navigation/elements", () => ({
   useHeaderHeight: () => HEADER_HEIGHT,
 }));
 
+jest.mock("~/config/account-data-setup", () => ({
+  ...jest.requireActual("~/config/account-data-setup"),
+  syncDiscoveredAccounts: jest.fn(),
+}));
+
 jest.mock("~/bridge/cache", () => ({
   prepareCurrency: jest.fn().mockResolvedValue(null),
 }));
@@ -49,14 +54,22 @@ jest.mock("~/components/ModalLock", () => ({ __esModule: true, default: () => nu
 const SOURCE = "MADSource";
 const HEADER_HEIGHT = 100;
 const bitcoin = getCryptoCurrencyById("bitcoin");
+const aleo = getCryptoCurrencyById("aleo");
+const canton = getCryptoCurrencyById("canton_network");
 const account = genAccount("bitcoin-1", { currency: bitcoin });
+const CANTON_PUBLIC_KEY = "a1b2c3d4";
+const cantonAccount = (isOnboarded: boolean) =>
+  ({
+    ...genAccount("canton-1", { currency: canton }),
+    cantonResources: { isOnboarded, publicKey: CANTON_PUBLIC_KEY },
+  }) as unknown as Account;
 
 function setup(params: Partial<Props["route"]["params"]> = {}, readOnlyModeEnabled = false) {
   const parentGoBack = jest.fn();
+  const parentReplace = jest.fn();
   const navigation = {
-    replace: jest.fn(),
     goBack: jest.fn(),
-    getParent: () => ({ goBack: parentGoBack }),
+    getParent: () => ({ goBack: parentGoBack, replace: parentReplace }),
   };
   const route = { params: { currency: bitcoin, ...params } };
   const rendered = render(
@@ -70,7 +83,7 @@ function setup(params: Partial<Props["route"]["params"]> = {}, readOnlyModeEnabl
     },
   );
   connectAccounts(rendered.store);
-  return { ...rendered, navigation, parentGoBack };
+  return { ...rendered, navigation, parentGoBack, parentReplace };
 }
 
 function flowProps(): FlowProps {
@@ -115,18 +128,18 @@ describe("AddAccountOnExecutor", () => {
   });
 
   it("shows the added accounts, tagged with the new flow", () => {
-    const { store, navigation } = setup();
+    const { store, parentReplace } = setup();
     const descriptor = holdAccount(store);
 
     act(() => flowProps().onComplete([{ descriptor }] as never));
 
-    expect(navigation.replace).toHaveBeenCalledWith(
-      ScreenName.AddAccountsSuccess,
-      expect.objectContaining({
+    expect(parentReplace).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+      screen: ScreenName.AddAccountsSuccess,
+      params: expect.objectContaining({
         accountsToAdd: [expect.objectContaining({ id: account.id })],
         addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
       }),
-    );
+    });
   });
 
   it("tracks the accounts added as the new flow", () => {
@@ -146,50 +159,67 @@ describe("AddAccountOnExecutor", () => {
   });
 
   it("opens the warning screen with the account the wallet already holds empty", () => {
-    const { store, navigation } = setup();
+    const { store, parentReplace } = setup();
     const descriptor = holdAccount(store);
 
     act(() => flowProps().onAlreadyEmpty?.(descriptor));
 
-    expect(navigation.replace).toHaveBeenCalledWith(
-      ScreenName.AddAccountsWarning,
-      expect.objectContaining({
+    expect(parentReplace).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+      screen: ScreenName.AddAccountsWarning,
+      params: expect.objectContaining({
         emptyAccount: expect.objectContaining({ id: account.id }),
         addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
       }),
-    );
+    });
+  });
+
+  it("opens the warning screen with the reason nothing could be added", () => {
+    const { parentReplace } = setup();
+
+    act(() => flowProps().onCannotAdd?.("No accounts to add", "NO_ASSOCIATED_ACCOUNTS"));
+
+    expect(parentReplace).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+      screen: ScreenName.AddAccountsWarning,
+      params: expect.objectContaining({
+        currency: bitcoin,
+        cannotAddMessage: "No accounts to add",
+        cannotAddReason: "NO_ASSOCIATED_ACCOUNTS",
+        addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+      }),
+    });
   });
 
   it("leaves when the held account cannot be found", () => {
-    const { navigation } = setup();
+    const { navigation, parentReplace } = setup();
 
     act(() => flowProps().onAlreadyEmpty?.(fromLegacyAccount(account as Account)));
 
-    expect(navigation.replace).not.toHaveBeenCalled();
+    expect(parentReplace).not.toHaveBeenCalled();
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
   });
 
   it("does not open the next screen once the screen was removed, but still tracks the accounts added", () => {
-    const { store, navigation, unmount } = setup();
+    const { store, unmount, parentReplace } = setup();
     const descriptor = holdAccount(store);
     const { onComplete } = flowProps();
 
     unmount();
     onComplete([{ descriptor }] as never);
 
-    expect(navigation.replace).not.toHaveBeenCalled();
+    expect(parentReplace).not.toHaveBeenCalled();
     expect(track).toHaveBeenCalledWith("account_added", expect.anything());
   });
 
   it("does not open the warning screen once the screen was removed", () => {
-    const { store, navigation, unmount } = setup();
+    const { store, unmount, parentReplace } = setup();
     const descriptor = holdAccount(store);
-    const { onAlreadyEmpty } = flowProps();
+    const { onAlreadyEmpty, onCannotAdd } = flowProps();
 
     unmount();
     onAlreadyEmpty?.(descriptor);
+    onCannotAdd?.("The scan could not finish");
 
-    expect(navigation.replace).not.toHaveBeenCalled();
+    expect(parentReplace).not.toHaveBeenCalled();
   });
 
   it("consumes a failure to prepare the currency ahead of time", () => {
@@ -216,7 +246,7 @@ describe("AddAccountOnExecutor", () => {
     const onCloseNavigation = jest.fn();
     const { navigation } = setup({ onCloseNavigation });
 
-    act(() => flowProps().onCancel("back"));
+    act(() => flowProps().onCancel());
 
     expect(onCloseNavigation).toHaveBeenCalledTimes(1);
     expect(navigation.goBack).toHaveBeenCalledTimes(1);
@@ -228,10 +258,79 @@ describe("AddAccountOnExecutor", () => {
     const { onCancel } = flowProps();
 
     unmount();
-    onCancel("close");
+    onCancel();
 
     expect(onCloseNavigation).toHaveBeenCalledTimes(1);
     expect(navigation.goBack).not.toHaveBeenCalled();
+  });
+
+  describe("on a family that opts into the executor", () => {
+    it("shows the family's intro and continue variant before the scan", () => {
+      setup({ currency: aleo });
+
+      expect(flowProps().ConnectedIntro).toBeDefined();
+      expect(flowProps().continueVariant).toBe("share-view-key");
+    });
+
+    it("hands the accounts that need onboarding over to the family onboarding, skipping the success screen", async () => {
+      const synced = cantonAccount(false);
+      jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
+      const { parentReplace } = setup({ currency: canton });
+      const { add, onComplete } = flowProps();
+
+      let result: Awaited<ReturnType<typeof add>>;
+      await act(async () => {
+        result = await add([{ descriptor: fromLegacyAccount(synced) }] as never);
+      });
+      act(() => onComplete([{ descriptor: fromLegacyAccount(synced) }] as never));
+
+      expect(result!).toEqual({ added: 0 });
+      expect(parentReplace).toHaveBeenCalledTimes(1);
+      expect(parentReplace).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+        screen: ScreenName.CantonOnboardAccount,
+        params: {
+          accountsToAdd: [synced],
+          currency: canton,
+          addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+        },
+      });
+    });
+
+    it("rejects the add instead of opening the onboarding once the screen was removed", async () => {
+      const synced = cantonAccount(false);
+      jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
+      const { unmount, parentReplace } = setup({ currency: canton });
+      const { add } = flowProps();
+
+      unmount();
+
+      await expect(add([{ descriptor: fromLegacyAccount(synced) }] as never)).rejects.toThrow(
+        "closed before the onboarding handoff",
+      );
+      expect(parentReplace).not.toHaveBeenCalled();
+    });
+
+    it("adds the accounts directly when they are already onboarded", async () => {
+      const synced = cantonAccount(true);
+      jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
+      const { parentReplace } = setup({ currency: canton });
+      const descriptor = fromLegacyAccount(synced);
+      const { add, onComplete } = flowProps();
+
+      await act(async () => {
+        await add([{ descriptor }] as never);
+      });
+      act(() => onComplete([{ descriptor }] as never));
+
+      expect(parentReplace).not.toHaveBeenCalledWith(
+        NavigatorName.AddAccounts,
+        expect.objectContaining({ screen: ScreenName.CantonOnboardAccount }),
+      );
+      expect(parentReplace).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+        screen: ScreenName.AddAccountsSuccess,
+        params: expect.anything(),
+      });
+    });
   });
 
   describe("in read-only mode", () => {

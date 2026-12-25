@@ -10,7 +10,7 @@ import {
   WalletAPICustomHandlers,
   AccountIdFormatsResponse,
 } from "@ledgerhq/live-common/wallet-api/types";
-import { AccountLike } from "@ledgerhq/types-live";
+import { AccountLike, WalletApiAccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NavigationProp, ParamListBase } from "@react-navigation/native";
 import { useMemo, useState, useRef, useEffect, useCallback } from "react";
@@ -140,7 +140,7 @@ export function useCustomExchangeHandlers({
   });
 
   const getAccount = useCallback(
-    async (accountId: string): Promise<AccountLike | null> => {
+    async (accountId: AnyAccountId): Promise<AccountLike | null> => {
       const foundAccount = accounts.find(acc => acc.id === accountId);
 
       if (foundAccount) {
@@ -230,7 +230,9 @@ export function useCustomExchangeHandlers({
           returnToPreviousScreenOnClose,
         });
       },
-      "custom.getFunds": (request: { params?: { accountId?: string; currencyId?: string } }) => {
+      "custom.getFunds": (request: {
+        params?: { accountId?: WalletApiAccountId; currencyId?: string };
+      }) => {
         const accountId = request.params?.accountId;
 
         return new Promise<void>((resolve, reject) => {
@@ -268,7 +270,12 @@ export function useCustomExchangeHandlers({
         });
       },
       "custom.navigate": async (request: {
-        params?: { action?: string; currencyId?: string; accountId?: string; source?: string };
+        params?: {
+          action?: string;
+          currencyId?: string;
+          accountId?: WalletApiAccountId;
+          source?: string;
+        };
       }) => {
         const { action } = request.params || {};
 

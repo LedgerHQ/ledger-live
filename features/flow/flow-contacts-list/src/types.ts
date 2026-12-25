@@ -1,4 +1,5 @@
 import type { ContactId } from "@domain/entity-contact";
+import type { ContactAvatarProps } from "@features/platform-contacts";
 
 export type ContactsListItem = Readonly<{
   contactId: ContactId;
@@ -7,6 +8,7 @@ export type ContactsListItem = Readonly<{
   isMe: boolean;
   initial: string;
   addressCount: number;
+  avatarUrl: ContactAvatarProps["meAvatarUrl"];
 }>;
 
 export type ContactsListSection = Readonly<{

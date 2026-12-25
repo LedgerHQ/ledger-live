@@ -98,7 +98,7 @@ The version is what matters, not how Node or pnpm were installed. If versions dr
 - applesimutils: `brew tap wix/brew && brew install applesimutils`
 - Java: `brew install openjdk@<version>` (use the version from `build.gradle`)
 - Docker: Install Docker Desktop from https://www.docker.com/products/docker-desktop/
-- Mise: `curl https://mise.run | sh` then `mise install` from repo root
+- Mise: ask the user to install it ([mise docs](https://mise.jdx.dev/getting-started.html)), then run `mise install` from repo root
 - Android SDK / `ANDROID_HOME`: Add to `~/.zshrc`:
   ```
   export JAVA_HOME=$(/usr/libexec/java_home)

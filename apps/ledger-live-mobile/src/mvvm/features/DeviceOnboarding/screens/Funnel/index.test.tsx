@@ -1,13 +1,19 @@
 import React from "react";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import { act, render, screen } from "@tests/test-renderer";
+import { act, render, screen, within } from "@tests/test-renderer";
 import { i18n } from "~/context/Locale";
 import type { DeviceOnboardingSession } from "LLM/features/DeviceOnboarding/hooks/useDeviceOnboarding";
 import {
   type DeviceOnboardingHost,
   useDeviceOnboardingSession,
 } from "LLM/features/DeviceOnboarding/hooks/DeviceOnboardingProvider";
-import { checksTestIds, funnelTestIds } from "@features/flow-device-onboarding/testing";
+import {
+  checksTestIds,
+  funnelTestIds,
+  quitConfirmationTestIds,
+  reconnectSheetTestIds,
+  stageTitleTestId,
+} from "@features/flow-device-onboarding/testing";
 import { powerOnAfterUpdateDelayMs } from "LLM/features/DeviceOnboarding/utils/deviceOff";
 import { DeviceOnboardingFunnel } from "./index";
 
@@ -106,6 +112,21 @@ function renderWaiting() {
   return { ...render(<DeviceOnboardingFunnel />), abortFirmwareReconnect };
 }
 
+const continueSheet = "device-onboarding-continue-on-device";
+
+function reconnectBusyDevice() {
+  useSession.mockReturnValue(session("awaitingSession"));
+  const view = render(<DeviceOnboardingFunnel />);
+  useSession.mockReturnValue(session("readingState"));
+  view.rerender(<DeviceOnboardingFunnel />);
+  const background = screen.getByTestId(checksTestIds.screen);
+
+  const send = jest.fn(() => true);
+  useSession.mockReturnValue({ ...session("deviceBusy"), send });
+  view.rerender(<DeviceOnboardingFunnel />);
+  return { ...view, send, background };
+}
+
 const unlockTitle = i18n.t("deviceIntentExecutor.genericStates.unlockDevice.title", {
   productName: "Ledger Stax",
 });
@@ -131,6 +152,52 @@ describe("DeviceOnboardingFunnel", () => {
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-header-close`)).toBeNull();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-dismiss`)).toBeNull();
     expect(screen.queryByTestId(`${funnelTestIds.unlockSheet}-backdrop`)).toBeNull();
+  });
+
+  describe("when the device reconnects with a pending request", () => {
+    it("should keep the same screen mounted while waiting for the device and resuming checks", () => {
+      const { rerender, background } = reconnectBusyDevice();
+      const prompt = screen.getByTestId(continueSheet);
+      expect(prompt).toHaveProp("accessibilityState", { expanded: true });
+      expect(within(prompt).getByText("Continue on your Ledger Stax")).toBeVisible();
+      expect(screen.getByTestId(checksTestIds.allowSheet)).toHaveProp("accessibilityState", {
+        expanded: false,
+      });
+      expect(screen.queryByTestId(funnelTestIds.unlockSheet)).toBeNull();
+      expect(screen.getByTestId(checksTestIds.screen)).toBe(background);
+
+      useSession.mockReturnValue(session("awaitingStart"));
+      rerender(<DeviceOnboardingFunnel />);
+      expect(screen.queryByTestId(continueSheet)).toBeNull();
+      expect(screen.getByTestId(checksTestIds.screen)).toBe(background);
+      expect(screen.getByTestId(checksTestIds.allowSheet)).toHaveProp("accessibilityState", {
+        expanded: false,
+      });
+      expect(screen.getByText(checksDescription)).toBeVisible();
+    });
+
+    it("should replace the busy prompt with the PIN prompt if the device locks before the first read", () => {
+      const { rerender, background } = reconnectBusyDevice();
+      useSession.mockReturnValue(session("deviceLocked"));
+      rerender(<DeviceOnboardingFunnel />);
+
+      expect(screen.queryByTestId(continueSheet)).toBeNull();
+      expect(screen.getByText(unlockTitle)).toBeVisible();
+      expect(screen.getByTestId(checksTestIds.screen)).toBe(background);
+
+      useSession.mockReturnValue(session("readingState"));
+      rerender(<DeviceOnboardingFunnel />);
+      expect(screen.queryByTestId(funnelTestIds.unlockSheet)).toBeNull();
+      expect(screen.queryByTestId(continueSheet)).toBeNull();
+      expect(screen.getByTestId(checksTestIds.screen)).toBe(background);
+    });
+
+    it("should quit onboarding when the user closes the prompt", async () => {
+      const { user, send } = reconnectBusyDevice();
+      await user.press(screen.getByTestId(`${continueSheet}-header-close`));
+      expect(send).toHaveBeenCalledTimes(1);
+      expect(send).toHaveBeenCalledWith({ type: "QUIT" });
+    });
   });
 
   describe("when the updated device takes long to come back", () => {
@@ -195,6 +262,44 @@ describe("DeviceOnboardingFunnel", () => {
     await user.press(screen.getByTestId("device-onboarding-reconnect-failed-sheet-header-close"));
 
     expect(abortFirmwareReconnect).toHaveBeenCalledTimes(1);
+  });
+
+  it("should let the user retry after closing a failed reconnect during unseeded OS update recovery", async () => {
+    const reading = {
+      ...session("readingState"),
+      context: {
+        checksPaused: false,
+        onboardedOnEntry: false,
+        returningFromFirmwareUpdate: true,
+        currentSetupStep: null,
+      } as DeviceOnboardingSession["context"],
+    };
+    useSession.mockReturnValue(reading);
+    const { user, rerender } = render(<DeviceOnboardingFunnel />);
+
+    useSession.mockReturnValue({
+      ...reading,
+      state: "awaitingSession",
+      error: "Unable to reconnect to the device",
+    });
+    rerender(<DeviceOnboardingFunnel />);
+    expect(reading.connect).toHaveBeenCalledTimes(1);
+    await user.press(screen.getByTestId(`${reconnectSheetTestIds.failed}-header-close`));
+
+    expect(screen.getByTestId(quitConfirmationTestIds.sheet)).toHaveProp("accessibilityState", {
+      expanded: true,
+    });
+    expect(screen.getByText(/restart from Genuine & OS check/)).toBeVisible();
+    await user.press(screen.getByRole("button", { name: "Continue setup" }));
+
+    expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+    expect(screen.getByTestId(reconnectSheetTestIds.failed)).toHaveProp("accessibilityState", {
+      expanded: true,
+    });
+    await user.press(screen.getByTestId(reconnectSheetTestIds.retry));
+    expect(reading.connect).toHaveBeenCalledTimes(2);
+    expect(reading.connect).toHaveBeenLastCalledWith(reading.liveDevice?.deviceId);
+    expect(reading.send).not.toHaveBeenCalledWith({ type: "QUIT" });
   });
 
   describe("when the device switches off during checks", () => {

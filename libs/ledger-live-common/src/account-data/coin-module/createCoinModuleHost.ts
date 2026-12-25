@@ -1,3 +1,4 @@
+import type { Xpub } from "@ledgerhq/types-live";
 import { AccountDataNotServedError } from "@domain/api-account-data";
 import type {
   CoinModuleBalanceApi,
@@ -47,7 +48,7 @@ function receiveFromDescriptor(descriptor: AccountDescriptor): AccountReceive {
   );
 }
 
-// A currency with no configuration (MultiversX is configured as `multiversx`, not `elrond`) is left to the next source.
+// A currency with no configuration is left to the next source.
 function configurationOf(currencyId: string): Promise<CurrencyConfig> {
   try {
     return Promise.resolve(getCurrencyConfiguration(currencyId));
@@ -94,7 +95,7 @@ function pageSizeOf({ id, family }: CryptoCurrency): number | undefined {
 type AccountStatusCapability = {
   getAccountStatus(
     context: Context<CurrencyConfig>,
-    key: string,
+    key: Xpub,
     options?: { blacklistedTokenIds?: readonly string[] },
   ): Promise<CoinModuleAccountStatus>;
 };

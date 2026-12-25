@@ -15,8 +15,8 @@ import { TransactionStatus } from "@ledgerhq/wallet-api-exchange-module";
 
 /**
  * Whether the swap is not anchored to an operation yet and still waits for its payout tx hash
- * (perps withdraw). It stays out of the swap history meanwhile, so a screen only checking the shown
- * swaps would never poll its status.
+ * (perps withdraw). A finished one is not pending, so a screen only checking pending swaps would
+ * never poll its status.
  */
 export function isSwapAwaitingPayoutHash({ operationId, status }: SwapOperation): boolean {
   if (operationId) return false;
@@ -71,6 +71,7 @@ const maybeGetUpdatedSwapHistory = async (
           const relatedTransactionId = requiresOperationId
             ? operations?.find(op => op.id.includes(operationId))?.hash
             : undefined;
+          // @ts-expect-error FIXME LIVE-44805 string types harness
           pendingSwapIds.push({
             provider,
             swapId,

@@ -3,10 +3,11 @@
 // This allows different parts of the application to subscribe to these events and react accordingly,
 // such as updating UI components or triggering other actions based on the synchronization status of Aleo accounts.
 
+import type { AccountId } from "@ledgerhq/types-live";
 import { Subject } from "rxjs";
 
 export interface AleoPrivateSyncProgressEvent {
-  accountId: string;
+  accountId: AccountId;
   progress: number | null;
 }
 

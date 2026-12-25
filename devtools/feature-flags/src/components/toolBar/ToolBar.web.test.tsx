@@ -21,8 +21,7 @@ const makeProps = (overrides: PropsOverrides = {}): ToolBarInput => ({
   sort: {
     category: "name",
     direction: "asc",
-    cycleCategory: jest.fn(),
-    toggleDirection: jest.fn(),
+    setSort: jest.fn(),
     ...overrides.sort,
   },
   actions: {
@@ -78,14 +77,14 @@ describe("ToolBar", () => {
   });
 
   describe("sort", () => {
-    it("labels an ascending name sort as A→Z", () => {
+    it("labels an ascending name sort as Name (A→Z)", () => {
       render(<ToolBar {...makeProps({ sort: { category: "name", direction: "asc" } })} />);
-      expect(screen.getByRole("button", { name: "A→Z" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Name (A→Z)" })).toBeInTheDocument();
     });
 
-    it("labels a descending name sort as Z→A", () => {
+    it("labels a descending name sort as Name (Z→A)", () => {
       render(<ToolBar {...makeProps({ sort: { category: "name", direction: "desc" } })} />);
-      expect(screen.getByRole("button", { name: "Z→A" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Name (Z→A)" })).toBeInTheDocument();
     });
 
     it("labels the overridden sort", () => {
@@ -98,20 +97,32 @@ describe("ToolBar", () => {
       expect(screen.getByRole("button", { name: "Enabled first" })).toBeInTheDocument();
     });
 
-    it("cycles the sort category when the sort button is clicked", async () => {
-      const cycleCategory = jest.fn();
+    it("opens the sort menu with all sort options", async () => {
       const user = userEvent.setup();
-      render(<ToolBar {...makeProps({ sort: { cycleCategory } })} />);
-      await user.click(screen.getByRole("button", { name: "A→Z" }));
-      expect(cycleCategory).toHaveBeenCalledTimes(1);
+      render(<ToolBar {...makeProps()} />);
+      await user.click(screen.getByRole("button", { name: "Name (A→Z)" }));
+      expect(await screen.findByText("Sort by")).toBeInTheDocument();
+      expect(screen.getByRole("menuitemradio", { name: "Name (A→Z)" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      );
+      expect(screen.getByRole("menuitemradio", { name: "Name (Z→A)" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitemradio", { name: "Overridden first" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitemradio", { name: "Overridden last" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitemradio", { name: "Enabled first" })).toBeInTheDocument();
+      expect(screen.getByRole("menuitemradio", { name: "Disabled first" })).toBeInTheDocument();
     });
 
-    it("toggles the sort direction when the direction control is clicked", async () => {
-      const toggleDirection = jest.fn();
+    it("calls setSort and closes the menu when a sort option is selected", async () => {
+      const setSort = jest.fn();
       const user = userEvent.setup();
-      render(<ToolBar {...makeProps({ sort: { toggleDirection } })} />);
-      await user.click(screen.getByRole("button", { name: "Sort ascending" }));
-      expect(toggleDirection).toHaveBeenCalledTimes(1);
+      render(<ToolBar {...makeProps({ sort: { setSort } })} />);
+      await user.click(screen.getByRole("button", { name: "Name (A→Z)" }));
+      await user.click(await screen.findByRole("menuitemradio", { name: "Overridden last" }));
+      expect(setSort).toHaveBeenCalledWith("overridden", "desc");
+      expect(
+        screen.queryByRole("menuitemradio", { name: "Overridden last" }),
+      ).not.toBeInTheDocument();
     });
   });
 

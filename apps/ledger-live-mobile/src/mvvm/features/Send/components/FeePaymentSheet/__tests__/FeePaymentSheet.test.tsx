@@ -24,7 +24,6 @@ jest.mock("../../../context/SponsoredSendContext", () => {
   const { createContext, useContext } = jest.requireActual<typeof import("react")>("react");
   const MockSponsoredSendContext = createContext<unknown>(null);
   return {
-    STANDARD_FEE_OPTION_ID: "standard",
     MockSponsoredSendContext,
     useSponsoredSend: () => {
       const value = useContext(MockSponsoredSendContext);
@@ -47,26 +46,47 @@ const { MockSponsoredSendContext } = jest.requireMock<{
   MockSponsoredSendContext: React.Context<unknown>;
 }>("../../../context/SponsoredSendContext");
 
-const selectSponsored = jest.fn();
+const selectOption = jest.fn();
+const onClosed = jest.fn();
 const sheetRef = { current: { present: jest.fn(), dismiss: jest.fn() } };
 
+const USDT_FEE_ASSET = {
+  type: "trc20",
+  assetReference: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+  unit: { name: "Tether USD", code: "USDT", magnitude: 6 },
+};
 const sponsoredSend = {
   mainAccount: { currency: { ticker: "TRX" } },
   selectedFeeOptionId: "standard",
-  sponsoredFeeOptionId: "tronify",
   providerName: "Tronify",
-  selectSponsored,
-  selectStandard: jest.fn(),
-  sponsoredFeeAmounts: null,
-  feeCurrencyTicker: "USDT",
-  feeTokenAccount: { id: "usdt" },
-  sponsoredMaxAmount: new BigNumber(6_768_000),
+  offers: [
+    {
+      id: "tronify",
+      feeAsset: USDT_FEE_ASSET,
+      quote: {
+        feeAsset: USDT_FEE_ASSET,
+        value: 3_200_000n,
+        originalValue: 6_430_000n,
+        networkFees: { rentPayment: 0n, transfer: 0n },
+      },
+      quotedAt: Date.now(),
+      state: "live",
+      feeTokenAccount: {
+        id: "usdt",
+        type: "TokenAccount",
+        spendableBalance: new BigNumber(10_000_000),
+        pendingOperations: [],
+      },
+    },
+  ],
+  feeOptionAmounts: null,
+  selectOption,
 };
 
 function renderSheet() {
   render(
     <MockSponsoredSendContext.Provider value={sponsoredSend}>
-      <FeePaymentSheet sheetRef={sheetRef as never} />
+      <FeePaymentSheet sheetRef={sheetRef as never} onClosed={onClosed} />
     </MockSponsoredSendContext.Provider>,
   );
   // Mounted on its own, as the portal host does.
@@ -93,11 +113,11 @@ describe("FeePaymentSheet", () => {
 
     fireEvent.press(screen.getByTestId("send-fee-payment-confirm"));
 
-    expect(selectSponsored).toHaveBeenCalledTimes(1);
+    expect(selectOption).toHaveBeenCalledWith("tronify");
     expect(sheetRef.current.dismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("drops an unconfirmed pick when it closes", () => {
+  it("drops an unconfirmed pick, and tells its host, when it closes", () => {
     const { rerender } = renderSheet();
     fireEvent.press(screen.getByTestId("send-fee-payment-option-tronify"));
     rerender(<>{mockSheet.props?.children}</>);
@@ -107,6 +127,7 @@ describe("FeePaymentSheet", () => {
     rerender(<>{mockSheet.props?.children}</>);
 
     expect(screen.getByTestId("send-fee-payment-option-standard")).toBeSelected();
-    expect(selectSponsored).not.toHaveBeenCalled();
+    expect(selectOption).not.toHaveBeenCalled();
+    expect(onClosed).toHaveBeenCalledTimes(1);
   });
 });

@@ -4,6 +4,7 @@ import { render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { EarnV2Webview } from "../index";
 import { BASE_NAVIGATOR_ID, NavigatorName } from "~/const";
 import type { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
+import { getInitialURL } from "@ledgerhq/live-common/wallet-api/helpers";
 
 const mockNavigate = jest.fn();
 const mockSetOptions = jest.fn();
@@ -22,16 +23,20 @@ jest.mock("LLM/hooks/useNavigationBarHeights", () => ({
 }));
 
 let mockWebviewUrl: string | undefined;
+let mockWebviewInputs: Record<string, string | undefined> | undefined;
 
 jest.mock("../../EarnWebview", () => {
   const { View } = require("react-native");
   const ReactLib = require("react");
   return {
     EarnWebview: ({
+      inputs,
       onWebviewStateChange,
     }: {
+      inputs?: Record<string, string | undefined>;
       onWebviewStateChange?: (state: { url?: string }) => void;
     }) => {
+      mockWebviewInputs = inputs;
       ReactLib.useEffect(() => {
         onWebviewStateChange?.({ url: mockWebviewUrl });
       }, [onWebviewStateChange]);
@@ -72,6 +77,36 @@ describe("EarnV2Webview", () => {
     mockWebviewUrl = undefined;
     mockNavigate.mockClear();
     mockSetOptions.mockClear();
+  });
+
+  it("should open the goToURL with the final webview inputs", () => {
+    render(
+      <EarnV2Webview
+        manifest={STUB_MANIFEST}
+        appManifestNotFoundError={ERROR}
+        isLwm40Enabled
+        inputs={{ goToURL: "https://earn.test/?intent=deposit&uiVersion=v1", uiVersion: "v1" }}
+      />,
+      {
+        overrideInitialState: withFlagOverrides({
+          ptxEarnUi: { enabled: true, params: { value: "v2" } },
+        }),
+      },
+    );
+
+    const openedUrl = new URL(getInitialURL(mockWebviewInputs, STUB_MANIFEST));
+
+    expect(Object.fromEntries(openedUrl.searchParams)).toEqual({
+      intent: "deposit",
+      uiVersion: "v2",
+      lw40enabled: "true",
+      safeAreaTop: expect.any(String),
+      safeAreaBottom: expect.any(String),
+      safeAreaLeft: expect.any(String),
+      safeAreaRight: expect.any(String),
+      topNavigationHeightOffset: "0",
+      bottomNavigationHeightOffset: "0",
+    });
   });
 
   it("renders Wallet40Background when ptxEarnUi is v2", () => {

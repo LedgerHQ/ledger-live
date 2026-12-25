@@ -15,6 +15,7 @@ import {
   TransactionCommon,
   TransactionSource,
   TransactionStatusCommon,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import { getCoinFrameworkAccountBridge } from "./generic-coin-framework/accountBridge";
 import { getCoinFrameworkCurrencyBridge } from "./generic-coin-framework/currencyBridge";
@@ -49,12 +50,14 @@ import {
 // run the non-regression pass by enabling the key remotely, and it stays the kill switch once
 // the default is flipped (LIVE-36413).
 //
-// config_stacks_generic_bridge=false falls back to the legacy bridge for incident recovery
-// (LIVE-36417); takes effect after app restart or clearBridgeCache("stacks").
+// config_stacks_generic_bridge=false and config_algorand_generic_bridge=false fall back to the
+// legacy bridge for incident recovery (LIVE-36417, LIVE-35924); takes effect after app restart or
+// clearBridgeCache(family).
 //
-// config_filecoin_generic_bridge is read only once filecoin is in genericCoinFrameworkFamilies.json;
-// until then the family list alone decides the route.
+// config_filecoin_generic_bridge is read only once its family is in
+// genericCoinFrameworkFamilies.json; until then the family list alone decides the route.
 const genericBridgeConfigKeys: Record<string, string> = {
+  algorand: "config_algorand_generic_bridge",
   filecoin: "config_filecoin_generic_bridge",
   near: "config_near_generic_bridge",
   stacks: "config_stacks_generic_bridge",
@@ -161,7 +164,7 @@ function getCachedBridgePromise(family: string): Promise<ResolvedAccountBridge<a
 
 export function getAccountBridgeByFamily(
   family: string,
-  accountId?: string,
+  accountId?: AnyAccountId,
 ): Promise<ResolvedAccountBridge<any>> {
   if (accountId) {
     const { type } = decodeAccountId(accountId);

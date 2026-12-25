@@ -6,7 +6,7 @@ import type { CoinFrameworkSigner } from "../../bridge/generic-coin-framework/ty
 import { CreateSigner, executeWithSigner } from "../../bridge/setup";
 import { getSolanaSignerInstance } from "./setup";
 import bs58 from "bs58";
-import { VersionedTransaction } from "@solana/web3.js";
+import { decodeTransaction } from "@ledgerhq/coin-solana/network/chain/transaction";
 
 /**
  * The framework passes `getAddress` an options object, `hw-app-solana` a boolean `display`, and
@@ -15,7 +15,7 @@ import { VersionedTransaction } from "@solana/web3.js";
 export type SolanaSigner = {
   getAddress: (
     path: string,
-    verify?: boolean | { verify?: boolean; derivationMode?: string },
+    verify?: boolean | { verify?: boolean },
   ) => Promise<{ address: Buffer; publicKey: string }>;
   signTransaction: (path: string, txBase64: string, resolution?: Resolution) => Promise<string>;
 };
@@ -30,10 +30,10 @@ export const createSigner: CreateSigner<SolanaSigner> = (transport: Transport) =
     },
     signTransaction: async (path: string, txBase64: string, resolution?: Resolution) => {
       // The crafted payload carries the signature vector too; the device signs the message alone.
-      const { message } = VersionedTransaction.deserialize(Buffer.from(txBase64, "base64"));
+      const { messageBytes } = decodeTransaction(Buffer.from(txBase64, "base64"));
       const { signature } = await signer.signTransaction(
         path,
-        Buffer.from(message.serialize()),
+        Buffer.from(messageBytes),
         resolution,
       );
       return signature.toString("hex");

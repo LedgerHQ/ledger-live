@@ -1,5 +1,11 @@
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  Operation,
+  AnyAccountId,
+  OperationId,
+} from "@ledgerhq/types-live";
 import { flattenAccounts, getAccountCurrency } from "../account/index";
 
 export type FundsReceivedTrackingProperties = {
@@ -34,11 +40,13 @@ function hasSynced(account: Account): boolean {
   return account.lastSyncDate.getTime() > 0;
 }
 
-export function buildReceiveOperationsSnapshot(accounts: Account[]): Map<string, Set<string>> {
-  const snapshot = new Map<string, Set<string>>();
+export function buildReceiveOperationsSnapshot(
+  accounts: Account[],
+): Map<AnyAccountId, Set<OperationId>> {
+  const snapshot = new Map<AnyAccountId, Set<OperationId>>();
 
   for (const accountLike of flattenAccounts(accounts.filter(hasSynced))) {
-    const operationIds = new Set<string>();
+    const operationIds = new Set<OperationId>();
 
     for (const operation of accountLike.operations) {
       if (isReceiveOperation(operation)) {
@@ -54,7 +62,7 @@ export function buildReceiveOperationsSnapshot(accounts: Account[]): Map<string,
 
 export function findNewlyReceivedOperations(
   accounts: Account[],
-  previousSnapshot: Map<string, Set<string>> | null,
+  previousSnapshot: Map<AnyAccountId, Set<OperationId>> | null,
 ): NewlyReceivedOperation[] {
   if (!previousSnapshot) {
     return [];

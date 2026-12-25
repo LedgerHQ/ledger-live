@@ -1,4 +1,4 @@
-import { getPreviousTrackingPage, track, trackPage } from "@shared/analytics";
+import { getPreviousTrackingPage, overrideExtraProps, track, trackPage } from "@shared/analytics";
 import { SeedPath, type DeviceOnboardingContext } from "@features/platform-device-onboarding";
 
 export type TrackingProps = Readonly<Record<string, string | number>>;
@@ -20,6 +20,8 @@ export const onboardingPages = {
   ledgerSync: "Ledger Sync",
   ledgerSyncRefused: "Ledger Sync Refused",
   ledgerSyncSuccess: "Ledger Sync Success",
+  skipLedgerSyncConfirmation: "Drawer : Skip Ledger sync confirmation",
+  pauseSetupConfirmation: "Drawer : Pause setup confirmation",
   introKaraoke: "Unseeded - Karaoke intro",
   deviceName: "Device Name",
   pinSetup: "Pin setup",
@@ -55,6 +57,8 @@ export const onboardingButtons = {
   learnMore: "Learn more",
   enableSync: "Enable sync",
   yesSkip: "Yes, skip",
+  leaveWithoutSaving: "Leave without saving",
+  continueSetup: "Continue setup",
   close: "close",
   startSetup: "Start my setup",
   protectWithRecover: "Protect my wallet",
@@ -82,6 +86,9 @@ export type DeviceVersions = Readonly<{
   firmwareVersion?: string | null;
 }>;
 
+/** Set by a host whose global `platform` is not the plan's: it wins over the app's extras. */
+export type FunnelPlatform = Readonly<{ platform?: string }>;
+
 export function deviceVersionProps({
   firmwareVersionOnEntry,
   firmwareVersion,
@@ -97,9 +104,10 @@ export function deviceVersionProps({
 
 export function seededProps(
   deviceModelId: DeviceModelId,
-  versions: DeviceVersions = {},
+  versions: DeviceVersions & FunnelPlatform = {},
 ): FunnelProps {
   return {
+    ...(versions.platform ? overrideExtraProps({ platform: versions.platform }, ["platform"]) : {}),
     sourceFlow: "onboarding",
     "onboarding type": "seeded device",
     seedConfiguration: "already_seeded",
@@ -112,10 +120,11 @@ export function seededProps(
 export function unseededProps(
   deviceModelId: DeviceModelId,
   seedPath: SeedPath | null,
-  versions: DeviceVersions = {},
+  versions: DeviceVersions & FunnelPlatform = {},
 ): FunnelProps {
   const seedConfiguration = toSeedConfiguration(seedPath);
   return {
+    ...(versions.platform ? overrideExtraProps({ platform: versions.platform }, ["platform"]) : {}),
     sourceFlow: "onboarding",
     "onboarding type": "unseeded device",
     ...(seedConfiguration ? { seedConfiguration } : {}),

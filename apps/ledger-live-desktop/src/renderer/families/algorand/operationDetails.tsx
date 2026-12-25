@@ -1,6 +1,7 @@
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import { AlgorandAccount, AlgorandOperation } from "@ledgerhq/live-common/families/algorand/types";
+import { formatMemo } from "@ledgerhq/live-common/families/algorand/ui";
 import BigNumber from "bignumber.js";
 import React from "react";
 import { Trans } from "react-i18next";
@@ -60,7 +61,9 @@ const OperationDetailsExtra = ({
 }: OperationDetailsExtraProps<AlgorandAccount, AlgorandOperation>) => {
   const unit = useAccountUnit(account);
   const currency = getAccountCurrency(account);
-  const { rewards, memo, assetId } = operation.extra;
+  const { rewards, assetId } = operation.extra;
+  const memo = formatMemo(operation);
+
   return (
     <>
       {rewards && rewards instanceof BigNumber && rewards.gt(0) && (

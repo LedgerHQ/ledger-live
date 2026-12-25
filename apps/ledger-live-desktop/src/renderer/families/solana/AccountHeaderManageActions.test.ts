@@ -13,8 +13,10 @@ jest.mock("@ledgerhq/live-common/bridge/useAccountBridge", () => ({
   useAccountBridge: () => ({ isAccountEmpty: () => false }),
 }));
 
+let mockEarnEntry: jest.Mock | undefined;
+
 jest.mock("./useSolanaEarnEntry", () => ({
-  useSolanaEarnEntry: () => mockStartEarning,
+  useSolanaEarnEntry: () => mockEarnEntry,
 }));
 
 const useManageActions = AccountHeaderManageActions;
@@ -29,26 +31,23 @@ function fundedAccount() {
   return account;
 }
 
-describe("solana AccountHeaderManageActions with the Earn entry on", () => {
-  beforeEach(() => jest.clearAllMocks());
+const nativeModalOpened = (store: ReturnType<typeof renderHook>["store"]) => {
+  const { modals } = store.getState();
+  return Boolean(
+    modals.MODAL_SOLANA_REWARDS_INFO?.isOpened || modals.MODAL_SOLANA_DELEGATE?.isOpened,
+  );
+};
 
-  it("sends the Stake button of the account page to Earn", () => {
-    const account = fundedAccount();
-    const { result } = renderHook(() =>
-      useManageActions({ account, parentAccount: null, fromAccountPage: true }),
-    );
-
-    act(() => result.current?.[0].onClick());
-
-    expect(mockStartEarning).toHaveBeenCalledTimes(1);
+describe("solana AccountHeaderManageActions", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockEarnEntry = mockStartEarning;
   });
 
-  // The stake modal serves the deep link of an account and the redirect of Earn: both are
-  // handoffs to the native staking, which Earn would only send back to itself.
   it.each([
-    ["without a source", undefined],
-    ["from the Earn dashboard", "Earn Dashboard"],
-  ])("keeps the native staking for the stake modal %s", (_, source) => {
+    ["the account page or a modal", undefined],
+    ["the stake modal of the Earn dashboard", "Earn Dashboard"],
+  ])("sends the Stake action of %s to Earn while the Earn entry is on", (_, source) => {
     const account = fundedAccount();
     const { result, store } = renderHook(() =>
       useManageActions({ account, parentAccount: null, source }),
@@ -56,10 +55,18 @@ describe("solana AccountHeaderManageActions with the Earn entry on", () => {
 
     act(() => result.current?.[0].onClick());
 
+    expect(mockStartEarning).toHaveBeenCalledTimes(1);
+    expect(nativeModalOpened(store)).toBe(false);
+  });
+
+  it("opens the native staking modal while the Earn entry is off", () => {
+    mockEarnEntry = undefined;
+    const account = fundedAccount();
+    const { result, store } = renderHook(() => useManageActions({ account, parentAccount: null }));
+
+    act(() => result.current?.[0].onClick());
+
     expect(mockStartEarning).not.toHaveBeenCalled();
-    const { modals } = store.getState();
-    expect(
-      modals.MODAL_SOLANA_REWARDS_INFO?.isOpened || modals.MODAL_SOLANA_DELEGATE?.isOpened,
-    ).toBe(true);
+    expect(nativeModalOpened(store)).toBe(true);
   });
 });

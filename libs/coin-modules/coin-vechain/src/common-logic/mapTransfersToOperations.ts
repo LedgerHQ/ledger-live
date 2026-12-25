@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import { Operation } from "@ledgerhq/types-live";
+import { Operation, AnyAccountId } from "@ledgerhq/types-live";
 import { EventLog, TransferLog } from "../types";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { getFees } from "../network/getFees";
@@ -12,7 +12,7 @@ export type ReadFees = (transactionId: string) => Promise<BigNumber>;
 export const mapVetTransfersToOperations = async (
   config: VechainCurrencyConfig,
   txs: TransferLog[],
-  accountId: string,
+  accountId: AnyAccountId,
   addr: string,
   readFees: ReadFees = id => getFees(config, id),
 ): Promise<Operation[]> => {
@@ -44,7 +44,7 @@ export const mapVetTransfersToOperations = async (
 export const mapTokenTransfersToOperations = async (
   config: VechainCurrencyConfig,
   events: EventLog[],
-  accountId: string,
+  accountId: AnyAccountId,
   addr: string,
   readFees: ReadFees = id => getFees(config, id),
 ): Promise<Operation[]> => {

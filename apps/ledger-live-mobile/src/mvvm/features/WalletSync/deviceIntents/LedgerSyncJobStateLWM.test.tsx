@@ -1,18 +1,18 @@
 import React from "react";
 import { render, screen } from "@tests/test-renderer";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
-import type { LedgerSyncJobState } from "@features/platform-intent-wallet-sync";
+import type { KeyRingJobState } from "@features/platform-key-ring";
 import { LedgerSyncJobStateLWM } from "./LedgerSyncJobStateLWM";
 
 const TEST_ID = "wallet-sync-intent";
 
-const AWAITING_CONFIRMATION: LedgerSyncJobState = {
+const AWAITING_CONFIRMATION: KeyRingJobState = {
   type: "awaiting-device-confirmation",
   deviceModelId: DeviceModelId.STAX,
   deviceName: "Lily's Ledger",
 };
 
-function renderJobState(jobState: LedgerSyncJobState | undefined) {
+function renderJobState(jobState: KeyRingJobState | undefined) {
   const onClose = jest.fn();
   const rendered = render(
     <LedgerSyncJobStateLWM jobState={jobState} onClose={onClose} testID={TEST_ID} />,

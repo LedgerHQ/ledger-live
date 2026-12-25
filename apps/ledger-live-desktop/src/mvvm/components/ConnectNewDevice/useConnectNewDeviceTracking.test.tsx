@@ -55,10 +55,11 @@ const TrackingProvider = ({ children }: { children: React.ReactNode }) => (
 function renderTracking(
   initialState: ConnectNewDeviceUIState,
   checkIsNewDevice: (device: Device) => boolean = () => true,
+  handedOffRef: { current: boolean } = { current: false },
 ) {
   let uiState = initialState;
   const { rerender, unmount } = renderHook(
-    () => useConnectNewDeviceTracking(uiState, checkIsNewDevice),
+    () => useConnectNewDeviceTracking(uiState, checkIsNewDevice, handedOffRef),
     { wrapper: TrackingProvider },
   );
 
@@ -188,6 +189,19 @@ describe("useConnectNewDeviceTracking", () => {
       expect(outcomes()).toEqual([aborted]);
     },
   );
+
+  it("GIVEN the connection was handed to the caller before Connected showed, WHEN the flow unmounts, THEN it should send no outcome", () => {
+    // GIVEN
+    const handedOffRef = { current: false };
+    const { unmount } = renderTracking(discovering, undefined, handedOffRef);
+    handedOffRef.current = true;
+
+    // WHEN
+    unmount();
+
+    // THEN
+    expect(outcomes()).toEqual([]);
+  });
 
   it("GIVEN the device connected, WHEN the flow unmounts, THEN it should send no outcome", () => {
     // GIVEN

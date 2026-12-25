@@ -1,4 +1,4 @@
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/aleo/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { ParamListBase, RouteProp } from "@react-navigation/native";
@@ -6,21 +6,21 @@ import { ScreenName } from "~/const";
 
 export type AleoClaimUnbondFlowParamList = {
   [ScreenName.AleoClaimUnbondAmount]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.AleoClaimUnbondSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.AleoClaimUnbondConnectDevice]: {
     device?: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -31,15 +31,15 @@ export type AleoClaimUnbondFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.AleoClaimUnbondValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     result: Operation;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.AleoClaimUnbondValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     error: Error;
   };
 };

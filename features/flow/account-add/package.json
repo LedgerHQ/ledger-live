@@ -28,6 +28,7 @@
     "@domain/entity-account-context": "workspace:*",
     "@domain/entity-account-descriptor": "workspace:*",
     "@domain/entity-account-existence": "workspace:*",
+    "@domain/entity-account-name": "workspace:*",
     "@domain/entity-currency-crypto": "workspace:*",
     "@domain/entity-derivation-mode": "workspace:*",
     "@features/platform-account-discovery": "workspace:*",
@@ -35,6 +36,7 @@
     "@features/platform-device-intent-session": "workspace:*",
     "@features/platform-intent-complete-accounts": "workspace:*",
     "@features/platform-intent-scan-accounts": "workspace:*",
+    "@ledgerhq/crypto-icons": "catalog:",
     "@ledgerhq/lumen-ui-react": "catalog:",
     "@ledgerhq/lumen-ui-rnative": "catalog:",
     "@reduxjs/toolkit": "catalog:",
@@ -62,9 +64,9 @@
     "@swc/jest": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
+    "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",
@@ -73,6 +75,7 @@
     "react-dom": "catalog:",
     "react-native": "catalog:",
     "react-redux": "catalog:",
+    "react-test-renderer": "catalog:",
     "typescript": "catalog:"
   }
 }

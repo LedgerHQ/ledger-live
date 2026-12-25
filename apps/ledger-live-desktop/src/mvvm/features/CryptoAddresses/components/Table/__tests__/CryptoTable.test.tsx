@@ -81,7 +81,7 @@ describe("CryptoTable", () => {
       />,
       {
         initialState: createWalletState(
-          new Map([
+          new Map<string, string>([
             [accountHighBalance.id, "High balance row"],
             [accountLowBalance.id, "Low balance row"],
           ]),
@@ -111,7 +111,7 @@ describe("CryptoTable", () => {
         onRowClick={mockOnRowClick}
       />,
       {
-        initialState: createWalletState(new Map([[ETH_ACCOUNT.id, accountLabel]])),
+        initialState: createWalletState(new Map<string, string>([[ETH_ACCOUNT.id, accountLabel]])),
       },
     );
 
@@ -148,7 +148,7 @@ describe("CryptoTable", () => {
       />,
       {
         initialState: createWalletState(
-          new Map([
+          new Map<string, string>([
             [parentAccount.id, "Parent"],
             [tokenAccount.id, "USDT on Eth"],
           ]),
@@ -202,7 +202,7 @@ describe("CryptoTable", () => {
       const { user } = renderWithAccountDetail(
         [ETH_ACCOUNT, ETH_ACCOUNT_2],
         { enabled: true },
-        new Map([
+        new Map<string, string>([
           [ETH_ACCOUNT.id, "Main"],
           [ETH_ACCOUNT_2.id, "Secondary"],
         ]),
@@ -222,7 +222,7 @@ describe("CryptoTable", () => {
       const { user } = renderWithAccountDetail(
         [ETH_ACCOUNT],
         { enabled: true },
-        new Map([[ETH_ACCOUNT.id, "Main"]]),
+        new Map<string, string>([[ETH_ACCOUNT.id, "Main"]]),
       );
 
       await user.click(screen.getByRole("button", { name: "Account settings" }));
@@ -239,7 +239,7 @@ describe("CryptoTable", () => {
       const { store, user } = renderWithAccountDetail(
         [XRP_ACCOUNT_WITH_TOKEN],
         { enabled: true },
-        new Map([[XRP_ACCOUNT_WITH_TOKEN.id, "XRP 1"]]),
+        new Map<string, string>([[XRP_ACCOUNT_WITH_TOKEN.id, "XRP 1"]]),
       );
 
       await user.click(screen.getByRole("button", { name: "Account settings" }));
@@ -259,7 +259,7 @@ describe("CryptoTable", () => {
       renderWithAccountDetail(
         [ETH_ACCOUNT],
         { enabled: true, params: { excludedCurrencyIds: ["ethereum"] } },
-        new Map([[ETH_ACCOUNT.id, "Main"]]),
+        new Map<string, string>([[ETH_ACCOUNT.id, "Main"]]),
       );
 
       expect(screen.getByRole("button", { name: "Edit name" })).toBeVisible();
@@ -274,7 +274,7 @@ describe("CryptoTable", () => {
       renderWithAccountDetail(
         [tokenAccount],
         { enabled: true },
-        new Map([
+        new Map<string, string>([
           [ETH_ACCOUNT_WITH_USDC.id, "Parent"],
           [tokenAccount.id, "USDC on Eth"],
         ]),
@@ -288,7 +288,7 @@ describe("CryptoTable", () => {
       renderWithAccountDetail(
         [ETH_ACCOUNT],
         { enabled: false },
-        new Map([[ETH_ACCOUNT.id, "Main"]]),
+        new Map<string, string>([[ETH_ACCOUNT.id, "Main"]]),
       );
 
       expect(screen.getByRole("button", { name: "Edit name" })).toBeVisible();
@@ -309,7 +309,7 @@ describe("CryptoTable", () => {
         />,
         {
           initialState: createWalletState(
-            new Map([
+            new Map<string, string>([
               [ETH_ACCOUNT.id, "Main"],
               [ETH_ACCOUNT_2.id, "Secondary"],
             ]),

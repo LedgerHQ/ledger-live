@@ -2,7 +2,7 @@ import { getAccountBridge, getCurrencyBridge } from "@ledgerhq/live-common/bridg
 import { addAccountsAction } from "@ledgerhq/live-common/account/addAccounts";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AccountId } from "@ledgerhq/types-live";
 import { toErrorAttributes } from "@shared/observability-operations";
 import { useOperation } from "@shared/observability-operations-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -79,7 +79,7 @@ export function useScanAccounts({
   const [scanning, setScanning] = useState(true);
 
   const [showAllCreatedAccounts, setShowAllCreatedAccounts] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<AccountId[]>([]);
 
   const [hasImportedAccounts, setHasImportedAccounts] = useState(false);
   const scanSubscriptionRef = useRef<Subscription | null>(null);
@@ -90,7 +90,7 @@ export function useScanAccounts({
   // Emptiness is resolved per discovered account in the scan pipeline (getAccountBridge
   // is not safe to call synchronously); the predicate passed to computeSelectedIdsFromScan
   // reads from this ref.
-  const emptyByIdRef = useRef<Map<string, boolean>>(new Map());
+  const emptyByIdRef = useRef<Map<AccountId, boolean>>(new Map());
   const isAccountEmpty = useCallback(
     (account: Account) => emptyByIdRef.current.get(account.id) ?? false,
     [],
@@ -147,7 +147,7 @@ export function useScanAccounts({
   useEffect(() => {
     let cancelled = false;
     emptyByIdRef.current = new Map();
-    const discoveredAccountIds = new Set<string>();
+    const discoveredAccountIds = new Set<AccountId>();
     addAccountOperation.annotate({ step: "preparing", accounts_scanned: 0 });
     (async () => {
       const bridge = await getCurrencyBridge(currency);
@@ -333,7 +333,7 @@ export function useScanAccounts({
 
   const toggleShowAllCreatedAccounts = useCallback(() => setShowAllCreatedAccounts(p => !p), []);
 
-  const handleToggle = useCallback((accountId: string) => {
+  const handleToggle = useCallback((accountId: AccountId) => {
     setSelectedIds(prev =>
       prev.includes(accountId) ? prev.filter(id => id !== accountId) : [...prev, accountId],
     );

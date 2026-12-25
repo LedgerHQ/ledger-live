@@ -120,6 +120,12 @@ export const device = {
 export function doneWithSeed(seedPath: string): DeviceOnboardingSession {
   return session({
     state: "done",
+    device: {
+      sessionId: "s1",
+      name: device.deviceName,
+      modelId: device.modelId,
+      wired: device.wired,
+    },
     context: {
       onboardedOnEntry: false,
       checksPaused: false,

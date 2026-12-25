@@ -3,6 +3,7 @@ import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAs
 import type { AccountLike, Operation, SwapOperation } from "@ledgerhq/types-live";
 import { TransactionStatus } from "@ledgerhq/wallet-api-exchange-module";
 import { accountWithMandatoryTokens, getAccountCurrency } from "../../account";
+import { getSavedTokenId } from "./getSavedTokenId";
 import type { MappedSwapOperation, SwapHistorySection } from "./types";
 
 // Sum the atomic value credited to an account by the given transaction: direct
@@ -48,26 +49,28 @@ const getSwapOperationMap =
       toAmount,
       finalAmount,
       status,
-      tokenId,
       fromAccountId,
       feesAmount,
       payoutFeesAmount,
+      createdAt,
     } = swapOperation;
-    // Not anchored to an operation yet (a withdraw before its payout tx is known).
-    if (!operationId) return null;
+    const tokenId = getSavedTokenId(swapOperation);
+    // A withdraw is dated by its submit until its payout is synced, or without one (refunded).
+    const isDatedBySubmit = Boolean(fromAccountId) && createdAt !== undefined;
+    if (!operationId && !isDatedBySubmit) return null;
     // The source account, when it has no operation of its own to hold the entry.
     const fromAccount = fromAccountId ? accounts.find(a => a.id === fromAccountId) : account;
     if (!fromAccount) return null;
     // Find operation by matching its hash which is embedded in the operationId
-    const operation = account.operations.find(
-      o => operationId.includes(o.hash) || o.id === operationId,
-    );
+    const isAnchoringOperation = (o: Operation) =>
+      Boolean(operationId) && (operationId.includes(o.hash) || o.id === operationId);
+    const operation = account.operations.find(isAnchoringOperation);
     const optimisticOperation = !operation
-      ? account.pendingOperations.find(o => operationId.includes(o.hash) || o.id === operationId)
-      : null;
-    const op = operation || optimisticOperation;
+      ? account.pendingOperations.find(isAnchoringOperation)
+      : undefined;
+    const op = operation ?? optimisticOperation;
 
-    if (op) {
+    if (op || isDatedBySubmit) {
       let toAccount = accounts.find(a => a.id === receiverAccountId);
       let toParentAccount;
       let toExists = !optimisticOperation;
@@ -75,10 +78,10 @@ const getSwapOperationMap =
       if (toAccount?.type === "Account" && fromAccount.type === "TokenAccount") {
         toExists = true;
       }
-      if (toAccount && tokenId) {
+      if (toAccount?.type === "Account" && tokenId) {
         const token = await getCryptoAssetsStore().findTokenById(tokenId);
 
-        if (token && toAccount.type === "Account") {
+        if (token) {
           toParentAccount = toAccount;
           // Enhance the account with the given token in case we don't have funds yet.
           const tokenAccount = (
@@ -123,7 +126,7 @@ const getSwapOperationMap =
         const magnitudeAwareFinalAmount =
           persistedFinalAmount ??
           (isDexSwap && status === TransactionStatus.Finished
-            ? getDexReceivedAmount(toAccount, op.hash)
+            ? getDexReceivedAmount(toAccount, op?.hash)
             : undefined);
 
         return {
@@ -134,7 +137,8 @@ const getSwapOperationMap =
           toParentAccount,
           fromAccount,
           fromParentAccount: fromParentAccount?.type === "Account" ? fromParentAccount : undefined,
-          operation: op,
+          ...(op && { operation: op }),
+          date: op?.date ?? new Date(createdAt ?? 0),
           fromAmount,
           toAmount,
           finalAmount: magnitudeAwareFinalAmount,
@@ -170,21 +174,21 @@ const getCompleteSwapHistory = async (accounts: AccountLike[]): Promise<SwapHist
     }
   }
 
-  swaps.sort((a, b) => b.operation.date.valueOf() - a.operation.date.valueOf());
+  swaps.sort((a, b) => b.date.valueOf() - a.date.valueOf());
   if (!swaps.length) return [];
   const sections: SwapHistorySection[] = [];
-  let day = startOfDay(swaps[0].operation.date);
+  let day = startOfDay(swaps[0].date);
   let data = [swaps[0]];
   let skip = true;
 
   for (const swap of swaps) {
-    if (startOfDay(swap.operation.date) < day) {
+    if (startOfDay(swap.date) < day) {
       sections.push({
         day,
         data,
       });
       // Move to a new section
-      day = startOfDay(swap.operation.date);
+      day = startOfDay(swap.date);
       data = [swap];
       continue;
     } else if (!skip && !data.find(d => d.swapId === swap.swapId)) {

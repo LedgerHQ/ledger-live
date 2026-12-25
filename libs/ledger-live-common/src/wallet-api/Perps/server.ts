@@ -8,7 +8,7 @@ import {
   type SignActionsOptions,
 } from "@ledgerhq/live-signer-hyperliquid";
 import type { DeviceModelId } from "@ledgerhq/devices";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, WalletApiAccountId } from "@ledgerhq/types-live";
 import { customWrapper } from "@ledgerhq/wallet-api-server";
 import { convertAction, type ActionWithNonce } from "./types";
 import { getAccountIdFromWalletAccountId, getWalletApiIdFromAccountId } from "../converters";
@@ -17,6 +17,14 @@ import {
   type PerpsMigrationParams,
   type PerpsMigrationResult,
 } from "./migration";
+import {
+  getMigrationErrorProperties,
+  MIGRATION_TRACKING_PROPERTIES,
+  type MigrationValidationErrorCode,
+  NO_ACCOUNT_AT_LEGACY_ADDRESS,
+} from "./migrationTracking";
+import type { PerpsTrack } from "./track";
+import { isUserRefusal } from "./isUserRefusal";
 import {
   createAccountNotFound,
   createNotImplementedByWallet,
@@ -40,7 +48,7 @@ type AppOption = {
 };
 
 export type PerpsDepositParams = {
-  receiverAccountId: string;
+  receiverAccountId: WalletApiAccountId;
 };
 
 export type PerpsDepositResult = {
@@ -122,7 +130,7 @@ export type PerpsUiHooks = {
 };
 
 export type PerpsSignParams = {
-  accountId: string;
+  accountId: WalletApiAccountId;
   metadataWithSignature: string;
   actions: ActionWithNonce[];
   options?: AppOption;
@@ -215,11 +223,16 @@ export const handlers = ({
     "migration.execute": uiMigrationExecute,
     "withdraw.execute": uiWithdrawExecute,
   },
+  track,
 }: {
   accounts: AccountLike[];
   uiHooks: PerpsUiHooks;
+  track?: PerpsTrack;
 }) => {
-  const findAccountOrThrow = (walletAccountId: string): AccountLike => {
+  const trackMigration = (event: string, properties: Record<string, string | boolean> = {}) =>
+    track?.(event, { ...MIGRATION_TRACKING_PROPERTIES, ...properties });
+
+  const findAccountOrThrow = (walletAccountId: WalletApiAccountId): AccountLike => {
     const accountId = getAccountIdFromWalletAccountId(walletAccountId);
     const account = accounts.find(acc => acc.id === accountId);
     if (!account) {
@@ -289,24 +302,50 @@ export const handlers = ({
     }),
     "custom.perps.migrateAccount": customWrapper<PerpsMigrationParams, PerpsMigrationResult>(
       async params => {
-        if (!params) {
-          throw new ServerError(createUnknownError({ message: "params is undefined" }));
-        }
+        const rejectInvalidRequest = (errorCode: MigrationValidationErrorCode, error: Error) => {
+          trackMigration("perps_migration_requested", { alreadyMigrated: false });
+          trackMigration("perps_migration_failed", { errorCode, errorCategory: "validation" });
+          return error;
+        };
 
-        if (!uiMigrationExecute) {
-          throw new ServerError(
-            createUnknownError({ message: "migration is not supported by this client" }),
+        if (!params) {
+          throw rejectInvalidRequest(
+            "MissingParams",
+            new ServerError(createUnknownError({ message: "params is undefined" })),
           );
         }
 
-        const legacyAccount = findAccountOrThrow(params.legacyAccountId);
+        if (!uiMigrationExecute) {
+          throw rejectInvalidRequest(
+            "MigrationNotSupported",
+            new ServerError(
+              createUnknownError({ message: "migration is not supported by this client" }),
+            ),
+          );
+        }
+
+        let legacyAccount: AccountLike;
+        try {
+          legacyAccount = findAccountOrThrow(params.legacyAccountId);
+        } catch (error) {
+          throw rejectInvalidRequest(
+            "LegacyAccountNotFound",
+            error instanceof Error ? error : new Error(String(error)),
+          );
+        }
         if (legacyAccount.type !== "Account" || legacyAccount.currency.id !== LEGACY_CURRENCY_ID) {
-          throw new ServerError(
-            createUnknownError({ message: "legacy Perps account must be a main Arbitrum account" }),
+          throw rejectInvalidRequest(
+            "InvalidLegacyAccount",
+            new ServerError(
+              createUnknownError({
+                message: "legacy Perps account must be a main Arbitrum account",
+              }),
+            ),
           );
         }
 
         const existingAccount = findMigrationAccount(accounts, legacyAccount);
+        trackMigration("perps_migration_requested", { alreadyMigrated: Boolean(existingAccount) });
         if (existingAccount) {
           return {
             accounts: [
@@ -320,17 +359,27 @@ export const handlers = ({
           addedAccounts = await uiMigrationExecute();
         } catch (error) {
           console.warn("[perps] Migration request rejected", error);
+          if (isUserRefusal(error)) {
+            trackMigration("perps_migration_abandoned");
+          } else {
+            trackMigration("perps_migration_failed", getMigrationErrorProperties(error));
+          }
           throw error;
         }
 
         const migratedAccount = findMigrationAccount(addedAccounts, legacyAccount);
         if (!migratedAccount) {
+          trackMigration("perps_migration_failed", {
+            errorCode: NO_ACCOUNT_AT_LEGACY_ADDRESS,
+            errorCategory: "validation",
+          });
           throw new ServerError(
             createUnknownError({
               message: "no Hyperliquid account at the legacy Perps account address was added",
             }),
           );
         }
+        trackMigration("perps_migration_account_added");
         return {
           accounts: [{ accountId: getWalletApiIdFromAccountId(migratedAccount.id), created: true }],
         };

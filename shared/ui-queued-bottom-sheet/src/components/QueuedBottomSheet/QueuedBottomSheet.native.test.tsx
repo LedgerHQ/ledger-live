@@ -98,6 +98,18 @@ describe("QueuedBottomSheet (native)", () => {
     expect(getByTestId("sheet-content")).toBeTruthy();
   });
 
+  it("keeps its content reachable for VoiceOver and XCUITest on iOS", () => {
+    render(
+      <QueuedBottomSheetsProvider>
+        <QueuedBottomSheet testID="sheet" isRequestingToBeOpened>
+          <View testID="sheet-content" />
+        </QueuedBottomSheet>
+      </QueuedBottomSheetsProvider>,
+    );
+
+    expect(screen.getByTestId("sheet")).toHaveProp("accessible", false);
+  });
+
   it("replaces the outgoing sheet during a hand-off", () => {
     const { getByTestId } = render(
       <QueuedBottomSheetsProvider>

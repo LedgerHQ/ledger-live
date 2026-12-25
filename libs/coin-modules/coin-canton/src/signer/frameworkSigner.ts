@@ -3,10 +3,7 @@ import { decodeCrafted } from "../logic/envelope";
 import type { CantonAddress, CantonSigner } from "../types/signer";
 
 export type CantonFrameworkSigner = {
-  getAddress(
-    path: string,
-    options?: { verify?: boolean; derivationMode?: string },
-  ): Promise<CantonAddress>;
+  getAddress(path: string, options?: { verify?: boolean }): Promise<CantonAddress>;
   signTransaction(path: string, craftedTransaction: string): Promise<string>;
 };
 

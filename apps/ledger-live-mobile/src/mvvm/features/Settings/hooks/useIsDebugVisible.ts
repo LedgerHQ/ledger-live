@@ -1,11 +1,11 @@
 import Config from "react-native-config";
 import { useSelector } from "~/context/hooks";
 import { useExperimental } from "~/experimental";
-import { isDebugMenuVisible } from "~/reducers/appstate";
+import { developerToolsUnlockedSelector } from "~/reducers/settings";
 
-/** Debug is visible in dev builds, once unlocked, or while an experimental setting is active. */
+/** Debug is visible in dev builds, once unlocked (saved across restarts), or while an experimental setting is active. */
 export function useIsDebugVisible(): boolean {
-  const isDebugUnlocked = useSelector(isDebugMenuVisible);
+  const isDebugUnlocked = useSelector(developerToolsUnlockedSelector);
   const isExperimental = useExperimental();
   return __DEV__ || isDebugUnlocked || isExperimental || Boolean(Config.FORCE_DEBUG_VISIBLE);
 }

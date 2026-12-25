@@ -63,7 +63,7 @@ An id that is no longer the shown request is ignored, and a request answers once
 
 ## Defaults the product has not confirmed
 
-Each one is a single line of `src/logic/productRules.ts`: the exit each chain state offers, the states that offer Earn more (active and activating), the statuses that show the APY row (all), whether a zero rate shows it (no), whether the web details show the initial deposit (yes), the snapshot figure the confirmation names for each exit, what an unknown status reads as (not found), whether a stale backend snapshot shows the updating notice (yes), whether the exit waits while the backend has not shown the user's own transaction (yes), and which notice wins when several apply.
+Each one is a single line of `src/logic/productRules.ts`: the exit each chain state offers, the states that offer Earn more (active and activating), the states that offer Reactivate (deactivated; the dialog only offers it, the host runs the flow that delegates the stake again, and a host without one shows no button), the statuses that show the APY row (all), whether a zero rate shows it (no), whether the web details show the initial deposit (yes), the snapshot figure the confirmation names for each exit, what an unknown status reads as (not found), whether a stale backend snapshot shows the updating notice (yes), whether the exit waits while the backend has not shown the user's own transaction (yes), and which notice wins when several apply.
 
 ## What the apps own
 

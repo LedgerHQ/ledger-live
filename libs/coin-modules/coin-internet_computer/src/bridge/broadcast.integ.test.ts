@@ -1,6 +1,6 @@
 import { Cbor, requestIdOf } from "@icp-sdk/core/agent";
 import { Secp256k1KeyIdentity } from "@icp-sdk/core/identity/secp256k1";
-import { concatBytes } from "@noble/hashes/utils";
+import { concatBytes } from "@noble/hashes/utils.js";
 import BigNumber from "bignumber.js";
 import { createMockContext } from "../fixtures/config";
 import { DEFAULT_TRANSFER_FEE } from "../tuning";

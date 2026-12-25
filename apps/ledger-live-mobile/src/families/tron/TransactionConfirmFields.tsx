@@ -2,7 +2,9 @@ import invariant from "invariant";
 import React from "react";
 import { StyleSheet } from "react-native";
 import { Trans, useTranslation } from "~/context/Locale";
+import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
+import type { Account, AccountLike } from "@ledgerhq/types-live";
 import {
   formatVotes,
   useTronSuperRepresentatives,
@@ -70,15 +72,24 @@ const TronResourceField = ({ transaction }: { transaction: Transaction }) => {
   );
 };
 
-function TronVotesField({ transaction }: { transaction: Transaction }) {
+function TronVotesField({
+  account,
+  parentAccount,
+  transaction,
+}: {
+  account: AccountLike;
+  parentAccount: Account | undefined | null;
+  transaction: Transaction;
+}) {
   invariant(transaction.family === "tron", "tron transaction");
   const { t } = useTranslation();
   const { locale } = useSettings();
   const votes = transaction.familySpecificData?.votes;
-  const sp = useTronSuperRepresentatives();
+  const { id: currencyId } = getMainAccount(account, parentAccount).currency;
+  const sp = useTronSuperRepresentatives(currencyId);
   // A just-cast StakeKit vote reaches the confirm screen without a name; a synced one is returned
   // untouched. Mirrors `operationDetails.tsx:OperationDetailsVotes` so both screens name the same vote.
-  const namedVotes = useVoteNames(votes);
+  const namedVotes = useVoteNames(currencyId, votes);
   const formattedVotes = namedVotes && namedVotes.length > 0 ? formatVotes(namedVotes, sp) : null;
   return formattedVotes ? (
     <>

@@ -1,4 +1,29 @@
-import { isCatalogueUnreachable, isDeviceDisconnected } from "./errors";
+import { DeviceBusyError } from "@ledgerhq/device-management-kit";
+import { isCatalogueUnreachable, isDeviceBusy, isDeviceDisconnected } from "./errors";
+
+describe("isDeviceBusy", () => {
+  it("should recognize a busy DMK session even when the error is wrapped", () => {
+    expect(isDeviceBusy({ originalError: new DeviceBusyError() })).toBe(true);
+  });
+
+  it("should only match the busy reason on a native HID send error", () => {
+    const tag = "HidTransportSendApduUnknownError";
+    expect(isDeviceBusy({ _tag: tag, err: "DeviceBusy" })).toBe(true);
+    expect(isDeviceBusy({ _tag: tag, err: "DeviceLocked" })).toBe(false);
+    expect(isDeviceBusy({ _tag: tag, err: "DeviceNotFound" })).toBe(false);
+    expect(isDeviceBusy({ err: "DeviceBusy" })).toBe(false);
+  });
+
+  it("should recognize a wrapped transport status without matching the message", () => {
+    expect(isDeviceBusy({ cause: { statusCode: 0x6901 } })).toBe(true);
+    expect(isDeviceBusy(new Error("Ledger device: UNKNOWN_ERROR (0x6901)"))).toBe(false);
+  });
+
+  it("should ignore other status words and PIN locks", () => {
+    expect(isDeviceBusy({ originalError: { errorCode: "6a80" } })).toBe(false);
+    expect(isDeviceBusy({ _tag: "DeviceLockedError", errorCode: "5515" })).toBe(false);
+  });
+});
 
 describe("isDeviceDisconnected", () => {
   it.each([

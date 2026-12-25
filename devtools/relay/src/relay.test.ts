@@ -139,3 +139,35 @@ describe("relay hub — close", () => {
     await expect(hub.close()).resolves.toBeUndefined();
   });
 });
+
+describe("relay hub — connected apps", () => {
+  let hub: Hub;
+  let base: string;
+
+  beforeEach(async () => {
+    hub = createRelayHub({
+      port: 0,
+      host: "127.0.0.1",
+      logger: createMockLogger(),
+      getLanIp: nullLanIp,
+    });
+    await waitForListening(hub);
+    base = `ws://127.0.0.1:${(hub.ws.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    await hub.close();
+  });
+
+  it("lists each app with the id it registered with, so a tool can pair by app", async () => {
+    const host = await open(`${base}/?role=host&id=lld&platform=desktop`);
+    const tool = new WebSocket(`${base}/?role=tool&id=web-tools`);
+    const devices = waitForMessage(tool);
+    await waitForOpen(tool);
+
+    expect(await devices).toContain('{"id":"1","appId":"lld","name":"lld desktop"}');
+
+    host.close();
+    tool.close();
+  });
+});

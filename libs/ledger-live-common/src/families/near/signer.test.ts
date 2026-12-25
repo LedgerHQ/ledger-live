@@ -48,10 +48,10 @@ describe("near/signer createSigner", () => {
       expect(mockGetAddress).toHaveBeenCalledWith("44'/397'/0'/0'/0'", false);
     });
 
-    it("defaults verify to false when options carries only unrelated properties (e.g. derivationMode)", async () => {
+    it("defaults verify to false when options carries only unrelated properties", async () => {
       mockGetAddress.mockResolvedValue({ address: "addr", publicKey: "pk" });
       const signer = createSigner(mockTransport);
-      await signer.getAddress("44'/397'/0'/0'/0'", { derivationMode: "" });
+      await signer.getAddress("44'/397'/0'/0'/0'", { hrp: "near" });
       expect(mockGetAddress).toHaveBeenCalledWith("44'/397'/0'/0'/0'", false);
     });
   });

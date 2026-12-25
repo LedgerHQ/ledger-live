@@ -1,5 +1,5 @@
 import { TrackScreen } from "@shared/analytics-react";
-import { useTheme } from "@react-navigation/native";
+import { useIsFocused, useTheme } from "@react-navigation/native";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import React, { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
@@ -50,25 +50,38 @@ export default function UndelegationSummary({ navigation, route }: Props) {
   const mainAccount = getMainAccount(account, parentAccount);
   const bridge = useAccountBridge<CardanoTransaction>(account, undefined);
 
-  const { transaction, status, bridgePending, bridgeError, setTransaction } = useBridgeTransaction(
-    bridge,
-    () => {
-      const tx = route.params.transaction;
+  const {
+    transaction,
+    status,
+    bridgePending,
+    bridgeError,
+    setTransaction,
+    account: checkedAccount,
+    updateAccount,
+    updateTransaction,
+  } = useBridgeTransaction<CardanoTransaction>(bridge, () => {
+    const tx = route.params.transaction;
 
-      if (!tx) {
-        const t = bridge.createTransaction(mainAccount);
+    if (!tx) {
+      const t = bridge.createTransaction(mainAccount);
 
-        return {
-          account,
-          transaction: bridge.updateTransaction(t, {
-            mode: "undelegate",
-          }),
-        };
-      }
+      return {
+        account,
+        transaction: bridge.updateTransaction(t, {
+          mode: "undelegate",
+        }),
+      };
+    }
 
-      return { account, transaction: tx };
-    },
-  );
+    return { account, transaction: tx };
+  });
+
+  const isFocused = useIsFocused();
+  useEffect(() => {
+    if (!isFocused || checkedAccount === account) return;
+    updateAccount(account);
+    updateTransaction(tx => ({ ...tx, protocolParams: undefined }));
+  }, [account, checkedAccount, isFocused, updateAccount, updateTransaction]);
 
   const displayError = useMemo(() => {
     return status.errors.amount ? status.errors.amount : "";

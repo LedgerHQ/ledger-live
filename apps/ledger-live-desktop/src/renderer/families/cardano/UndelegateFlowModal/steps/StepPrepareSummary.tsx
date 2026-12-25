@@ -1,0 +1,62 @@
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { Banner } from "@ledgerhq/lumen-ui-react";
+import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
+import { useSelector } from "LLD/hooks/redux";
+import ErrorBanner from "~/renderer/components/ErrorBanner";
+import NotEnoughFundsToUnstake from "~/renderer/components/NotEnoughFundsToUnstake";
+import { useMaybeAccountUnit } from "~/renderer/hooks/useAccountUnit";
+import { localeSelector } from "~/renderer/reducers/settings";
+import type { StepProps } from "../types";
+
+function StepPrepareSummary({
+  account,
+  status,
+  error,
+  bridgePending,
+  preparation,
+  onClose,
+}: Readonly<StepProps>) {
+  const { t } = useTranslation();
+  const locale = useSelector(localeSelector);
+  const unit = useMaybeAccountUnit(account);
+  if (!account || !unit) return null;
+
+  const statusError = bridgePending ? undefined : Object.values(status.errors)[0];
+  const blockingError = error ?? statusError;
+  const isFeeKnown = !bridgePending && !blockingError;
+  const isPending = preparation === "pending";
+  const isMissingFunds = blockingError?.name === "CardanoNotEnoughFunds";
+
+  return (
+    <div className="mx-40 flex flex-col gap-16" data-testid="cardano-prepare-undelegation">
+      <span className="body-2 text-base">{t("cardano.unDelegation.prepare.reason")}</span>
+      <span className="body-2 text-base">{t("cardano.unDelegation.prepare.transaction")}</span>
+      <div className="flex items-center justify-between gap-16">
+        <span className="body-2 text-muted">{t("send.steps.details.fees")}</span>
+        <span className="body-2-semi-bold text-base" data-testid="cardano-prepare-undelegation-fee">
+          {isFeeKnown
+            ? formatCurrencyUnit(unit, status.estimatedFees, {
+                showCode: true,
+                disableRounding: true,
+                locale,
+              })
+            : "-"}
+        </span>
+      </div>
+      {isPending && (
+        <Banner appearance="info" description={t("cardano.unDelegation.prepare.pending")} />
+      )}
+      {preparation === "voteNotSynced" && (
+        <Banner
+          appearance="warning"
+          description={t("cardano.unDelegation.prepare.voteNotSynced")}
+        />
+      )}
+      {isMissingFunds && <NotEnoughFundsToUnstake account={account} onClose={onClose} />}
+      {blockingError && !isMissingFunds && !isPending && <ErrorBanner error={blockingError} />}
+    </div>
+  );
+}
+
+export default StepPrepareSummary;

@@ -434,6 +434,53 @@ describe("SettingsRow", () => {
     expect(screen.getByTestId("ethereum-icon")).toBeVisible();
   });
 
+  it("names the select sheet and the button after the row", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <SettingsRow
+        title="Theme"
+        trailing={{
+          type: "select",
+          value: "dark",
+          options: [{ value: "dark", label: "Dark" }],
+          onSelectOption: jest.fn(),
+        }}
+        testID="theme"
+      />,
+    );
+    await user.press(screen.getByLabelText("Theme"));
+    expect(screen.getByTestId("theme-sheet-header")).toBeVisible();
+    expect(screen.getByTestId("theme-sheet-options")).toBeVisible();
+
+    rerender(
+      <SettingsRow
+        title="Ledger Sync"
+        trailing={{ type: "button", label: "Manage", onSelect: jest.fn() }}
+        testID="sync"
+      />,
+    );
+    expect(screen.getByTestId("sync-button")).toBeVisible();
+  });
+
+  it("leaves the select sheet and the button unnamed when the row has no testID", async () => {
+    const user = userEvent.setup();
+    render(
+      <SettingsRow
+        title="Theme"
+        trailing={{
+          type: "select",
+          value: "dark",
+          options: [{ value: "dark", label: "Dark" }],
+          onSelectOption: jest.fn(),
+        }}
+      />,
+    );
+    await user.press(screen.getByLabelText("Theme"));
+
+    expect(screen.queryByTestId("undefined-sheet-header")).toBeNull();
+    expect(screen.queryByTestId("-sheet-header")).toBeNull();
+  });
+
   it("runs the button action", async () => {
     const user = userEvent.setup();
     const onSelect = jest.fn();

@@ -4,10 +4,9 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { mockCryptoCurrency } from "@domain/entity-currency-crypto/schema.mock";
 import { candidateOf } from "@features/platform-account-discovery/testing";
 import {
-  foundRowTitle,
+  foundAccountName,
   freshAccounts,
   heldEmptyAccount,
-  rescan,
   scanDeadEnd,
   scanFinished,
   startJourney,
@@ -31,21 +30,12 @@ function found(id: string, existence: AccountExistence = unused): FoundAccount<{
 }
 
 describe("the add account journey", () => {
-  it("starts on the scan, on the first attempt", () => {
+  it("starts on the scan with nothing found", () => {
     expect(startJourney()).toEqual({
       phase: "scanning",
       found: [],
       selected: new Set(),
-      attempt: 1,
     });
-  });
-
-  it("keeps the attempt while the operation is still open", () => {
-    expect(rescan(startJourney(), false).attempt).toBe(1);
-  });
-
-  it("counts a new attempt once the operation has ended", () => {
-    expect(rescan(startJourney(), true).attempt).toBe(2);
   });
 
   it("selects the accounts the wallet does not already hold", () => {
@@ -100,28 +90,34 @@ describe("the add account journey", () => {
     expect(scanDeadEnd([], () => false)).toBe("nothing_to_add");
   });
 
-  it("names a row by its index and the derivation tag of its path", () => {
-    expect(foundRowTitle(realBitcoin, candidateOf(realBitcoin, "native_segwit", 2))).toBe(
-      "2 · native segwit",
-    );
-    expect(foundRowTitle(realBitcoin, candidateOf(realBitcoin, "taproot", 1))).toBe("1 · taproot");
+  it("names a row after its currency and index, with the derivation tag of its path", () => {
+    expect(foundAccountName(realBitcoin, candidateOf(realBitcoin, "native_segwit", 2))).toEqual({
+      name: "Bitcoin 3",
+      tag: "native segwit",
+    });
+    expect(foundAccountName(realBitcoin, candidateOf(realBitcoin, "taproot", 1))).toEqual({
+      name: "Bitcoin 2",
+      tag: "taproot",
+    });
   });
 
   it("never shows a legacy scan-table key", () => {
     const ethereum = getCryptoCurrencyById("ethereum");
 
-    expect(foundRowTitle(ethereum, candidateOf(ethereum, "ethM", 0))).not.toContain("ethM");
+    expect(foundAccountName(ethereum, candidateOf(ethereum, "ethM", 0)).tag).not.toBe("ethM");
   });
 
-  it("leaves the separator out when the path has no tag", () => {
+  it("leaves the tag out when the path has none", () => {
     const solana = getCryptoCurrencyById("solana");
 
-    expect(foundRowTitle(solana, candidateOf(solana, "", 0))).toBe("0");
+    expect(foundAccountName(solana, candidateOf(solana, "", 0))).toEqual({ name: "Solana 1" });
   });
 
   it("falls back to the scanned index when no derivation matches the path", () => {
     const ethereum = getCryptoCurrencyById("ethereum");
 
-    expect(foundRowTitle(ethereum, candidateOf(realBitcoin, "native_segwit", 3))).toBe("3");
+    expect(foundAccountName(ethereum, candidateOf(realBitcoin, "native_segwit", 3)).name).toBe(
+      "Ethereum 4",
+    );
   });
 });

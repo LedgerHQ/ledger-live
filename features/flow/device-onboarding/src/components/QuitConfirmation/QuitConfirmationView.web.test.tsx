@@ -47,6 +47,16 @@ describe("QuitConfirmationView (web)", () => {
     expect(defaultProps.onContinue).toHaveBeenCalledTimes(2);
   });
 
+  it("calls onDismiss, and not onContinue, when closing from the dialog close button", () => {
+    const onDismiss = jest.fn();
+    render(<QuitConfirmationView {...defaultProps} onDismiss={onDismiss} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /close/i }));
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(defaultProps.onContinue).not.toHaveBeenCalled();
+  });
+
   it("does not render when closed", () => {
     render(<QuitConfirmationView {...defaultProps} isOpen={false} />);
 

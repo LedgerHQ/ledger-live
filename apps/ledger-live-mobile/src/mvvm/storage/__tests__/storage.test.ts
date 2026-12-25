@@ -16,7 +16,9 @@ afterEach(() => jest.restoreAllMocks());
 const error = new Error("Test error");
 
 function loggedErrors(): string {
-  return JSON.stringify(jest.mocked(console.error).mock.calls);
+  return JSON.stringify(jest.mocked(console.error).mock.calls, (_key, value: unknown) =>
+    value instanceof Error ? { ...value, message: value.message, stack: value.stack } : value,
+  );
 }
 
 function accountKey(xpub: string): string {
@@ -33,6 +35,27 @@ describe("storage", () => {
   function createTestStorage() {
     return createStorage(mockInitStorageState as unknown as StorageInitializer);
   }
+
+  describe("when the initializer fails on an account key", () => {
+    beforeEach(async () => {
+      // Arrange
+      jest.spyOn(console, "warn").mockImplementation(() => {});
+      mockInitStorageState = jest.fn().mockImplementation(() => {
+        throw new Error(`MMKV failed on key "${accountKey("xpubTestAccount1")}"`);
+      });
+
+      // Act
+      await createTestStorage().keys();
+    });
+
+    it("should warn without the account id", () => {
+      const [[, loggedError]] = jest.mocked(console.warn).mock.calls;
+      expect((loggedError as Error).message).toBe(
+        'MMKV failed on key "accounts.active.js:2:bitcoin:[redacted]:native_segwit"',
+      );
+      expect((loggedError as Error).stack).not.toContain("xpubTestAccount");
+    });
+  });
 
   describe("getState", () => {
     it("should return the state of the storage", () => {
@@ -292,6 +315,37 @@ describe("storage", () => {
         expect(storage.getState().lastError?.stackTrace).toBe(lastSyntaxError.stack);
       });
     });
+
+    describe("read error with MMKV that quotes an account key", () => {
+      let storage: ReturnType<typeof createTestStorage>;
+
+      beforeEach(async () => {
+        // Arrange
+        mockInitStorageState = jest.fn().mockImplementation(state => {
+          state.storageType = STORAGE_TYPE.MMKV;
+        });
+        jest.spyOn(mmkvStorageWrapper, "get").mockImplementation(() => {
+          throw new SyntaxError(`Unexpected token in "${accountKey("xpubTestAccount1")}"`);
+        });
+        jest.mocked(track).mockClear();
+        storage = createTestStorage();
+
+        // Act
+        await storage.get(accountKey("xpubTestAccount1")).catch(noop);
+      });
+
+      it("should still count it as a read error", () => {
+        expect(storage.getState().numberOfReadErrors).toBe(1);
+      });
+
+      it("should keep and track the stack trace without the account id", () => {
+        expect(storage.getState().lastError?.stackTrace).toContain(
+          "accounts.active.js:2:bitcoin:[redacted]:native_segwit",
+        );
+        expect(storage.getState().lastError?.stackTrace).not.toContain("xpubTestAccount");
+        expect(JSON.stringify(jest.mocked(track).mock.calls)).not.toContain("xpubTestAccount");
+      });
+    });
   });
 
   describe("getString", () => {
@@ -456,6 +510,99 @@ describe("storage", () => {
         });
         expect(loggedErrors()).not.toContain("xpubTestAccount");
         expect(loggedErrors()).not.toContain("secret-bulk-value");
+      });
+    });
+
+    describe("handles a native MMKV error that quotes an account key", () => {
+      let rejection: Error;
+      beforeEach(async () => {
+        // Arrange
+        mockInitStorageState = jest.fn().mockImplementation(state => {
+          state.storageType = STORAGE_TYPE.MMKV;
+        });
+        jest.spyOn(mmkvStorageWrapper, "save").mockImplementation(() => {
+          throw new Error(
+            `MMKV.set(...): Failed to set value for key "${accountKey("xpubTestAccount1")}"!`,
+          );
+        });
+        const storage = createTestStorage();
+
+        // Act
+        rejection = await storage.save([[accountKey("xpubTestAccount1"), { value: 1 }]]).then(
+          () => new Error("save resolved"),
+          (e: Error) => e,
+        );
+      });
+
+      it("should log the error without the account id", () => {
+        expect(loggedErrors()).toContain(
+          'key \\"accounts.active.js:2:bitcoin:[redacted]:native_segwit\\"',
+        );
+        expect(loggedErrors()).not.toContain("xpubTestAccount");
+      });
+
+      it("should reject without the account id in the message or the stack", () => {
+        expect(rejection.message).toBe(
+          'MMKV.set(...): Failed to set value for key "accounts.active.js:2:bitcoin:[redacted]:native_segwit"!',
+        );
+        expect(rejection.stack).not.toContain("xpubTestAccount");
+      });
+    });
+
+    describe("handles an AsyncStorage error list that names an account key", () => {
+      let rejection: Error;
+      beforeEach(async () => {
+        // Arrange
+        mockInitStorageState = jest.fn().mockImplementation(state => {
+          state.storageType = STORAGE_TYPE.ASYNC_STORAGE;
+        });
+        jest.spyOn(asyncStorageWrapper, "save").mockRejectedValue([
+          Object.assign(new Error(`Failed to write "${accountKey("xpubTestAccount1")}"`), {
+            key: accountKey("xpubTestAccount1"),
+          }),
+        ]);
+        const storage = createTestStorage();
+
+        // Act
+        rejection = await storage.save([[accountKey("xpubTestAccount1"), { value: 1 }]]).then(
+          () => new Error("save resolved"),
+          (e: Error) => e,
+        );
+      });
+
+      it("should log the errors and their keys without the account id", () => {
+        expect(loggedErrors()).toContain(
+          '"key":"accounts.active.js:2:bitcoin:[redacted]:native_segwit"',
+        );
+        expect(loggedErrors()).not.toContain("xpubTestAccount");
+      });
+
+      it("should reject without the account id", () => {
+        expect(rejection.message).not.toContain("xpubTestAccount");
+      });
+    });
+
+    describe("handles a single account key save error", () => {
+      beforeEach(async () => {
+        // Arrange
+        mockInitStorageState = jest.fn().mockImplementation(state => {
+          state.storageType = STORAGE_TYPE.MMKV;
+        });
+        jest.spyOn(mmkvStorageWrapper, "save").mockImplementation(() => {
+          throw error;
+        });
+        const storage = createTestStorage();
+
+        // Act
+        await storage.save(accountKey("xpubTestAccount1"), { value: 1 }).catch(noop);
+      });
+
+      it("should log the key without the account id", () => {
+        expect(console.error).toHaveBeenCalledWith("Error with extra data:", error, {
+          op: "save",
+          key: "accounts.active.js:2:bitcoin:[redacted]:native_segwit",
+        });
+        expect(loggedErrors()).not.toContain("xpubTestAccount");
       });
     });
   });

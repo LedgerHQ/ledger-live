@@ -431,6 +431,29 @@ describe("accountToWalletAPIAccount", () => {
     });
   });
 
+  it.each([
+    [{ ready: false, reason: "geoRestricted" }],
+    [{ ready: true }],
+    [{ ready: false, reason: "activationRequired" }],
+  ] as const)("passes the readiness %j through for an account", readiness => {
+    const account = makeMainAccount("readiness-variants", readiness);
+
+    expect(accountToWalletAPIAccount(walletState, account).readiness).toEqual(readiness);
+  });
+
+  it("passes a restricted readiness of the parent to its token account", () => {
+    const parentAccount = makeMainAccount("readiness-geo-parent", {
+      ready: false,
+      reason: "geoRestricted",
+    });
+    const tokenAccount = makeTokenAccount(parentAccount);
+
+    expect(accountToWalletAPIAccount(walletState, tokenAccount, parentAccount).readiness).toEqual({
+      ready: false,
+      reason: "geoRestricted",
+    });
+  });
+
   it("leaves readiness undefined when the account has none", () => {
     const account = makeMainAccount("readiness-absent");
 

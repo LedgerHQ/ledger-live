@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { TrackScreen } from "@shared/analytics-react";
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import { useSelector } from "~/context/hooks";
@@ -38,6 +39,12 @@ export type Props = StackNavigatorProps<
   config?: BackConfig;
 };
 
+type WithInputAccount<Params> = Params extends unknown
+  ? Omit<Params, "platform" | "account"> & { account?: NonAccountString }
+  : never;
+
+type PtxInputs = WithInputAccount<NonNullable<Props["route"]["params"]>>;
+
 const appManifestNotFoundError = new Error("App not found"); // FIXME move this elsewhere.
 
 export function PtxScreen({ route, config }: Props) {
@@ -77,7 +84,7 @@ export function PtxScreen({ route, config }: Props) {
    * Pass correct account ID
    * Due to Platform SDK account ID not being equivalent to Wallet API account ID
    */
-  const customParams = useMemo(() => {
+  const customParams = useMemo((): PtxInputs => {
     if (
       "account" in params &&
       params?.account &&
@@ -127,6 +134,7 @@ export function PtxScreen({ route, config }: Props) {
       <TrackScreen category="Platform" name="App" />
       <WebPTXPlayer
         manifest={manifest}
+        // @ts-expect-error FIXME LIVE-44815 string types harness
         inputs={{
           theme,
           lang: language,

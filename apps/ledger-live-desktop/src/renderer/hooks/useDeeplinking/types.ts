@@ -1,4 +1,4 @@
-import { Account, TokenAccount } from "@ledgerhq/types-live";
+import { Account, TokenAccount, NonAccountString, WalletApiAccountId } from "@ledgerhq/types-live";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { AppDispatch } from "~/state-manager/configureStore";
 
@@ -8,6 +8,7 @@ export type NavigateFn = (
     [k: string]: string | number | boolean | object | null | undefined;
   },
   search?: string,
+  options?: { replace?: boolean },
 ) => void;
 
 export type OpenAddAccountFlowFn = (
@@ -111,7 +112,7 @@ export interface EarnRoute {
   type: "earn";
   path: string;
   cryptoAssetId?: string;
-  accountId?: string;
+  accountId?: NonAccountString;
   search: string;
 }
 
@@ -130,14 +131,14 @@ export interface ManagerRoute {
 export interface SwapRoute {
   type: "swap";
   amountFrom?: string;
-  fromAccountId?: string;
+  fromAccountId?: WalletApiAccountId;
   fromToken: string;
   toToken: string;
   affiliate?: string;
   fromPath?: string;
   toCurrency?: string;
   fromCurrency?: string;
-  toAccountId?: string;
+  toAccountId?: WalletApiAccountId;
   history?: boolean;
   swapId?: string;
 }

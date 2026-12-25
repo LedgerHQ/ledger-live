@@ -112,7 +112,6 @@ export const buildOnboardAccount =
         const { publicKey } = await getAddress(deviceId, {
           path: account.freshAddressPath,
           currency,
-          derivationMode: account.derivationMode,
         });
 
         o.next({ status: OnboardStatus.PREPARE });

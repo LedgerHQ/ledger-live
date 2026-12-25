@@ -8,6 +8,7 @@
  * Factory: createCommandOutput(format, ctx)
  */
 
+import type { TokenCurrencyId } from "@ledgerhq/types-live";
 import type { Spinner } from "yocto-spinner";
 import { z } from "zod";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
@@ -1763,7 +1764,7 @@ function sendIntentSummaryJson(summary: SendIntentSummary): Record<string, unkno
 // Warnings (stderr, in both formats, after the result)
 // ---------------------------------------------------------------------------
 
-export function warnIfTokensSkipped(skippedTokenIds: readonly string[]): void {
+export function warnIfTokensSkipped(skippedTokenIds: readonly TokenCurrencyId[]): void {
   for (const tokenId of skippedTokenIds) {
     writeStderr(`⚠ Skipped token ${tokenId}: the Crypto Assets List gives no unit for it.\n`);
   }

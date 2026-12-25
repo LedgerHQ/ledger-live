@@ -1,5 +1,5 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/generated/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/types-devices";
 import { ScreenName } from "~/const";
 
@@ -7,8 +7,8 @@ export type ClaimRewardsNavigatorParamList = {
   [ScreenName.ClaimRewardsSelectDevice]: object;
   [ScreenName.ClaimRewardsConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -19,13 +19,13 @@ export type ClaimRewardsNavigatorParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.ClaimRewardsValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.ClaimRewardsValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

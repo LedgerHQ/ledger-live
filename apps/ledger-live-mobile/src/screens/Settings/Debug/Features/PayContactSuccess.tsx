@@ -5,7 +5,7 @@ import { ContactIdSchema, selectContacts } from "@domain/entity-contact";
 import { PaySuccess } from "@features/flow-pay-contact";
 import { useContactDisplayName, useContactsMeContact } from "@features/platform-contacts";
 import { useStyleSheet } from "@ledgerhq/lumen-ui-rnative/styles";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 import { useSelector } from "~/context/hooks";
 import { accountsSelector } from "~/reducers/accounts";
@@ -19,7 +19,7 @@ const SAMPLE_RECIPIENT = {
   isMe: false,
 } as const;
 
-function mockPaySuccessOperation(accountId: string, sender: string): Operation {
+function mockPaySuccessOperation(accountId: AnyAccountId, sender: string): Operation {
   return {
     id: `${accountId}-debug-pay-success`,
     hash: "0xdebugpaysuccess",

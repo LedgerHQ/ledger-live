@@ -6,15 +6,15 @@ import {
   TransactionStatus,
 } from "@ledgerhq/live-common/families/celo/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type CeloVoteFlowParamList = {
   [ScreenName.CeloVoteStarted]: {
-    accountId: string;
+    accountId: AnyAccountId;
   };
   [ScreenName.CeloVoteSummary]: {
-    accountId: string;
+    accountId: AnyAccountId;
     validator?: CeloValidatorGroup;
     transaction?: Transaction;
     fromSelectAmount?: boolean;
@@ -23,22 +23,22 @@ export type CeloVoteFlowParamList = {
     account?: CeloAccount;
   };
   [ScreenName.CeloVoteValidatorSelect]: {
-    accountId: string;
+    accountId: AnyAccountId;
     validator?: CeloValidatorGroup;
     transaction?: Transaction;
     fromSelectAmount?: boolean;
     amount?: TransactionStatus["amount"];
   };
   [ScreenName.CeloVoteAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     validator?: CeloValidatorGroup;
     transaction: Transaction;
     amount?: TransactionStatus["amount"];
   };
   [ScreenName.CeloVoteConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -49,19 +49,19 @@ export type CeloVoteFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CeloVoteSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction | null;
     status?: TransactionStatus;
   };
   [ScreenName.CeloVoteValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.CeloVoteValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

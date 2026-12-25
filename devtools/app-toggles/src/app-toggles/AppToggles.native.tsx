@@ -52,7 +52,6 @@ function ToggleRow({ toggle }: Readonly<{ toggle: AppToggle }>) {
         )}
       </Box>
       <Switch
-        size="sm"
         checked={toggle.isOn}
         disabled={isLocked}
         onCheckedChange={toggle.onChange}

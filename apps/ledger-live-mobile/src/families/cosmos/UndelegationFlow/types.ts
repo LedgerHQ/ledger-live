@@ -4,14 +4,14 @@ import type {
   Transaction,
   TransactionStatus,
 } from "@ledgerhq/live-common/families/cosmos/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import BigNumber from "bignumber.js";
 import { ScreenName } from "~/const";
 
 export type CosmosUndelegationFlowParamList = {
   [ScreenName.CosmosUndelegationAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     delegation: CosmosMappedDelegation;
     transaction: Transaction;
     status: TransactionStatus;
@@ -25,22 +25,22 @@ export type CosmosUndelegationFlowParamList = {
     nextScreen: ScreenName.CosmosUndelegationBridgeTransaction;
   };
   [ScreenName.CosmosUndelegationBridgeTransaction]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction?: Transaction;
     validator?: CosmosValidatorItem;
     validatorName?: CosmosValidatorItem["name"];
     mode?: string;
   };
   [ScreenName.CosmosUndelegationSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.CosmosUndelegationConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -51,13 +51,13 @@ export type CosmosUndelegationFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CosmosUndelegationValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
   [ScreenName.CosmosUndelegationValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

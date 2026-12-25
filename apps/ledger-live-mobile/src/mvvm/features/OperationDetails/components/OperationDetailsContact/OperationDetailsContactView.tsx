@@ -20,6 +20,7 @@ export function OperationDetailsContactView({ contact }: OperationDetailsContact
         contactId={contact.contactId}
         name={contact.rawName}
         isMe={contact.isMe}
+        meAvatarUrl={contact.meAvatarUrl}
         size="xs"
       />
     </Box>

@@ -56,7 +56,10 @@ export type PreChecksStateMachineEvent =
     }
   | DeviceSituationEvent;
 
-export type PreChecksStateMachineOutput = PreChecksNextAction;
+export type PreChecksStateMachineOutput = {
+  nextAction: PreChecksNextAction;
+  deprecatedApps: string[];
+};
 
 export enum PreChecksStateMachineLastAction {
   GetOsVersion = "getOsVersion",

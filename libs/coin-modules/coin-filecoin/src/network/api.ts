@@ -95,7 +95,17 @@ export const fetchEstimatedFees = makeLRUCache(
       throw new FilecoinFeeEstimationFailed();
     }
   },
-  request => `${request.from}-${request.to}`,
+  // Every field that changes the simulated message: gas for `transfer(0)` does not cover a transfer
+  // of a positive amount, and fee forwarding signs what this returns.
+  request =>
+    [
+      request.from,
+      request.to,
+      request.methodNum,
+      request.value,
+      request.params,
+      request.blockIncl,
+    ].join("-"),
   {
     ttl: 5 * 1000, // 5 seconds
   },

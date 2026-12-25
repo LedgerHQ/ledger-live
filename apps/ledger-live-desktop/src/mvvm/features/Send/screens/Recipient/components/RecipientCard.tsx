@@ -1,5 +1,9 @@
 import { ContactIdSchema } from "@domain/entity-contact";
-import { ContactAvatar, useContactDisplayName } from "@features/platform-contacts";
+import {
+  ContactAvatar,
+  useContactDisplayName,
+  type ContactAvatarProps,
+} from "@features/platform-contacts";
 import type { MatchedContact } from "@ledgerhq/live-common/flows/send/recipient/types";
 import {
   Button,
@@ -21,6 +25,7 @@ type RecipientCardProps = Readonly<{
   recipient: string;
   description?: string;
   contact?: MatchedContact;
+  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
   isReady: boolean;
   showActions: boolean;
   hasAddressBook: boolean;
@@ -36,6 +41,7 @@ export function RecipientCard({
   recipient,
   description,
   contact,
+  meAvatarUrl,
   isReady,
   showActions,
   hasAddressBook,
@@ -69,6 +75,7 @@ export function RecipientCard({
               contactId={ContactIdSchema.parse(contact.contactId)}
               name={contact.contactName}
               isMe={contact.isMe}
+              meAvatarUrl={meAvatarUrl}
               size="md"
               ariaHidden
               testID="send-recipient-card-avatar"
