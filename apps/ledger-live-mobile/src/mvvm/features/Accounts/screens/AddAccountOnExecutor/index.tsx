@@ -17,7 +17,7 @@ const AddAccountOnExecutor = (props: Props) => {
           {...flow}
           Executor={AddAccountExecutorLWM}
           lock={<ModalLock />}
-          pageBackground={<ScanBackground />}
+          scanningBackground={<ScanBackground />}
         />
       </SafeAreaView>
     </BottomSheetModalProvider>

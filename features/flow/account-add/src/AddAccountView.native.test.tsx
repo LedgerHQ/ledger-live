@@ -130,9 +130,23 @@ describe("the add account selection view", () => {
     expect(onStop).toHaveBeenCalledTimes(1);
   });
 
-  it("should draw the host background behind the selection", () => {
-    render(<AddAccountView {...viewProps({ pageBackground: <View testID="backdrop" /> })} />);
+  it("should draw the scanning background behind the scan page", () => {
+    render(
+      <AddAccountView
+        {...viewProps({
+          visible: false,
+          scanning: scanningProps(),
+          scanningBackground: <View testID="backdrop" />,
+        })}
+      />,
+    );
 
     expect(screen.getByTestId("backdrop")).toBeTruthy();
+  });
+
+  it("should not draw the scanning background behind the selection", () => {
+    render(<AddAccountView {...viewProps({ scanningBackground: <View testID="backdrop" /> })} />);
+
+    expect(screen.queryByTestId("backdrop")).toBeNull();
   });
 });

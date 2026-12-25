@@ -18,7 +18,7 @@ export function AddAccount<SetupInput, Flow extends string>(
     <>
       {model.scan ? <ScanSession {...model.scan} /> : null}
       {model.complete ? <CompleteSession {...model.complete} /> : null}
-      <AddAccountView {...model.view} pageBackground={props.pageBackground} />
+      <AddAccountView {...model.view} scanningBackground={props.scanningBackground} />
     </>
   );
 }
