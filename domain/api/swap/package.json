@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./store": "./src/quotes/store/store.ts",
+    "./mock": "./src/utils/mock.ts",
     "./package.json": "./package.json"
   },
   "sideEffects": false,
@@ -21,9 +22,11 @@
     "coverage": "jest --coverage"
   },
   "dependencies": {
+    "@ledgerhq/devices": "catalog:",
     "@reduxjs/toolkit": "catalog:",
     "@shared/api-services": "workspace:^",
     "@shared/auth": "workspace:^",
+    "bignumber.js": "catalog:",
     "zod": "catalog:"
   },
   "peerDependencies": {
