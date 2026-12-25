@@ -31,9 +31,9 @@ sorting and error digestion of quotes stay with the caller.
 - The zod schemas, and the `Raw*` payload types inferred from them.
 - `./store` — `setSwapQuotesStore` / `getSwapQuotesDispatch`, the dispatch holder
   the endpoint runs against.
-- The helpers and types that all swap requests share, in `src/utils/`. No
-  caller uses them yet: live-common keeps its own copy until the callers move
-  here.
+- The helpers and types that all swap requests share, in `src/utils/`. The
+  calls in this package use these helpers. live-common keeps its own copy until
+  the callers move here.
   - `SwapRequestContext` is the config that each swap request function gets from
     its caller: `baseUrl`, `userIP` and `useMocks`.
   - `swapUserIPHeader` gives the `X-Forwarded-For` header for a user IP, or
@@ -49,6 +49,13 @@ sorting and error digestion of quotes stay with the caller.
     `@ledgerhq/wallet-api-exchange-module`. The other types are copies of the
     live-common swap types. A type test in live-common keeps each copy the same
     as its source.
+- `fetchCurrencyAll`, `fetchCurrencyFrom`, `fetchCurrencyTo` — the `/currencies/all`,
+  `/currencies/from` and `/currencies/to` requests, in `src/currencies/`. Each
+  one takes a `SwapRequestContext` first and returns the unique currency ids.
+  `fetchCurrencyTo` needs `currencyFromId`. When `useMocks` is set, each one
+  returns its mock data and makes no request.
+  The caller sets `useMocks`. In live-common, `fetchCurrencyTo` uses a
+  different mock condition than the two other calls.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 
