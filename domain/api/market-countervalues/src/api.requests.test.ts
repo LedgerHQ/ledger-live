@@ -8,7 +8,13 @@ import { countervaluesApi, cvsApiExtra } from "@shared/api-services";
 import { createRateSource } from "./rateSource";
 import { marketCountervaluesApi } from "./api";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { CounterValueApiIdSchema } from "@domain/entity-market-countervalues";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
+
+const usd = CounterValueApiIdSchema.parse("USD");
+const bitcoin = CounterValueApiIdSchema.parse("bitcoin");
+const ethereum = CounterValueApiIdSchema.parse("ethereum");
+const litecoin = CounterValueApiIdSchema.parse("litecoin");
 
 jest.setTimeout(20000);
 
@@ -47,8 +53,8 @@ describe("request shape", () => {
     await store.dispatch(
       marketCountervaluesApi.endpoints.getHistoricalRates.initiate({
         granularity: "daily",
-        from: "bitcoin",
-        to: "USD",
+        from: bitcoin,
+        to: usd,
         start: "2018-01-01",
         end: "2018-03-14",
       }),
@@ -69,8 +75,8 @@ describe("request shape", () => {
 
     await store.dispatch(
       marketCountervaluesApi.endpoints.getSpotRates.initiate({
-        to: "USD",
-        froms: ["bitcoin", "ethereum"],
+        to: usd,
+        froms: [bitcoin, ethereum],
       }),
     );
 
@@ -87,12 +93,25 @@ describe("request shape", () => {
 
     const result = await store.dispatch(
       marketCountervaluesApi.endpoints.getSpotRates.initiate({
-        to: "USD",
-        froms: ["bitcoin", "ethereum", "litecoin"],
+        to: usd,
+        froms: [bitcoin, ethereum, litecoin],
       }),
     );
 
     expect(result.data).toEqual({ bitcoin: 9000, litecoin: 50 });
+  });
+
+  test("getCounterValueIdsSortedByMarketCap keeps the order of the service", async () => {
+    const ids = ["litecoin", "bitcoin", "ethereum"];
+    fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue(json(ids));
+    const store = makeStore();
+
+    const result = await store.dispatch(
+      marketCountervaluesApi.endpoints.getCounterValueIdsSortedByMarketCap.initiate(),
+    );
+
+    expect(fetchSpy.mock.calls[0][0].url).toBe("https://cvs.test/v3/supported/crypto");
+    expect(result.data).toEqual(ids);
   });
 });
 
@@ -107,7 +126,7 @@ describe("retry policy, measured", () => {
 
     await store.dispatch(
       marketCountervaluesApi.endpoints.getSpotRates.initiate(
-        { to: "USD", froms: [`from-${status}`] },
+        { to: usd, froms: [CounterValueApiIdSchema.parse(`from-${status}`)] },
         { forceRefetch: true },
       ),
     );
@@ -129,7 +148,7 @@ describe("retry policy, measured", () => {
 
     await store.dispatch(
       marketCountervaluesApi.endpoints.getSpotRates.initiate(
-        { to: "USD", froms: ["offline"] },
+        { to: usd, froms: [CounterValueApiIdSchema.parse("offline")] },
         { forceRefetch: true },
       ),
     );

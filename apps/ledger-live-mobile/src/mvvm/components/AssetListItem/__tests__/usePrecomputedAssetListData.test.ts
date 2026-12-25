@@ -1,6 +1,6 @@
 import { renderHook, act } from "@tests/test-renderer";
 import { useCountervaluesState } from "@features/platform-market-countervalues";
-import { calculate } from "@domain/entity-market-countervalues";
+import { calculate, CounterValuePairKeySchema } from "@domain/entity-market-countervalues";
 import {
   getCurrencyPortfolio,
   getCurrentBalanceCountervalueChange,
@@ -201,7 +201,7 @@ describe("usePrecomputedAssetListData", () => {
 
     mockedCalculate.mockReturnValue(6000000);
     const newState: ReturnType<typeof useCountervaluesState> = {
-      data: { btc: new Map() },
+      data: { [CounterValuePairKeySchema.parse("USD bitcoin")]: new Map() },
       status: {},
       cache: {},
     };

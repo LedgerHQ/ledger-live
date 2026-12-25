@@ -1,15 +1,17 @@
 import { initialState } from "./logic";
 import { countervaluesRatesSlice, setCountervaluesState, wipeCountervalues } from "./slice";
+import { CounterValuePairKeySchema } from "./schema";
 import type { CounterValuesState } from "./types";
 
+const pair = CounterValuePairKeySchema.parse("bitcoin USD");
 const { reducer } = countervaluesRatesSlice;
 
 function loadedState(): CounterValuesState {
   const map = new Map([["latest", 1]]);
   return {
-    data: { "bitcoin USD": map },
-    status: { "bitcoin USD": { timestamp: 1 } },
-    cache: { "bitcoin USD": { map: new Map(map), stats: {}, fallback: 1 } },
+    data: { [pair]: map },
+    status: { [pair]: { timestamp: 1 } },
+    cache: { [pair]: { map: new Map(map), stats: {}, fallback: 1 } },
   };
 }
 
@@ -44,9 +46,9 @@ describe("countervaluesRatesSlice", () => {
 
     expect(Object.isFrozen(stored)).toBe(true);
     expect(Object.isFrozen(stored.data)).toBe(false);
-    expect(Object.isFrozen(stored.data["bitcoin USD"])).toBe(false);
-    expect(Object.isFrozen(stored.cache["bitcoin USD"].map)).toBe(false);
-    expect(() => next.data["bitcoin USD"].set("latest", 2)).not.toThrow();
+    expect(Object.isFrozen(stored.data[pair])).toBe(false);
+    expect(Object.isFrozen(stored.cache[pair].map)).toBe(false);
+    expect(() => next.data[pair].set("latest", 2)).not.toThrow();
   });
 
   it("wipes back to the initial state", () => {

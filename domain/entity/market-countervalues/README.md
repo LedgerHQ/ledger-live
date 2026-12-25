@@ -12,7 +12,10 @@ turning accounts into pairs to track lives in the app layer.
 
 - `schema.ts` — the Zod schemas. `CounterValuesState` and its serialized twin
   `CounterValuesStateRaw`, `RateMap`, `TrackingPair`, `CountervaluesSettings`,
-  `PairRateMapCache` and `RateMapStats`.
+  `PairRateMapCache` and `RateMapStats`. Also the two branded strings: `CounterValueApiId`, the id
+  `inferCurrencyAPIID` gives a currency, and `CounterValuePairKey`, the key `pairId` gives a pair.
+  A currency id or a plain string is refused where either is expected: get one from those helpers,
+  or parse it with its schema at a boundary (a fixture, a storage key).
 - `types.ts` — the types inferred from them.
 - `helpers.ts` — `pairId`, the `YYYY-MM-DD` / `YYYY-MM-DDTHH` date keys the rate maps are keyed by,
   `magFromTo` and `inferCurrencyAPIID`.

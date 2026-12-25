@@ -5,6 +5,7 @@ import { Provider } from "react-redux";
 import BigNumber from "bignumber.js";
 import {
   applyRatePatches,
+  CounterValuePairKeySchema,
   pairId,
   setCountervaluesState,
   wipeCountervalues,
@@ -113,9 +114,10 @@ describe("countervalues hooks", () => {
     const initial = cacheView.result.current;
     expect(initial).toEqual({ cache: state.cache });
 
+    const stamped = CounterValuePairKeySchema.parse("USD bitcoin");
     // A load that only stamps the status.
     act(() => {
-      store.dispatch(setCountervaluesState({ ...state, status: { stamped: { timestamp: 1 } } }));
+      store.dispatch(setCountervaluesState({ ...state, status: { [stamped]: { timestamp: 1 } } }));
     });
     expect(renders.cache).toBe(1);
     expect(cacheView.result.current).toBe(initial);
