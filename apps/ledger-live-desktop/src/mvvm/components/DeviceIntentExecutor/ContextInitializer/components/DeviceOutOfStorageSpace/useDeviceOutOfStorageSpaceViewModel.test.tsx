@@ -36,7 +36,7 @@ describe("useDeviceOutOfStorageSpaceViewModel", () => {
     });
   });
 
-  const renderViewModel = () =>
+  const renderViewModel = (onCancel = jest.fn()) =>
     renderHook(
       () =>
         useDeviceOutOfStorageSpaceViewModel({
@@ -45,6 +45,7 @@ describe("useDeviceOutOfStorageSpaceViewModel", () => {
             appNames: ["Ethereum", "Bitcoin"],
           },
           device: initializerDevice,
+          onCancel,
         }),
       { wrapper },
     );
@@ -57,14 +58,16 @@ describe("useDeviceOutOfStorageSpaceViewModel", () => {
     expect(result.current.appNamesText).toBe("Ethereum, Bitcoin");
   });
 
-  it("GIVEN multiple apps WHEN opening My Ledger THEN it searches with all app names", () => {
+  it("GIVEN multiple apps WHEN opening My Ledger THEN it searches with all app names and closes via onCancel", () => {
     // GIVEN
-    const { result } = renderViewModel();
+    const onCancel = jest.fn();
+    const { result } = renderViewModel(onCancel);
 
     // WHEN
     result.current.onOpenMyLedger();
 
     // THEN
+    expect(mockedUseInitializerActions).toHaveBeenCalledWith(onCancel);
     expect(openMyLedger).toHaveBeenCalledWith("Ethereum, Bitcoin");
     expect(mockedTrackConnectAppButtonClicked).toHaveBeenCalledWith({
       sourceFlow: "my_ledger",

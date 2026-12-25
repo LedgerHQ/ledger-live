@@ -10,8 +10,8 @@ type DeviceOutOfStorageSpaceProps = BaseInitializerStateProps<
   Extract<EnsureAppReadyState, { type: BlockingStateType.DeviceOutOfStorageSpace }>
 >;
 
-export function DeviceOutOfStorageSpace({ state, device }: DeviceOutOfStorageSpaceProps) {
-  const viewModel = useDeviceOutOfStorageSpaceViewModel({ state, device });
+export function DeviceOutOfStorageSpace({ state, device, onCancel }: DeviceOutOfStorageSpaceProps) {
+  const viewModel = useDeviceOutOfStorageSpaceViewModel({ state, device, onCancel });
 
   return (
     <>

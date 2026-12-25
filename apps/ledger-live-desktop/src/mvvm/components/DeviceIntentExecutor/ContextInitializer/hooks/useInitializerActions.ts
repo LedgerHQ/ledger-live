@@ -8,37 +8,42 @@ const MANAGER_ROUTE = "/manager";
 const ONBOARDING_ROUTE = "/onboarding/select-device";
 const EXPERIMENTAL_SETTINGS_ROUTE = "/settings/experimental";
 
-export function useInitializerActions() {
+export function useInitializerActions(onNavigate?: () => void) {
   const navigate = useNavigate();
   const contactSupportUrl = useLocalizedUrl(urls.contactSupport);
 
+  const navigateAndClose = useCallback(
+    (to: string) => {
+      navigate(to);
+      onNavigate?.();
+    },
+    [navigate, onNavigate],
+  );
+
   const openMyLedger = useCallback(
     (searchQuery?: string) => {
-      if (!searchQuery) {
-        navigate(MANAGER_ROUTE);
-        return;
-      }
-
-      navigate(`${MANAGER_ROUTE}?q=${encodeURIComponent(searchQuery)}`);
+      navigateAndClose(
+        searchQuery ? `${MANAGER_ROUTE}?q=${encodeURIComponent(searchQuery)}` : MANAGER_ROUTE,
+      );
     },
-    [navigate],
+    [navigateAndClose],
   );
 
   const openMyLedgerFirmwareUpdate = useCallback(() => {
-    navigate(`${MANAGER_ROUTE}?firmwareUpdate=true`);
-  }, [navigate]);
+    navigateAndClose(`${MANAGER_ROUTE}?firmwareUpdate=true`);
+  }, [navigateAndClose]);
 
   const openOnboarding = useCallback(() => {
-    navigate(ONBOARDING_ROUTE);
-  }, [navigate]);
+    navigateAndClose(ONBOARDING_ROUTE);
+  }, [navigateAndClose]);
 
   const openSupport = useCallback(() => {
     openURL(contactSupportUrl);
   }, [contactSupportUrl]);
 
   const openExperimentalSettings = useCallback(() => {
-    navigate(EXPERIMENTAL_SETTINGS_ROUTE);
-  }, [navigate]);
+    navigateAndClose(EXPERIMENTAL_SETTINGS_ROUTE);
+  }, [navigateAndClose]);
 
   return {
     openMyLedger,

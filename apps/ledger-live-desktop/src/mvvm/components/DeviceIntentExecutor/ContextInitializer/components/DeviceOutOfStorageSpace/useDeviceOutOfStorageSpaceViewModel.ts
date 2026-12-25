@@ -13,11 +13,12 @@ type DeviceOutOfStorageSpaceState = Extract<
 type Params = Readonly<{
   state: DeviceOutOfStorageSpaceState;
   device: InitializerDevice;
+  onCancel: () => void;
 }>;
 
-export function useDeviceOutOfStorageSpaceViewModel({ state, device }: Params) {
+export function useDeviceOutOfStorageSpaceViewModel({ state, device, onCancel }: Params) {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
-  const { openMyLedger } = useInitializerActions();
+  const { openMyLedger } = useInitializerActions(onCancel);
   const appNamesText = useMemo(() => state.appNames.join(", "), [state.appNames]);
 
   const onOpenMyLedger = useCallback(() => {

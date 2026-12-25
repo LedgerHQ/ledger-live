@@ -10,8 +10,8 @@ type InvalidProviderProps = BaseInitializerStateProps<
   Extract<EnsureAppReadyState, { type: BlockingStateType.InvalidProvider }>
 >;
 
-export function InvalidProvider({ device }: InvalidProviderProps) {
-  const viewModel = useInvalidProviderViewModel({ device });
+export function InvalidProvider({ device, onCancel }: InvalidProviderProps) {
+  const viewModel = useInvalidProviderViewModel({ device, onCancel });
 
   return (
     <>
