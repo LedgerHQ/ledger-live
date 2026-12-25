@@ -115,7 +115,6 @@ const MATRIX: Record<string, Row[]> = {
       expected: "withdraw",
     },
   ],
-  algorand: [{ mode: "claimReward", operationType: null, expected: "claimReward" }],
 };
 
 const rows = Object.entries(MATRIX).flatMap(([family, familyRows]) =>

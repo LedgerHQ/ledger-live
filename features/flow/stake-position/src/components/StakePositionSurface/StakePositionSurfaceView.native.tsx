@@ -10,14 +10,24 @@ import {
 import type { StakePositionSurfaceViewProps } from "./StakePositionSurfaceView.types";
 import { useAndroidBack } from "./useAndroidBack";
 
-function SheetBody({ title, children }: Readonly<{ title?: string; children: ReactNode }>) {
+/** The gap kept above a full height sheet, below the status bar. */
+const FULL_HEIGHT_TOP_OFFSET = 45;
+
+function SheetBody({
+  title,
+  isFullHeight,
+  children,
+}: Readonly<{ title?: string; isFullHeight: boolean; children: ReactNode }>) {
   const bottomInset = useBottomSheetBottomInset();
 
   return (
     <BottomSheetScrollView
       alwaysBounceVertical={false}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingBottom: bottomInset + 16 }}
+      contentContainerStyle={{
+        paddingBottom: bottomInset + 16,
+        ...(isFullHeight ? { flexGrow: 1 } : {}),
+      }}
     >
       <BottomSheetHeader density={title ? "expanded" : "compact"} title={title} />
       {children}
@@ -29,6 +39,7 @@ export function StakePositionSurfaceView({
   isOpen,
   title,
   isTitleInHeader,
+  isFullHeight,
   onDismiss,
   onHidden,
   isDismissible,
@@ -37,6 +48,7 @@ export function StakePositionSurfaceView({
 }: StakePositionSurfaceViewProps) {
   const { height: windowHeight } = useWindowDimensions();
   const { top: topInset } = useSafeAreaInsets();
+  const fullHeightSnapPoints = [windowHeight - topInset - FULL_HEIGHT_TOP_OFFSET];
 
   const [isSheetVisibleToUser, setIsSheetVisibleToUser] = useState(false);
   const areSheetsLocked = useAreBottomSheetsLocked();
@@ -69,12 +81,15 @@ export function StakePositionSurfaceView({
       }}
       enablePanDownToClose={false}
       restoreOnFocus
-      enableDynamicSizing
+      enableDynamicSizing={!isFullHeight}
+      snapPoints={isFullHeight ? fullHeightSnapPoints : undefined}
       maxDynamicContentSize={Platform.OS === "ios" ? "fullWithOffset" : windowHeight - topInset}
       contentHasBottomSpace
       testID={testID}
     >
-      <SheetBody title={isTitleInHeader ? title : undefined}>{children}</SheetBody>
+      <SheetBody title={isTitleInHeader ? title : undefined} isFullHeight={isFullHeight}>
+        {children}
+      </SheetBody>
     </QueuedBottomSheet>
   );
 }

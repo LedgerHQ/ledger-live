@@ -3,6 +3,7 @@ import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { TestFolder } from "@ledgerhq/live-e2e-shared/enum/TestFolder";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 import { describeIfNanoSSupports } from "@e2e/helpers/commonHelpers";
+import { FF_LEDGER_SYNC_DISABLED } from "@e2e/utils/featureFlagUtils";
 import type { PartialFeatures } from "@shared/feature-flags";
 import type { TestMetaOptions } from "@e2e/models/testOptions";
 
@@ -20,7 +21,7 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
     beforeAll(async () => {
       await app.init({
         speculosApp: currency.speculosApp,
-        featureFlags: CURRENCY_FEATURE_FLAGS.get(currency.id),
+        featureFlags: { ...CURRENCY_FEATURE_FLAGS.get(currency.id), ...FF_LEDGER_SYNC_DISABLED },
       });
       await app.mainNavigation.waitForWallet40Ready();
     });
@@ -30,7 +31,6 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
     tags.forEach(tag => $Tag(tag));
     it(`[${currency.testLabel}] - Add account`, async () => {
       await app.portfolio.addAccount();
-      await app.addAccount.importWithYourLedger();
       await app.modularDrawer.selectCurrency(currency);
       await app.modularDrawer.selectNetworkIfAsked(currency.name);
 

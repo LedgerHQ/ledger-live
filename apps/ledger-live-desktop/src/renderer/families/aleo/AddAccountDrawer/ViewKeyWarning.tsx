@@ -46,7 +46,7 @@ export function ViewKeyWarning({ onAllow, onCancel }: Props) {
         alignItems="center"
         data-testid="view-key-warning-step"
       >
-        <Flex flexDirection="column" alignItems="center" flexShrink={0} width={420}>
+        <Flex flexDirection="column" alignItems="center" flexShrink={0} width="100%" maxWidth={420}>
           <Text
             fontSize={24}
             textAlign="center"

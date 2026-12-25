@@ -92,11 +92,21 @@ export interface AppNetworkLog {
   inFlight?: number;
 }
 
+/** A request with no response yet: the log only records requests once they end. */
+export interface PendingNetworkRequest {
+  method: string;
+  url: string;
+  transport: "axios" | "fetch";
+  ageMs: number;
+}
+
 /** Peak concurrency and per-host counts, so a fan-out is legible without reading every entry. */
 export interface AppNetworkSummary {
   total: number;
   peakInFlight: number;
   byHost: Record<string, number>;
+  /** Oldest first: a hung backend call that keeps Detox busy shows up here. */
+  pending: PendingNetworkRequest[];
 }
 
 // A single `currency.list` can issue several hundred CAL lookups, which would evict
@@ -109,6 +119,11 @@ let inFlight = 0;
 let peakInFlight = 0;
 let total = 0;
 const byHost: Record<string, number> = {};
+let lastRequestId = 0;
+const pendingRequests = new Map<
+  number,
+  { method: string; url: string; transport: "axios" | "fetch"; startTime: number }
+>();
 
 /**
  * Drop the query string, the fragment and any `user:pass@` userinfo before a URL is
@@ -139,11 +154,16 @@ export const appNetworkLogStore = {
   },
 
   getSummary(): AppNetworkSummary {
-    return { total, peakInFlight, byHost: { ...byHost } };
+    const now = Date.now();
+    const pending = [...pendingRequests.values()]
+      .sort((a, b) => a.startTime - b.startTime)
+      .map(({ startTime, ...request }) => ({ ...request, ageMs: now - startTime }));
+    return { total, peakInFlight, byHost: { ...byHost }, pending };
   },
 
   clear() {
     networkLogs.length = 0;
+    pendingRequests.clear();
     inFlight = 0;
     peakInFlight = 0;
     total = 0;
@@ -151,22 +171,27 @@ export const appNetworkLogStore = {
   },
 };
 
-/** Counts a request as started and returns the in-flight depth at that moment. */
-function requestStarted(url: string): number {
+type StartedRequest = { method: string; url: string; transport: "axios" | "fetch" };
+
+/** Counts a request as started and returns its id and the in-flight depth at that moment. */
+function requestStarted(request: StartedRequest): { id: number; depth: number } {
   inFlight += 1;
   total += 1;
   peakInFlight = Math.max(peakInFlight, inFlight);
-  const host = hostOf(url);
+  const host = hostOf(request.url);
   byHost[host] = (byHost[host] ?? 0) + 1;
-  return inFlight;
+  lastRequestId += 1;
+  pendingRequests.set(lastRequestId, { ...request, startTime: Date.now() });
+  return { id: lastRequestId, depth: inFlight };
 }
 
-function requestFinished(): void {
+function requestFinished(id: number | undefined): void {
   inFlight = Math.max(0, inFlight - 1);
+  if (id !== undefined) pendingRequests.delete(id);
 }
 
 type WithMetadata = InternalAxiosRequestConfig & {
-  metadata?: { startTime: number; inFlight?: number };
+  metadata?: { startTime: number; inFlight?: number; requestId?: number };
 };
 
 function toNetworkLog(
@@ -196,7 +221,9 @@ export function initAppNetworkLogging(): void {
 
   axios.interceptors.request.use(function (config) {
     const url = sanitizeUrl(`${config.baseURL ?? ""}${config.url ?? ""}`);
-    (config as WithMetadata).metadata = { startTime: Date.now(), inFlight: requestStarted(url) };
+    const method = (config.method ?? "").toUpperCase();
+    const { id, depth } = requestStarted({ method, url, transport: "axios" });
+    (config as WithMetadata).metadata = { startTime: Date.now(), inFlight: depth, requestId: id };
     return config;
   });
 
@@ -204,7 +231,7 @@ export function initAppNetworkLogging(): void {
 
   axios.interceptors.response.use(
     function (response: AxiosResponse) {
-      requestFinished();
+      requestFinished((response.config as WithMetadata).metadata?.requestId);
       try {
         appNetworkLogStore.addNetworkLog(
           toNetworkLog(response.config as WithMetadata, response.status),
@@ -215,7 +242,7 @@ export function initAppNetworkLogging(): void {
       return response;
     },
     function (error: AxiosError) {
-      requestFinished();
+      requestFinished((error.config as WithMetadata | undefined)?.metadata?.requestId);
       try {
         appNetworkLogStore.addNetworkLog(
           toNetworkLog(
@@ -252,7 +279,7 @@ function patchFetch(): void {
     const method = (init?.method ??
       (typeof input === "object" && "method" in input ? input.method : "GET")) as string;
     const startTime = Date.now();
-    const depth = requestStarted(url);
+    const { id, depth } = requestStarted({ method: method.toUpperCase(), url, transport: "fetch" });
 
     try {
       const response = await original.call(globalThis, input as RequestInfo, init);
@@ -278,7 +305,7 @@ function patchFetch(): void {
       });
       throw error;
     } finally {
-      requestFinished();
+      requestFinished(id);
     }
   };
 }

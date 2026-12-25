@@ -1,4 +1,5 @@
 import { cardanoDefaults } from "@ledgerhq/coin-cardano/config";
+import type { CardanoAccount } from "@ledgerhq/coin-cardano/types";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account";
 import type { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
@@ -9,7 +10,8 @@ import BigNumber from "bignumber.js";
 export const CARDANO = getCryptoCurrencyById("cardano");
 // Testnet currency (networkId 0, addr_test…) — used by the Yaci-devnet send scenario.
 export const CARDANO_TESTNET = getCryptoCurrencyById("cardano_testnet");
-export const FRESH_ADDRESS_PATH = "1852'/1815'/0'/0/0";
+export const ACCOUNT_PATH = "1852'/1815'/0'";
+export const FRESH_ADDRESS_PATH = `${ACCOUNT_PATH}/0/0`;
 
 // Base URL the coin-cardano network layer is pointed at (via the coin config) and that MSW
 // intercepts. Not a real host.
@@ -43,6 +45,24 @@ export const TEST_TOKEN: TokenCurrency = {
   ticker: "CTT",
   units: [{ name: "Coin Tester Token", code: "CTT", magnitude: 0 }],
 };
+
+/**
+ * Minimal Cardano account for the legacy bridge, keyed on the account's extended public key: its sync
+ * derives every payment key from the xpub, and its first sync fills `cardanoResources`.
+ */
+export function makeLegacyAccount(
+  xpub: string,
+  address: string,
+  currency: CryptoCurrency = CARDANO,
+): CardanoAccount {
+  return {
+    ...makeAccount(address, currency),
+    id: `js:2:${currency.id}:${xpub}:cardano`,
+    xpub,
+    seedIdentifier: xpub,
+    derivationMode: "cardano",
+  } as CardanoAccount;
+}
 
 /** Minimal generic Account for the alpaca/generic-adapter sync to hydrate. */
 export function makeAccount(address: string, currency: CryptoCurrency = CARDANO): Account {

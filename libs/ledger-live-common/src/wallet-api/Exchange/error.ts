@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 export type ExchangeErrorData = {
   code: string;
   message: string;
@@ -34,7 +35,7 @@ export function createWrongFundParams(params: unknown): ExchangeErrorData {
   };
 }
 
-export function createAccounIdNotFound(accountId: string): ExchangeErrorData {
+export function createAccounIdNotFound(accountId: NonAccountString): ExchangeErrorData {
   return {
     code: "ACCOUNT_ID_NOT_FOUND",
     message: "unable to find account id in current wallet",
@@ -52,7 +53,7 @@ export function createWrongTronifyParams(params: unknown): ExchangeErrorData {
   };
 }
 
-export function createTronifyUnsupportedAccount(accountId: string): ExchangeErrorData {
+export function createTronifyUnsupportedAccount(accountId: NonAccountString): ExchangeErrorData {
   return {
     code: "TRONIFY_UNSUPPORTED_ACCOUNT",
     message: "tronify energy rental needs a TRON TRC-20 token account",

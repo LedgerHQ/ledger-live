@@ -9,7 +9,7 @@ type StellarSigner = Stellar & {
   signTransaction: (path: string, transaction: string) => Promise<string>;
   getAddress: (
     path: string,
-    options?: boolean | { verify?: boolean; derivationMode?: string },
+    options?: boolean | { verify?: boolean },
   ) => Promise<{ path: string; address: string; publicKey: string }>;
 };
 

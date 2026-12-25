@@ -1,7 +1,7 @@
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { AccountLike } from "@ledgerhq/types-live";
-import { isZcashShieldedEnabled } from "../zcashRouting";
+import { isZcashShieldedSendEnabled } from "../zcashRouting";
 import { descriptor as aleoDescriptor } from "../../families/aleo/descriptor";
 import { descriptor as algorandDescriptor } from "../../families/algorand/descriptor";
 import { descriptor as aptosDescriptor } from "../../families/aptos/descriptor";
@@ -14,7 +14,6 @@ import { descriptor as cosmosDescriptor } from "../../families/cosmos/descriptor
 import { descriptor as evmDescriptor } from "../../families/evm/descriptor";
 import { descriptor as filecoinDescriptor } from "../../families/filecoin/descriptor";
 import { descriptor as hederaDescriptor } from "../../families/hedera/descriptor";
-import { descriptor as iconDescriptor } from "../../families/icon/descriptor";
 import { descriptor as internetComputerDescriptor } from "../../families/internet_computer/descriptor";
 import { descriptor as kaspaDescriptor } from "../../families/kaspa/descriptor";
 import { descriptor as minaDescriptor } from "../../families/mina/descriptor";
@@ -49,7 +48,6 @@ const descriptorRegistry: Record<string, CoinDescriptor> = {
   evm: evmDescriptor,
   filecoin: filecoinDescriptor,
   hedera: hederaDescriptor,
-  icon: iconDescriptor,
   internet_computer: internetComputerDescriptor,
   kaspa: kaspaDescriptor,
   mina: minaDescriptor,
@@ -84,7 +82,7 @@ export function getDescriptor(currency: CryptoOrTokenCurrency | undefined): Coin
   // Same family resolution as the bridge layer. Zcash without its shielded engine sends
   // transparent only.
   const family = cryptoCurrency.family;
-  if (family === "zcash" && !isZcashShieldedEnabled()) return zcashTransparentOnlyDescriptor;
+  if (family === "zcash" && !isZcashShieldedSendEnabled()) return zcashTransparentOnlyDescriptor;
   const fullDescriptor = descriptorRegistry[family];
   if (fullDescriptor) {
     return fullDescriptor;

@@ -15,7 +15,7 @@ import {
 } from "../../account/accountDescriptor";
 import { shouldUseGenericCoinFrameworkBridge } from "../../bridge/impl";
 import { usesMockBridges } from "../../bridge/mockMode";
-import { readDerivedLegacyHints } from "../discovery/derivedLegacyHints";
+import { readDerivedLegacyHints } from "../discovery/legacyAccountHints";
 
 /** An account the store does not hold, from its descriptor and its context (the mock scan's own in mock mode). */
 export async function placeholderAccount(

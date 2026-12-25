@@ -1,7 +1,8 @@
+import type { CryptoOrTokenCurrencyId } from "@ledgerhq/types-live";
 import type { TokenCurrency } from "./types";
 
 export type FrameworkCryptoAssetsStore = {
-  findTokenById(tokenId: string): Promise<TokenCurrency | undefined>;
+  findTokenById(tokenId: CryptoOrTokenCurrencyId): Promise<TokenCurrency | undefined>;
   findTokenByAddressInCurrency(
     address: string,
     currencyId: string,

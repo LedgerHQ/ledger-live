@@ -1,6 +1,7 @@
 import { renderHook, withFlagOverrides } from "@tests/test-renderer";
 import { useLedgerSyncStatus } from "LLM/features/WalletSync/hooks/useLedgerSyncStatus";
 import { useContactsLedgerSyncStatus } from "./useContactsLedgerSyncStatus";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 jest.mock("LLM/features/WalletSync/hooks/useLedgerSyncStatus", () => ({
   useLedgerSyncStatus: jest.fn(),
@@ -32,7 +33,7 @@ function renderContactsLedgerSyncStatus({
           ...s.trustchain,
           trustchain: rootId
             ? {
-                rootId,
+                rootId: KeyRingTreeIdSchema.parse(rootId),
                 applicationPath: "applicationPath",
                 walletSyncEncryptionKey: "walletSyncEncryptionKey",
               }

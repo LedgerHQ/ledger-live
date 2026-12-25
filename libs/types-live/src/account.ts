@@ -2,6 +2,14 @@ import type BigNumber from "bignumber.js";
 import type { CryptoCurrency, CryptoOrTokenCurrency, TokenCurrency } from "./currency";
 import type { OperationRaw, Operation } from "./operation";
 import type { DerivationMode } from "./derivation";
+import type {
+  AccountId,
+  AnyAccountId,
+  OperationId,
+  TokenAccountId,
+  TokenCurrencyId,
+  Xpub,
+} from "./brandedStrings";
 import type { SwapOperation, SwapOperationRaw } from "./swap";
 import { ProtoNFT, ProtoNFTRaw } from "./nft";
 
@@ -77,9 +85,9 @@ export type AccountBalanceRaw = {
 /** Legacy, like `Account`: tokens are rows of each `account-*` entity, see https://github.com/LedgerHQ/ledger-live/tree/develop/docs/account-models. A token belongs to an Account and share the parent account address */
 export type TokenAccount = {
   type: "TokenAccount";
-  id: string;
+  id: TokenAccountId;
   // id of the parent account this token account belongs to
-  parentId: string;
+  parentId: AccountId;
   token: TokenCurrency;
   // broken down per pool in `balances`
   balance: BigNumber;
@@ -165,7 +173,7 @@ and that BitcoinAccount type would be part of a coin integration family specific
 export type Account = {
   type: "Account";
   // unique account identifier
-  id: string;
+  id: AccountId;
   // a unique way to identify a seed the account was associated with
   // it MUST be different between 2 seeds
   // but it is not necessarily the same between 2 accounts (if possible – not always possible)
@@ -173,10 +181,11 @@ export type Account = {
   // For other accounts that don't have sub derivation, we have used the account address
   seedIdentifier: string;
   // account xpub if available
-  xpub?: string;
+  xpub?: Xpub;
   // Identify the derivation used. it allows us to map this to a derivation scheme.
   // example of values: segwit | unsplit | segwit_unsplit | mew | eth_mew (eg for etc accounts on eth)
   // the special value of '' means it's bip44 with purpose 44.
+  /** @deprecated The descriptor path tells the mode: coin logic reads the path, a UI label is the `DerivationTag` of `selectAccountDerivationTag` (`@domain/entity-account`). */
   derivationMode: DerivationMode;
   // the iterated number to derive the account in a given derivationMode config
   // in context of bip44, it would be the account field of bip44 ( m/purpose'/cointype'/account' )
@@ -244,7 +253,7 @@ export type Account = {
   // Swap operations linked to this account
   swapHistory: SwapOperation[];
   // Ids of operations broadcast by a sell flow; they cannot be sped up or cancelled
-  sellOperationIds?: string[];
+  sellOperationIds?: OperationId[];
   // Hash used to discard tx history on sync
   syncHash?: string | undefined;
   // Array of NFTs computed by diffing NFTOperations ordered from newest to oldest
@@ -262,9 +271,9 @@ export type AccountLikeArray = AccountLike[] | TokenAccount[] | Account[];
 /** */
 export type TokenAccountRaw = {
   type: "TokenAccountRaw";
-  id: string;
-  parentId: string;
-  tokenId: string;
+  id: TokenAccountId;
+  parentId: AccountId;
+  tokenId: TokenCurrencyId;
   creationDate?: string;
   operationsCount?: number;
   operations: OperationRaw[];
@@ -279,9 +288,9 @@ export type TokenAccountRaw = {
 
 /** */
 export type AccountRaw = {
-  id: string;
+  id: AccountId;
   seedIdentifier: string;
-  xpub?: string;
+  xpub?: Xpub;
   derivationMode: DerivationMode;
   index: number;
   freshAddress: string;
@@ -309,7 +318,7 @@ export type AccountRaw = {
   // Compressed format for storage optimization (backward compatible: accepts both formats)
   balanceHistoryCache?: CompressedBalanceHistoryCache | BalanceHistoryCache;
   swapHistory?: SwapOperationRaw[];
-  sellOperationIds?: string[];
+  sellOperationIds?: OperationId[];
   syncHash?: string | undefined;
   nfts?: ProtoNFTRaw[];
 };
@@ -322,9 +331,9 @@ export type AccountIdParams = {
   type: string;
   version: string;
   currencyId: string;
-  xpubOrAddress: string;
+  xpubOrAddress: Xpub;
   derivationMode: DerivationMode;
-  customData?: string;
+  customData?: Xpub;
 };
 
 /**
@@ -333,7 +342,7 @@ export type AccountIdParams = {
  */
 export type AccountUserData = {
   // the Account#id
-  id: string;
+  id: AnyAccountId;
   // user's name for this account
   name: string;
 };

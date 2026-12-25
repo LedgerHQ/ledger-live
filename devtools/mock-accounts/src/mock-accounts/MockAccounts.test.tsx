@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen } from "@support/jest/devtools/web";
 import userEvent from "@testing-library/user-event";
 import { serializeAccountDescriptor } from "@domain/entity-account-descriptor";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
@@ -26,7 +26,8 @@ describe("MockAccounts", () => {
 
   it("generates the requested count on the chosen network", async () => {
     const { onAdd } = renderTool([account]);
-    await userEvent.selectOptions(screen.getByLabelText("Network"), "bitcoin");
+    await userEvent.click(screen.getByRole("combobox", { name: /Asset/i }));
+    await userEvent.click(await screen.findByRole("option", { name: "bitcoin" }));
     await userEvent.clear(screen.getByLabelText("Count"));
     await userEvent.type(screen.getByLabelText("Count"), "3");
     await userEvent.click(screen.getByRole("button", { name: "Generate" }));
@@ -35,7 +36,7 @@ describe("MockAccounts", () => {
 
   it("lists the mock accounts and removes them", async () => {
     const { onRemove } = renderTool([account]);
-    expect(screen.getByText("1 mock account")).toBeVisible();
+    expect(screen.getByText("(1)")).toBeVisible();
     expect(screen.getByText(serializeAccountDescriptor(descriptor))).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Remove" }));
     expect(onRemove).toHaveBeenCalledWith([account.accountUUID]);

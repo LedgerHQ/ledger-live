@@ -1,7 +1,13 @@
 // TODO makeMockBridge need to be exploded into families (bridge/mock) with utility code shared.
 import { generateHistoryFromOperations } from "@ledgerhq/ledger-wallet-framework/account/balanceHistoryCache";
 import { genOperation } from "@ledgerhq/ledger-wallet-framework/mocks/account";
-import { Account, AccountBridge, CurrencyBridge, Operation } from "@ledgerhq/types-live";
+import {
+  Account,
+  AccountBridge,
+  CurrencyBridge,
+  Operation,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import Prando from "prando";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
@@ -191,7 +197,7 @@ export const makeAccountBridgeReceive: () => (
   arg1: {
     verify?: boolean;
     deviceId: string;
-    subAccountId?: string;
+    subAccountId?: AnyAccountId;
   },
 ) => Observable<GetAddressResult> = () => account =>
   of({

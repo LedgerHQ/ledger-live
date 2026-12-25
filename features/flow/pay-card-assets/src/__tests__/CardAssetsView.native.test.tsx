@@ -1,7 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
-import DraggableFlatList from "react-native-draggable-flatlist";
 import { TooltipContent } from "@ledgerhq/lumen-ui-rnative";
+import Sortable from "react-native-sortables";
 import { CardAssetsManageDrawer } from "../CardAssetsManageDrawer";
 import { CardAssetsView } from "../CardAssetsView";
 import { CARD_ASSETS_COPY, I18nWrapper } from "./i18nWrapper";
@@ -25,6 +25,14 @@ const usdc = {
   countervalue: "$125.40",
   countervalueAmount: 125.4,
 };
+
+function dropUsdcLast() {
+  act(() =>
+    screen
+      .UNSAFE_getByType(Sortable.Grid)
+      .props.onDragEnd({ key: "w-usdc", fromIndex: 0, toIndex: 1 }),
+  );
+}
 
 const ready: CardAssetsViewModel = {
   isVisible: true,
@@ -245,18 +253,28 @@ describe("CardAssetsView (native)", () => {
     expect(onMoveAsset).toHaveBeenCalledWith("w-btc", 0);
   });
 
-  it("should leave the drag gesture uncontested by keeping the list unscrollable", () => {
+  it("should offer the drag handle only when there is another wallet to swap with", () => {
     const bitcoin = { ...usdc, id: "w-btc", name: "Bitcoin", ticker: "BTC" };
-    render(
+    const { rerender } = render(
       <CardAssetsManageDrawer
-        rows={[usdc, bitcoin]}
+        rows={[usdc]}
         onMoveAsset={jest.fn()}
         reorderingAssetIds={new Set()}
       />,
       { wrapper: I18nWrapper },
     );
 
-    expect(screen.UNSAFE_getByType(DraggableFlatList).props.scrollEnabled).toBe(false);
+    expect(screen.queryByTestId("card-asset-reorder-handle-w-usdc")).not.toBeOnTheScreen();
+
+    rerender(
+      <CardAssetsManageDrawer
+        rows={[usdc, bitcoin]}
+        onMoveAsset={jest.fn()}
+        reorderingAssetIds={new Set()}
+      />,
+    );
+
+    expect(screen.getByTestId("card-asset-reorder-handle-w-usdc")).toBeVisible();
   });
 
   it("should move a wallet to where a drag was dropped", () => {
@@ -271,20 +289,34 @@ describe("CardAssetsView (native)", () => {
       { wrapper: I18nWrapper },
     );
 
-    const { onDragBegin, onPlaceholderIndexChange, onDragEnd } =
-      screen.UNSAFE_getByType(DraggableFlatList).props;
-
-    // The user picks up USDC (index 0), drags it past Bitcoin, and drops it at index 1.
-    act(() => {
-      onDragBegin(0);
-      onPlaceholderIndexChange(1);
-      onDragEnd({ data: [bitcoin, usdc], from: 0, to: 1 });
-    });
+    dropUsdcLast();
 
     expect(onMoveAsset).toHaveBeenCalledWith("w-usdc", 1);
   });
 
-  it("should not flash the spinner when a drag settles back where it started", () => {
+  it("should give the handle back when the view model refuses the move", async () => {
+    const onMoveAsset = jest.fn().mockResolvedValue(false);
+    const bitcoin = { ...usdc, id: "w-btc", name: "Bitcoin", ticker: "BTC" };
+    render(
+      <CardAssetsManageDrawer
+        rows={[usdc, bitcoin]}
+        onMoveAsset={onMoveAsset}
+        reorderingAssetIds={new Set()}
+      />,
+      { wrapper: I18nWrapper },
+    );
+
+    dropUsdcLast();
+
+    expect(screen.getByTestId("card-asset-reorder-spinner-w-usdc")).toBeVisible();
+
+    await act(async () => {});
+
+    expect(screen.queryByTestId("card-asset-reorder-spinner-w-usdc")).not.toBeOnTheScreen();
+    expect(screen.getByTestId("card-asset-reorder-handle-w-usdc")).toBeVisible();
+  });
+
+  it("should show the spinner from the drop, before the view model reports the move", () => {
     const bitcoin = { ...usdc, id: "w-btc", name: "Bitcoin", ticker: "BTC" };
     render(
       <CardAssetsManageDrawer
@@ -295,36 +327,36 @@ describe("CardAssetsView (native)", () => {
       { wrapper: I18nWrapper },
     );
 
-    const { onDragBegin, onRelease } = screen.UNSAFE_getByType(DraggableFlatList).props;
+    dropUsdcLast();
 
-    act(() => {
-      onDragBegin(0);
-      onRelease(0);
-    });
-
-    expect(screen.queryByTestId("card-asset-reorder-spinner-w-usdc")).not.toBeOnTheScreen();
+    expect(screen.getByTestId("card-asset-reorder-spinner-w-usdc")).toBeVisible();
+    expect(screen.queryByTestId("card-asset-reorder-handle-w-usdc")).not.toBeOnTheScreen();
   });
 
-  it("should show the spinner as soon as a drag is released onto a different row", () => {
+  it("should swap the dropped wallet's handle for a spinner while its move is in flight", () => {
     const bitcoin = { ...usdc, id: "w-btc", name: "Bitcoin", ticker: "BTC" };
-    render(
+    const { rerender } = render(
       <CardAssetsManageDrawer
         rows={[usdc, bitcoin]}
-        onMoveAsset={() => new Promise(() => {})}
-        reorderingAssetIds={new Set()}
+        onMoveAsset={jest.fn()}
+        reorderingAssetIds={new Set(["w-usdc"])}
       />,
       { wrapper: I18nWrapper },
     );
 
-    const { onDragBegin, onPlaceholderIndexChange, onRelease } =
-      screen.UNSAFE_getByType(DraggableFlatList).props;
-
-    act(() => {
-      onDragBegin(0);
-      onPlaceholderIndexChange(1);
-      onRelease(0);
-    });
-
     expect(screen.getByTestId("card-asset-reorder-spinner-w-usdc")).toBeVisible();
+    expect(screen.queryByTestId("card-asset-reorder-handle-w-usdc")).not.toBeOnTheScreen();
+    expect(screen.getByTestId("card-asset-reorder-handle-w-btc")).toBeVisible();
+
+    rerender(
+      <CardAssetsManageDrawer
+        rows={[usdc, bitcoin]}
+        onMoveAsset={jest.fn()}
+        reorderingAssetIds={new Set()}
+      />,
+    );
+
+    expect(screen.queryByTestId("card-asset-reorder-spinner-w-usdc")).not.toBeOnTheScreen();
+    expect(screen.getByTestId("card-asset-reorder-handle-w-usdc")).toBeVisible();
   });
 });

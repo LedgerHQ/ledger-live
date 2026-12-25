@@ -3,13 +3,6 @@ import { Link as RouterLink } from "react-router-dom";
 import { Link, ThemeProvider } from "@ledgerhq/lumen-ui-react";
 import { ArrowLeft } from "@ledgerhq/lumen-ui-react/symbols";
 
-/**
- * A local shell rather than the shared ToolPage, because this page needs two things
- * ToolPage does not offer and that the other tools have no use for: a container wide
- * enough for the matrix, and a single-line header with the collection status beside the
- * title. Everything else — theme, canvas, back link, heading — mirrors ToolPage, so the
- * page still reads as part of the same site.
- */
 export function PageShell({
   title,
   actions,

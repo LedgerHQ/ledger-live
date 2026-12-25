@@ -45,20 +45,33 @@ function render({
   currentDevice = device,
   runDevice,
   osUpdatesEnabled = false,
+  touchscreenWarning = false,
+  entryState,
 }: {
   wasReadOnlyAtEntry?: boolean;
   applyExits?: boolean;
   currentDevice?: typeof device;
   runDevice?: typeof device;
   osUpdatesEnabled?: boolean;
+  touchscreenWarning?: boolean;
+  entryState?: unknown;
 } = {}) {
   const onExit = jest.fn();
-  const onOfferLedgerSync = jest.fn();
   const view = renderHook(
-    () => useFunnelExits({ runDevice, wasReadOnlyAtEntry, applyExits, onExit, onOfferLedgerSync }),
+    () =>
+      useFunnelExits({
+        runDevice,
+        wasReadOnlyAtEntry,
+        applyExits,
+        onExit,
+        entryState,
+      }),
     {
       initialState: {
-        ...withFlagOverrides({ ldmkOsUpdates: { enabled: osUpdatesEnabled } }),
+        ...withFlagOverrides({
+          ldmkOsUpdates: { enabled: osUpdatesEnabled },
+          lwdOnboardingCounterfeitWarningTouchscreens: { enabled: touchscreenWarning },
+        }),
         devices: { currentDevice, devices: [currentDevice] },
         settings: {
           hasCompletedOnboarding: false,
@@ -71,7 +84,7 @@ function render({
   );
   const leave = (reason: DeviceOnboardingExitReason) =>
     act(() => view.result.current(reason, context));
-  return { ...view, leave, onExit, onOfferLedgerSync };
+  return { ...view, leave, onExit };
 }
 
 function settings(store: { getState: () => { settings: Record<string, unknown> } }) {
@@ -94,12 +107,11 @@ describe("useFunnelExits", () => {
       "legacyFallback",
       "userQuit",
     ])("only reports the %s exit", reason => {
-      const { leave, onExit, onOfferLedgerSync, store } = render({ applyExits: false });
+      const { leave, onExit, store } = render({ applyExits: false });
 
       leave(reason);
 
       expect(onExit).toHaveBeenCalledWith({ reason, context });
-      expect(onOfferLedgerSync).not.toHaveBeenCalled();
       expect(mockNavigate).not.toHaveBeenCalled();
       expect(mockRedirectToPostOnboarding).not.toHaveBeenCalled();
       expect(settings(store).hasCompletedOnboarding).toBe(false);
@@ -153,13 +165,14 @@ describe("useFunnelExits", () => {
       expect(mockRedirectToPostOnboarding).toHaveBeenCalledTimes(1);
     });
 
-    it("hands the offer to the host", () => {
+    it("leaves the offer to the host, which completes onboarding when the offer ends", () => {
       mockExitOutcome.mockReturnValue("syncOffer");
-      const { leave, onOfferLedgerSync, store } = render();
+      const { leave, onExit, store } = render();
 
       leave("offerLedgerSync");
 
-      expect(onOfferLedgerSync).toHaveBeenCalledTimes(1);
+      expect(onExit).toHaveBeenCalledWith({ reason: "offerLedgerSync", context });
+      expect(mockNavigate).not.toHaveBeenCalled();
       expect(settings(store).hasCompletedOnboarding).toBe(false);
     });
 
@@ -182,6 +195,15 @@ describe("useFunnelExits", () => {
 
       expect(mockNavigate).toHaveBeenCalledWith("/onboarding/sync/stax");
       expect(settings(store).hasCompletedOnboarding).toBe(false);
+    });
+
+    it("hands the update through the device picker when the touchscreen counterfeit warning is on", () => {
+      mockExitOutcome.mockReturnValue("aborted");
+      const { leave } = render({ osUpdatesEnabled: true, touchscreenWarning: true });
+
+      leave("resumeFirmwareUpdate");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
     });
 
     it("keeps a Nano on the firmware recovery route when ldmkOsUpdates is on, since it has no sync onboarding", () => {
@@ -232,7 +254,18 @@ describe("useFunnelExits", () => {
 
       leave("legacyFallback");
 
-      expect(mockNavigate).toHaveBeenCalledWith(`/onboarding/sync/${DeviceModelId.stax}`);
+      expect(mockNavigate).toHaveBeenCalledWith(`/onboarding/sync/${DeviceModelId.stax}`, {
+        state: undefined,
+      });
+    });
+
+    it("sends a touchscreen to the device selection when its counterfeit warning is on", () => {
+      mockExitOutcome.mockReturnValue("legacy");
+      const { leave } = render({ touchscreenWarning: true });
+
+      leave("legacyFallback");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { state: undefined });
     });
 
     it("sends a Nano to the device selection on a legacy outcome", () => {
@@ -241,7 +274,18 @@ describe("useFunnelExits", () => {
 
       leave("legacyFallback");
 
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { state: undefined });
+    });
+
+    it("keeps the entry state on a legacy outcome, so Back still knows the quick action", () => {
+      mockExitOutcome.mockReturnValue("legacy");
+      const { leave } = render({ currentDevice: nano, entryState: { fromQuickAction: true } });
+
+      leave("legacyFallback");
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", {
+        state: { fromQuickAction: true },
+      });
     });
 
     it("saves the device of the run, not the last discovered one", () => {
@@ -258,7 +302,7 @@ describe("useFunnelExits", () => {
 
       leave("legacyFallback");
 
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { state: undefined });
     });
 
     it("goes back one entry on userQuit when there is a previous screen", () => {

@@ -1,3 +1,4 @@
+import type { LooseAccountId } from "@domain/entity-account";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createAnalyticsCatalogKey } from "./logic/catalog/createAnalyticsCatalogKey";
 import { createAnalyticsQueryKey } from "./logic/selection/createAnalyticsQueryKeys";
@@ -118,7 +119,7 @@ export function useAccountAnalyticsViewModel({
     [availableCatalog],
   );
   const selectAccount = useCallback(
-    (accountId: string | null) => {
+    (accountId: LooseAccountId | null) => {
       if (availableCatalog)
         dispatch({ type: "selectAccount", accountId, catalog: availableCatalog });
     },

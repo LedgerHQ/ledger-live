@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { Linking } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -16,13 +16,14 @@ import { urls } from "~/utils/urls";
 const REDELEGATE = "redelegate";
 const UNDELEGATE = "undelegate";
 
-export const useCardanoDelegationsViewModel = (account: CardanoAccount) => {
+export const useCardanoDelegationsViewModel = (
+  account: CardanoAccount,
+): AccountDelegationsProps => {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const discreet = useSelector(discreetModeSelector);
   const unit = useAccountUnit(account);
   const delegation = account.cardanoResources.delegation;
-  const [isSelfTxDrawerOpen, setSelfTxDrawerOpen] = useState(false);
 
   const formatAmount = (amount: CardanoAccount["balance"]) =>
     formatCurrencyUnit(unit, amount, {
@@ -49,17 +50,10 @@ export const useCardanoDelegationsViewModel = (account: CardanoAccount) => {
         navigateTo(NavigatorName.CardanoDelegationFlow, ScreenName.CardanoDelegationSummary);
       }
       if (actionId === UNDELEGATE) {
-        const hasRewardsWithNoDrepDelegation =
-          delegation?.rewards.isGreaterThan(0) && delegation.dRepHex === undefined;
-        if (hasRewardsWithNoDrepDelegation) setSelfTxDrawerOpen(true);
-        else {
-          navigateTo(NavigatorName.CardanoUndelegationFlow, ScreenName.CardanoUndelegationSummary, {
-            delegation,
-          });
-        }
+        navigateTo(NavigatorName.CardanoUndelegationFlow, ScreenName.CardanoUndelegationSummary);
       }
     },
-    [delegation, navigateTo],
+    [navigateTo],
   );
 
   const onOpenValidator = useCallback(
@@ -91,7 +85,7 @@ export const useCardanoDelegationsViewModel = (account: CardanoAccount) => {
       ]
     : [];
 
-  const props: AccountDelegationsProps = {
+  return {
     title: t("cardano.delegation.header"),
     columns: [
       { id: "amount", label: t("account.delegatedAssets") },
@@ -112,10 +106,5 @@ export const useCardanoDelegationsViewModel = (account: CardanoAccount) => {
     onStartDelegating,
     onLearnMore: () => Linking.openURL(urls.cardanoStaking),
     testID: "account-detail-cardano-delegations",
-  };
-
-  return {
-    props,
-    selfTxDrawer: { isOpen: isSelfTxDrawerOpen, onClose: () => setSelfTxDrawerOpen(false) },
   };
 };

@@ -1,8 +1,9 @@
-import { sha256 } from "@noble/hashes/sha2";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { utf8ToBytes } from "@noble/hashes/utils.js";
 
 export class UserHashService {
-  private static hash(input: Buffer | string): Buffer {
-    return Buffer.from(sha256(input));
+  private static hash(input: string): Buffer {
+    return Buffer.from(sha256(utf8ToBytes(input)));
   }
 
   static compute(userId: string): { firmwareSalt: string; endpointOverrides100: number } {

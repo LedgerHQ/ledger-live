@@ -36,4 +36,5 @@ const CONTAINER: LumenViewStyle = {
   flex: 1,
   flexDirection: "column",
   gap: "s12",
+  marginTop: "s8",
 };

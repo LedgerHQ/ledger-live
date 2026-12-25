@@ -87,7 +87,7 @@
       "default": "./lib-es/types/index.js"
     },
     "./network/ZCash": {
-      "react-native": "./src/network/stubs/ZCash.native.ts",
+      "react-native": "./src/network/native/ZCash.native.ts",
       "@ledgerhq/source": "./src/network/ZCash.ts",
       "types": "./lib/network/ZCash.d.ts",
       "import": "./lib-es/network/ZCash.js",
@@ -121,6 +121,7 @@
     "@ledgerhq/types-live": "workspace:^",
     "@ledgerhq/wallet-btc": "workspace:^",
     "@ledgerhq/zcash-utils": "catalog:",
+    "@ledgerhq/zcash-utils-react-native": "catalog:",
     "bignumber.js": "^9.1.2",
     "@noble/hashes": "catalog:",
     "bs58": "catalog:",
@@ -138,7 +139,6 @@
     "@types/invariant": "2.2.37",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

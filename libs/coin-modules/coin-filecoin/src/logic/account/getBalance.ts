@@ -14,11 +14,13 @@ import { getTokenQueryAddress } from "../tokenQueryAddress";
 export async function getBalance(address: string): Promise<Balance[]> {
   const balanceResponse = await fetchBalances(address);
 
+  const total = BigInt(balanceResponse.total_balance);
+  const spendable = BigInt(balanceResponse.spendable_balance);
   const nativeBalance: Balance = {
-    value: BigInt(balanceResponse.total_balance),
+    value: total,
     asset: { type: "native" },
-    // Use ?? "0" fallback before BigInt conversion — locked_balance may be absent
-    locked: BigInt(balanceResponse.locked_balance ?? "0"),
+    // From the spendable balance, as the legacy sync does: locked_balance may be absent.
+    locked: total > spendable ? total - spendable : 0n,
   };
 
   const balances: Balance[] = [nativeBalance];

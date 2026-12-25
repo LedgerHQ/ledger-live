@@ -77,7 +77,7 @@ pnpm e2e:desktop test:playwright delegate
 PWDEBUG=1 DEV_TOOLS=1 pnpm e2e:desktop test:playwright earn.v2
 
 # Allure report after a run
-pnpm e2e:desktop allure
+pnpm e2e:desktop allure:report
 ```
 
 Mobile (from `e2e/mobile/`, after `/e2e-mobile-onboard` build): `pnpm test:android <earnSpecFile>` / `pnpm test:ios:debug <earnSpecFile>`.

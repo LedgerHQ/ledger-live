@@ -11,12 +11,14 @@ import type { Contact } from "@domain/entity-contact";
 import { PayTile } from "../PayTile/PayTile";
 import { ContactTile } from "../ContactTile/ContactTile";
 import type { ContactsNativeProps } from "./Contacts";
+import type { ContactAvatarProps } from "@features/platform-contacts";
 
 export type ContactsViewNativeProps = ContactsNativeProps &
   Readonly<{
     title: string;
     payLabel: string;
     contacts: readonly Contact[];
+    meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
     hasMore: boolean;
   }>;
 
@@ -28,6 +30,7 @@ export function ContactsView({
   title,
   payLabel,
   contacts,
+  meAvatarUrl,
   hasMore,
   onPay,
   onContactPress,
@@ -55,7 +58,12 @@ export function ContactsView({
       >
         <PayTile label={payLabel} onPress={onPay} />
         {contacts.map(contact => (
-          <ContactTile key={contact.id} contact={contact} onPress={onContactPress} />
+          <ContactTile
+            key={contact.id}
+            contact={contact}
+            meAvatarUrl={meAvatarUrl}
+            onPress={onContactPress}
+          />
         ))}
       </ScrollView>
     </Box>

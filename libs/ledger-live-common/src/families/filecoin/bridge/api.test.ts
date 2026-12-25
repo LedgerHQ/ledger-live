@@ -44,6 +44,10 @@ describe("filecoin bridge", () => {
     jest.clearAllMocks();
   });
 
+  it("forwards the confirmed fee parameters to craftTransaction", () => {
+    expect(filecoinBridge(filecoin).forwardsFeeParametersToCraft).toBe(true);
+  });
+
   describe("getTokenFromAsset", () => {
     it("resolves the token of a known contract", async () => {
       mockFindTokenByAddressInCurrency.mockResolvedValue(mockToken);

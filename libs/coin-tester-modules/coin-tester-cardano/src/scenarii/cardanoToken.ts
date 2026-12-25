@@ -61,7 +61,6 @@ export const scenarioCardanoToken: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: FRESH_ADDRESS_PATH,
       currency: CARDANO,
-      derivationMode: "",
     });
 
     // The token rides in a UTXO with 10 ADA (backs its min-UTXO + the later send's fee + outputs).

@@ -123,6 +123,7 @@ export default function Navigator() {
         options={{
           ...TransparentHeaderNavigationOptions,
           headerLeft: () => null,
+          contentStyle: { backgroundColor: "transparent" },
         }}
       />
       <Stack.Screen

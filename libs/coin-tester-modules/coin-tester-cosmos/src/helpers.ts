@@ -1,24 +1,15 @@
-import BigNumber from "bignumber.js";
 import { Secp256k1Signature } from "@cosmjs/crypto";
 import type { AccountBridge, CurrencyBridge } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@ledgerhq/ledger-wallet-framework/currencies";
 import type { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
 import type { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import type { BridgeStrategy } from "@ledgerhq/coin-tester/types";
 import { getCoinFrameworkAccountBridge } from "@ledgerhq/live-common/bridge/generic-coin-framework/accountBridge";
 import { getCoinFrameworkCurrencyBridge } from "@ledgerhq/live-common/bridge/generic-coin-framework/currencyBridge";
 import type { GenericTransaction } from "@ledgerhq/live-common/bridge/generic-coin-framework/types";
-import { cosmosMemoPatch } from "@ledgerhq/live-common/bridge/descriptor/send/memo";
 import { registerCoinModules } from "@ledgerhq/live-common/coin-modules/registry";
 import { coinModuleLoaders } from "@ledgerhq/live-common/coin-modules/loaders";
-import { createBridges } from "@ledgerhq/coin-cosmos/bridge/index";
 import resolver from "@ledgerhq/coin-cosmos/hw-getAddress";
-import type { CosmosCoinConfig } from "@ledgerhq/coin-cosmos/config";
 import type { CosmosSigner } from "@ledgerhq/coin-cosmos/types/signer";
-import {
-  CosmosCurrencyConfig,
-  Transaction as CosmosTransaction,
-} from "@ledgerhq/coin-cosmos/types/index";
 
 registerCoinModules(coinModuleLoaders);
 
@@ -33,106 +24,6 @@ export interface CosmosBridges {
   currencyBridge: CurrencyBridge;
   accountBridge: AccountBridge<GenericTransaction>;
   getAddress: GetAddressFn;
-}
-
-/**
- * Map a GenericTransaction onto the legacy Cosmos transaction.
- *
- * Staking modes carry the validator in `valAddress`; redelegate also carries the
- * destination in `dstValAddress`.
- */
-export function genericToCosmosTransaction(gt: GenericTransaction): CosmosTransaction {
-  const amount = gt.amount ?? new BigNumber(0);
-  const base = {
-    family: "cosmos" as const,
-    amount,
-    ...cosmosMemoPatch(gt.memoValue),
-    useAllAmount: gt.useAllAmount ?? false,
-    fees: null,
-    gas: null,
-    networkInfo: null,
-  };
-  const mode = gt.mode ?? "send";
-
-  if (mode === "send")
-    return {
-      ...base,
-      mode: "send",
-      recipient: gt.recipient,
-    } as unknown as CosmosTransaction;
-
-  if (mode === "redelegate")
-    return {
-      ...base,
-      mode,
-      recipient: "",
-      valAddress: gt.valAddress ?? "",
-      dstValAddress: gt.dstValAddress ?? "",
-    } as unknown as CosmosTransaction;
-
-  // delegate / undelegate / claimReward / compoundReward
-  return {
-    ...base,
-    mode,
-    recipient: "",
-    valAddress: gt.valAddress ?? "",
-  } as unknown as CosmosTransaction;
-}
-
-/**
- * Wrap the Cosmos AccountBridge so it speaks GenericTransaction — letting
- * one scenario drive both the legacy and generic-adapter strategies.
- */
-function adaptLegacyBridge(
-  bridge: AccountBridge<CosmosTransaction>,
-): AccountBridge<GenericTransaction> {
-  const preparedTxMap = new WeakMap<GenericTransaction, CosmosTransaction>();
-
-  return {
-    sync: bridge.sync,
-    receive: bridge.receive,
-    broadcast: bridge.broadcast,
-    validateAddress: bridge.validateAddress,
-    getSerializedAddressParameters: bridge.getSerializedAddressParameters,
-    signRawOperation: bridge.signRawOperation,
-    // exactOptionalPropertyTypes rejects assigning the optional-typed
-    // getEstimationRecipient straight through; forward via a non-optional closure.
-    getEstimationRecipient: account => bridge.getEstimationRecipient!(account),
-    createTransaction: () => ({
-      family: "cosmos",
-      mode: "send",
-      amount: new BigNumber(0),
-      recipient: "",
-      useAllAmount: false,
-      fees: null,
-    }),
-    updateTransaction: (tx, patch) => ({ ...tx, ...patch }),
-    prepareTransaction: async (account, gt) => {
-      const prepared = await bridge.prepareTransaction(account, genericToCosmosTransaction(gt));
-      const result: GenericTransaction = {
-        ...gt,
-        amount: prepared.amount,
-        recipient: prepared.recipient,
-        fees: prepared.fees ?? null,
-      };
-      preparedTxMap.set(result, prepared);
-      return result;
-    },
-    getTransactionStatus: (account, gt) =>
-      bridge.getTransactionStatus(account, preparedTxMap.get(gt) ?? genericToCosmosTransaction(gt)),
-    signOperation: ({ account, transaction: gt, deviceId }) =>
-      bridge.signOperation({
-        account,
-        transaction: preparedTxMap.get(gt) ?? genericToCosmosTransaction(gt),
-        deviceId,
-      }),
-    estimateMaxSpendable: ({ account, parentAccount, transaction: gt }) =>
-      bridge.estimateMaxSpendable({
-        account,
-        parentAccount,
-        transaction: gt ? genericToCosmosTransaction(gt) : undefined,
-      }),
-  };
 }
 
 /**
@@ -174,33 +65,9 @@ function toGenericSigner(signer: CosmosSigner): CosmosGenericSigner {
   };
 }
 
-/**
- * Wire the Cosmos bridges for the requested strategy, both speaking GenericTransaction.
- * `coinConfig` points the legacy bridge at the local devnet LCD; it is consulted
- * only on the "legacy" branch (the generic-adapter arm reads config from LiveConfig).
- */
-export async function getBridges(
-  strategy: BridgeStrategy,
-  signer: CosmosSigner,
-  coinConfig: CosmosCurrencyConfig & { status: { type: "active" } },
-): Promise<CosmosBridges> {
+export async function getBridges(signer: CosmosSigner): Promise<CosmosBridges> {
   const signerContext: SignerContext<CosmosSigner> = (_deviceId, fn) => fn(signer);
   const getAddress = resolver(signerContext);
-
-  if (strategy === "legacy") {
-    const { currencyBridge, accountBridge } = createBridges(
-      signerContext,
-      () => coinConfig as unknown as CosmosCoinConfig,
-    );
-    return {
-      currencyBridge,
-      accountBridge: adaptLegacyBridge(
-        accountBridge as unknown as AccountBridge<CosmosTransaction>,
-      ),
-      getAddress,
-    };
-  }
-
   const genericSigner = toGenericSigner(signer);
   const context: SignerContext<CosmosGenericSigner> = (_deviceId, fn) => fn(genericSigner);
   const customSigner = { context, getAddress };

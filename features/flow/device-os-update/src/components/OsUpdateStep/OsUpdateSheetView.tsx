@@ -7,6 +7,7 @@ import { ContinueOnDeviceContent } from "../sheets/ContinueOnDeviceContent/Conti
 import { DeprecatedAppsContent } from "../sheets/DeprecatedAppsContent/DeprecatedAppsContent";
 import { DeviceDisconnectedContent } from "../sheets/DeviceDisconnectedContent/DeviceDisconnectedContent";
 import { DeviceLockedContent } from "../sheets/DeviceLockedContent/DeviceLockedContent";
+import { RebootTimedOutContent } from "../sheets/RebootTimedOutContent/RebootTimedOutContent";
 import { InstallFirmwareRefusedContent } from "../sheets/InstallFirmwareRefusedContent/InstallFirmwareRefusedContent";
 import { SecureConnectionRefusedContent } from "../sheets/SecureConnectionRefusedContent/SecureConnectionRefusedContent";
 import { UnexpectedErrorContent } from "../sheets/UnexpectedErrorContent/UnexpectedErrorContent";
@@ -22,6 +23,7 @@ export function isSheetHeaderHidden(sheet: OsUpdateSheet): boolean {
     case "continueOnDevice":
       return false;
     case "connectionTimedOut":
+    case "rebootTimedOut":
     case "batteryTooLow":
     case "unexpectedError":
     case "secureConnectionRefused":
@@ -65,6 +67,14 @@ export function OsUpdateSheetView({ sheet, device }: Props) {
       );
     case "connectionTimedOut":
       return <ConnectionTimedOutContent onRestart={sheet.onRestart} onCancel={sheet.onCancel} />;
+    case "rebootTimedOut":
+      return (
+        <RebootTimedOutContent
+          actionModelId={actionModelId}
+          onContinue={sheet.onContinue}
+          onCancel={sheet.onCancel}
+        />
+      );
     case "batteryTooLow":
       return (
         <BatteryTooLowContent

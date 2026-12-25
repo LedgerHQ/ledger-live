@@ -53,7 +53,13 @@ export function useAssetDetailNewsViewModel({
   const onOpenNews = useCallback(
     (url: string, position: number) => {
       track("button_clicked", { button: "news", page: TRACKING_PAGE, position, asset: currencyId });
-      openLink(url);
+      openLink(url, {
+        inApp: {
+          enableBarCollapsing: true,
+          showTitle: true,
+          enableDefaultShareMenuItem: true,
+        },
+      });
     },
     [currencyId, openLink],
   );

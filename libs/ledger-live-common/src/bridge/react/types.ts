@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 export type SyncAction =
   | {
       type: "BACKGROUND_TICK";
@@ -9,13 +10,13 @@ export type SyncAction =
     }
   | {
       type: "SYNC_ONE_ACCOUNT";
-      accountId: string;
+      accountId: AnyAccountId;
       priority: number;
       reason?: string;
     }
   | {
       type: "SYNC_SOME_ACCOUNTS";
-      accountIds: string[];
+      accountIds: AnyAccountId[];
       priority: number;
       reason: string;
     }

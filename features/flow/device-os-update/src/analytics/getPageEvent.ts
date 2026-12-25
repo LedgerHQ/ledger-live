@@ -165,6 +165,8 @@ export function getPageEvent(
           return { page: OsUpdatePage.DEVICE_DISCONNECTED, step };
         case ApplyUpdatesStateType.CONNECTION_TIMED_OUT:
           return { page: OsUpdatePage.CONNECTION_TIMED_OUT, step };
+        case ApplyUpdatesStateType.REBOOT_TIMED_OUT:
+          return { page: OsUpdatePage.REBOOT_TIMED_OUT, step };
         case ApplyUpdatesStateType.AWAITING_UPDATE_COMPLETE:
           return continueOnDevice(OsUpdateDeviceAction.UPDATE_COMPLETE);
         case ApplyUpdatesStateType.AWAITING_ALLOW_SECURE_CONNECTION:

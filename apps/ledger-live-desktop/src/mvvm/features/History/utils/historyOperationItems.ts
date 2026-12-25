@@ -1,5 +1,5 @@
 import type { SettingsAssetManagementState } from "@domain/entity-settings-asset-management";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import type { Features } from "@shared/feature-flags";
 import type { Currency } from "@domain/entity-currency";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
@@ -63,12 +63,12 @@ export function getAddressPoisoningFamiliesForFilter(
   return feature.params?.families ?? null;
 }
 
-function buildAccountsMap(accounts: Account[]): Map<string, AccountInfo> {
+function buildAccountsMap(accounts: Account[]): Map<AnyAccountId, AccountInfo> {
   const allAccounts = flattenAccounts(accounts);
   const mainAccountsById = new Map(
     accounts.filter((a): a is Account => a.type === "Account").map(a => [a.id, a]),
   );
-  const accountsById = new Map<string, AccountInfo>();
+  const accountsById = new Map<AnyAccountId, AccountInfo>();
 
   for (const acc of allAccounts) {
     const parentAccount = acc.type === "Account" ? undefined : mainAccountsById.get(acc.parentId);
@@ -136,7 +136,7 @@ function collectAccountOperations(
 }
 
 function buildOperationItems(
-  accountsMap: Map<string, AccountInfo>,
+  accountsMap: Map<AnyAccountId, AccountInfo>,
   filterOperation: FilterFn,
   getConfirmationsNb: (mainAccount: Account) => number,
   lastSeenTs: number | null,

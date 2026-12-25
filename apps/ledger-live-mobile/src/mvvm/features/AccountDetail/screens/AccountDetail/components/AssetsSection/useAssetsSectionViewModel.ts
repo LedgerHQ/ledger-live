@@ -1,8 +1,10 @@
-import { useCallback, useMemo } from "react";
-import { useNavigation } from "@react-navigation/native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useIsFocused, useNavigation } from "@react-navigation/native";
 import type { ParamListBase } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
+import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
+import { resolveAggregatedCurrency } from "@ledgerhq/asset-aggregation/assetDistribution/index";
 import { track } from "@shared/analytics";
 import {
   ACCOUNT_DETAIL_EVENTS,
@@ -12,7 +14,7 @@ import {
 import { useAssetDetailNavigation } from "LLM/features/AssetDetail/hooks/useAssetDetailNavigation";
 import { usePrecomputedAssetListData } from "LLM/components/AssetListItem/usePrecomputedAssetListData";
 import type { AssetListItemViewModelResult } from "LLM/components/AssetListItem/usePrecomputedAssetListData";
-import { useCalculateCountervalueCallback } from "~/actions/general";
+import { useCalculateCountervalueCallback, useDistribution } from "~/actions/general";
 import { useSelector } from "~/context/hooks";
 import perFamilyAddAssetAction from "~/generated/AddAssetAction";
 import {
@@ -27,7 +29,7 @@ import { getAssetTagI18nKey } from "LLM/utils/familyAccountSlots";
 
 type AddAssetAction = ((
   navigation: NativeStackNavigationProp<ParamListBase>,
-  accountId: string,
+  accountId: AnyAccountId,
 ) => void) & { isAvailable?: (account: Account) => boolean };
 
 export type AssetsSectionViewModel = Readonly<{
@@ -40,10 +42,17 @@ export type AssetsSectionViewModel = Readonly<{
 
 export function useAssetsSectionViewModel(account: Account): AssetsSectionViewModel {
   const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
+  const isFocused = useIsFocused();
   const { openFromAsset } = useAssetDetailNavigation();
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsEnabledSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const [hasPressedAsset, setHasPressedAsset] = useState(false);
+  const { list: distributionList, isLoading: isDistributionLoading } = useDistribution({
+    showEmptyAccounts: true,
+    hideEmptyTokenAccount: hideEmptyTokenAccounts,
+    enabled: hasPressedAsset,
+  });
   const { t } = useTranslation();
 
   const assets = useMemo(
@@ -68,15 +77,40 @@ export function useAssetsSectionViewModel(account: Account): AssetsSectionViewMo
     addAssetAction?.(navigation, account.id);
   }, [account.id, addAssetAction, navigation]);
 
+  const [pendingCurrency, setPendingCurrency] = useState<CryptoOrTokenCurrency>();
+
+  const openAsset = useCallback(
+    (currency: CryptoOrTokenCurrency) => {
+      openFromAsset({
+        currency: resolveAggregatedCurrency(distributionList, currency),
+        source: ACCOUNT_DETAIL_PAGES.account,
+      });
+    },
+    [distributionList, openFromAsset],
+  );
+
+  // The grouping of networks under one asset is only known once the distribution has loaded.
+  useEffect(() => {
+    if (!pendingCurrency) return;
+    if (!isFocused) {
+      setPendingCurrency(undefined);
+      return;
+    }
+    if (isDistributionLoading) return;
+    setPendingCurrency(undefined);
+    openAsset(pendingCurrency);
+  }, [pendingCurrency, isFocused, isDistributionLoading, openAsset]);
+
   const onAssetPress = useCallback(
     (asset: Asset) => {
       track(
         ACCOUNT_DETAIL_EVENTS.assetClicked,
         accountAssetClickedProps(getAccountTrackingFacts(account), asset.currency.ticker),
       );
-      openFromAsset({ currency: asset.currency, source: ACCOUNT_DETAIL_PAGES.account });
+      setHasPressedAsset(true);
+      setPendingCurrency(asset.currency);
     },
-    [account, openFromAsset],
+    [account],
   );
 
   return {

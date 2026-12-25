@@ -24,10 +24,7 @@ export type ElementProps<V> = React.PropsWithChildren<
   }
 >;
 
-const ElementContainer = styled(Flex).attrs({
-  accessible: true,
-  accessibilityRole: "radio",
-})``;
+const ElementContainer = styled(Flex)``;
 
 function Element<V extends ReactNode>(props: ElementProps<V>) {
   const {
@@ -42,7 +39,13 @@ function Element<V extends ReactNode>(props: ElementProps<V>) {
     testID,
   } = props;
   return (
-    <TouchableOpacity onPress={onPress} disabled={disabled} testID={testID}>
+    <TouchableOpacity
+      onPress={onPress}
+      disabled={disabled}
+      testID={testID}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: !!selected, disabled: !!disabled }}
+    >
       <ElementContainer
         p={6}
         mt={first ? 0 : 4}
@@ -90,7 +93,7 @@ export type Props<V> = React.PropsWithChildren<{
 
 function SelectableList<V>({ currentValue, onChange, children }: Props<V>) {
   return (
-    <Flex accessible accessibilityRole="radiogroup">
+    <Flex accessibilityRole="radiogroup">
       {React.Children.map(children, (child, index) => {
         if (!React.isValidElement(child)) return null;
         // oxlint-disable-next-line typescript/no-explicit-any

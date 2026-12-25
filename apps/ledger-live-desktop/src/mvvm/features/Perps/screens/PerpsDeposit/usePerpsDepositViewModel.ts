@@ -41,7 +41,7 @@ import {
 } from "../../constants/depositFunding";
 import { openPerpsReview } from "../PerpsReview/PerpsReviewDialog";
 import { applyRatio } from "LLD/features/Perps/utils/applyRatio";
-import { buildBuyNavigationState } from "LLD/features/Market/utils/buyNavigation";
+import { buildBuyNavigationState } from "LLD/features/Market/utils/tradeNavigation";
 
 /** Snapshot of the amount-entry form, used to restore it when re-opened. */
 export type PerpsDepositDraft = Readonly<{

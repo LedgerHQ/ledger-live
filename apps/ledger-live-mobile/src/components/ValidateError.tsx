@@ -20,9 +20,11 @@ type Props = Readonly<{
   onRetry?: () => void;
   /** Rendered where Retry would be, for a flow that offers a different way forward instead. */
   primaryButton?: React.ReactNode;
+  /** Added to the events of the default buttons. */
+  eventProperties?: Record<string, unknown>;
 }>;
 
-function ValidateError({ error, onClose, onRetry, primaryButton }: Props) {
+function ValidateError({ error, onClose, onRetry, primaryButton, eventProperties }: Props) {
   const navigation = useNavigation<BaseNavigation>();
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -70,6 +72,7 @@ function ValidateError({ error, onClose, onRetry, primaryButton }: Props) {
             {managerAppName || onRetry ? (
               <Button
                 event={managerAppName ? "SendErrorOpenManager" : "SendErrorRetry"}
+                eventProperties={eventProperties}
                 title={managerAppName ? t("DeviceAction.button.openManager") : t("common.retry")}
                 type="primary"
                 containerStyle={styles.button}
@@ -79,6 +82,7 @@ function ValidateError({ error, onClose, onRetry, primaryButton }: Props) {
             {primaryButton}
             <Button
               event="SendErrorClose"
+              eventProperties={eventProperties}
               title={t("common.close")}
               type="lightSecondary"
               containerStyle={styles.button}

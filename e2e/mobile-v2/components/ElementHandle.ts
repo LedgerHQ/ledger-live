@@ -1,8 +1,9 @@
-import { StrictSelectorError } from "webdriverio";
+import { isDeepStrictEqual } from "node:util";
+import type { StrictSelectorError } from "webdriverio";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { Webview } from "@e2e-mobile/context/SwitchToWebview";
 import { ensureContext } from "@e2e-mobile/context/EnsureContext";
-import { idMatchingSelector, idSelector, webTestIdSelector } from "./Selectors";
+import { idMatchingSelector, idSelector, textSelector, webTestIdSelector } from "./Selectors";
 
 export type ElementHandleOptions = {
   parent?: ElementHandle;
@@ -18,6 +19,8 @@ export type ExpectOptions = {
 export type ExpectTextOptions = ExpectOptions & {
   /** Any run of whitespace, non-breaking spaces included, counts as one space; zero-width spaces and edges are dropped. */
   normaliseWhitespace?: boolean;
+  /** All whitespace is dropped from both texts, e.g. an address the screen wraps over two lines. */
+  ignoreWhitespace?: boolean;
   /** The element's text contains `text` instead of being equal to it. */
   containing?: boolean;
   /** Letter case is ignored, e.g. a checksummed EVM address against a lowercase fixture. */
@@ -26,14 +29,38 @@ export type ExpectTextOptions = ExpectOptions & {
 
 export type ReplaceTextOptions = {
   incremental?: boolean;
+  /** Presses the keyboard's return key after typing, which submits the field. */
+  submit?: boolean;
+};
+
+export type ScrollToOptions = {
+  maxSwipes?: number;
+  /** Share of the container each swipe covers. WDIO's 95% default starts at the screen edge on full-screen lists, which gesture navigation reads as Home. */
+  swipePercent?: number;
+};
+
+export type TapOptions = {
+  /** Scrolls this list until the element is inside it and clear of a floating tab bar or footer. */
+  scrollIn?: ElementHandle;
 };
 
 export type IndexedElementHandle = Omit<
   ElementHandle,
-  "atIndex" | "first" | "count" | "getAllTexts"
+  "atIndex" | "first" | "count" | "expectCount" | "getAllTexts"
 >;
 
 const getTimeOut = () => driver.options.waitforTimeout ?? TIMEOUT.medium;
+
+const isStrictSelectorError = (err: unknown): err is StrictSelectorError =>
+  err instanceof Error && err.name === "StrictSelectorError";
+
+const parseJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
 
 /**
  * Always use this handle to guarantee correct handling of context, indexing, parent checks, and waits.
@@ -108,7 +135,7 @@ export class ElementHandle {
         try {
           return await condition();
         } catch (err) {
-          if (err instanceof StrictSelectorError) {
+          if (isStrictSelectorError(err)) {
             strictError = err;
             return true;
           }
@@ -178,7 +205,6 @@ export class ElementHandle {
   }
 
   async waitNotVisible(timeout = getTimeOut()) {
-    // Poll isVisible() directly: waitForDisplayed({ reverse: true }) stalls on stale removed nodes
     await this.pollUntil(
       async () => !(await this.isVisible()),
       timeout,
@@ -202,9 +228,89 @@ export class ElementHandle {
     );
   }
 
-  async tap() {
-    const { element } = await this.getElement();
+  async tap({ scrollIn }: TapOptions = {}) {
+    if (scrollIn) await this.revealForTap(scrollIn);
+    const { element } = await this.getElement({ wait: "exist" });
+    if (driver.isIOS && !this.webview) {
+      // WDIO's iOS tap sends x/y 0, which WDA reads from the element's top-left corner
+      const { width, height } = await element.getSize();
+      await driver.execute("mobile: tap", {
+        elementId: element.elementId,
+        x: width / 2,
+        y: height / 2,
+      });
+      return;
+    }
     await element.tap();
+  }
+
+  async scrollTo(
+    container: ElementHandle,
+    { maxSwipes = 10, swipePercent = 0.5 }: ScrollToOptions = {},
+  ) {
+    await ensureContext(this.webview);
+    await container.waitExist();
+    for (let swipes = 0; swipes < maxSwipes; swipes++) {
+      if (await this.isInside(container)) return;
+      // A fresh container query per swipe: React Native lists re-render and stale a cached element id
+      await driver.swipe({
+        direction: "up",
+        percent: swipePercent,
+        scrollableElement: container.wdioElement,
+      });
+    }
+    if (await this.isInside(container)) return;
+    throw new Error(
+      (await this.isExisting())
+        ? `'${this.selector}' is still outside '${container.selector}' after ${maxSwipes} swipes`
+        : `'${this.selector}' not found after ${maxSwipes} swipes in '${container.selector}'`,
+    );
+  }
+
+  private async revealForTap(container: ElementHandle) {
+    await this.scrollTo(container);
+    // Room for a floating tab bar or footer over the bottom of the list
+    const clearance = 200;
+    const [elementRect, containerRect] = await this.getRects(container);
+    const containerBottom = containerRect.y + containerRect.height;
+    if (containerBottom - (elementRect.y + elementRect.height) >= clearance) return;
+    const centerX = Math.round(containerRect.x + containerRect.width / 2);
+    const centerY = Math.round(containerRect.y + containerRect.height / 2);
+    // A slow drag scrolls by its length instead of flinging further
+    await driver.swipe({
+      from: { x: centerX, y: centerY + clearance / 2 },
+      to: { x: centerX, y: centerY - clearance / 2 },
+      duration: 1000,
+    });
+  }
+
+  // Geometry instead of isDisplayed(): iOS reports list rows and containers as hidden while on screen
+  private async isInside(container: ElementHandle) {
+    if (!(await this.isExisting())) return false;
+    const [elementRect, containerRect] = await this.getRects(container);
+    return (
+      elementRect.y >= containerRect.y &&
+      elementRect.y + elementRect.height <= containerRect.y + containerRect.height
+    );
+  }
+
+  private async getRects(container: ElementHandle) {
+    const element = await this.wdioElement;
+    const scrollView = await container.wdioElement;
+    return await Promise.all([
+      driver.getElementRect(element.elementId),
+      driver.getElementRect(scrollView.elementId),
+    ]);
+  }
+
+  async getIdentifier() {
+    const { element } = await this.getElement();
+    const attribute = driver.isAndroid ? "resource-id" : "name";
+    const identifier = await element.getAttribute(attribute);
+    if (!identifier) {
+      throw new Error(`'${this.selector}' has no ${attribute} attribute`);
+    }
+    return identifier;
   }
 
   async getText() {
@@ -234,6 +340,19 @@ export class ElementHandle {
     } else {
       await element.addValue(text);
     }
+    if (options.submit) {
+      if (driver.isAndroid) {
+        await driver.execute("mobile: performEditorAction", { action: "done" });
+      } else {
+        await element.addValue("\n");
+      }
+    }
+  }
+
+  /** Taps the field first, so it keeps the focus and the keyboard stays open. */
+  async replaceTextKeepKeyboard(text: string) {
+    await this.tap();
+    await this.replaceText(text);
   }
 
   async expectVisible({ timeout = getTimeOut() }: ExpectOptions = {}) {
@@ -241,13 +360,90 @@ export class ElementHandle {
     await expect(element).toBeDisplayed({ wait: remaining });
   }
 
+  /** Through `isVisible()`, so a missing parent or an out-of-range index counts as not visible. */
+  async expectNotVisible({ timeout = getTimeOut() }: ExpectOptions = {}) {
+    await this.waitNotVisible(timeout);
+  }
+
+  /** A switch is on (`true`) or off: Android reads its `checked` attribute, iOS its `value` ("1" or "0"). */
+  async expectToggleValue(value: boolean, { timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ wait: "exist", timeout });
+    const [attribute, expected] = driver.isAndroid
+      ? ["checked", String(value)]
+      : ["value", value ? "1" : "0"];
+    await expect(element).toHaveAttribute(attribute, expected, { wait: remaining });
+  }
+
+  /**
+   * What VoiceOver and TalkBack read: Android's `content-desc`, iOS's `label`.
+   * A string matches anywhere in it, ignoring case.
+   */
+  async expectAccessibilityLabel(
+    expected: string | RegExp,
+    { timeout = getTimeOut() }: ExpectOptions = {},
+  ) {
+    const { element, remaining } = await this.getElement({ timeout });
+    const start = Date.now();
+    await expect(element).toBeDisplayed({ wait: remaining });
+    const attribute = driver.isAndroid ? "content-desc" : "label";
+    const left = Math.max(0, remaining - (Date.now() - start));
+    const textOptions = typeof expected === "string" ? { containing: true, ignoreCase: true } : {};
+    await expect(element).toHaveAttribute(attribute, expected, { wait: left, ...textOptions });
+  }
+
+  async expectCount(count: number, { timeout = getTimeOut() }: ExpectOptions = {}) {
+    await ensureContext(this.webview);
+    await expect(this.wdioElements).toBeElementsArrayOfSize(count, { wait: timeout });
+  }
+
+  async expectDisabled({ timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ timeout });
+    await expect(element).toBeDisabled({ wait: remaining });
+  }
+
+  async expectEnabled({ timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ timeout });
+    await expect(element).toBeEnabled({ wait: remaining });
+  }
+
+  async expectExist({ timeout = getTimeOut() }: ExpectOptions = {}) {
+    const { element, remaining } = await this.getElement({ timeout });
+    await expect(element).toExist({ wait: remaining });
+  }
+
+  /** Polls until the element's text is JSON whose top-level `property` deep-equals `value`. */
+  async expectJsonProperty(
+    property: string,
+    value: unknown,
+    { timeout = getTimeOut() }: ExpectOptions = {},
+  ) {
+    await this.pollUntil(
+      async () => {
+        if (!(await this.isExisting())) return false;
+        const parsed = parseJson(await this.wdioElement.getText());
+        return (
+          typeof parsed === "object" &&
+          parsed !== null &&
+          property in parsed &&
+          isDeepStrictEqual(Reflect.get(parsed, property), value)
+        );
+      },
+      timeout,
+      `'${this.selector}' JSON has no "${property}": ${JSON.stringify(value)} after ${timeout}ms`,
+    );
+  }
+
   async expectText(text: string, options: ExpectTextOptions = {}) {
-    const { containing, ignoreCase, timeout = getTimeOut() } = options;
+    const { containing, ignoreCase, ignoreWhitespace, timeout = getTimeOut() } = options;
     if (options.normaliseWhitespace) {
       text = text.replaceAll(/\s+/g, " ").replaceAll("\u200B", "").trim();
     }
+    if (ignoreWhitespace) {
+      text = text.replaceAll(/\s+/g, "");
+    }
+    const replace: [RegExp, string] | undefined = ignoreWhitespace ? [/\s+/g, ""] : undefined;
     const { element, remaining } = await this.getElement({ wait: "exist", timeout });
-    await expect(element).toHaveText(text, { containing, ignoreCase, wait: remaining });
+    await expect(element).toHaveText(text, { containing, ignoreCase, replace, wait: remaining });
   }
 
   async expectTextMatching(pattern: RegExp, { timeout = getTimeOut() }: ExpectOptions = {}) {
@@ -262,6 +458,10 @@ export const by = (selector: string) => {
 
 export const byId = (id: string) => {
   return new ElementHandle(idSelector(id));
+};
+
+export const byText = (text: string) => {
+  return new ElementHandle(textSelector(text));
 };
 
 export const byIdMatching = (pattern: RegExp) => {

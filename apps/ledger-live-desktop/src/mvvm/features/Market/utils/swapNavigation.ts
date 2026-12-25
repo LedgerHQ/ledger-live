@@ -2,15 +2,15 @@ import { isTokenCurrency } from "@ledgerhq/live-common/currencies/helpers";
 import { isTokenAccount } from "@ledgerhq/live-common/account/index";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { isAccountEmpty } from "@ledgerhq/ledger-wallet-framework/account/helpers";
-import type { AccountLike, Account } from "@ledgerhq/types-live";
+import type { AccountLike, Account, TokenCurrencyId, AnyAccountId } from "@ledgerhq/types-live";
 
 export interface SwapNavigationState {
   defaultAmountFrom: string;
   from: string;
   defaultCurrency: { toCurrencyId: string };
-  defaultToken?: { toTokenId: string };
-  defaultAccountId?: string;
-  defaultParentAccountId?: string;
+  defaultToken?: { toTokenId: TokenCurrencyId };
+  defaultAccountId?: AnyAccountId;
+  defaultParentAccountId?: AnyAccountId;
 }
 
 interface BuildSwapStateParams {

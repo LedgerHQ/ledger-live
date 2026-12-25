@@ -1,63 +1,62 @@
 import React from "react";
-import { ScrollView } from "react-native";
-import {
-  Box,
-  Button,
-  ListItem,
-  ListItemContent,
-  ListItemDescription,
-  ListItemLeading,
-  ListItemTitle,
-} from "@ledgerhq/lumen-ui-rnative";
+import { ScrollView, StyleSheet } from "react-native";
+import { Box } from "@ledgerhq/lumen-ui-rnative";
+import { AddAccountActions } from "./AddAccountActions";
+import { AddAccountHeader } from "./AddAccountHeader";
+import { AddAccountItem } from "./AddAccountItem";
+import { AddAccountScanning } from "./AddAccountScanning";
+import { AddAccountSectionTitle } from "./AddAccountSectionTitle";
 import type { AddAccountViewProps } from "./AddAccountView.types";
 
 export function AddAccountView({
   visible,
+  scanning,
+  pageBackground,
   title,
-  rows,
+  sections,
+  networkIcon,
   notice,
   continueLabel,
-  rescanLabel,
-  backLabel,
   canContinue,
   busy,
   onToggle,
   onContinue,
-  onRescan,
-  onBack,
 }: AddAccountViewProps) {
-  if (!visible) return null;
+  if (!scanning && !visible) return null;
   return (
-    <Box testID="add-account-selection" style={{ flexShrink: 1 }}>
-      <ListItemTitle>{title}</ListItemTitle>
-      {notice ? <ListItemDescription>{notice}</ListItemDescription> : null}
-      <ScrollView style={{ flexShrink: 1 }} testID="add-account-rows">
-        {rows.map(row => (
-          <ListItem
-            key={row.accountUUID}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: row.selected }}
-            onPress={() => onToggle(row.accountUUID)}
-            testID={`add-account-row-${row.accountUUID}`}
-          >
-            <ListItemLeading>
-              <ListItemContent>
-                <ListItemTitle>{row.title}</ListItemTitle>
-                <ListItemDescription>{row.detail}</ListItemDescription>
-              </ListItemContent>
-            </ListItemLeading>
-          </ListItem>
-        ))}
-      </ScrollView>
-      <Button onPress={onContinue} disabled={!canContinue || busy} testID="add-account-continue">
-        {continueLabel}
-      </Button>
-      <Button appearance="gray" onPress={onRescan} disabled={busy} testID="add-account-rescan">
-        {rescanLabel}
-      </Button>
-      <Button appearance="gray" onPress={onBack} disabled={busy} testID="add-account-back">
-        {backLabel}
-      </Button>
-    </Box>
+    <>
+      <Box lx={{ backgroundColor: "canvas" }} style={StyleSheet.absoluteFill} />
+      {pageBackground}
+      {scanning ? (
+        <AddAccountScanning {...scanning} />
+      ) : (
+        <Box lx={{ flex: 1 }} testID="add-account-selection">
+          <AddAccountHeader title={title} notice={notice} />
+          <ScrollView style={{ flex: 1 }} testID="add-account-rows">
+            <Box lx={{ paddingHorizontal: "s16", paddingTop: "s8", gap: "s12" }}>
+              {sections.map(section => (
+                <React.Fragment key={section.id}>
+                  <AddAccountSectionTitle title={section.title} />
+                  {section.rows.map(row => (
+                    <AddAccountItem
+                      key={row.accountUUID}
+                      row={row}
+                      networkIcon={networkIcon}
+                      onToggle={onToggle}
+                    />
+                  ))}
+                </React.Fragment>
+              ))}
+            </Box>
+          </ScrollView>
+          <AddAccountActions
+            continueLabel={continueLabel}
+            canContinue={canContinue}
+            busy={busy}
+            onContinue={onContinue}
+          />
+        </Box>
+      )}
+    </>
   );
 }

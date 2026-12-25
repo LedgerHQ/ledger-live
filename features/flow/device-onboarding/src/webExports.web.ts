@@ -6,6 +6,8 @@ export type * from "./components/PowerOnSheet/PowerOnSheet.types";
 export * from "./logic/exitOutcome";
 export * from "./screens/RecoverNewSeed/RecoverNewSeed";
 export type * from "./screens/RecoverNewSeed/types";
+export * from "./screens/RecoverRestore/RecoverRestore";
+export type * from "./screens/RecoverRestore/types";
 export * from "./screens/SyncOffer/SyncOffer";
 export type * from "./screens/SyncOffer/types";
 export type * from "./model/ports";
@@ -16,3 +18,6 @@ export * from "./components/FirmwareUpdateAvailable/FirmwareUpdateAvailableDialo
 export * from "./components/AllowManager/AllowManagerDialog";
 export * from "./components/AppsRestore/AppsRestoreDialog";
 export type * from "./components/AppsRestore/types";
+export * from "./components/BackCloseBar/BackCloseBar";
+export * from "./screens/SelectDeviceGroup/SelectDeviceGroup";
+export type * from "./screens/SelectDeviceGroup/types";

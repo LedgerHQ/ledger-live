@@ -67,7 +67,6 @@ export const genericSignOperation =
           const deviceSignOptions = bridgeApi.getDeviceSignOptions?.(transaction, account);
           const { publicKey } = (await signer.getAddress(derivationPath, {
             ...deviceSignOptions,
-            derivationMode: account.derivationMode,
           })) as GetAddressResult;
 
           const transactionIntent = transactionToIntent(

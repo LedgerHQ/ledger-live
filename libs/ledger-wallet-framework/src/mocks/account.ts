@@ -7,7 +7,13 @@ import { isAccountEmpty, emptyHistoryCache } from "../account";
 import { generateHistoryFromOperations } from "../account/balanceHistoryCache";
 import { getDerivationScheme, runDerivationScheme } from "../derivation";
 import { genHex, genAddress } from "./helpers";
-import type { Account, AccountLike, Operation, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  Operation,
+  TokenAccount,
+  TokenCurrencyId,
+} from "@ledgerhq/types-live";
 import { createFixtureNFT, genNFTOperation } from "./fixtures/nfts";
 import { inferSubOperations } from "../serialization";
 
@@ -241,7 +247,7 @@ export type GenAccountOptions = {
   subAccountsCount?: number;
   swapHistorySize?: number;
   withNft?: boolean;
-  tokenIds?: string[];
+  tokenIds?: TokenCurrencyId[];
   bandwidth?: boolean;
   tokensData?: TokenCurrency[];
 };

@@ -2,10 +2,12 @@ import { useMemo } from "react";
 import { useSelector } from "LLD/hooks/redux";
 import { findMatchedContact } from "@ledgerhq/live-common/flows/send/recipient/utils/findMatchedContact";
 import { ContactIdSchema, selectContacts, type ContactId } from "@domain/entity-contact";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   isContactsEnabledForCurrency,
   useContactDisplayName,
   useContactsFeature,
+  type ContactAvatarProps,
 } from "@features/platform-contacts";
 
 export type OperationDetailsContact = Readonly<{
@@ -13,6 +15,7 @@ export type OperationDetailsContact = Readonly<{
   contactId: ContactId;
   rawName: string;
   isMe: boolean;
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
 }>;
 
 export function useOperationDetailsContactViewModel(
@@ -22,6 +25,7 @@ export function useOperationDetailsContactViewModel(
   const contactsConfig = useContactsFeature("desktop");
   const contacts = useSelector(selectContacts);
   const getDisplayName = useContactDisplayName();
+  const meAvatarUrl = useMyAvatarUrl();
 
   return useMemo(() => {
     if (!currencyId || !address || !isContactsEnabledForCurrency(contactsConfig, currencyId)) {
@@ -39,6 +43,7 @@ export function useOperationDetailsContactViewModel(
       contactId: parsedId.data,
       rawName: match.contactName,
       isMe: match.isMe,
+      meAvatarUrl,
     };
-  }, [contactsConfig, currencyId, address, contacts, getDisplayName]);
+  }, [contactsConfig, currencyId, address, contacts, getDisplayName, meAvatarUrl]);
 }

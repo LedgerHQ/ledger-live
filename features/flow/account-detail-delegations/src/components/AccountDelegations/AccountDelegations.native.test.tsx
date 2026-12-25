@@ -90,6 +90,35 @@ describe("AccountDelegations (Native)", () => {
     expect(onSelectRowAction).toHaveBeenCalledWith("stake-1", "deactivate");
   });
 
+  it("shows the details text of a row in its sheet only", async () => {
+    const { user } = renderDelegations({ rows: [row({ details: "The full explanation" })] });
+
+    expect(screen.queryByText("The full explanation")).toBeNull();
+    await user.press(screen.getByTestId("delegation-row-stake-1"));
+
+    expect(screen.getByText("The full explanation")).toBeVisible();
+  });
+
+  it("skips the row sheet when the press is handled", async () => {
+    const onOpenRow = jest.fn().mockReturnValue(true);
+    const { user } = renderDelegations({ onOpenRow });
+
+    await user.press(screen.getByTestId("delegation-row-stake-1"));
+
+    expect(onOpenRow).toHaveBeenCalledWith("stake-1");
+    expect(screen.queryByText("100 %")).toBeNull();
+  });
+
+  it("opens the row sheet when the press is not handled", async () => {
+    const onOpenRow = jest.fn().mockReturnValue(false);
+    const { user } = renderDelegations({ onOpenRow });
+
+    await user.press(screen.getByTestId("delegation-row-stake-1"));
+
+    expect(onOpenRow).toHaveBeenCalledWith("stake-1");
+    expect(screen.getByText("100 %")).toBeVisible();
+  });
+
   it("explains why a row action is disabled", async () => {
     const { onSelectRowAction, user } = renderDelegations();
 
@@ -225,6 +254,17 @@ describe("AccountDelegations (Native)", () => {
     await user.press(screen.getByText("Vote now"));
 
     expect(onStartDelegating).not.toHaveBeenCalled();
+  });
+
+  it("shows the empty state without an action when there is no label", () => {
+    renderDelegations({
+      rows: [],
+      emptyState: { description: "Vote", learnMoreLabel: "Learn more" },
+    });
+
+    expect(screen.getByTestId("delegations-empty")).toBeVisible();
+    expect(screen.queryByTestId("delegations-empty-action")).toBeNull();
+    expect(screen.getByText("Learn more")).toBeVisible();
   });
 
   it("shows nothing for an empty list without empty state", () => {

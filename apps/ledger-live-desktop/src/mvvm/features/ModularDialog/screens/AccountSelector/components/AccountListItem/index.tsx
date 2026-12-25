@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React from "react";
 import {
   ListItem,
@@ -15,7 +16,7 @@ export type Account = {
   balance?: string;
   cryptoId?: string;
   fiatValue?: string;
-  id: string;
+  id: AnyAccountId;
   name: string;
   parentId?: string;
   protocol?: string;

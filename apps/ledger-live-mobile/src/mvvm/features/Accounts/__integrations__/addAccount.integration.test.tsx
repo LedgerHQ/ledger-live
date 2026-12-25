@@ -51,7 +51,7 @@ describe("AddAccount", () => {
   });
 
   /**====== use ModularDrawer Test =======*/
-  it("Should open ModularDrawer when selecting use Ledger device", async () => {
+  it("Should skip the method selection and open ModularDrawer when Ledger device is the only method", async () => {
     const { user } = render(<TestButtonPage />, {
       overrideInitialState: withFlagOverrides(
         {
@@ -83,12 +83,8 @@ describe("AddAccount", () => {
     expect(addAssetButton).toBeVisible();
     // Open drawer
     await user.press(addAssetButton);
-    // Wait for the drawer to open
-    expect(await screen.findByText(/add another account/i)).toBeVisible();
-    expect(await screen.findByText(/Use your Ledger device/i)).toBeVisible();
-
-    // Press the "Use your Ledger device" button to trigger ModularDrawer
-    await user.press(screen.getByText(/Use your Ledger device/i));
-    expect(screen.getByText(/Bitcoin/i)).toBeVisible();
+    expect(await screen.findByText(/Bitcoin/i)).toBeVisible();
+    expect(screen.queryByText(/add another account/i)).toBeNull();
+    expect(screen.queryByText(/Use your Ledger device/i)).toBeNull();
   });
 });

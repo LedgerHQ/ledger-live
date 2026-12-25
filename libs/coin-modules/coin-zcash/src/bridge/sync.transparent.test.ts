@@ -1797,13 +1797,19 @@ describe("buildExtraSyncObservable", () => {
   });
 
   it.each([
-    ["the coin config's", 42, 42],
-    ["the module default", undefined, ZCASH_SHIELDED_BATCH_SIZE],
-  ])("scans in batches of %s size", async (_label, batchSize, expected) => {
+    ["the coin config's", 42, undefined, 42],
+    ["the coin config's over the engine's", 42, 2_000, 42],
+    ["the engine's", undefined, 2_000, 2_000],
+    ["the module default", undefined, undefined, ZCASH_SHIELDED_BATCH_SIZE],
+  ])("scans in batches of %s size", async (_label, batchSize, engineBatchSize, expected) => {
     const syncShielded = jest.fn(() =>
       of({ transactions: [], processedBlocks: 5, remainingBlocks: 0, lastProcessedBlock: 5 }),
     );
-    getZCashClient.mockResolvedValue({ syncShielded, findBlockHeight: jest.fn() });
+    getZCashClient.mockResolvedValue({
+      syncShielded,
+      findBlockHeight: jest.fn(),
+      ...(engineBatchSize !== undefined && { shieldedBatchSize: engineBatchSize }),
+    });
 
     await firstValueFrom(
       buildExtraSyncObservable(

@@ -1,17 +1,15 @@
 import { useCallback, useMemo, useState } from "react";
-import type BigNumber from "bignumber.js";
-import type { TokenAccount } from "@ledgerhq/types-live";
-import { STANDARD_FEE_OPTION_ID } from "./useSponsoredFeeSelection";
-import type { FeePaymentLabels, FeePaymentOption, SponsoredFeeAmounts } from "./types";
+import type { SponsoredFeeAsset } from "../../../bridge/generic-coin-framework/sponsored";
+import { sponsoredMaxAmount } from "./feeAsset";
+import { isOfferLive, type SponsoredOffer } from "./useSponsoredFeeQuote";
+import { STANDARD_FEE_OPTION_ID } from "./types";
+import type { FeeOptionAmounts, FeePaymentLabels, FeePaymentOption } from "./types";
 
 type UseFeePaymentOptionsParams = Readonly<{
   selectedFeeOptionId: string;
-  sponsoredFeeOptionId: string;
-  sponsoredFeeAmounts: SponsoredFeeAmounts | null;
-  feeTokenAccount: TokenAccount | null;
-  sponsoredMaxAmount: BigNumber | null;
-  selectSponsored: () => void;
-  selectStandard: () => void;
+  offers: readonly SponsoredOffer[];
+  feeOptionAmounts: FeeOptionAmounts | null;
+  selectOption: (id: string) => void;
   labels: FeePaymentLabels;
 }>;
 
@@ -21,81 +19,121 @@ export type FeePaymentOptions = Readonly<{
   pendingId: string;
   confirmDisabled: boolean;
   onSelect: (id: string) => void;
-  /** Applies the staged option; false, applying nothing, while it can't be paid. */
+  /** Applies the staged option; false, applying nothing, while it can't be picked. */
   confirm: () => boolean;
   /** Drops the staged option, so the next opening starts from the current pick. */
   reset: () => void;
+  /** The ticker the sponsored fee's disclaimer names; null when no sponsored option is left. */
+  disclaimerTicker: string | null;
 }>;
+
+type Staged = Readonly<{ id: string; feeAsset: SponsoredFeeAsset | null }>;
+
+// A rent paid in the native asset isn't checked for affordability yet.
+const tokenFeeUnaffordable = (offer: SponsoredOffer): boolean => {
+  if (offer.feeAsset.type === "native") return false;
+  if (!offer.feeTokenAccount) return true;
+  return !!offer.quote && sponsoredMaxAmount(offer.feeTokenAccount, offer.quote.value).lte(0);
+};
+
+/** Why an offer can't be picked; null while it can. A loading offer can: Review waits. */
+function blockedReason(
+  offer: SponsoredOffer | undefined,
+): "gone" | "expired" | "unavailable" | "unaffordable" | null {
+  if (!offer || offer.state === "withdrawn") return "gone";
+  if (offer.state === "expired" || offer.state === "unavailable") return offer.state;
+  return tokenFeeUnaffordable(offer) ? "unaffordable" : null;
+}
+
+const tickerOf = (asset: SponsoredFeeAsset | null | undefined): string | null =>
+  asset?.unit?.code ?? null;
 
 /** Stages a fee option until Confirm, then applies it. */
 export function useFeePaymentOptions({
   selectedFeeOptionId,
-  sponsoredFeeOptionId,
-  sponsoredFeeAmounts,
-  feeTokenAccount,
-  sponsoredMaxAmount,
-  selectSponsored,
-  selectStandard,
+  offers,
+  feeOptionAmounts,
+  selectOption,
   labels,
 }: UseFeePaymentOptionsParams): FeePaymentOptions {
-  const sponsoredDisabled = !feeTokenAccount || !!sponsoredMaxAmount?.lte(0);
-  const [stagedId, setStagedId] = useState<string | null>(null);
-  const pendingId = stagedId ?? selectedFeeOptionId;
-  const confirmDisabled = pendingId === sponsoredFeeOptionId && sponsoredDisabled;
+  const [staged, setStaged] = useState<Staged | null>(null);
+  const pendingId = staged?.id ?? selectedFeeOptionId;
+  const findOffer = useCallback((id: string) => offers.find(offer => offer.id === id), [offers]);
+
+  const isBlocked = useCallback(
+    (id: string) => id !== STANDARD_FEE_OPTION_ID && blockedReason(findOffer(id)) !== null,
+    [findOffer],
+  );
+  // The clock is read too: the screen may have sat past an expiry its timer hasn't marked yet.
+  const isBlockedNow = useCallback(
+    (id: string) => {
+      const offer = findOffer(id);
+      return isBlocked(id) || (offer?.state === "live" && !isOfferLive(offer, Date.now()));
+    },
+    [isBlocked, findOffer],
+  );
+  const confirmDisabled = isBlocked(pendingId);
 
   const onSelect = useCallback(
     (id: string) => {
-      if (id === sponsoredFeeOptionId && sponsoredDisabled) return;
-      setStagedId(id);
+      if (isBlockedNow(id)) return;
+      setStaged({ id, feeAsset: findOffer(id)?.feeAsset ?? null });
     },
-    [sponsoredFeeOptionId, sponsoredDisabled],
+    [isBlockedNow, findOffer],
   );
 
-  const reset = useCallback(() => setStagedId(null), []);
+  const reset = useCallback(() => setStaged(null), []);
 
   const confirm = useCallback(() => {
-    if (confirmDisabled) return false;
-    if (pendingId !== selectedFeeOptionId) {
-      if (pendingId === sponsoredFeeOptionId) {
-        selectSponsored();
-      } else {
-        selectStandard();
-      }
-    }
-    setStagedId(null);
+    if (isBlockedNow(pendingId)) return false;
+    if (pendingId !== selectedFeeOptionId) selectOption(pendingId);
+    setStaged(null);
     return true;
-  }, [
-    confirmDisabled,
-    pendingId,
-    selectedFeeOptionId,
-    sponsoredFeeOptionId,
-    selectSponsored,
-    selectStandard,
-  ]);
+  }, [isBlockedNow, pendingId, selectedFeeOptionId, selectOption]);
 
-  const options: readonly FeePaymentOption[] = useMemo(
-    () => [
-      {
-        id: sponsoredFeeOptionId,
-        label: labels.sponsored,
-        paidInLabel: labels.sponsoredPaidIn,
-        fee: sponsoredFeeAmounts?.sponsored ?? null,
-        selected: pendingId === sponsoredFeeOptionId,
-        disabled: sponsoredDisabled,
-        note: sponsoredDisabled ? labels.insufficientFunds : null,
-      },
+  const options: readonly FeePaymentOption[] = useMemo(() => {
+    const sponsoredRows = offers
+      .filter(offer => offer.state !== "withdrawn")
+      .map((offer): FeePaymentOption => {
+        const ticker = tickerOf(offer.feeAsset) ?? "";
+        const reason = blockedReason(offer);
+        let note: string | null = null;
+        if (reason === "unaffordable") note = labels.insufficientFunds(ticker);
+        else if (reason === "unavailable") note = labels.quoteUnavailable;
+        return {
+          id: offer.id,
+          label: labels.sponsored,
+          paidInLabel: labels.sponsoredPaidIn(ticker),
+          fee: feeOptionAmounts?.options[offer.id] ?? null,
+          savings: feeOptionAmounts?.savings[offer.id] ?? null,
+          selected: pendingId === offer.id,
+          disabled: reason !== null,
+          note,
+        };
+      });
+    return [
+      ...sponsoredRows,
       {
         id: STANDARD_FEE_OPTION_ID,
         label: labels.regular,
         paidInLabel: labels.regularPaidIn,
-        fee: sponsoredFeeAmounts ? { ...sponsoredFeeAmounts.standard, originalValue: null } : null,
+        fee: feeOptionAmounts ? { ...feeOptionAmounts.standard, originalValue: null } : null,
+        savings: null,
         selected: pendingId === STANDARD_FEE_OPTION_ID,
         disabled: false,
         note: null,
       },
-    ],
-    [labels, pendingId, sponsoredFeeOptionId, sponsoredFeeAmounts, sponsoredDisabled],
-  );
+    ];
+  }, [offers, labels, feeOptionAmounts, pendingId]);
 
-  return { options, pendingId, confirmDisabled, onSelect, confirm, reset };
+  const committedOffer = offers.find(
+    offer => offer.id === selectedFeeOptionId && offer.state !== "withdrawn",
+  );
+  const firstOffer = offers.find(offer => offer.state !== "withdrawn");
+  const stagedSponsored = staged && staged.id !== STANDARD_FEE_OPTION_ID ? staged : null;
+  const disclaimerTicker = stagedSponsored
+    ? tickerOf(stagedSponsored.feeAsset)
+    : (tickerOf(committedOffer?.feeAsset) ?? tickerOf(firstOffer?.feeAsset));
+
+  return { options, pendingId, confirmDisabled, onSelect, confirm, reset, disclaimerTicker };
 }

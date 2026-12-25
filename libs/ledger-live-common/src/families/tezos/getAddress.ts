@@ -2,11 +2,12 @@ import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddres
 import { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { normalizePublicKeyForAddress } from "@ledgerhq/coin-tezos/logic-public";
-import type { TezosSigner, Curve } from "./types";
+import type { TezosSigner } from "./types";
+import { getTezosCurve } from "./curve";
 
 const getAddress = (signerContext: SignerContext<TezosSigner>): GetAddressFn => {
   return async (deviceId: string, { path, verify, derivationMode }: GetAddressOptions) => {
-    const curve: Curve = derivationMode === "tezosSecp256k1" ? 0x01 : 0x00;
+    const curve = getTezosCurve(path, derivationMode);
     const r = await signerContext(deviceId, async signer => {
       const { address, publicKey: raw } = await signer.getAddress(path, {
         verify: !!verify,

@@ -7,7 +7,7 @@ import { createDeviceOnboardingPorts } from "LLD/features/DeviceOnboarding/utils
 import { useDeviceOnboardingTool, useDeviceOnboardingToolSession } from "./useDeviceOnboardingTool";
 
 const dmk = { name: "dmk" };
-const connector = { connect: jest.fn() };
+const connector = { connect: jest.fn(), adopt: jest.fn() };
 const liveDevice = { deviceId: "device-id", deviceName: "Nano X", modelId: "nanoX", wired: true };
 const session = {
   state: "checks.firmwareUpdateDelegated",

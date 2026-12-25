@@ -2,6 +2,7 @@ import type { SetupStageDetail, SetupStageKind } from "./logic/toSetupStage";
 
 export const recoverRestoreTestIds = {
   screen: "device-onboarding-recover-restore",
+  glow: "device-onboarding-recover-restore-glow",
   close: "device-onboarding-recover-restore-close",
   continue: "device-onboarding-recover-restore-continue",
 } as const;
@@ -21,6 +22,11 @@ export const successKaraokeTestIds = {
   screen: "device-onboarding-success-karaoke",
 } as const;
 
+export const selectDeviceGroupTestIds = {
+  screen: "device-onboarding-select-device",
+  glow: "device-onboarding-select-device-glow",
+} as const;
+
 export const unseededIntroKaraokeTestIds = {
   screen: "device-onboarding-karaoke",
   close: "device-onboarding-karaoke-close",
@@ -28,7 +34,7 @@ export const unseededIntroKaraokeTestIds = {
 } as const;
 
 export const unseededSuccessKaraokeTestIds = {
-  screen: "device-onboarding-success-karaoke",
+  ...successKaraokeTestIds,
   action: "device-onboarding-success-karaoke-action",
 } as const;
 

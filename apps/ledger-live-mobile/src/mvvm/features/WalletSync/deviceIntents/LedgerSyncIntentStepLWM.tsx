@@ -1,12 +1,12 @@
 import React from "react";
 import type { Intent } from "@features/platform-device-intent";
-import type { LedgerSyncJobState } from "@features/platform-intent-wallet-sync";
+import type { KeyRingJobState } from "@features/platform-key-ring";
 import GenericFollowInstructionsDrawer from "../screens/FollowInstructions";
 import { LedgerSyncDeviceIntentExecutorLWM } from "./LedgerSyncDeviceIntentExecutorLWM";
 import type { LedgerSyncIntentStep } from "./useLedgerSyncIntentStep";
 
 type LedgerSyncIntentStepLWMProps<Input, Result> = Readonly<{
-  step: LedgerSyncIntentStep<Intent<LedgerSyncJobState, Input, undefined, Result>>;
+  step: LedgerSyncIntentStep<Intent<KeyRingJobState, Input, undefined, Result>>;
 }>;
 
 /** The executor sheet while a run is on, then the existing error drawer if it failed. */

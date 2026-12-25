@@ -7,7 +7,7 @@ import { getAccountBridge } from "..";
 import { getEnv } from "@shared/env";
 import type { SyncAction, SyncState, BridgeSyncState } from "./types";
 import { BridgeSyncContext, BridgeSyncStateContext } from "./context";
-import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, TokenAccount, AnyAccountId } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { createSyncSessionManager } from "../syncSessionManager";
 import { syncLegacyAccount } from "../../account-data/full-sync/syncLegacyAccount";
@@ -19,7 +19,7 @@ export type Props = {
   // you need to inject the accounts to sync on
   accounts: Account[];
   // provide a way to save the result of an account sync update
-  updateAccountWithUpdater: (accountId: string, updater: (arg0: Account) => Account) => void;
+  updateAccountWithUpdater: (accountId: AnyAccountId, updater: (arg0: Account) => Account) => void;
   // handles an error / log / do action with it
   // if the function returns falsy, the sync will ignore error, otherwise it's treated as error with the error you return (likely the same)
   recoverError: (arg0: Error) => Error | null | undefined | void;
@@ -34,7 +34,7 @@ export type Props = {
 };
 
 type SyncJob = {
-  accountId: string;
+  accountId: AnyAccountId;
   reason: string;
 };
 
@@ -125,7 +125,7 @@ function useSyncQueue({
   sessionManager,
 }) {
   const [bridgeSyncState, setBridgeSyncState]: [BridgeSyncState, any] = useState({});
-  const setAccountSyncState = useCallback((accountId: string, s: SyncState) => {
+  const setAccountSyncState = useCallback((accountId: AnyAccountId, s: SyncState) => {
     setBridgeSyncState(state => ({ ...state, [accountId]: s }));
   }, []);
   const synchronize = useCallback(
@@ -269,7 +269,7 @@ function useSyncQueue({
 function useSync({ syncQueue, accounts, sessionManager }) {
   const skipUnderPriority = useRef(-1);
   const sync = useMemo(() => {
-    const schedule = (ids: string[], priority: number, reason: string) => {
+    const schedule = (ids: AnyAccountId[], priority: number, reason: string) => {
       if (priority < skipUnderPriority.current) return;
       // by convention we remove concurrent tasks with same priority
       // FIXME this is somehow a hack. ideally we should just dedup the account ids in the pending queue...
@@ -315,7 +315,7 @@ function useSync({ syncQueue, accounts, sessionManager }) {
         priority,
         reason,
       }: {
-        accountId: string;
+        accountId: AnyAccountId;
         priority: number;
         reason: string;
       }) => {
@@ -326,7 +326,7 @@ function useSync({ syncQueue, accounts, sessionManager }) {
         priority,
         reason,
       }: {
-        accountIds: string[];
+        accountIds: AnyAccountId[];
         priority: number;
         reason: string;
       }) => {

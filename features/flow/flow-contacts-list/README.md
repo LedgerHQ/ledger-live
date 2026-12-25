@@ -31,6 +31,11 @@ its own copy with `@shared/i18n`.
   `ContactsListViewNativeProps` and `ContactsListSurface`, and `ContactsAddContactHeaderButton`
   with `ContactsAddContactHeaderButtonProps`.
 
+`ContactsCompactList`, `useContactsListViewModel` and `useContactsSearchViewModel` read the avatar the
+user chose: render them under a Redux `Provider` with the `featureFlags` and `avatar` reducers, next to
+the `contacts` slice. The list view models set it as `avatarUrl` on the Me item (`undefined` on saved
+contacts), and the compact list gives it to its view as `meAvatarUrl`.
+
 Import a platform entry only from code of that platform. Consumers must not import files under
 `src/`.
 

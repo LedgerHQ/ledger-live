@@ -5,4 +5,6 @@ export type SettingsRowSelectProps = Readonly<{
   /** The row title, which names the select for assistive technologies. */
   rowTitle: string;
   disabled?: boolean;
+  /** @platform native */
+  testID?: string;
 }>;

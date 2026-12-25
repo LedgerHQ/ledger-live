@@ -1,6 +1,6 @@
 import React from "react";
-import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { OverrideDeviceIntentExecutorHeader } from "@ledgerhq/live-dmk-shared/react";
+import { DeviceIntentHeaderSpacer } from "../../components/DeviceIntentHeaderSpacer";
 import { Trans } from "~/context/Locale";
 import ModalLock from "~/components/ModalLock";
 import { TrackDIEScreen } from "../../components/TrackDIEScreen";
@@ -17,7 +17,7 @@ export function InstallingAppState({ device }: InstallingAppStateProps) {
     <>
       <ModalLock />
       <OverrideDeviceIntentExecutorHeader>
-        <Box lx={{ height: "s64" }} />
+        <DeviceIntentHeaderSpacer />
       </OverrideDeviceIntentExecutorHeader>
       <TrackDIEScreen
         category={PAGE_CONNECT_APP.InstallingApp}

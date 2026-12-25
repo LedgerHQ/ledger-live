@@ -3,9 +3,24 @@ import { TopBarActionButton } from "LLD/components/TopBar/components/TopBarActio
 import type { MyWalletTopBarViewProps } from "./types";
 import { UserAvatar } from "../UserAvatar";
 
-const TopBarView = ({ settingsAction, notificationAction }: MyWalletTopBarViewProps) => (
+const TopBarView = ({
+  settingsAction,
+  notificationAction,
+  avatarAction,
+}: MyWalletTopBarViewProps) => (
   <div className="flex justify-between items-center">
-    <UserAvatar showNotification={false} size="md" />
+    {avatarAction ? (
+      <UserAvatar
+        interactive
+        showEditBadge
+        showNotification={false}
+        size="md"
+        aria-label={avatarAction.label}
+        onClick={avatarAction.onClick}
+      />
+    ) : (
+      <UserAvatar showNotification={false} size="md" />
+    )}
 
     <div className="flex gap-16">
       <TopBarActionButton {...notificationAction} />

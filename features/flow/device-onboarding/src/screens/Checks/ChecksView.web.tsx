@@ -46,16 +46,14 @@ export function ChecksView({
   notGenuineDrawer,
 }: ChecksViewProps) {
   return (
-    <div className="relative flex h-full flex-col bg-canvas" data-testid={checksTestIds.screen}>
+    <div
+      className="relative isolate flex h-full flex-col bg-canvas"
+      data-testid={checksTestIds.screen}
+    >
       {screenTracking.map(({ key, tracking }) => (
         <TrackScreen key={key} {...tracking} />
       ))}
-      <DeviceOnboardingCloseBar
-        label={closeLabel}
-        testID={checksTestIds.quit}
-        onPress={onQuit}
-        className="absolute inset-x-0 top-0 flex justify-end px-[28px] pt-[30px]"
-      />
+      <DeviceOnboardingCloseBar label={closeLabel} testID={checksTestIds.quit} onPress={onQuit} />
       <div className="flex flex-1 flex-col items-center justify-center gap-24 px-16">
         {illustration ? <Illustration kind={illustration} /> : null}
         <div className="flex max-w-[350px] flex-col items-center gap-8 text-center">

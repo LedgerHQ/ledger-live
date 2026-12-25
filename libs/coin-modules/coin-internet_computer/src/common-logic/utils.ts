@@ -1,6 +1,6 @@
 import type { Principal } from "@icp-sdk/core/principal";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
-import { OperationType } from "@ledgerhq/types-live";
+import { OperationType, OperationId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { MAX_MEMO_VALUE } from "../consts";
 import { getNeuronStakeSubAccountIdentifier } from "../logic/buildNeuronTransaction";
@@ -107,7 +107,7 @@ export const dedupeRetypedOperations = (
   const supersededHashes = new Set(
     operations.filter(op => NEURON_TRANSFER_OP_TYPES.has(op.type)).map(op => op.hash),
   );
-  const kept = new Set<string>();
+  const kept = new Set<OperationId>();
   return operations.filter(op => {
     if (op.type === "OUT" && supersededHashes.has(op.hash)) return false;
     if (kept.has(op.id)) return false;

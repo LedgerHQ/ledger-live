@@ -1,6 +1,6 @@
 import React, { Suspense } from "react";
 import BigNumber from "bignumber.js";
-import { Route, Routes } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
 import {
   act,
   render,
@@ -10,6 +10,7 @@ import {
   within,
   withFlagOverrides,
 } from "tests/testSetup";
+import CustomLiveAppProvider from "tests/CustomLiveAppProvider";
 import { HttpResponse, http, server } from "tests/server";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CounterValuesStateRaw } from "@domain/entity-market-countervalues";
@@ -53,7 +54,7 @@ import {
   updateAccountWithUpdater,
 } from "~/renderer/actions/accounts";
 import { lock, unlock } from "~/renderer/actions/application";
-import IsUnlocked from "~/renderer/components/IsUnlocked";
+import { AppLockGate } from "LLD/features/AppLock";
 import { OperationDetails } from "~/renderer/drawers/OperationDetails";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { importLLDCoinFamily } from "~/renderer/families";
@@ -326,20 +327,25 @@ function solanaAccount({
 
 const sync = jest.fn();
 
+function EarnScreen() {
+  const { state } = useLocation();
+  return <p data-testid="earn-screen">{JSON.stringify(state)}</p>;
+}
+
 // The app mounts its dialogs under the lock screen, which unmounts them while the wallet is locked.
 function Harness({ syncState }: Readonly<{ syncState: BridgeSyncState }>) {
   return (
     <BridgeSyncContext.Provider value={sync}>
       <BridgeSyncStateContext.Provider value={syncState}>
-        <IsUnlocked>
+        <AppLockGate>
           <Routes>
-            <Route path="/earn" element={<p>Earn dashboard</p>} />
+            <Route path="/earn" element={<EarnScreen />} />
             <Route path="/manager" element={<p>Manager</p>} />
           </Routes>
           <Suspense fallback={null}>
             <StakePositionDialogRoot />
           </Suspense>
-        </IsUnlocked>
+        </AppLockGate>
       </BridgeSyncStateContext.Provider>
     </BridgeSyncContext.Provider>
   );
@@ -370,7 +376,12 @@ function setup({
   isNativeStakePositionEnabled = true,
 }: SetupOptions = {}) {
   liveAppAccounts.forEach(({ id }) => setWalletApiIdForAccountId(id));
-  const view = render(<Harness syncState={syncState} />, {
+  const harness = (state: BridgeSyncState) => (
+    <CustomLiveAppProvider>
+      <Harness syncState={state} />
+    </CustomLiveAppProvider>
+  );
+  const view = render(harness(syncState), {
     initialRoute: "/earn",
     initialCountervalues: hasSolRate ? SOL_AT_150_USD : undefined,
     initialState: {
@@ -426,7 +437,7 @@ function setup({
     open,
     openFromAccount,
     updateAccount,
-    setSyncState: (state: BridgeSyncState) => view.rerender(<Harness syncState={state} />),
+    setSyncState: (state: BridgeSyncState) => view.rerender(harness(state)),
     closeLiveApp: liveApp.unmount,
   };
 }
@@ -1241,10 +1252,93 @@ describe("Stake position dialog", () => {
       await user.click(screen.getByRole("button", { name: "Earn more" }));
 
       await dialogIsClosed();
-      expect(store.getState().modals.MODAL_START_STAKE).toMatchObject({
+      expect(screen.getByTestId("earn-screen")).toHaveTextContent('"intent":"deposit"');
+      expect(screen.getByTestId("earn-screen")).toHaveTextContent('"cryptoAssetId":"solana"');
+      expect(store.getState().modals.MODAL_START_STAKE?.isOpened).not.toBe(true);
+    });
+  });
+
+  describe("Reactivate", () => {
+    const setupDeactivated = () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] });
+      return setup({ account });
+    };
+
+    it("should close the dialog and open the Activate flow of the stake, for an account screen", async () => {
+      const { openFromAccount, store, user } = setupDeactivated();
+
+      openFromAccount();
+      await findDetails();
+      await user.click(screen.getByRole("button", { name: "Reactivate" }));
+
+      await dialogIsClosed();
+      expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE).toMatchObject({
         isOpened: true,
-        data: { source: "stake_position" },
+        data: { stakeWithMeta: { stake: { positionId: expect.any(String) } } },
       });
+    });
+
+    it("should answer Earn that the dialog closed without an action", async () => {
+      const { open, store, user } = setupDeactivated();
+
+      const answer = open();
+      await findDetails();
+      await user.click(screen.getByRole("button", { name: "Reactivate" }));
+
+      await expect(answer).resolves.toEqual({ action: null });
+      expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE?.isOpened).toBe(true);
+    });
+
+    it("should wait for the sync, which may show the stake already withdrawn", async () => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({ delegations: [], unbondings: [deactivatedPosition()] });
+      const { openFromAccount, setSyncState, store } = setup({
+        account,
+        syncState: { [account.id]: { pending: true, error: null } },
+      });
+
+      openFromAccount();
+      const dialog = await findDetails();
+      expect(within(dialog).queryByRole("button", { name: "Reactivate" })).not.toBeInTheDocument();
+      expect(store.getState().modals.MODAL_SOLANA_DELEGATION_ACTIVATE?.isOpened).not.toBe(true);
+
+      setSyncState({ [account.id]: { pending: false, error: null } });
+
+      expect(await within(dialog).findByRole("button", { name: "Reactivate" })).toBeEnabled();
+    });
+
+    it.each([
+      ["lacks the stake authority", { canStake: false }],
+      ["holds neither authority", { canStake: false, canWithdraw: false }],
+      ["names no validator", { validatorAddress: "" }],
+    ])("should not be offered when the stake %s", async (_, overrides) => {
+      serveStakes(address => [
+        stakeRow(address, { status: "deactivated", stakedBalance: 1.5 * SOL }),
+      ]);
+      const account = solanaAccount({
+        delegations: [],
+        unbondings: [deactivatedPosition(overrides)],
+      });
+      const { openFromAccount } = setup({ account });
+
+      openFromAccount();
+      const dialog = await findDetails();
+
+      expect(within(dialog).queryByRole("button", { name: "Reactivate" })).not.toBeInTheDocument();
+    });
+
+    it("should not be offered on an active position", async () => {
+      const { open } = setup();
+
+      void open();
+      const dialog = await findDetails();
+
+      expect(within(dialog).queryByRole("button", { name: "Reactivate" })).not.toBeInTheDocument();
     });
   });
 

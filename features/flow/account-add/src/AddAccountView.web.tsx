@@ -1,62 +1,166 @@
 import React from "react";
+import { CryptoIcon } from "@ledgerhq/crypto-icons";
 import {
   Button,
+  Checkbox,
   ListItem,
   ListItemContent,
+  ListItemContentRow,
   ListItemDescription,
   ListItemLeading,
   ListItemTitle,
+  ListItemTrailing,
+  Tag,
 } from "@ledgerhq/lumen-ui-react";
-import type { AddAccountViewProps } from "./AddAccountView.types";
+import type {
+  AddAccountFoundRow,
+  AddAccountNetworkIcon,
+  AddAccountViewProps,
+} from "./AddAccountView.types";
+
+const ACCOUNT_CARD = "h-72 bg-surface px-16 hover:bg-surface-hover active:bg-surface-pressed";
 
 export function AddAccountView({
   visible,
+  scanning,
+  pageBackground,
   title,
-  rows,
+  sections,
+  networkIcon,
   notice,
   continueLabel,
-  rescanLabel,
-  backLabel,
   canContinue,
   busy,
   onToggle,
   onContinue,
-  onRescan,
-  onBack,
 }: AddAccountViewProps) {
+  if (scanning) {
+    return (
+      <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-scanning">
+        {pageBackground}
+        <header className="flex flex-col gap-8">
+          <h2 className="heading-4-semi-bold text-base">{scanning.title}</h2>
+        </header>
+        <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto [scrollbar-width:none]">
+          {scanning.sections.map(section => (
+            <React.Fragment key={section.id}>
+              <p className="body-2 text-muted">{section.title}</p>
+              {section.rows.map(row => (
+                <ListItem
+                  key={row.accountUUID}
+                  className={ACCOUNT_CARD}
+                  data-testid={`add-account-found-${row.accountUUID}`}
+                >
+                  <AccountSummary row={row} networkIcon={scanning.networkIcon} />
+                  <ListItemTrailing className="gap-12">
+                    <AccountAmounts row={row} />
+                    <Checkbox className="pointer-events-none" checked tabIndex={-1} aria-hidden />
+                  </ListItemTrailing>
+                </ListItem>
+              ))}
+            </React.Fragment>
+          ))}
+        </div>
+        <footer className="flex flex-col gap-8 pb-24">
+          <Button
+            appearance="gray"
+            size="lg"
+            isFull
+            onClick={scanning.onStop}
+            data-testid="add-account-stop"
+          >
+            {scanning.stopLabel}
+          </Button>
+        </footer>
+      </section>
+    );
+  }
   if (!visible) return null;
   return (
-    <section className="flex flex-col gap-8" data-testid="add-account-selection">
-      <ListItemTitle>{title}</ListItemTitle>
-      {notice ? <ListItemDescription>{notice}</ListItemDescription> : null}
-      {rows.map(row => (
-        <ListItem
-          key={row.accountUUID}
-          aria-pressed={row.selected}
-          onClick={() => onToggle(row.accountUUID)}
-          data-testid={`add-account-row-${row.accountUUID}`}
+    <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-selection">
+      {pageBackground}
+      <header className="flex flex-col gap-8">
+        <h2 className="heading-4-semi-bold text-base">{title}</h2>
+        {notice ? <p className="body-2 text-muted">{notice}</p> : null}
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto [scrollbar-width:none]">
+        {sections.map(section => (
+          <React.Fragment key={section.id}>
+            <p className="body-2 text-muted">{section.title}</p>
+            {section.rows.map(row => (
+              <ListItem
+                key={row.accountUUID}
+                className={ACCOUNT_CARD}
+                aria-pressed={row.selected}
+                onClick={() => onToggle(row.accountUUID)}
+                data-testid={`add-account-row-${row.accountUUID}`}
+              >
+                <AccountSummary row={row} networkIcon={networkIcon} />
+                <ListItemTrailing className="gap-12">
+                  <AccountAmounts row={row} />
+                  <Checkbox
+                    className="pointer-events-none"
+                    checked={row.selected}
+                    tabIndex={-1}
+                    aria-hidden
+                  />
+                </ListItemTrailing>
+              </ListItem>
+            ))}
+          </React.Fragment>
+        ))}
+      </div>
+      <footer className="flex flex-col gap-8 pb-24">
+        <Button
+          appearance="base"
+          size="lg"
+          isFull
+          onClick={onContinue}
+          disabled={!canContinue || busy}
+          data-testid="add-account-continue"
         >
-          <ListItemLeading>
-            <ListItemContent>
-              <ListItemTitle>{row.title}</ListItemTitle>
-              <ListItemDescription>{row.detail}</ListItemDescription>
-            </ListItemContent>
-          </ListItemLeading>
-        </ListItem>
-      ))}
-      <Button
-        onClick={onContinue}
-        disabled={!canContinue || busy}
-        data-testid="add-account-continue"
-      >
-        {continueLabel}
-      </Button>
-      <Button appearance="gray" onClick={onRescan} disabled={busy} data-testid="add-account-rescan">
-        {rescanLabel}
-      </Button>
-      <Button appearance="gray" onClick={onBack} disabled={busy} data-testid="add-account-back">
-        {backLabel}
-      </Button>
+          {continueLabel}
+        </Button>
+      </footer>
     </section>
+  );
+}
+
+function AccountSummary({
+  row,
+  networkIcon,
+}: Readonly<{ row: AddAccountFoundRow; networkIcon: AddAccountNetworkIcon }>) {
+  return (
+    <ListItemLeading>
+      <ListItemContent>
+        <ListItemContentRow>
+          <ListItemTitle>{row.name}</ListItemTitle>
+          {row.tag ? (
+            <Tag size="sm" appearance="gray" label={row.tag} className="uppercase" />
+          ) : null}
+        </ListItemContentRow>
+        {row.address ? (
+          <ListItemDescription className="flex items-center gap-4">
+            {row.address}
+            <CryptoIcon
+              ledgerId={networkIcon.ledgerId}
+              ticker={networkIcon.ticker}
+              size={20}
+              shape="circle"
+            />
+          </ListItemDescription>
+        ) : null}
+      </ListItemContent>
+    </ListItemLeading>
+  );
+}
+
+function AccountAmounts({ row }: Readonly<{ row: AddAccountFoundRow }>) {
+  if (!row.amount) return null;
+  return (
+    <ListItemContent className="items-end">
+      {row.countervalue ? <ListItemTitle>{row.countervalue}</ListItemTitle> : null}
+      <ListItemDescription>{row.amount}</ListItemDescription>
+    </ListItemContent>
   );
 }

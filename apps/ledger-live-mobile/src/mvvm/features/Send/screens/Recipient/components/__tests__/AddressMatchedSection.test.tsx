@@ -25,13 +25,29 @@ jest.mock("~/context/hooks", () => ({
   useSelector: () => "en",
 }));
 
+jest.mock("@features/platform-avatar", () => ({
+  useMyAvatarUrl: () => "https://cdn.test/chosen.png",
+}));
+
 jest.mock("@features/platform-contacts", () => ({
   useContactDisplayName: jest.requireActual<typeof import("@features/platform-contacts")>(
     "@features/platform-contacts",
   ).useContactDisplayName,
-  ContactAvatar: ({ name, testID }: { name: string; testID?: string }) => {
+  ContactAvatar: ({
+    name,
+    testID,
+    meAvatarUrl,
+  }: {
+    name: string;
+    testID?: string;
+    meAvatarUrl?: string;
+  }) => {
     const RN = jest.requireActual<typeof import("react-native")>("react-native");
-    return <RN.Text testID={testID}>{name}</RN.Text>;
+    return (
+      <RN.Text testID={testID} {...{ meAvatarUrl }}>
+        {name}
+      </RN.Text>
+    );
   },
 }));
 
@@ -217,6 +233,33 @@ describe("AddressMatchedSection", () => {
 
     fireEvent.press(screen.getByTestId("send-recipient-card-send"));
     expect(onSelect).toHaveBeenCalledWith(address, "vitalik.eth");
+  });
+
+  it("gives the recipient card the avatar url of the user", () => {
+    render(
+      <AddressMatchedSectionContainer
+        result={{
+          ...searchResult,
+          status: "ens_resolved",
+          resolvedAddress: address,
+          ensName: "vitalik.eth",
+          matchedContact: {
+            contactId: "contact-me",
+            contactName: "Me",
+            isMe: true,
+            addressId: "address-me-ethereum",
+            addressLabel: "Ethereum Network",
+            address,
+          },
+        }}
+        isContactsFeatureEnabled
+        onSelect={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("send-recipient-card-avatar").props.meAvatarUrl).toBe(
+      "https://cdn.test/chosen.png",
+    );
   });
 
   it("keeps add contact enabled when the contacts feature is enabled", () => {

@@ -1,9 +1,9 @@
 import React, { type FC, type ReactElement, type ReactNode } from "react";
-import { configureStore } from "@reduxjs/toolkit";
 import { render } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { addContact, contact, contactsSlice, type Contact } from "@domain/entity-contact";
 import type { AddContactDialogViewModel } from "@features/flow-contacts-add-contact";
+import { createAvatarTestStore } from "@features/platform-avatar/testing";
 import { StyleProvider } from "@features/platform-style/web";
 import { I18nTestProvider } from "@shared/i18n/testing";
 import type { ContactsTableLabels, EmptyStateLabels, PayAddContactProps } from "../../../types";
@@ -13,19 +13,27 @@ import { CONTACTS_RESOURCES, type I18nResources } from "./i18n";
 
 export { CONTACTS_RESOURCES };
 
-export function makeContactsStore(contacts: Contact[]) {
-  return configureStore({
-    reducer: { contacts: contactsSlice.reducer },
+export function makeContactsStore(contacts: Contact[], { isAvatarEnabled = true } = {}) {
+  return createAvatarTestStore({
+    isEnabled: isAvatarEnabled,
+    reducers: { contacts: contactsSlice.reducer },
     preloadedState: { contacts: { contacts } },
   });
+}
+
+export function getStoredContacts(store: ReturnType<typeof makeContactsStore>) {
+  const { contacts } = store.getState() as unknown as {
+    contacts: { contacts: readonly Contact[] };
+  };
+
+  return contacts.contacts;
 }
 
 export function makeContactsWrapper(
   contacts: Contact[],
   resources: I18nResources = CONTACTS_RESOURCES,
+  store = makeContactsStore(contacts),
 ): FC<{ children: ReactNode }> {
-  const store = makeContactsStore(contacts);
-
   return ({ children }) => (
     <Provider store={store}>
       <I18nTestProvider resources={resources}>{children}</I18nTestProvider>

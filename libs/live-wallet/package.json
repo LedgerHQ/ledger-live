@@ -17,6 +17,7 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@domain/entity-account-name": "workspace:*",
+    "@domain/entity-avatar": "workspace:*",
     "@domain/entity-contact": "workspace:*",
     "@domain/entity-currency-crypto": "workspace:*",
     "@domain/entity-recent-addresses": "workspace:*",
@@ -41,7 +42,6 @@
     "msw": "catalog:",
     "timemachine": "0.3.2",
     "typescript": "catalog:",
-    "@typescript/native": "catalog:",
     "rimraf": "catalog:",
     "oxlint": "catalog:"
   },

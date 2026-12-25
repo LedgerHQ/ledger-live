@@ -9,7 +9,7 @@ import {
   withTiming,
 } from "react-native-reanimated";
 import { useIsNewSettingsEnabled } from "@features/flow-settings";
-import { openDebugMenu } from "~/actions/appstate";
+import { unlockDeveloperTools } from "~/actions/settings";
 import { useDispatch } from "~/context/hooks";
 import { enabledExperimentalFeatures } from "~/experimental";
 import { useExperimentalHeaderState } from "./useExperimentalHeaderState";
@@ -55,7 +55,7 @@ export function useExperimentalHeaderViewModel() {
   const onPressMock = useCallback(() => rejections.next(), []);
   const onPressExperimental = useCallback(() => {
     if (isNewSettingsEnabled) {
-      dispatch(openDebugMenu());
+      dispatch(unlockDeveloperTools());
     }
     navigation.navigate(NavigatorName.Base, {
       screen: NavigatorName.Settings,

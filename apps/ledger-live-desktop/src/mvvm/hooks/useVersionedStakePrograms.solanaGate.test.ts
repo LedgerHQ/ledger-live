@@ -25,6 +25,7 @@ const SOLANA_ON_EARN: Redirect = {
   name: "Earn",
   queryParams: { intent: "deposit", cryptoAssetId: "solana" },
 };
+const FORCED_DEPOSIT = { ...SOLANA_ON_EARN, opensEarnWithoutManifest: true };
 const SOLANA_ON_STAKEKIT: Redirect = { platform: "stakekit", name: "StakeKit" };
 const OTHER_REDIRECTS: Record<string, Redirect> = {
   ethereum: { platform: "earn", name: "Earn", queryParams: { ethDepositCohort: "cohort-a" } },
@@ -128,9 +129,50 @@ describe("useVersionedStakePrograms (desktop) and the redirect of SOL to Earn", 
 
       expect(result.current).toEqual({
         enabled: true,
-        params: { list: LIST, redirects: { solana: SOLANA_ON_EARN, ...OTHER_REDIRECTS } },
+        params: { list: LIST, redirects: { solana: FORCED_DEPOSIT, ...OTHER_REDIRECTS } },
       });
     });
+
+    it.each<[string, StakePrograms]>([
+      ["has no redirect of SOL", stakePrograms(OTHER_REDIRECTS)],
+      ["sends SOL to a partner", stakePrograms({ solana: SOLANA_ON_STAKEKIT, ...OTHER_REDIRECTS })],
+      [
+        "sends SOL to a partner in a versioned entry",
+        stakePrograms(OTHER_REDIRECTS, { versions: [entry({ solana: SOLANA_ON_STAKEKIT })] }),
+      ],
+    ])("sends SOL to the Earn deposit when the config %s", (_config, programs) => {
+      const { result } = renderPrograms(programs, solStaking);
+
+      expect(result.current?.params?.redirects).toEqual({
+        solana: FORCED_DEPOSIT,
+        ...OTHER_REDIRECTS,
+      });
+    });
+
+    it.each(["earn", "earn-stg", "earn-prd-eks", "earn-stg-eks"])(
+      "keeps the %s manifest of a redirect of SOL, and opens its deposit",
+      platform => {
+        const configured = {
+          platform,
+          name: "Earn",
+          queryParams: { yieldId: "solana-native-staking" },
+        } as unknown as Redirect;
+
+        const { result } = renderPrograms(stakePrograms({ solana: configured }), solStaking);
+
+        expect(result.current?.params?.redirects).toEqual({
+          solana: {
+            ...configured,
+            queryParams: {
+              yieldId: "solana-native-staking",
+              intent: "deposit",
+              cryptoAssetId: "solana",
+            },
+            opensEarnWithoutManifest: true,
+          },
+        });
+      },
+    );
   });
 
   describe.each(NOT_ENABLED)("while ptxEarnSolStaking is %s", (_state, solStaking) => {
@@ -275,7 +317,7 @@ describe("useVersionedStakePrograms (desktop) and the redirect of SOL to Earn", 
     expect(result.current?.params?.redirects).toEqual({});
 
     setFlag({ enabled: true });
-    expect(result.current?.params?.redirects).toEqual({ solana: SOLANA_ON_EARN });
+    expect(result.current?.params?.redirects).toEqual({ solana: FORCED_DEPOSIT });
 
     setFlag({ enabled: false });
     expect(result.current?.params?.redirects).toEqual({});

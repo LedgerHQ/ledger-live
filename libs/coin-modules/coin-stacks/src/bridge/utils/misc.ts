@@ -5,7 +5,7 @@ import {
   encodeSubOperationId,
 } from "@ledgerhq/ledger-wallet-framework/operation";
 import { log } from "@ledgerhq/logs";
-import { Account, Operation, OperationType } from "@ledgerhq/types-live";
+import { Account, Operation, OperationType, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { deserializeCV, cvToJSON } from "@stacks/transactions";
 import BigNumber from "bignumber.js";
 import {
@@ -36,7 +36,7 @@ export const getAddress = (
 } => ({ address: account.freshAddress, derivationPath: account.freshAddressPath });
 
 export const mapPendingTxToOps =
-  (accountID: string, address: string) =>
+  (accountID: AccountId, address: string) =>
   (tx: MempoolTransaction): StacksOperation[] => {
     const { sender_address, receipt_time, fee_rate, tx_id, token_transfer, tx_status, nonce } = tx;
     if (tx.tx_type !== "token_transfer" || tx_status !== "pending") {
@@ -88,7 +88,7 @@ export const mapPendingTxToOps =
   };
 
 export const mapTxToOps =
-  (accountID: string, address: string) =>
+  (accountID: AccountId, address: string) =>
   (tx: TransactionResponse): StacksOperation[] => {
     try {
       const {
@@ -187,7 +187,7 @@ export const mapTxToOps =
 export const sip010TxnToOperation = (
   tx: TransactionResponse,
   address: string,
-  accountId: string,
+  accountId: AnyAccountId,
 ): StacksOperation[] => {
   try {
     const { tx_id, fee_rate, nonce, block_height, burn_block_time, block_hash: blockHash } = tx.tx;
@@ -274,7 +274,10 @@ export function reconciliatePublicKey(
   throw new Error("publicKey wasn't properly restored");
 }
 
-export const sip010OpToParentOp = (tokenOps: Operation[], parentAccountId: string): Operation[] => {
+export const sip010OpToParentOp = (
+  tokenOps: Operation[],
+  parentAccountId: AccountId,
+): Operation[] => {
   return tokenOps.map(op => ({
     ...op,
     accountId: parentAccountId,

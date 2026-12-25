@@ -3,11 +3,12 @@ import type {
   SignOperationEvent,
   SignedOperationRaw,
   SignedOperation,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import { fromOperationRaw, toOperationRaw } from "../account";
 export const fromSignedOperationRaw = async (
   signedOp: SignedOperationRaw,
-  accountId: string,
+  accountId: AnyAccountId,
 ): Promise<SignedOperation> => {
   const { operation, signature, expirationDate, rawData } = signedOp;
   const out: SignedOperation = {
@@ -47,7 +48,7 @@ export const toSignedOperationRaw = async (
 };
 export const fromSignOperationEventRaw = async (
   e: SignOperationEventRaw,
-  accountId: string,
+  accountId: AnyAccountId,
 ): Promise<SignOperationEvent> => {
   switch (e.type) {
     case "signed":

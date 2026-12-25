@@ -5,12 +5,14 @@ import { useSponsoredRentSignatureViewModel } from "../useSponsoredRentSignature
 
 const mockStopSigning = jest.fn();
 const mockActions = {
-  craftRent: jest.fn((_approvedFee: bigint | null) => Promise.resolve()),
+  craftRent: jest.fn((_approvedOffer: unknown) => Promise.resolve()),
   startRentPayment: jest.fn(),
   reset: jest.fn(),
 };
 let mockSponsoredState: Record<string, unknown>;
 let mockAccount: Record<string, unknown>;
+const APPROVED_OFFER = { feeOptionId: "tronify-trx", rent: 2_000_000n };
+let mockIntentPending: boolean;
 
 jest.mock("~/context/Locale", () => ({
   useTranslation: () => ({
@@ -41,7 +43,7 @@ jest.mock("../../../../context/SponsoredSendContext", () => ({
     actions: mockActions,
     providerName: "Provider",
     providerTermsUrl: "https://provider.example/terms",
-    approvedFee: 3_200_000n,
+    intentPending: mockIntentPending,
   }),
 }));
 
@@ -67,12 +69,14 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(buildDeviceInitializationInput).mockResolvedValue({ device: "input" } as never);
   mockAccount = { type: "Account", id: "tron" };
+  mockIntentPending = false;
   mockSponsoredState = {
     phase: SPONSORED_PHASE.IDLE,
     order: null,
     toSign: null,
     paymentTxId: null,
     rentPayment: null,
+    reviewedOffer: APPROVED_OFFER,
   };
 });
 
@@ -86,8 +90,19 @@ describe("useSponsoredRentSignatureViewModel", () => {
     const { result } = renderViewModel();
 
     expect(mockActions.craftRent).toHaveBeenCalledTimes(1);
-    expect(mockActions.craftRent).toHaveBeenCalledWith(3_200_000n);
+    expect(mockActions.craftRent).toHaveBeenCalledWith(APPROVED_OFFER);
     expect(result.current.step).toEqual({ type: "loading" });
+  });
+
+  it("waits for the transfer to be rebuilt before crafting", () => {
+    mockIntentPending = true;
+    const { rerender } = renderViewModel();
+    expect(mockActions.craftRent).not.toHaveBeenCalled();
+
+    mockIntentPending = false;
+    rerender({});
+
+    expect(mockActions.craftRent).toHaveBeenCalledWith(APPROVED_OFFER);
   });
 
   it.each([

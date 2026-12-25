@@ -18,9 +18,16 @@ import {
 
 const baseDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 
+function isMobileV2(testRootDir) {
+  return path.basename(testRootDir) === "mobile-v2";
+}
+
 function loadTimingData(platform, testRootDir) {
   try {
-    const timingFile = path.join(testRootDir, "artifacts", `e2e-test-results-${platform}.json`);
+    const timingFileName = isMobileV2(testRootDir)
+      ? `e2e-spec-timings-${platform}.json`
+      : `e2e-test-results-${platform}.json`;
+    const timingFile = path.join(testRootDir, "artifacts", timingFileName);
     if (fs.existsSync(timingFile)) {
       const timingData = JSON.parse(fs.readFileSync(timingFile, "utf8"));
       console.error(`[shard-tests] Loaded timing data from ${timingFile}`);
@@ -140,11 +147,10 @@ export function main() {
   } else if (args.length <= 2) {
     const [testFilter, testRootDir] = args;
     const rootDir = testRootDir || baseDir;
-    const isV2 = path.basename(rootDir) === "mobile-v2";
 
     const files = findTestFiles(rootDir);
     const filteredFiles = filterTestFiles(files, testFilter || "");
-    const outputFiles = isV2
+    const outputFiles = isMobileV2(rootDir)
       ? filteredFiles.map(file => path.relative(rootDir, file))
       : filteredFiles;
 

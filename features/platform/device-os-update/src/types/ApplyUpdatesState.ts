@@ -16,6 +16,7 @@ export enum ApplyUpdatesStateType {
   AWAITING_CONFIRM_COMMIT_IMAGE = "AWAITING_CONFIRM_COMMIT_IMAGE",
   DEVICE_DISCONNECTED = "DEVICE_DISCONNECTED",
   CONNECTION_TIMED_OUT = "CONNECTION_TIMED_OUT",
+  REBOOT_TIMED_OUT = "REBOOT_TIMED_OUT",
   UPDATES_APPLIED = "UPDATES_APPLIED",
   UNEXPECTED_ERROR = "UNEXPECTED_ERROR",
 }
@@ -74,6 +75,11 @@ export type ApplyUpdatesState =
     }
   | {
       type: ApplyUpdatesStateType.CONNECTION_TIMED_OUT;
+      retry: () => void;
+      cancel: () => void;
+    }
+  | {
+      type: ApplyUpdatesStateType.REBOOT_TIMED_OUT;
       retry: () => void;
       cancel: () => void;
     }

@@ -4,6 +4,7 @@ import {
   parseAnyAccountId,
   safeParseAnyAccountId,
   type AnyAccountId,
+  type LooseAnyAccountId,
 } from "@domain/entity-account";
 import { getDefaultAccountName, type AccountForName } from "./accountName";
 import { initialAccountNamesState, type AccountNamesState } from "./schema";
@@ -17,7 +18,7 @@ export const accountNamesSlice = createSlice({
   reducers: {
     setAccountName: (
       state,
-      { payload }: PayloadAction<{ accountId: string; name: string }>,
+      { payload }: PayloadAction<{ accountId: LooseAnyAccountId; name: string }>,
     ): AccountNamesState => {
       const next = new Map(state);
       const id = parseAnyAccountId(payload.accountId);
@@ -35,7 +36,9 @@ export const accountNamesSlice = createSlice({
     },
     setNamesForAccounts: (
       state,
-      { payload }: PayloadAction<{ accounts: AccountForName[]; editedNames: Map<string, string> }>,
+      {
+        payload,
+      }: PayloadAction<{ accounts: AccountForName[]; editedNames: Map<LooseAnyAccountId, string> }>,
     ): AccountNamesState => {
       const next = new Map(state);
       for (const account of payload.accounts) {
@@ -47,7 +50,7 @@ export const accountNamesSlice = createSlice({
     },
     initFromUserData: (
       _state,
-      { payload }: PayloadAction<{ id: string; name: string }[]>,
+      { payload }: PayloadAction<{ id: LooseAnyAccountId; name: string }[]>,
     ): AccountNamesState => {
       const next: AccountNamesState = new Map();
       for (const { id, name } of payload) {
@@ -64,7 +67,7 @@ export const accountNamesSlice = createSlice({
         action,
       ): action is {
         type: string;
-        payload: { allAccounts: AccountForName[]; editedNames: Map<string, string> };
+        payload: { allAccounts: AccountForName[]; editedNames: Map<LooseAnyAccountId, string> };
       } => (action as { type: string }).type === "ADD_ACCOUNTS",
       (state, { payload }): AccountNamesState => {
         const next = new Map(state);
@@ -78,8 +81,10 @@ export const accountNamesSlice = createSlice({
     );
   },
   selectors: {
-    accountNameSelector: (state, { accountId }: { accountId: string }): string | undefined =>
-      state.get(parseAnyAccountId(accountId)),
+    accountNameSelector: (
+      state,
+      { accountId }: { accountId: LooseAnyAccountId },
+    ): string | undefined => state.get(parseAnyAccountId(accountId)),
     accountNameWithDefaultSelector: (state, account: AccountForName): string =>
       state.get(parseAnyAccountId(account.id)) || getDefaultAccountName(account),
   },

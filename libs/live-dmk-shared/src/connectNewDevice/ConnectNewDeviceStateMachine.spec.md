@@ -38,6 +38,7 @@ stateDiagram-v2
   RetryDiscovery --> Terminated: Close in standalone mode, dropping the retry
 
   Connecting --> Connected: DMK connect succeeds
+  Connecting --> Done: DMK connect succeeds, with a zero success delay
   Connecting --> ConnectionError: DMK connect fails
 
   ConnectionError --> Connecting: Retry, with the same device
@@ -121,6 +122,8 @@ stateDiagram-v2
   case then emits the unknown error. A failure of this cleanup is logged, and
   the error is still sent.
 - Both delays can be injected with `deviceNotFoundDelay` and `successDelay`.
+  With a `successDelay` of zero or less, a connection goes straight from
+  `Connecting` to `Done`, and `Connected` is never emitted.
 
 ## Embedded mode
 

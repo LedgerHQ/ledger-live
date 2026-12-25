@@ -18,6 +18,10 @@ jest.mock("./ignoreErrors", () => ({
   shouldIgnoreErrorMessage: jest.fn((msg: string) => msg.includes("IGNORE_ME")),
 }));
 
+const EXTENDED_KEY = `xpub6C${"TestKey".repeat(15)}`;
+const ACCOUNT_ID = `js:2:bitcoin:${EXTENDED_KEY}:native_segwit`;
+const REDACTED_ACCOUNT_ID = "js:2:bitcoin:[redacted]:native_segwit";
+
 describe("datadog config", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -254,6 +258,63 @@ describe("datadog config", () => {
         view: { id: "view-id", url: "" },
         context: { route: "" },
       });
+    });
+
+    it("redacts account ids and extended keys from the text of an error", () => {
+      const beforeSend = buildBeforeSend(() => true);
+      const event = {
+        type: "error",
+        error: {
+          message: `no address for ${ACCOUNT_ID}`,
+          stack: `Error: invalid key ${EXTENDED_KEY}\n    at sync (webpack-internal:///./sync.ts:1:2)`,
+          handling_stack: `Error: ${ACCOUNT_ID}`,
+        },
+      };
+      expect(beforeSend(event, undefined)).toBe(true);
+      expect(event.error).toEqual({
+        message: `no address for ${REDACTED_ACCOUNT_ID}`,
+        stack: "Error: invalid key [redacted]\n    at sync (webpack-internal:///./sync.ts:1:2)",
+        handling_stack: `Error: ${REDACTED_ACCOUNT_ID}`,
+      });
+    });
+
+    it.each([
+      ["message", { message: `invalid key ${EXTENDED_KEY}` }],
+      ["stack", { message: "sync failed", stack: `Error: ${ACCOUNT_ID}` }],
+    ])("drops a RUM error with an identifier in the %s of a cause", (_, cause) => {
+      const beforeSend = buildBeforeSend(() => true);
+      const event = { type: "error", error: { message: "failed", causes: [cause] } };
+      expect(beforeSend(event, undefined)).toBe(false);
+    });
+
+    it("keeps a RUM error whose causes hold no identifier", () => {
+      const beforeSend = buildBeforeSend(() => true);
+      const event = {
+        type: "error",
+        error: { message: "failed", causes: [{ message: "timeout", stack: "Error: timeout" }] },
+      };
+      expect(beforeSend(event, undefined)).toBe(true);
+    });
+
+    it("redacts the message, the error and its causes in a log", () => {
+      const beforeSend = buildBeforeSend(() => true);
+      const event = {
+        message: `sync of ${ACCOUNT_ID} failed`,
+        error: {
+          message: `invalid key ${EXTENDED_KEY}`,
+          causes: [{ message: ACCOUNT_ID, stack: `Error: ${ACCOUNT_ID}` }],
+        },
+      };
+      expect(beforeSend(event, undefined)).toBe(true);
+      expect(event).toEqual(
+        expect.objectContaining({
+          message: `sync of ${REDACTED_ACCOUNT_ID} failed`,
+          error: {
+            message: "invalid key [redacted]",
+            causes: [{ message: REDACTED_ACCOUNT_ID, stack: `Error: ${REDACTED_ACCOUNT_ID}` }],
+          },
+        }),
+      );
     });
 
     it("still drops an event whose error message is on the ignore list, once scrubbed", () => {
