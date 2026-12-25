@@ -2,10 +2,16 @@ import { renderHook } from "@tests/test-renderer";
 import { AGENT_INTENT_IDENTITY_KEY } from "@domain/entity-agent-intent-identity";
 import { Platform } from "react-native";
 import { store } from "~/state-manager/configureStore";
+import { log } from "@ledgerhq/logs";
+import logReport from "~/log-report";
 import { startDevToolsRelay } from "./startDevToolsRelay";
 import { useDevToolsRelay } from "./useDevToolsRelay";
 
-type OpenableProtocol = { onOpen?: (transport: { send: jest.Mock }) => void };
+type OpenableProtocol = {
+  onOpen?: (transport: { send: jest.Mock }) => void;
+  onClose?: () => void;
+  onReceive?: (kind: string, payload: unknown, env: object) => void;
+};
 
 const mockProtocols: OpenableProtocol[] = [];
 const mockOptions: {
@@ -76,6 +82,34 @@ describe("useDevToolsRelay", () => {
     expect(kind).toBe("snapshot");
     expect(snapshot).toHaveProperty("settings");
     expect(snapshot).not.toHaveProperty(AGENT_INTENT_IDENTITY_KEY);
+  });
+
+  it("should stream the logs of the app only between a subscription and its end", () => {
+    jest.useFakeTimers();
+    logReport.logReportInit();
+    const send = jest.fn();
+    const sentLogs = () => JSON.stringify(send.mock.calls.filter(([kind]) => kind !== "snapshot"));
+    const write = (message: string) => {
+      log("relay-test", message);
+      jest.advanceTimersByTime(1_000);
+    };
+    const [protocol] = mockProtocols;
+    protocol?.onOpen?.({ send });
+
+    write("before the subscription");
+    expect(sentLogs()).toBe("[]");
+
+    protocol?.onReceive?.("LogsMessages:subscribe", { subscriptionId: "tool" }, {});
+    write("while subscribed");
+    expect(sentLogs()).toContain("before the subscription");
+    expect(sentLogs()).toContain("while subscribed");
+
+    protocol?.onReceive?.("LogsMessages:unsubscribe", { subscriptionId: "tool" }, {});
+    write("after the subscription");
+    expect(sentLogs()).not.toContain("after the subscription");
+
+    protocol?.onClose?.();
+    jest.useRealTimers();
   });
 
   it("should name the host with its platform", () => {

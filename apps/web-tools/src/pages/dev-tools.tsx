@@ -24,6 +24,7 @@ import { ConnectionSettings, ConnectionStatus } from "@devtools/transport-panel"
 import {
   buildTransport,
   buildCopyStoreProtocol,
+  buildLogsToolProtocol,
   buildRetrieveConnectedDevicesProtocol,
   combineProtocols,
   pickPairingTarget,
@@ -39,11 +40,15 @@ const HUB_URL = "ws://127.0.0.1:9090";
 const ROLE = "tool" as const;
 const APPLICATION_ID = 16;
 
+const { protocol: logsProtocol, remoteLogs } = buildLogsToolProtocol();
+const LOGS_TOOL_PROPS = { live: { name: "the connected app", ...remoteLogs } };
+
 export const wire = buildTransport(
   { hubUrl: HUB_URL, role: ROLE, id: "web-tools" },
   combineProtocols(
     buildCopyStoreProtocol(store, sleepingListener, ROLE),
     buildRetrieveConnectedDevicesProtocol(onConnectedDevicesChange),
+    logsProtocol,
   ),
 );
 
@@ -140,6 +145,7 @@ export function useDevToolsPageConfig(): DevToolsConfig {
       { id: "env", config: envProps },
       { id: "trustchain", config: trustchainProps },
       { id: "cloud-sync", config: cloudSyncProps },
+      { id: "logs", config: LOGS_TOOL_PROPS },
     ],
     [featureFlagsProps, envProps, trustchainProps, cloudSyncProps],
   );

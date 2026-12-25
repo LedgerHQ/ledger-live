@@ -49,7 +49,8 @@
     "@devtools/crypto-assets-list": "workspace:*",
     "@devtools/wallet-features": "workspace:*",
     "@devtools/contacts": "workspace:*",
-    "@devtools/toasts": "workspace:*"
+    "@devtools/toasts": "workspace:*",
+    "@devtools/logs": "workspace:*"
   },
   "peerDependencies": {
     "react": ">=19"

@@ -121,6 +121,7 @@ jest.mock("@devtools/wire", () => {
       setHubUrl: jest.fn(),
     }),
     buildCopyStoreProtocol: () => ({}),
+    buildLogsHostProtocol: () => ({}),
     combineProtocols: (...args: unknown[]) => args[0],
   };
 });
@@ -175,6 +176,14 @@ describe("DevToolsScreen", () => {
           { id: "predictions", config: { marker: "predictions-props" } },
           { id: "intent-wallet-sync", config: { marker: "intent-wallet-sync-props" } },
           { id: "app-toggles", config: { marker: "app-toggles-props" } },
+          {
+            id: "logs",
+            config: {
+              live: expect.objectContaining({ name: "this app" }),
+              onExport: expect.any(Function),
+              onOpenUrl: expect.any(Function),
+            },
+          },
           { id: "toasts", config: { marker: "toasts-props" } },
         ],
       }),

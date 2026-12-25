@@ -1,7 +1,13 @@
-import { buildTransport, buildCopyStoreProtocol, combineProtocols } from "@devtools/wire";
+import {
+  buildTransport,
+  buildCopyStoreProtocol,
+  buildLogsHostProtocol,
+  combineProtocols,
+} from "@devtools/wire";
 import { AGENT_INTENT_IDENTITY_KEY } from "@domain/entity-agent-intent-identity";
 import { sleepingListener } from "~/state-manager/sleepingListener";
 import type { ReduxStore } from "~/state-manager/configureStore";
+import { appLogs } from "../../AppLogs/appLogs";
 
 const HUB_URL = "ws://127.0.0.1:9090";
 const ROLE = "host" as const;
@@ -35,6 +41,7 @@ function buildRelay(store: ReduxStore) {
     },
     combineProtocols(
       buildCopyStoreProtocol(store, sleepingListener, ROLE, { privateSlices: PRIVATE_SLICES }),
+      buildLogsHostProtocol(appLogs),
     ),
   );
 }

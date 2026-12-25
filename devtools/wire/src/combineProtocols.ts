@@ -26,6 +26,7 @@ export function combineProtocols<Ps extends TransportProtocol<any>[]>(
 ): TransportProtocol<MergeMessageMaps<Ps>> {
   const ps = protocols;
   const combined: TransportProtocol<MergeMessageMaps<Ps>> = {
+    unrecordedKinds: ps.flatMap(p => p.unrecordedKinds ?? []),
     onOpen(transport) {
       for (const p of ps) p.onOpen?.(transport);
     },

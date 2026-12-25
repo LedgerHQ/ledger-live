@@ -60,6 +60,8 @@ export interface TransportProtocol<M extends MessageMap> {
   onClose?(): void;
   /** Called on a connection or protocol error. */
   onError?(err: Error): void;
+  /** Kinds kept out of {@link TransportState.history}, for messages too big or too frequent. */
+  readonly unrecordedKinds?: readonly PropertyKey[];
 }
 
 export type ReconnectionConfig = {
