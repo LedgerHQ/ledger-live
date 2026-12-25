@@ -10538,6 +10538,9 @@ importers:
 
   e2e/desktop:
     dependencies:
+      '@features/flow-device-onboarding':
+        specifier: workspace:*
+        version: link:../../features/flow/device-onboarding
       '@features/platform-assets-table':
         specifier: workspace:*
         version: link:../../features/platform/assets-table

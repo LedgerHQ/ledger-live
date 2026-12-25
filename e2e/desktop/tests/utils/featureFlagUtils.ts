@@ -74,6 +74,36 @@ export const deviceOnboardingFunnelFlags = ({
     },
   }) satisfies PartialFeatures;
 
+type DeviceOnboardingUnseededOptions = {
+  offerLedgerSync?: boolean;
+  counterfeitWarning?: boolean;
+  counterfeitWarningTouchscreens?: boolean;
+  recoverPitch?: boolean;
+  recoverDetails?: boolean;
+};
+
+// The unseeded device funnel. Every option is off by default, so a spec only gets the screens it tests.
+export const deviceOnboardingUnseededFlags = ({
+  offerLedgerSync = false,
+  counterfeitWarning = false,
+  counterfeitWarningTouchscreens = false,
+  recoverPitch = false,
+  recoverDetails = false,
+}: DeviceOnboardingUnseededOptions = {}) =>
+  ({
+    ...FF_ANALYTICS_OPT_IN_SCREEN_V2,
+    ...deviceOnboardingFunnelFlags({
+      offerLedgerSync,
+      connectSeededDevice: false,
+      connectUnseededDevice: true,
+    }),
+    lwdOnboardingCounterfeitWarning: { enabled: counterfeitWarning },
+    lwdOnboardingCounterfeitWarningTouchscreens: { enabled: counterfeitWarningTouchscreens },
+    protectServicesDesktop: { enabled: recoverPitch },
+    recoverDetailedDrawerOnboarding: { enabled: recoverDetails },
+    recoverUpsellPostOnboarding: { enabled: false },
+  }) satisfies PartialFeatures;
+
 // Wallet 4.0 without analytics consent; pins flags that would block the finish-onboarding widget.
 export const FF_POST_ONBOARDING_MOCK_DESKTOP = {
   ...FF_ANALYTICS_OPTIN_DISABLED,
