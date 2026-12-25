@@ -241,6 +241,221 @@ describe("the firmware check", () => {
     await expectChecksPassed(actor);
     expect(actor.getSnapshot().context.firmware).toEqual({ kind: "upToDate" });
   });
+
+  it("does not re-offer a declined update when an unseeded device reconnects after finishing the seed phrase", async () => {
+    const { actor, fake } = await start({
+      osVersion: [
+        os(unseeded),
+        os({ ...unseeded, onboardingState: OnboardingStep.NewDeviceConfirming }),
+        os({ ...seeded, onboardingState: OnboardingStep.Ready }),
+      ],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    await leaveSuccessScreen(actor);
+    expect(stateOf(actor)).toBe("newSeed");
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(1);
+    expect(actor.getSnapshot().context.firmware).toEqual({ kind: "declined" });
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    await leaveSuccessScreen(actor);
+
+    expect(exitOf(actor)).toMatchObject({ reason: "completed", sessionId: "session-2" });
+  });
+
+  it("does not re-offer a declined update when an unseeded device reconnects mid-setup", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os({ ...unseeded, onboardingState: OnboardingStep.Pin })],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    await leaveSuccessScreen(actor);
+    expect(stateOf(actor)).toBe("pin");
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(1);
+    expect(actor.getSnapshot().context.firmware).toEqual({ kind: "declined" });
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    await leaveSuccessScreen(actor);
+    expect(stateOf(actor)).toBe("pin");
+    actor.stop();
+  });
+
+  it("does not re-run a skipped firmware check when an unseeded device reconnects after setup", async () => {
+    const { actor, fake } = await start({
+      osVersion: [
+        os(unseeded),
+        os({ ...unseeded, onboardingState: OnboardingStep.NewDeviceConfirming }),
+        os({ ...seeded, onboardingState: OnboardingStep.Ready }),
+      ],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [checkFailure],
+    });
+
+    actor.send({ type: "SKIP" });
+    await settle();
+    await leaveSuccessScreen(actor);
+    expect(stateOf(actor)).toBe("newSeed");
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(1);
+    expect(actor.getSnapshot().context.firmware).toEqual({ kind: "skipped" });
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    await leaveSuccessScreen(actor);
+
+    expect(exitOf(actor)).toMatchObject({ reason: "completed", sessionId: "session-2" });
+  });
+
+  it("keeps a declined update when the new session locks before SESSION_READY", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os(unseeded)],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    await leaveSuccessScreen(actor);
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    actor.send({ type: "LOCKED" });
+    actor.send({ type: "UNLOCKED" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(1);
+    expect(actor.getSnapshot().context.firmware).toEqual({ kind: "declined" });
+    await expectChecksPassed(actor);
+    actor.stop();
+  });
+
+  it("does not re-offer a declined update when a seeded device reconnects", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(seeded), os(seeded)],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    expect(stateOf(actor)).toBe("checksSucceeded");
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(1);
+    expect(actor.getSnapshot().context.firmware).toEqual({ kind: "declined" });
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    actor.stop();
+  });
+
+  it("offers the update again when a replacement on another version reconnects", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os({ ...unseeded, seVersion: "1.5.0" })],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable, updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.firmwareCheckRuns()).toBe(2);
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    actor.stop();
+  });
+
+  it("offers the update again on a direct SESSION_CHANGED in checksSucceeded to another version", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os({ ...unseeded, seVersion: "1.5.0" })],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable, updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    expect(stateOf(actor)).toBe("checksSucceeded");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(2);
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    expect(actor.getSnapshot().context.dismissedFirmwareVersion).toBeNull();
+    actor.stop();
+  });
+
+  it("keeps the declined update on a direct SESSION_CHANGED in checksSucceeded on the same version", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os(unseeded)],
+      genuineCheck: [genuine, genuine],
+      firmwareCheck: [updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+    expect(stateOf(actor)).toBe("checksSucceeded");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-2" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(2);
+    expect(fake.firmwareCheckRuns()).toBe(1);
+    expect(actor.getSnapshot().context.firmware).toEqual({ kind: "declined" });
+    expect(stateOf(actor)).toBe("checksSucceeded");
+    actor.stop();
+  });
+
+  it("offers the update again on a direct SESSION_CHANGED in genuineFailurePending to another version", async () => {
+    const { actor, fake } = await start({
+      osVersion: [os(unseeded), os(unseeded), os({ ...unseeded, seVersion: "1.5.0" })],
+      genuineCheck: [genuine, deviceDisconnected, genuine],
+      firmwareCheck: [updateAvailable, updateAvailable],
+    });
+
+    actor.send({ type: "USER_DECLINE" });
+    await settle();
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+    expect(stateOf(actor)).toBe("genuineFailurePending");
+
+    actor.send({ type: "SESSION_CHANGED", sessionId: "session-3" });
+    await settle();
+
+    expect(fake.genuineCheckRuns()).toBe(3);
+    expect(fake.firmwareCheckRuns()).toBe(2);
+    expect(stateOf(actor)).toBe("firmwareUpdateOffered");
+    actor.stop();
+  });
 });
 
 describe("the firmware handover", () => {

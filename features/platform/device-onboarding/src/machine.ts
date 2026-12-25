@@ -277,6 +277,9 @@ export const deviceOnboardingMachine = setup({
 
     checks: {
       entry: "finishReturningFromFirmwareUpdate",
+      on: {
+        SESSION_CHANGED: { target: "#deviceOnboarding.readingState", actions: "startNewSession" },
+      },
       initial: "checksIdle",
       states: {
         enteringEarlyCheckScreen: {
@@ -346,7 +349,6 @@ export const deviceOnboardingMachine = setup({
 
         genuineFailurePending: {
           after: { sessionSettle: "genuineFailed" },
-          on: { SESSION_CHANGED: { target: "checksIdle", actions: "startNewSession" } },
         },
 
         genuineFailed: {
@@ -385,7 +387,6 @@ export const deviceOnboardingMachine = setup({
 
         firmwareFailurePending: {
           after: { sessionSettle: "firmwareCheckFailed" },
-          on: { SESSION_CHANGED: { target: "checksIdle", actions: "startNewSession" } },
         },
 
         firmwareCheckFailed: {
@@ -439,7 +440,6 @@ export const deviceOnboardingMachine = setup({
             { guard: "successAlreadyAcknowledged", target: "#deviceOnboarding.deviceSetup" },
           ],
           on: {
-            SESSION_CHANGED: { target: "checksIdle", actions: "startNewSession" },
             CONTINUE: [
               {
                 guard: "onboardedOnEntry",
