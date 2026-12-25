@@ -290,7 +290,7 @@ test.describe("Earn v2", () => {
     );
   });
 
-  test.describe("CTA to earn staking - SOL", () => {
+  test.describe("Entry points to the SOL Earn deposit", () => {
     const account = Account.SOL_2;
 
     test.use({
@@ -306,15 +306,23 @@ test.describe("Earn v2", () => {
     });
 
     test(
-      `[${account.currency.testLabel}] - Earn v2 CTA initiates the Earn deposit flow`,
+      `[${account.currency.testLabel}] - Account Stake and Earn v2 CTA open the Earn deposit`,
       {
         tag: buildTags({ currencyId: account.currency.id }),
-        annotation: { type: "TMS", description: "B2CQA-4643" },
+        annotation: { type: "TMS", description: "B2CQA-7163" },
       },
       async ({ app }) => {
+        await app.mainNavigation.openTargetFromMainNavigation("accounts");
+        await app.accounts.navigateToAccountByName(account.accountName);
+        await app.account.startStakingFlowFromMainStakeButton({ asset: account.currency });
+        await app.earnV2Dashboard.verifyV2DepositFlowVisible();
+        await app.earnV2Dashboard.verifyV2DepositAccount(account);
+
+        await app.mainNavigation.openTargetFromMainNavigation("accounts");
         await navigateToEarn(app);
         await app.earnV2Dashboard.clickAssetEarnCta(account.currency.ticker);
         await app.earnV2Dashboard.verifyV2DepositFlowVisible();
+        await app.earnV2Dashboard.verifyV2DepositAccount(account);
       },
     );
   });
