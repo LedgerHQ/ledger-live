@@ -18,7 +18,7 @@ addition instead of a migration.
 
 | Half | Owner | Contains |
 | --- | --- | --- |
-| **Reaching a backend** | [`@shared/api-services`](../../shared/api-services/README.md) | One endpoint-less `createApi` per backend: base URL, base query, retry, reducer path, `extraArgument` contract |
+| **Reaching a backend** | [`@shared/api-services`](../../shared/api-services/README.md), except swap (see below) | One endpoint-less `createApi` per backend: base URL, base query, retry, reducer path, `extraArgument` contract |
 | **What you ask it for** | `@domain/api-<name>` (here) | Endpoints, wire schemas, transforms, **cache tags**, hooks, persistence |
 
 A use-case package takes the shared api and adds to it:
@@ -64,7 +64,7 @@ registers** — the registry then reads as a list of the backends the app talks 
 But injection is a module-level side effect: an endpoint only exists once its use-case module has been
 evaluated as a *value* import. So:
 
-- **Apps** register the service apis from `@shared/api-services`.
+- **Apps** register the service apis from `@shared/api-services`, and `swapService` from `@domain/api-swap`.
 - **Features** import hooks (and any `.endpoints.*` access) from the **use-case** package. That import
   is what triggers injection, and only that reference carries the endpoint types.
 - **Never** import an api from `@shared/api-services` in order to call endpoints on it. A type-only
@@ -76,7 +76,9 @@ evaluated as a *value* import. So:
 > `State` — type it on the service api. `WithCryptoAssetsApi` in `currency-token/src/persistence.ts` is
 > the worked example.
 
-Every backend goes through `@shared/api-services`, and any new one must.
+Every backend goes through `@shared/api-services`, and any new one must. The one exception is the swap
+backend: Trading owns its base, `swapApi`, in `@domain/api-swap` (`src/base/`), and apps register
+`swapService` from there.
 
 ## Scope
 
@@ -101,7 +103,7 @@ Every backend goes through `@shared/api-services`, and any new one must.
 ## File Structure
 
 ```
-api.ts          # enhanceEndpoints + injectEndpoints on a service api, never createApi (required)
+api.ts          # enhanceEndpoints + injectEndpoints on a service api, never createApi except the swap base (required)
 api.test.ts     # Endpoint/integration tests (required; MSW recommended if that's the project standard)
 index.ts        # Barrel exports (required)
 ```

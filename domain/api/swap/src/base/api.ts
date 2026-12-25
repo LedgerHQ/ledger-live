@@ -57,7 +57,7 @@ const swapBaseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryErro
 
 /**
  * Endpoint-less swap aggregator api. Register it in the store; use cases add endpoints and tags to
- * this same object — see {@link https://github.com/LedgerHQ/ledger-live/blob/develop/shared/api-services/README.md}.
+ * this same object — see {@link https://github.com/LedgerHQ/ledger-live/blob/develop/domain/api/README.md}.
  */
 export const swapApi = createApi({
   reducerPath: SWAP_REDUCER_PATH,

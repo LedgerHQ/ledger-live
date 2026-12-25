@@ -12,8 +12,8 @@ import {
   earnApi,
   lwIconsApi,
   pushDevicesApi,
-  swapApi,
 } from "@shared/api-services";
+import { swapApi } from "@domain/api-swap";
 import {
   applyLlmRTKApiMiddlewares,
   llmRtkApiInitialStates,
@@ -25,8 +25,9 @@ import {
  * dropped api changes the store shape without failing typecheck. Pinning the exact set is the only
  * thing that catches it.
  *
- * `@shared/api-services` entries own one backend each; their endpoints are injected by the
- * matching `@domain/api-*` use-case packages, which the view-models import directly.
+ * Each service entry owns one backend and comes from `@shared/api-services`, except `swapApi` from
+ * `@domain/api-swap`. Their endpoints are injected by the matching `@domain/api-*` use-case packages,
+ * which the view-models import directly.
  */
 const EXPECTED_REDUCER_PATHS = [
   "aleoApi",

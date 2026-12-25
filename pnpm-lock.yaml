@@ -1151,6 +1151,9 @@ importers:
       '@domain/api-push-devices':
         specifier: workspace:*
         version: link:../../domain/api/push-devices
+      '@domain/api-swap':
+        specifier: workspace:^
+        version: link:../../domain/api/swap
       '@domain/entity-account':
         specifier: workspace:^
         version: link:../../domain/entity/account
@@ -2218,6 +2221,9 @@ importers:
       '@domain/api-push-devices':
         specifier: workspace:*
         version: link:../../domain/api/push-devices
+      '@domain/api-swap':
+        specifier: workspace:^
+        version: link:../../domain/api/swap
       '@domain/entity-account':
         specifier: workspace:^
         version: link:../../domain/entity/account
@@ -8592,6 +8598,9 @@ importers:
       '@shared/api-services':
         specifier: workspace:^
         version: link:../../../shared/api-services
+      '@shared/auth':
+        specifier: workspace:^
+        version: link:../../../shared/auth
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -8602,9 +8611,6 @@ importers:
       '@ledgerhq/test-quarantine':
         specifier: workspace:*
         version: link:../../../support/test-quarantine
-      '@shared/auth':
-        specifier: workspace:^
-        version: link:../../../shared/auth
       '@swc/core':
         specifier: 'catalog:'
         version: 1.15.11(@swc/helpers@0.5.23)
@@ -8629,6 +8635,12 @@ importers:
       oxlint:
         specifier: 'catalog:'
         version: 1.94.0
+      react:
+        specifier: 19.2.3
+        version: 19.2.3
+      react-redux:
+        specifier: 'catalog:'
+        version: 9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1)
       typescript:
         specifier: 'catalog:'
         version: 7.1.2

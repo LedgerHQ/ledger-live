@@ -14,9 +14,9 @@ import {
   lwIconsService,
   portfolioService,
   pushDevicesService,
-  swapService,
   type ApiServicesState,
 } from "@shared/api-services";
+import { swapService } from "@domain/api-swap";
 import { getEnv } from "@shared/env";
 import { LW_ICONS_CDN_URL } from "@features/platform-avatar";
 import {
@@ -28,9 +28,9 @@ import {
 import { getEarnApiBaseUrl } from "~/config/earnService";
 import { getPortfolioServiceUrl } from "~/config/portfolioService";
 
-// Add new RTK Query API here. `@shared/api-services` entries own one backend each; the endpoints are
-// injected by the `@domain/api-*` use-case package that owns them, which the view-models import
-// directly.
+// Add new RTK Query API here. Each service entry owns one backend and comes from
+// `@shared/api-services`, except `swapService` from `@domain/api-swap`. The endpoints are injected by
+// the `@domain/api-*` use-case package that owns them, which the view-models import directly.
 export const apiServices = defineApiServices([
   calService(() => ({ calServiceUrl: getEnv("CAL_SERVICE_URL") })),
   cardService(() => ({
