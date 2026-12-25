@@ -159,8 +159,6 @@ const SwapWebView = ({
   const state = initialState ?? (isSwapLocationState(location.state) ? location.state : null);
 
   const {
-    rawFromAccountId,
-    rawToAccountId,
     resolvedDefaultFromAccount,
     resolvedDefaultFromParentAccount,
     resolvedDefaultToAccount,
@@ -417,7 +415,8 @@ const SwapWebView = ({
         const fromAccount = accounts.find(acc => acc.id === fromId);
         const toAccount = accounts.find(acc => acc.id === toId);
         if (!fromAccount || !toAccount) {
-          return Promise.reject(new Error(`accountId ${fromId} unknown`));
+          const unknownAccountId = fromAccount ? swap.toAccountId : swap.fromAccountId;
+          throw new Error(`accountId ${unknownAccountId} unknown`);
         }
         const accountId =
           fromAccount.type === "TokenAccount" ? getParentAccount(fromAccount, accounts).id : fromId;
@@ -468,8 +467,6 @@ const SwapWebView = ({
       buildSwapWebViewHash({
         state,
         defaultAccounts: {
-          rawFromAccountId,
-          rawToAccountId,
           resolvedDefaultFromAccount,
           resolvedDefaultFromParentAccount,
           resolvedDefaultToAccount,
@@ -480,8 +477,6 @@ const SwapWebView = ({
       }),
     [
       isOffline,
-      rawFromAccountId,
-      rawToAccountId,
       resolvedDefaultFromAccount,
       resolvedDefaultFromParentAccount,
       resolvedDefaultToAccount,

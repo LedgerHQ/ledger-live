@@ -30,9 +30,9 @@ const usdcReceiver = genTokenAccount(0, ethereumAccount, usdcToken);
 const sender = { ...ethereumAccount, subAccounts: [usdcReceiver] };
 const bitcoinReceiver = genAccount("swap-receiver", { currency: getCryptoCurrencyById("bitcoin") });
 
-async function saveSwapTo(receiver: AccountLike) {
+async function saveSwapTo(receiver: AccountLike, accounts = [sender, bitcoinReceiver]) {
   const { store } = render(<SwapWebView manifest={manifest} />, {
-    initialState: { accounts: [sender, bitcoinReceiver] },
+    initialState: { accounts },
   });
   const customHandlers = mockWebviewProps.mock.calls.at(-1)?.[0].customHandlers;
 
@@ -75,5 +75,14 @@ describe("SwapWebView custom.saveSwapToHistory", () => {
     const entry = await saveSwapTo(usdcReceiver);
 
     expect(entry).toMatchObject({ receiverAccountId: usdcReceiver.id, tokenId: usdcToken.id });
+  });
+
+  it.each([
+    { side: "sending", missing: sender, accounts: [bitcoinReceiver] },
+    { side: "receiving", missing: bitcoinReceiver, accounts: [sender] },
+  ])("names a missing $side account by its Wallet API id", async ({ missing, accounts }) => {
+    await expect(saveSwapTo(bitcoinReceiver, accounts)).rejects.toThrow(
+      new Error(`accountId ${getWalletApiIdFromAccountId(missing.id)} unknown`),
+    );
   });
 });

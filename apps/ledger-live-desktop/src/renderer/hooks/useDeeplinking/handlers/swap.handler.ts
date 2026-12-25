@@ -63,8 +63,8 @@ export const swapHandler: DeeplinkHandler<"swap"> = (route, { navigate }) => {
   }
 
   // For deeplinks that arrive at cold start, the internal id map
-  // may not be populated yet. In that case we forward the raw id as-is so the
-  // swap screen can still attempt to resolve it (or pass it straight to the Live App).
+  // may not be populated yet. In that case we forward the id as-is so the
+  // swap screen can still attempt to resolve it.
   if (toAccountId) {
     const internalId = getAccountIdFromWalletAccountId(toAccountId);
     state.defaultAccountId = {
