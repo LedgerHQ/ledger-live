@@ -10,6 +10,8 @@ import {
 import { freshAccounts, scanDeadEnd, type FoundAccount } from "./addAccountJourney";
 import { errorName, scanErrorKind, type ScanErrorKind } from "./scanError";
 
+export type CannotAddReason = "NO_ASSOCIATED_ACCOUNTS" | "ALREADY_EMPTY_ACCOUNT";
+
 export type SelectedDiscoveredAccount = {
   readonly descriptor: AccountDescriptor;
   readonly context?: AccountContext;
@@ -106,6 +108,12 @@ export type ScanNotice =
   | "region-restricted"
   | "scan-unsupported-derivation"
   | ScanFailureNotice;
+
+export function cannotAddReason(notice: ScanNotice): CannotAddReason | undefined {
+  if (notice === "nothing-to-add") return "NO_ASSOCIATED_ACCOUNTS";
+  if (notice === "already-empty") return "ALREADY_EMPTY_ACCOUNT";
+  return undefined;
+}
 
 export type ScanOutcome =
   | "nothing_to_add"

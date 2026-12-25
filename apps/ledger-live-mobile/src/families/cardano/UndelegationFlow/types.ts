@@ -1,23 +1,27 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/cardano/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 
 export type CardanoUndelegationFlowParamList = {
   [ScreenName.CardanoUndelegationSummary]: {
-    accountId: string;
-    transaction: Transaction;
+    accountId: AnyAccountId;
+    transaction?: Transaction;
+    /** The user chose to replace a vote delegation whose effect is unknown. */
+    replaceUnknownVote?: boolean;
   };
   [ScreenName.CardanoUndelegationSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    replaceUnknownVote?: boolean;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.CardanoUndelegationConnectDevice]: {
+    replaceUnknownVote?: boolean;
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -28,13 +32,14 @@ export type CardanoUndelegationFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CardanoUndelegationValidationError]: {
-    accountId: string;
+    replaceUnknownVote?: boolean;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
   };
   [ScreenName.CardanoUndelegationValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import {
   stakeProgramsToEarnParam,
   getEthDepositScreenSetting,
@@ -43,8 +44,8 @@ const DEFAULT_MANIFEST_ID =
  * the route state is dropped, whether it claims the capability or denies it.
  */
 function withoutNativeStakePositionInput(
-  routeState: Record<string, string | undefined>,
-): Record<string, string | undefined> {
+  routeState: Record<string, NonAccountString | undefined>,
+): Record<string, NonAccountString | undefined> {
   return Object.fromEntries(
     Object.entries(routeState).filter(([key]) => key !== NATIVE_STAKE_POSITION_INPUT_KEY),
   );
@@ -112,7 +113,7 @@ const Earn = () => {
 
   const inputs = useMemo(() => {
     const routeState = withoutNativeStakePositionInput(
-      (location.state as Record<string, string | undefined> | null) ?? {},
+      (location.state as Record<string, NonAccountString | undefined> | null) ?? {},
     );
     const { customDappUrl, ...earnRouteParams } = routeState;
 

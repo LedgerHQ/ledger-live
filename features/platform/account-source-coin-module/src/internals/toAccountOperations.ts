@@ -1,3 +1,4 @@
+import type { LooseAccountKey } from "@domain/entity-account-descriptor";
 import { AccountDataNotServedError } from "@domain/api-account-data";
 import {
   AccountOperationSchema,
@@ -76,7 +77,11 @@ const stringsOf = (value: unknown) =>
   Array.isArray(value) && value.every(item => typeof item === "string") ? value : undefined;
 
 /** The fees the account paid for a transaction a coin module lists no native operation of, as the legacy sync shows them. */
-function feesRowOf(currencyId: string, subject: string, { tx, details }: CoinModuleOperation) {
+function feesRowOf(
+  currencyId: string,
+  subject: LooseAccountKey,
+  { tx, details }: CoinModuleOperation,
+) {
   if (tx.fees <= 0n || tx.feesPayer?.toLowerCase() !== subject.toLowerCase()) return undefined;
   return parse({
     id: `${currencyId}-${tx.hash}-FEES`,
@@ -126,7 +131,7 @@ export async function listedOperationsOf(
 /** The `operations` rows of an account: newest first, token and internal operations as rows of their own, pointing at their transaction's parent. */
 export function toAccountOperations(
   currencyId: string,
-  subject: string,
+  subject: LooseAccountKey,
   operations: readonly ListedOperation[],
 ): AccountOperation[] {
   const groups = new Map<string, Group>();
@@ -135,7 +140,7 @@ export function toAccountOperations(
       groups.set(op.tx.hash, { date: dateOf(op.tx), first: op, rows: [] });
     }
   }
-  const seen = new Set<string>();
+  const seen = new Set<OperationId>();
   const parentIds = new Map<string, OperationId>();
   const push = (hash: string, row: AccountOperation | undefined) => {
     if (!row || seen.has(row.id)) return undefined;

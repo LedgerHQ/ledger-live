@@ -23,7 +23,7 @@ describe("the scan session", () => {
         buildSetupInput={async () => undefined}
         intent={{} as ScanIntent}
         Executor={({ sourceFlow }) => <div>{sourceFlow}</div>}
-        onStop={() => undefined}
+        hidden={false}
         onUserCancel={() => undefined}
         onSetupFailed={() => undefined}
       />,
@@ -31,6 +31,24 @@ describe("the scan session", () => {
     );
 
     expect(screen.getByText("swap")).toBeTruthy();
+  });
+
+  it("asks the executor to hide while the flow shows its own page", () => {
+    mockSession.mockReturnValue({ enabled: true });
+    render(
+      <ScanSession
+        sourceFlow="swap"
+        buildSetupInput={async () => undefined}
+        intent={{} as ScanIntent}
+        Executor={({ hidden }) => <div>{hidden ? "hidden" : "shown"}</div>}
+        hidden
+        onUserCancel={() => undefined}
+        onSetupFailed={() => undefined}
+      />,
+      { wrapper: I18nWrapper },
+    );
+
+    expect(screen.getByText("hidden")).toBeTruthy();
   });
 
   it("tells the flow when the user cancels", () => {
@@ -46,7 +64,7 @@ describe("the scan session", () => {
         buildSetupInput={async () => undefined}
         intent={{} as ScanIntent}
         Executor={() => null}
-        onStop={() => undefined}
+        hidden={false}
         onUserCancel={onUserCancel}
         onSetupFailed={() => undefined}
       />,
@@ -69,7 +87,7 @@ describe("the scan session", () => {
         buildSetupInput={async () => undefined}
         intent={{} as ScanIntent}
         Executor={() => null}
-        onStop={() => undefined}
+        hidden={false}
         onUserCancel={() => undefined}
         onSetupFailed={onSetupFailed}
       />,

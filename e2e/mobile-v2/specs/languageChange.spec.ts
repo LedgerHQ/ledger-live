@@ -1,19 +1,12 @@
 import pages from "@e2e-mobile/pages/pages";
-import type { TranslatedRow } from "@e2e-mobile/pages/settings-general.page";
+import type { AppliedLanguage } from "@e2e-mobile/pages/settings-general.page";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
-import { liveDataCommand } from "@ledgerhq/live-e2e-shared/cliCommandsUtils";
-import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
-import { AppInfos } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { isSmokeRun } from "@e2e-mobile/utils/TestFilter";
 
-type LanguageCase = {
-  locale: string;
+type LanguageCase = AppliedLanguage & {
   lang: string;
-  localization: string;
-  characterSet: RegExp;
-  translatedLabels: { row: TranslatedRow; text: string }[];
   tags: string[];
 };
 
@@ -58,10 +51,7 @@ const langButtonText: LanguageCase[] = [
 
 describe("Settings", () => {
   before(async () => {
-    await InitializationManager.initialize({
-      speculosApp: AppInfos.ETHEREUM,
-      cliCommands: [liveDataCommand(Account.ETH_1)],
-    });
+    await InitializationManager.initialize({});
     await pages.mainNavigation.waitForWallet40Ready();
     await pages.mainNavigation.navigateToSettings();
     await pages.settings.navigateToGeneralSettings();
@@ -77,14 +67,7 @@ describe("Settings", () => {
 
       await pages.settingsGeneral.navigateToLanguageSelect();
       await pages.settingsGeneral.selectLanguage(l10n.locale);
-      await pages.settingsGeneral.expectLocalizedText(l10n.localization);
-      await pages.settingsGeneral.expectCharacterSet("currency", l10n.characterSet);
-      for (const label of l10n.translatedLabels) {
-        await pages.settingsGeneral.expectTranslatedRow({
-          row: label.row,
-          expectedText: label.text,
-        });
-      }
+      await pages.settingsGeneral.expectLanguageApplied(l10n);
     });
   }
 });

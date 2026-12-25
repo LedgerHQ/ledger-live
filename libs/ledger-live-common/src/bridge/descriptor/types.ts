@@ -1,4 +1,4 @@
-import type { Account, AccountBridge, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountBridge, AccountLike, TokenAccountId } from "@ledgerhq/types-live";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import BigNumber from "bignumber.js";
 import type { Transaction } from "../../coin-modules/transaction-types";
@@ -88,7 +88,7 @@ export type CustomFeeInputValueTransform = Readonly<{
  * of the Custom Fees step (e.g. native CELO or an allowlisted token).
  */
 export type FeeAssetOption = Readonly<{
-  id: string;
+  id: TokenAccountId;
   ticker: string;
   label: string;
   /** Unit label to display in the fee input when this asset is selected (ex: "Gwei", "sat") */

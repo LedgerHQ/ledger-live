@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import SafeAreaView from "~/components/SafeAreaView";
 import { Box, Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
 import { Check, Close, Refresh } from "@ledgerhq/lumen-ui-rnative/symbols";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { Alert } from "@ledgerhq/native-ui";
 import { useTheme } from "styled-components/native";
@@ -160,7 +160,7 @@ export default function ViewKeyApproveScreen() {
   ]);
 
   const getAccountStatusIcon = useCallback(
-    (index: number, accountId: string) => {
+    (index: number, accountId: AnyAccountId) => {
       if (index === hookState.shareProgress.completed && hookState.sharePending) {
         return <Spinner size={16} />;
       }

@@ -1,6 +1,7 @@
 import type BigNumber from "bignumber.js";
 import { TransactionCommonRaw } from "./transaction";
 import { NFTStandard } from "./nft";
+import type { AnyAccountId, OperationId } from "./brandedStrings";
 
 /**
  *
@@ -89,7 +90,7 @@ export type OperationExtra = unknown;
  */
 export type Operation<Extra = OperationExtra> = {
   // unique identifier (usually hash)
-  id: string;
+  id: OperationId;
   // transaction hash
   hash: string;
   // the direction of the operation
@@ -113,7 +114,7 @@ export type Operation<Extra = OperationExtra> = {
   // if available, this is the sequence number of the transaction in blockchains (aka "nonce" in Ethereum)
   transactionSequenceNumber?: BigNumber | undefined;
   // the account id. available for convenient reason
-  accountId: string;
+  accountId: AnyAccountId;
   // --------------------------------------------- properties related to NFTs
   // the specification used for the transaction's event
   standard?: NFTStandard | string;
@@ -143,7 +144,7 @@ export type Operation<Extra = OperationExtra> = {
 
 export type OperationExtraRaw = unknown;
 export type OperationRaw<ExtraRaw = OperationExtraRaw> = {
-  id: string;
+  id: OperationId;
   hash: string;
   type: OperationType;
   value: string;
@@ -153,7 +154,7 @@ export type OperationRaw<ExtraRaw = OperationExtraRaw> = {
   blockHeight: number | null | undefined;
   blockHash: string | null | undefined;
   transactionSequenceNumber?: string;
-  accountId: string;
+  accountId: AnyAccountId;
   hasFailed?: boolean;
   // --------------------------------------------- properties related to NFTs
   standard?: NFTStandard | string;

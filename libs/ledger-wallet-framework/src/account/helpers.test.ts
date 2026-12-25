@@ -20,6 +20,7 @@ const tokenAccount = {
   ...mockAccount,
   type: "TokenAccount",
   token: {} as TokenCurrency,
+  id: "sampleTokenAccountId",
   parentId: "sampleId",
 } as TokenAccount;
 
@@ -172,6 +173,7 @@ describe(clearAccount.name, () => {
     const tokenAccount = {
       ...mockAccount,
       token: {} as TokenCurrency,
+      id: "sampleTokenAccountId",
       parentId: "sampleId",
       type: "TokenAccount",
     } as TokenAccount;

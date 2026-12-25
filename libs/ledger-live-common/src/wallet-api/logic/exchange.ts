@@ -1,4 +1,9 @@
-import { AccountLike, getCurrencyForAccount, TokenAccount } from "@ledgerhq/types-live";
+import {
+  AccountLike,
+  getCurrencyForAccount,
+  TokenAccount,
+  WalletApiAccountId,
+} from "@ledgerhq/types-live";
 import {
   getWalletAPITransactionSignFlowInfos,
   getAccountIdFromWalletAccountId,
@@ -26,8 +31,8 @@ export function startExchangeLogic(
 
 export type CompleteExchangeRequest = {
   provider: string;
-  fromAccountId: string;
-  toAccountId?: string;
+  fromAccountId: WalletApiAccountId;
+  toAccountId?: WalletApiAccountId;
   transaction: WalletAPITransaction;
   binaryPayload: string;
   signature: string;
@@ -146,7 +151,7 @@ export async function completeExchangeLogic(
 }
 
 function resolveToAccount(
-  toAccountId: string | undefined,
+  toAccountId: WalletApiAccountId | undefined,
   accounts: AccountLike[],
 ): AccountLike | undefined {
   if (!toAccountId) {

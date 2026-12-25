@@ -13,9 +13,11 @@ import {
 } from "@features/platform-device-onboarding";
 import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
 import {
+  quitConfirmationTestIds,
   recoverNewSeedTestIds,
   recoverRestoreTestIds,
   setupTestIds,
+  stageTitleTestId,
   syncOfferTestIds,
 } from "@features/flow-device-onboarding/testing";
 import type { DeviceOnboardingRunHost } from "LLD/features/DeviceOnboarding/hooks/useDeviceOnboardingRunHost";
@@ -113,14 +115,16 @@ function renderFunnel(
     view.rerender(
       <DeviceOnboardingFunnel {...props} run={next} status={next.status} error={next.error} />,
     );
-  return { props, rerenderWith };
+  return { props, rerenderWith, user: view.user };
 }
 
 function finishSetup(
-  seedPath: SeedPath,
+  seedPath: SeedPath | null,
   {
     applyExits = true,
     recover = false,
+    wasReadOnlyAtEntry = false,
+    hasBeenUpsoldRecover = false,
     detail = false,
     offerLedgerSync = false,
     connected = true,
@@ -141,15 +145,20 @@ function finishSetup(
     } as FakeRun["snapshot"],
   });
   const onDismissFunnel = jest.fn();
-  const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry: false });
+  const props = funnelProps(run, { applyExits, onDismissFunnel, wasReadOnlyAtEntry });
   const { rerender, store } = render(<DeviceOnboardingFunnel {...props} />, {
     initialState: {
       ...withFlagOverrides({
-        protectServicesDesktop: { enabled: recover },
+        protectServicesDesktop: { enabled: true },
+        recoverUpsellPostOnboarding: { enabled: true },
         recoverDetailedDrawerOnboarding: { enabled: detail },
         deviceOnboarding: { enabled: true, params: { recover, offerLedgerSync } },
       }),
-      settings: { hasCompletedOnboarding: false, hasBeenUpsoldRecover: false },
+      settings: {
+        hasCompletedOnboarding: false,
+        hasBeenUpsoldRecover,
+        onboardingUseCase: null,
+      },
     },
   });
   expect(screen.getByTestId("device-onboarding-setup")).toBeVisible();
@@ -445,6 +454,49 @@ describe("DeviceOnboardingFunnel", () => {
       ]);
     });
 
+    it.each([
+      [SeedPath.NewSeed, "lld-onboarding-24"],
+      [SeedPath.RestorePhrase, "lld-restore-24"],
+      [SeedPath.RecoveryKey, "lld-restore-24"],
+      [null, "lld-onboarding-24"],
+    ] as const)(
+      "should open the Recover upsell after %s when in-flow Recover is off",
+      async (seedPath, source) => {
+        finishSetup(seedPath, {
+          recover: false,
+          wasReadOnlyAtEntry: true,
+          hasBeenUpsoldRecover: true,
+        });
+        expect(screen.queryByTestId(recoverNewSeedTestIds.screen)).toBeNull();
+        advancePhrase();
+        await act(async () => {
+          fireEvent.click(explore());
+        });
+
+        expect(mockNavigate).toHaveBeenCalledWith(
+          expect.stringContaining(`?redirectTo=upsell&source=${source}&`),
+        );
+      },
+    );
+
+    it.each([
+      { seedPath: SeedPath.RestorePhrase, recover: true },
+      { seedPath: SeedPath.Recover, recover: true },
+      { seedPath: SeedPath.Recover, recover: false },
+    ])(
+      "should skip the final upsell after $seedPath with recover=$recover",
+      async ({ seedPath, recover }) => {
+        const { store } = finishSetup(seedPath, { recover, wasReadOnlyAtEntry: true });
+        advancePhrase();
+        await act(async () => {
+          fireEvent.click(explore());
+        });
+
+        expect(store.getState().settings.hasBeenUpsoldRecover).toBe(true);
+        expect(mockNavigate).not.toHaveBeenCalledWith(expect.stringContaining("/recover/"));
+      },
+    );
+
     it("should remember the Recover pitch when skipping it before new seed success", () => {
       const { store } = finishSetup(SeedPath.NewSeed, { recover: true });
       advanceRecoverPitch();
@@ -559,6 +611,48 @@ describe("DeviceOnboardingFunnel", () => {
       expect(run.send).not.toHaveBeenCalled();
     });
 
+    it("should retry a rejected Genuine Check when the user continues setup", async () => {
+      const context = unseededContext({ genuineFailureKind: "GENUINE_CHECK_REFUSED" });
+      const run = fakeRun({ state: "checks.genuineFailed", context });
+      const { rerenderWith, user } = renderFunnel(run);
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(run.send).toHaveBeenCalledWith({ type: "CLOSE" });
+      rerenderWith({
+        ...run,
+        state: "checks.checksIdle",
+        context: unseededContext({ ...context, checksPaused: true }),
+      });
+
+      expect(screen.getByText("Pause setup now?")).toBeVisible();
+      expect(screen.queryByText("Start Genuine Check")).toBeNull();
+
+      await user.click(screen.getByRole("button", { name: "Continue setup" }));
+      expect(run.send).toHaveBeenCalledTimes(2);
+      expect(run.send).toHaveBeenLastCalledWith({ type: "RETRY" });
+
+      rerenderWith({ ...run, state: "checks.genuineCheck.awaitingApproval" });
+      expect(screen.getByText("Continue on your Ledger device")).toBeVisible();
+      expect(screen.queryByRole("button", { name: "Start Genuine Check" })).toBeNull();
+    });
+
+    it("should keep other check failures paused when the user continues setup", async () => {
+      const run = fakeRun({
+        state: "checks.checksIdle",
+        context: unseededContext({
+          checksPaused: true,
+          genuineFailureKind: "GENUINE_CHECK_FAILED",
+        }),
+      });
+      const { user } = renderFunnel(run);
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await user.click(screen.getByRole("button", { name: "Continue setup" }));
+
+      expect(run.send).not.toHaveBeenCalled();
+      expect(screen.getByRole("button", { name: "Start Genuine Check" })).toBeVisible();
+    });
+
     it("sends QUIT once on Leave without saving, even on double click", () => {
       const run = fakeRun({
         state: "setup.inProgress",
@@ -623,15 +717,59 @@ describe("DeviceOnboardingFunnel", () => {
       expect(screen.getByTestId("device-onboarding-quit-confirmation")).toBeVisible();
     });
 
-    it("aborts firmware reconnect without confirmation during awaitingSessionAfterFirmwareUpdate", () => {
+    it("should keep checks visible through an unseeded OS reboot and resume after Continue", async () => {
       const run = fakeRun({
         state: "awaitingSessionAfterFirmwareUpdate",
-        context: unseededContext(),
+        context: unseededContext({ returningFromFirmwareUpdate: true }),
       });
-      renderFunnel(run);
+      const { user, rerenderWith } = renderFunnel(run);
+
+      expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+      expect(screen.queryByTestId("device-onboarding-power-on-sheet")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      const dialog = screen.getByTestId(quitConfirmationTestIds.sheet);
+      expect(within(dialog).getByText(/restart from Genuine & OS check/)).toBeVisible();
+      await user.click(within(dialog).getByRole("button", { name: "Continue setup" }));
+      expect(screen.queryByTestId(quitConfirmationTestIds.sheet)).toBeNull();
+      expect(run.abortFirmwareReconnect).not.toHaveBeenCalled();
+
+      for (const state of ["readingState", "routing", "checks.genuineCheck.running"]) {
+        rerenderWith({ ...run, state });
+        expect(screen.getByTestId(stageTitleTestId("checks"))).toBeVisible();
+      }
+    });
+
+    it("should abort the unseeded firmware reconnect only after confirming Leave", async () => {
+      const run = fakeRun({
+        state: "awaitingSessionAfterFirmwareUpdate",
+        context: unseededContext({ returningFromFirmwareUpdate: true }),
+      });
+      const { user } = renderFunnel(run);
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(run.abortFirmwareReconnect).not.toHaveBeenCalled();
+      await user.click(screen.getByRole("button", { name: "Leave" }));
+      expect(run.abortFirmwareReconnect).toHaveBeenCalledTimes(1);
+      expect(run.send).not.toHaveBeenCalledWith({ type: "QUIT" });
+    });
+
+    it("should abort the reconnect without confirmation after a held-back update", async () => {
+      const run = fakeRun({
+        state: "awaitingSessionAfterFirmwareUpdate",
+        context: unseededContext({ returningFromFirmwareUpdate: true }),
+        snapshot: {
+          context: {
+            updateAfterSetup: true,
+            isOnboarded: true,
+            firmware: null,
+            genuineVerdict: null,
+          },
+        } as FakeRun["snapshot"],
+      });
+      const { user } = renderFunnel(run);
 
       const powerOnSheet = screen.getByTestId("device-onboarding-power-on-sheet");
-      fireEvent.click(within(powerOnSheet).getByRole("button", { name: /close/i }));
+      await user.click(within(powerOnSheet).getByRole("button", { name: /close/i }));
 
       expect(screen.queryByTestId("device-onboarding-quit-confirmation")).toBeNull();
       expect(run.abortFirmwareReconnect).toHaveBeenCalledTimes(1);
@@ -1624,18 +1762,29 @@ describe("DeviceOnboardingFunnel", () => {
   });
 
   describe("first connection and unhandled errors", () => {
-    it("should stay on Connecting instead of flashing Synchronizing on the first connection", () => {
+    it("should keep the initial connection free of text until the device is identified", () => {
       const { rerenderWith } = renderFunnel(fakeRun({ state: null, liveDevice: null }));
 
-      expect(screen.getByText("Connecting to your device")).toBeVisible();
+      expect(screen.queryByRole("heading")).toBeNull();
+      expect(screen.getByRole("button", { name: "Close" })).toBeVisible();
 
       rerenderWith(fakeRun({ state: "readingState", liveDevice: nanoX }));
-      expect(screen.getByText("Connecting to your device")).toBeVisible();
+      expect(screen.queryByRole("heading")).toBeNull();
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
 
       rerenderWith(fakeRun({ state: "routing", liveDevice: nanoX }));
-      expect(screen.getByText("Connecting to your device")).toBeVisible();
+      expect(screen.queryByRole("heading")).toBeNull();
       expect(screen.queryByTestId("device-onboarding-checks")).toBeNull();
+    });
+
+    it("should show only the device dialog over the blank connection screen", () => {
+      const { rerenderWith } = renderFunnel(fakeRun());
+
+      rerenderWith(fakeRun({ state: "deviceBusy" }));
+
+      expect(screen.getByLabelText("Continue on your Ledger Nano X")).toBeVisible();
+      expect(screen.queryByText("Connecting to your device")).toBeNull();
+      expect(screen.queryByTestId("device-onboarding-flow-close")).toBeNull();
     });
 
     it("should show Failed with Retry when an unhandled error occurs after the device is known", () => {

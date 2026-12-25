@@ -1,4 +1,4 @@
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/stacks/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { ParamListBase, RouteProp } from "@react-navigation/native";
@@ -6,30 +6,30 @@ import { ScreenName } from "~/const";
 
 export type StacksStakingFlowParamList = {
   [ScreenName.StacksStakingPool]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     valAddress?: string;
     numCycles?: number;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.StacksStakingAmount]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     valAddress: string;
     numCycles: number;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.StacksStakingSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.StacksStakingConnectDevice]: {
     device?: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -41,15 +41,15 @@ export type StacksStakingFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.StacksStakingValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     result: Operation;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.StacksStakingValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     error: Error;
   };
 };

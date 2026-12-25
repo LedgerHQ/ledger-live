@@ -7,11 +7,12 @@ import type { Account, CryptoAssetsStore, StakingDelegation } from "@ledgerhq/ty
 import { encodeTokenAccountId } from "@ledgerhq/ledger-wallet-framework/account/accountId";
 import { log } from "@ledgerhq/logs";
 import {
-  PublicKey,
-  SystemProgram,
-  TransactionMessage,
-  VersionedTransaction,
-} from "@solana/web3.js";
+  compileUnsignedTransaction,
+  decodeTransaction,
+  getRecentBlockhash,
+  serializeTransaction,
+  withSignature,
+} from "@ledgerhq/coin-solana/network/chain/transaction";
 import bs58 from "bs58";
 import solanaBridge, {
   applyDeviceSignResult,
@@ -378,25 +379,26 @@ describe("solana bridge", () => {
     });
 
     describe("delayed signing", () => {
-      const payer = PublicKey.unique();
-      const [crafted, refreshed] = [PublicKey.unique().toBase58(), PublicKey.unique().toBase58()];
+      const addressOf = (seed: number) => bs58.encode(Buffer.alloc(32, seed));
+      const payer = addressOf(1);
+      const [crafted, refreshed] = [addressOf(2), addressOf(3)];
       const transactionWith = (blockhash: string, signature?: Buffer) => {
-        const transaction = new VersionedTransaction(
-          new TransactionMessage({
-            payerKey: payer,
-            recentBlockhash: blockhash,
-            instructions: [
-              SystemProgram.transfer({ fromPubkey: payer, toPubkey: payer, lamports: 1 }),
-            ],
-          }).compileToLegacyMessage(),
-        );
-        if (signature) transaction.signatures = [signature];
-        return transaction;
+        const transaction = compileUnsignedTransaction({
+          payer,
+          blockhash,
+          instructions: [
+            {
+              programAddress: "11111111111111111111111111111111",
+              data: Uint8Array.from([2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]),
+            },
+          ] as unknown as Parameters<typeof compileUnsignedTransaction>[0]["instructions"],
+        });
+        return signature ? withSignature(transaction, payer, signature) : transaction;
       };
-      const base64Of = (transaction: VersionedTransaction) =>
-        Buffer.from(transaction.serialize()).toString("base64");
+      const base64Of = (transaction: ReturnType<typeof compileUnsignedTransaction>) =>
+        Buffer.from(serializeTransaction(transaction)).toString("base64");
       const blockhashOf = (base64: string) =>
-        VersionedTransaction.deserialize(Buffer.from(base64, "base64")).message.recentBlockhash;
+        getRecentBlockhash(decodeTransaction(Buffer.from(base64, "base64")));
 
       beforeEach(() => mockGetLatestBlockhash.mockResolvedValue({ blockhash: refreshed }));
 

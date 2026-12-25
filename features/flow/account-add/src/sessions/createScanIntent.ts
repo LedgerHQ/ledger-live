@@ -67,7 +67,7 @@ export function createScanIntent({
   readonly remembered: Map<AccountUUID, DiscoveredAccount>;
   readonly isCurrent: () => boolean;
   readonly onStarted?: () => void;
-  readonly onItems: (items: readonly ScannedAccount[]) => void;
+  readonly onItems: (items: readonly ScannedAccount[], stop: () => void) => void;
   readonly onFinished: (items: readonly ScannedAccount[], error?: unknown) => void;
   readonly gate?: ScanGate;
 }): ScanIntent {
@@ -122,7 +122,7 @@ export function createScanIntent({
         result = items;
       },
       onJobStateChanged: (jobState: JobState) => {
-        if (jobState.type === "scanning") onItems(jobState.items);
+        if (jobState.type === "scanning") onItems(jobState.items, jobState.stop);
       },
       onJobComplete: () => {
         finish(result ?? [], error);

@@ -41,7 +41,7 @@ describe("useCardanoDelegationsViewModel", () => {
   beforeEach(() => jest.clearAllMocks());
 
   it("maps the pool, its status, the amount and the rewards to a single row", () => {
-    const { rows } = render(accountWith(delegated())).result.current.props;
+    const { rows } = render(accountWith(delegated())).result.current;
 
     expect(rows).toHaveLength(1);
     expect(rows[0].validator.name).toBe("Ledger pool");
@@ -50,19 +50,19 @@ describe("useCardanoDelegationsViewModel", () => {
   });
 
   it("marks an inactive pool as such", () => {
-    const { rows } = render(accountWith(delegated({ status: false }))).result.current.props;
+    const { rows } = render(accountWith(delegated({ status: false }))).result.current;
 
     expect(rows[0].status?.appearance).toBe("error");
   });
 
   it("shows no row without a delegation", () => {
-    expect(render(accountWith(undefined)).result.current.props.rows).toEqual([]);
+    expect(render(accountWith(undefined)).result.current.rows).toEqual([]);
   });
 
   it("starts the delegation flow from the empty state", () => {
     const { result } = render(accountWith(undefined));
 
-    act(() => result.current.props.onStartDelegating());
+    act(() => result.current.onStartDelegating());
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.CardanoDelegationFlow, {
       screen: ScreenName.CardanoDelegationStarted,
@@ -73,7 +73,7 @@ describe("useCardanoDelegationsViewModel", () => {
   it("opens the delegation summary to change the delegation", () => {
     const { result } = render(accountWith(delegated()));
 
-    act(() => result.current.props.onSelectRowAction("pool", "redelegate"));
+    act(() => result.current.onSelectRowAction("pool", "redelegate"));
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.CardanoDelegationFlow, {
       screen: ScreenName.CardanoDelegationSummary,
@@ -81,35 +81,21 @@ describe("useCardanoDelegationsViewModel", () => {
     });
   });
 
-  it("opens the undelegation summary with the delegation", () => {
-    const delegation = delegated();
-    const { result } = render(accountWith(delegation));
+  it.each(["drep", undefined])("opens the undelegation when the DRep is %s", dRepHex => {
+    const { result } = render(accountWith(delegated({ dRepHex })));
 
-    act(() => result.current.props.onSelectRowAction("pool", "undelegate"));
+    act(() => result.current.onSelectRowAction("pool", "undelegate"));
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.CardanoUndelegationFlow, {
       screen: ScreenName.CardanoUndelegationSummary,
-      params: { delegation, accountId: "cardano-account" },
+      params: { accountId: "cardano-account" },
     });
-  });
-
-  it("opens the self transaction drawer when rewards remain without a DRep delegation", () => {
-    const { result } = render(accountWith(delegated({ dRepHex: undefined })));
-
-    act(() => result.current.props.onSelectRowAction("pool", "undelegate"));
-
-    expect(mockNavigate).not.toHaveBeenCalled();
-    expect(result.current.selfTxDrawer.isOpen).toBe(true);
-
-    act(() => result.current.selfTxDrawer.onClose());
-
-    expect(result.current.selfTxDrawer.isOpen).toBe(false);
   });
 
   it("opens the Cardano staking page from the learn more link", () => {
     const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
 
-    render(accountWith(undefined)).result.current.props.onLearnMore?.();
+    render(accountWith(undefined)).result.current.onLearnMore?.();
 
     expect(openURL).toHaveBeenCalledWith(urls.cardanoStaking);
   });

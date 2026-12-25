@@ -6,7 +6,6 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import {
   CHAIN_ID,
-  MULTIVERSX_STAKING_POOL,
   TRANSACTION_OPTIONS_TX_HASH_SIGN,
   TRANSACTION_VERSION_DEFAULT,
 } from "../../constants";
@@ -259,22 +258,23 @@ describe("craftTransaction", () => {
     expect(api.getAccountNonce).toHaveBeenCalledWith(SENDER);
   });
 
-  it("defaults the withdraw receiver to the staking pool when no recipient is given", async () => {
-    const api = makeApi(4);
-    const intent = {
-      intentType: "staking",
-      type: "withdraw",
-      sender: SENDER,
-      recipient: "",
-      amount: 0n,
-      asset: { type: "native" },
-    } as unknown as StakingTransactionIntent;
-    const result = await craftTransaction(api, intent);
+  it.each(["claimRewards", "reDelegateRewards", "withdraw", "stake.withdraw"])(
+    "rejects a %s without a recipient instead of sending it to the staking pool",
+    async type => {
+      const api = makeApi(4);
 
-    const tx = JSON.parse(result.transaction);
-    expect(tx.receiver).toBe(MULTIVERSX_STAKING_POOL);
-    expect(Buffer.from(tx.data, "base64").toString()).toBe("withdraw");
-  });
+      const intent = {
+        type,
+        intentType: "staking",
+        sender: SENDER,
+        recipient: "",
+        amount: 0n,
+        asset: { type: "native" },
+      } as unknown as StakingTransactionIntent;
+
+      await expect(craftTransaction(api, intent)).rejects.toThrow("Invalid recipient");
+    },
+  );
 
   it("throws for a missing recipient address", async () => {
     const api = makeApi();

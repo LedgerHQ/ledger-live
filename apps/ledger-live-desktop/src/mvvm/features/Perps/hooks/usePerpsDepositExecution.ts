@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { createAction as createCompleteExchangeAction } from "@ledgerhq/live-common/hw/actions/completeExchange";
 import completeExchange from "@ledgerhq/live-common/exchange/platform/completeExchange";
@@ -37,7 +37,7 @@ export function usePerpsDepositExecution(
   const deviceActions = useMemo(() => ({ start, confirm, sign }), [start, confirm, sign]);
 
   const updateAccount = useCallback(
-    (accountId: string, updater: (account: Account) => Account) =>
+    (accountId: AnyAccountId, updater: (account: Account) => Account) =>
       dispatch(updateAccountWithUpdater(accountId, updater)),
     [dispatch],
   );

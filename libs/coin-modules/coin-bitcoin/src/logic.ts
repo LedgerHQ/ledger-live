@@ -14,7 +14,7 @@ import type { TX, Input as WalletInput, Output as WalletOutput } from "@ledgerhq
 import BigNumber from "bignumber.js";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { Account, OperationType } from "@ledgerhq/types-live";
+import type { Account, OperationType, AccountId } from "@ledgerhq/types-live";
 import { CASHADDR_GET_ADDRESS_PARAMS, type CashAddrGetAddressParams } from "./getAddressParams";
 
 export const inferFeePerByte = (t: Transaction, networkInfo: NetworkInfo): BigNumber => {
@@ -178,7 +178,7 @@ export function inferTransactionSequenceNumberFromInputs(
 export const mapTxToOperations = (
   tx: TX,
   currencyId: string,
-  accountId: string,
+  accountId: AccountId,
   accountAddresses: Set<string>,
   changeAddresses: Set<string>,
 ): $Shape<BtcOperation[]> => {

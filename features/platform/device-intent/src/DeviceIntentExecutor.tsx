@@ -25,7 +25,20 @@ type Props<
   ) => DeviceIntentExecutorHookState<JobState, Input, ExtraProps, InitInput> | null;
 };
 
-export function DeviceIntentExecutor<
+export type DeviceIntentExecutorPhase = DeviceIntentExecutorHookState<
+  unknown,
+  unknown,
+  unknown,
+  unknown
+>["phase"];
+
+export type DeviceIntentExecutorUi = {
+  readonly element: React.ReactElement | null;
+  readonly phase: DeviceIntentExecutorPhase | null;
+};
+
+/** Runs the executor and returns its screen instead of rendering it. */
+export function useDeviceIntentExecutorUi<
   JobState,
   Input,
   ExtraProps,
@@ -44,9 +57,9 @@ export function DeviceIntentExecutor<
   InitInput,
   InitializerConfig,
   Result
->): React.ReactElement | null {
+>): DeviceIntentExecutorUi {
   const state = useExecutorHook(executorProps);
-  if (!state) return null;
+  if (!state) return { element: null, phase: null };
 
   const {
     DeviceConnectionComponent,
@@ -58,65 +71,97 @@ export function DeviceIntentExecutor<
 
   switch (state.phase) {
     case "deviceConnection":
-      return (
-        <DeviceConnectionComponent
-          deviceConnectionParams={state.deviceConnectionParams}
-          onConnected={state.onConnected}
-          onClose={state.onClose}
-        />
-      );
+      return {
+        phase: state.phase,
+        element: (
+          <DeviceConnectionComponent
+            deviceConnectionParams={state.deviceConnectionParams}
+            onConnected={state.onConnected}
+            onClose={state.onClose}
+          />
+        ),
+      };
     case "deviceDisconnected":
-      return (
-        <DeviceDisconnectedComponent
-          device={state.device}
-          onRetry={state.onRetry}
-          onClose={state.onClose}
-        />
-      );
+      return {
+        phase: state.phase,
+        element: (
+          <DeviceDisconnectedComponent
+            device={state.device}
+            onRetry={state.onRetry}
+            onClose={state.onClose}
+          />
+        ),
+      };
     case "deviceInitialization":
-      return (
-        <DeviceContextInitializerComponent
-          connectionResult={state.connectionResult}
-          deviceInitializationInput={state.deviceInitializationInput}
-          onContextInitialized={state.onContextInitialized}
-          onDeviceDisconnected={state.onDeviceDisconnected}
-          config={initializerConfig}
-          onClose={state.onClose}
-        />
-      );
+      return {
+        phase: state.phase,
+        element: (
+          <DeviceContextInitializerComponent
+            connectionResult={state.connectionResult}
+            deviceInitializationInput={state.deviceInitializationInput}
+            onContextInitialized={state.onContextInitialized}
+            onDeviceDisconnected={state.onDeviceDisconnected}
+            config={initializerConfig}
+            onClose={state.onClose}
+          />
+        ),
+      };
     case "intentExecution": {
       const IntentComponent = state.intentComponent;
-      return (
-        <IntentComponent
-          jobState={state.jobState}
-          extraProps={state.intentComponentExtraProps}
-          onClose={state.onClose}
-        />
-      );
+      return {
+        phase: state.phase,
+        element: (
+          <IntentComponent
+            jobState={state.jobState}
+            extraProps={state.intentComponentExtraProps}
+            onClose={state.onClose}
+          />
+        ),
+      };
     }
     case "intentError":
-      return (
-        <IntentErrorComponent
-          error={state.error}
-          device={state.device}
-          onRetry={state.onRetry}
-          onClose={state.onClose}
-        />
-      );
+      return {
+        phase: state.phase,
+        element: (
+          <IntentErrorComponent
+            error={state.error}
+            device={state.device}
+            onRetry={state.onRetry}
+            onClose={state.onClose}
+          />
+        ),
+      };
     case "invalidOperation":
-      return <InvalidOperationComponent error={state.error} onClose={state.onClose} />;
+      return {
+        phase: state.phase,
+        element: <InvalidOperationComponent error={state.error} onClose={state.onClose} />,
+      };
     case "idle": {
-      if (state.lastIntentSnapshot) {
-        const IntentComponent = state.lastIntentSnapshot.intentComponent;
-        return (
+      if (!state.lastIntentSnapshot) return { phase: state.phase, element: null };
+      const IntentComponent = state.lastIntentSnapshot.intentComponent;
+      return {
+        phase: state.phase,
+        element: (
           <IntentComponent
             jobState={state.lastIntentSnapshot.jobState}
             extraProps={state.lastIntentSnapshot.intentComponentExtraProps}
             onClose={state.onClose}
           />
-        );
-      }
-      return null;
+        ),
+      };
     }
   }
+}
+
+export function DeviceIntentExecutor<
+  JobState,
+  Input,
+  ExtraProps,
+  InitInput,
+  InitializerConfig,
+  Result = undefined,
+>(
+  props: Props<JobState, Input, ExtraProps, InitInput, InitializerConfig, Result>,
+): React.ReactElement | null {
+  return useDeviceIntentExecutorUi(props).element;
 }

@@ -118,10 +118,21 @@ describe("useAccountActions stake action of a Solana account", () => {
     });
   });
 
-  describe("without the redirect, as on a host that predates it", () => {
-    it("keeps the native delegation flow, and its No Funds page when nothing is spendable", () => {
-      const [funded] = stakeAction(fundedAccount, {});
-      const [empty] = stakeAction(emptyAccount, {});
+  describe("without the redirect", () => {
+    it("shows the Earn action alone while ptxEarnSolStaking is enabled", () => {
+      const actions = stakeAction(fundedAccount, {});
+
+      expect(actions).toHaveLength(1);
+      expect(actions[0].eventProperties).toMatchObject({ isRedirectConfig: true, partner: "earn" });
+      expect(actions[0].navigationParams?.[1]).toMatchObject({
+        screen: NavigatorName.Earn,
+        params: { params: { intent: "deposit", cryptoAssetId: "solana" } },
+      });
+    });
+
+    it("keeps the native delegation flow, and its No Funds page, while the flag is disabled", () => {
+      const [funded] = stakeAction(fundedAccount, {}, { enabled: false });
+      const [empty] = stakeAction(emptyAccount, {}, { enabled: false });
 
       expect(funded.eventProperties).not.toHaveProperty("isRedirectConfig");
       expect(funded.navigationParams?.[0]).toBe(NavigatorName.SolanaDelegationFlow);

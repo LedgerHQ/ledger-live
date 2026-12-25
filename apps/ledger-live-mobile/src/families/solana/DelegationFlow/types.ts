@@ -6,7 +6,7 @@ import type {
 } from "@ledgerhq/live-common/families/solana/types";
 import { ParamListBase, RouteProp } from "@react-navigation/native";
 import type { ValidatorsAppValidator } from "@ledgerhq/live-common/families/solana/staking";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 
@@ -22,13 +22,13 @@ export type DelegationAction =
 
 export type SolanaDelegationFlowParamList = {
   [ScreenName.SolanaDelegationStarted]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationSummary]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     delegationAction?: DelegationAction;
     amount?: number;
     validator?: ValidatorsAppValidator;
@@ -37,15 +37,15 @@ export type SolanaDelegationFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationSelectValidator]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status?: TransactionStatus;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.SolanaEditAmount]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     amount?: number;
     transaction: Transaction;
     status?: TransactionStatus;
@@ -53,8 +53,8 @@ export type SolanaDelegationFlowParamList = {
   };
   [ScreenName.DelegationConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     appName?: string;
@@ -66,16 +66,16 @@ export type SolanaDelegationFlowParamList = {
   };
   [ScreenName.DelegationSelectDevice]: {
     device?: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     validatorName?: ValidatorsAppValidator["name"];
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
@@ -83,8 +83,8 @@ export type SolanaDelegationFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

@@ -84,6 +84,12 @@ function makeDelegationApi(userActiveStake: bigint): MultiversXNetworkApi {
   ]);
 }
 
+function makeFailingDelegationApi(): MultiversXNetworkApi {
+  return {
+    getAccountDelegations: jest.fn().mockRejectedValue(new Error("delegation api down")),
+  } as unknown as MultiversXNetworkApi;
+}
+
 describe("validateIntent", () => {
   it("passes for valid native send", async () => {
     const result = await validateIntent(api, makeNativeIntent(), NATIVE_BALANCES, FEES);
@@ -107,6 +113,15 @@ describe("validateIntent", () => {
     const result = await validateIntent(api, intent, NATIVE_BALANCES, FEES);
     expect(result.errors.recipient?.name).toBe("InvalidAddress");
   });
+
+  it.each(["claimRewards", "reDelegateRewards", "withdraw", "stake.withdraw"])(
+    "requires a recipient for %s",
+    async type => {
+      const intent = { ...makeStakingIntent(type, 0n), recipient: "" };
+      const result = await validateIntent(api, intent, NATIVE_BALANCES, FEES);
+      expect(result.errors.recipient?.name).toBe("RecipientRequired");
+    },
+  );
 
   it("errors when amount is zero for native send", async () => {
     const result = await validateIntent(api, makeNativeIntent(0n), NATIVE_BALANCES, FEES);
@@ -399,19 +414,26 @@ describe("validateIntent", () => {
       expect(delegationApi.getAccountDelegations).toHaveBeenCalledWith(SENDER);
     });
 
-    it("rejects when the stakes cannot be read for an unDelegate", async () => {
-      const failingApi = {
-        getAccountDelegations: jest.fn().mockRejectedValue(new Error("delegation api down")),
-      } as unknown as MultiversXNetworkApi;
+    it("resolves without the remaining-delegation error when the stakes cannot be read", async () => {
+      const result = await validateIntent(
+        makeFailingDelegationApi(),
+        makeStakingIntent("unDelegate", ONE_EGLD),
+        NATIVE_BALANCES,
+        FEES,
+      );
 
-      await expect(
-        validateIntent(
-          failingApi,
-          makeStakingIntent("unDelegate", ONE_EGLD),
-          NATIVE_BALANCES,
-          FEES,
-        ),
-      ).rejects.toThrow("delegation api down");
+      expect(result.errors).toEqual({});
+    });
+
+    it("still checks the fees when the stakes cannot be read", async () => {
+      const result = await validateIntent(
+        makeFailingDelegationApi(),
+        makeStakingIntent("unDelegate", ONE_EGLD),
+        [{ value: 10n, asset: { type: "native" } }],
+        FEES,
+      );
+
+      expect(result.errors).toEqual({ amount: expect.any(NotEnoughEGLDForFees) });
     });
 
     it.each([

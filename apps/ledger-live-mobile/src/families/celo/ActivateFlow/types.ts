@@ -6,7 +6,7 @@ import {
   TransactionStatus,
 } from "@ledgerhq/live-common/families/celo/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type CeloActivateFlowParamList = {
@@ -19,21 +19,21 @@ export type CeloActivateFlowParamList = {
     account?: CeloAccount;
   };
   [ScreenName.CeloActivateValidatorSelect]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     validator?: CeloValidatorGroup;
   };
   [ScreenName.CeloActivateSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction | null;
     status?: TransactionStatus;
   };
   [ScreenName.CeloActivateConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -44,13 +44,13 @@ export type CeloActivateFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CeloActivateValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.CeloActivateValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

@@ -9,7 +9,9 @@ import {
   resetTrustchainStore,
 } from "@ledgerhq/ledger-key-ring-protocol/store";
 import { withDeviceOnLedgerSyncApp } from "../trustchain/withDeviceOnLedgerSyncApp";
-import { DevTools, type DevToolsConfig } from "@devtools/shell";
+import type { DevToolsConfig } from "@devtools/shell";
+import { WorkspaceLayout } from "@devtools/shell/workspace";
+import { readHostParam } from "@devtools/shell/workspace/url";
 import {
   useFeatureFlagsToolProps,
   useEnvDevToolProps,
@@ -18,7 +20,7 @@ import {
   useCloudSyncDevToolProps,
 } from "@devtools/bindings";
 import type { Trustchain, MemberCredentials } from "@ledgerhq/ledger-key-ring-protocol/types";
-import { TransportPanel } from "@devtools/transport-panel";
+import { ConnectionSettings, ConnectionStatus } from "@devtools/transport-panel";
 import {
   buildTransport,
   buildCopyStoreProtocol,
@@ -29,7 +31,8 @@ import {
 } from "@devtools/wire";
 import { store } from "../store";
 import { sleepingListener } from "../store/sleepingListener";
-import { useConnectedDevices, setDevices } from "../store/useConnectedDevices";
+import { getConnectedDevices, setDevices, useConnectedDevices } from "../store/useConnectedDevices";
+import { useWorkspaceUrl } from "./useWorkspaceUrl";
 
 // Use 127.0.0.1 (not "localhost") to match the relay's IPv4 bind — on macOS
 const HUB_URL = "ws://127.0.0.1:9090";
@@ -44,10 +47,31 @@ export const wire = buildTransport(
   ),
 );
 
+/** Pairs with the app the URL names as `host` once it is connected, else keeps the usual pick. */
+function pairWithUrlHost() {
+  const host = readHostParam(window.location.search);
+  wire.setTarget(pickPairingTarget(getConnectedDevices(), wire.getState().target, host));
+}
+
 function onConnectedDevicesChange(devices: Device[]) {
   setDevices(devices);
-  wire.setTarget(pickPairingTarget(devices, wire.getState().target));
+  pairWithUrlHost();
 }
+
+window.addEventListener("popstate", pairWithUrlHost);
+
+const DARK_QUERY = "(prefers-color-scheme: dark)";
+
+function subscribeToColorScheme(onChange: () => void) {
+  const query = window.matchMedia(DARK_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+const useSystemTheme = () =>
+  useSyncExternalStore(subscribeToColorScheme, () =>
+    window.matchMedia(DARK_QUERY).matches ? "dark" : "light",
+  );
 
 /** The tools of the DevTools page, wired to the web tools store. */
 export function useDevToolsPageConfig(): DevToolsConfig {
@@ -122,26 +146,37 @@ export function useDevToolsPageConfig(): DevToolsConfig {
 }
 
 export default function DevToolsPage() {
+  const theme = useSystemTheme();
   const devices = useConnectedDevices();
   const config = useDevToolsPageConfig();
   const wireState = useSyncExternalStore(wire.subscribe, wire.getState, wire.getState);
+  const { navigation, onNavigationChange, setTarget } = useWorkspaceUrl({
+    devices,
+    setWireTarget: wire.setTarget,
+  });
 
   return (
     <ThemeProvider colorScheme="system">
-      <div className="flex h-screen flex-col bg-canvas px-16 pt-8 pb-16">
-        <DevTools
+      <div className="flex h-screen bg-canvas">
+        <WorkspaceLayout
           config={config}
-          footer={
-            <TransportPanel
+          theme={theme}
+          navigation={navigation}
+          onNavigationChange={onNavigationChange}
+          settings={
+            <ConnectionSettings
               transport={wire.transport}
               hubUrl={wireState.hubUrl}
               setHubUrl={wire.setHubUrl}
               role={wireState.role}
               target={wireState.target}
-              setTarget={wire.setTarget}
+              setTarget={setTarget}
               devices={devices}
             />
           }
+          status={{
+            trigger: <ConnectionStatus transport={wire.transport} target={wireState.target} />,
+          }}
         />
       </div>
     </ThemeProvider>

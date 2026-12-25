@@ -137,6 +137,10 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
   }, [reset]);
 
   const onCloseFunnel = useCallback(() => {
+    if (state === "deviceBusy") {
+      onClose();
+      return;
+    }
     if (state === "awaitingSessionAfterFirmwareUpdate") {
       abortFirmwareReconnect();
       return;
@@ -147,7 +151,7 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectVi
     }
     reset();
     onLeave();
-  }, [abortFirmwareReconnect, actorRef, onLeave, reset, send, state]);
+  }, [abortFirmwareReconnect, actorRef, onClose, onLeave, reset, send, state]);
 
   const canContinue = sendableEvents.some(sendable => sendable.event.type === "CONTINUE");
   const visibleState = resumingRecover ? null : state;

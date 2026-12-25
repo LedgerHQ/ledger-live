@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { AccountIdSchema, type AccountId } from "@domain/entity-account";
+import { AccountIdSchema, type AccountId, LooseAccountId } from "@domain/entity-account";
 import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import type { HistoryExportAccount, HistoryExportPort } from "@features/flow-history-export";
 import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
@@ -36,7 +36,7 @@ export function useHistoryExportPort(): HistoryExportPort {
 
   const findAccounts = useCallback(
     (accountIds: readonly AccountId[]) => {
-      const requestedIds = new Set<string>(accountIds);
+      const requestedIds = new Set<LooseAccountId>(accountIds);
       return rawAccounts.filter(account => requestedIds.has(account.id));
     },
     [rawAccounts],

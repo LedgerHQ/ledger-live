@@ -1,13 +1,15 @@
+import type { Operation } from "@ledgerhq/types-live";
 import { getNetworkParameters } from "../networks";
 import type { CardanoAccount, CardanoOperation } from "../types";
 import { getCurrentVoteDelegation } from "./currentVoteDelegation";
-import type { VoteTarget } from "./voteTarget";
+import { isSameVoteTarget, type VoteTarget } from "./voteTarget";
 
 export type VoteDelegationEffect = "effective" | "notEffective" | "unknown";
 
 type CastVote = { date: Date; target: VoteTarget };
 
-function findLatestVote(operations: CardanoOperation[]): CastVote | undefined {
+export function findLatestVote(accountOperations: Operation[]): CastVote | undefined {
+  const operations = accountOperations as CardanoOperation[];
   return operations.reduce<CastVote | undefined>((latest, { date, extra, hasFailed }) => {
     const target = extra?.voteTarget;
     if (!target || hasFailed || (latest && latest.date >= date)) return latest;
@@ -39,7 +41,7 @@ export function getVoteDelegationEffect(
   if (current.retired) return "notEffective";
 
   const registeredAt = Date.parse(delegation?.dRepRegisteredAt ?? "");
-  const vote = findLatestVote(account.operations as CardanoOperation[]);
+  const vote = findLatestVote(account.operations);
   const isVoteForCurrentDRep =
     vote?.target.type === "drep" && vote.target.dRepId === current.dRepId;
   if (current.retired === undefined || Number.isNaN(registeredAt) || !isVoteForCurrentDRep) {
@@ -52,4 +54,18 @@ export function getVoteDelegationEffect(
   const { protocol10StartTime } = getNetworkParameters(account.currency.id);
   const mayPredateFirstRegistration = registeredAt < protocol10StartTime;
   return mayPredateFirstRegistration ? "unknown" : "notEffective";
+}
+
+/**
+ * Whether a vote for `target` would change nothing. A DRep that registered again after the vote is
+ * still reported as the current one, but only a new vote counts for it.
+ */
+export function isVoteAlreadyInForce(
+  account: Pick<CardanoAccount, "currency" | "operations" | "cardanoResources">,
+  target: VoteTarget,
+): boolean {
+  return (
+    isSameVoteTarget(target, account.cardanoResources?.delegation?.dRepHex) &&
+    getVoteDelegationEffect(account) !== "notEffective"
+  );
 }

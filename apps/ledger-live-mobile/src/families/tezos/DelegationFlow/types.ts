@@ -1,32 +1,32 @@
 import type { Transaction, TransactionStatus } from "@ledgerhq/live-common/families/tezos/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ParamListBase, RouteProp } from "@react-navigation/native";
 import { ScreenName } from "~/const";
 
 export type TezosDelegationFlowParamList = {
   [ScreenName.TezosEarnRewards]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationStarted]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationSummary]: {
     mode?: "delegate" | "undelegate";
     stakeAfter?: boolean;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationSelectValidator]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     stakeAfter?: boolean;
     transaction: Transaction;
     status: TransactionStatus;
@@ -34,8 +34,8 @@ export type TezosDelegationFlowParamList = {
   };
   [ScreenName.DelegationConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     appName?: string;
@@ -48,16 +48,16 @@ export type TezosDelegationFlowParamList = {
   };
   [ScreenName.DelegationSelectDevice]: {
     device?: Device;
-    parentId?: string;
-    accountId: string;
+    parentId?: AccountId;
+    accountId: AnyAccountId;
     stakeAfter?: boolean;
     transaction: Transaction;
     status: TransactionStatus;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
@@ -65,8 +65,8 @@ export type TezosDelegationFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.DelegationValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

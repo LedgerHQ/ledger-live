@@ -1,12 +1,12 @@
 import BigNumber from "bignumber.js";
-import { AccountBridge } from "@ledgerhq/types-live";
+import { AccountBridge, TokenAccountId } from "@ledgerhq/types-live";
 import { calculateGasFees } from "../common-logic";
 import type { Transaction } from "../types";
 import { getCoinConfig } from "../config";
 
 const PATTERN_ADDRESS_IN_TOKEN_ACCOUNT_ID = /:(0x\w+):/;
 
-const getAddressFromTokenAccountId = (tokenAccountId: string): string | undefined =>
+const getAddressFromTokenAccountId = (tokenAccountId: TokenAccountId): string | undefined =>
   PATTERN_ADDRESS_IN_TOKEN_ACCOUNT_ID.exec(tokenAccountId)?.[1];
 
 export const estimateMaxSpendable: AccountBridge<Transaction>["estimateMaxSpendable"] = async ({

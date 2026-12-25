@@ -1,7 +1,8 @@
+import type { LooseBrand } from "@shared/schema-primitives";
 import type { ContactOperation } from "./types";
 
 export type ContactOperationSource = Readonly<{
-  id: string;
+  id: LooseBrand<"OperationId">;
   type: string;
   currencyId: string;
   date: Date;

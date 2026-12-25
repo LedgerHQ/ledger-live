@@ -143,6 +143,7 @@ export function QueuedBottomSheet({
       {...replaceStackBehavior}
       ref={bottomSheetRef}
       testID={testID}
+      accessible={false}
       footerComponent={hasFooter ? renderFooter : undefined}
       android_keyboardInputMode={androidKeyboardInputMode}
       snapPoints={enableDynamicSizing ? null : snapPoints}

@@ -1,7 +1,12 @@
 import { types as TyphonTypes, utils as TyphonUtils } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import { buildTransaction } from "./buildTransaction";
-import { CardanoInvalidDRepId, CardanoMinAmountError, CardanoSyncRequired } from "./errors";
+import {
+  CardanoInvalidDRepId,
+  CardanoMinAmountError,
+  CardanoSyncRequired,
+  CardanoVoteDelegationRequired,
+} from "./errors";
 import { getCardanoAccountFixture } from "./fixtures/accounts";
 import { getProtocolParamsFixture } from "./fixtures/protocolParams";
 import {
@@ -246,7 +251,9 @@ describe("buildTransaction", () => {
         poolId: undefined,
         protocolParams: getProtocolParamsFixture(),
       });
-      expect(transaction.getWithdrawals().length).toBe(1);
+      expect(transaction.getWithdrawals().map(({ amount }) => amount)).toEqual([
+        new BigNumber(10e6),
+      ]);
     });
 
     it.each([
@@ -272,6 +279,60 @@ describe("buildTransaction", () => {
       });
       const [withdrawal] = transaction.getWithdrawals();
       expect(withdrawal.rewardAccount.getNetworkId()).toBe(networkId);
+    });
+
+    const undelegateTx: Transaction = {
+      family: "cardano",
+      recipient: "",
+      amount: new BigNumber(0),
+      mode: "undelegate",
+      poolId: undefined,
+      protocolParams: getProtocolParamsFixture(),
+    };
+
+    it.each([
+      ["no vote delegation", { dRepHex: undefined }],
+      [
+        "a retired DRep",
+        {
+          dRepHex: "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab",
+          dRepRetired: true,
+        },
+      ],
+    ])("should refuse to undelegate with rewards and %s", async (_name, vote) => {
+      const account = getCardanoAccountFixture({
+        delegation: {
+          status: true,
+          deposit: (2e6).toString(),
+          rewards: new BigNumber(10e6),
+          ...vote,
+        },
+      });
+
+      await expect(buildTransaction(account, undelegateTx)).rejects.toBeInstanceOf(
+        CardanoVoteDelegationRequired,
+      );
+    });
+
+    it.each([
+      ["no vote delegation", undefined],
+      ["an Abstain vote", "2"],
+    ])("should only deregister the key without rewards, with %s", async (_name, dRepHex) => {
+      const account = getCardanoAccountFixture({
+        delegation: {
+          status: true,
+          deposit: (2e6).toString(),
+          rewards: new BigNumber(0),
+          dRepHex,
+        },
+      });
+
+      const transaction = await buildTransaction(account, undelegateTx);
+
+      expect(transaction.getWithdrawals()).toEqual([]);
+      expect(transaction.getCertificates().map(({ type }) => type)).toEqual([
+        TyphonTypes.CertificateType.STAKE_KEY_DE_REGISTRATION,
+      ]);
     });
   });
 

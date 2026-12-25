@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useLocation } from "react-router";
 import { flattenAccounts } from "@ledgerhq/live-common/account/index";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import {
   ACCOUNT_DETAIL_BUTTONS,
   ACCOUNT_DETAIL_EVENTS,
@@ -12,7 +12,7 @@ import { track } from "@shared/analytics";
 import { getAccountTrackingFacts } from "../../utils/accountTracking";
 
 export type TransactionsViewModel = Readonly<{
-  accountIds: string[];
+  accountIds: AnyAccountId[];
   currencyId: string;
   backPath: string;
   onTrackTransactionClick: (operationType: string) => void;

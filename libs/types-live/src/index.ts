@@ -1,4 +1,5 @@
 export * from "./account";
+export * from "./brandedStrings";
 export * from "./bridge";
 export * from "./derivation";
 export * from "./domain";

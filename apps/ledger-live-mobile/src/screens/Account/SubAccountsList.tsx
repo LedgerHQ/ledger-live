@@ -4,7 +4,7 @@ import { useSelector } from "~/context/hooks";
 import take from "lodash/take";
 import { StyleSheet, View, FlatList, ListRenderItem } from "react-native";
 import { useNavigation, useTheme } from "@react-navigation/native";
-import { Account, TokenAccount } from "@ledgerhq/types-live";
+import { Account, TokenAccount, AnyAccountId, TokenAccountId } from "@ledgerhq/types-live";
 import useEnv from "@features/platform-env";
 import { getAccountCurrency, listSubAccounts } from "@ledgerhq/live-common/account/index";
 import { Flex, Text } from "@ledgerhq/native-ui";
@@ -18,7 +18,7 @@ import Button from "~/components/Button";
 import { blacklistedTokenIdsSelector } from "~/reducers/settings";
 import { useReceiveRoute } from "LLM/features/Receive/hooks/useReceiveRoute";
 
-const keyExtractor = (item: TokenAccount): string => item.id;
+const keyExtractor = (item: TokenAccount): TokenAccountId => item.id;
 
 const styles = StyleSheet.create({
   footer: {
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
 type Props = {
   parentAccount: Account;
   onAccountPress: (_: TokenAccount) => void;
-  accountId: string;
+  accountId: AnyAccountId;
   useCounterValue?: boolean;
 };
 

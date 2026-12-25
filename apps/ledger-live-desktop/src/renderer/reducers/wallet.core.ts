@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { combineReducers, type Dispatch } from "@reduxjs/toolkit";
 import { accountNamesSlice, initFromUserData } from "@domain/entity-account-name";
 import { setAvatar, type StoredAvatar } from "@domain/entity-avatar";
@@ -30,7 +31,7 @@ export type ExportedWalletState = {
   walletSyncState: WSState;
   nonImportedAccountInfos: NonImportedAccountInfo[];
   accountsData: {
-    accountNames: Array<[string, string]>;
+    accountNames: Array<[AnyAccountId, string]>;
   };
   contacts: ContactsState["contacts"];
   recentAddresses: RecentAddressesState;

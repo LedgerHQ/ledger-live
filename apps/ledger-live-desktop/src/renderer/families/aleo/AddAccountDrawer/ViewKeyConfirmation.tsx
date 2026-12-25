@@ -1,7 +1,7 @@
 import React from "react";
 import { Trans, useTranslation } from "react-i18next";
 import type { Device } from "@ledgerhq/types-devices";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { Alert, Text, Flex, Button } from "@ledgerhq/react-ui";
 import Animation from "~/renderer/animations";
 import Box from "~/renderer/components/Box";
@@ -16,8 +16,8 @@ interface Props {
   device: Device;
   shared: number;
   selectedAccounts: Account[];
-  confirmedAccountIds: Set<string>;
-  rejectedAccountIds: Set<string>;
+  confirmedAccountIds: Set<AnyAccountId>;
+  rejectedAccountIds: Set<AnyAccountId>;
   onCancel: () => void;
 }
 
@@ -32,7 +32,7 @@ export function ViewKeyConfirmation({
   const { t } = useTranslation();
   const theme = useTheme().theme;
 
-  const getAccountStatus = (index: number, accountId: string): AleoAccountSharingStatus => {
+  const getAccountStatus = (index: number, accountId: AnyAccountId): AleoAccountSharingStatus => {
     if (index === shared) return ALEO_ACCOUNT_SHARING_STATUS.PENDING;
     if (confirmedAccountIds.has(accountId)) return ALEO_ACCOUNT_SHARING_STATUS.CONFIRMED;
     if (rejectedAccountIds.has(accountId)) return ALEO_ACCOUNT_SHARING_STATUS.REJECTED;

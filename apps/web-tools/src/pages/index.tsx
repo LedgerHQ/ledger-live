@@ -3,14 +3,9 @@ import { Tile, TileContent, TileTitle, TileDescription, Spot } from "@ledgerhq/l
 import {
   Apps,
   ChartPie,
-  ColorPalette,
-  Experiment2,
   LedgerLogo,
   ListEye,
-  NetworkWarning,
-  Refresh,
   ShieldLock,
-  Signature,
   Tools,
 } from "@ledgerhq/lumen-ui-react/symbols";
 
@@ -24,22 +19,10 @@ type Tool = {
 
 const tools: Tool[] = [
   {
-    to: "/lld-signatures",
-    title: "LLD Signatures",
-    description: "Verify Ledger Live Desktop signatures.",
-    icon: Signature,
-  },
-  {
     to: "/logsviewer",
     title: "Logs Viewer",
     description: "Inspect and replay exported logs.",
     icon: ListEye,
-  },
-  {
-    to: "/networkTroubleshoot",
-    title: "Network Troubleshooting",
-    description: "Diagnose connectivity and API issues.",
-    icon: NetworkWarning,
   },
   {
     to: "/pnl-calculator",
@@ -48,34 +31,16 @@ const tools: Tool[] = [
     icon: ChartPie,
   },
   {
-    to: "/sync",
-    title: "Synchronisation",
-    description: "Run account synchronisation flows.",
-    icon: Refresh,
-  },
-  {
     to: "/trustchain",
     title: "Trustchain",
     description: "Manage trustchain members and keys.",
     icon: ShieldLock,
   },
   {
-    to: "/crypto-icons",
-    title: "Crypto Icons",
-    description: "Browse the crypto icon set.",
-    icon: ColorPalette,
-  },
-  {
     to: "/dev-tools",
     title: "Dev Tools",
     description: "Feature flags and developer settings.",
     icon: Tools,
-  },
-  {
-    to: "/dev-tools/playground",
-    title: "DevTools Playground",
-    description: "Try the Browser workspace components.",
-    icon: Experiment2,
   },
   {
     to: "/firmware-app-deployments",

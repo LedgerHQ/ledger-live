@@ -1,3 +1,4 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import {
   useCallback,
   useEffect,
@@ -40,7 +41,7 @@ export type UseSponsoredSendOrchestrationParams = Readonly<{
   pollOpts?: { intervalMs?: number; timeoutMs?: number };
   /** Held from a payment's submit until it lands; another Send's pending rent blocks a new order
    * and payment. */
-  mainAccountId?: string | null;
+  mainAccountId?: AccountId | null;
   // Fires even after reset/unmount: TX-A may already be on-chain.
   onRentPaymentBroadcast?: (info: {
     paymentTxId?: string;

@@ -45,6 +45,7 @@ function model(
     closeLabel: "Close",
     showDeviceList: true,
     unlockSheet: null,
+    continueOnDevice: null,
     languagePrompt: null,
     onConnected: jest.fn(),
     onClose: jest.fn(),
@@ -63,6 +64,17 @@ describe("DeviceOnboardingConnect", () => {
 
     render(<DeviceOnboardingConnect />);
 
+    expect(screen.queryByTestId(funnelTestIds.unlockSheet)).toBeNull();
+  });
+
+  it("should ask to continue on a busy Stax without asking for a PIN", () => {
+    useViewModel.mockReturnValue(
+      model({ continueOnDevice: { deviceModelId: DeviceModelId.stax, deviceName: "Ledger Stax" } }),
+    );
+
+    render(<DeviceOnboardingConnect />);
+
+    expect(screen.getByText("Continue on your Ledger Stax")).toBeVisible();
     expect(screen.queryByTestId(funnelTestIds.unlockSheet)).toBeNull();
   });
 

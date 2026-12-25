@@ -29,7 +29,7 @@ import { PerpsAccountBanner } from "LLD/features/Accounts/components/PerpsAccoun
 import EmptyStateAccount from "./EmptyStateAccount";
 import TokensList from "./TokensList";
 import { AccountStakeBanner } from "~/renderer/screens/account/AccountStakeBanner";
-import { AccountLike, Account, Operation } from "@ledgerhq/types-live";
+import { AccountLike, Account, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import { State } from "~/renderer/reducers";
 import { useLLDCoinFamily } from "~/renderer/families";
 import { useAddressPoisoningOperationsFamilies } from "@ledgerhq/live-common/hooks/useAddressPoisoningOperationsFamilies";
@@ -45,11 +45,14 @@ const AccountHeaderActionsRow = styled(Box)`
 `;
 
 type Params = {
-  id?: string;
-  parentId?: string;
+  id?: AnyAccountId;
+  parentId?: AnyAccountId;
 };
 
-const mapStateToProps = (state: State, ownProps: { id?: string; parentId?: string }) => {
+const mapStateToProps = (
+  state: State,
+  ownProps: { id?: AnyAccountId; parentId?: AnyAccountId },
+) => {
   const { id, parentId } = ownProps;
   const accounts = accountsSelector(state);
   const parentAccount: Account | undefined | null = parentId
@@ -82,8 +85,8 @@ type Props = {
 };
 
 type OwnProps = {
-  id?: string;
-  parentId?: string;
+  id?: AnyAccountId;
+  parentId?: AnyAccountId;
 };
 
 const AccountPage = ({

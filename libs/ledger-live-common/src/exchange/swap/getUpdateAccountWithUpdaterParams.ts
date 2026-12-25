@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import { Account, Operation } from "@ledgerhq/types-live";
+import { Account, Operation, AccountId } from "@ledgerhq/types-live";
 import addToSwapHistory from "./addToSwapHistory";
 import { ExchangeSwap, ExchangeRate } from "./types";
 import { addPendingOperation, getMainAccount } from "../../account/index";
@@ -17,7 +17,7 @@ export const getUpdateAccountWithUpdaterParams = ({
   transaction?: Transaction | null;
   magnitudeAwareRate: BigNumber;
   provider: string;
-}): [string, (account: Account) => Account] | [] => {
+}): [AccountId, (account: Account) => Account] | [] => {
   const { operation, swapId } = result;
   const mainAccount =
     exchange.fromAccount && getMainAccount(exchange.fromAccount, exchange.fromParentAccount);

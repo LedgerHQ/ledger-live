@@ -20,6 +20,9 @@
     "test:watch": "jest --watch",
     "coverage": "jest --coverage"
   },
+  "dependencies": {
+    "@domain/entity-account": "workspace:*"
+  },
   "devDependencies": {
     "@ledgerhq/test-quarantine": "workspace:*",
     "@swc/core": "catalog:",

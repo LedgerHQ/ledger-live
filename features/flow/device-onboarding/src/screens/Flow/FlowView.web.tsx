@@ -52,7 +52,9 @@ function Connection({ model }: Readonly<{ model: FlowModel }>) {
         />
       ) : null}
       <div className="flex flex-1 flex-col items-center justify-center gap-16 p-16">
-        <h2 className="text-center heading-3-semi-bold text-base">{model.title}</h2>
+        {model.title ? (
+          <h2 className="text-center heading-3-semi-bold text-base">{model.title}</h2>
+        ) : null}
         {model.status === "failed" ? (
           <Button appearance="base" size="lg" onClick={model.onRetry}>
             {model.retryLabel}

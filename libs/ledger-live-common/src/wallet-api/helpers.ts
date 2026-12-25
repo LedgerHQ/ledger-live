@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { log } from "@ledgerhq/logs";
 import semver from "semver";
 import { type CryptoCurrency, getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -76,7 +77,7 @@ export function isWalletAPIERC20TokenCurrency(
 
 export function addParamsToURL(
   url: URL,
-  inputs?: Record<string, string | boolean | undefined>,
+  inputs?: Record<string, NonAccountString | boolean | undefined>,
 ): void {
   if (inputs) {
     const keys = Object.keys(inputs);
@@ -187,7 +188,7 @@ const isWhitelistedDomain = (
 };
 
 const buildInitialURL = (
-  inputs: Record<string, string | boolean | undefined> | undefined,
+  inputs: Record<string, NonAccountString | boolean | undefined> | undefined,
   manifest: AppManifest,
   isGoToURLAllowed: boolean,
 ): string => {
@@ -229,7 +230,7 @@ type InitialURL = {
 };
 
 export const resolveInitialURL = (
-  inputs: Record<string, string | boolean | undefined> | undefined,
+  inputs: Record<string, NonAccountString | boolean | undefined> | undefined,
   manifest: AppManifest,
   { enforceManifestDomains = false }: { enforceManifestDomains?: boolean } = {},
 ): InitialURL => {
@@ -243,7 +244,7 @@ export const resolveInitialURL = (
 };
 
 export const getInitialURL = (
-  inputs: Record<string, string | boolean | undefined> | undefined,
+  inputs: Record<string, NonAccountString | boolean | undefined> | undefined,
   manifest: AppManifest,
   options: { enforceManifestDomains?: boolean } = {},
 ) => resolveInitialURL(inputs, manifest, options).url;

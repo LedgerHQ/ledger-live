@@ -1,6 +1,12 @@
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
-import type { OperationType, SignedOperation, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  OperationType,
+  SignedOperation,
+  TokenAccount,
+  AccountId,
+  TokenAccountId,
+} from "@ledgerhq/types-live";
 import {
   Address,
   ApiNetworkProvider,
@@ -188,7 +194,7 @@ function getEGLDOperationValue(transaction: MultiversXApiTransaction, address: s
  * Map the MultiversX history transaction to a Ledger Live Operation
  */
 function transactionToEGLDOperation(
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   transaction: MultiversXApiTransaction,
   subAccounts: TokenAccount[],
@@ -260,7 +266,7 @@ const getESDTOperationType = (
 };
 
 const transactionToESDTOperation = (
-  tokenAccountId: string,
+  tokenAccountId: TokenAccountId,
   addr: string,
   transaction: MultiversXApiTransaction,
   tokenIdentifier?: string,
@@ -295,7 +301,7 @@ const transactionToESDTOperation = (
  * Fetch operation list
  */
 export const getEGLDOperations = async (
-  accountId: string,
+  accountId: AccountId,
   addr: string,
   startAt: number,
   subAccounts: TokenAccount[],
@@ -321,7 +327,7 @@ export const hasESDTTokens = async (address: string): Promise<boolean> => {
 };
 
 export const getESDTOperations = async (
-  tokenAccountId: string,
+  tokenAccountId: TokenAccountId,
   address: string,
   tokenIdentifier: string,
   startAt: number,

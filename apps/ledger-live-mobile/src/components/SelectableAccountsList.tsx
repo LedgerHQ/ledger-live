@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { LegacyRectButton } from "react-native-gesture-handler";
 import { useNavigation } from "@react-navigation/native";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AccountId } from "@ledgerhq/types-live";
 import { FlexBoxProps } from "@ledgerhq/native-ui/components/Layout/Flex/index";
 import { Flex, Text, Button } from "@ledgerhq/native-ui";
 import Swipeable, { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -42,7 +42,7 @@ type Props = FlexBoxProps & {
   onPressAccount?: (_: Account) => void;
   onSelectAll?: (_: Account[], autoSelect?: boolean) => void;
   onUnselectAll?: (_: Account[]) => void;
-  selectedIds: string[];
+  selectedIds: AccountId[];
   isDisabled?: boolean;
   forceSelected?: boolean;
   emptyState?: ReactNode;

@@ -6,9 +6,6 @@ import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/type
 import type { AccountLike } from "@ledgerhq/types-live";
 import AccountDetailDelegations from "./AccountDetailDelegations";
 
-// The drawer suspends on its first render, which unmounts the synchronous test renderer.
-jest.mock("./Delegations/DRepDelegationSelfTransactionInfoDrawer", () => () => null);
-
 const cardanoAccount = (delegation?: Record<string, unknown>): CardanoAccount =>
   ({
     ...genAccount("cardano-delegations", {
