@@ -3,6 +3,12 @@ import { z } from "zod";
 
 /** Fields this package reads. A response may carry more; those stay on the payload, unchecked. */
 
+/** The service's own account id, neither an `AccountId` nor an `AccountUUID`. */
+export const PortfolioAccountIdSchema = z.string().brand<"PortfolioAccountId">();
+
+/** The id a portfolio lists a registration under. */
+export const PortfolioRegistrationIdSchema = z.string().brand<"PortfolioRegistrationId">();
+
 export const PortfolioAccountStatusSchema = z.enum([
   "not_registered",
   "registration_failure",
@@ -11,13 +17,13 @@ export const PortfolioAccountStatusSchema = z.enum([
 ]);
 
 export const PortfolioAccountSchema = z.object({
-  id: z.string(),
+  id: PortfolioAccountIdSchema,
   network: z.string(),
   status: PortfolioAccountStatusSchema,
 });
 
 export const PortfolioRegistrationEntrySchema = z.object({
-  id: z.string(),
+  id: PortfolioRegistrationIdSchema,
   type: z.string(),
   address: z.string().optional(),
   addresses: z.array(z.string()).optional(),
@@ -49,7 +55,7 @@ export const OperationBlockSchema = z.object({
 
 export const UpdateViewSchema = z.object({
   network: z.string(),
-  account_id: z.string(),
+  account_id: PortfolioAccountIdSchema,
   time: DateTimeIsoSchema,
   /** Null while pending. */
   block: OperationBlockSchema.nullish(),
@@ -63,7 +69,7 @@ export const UpdateViewSchema = z.object({
 
 export const BalanceEntrySchema = z.object({
   network: z.string(),
-  account_id: z.string(),
+  account_id: PortfolioAccountIdSchema,
   asset: z.string(),
   cal_id: z.string().nullish(),
   name: z.string(),
@@ -86,13 +92,13 @@ export const BalanceGroupSchema = z.union([
   z.object({
     type: z.literal("success"),
     network: z.string(),
-    account_id: z.string(),
+    account_id: PortfolioAccountIdSchema,
     items: z.array(BalanceEntrySchema),
   }),
   z.object({
     type: z.string(),
     network: z.string(),
-    account_id: z.string(),
+    account_id: PortfolioAccountIdSchema,
     error: z.string(),
   }),
 ]);
@@ -103,7 +109,7 @@ export const BALANCE_RANGES = ["all", "day", "hour", "month", "week", "year"] as
 
 export const BalanceHistoryPointSchema = z.object({
   network: z.string(),
-  account_id: z.string(),
+  account_id: PortfolioAccountIdSchema,
   asset: z.string(),
   cal_id: z.string().nullish(),
   name: z.string().nullish(),
@@ -118,13 +124,13 @@ export const BalanceHistoryGroupSchema = z.union([
   z.object({
     type: z.literal("success"),
     network: z.string(),
-    account_id: z.string(),
+    account_id: PortfolioAccountIdSchema,
     items: z.array(BalanceHistoryPointSchema),
   }),
   z.object({
     type: z.string(),
     network: z.string(),
-    account_id: z.string(),
+    account_id: PortfolioAccountIdSchema,
     error: z.string(),
   }),
 ]);

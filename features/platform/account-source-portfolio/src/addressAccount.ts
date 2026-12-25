@@ -1,3 +1,4 @@
+import { PortfolioAccountIdSchema } from "@domain/api-account-portfolio";
 import type { PortfolioFamily } from "./family";
 
 /** Our network to the service's, only where staging synchronizes an `account` registration. */
@@ -15,7 +16,7 @@ export const addressAccountFamily: PortfolioFamily = {
   accountOf(descriptor) {
     const network = ACCOUNT_NETWORKS.get(descriptor.network);
     if (descriptor.type !== "address" || network === undefined) return undefined;
-    const accountId = `${network}:${descriptor.key}`;
+    const accountId = PortfolioAccountIdSchema.parse(`${network}:${descriptor.key}`);
     return {
       registration: { type: "account", accountId, network, addresses: [descriptor.key] },
       serverAccountId: accountId,

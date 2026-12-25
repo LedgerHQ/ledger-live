@@ -1,5 +1,6 @@
 import { accountPortfolioApi } from "@domain/api-account-portfolio";
 import { cryptoAssetsApi } from "@domain/api-currency-token";
+import { PortfolioId } from "@domain/entity-client-identity";
 import { RUNNERS, type PortfolioDispatch } from "./runners";
 import type { PortfolioRequest } from "./types";
 
@@ -52,12 +53,44 @@ const point = {
 describe("RUNNERS", () => {
   const original = {
     history: accountPortfolioApi.endpoints.getBalanceHistory.initiate,
+    remove: accountPortfolioApi.endpoints.removeRegistrations.initiate,
+    addAddresses: accountPortfolioApi.endpoints.addAddresses.initiate,
     token: cryptoAssetsApi.endpoints.findTokenByAddressInCurrency.initiate,
   };
   afterEach(() => {
     Object.assign(accountPortfolioApi.endpoints.getBalanceHistory, { initiate: original.history });
+    Object.assign(accountPortfolioApi.endpoints.removeRegistrations, { initiate: original.remove });
+    Object.assign(accountPortfolioApi.endpoints.addAddresses, { initiate: original.addAddresses });
     Object.assign(cryptoAssetsApi.endpoints.findTokenByAddressInCurrency, {
       initiate: original.token,
+    });
+  });
+
+  describe("ids typed by hand", () => {
+    it("removes the registrations typed from the portfolio typed", async () => {
+      const initiate = stubEndpoint(accountPortfolioApi.endpoints.removeRegistrations, { id: "p" });
+      await run("removeRegistrations", request({ registrationIds: ["r1", "r2"] }));
+      expect(initiate.mock.calls[0][0]).toEqual({
+        portfolioId: PortfolioId.fromString("p"),
+        registrationIds: ["r1", "r2"],
+      });
+    });
+
+    it.each([
+      ["0xa", "0xa"],
+      [undefined, ""],
+    ])("adds addresses to the account id %s as %j", async (addressAccountId, accountId) => {
+      const initiate = stubEndpoint(accountPortfolioApi.endpoints.addAddresses, {});
+      await run("addAddresses", request({ addressAccountId, addresses: ["0x1"] }));
+      expect(initiate.mock.calls[0][0]).toMatchObject({ accountId, addresses: ["0x1"] });
+    });
+
+    it("refuses a blank portfolio id without calling the service", async () => {
+      const initiate = stubEndpoint(accountPortfolioApi.endpoints.getBalanceHistory, {});
+      await expect(run("getBalanceHistory", request({ portfolioId: " " }))).rejects.toThrow(
+        "PortfolioId must be a non-empty string",
+      );
+      expect(initiate).not.toHaveBeenCalled();
     });
   });
 

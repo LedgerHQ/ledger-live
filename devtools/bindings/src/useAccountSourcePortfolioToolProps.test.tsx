@@ -7,6 +7,10 @@ import {
   fetchAccountData,
   type AccountDataSource,
 } from "@domain/api-account-data";
+import {
+  PortfolioAccountIdSchema,
+  PortfolioRegistrationIdSchema,
+} from "@domain/api-account-portfolio";
 import { AccountIdSchema, accountsSlice, legacyAccountsSynced } from "@domain/entity-account";
 import { accountBalancesSlice } from "@domain/entity-account-balance";
 import {
@@ -24,7 +28,7 @@ import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { useAccountSourcePortfolioToolProps } from "./useAccountSourcePortfolioToolProps";
 
 const ADDRESS = "0xabababababababababababababababababababab";
-const ACCOUNT_ID = `ethereum:${ADDRESS}`;
+const ACCOUNT_ID = PortfolioAccountIdSchema.parse(`ethereum:${ADDRESS}`);
 const ethereum = mockAddressAccountDescriptor({ key: ADDRESS, path: "m/44h/60h/0h/0/0" });
 /** Segwit (purpose 49): the service refuses to derive it. */
 const bitcoin = mockUtxoAccountDescriptor({ path: "m/49h/0h/0h" });
@@ -41,8 +45,12 @@ function fakeClient(): PortfolioClient {
   let portfolio: Listed = {
     id: "p",
     registrations: [
-      { id: "reg-eth", type: "evm", address: ADDRESS },
-      { id: "reg-old", type: "evm", address: "0xdeaddeaddeaddeaddeaddeaddeaddeaddeaddead" },
+      { id: PortfolioRegistrationIdSchema.parse("reg-eth"), type: "evm", address: ADDRESS },
+      {
+        id: PortfolioRegistrationIdSchema.parse("reg-old"),
+        type: "evm",
+        address: "0xdeaddeaddeaddeaddeaddeaddeaddeaddeaddead",
+      },
     ],
     accounts: [{ id: ACCOUNT_ID, network: "ethereum", status: "synchronized" }],
   };
@@ -155,7 +163,7 @@ describe("useAccountSourcePortfolioToolProps", () => {
       serverStatus: "synchronized",
     });
     expect(result.current.extraRegistrations).toEqual([
-      expect.objectContaining({ id: "reg-old", type: "evm" }),
+      expect.objectContaining({ id: PortfolioRegistrationIdSchema.parse("reg-old"), type: "evm" }),
     ]);
 
     act(() => result.current.onReconcile());

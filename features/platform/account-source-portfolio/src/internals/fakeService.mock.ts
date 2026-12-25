@@ -1,3 +1,4 @@
+import { PortfolioRegistrationIdSchema } from "@domain/api-account-portfolio";
 import type {
   BalanceEntry,
   BalanceGroup,
@@ -5,6 +6,7 @@ import type {
   BalanceHistoryPoint,
   Portfolio,
   PortfolioAccount,
+  PortfolioAccountId,
   PortfolioRegistration,
   PortfolioRegistrationEntry,
   UpdateView,
@@ -29,7 +31,7 @@ export const evm = (index: number, network = "ethereum") =>
   mockAddressAccountDescriptor({ network, key: addressOf(index), path: "m/44h/60h/0h/0/0" });
 
 /** The service's id of an account the source serves. */
-export function serverAccountId(descriptor: AccountDescriptor): string {
+export function serverAccountId(descriptor: AccountDescriptor): PortfolioAccountId {
   const ref = portfolioAccountOf(descriptor);
   if (!ref) throw new Error("Not an account the source serves");
   return ref.serverAccountId;
@@ -138,8 +140,9 @@ export const update = (
 /** A registration as the service lists it: an `account` one without the id we gave it. */
 export function listed(
   registration: PortfolioRegistration,
-  id: string,
+  registrationId: string,
 ): PortfolioRegistrationEntry {
+  const id = PortfolioRegistrationIdSchema.parse(registrationId);
   switch (registration.type) {
     case "account":
       return {

@@ -1,5 +1,5 @@
 import type { BalanceGroup } from "@domain/api-account-portfolio";
-import { ETH, entry, group, serverAccountId } from "../fakeService.mock";
+import { ETH, entry, evm, group, serverAccountId } from "../fakeService.mock";
 import { verdictOf } from "./verdict";
 
 const readOf = (groups: BalanceGroup[], truncated = false) => ({
@@ -101,7 +101,7 @@ describe("verdictOf", () => {
   });
 
   it("fails a group holding an entry of another account, rather than serving it", () => {
-    const stray = group(ETH, [entry(ETH), entry(ETH, { account_id: "ethereum:0xother" })]);
+    const stray = group(ETH, [entry(ETH), entry(ETH, { account_id: serverAccountId(evm(2)) })]);
     expect(verdictOf(ETH, serverAccountId(ETH), readOf([stray]))).toEqual({
       status: "failed",
       detail: "The service answered with another account's balances",

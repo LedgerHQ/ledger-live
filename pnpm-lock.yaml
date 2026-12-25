@@ -7484,6 +7484,9 @@ importers:
 
   domain/api/account-portfolio:
     dependencies:
+      '@domain/entity-client-identity':
+        specifier: workspace:*
+        version: link:../../entity/client-identity
       '@reduxjs/toolkit':
         specifier: 'catalog:'
         version: 2.13.0(react-redux@9.2.0(@types/react@19.2.17)(react@19.2.3)(redux@5.0.1))(react@19.2.3)
@@ -7518,6 +7521,9 @@ importers:
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.12.4)(babel-plugin-macros@3.1.0)
+      msw:
+        specifier: 'catalog:'
+        version: 2.7.3(@types/node@24.12.4)(typescript@7.1.2)
       oxfmt:
         specifier: 'catalog:'
         version: 0.79.0

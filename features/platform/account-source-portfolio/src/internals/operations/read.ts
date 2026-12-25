@@ -1,4 +1,4 @@
-import type { UpdatesPage } from "@domain/api-account-portfolio";
+import type { PortfolioAccountId, UpdatesPage } from "@domain/api-account-portfolio";
 import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import type { AccountOperationsQuery } from "@domain/entity-account-operation";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
@@ -44,7 +44,7 @@ export type UpdatesRequest = { limit: number; cursor?: string; asset?: string; f
 export const readUpdates = (
   client: PortfolioClient,
   portfolioId: PortfolioId,
-  account: string,
+  account: PortfolioAccountId,
   { limit, cursor, asset, fiat }: UpdatesRequest,
   signal?: AbortSignal,
 ): Promise<UpdatesPage> =>

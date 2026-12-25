@@ -1,3 +1,4 @@
+import { PortfolioRegistrationIdSchema } from "@domain/api-account-portfolio";
 import {
   mockAddressAccountDescriptor,
   mockUtxoAccountDescriptor,
@@ -155,8 +156,18 @@ describe("missingRegistrations and unneededRegistrations", () => {
     const portfolio = synced([ETH, BITCOIN], {
       registrations: [
         ...(synced([ETH, BITCOIN]).registrations ?? []),
-        { id: "old-tron", type: "account", network: "tron", addresses: ["Told"] },
-        { id: "dot", type: "account", network: "polkadot", addresses: ["1a"] },
+        {
+          id: PortfolioRegistrationIdSchema.parse("old-tron"),
+          type: "account",
+          network: "tron",
+          addresses: ["Told"],
+        },
+        {
+          id: PortfolioRegistrationIdSchema.parse("dot"),
+          type: "account",
+          network: "polkadot",
+          addresses: ["1a"],
+        },
       ],
     });
     const descriptors = [ETH, BITCOIN, TRX, ADA];
