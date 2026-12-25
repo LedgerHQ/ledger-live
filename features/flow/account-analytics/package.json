@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@domain/api-aggregated-assets": "workspace:*",
+    "@domain/entity-account": "workspace:*",
     "@domain/entity-aggregated-asset": "workspace:*",
     "@domain/entity-currency": "workspace:*",
     "@domain/entity-currency-fiat": "workspace:*",
@@ -59,7 +60,6 @@
     "@testing-library/user-event": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

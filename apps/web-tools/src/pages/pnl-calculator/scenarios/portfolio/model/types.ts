@@ -1,5 +1,5 @@
 import type BigNumber from "bignumber.js";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
 import type { AssetPnL, PortfolioPnL } from "@ledgerhq/wallet-pnl";
@@ -20,7 +20,7 @@ export type SkippedReason = "decode-failed" | "no-countervalue" | "empty";
 
 export type SkippedAccount = {
   reason: SkippedReason;
-  id: string;
+  id: AnyAccountId;
   /** Friendly label: account name or `currencyId — shortId`. */
   label: string;
   /** Underlying decode error message, if any. */
@@ -28,7 +28,7 @@ export type SkippedAccount = {
 };
 
 export type AssetRow = {
-  id: string;
+  id: AnyAccountId;
   ticker: string;
   currencyId: string;
   label: string;

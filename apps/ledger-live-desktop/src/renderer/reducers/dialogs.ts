@@ -30,6 +30,7 @@ export const DIALOG_IDS = [
   "GENERIC_AWARENESS_MODAL",
   "ACCOUNT_PUBLIC_KEY_UNAVAILABLE",
   "STAKE_POSITION",
+  "TERMS_OF_USE_UPDATE",
 ] as const;
 export type DialogId = (typeof DIALOG_IDS)[number];
 

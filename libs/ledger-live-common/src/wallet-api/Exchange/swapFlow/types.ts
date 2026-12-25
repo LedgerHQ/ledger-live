@@ -1,4 +1,4 @@
-import type { Account, EIP712Message } from "@ledgerhq/types-live";
+import type { Account, EIP712Message, WalletApiAccountId } from "@ledgerhq/types-live";
 import type { CustomSwapParams, CustomSwapResult } from "@ledgerhq/wallet-api-exchange-module";
 
 import type { Quote, QuoteApprovalTransaction } from "../quotes/types";
@@ -134,8 +134,8 @@ export type SwapFlowPlan =
 export type PlanSwapFlowInput = {
   quote: Quote;
   /** Wallet-API account ids (used for currency id resolution by the caller). */
-  fromAccountId: string;
-  toAccountId: string;
+  fromAccountId: WalletApiAccountId;
+  toAccountId: WalletApiAccountId;
   /** EVM main account address that signs the approval and the swap. */
   fromAccountAddress: string;
   /** Crypto-currency or token id of the send account, when resolvable. */

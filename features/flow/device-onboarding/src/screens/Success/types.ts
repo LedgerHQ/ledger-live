@@ -7,3 +7,12 @@ export type SuccessViewProps = Readonly<{
   tapLabel: string;
   onFinish: () => void;
 }>;
+
+/** The web success: the button is the only way out, and the phrases move on by themselves. */
+export type SuccessWebViewProps = Readonly<{
+  phrases: readonly string[];
+  tapLabel: string;
+  actionLabel: string;
+  autoAdvanceMs: number;
+  onFinish: () => void;
+}>;

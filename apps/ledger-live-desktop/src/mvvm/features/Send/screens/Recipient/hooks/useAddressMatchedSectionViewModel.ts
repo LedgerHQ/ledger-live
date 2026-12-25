@@ -7,7 +7,8 @@ import { SEND_ADDRESS_FORMAT_OPTIONS } from "@ledgerhq/live-common/flows/send/ut
 import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { useFeature } from "@features/platform-feature-flags";
 import { useTranslation } from "react-i18next";
-import { useContactDisplayName } from "@features/platform-contacts";
+import { useMyAvatarUrl } from "@features/platform-avatar";
+import { useContactDisplayName, type ContactAvatarProps } from "@features/platform-contacts";
 import { useFormatRelativeDate } from "./useFormatRelativeDate";
 
 type UseAddressMatchedSectionViewModelProps = Readonly<{
@@ -41,6 +42,7 @@ type RecipientCardSuggestion = Readonly<{
   recipient: string;
   description?: string;
   contact?: MatchedContact;
+  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
   isReady: boolean;
   showActions: boolean;
   hasAddressBook: boolean;
@@ -103,6 +105,7 @@ function useAddressMatchedSectionViewModelInternal({
 }: UseAddressMatchedSectionViewModelProps): AddressMatchedSectionViewModel {
   const { t } = useTranslation();
   const getDisplayName = useContactDisplayName();
+  const meAvatarUrl = useMyAvatarUrl();
   const formatRelativeDate = useFormatRelativeDate();
   const isFirstInteractionBannerEnabled =
     useFeature("newSendFlowFirstInteractionBanner")?.enabled ?? false;
@@ -120,6 +123,7 @@ function useAddressMatchedSectionViewModelInternal({
         kind: "recipient-card",
         recipient: recipientAddress,
         contact: undefined,
+        meAvatarUrl,
         isReady: false,
         showActions: false,
         hasAddressBook,
@@ -190,6 +194,7 @@ function useAddressMatchedSectionViewModelInternal({
             ? presentation.recipientAddress
             : getAlreadyUsedDescription(presentation.matchedRecentAddress?.lastUsedAt),
           contact: presentation.matchedContact,
+          meAvatarUrl,
           isReady: presentation.isReady,
           showActions: !hasBridgeError,
           hasAddressBook,

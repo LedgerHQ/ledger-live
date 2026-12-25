@@ -1,4 +1,4 @@
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import { log } from "@ledgerhq/logs";
 import {
   observeSettlingUpdate,
@@ -23,9 +23,9 @@ const settlementEvents: SettlementObserver<Account, AccountLike, Operation> = {
 };
 
 export function applyAndObserveSettlements(
-  accountId: string,
+  accountId: AnyAccountId,
   updater: AccountUpdater,
-  apply: (accountId: string, updater: AccountUpdater) => void,
+  apply: (accountId: AnyAccountId, updater: AccountUpdater) => void,
 ): void {
   observeSettlingUpdate(accountId, updater, apply, settlementEvents);
 }

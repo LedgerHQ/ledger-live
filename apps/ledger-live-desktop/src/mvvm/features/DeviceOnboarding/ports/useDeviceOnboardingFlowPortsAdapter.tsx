@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import {
   QuitConfirmation,
   type DeviceOnboardingFlowPorts,
+  type CounterfeitWarningSlotProps,
   type FirmwareUpdateAvailableSlotProps,
   type PowerOnSheetSlotProps,
   type QuitConfirmationModel,
@@ -12,6 +13,9 @@ import {
   FirmwareUpdateAvailableDialog,
   PowerOnSheet,
 } from "@features/flow-device-onboarding/web";
+import { dmkToLedgerDeviceIdMap } from "@ledgerhq/live-dmk-shared";
+import { useFeature } from "@features/platform-feature-flags";
+import CounterfeitWarningDialog from "LLD/features/Onboarding/components/CounterfeitWarningDialog";
 import { urls } from "~/config/urls";
 import { deviceOnboardingDeviceModel } from "../utils/deviceOnboardingDeviceModel";
 
@@ -19,6 +23,20 @@ const setupInfoUrls = { faq: urls.faq, recoveryPhrase: urls.whatIsARecoveryPhras
 
 function getContactSupportUrl(): string {
   return urls.contactSupport;
+}
+
+function renderCounterfeitWarning({
+  isOpen,
+  deviceModelId,
+  ...props
+}: CounterfeitWarningSlotProps) {
+  return (
+    <CounterfeitWarningDialog
+      {...props}
+      open={isOpen}
+      deviceModelId={dmkToLedgerDeviceIdMap[deviceModelId]}
+    />
+  );
 }
 
 function renderFirmwareUpdateAvailable(props: FirmwareUpdateAvailableSlotProps) {
@@ -62,6 +80,9 @@ const alwaysTrue = () => true;
 
 /** Desktop implementation of the device onboarding flow ports. */
 export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts {
+  const counterfeitWarningEnabled = useFeature("lwdOnboardingCounterfeitWarning")?.enabled === true;
+  const touchscreenCounterfeitWarningEnabled =
+    useFeature("lwdOnboardingCounterfeitWarningTouchscreens")?.enabled === true;
   return useMemo(
     () => ({
       getDeviceModel: deviceOnboardingDeviceModel,
@@ -70,17 +91,18 @@ export function useDeviceOnboardingFlowPortsAdapter(): DeviceOnboardingFlowPorts
       isBleUpdateSupported: alwaysFalse,
       isNewFirmwareUpdateUxSupported: alwaysTrue,
       isAndroid: false,
-      renderCounterfeitWarning: renderNull,
+      renderCounterfeitWarning,
       renderFirmwareUpdateAvailable,
       renderUnsupportedUpdate: renderNull,
       renderSkipLedgerSync: renderNull,
       hasExperimentalHeader: false,
       onOpenExperimentalSettings: noop,
-      counterfeitWarningEnabled: false,
+      counterfeitWarningEnabled,
+      touchscreenCounterfeitWarningEnabled,
       renderDeviceUnlockSheet,
       renderPowerOnSheet,
       renderQuitConfirmation,
     }),
-    [],
+    [counterfeitWarningEnabled, touchscreenCounterfeitWarningEnabled],
   );
 }

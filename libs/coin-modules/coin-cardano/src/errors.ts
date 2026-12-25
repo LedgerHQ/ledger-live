@@ -47,6 +47,51 @@ export class CardanoInvalidDRepId extends Error {
   }
 }
 
+/** Warning: the vote delegation target is the account's current one. */
+export class CardanoVoteDelegationUnchanged extends Error {
+  override name = "CardanoVoteDelegationUnchanged";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoVoteDelegationUnchanged");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
+/** The rewards cannot be withdrawn, so the account cannot undelegate, before a vote delegation. */
+export class CardanoVoteDelegationRequired extends Error {
+  override name = "CardanoVoteDelegationRequired";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoVoteDelegationRequired");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
+/** The account has no staking rewards to claim. */
+export class CardanoNoRewardsToClaim extends Error {
+  override name = "CardanoNoRewardsToClaim";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoNoRewardsToClaim");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
+/** Warning: a vote delegation may not be in effect, and the network then rejects the claim. */
+export class CardanoVoteDelegationUnknown extends Error {
+  override name = "CardanoVoteDelegationUnknown";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoVoteDelegationUnknown");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
+/** The claim would leave less than `amount` ADA, the minimum that its change output must hold. */
+export class CardanoClaimChangeTooLow extends Error {
+  override name = "CardanoClaimChangeTooLow";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoClaimChangeTooLow");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 /**
  * Cardano warning/error for high fees
  */
@@ -112,5 +157,16 @@ export class CardanoInvalidConfigError extends Error {
   constructor(message?: string, fields?: Record<string, unknown>) {
     super(message ?? "CardanoInvalidConfigError");
     if (fields) Object.assign(this, fields);
+  }
+}
+
+export class CardanoDRepListError extends Error {
+  override name = "CardanoDRepListError";
+  // The backend page that failed, so a caller can resume from it.
+  readonly pageNo: number;
+  constructor(message: string, { pageNo, cause }: { pageNo: number; cause?: unknown }) {
+    super(message);
+    this.pageNo = pageNo;
+    this.cause = cause;
   }
 }

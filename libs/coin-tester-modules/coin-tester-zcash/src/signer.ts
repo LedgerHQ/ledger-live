@@ -15,9 +15,9 @@
  * `eccWrapper` exists for).
  */
 import { generateMnemonic, mnemonicToSeedSync } from "bip39";
-import { hmac } from "@noble/hashes/hmac";
-import { sha256 as nobleSha256, sha512 } from "@noble/hashes/sha2";
-import { ripemd160 as nobleRipemd160 } from "@noble/hashes/legacy";
+import { hmac } from "@noble/hashes/hmac.js";
+import { sha256 as nobleSha256, sha512 } from "@noble/hashes/sha2.js";
+import { ripemd160 as nobleRipemd160 } from "@noble/hashes/legacy.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import bs58 from "bs58";
 import { orchardAddressFromUfvk, testDeriveKeys, testSignPczt } from "@ledgerhq/zcash-utils";

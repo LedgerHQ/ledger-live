@@ -107,6 +107,7 @@ const AccountScreenInner = ({
   const onAccountPress = debounce((tokenAccount?: TokenAccount) => {
     if (!tokenAccount) return;
     navigation.push(ScreenName.Account, {
+      // @ts-expect-error FIXME LIVE-44811 string types harness
       parentId: account.id,
       accountId: tokenAccount.id,
     });

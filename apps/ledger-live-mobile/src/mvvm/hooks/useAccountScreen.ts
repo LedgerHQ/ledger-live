@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useSelector } from "~/context/hooks";
 import { shallowEqual } from "react-redux";
-import type { AccountLike, Account } from "@ledgerhq/types-live";
+import type { AccountLike, Account, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { accountScreenSelector } from "~/reducers/accounts";
 
 /**
@@ -16,8 +16,8 @@ import { accountScreenSelector } from "~/reducers/accounts";
 export function useAccountScreen(route?: {
   params?: {
     account?: AccountLike;
-    accountId?: string | null;
-    parentId?: string | null;
+    accountId?: AnyAccountId | null;
+    parentId?: AccountId | null;
   };
 }): {
   account: AccountLike | undefined;

@@ -203,6 +203,29 @@ describe("ApplyUpdates step", () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
+  it("continues or cancels the update from the reboot timeout", async () => {
+    const retry = jest.fn();
+    const cancel = jest.fn();
+    const { user } = renderView({
+      type: ApplyUpdatesStateType.REBOOT_TIMED_OUT,
+      retry,
+      cancel,
+    });
+
+    expect(screen.getByTestId("os-update-reboot-timed-out")).toBeVisible();
+    expect(hasCloseButton()).toBe(false);
+
+    await user.press(screen.getByText("Continue OS update"));
+
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(cancel).not.toHaveBeenCalled();
+
+    await user.press(screen.getByText("Cancel OS update"));
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
   describe("closing", () => {
     it("asks to close from the navigation bar", async () => {
       const onClose = jest.fn();

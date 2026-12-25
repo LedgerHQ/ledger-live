@@ -1,4 +1,4 @@
-import type { Account, AccountRaw } from "@ledgerhq/types-live";
+import type { Account, AccountRaw, AccountId } from "@ledgerhq/types-live";
 // Use the framework-level deserializer (no bridge required). `@ledgerhq/live-common`'s
 // fromAccountRaw calls `getAccountBridgeByFamily` which throws in `web-tools` (no bridges
 // are registered there). The framework-level variant only needs `getCryptoCurrencyById`
@@ -11,7 +11,7 @@ export async function decodeAccounts(rawAccounts: AccountRaw[]): Promise<DecodeR
   const settled = await Promise.allSettled(rawAccounts.map(raw => fromAccountRaw(raw)));
 
   const accounts: Account[] = [];
-  const namesById = new Map<string, string>();
+  const namesById = new Map<AccountId, string>();
   const failures: SkippedAccount[] = [];
 
   settled.forEach((result, idx) => {

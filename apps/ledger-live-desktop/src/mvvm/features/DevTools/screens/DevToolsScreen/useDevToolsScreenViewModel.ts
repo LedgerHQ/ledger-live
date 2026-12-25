@@ -9,6 +9,7 @@ import { setHasDismissedContactsFeatureIntroduction } from "~/renderer/actions/s
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { createKeyRingDebugSdk } from "@features/platform-key-ring/devtools";
 import { useKeyRingDevToolCallbacks } from "./useKeyRingDevToolCallbacks";
+import { getFirebaseConfig } from "~/firebase-setup";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import {
   useFeatureFlagsToolProps,
@@ -27,6 +28,7 @@ import {
   useAccountSourcePortfolioToolProps,
   useAppConfigToolProps,
   useAccountNameToolProps,
+  useAccountToolProps,
   useAccountReceiveToolProps,
   useAccountExistenceToolProps,
   useAccountGateToolProps,
@@ -72,7 +74,11 @@ export function useDevToolsScreenViewModel({
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: locationState } = useLocation();
   const dispatch = useDispatch();
-  const featureFlagsToolProps = useFeatureFlagsToolProps();
+  const baseFeatureFlagsToolProps = useFeatureFlagsToolProps();
+  const featureFlagsToolProps = useMemo(
+    () => ({ ...baseFeatureFlagsToolProps, firebaseProject: getFirebaseConfig().projectId }),
+    [baseFeatureFlagsToolProps],
+  );
   const payCardToolProps = usePayCardToolProps();
   const envToolProps = useEnvDevToolProps();
   const appConfigToolProps = useAppConfigToolProps();
@@ -83,7 +89,7 @@ export function useDevToolsScreenViewModel({
     getDefaultValueByKey: getLiveConfigDefaultValue,
   });
   const prodToggle = useProdToggle();
-  const { wire, wireState } = useDevToolsRelay();
+  const relay = useDevToolsRelay();
 
   const createTrustchainSdk = useCallback<Parameters<typeof useTrustchainDevToolProps>[0]>(
     ({ trustchainApiBaseUrl }) =>
@@ -176,6 +182,16 @@ export function useDevToolsScreenViewModel({
   const appTogglesToolProps = useAppTogglesTool();
   const toastsToolProps = useToastsTool();
   const accountDiscovery = useAccountDiscoveryTool();
+  const accountToolProps = useAccountToolProps({
+    name: accountNameToolProps,
+    balance: accountBalanceToolProps,
+    staking: accountStakingToolProps,
+    operation: accountOperationToolProps,
+    balanceHistory: accountBalanceHistoryToolProps,
+    receive: accountReceiveToolProps,
+    existence: accountExistenceToolProps,
+    gate: accountGateToolProps,
+  });
 
   const config: DevToolsConfig = useMemo(
     () => [
@@ -187,6 +203,7 @@ export function useDevToolsScreenViewModel({
       { id: "trustchain", config: trustchainToolProps },
       { id: "cloud-sync", config: cloudSyncToolProps },
       { id: "device-onboarding", config: deviceOnboardingProps },
+      { id: "account", config: accountToolProps },
       { id: "account-data", config: accountDataToolProps },
       { id: "account-source-portfolio", config: accountSourcePortfolioToolProps },
       { id: "account-descriptor", config: accountDescriptorToolProps },
@@ -221,6 +238,7 @@ export function useDevToolsScreenViewModel({
       trustchainToolProps,
       cloudSyncToolProps,
       deviceOnboardingProps,
+      accountToolProps,
       accountDescriptorToolProps,
       accountBalanceToolProps,
       accountStakingToolProps,
@@ -272,10 +290,12 @@ export function useDevToolsScreenViewModel({
     config,
     initialToolId,
     onClose,
-    transport: wire.transport,
-    hubUrl: wireState.hubUrl,
-    setHubUrl: wire.setHubUrl,
-    role: wireState.role,
+    relayPanel: relay && {
+      transport: relay.wire.transport,
+      hubUrl: relay.wireState.hubUrl,
+      setHubUrl: relay.wire.setHubUrl,
+      role: relay.wireState.role,
+    },
     intentWalletSyncRun: intentWalletSync.run,
     onIntentWalletSyncRunCancelled: intentWalletSync.onRunCancelled,
     accountDiscoveryRun: accountDiscovery.run,

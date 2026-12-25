@@ -87,7 +87,7 @@ const iconsComponent = {
   NFT_IN: IconReceive,
   NFT_OUT: IconSend,
   DELEGATE: IconDelegate,
-  DELEGATE_VOTE: IconDelegate,
+  DELEGATE_VOTE: Vote,
   REDELEGATE: IconRedelegate,
   UNDELEGATE: IconUndelegate,
   REVEAL: IconEye,

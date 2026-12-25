@@ -43,7 +43,6 @@
     "@types/node": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "rimraf": "catalog:"
   },

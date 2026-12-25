@@ -20,7 +20,7 @@ const base = {
   },
   // The counterpart to customExportConditions: those packages then resolve to
   // untranspiled .ts under node_modules/.pnpm, which jest ignores by default.
-  transformIgnorePatterns: ["/node_modules/.pnpm/(?!@ledgerhq\\+)"],
+  transformIgnorePatterns: ["/node_modules/.pnpm/(?!@ledgerhq\\+|@noble\\+)"],
   moduleNameMapper: {
     "^(\\.{1,2}/.*)\\.js$": "$1",
   },

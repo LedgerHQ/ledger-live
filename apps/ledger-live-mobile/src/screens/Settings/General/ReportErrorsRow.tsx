@@ -13,15 +13,18 @@ const ReportErrorsRow = () => {
   const reportErrorsEnabled: boolean = useSelector(reportErrorsEnabledSelector);
   const dispatch = useDispatch();
 
+  const title = t("settings.display.reportErrors");
+
   return (
     <>
       <Track event={reportErrorsEnabled ? "EnableReportBug" : "DisableReportBug"} onUpdate />
       <SettingsRow
         event="ReportErrorsRow"
-        title={t("settings.display.reportErrors")}
+        title={title}
         desc={t("settings.display.reportErrorsDesc")}
       >
         <Switch
+          accessibilityLabel={title}
           checked={reportErrorsEnabled}
           onChange={value => dispatch(setReportErrors(value))}
         />

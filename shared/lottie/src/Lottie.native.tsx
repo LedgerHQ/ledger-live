@@ -30,7 +30,7 @@ export function Lottie({
     else player.current?.play();
   }, [paused, source]);
 
-  // lottie-react-native accepts bundler asset ids at runtime but its types don't.
+  // Our Record<string, unknown> is wider than lottie's AnimationObject.
   const lottieSource = source as React.ComponentProps<typeof LottieView>["source"];
 
   return (

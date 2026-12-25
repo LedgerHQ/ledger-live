@@ -1,3 +1,4 @@
+import type { CryptoOrTokenCurrencyId } from "@ledgerhq/types-live";
 import { SettingsSection as Section, SettingsSectionRow as Row } from "../../SettingsSection";
 import Text from "~/renderer/components/Text";
 import React, { useCallback, useEffect, useState } from "react";
@@ -38,7 +39,7 @@ export default function BlacklistedTokens() {
     [sync],
   );
   const onShowToken = useCallback(
-    (tokenId: string) => {
+    (tokenId: CryptoOrTokenCurrencyId) => {
       dispatch(showToken(tokenId));
     },
     [dispatch],

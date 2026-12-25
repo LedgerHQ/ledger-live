@@ -5,6 +5,7 @@
  * injection attacks, phishing attempts, and other security vulnerabilities.
  */
 
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { DdRum, ErrorSource } from "@datadog/mobile-react-native";
 import { parseLedgerAssetPath, type LedgerAssetPath } from "@ledgerhq/asset-detail";
 import { validateUrl } from "@ledgerhq/live-common/wallet-api/validation/validateUrl";
@@ -38,7 +39,7 @@ export interface ValidatedEarnInfoModal {
 
 export interface ValidatedEarnDepositScreen {
   cryptoAssetId?: string;
-  accountId?: string;
+  accountId?: NonAccountString;
   protocolId?: string;
 }
 
@@ -237,7 +238,7 @@ export function validateEarnInfoModal(
 
 export function validateEarnDepositScreen(
   cryptoAssetId?: string,
-  accountId?: string,
+  accountId?: NonAccountString,
   protocolId?: string,
 ): ValidatedEarnDepositScreen {
   const sanitizedProtocolId = sanitizeString(protocolId || "", MAX_TITLE_LENGTH);

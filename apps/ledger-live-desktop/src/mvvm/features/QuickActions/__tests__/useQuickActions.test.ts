@@ -12,6 +12,7 @@ import { urls } from "~/config/urls";
 import { openURL } from "~/renderer/linking";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 import { ACCOUNTS_SIDEBAR_PATH } from "LLD/components/SideBar/utils";
+import { setOverride } from "@shared/feature-flags";
 
 jest.mock("LLD/features/Send/hooks/useOpenSendFlow");
 jest.mock("LLD/features/ModularDialog/hooks/useOpenAssetFlow");
@@ -439,6 +440,35 @@ describe("useQuickActions", () => {
       });
 
       expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", {
+        state: { fromQuickAction: true },
+      });
+    });
+
+    it("should open the new connect screen once the flag turns on, without a remount", () => {
+      const { result, store } = renderHook(() => useQuickActions(trackingPageName), {
+        initialState: {
+          accounts: [createAccountWithFunds()],
+          settings: {
+            ...AFTER_ONBOARDING_STATE,
+            lastSeenDevice: null,
+            lastOnboardedDevice: null,
+          },
+        },
+      });
+
+      act(() => {
+        store.dispatch(
+          setOverride({
+            key: "deviceOnboarding",
+            value: { enabled: true, params: { connectSeededDevice: true } },
+          }),
+        );
+      });
+      act(() => {
+        result.current.actionsList[0].onAction();
+      });
+
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/device-onboarding", {
         state: { fromQuickAction: true },
       });
     });

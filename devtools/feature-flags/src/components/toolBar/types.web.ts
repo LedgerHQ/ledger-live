@@ -2,6 +2,15 @@ import type { ChangeEventHandler } from "react";
 import type { FlagFilter } from "../../types";
 import type { SortCategory, SortDirection } from "../../hooks";
 
+export type SortOptionKey = `${SortCategory}-${SortDirection}`;
+
+export interface SortOption {
+  readonly key: SortOptionKey;
+  readonly category: SortCategory;
+  readonly direction: SortDirection;
+  readonly label: string;
+}
+
 export interface ToolBarFilters {
   search: string;
   setSearch: (value: string) => void;
@@ -13,8 +22,7 @@ export interface ToolBarFilters {
 export interface ToolBarSort {
   category: SortCategory;
   direction: SortDirection;
-  cycleCategory: () => void;
-  toggleDirection: () => void;
+  setSort: (category: SortCategory, direction: SortDirection) => void;
 }
 
 export interface ToolBarActions {
@@ -43,9 +51,9 @@ export interface ToolBarViewProps {
   readonly onFilterChange: (value: string) => void;
   readonly filterOptions: FilterOption[];
   readonly sortLabel: string;
-  readonly sortDirection: SortDirection;
-  readonly onCycleCategory: () => void;
-  readonly onToggleDirection: () => void;
+  readonly sortValue: SortOptionKey;
+  readonly sortOptions: readonly SortOption[];
+  readonly onSortChange: (value: string) => void;
   readonly onExport: () => void;
   readonly onImport: () => void;
   readonly onClearAll: () => void;

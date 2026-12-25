@@ -23,6 +23,7 @@ describe("fromSwapOperation", () => {
       toAccount: makeAccount("to"),
       toExists: true,
       operation,
+      date: operation.date,
       fromAmount: new BigNumber("-100000"),
       toAmount: new BigNumber("200000"),
       finalAmount: new BigNumber("250000"),

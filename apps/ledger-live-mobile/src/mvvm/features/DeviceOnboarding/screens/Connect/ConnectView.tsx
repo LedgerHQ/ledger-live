@@ -4,6 +4,7 @@ import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { ConnectNewDevice } from "LLM/components/ConnectNewDevice";
 import { LanguagePrompt } from "~/screens/SyncOnboarding/LanguagePrompt";
 import { DeviceOnboardingCloseBar } from "LLM/features/DeviceOnboarding/components/CloseBar";
+import { ContinueOnDeviceSheet } from "LLM/features/DeviceOnboarding/components/ContinueOnDeviceSheet";
 import { DeviceUnlockSheet } from "LLM/features/DeviceOnboarding/components/DeviceUnlockSheet";
 import type { DeviceOnboardingConnectModel } from "./useDeviceOnboardingConnectViewModel";
 
@@ -11,6 +12,7 @@ export function ConnectView({
   closeLabel,
   showDeviceList,
   unlockSheet,
+  continueOnDevice,
   languagePrompt,
   onConnected,
   onClose,
@@ -36,6 +38,7 @@ export function ConnectView({
         ) : null}
       </Box>
       {unlockSheet ? <DeviceUnlockSheet {...unlockSheet} /> : null}
+      {continueOnDevice ? <ContinueOnDeviceSheet {...continueOnDevice} onQuit={onClose} /> : null}
       {languagePrompt ? <LanguagePrompt {...languagePrompt} /> : null}
     </Box>
   );

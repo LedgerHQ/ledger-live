@@ -8,7 +8,14 @@ import {
 import BigNumber from "bignumber.js";
 import { decodeTokenAssetId, decodeTokenCurrencyId, getTokenAssetId } from "./buildSubAccounts";
 import { CARDANO_MAX_SUPPLY } from "./constants";
-import { CardanoInvalidProtoParams, CardanoMinAmountError, CardanoSyncRequired } from "./errors";
+import {
+  CardanoClaimChangeTooLow,
+  CardanoInvalidProtoParams,
+  CardanoMinAmountError,
+  CardanoNotEnoughFunds,
+  CardanoSyncRequired,
+  CardanoVoteDelegationRequired,
+} from "./errors";
 import {
   getAccountStakeCredential,
   getBaseAddress,
@@ -18,9 +25,13 @@ import {
   isUtxoModelCurrent,
   toTyphonProtocolParams,
 } from "./logic";
+import { getClaimRewardError } from "./logic/claimReward";
+import { isVoteRequiredToUndelegate } from "./logic/undelegationPreparation";
+import { normalizeVoteTarget, parseDRepId, type VoteTarget } from "./logic/voteTarget";
 import { getNetworkParameters } from "./networks";
 import {
   CardanoAccount,
+  CardanoDelegation,
   CardanoOutput,
   CardanoResources,
   PaymentCredential,
@@ -32,6 +43,11 @@ function sortByAdaDesc(a: CardanoOutput, b: CardanoOutput): number {
   const diff = b.amount.minus(a.amount);
   return diff.eq(0) ? 0 : diff.lt(0) ? -1 : 1;
 }
+
+const sortPureAdaFirst = (utxos: CardanoOutput[]): CardanoOutput[] => [
+  ...utxos.filter(u => u.tokens.length === 0).sort(sortByAdaDesc),
+  ...utxos.filter(u => u.tokens.length > 0).sort(sortByAdaDesc),
+];
 
 function getTyphonInputFromUtxo(utxo: CardanoOutput): TyphonTypes.Input {
   const address = TyphonUtils.getAddressFromHex(
@@ -59,6 +75,10 @@ function getRewardWithdrawalCertificate(account: CardanoAccount): TyphonTypes.Wi
     return null;
   }
 
+  return getRewardWithdrawal(account, account.cardanoResources.delegation.rewards);
+}
+
+function getRewardWithdrawal(account: CardanoAccount, amount: BigNumber): TyphonTypes.Withdrawal {
   if (!account.xpub) throw new Error("Account xpub is missing");
   const stakeCredential = getAccountStakeCredential(account.xpub, account.index);
   const stakeKeyHashCredential: TyphonTypes.HashCredential = {
@@ -69,12 +89,7 @@ function getRewardWithdrawalCertificate(account: CardanoAccount): TyphonTypes.Wi
 
   const { networkId } = getNetworkParameters(account.currency.id);
   const rewardAddress = new TyphonAddress.RewardAddress(networkId, stakeKeyHashCredential);
-  const rewardsWithdrawalCertificate: TyphonTypes.Withdrawal = {
-    rewardAccount: rewardAddress,
-    amount: account.cardanoResources.delegation.rewards,
-  };
-
-  return rewardsWithdrawalCertificate;
+  return { rewardAccount: rewardAddress, amount };
 }
 
 const buildSendTokenTransaction = async ({
@@ -295,6 +310,54 @@ const buildSendAdaTransaction = async ({
   });
 };
 
+function getStakeKeyHashCredential(account: CardanoAccount): TyphonTypes.HashCredential {
+  const stakeCredential = getAccountStakeCredential(account.xpub as string, account.index);
+  return {
+    hash: Buffer.from(stakeCredential.key, "hex"),
+    type: TyphonTypes.HashType.ADDRESS,
+    bipPath: stakeCredential.path,
+  };
+}
+
+/**
+ * Selects pure-ADA UTXOs first, then token-bearing ones, each largest first, until they exceed
+ * `amount` plus a 10 ADA buffer for fees and deposits plus the minimum ADA that the change output
+ * must hold for the selected tokens.
+ */
+function selectStakingInputs(
+  utxos: CardanoOutput[],
+  amount: BigNumber,
+  changeAddress: TyphonTypes.CardanoAddress,
+  utxoCostPerByte: string,
+): TyphonTypes.Input[] {
+  const sortedUtxos = sortPureAdaFirst(utxos);
+  const selectedUtxos: CardanoOutput[] = [];
+  const transactionInputs: TyphonTypes.Input[] = [];
+  let usedUtxoAdaAmount = new BigNumber(0);
+  let requiredInputAmount = amount.plus(10e6);
+  for (let i = 0; i < sortedUtxos.length && usedUtxoAdaAmount.lte(requiredInputAmount); i++) {
+    const utxo = sortedUtxos[i];
+    const transactionInput = getTyphonInputFromUtxo(utxo);
+    transactionInputs.push(transactionInput);
+    selectedUtxos.push(utxo);
+    usedUtxoAdaAmount = usedUtxoAdaAmount.plus(transactionInput.amount);
+
+    const selectedTokens = mergeTokens(selectedUtxos.flatMap(u => u.tokens));
+    if (selectedTokens.length > 0) {
+      const minAdaForTokenChange = TyphonUtils.calculateMinUtxoAmountBabbage(
+        {
+          address: changeAddress,
+          amount: new BigNumber(CARDANO_MAX_SUPPLY),
+          tokens: selectedTokens,
+        },
+        new BigNumber(utxoCostPerByte),
+      );
+      requiredInputAmount = amount.plus(10e6).plus(minAdaForTokenChange);
+    }
+  }
+  return transactionInputs;
+}
+
 const buildDelegateTransaction = async ({
   account,
   transaction,
@@ -310,13 +373,7 @@ const buildDelegateTransaction = async ({
   if (!protocolParams) throw new Error("Missing protocol parameters"); // protocolParams will always be present
 
   const cardanoResources = account.cardanoResources as CardanoResources;
-
-  const stakeCredential = getAccountStakeCredential(account.xpub as string, account.index);
-  const stakeKeyHashCredential: TyphonTypes.HashCredential = {
-    hash: Buffer.from(stakeCredential.key, "hex"),
-    type: TyphonTypes.HashType.ADDRESS,
-    bipPath: stakeCredential.path,
-  };
+  const stakeKeyHashCredential = getStakeKeyHashCredential(account);
 
   if (!cardanoResources.delegation || !cardanoResources.delegation.status) {
     const stakeRegistrationCert: TyphonTypes.StakeKeyRegistrationCertificate = {
@@ -338,18 +395,12 @@ const buildDelegateTransaction = async ({
   };
   typhonTx.addCertificate(delegationCert);
 
-  const sortedUtxos = [...cardanoResources.utxos].sort(sortByAdaDesc);
-
-  const transactionInputs: Array<TyphonTypes.Input> = [];
-  let usedUtxoAdaAmount = new BigNumber(0);
-  // Add 10 ADA as buffer for utxo selection to cover the transaction fees.
-  const requiredInputAmount = transaction.amount.plus(10e6);
-  for (let i = 0; i < sortedUtxos.length && usedUtxoAdaAmount.lte(requiredInputAmount); i++) {
-    const utxo = sortedUtxos[i];
-    const transactionInput = getTyphonInputFromUtxo(utxo);
-    transactionInputs.push(transactionInput);
-    usedUtxoAdaAmount = usedUtxoAdaAmount.plus(transactionInput.amount);
-  }
+  const transactionInputs = selectStakingInputs(
+    cardanoResources.utxos,
+    transaction.amount,
+    changeAddress,
+    protocolParams.utxoCostPerByte,
+  );
 
   const rewardsWithdrawalCertificate = getRewardWithdrawalCertificate(account);
   if (rewardsWithdrawalCertificate) typhonTx.addWithdrawal(rewardsWithdrawalCertificate);
@@ -371,18 +422,17 @@ const buildUndelegateTransaction = async ({
   typhonTx: TyphonTransaction;
   changeAddress: TyphonTypes.CardanoAddress;
 }): Promise<TyphonTransaction> => {
-  const cardanoResources = account.cardanoResources as CardanoResources;
+  const protocolParams = transaction.protocolParams;
+  if (!protocolParams) throw new Error("Missing protocol parameters");
 
-  const stakeCredential = getAccountStakeCredential(account.xpub as string, account.index);
-  const stakeKeyHashCredential: TyphonTypes.HashCredential = {
-    hash: Buffer.from(stakeCredential.key, "hex"),
-    type: TyphonTypes.HashType.ADDRESS,
-    bipPath: stakeCredential.path,
-  };
+  const cardanoResources = account.cardanoResources as CardanoResources;
+  const stakeKeyHashCredential = getStakeKeyHashCredential(account);
 
   if (!cardanoResources.delegation || !cardanoResources.delegation.status) {
     throw new Error("StakeKey is not registered");
   }
+
+  if (isVoteRequiredToUndelegate(account)) throw new CardanoVoteDelegationRequired();
 
   const rewardsWithdrawalCertificate = getRewardWithdrawalCertificate(account);
   if (rewardsWithdrawalCertificate) typhonTx.addWithdrawal(rewardsWithdrawalCertificate);
@@ -396,23 +446,170 @@ const buildUndelegateTransaction = async ({
   };
   typhonTx.addCertificate(stakeKeyDeRegistrationCertificate);
 
-  const sortedUtxos = [...cardanoResources.utxos].sort(sortByAdaDesc);
-
-  const transactionInputs: Array<TyphonTypes.Input> = [];
-  let usedUtxoAdaAmount = new BigNumber(0);
-  // Add 10 ADA as buffer for utxo selection to cover the transaction fees.
-  const requiredInputAmount = transaction.amount.plus(10e6);
-  for (let i = 0; i < sortedUtxos.length && usedUtxoAdaAmount.lte(requiredInputAmount); i++) {
-    const utxo = sortedUtxos[i];
-    const transactionInput = getTyphonInputFromUtxo(utxo);
-    transactionInputs.push(transactionInput);
-    usedUtxoAdaAmount = usedUtxoAdaAmount.plus(transactionInput.amount);
-  }
+  const transactionInputs = selectStakingInputs(
+    cardanoResources.utxos,
+    transaction.amount,
+    changeAddress,
+    protocolParams.utxoCostPerByte,
+  );
 
   return typhonTx.prepareTransaction({
     inputs: transactionInputs,
     changeAddress,
   });
+};
+
+function getTyphonDRep(target: VoteTarget): TyphonTypes.DRep {
+  switch (target.type) {
+    case "abstain":
+      return { type: TyphonTypes.DRepType.ABSTAIN, key: undefined };
+    case "noConfidence":
+      return { type: TyphonTypes.DRepType.NO_CONFIDENCE, key: undefined };
+    case "drep": {
+      const { type, hash } = parseDRepId(target.dRepId);
+      return {
+        type: type === "keyHash" ? TyphonTypes.DRepType.ADDRESS : TyphonTypes.DRepType.SCRIPT,
+        key: Buffer.from(hash, "hex"),
+      };
+    }
+  }
+}
+
+const buildVoteDelegateTransaction = ({
+  account,
+  transaction,
+  typhonTx,
+  changeAddress,
+}: {
+  account: CardanoAccount;
+  transaction: Transaction;
+  typhonTx: TyphonTransaction;
+  changeAddress: TyphonTypes.CardanoAddress;
+}): TyphonTransaction => {
+  const protocolParams = transaction.protocolParams;
+  if (!protocolParams) throw new Error("Missing protocol parameters");
+  const dRep = getTyphonDRep(normalizeVoteTarget(transaction.voteTarget));
+
+  const cardanoResources = account.cardanoResources as CardanoResources;
+  const stakeKeyHashCredential = getStakeKeyHashCredential(account);
+
+  // The chain applies certificates in order: the registration must precede the vote delegation.
+  if (!cardanoResources.delegation?.status) {
+    const stakeRegistrationCert: TyphonTypes.StakeKeyRegistrationCertificate = {
+      type: TyphonTypes.CertificateType.STAKE_KEY_REGISTRATION,
+      cert: {
+        stakeCredential: stakeKeyHashCredential,
+        deposit: new BigNumber(protocolParams.stakeKeyDeposit),
+      },
+    };
+    typhonTx.addCertificate(stakeRegistrationCert);
+  }
+
+  const voteCertificate: TyphonTypes.VoteDelegationCertificate = {
+    type: TyphonTypes.CertificateType.VOTE_DELEGATION,
+    cert: { stakeCredential: stakeKeyHashCredential, dRep },
+  };
+  typhonTx.addCertificate(voteCertificate);
+
+  const transactionInputs = selectStakingInputs(
+    cardanoResources.utxos,
+    new BigNumber(0),
+    changeAddress,
+    protocolParams.utxoCostPerByte,
+  );
+
+  return typhonTx.prepareTransaction({
+    inputs: transactionInputs,
+    changeAddress,
+  });
+};
+
+const sumAda = (outputs: TyphonTypes.Output[]): BigNumber =>
+  outputs.reduce((total, { amount }) => total.plus(amount), new BigNumber(0));
+
+const getAvailableAda = (typhonTx: TyphonTransaction): BigNumber =>
+  typhonTx.getInputAmount().ada.plus(typhonTx.getAdditionalInputAda());
+
+/** The outputs that return the tokens of the inputs, or one without tokens, at their minimum ADA. */
+function getMinimumChange(
+  typhonTx: TyphonTransaction,
+  changeAddress: TyphonTypes.CardanoAddress,
+): TyphonTypes.Output[] {
+  const { tokens: inputTokens } = typhonTx.getInputAmount();
+  const tokenSets = inputTokens.length
+    ? TyphonUtils.getMaximumTokenSets(inputTokens, typhonTx.protocolParams.maxValueSize)
+    : [[]];
+
+  return tokenSets.map(tokens => {
+    const getMinimumAda = (amount: BigNumber) =>
+      typhonTx.calculateMinUtxoAmountBabbage({ address: changeAddress, amount, tokens });
+    // The minimum grows with the encoded size of the amount, so the first result can be too high.
+    const amount = getMinimumAda(getMinimumAda(new BigNumber(CARDANO_MAX_SUPPLY)));
+    return { address: changeAddress, amount, tokens };
+  });
+}
+
+/** The change that spends all the available ADA, or undefined if it cannot fund its outputs. */
+function getFullChange(
+  typhonTx: TyphonTransaction,
+  changeAddress: TyphonTypes.CardanoAddress,
+): { fee: BigNumber; outputs: TyphonTypes.Output[] } | undefined {
+  const minimumChange = getMinimumChange(typhonTx, changeAddress);
+  const otherOutputs = minimumChange.slice(0, -1);
+  const lastOutput = minimumChange.at(-1);
+  if (!lastOutput) return undefined;
+
+  const amountBeforeFee = getAvailableAda(typhonTx).minus(sumAda(otherOutputs));
+  if (amountBeforeFee.lte(0)) return undefined;
+  const fee = typhonTx.calculateFee([...otherOutputs, { ...lastOutput, amount: amountBeforeFee }]);
+
+  const change = { ...lastOutput, amount: amountBeforeFee.minus(fee) };
+  const isFunded =
+    change.amount.gt(0) && change.amount.gte(typhonTx.calculateMinUtxoAmountBabbage(change));
+  return isFunded ? { fee, outputs: [...otherOutputs, change] } : undefined;
+}
+
+/**
+ * Builds its own change: Typhon's `prepareTransaction` adds a change below about 2 ADA to the fee
+ * when it cannot fund an output, even where an exact calculation can.
+ */
+const buildClaimRewardTransaction = ({
+  account,
+  typhonTx,
+  changeAddress,
+}: {
+  account: CardanoAccount;
+  typhonTx: TyphonTransaction;
+  changeAddress: TyphonTypes.CardanoAddress;
+}): TyphonTransaction => {
+  const claimError = getClaimRewardError(account);
+  if (claimError) throw claimError;
+
+  const { utxos } = account.cardanoResources;
+  if (utxos.length === 0) throw new CardanoNotEnoughFunds();
+
+  const { rewards } = account.cardanoResources.delegation as CardanoDelegation;
+  typhonTx.addWithdrawal(getRewardWithdrawal(account, rewards));
+
+  for (const utxo of sortPureAdaFirst(utxos)) {
+    typhonTx.addInput(getTyphonInputFromUtxo(utxo));
+    const change = getFullChange(typhonTx, changeAddress);
+    if (!change) continue;
+
+    typhonTx.setFee(change.fee);
+    change.outputs.forEach(output => typhonTx.addOutput(output));
+    const { maxTxSize } = typhonTx.protocolParams;
+    if (maxTxSize && typhonTx.calculateTxSize() > maxTxSize) {
+      throw new Error("Tx size limit reached");
+    }
+    return typhonTx;
+  }
+
+  const minimumChange = getMinimumChange(typhonTx, changeAddress);
+  if (getAvailableAda(typhonTx).lt(typhonTx.calculateFee(minimumChange))) {
+    throw new CardanoNotEnoughFunds();
+  }
+  throw new CardanoClaimChangeTooLow("", { amount: sumAda(minimumChange).div(1e6).toString() });
 };
 
 /**
@@ -443,15 +640,16 @@ export const buildTransaction = async (
   const ttl = getTTL(account.currency.id);
   typhonTx.setTTL(ttl);
 
-  // Conway governance opt-in for the staking flows only: when an account has unclaimed rewards but
-  // no dRep, a delegate/undelegate registers an ABSTAIN vote-delegation certificate so future
-  // reward withdrawals stay valid. A plain send must NOT carry this — the Conway
+  // Conway governance opt-in for the pool delegation only: when an account has unclaimed rewards but
+  // no dRep, a delegate registers an ABSTAIN vote-delegation certificate so future reward
+  // withdrawals stay valid. An undelegate must withdraw in the same transaction, which only an
+  // earlier vote allows. A plain send must NOT carry this — the Conway
   // ConwayWdrlNotDelegatedToDRep rule constrains only a tx that withdraws, so a send with no
   // withdrawal is valid with zero certificates, and injecting one breaks swaps (the device swap
   // policy denies num_certificates != 0). Gated as an explicit staking-mode allowlist (not
   // `!== "send"`) so a future mode can't silently inherit the injection.
   if (
-    (transaction.mode === "delegate" || transaction.mode === "undelegate") &&
+    transaction.mode === "delegate" &&
     account.cardanoResources.delegation?.rewards.gt(0) &&
     !account.cardanoResources.delegation.dRepHex
   ) {
@@ -530,6 +728,10 @@ export const buildTransaction = async (
     return buildDelegateTransaction({ account, transaction, typhonTx, changeAddress });
   } else if (transaction.mode === "undelegate") {
     return buildUndelegateTransaction({ account, transaction, typhonTx, changeAddress });
+  } else if (transaction.mode === "voteDelegate") {
+    return buildVoteDelegateTransaction({ account, transaction, typhonTx, changeAddress });
+  } else if (transaction.mode === "claimReward") {
+    return buildClaimRewardTransaction({ account, typhonTx, changeAddress });
   } else {
     throw new Error("Invalid transaction mode");
   }

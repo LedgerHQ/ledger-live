@@ -5,16 +5,15 @@
       "pending": "Completing accounts…"
     },
     "flow": {
-      "scanning": "Looking for accounts…",
-      "selecting": "Select accounts",
-      "found": "{{count}} accounts",
-      "continue": "Continue",
-      "rescan": "Scan again",
-      "back": "Back",
-      "stop": "Stop",
-      "used": "Used",
-      "new": "New",
-      "selected": "Selected",
+      "scanning": "Checking the blockchain...",
+      "selecting": "Select the accounts you want to add",
+      "found": "We found {{count}} accounts",
+      "found_one": "We found {{count}} account",
+      "continue": "Confirm",
+      "continueShareViewKey_one": "Share view key",
+      "continueShareViewKey_other": "Share view keys",
+      "stop": "Stop scanning",
+      "newAccount": "New account",
       "nothingToAdd": "No accounts to add",
       "alreadyEmpty": "This account is already in your wallet",
       "regionRestricted": "This asset is not available in your region",
@@ -156,12 +155,6 @@
     "searchWithoutEllipsis": "Search",
     "manage": "Manage",
     "tryAgain": "Try again",
-    "lockScreen": {
-      "title": "Welcome back",
-      "description": "Enter your password to continue",
-      "inputPlaceholder": "Type your password",
-      "lostPassword": "I lost my password"
-    },
     "sync": {
       "syncing": "Synchronizing...",
       "upToDate": "Synchronized",
@@ -198,6 +191,7 @@
       "UNKNOWN": "Unknown",
       "REVEAL": "Revealed",
       "DELEGATE": "Delegated",
+      "DELEGATE_VOTE": "Vote delegated",
       "REDELEGATE": "Redelegated",
       "UNDELEGATE": "Undelegated",
       "APPROVE": "Approved",
@@ -2226,6 +2220,8 @@
       "memo": "Memo",
       "assetId": "Asset ID",
       "rewards": "Earned rewards",
+      "deposit": "Deposit",
+      "voteDelegatedTo": "Vote delegated to",
       "autoClaimedRewards": "Auto Claimed Rewards",
       "bondedAmount": "Bonded Amount",
       "unbondedAmount": "Unbonded Amount",
@@ -3096,7 +3092,8 @@
       "rentArriving": "Your energy rental is still on its way. Network fees will update once it arrives.",
       "confirm": "Confirm",
       "disclaimer": "With {{provider}}, a third-party energy provider, fees are paid in {{feeCurrency}}.",
-      "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee."
+      "insufficientFunds": "You don't have enough {{feeCurrency}} to cover the amount and the {{provider}} energy rental fee.",
+      "quoteUnavailable": "We can't get a price for this fee option right now. Choose another one to continue."
     },
     "sponsoredRentSignature": {
       "title": "Approve network fees sponsoring",
@@ -3200,6 +3197,15 @@
       "connecting": "Connecting to your device",
       "failed": "Connection failed"
     },
+    "recover": {
+      "restore": {
+        "title": "Continuing with Ledger Recover",
+        "description": "You’ll sign in with your Ledger Recover credentials to complete your restore.",
+        "identity": "Ledger Recover will verify your identity to unlock your restore",
+        "phrase": "Once verified, your Secret Recovery Phrase will be securely restored to your device",
+        "cta": "Continue to Ledger Recover"
+      }
+    },
     "karaoke": {
       "clickToContinue": "Click to continue",
       "intro": {
@@ -3208,6 +3214,13 @@
         "nothingMoves": "First, a quick Genuine Check.",
         "setUp": "It cryptographically verifies your Ledger OS™ authenticity.",
         "cta": "Start Genuine Check"
+      },
+      "success": {
+        "ready": "You’re all set.",
+        "walletReady": "Your wallet is ready.",
+        "allSet": "You’re in control.",
+        "timeToExplore": "Time to explore your portfolio.",
+        "cta": "Explore now"
       },
       "recover": {
         "tooManyBackups": "There’s no such thing as too many backups.",
@@ -3413,6 +3426,11 @@
         "title": "Restore access",
         "recoveryPhraseDescription": "Secret Recovery Phrase"
       }
+    },
+    "selectDevice": {
+      "title": "Select your Ledger device",
+      "touchscreen": "Touchscreen signers",
+      "nano": "Ledger Nano classics"
     }
   },
   "deviceRename": {
@@ -3679,6 +3697,50 @@
     }
   },
   "cardano": {
+    "voteTarget": {
+      "abstain": "Always Abstain",
+      "noConfidence": "Always No Confidence"
+    },
+    "voteDelegation": {
+      "title": "Vote delegation",
+      "dRep": "DRep",
+      "empty": "Delegate your vote to a DRep to take part in Cardano governance. Your ADA stays in your account.",
+      "howItWorks": "How vote delegation works",
+      "abstainDescription": "Abstains on every governance action",
+      "noConfidenceDescription": "Votes No, except Yes on no-confidence",
+      "start": "Start vote delegation",
+      "change": "Change vote delegation",
+      "flow": {
+        "select": {
+          "title": "Delegate your vote",
+          "dRep": "Delegate to a DRep",
+          "dRepDescription": "Choose who votes on your behalf",
+          "current": "Current"
+        },
+        "dRep": {
+          "title": "Choose a DRep",
+          "search": "Search by name or DRep ID",
+          "unnamed": "Unnamed DRep",
+          "lastActive": "Last active {{date}}",
+          "lastActivityUnavailable": "Last activity unavailable",
+          "noResult": "No DRep found",
+          "noResultHint": "Check the name, or enter the complete DRep ID.",
+          "loadError": "The DRep list could not be loaded"
+        },
+        "review": {
+          "title": "Review vote delegation",
+          "target": "Vote delegation",
+          "networkFee": "Network fee",
+          "depositRefundable": "One-time deposit to register your stake key. It is refunded when the key is deregistered."
+        },
+        "success": {
+          "title": "Vote delegation sent",
+          "description": "Your account will show the new vote delegation when the network confirms the transaction.",
+          "viewDetails": "View details"
+        },
+        "broadcastError": "Your transaction may have been sent. Trying again sends the same transaction, so your vote is not delegated twice. If it keeps failing, check your history before you start over."
+      }
+    },
     "account": {
       "stakingRewardsBanner": {
         "cardTitle": "Total balance doesn't include staking rewards"
@@ -3749,17 +3811,16 @@
           }
         }
       },
-      "selfTransactionFlow": {
-        "title": "Prepare Undelegation",
-        "steps": {
-          "starter": {
-            "description": [
-              "To close your staking account and reclaim your ADA deposit:",
-              "Cardano’s governance now requires you to define your voting status before you can undelegate.",
-              "This step involves a send transaction to your own Ledger address that simply serves to register your choice to abstain from voting. It will cost only the standard network fee and your ADA stays in your wallet.",
-              "Once this preference is recorded, you will be able to undelegate as usual."
-            ]
-          }
+      "prepare": {
+        "title": "Prepare undelegation",
+        "reason": "Undelegating withdraws your staking rewards. Cardano allows this only when your vote delegation is in effect, so first set it to Abstain.",
+        "transaction": "This is a separate transaction. It costs only the network fee and replaces any vote delegation you have. Once it is confirmed, you can undelegate.",
+        "pending": "A transaction is waiting for confirmation. Once it is confirmed and your account is synced, come back to undelegate.",
+        "voteNotSynced": "Your history already contains an Abstain vote, but your account does not show it yet. Sync your account and wait before you continue. Another transaction costs another network fee.",
+        "rejected": "The network may have rejected the transaction because your vote delegation is not in effect. You can prepare the undelegation, then try again.",
+        "success": {
+          "title": "Undelegation prepared",
+          "text": "Once the blockchain confirms the transaction and your account is synced, come back to undelegate."
         }
       }
     }
@@ -4311,46 +4372,6 @@
             "success": {
               "title": "{{token}} asset successfully added",
               "text": "You can now receive and send <0>{{token}}</0> assets on your Algorand account.",
-              "cta": "View details"
-            },
-            "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
-          }
-        }
-      }
-    },
-    "claimRewards": {
-      "header": "Rewards",
-      "tooltip": "Algorand rewards are distributed regularly and are claimed automatically when you do a transaction.",
-      "cta": "Claim rewards",
-      "rewardsDisabledTooltip": "You don’t have any rewards. Algorand rewards are claimed automatically when you do a transaction. Receive ALGO to start earning rewards.",
-      "flow": {
-        "title": "Claim rewards",
-        "steps": {
-          "starter": {
-            "description": "Receive Algorand rewards simply for holding Algorand control of your assets.",
-            "bullet": {
-              "delegate": "A minimum balance of 1 ALGO is required to receive rewards.",
-              "access": "Increase the account’s balance to increase rewards.",
-              "ledger": "Perform a transaction to or from the account to claim rewards."
-            },
-            "learnMore": "How Algorand rewards work?",
-            "button": {
-              "cta": "Receive Algo"
-            }
-          },
-          "info": {
-            "title": "Rewards",
-            "description": "Congratulations! You earned {{amount}}. Click on Continue to claim your rewards",
-            "info": "You will be prompted to generate an empty transaction to your account. This will add your current rewards to your balance at the minimal cost of the transaction fees."
-          },
-          "connectDevice": {
-            "title": "Device"
-          },
-          "confirmation": {
-            "title": "Confirmation",
-            "success": {
-              "title": "Rewards successfully claimed!",
-              "text": "Your rewards were added to your available balance",
               "cta": "View details"
             },
             "broadcastError": "Your transaction may have failed. Please wait a moment then check the transaction history before trying again."
@@ -6002,6 +6023,11 @@
         "inputLabel": "Enter password",
         "reveal": "Show password",
         "hide": "Hide password",
+        "unlock": {
+          "wrongPassword": "The password entered is incorrect",
+          "forgotPassword": "Forgot your password?",
+          "submit": "Confirm"
+        },
         "current": {
           "title": "Change password",
           "description": "Enter your current password.",
@@ -6338,6 +6364,12 @@
         "title": "Mock server transport",
         "description": "Enable the Device Management Kit mock server transport to connect to a device mock server instead of a physical device. Uses the shared mock server unless MOCK_SERVER_TRANSPORT_URL points elsewhere. Requires an app restart to take effect."
       },
+      "addAccount": {
+        "currency": "Currency",
+        "leave": "Leave",
+        "added_one": "Added {{count}} account",
+        "added_other": "Added {{count}} accounts"
+      },
       "deviceOnboardingQa": {
         "title": "Device onboarding (QA)",
         "connect": "Connect",
@@ -6586,6 +6618,7 @@
         "contentCards": "Braze content cards",
         "genericAwarenessModal": "Generic awareness modal",
         "analyticsConsentQa": "Analytics consent QA",
+        "addAccount": "Add account",
         "notificationsPromptQa": "Notifications prompt QA",
         "playground": "Playground",
         "moreFeatures": "More features",
@@ -8779,6 +8812,9 @@
     "ZcashV7FundsNotSpendable": {
       "title": "Part of this balance was received in a newer transaction format this device cannot spend yet"
     },
+    "ZcashEngineUnavailable": {
+      "title": "Private Zcash is not available in this version of the app"
+    },
     "ZcashShieldedKeyMissing": {
       "title": "Activate your private balance first",
       "description": "This transfer needs the viewing key from your device. Activate your private balance to enable it."
@@ -9278,6 +9314,9 @@
     "CardanoNotEnoughFunds": {
       "title": "Please ensure you have enough funds to pay for fees"
     },
+    "CardanoVoteDelegationUnchanged": {
+      "title": "This is already your current vote delegation"
+    },
     "CardanoStakeKeyDepositError": {
       "title": "Ensure that you have {{depositAmount}} ADA available for the deposit"
     },
@@ -9296,6 +9335,10 @@
     "CardanoMemoExceededSizeError": {
       "title": "Invalid memo size, maximum allowed is 64 characters",
       "description": "Cardano memo have a maximum limited size. Please reduce the size of the memo"
+    },
+    "CardanoVoteDelegationRequired": {
+      "title": "Vote delegation required",
+      "description": "Set your vote delegation to Abstain before you undelegate. Cardano allows the withdrawal of rewards only when a vote delegation is in effect."
     },
     "CardanoSyncRequired": {
       "title": "Account sync required",
@@ -11715,9 +11758,23 @@
       "tryAgain": "Try again"
     }
   },
+  "avatar": {
+    "picker": {
+      "title": "Choose your icon",
+      "caption": "Icons designed by Susan Kare for Ledger",
+      "apply": "Apply",
+      "previewAlt": "Avatar preview",
+      "iconsLabel": "Avatar icons",
+      "colorsLabel": "Avatar colours",
+      "loading": "Loading the icons…",
+      "error": "The icons could not be loaded",
+      "retry": "Try again"
+    }
+  },
   "myWallet": {
     "title": "My Wallet",
     "avatar": {
+      "edit": "Edit your avatar",
       "label": "Avatar",
       "labelWithNotifications_one": "Avatar, {{count}} unseen notification",
       "labelWithNotifications_other": "Avatar, {{count}} unseen notifications"
@@ -12165,6 +12222,18 @@
       "title": "Connection timed out",
       "description": "Restart the update.",
       "restart": "Restart OS update"
+    },
+    "rebootTimedOut": {
+      "title": "Connection timed out",
+      "turnOff": {
+        "powerButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the power button until it turns off.",
+        "leftButton": "1. If your Ledger is plugged in via USB, unplug the cable. If it's still on, press and hold the left button until it turns off.",
+        "unplugOnly": "1. If your Ledger is plugged in via USB, unplug the cable."
+      },
+      "reconnect": {
+        "leftButton": "2. Press and hold the left button while you connect your Ledger to a USB cable until the <bold>Bootloader</bold> screen appears.",
+        "powerButton": "2. Press and hold the power button while you connect your Ledger to a USB cable until the <bold>Update Mode</bold> screen appears."
+      }
     },
     "unexpectedError": {
       "title": "Something went wrong",
@@ -12765,7 +12834,9 @@
     "title": "Fund Perpetuals",
     "withdrawTitle": "Withdraw",
     "currencies": "{{sendTicker}} → {{receiveTicker}}",
-    "returnToPerps": "Return to Perps"
+    "returnToPerps": "Return to Perps",
+    "withdrawRefunded": "Your withdrawal couldn't be completed. The funds are back in your Perps balance.",
+    "withdrawExpired": "Your withdrawal expired before it was processed. The funds are still in your Perps balance."
   },
   "stakePosition": {
     "entry": {
@@ -12793,7 +12864,8 @@
       "earnMore": "Earn more",
       "deactivate": "Deactivate",
       "withdraw": "Withdraw",
-      "deactivationOngoing": "Deactivation ongoing"
+      "deactivationOngoing": "Deactivation ongoing",
+      "reactivate": "Reactivate"
     },
     "notice": {
       "missingAuthority": "You can't change this position from this account. Another wallet may control it, or a lockup may apply.",

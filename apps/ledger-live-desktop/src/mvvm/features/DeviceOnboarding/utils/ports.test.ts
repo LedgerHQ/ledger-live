@@ -1,6 +1,7 @@
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { DeviceManagementKitTransport } from "@ledgerhq/live-dmk-desktop";
 import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
+import { createDeviceOnboardingConnector } from "./deviceConnector";
 import {
   createDeviceOnboardingPorts,
   markHostCreatedSession,
@@ -50,6 +51,35 @@ beforeEach(() => {
 });
 
 describe("createDeviceOnboardingPorts", () => {
+  it.each([
+    { isNewSession: true, disconnects: true },
+    { isNewSession: false, disconnects: false },
+  ])(
+    "should disconnect an adopted session on close only when it is new: $isNewSession",
+    async ({ isNewSession, disconnects }) => {
+      const sessionId = `adopted-${isNewSession}`;
+      const connector = createDeviceOnboardingConnector({ isMockServerEnabled: false });
+      const adopted = connector.adopt(
+        {
+          dmk: dmk as never,
+          sessionId,
+          connectedDevice: { id: "nano-x-id", modelId: "nanoX", name: "Nano X 1A2B" } as never,
+          compatDeviceId: "nano-x-id",
+          compatDeviceName: "Nano X 1A2B",
+          compatDeviceWired: true,
+        },
+        { isNewSession },
+      );
+      const ports = createDeviceOnboardingPorts(adopted);
+
+      await ports.openSession();
+      await ports.closeSession();
+
+      if (disconnects) expect(dmkDisconnect).toHaveBeenCalledWith({ sessionId });
+      else expect(dmkDisconnect).not.toHaveBeenCalled();
+    },
+  );
+
   it("should publish a new transport for the connection when no session is active", async () => {
     const ports = createDeviceOnboardingPorts(connection);
 

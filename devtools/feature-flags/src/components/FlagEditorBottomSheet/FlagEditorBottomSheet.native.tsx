@@ -7,6 +7,8 @@ import {
 } from "../../context";
 import { FlagEditorBottomSheetContent } from "./FlagEditorBottomSheetContent";
 
+const SNAP_POINTS = ["80%", "95%"];
+
 export function FlagEditorBottomSheet() {
   const { setOverride, clearOverride } = useFeatureFlagsToolActions();
   const { getFlagDisplayState } = useFeatureFlagsToolState();
@@ -15,7 +17,7 @@ export function FlagEditorBottomSheet() {
   const display = selectedFlagId ? getFlagDisplayState(selectedFlagId) : null;
 
   return (
-    <BottomSheet ref={bottomSheetRef} snapPoints={["80%"]} onDismiss={closeFlag}>
+    <BottomSheet ref={bottomSheetRef} snapPoints={SNAP_POINTS} onDismiss={closeFlag}>
       {display && (
         <FlagEditorBottomSheetContent
           display={display}

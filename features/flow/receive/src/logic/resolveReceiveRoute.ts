@@ -1,4 +1,4 @@
-import type { AccountsState } from "@domain/entity-account";
+import type { AccountsState, LooseAccountId } from "@domain/entity-account";
 import { CryptoOrTokenCurrencyIdSchema, type CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { Feature, Features, PartialFeatures } from "@shared/feature-flags";
 import type { GetReceiveFamilyConfig, ReceiveTarget } from "../types";
@@ -11,7 +11,7 @@ export type ResolveReceiveRouteInput<A> = Readonly<{
   flag: NewReceiveFlowFlag | null | undefined;
   accounts: AccountsState;
   /** The legacy id of the main account, its token account's parent for a token. */
-  legacyAccountId: string;
+  legacyAccountId: LooseAccountId;
   asset: Pick<CryptoOrTokenCurrency, "id" | "type">;
   /** The id of the main account's currency. */
   currencyId: string;

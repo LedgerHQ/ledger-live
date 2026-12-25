@@ -2,7 +2,7 @@ import React from "react";
 import { render as renderWithoutI18n, screen } from "@testing-library/react-native";
 import { I18nTestProvider } from "@shared/i18n/testing";
 import { DEFAULT_ME_CONTACT_NAME } from "@domain/entity-contact";
-import { mockContact } from "@domain/entity-contact/schema.mock";
+import { mockContact, mockMeContact } from "@domain/entity-contact/schema.mock";
 import { ContactsView } from "../ContactsView";
 import { CONTACTS_RESOURCES } from "./i18n";
 import type { ContactsViewNativeProps } from "../ContactsView";
@@ -112,5 +112,17 @@ describe("ContactsView (Native)", () => {
     screen.getByTestId("pay-contacts-see-all").props.onPress();
 
     expect(onSeeAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("should render the Me avatar from the given url", () => {
+    render(
+      <ContactsView
+        {...makeProps({ contacts: [mockMeContact()], meAvatarUrl: "https://cdn.test/chosen.png" })}
+      />,
+    );
+
+    expect(screen.getByTestId("contacts-avatar-contact-me").props.src).toBe(
+      "https://cdn.test/chosen.png",
+    );
   });
 });

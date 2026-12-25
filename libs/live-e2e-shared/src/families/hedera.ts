@@ -11,7 +11,7 @@ export const sendHedera = withDeviceController(({ getButtonsController }) => asy
     await pressUntilTextFound(DeviceLabels.HOLD_TO_SIGN);
     await longPressAndRelease(DeviceLabels.HOLD_TO_SIGN, 3);
   } else {
-    await pressUntilTextFound(DeviceLabels.CONFIRM);
+    await pressUntilTextFound(DeviceLabels.SIGN_TRANSACTION);
     await buttons.both();
   }
 });

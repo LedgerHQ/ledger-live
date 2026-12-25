@@ -34,37 +34,37 @@ export function createDeviceOnboardingPorts({
       ? (activeHidDeviceSessionSubject.value?.transport ?? null)
       : (activeDeviceSessionSubject.value?.transport ?? null);
 
-  const liveTransport = (): MobileDmkTransport | null => publishedTransport() ?? heldTransport;
-
   return {
-    async openSession() {
-      const reusableTransport = publishedTransport();
-      if (reusableTransport?.sessionId === sessionId) {
-        heldTransport = reusableTransport;
-      } else {
-        heldTransport = wired
-          ? new DeviceManagementKitHIDTransport(dmk, sessionId)
-          : new DeviceManagementKitBLETransport(dmk, sessionId);
-      }
+    openSession() {
+      return new Promise(resolve => {
+        const reusableTransport = publishedTransport();
+        if (reusableTransport?.sessionId === sessionId) {
+          heldTransport = reusableTransport;
+        } else {
+          heldTransport = wired
+            ? new DeviceManagementKitHIDTransport(dmk, sessionId)
+            : new DeviceManagementKitBLETransport(dmk, sessionId);
+        }
 
-      owners.set(heldTransport, owner);
+        owners.set(heldTransport, owner);
 
-      if (wired) {
-        activeHidDeviceSessionSubject.next({
-          transport: heldTransport as DeviceManagementKitHIDTransport,
-        });
-      } else {
-        activeDeviceSessionSubject.next({
-          sessionId,
-          transport: heldTransport as DeviceManagementKitBLETransport,
-        });
-      }
+        if (wired) {
+          activeHidDeviceSessionSubject.next({
+            transport: heldTransport as DeviceManagementKitHIDTransport,
+          });
+        } else {
+          activeDeviceSessionSubject.next({
+            sessionId,
+            transport: heldTransport as DeviceManagementKitBLETransport,
+          });
+        }
 
-      const modelId = dmk.getConnectedDevice({ sessionId }).modelId;
-      return { dmk, sessionId, deviceModelId: modelId };
+        const deviceModelId = dmk.getConnectedDevice({ sessionId }).modelId;
+        resolve({ dmk, sessionId, deviceModelId });
+      });
     },
     currentSessionId() {
-      return liveTransport()?.sessionId ?? sessionId;
+      return sessionId;
     },
     async closeSession() {
       const closing = heldTransport;

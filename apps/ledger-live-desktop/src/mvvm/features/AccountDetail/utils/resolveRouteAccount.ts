@@ -1,16 +1,16 @@
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import { findSubAccountById, getMainAccount } from "@ledgerhq/live-common/account/index";
 import { findAccountById, findSubAccountByIdWithFallback } from "~/renderer/utils";
 import type { RouteAccount } from "../types";
 
-function findParentAccount(accounts: Account[], parentAccountId: string | undefined) {
+function findParentAccount(accounts: Account[], parentAccountId: AnyAccountId | undefined) {
   if (!parentAccountId) return undefined;
   return findAccountById(accounts, parentAccountId) ?? undefined;
 }
 
 function findRouteAccount(
   accounts: Account[],
-  accountId: string | undefined,
+  accountId: AnyAccountId | undefined,
   parentAccount: Account | undefined,
 ): AccountLike | undefined {
   if (!accountId) return undefined;
@@ -24,8 +24,8 @@ function findRouteAccount(
 
 export function resolveRouteAccount(
   accounts: Account[],
-  accountId: string | undefined,
-  parentAccountId: string | undefined,
+  accountId: AnyAccountId | undefined,
+  parentAccountId: AnyAccountId | undefined,
 ): RouteAccount {
   const parentAccount = findParentAccount(accounts, parentAccountId);
   const account = findRouteAccount(accounts, accountId, parentAccount);

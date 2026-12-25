@@ -92,7 +92,9 @@ describe("createFullSyncSource", () => {
       spendableBalance: new BigNumber(400),
       subAccounts: [createFixtureTokenAccount("01")],
     };
-    await expect(source(account, synced).read?.balance?.(target, undefined)).resolves.toEqual([
+    await expect(
+      source(account, account, synced).read?.balance?.(target, undefined),
+    ).resolves.toEqual([
       { assetId: "ethereum", balance: "1000", spendableBalance: "400" },
       {
         assetId: "ethereum/erc20/usd_tether__erc20_",
@@ -178,10 +180,18 @@ describe("createFullSyncSource", () => {
     );
   });
 
-  it("fails the balance read when no legacy account backs the account", async () => {
-    await expect(source(undefined).read?.balance?.(target, undefined)).rejects.toThrow(
-      FullSyncAccountNotFoundError,
+  it("reads the balance of an account the store does not hold from a sync kept out of the store", async () => {
+    syncDetached.mockResolvedValueOnce({ ...account, balance: new BigNumber(7) });
+    const signal = new AbortController().signal;
+    await expect(
+      source(undefined).read?.balance?.({ ...target, signal }, undefined),
+    ).resolves.toEqual([expect.objectContaining({ assetId: "ethereum", balance: "7" })]);
+    expect(syncDetached).toHaveBeenCalledWith(
+      descriptor,
+      { prepareCurrency, blacklistedTokenIds: ["blacklisted"] },
+      signal,
     );
+    expect(syncLegacyAccount).not.toHaveBeenCalled();
   });
 
   it("reads the existence of an account the store does not hold from a sync kept out of the store", async () => {

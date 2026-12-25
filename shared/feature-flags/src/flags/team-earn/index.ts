@@ -1,6 +1,7 @@
 export * from "./borrowMarkets";
 export * from "./borrowTxLifecycleMonitoring";
 export * from "./earnApiGravitee";
+export * from "./earnKilnTxCrafting";
 export * from "./earnTxLifecycleMonitoring";
 export * from "./earnWithdrawV2";
 export * from "./ethStakingModalWithFilters";

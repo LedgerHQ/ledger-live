@@ -142,7 +142,7 @@ export const useTronDelegationsViewModel = (account: TronAccount): AccountDelega
   const locale = useSelector(localeSelector);
   const discreet = useDiscreetMode();
   const unit = useAccountUnit(account);
-  const superRepresentatives = useTronSuperRepresentatives();
+  const superRepresentatives = useTronSuperRepresentatives(account.currency.id);
   const stakingUrl = useLocalizedUrl(urls.stakingTron);
   const explorerView = getDefaultExplorerView(account.currency);
 

@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { decodeAccountId } from "@ledgerhq/ledger-wallet-framework/account/index";
 import {
   Builder,
@@ -43,7 +44,10 @@ function getKnownJettonId(tokenAddress: string, knownJettons: KnownJetton[]) {
  * Finds a sub-account by its ID in a TON account.
  * Returns undefined if no matching sub-account is found.
  */
-export function findSubAccountById(account: TonAccount, id: string): TonSubAccount | undefined {
+export function findSubAccountById(
+  account: TonAccount,
+  id: AnyAccountId,
+): TonSubAccount | undefined {
   return account.subAccounts?.find(a => a.id === id) as TonSubAccount | undefined;
 }
 

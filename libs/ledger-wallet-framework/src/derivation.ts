@@ -34,16 +34,10 @@ export type GetAddressResult = {
 export type GetAddressOptions = {
   currency: CryptoCurrency;
   path: string;
-  derivationMode: DerivationMode;
+  derivationMode?: DerivationMode;
   verify?: boolean;
-  askChainCode?: boolean;
-  forceFormat?: string;
   devicePath?: string;
-  segwit?: boolean;
 };
-
-/** The `forceFormat` asking the device for the account's shielded address instead of its transparent one. */
-export const SHIELDED_ADDRESS_FORMAT = "shielded";
 
 const modes: Readonly<Record<DerivationMode, ModeSpec>> = Object.freeze({
   // this is "default" by convention
@@ -170,9 +164,6 @@ const modes: Readonly<Record<DerivationMode, ModeSpec>> = Object.freeze({
     overridesDerivation: "44'/397'/0'/0'/<account>'",
     mandatoryEmptyAccountSkip: 1,
   },
-  icon: {
-    overridesDerivation: "44'/4801368'/0'/0'/<account>'",
-  },
   vechain: {
     overridesDerivation: "44'/818'/0'/0/<account>",
   },
@@ -253,8 +244,6 @@ const legacyDerivations: Partial<Record<string, DerivationMode[]>> = {
   cardano: ["cardano"],
   cardano_testnet: ["cardano"],
   near: ["nearbip44h"],
-  icon: ["icon"],
-  icon_berlin_testnet: ["icon"],
   vechain: ["vechain"],
   stacks: ["stacks_wallet"],
   ton: ["ton"],
@@ -426,8 +415,6 @@ const disableBIP44: Record<string, boolean> = {
   cardano: true,
   cardano_testnet: true,
   near: true,
-  icon: true,
-  icon_berlin_testnet: true,
   vechain: true,
   internet_computer: true,
   mina: true,

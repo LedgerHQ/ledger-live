@@ -22,11 +22,15 @@ function funnel(firmwareUpdateAvailability: FirmwareUpdateAvailability = "no"): 
   };
 }
 
-type Props = { funnel: UnseededFunnel | null; firmwareKind: FirmwareCheck["kind"] | null };
+type Props = {
+  funnel: UnseededFunnel | null;
+  firmwareKind: FirmwareCheck["kind"] | null;
+  syncOffered?: boolean;
+};
 
 function render(initialProps: Props, rootId: string | null = null) {
   let props = initialProps;
-  const rendered = renderHook(() => useUnseededDoneTracking(props), {
+  const rendered = renderHook(() => useUnseededDoneTracking({ syncOffered: true, ...props }), {
     initialState: {
       trustchain: {
         trustchain: rootId
@@ -70,6 +74,19 @@ describe("useUnseededDoneTracking", () => {
         }),
       ],
     ]);
+  });
+
+  it("reports no Ledger Sync eligibility when the run ends before the offer", () => {
+    const { result } = render(
+      { funnel: funnel(), firmwareKind: "upToDate", syncOffered: false },
+      "root",
+    );
+
+    result.current();
+
+    expect(doneEvents()[0][1]).toEqual(
+      expect.objectContaining({ ledger_sync_eligibility: "no", ledger_sync_done: "no" }),
+    );
   });
 
   it("reports Ledger Sync done when the run created a trustchain", () => {

@@ -61,6 +61,7 @@ const renderActionsList = (options?: Parameters<typeof render>[1]) =>
         direction: "forward",
         navigateTo: mockNavigateTo,
         goBack: mockGoBack,
+        openAvatarPicker: jest.fn(),
       }}
     >
       <ActionsList onRecoverClick={mockOnRecoverClick} />

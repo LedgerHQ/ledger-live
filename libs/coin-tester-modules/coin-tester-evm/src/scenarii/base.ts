@@ -135,7 +135,6 @@ export const scenarioBase: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: "44'/60'/0'/0/0",
       currency: base,
-      derivationMode: "",
     });
     const scenarioAccount = makeAccount(address, base);
 

@@ -92,6 +92,7 @@ type StateOption = { overrideInitialState: (state: State) => State };
 const mockCurrency = (result: { data: unknown; isFetching?: boolean }) =>
   mockUseGetCurrencyDataQuery.mockReturnValue({
     isFetching: false,
+    currentData: result.data,
     ...result,
   } as unknown as ReturnType<typeof useGetCurrencyDataQuery>);
 

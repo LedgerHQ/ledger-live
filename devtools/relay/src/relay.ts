@@ -103,7 +103,7 @@ export function createRelayHub(options: RelayHubOptions = {}) {
     } else if (me.role === "host" && attached.status === "filed") {
       const { uid } = attached.descriptor!;
       const name = [me.id, me.platform, me.version].filter(Boolean).join(" ");
-      toolManager.addHost(uid, { id: uid, name });
+      toolManager.addHost(uid, { id: uid, appId: me.id, name });
       toolManager.sendDevicesToAll();
     }
 

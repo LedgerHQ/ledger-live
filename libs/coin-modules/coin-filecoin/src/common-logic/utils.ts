@@ -5,7 +5,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { Unit } from "@ledgerhq/ledger-wallet-framework/types";
-import { Account, Operation } from "@ledgerhq/types-live";
+import { Account, Operation, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import flatMap from "lodash/flatMap";
 import { fetchBalances, fetchBlockHeight, fetchTxsWithPages } from "../network/api";
@@ -13,7 +13,7 @@ import { buildTokenAccounts } from "../erc20/tokenAccounts";
 import { BroadcastTransactionRequest, TransactionResponse, TxStatus, Transaction } from "../types";
 
 export const mapTxToOps =
-  (accountId: string, { address }: AccountShapeInfo) =>
+  (accountId: AccountId, { address }: AccountShapeInfo) =>
   (tx: TransactionResponse): Operation[] => {
     const { to, from, hash, timestamp, amount, fee_data, status } = tx;
 

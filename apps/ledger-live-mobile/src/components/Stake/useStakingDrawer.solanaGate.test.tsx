@@ -46,20 +46,20 @@ beforeAll(async () => {
 const navigation = { navigate: jest.fn() } as unknown as NavigationProp<ParamListBase>;
 const parentRoute = { key: "parent", name: "Parent" } as unknown as RouteProp<ParamListBase>;
 
-function hostFlags(solStaking?: { enabled: boolean }) {
+const SOLANA_ON_EARN = {
+  platform: "earn",
+  name: "Earn",
+  queryParams: { intent: "deposit", cryptoAssetId: "solana" },
+};
+
+function hostFlags(
+  solStaking?: { enabled: boolean },
+  redirects: Record<string, unknown> = { solana: SOLANA_ON_EARN },
+) {
   return withFlagOverrides({
     stakePrograms: {
       enabled: true,
-      params: {
-        list: ["solana"],
-        redirects: {
-          solana: {
-            platform: "earn",
-            name: "Earn",
-            queryParams: { intent: "deposit", cryptoAssetId: "solana" },
-          },
-        },
-      },
+      params: { list: ["solana"], redirects },
     } as unknown as Parameters<typeof withFlagOverrides>[0]["stakePrograms"],
     ...(solStaking && { ptxEarnSolStaking: solStaking }),
   });
@@ -79,8 +79,12 @@ describe("useStakingDrawer for a Solana account that the stake programs redirect
   });
 
   describe("while ptxEarnSolStaking is enabled", () => {
-    it("opens the Earn deposit of the account", async () => {
-      await openStakingOf(fundedAccount, hostFlags({ enabled: true }));
+    it.each<[string, Record<string, unknown>]>([
+      ["an Earn redirect", { solana: SOLANA_ON_EARN }],
+      ["no redirect", {}],
+      ["a partner redirect", { solana: { platform: "stakekit", name: "StakeKit" } }],
+    ])("opens the Earn deposit of the account with %s", async (_config, redirects) => {
+      await openStakingOf(fundedAccount, hostFlags({ enabled: true }, redirects));
 
       expect(navigation.navigate).toHaveBeenCalledTimes(1);
       expect(navigation.navigate).toHaveBeenCalledWith(NavigatorName.Base, {

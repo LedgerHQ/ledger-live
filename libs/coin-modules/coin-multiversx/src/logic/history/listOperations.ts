@@ -5,14 +5,11 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import BigNumber from "bignumber.js";
 import type { MultiversXNetworkApi } from "../../network/api";
-import type {
-  MultiversXApiTransaction,
-  MultiversXTransactionAction,
-  MultiversXTransactionOperation,
-} from "../../types";
+import type { MultiversXApiTransaction, MultiversXTransactionAction } from "../../types";
 import { MultiversXTransferOptions } from "../../types";
 import { ESDT_SYSTEM_SC_BECH32, MULTIVERSX_STAKING_POOL } from "../../constants";
 import { BinaryUtils } from "../../utils/binary.utils";
+import { getFeesPayer } from "../utils";
 
 // Cap the number of concurrent per-token history fetches: an account holding
 // many ESDT tokens would otherwise fan out into a large burst of parallel
@@ -51,6 +48,13 @@ function decodeMode(action?: MultiversXTransactionAction): string {
   return action.name;
 }
 
+function isTokenOnlyReceive(tx: MultiversXApiTransaction, addr: string): boolean {
+  const isReceiver = !isSender(tx, addr);
+  const isTokenTransfer = tx.action?.category === "esdtNft";
+  const hasNoEgld = new BigNumber(tx.value ?? 0).isZero();
+  return isReceiver && isTokenTransfer && hasNoEgld;
+}
+
 function getEGLDOperationType(tx: MultiversXApiTransaction, addr: string): string {
   if (tx.action?.category === "stake") {
     switch (tx.action.name) {
@@ -70,14 +74,18 @@ function getEGLDOperationType(tx: MultiversXApiTransaction, addr: string): strin
   return tx.transfer === MultiversXTransferOptions.esdt ? "FEES" : "OUT";
 }
 
+function getPaidFee(tx: MultiversXApiTransaction, address: string): BigNumber {
+  return getFeesPayer(tx) === address ? new BigNumber(tx.fee ?? 0) : new BigNumber(0);
+}
+
 function getStakingAmount(tx: MultiversXApiTransaction, address: string): BigNumber {
-  const operation: MultiversXTransactionOperation | undefined = (tx.operations ?? []).find(
-    ({ sender, receiver, action, type }) =>
-      action === "transfer" &&
-      type === "egld" &&
-      sender === tx.receiver &&
-      (receiver === address || receiver === MULTIVERSX_STAKING_POOL),
+  const transfers = (tx.operations ?? []).filter(
+    ({ sender, action, type }) =>
+      action === "transfer" && type === "egld" && sender === tx.receiver,
   );
+  const operation =
+    transfers.find(({ receiver }) => receiver === address) ??
+    transfers.find(({ receiver }) => receiver === MULTIVERSX_STAKING_POOL);
 
   const mode = decodeMode(tx.action);
   switch (mode) {
@@ -115,11 +123,12 @@ function getEGLDOperationValue(tx: MultiversXApiTransaction, address: string): B
   if (mode !== "send") {
     // delegate / unDelegate / reDelegateRewards map to DELEGATE/UNDELEGATE ops whose
     // fee the adapter re-adds, so value excludes it (the staked principal is surfaced
-    // via details.amount). withdraw is not fee-re-added and keeps the fee-only value.
+    // via details.amount). withdraw is not fee-re-added and keeps the fee the account paid.
     if (mode === "delegate" || mode === "unDelegate" || mode === "reDelegateRewards") {
       return new BigNumber(0);
     }
-    return new BigNumber(tx.fee ?? 0);
+
+    return getPaidFee(tx, address);
   }
 
   // Native transfer: IN keeps the received amount; OUT (incl. self-send) excludes the
@@ -156,12 +165,26 @@ function egldOpToFramework(
   const fee = new BigNumber(tx.fee ?? 0);
   const hasFailed = !tx.status || tx.status === "fail" || tx.status === "invalid";
   const delegationAmount = getStakingAmount(tx, address);
+  const feesPayer = getFeesPayer(tx);
+  const mode = decodeMode(tx.action);
+  const amount = delegationAmount.toFixed();
+  const familyExtra = {
+    amount,
+    ...(tx.receiver ? { contract: tx.receiver } : {}),
+  };
+
+  const details = {
+    ...(mode === "send" ? {} : { amount, familyExtra }),
+    ...(isSender(tx, address) && typeof tx.nonce === "number"
+      ? { sequence: BigInt(tx.nonce) }
+      : {}),
+  };
 
   let value: BigNumber;
   if (hasFailed) {
     value = isSender(tx, address) ? fee : new BigNumber(0);
-  } else if (decodeMode(tx.action) === "claimRewards") {
-    value = delegationAmount.minus(fee);
+  } else if (mode === "claimRewards") {
+    value = delegationAmount.minus(getPaidFee(tx, address));
   } else {
     value = getEGLDOperationValue(tx, address);
   }
@@ -184,8 +207,9 @@ function egldOpToFramework(
       feesAsset: { type: "native" },
       date: new Date((tx.timestamp ?? 0) * 1000),
       failed: hasFailed,
+      ...(feesPayer ? { feesPayer } : {}),
     },
-    ...(delegationAmount.isZero() ? {} : { details: { amount: delegationAmount.toString() } }),
+    ...(Object.keys(details).length === 0 ? {} : { details }),
   };
 }
 
@@ -198,6 +222,7 @@ function esdtOpToFramework(
   const type = isSender(tx, address) ? "OUT" : "IN";
   const value = getESDTOperationValue(tx, tokenIdentifier);
   const hasFailed = !tx.status || tx.status === "fail" || tx.status === "invalid";
+  const feesPayer = getFeesPayer(tx);
 
   return {
     id: `${address}-${tx.txHash ?? ""}-${type}-${operationIndex}`,
@@ -217,10 +242,11 @@ function esdtOpToFramework(
         hash: tx.miniBlockHash ?? "",
         time: new Date((tx.timestamp ?? 0) * 1000),
       },
-      fees: 0n, // ESDT fees are paid on the parent native op
+      fees: BigInt(new BigNumber(tx.fee ?? 0).toFixed(0)),
       feesAsset: { type: "native" },
       date: new Date((tx.timestamp ?? 0) * 1000),
       failed: hasFailed,
+      ...(feesPayer ? { feesPayer } : {}),
     },
     details: {
       ledgerOpType: type,
@@ -266,6 +292,7 @@ export async function listOperations(
   };
 
   for (const tx of egldTxs) {
+    if (isTokenOnlyReceive(tx, address)) continue;
     items.push(egldOpToFramework(tx, address, nextIndexFor(tx.txHash ?? "")));
   }
 

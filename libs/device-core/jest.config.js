@@ -9,6 +9,7 @@ module.exports = {
       },
     ],
   },
+  transformIgnorePatterns: ["node_modules[\\\\/]\\.pnpm[\\\\/](?!(@noble\\+))"],
   testPathIgnorePatterns: ["lib/", "lib-es/"],
   coverageReporters: ["json", ["lcov", { file: "lcov.info", projectRoot: "../../" }], "text"],
   reporters: [

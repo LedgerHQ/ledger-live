@@ -245,7 +245,7 @@ jobs:
     if: ${{ contains(fromJSON(needs.determine-affected.outputs.path_prefixes), 'e2e/mobile-v2') }}
     uses: LedgerHQ/ledger-live/.github/workflows/test-mobile-e2e-lint-reusable.yml@develop
     with:
-      project: ledger-live-mobile-e2e-tests-v2
+      project: lwm-e2e-tests
       check-test-names: false
     secrets:
       AWS_ACCOUNT_ID_PROD: ${{ secrets.AWS_ACCOUNT_ID_PROD }}
@@ -271,13 +271,7 @@ jobs:
       AWS_CACHE_ROLE_NAME: ${{ secrets.AWS_CACHE_ROLE_NAME }}
       NX_KEY: ${{ secrets.NX_KEY }}
 
-  # Stubs for required checks whose real workflow only runs on pull_request.
-  check-sync: # mirrors test-workflows-sync.yml
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Report not applicable
-        run: echo "Workflow files in a merge group are already merged with develop - nothing to check."
-
+  # Stub for a required check whose real workflow only runs on pull_request.
   danger:
     name: "Validate PR conventions"
     runs-on: ubuntu-22.04

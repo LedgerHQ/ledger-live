@@ -23,7 +23,10 @@ const screens = [
   { value: "intro", label: PREVIEW_COPY.introScreen },
   { value: "setup", label: PREVIEW_COPY.setupScreen },
   { value: "recover", label: PREVIEW_COPY.recoverScreen },
+  { value: "restore", label: PREVIEW_COPY.restoreScreen },
   { value: "syncOffer", label: PREVIEW_COPY.syncOfferScreen },
+  { value: "success", label: PREVIEW_COPY.successScreen },
+  { value: "unseededSuccess", label: PREVIEW_COPY.unseededSuccessScreen },
 ] as const;
 
 const syncPhases = [
@@ -47,6 +50,7 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   const [check, setCheck] = useState<PreviewCheck>("none");
   const [dialogOnTop, setDialogOnTop] = useState<PreviewToggle>("off");
   const [recoverDetail, setRecoverDetail] = useState<PreviewToggle>("on");
+  const [finishLastAction, setFinishLastAction] = useState<string | null>(null);
   const [recoverLastAction, setRecoverLastAction] = useState<string | null>(null);
   const [recoveryKeySupport, setRecoveryKeySupport] = useState<PreviewToggle>("on");
   const [counterfeitWarning, setCounterfeitWarning] = useState<PreviewToggle>("on");
@@ -80,7 +84,11 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
   return {
     screens,
     screen,
-    onScreenChange: setScreen,
+    onScreenChange: next => {
+      setFinishLastAction(null);
+      setRecoverLastAction(null);
+      setScreen(next);
+    },
     models,
     modelId,
     onModelChange: setModelId,
@@ -116,7 +124,10 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
       deviceModelId: modelId,
       counterfeitWarningEnabled: counterfeitWarning === "on",
       suspendSheets: dialogOnTop === "on",
-      onFinish: () => setScreen("setup"),
+      onFinish: () => {
+        setScreen("setup");
+        return true;
+      },
     },
     recoverDetail,
     onRecoverDetailChange: setRecoverDetail,
@@ -128,8 +139,18 @@ export function useSetupPreviewViewModel({ onClose }: SetupPreviewProps): SetupP
       onOpenLiveApp: () => setRecoverLastAction(PREVIEW_COPY.recoverOpen),
       onClose,
     },
+    restore: {
+      deviceType: modelId,
+      deviceVersions: {},
+      onClose: () => setRecoverLastAction(PREVIEW_COPY.restoreClose),
+      onContinue: () => setRecoverLastAction(PREVIEW_COPY.restoreContinue),
+    },
     recoverLastAction,
     onRecoverReplay: () => setRecoverLastAction(null),
+    success: { onFinish: () => setFinishLastAction(PREVIEW_COPY.finishDone) },
+    unseededSuccess: { onDone: () => setFinishLastAction(PREVIEW_COPY.finishDone) },
+    finishLastAction,
+    onFinishReplay: () => setFinishLastAction(null),
     setup: stage
       ? {
           device,

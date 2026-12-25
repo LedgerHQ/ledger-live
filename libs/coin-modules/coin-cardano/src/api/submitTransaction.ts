@@ -17,3 +17,10 @@ export async function submitTransaction({
   });
   return res.data.transaction;
 }
+
+/**
+ * Whether the network refused the transaction, as opposed to a timeout or a backend failure, after
+ * which it may still be accepted. Matches the message: the apps wrap the error and keep only that.
+ */
+export const isTransactionRejected = (error: Error): boolean =>
+  error.message.includes("tx submission failed");

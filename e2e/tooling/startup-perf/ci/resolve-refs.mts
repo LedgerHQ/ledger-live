@@ -38,7 +38,7 @@ export const NIGHTLY: Omit<PlanInputs, "branchSha" | "branchName"> = {
  * A fixed older release the anchor run measures develop against: the whole drift since that
  * release, which a nightly against each new release cannot show. Moved on by pull request.
  */
-export const ANCHOR_TAG = "live-mobile@4.29.0";
+export const ANCHOR_TAG = "live-mobile@4.33.0";
 /** The anchor's schedule: after the nightly's, whose iOS jobs then go first in the pool's queue. */
 export const ANCHOR_CRON = "17 4 * * 1-5";
 /** What the anchor's scheduled run measures: the nightly's settings, with ANCHOR_TAG as A. */

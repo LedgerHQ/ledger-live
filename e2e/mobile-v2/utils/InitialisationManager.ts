@@ -1,13 +1,16 @@
 import type { SpeculosAppType } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import type { PartialFeatures } from "@shared/feature-flags";
+import { addAttachment } from "@wdio/allure-reporter";
 import logger from "@wdio/logger";
 import { randomUUID } from "node:crypto";
 import { copyFileSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 import { loadConfig, setFeatureFlags } from "@e2e-mobile/bridge/server";
 import { CLIUtils, type CliCommand } from "@e2e-mobile/utils/CLIUtils";
+import { captureBridgeEnvironment } from "@e2e-mobile/utils/EnvironmentFile";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { setupDeadline } from "@e2e-mobile/utils/SpeculosSetupBudget";
+import { getMergedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
 
 const initManagerLogger = logger("Initialisation Manager");
 
@@ -36,6 +39,14 @@ export class InitializationManager {
     try {
       const deadline = setupDeadline();
       const { speculosApp, cliCommands = [], cliCommandsOnApp = [], featureFlags } = options;
+
+      const runLevelFlags = getMergedFeatureFlags();
+      const mergedFeatureFlags = getMergedFeatureFlags(featureFlags);
+      await addAttachment(
+        "Feature Flags",
+        JSON.stringify(mergedFeatureFlags, null, 2),
+        "application/json",
+      );
 
       // Group commands by app name
       const commandsByAppMap = new Map<string, { app: SpeculosAppType; cmds: CliCommand[] }>();
@@ -89,24 +100,20 @@ export class InitializationManager {
 
       // Finalize setup only after successful global CLI run
       await loadConfig(userDataPathSpeculos, true);
-      await setFeatureFlags({
-        brazePushNotifications: { enabled: false },
-        llmModularDrawer: {
-          enabled: true,
-          params: {
-            add_account: true,
-            live_app: true,
-            live_apps_allowlist: [],
-            live_apps_blocklist: ["revoke-cash"],
-            receive_flow: true,
-            send_flow: false,
-            enableModularization: true,
-            searchDebounceTime: 300,
-            backendEnvironment: "PROD",
-          },
-        },
-        ...featureFlags,
-      });
+
+      const customData = driver.capabilities["custom:data"];
+      if (customData?.captureBridgeEnv) {
+        // Capture run-level FF.* / ENV.* before applying spec-level overrides so
+        // environment.properties reflects app + Firebase + run-level flags only.
+        await setFeatureFlags(runLevelFlags);
+        customData.captureBridgeEnv = false;
+        await captureBridgeEnvironment();
+        if (featureFlags && Object.keys(featureFlags).length > 0) {
+          await setFeatureFlags(mergedFeatureFlags);
+        }
+      } else {
+        await setFeatureFlags(mergedFeatureFlags);
+      }
     } finally {
       rmSync(userDataPathSpeculos, { force: true });
     }

@@ -36,7 +36,6 @@
     "oxlint": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "rimraf": "catalog:"
   },

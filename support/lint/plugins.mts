@@ -5,6 +5,11 @@ export const SUFFIX_IMPORTS_PLUGIN = fileURLToPath(
   new URL("./src/suffix-imports.js", import.meta.url),
 );
 
+/** Absolute path of the `branded-strings` oxlint JS plugin, for a config's `jsPlugins`. */
+export const BRANDED_STRINGS_PLUGIN = fileURLToPath(
+  new URL("./src/branded-strings.js", import.meta.url),
+);
+
 /** Absolute path of the `redux-slices` oxlint JS plugin, for a config's `jsPlugins`. */
 export const REDUX_SLICES_PLUGIN = fileURLToPath(new URL("./src/redux-slices.js", import.meta.url));
 

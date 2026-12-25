@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "@shared/i18n";
 import { useAddContactDialogViewModel } from "@features/flow-contacts-add-contact";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   sortContactsByLastSentThenLastAdded,
   summarizeContactOperationsByContact,
@@ -20,6 +21,7 @@ export function useContactsViewModel({
 }: ContactsProps): ContactsViewProps {
   const { t } = useTranslation();
   const contacts = useContacts();
+  const meAvatarUrl = useMyAvatarUrl();
   const rows = useMemo<readonly ContactRowViewModel[]>(() => {
     const summaries = summarizeContactOperationsByContact(contacts, operations);
 
@@ -59,6 +61,7 @@ export function useContactsViewModel({
     labels,
     isEmpty: rows.length === 0,
     rows,
+    meAvatarUrl,
     emptyState: {
       info: t("payTab.contacts.empty.info"),
       addContactLabel: t("payTab.contacts.empty.addContact"),

@@ -1,5 +1,9 @@
-import { scrubResourceUrl } from "@features/platform-observability-redaction";
+import {
+  scrubAccountIdentifiers,
+  scrubResourceUrl,
+} from "@features/platform-observability-redaction";
 import anonymizer from "~/datadog/anonymizer";
+import { causesHoldAccountIdentifiers, scrubErrorText, type ReportedError } from "./scrubErrorText";
 import { scrubActionTargetName, scrubAutoActionName, scrubViewUrl } from "./scrubRum";
 import { shouldIgnoreErrorMessage } from "./ignoreErrors";
 import { blankStrings } from "./blankStrings";
@@ -83,6 +87,12 @@ function rewriteAsarUrlsRecursive(value: unknown, seen: Set<object>): void {
   }
 }
 
+function scrubEventText(ev: Record<string, unknown>): void {
+  if (typeof ev.message === "string") ev.message = scrubAccountIdentifiers(ev.message);
+  const error = ev.error as ReportedError | undefined;
+  if (error) scrubErrorText(error);
+}
+
 function scrubEvent(ev: Record<string, unknown>): void {
   if ("server_name" in ev) delete ev.server_name;
 
@@ -93,6 +103,8 @@ function scrubEvent(ev: Record<string, unknown>): void {
   } catch (e) {
     console.warn("Datadog: asar URL rewrite failed (best-effort):", e);
   }
+
+  scrubEventText(ev);
 
   const resource = ev.resource as Record<string, unknown> | undefined;
   if (resource && typeof resource.url === "string") {
@@ -117,21 +129,28 @@ function scrubEvent(ev: Record<string, unknown>): void {
   }
 }
 
+// The RUM SDK ignores the changes made to `error.causes`, so the event can only be dropped.
+function hasUnscrubbableCauses(ev: Record<string, unknown>): boolean {
+  return ev.type === "error" && causesHoldAccountIdentifiers(ev.error as ReportedError);
+}
+
 export function buildBeforeSend(shouldSend: ShouldSendCallback) {
   return (event: unknown, _context?: unknown): boolean => {
     if (typeof event !== "object" || event === null) return shouldSend();
 
     const ev = event as Record<string, unknown>;
     const message = getEventMessage(ev);
+    let droppedForItsCauses: boolean;
 
     try {
+      droppedForItsCauses = hasUnscrubbableCauses(ev);
       scrubEvent(ev);
     } catch {
       blankStrings(ev);
       return false;
     }
 
-    if (!shouldSend()) return false;
+    if (droppedForItsCauses || !shouldSend()) return false;
     return !(message && shouldIgnoreErrorMessage(message));
   };
 }

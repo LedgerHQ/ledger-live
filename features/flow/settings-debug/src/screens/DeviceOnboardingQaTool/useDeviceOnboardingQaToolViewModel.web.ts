@@ -3,14 +3,14 @@ import {
   isExitDeferredToHost,
   useDeviceOnboardingRun,
   type DeviceOnboardingLeave,
+  type MachineInputKey,
+  type MachineInputs,
   type OnboardingDevice,
 } from "@features/platform-device-onboarding";
 import { useDeviceOnboardingQaToolLabels } from "../../copy/useDeviceOnboardingQaToolLabels";
 import type {
   DeviceOnboardingQaFunnelProps,
   DeviceOnboardingQaToolProps,
-  MachineInputKey,
-  MachineInputs,
   QaExit,
 } from "./DeviceOnboardingQaTool.types";
 import type { DeviceOnboardingQaToolViewProps } from "./DeviceOnboardingQaToolView.types";
@@ -53,7 +53,7 @@ export function useDeviceOnboardingQaToolViewModel<
 
   const reportExit = useCallback<DeviceOnboardingLeave>((reason, context) => {
     setExit({ reason, deviceModelId: context.deviceModelId, sessionId: context.sessionId });
-    if (!isExitDeferredToHost(reason, context)) {
+    if (!isExitDeferredToHost(reason, context, { defersSyncOffer: true })) {
       setIsFunnelOpen(false);
     }
   }, []);
@@ -72,6 +72,7 @@ export function useDeviceOnboardingQaToolViewModel<
     releaseRejectedConnection,
     leaveOnboarding,
     flags: machineInputs,
+    defersSyncOffer: true,
   });
   const host = useRunHost(run, connector);
   const closeFirmwareHandover =
@@ -167,6 +168,7 @@ export function useDeviceOnboardingQaToolViewModel<
               liveDevice,
               status,
               error,
+              actorRef,
               send,
               connect,
               abortFirmwareReconnect,
@@ -190,6 +192,7 @@ export function useDeviceOnboardingQaToolViewModel<
       snapshot,
       device,
       liveDevice,
+      actorRef,
       send,
       connect,
       abortFirmwareReconnect,

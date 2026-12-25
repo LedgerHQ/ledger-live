@@ -1,6 +1,5 @@
 import React from "react";
 import { Button } from "@ledgerhq/lumen-ui-rnative";
-import { TrackScreen } from "@shared/analytics-react";
 import { DeviceOnboardingCloseBar } from "../../components/CloseBar/CloseBar";
 import { Karaoke } from "@shared/ui-karaoke/native";
 import { unseededIntroKaraokeTestIds } from "../../testIds";
@@ -12,7 +11,6 @@ export function UnseededIntroView({
   actionLabel,
   closeLabel,
   hasExperimentalHeader,
-  screenTracking,
   onAdvance,
   onAction,
   onClose,
@@ -37,7 +35,6 @@ export function UnseededIntroView({
         </Button>
       }
     >
-      {screenTracking ? <TrackScreen {...screenTracking} /> : null}
       <Karaoke.Sequence />
       <DeviceOnboardingCloseBar
         label={closeLabel}

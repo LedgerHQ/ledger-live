@@ -1,3 +1,8 @@
+import type {
+  LooseAccountId,
+  LooseAnyAccountId,
+  LooseTokenAccountId,
+} from "@domain/entity-account";
 import type { AssetsData } from "@domain/api-aggregated-assets";
 import type { CryptoOrTokenCurrency, Currency } from "@domain/entity-currency";
 import type { CounterValuesCacheView } from "@domain/entity-market-countervalues";
@@ -14,7 +19,7 @@ export type AnalyticsAsset = Readonly<{
 }>;
 
 export type AnalyticsAccount = Readonly<{
-  id: string;
+  id: LooseAccountId;
   name: string;
   iconId: string;
   ticker: string;
@@ -24,7 +29,7 @@ export type AnalyticsAccount = Readonly<{
 
 export type AnalyticsPosition = Readonly<{
   positionId: string;
-  accountId: string;
+  accountId: LooseAccountId;
   currencyId: string;
   assetId: string;
 }>;
@@ -41,13 +46,13 @@ export type AnalyticsCatalogState =
 
 export type AnalyticsSelection = Readonly<{
   assetId: string | null;
-  accountId: string | null;
+  accountId: LooseAccountId | null;
   metric: AnalyticsMetric;
 }>;
 
 export type AnalyticsInitialSelection = Readonly<{
   currencyId: string;
-  accountId: string;
+  accountId: LooseAccountId;
 }>;
 
 export type AnalyticsQueryContext = AnalyticsSelection &
@@ -99,7 +104,7 @@ export type AccountAnalyticsViewModel = Readonly<{
   assets: readonly AnalyticsAsset[];
   accounts: readonly AnalyticsAccount[];
   selectAsset: (assetId: string | null) => void;
-  selectAccount: (accountId: string | null) => void;
+  selectAccount: (accountId: LooseAccountId | null) => void;
   selectMetric: (metric: AnalyticsMetric) => void;
   retry: () => void;
 }>;
@@ -108,8 +113,8 @@ export type AnalyticsAmount = Readonly<{ isZero: () => boolean; toNumber: () => 
 
 export type AnalyticsTokenAccountSource<Operation = unknown> = Readonly<{
   type: "TokenAccount";
-  id: string;
-  parentId: string;
+  id: LooseTokenAccountId;
+  parentId: LooseAccountId;
   token: CryptoOrTokenCurrency;
   balance: AnalyticsAmount;
   operations: readonly Operation[];
@@ -117,7 +122,7 @@ export type AnalyticsTokenAccountSource<Operation = unknown> = Readonly<{
 
 export type AnalyticsAccountSource<Operation = unknown> = Readonly<{
   type: "Account";
-  id: string;
+  id: LooseAccountId;
   currency: CryptoOrTokenCurrency;
   freshAddress: string;
   balance: AnalyticsAmount;
@@ -140,7 +145,7 @@ export type AnalyticsCountervalueInput = Readonly<{
 
 export type AnalyticsPortfolioSnapshot = Readonly<{
   balanceHistory: readonly Readonly<{ date: Date; value: number }>[];
-  availableAccounts: readonly Readonly<{ id: string }>[];
+  availableAccounts: readonly Readonly<{ id: LooseAnyAccountId }>[];
   readVariation: (
     currentBalance: number,
   ) => Readonly<{ value: number; percentage?: number | null }>;

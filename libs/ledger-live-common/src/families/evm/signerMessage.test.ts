@@ -1,7 +1,9 @@
 import { fail, AssertionError } from "assert";
 import { Account } from "@ledgerhq/types-live";
 import { concat, of, throwError } from "rxjs";
-import { prepareMessageToSign, signMessage } from "./signerMessage";
+import { prepareBinaryMessageToSign, prepareMessageToSign, signMessage } from "./signerMessage";
+
+const keccakHelloHash = "1c8aff950685c2ed4bc3174f3472287b56d9517b9c948127319a09a7a36deac8";
 
 const signPersonalMessage = jest.fn(() =>
   concat(
@@ -85,10 +87,61 @@ describe("EVM Family", () => {
       });
     });
 
+    describe("prepareBinaryMessageToSign", () => {
+      it("should keep the exact bytes and display them as 0x hex", () => {
+        expect(prepareBinaryMessageToSign({ messageHex: keccakHelloHash })).toEqual({
+          standard: "EIP191",
+          message: `0x${keccakHelloHash}`,
+          rawHex: keccakHelloHash,
+        });
+      });
+    });
+
     describe("signMessage", () => {
       beforeEach(() => {
         jest.clearAllMocks();
       });
+
+      it("should sign the exact raw bytes of a coherent EIP191 message with rawHex", async () => {
+        await signMessage(signerContextMock)("", account, {
+          standard: "EIP191",
+          message: `0x${keccakHelloHash}`,
+          rawHex: keccakHelloHash,
+        });
+        expect(signPersonalMessage).toHaveBeenCalledWith(account.freshAddressPath, keccakHelloHash);
+      });
+
+      it("should sign the hex of a text EIP191 message without rawHex", async () => {
+        await signMessage(signerContextMock)("", account, {
+          standard: "EIP191",
+          message: "test message",
+        });
+        expect(signPersonalMessage).toHaveBeenCalledWith(
+          account.freshAddressPath,
+          Buffer.from("test message").toString("hex"),
+        );
+      });
+
+      it.each([
+        ["message differs from rawHex", "0xdeadbeef", "1c8aff95"],
+        ["message has no 0x prefix", "1c8aff95", "1c8aff95"],
+        ["rawHex has a 0x prefix", "0x0x1c8aff95", "0x1c8aff95"],
+        ["rawHex has an odd length", "0x1c8", "1c8"],
+        ["rawHex is not hex", "0xzz", "zz"],
+      ])(
+        "should reject with InconsistentEip191Message when %s",
+        async (_label, message, rawHex) => {
+          const error = await signMessage(signerContextMock)("", account, {
+            standard: "EIP191",
+            message,
+            rawHex,
+          }).catch(err => err);
+
+          expect(error).toBeInstanceOf(Error);
+          expect(error.name).toBe("InconsistentEip191Message");
+          expect(signPersonalMessage).not.toHaveBeenCalled();
+        },
+      );
 
       it("should sign an EIP191 message", async () => {
         const result = await signMessage(signerContextMock)("", account, {

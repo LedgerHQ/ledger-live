@@ -9,7 +9,6 @@ type MobileFamilyFlow = {
 
 const familyModuleNameByAccountKey: Record<StakePromptCase["accountKey"], string> = {
   aleo: "aleo",
-  algorand: "algorand",
   cardano: "cardano",
   celo: "celo",
   cosmos: "cosmos",
@@ -29,7 +28,10 @@ const familyModuleNameByAccountKey: Record<StakePromptCase["accountKey"], string
 const stakePromptFlowNamePattern =
   /(Activate|Bond|ClaimRewards|Delegation|Lock|Nominate|Rebond|Redelegation|Registration|Revoke|SimpleOperation|Staking|Unbond|Undelegation|Undelegate|Unlock|Unstaking|Vote|Withdraw|Withdrawing)Flow$/;
 
-const nonStakePromptFlowExports = new Set<MobileFamilyFlowExport>(["TronVoteFlow"]);
+const nonStakePromptFlowExports = new Set<MobileFamilyFlowExport>([
+  "CardanoVoteDelegationFlow",
+  "TronVoteFlow",
+]);
 
 const hasComponent = (familyExport: unknown): familyExport is MobileFamilyFlow => {
   const component = (familyExport as { component?: unknown } | null)?.component;

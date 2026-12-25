@@ -11,6 +11,7 @@ Tracking: the [Account Sunset Plan](https://claude.ai/artifact/GnUC4hibqtG6V26nt
 - A missing kind follows the recipe: entity package, FullSync reader, screen, DevTools tool, then faster sources. Only the entity blocks the rest ([data-layer.md](./data-layer.md#adding-an-entity)).
 - FullSync stays the fallback source until every kind has another source for every family.
 - A field no screen reads is not carried over.
+- `derivationMode` is not read: the descriptor path tells the mode. Coin logic reads the path. The [`DerivationTag`](../../domain/entity/derivation-mode/README.md) of `selectAccountDerivationTag` (`@domain/entity-account`) is a UI label only: no logic branches on it. Only discovery handles a `LegacyDerivationMode`.
 
 ## The Wallet API migrates too
 

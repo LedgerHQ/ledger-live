@@ -16,14 +16,21 @@ export function AppLockPasswordRow(): React.JSX.Element | null {
     return null;
   }
 
+  const title = t("settings.display.password");
+
   return (
     <>
       <SettingsRow
         event="AuthSecurityToggle"
-        title={t("settings.display.password")}
+        title={title}
         desc={t("settings.display.passwordDesc")}
       >
-        <Switch checked={hasPassword} onChange={onValueChange} testID="password-settings-switch" />
+        <Switch
+          accessibilityLabel={title}
+          checked={hasPassword}
+          onChange={onValueChange}
+          testID="password-settings-switch"
+        />
       </SettingsRow>
 
       <KeepProtectionSheet

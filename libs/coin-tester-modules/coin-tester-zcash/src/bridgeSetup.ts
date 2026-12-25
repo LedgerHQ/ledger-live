@@ -61,7 +61,6 @@ export async function createBridgeSetup() {
   const { address, publicKey } = await getAddress("", {
     path: `44'/${ZCASH_REGTEST.coinType}'/${accountIndex}'/0/0`,
     currency: ZCASH_REGTEST,
-    derivationMode: "",
   });
 
   const account: ZcashAccount = makeAccount(xpub, publicKey, address, ZCASH_REGTEST, "", ufvk);

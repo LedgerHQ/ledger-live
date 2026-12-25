@@ -14,6 +14,7 @@ export type TxLifecycleFailureClass =
 type TxLifecyclePayloadBase = {
   schema_version: 1;
   path: TxLifecyclePath;
+  manifest_id: string | null;
   platform: TxLifecyclePlatform;
   currency_family:
     | "solana"
@@ -118,14 +119,19 @@ function failureClass(event: Extract<LogEvent, { status: "failure" }>): TxLifecy
       return "user_cancel";
     case ErrorCategory.DeviceDisconnected:
     case ErrorCategory.DeviceWrongAccount:
+    case ErrorCategory.DeviceSettingRequired:
+    case ErrorCategory.DeviceAppError:
       return "device_error";
     case ErrorCategory.Blockchain:
+    case ErrorCategory.LedgerBackend:
     case ErrorCategory.GasInsufficientBalance:
     case ErrorCategory.GasFeeTooLow:
     case ErrorCategory.Partner:
     case ErrorCategory.Validation:
       return "broadcast_error";
     case ErrorCategory.Geolocation:
+    case ErrorCategory.LedgerNoResponse:
+    case ErrorCategory.BlockchainNoResponse:
     case ErrorCategory.Unknown:
       return "unknown";
   }
@@ -139,6 +145,7 @@ export function buildTxLifecyclePayload(
   const base = {
     schema_version: 1 as const,
     path,
+    manifest_id: event.manifestId ?? null,
     platform,
     currency_family: normalizeFamily(event.family),
     ...(event.tokenId || event.currencyId
@@ -212,16 +219,13 @@ function isManifestPath(path: TxLifecyclePath): boolean {
   return path !== "native";
 }
 
-function manifestKey(platform: TxLifecyclePlatform, manifestId: string | undefined): string {
+function manifestKey(platform: TxLifecyclePlatform, manifestId: string | null): string {
   return `${platform}:manifest:${manifestId ?? "unknown"}`;
 }
 
-function lifecycleKey(
-  payload: Pick<TxLifecyclePayloadBase, "path" | "platform">,
-  manifestId?: string,
-): string {
+function lifecycleKey(payload: TxLifecyclePayloadBase): string {
   return isManifestPath(payload.path)
-    ? manifestKey(payload.platform, manifestId)
+    ? manifestKey(payload.platform, payload.manifest_id)
     : `${payload.platform}:${payload.path}`;
 }
 
@@ -229,6 +233,7 @@ function lifecycleBase(payload: TxLifecyclePayload): TxLifecyclePayloadBase {
   return {
     schema_version: payload.schema_version,
     path: payload.path,
+    manifest_id: payload.manifest_id,
     platform: payload.platform,
     currency_family: payload.currency_family,
     ...(payload.currency_id ? { currency_id: payload.currency_id } : {}),
@@ -241,6 +246,7 @@ function sameLifecycleBase(left: TxLifecyclePayloadBase, right: TxLifecyclePaylo
   return (
     left.schema_version === right.schema_version &&
     left.path === right.path &&
+    left.manifest_id === right.manifest_id &&
     left.platform === right.platform &&
     left.currency_family === right.currency_family &&
     left.currency_id === right.currency_id &&
@@ -297,12 +303,8 @@ export function isTeardownAbandon(payload: TxLifecyclePayload, source: TxLifecyc
   );
 }
 
-export function sendTxLifecycle(
-  product: TxLifecycleProduct,
-  payload: TxLifecyclePayload,
-  manifestId?: string,
-): void {
-  const key = lifecycleKey(payload, manifestId);
+export function sendTxLifecycle(product: TxLifecycleProduct, payload: TxLifecyclePayload): void {
+  const key = lifecycleKey(payload);
   if (payload.event === "tx_intent") {
     const next = lifecycleBase(payload);
     const pending = pendingLifecycle.get(key);
@@ -427,11 +429,6 @@ export function observeTxLifecycle(
     const claim = resolveTxLifecycleProduct(enabled, event);
     if (!claim) return;
 
-    // The manifest stays local: it correlates the attempt here and never reaches the wire.
-    sendTxLifecycle(
-      claim.product,
-      buildTxLifecyclePayload(event, platform, claim.path),
-      event.manifestId,
-    );
+    sendTxLifecycle(claim.product, buildTxLifecyclePayload(event, platform, claim.path));
   });
 }

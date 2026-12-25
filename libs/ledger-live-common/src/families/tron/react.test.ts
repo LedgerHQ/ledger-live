@@ -12,7 +12,7 @@ import {
   getUnfreezeData,
   useVoteNames,
 } from "./react";
-import { accountNamesCache } from "@ledgerhq/coin-tron/network";
+import { accountNamesCache, getTronSuperRepresentatives } from "@ledgerhq/coin-tron/network";
 import {
   __NEXT_REWARD_DATE__,
   __LAST_VOTING_DATE__,
@@ -77,6 +77,7 @@ beforeAll(async () => {
   // network call is mocked, so a minimal entry is enough to avoid "Config not set".
   LiveConfig.setConfig({
     config_currency_tron: { type: "object", default: {} },
+    config_currency_tron_testnet: { type: "object", default: {} },
   } as never);
   mockAccount = await createMockAccount();
   mockAccountNoReward = await createMockAccountNoReward();
@@ -85,12 +86,27 @@ beforeAll(async () => {
 });
 
 test("Tron SuperRepresentatives hook - useTronSuperRepresentatives - Expect super representatives list", async () => {
-  const { result } = renderHook(() => useTronSuperRepresentatives());
+  const { result } = renderHook(() => useTronSuperRepresentatives("tron"));
   await act(async () => {
     expect(result.current).toStrictEqual([]);
   });
 
   process.nextTick(() => expect(result.current).toStrictEqual(superRepresentatives));
+});
+
+test("Tron SuperRepresentatives hook - useTronSuperRepresentatives - Expect no list of another network while loading", async () => {
+  const { result, rerender } = renderHook(
+    ({ currencyId }) => useTronSuperRepresentatives(currencyId),
+    { initialProps: { currencyId: "tron" } },
+  );
+  await act(async () => {});
+  expect(result.current).toEqual(superRepresentatives);
+
+  jest.mocked(getTronSuperRepresentatives).mockImplementationOnce(() => new Promise(() => {}));
+  rerender({ currencyId: "tron_testnet" });
+  await act(async () => {});
+
+  expect(result.current).toEqual([]);
 });
 
 test("Tron get last voting date - getLastVotedDate - Expect to get last voted date", () => {
@@ -152,7 +168,7 @@ describe("Tron vote names - useVoteNames", () => {
   });
 
   it("resolves the name a just-submitted vote arrives without", async () => {
-    const { result } = renderHook(() => useVoteNames([nameless]));
+    const { result } = renderHook(() => useVoteNames("tron", [nameless]));
 
     expect(result.current).toEqual([nameless]);
     await act(async () => {});
@@ -167,7 +183,7 @@ describe("Tron vote names - useVoteNames", () => {
 
   it("leaves a synced vote alone, so the common case costs no request", async () => {
     const votes = [named];
-    const { result } = renderHook(() => useVoteNames(votes));
+    const { result } = renderHook(() => useVoteNames("tron", votes));
     await act(async () => {});
 
     // Same reference, not merely equal: a new array here would re-render the details screen on
@@ -178,7 +194,7 @@ describe("Tron vote names - useVoteNames", () => {
 
   it("only looks up the votes that are missing a name", async () => {
     const other = { name: null, address: "TGj1Ej1qRzL9feLTLhjwgxXF4Ct6GTWg2U", voteCount: 1 };
-    const { result } = renderHook(() => useVoteNames([named, other]));
+    const { result } = renderHook(() => useVoteNames("tron", [named, other]));
     await act(async () => {});
 
     expect(accountNamesCache).toHaveBeenCalledTimes(1);
@@ -191,12 +207,31 @@ describe("Tron vote names - useVoteNames", () => {
     expect(result.current).toEqual([named, other]);
   });
 
+  it("looks the name up again, and does not reuse it, when the currency changes", async () => {
+    jest.mocked(accountNamesCache).mockResolvedValueOnce("Binance Staking");
+    jest.mocked(accountNamesCache).mockResolvedValueOnce(undefined);
+    const { result, rerender } = renderHook(
+      ({ currencyId }) => useVoteNames(currencyId, [nameless]),
+      {
+        initialProps: { currencyId: "tron" },
+      },
+    );
+    await act(async () => {});
+    expect(result.current).toEqual([{ ...nameless, name: "Binance Staking" }]);
+
+    rerender({ currencyId: "tron_testnet" });
+    await act(async () => {});
+
+    expect(accountNamesCache).toHaveBeenCalledTimes(2);
+    expect(result.current).toEqual([nameless]);
+  });
+
   it.each([
     ["undefined", undefined],
     ["null", null],
     ["an empty list", []],
   ])("passes %s straight through", async (_label, votes) => {
-    const { result } = renderHook(() => useVoteNames(votes));
+    const { result } = renderHook(() => useVoteNames("tron", votes));
     await act(async () => {});
 
     expect(result.current).toBe(votes);

@@ -3,7 +3,7 @@ import { emptyHistoryCache, encodeTokenAccountId } from "@ledgerhq/ledger-wallet
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
-import type { Operation, TokenAccount } from "@ledgerhq/types-live";
+import type { Operation, TokenAccount, AccountId, TokenAccountId } from "@ledgerhq/types-live";
 import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { getAccountListVerdict, isDecodedPltState } from "../network/plt";
 import { positiveInt } from "../tuning";
@@ -127,8 +127,8 @@ function oldestDate(operations: Operation[]): Date {
 }
 
 function buildTokenAccount(
-  id: string,
-  parentId: string,
+  id: TokenAccountId,
+  parentId: AccountId,
   token: TokenCurrency,
   balance: BigNumber,
   operations: Operation[],
@@ -170,7 +170,7 @@ function buildTokenAccount(
  * neither — so the cause would never reach a screen. The memo is left off: it
  * belongs to the transfer, which is the sub-account's row.
  */
-export function buildParentOperation(op: RawOperation, accountId: string): ConcordiumOperation {
+export function buildParentOperation(op: RawOperation, accountId: AccountId): ConcordiumOperation {
   const fee = new BigNumber(op.fee);
   const paysFee = fee.isGreaterThan(0);
 
@@ -247,7 +247,7 @@ function readPaused(entry: PltAccountToken): boolean | undefined {
 export function mergeSubAccounts(
   previous: TokenAccount[] | undefined,
   newSubAccounts: TokenAccount[],
-  keepIds: ReadonlySet<string> = new Set(),
+  keepIds: ReadonlySet<TokenAccountId> = new Set(),
   refetchAll = false,
 ): TokenAccount[] {
   if (!previous?.length) return newSubAccounts;
@@ -296,7 +296,7 @@ function operationsForToken(
   pltOperations: RawOperation[],
   tokenId: string,
   token: TokenCurrency,
-  subAccountId: string,
+  subAccountId: TokenAccountId,
 ): Operation[] {
   const magnitude = token.units[0]?.magnitude;
 
@@ -332,7 +332,7 @@ function resolveEntries(
   }: {
     accountTokens: PltAccountToken[];
     currencyId: string;
-    accountId: string;
+    accountId: AccountId;
     blacklistedTokenIds: string[];
     calLookupConcurrency: number;
   },
@@ -421,7 +421,7 @@ function absorbEntries(
     initialAccount,
   }: {
     resolved: ResolvedEntry[];
-    accountId: string;
+    accountId: AccountId;
     pltOperations: RawOperation[];
     initialAccount: ConcordiumAccount | undefined;
   },
@@ -433,7 +433,7 @@ function absorbEntries(
   const newSubAccounts: TokenAccount[] = [];
   const tokens: Record<string, ConcordiumTokenResources> = {};
   const keepIds = new Set<string>();
-  const seenIds = new Set<string>();
+  const seenIds = new Set<TokenAccountId>();
 
   for (const item of resolved) {
     if (!item) continue;
@@ -520,7 +520,7 @@ export async function resolveTokenSubAccounts(
   }: {
     enableTokens: boolean;
     currencyId: string;
-    accountId: string;
+    accountId: AccountId;
     accountTokens: PltAccountToken[] | undefined;
     initialAccount: ConcordiumAccount | undefined;
     pltOperations?: RawOperation[];

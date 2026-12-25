@@ -1,6 +1,12 @@
 import type { AccountComparator } from "@ledgerhq/live-common/account/ordering";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Account, AccountUserData, DeviceInfo, DeviceModelInfo } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountUserData,
+  DeviceInfo,
+  DeviceModelInfo,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import type { DeviceModelId } from "@ledgerhq/types-devices";
 import type {
   AppState,
@@ -42,7 +48,7 @@ export enum AccountsActionTypes {
 
 export type AccountsReorderPayload = AccountComparator;
 export type AccountsUpdateAccountWithUpdaterPayload = {
-  accountId: string;
+  accountId: AnyAccountId;
   updater: (arg0: Account) => Account;
 };
 export type AccountsDeleteAccountPayload = Account;
@@ -260,6 +266,7 @@ export enum SettingsActionTypes {
   SET_CLOSED_WITHDRAW_BANNER = "SET_CLOSED_WITHDRAW_BANNER",
   SET_HAS_SEEN_ANALYTICS_OPT_IN_PROMPT = "SET_HAS_SEEN_ANALYTICS_OPT_IN_PROMPT",
   SET_DEBUG_OS_UPDATE_BANNER_MODE = "SET_DEBUG_OS_UPDATE_BANNER_MODE",
+  UNLOCK_DEVELOPER_TOOLS = "UNLOCK_DEVELOPER_TOOLS",
   SET_MOCK_SERVER_SETTINGS = "SET_MOCK_SERVER_SETTINGS",
   SET_DISMISSED_CONTENT_CARD = "SET_DISMISSED_CONTENT_CARD",
   CLEAR_DISMISSED_CONTENT_CARDS = "CLEAR_DISMISSED_CONTENT_CARDS",

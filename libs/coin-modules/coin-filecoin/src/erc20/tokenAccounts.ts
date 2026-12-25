@@ -7,7 +7,7 @@ import {
 import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { log } from "@ledgerhq/logs";
-import { Account, Operation, TokenAccount } from "@ledgerhq/types-live";
+import { Account, Operation, TokenAccount, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { ethers } from "ethers";
 import invariant from "invariant";
@@ -23,7 +23,7 @@ import contractABI from "./ERC20.json";
 export const erc20TxnToOperation = (
   tx: ERC20Transfer,
   address: string,
-  accountId: string,
+  accountId: AnyAccountId,
 ): Operation[] => {
   try {
     const { to, from, timestamp, tx_hash, tx_cid, amount, height, status } = tx;
@@ -87,7 +87,7 @@ export const erc20TxnToOperation = (
 export async function buildTokenAccounts(
   filAddr: string,
   lastHeight: number,
-  parentAccountId: string,
+  parentAccountId: AccountId,
   initialAccount?: Account,
 ): Promise<TokenAccount[]> {
   try {

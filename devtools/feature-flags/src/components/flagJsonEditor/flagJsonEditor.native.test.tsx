@@ -39,7 +39,7 @@ describe("FlagJsonEditor (native)", () => {
     it("hides the input and shows the diff when Review Changes is selected", async () => {
       const user = userEvent.setup();
       render(<FlagJsonEditor {...makeProps()} />);
-      await user.press(screen.getByRole("button", { name: "Review Changes" }));
+      await user.press(screen.getByText("Review Changes"));
       expect(screen.queryByDisplayValue('{ "enabled": true }')).toBeNull();
       expect(screen.getByText(/"enabled": true/)).toBeOnTheScreen();
     });
@@ -47,8 +47,8 @@ describe("FlagJsonEditor (native)", () => {
     it("returns to the input when JSON Editor is selected again", async () => {
       const user = userEvent.setup();
       render(<FlagJsonEditor {...makeProps()} />);
-      await user.press(screen.getByRole("button", { name: "Review Changes" }));
-      await user.press(screen.getByRole("button", { name: "JSON Editor" }));
+      await user.press(screen.getByText("Review Changes"));
+      await user.press(screen.getByText("JSON Editor"));
       expect(screen.getByDisplayValue('{ "enabled": true }')).toBeOnTheScreen();
     });
 
@@ -56,17 +56,17 @@ describe("FlagJsonEditor (native)", () => {
       const setDiffBaseline = jest.fn();
       const user = userEvent.setup();
       render(<FlagJsonEditor {...makeProps({ setDiffBaseline })} />);
-      await user.press(screen.getByRole("button", { name: "Review Changes" }));
-      await user.press(screen.getByRole("button", { name: "Resolved" }));
+      await user.press(screen.getByText("Review Changes"));
+      await user.press(screen.getByText("Resolved"));
       expect(setDiffBaseline).toHaveBeenCalledWith("resolved");
     });
 
     it("compares with the default baseline when Defaults is pressed", async () => {
       const setDiffBaseline = jest.fn();
       const user = userEvent.setup();
-      render(<FlagJsonEditor {...makeProps({ setDiffBaseline })} />);
-      await user.press(screen.getByRole("button", { name: "Review Changes" }));
-      await user.press(screen.getByRole("button", { name: "Defaults" }));
+      render(<FlagJsonEditor {...makeProps({ setDiffBaseline, diffBaseline: "resolved" })} />);
+      await user.press(screen.getByText("Review Changes"));
+      await user.press(screen.getByText("Defaults"));
       expect(setDiffBaseline).toHaveBeenCalledWith("default");
     });
   });

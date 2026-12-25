@@ -3,7 +3,15 @@ import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { Currency } from "@domain/entity-currency";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { Account, AccountLike, SwapOperation } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  Operation,
+  SwapOperation,
+  AnyAccountId,
+  WalletApiAccountId,
+  TokenCurrencyId,
+} from "@ledgerhq/types-live";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { SwapNavigatorParamList } from "~/components/RootNavigator/types/SwapNavigator";
 import type { ScreenName } from "~/const";
@@ -25,7 +33,7 @@ export type SwapCustomErrorProps = NativeStackScreenProps<
 export type Target = "from" | "to";
 
 export interface DetailsSwapParamList {
-  accountId?: string;
+  accountId?: AnyAccountId;
   currency?: CryptoCurrency | TokenCurrency;
   rate?: ExchangeRate;
   transaction?: Transaction;
@@ -37,9 +45,13 @@ export type SwapSelectCurrency = {
   provider?: string;
 };
 
-export type SwapOperationDetails = Omit<MappedSwapOperation, "fromAccount" | "toAccount"> & {
-  fromAccountId: string;
-  toAccountId: string;
+export type SwapOperationDetails = Omit<
+  MappedSwapOperation,
+  "fromAccount" | "toAccount" | "operation" | "date"
+> & {
+  operation: Operation;
+  fromAccountId: AnyAccountId;
+  toAccountId: AnyAccountId;
 };
 
 export type SwapPendingOperation = {
@@ -60,11 +72,11 @@ export interface DefaultAccountSwapParamList {
   defaultCurrency?: CryptoCurrency | TokenCurrency;
   affiliate?: string;
   fromPath?: string;
-  toTokenId?: string;
+  toTokenId?: TokenCurrencyId;
   fromTokenId?: string;
   amountFrom?: string;
   toCurrencyId?: string;
   fromCurrencyId?: string;
-  toAccountId?: string;
-  fromAccountId?: string;
+  toAccountId?: AnyAccountId | WalletApiAccountId;
+  fromAccountId?: AnyAccountId | WalletApiAccountId;
 }

@@ -37,6 +37,24 @@ describe("recover.handler", () => {
       expect(context.navigate).toHaveBeenCalledWith("/recover/platform", undefined, "?step=2");
     });
 
+    it.each([
+      { path: "another-app", state: { deviceId: "device-1", restoreDeviceModelId: "stax" } },
+      { path: "platform", state: { deviceId: "device-1", fromOnboarding: true } },
+    ])(
+      "should not carry device state outside the same Restore app for $path",
+      ({ path, state }) => {
+        const context = createMockContext({
+          currentPathname: "/recover/platform",
+          currentSearch: "?step=1",
+          currentLocationState: state,
+        });
+
+        recoverHandler({ type: "recover", path, search: "?step=2" }, context);
+
+        expect(context.navigate).toHaveBeenCalledWith(`/recover/${path}`, undefined, "?step=2");
+      },
+    );
+
     it("merges location state and bumps recoverDeeplinkAt when already on the same recover URL", () => {
       const context = createMockContext({
         currentPathname: "/recover/platform",
@@ -96,6 +114,17 @@ describe("recover.handler", () => {
   });
 
   describe("recoverRestoreFlowHandler", () => {
+    it("should keep the pending device read when the return link is delivered twice", () => {
+      const context = createMockContext({
+        currentPathname: "/recover-restore",
+        currentLocationState: { deviceId: "device-1" },
+      });
+
+      recoverRestoreFlowHandler({ type: "recover-restore-flow" }, context);
+
+      expect(context.navigate).not.toHaveBeenCalled();
+    });
+
     it("navigates to recover-restore page", () => {
       const context = createMockContext();
 

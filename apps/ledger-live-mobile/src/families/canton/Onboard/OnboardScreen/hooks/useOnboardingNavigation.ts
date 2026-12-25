@@ -33,7 +33,12 @@ export function useOnboardingNavigation({
   existingAccounts,
   restoreNavigationSnapshot = restoreNavigationSnapshotImpl,
 }: UseOnboardingNavigationParams) {
-  const { isReonboarding = false, accountToReonboard, restoreState } = route.params ?? {};
+  const {
+    isReonboarding = false,
+    accountToReonboard,
+    restoreState,
+    addAccountFlow,
+  } = route.params ?? {};
 
   const navigateToSuccess = useCallback(() => {
     navigation.getParent()?.navigate(NavigatorName.AddAccounts, {
@@ -41,9 +46,10 @@ export function useOnboardingNavigation({
       params: {
         accountsToAdd,
         currency: cryptoCurrency,
+        ...(addAccountFlow ? { addAccountFlow } : {}),
       },
     });
-  }, [navigation, accountsToAdd, cryptoCurrency]);
+  }, [navigation, accountsToAdd, cryptoCurrency, addAccountFlow]);
 
   const finishOnboarding = useCallback(
     (onboardResult: CantonOnboardResult) => {

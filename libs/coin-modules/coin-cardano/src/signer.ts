@@ -91,12 +91,19 @@ export type DelegationCertificate = {
   };
 };
 
+export type SignerDRep =
+  | { type: "KEY_HASH"; keyHashHex: string }
+  | { type: "SCRIPT_HASH"; scriptHashHex: string }
+  | { type: "ABSTAIN" }
+  | { type: "NO_CONFIDENCE" };
+
 export type VoteDelegationCertificate = {
-  type: "VOTE_DELEGATION_ABSTAIN";
+  type: "VOTE_DELEGATION";
   params: {
     stakeCredential: {
       keyPath: string;
     };
+    dRep: SignerDRep;
   };
 };
 
@@ -125,8 +132,14 @@ export type CardanoSignRequest = {
   transaction: SignerTransaction;
   networkParams: CardanoLikeNetworkParameters;
 };
+export type CardanoAppVersion = {
+  major: number;
+  minor: number;
+  patch: number;
+};
 export interface CardanoSigner {
   getAddress(addressRequest: GetAddressRequest): Promise<CardanoAddress>;
   getPublicKey(accountPath: string): Promise<CardanoExtendedPublicKey>;
+  getAppVersion(): Promise<CardanoAppVersion>;
   sign(signRequest: CardanoSignRequest): Promise<CardanoSignature>;
 }

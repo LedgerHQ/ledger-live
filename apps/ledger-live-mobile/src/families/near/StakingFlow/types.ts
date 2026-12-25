@@ -4,18 +4,18 @@ import type {
   Transaction,
   TransactionStatus,
 } from "@ledgerhq/live-common/families/near/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 import { ParamListBase, RouteProp } from "@react-navigation/native";
 
 export type NearStakingFlowParamList = {
   [ScreenName.NearStakingStarted]: {
-    accountId: string;
+    accountId: AnyAccountId;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.NearStakingValidator]: {
-    accountId: string;
+    accountId: AnyAccountId;
     validator?: NearValidatorItem;
     transaction?: Transaction;
     fromSelectAmount?: boolean;
@@ -23,13 +23,13 @@ export type NearStakingFlowParamList = {
     skipStartedStep?: boolean;
   };
   [ScreenName.NearStakingValidatorSelect]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction?: Transaction;
     validator?: NearValidatorItem;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.NearStakingAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
     max?: BigNumber;
     value?: BigNumber;
@@ -41,16 +41,16 @@ export type NearStakingFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.NearStakingSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.NearStakingConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -62,13 +62,13 @@ export type NearStakingFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.NearStakingValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
     error: Error;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.NearStakingValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     result: Operation;
     transaction: Transaction;
     source?: RouteProp<ParamListBase, ScreenName>;

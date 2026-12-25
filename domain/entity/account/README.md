@@ -1,7 +1,7 @@
 # @domain/entity-account
 
 > [!CAUTION]
-> **Status: UNSTABLE** — New package, API still being designed.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The account aggregate root: the list of the app's accounts, keyed by `AccountUUID`, and the legacy ids every `@domain/entity-account-*` package is keyed by today.
 

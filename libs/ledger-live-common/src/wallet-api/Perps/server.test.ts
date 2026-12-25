@@ -532,7 +532,7 @@ describe("Perps handlers", () => {
     };
     const migrationParams: PerpsMigrationParams = { legacyAccountId: `wallet:${legacyAccount.id}` };
 
-    const buildHandlers = (accounts: Account[]) => {
+    const buildHandlers = (accounts: Account[], track?: jest.Mock) => {
       jest
         .mocked(getAccountIdFromWalletAccountId)
         .mockImplementation(id => id.replace("wallet:", ""));
@@ -542,8 +542,159 @@ describe("Perps handlers", () => {
           "signing.execute": mockUiSigningExecute,
           "migration.execute": mockUiMigrationExecute,
         },
+        track,
       }) as unknown as MockedHandlers;
     };
+
+    describe("tracking", () => {
+      const baseProperties = { flow: "perps", flowInitiatedFrom: "Perps", currency: "hypercore" };
+
+      it("sends one requested event with alreadyMigrated when the account already exists", async () => {
+        const track = jest.fn();
+        const migrationHandlers = buildHandlers([legacyAccount, newAccount], track);
+
+        await migrationHandlers["custom.perps.migrateAccount"](migrationParams);
+
+        expect(track.mock.calls).toEqual([
+          ["perps_migration_requested", { ...baseProperties, alreadyMigrated: true }],
+        ]);
+      });
+
+      it("sends requested, then account_added, when the flow adds the account", async () => {
+        const track = jest.fn();
+        mockUiMigrationExecute.mockResolvedValue([newAccount]);
+        const migrationHandlers = buildHandlers([legacyAccount], track);
+
+        await migrationHandlers["custom.perps.migrateAccount"](migrationParams);
+
+        expect(track.mock.calls).toEqual([
+          ["perps_migration_requested", { ...baseProperties, alreadyMigrated: false }],
+          ["perps_migration_account_added", baseProperties],
+        ]);
+      });
+
+      it("sends abandoned when the user leaves the add account flow", async () => {
+        const track = jest.fn();
+        mockUiMigrationExecute.mockRejectedValue(new UserRefusedOnDevice());
+        jest.spyOn(console, "warn").mockImplementation(() => {});
+        const migrationHandlers = buildHandlers([legacyAccount], track);
+
+        await expect(
+          migrationHandlers["custom.perps.migrateAccount"](migrationParams),
+        ).rejects.toBeInstanceOf(UserRefusedOnDevice);
+
+        expect(track.mock.calls.map(([event]) => event)).toEqual([
+          "perps_migration_requested",
+          "perps_migration_abandoned",
+        ]);
+      });
+
+      it("sends failed with a device category when the device disconnects", async () => {
+        const track = jest.fn();
+        const disconnected = new Error("device disconnected");
+        disconnected.name = "DisconnectedDevice";
+        mockUiMigrationExecute.mockRejectedValue(disconnected);
+        jest.spyOn(console, "warn").mockImplementation(() => {});
+        const migrationHandlers = buildHandlers([legacyAccount], track);
+
+        await expect(
+          migrationHandlers["custom.perps.migrateAccount"](migrationParams),
+        ).rejects.toBe(disconnected);
+
+        expect(track).toHaveBeenLastCalledWith("perps_migration_failed", {
+          ...baseProperties,
+          errorCode: "DisconnectedDevice",
+          errorCategory: "device",
+        });
+      });
+
+      it("sends failed when no account at the legacy address was added", async () => {
+        const track = jest.fn();
+        mockUiMigrationExecute.mockResolvedValue([otherNewAccount]);
+        const migrationHandlers = buildHandlers([legacyAccount], track);
+
+        await expect(
+          migrationHandlers["custom.perps.migrateAccount"](migrationParams),
+        ).rejects.toThrow("ServerError");
+
+        expect(track).toHaveBeenLastCalledWith("perps_migration_failed", {
+          ...baseProperties,
+          errorCode: "NoAccountAtLegacyAddress",
+          errorCategory: "validation",
+        });
+      });
+
+      it.each([
+        ["no params", undefined, "MissingParams"],
+        [
+          "an unknown legacy account",
+          { legacyAccountId: "wallet:unknown" },
+          "LegacyAccountNotFound",
+        ],
+        [
+          "an account that is not a legacy Arbitrum account",
+          { legacyAccountId: `wallet:${newAccount.id}` },
+          "InvalidLegacyAccount",
+        ],
+      ])(
+        "sends requested, then failed with a validation code, for %s",
+        async (_, params, errorCode) => {
+          const track = jest.fn();
+          const migrationHandlers = buildHandlers([legacyAccount, newAccount], track);
+
+          await expect(migrationHandlers["custom.perps.migrateAccount"](params)).rejects.toThrow();
+
+          expect(track.mock.calls).toEqual([
+            ["perps_migration_requested", { ...baseProperties, alreadyMigrated: false }],
+            [
+              "perps_migration_failed",
+              { ...baseProperties, errorCode, errorCategory: "validation" },
+            ],
+          ]);
+        },
+      );
+
+      it("sends failed with a validation code when the client cannot migrate", async () => {
+        const track = jest.fn();
+        const migrationHandlers = handlers({
+          accounts: [legacyAccount],
+          uiHooks: { "signing.execute": mockUiSigningExecute },
+          track,
+        }) as unknown as MockedHandlers;
+
+        await expect(
+          migrationHandlers["custom.perps.migrateAccount"](migrationParams),
+        ).rejects.toThrow("ServerError");
+
+        expect(track).toHaveBeenLastCalledWith("perps_migration_failed", {
+          ...baseProperties,
+          errorCode: "MigrationNotSupported",
+          errorCategory: "validation",
+        });
+      });
+
+      it("never sends an error name that carries free text, an account id or an address", async () => {
+        const track = jest.fn();
+        const failure = new Error("boom");
+        failure.name = `Failed for ${legacyAccount.freshAddress}`;
+        mockUiMigrationExecute.mockRejectedValue(failure);
+        jest.spyOn(console, "warn").mockImplementation(() => {});
+        const migrationHandlers = buildHandlers([legacyAccount], track);
+
+        await expect(
+          migrationHandlers["custom.perps.migrateAccount"](migrationParams),
+        ).rejects.toBe(failure);
+
+        expect(track).toHaveBeenLastCalledWith("perps_migration_failed", {
+          ...baseProperties,
+          errorCode: "unknown",
+          errorCategory: "unknown",
+        });
+        const sent = JSON.stringify(track.mock.calls).toLowerCase();
+        expect(sent).not.toContain(legacyAccount.freshAddress.toLowerCase());
+        expect(sent).not.toContain(legacyAccount.id.toLowerCase());
+      });
+    });
 
     it("returns the Hyperliquid account at the legacy address without opening the flow", async () => {
       const migrationHandlers = buildHandlers([legacyAccount, otherNewAccount, newAccount]);

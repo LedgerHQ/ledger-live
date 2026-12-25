@@ -189,6 +189,7 @@ export const setHasSeenAnalyticsOptInPrompt = createAction<SettingsSetHasSeenAna
 export const setDebugOsUpdateBannerMode = createAction<SettingsSetDebugOsUpdateBannerMode>(
   SettingsActionTypes.SET_DEBUG_OS_UPDATE_BANNER_MODE,
 );
+export const unlockDeveloperTools = createAction(SettingsActionTypes.UNLOCK_DEVELOPER_TOOLS);
 export const setMockServerSettings = createAction<SettingsSetMockServerSettingsPayload>(
   SettingsActionTypes.SET_MOCK_SERVER_SETTINGS,
 );
