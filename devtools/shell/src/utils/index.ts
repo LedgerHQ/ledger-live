@@ -1,1 +1,1 @@
-export { filterToolsByPlatform, filterToolsByQuery } from "./toolsUtils";
+export { filterToolsByPlatform, filterToolsByQuery, groupToolsByCategory } from "./toolsUtils";

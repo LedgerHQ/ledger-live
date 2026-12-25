@@ -20,7 +20,7 @@ jest.mock("../../../../context/SendFlowContext", () => ({
   useSendFlowActions: () => ({ close: mockClose }),
 }));
 
-const mockCraftRent = jest.fn((_approvedFee: bigint | null) => Promise.resolve());
+const mockCraftRent = jest.fn((_approvedOffer: unknown) => Promise.resolve());
 const mockStartRentPayment = jest.fn(() => Promise.resolve());
 const mockActions = {
   craftRent: mockCraftRent,
@@ -38,9 +38,11 @@ let mockSponsoredState: {
   paymentTxId: string | null;
   failureKind: string | null;
   failureError: Error | null;
+  reviewedOffer: typeof APPROVED_OFFER | null;
 };
 
-let mockQuote: { value: bigint } | null;
+const APPROVED_OFFER = { feeOptionId: "tronify-trx", rent: 2_000_000n };
+let mockIntentPending: boolean;
 
 jest.mock("../../../../context/SponsoredSendContext", () => ({
   useSponsoredSend: () => ({
@@ -48,7 +50,7 @@ jest.mock("../../../../context/SponsoredSendContext", () => ({
     actions: mockActions,
     providerName: "Provider",
     providerTermsUrl: mockTermsUrl,
-    quote: mockQuote,
+    intentPending: mockIntentPending,
   }),
 }));
 
@@ -84,8 +86,9 @@ describe("useSponsoredRentSignatureViewModel", () => {
       paymentTxId: null,
       failureKind: null,
       failureError: null,
+      reviewedOffer: APPROVED_OFFER,
     };
-    mockQuote = { value: 3_200_000n };
+    mockIntentPending = false;
     mockTermsUrl = TERMS_URL;
   });
 
@@ -113,15 +116,10 @@ describe("useSponsoredRentSignatureViewModel", () => {
     expect(mockCraftRent).toHaveBeenCalledTimes(1);
   });
 
-  it.each([
-    ["the fee shown on Review", { value: 3_200_000n }, 3_200_000n],
-    ["no fee when Review showed none", null, null],
-  ])("binds the order to %s", (_label, quote, approvedFee) => {
-    mockQuote = quote;
-
+  it("binds the order to the offer approved on Review", () => {
     renderHook(() => useSponsoredRentSignatureViewModel());
 
-    expect(mockCraftRent).toHaveBeenCalledWith(approvedFee);
+    expect(mockCraftRent).toHaveBeenCalledWith(APPROVED_OFFER);
   });
 
   it("crafts the order on entry exactly once when phase is IDLE and there is no order yet (AMOUNT navigated in without craftRent)", () => {
@@ -130,6 +128,18 @@ describe("useSponsoredRentSignatureViewModel", () => {
     renderHook(() => useSponsoredRentSignatureViewModel());
 
     expect(mockCraftRent).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the transfer to be rebuilt before crafting", () => {
+    mockSponsoredState.phase = "IDLE";
+    mockIntentPending = true;
+    const { rerender } = renderHook(() => useSponsoredRentSignatureViewModel());
+    expect(mockCraftRent).not.toHaveBeenCalled();
+
+    mockIntentPending = false;
+    rerender();
+
+    expect(mockCraftRent).toHaveBeenCalledWith(APPROVED_OFFER);
   });
 
   it("does not craft while an order is already present", () => {

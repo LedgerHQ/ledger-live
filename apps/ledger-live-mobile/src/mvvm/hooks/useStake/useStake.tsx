@@ -1,11 +1,18 @@
 import { useCallback, useContext, useMemo } from "react";
+import { getEarnDepositParams } from "@features/flow-stake-position";
 import { liveAppContext as remoteLiveAppContext } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 import { LiveAppRegistry } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/types";
 import { liveAppContext as localLiveAppProviderContext } from "@ledgerhq/live-common/wallet-api/LocalLiveAppProvider/index";
 import { LiveAppManifest, Loadable } from "@ledgerhq/live-common/platform/types";
 import { getDappNetworkChainId } from "@ledgerhq/live-common/platform/dapp";
 import { appendQueryParamsToManifestURL } from "@ledgerhq/live-common/wallet-api/utils/appendQueryParamsToManifestURL";
-import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  AnyAccountId,
+  TokenAccount,
+  WalletApiAccountId,
+} from "@ledgerhq/types-live";
 import {
   getAccountCurrency,
   getAccountSpendableBalance,
@@ -31,6 +38,37 @@ const getRemoteLiveAppManifestById = (
     liveAppRegistry.value.liveAppFilteredById[appId] || liveAppRegistry.value.liveAppById[appId]
   );
 };
+
+function getEarnRouteWithoutManifest(
+  appDetails: Parameters<typeof getEarnDepositParams>[0],
+  walletAccountId: WalletApiAccountId,
+  ledgerAccountId: AnyAccountId,
+  currencyId: string,
+  cryptoAssetId?: string,
+) {
+  const earnParams = getEarnDepositParams(appDetails);
+  if (!earnParams) {
+    console.warn(
+      `useStake(): No platformId (${appDetails?.platform}) or manifest found for currency ${currencyId}. Use useStakeDrawer or StakeFlow.`,
+    );
+    return null;
+  }
+
+  return {
+    screen: NavigatorName.Earn as const,
+    params: {
+      screen: ScreenName.Earn as const,
+      platform: "earn" as const,
+      params: {
+        ...earnParams,
+        ...(cryptoAssetId ? { cryptoAssetId } : {}),
+        accountId: walletAccountId,
+        walletAccountId,
+        ledgerAccountId,
+      },
+    },
+  };
+}
 
 export function useStake() {
   const featureFlag = useVersionedStakePrograms();
@@ -140,17 +178,21 @@ export function useStake() {
         return null;
       }
 
-      const platformId = getPartnerForCurrency(depositCurrencyId)?.platform;
+      const appDetails = getPartnerForCurrency(depositCurrencyId);
+      const platformId = appDetails?.platform;
       const manifest = !platformId ? null : getManifest(platformId);
 
       if (!platformId || !manifest) {
-        console.warn(
-          `useStake(): No platformId (${platformId}) or manifest ${manifest?.id} found for currency ${depositCurrencyId}. Use useStakeDrawer or StakeFlow.`,
+        return getEarnRouteWithoutManifest(
+          appDetails,
+          walletApiAccount.id,
+          account.id,
+          depositCurrencyId,
+          cryptoAssetId,
         );
-        return null;
       }
 
-      const customPartnerParams = getPartnerForCurrency(depositCurrencyId)?.queryParams ?? {};
+      const customPartnerParams = appDetails?.queryParams ?? {};
 
       const earningsAccountId = isTokenAccount(account) ? account.parentId : account.id;
 
@@ -208,7 +250,6 @@ export function useStake() {
           platform: manifest.id,
           name: manifest.name,
           accountId: accountIdForManifestVersion,
-          ledgerAccountId: account.id,
           walletAccountId: walletApiAccount.id,
           customDappURL: customDappURL ?? undefined,
         },

@@ -4,14 +4,14 @@ import type {
   Transaction,
   TransactionStatus,
 } from "@ledgerhq/live-common/families/sui/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 import { ParamListBase, RouteProp } from "@react-navigation/native";
 
 export type SuiStakingFlowParamList = {
   [ScreenName.SuiStakingValidator]: {
-    accountId: string;
+    accountId: AnyAccountId;
     validator?: SuiValidator;
     transaction?: Transaction;
     fromSelectAmount?: boolean;
@@ -19,13 +19,13 @@ export type SuiStakingFlowParamList = {
     skipStartedStep?: boolean;
   };
   [ScreenName.SuiStakingValidatorSelect]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction?: Transaction;
     validator?: SuiValidator;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.SuiStakingAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
     max?: BigNumber;
     value?: BigNumber;
@@ -37,16 +37,16 @@ export type SuiStakingFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.SuiStakingSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.SuiStakingConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -58,13 +58,13 @@ export type SuiStakingFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.SuiStakingValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     transaction: Transaction;
     error: Error;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.SuiStakingValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     result: Operation;
     transaction: Transaction;
     source?: RouteProp<ParamListBase, ScreenName>;

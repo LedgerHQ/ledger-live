@@ -8,7 +8,6 @@ import { track } from "@shared/analytics";
 import { ProviderItem } from "./component/ProviderItem";
 import { getTrackProperties } from "./utils/getTrackProperties";
 import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
-import { deriveAccountIdForManifest } from "@ledgerhq/live-common/wallet-api/utils/deriveAccountIdForManifest";
 
 type Props = {
   account: AccountLike;
@@ -43,13 +42,7 @@ export function EthStakingModalBody({ source, onClose, account, providers }: Pro
 
       navigate(value, {
         state: {
-          accountId: manifest
-            ? deriveAccountIdForManifest(
-                account.id,
-                getWalletApiIdFromAccountId(account.id),
-                manifest,
-              )
-            : getWalletApiIdFromAccountId(account.id),
+          accountId: getWalletApiIdFromAccountId(account.id),
           ...(customDappUrl ? { customDappUrl: customDappUrl.toString() } : {}),
         },
       });

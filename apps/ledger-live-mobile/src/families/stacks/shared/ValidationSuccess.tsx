@@ -2,7 +2,7 @@ import React, { useCallback, useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 import { useTheme } from "@react-navigation/native";
 import type { ParamListBase, RouteProp } from "@react-navigation/native";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import type { Transaction } from "@ledgerhq/live-common/families/stacks/types";
 import { track } from "@shared/analytics";
@@ -40,8 +40,8 @@ type Props = Readonly<{
   /** Both flows' ValidationSuccess routes carry these params. */
   route: {
     params: {
-      accountId: string;
-      parentId?: string;
+      accountId: AnyAccountId;
+      parentId?: AccountId;
       transaction: Transaction;
       result: Operation;
       source?: RouteProp<ParamListBase, ScreenName>;

@@ -1,9 +1,11 @@
 import React from "react";
 import { fireEvent, screen } from "@testing-library/react";
 import { ContactIdSchema } from "@domain/entity-contact";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import { PaySuccess } from "../PaySuccess";
 import type { PaySuccessProps } from "../PaySuccess.types";
-import { renderPaySuccess } from "./shared";
+import { PaySuccessView } from "../PaySuccessView";
+import { makePaySuccessStore, renderPaySuccess } from "./shared";
 
 const baseProps: PaySuccessProps = {
   recipient: { id: ContactIdSchema.parse("contact-ada"), name: "Ada", isMe: false },
@@ -85,5 +87,46 @@ describe("PaySuccess (Web)", () => {
     renderStep();
 
     expect(screen.getByTestId("pay-success-view-transaction")).toBeVisible();
+  });
+
+  describe("Me recipient", () => {
+    const me = { id: ContactIdSchema.parse("contact-me"), name: "Me", isMe: true };
+
+    it("shows the chosen avatar when the avatar flag is on", () => {
+      renderStep({ recipient: me });
+
+      expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveAttribute(
+        "src",
+        CHOSEN_AVATAR_TEST_URL,
+      );
+    });
+
+    it("shows the default avatar when the avatar flag is off", () => {
+      renderPaySuccess(
+        <PaySuccess {...baseProps} recipient={me} />,
+        makePaySuccessStore({ isAvatarEnabled: false }),
+      );
+
+      expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveAttribute(
+        "src",
+        DEFAULT_AVATAR_TEST_URL,
+      );
+    });
+
+    it("shows the avatar of the given url in the view", () => {
+      renderPaySuccess(
+        <PaySuccessView
+          {...baseProps}
+          recipient={me}
+          rows={[]}
+          meAvatarUrl="https://cdn.test/chosen.png"
+        />,
+      );
+
+      expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveAttribute(
+        "src",
+        "https://cdn.test/chosen.png",
+      );
+    });
   });
 });

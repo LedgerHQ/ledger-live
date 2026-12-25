@@ -8,7 +8,6 @@ import {
   mapDelegations,
   mapUnbondings,
   canDelegate,
-  getValidatorExplorerUrl,
   hasUnbondingPeriod,
   getUnbondingPeriodDays,
   hasChainRewards,
@@ -16,7 +15,11 @@ import {
 import { useEvmStakingValidators } from "@ledgerhq/live-common/families/evm/staking/react";
 import { isStakingAccount } from "@ledgerhq/live-common/families/evm/staking/types";
 import type { StakingAccount } from "@ledgerhq/live-common/families/evm/staking/types";
-import { getDefaultExplorerView, getAddressExplorer } from "@domain/entity-currency-crypto";
+import {
+  getDefaultExplorerView,
+  getAddressExplorer,
+  getValidatorExplorer,
+} from "@domain/entity-currency-crypto";
 import { useFeature } from "@features/platform-feature-flags";
 import { openURL } from "~/renderer/linking";
 import { openModal } from "~/renderer/actions/modals";
@@ -53,11 +56,11 @@ const DelegationBody = ({ account }: { account: StakingAccount }) => {
   const onExternalLink = useCallback(
     (address: string) => {
       const srURL =
-        getValidatorExplorerUrl(account.currency.id, address) ||
+        getValidatorExplorer(explorerView, address) ||
         (explorerView && getAddressExplorer(explorerView, address));
       if (srURL) openURL(srURL);
     },
-    [account.currency.id, explorerView],
+    [explorerView],
   );
 
   const onEarnRewards = useCallback(

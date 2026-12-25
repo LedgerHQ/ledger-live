@@ -138,10 +138,17 @@ export function StepSummaryFooter({
   status,
   bridgePending,
   transaction,
+  preparation,
+  error,
   onClose,
 }: StepProps) {
   const { errors } = status;
-  const canNext = Object.keys(errors).length === 0 && !bridgePending && transaction;
+  const canNext =
+    Object.keys(errors).length === 0 &&
+    !bridgePending &&
+    !error &&
+    transaction &&
+    preparation !== "pending";
   return (
     <Box horizontal justifyContent="flex-end" flow={2} grow>
       <Button mr={1} onClick={onClose}>

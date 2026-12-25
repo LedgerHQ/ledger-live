@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React from "react";
 import { SyncOneAccountOnMount } from "@ledgerhq/live-common/bridge/react/index";
 import { Trans } from "~/context/Locale";
@@ -29,7 +30,7 @@ const styles = StyleSheet.create({
 });
 
 type Props = {
-  accountId: string;
+  accountId: AnyAccountId;
 };
 
 const PendingContainer = ({ children }: { children: React.ReactNode }) => {

@@ -96,7 +96,6 @@ describe("Cardano negative cases (Yaci devnet)", () => {
     const { address } = await bridges.getAddress("", {
       path: FRESH_ADDRESS_PATH,
       currency: CARDANO_TESTNET,
-      derivationMode: "",
     });
     recipient = (await signer.getAddress("1852'/1815'/1'/0/0", TESTNET.networkId)).address;
     registerAddress(address, TESTNET.networkId);

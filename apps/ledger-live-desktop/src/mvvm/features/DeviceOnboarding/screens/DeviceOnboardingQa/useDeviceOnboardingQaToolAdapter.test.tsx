@@ -64,7 +64,7 @@ describe("useDeviceOnboardingQaToolAdapter", () => {
       act(() => leave("legacyFallback", unseededContext));
 
       expect(onExit).toHaveBeenCalledWith("legacyFallback", unseededContext);
-      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device");
+      expect(mockNavigate).toHaveBeenCalledWith("/onboarding/select-device", { state: undefined });
       expect(mockNavigate).not.toHaveBeenCalledWith(-1);
     });
 

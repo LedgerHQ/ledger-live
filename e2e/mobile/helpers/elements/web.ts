@@ -13,6 +13,8 @@ const scriptText = (value: unknown): string =>
 /** On Android a tap waits for the app to go idle, and a tap that opens a device flow keeps it busy. */
 const TAP_HARD_TIMEOUT = TIMEOUT.xlarge;
 
+const TEXT_SETTLE_TIMEOUT = TIMEOUT.large;
+
 /**
  * An element inside a webview (Live App), declared once with its match strategy.
  * Every action waits up to `timeout` (default 60s) for the element, then acts.
@@ -193,26 +195,55 @@ export class WebHandle implements ElementHandle {
     return scriptText(id);
   }
 
-  /** Waits for the element, reads its text, then compares it as the options say: equal by default. */
+  /** Waits for the element, then until its text compares as the options say: equal by default. */
   async expectText(text: string, options: ExpectTextOptions = {}): Promise<void> {
-    const actualText = await this.getText();
-    compareText({ actual: actualText, expected: text, ...options });
+    await this.waitVisible();
+    await this.retryUntilSettled(async () =>
+      compareText({ actual: await this.getText(TIMEOUT.small), expected: text, ...options }),
+    );
   }
 
-  /** Waits for the element, reads its text, then asserts it matches `pattern`. */
+  /** Waits for the element, then until its text matches `pattern`. */
   async expectTextMatching(pattern: RegExp, timeout = TIMEOUT.xxlarge): Promise<void> {
-    jestExpect(await this.getText(timeout)).toMatch(pattern);
+    await this.waitVisible(timeout);
+    await this.retryUntilSettled(async () =>
+      jestExpect(await this.getText(TIMEOUT.small)).toMatch(pattern),
+    );
   }
 
-  /** Waits for the input, reads its `value`, then compares it as the options say: equal by default. */
+  /** Waits for the input, then until its `value` compares as the options say: equal by default. */
   async expectValue(text: string, options: ExpectTextOptions = {}): Promise<void> {
-    const actualValue = await this.getValue();
-    compareText({ actual: actualValue, expected: text, ...options });
+    await this.waitVisible();
+    await this.retryUntilSettled(async () =>
+      compareText({ actual: await this.getValue(TIMEOUT.small), expected: text, ...options }),
+    );
   }
 
-  /** Waits for the input, reads its `value`, then asserts it matches `pattern`. */
+  /** Waits for the input, then until its `value` matches `pattern`. */
   async expectValueMatching(pattern: RegExp, timeout = TIMEOUT.xxlarge): Promise<void> {
-    jestExpect(await this.getValue(timeout)).toMatch(pattern);
+    await this.waitVisible(timeout);
+    await this.retryUntilSettled(async () =>
+      jestExpect(await this.getValue(TIMEOUT.small)).toMatch(pattern),
+    );
+  }
+
+  /** A Live App renders a placeholder first (e.g. "Choose asset" before the default account), so a check is retried. */
+  private async retryUntilSettled(check: () => Promise<void>): Promise<void> {
+    let hardTimeout: unknown;
+    await withHardTimeout(
+      retryUntilTimeout({
+        fn: () =>
+          check().catch(error => {
+            if (!isHardTimeout(error)) throw error;
+            hardTimeout = error;
+          }),
+        timeout: TEXT_SETTLE_TIMEOUT,
+        interval: INTERVAL.long,
+        messageOnError: `${this.description} did not show the expected text within ${TEXT_SETTLE_TIMEOUT}ms`,
+      }),
+      waitHardTimeout(TEXT_SETTLE_TIMEOUT),
+    );
+    if (hardTimeout) throw hardTimeout;
   }
 
   /** Asserts the element exists in the webview now. A Detox expect: it does not wait. */

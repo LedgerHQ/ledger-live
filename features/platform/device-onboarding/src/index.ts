@@ -16,6 +16,7 @@ export * from "./host";
 export * from "./ports";
 export * from "./useDeviceOnboardingActor";
 export * from "./runTypes";
+export * from "./funnelTypes";
 export * from "./rebootedDevice";
 export * from "./exitStatus";
 export * from "./adoptRebootedSession";

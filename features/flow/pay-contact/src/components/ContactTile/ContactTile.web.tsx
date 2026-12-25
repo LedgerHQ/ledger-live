@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "@ledgerhq/lumen-ui-react";
 import { Telegram } from "@ledgerhq/lumen-ui-react/symbols";
-import { ContactAvatar } from "@features/platform-contacts";
+import { ContactAvatar, type ContactAvatarProps } from "@features/platform-contacts";
 import { ContactMoreMenu } from "../ContactMoreMenu/ContactMoreMenu";
 import { ContactName } from "./ContactName";
 import { usePayContactDisplayName } from "./usePayContactDisplayName";
@@ -18,6 +18,7 @@ type ContactTileProps = Readonly<{
   contact: Contact;
   transactionCount: number;
   labels: ContactsTableLabels;
+  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
   renderAddresses: (addresses: Contact["addresses"]) => React.ReactNode;
   onContactPress?: (contact: Contact) => void;
   onViewContact?: (contact: Contact) => void;
@@ -28,6 +29,7 @@ export function ContactTile({
   contact,
   transactionCount,
   labels,
+  meAvatarUrl,
   renderAddresses,
   onContactPress,
   onViewContact,
@@ -48,6 +50,7 @@ export function ContactTile({
               contactId={contact.id}
               name={contact.name}
               isMe={contact.isMe}
+              meAvatarUrl={meAvatarUrl}
               size="sm"
               ariaHidden
             />

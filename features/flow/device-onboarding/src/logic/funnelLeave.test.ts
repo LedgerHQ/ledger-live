@@ -100,6 +100,21 @@ describe("blockBack", () => {
     expect(actions.leaveFirmwareReconnect).toHaveBeenCalled();
   });
 
+  it("should open and dismiss quit confirmation on Back during a pre-setup reconnect", () => {
+    const actions = makeActions({
+      state: awaitingSessionAfterFirmwareUpdateState,
+      unseeded: true,
+      resumingSetupChecks: true,
+      confirmsQuit: true,
+    });
+
+    blockBack(makeEvent(), actions);
+    expect(actions.requestQuit).toHaveBeenCalledTimes(1);
+    blockBack(makeEvent(), { ...actions, quitConfirmationOpen: true });
+    expect(actions.continueSetup).toHaveBeenCalledTimes(1);
+    expect(actions.leaveFirmwareReconnect).not.toHaveBeenCalled();
+  });
+
   it("should continue the setup when the quit confirmation is already open", () => {
     const actions = makeActions({ confirmsQuit: true, quitConfirmationOpen: true });
 
@@ -188,9 +203,23 @@ function makeQuit(overrides: Partial<Parameters<typeof setupQuit>[0]> = {}) {
 }
 
 describe("setupQuit", () => {
-  it("should stop the reconnect while waiting for the updated device", () => {
+  it("should confirm before leaving a pre-setup firmware reconnect", () => {
     const { quit, handlers } = makeQuit({
       liveState: awaitingSessionAfterFirmwareUpdateState,
+      resumingSetupChecks: true,
+      confirmsQuit: true,
+    });
+
+    quit();
+
+    expect(handlers.requestQuit).toHaveBeenCalledTimes(1);
+    expect(handlers.leaveFirmwareReconnect).not.toHaveBeenCalled();
+  });
+
+  it("should stop the reconnect directly after setup even if the genuine verdict was reset", () => {
+    const { quit, handlers } = makeQuit({
+      liveState: awaitingSessionAfterFirmwareUpdateState,
+      resumingSetupChecks: false,
       confirmsQuit: true,
     });
 

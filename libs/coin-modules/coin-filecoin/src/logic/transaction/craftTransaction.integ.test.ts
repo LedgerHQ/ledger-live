@@ -1,6 +1,7 @@
 import { generateMnemonic, accountFromMnemonic } from "iso-filecoin/wallet";
 import { TEST_ADDRESSES } from "../../test/fixtures";
 import { craftTransaction } from "./craftTransaction";
+import { FILECOIN_GAS_LIMIT_PARAMETER } from "./estimateFees";
 
 describe("craftTransaction (integration)", () => {
   it("crafts a native transaction with valid CBOR and message fields", async () => {
@@ -23,7 +24,7 @@ describe("craftTransaction (integration)", () => {
       value: 150_000_000_000n,
       parameters: {
         gasFeeCap: "150000",
-        gasLimit: "1000000",
+        [FILECOIN_GAS_LIMIT_PARAMETER]: "1000000",
         gasPremium: "125000",
       },
     };
@@ -61,7 +62,7 @@ describe("craftTransaction (integration)", () => {
       value: 150_000_000_000n,
       parameters: {
         gasFeeCap: "150000",
-        gasLimit: "1000000",
+        [FILECOIN_GAS_LIMIT_PARAMETER]: "1000000",
         gasPremium: "125000",
       },
     };
@@ -91,7 +92,7 @@ describe("craftTransaction (integration)", () => {
       value: 300_000_000_000n,
       parameters: {
         gasFeeCap: "300000",
-        gasLimit: "10000000",
+        [FILECOIN_GAS_LIMIT_PARAMETER]: "10000000",
         gasPremium: "250000",
       },
     };

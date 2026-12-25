@@ -24,9 +24,21 @@ jest.mock("@features/platform-contacts", () => ({
   useContactDisplayName: jest.requireActual<typeof import("@features/platform-contacts")>(
     "@features/platform-contacts",
   ).useContactDisplayName,
-  ContactAvatar: ({ name, testID }: { name: string; testID?: string }) => {
+  ContactAvatar: ({
+    name,
+    testID,
+    meAvatarUrl,
+  }: {
+    name: string;
+    testID?: string;
+    meAvatarUrl?: string;
+  }) => {
     const RN = jest.requireActual<typeof import("react-native")>("react-native");
-    return <RN.Text testID={testID}>{name}</RN.Text>;
+    return (
+      <RN.Text testID={testID} {...{ meAvatarUrl }}>
+        {name}
+      </RN.Text>
+    );
   },
 }));
 
@@ -53,6 +65,7 @@ const baseViewModel = {
   recipientSearch: { value: "", setValue: jest.fn(), clear: jest.fn() },
   formattedAddress: "0x123456...12345678",
   recipientContact: undefined,
+  meAvatarUrl: undefined,
   recipientPlaceholder: "placeholder",
   handleBackPress: jest.fn(),
   handleClose: jest.fn(),
@@ -83,6 +96,21 @@ describe("SendHeader", () => {
     expect(screen.getByTestId("recipient-contact-avatar")).toHaveTextContent("Benoit Jean");
     expect(screen.getByTestId("recipient-contact-row")).toHaveTextContent(/Benoit Jean/);
     expect(screen.queryByTestId("send-address-disclaimer-button")).toBeNull();
+  });
+
+  it("passes the avatar url of the view model to the Me contact avatar", () => {
+    mockedUseSendHeaderViewModel.mockReturnValue({
+      ...baseViewModel,
+      formattedAddress: "My addresses (Me)",
+      recipientContact: { id: "contact-me", name: "Me", isMe: true },
+      meAvatarUrl: "https://cdn.test/chosen.png",
+    });
+
+    render(<SendHeader />);
+
+    expect(screen.getByTestId("recipient-contact-avatar").props.meAvatarUrl).toBe(
+      "https://cdn.test/chosen.png",
+    );
   });
 
   it("falls back to the address input when the recipient is not a contact", () => {

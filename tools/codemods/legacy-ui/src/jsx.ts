@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { skipSpacesBefore, wholeLineRange, type Range } from "./lines.ts";
 
 export type JsxElementNode = ts.JsxElement | ts.JsxSelfClosingElement;

@@ -1,5 +1,5 @@
 import { Unit } from "@domain/entity-currency-unit";
-import { AccountLike } from "@ledgerhq/types-live";
+import { AccountLike, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 
 /**
@@ -7,7 +7,7 @@ import BigNumber from "bignumber.js";
  * This is the shared interface that both mobile and desktop can extend
  */
 export interface BaseRawDetailedAccount {
-  id: string;
+  id: AnyAccountId;
   name: string;
   ticker: string;
   balance: BigNumber;
@@ -15,7 +15,7 @@ export interface BaseRawDetailedAccount {
   fiatValue: number;
   address: string;
   cryptoId: string;
-  parentId?: string;
+  parentId?: AccountId;
 }
 
 /**

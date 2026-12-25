@@ -55,6 +55,11 @@ export const resolveKeychainObservableRange = (
   config: Pick<CardanoConfig, "keychainObservableRange">,
 ): number => getEnv("KEYCHAIN_OBSERVABLE_RANGE") || getKeychainObservableRange(config);
 
+export const buildSyncHash = (tokensSyncHash: string, keychainObservableRange: number): string =>
+  keychainObservableRange === DEFAULT_KEYCHAIN_OBSERVABLE_RANGE
+    ? tokensSyncHash
+    : `${tokensSyncHash}:${keychainObservableRange}`;
+
 const tuning = {
   maxFeesWarning: 5e6,
   maxFeesError: 10e6,

@@ -1,12 +1,12 @@
-import { Divider, Button } from "@ledgerhq/lumen-ui-react";
+import { Divider, SegmentedControl, SegmentedControlButton } from "@ledgerhq/lumen-ui-react";
 import { cn } from "@ledgerhq/lumen-design-core/cn";
 import { useState } from "react";
-import type { ReactNode } from "react";
-import { DiffLine } from "../../utils";
-import { FlagDiffView } from "../flagDiffView/FlagDiffView";
+import type { DiffLine } from "../../utils";
+import type { DiffBaseline } from "../../hooks";
 import { FlagParamsList } from "../flagParamsList/FlagParamsList";
 import type { FlagParam } from "../flagParamsList/flagParams";
-import type { DiffBaseline } from "../../hooks";
+import { JsonEditorTab } from "./JsonEditorTab";
+import { DiffReviewTab } from "./DiffReviewTab";
 
 type EditorTab = "params" | "json" | "diff";
 
@@ -20,24 +20,6 @@ export interface FlagJsonEditorProps {
   readonly params: readonly FlagParam[];
 }
 
-function TabButton({
-  selected,
-  onClick,
-  children,
-}: Readonly<{ selected: boolean; onClick: () => void; children: ReactNode }>) {
-  return (
-    <Button
-      appearance="no-background"
-      size="sm"
-      aria-pressed={selected}
-      className={cn({ "bg-active-subtle": selected })}
-      onClick={onClick}
-    >
-      {children}
-    </Button>
-  );
-}
-
 export function FlagJsonEditor({
   value,
   onChange,
@@ -49,59 +31,42 @@ export function FlagJsonEditor({
 }: FlagJsonEditorProps) {
   const hasParams = params.length > 0;
   const [tab, setTab] = useState<EditorTab>(hasParams ? "params" : "json");
+  const showError = tab === "json" && !isValidJson;
+
   return (
-    <div className="bg-canvas-muted rounded-md">
-      <div className="flex items-center gap-8 p-8 bg-canvas">
-        {hasParams && (
-          <TabButton selected={tab === "params"} onClick={() => setTab("params")}>
-            Params
-          </TabButton>
-        )}
-        <TabButton selected={tab === "json"} onClick={() => setTab("json")}>
-          JSON Editor
-        </TabButton>
-        <TabButton selected={tab === "diff"} onClick={() => setTab("diff")}>
-          Review Changes
-        </TabButton>
+    <div
+      className={cn(
+        "flex flex-col overflow-hidden rounded-md border bg-muted transition-colors",
+        showError ? "border-error" : "border-transparent",
+      )}
+    >
+      <div className="shrink-0 p-8">
+        <SegmentedControl
+          className="w-full"
+          selectedValue={tab}
+          onSelectedChange={next => setTab(next as EditorTab)}
+          tabLayout="fixed"
+        >
+          {hasParams && <SegmentedControlButton value="params">Params</SegmentedControlButton>}
+          <SegmentedControlButton value="json">JSON Editor</SegmentedControlButton>
+          <SegmentedControlButton value="diff">Review Changes</SegmentedControlButton>
+        </SegmentedControl>
       </div>
       <Divider />
-      {tab === "params" && <FlagParamsList params={params} />}
+      {tab === "params" && (
+        <div className="scrollbar-custom max-h-[200px] overflow-y-auto">
+          <FlagParamsList params={params} />
+        </div>
+      )}
       {tab === "json" && (
-        <textarea
-          className={cn(
-            "block bg-canvas-muted body-3 text-base w-full font-mono rounded-md outline-none min-h-[200px] p-8 overflow-hidden resize-none [field-sizing:content]",
-            {
-              "border-2 border-error": !isValidJson,
-            },
-          )}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-        />
+        <JsonEditorTab value={value} onChange={onChange} isValidJson={isValidJson} />
       )}
       {tab === "diff" && (
-        <>
-          <FlagDiffView diff={diffJson} />
-          <Divider />
-          <div className="flex items-center gap-8 p-8 bg-canvas">
-            <span className="body-3 text-muted">Compare with:</span>
-            <Button
-              appearance="no-background"
-              size="sm"
-              className={cn({ "bg-active-subtle": diffBaseline === "default" })}
-              onClick={() => setDiffBaseline("default")}
-            >
-              Defaults
-            </Button>
-            <Button
-              appearance="no-background"
-              size="sm"
-              className={cn({ "bg-active-subtle": diffBaseline === "resolved" })}
-              onClick={() => setDiffBaseline("resolved")}
-            >
-              Resolved
-            </Button>
-          </div>
-        </>
+        <DiffReviewTab
+          diffJson={diffJson}
+          diffBaseline={diffBaseline}
+          setDiffBaseline={setDiffBaseline}
+        />
       )}
     </div>
   );

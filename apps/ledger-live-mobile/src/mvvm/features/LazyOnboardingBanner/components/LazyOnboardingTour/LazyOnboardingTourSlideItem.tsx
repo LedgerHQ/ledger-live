@@ -1,6 +1,6 @@
 import React from "react";
-import FastImage from "react-native-fast-image";
 import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Image } from "@shared/ui-image";
 import { useTranslation } from "~/context/Locale";
 import type { LazyOnboardingTourSlideContent } from "./content";
 
@@ -20,11 +20,7 @@ export function LazyOnboardingTourSlideItem({
       <Box
         lx={{ flex: 1, width: "full", marginBottom: "s20", borderRadius: "sm", overflow: "hidden" }}
       >
-        <FastImage
-          source={image}
-          style={{ width: "100%", height: "100%" }}
-          resizeMode={FastImage.resizeMode.cover}
-        />
+        <Image source={image} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
       </Box>
       <Text
         typography="heading3SemiBold"

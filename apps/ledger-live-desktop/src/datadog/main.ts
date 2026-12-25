@@ -7,6 +7,7 @@ import { scrubResourceUrl } from "@features/platform-observability-redaction";
 import { log as ledgerLog } from "@ledgerhq/logs";
 import { shouldIgnoreErrorMessage } from "./ignoreErrors";
 import { blankStrings } from "./blankStrings";
+import { scrubErrorText } from "./scrubErrorText";
 
 const log = (message: string, data?: unknown) => ledgerLog("datadog-main", message, data);
 
@@ -71,6 +72,7 @@ function scrubEvent(event: RumEvent, source: string): void {
     if (event.error.stack) event.error.stack = toFrames(event.error.stack);
     if (event.error.handling_stack)
       event.error.handling_stack = toFrames(event.error.handling_stack);
+    scrubErrorText(event.error);
   }
   event.context = { ...event.context, git_commit: __GIT_REVISION__, process: source };
   // Every string the SDK lets us edit: messages, headers, scripts, context.

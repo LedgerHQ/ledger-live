@@ -1,3 +1,5 @@
+import { PerpsApiError } from "../errors";
+
 /** Staging live app proxy; it adds the partner keys. */
 export const DEFAULT_PERPS_API_URL = "https://perps.live.ledger-test.com/proxy/perps/v1";
 
@@ -80,7 +82,7 @@ export class PerpsApi {
     });
     if (!response.ok) {
       const detail = await response.text().catch(() => "");
-      throw new Error(`Perps API ${pathname} failed: ${response.status} ${detail}`.trim());
+      throw new PerpsApiError(pathname, response.status, detail);
     }
     return response.json();
   }

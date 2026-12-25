@@ -6,6 +6,7 @@ import { candidateOf } from "@features/platform-account-discovery/testing";
 import type { ScannedAccount } from "@features/platform-account-discovery";
 import type { DeviceConnectionResult } from "@features/platform-device-intent";
 import { createScanIntent } from "./createScanIntent";
+import { createScanGate } from "./scanGate";
 
 const reported: readonly ScannedAccount[] = [
   {
@@ -55,6 +56,51 @@ describe("the scan intent", () => {
     expect(onFinished).not.toHaveBeenCalled();
     intent.onJobComplete?.();
     expect(onFinished).toHaveBeenCalledWith(reported, undefined);
+  });
+
+  it("starts deriving only once its gate is allowed", async () => {
+    const derive = jest.fn(() => async () => null);
+    const gate = createScanGate(() => null);
+    const intent = scanIntent(jest.fn(), { derive, gate });
+
+    const scan = lastValueFrom(intent.input.startScan({} as DeviceConnectionResult), {
+      defaultValue: undefined,
+    });
+    await Promise.resolve();
+    expect(derive).not.toHaveBeenCalled();
+
+    gate.allow();
+    await scan.catch(() => undefined);
+
+    expect(derive).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the start of the discovery only once its gate is allowed", async () => {
+    const onStarted = jest.fn();
+    const gate = createScanGate(() => null);
+    const intent = scanIntent(jest.fn(), { derive: () => async () => null, onStarted, gate });
+
+    const scan = lastValueFrom(intent.input.startScan({} as DeviceConnectionResult), {
+      defaultValue: undefined,
+    });
+    await Promise.resolve();
+    expect(onStarted).not.toHaveBeenCalled();
+
+    gate.allow();
+    await scan.catch(() => undefined);
+
+    expect(onStarted).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports the start of the discovery at once without a gate", async () => {
+    const onStarted = jest.fn();
+    const intent = scanIntent(jest.fn(), { derive: () => async () => null, onStarted });
+
+    await lastValueFrom(intent.input.startScan({} as DeviceConnectionResult), {
+      defaultValue: undefined,
+    }).catch(() => undefined);
+
+    expect(onStarted).toHaveBeenCalledTimes(1);
   });
 
   it("keeps a discovery error until the job completes", async () => {
@@ -126,9 +172,10 @@ describe("the scan intent", () => {
     const onItems = jest.fn();
     const intent = scanIntent(() => undefined, { onItems });
 
-    intent.onJobStateChanged?.({ type: "scanning", items: reported, stop: () => undefined });
+    const stop = () => undefined;
+    intent.onJobStateChanged?.({ type: "scanning", items: reported, stop });
 
-    expect(onItems).toHaveBeenCalledWith(reported);
+    expect(onItems).toHaveBeenCalledWith(reported, stop);
   });
 
   it("does not register when the run is no longer current", () => {

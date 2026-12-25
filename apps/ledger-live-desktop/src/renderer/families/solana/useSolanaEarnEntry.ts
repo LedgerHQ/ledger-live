@@ -7,7 +7,7 @@ import { setTrackingSource } from "@shared/analytics";
 import { useNavigateToStakeForAccount } from "LLD/hooks/useNavigateToStakeForAccount";
 
 /**
- * Sends the account page entries that start a delegation to Earn. Undefined while
+ * Sends the entries that start a delegation to Earn. Undefined while
  * `ptxEarnSolStaking` is off or for another currency: the caller keeps the native modal.
  */
 export function useSolanaEarnEntry(account: Account): (() => void) | undefined {

@@ -247,6 +247,7 @@ export function OsUpdateTrackingProvider({
           : {}),
         ...(currentPage?.page === OsUpdatePage.SECURE_CONNECTION_REFUSED ||
         currentPage?.page === OsUpdatePage.CONNECTION_TIMED_OUT ||
+        currentPage?.page === OsUpdatePage.REBOOT_TIMED_OUT ||
         currentPage?.page === OsUpdatePage.CLOSE_CONFIRMATION ||
         (button === OsUpdateButton.CLOSE && currentPage && "step" in currentPage)
           ? { step: currentPage.step }

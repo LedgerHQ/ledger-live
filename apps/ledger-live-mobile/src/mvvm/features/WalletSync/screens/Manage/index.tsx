@@ -22,7 +22,7 @@ import { useLedgerSyncStatus } from "../../hooks/useLedgerSyncStatus";
 import { useCustomTimeOut } from "../../hooks/useCustomTimeOut";
 import { useDispatch } from "~/context/hooks";
 import { blockPasswordLock } from "~/actions/appstate";
-import { isNoTrustchainError } from "../../utils/errors";
+import { isNoTrustchainError, isTreeNotFoundError } from "../../utils/errors";
 import { useFeature } from "@features/platform-feature-flags";
 
 const WalletSyncManage = () => {
@@ -140,7 +140,7 @@ const WalletSyncManage = () => {
               key={index}
               disabled={
                 props.id === "manageKey"
-                  ? hasError && error?.name !== "TrustchainNotFound"
+                  ? hasError && !(error && isTreeNotFoundError(error))
                   : hasError
               }
             />

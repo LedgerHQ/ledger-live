@@ -4,14 +4,20 @@ import { useMemo } from "react";
 import * as walletApi from "@ledgerhq/live-common/wallet-api/converters";
 import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account/helpers";
 import { walletSelector } from "~/reducers/wallet";
+import { flattenAccountsSelector } from "~/reducers/accounts";
 import { isTokenCurrency } from "@ledgerhq/live-common/currencies/helpers";
 
 import { DefaultAccountSwapParamList } from "../../types";
-import type { AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  AccountLike,
+  AnyAccountId,
+  TokenAccount,
+  WalletApiAccountId,
+} from "@ledgerhq/types-live";
 
 type SwapLiveUrlParams = {
-  fromAccountId?: string;
-  toAccountId?: string;
+  fromAccountId?: WalletApiAccountId;
+  toAccountId?: WalletApiAccountId;
   toTokenId?: string;
   fromTokenId?: string;
   amountFrom?: string;
@@ -28,9 +34,18 @@ export const useTranslateToSwapAccount = (
   params: DefaultAccountSwapParamList | null,
 ): SwapLiveUrlParams => {
   const walletState = useSelector(walletSelector);
+  const accounts = useSelector(flattenAccountsSelector);
 
   return useMemo(() => {
     const newParams: SwapLiveUrlParams = {};
+
+    // Callers send either an app account id or a Wallet API id, which must stay as it is.
+    const toWalletApiId = (id: AnyAccountId | WalletApiAccountId): WalletApiAccountId => {
+      const account = accounts.find(a => a.id === id);
+      return account
+        ? walletApi.getWalletApiIdFromAccountId(account.id)
+        : (id as WalletApiAccountId);
+    };
 
     if (!params) {
       return {};
@@ -65,11 +80,11 @@ export const useTranslateToSwapAccount = (
     }
 
     if (params.toAccountId) {
-      newParams.toAccountId = params.toAccountId;
+      newParams.toAccountId = toWalletApiId(params.toAccountId);
     }
 
     if (params.fromAccountId) {
-      newParams.fromAccountId = params.fromAccountId;
+      newParams.fromAccountId = toWalletApiId(params.fromAccountId);
     }
 
     if (defaultCurrency) {
@@ -81,5 +96,5 @@ export const useTranslateToSwapAccount = (
     }
 
     return newParams;
-  }, [params, walletState.accountNames]);
+  }, [params, accounts, walletState.accountNames]);
 };

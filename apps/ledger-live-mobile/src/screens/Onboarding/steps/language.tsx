@@ -159,7 +159,7 @@ function OnboardingStepLanguage({ navigation }: NavigationProps) {
           <Flex marginBottom={4} marginX={6}>
             <SelectableList currentValue={currentLocale} onChange={changeLanguage}>
               {supportedLocales.map((l, index) => (
-                <SelectableList.Element key={index + l} value={l}>
+                <SelectableList.Element key={index + l} value={l} testID={`language-option-${l}`}>
                   {languages[l]}
                 </SelectableList.Element>
               ))}

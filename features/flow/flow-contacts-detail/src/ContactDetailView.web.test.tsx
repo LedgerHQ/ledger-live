@@ -51,6 +51,21 @@ describe("ContactDetailView", () => {
     expect(screen.getByText("contacts.detail.emptyState.meDescription")).toBeInTheDocument();
   });
 
+  it("should render the Me avatar from the given url", () => {
+    render(
+      <ContactDetailView
+        {...defaultProps}
+        contact={mockMeContact()}
+        meAvatarUrl="https://cdn.test/chosen.png"
+      />,
+    );
+
+    expect(screen.getByTestId("contacts-detail-me-avatar")).toHaveAttribute(
+      "src",
+      "https://cdn.test/chosen.png",
+    );
+  });
+
   it("should render a custom Me display name with the Me suffix", () => {
     render(<ContactDetailView {...defaultProps} contact={mockMeContact({ name: "Maxime" })} />);
 

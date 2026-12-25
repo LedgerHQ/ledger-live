@@ -1,6 +1,6 @@
 import React from "react";
 import { Avatar } from "@ledgerhq/lumen-ui-react";
-import { ContactAvatar } from "@features/platform-contacts";
+import { ContactAvatar, type ContactAvatarProps } from "@features/platform-contacts";
 import { useTranslation } from "@shared/i18n";
 import type { PaySuccessRecipient } from "./PaySuccess.types";
 
@@ -10,12 +10,14 @@ export type PaySuccessHeroProps = Readonly<{
   recipient?: PaySuccessRecipient;
   recipientLabel: string;
   amountFormatted: string;
+  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
 }>;
 
 export function PaySuccessHero({
   recipient,
   recipientLabel,
   amountFormatted,
+  meAvatarUrl,
 }: PaySuccessHeroProps) {
   const { t } = useTranslation();
 
@@ -26,6 +28,7 @@ export function PaySuccessHero({
           contactId={recipient.id}
           name={recipient.name}
           isMe={recipient.isMe}
+          meAvatarUrl={meAvatarUrl}
           size={AVATAR_SIZE}
           ariaHidden
         />

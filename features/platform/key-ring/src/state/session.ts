@@ -35,6 +35,22 @@ export function isSameKeyRingMember(a: KeyRingSession, b: KeyRingSession): boole
   return memberKeyOf(a) === memberKeyOf(b);
 }
 
+/**
+ * True when both sessions hold the same key tree: the same tree id, path and encryption key, so
+ * no commit of another tree happened in between. `isSameKeyRingMember` cannot tell: a rotation or
+ * a pairing replaces the tree and keeps the member key.
+ */
+export function isSameKeyRingTree(a: KeyRingSession, b: KeyRingSession): boolean {
+  const treeA = selectKeyRingSecrets(rootOf(a)).trustchain;
+  const treeB = selectKeyRingSecrets(rootOf(b)).trustchain;
+  if (treeA === null || treeB === null) return treeA === treeB;
+  return (
+    treeA.rootId === treeB.rootId &&
+    treeA.applicationPath === treeB.applicationPath &&
+    treeA.walletSyncEncryptionKey === treeB.walletSyncEncryptionKey
+  );
+}
+
 /** True when the session has a member key, whether or not it joined a key tree. */
 export function hasKeyRingMemberKey(session: KeyRingSession): boolean {
   return selectHasKeyRingMemberKey(rootOf(session));

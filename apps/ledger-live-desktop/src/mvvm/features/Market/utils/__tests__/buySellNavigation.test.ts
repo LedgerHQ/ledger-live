@@ -1,5 +1,4 @@
-import { buildBuyNavigationState } from "../buyNavigation";
-import { buildSellNavigationState } from "../sellNavigation";
+import { buildBuyNavigationState, buildSellNavigationState } from "../tradeNavigation";
 
 jest.mock("@ledgerhq/live-common/account/index", () => ({
   isTokenAccount: jest.fn(),

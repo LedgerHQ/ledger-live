@@ -11,9 +11,6 @@ export interface SortFlagState {
   category: SortCategory;
   direction: SortDirection;
   setSort: (category: SortCategory, direction: SortDirection) => void;
-  toggleDirection: () => void;
-  /** Steps to the next category: name → overridden → enabled → name. */
-  cycleCategory: () => void;
 }
 
 export interface SortFlagProps {
@@ -26,19 +23,9 @@ export function useSortFlag({ flagIds, resolved, overrides }: SortFlagProps): So
   const [category, setCategory] = useState<SortCategory>("name");
   const [direction, setDirection] = useState<SortDirection>("asc");
 
-  const setSort = useCallback((category: SortCategory, direction: SortDirection) => {
-    setCategory(category);
-    setDirection(direction);
-  }, []);
-
-  const toggleDirection = useCallback(() => {
-    setDirection(prev => (prev === "asc" ? "desc" : "asc"));
-  }, []);
-
-  const cycleCategory = useCallback(() => {
-    setCategory(
-      prev => SORT_CATEGORIES[(SORT_CATEGORIES.indexOf(prev) + 1) % SORT_CATEGORIES.length],
-    );
+  const setSort = useCallback((nextCategory: SortCategory, nextDirection: SortDirection) => {
+    setCategory(nextCategory);
+    setDirection(nextDirection);
   }, []);
 
   const sortedFlagIds = useMemo(() => {
@@ -60,7 +47,5 @@ export function useSortFlag({ flagIds, resolved, overrides }: SortFlagProps): So
     category,
     direction,
     setSort,
-    toggleDirection,
-    cycleCategory,
   };
 }

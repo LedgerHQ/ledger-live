@@ -21,7 +21,7 @@ import {
 } from "~/reducers/settings";
 import { parseLastSeenMs } from "LLM/features/OperationsHistory/utils/unreadOperations";
 import { useOperationsV1 } from "~/screens/Analytics/Operations/useOperationsV1";
-import { AccountLike, Operation } from "@ledgerhq/types-live";
+import { AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import { useOperationsSections } from "./hooks/useOperationsSections";
 import {
   HISTORY_DUST_FILTER_THRESHOLD_USD,
@@ -42,7 +42,7 @@ const INITIAL_OP_COUNT = 50;
 const OP_COUNT_INCREMENT = 50;
 
 export function useOperationsListViewModel(
-  accountIds?: string[],
+  accountIds?: AnyAccountId[],
   initialHistoryTab: HistoryTab = HISTORY_TAB_CRYPTO,
   cardAsset?: string,
 ) {

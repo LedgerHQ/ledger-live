@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React from "react";
 import { Platform, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,7 +17,7 @@ type Props = Readonly<{
   trackCategory: string;
   trackName: string;
   testID: string;
-  accountId: string;
+  accountId: AnyAccountId;
 }>;
 
 const DEVICE_CONNECTION_PARAMS = { acceptedDeviceModelIds: [] };

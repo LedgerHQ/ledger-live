@@ -1,11 +1,11 @@
 import { accounts } from "@ledgerhq/coin-module-framework/test-utils";
-import { DerivationMode } from "@ledgerhq/types-live";
+import { DerivationMode, Xpub } from "@ledgerhq/types-live";
 
 export type AccountType = "big" | "average" | "pristine";
 
 export interface AccountInfo {
   address: string;
-  xpub?: string;
+  xpub?: Xpub;
   derivationMode?: DerivationMode;
 }
 

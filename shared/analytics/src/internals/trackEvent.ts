@@ -2,6 +2,7 @@ import { applyPropsFilter, resolveExtraProps } from "../registry";
 import type { EventType, Props } from "../types";
 import { deliver } from "./deliver";
 import { publishEvent } from "./eventLog";
+import { splitOverriddenProps } from "./splitOverriddenProps";
 
 type TrackEvent = {
   kind: EventType;
@@ -10,7 +11,13 @@ type TrackEvent = {
   mandatory?: boolean;
 };
 
-export async function trackEvent({ kind, eventName, props, mandatory = false }: TrackEvent) {
+export async function trackEvent({
+  kind,
+  eventName,
+  props: callerProps,
+  mandatory = false,
+}: TrackEvent) {
+  const { eventProps: props, overridden } = splitOverriddenProps(callerProps);
   let filteredProps: Props;
 
   try {
@@ -37,7 +44,7 @@ export async function trackEvent({ kind, eventName, props, mandatory = false }: 
   let filteredExtras: Props;
 
   try {
-    filteredExtras = applyPropsFilter({ ...props, ...extraProps });
+    filteredExtras = applyPropsFilter({ ...props, ...extraProps, ...overridden });
   } catch {
     publishEvent({ eventName, deliveryStatus: "failed_filter" });
     return;

@@ -1,6 +1,6 @@
 import bs58 from "bs58";
-import { sha256 as nobleSha256 } from "@noble/hashes/sha256";
-import { ripemd160 as nobleRipemd160 } from "@noble/hashes/ripemd160";
+import { sha256 as nobleSha256 } from "@noble/hashes/sha2.js";
+import { ripemd160 as nobleRipemd160 } from "@noble/hashes/legacy.js";
 import type Transport from "@ledgerhq/hw-transport";
 import type { CreateTransactionArg } from "./createTransaction";
 import { createTransaction } from "./createTransaction";
@@ -184,15 +184,15 @@ function makeXpub(
   return bs58.encode(Buffer.concat([extendedKeyBytes, checksum]));
 }
 
-function sha256(buffer: Buffer | string) {
+function sha256(buffer: Buffer) {
   return Buffer.from(nobleSha256(buffer));
 }
-function hash256(buffer: Buffer | string) {
+function hash256(buffer: Buffer) {
   return sha256(sha256(buffer));
 }
-function ripemd160(buffer: Buffer | string) {
+function ripemd160(buffer: Buffer) {
   return Buffer.from(nobleRipemd160(buffer));
 }
-function hash160(buffer: Buffer | string) {
+function hash160(buffer: Buffer) {
   return ripemd160(sha256(buffer));
 }

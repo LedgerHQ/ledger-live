@@ -1,3 +1,4 @@
+import { scrubAccountIdentifiers } from "@features/platform-observability-redaction";
 import { sanitizeErrorMessage } from "@ledgerhq/transaction-observability";
 import { extractErrorContext } from "../errors/helpers";
 import type { CommonLogEvent, ErrorLogEvent, LogEvent } from "./useBroadcast";
@@ -29,9 +30,8 @@ export function toBroadcastLogEvent(event: LogEvent): LoggedEvent {
 function flatErrorContext(error: Error): BroadcastFailureLog["errorContext"] {
   const context: BroadcastFailureLog["errorContext"] = {};
   for (const [key, value] of Object.entries(extractErrorContext(error))) {
-    if (typeof value === "number" || typeof value === "boolean" || typeof value === "string") {
-      context[key] = value;
-    }
+    if (typeof value === "string") context[key] = scrubAccountIdentifiers(value);
+    if (typeof value === "number" || typeof value === "boolean") context[key] = value;
   }
   return context;
 }

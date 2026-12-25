@@ -1,3 +1,4 @@
+import type { AccountId, AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
 import { NavigatorName, ScreenName } from "~/const";
 
 type CommonParams = {
@@ -10,9 +11,9 @@ type CommonParams = {
 };
 
 type ExchangeParams = CommonParams & {
-  account?: string;
+  account?: AnyAccountId | WalletApiAccountId;
   currency?: string; // Used for the deeplink only
-  defaultAccountId?: string;
+  defaultAccountId?: AnyAccountId;
   defaultCurrencyId?: string;
   defaultTicker?: string;
   mode?: "offRamp" | "onRamp";
@@ -22,7 +23,7 @@ type ExchangeParams = CommonParams & {
 
 export type PtxNavigatorParamList = {
   [ScreenName.ExchangeBuy]?: ExchangeParams & {
-    parentId?: string;
+    parentId?: AccountId;
   };
   [ScreenName.ExchangeSell]?: ExchangeParams;
   [ScreenName.Card]?: CommonParams;

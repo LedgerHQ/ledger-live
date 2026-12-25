@@ -187,6 +187,23 @@ describe("makeZcashAccountBalances", () => {
     expect(ironwood.locked).toEqual(new BigNumber(0));
   });
 
+  it("should lock the whole Ironwood row when shielded sends are disabled", () => {
+    const account = makeAccount({
+      utxos: [utxo("a", 0, 100)],
+      notes: [{ amount: 900, blockHeight: MATURE_HEIGHT }],
+      ironwoodBalance: 900,
+    });
+
+    const rows = makeZcashAccountBalances(
+      () => true,
+      () => false,
+    )(account).account;
+
+    expect(rows?.[0].locked).toEqual(new BigNumber(0));
+    expect(rows?.[1].value).toEqual(new BigNumber(900));
+    expect(rows?.[1].locked).toEqual(new BigNumber(900));
+  });
+
   it("reads the shielded switch at sync time", () => {
     let enabled = false;
     const balances = makeZcashAccountBalances(() => enabled);

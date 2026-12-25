@@ -1,4 +1,4 @@
-import { Account, AccountUserData } from "@ledgerhq/types-live";
+import { Account, AccountUserData, AnyAccountId } from "@ledgerhq/types-live";
 import { AccountComparator } from "@ledgerhq/live-common/account/ordering";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
 import { getKey } from "~/renderer/storage";
@@ -67,11 +67,11 @@ export const fetchAccounts =
 
 export type UpdateAccountAction = {
   type: string;
-  payload: { updater: (account: Account) => Account; accountId?: string };
+  payload: { updater: (account: Account) => Account; accountId?: AnyAccountId };
 };
 
 export type UpdateAccountWithUpdater = (
-  accountId: string,
+  accountId: AnyAccountId,
   updater: (account: Account) => Account,
 ) => UpdateAccountAction;
 

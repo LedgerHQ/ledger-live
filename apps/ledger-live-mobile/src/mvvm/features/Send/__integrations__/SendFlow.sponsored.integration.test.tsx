@@ -46,6 +46,9 @@ const RECIPIENT = genAccount("sponsored-recipient", {
   subAccountsCount: 0,
 }).freshAddress;
 const SPONSORED_FEE_OPTION_ID = "tronify";
+const TRX_FEE_OPTION_ID = "tronify-trx";
+const TRX_FEE_ASSET = { type: "native", unit: tronCurrency.units[0] } as const;
+const TRX_RENT_PAYMENT = { asset: TRX_FEE_ASSET, amount: 2_000_000n };
 const ONE_USDT = 1_000_000;
 const PAYMENT_VALIDITY_MS = 6 * 60_000;
 const RETRY_LOCK_MS = PAYMENT_VALIDITY_MS + 30_000;
@@ -102,7 +105,21 @@ jest.mock("@ledgerhq/live-common/bridge/generic-coin-framework/sponsored", () =>
 }));
 
 jest.mock("@ledgerhq/live-common/bridge/generic-coin-framework/buildIntent", () => ({
-  buildGenericTransactionIntent: jest.fn(() => Promise.resolve({ type: "send" })),
+  buildGenericTransactionIntent: jest.fn(
+    (_family: string, _kind: string, account: { freshAddress: string }, transaction: never) => {
+      const { recipient, amount } = transaction as {
+        recipient: string;
+        amount: { toFixed: () => string };
+      };
+      return Promise.resolve({
+        type: "send",
+        sender: account.freshAddress,
+        recipient,
+        amount: BigInt(amount.toFixed()),
+        asset: { type: "trc20", assetReference: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" },
+      });
+    },
+  ),
 }));
 
 jest.mock("LLM/features/Contacts/hooks/useContactsAddressValidationAdapter", () => ({
@@ -228,6 +245,7 @@ function makeSeam(payer: Account): SponsoredCoinApi {
       feeAsset: USDT_FEE_ASSET,
       value: USDT_RENT_PAYMENT.amount,
       originalValue: 30_000_000n,
+      networkFees: { rentPayment: 0n, transfer: 0n },
     }),
     checkEligibility: jest.fn().mockResolvedValue("allowed"),
     // Like the Tron seam: only USDT TRC20 is paid to the provider.
@@ -269,6 +287,34 @@ function makeSeam(payer: Account): SponsoredCoinApi {
     })),
     rentPayment: jest.fn().mockReturnValue(USDT_RENT_PAYMENT),
   };
+}
+
+/** Lists Tronify in TRX too, quoting and paying each option in its own asset. */
+function listTrxOption(seam: SponsoredCoinApi): void {
+  jest.mocked(seam.listFeeOptions).mockResolvedValue([
+    { id: SPONSORED_FEE_OPTION_ID, feeAsset: USDT_FEE_ASSET },
+    { id: TRX_FEE_OPTION_ID, feeAsset: TRX_FEE_ASSET },
+  ]);
+  jest.mocked(seam.estimateSponsoredFeeQuote).mockImplementation(async (_intent, feeOptionId) =>
+    feeOptionId === TRX_FEE_OPTION_ID
+      ? {
+          feeAsset: TRX_FEE_ASSET,
+          value: TRX_RENT_PAYMENT.amount,
+          originalValue: 30_000_000n,
+          networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+        }
+      : {
+          feeAsset: USDT_FEE_ASSET,
+          value: USDT_RENT_PAYMENT.amount,
+          originalValue: 30_000_000n,
+          networkFees: { rentPayment: 0n, transfer: 0n },
+        },
+  );
+  jest
+    .mocked(seam.rentPayment)
+    .mockImplementation((_order, feeOptionId) =>
+      feeOptionId === TRX_FEE_OPTION_ID ? TRX_RENT_PAYMENT : USDT_RENT_PAYMENT,
+    );
 }
 
 function signedOperation(account: Account, signature: string): SignedOperation {
@@ -373,20 +419,23 @@ describe("Sponsored send flow integration tests", () => {
     });
   }
 
-  async function pickSponsoredFee(user: ReturnType<typeof renderSponsoredSend>["user"]) {
+  async function pickSponsoredFee(
+    user: ReturnType<typeof renderSponsoredSend>["user"],
+    feeOptionId = SPONSORED_FEE_OPTION_ID,
+  ) {
     await user.press(await screen.findByTestId("send-fee-payment-entry"));
-    await user.press(screen.getByTestId(`send-fee-payment-option-${SPONSORED_FEE_OPTION_ID}`));
+    await user.press(screen.getByTestId(`send-fee-payment-option-${feeOptionId}`));
     await user.press(screen.getByTestId("send-fee-payment-confirm"));
     await flushTimers();
   }
 
   async function reviewHalfTheBalance(
     user: ReturnType<typeof renderSponsoredSend>["user"],
-    { sponsored = true } = {},
+    { sponsored = true, feeOptionId = SPONSORED_FEE_OPTION_ID } = {},
   ) {
     await user.press(await screen.findByText("50%"));
     await flushTimers();
-    if (sponsored) await pickSponsoredFee(user);
+    if (sponsored) await pickSponsoredFee(user, feeOptionId);
     await user.press(screen.getByText("Review"));
     await flushTimers();
   }
@@ -456,6 +505,8 @@ describe("Sponsored send flow integration tests", () => {
         event: "gas_sponsorship_order_created",
         properties: expect.objectContaining({
           provider: SPONSORED_FEE_OPTION_ID,
+          fee_option: SPONSORED_FEE_OPTION_ID,
+          fee_option_origin: "user",
           order_status: "created",
           energy_ordered: 65_000,
           fee_amount: 3.2,
@@ -584,7 +635,11 @@ describe("Sponsored send flow integration tests", () => {
     await flushTimers();
 
     expect(await screen.findByTestId("device-intent-executor-rent")).toBeOnTheScreen();
-    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(expect.anything(), 3_500_000n);
+    expect(seam.buildEnergyRentRequest).toHaveBeenLastCalledWith(
+      expect.anything(),
+      3_500_000n,
+      SPONSORED_FEE_OPTION_ID,
+    );
   });
 
   it("should hold back the Tronify offer while a paid rent is arriving, then re-estimate the fee once it lands", async () => {
@@ -730,6 +785,85 @@ describe("Sponsored send flow integration tests", () => {
       expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeOnTheScreen();
       expect(screen.queryByTestId(pendingSpinner)).not.toBeOnTheScreen();
       expect(screen.getByTestId("send-fee-payment-entry")).toBeEnabled();
+    });
+  });
+
+  describe("with the TRX option listed", () => {
+    const renderWithTrxOption = () =>
+      renderSponsoredSend(100 * ONE_USDT, { beforeRender: () => listTrxOption(seam) });
+
+    it("should offer both Tronify options next to Regular, each paid in its own currency", async () => {
+      const { user } = renderWithTrxOption();
+
+      await user.press(await screen.findByText("50%"));
+      await flushTimers();
+      await user.press(await screen.findByTestId("send-fee-payment-entry"));
+
+      const rows = screen.getAllByTestId(/^send-fee-payment-option-[a-z]+(-trx)?$/);
+      expect(rows.map(row => row.props.testID)).toEqual([
+        "send-fee-payment-option-tronify",
+        "send-fee-payment-option-tronify-trx",
+        "send-fee-payment-option-standard",
+      ]);
+      expect(
+        within(screen.getByTestId("send-fee-payment-option-tronify")).getByText("Paid in USDT"),
+      ).toBeOnTheScreen();
+      expect(
+        within(screen.getByTestId("send-fee-payment-option-tronify-trx")).getByText("Paid in TRX"),
+      ).toBeOnTheScreen();
+      // The rent, plus the TRX that the rent payment and the transfer still burn.
+      expect(
+        within(screen.getByTestId("send-fee-payment-option-tronify-trx-fee")).getByText(
+          /^2\.4\sTRX$/,
+        ),
+      ).toBeOnTheScreen();
+    });
+
+    it("should rent with the TRX option and report it on every funnel event", async () => {
+      const { user } = renderWithTrxOption();
+
+      await reviewHalfTheBalance(user, { feeOptionId: TRX_FEE_OPTION_ID });
+      await signRent();
+      await deliverEnergy();
+      await screen.findByTestId("device-intent-executor-transfer");
+      await act(async () => {
+        executor("transfer").onIntentJobStateChanged({
+          type: "signed",
+          signedOperation: signedOperation(account, "transfer-signature"),
+        });
+      });
+      // useBroadcast waits at least 3s before resolving.
+      await flushTimers(3_000);
+
+      expect(await screen.findByTestId("send-confirmation-success")).toBeOnTheScreen();
+      expect(seam.buildEnergyRentRequest).toHaveBeenCalledWith(
+        expect.anything(),
+        TRX_RENT_PAYMENT.amount,
+        TRX_FEE_OPTION_ID,
+      );
+      expect(seam.craftEnergyRentTransaction).toHaveBeenCalledWith(
+        expect.anything(),
+        TRX_FEE_OPTION_ID,
+      );
+      expect(seam.rentPayment).toHaveBeenCalledWith(expect.anything(), TRX_FEE_OPTION_ID);
+
+      const onTrx = expect.objectContaining({
+        provider: SPONSORED_FEE_OPTION_ID,
+        fee_option: TRX_FEE_OPTION_ID,
+        fee_option_origin: "user",
+      });
+      expect(sponsoredEvents()).toEqual([
+        {
+          event: "gas_sponsorship_order_created",
+          properties: expect.objectContaining({
+            fee_option: TRX_FEE_OPTION_ID,
+            fee_amount: 2,
+            fee_currency: "TRX",
+          }),
+        },
+        { event: "gas_sponsorship_energy_delivered", properties: onTrx },
+        { event: "gas_sponsorship_send_success", properties: onTrx },
+      ]);
     });
   });
 });

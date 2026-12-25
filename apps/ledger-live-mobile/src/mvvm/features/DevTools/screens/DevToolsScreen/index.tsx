@@ -9,10 +9,7 @@ export default function DevToolsScreen() {
     config,
     initialToolId,
     screenOptions,
-    transport,
-    hubUrl,
-    setHubUrl,
-    role,
+    relayPanel,
     intentWalletSyncRun,
     onIntentWalletSyncRunCancelled,
   } = useDevToolsScreenViewModel();
@@ -24,9 +21,7 @@ export default function DevToolsScreen() {
         config={config}
         initialToolId={initialToolId}
         screenOptions={screenOptions}
-        footer={
-          <TransportPanel transport={transport} hubUrl={hubUrl} setHubUrl={setHubUrl} role={role} />
-        }
+        footer={relayPanel && <TransportPanel {...relayPanel} />}
       />
       <IntentWalletSyncExecutor
         run={intentWalletSyncRun}

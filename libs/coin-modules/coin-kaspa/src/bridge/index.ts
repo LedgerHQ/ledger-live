@@ -14,7 +14,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import { AccountBridge, CurrencyBridge, DerivationMode } from "@ledgerhq/types-live";
+import { AccountBridge, CurrencyBridge } from "@ledgerhq/types-live";
 
 import { KASPA_DUMMY_ADDRESS } from "../constants";
 import resolver from "../hw-getAddress";
@@ -51,14 +51,12 @@ const kaspaIterateResultBuilder = (getAddressFn: GetAddressFn) => () =>
       index,
       derivationsCache,
       derivationScheme,
-      derivationMode,
       currency,
       deviceId,
     }: {
       index: number | string;
       derivationsCache: Record<string, GetAddressResult>;
       derivationScheme: string;
-      derivationMode: DerivationMode;
       currency: CryptoCurrency;
       deviceId: string;
     }): Promise<GetAddressResult | null> => {
@@ -71,7 +69,6 @@ const kaspaIterateResultBuilder = (getAddressFn: GetAddressFn) => () =>
         res = await getAddressWrapper(getAddressFn)(deviceId, {
           currency,
           path: freshAddressPath,
-          derivationMode,
         });
         derivationsCache[freshAddressPath] = res;
       }

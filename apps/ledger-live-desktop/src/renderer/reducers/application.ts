@@ -9,9 +9,6 @@ export type ApplicationState = {
   osDarkMode?: boolean;
   osLanguage?: LangAndRegion;
   navigationLocked?: boolean;
-  debug: {
-    alwaysShowSkeletons: boolean;
-  };
 };
 const { language, region } = getParsedSystemLocale();
 const osLangSupported = LanguageIdsNotFeatureFlagged.includes(language);
@@ -23,9 +20,6 @@ const state: ApplicationState = {
     useSystem: true,
   },
   hasPassword: false,
-  debug: {
-    alwaysShowSkeletons: false,
-  },
 };
 
 type HandlersPayloads = {
@@ -54,8 +48,6 @@ export const hasPasswordSelector = (state: { application: ApplicationState }) =>
   state.application.hasPassword === true;
 export const osDarkModeSelector = (state: { application: ApplicationState }) =>
   state.application.osDarkMode;
-export const alwaysShowSkeletonsSelector = (state: { application: ApplicationState }) =>
-  state.application.debug.alwaysShowSkeletons;
 export const isNavigationLocked = (state: { application: ApplicationState }) =>
   state.application.navigationLocked;
 // Exporting reducer

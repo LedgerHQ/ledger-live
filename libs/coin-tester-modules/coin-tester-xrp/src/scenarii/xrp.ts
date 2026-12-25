@@ -99,7 +99,6 @@ export const scenarioXrp: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: "44'/144'/0'/0/0",
       currency: XRP,
-      derivationMode: "",
     });
 
     setLocalXrpConfig();

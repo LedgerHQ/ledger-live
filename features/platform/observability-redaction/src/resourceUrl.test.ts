@@ -145,6 +145,11 @@ describe("scrubResourceUrl", () => {
       "https://api.example/v1/balances?ids=[redacted]",
     ],
     [
+      "the DRep name searched for",
+      "https://cardano.example/api/v1/drep/list?search=army%20of&pageNo=1&limit=50",
+      "https://cardano.example/api/v1/drep/list?search=[redacted]&pageNo=1&limit=50",
+    ],
+    [
       "an identifier in a bare parameter",
       `https://api.example/v1/lookup?${EVM_ADDRESS}`,
       "https://api.example/v1/lookup?[redacted]",

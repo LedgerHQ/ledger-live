@@ -20,13 +20,15 @@
     "test:watch": "jest --watch",
     "coverage": "jest --coverage"
   },
+  "dependencies": {
+    "@domain/entity-account": "workspace:*"
+  },
   "devDependencies": {
     "@domain/entity-currency-crypto": "workspace:^",
     "@ledgerhq/test-quarantine": "workspace:*",
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

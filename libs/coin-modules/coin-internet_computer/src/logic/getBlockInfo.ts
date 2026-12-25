@@ -1,6 +1,6 @@
 import type { BlockInfo } from "@ledgerhq/coin-module-framework/api/index";
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex } from "@noble/hashes/utils";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import { fetchEncodedBlock } from "../network/api";
 
 const NANOS_PER_MILLI = 1_000_000n;

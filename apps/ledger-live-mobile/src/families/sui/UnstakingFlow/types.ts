@@ -4,13 +4,13 @@ import type {
   Transaction,
   TransactionStatus,
 } from "@ledgerhq/live-common/families/sui/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import { ScreenName } from "~/const";
 
 export type SuiUnstakingFlowParamList = {
   [ScreenName.SuiUnstakingAmount]: {
-    accountId: string;
+    accountId: AnyAccountId;
     stakingPosition: MappedStake;
     transaction: Transaction;
     value?: BigNumber;
@@ -21,15 +21,15 @@ export type SuiUnstakingFlowParamList = {
     status?: TransactionStatus;
   };
   [ScreenName.SuiUnstakingSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     status?: TransactionStatus;
   };
   [ScreenName.SuiUnstakingConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -40,11 +40,11 @@ export type SuiUnstakingFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.SuiUnstakingValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     error: Error;
   };
   [ScreenName.SuiUnstakingValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     result: Operation;
   };
 };

@@ -9,7 +9,7 @@ import {
   Trend,
 } from "@ledgerhq/lumen-ui-react";
 import { useTranslation } from "react-i18next";
-import { GlobalMarketCapDialog } from "./GlobalMarketCapDialog";
+import { MarketCardInfoDialog } from "../MarketCardInfoDialog";
 
 type GlobalMarketCapCardViewProps = {
   value: string;
@@ -25,7 +25,14 @@ export const GlobalMarketCapCardView = ({
   const { t } = useTranslation();
 
   return (
-    <GlobalMarketCapDialog>
+    <MarketCardInfoDialog
+      title={t("marketCapCard.dialog.title")}
+      content={t("marketCapCard.dialog.content")}
+      disclaimer={t("marketCapCard.dialog.disclaimer")}
+      ctaLabel={t("marketCapCard.dialog.cta")}
+      contentTestId="global-market-cap-dialog-content"
+      ctaTestId="global-market-cap-dialog-cta"
+    >
       <Card type="interactive" onClick={onClick} data-testid="global-market-cap-card">
         <CardHeader>
           <CardLeading>
@@ -50,6 +57,6 @@ export const GlobalMarketCapCardView = ({
           </CardLeading>
         </CardHeader>
       </Card>
-    </GlobalMarketCapDialog>
+    </MarketCardInfoDialog>
   );
 };

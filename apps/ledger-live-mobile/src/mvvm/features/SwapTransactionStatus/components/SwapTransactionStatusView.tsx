@@ -35,6 +35,7 @@ export function SwapTransactionStatusView({
   isStatusSectionLoading,
   isFooterLoading,
   title,
+  statusNotice,
   origin,
   onClose,
 }: SwapTransactionStatusViewProps) {
@@ -61,6 +62,7 @@ export function SwapTransactionStatusView({
           sentAmount={sentAmount}
           receivedAmount={receivedAmount}
           showReceivedAmountEstimated={showReceivedAmountEstimated}
+          notice={statusNotice}
           isLoading={isStatusSectionLoading}
         />
 

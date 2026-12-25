@@ -7,7 +7,13 @@ import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serializat
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 
 import { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { SyncConfig, Account, TokenAccount, OperationType } from "@ledgerhq/types-live";
+import type {
+  SyncConfig,
+  Account,
+  TokenAccount,
+  OperationType,
+  AccountId,
+} from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { computeAlgoMaxSpendable } from "./bridgeLogic";
 import {
@@ -156,7 +162,7 @@ const getOperationAssetId = (transaction: AlgoTransaction): string | undefined =
 
 const mapTransactionToOperation = (
   tx: AlgoTransaction,
-  accountId: string,
+  accountId: AccountId,
   accountAddress: string,
   subAccounts?: TokenAccount[],
 ): AlgorandOperation => {
@@ -196,7 +202,7 @@ const mapTransactionToOperation = (
 
 const mapTransactionToASAOperation = (
   tx: AlgoTransaction,
-  accountId: string,
+  accountId: AccountId,
   accountAddress: string,
 ): AlgorandOperation => {
   const hash = tx.id;
@@ -227,7 +233,9 @@ const mapTransactionToASAOperation = (
 };
 
 export const getAccountShape: GetAccountShape<AlgorandAccount> = async (info, syncConfig) => {
-  const { address, initialAccount, currency, derivationMode } = info;
+  const { address, currency, derivationMode } = info;
+  const syncedByGenericBridge = !!info.initialAccount?.syncHash;
+  const initialAccount = syncedByGenericBridge ? undefined : info.initialAccount;
   const oldOperations = initialAccount?.operations || [];
   const startAt = oldOperations.length ? (oldOperations[0].blockHeight || 0) + 1 : 0;
   const accountId = encodeAccountId({
@@ -280,6 +288,7 @@ export const getAccountShape: GetAccountShape<AlgorandAccount> = async (info, sy
     operations,
     operationsCount: operations.length,
     subAccounts: subAccounts || [],
+    syncHash: undefined,
     algorandResources: {
       rewards: pendingRewards,
       nbAssets,
@@ -295,7 +304,7 @@ async function buildSubAccount({
   newTransactions,
   balance,
 }: {
-  parentAccountId: string;
+  parentAccountId: AccountId;
   parentAccountAddress: string;
   token: TokenCurrency;
   initialTokenAccount: TokenAccount;
@@ -344,7 +353,7 @@ async function buildSubAccounts({
   syncConfig,
 }: {
   currency: CryptoCurrency;
-  accountId: string;
+  accountId: AccountId;
   initialAccount: Account | null | undefined;
   initialAccountAddress: string;
   assets: AlgoAsset[];
@@ -404,4 +413,4 @@ async function buildSubAccounts({
   return tokenAccounts;
 }
 
-export const sync = makeSync({ getAccountShape });
+export const sync = makeSync({ getAccountShape, shouldMergeOps: false });

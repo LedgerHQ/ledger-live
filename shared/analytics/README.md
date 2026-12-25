@@ -108,4 +108,6 @@ setAnalytics({
 
 Tracking stays off until `setEnabledFn` returns true. `mandatory: true` bypasses that check and uses `setMandatoryExtraPropsFn` instead of `setExtraPropsFn`. `setPropsFilter` runs before the client sees the payload.
 
+Extra props win over the props of an event. An event that must keep one of its own props wraps them with `overrideExtraProps(props, ["name"])`: the named props win over the extras, and the reserved prop that names them is never sent.
+
 Consent state lives in [`@domain/entity-analytics-consent`](../../domain/entity/analytics-consent/README.md) and [`@features/flow-analytics-consent`](../../features/flow/analytics-consent/README.md). App wiring: [desktop](../../apps/ledger-live-desktop/docs/analytics.md), [mobile](../../apps/ledger-live-mobile/docs/analytics.md).

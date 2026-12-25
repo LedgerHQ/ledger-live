@@ -1,7 +1,7 @@
 import BigNumber from "bignumber.js";
 import { encodeAccountId, getSyncHash } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { type GetAccountShape, mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId } from "@ledgerhq/types-live";
 import { nonNegativeInt, positiveInt, boolean } from "../tuning";
 import {
   getAccountBalance,
@@ -134,7 +134,7 @@ async function computeSyncHash(
 export async function syncOperations(
   context: ConcordiumContext,
   address: string,
-  accountId: string,
+  accountId: AccountId,
   oldOperations: Operation[],
   { enableTokens, refetchAll = false }: { enableTokens: boolean; refetchAll?: boolean },
 ): Promise<{ operations: Operation[]; pltOperations: RawOperation[] }> {

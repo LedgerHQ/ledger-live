@@ -228,7 +228,7 @@ describe("exportCountervalues", () => {
     const recentDailyKey = formatCounterValueDay(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000));
     const state = createState({
       "USD bitcoin": new Map([[recentDailyKey, 50000]]),
-      ...["ethereum/erc20/wrapped_bitcoin", "neon_evm/erc20/wrapped_bitcoin"],
+      ...["ethereum/erc20/wrapped_bitcoin", "arbitrum/erc20/wrapped_btc"],
     });
 
     const exported = exportCountervalues(state, defaultTrackingPairs);

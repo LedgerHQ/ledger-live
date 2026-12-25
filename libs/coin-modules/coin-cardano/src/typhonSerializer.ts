@@ -11,6 +11,7 @@ import {
   DelegationCertificate,
   DeregistrationCertificate,
   RegistrationCertificate,
+  SignerDRep,
   SignerTxCertificate,
   SignerTxInput,
   SignerTxOutput,
@@ -234,19 +235,32 @@ function prepareStakeDeRegistrationCertificate(
   }
 }
 
+function prepareDRep(dRep: TyphonTypes.DRep): SignerDRep {
+  switch (dRep.type) {
+    case TyphonTypes.DRepType.ABSTAIN:
+      return { type: "ABSTAIN" };
+    case TyphonTypes.DRepType.NO_CONFIDENCE:
+      return { type: "NO_CONFIDENCE" };
+    case TyphonTypes.DRepType.ADDRESS:
+      if (!dRep.key) throw new Error("Missing DRep key hash");
+      return { type: "KEY_HASH", keyHashHex: dRep.key.toString("hex") };
+    case TyphonTypes.DRepType.SCRIPT:
+      if (!dRep.key) throw new Error("Missing DRep script hash");
+      return { type: "SCRIPT_HASH", scriptHashHex: dRep.key.toString("hex") };
+    default:
+      throw new Error(`DRep type ${dRep.type} not supported`);
+  }
+}
+
 function prepareVoteDelegationCertificate(
   certificate: TyphonTypes.VoteDelegationCertificate,
 ): VoteDelegationCertificate {
-  if (certificate.cert.dRep.type !== TyphonTypes.DRepType.ABSTAIN) {
-    throw new Error(`DRep type ${certificate.cert.dRep.type} not supported`);
-  }
-
   if (
     certificate.cert.stakeCredential.type === TyphonTypes.HashType.ADDRESS &&
     certificate.cert.stakeCredential.bipPath
   ) {
     return {
-      type: "VOTE_DELEGATION_ABSTAIN",
+      type: "VOTE_DELEGATION",
       params: {
         stakeCredential: {
           keyPath: getBipPathString({
@@ -255,6 +269,7 @@ function prepareVoteDelegationCertificate(
             index: certificate.cert.stakeCredential.bipPath.index,
           }),
         },
+        dRep: prepareDRep(certificate.cert.dRep),
       },
     };
   } else {

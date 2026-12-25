@@ -120,4 +120,16 @@ describe("useAssetDistribution", () => {
 
     expect(mockUseChunkedAssetsData).toHaveBeenCalledWith(expect.objectContaining({ skip: true }));
   });
+
+  it("skips fetch when disabled", () => {
+    renderHook(() => useAssetDistribution({ ...baseOpts, enabled: false }));
+
+    expect(mockUseChunkedAssetsData).toHaveBeenCalledWith(expect.objectContaining({ skip: true }));
+  });
+
+  it("fetches by default", () => {
+    renderHook(() => useAssetDistribution(baseOpts));
+
+    expect(mockUseChunkedAssetsData).toHaveBeenCalledWith(expect.objectContaining({ skip: false }));
+  });
 });

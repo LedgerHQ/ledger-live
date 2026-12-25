@@ -1,5 +1,5 @@
 import type { TokenCurrency } from "@domain/entity-currency-token";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { getXrpEnabledTokenStandards } from "@ledgerhq/live-common/families/xrp/config";
 import { heldXrpTokenIds } from "@ledgerhq/live-common/families/xrp/tokens";
 import type { ParamListBase } from "@react-navigation/native";
@@ -18,7 +18,7 @@ export function findHeldTokenAccount(account: Account, token: TokenCurrency) {
 
 export function navigateToAddToken(
   navigation: NativeStackNavigationProp<ParamListBase>,
-  accountId: string,
+  accountId: AnyAccountId,
   token?: TokenCurrency,
 ) {
   if (!token) {

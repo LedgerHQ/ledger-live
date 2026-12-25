@@ -7,7 +7,7 @@ jest.mock("../../hw/dmkUtils");
 import { DmkSignerSol } from "@ledgerhq/live-signer-solana";
 import { isDmkTransport } from "../../hw/dmkUtils";
 import Transport from "@ledgerhq/hw-transport";
-import { VersionedTransaction } from "@solana/web3.js";
+import { decodeTransaction } from "@ledgerhq/coin-solana/network/chain/transaction";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import { DmkTransportRequired } from "../../errors";
@@ -19,7 +19,7 @@ const mockTransport = {} as Transport;
 const CRAFTED_TX_BASE64 =
   "AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEDNzWs4isgmR+LEHY8ZcgBBLMnC4ckD1iuhSa2/Y+69I91oyGFaAZ/9w4srgx9KoqiHtPM6Vur7h4D6XVoSgrEhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALt5JNk+MAN8BXYrlkxMEL1C/sM3+ZFYwZw4eofBOKp4BAgIAAQwCAAAAgJaYAAAAAAA=";
 const CRAFTED_MESSAGE = Buffer.from(
-  VersionedTransaction.deserialize(Buffer.from(CRAFTED_TX_BASE64, "base64")).message.serialize(),
+  decodeTransaction(Buffer.from(CRAFTED_TX_BASE64, "base64")).messageBytes,
 );
 
 describe("createSigner", () => {
@@ -94,7 +94,7 @@ describe("createSigner", () => {
       mockGetAddress.mockResolvedValue({ address: addressBuffer });
 
       const signer = createSigner(dmkTransport);
-      await signer.getAddress("44'/501'/0'/0'", { derivationMode: "solanaMain" });
+      await signer.getAddress("44'/501'/0'/0'", {});
 
       expect(mockGetAddress).toHaveBeenCalledWith("44'/501'/0'/0'", false);
     });
@@ -138,7 +138,6 @@ describe("solanaGetAddress", () => {
       path: "44'/501'/0'/0'",
       verify: false,
       currency: getCryptoCurrencyById("solana"),
-      derivationMode: "solanaMain",
     });
 
     expect(result).toEqual({
@@ -159,7 +158,6 @@ describe("solanaGetAddress", () => {
       path: "44'/501'/1'/0'",
       verify: true,
       currency: getCryptoCurrencyById("solana"),
-      derivationMode: "solanaMain",
     });
 
     expect(signerContext).toHaveBeenCalledWith("my-device", expect.any(Function));

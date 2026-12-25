@@ -1,11 +1,14 @@
 import type { DeviceModelId } from "@ledgerhq/device-management-kit";
 import type {
   SetupScreenProps,
-  UnseededIntroWebScreenProps,
+  SuccessScreenProps,
+  SyncOfferPhase,
+  UnseededIntroScreenProps,
+  UnseededSuccessScreenProps,
 } from "@features/flow-device-onboarding";
 import type {
   RecoverNewSeedWebScreenProps,
-  SyncOfferPhase,
+  RecoverRestoreWebScreenProps,
 } from "@features/flow-device-onboarding/web";
 
 export type SetupPreviewProps = Readonly<{
@@ -26,7 +29,14 @@ export type PreviewCheck =
 
 export type SetupPreviewOption<TValue extends string> = Readonly<{ value: TValue; label: string }>;
 
-export type SetupPreviewScreen = "intro" | "setup" | "recover" | "syncOffer";
+export type SetupPreviewScreen =
+  | "intro"
+  | "setup"
+  | "recover"
+  | "restore"
+  | "syncOffer"
+  | "success"
+  | "unseededSuccess";
 
 export type PreviewSyncDevice = "unseeded" | "seeded";
 
@@ -63,12 +73,17 @@ export type SetupPreviewViewProps = Readonly<{
   onSyncPhaseChange: (phase: SyncOfferPhase) => void;
   syncDevices: readonly SetupPreviewOption<PreviewSyncDevice>[];
   onSyncDeviceChange: (device: PreviewSyncDevice) => void;
-  intro: UnseededIntroWebScreenProps;
+  intro: UnseededIntroScreenProps;
   recoverDetail: PreviewToggle;
   onRecoverDetailChange: (value: PreviewToggle) => void;
   recover: RecoverNewSeedWebScreenProps;
+  restore: RecoverRestoreWebScreenProps;
   recoverLastAction: string | null;
   onRecoverReplay: () => void;
+  success: SuccessScreenProps;
+  unseededSuccess: UnseededSuccessScreenProps;
+  finishLastAction: string | null;
+  onFinishReplay: () => void;
   setup: SetupScreenProps | null;
   syncOffer: PreviewSyncOffer;
 }>;

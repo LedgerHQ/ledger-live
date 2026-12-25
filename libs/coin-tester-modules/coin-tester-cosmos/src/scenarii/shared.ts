@@ -2,7 +2,6 @@ import BigNumber from "bignumber.js";
 import { setupServer } from "msw/node";
 import { Account, isStakingAccount, StakingResources } from "@ledgerhq/types-live";
 import { Scenario, ScenarioTransaction } from "@ledgerhq/coin-tester/main";
-import type { BridgeStrategy } from "@ledgerhq/coin-tester/types";
 import { formatCurrencyUnit, parseCurrencyUnit } from "@ledgerhq/coin-module-framework/currencies";
 import type { GenericTransaction } from "@ledgerhq/live-common/bridge/generic-coin-framework/types";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
@@ -118,10 +117,7 @@ export function makeCosmosScenario(
   const getStakingView = (account: Account): StakingResources | undefined =>
     isStakingAccount(account) ? account.stakingResources : undefined;
 
-  const getTransactions = (
-    _address: string,
-    strategy: BridgeStrategy,
-  ): CosmosScenarioTransaction[] => {
+  const getTransactions = (_address: string): CosmosScenarioTransaction[] => {
     const sendStep: CosmosScenarioTransaction = {
       name: `Send 1 ${currency.ticker}`,
       family: "cosmos",
@@ -177,13 +173,9 @@ export function makeCosmosScenario(
           expect(stakingView!.delegatedBalance.toFixed()).toBe(
             parseCurrencyUnit(unit, "100").toFixed(),
           );
-          // Legacy's operation.extra carries cosmos's `validators` array; the generic framework's
-          // adaptCoreOperationToLiveOperation only forwards a singular `stake` field (see
-          // listOperations.ts's toOperation, which mirrors validators[0] into details.stake for it).
-          const stakeTarget =
-            strategy === "legacy"
-              ? (latestOperation.extra as CosmosOperationExtra).validators?.[0]
-              : (latestOperation.extra as { stake?: { address: string; amount: BigNumber } }).stake;
+          const stakeTarget = (
+            latestOperation.extra as { stake?: { address: string; amount: BigNumber } }
+          ).stake;
           expect(stakeTarget?.address).toBe(validatorAddress);
           expect(stakeTarget?.amount.toFixed()).toBe(parseCurrencyUnit(unit, "100").toFixed());
         },
@@ -220,7 +212,7 @@ export function makeCosmosScenario(
   return {
     name,
 
-    setup: async strategy => {
+    setup: async () => {
       const signer = await buildSigner();
 
       // Derive the dev account from the (random) seed BEFORE the chain boots, then
@@ -234,8 +226,6 @@ export function makeCosmosScenario(
       const lcd = await spawn(address);
       const coinConfig = makeCoinConfig(lcd);
 
-      // generic-adapter reads its config from LiveConfig; harmless for the legacy
-      // arm (which gets coinConfig directly via getBridges below).
       // Merge into the existing schema instead of replacing it: sibling scenarii (Babylon/Cosmos)
       // run in the same Jest worker and each register their own currency key.
       LiveConfig.setConfig({
@@ -243,7 +233,7 @@ export function makeCosmosScenario(
         [`config_currency_${currency.id}`]: { type: "object" as const, default: coinConfig },
       });
 
-      const { accountBridge, currencyBridge } = await getBridges(strategy, signer, coinConfig);
+      const { accountBridge, currencyBridge } = await getBridges(signer);
 
       // Recipient = alt-account-index derivation. Address validation only checks
       // the hrp prefix, so any well-formed bech32 with it works.

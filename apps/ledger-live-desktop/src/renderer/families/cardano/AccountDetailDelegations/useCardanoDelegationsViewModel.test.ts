@@ -74,26 +74,13 @@ describe("useCardanoDelegationsViewModel", () => {
     expect(mockDispatch).toHaveBeenCalledWith(openModal("MODAL_CARDANO_DELEGATE", { account }));
   });
 
-  it("opens the undelegate modal", () => {
-    const account = accountWith(delegated());
-
+  it.each(["drep", undefined])("opens the undelegate modal when the DRep is %s", dRepHex => {
+    const account = accountWith(delegated({ dRepHex }));
     const { onSelectRowAction } = render(account);
 
     act(() => onSelectRowAction("pool", "undelegate"));
 
     expect(mockDispatch).toHaveBeenCalledWith(openModal("MODAL_CARDANO_UNDELEGATE", { account }));
-  });
-
-  it("opens the self transaction info when rewards remain without a DRep delegation", () => {
-    const account = accountWith(delegated({ dRepHex: undefined }));
-
-    const { onSelectRowAction } = render(account);
-
-    act(() => onSelectRowAction("pool", "undelegate"));
-
-    expect(mockDispatch).toHaveBeenCalledWith(
-      openModal("MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO", { account }),
-    );
   });
 
   it("opens the rewards info modal from the empty state", () => {

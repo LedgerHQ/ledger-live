@@ -204,7 +204,7 @@ const AccountHeaderActions = ({ account, parentAccount }: Props) => {
     useNewSendFlowFeature();
 
   const manageList: ManageAction[] =
-    specific?.accountHeaderManageActions?.({ account, parentAccount, fromAccountPage: true }) ?? [];
+    specific?.accountHeaderManageActions?.({ account, parentAccount }) ?? [];
 
   const SendAction = specific?.accountActions?.SendAction || SendActionDefault;
   const ReceiveAction = specific?.accountActions?.ReceiveAction || ReceiveActionDefault;

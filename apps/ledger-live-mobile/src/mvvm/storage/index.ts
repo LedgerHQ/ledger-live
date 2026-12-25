@@ -4,6 +4,8 @@ import type { Storage, StorageInitializer, StorageState } from "./types";
 import asyncStorageWrapper from "./asyncStorageWrapper";
 import mmkvStorageWrapper from "./mmkvStorageWrapper";
 import { STORAGE_TYPE } from "./constants";
+import { scrubText } from "@features/platform-observability-redaction";
+import { scrubError } from "./scrubError";
 import { migrator } from "./utils/migrations/asyncStorageToMMKV";
 import { MIGRATION_STATUS, MIGRATION_STATUS_KEY } from "./utils/migrations/constants";
 
@@ -35,7 +37,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? await mmkvStorageWrapper.keys()
           : await asyncStorageWrapper.keys();
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error getting keys from storage", {
           error: e,
           state: state,
@@ -50,7 +53,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? mmkvStorageWrapper.get<T>(key)
           : await asyncStorageWrapper.get<T>(key);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error getting key from storage", {
           error: e,
           state: state,
@@ -66,13 +70,14 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? mmkvStorageWrapper.getString(key)
           : await asyncStorageWrapper.getString(key);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error getting key from storage", {
           error: e,
           state: state,
         });
         incrementNumberOfErrors(state, e);
-        return rejectWithError({ e, extraData: { op: "getString", key } });
+        return rejectWithError({ e, extraData: { op: "getString", ...keyLogData(key) } });
       }
     },
 
@@ -82,7 +87,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? mmkvStorageWrapper.save(key, value)
           : await asyncStorageWrapper.save(key, value);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error saving key to storage", {
           error: e,
           state: state,
@@ -97,12 +103,13 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? mmkvStorageWrapper.saveString(key, value)
           : await asyncStorageWrapper.saveString(key, value);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error saving key to storage", {
           error: e,
           state: state,
         });
-        return rejectWithError({ e, extraData: { op: "saveString", key } });
+        return rejectWithError({ e, extraData: { op: "saveString", ...keyLogData(key) } });
       }
     },
 
@@ -112,12 +119,13 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? mmkvStorageWrapper.update(key, value)
           : await asyncStorageWrapper.update(key, value);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error updating key in storage", {
           error: e,
           state: state,
         });
-        return rejectWithError({ e, extraData: { op: "update", key } });
+        return rejectWithError({ e, extraData: { op: "update", ...keyLogData(key) } });
       }
     },
 
@@ -127,7 +135,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? await mmkvStorageWrapper.delete(key)
           : await asyncStorageWrapper.delete(key);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error deleting key from storage", {
           error: e,
           state: state,
@@ -142,7 +151,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? await mmkvStorageWrapper.deleteAll()
           : await asyncStorageWrapper.deleteAll();
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error deleting all keys from storage", {
           error: e,
           state: state,
@@ -157,12 +167,13 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? mmkvStorageWrapper.push(key, value)
           : await asyncStorageWrapper.push(key, value);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error pushing value to storage", {
           error: e,
           state: state,
         });
-        return rejectWithError({ e, extraData: { op: "push", key } });
+        return rejectWithError({ e, extraData: { op: "push", ...keyLogData(key) } });
       }
     },
 
@@ -172,7 +183,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
         return state.storageType === STORAGE_TYPE.MMKV
           ? mmkvStorageWrapper.stringify()
           : await asyncStorageWrapper.stringify();
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error stringifying storage", {
           error: e,
           state: state,
@@ -185,7 +197,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
       try {
         await ready;
         await migrator.migrate(state);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error while migrating storage", {
           error: e,
           state: state,
@@ -198,7 +211,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
       try {
         await ready;
         await migrator.resetMigration(state);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error while resetting migration", {
           error: e,
           state: state,
@@ -211,7 +225,8 @@ export function createStorage(init: StorageInitializer = initStorageState): Stor
       try {
         await ready;
         await migrator.handleMigration(state);
-      } catch (e) {
+      } catch (error) {
+        const e = scrubError(error);
         console.error("Error handling migration", {
           error: e,
           state: state,
@@ -261,12 +276,12 @@ function runInitializer(init: StorageInitializer, state: StorageState): Promise<
 }
 
 function logInitError(error: unknown): void {
-  console.warn("Failed to initialize storage, staying on AsyncStorage", error);
+  console.warn("Failed to initialize storage, staying on AsyncStorage", scrubError(error));
 }
 
 /** Bulk operations log only a count, because account keys hold the xpub or the address. */
 function keyLogData(key: string | unknown[]): { key: string } | { keyCount: number } {
-  return typeof key === "string" ? { key } : { keyCount: key.length };
+  return typeof key === "string" ? { key: scrubText(key) } : { keyCount: key.length };
 }
 
 function incrementNumberOfErrors(state: StorageState, error: unknown): void {

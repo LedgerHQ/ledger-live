@@ -23,10 +23,11 @@ import {
   accountNamesSyncModule,
   accountNameWithDefaultSelector,
 } from "@domain/entity-account-name";
+import { avatarSyncModule, type StoredAvatar } from "@domain/entity-avatar";
 import { contactsSyncModule, type Contact } from "@domain/entity-contact";
 import { getAccountBridge, getCurrencyBridge } from "@ledgerhq/live-common/bridge/index";
 import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account/helpers";
-import { Account, BridgeCacheSystem, ScanAccountEvent } from "@ledgerhq/types-live";
+import { Account, BridgeCacheSystem, ScanAccountEvent, AccountId } from "@ledgerhq/types-live";
 import { makeBridgeCacheSystem } from "@ledgerhq/live-common/bridge/cache";
 import { getCryptoCurrencyById, listCryptoCurrencies } from "@domain/entity-currency-crypto";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
@@ -39,6 +40,7 @@ import { Tick } from "./Tick";
 import { State } from "./types";
 import { Actionable } from "./Actionable";
 import { createContact, ContactsSync } from "./ContactsSync";
+import { AvatarSync, nextAvatar } from "./AvatarSync";
 import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
 
 const latestWalletStateSelector = (s: State): WSState => s.walletState.walletSyncState;
@@ -49,6 +51,7 @@ const localStateSelector = (state: State) => ({
     nonImportedAccountInfos: state.nonImportedAccounts,
   },
   accountNames: state.walletState.accountNames,
+  avatar: state.walletState.avatar,
   contacts: state.walletState.contacts,
   recentAddresses: state.walletState.recentAddresses,
 });
@@ -74,10 +77,14 @@ export default function AppAccountsSync({
   const trustchainSdk = useTrustchainSDK();
 
   const stateRef = useRef(state);
+  const avatarRef = useRef(state.walletState.avatar);
   const contactsRef = useRef(state.walletState.contacts);
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
+  useEffect(() => {
+    avatarRef.current = state.walletState.avatar;
+  }, [state.walletState.avatar]);
   useEffect(() => {
     contactsRef.current = state.walletState.contacts;
   }, [state.walletState.contacts]);
@@ -115,6 +122,7 @@ export default function AppAccountsSync({
         {
           accounts: accountsSyncModule,
           accountNames: accountNamesSyncModule,
+          avatar: avatarSyncModule,
           contacts: contactsSyncModule,
           recentAddresses: recentAddressesSyncModule,
         },
@@ -128,6 +136,7 @@ export default function AppAccountsSync({
   type AggLocalState = {
     accounts: { list: Account[]; nonImportedAccountInfos: NonImportedAccountInfo[] };
     accountNames: Map<string, string>;
+    avatar: StoredAvatar;
     contacts: Contact[];
     recentAddresses: RecentAddressesState;
   };
@@ -142,10 +151,12 @@ export default function AppAccountsSync({
             const accountId = safeParseAnyAccountId(id);
             if (accountId) mergedAccountNames.set(accountId, name);
           }
+          avatarRef.current = newLocalState.avatar;
           contactsRef.current = newLocalState.contacts;
           walletState = {
             ...walletState,
             accountNames: mergedAccountNames,
+            avatar: newLocalState.avatar,
             contacts: newLocalState.contacts,
           };
         }
@@ -292,6 +303,12 @@ export default function AppAccountsSync({
     [setState],
   );
 
+  const handlePickNextAvatar = useCallback(() => {
+    const avatar = nextAvatar(avatarRef.current);
+    avatarRef.current = avatar;
+    setState(s => ({ ...s, walletState: { ...s.walletState, avatar } }));
+  }, [setState]);
+
   return (
     <div className="flex flex-col gap-8">
       {error ? (
@@ -311,6 +328,7 @@ export default function AppAccountsSync({
         setAccountName={setAccountName}
         loading={visualPending}
       />
+      <AvatarSync avatar={state.walletState.avatar} onPickNext={handlePickNextAvatar} />
       <ContactsSync contacts={state.walletState.contacts} onCreate={handleCreateContact} />
       {state.nonImportedAccounts.length > 0 ? (
         <div className="p-10 text-center text-warning body-2">
@@ -437,8 +455,8 @@ function AccountRow({
 }: {
   account: Account;
   walletState: WalletState;
-  setAccountName: (id: string, name: string) => void;
-  removeAccount: (id: string) => void;
+  setAccountName: (id: AccountId, name: string) => void;
+  removeAccount: (id: AccountId) => void;
 }) {
   const currency = getAccountCurrency(account);
 

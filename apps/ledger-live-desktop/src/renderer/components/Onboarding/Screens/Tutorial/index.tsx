@@ -5,7 +5,8 @@ import { Direction } from "@ledgerhq/react-ui/components/layout/Drawer/index";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { Route, Routes, useNavigate, useLocation } from "react-router";
+import { Route, Routes, useLocation } from "react-router";
+import { useOnboardingNavigate } from "~/renderer/components/Onboarding/useOnboardingNavigate";
 import styled from "styled-components";
 import {
   saveSettings,
@@ -38,9 +39,8 @@ import { RecoveryHowTo2 } from "~/renderer/components/Onboarding/Screens/Tutoria
 import { RecoveryHowTo3 } from "~/renderer/components/Onboarding/Screens/Tutorial/screens/RecoveryHowTo3";
 import { UseRecoverySheet } from "~/renderer/components/Onboarding/Screens/Tutorial/screens/UseRecoverySheet";
 import { QuizzPopin } from "~/renderer/modals/OnboardingQuizz/OnboardingQuizzModal";
-import RecoveryWarning from "../../Help/RecoveryWarning";
-import { OnboardingUseCase } from "../../OnboardingUseCase";
-import { useRecoverRestoreOnboarding } from "~/renderer/hooks/useRecoverRestoreOnboarding";
+import RecoveryWarning from "~/renderer/components/Onboarding/Help/RecoveryWarning";
+import { OnboardingUseCase } from "~/renderer/components/Onboarding/OnboardingUseCase";
 import { useRedirectToPostOnboardingCallback } from "~/renderer/hooks/useAutoRedirectToPostOnboarding";
 import { SecureYourCrypto } from "~/renderer/components/Onboarding/Screens/Tutorial/screens/SecureYourCrypto";
 import { WelcomeToWalletWithFunds } from "~/renderer/components/Onboarding/Screens/Tutorial/screens/WelcomeToWalletWithFunds";
@@ -273,7 +273,7 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
       flow: "Onboarding",
     };
   }, [deviceModelId, useCase]);
-  const navigate = useNavigate();
+  const navigate = useOnboardingNavigate();
   const location = useLocation();
   const [quizzOpen, setQuizOpen] = useState(false);
   const syncDrawerOpen = useSelector(walletSyncDrawerVisibilitySelector);
@@ -841,8 +841,6 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
     [navigate],
   );
 
-  const { confirmRecoverOnboardingStatus } = useRecoverRestoreOnboarding();
-
   const handleNextPin = useCallback(() => {
     let targetPath: string | object = `${path}/${ScreenId.existingRecoveryPhrase}`;
 
@@ -853,8 +851,6 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
         search: search ? `?${search}` : undefined,
         state: { deviceId: connectedDevice?.deviceId },
       };
-
-      confirmRecoverOnboardingStatus();
     }
 
     if (useCase === OnboardingUseCase.setupDevice) {
@@ -862,14 +858,7 @@ export default function Tutorial({ useCase, deviceModelId }: Props) {
     }
 
     handleNextInDrawer(setHelpPinCode, targetPath);
-  }, [
-    confirmRecoverOnboardingStatus,
-    connectedDevice?.deviceId,
-    handleNextInDrawer,
-    path,
-    recoverRestorePath,
-    useCase,
-  ]);
+  }, [connectedDevice?.deviceId, handleNextInDrawer, path, recoverRestorePath, useCase]);
 
   useEffect(() => {
     if (!isOnboardingReceiveFlow && isOnboardingReceiveSuccess) {

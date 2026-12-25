@@ -39,6 +39,8 @@ export type ApplyUpdatesStateMachineContext = ApplyUpdatesStateMachineInput & {
   /** Set by the flash that just finished. `MCU_FLASH_TARGET` is the last pass of the loop. */
   lastFlashTarget: FlashTarget | null;
   currentFlashProgress: number;
+  /** A flash failed since the last one that went through, so the next failure is not retried. */
+  hasFlashFailed: boolean;
   /** The flash loop has no known length, so its term only completes when the loop is left. */
   flashCompleted: boolean;
   finalProgress: number;

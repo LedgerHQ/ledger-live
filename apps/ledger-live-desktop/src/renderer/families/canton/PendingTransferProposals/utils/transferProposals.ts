@@ -1,3 +1,4 @@
+import type { Xpub } from "@ledgerhq/types-live";
 import type { ResolvedInstrument } from "@ledgerhq/live-common/families/canton/proposalSorting";
 import type { TransferInstructionType } from "@ledgerhq/live-common/families/canton/react";
 import BigNumber from "bignumber.js";
@@ -31,7 +32,7 @@ const startOfDay = (date: Date): Date => {
 
 export const processTransferProposals = (
   proposals: RawTransferProposal[],
-  accountXpub: string,
+  accountXpub: Xpub,
   resolveInstrument: (instrumentId: string, instrumentAdmin: string) => ResolvedInstrument,
 ): { incoming: ProcessedProposal[]; outgoing: ProcessedProposal[] } => {
   const currentTime = Date.now();

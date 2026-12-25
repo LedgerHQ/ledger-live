@@ -12,6 +12,7 @@ import type { DeviceOnboardingFlowHostRun } from "../../components/DeviceOnboard
 
 type Input = Readonly<{
   run: DeviceOnboardingFlowHostRun;
+  resumingSetupChecks?: boolean;
   applyExits: boolean;
   holdingLockedScreen: boolean;
   closeFirmwareHandover?: () => void;
@@ -24,12 +25,14 @@ type Input = Readonly<{
 export type FunnelQuit = Readonly<{
   onQuit: () => void;
   quitConfirmation: QuitConfirmationModel | null;
+  retryGenuineCheckOnContinue: boolean;
   /** Whether the user asked to quit, even while the device lock hides the dialog. */
   quitRequested: boolean;
 }>;
 
 export function useFunnelQuit({
   run,
+  resumingSetupChecks = false,
   applyExits,
   holdingLockedScreen,
   closeFirmwareHandover,
@@ -44,12 +47,16 @@ export function useFunnelQuit({
 
   const isSeeded = run.context?.onboardedOnEntry === true;
   const checksStepName = t("deviceOnboarding.quitConfirmation.steps.checks");
-  const savedStepName = isSeeded
-    ? checksStepName
-    : lastSavedStepName(run.state, run.context?.currentSetupStep, t);
+  const savedStepName =
+    isSeeded || resumingSetupChecks
+      ? checksStepName
+      : lastSavedStepName(run.state, run.context?.currentSetupStep, t);
   // A dropped device leaves no step behind (awaitingSession has no setup step), so keep the last one.
   const hasSavedStep =
-    isSeeded || run.context?.currentSetupStep != null || run.state?.startsWith("checks.") === true;
+    isSeeded ||
+    resumingSetupChecks ||
+    run.context?.currentSetupStep != null ||
+    run.state?.startsWith("checks.") === true;
   if (hasSavedStep && savedStepName !== lastStepName) {
     setLastStepName(savedStepName);
   }
@@ -60,16 +67,6 @@ export function useFunnelQuit({
     else (onDismissFunnel ?? onFallbackClose)();
   }, [applyExits, onDismissFunnel, onExitToApp, onFallbackClose]);
 
-  const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
-    useFunnelQuitCore({
-      state: run.state,
-      confirmsQuit,
-      send: run.send,
-      closeFirmwareHandover,
-      onLeaveFinished,
-      onFallbackLeave: onFallbackClose,
-    });
-
   const leaveFirmwareReconnect = useCallback(() => {
     if (run.abortFirmwareReconnect) {
       run.abortFirmwareReconnect();
@@ -78,12 +75,36 @@ export function useFunnelQuit({
     onFallbackClose();
   }, [onFallbackClose, run]);
 
+  const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
+    useFunnelQuitCore({
+      state: run.state,
+      confirmsQuit,
+      send: run.send,
+      leaveFirmwareReconnect,
+      closeFirmwareHandover,
+      onLeaveFinished,
+      onFallbackLeave: onFallbackClose,
+    });
+
   const closeHandover = useCallback(() => {
     closeFirmwareHandover?.();
   }, [closeFirmwareHandover]);
 
+  const retryGenuineCheckOnContinue =
+    quitConfirmationOpen &&
+    run.state === "checks.checksIdle" &&
+    run.context?.onboardedOnEntry === false &&
+    run.context.checksPaused === true &&
+    run.context.genuineFailureKind === "GENUINE_CHECK_REFUSED";
+
+  const onContinueSetup = useCallback(() => {
+    continueSetup();
+    if (retryGenuineCheckOnContinue) run.send({ type: "RETRY" });
+  }, [continueSetup, retryGenuineCheckOnContinue, run]);
+
   const onQuit = setupQuit({
     confirmsQuit,
+    resumingSetupChecks,
     liveState: run.state,
     state: run.state,
     requestQuit,
@@ -97,13 +118,14 @@ export function useFunnelQuit({
     quitConfirmationOpen,
     holdingLockedScreen,
     stepName,
-    continueSetup,
+    onContinueSetup,
     leaveWithoutSaving,
   );
 
   return {
     onQuit,
     quitConfirmation,
+    retryGenuineCheckOnContinue,
     quitRequested: quitConfirmationOpen,
   };
 }

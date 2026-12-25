@@ -12,6 +12,10 @@ export const AccountDelegations = (props: AccountDelegationsProps) => {
   const selectedRow = rows.find(({ id }) => id === selectedRowId);
   const showFooter = footer !== undefined && !loading && rows.length > 0;
 
+  const onSelectRow = (rowId: string) => {
+    if (!props.onOpenRow?.(rowId)) setSelectedRowId(rowId);
+  };
+
   const onSelectAction = (rowId: string, actionId: string) => {
     setSelectedRowId(undefined);
     props.onSelectRowAction(rowId, actionId);
@@ -25,7 +29,7 @@ export const AccountDelegations = (props: AccountDelegationsProps) => {
         onSelectAction={props.onSelectHeaderAction}
         testID={testID}
       />
-      <DelegationsBody {...props} onSelectRow={setSelectedRowId} />
+      <DelegationsBody {...props} onSelectRow={onSelectRow} />
       {showFooter ? (
         <DelegationsFooter
           footer={footer}
