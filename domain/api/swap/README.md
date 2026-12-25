@@ -60,6 +60,10 @@ sorting and error digestion of quotes stay with the caller.
   `baseUrl` of a `SwapRequestContext` and a `SwapPayloadRequestData` and returns
   a `SwapPayloadResponse`. It needs no other context field: the live-common call
   has no mock mode and no user IP header.
+- `postSwapAccepted` and `postSwapCancelled` — the `POST /swap/accepted` and
+  `/swap/cancelled` calls, in `src/state/`. They take a `SwapRequestContext`
+  first, log failures and return `null`. When `useMocks` is set, they call the
+  `./mock` functions and make no request.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 
