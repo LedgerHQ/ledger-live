@@ -64,6 +64,11 @@ sorting and error digestion of quotes stay with the caller.
   `/swap/cancelled` calls, in `src/state/`. They take a `SwapRequestContext`
   first, log failures and return `null`. When `useMocks` is set, they call the
   `./mock` functions and make no request.
+- `getMultipleStatus` — the `POST /swap/status` request, in `src/status/`. It
+  takes a `SwapRequestContext` and a list of `SwapStatusRequest`, and returns
+  the status of each swap (`provider`, `swapId`, `status`, optional
+  `finalAmount` and `txHash`). When `useMocks` is set, it calls
+  `mockGetStatus` and makes no request. It rejects when the request fails.
 - `./mock` — `mockGetStatus`, `mockPostSwapAccepted` and
   `mockPostSwapCancelled`, the status and swap-state mocks for the mock mode.
 
