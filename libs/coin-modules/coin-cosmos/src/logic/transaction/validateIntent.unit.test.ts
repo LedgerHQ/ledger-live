@@ -16,7 +16,6 @@ import { validateAddress } from "../validateAddress";
 import { validateIntent } from "./validateIntent";
 const mockedValidateAddress = validateAddress as jest.Mock;
 
-// nyx ships with `minGasPrice: 0` in its coin config.
 const zeroGasConfig = { minGasPrice: 0 } as unknown as CosmosCoinConfig;
 
 const balances: Balance[] = [{ value: 10_000_000n, asset: { type: "native" } }];
@@ -160,13 +159,7 @@ describe("logic/transaction/validateIntent", () => {
   });
 
   it("accepts a zero fee on a chain with a zero gas price", async () => {
-    const res = await validateIntent(
-      "nyx",
-      withOverrides({ sender: "n1sender", recipient: "n1recipient" }),
-      balances,
-      { value: 0n },
-      zeroGasConfig,
-    );
+    const res = await validateIntent("cosmos", base, balances, { value: 0n }, zeroGasConfig);
     expect(res.errors.fees).toBeUndefined();
   });
 
@@ -284,14 +277,14 @@ describe("logic/transaction/validateIntent", () => {
       intentType: "staking",
       type: "delegate",
       mode: "delegate",
-      sender: "n1sender",
+      sender: "cosmos1sender",
       recipient: "",
       amount: 1_000_000n,
-      valAddress: "nvaloper1v",
+      valAddress: "cosmosvaloper1v",
       asset: { type: "native" },
     } as unknown as TransactionIntent;
 
-    const res = await validateIntent("nyx", intent, balances, { value: 0n }, zeroGasConfig);
+    const res = await validateIntent("cosmos", intent, balances, { value: 0n }, zeroGasConfig);
     expect(res.errors.fees).toBeUndefined();
   });
 
