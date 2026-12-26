@@ -38,8 +38,12 @@ const defaultsSignTransaction = {
 
 export const getZcashBranchId = (blockHeight: number | null | undefined): Buffer => {
   const branchId = Buffer.alloc(4);
-  if (!blockHeight || blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6_3) {
+  if (!blockHeight || blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU8) {
     // NOTE: null and undefined should default to latest version
+    branchId.writeUInt32LE(0x42e13092, 0);
+  } else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU7) {
+    branchId.writeUInt32LE(0x77190ad9, 0);
+  } else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6_3) {
     branchId.writeUInt32LE(0x37a5165b, 0);
   } else if (blockHeight >= ZCASH_ACTIVATION_HEIGHTS.NU6_2) {
     branchId.writeUInt32LE(0x5437f330, 0);

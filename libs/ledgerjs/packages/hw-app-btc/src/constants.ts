@@ -18,6 +18,9 @@ export const OP_CHECKSIG = 0xac;
 export const OP_RETURN = 0x6a;
 
 export const ZCASH_ACTIVATION_HEIGHTS = {
+  // https://zips.z.cash/zip-0280
+  NU8: 3685000,
+  NU7: 3543405,
   // https://zcash.readthedocs.io/en/latest/rtd_pages/nu_dev_guide.html
   //
   NU6_3: 3428143,
