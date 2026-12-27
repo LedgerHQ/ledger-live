@@ -2056,8 +2056,8 @@ importers:
         specifier: 'catalog:'
         version: 7.7.1
       '@types/styled-system':
-        specifier: 5.1.22
-        version: 5.1.22
+        specifier: 5.1.26
+        version: 5.1.26
       '@types/write-file-atomic':
         specifier: 4.0.3
         version: 4.0.3
@@ -3336,8 +3336,8 @@ importers:
         specifier: 'catalog:'
         version: 7.7.1
       '@types/styled-system':
-        specifier: 5.1.22
-        version: 5.1.22
+        specifier: 5.1.26
+        version: 5.1.26
       babel-jest:
         specifier: 'catalog:'
         version: 30.5.2(@babel/core@7.28.5)
@@ -27923,8 +27923,8 @@ importers:
         specifier: 19.2.17
         version: 19.2.17
       '@types/styled-system':
-        specifier: 5.1.22
-        version: 5.1.22
+        specifier: 5.1.26
+        version: 5.1.26
       camelcase:
         specifier: 6.3.0
         version: 6.3.0
@@ -28041,8 +28041,8 @@ importers:
         specifier: 19.2.17
         version: 19.2.17
       '@types/styled-system':
-        specifier: 5.1.22
-        version: 5.1.22
+        specifier: 5.1.26
+        version: 5.1.26
       babel-loader:
         specifier: 10.0.0
         version: 10.0.0(@babel/core@7.28.5)
@@ -28189,8 +28189,8 @@ importers:
         specifier: 5.1.34
         version: 5.1.34
       '@types/styled-system':
-        specifier: 5.1.22
-        version: 5.1.22
+        specifier: 5.1.26
+        version: 5.1.26
       csstype:
         specifier: 3.2.3
         version: 3.2.3
@@ -39508,8 +39508,8 @@ packages:
   '@types/styled-components@5.1.34':
     resolution: {integrity: sha512-mmiVvwpYklFIv9E8qfxuPyIt/OuyIrn6gMOAMOFUO3WJfSrSE+sGUoa4PiZj77Ut7bKZpaa6o1fBKS/4TOEvnA==}
 
-  '@types/styled-system@5.1.22':
-    resolution: {integrity: sha512-NbRp37zWcrf/+Qf2NumdyZfhSx1dzJ50zgfKvnezYJx1HTRUMVYY8jtWvK1eoIAa6F5sXwHLhE8oXNu15ThBAA==}
+  '@types/styled-system@5.1.26':
+    resolution: {integrity: sha512-2fwDQ/UPg6Tpnwm+nRJg9CNUQWoW666X+WJcn2vRDmKvdSAjZX7kxnGz/zUUSfwV7Aar9qXDPLyWf+9be/Ksxw==}
 
   '@types/stylis@4.2.5':
     resolution: {integrity: sha512-1Xve+NMN7FWjY14vLoY5tL3BVEQ/n42YLwaqJIPYhotZ9uBHt87VceMwWQpzmdEt2TNXIorIFG+YeCUUW7RInw==}
@@ -47213,6 +47213,7 @@ packages:
 
   rpc-websockets@9.0.4:
     resolution: {integrity: sha512-yWZWN0M+bivtoNLnaDbtny4XchdAIF5Q4g/ZsC5UC61Ckbp0QczwO8fg44rV3uYmY4WHd+EZQbn90W1d8ojzqQ==}
+    deprecated: This version is deprecated. Please upgrade to rpc-websockets@10.
 
   rrweb-cssom@0.8.0:
     resolution: {integrity: sha512-guoltQEx+9aMf2gDZ0s62EcV8lsXR+0w8915TC3ITdn2YueuNjdAYh/levpU9nFaoChh9RUS5ZdQMrKfVEN9tw==}
@@ -60047,7 +60048,7 @@ snapshots:
       '@types/react': 19.2.17
       csstype: 3.2.3
 
-  '@types/styled-system@5.1.22':
+  '@types/styled-system@5.1.26':
     dependencies:
       csstype: 3.2.3
 
