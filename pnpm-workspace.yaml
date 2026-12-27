@@ -174,7 +174,7 @@ catalog:
   electron: 45.8.2
   eslint-plugin-jest: 27.9.0
   ethers: 6.15.0
-  "@noble/curves": 2.5.0
+  "@noble/curves": 2.5.2
   "@noble/hashes": 2.5.0
   "@solana/kit": 8.3.0
   "@solana-program/stake": ^0.10.0
