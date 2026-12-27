@@ -5,7 +5,7 @@ services:
   # ledger, its index and governance. The image already passes `--gateway-port 4943`; passing it
   # again makes the container exit.
   network:
-    image: ghcr.io/dfinity/icp-cli-network-launcher@sha256:1ae8af15cd9b4f98a665baf4ba57a909e9b415c2017797b3b11b76b40a1690b5
+    image: ghcr.io/dfinity/icp-cli-network-launcher@sha256:3cac53786b504553429d9ba7c517f3cf31e699f80e44717fc6a30b6f0349e1a2
     command: ["--nns"]
     # The image has no HTTP client. The launcher writes status.json to its `--status-dir` once the
     # gateway listens.
