@@ -87,9 +87,9 @@ export function useOnboardingNavigation({
           const name = routeRenamings[account.id];
           if (name) renamings[account.id] = name;
         }
-        const onboardedFrom = accountToOnboard ?? accountsToAdd.find(account => !account.used);
-        if (onboardResult.account && onboardedFrom && routeRenamings[onboardedFrom.id]) {
-          renamings[onboardResult.account.id] = routeRenamings[onboardedFrom.id];
+        const pendingName = accountToOnboard && routeRenamings[accountToOnboard.id];
+        if (onboardResult.account && pendingName) {
+          renamings[onboardResult.account.id] = pendingName;
         }
       }
 

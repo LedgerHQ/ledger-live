@@ -2,6 +2,8 @@ import React, { type ReactNode } from "react";
 
 type Props = Readonly<{
   children: ReactNode;
+  onSwipeableOpenStartDrag?: () => void;
+  onSwipeableWillOpen?: () => void;
   renderLeftActions: (
     progress: unknown,
     translation: unknown,

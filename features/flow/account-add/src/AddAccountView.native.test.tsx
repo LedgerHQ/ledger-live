@@ -99,16 +99,19 @@ describe("the add account selection view", () => {
     const onToggle = jest.fn();
     render(<AddAccountView {...viewProps({ onEditName, onToggle })} />, { wrapper: I18nWrapper });
 
+    expect(screen.getAllByTestId("add-account-swipe-hint")).toHaveLength(1);
     fireEvent.press(screen.getByTestId("add-account-edit-name-other"));
 
     expect(onEditName).toHaveBeenCalledWith("other");
     expect(onToggle).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("add-account-swipe-hint")).toBeNull();
   });
 
   it("should not offer to edit a name when the app has no editor", () => {
     render(<AddAccountView {...viewProps()} />);
 
     expect(screen.queryByTestId("add-account-edit-name-other")).toBeNull();
+    expect(screen.queryByTestId("add-account-swipe-hint")).toBeNull();
   });
 
   it("should keep the continue button disabled when nothing can be continued", () => {

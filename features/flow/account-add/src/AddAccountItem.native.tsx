@@ -13,9 +13,18 @@ type AddAccountItemProps = Readonly<{
   networkIcon: AddAccountNetworkIcon;
   onToggle: AddAccountViewProps["onToggle"];
   onEditName: AddAccountViewProps["onEditName"];
+  showSwipeHint?: boolean;
+  onSwipeStart?: () => void;
 }>;
 
-export function AddAccountItem({ row, networkIcon, onToggle, onEditName }: AddAccountItemProps) {
+export function AddAccountItem({
+  row,
+  networkIcon,
+  onToggle,
+  onEditName,
+  showSwipeHint,
+  onSwipeStart,
+}: AddAccountItemProps) {
   const item = (
     <ListItem
       accessibilityRole="checkbox"
@@ -40,6 +49,8 @@ export function AddAccountItem({ row, networkIcon, onToggle, onEditName }: AddAc
   return (
     <AddAccountEditNameSwipe
       testID={`add-account-edit-name-${row.accountUUID}`}
+      showHint={showSwipeHint}
+      onSwipeStart={onSwipeStart}
       onEditName={() => onEditName(row.accountUUID)}
     >
       {item}
