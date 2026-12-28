@@ -1,11 +1,7 @@
 const ANDROID_DISABLE_BROADCAST = /-e disable_broadcast \S+/;
 const IOS_DISABLE_BROADCAST = "-disable_broadcast";
 
-/**
- * Sets the `disable_broadcast` launch argument the app reads when it starts
- * (apps/ledger-live-mobile/src/e2e/bridge/client.ts), in the capabilities of a session not yet
- * created. Throws when the platform config did not pass the argument, so it is never left out.
- */
+/** The app reads `disable_broadcast` at startup: apps/ledger-live-mobile/src/e2e/bridge/client.ts */
 export function setAppBroadcastLaunchArgument(
   caps: WebdriverIO.Capabilities,
   { disabled }: { readonly disabled: boolean },

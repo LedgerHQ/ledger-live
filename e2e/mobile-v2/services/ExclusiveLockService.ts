@@ -26,10 +26,7 @@ type SpecLockHistory = {
 const RUNNING_LAUNCHER = Symbol.for("@ledgerhq/e2e-mobile-v2/runningWdioLauncher");
 const CAPTURES_LAUNCHER = Symbol.for("@ledgerhq/e2e-mobile-v2/capturesWdioLauncher");
 
-/**
- * Keeps a handle on the WDIO launcher that runs this config, whose queue is not exposed to hooks.
- * The dynamic import resolves to the ESM build the CLI runs; the CJS entry wraps another instance.
- */
+/** Imported dynamically to patch the ESM `Launcher` the CLI runs, not the CJS entry's copy. */
 async function captureRunningLauncher(): Promise<void> {
   const { Launcher } = await import("@wdio/cli");
   const prototype: unknown = Launcher.prototype;

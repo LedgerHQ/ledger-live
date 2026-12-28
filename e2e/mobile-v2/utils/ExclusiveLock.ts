@@ -108,11 +108,7 @@ function targetsFromKeys(keys: DeclaredLockKeys): LockTarget[] | undefined {
   return [...foundAccounts, ...keys.resources.map(lockKey => ({ lockKey }))];
 }
 
-/**
- * Before the spec's tests: fails them when the spec's lock failed earlier, and locks the spec's
- * targets when no launcher could queue it again to lock them before the app started. After them:
- * releases the lock in mocha, so a lock another holder took over fails the spec.
- */
+/** Releases in mocha's `after`, so a lease another holder took over fails the spec. */
 function registerSpecLockHooks(): void {
   const state = specLockState();
   if (state.hooksRegistered) return;
@@ -131,28 +127,19 @@ function registerSpecLockHooks(): void {
   });
 }
 
-/**
- * Declares, while the spec file loads, an account the app broadcasts from. Unless app broadcast is
- * disabled, the spec's worker locks it before the app starts and holds it until the spec ends.
- */
+/** Call while the spec file loads: e2e/docs/exclusive-lock.md#declare-what-a-test-broadcasts-from */
 export function declareBroadcastAccounts(...accounts: Account[]): void {
   specLockState().appAccounts.push(...accounts);
   registerSpecLockHooks();
 }
 
-/**
- * Declares, while the spec file loads, an account the spec broadcasts from with the CLI, e.g. a
- * token approval. It is locked on every run, and the CLI broadcast runs under that lock.
- */
+/** Call while the spec file loads: e2e/docs/exclusive-lock.md#declare-what-a-test-broadcasts-from */
 export function declareCliBroadcastAccounts(...accounts: Account[]): void {
   specLockState().cliAccounts.push(...accounts);
   registerSpecLockHooks();
 }
 
-/**
- * Declares, while the spec file loads, shared state the spec changes even with app broadcast
- * disabled, e.g. the Pay card it freezes. It is locked on every run.
- */
+/** Call while the spec file loads: e2e/docs/exclusive-lock.md#declare-what-a-test-broadcasts-from */
 export function declareSharedResources(...resources: SharedResource[]): void {
   specLockState().resources.push(...resources);
   registerSpecLockHooks();
@@ -205,11 +192,7 @@ const specPath = (spec: string) => (spec.startsWith("file://") ? fileURLToPath(s
 const holderLabel = (caps: WebdriverIO.Capabilities, specs: readonly string[]) =>
   `${String(caps.platformName ?? "mobile").toLowerCase()} ${path.basename(specPath(specs[0] ?? "unknown spec"))}`;
 
-/**
- * Worker `beforeSession`, before the spec loads: sets the broadcast default the spec may turn off,
- * then locks the targets an earlier attempt of the spec reported, unless they are busy and the
- * launcher lets this attempt defer.
- */
+/** Worker `beforeSession`: locks the keys an earlier attempt reported, unless busy and deferrable. */
 export async function lockSpecBeforeItLoads(
   caps: WebdriverIO.Capabilities,
   specs: readonly string[],
@@ -297,10 +280,7 @@ function decideOnceSpecLoaded(caps: WebdriverIO.Capabilities, plan: LockAttemptP
   return true;
 }
 
-/**
- * Worker `beforeSession`: once the spec has loaded, sets the app's broadcast launch argument, and
- * stops the worker before the app starts when the spec's targets are busy or not yet locked.
- */
+/** Worker `beforeSession`: runs no test when the spec's keys are busy or still unknown. */
 export function gateSpecOnceLoaded(config: WebdriverIO.Config, caps: WebdriverIO.Capabilities) {
   const mochaOpts = (config.mochaOpts ??= {});
   const userFilter = userFilterOf(mochaOpts);
@@ -313,10 +293,7 @@ export function gateSpecOnceLoaded(config: WebdriverIO.Config, caps: WebdriverIO
   );
 }
 
-/**
- * Worker `after` and `afterSession`: reports the time the spec spent waiting for locks, so its
- * timing leaves it out, then releases the spec's lock. The second call only finds nothing to do.
- */
+/** Worker `after` and `afterSession`: the second call finds nothing left to release. */
 export async function releaseSpecLock(): Promise<void> {
   const state = specLockState();
   const waitedMs = takeExclusiveLockWaitedMs();

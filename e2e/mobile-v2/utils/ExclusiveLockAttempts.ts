@@ -10,10 +10,7 @@ export type DeclaredLockKeys = {
   readonly resources: readonly string[];
 };
 
-/**
- * How a worker's attempt at a spec ended, for its exclusive lock. `discovered` and `deferred`
- * attempts start no session and run no test, so the launcher queues the spec again.
- */
+/** `discovered` and `deferred` attempts run no test, so the launcher queues the spec again. */
 export type LockAttemptReport =
   | { readonly outcome: "discovered"; readonly keys: DeclaredLockKeys }
   | { readonly outcome: "deferred"; readonly keys: DeclaredLockKeys }
