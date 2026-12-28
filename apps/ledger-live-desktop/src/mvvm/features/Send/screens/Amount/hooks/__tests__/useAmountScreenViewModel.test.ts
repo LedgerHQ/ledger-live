@@ -1149,7 +1149,7 @@ describe("useAmountScreenViewModel", () => {
 
       const { result } = renderViewModel(account, transaction, status);
 
-      expect(result.current.sponsoredNudge.label).toBe("Saved with Provider");
+      expect(result.current.sponsoredNudge.label).toBe("$1.20 saved with Provider");
     });
 
     it("nudges with what the cheapest offer saves while the standard option is selected", () => {

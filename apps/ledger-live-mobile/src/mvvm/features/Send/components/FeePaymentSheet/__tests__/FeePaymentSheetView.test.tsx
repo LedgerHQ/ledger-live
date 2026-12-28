@@ -31,6 +31,7 @@ const viewModel: Omit<FeePaymentSheetViewModel, "onClose"> = {
       selected: false,
       disabled: false,
       note: null,
+      resources: null,
     },
     {
       id: "standard",
@@ -41,6 +42,7 @@ const viewModel: Omit<FeePaymentSheetViewModel, "onClose"> = {
       selected: true,
       disabled: false,
       note: null,
+      resources: null,
     },
   ],
   confirmLabel: "Confirm",

@@ -71,6 +71,11 @@ function SponsoredFeeValue({ fee }: Readonly<{ fee: SponsoredFeeDisplay }>) {
       <span className="body-3-semi-bold text-base" data-testid="send-sponsored-fee-value">
         {fee.value}
       </span>
+      {fee.secondaryValue ? (
+        <span className="body-3 text-muted" data-testid="send-sponsored-fee-secondary-value">
+          {fee.secondaryValue}
+        </span>
+      ) : null}
     </span>
   );
 }

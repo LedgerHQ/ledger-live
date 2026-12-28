@@ -16,6 +16,7 @@ import type {
   SponsoredState,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { TRON_USDT_FEE_ASSET } from "../screens/Recipient/__integrations__/__fixtures__/accounts";
+import type { CounterValuesStateRaw } from "@domain/entity-market-countervalues";
 import { SendWorkflow } from "../index";
 
 export { screen, waitFor, act };
@@ -567,7 +568,10 @@ export const renderSendFlow = (
   account: AccountLike,
   params: Omit<NonNullable<React.ComponentProps<typeof SendWorkflow>["params"]>, "account"> = {},
   contacts: readonly Contact[] = [],
-  options?: { flags?: Parameters<typeof withFlagOverrides>[0] },
+  options?: {
+    flags?: Parameters<typeof withFlagOverrides>[0];
+    initialCountervalues?: CounterValuesStateRaw;
+  },
 ) =>
   render(<SendWorkflow isOpen onClose={jest.fn()} params={{ account, ...params }} />, {
     initialState: {
@@ -585,6 +589,7 @@ export const renderSendFlow = (
     },
     // Insufficient funds offers Get funds only for a currency the Buy catalog (tests/handlers/buy.ts) lists.
     withRampCatalog: true,
+    initialCountervalues: options?.initialCountervalues,
   });
 
 export async function navigateToAmountScreen(

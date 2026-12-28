@@ -78,6 +78,9 @@ export type RentNetworkFees = { rentPayment: bigint; transfer: bigint };
  * rent payment's own burn. */
 export type RentTopUp = { total: bigint; forPayment: bigint };
 
+/** What the transfer takes from the resources the account had before any rent, as integer strings. */
+export type AccountResourcesUsed = { energyFromAccount: string; bandwidthFromAccount: string };
+
 /** `value` is the rent in `feeAsset` base units: what the user approves. `networkFees` is burned on
  * top of it, net of `topUp`, and `originalValue` is the standard fee it replaces, all in the
  * network's native base units. No delta: the amounts can be in different units. */
@@ -87,6 +90,7 @@ export type SponsoredFeeQuote = {
   networkFees: RentNetworkFees;
   topUp: RentTopUp;
   originalValue: bigint;
+  resources?: AccountResourcesUsed;
 };
 
 /** The rent payment the app locks against the payer until it syncs. */

@@ -77,6 +77,8 @@ export type FeeOptionAmounts = Readonly<{
   savings: Readonly<Record<string, string | null>>;
 }>;
 
+export type FeePaymentResources = Readonly<{ bandwidth: string; energy: string }>;
+
 export type FeePaymentOption = Readonly<{
   id: string;
   label: string;
@@ -88,6 +90,8 @@ export type FeePaymentOption = Readonly<{
   disabled: boolean;
   /** Why the option can't be picked; null while it can. */
   note: string | null;
+  /** What it uses of the account's own; null when unknown. */
+  resources: FeePaymentResources | null;
 }>;
 
 /** The fee payment options' copy, translated by each app. */

@@ -22,7 +22,9 @@ export type TronIntent = TransactionIntent<TronMemo, TronTxData>;
 export type TronRentRequest = Flat<
   EnergyRentRequest & { payCoin: "USDT" | "TRX"; rentedEnergy: bigint }
 >;
-type TronRentQuote = Flat<SponsoredFeeQuote & { resources: TronResourceBreakdown }>;
+type TronRentQuote = Flat<
+  Omit<SponsoredFeeQuote, "resources"> & { resources: TronResourceBreakdown }
+>;
 type TronRentOrder = Flat<
   Omit<EnergyRentOrder, "transaction" | "paymentExpiresAt" | "delivery"> & {
     transaction: EnergyRentUnsignedTransaction;

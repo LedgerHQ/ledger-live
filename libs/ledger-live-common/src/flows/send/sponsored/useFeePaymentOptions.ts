@@ -1,5 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
-import type { SponsoredFeeAsset } from "../../../bridge/generic-coin-framework/sponsored";
+import type {
+  AccountResourcesUsed,
+  SponsoredFeeAsset,
+} from "../../../bridge/generic-coin-framework/sponsored";
+import type { Transaction } from "../../../generated/types";
+import { formatResources, regularResourcesOf } from "./feeResources";
 import type { SponsoredShortfall, SponsoredShortfalls } from "./offerAffordability";
 import { isOfferLive, type SponsoredOffer } from "./useSponsoredFeeQuote";
 import { STANDARD_FEE_OPTION_ID } from "./types";
@@ -12,6 +17,8 @@ type UseFeePaymentOptionsParams = Readonly<{
   feeOptionAmounts: FeeOptionAmounts | null;
   selectOption: (id: string) => void;
   labels: FeePaymentLabels;
+  transaction?: Transaction | null;
+  locale?: string;
 }>;
 
 export type FeePaymentOptions = Readonly<{
@@ -51,6 +58,8 @@ export function useFeePaymentOptions({
   feeOptionAmounts,
   selectOption,
   labels,
+  transaction,
+  locale,
 }: UseFeePaymentOptionsParams): FeePaymentOptions {
   const [staged, setStaged] = useState<Staged | null>(null);
   const pendingId = staged?.id ?? selectedFeeOptionId;
@@ -89,6 +98,8 @@ export function useFeePaymentOptions({
   }, [isBlockedNow, pendingId, selectedFeeOptionId, selectOption]);
 
   const options: readonly FeePaymentOption[] = useMemo(() => {
+    const resourcesOf = (used: AccountResourcesUsed | null | undefined) =>
+      used ? formatResources(used, locale) : null;
     const sponsoredRows = offers
       .filter(offer => offer.state !== "withdrawn")
       .map((offer): FeePaymentOption => {
@@ -106,6 +117,7 @@ export function useFeePaymentOptions({
           selected: pendingId === offer.id,
           disabled: reason !== null,
           note,
+          resources: resourcesOf(offer.quote?.resources),
         };
       });
     return [
@@ -119,9 +131,10 @@ export function useFeePaymentOptions({
         selected: pendingId === STANDARD_FEE_OPTION_ID,
         disabled: false,
         note: null,
+        resources: resourcesOf(regularResourcesOf(transaction)),
       },
     ];
-  }, [offers, shortfalls, labels, feeOptionAmounts, pendingId]);
+  }, [offers, shortfalls, labels, feeOptionAmounts, pendingId, transaction, locale]);
 
   const committedOffer = offers.find(
     offer => offer.id === selectedFeeOptionId && offer.state !== "withdrawn",
