@@ -6,6 +6,7 @@ import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currenc
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { Account } from "@ledgerhq/types-live";
 import { render, screen } from "@tests/test-renderer";
+import { http, HttpResponse, server } from "@tests/server";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import type { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { BASE_NAVIGATOR_ID, ScreenName } from "~/const";
@@ -65,6 +66,14 @@ function renderAccountScreen(params: BaseNavigatorStackParamList[ScreenName.Acco
 }
 
 describe("Account screen token navigation", () => {
+  beforeEach(() => {
+    server.use(
+      http.get("*/v1/partners", () => HttpResponse.json([])),
+      http.get("*/currencies/all", () => HttpResponse.json({ from: [], to: [] })),
+      http.get("*/v1/coingecko/mapped-assets", () => HttpResponse.json([])),
+    );
+  });
+
   it("opens the pressed token with the main account as its parent", async () => {
     const { user } = renderAccountScreen({ accountId: ethAccountWithToken.id });
 
