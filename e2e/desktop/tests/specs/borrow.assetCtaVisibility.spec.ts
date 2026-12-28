@@ -14,25 +14,18 @@ test.describe("Borrow asset CTA visibility", () => {
     env: { SYNC_BOOT_DELAY: "120000" },
   });
 
-  for (const {
-    name,
-    assetId,
-    ticker,
-    amount,
-    ctaTitle,
-    enabled,
-  } of borrowAssetCtaVisibilityCases) {
+  for (const { name, currency, amount, ctaTitle, enabled } of borrowAssetCtaVisibilityCases) {
     test.describe(name, () => {
       test.use({ featureFlags: borrowAssetCtaVisibilityFlags(enabled) });
 
       test(
-        `[${ticker}] - Borrow entry - ${name}`,
+        `[${currency.testLabel}] - Borrow entry - ${name}`,
         { tag: [...DEVICE_TAGS], annotation: { type: "TMS", description: "B2CQA-7169" } },
         async ({ app }) => {
-          await app.mainNavigation.openDeeplink(`ledgerwallet://asset/${assetId}`);
-          const asset = app.assetDetail(assetId);
+          await app.mainNavigation.openDeeplink(`ledgerwallet://asset/${currency.id}`);
+          const asset = app.assetDetail(encodeURIComponent(currency.id));
           await asset.expectLoaded();
-          await asset.expectAssetHolding({ ticker, amount });
+          await asset.expectAssetHolding({ ticker: currency.ticker, amount });
           await asset.expectBorrowAssetCta(ctaTitle);
         },
       );

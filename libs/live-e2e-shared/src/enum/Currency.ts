@@ -291,6 +291,15 @@ export class Currency {
     speculosApp: AppInfos.ETHEREUM,
     networks: [Network.ETHEREUM],
     contractAddress: "0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599",
+    market: { id: "wrapped-bitcoin", name: "Wrapped Bitcoin" },
+  });
+  static readonly ETH_WETH = new Currency({
+    name: "WETH",
+    ticker: "WETH",
+    id: "ethereum/erc20/weth",
+    speculosApp: AppInfos.ETHEREUM,
+    networks: [Network.ETHEREUM],
+    contractAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
   });
   static readonly ETH_LIDO = new Currency({
     name: "LIDO Staked ETH",
@@ -518,6 +527,7 @@ const CURRENCY_TEST_LABELS = new Map<Currency, string>([
   [Currency.ETH_USDT, "USDT (Ethereum)"],
   [Currency.ETH_USDC, "USDC (Ethereum)"],
   [Currency.ETH_WBTC, "WBTC (Ethereum)"],
+  [Currency.ETH_WETH, "WETH (Ethereum)"],
   [Currency.ETH_LIDO, "STETH (Ethereum)"],
   [Currency.ETH_WGNK, "WGNK (Ethereum)"],
   [Currency.XLM_USDC, "USDC (Stellar)"],

@@ -1,44 +1,41 @@
-import { BORROW_ASSET_CTA_COLLATERAL, BORROW_ASSET_CTA_LOAN } from "./assetCtaAccounts";
+import { Currency } from "../enum/Currency";
 
-const unfundedCollateral = "ethereum/erc20/wrapped_bitcoin";
+const collateral = Currency.ETH_WETH;
+const loan = Currency.ETH_USDT;
+const unfundedCollateral = Currency.ETH_WBTC;
 
 export const borrowAssetCtaVisibilityCases = [
   {
     name: "shows the collateral CTA for a funded eligible asset",
-    assetId: BORROW_ASSET_CTA_COLLATERAL,
-    ticker: "WETH",
+    currency: collateral,
     amount: 2,
     ctaTitle: "Borrow stablecoins",
     enabled: true,
   },
   {
     name: "shows the loan currency CTA for a funded configured asset",
-    assetId: BORROW_ASSET_CTA_LOAN,
-    ticker: "USDT",
+    currency: loan,
     amount: 57,
     ctaTitle: "Borrow USDT",
     enabled: true,
   },
   {
     name: "omits the CTA for a funded asset outside the configured markets",
-    assetId: "ethereum",
-    ticker: "ETH",
+    currency: Currency.ETH,
     amount: 3,
     ctaTitle: null,
     enabled: true,
   },
   {
     name: "omits the CTA for an eligible asset with no holdings",
-    assetId: unfundedCollateral,
-    ticker: "WBTC",
+    currency: unfundedCollateral,
     amount: null,
     ctaTitle: null,
     enabled: true,
   },
   {
     name: "omits the collateral CTA when the Borrow flag is off",
-    assetId: BORROW_ASSET_CTA_COLLATERAL,
-    ticker: "WETH",
+    currency: collateral,
     amount: 2,
     ctaTitle: null,
     enabled: false,
@@ -50,7 +47,7 @@ export const borrowAssetCtaVisibilityFlags = (enabled: boolean) => ({
   borrowMarkets: {
     enabled: true,
     params: {
-      markets: { [BORROW_ASSET_CTA_LOAN]: [BORROW_ASSET_CTA_COLLATERAL, unfundedCollateral] },
+      markets: { [loan.id]: [collateral.id, unfundedCollateral.id] },
     },
   },
 });
