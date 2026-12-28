@@ -404,6 +404,9 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   // Bumped by reset()/unmount; async results from an older generation are dropped.
   const generationRef = useRef(0);
 
+  // A signature can land after the flow closed: its transfer must not go out then.
+  const closedRef = useRef(false);
+
   // The generation that is paying or polling. TX-A is irreversible: never submit it twice at once.
   const inFlightRef = useRef<number | null>(null);
 
@@ -693,7 +696,10 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
     ) => {
       // A callback kept from a reset flow would take the new flow's generation: it sends only the
       // transfer of the rent the flow holds now.
-      if (signedPaymentTxId !== null && stateRef.current.paymentTxId !== signedPaymentTxId) {
+      if (
+        closedRef.current ||
+        (signedPaymentTxId !== null && stateRef.current.paymentTxId !== signedPaymentTxId)
+      ) {
         throw new SponsoredSendClosedError();
       }
       const generation = generationRef.current;
@@ -761,12 +767,14 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
   }, [getSeam, runExclusively, pollDelivery, reset]);
 
   // Unmount skips reset(): invalidate so an in-flight submit is dropped.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // StrictMode runs this cleanup and setup again on a live flow.
+    closedRef.current = false;
+    return () => {
+      closedRef.current = true;
       generationRef.current += 1;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const actions = useMemo(
     () => ({

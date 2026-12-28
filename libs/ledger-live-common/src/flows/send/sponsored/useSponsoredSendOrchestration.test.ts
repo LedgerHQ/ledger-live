@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+import { StrictMode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import type { Operation, SignedOperation } from "@ledgerhq/types-live";
 import { log } from "@ledgerhq/logs";
@@ -865,6 +866,17 @@ test("reset while seam resolution is pending skips the irreversible payment subm
 
   expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
   expect(result.current.state.phase).toBe(SPONSORED_PHASE.IDLE);
+});
+
+test("an open flow still sends its transfer under StrictMode, which runs the unmount cleanup once", async () => {
+  mockGetSponsoredCoinApi.mockResolvedValue(makeSeam());
+  const { result } = renderHook(() => useSponsoredSendOrchestration(defaultParams), {
+    wrapper: StrictMode,
+  });
+
+  await expect(
+    result.current.actions.sendTransfer({} as SignedOperation, null, jest.fn()),
+  ).rejects.toMatchObject({ name: "SponsoredSendUnavailableError" });
 });
 
 test("closing the dialog (unmount) while seam resolution is pending skips the payment submit", async () => {
@@ -1901,6 +1913,22 @@ describe("after the payment was sent", () => {
         name: "SponsoredSendClosedError",
       });
       expect(broadcast).not.toHaveBeenCalled();
+    });
+
+    it("is never broadcast by a callback kept after the flow closed", async () => {
+      const { result, seam, unmount } = await pay();
+      givenSignedTransfer(seam);
+      const { sendTransfer } = result.current.actions;
+      const broadcast = jest.fn();
+      filePendingOperation.mockClear();
+
+      unmount();
+
+      await expect(sendTransfer(signedOperation, "txA", broadcast)).rejects.toMatchObject({
+        name: "SponsoredSendClosedError",
+      });
+      expect(broadcast).not.toHaveBeenCalled();
+      expect(filePendingOperation).not.toHaveBeenCalled();
     });
 
     it("succeeds on Check again when it went through after the flow called it unconfirmed", async () => {
