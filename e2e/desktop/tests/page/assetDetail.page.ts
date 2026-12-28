@@ -75,7 +75,7 @@ export class AssetDetailPage extends AppPage {
     if (amount === null) {
       await expect(this.cryptoBalance).toHaveCount(0);
     } else {
-      await expect(this.cryptoBalance).toHaveText(new RegExp(`^${amount}(?:\\.0+)?\\s*${ticker}$`));
+      await expect(this.cryptoBalance).toHaveText(`${amount}${ticker}`);
     }
   }
 
