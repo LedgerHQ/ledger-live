@@ -18,7 +18,8 @@ export function restoreSponsoredRents(): void {
   let key: RentsKey = "sponsoredRents";
   persistRents({
     read: async () => {
-      key = (await getKey("app", "sponsoredRentsInUse")) ?? "sponsoredRents";
+      const inUse: unknown = await getKey("app", "sponsoredRentsInUse");
+      key = inUse === "sponsoredRentsApart" ? inUse : "sponsoredRents";
       const saved: unknown = await getKey("app", key);
       if (typeof saved === "string") {
         key = OTHER_KEY[key];
