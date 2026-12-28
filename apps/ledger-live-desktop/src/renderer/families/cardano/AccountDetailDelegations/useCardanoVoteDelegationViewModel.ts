@@ -19,9 +19,11 @@ import { openURL } from "~/renderer/linking";
 import { openCardanoDialog } from "../cardanoDialog";
 import { trackGovernanceButton } from "../governanceAnalytics";
 
-const CHANGE = "change";
-const STOP = "stop";
-const RECOVER_DEPOSIT = "recoverDeposit";
+const ACTION_IDS = ["change", "stop", "recoverDeposit"] as const;
+type ActionId = (typeof ACTION_IDS)[number];
+type Action = { id: ActionId; label: string };
+
+const isActionId = (id: string): id is ActionId => ACTION_IDS.some(actionId => actionId === id);
 
 /** Keeps the bech32 prefix and checksum readable where the table cuts long text. */
 const DREP_ID_PREVIEW_LENGTH = 24;
@@ -63,9 +65,15 @@ export const useCardanoVoteDelegationViewModel = (
   };
 
   const onSelectAction = (actionId: string) => {
-    if (actionId === CHANGE) openFlow("Change vote delegation");
-    if (actionId === STOP) openDeregistration("Stop vote delegation", "stopVote");
-    if (actionId === RECOVER_DEPOSIT) openDeregistration("Recover deposit", "recoverDeposit");
+    if (!isActionId(actionId)) return;
+    switch (actionId) {
+      case "change":
+        return openFlow("Change vote delegation");
+      case "stop":
+        return openDeregistration("Stop vote delegation", "stopVote");
+      case "recoverDeposit":
+        return openDeregistration("Recover deposit", "recoverDeposit");
+    }
   };
 
   const deregistrationKind = getDeregistrationKind(account);
@@ -73,7 +81,7 @@ export const useCardanoVoteDelegationViewModel = (
   const isUnsupported = current.type === "unsupported";
   if (!enabled || (isUnsupported && !canStop)) return null;
 
-  const stopAction = { id: STOP, label: t("cardano.voteDelegation.stop") };
+  const stopAction: Action = { id: "stop", label: t("cardano.voteDelegation.stop") };
   const commonProps = {
     title: t("cardano.voteDelegation.title"),
     columns: [],
@@ -87,10 +95,15 @@ export const useCardanoVoteDelegationViewModel = (
   // A DRep's retirement ends the vote delegation, even when the DRep registers again: show it as none.
   const isNone = current.type === "none" || getVoteDelegationEffect(account) === "notEffective";
 
-  const actions = [
-    { id: CHANGE, label: t("cardano.voteDelegation.change") },
+  const actions: Action[] = [
+    { id: "change", label: t("cardano.voteDelegation.change") },
     ...(canStop ? [stopAction] : []),
   ];
+
+  const headerActions: Action[] =
+    deregistrationKind === "recoverDeposit"
+      ? [{ id: "recoverDeposit", label: t("cardano.voteDelegation.recoverDeposit") }]
+      : [];
 
   const rows: AccountDelegationsProps["rows"] = isNone
     ? []
@@ -122,10 +135,7 @@ export const useCardanoVoteDelegationViewModel = (
     ...commonProps,
     validatorColumnLabel: t("cardano.voteDelegation.dRep"),
     rows,
-    headerActions:
-      deregistrationKind === "recoverDeposit"
-        ? [{ id: RECOVER_DEPOSIT, label: t("cardano.voteDelegation.recoverDeposit") }]
-        : [],
+    headerActions,
     emptyState: {
       description: t("cardano.voteDelegation.empty"),
       learnMoreLabel: t("cardano.voteDelegation.howItWorks"),

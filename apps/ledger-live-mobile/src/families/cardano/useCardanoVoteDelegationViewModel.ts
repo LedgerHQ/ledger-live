@@ -26,9 +26,11 @@ type FlowParamList = {
   [NavigatorName.CardanoUndelegationFlow]: NavigatorScreenParams<CardanoUndelegationFlowParamList>;
 };
 
-const CHANGE = "change";
-const STOP = "stop";
-const RECOVER_DEPOSIT = "recoverDeposit";
+const ACTION_IDS = ["change", "stop", "recoverDeposit"] as const;
+type ActionId = (typeof ACTION_IDS)[number];
+type Action = { id: ActionId; label: string };
+
+const isActionId = (id: string): id is ActionId => ACTION_IDS.some(actionId => actionId === id);
 
 const noop = () => {};
 
@@ -86,9 +88,15 @@ export const useCardanoVoteDelegationViewModel = (
   };
 
   const onSelectHeaderAction = (actionId: string) => {
-    if (actionId === CHANGE) openFlow("Change vote delegation");
-    if (actionId === STOP) openDeregistration("Stop vote delegation", "stopVote");
-    if (actionId === RECOVER_DEPOSIT) openDeregistration("Recover deposit", "recoverDeposit");
+    if (!isActionId(actionId)) return;
+    switch (actionId) {
+      case "change":
+        return openFlow("Change vote delegation");
+      case "stop":
+        return openDeregistration("Stop vote delegation", "stopVote");
+      case "recoverDeposit":
+        return openDeregistration("Recover deposit", "recoverDeposit");
+    }
   };
 
   const deregistrationKind = getDeregistrationKind(account);
@@ -96,7 +104,7 @@ export const useCardanoVoteDelegationViewModel = (
   const isUnsupported = current.type === "unsupported";
   if (!enabled || (isUnsupported && !canStop)) return null;
 
-  const stopAction = { id: STOP, label: t("cardano.voteDelegation.stop") };
+  const stopAction: Action = { id: "stop", label: t("cardano.voteDelegation.stop") };
   const commonProps = {
     title: t("cardano.voteDelegation.title"),
     columns: [],
@@ -139,11 +147,11 @@ export const useCardanoVoteDelegationViewModel = (
             },
       ];
 
-  const headerActions = [
-    ...(isNone ? [] : [{ id: CHANGE, label: t("cardano.voteDelegation.change") }]),
+  const headerActions: Action[] = [
+    ...(isNone ? [] : [{ id: "change" as const, label: t("cardano.voteDelegation.change") }]),
     ...(canStop ? [stopAction] : []),
     ...(deregistrationKind === "recoverDeposit"
-      ? [{ id: RECOVER_DEPOSIT, label: t("cardano.voteDelegation.recoverDeposit") }]
+      ? [{ id: "recoverDeposit" as const, label: t("cardano.voteDelegation.recoverDeposit") }]
       : []),
   ];
 
