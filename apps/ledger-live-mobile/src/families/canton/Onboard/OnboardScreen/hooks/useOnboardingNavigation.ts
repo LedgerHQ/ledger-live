@@ -25,6 +25,22 @@ interface UseOnboardingNavigationParams extends OnboardScreenViewModelParams {
   ) => void;
 }
 
+function collectRenamings(
+  pendingNames: Record<string, string>,
+  accounts: Account[],
+  accountToOnboard?: Account,
+  onboardedAccount?: Account,
+) {
+  const renamings: Record<string, string> = {};
+  for (const account of accounts) {
+    const name = pendingNames[account.id];
+    if (name) renamings[account.id] = name;
+  }
+  const onboardedName = accountToOnboard && pendingNames[accountToOnboard.id];
+  if (onboardedAccount && onboardedName) renamings[onboardedAccount.id] = onboardedName;
+  return renamings;
+}
+
 export function useOnboardingNavigation({
   navigation,
   route,
@@ -81,17 +97,15 @@ export function useOnboardingNavigation({
               return accounts;
             })();
 
-      const renamings: Record<string, string> = {};
-      if (!isReonboarding && routeRenamings) {
-        for (const account of accountsToDispatch) {
-          const name = routeRenamings[account.id];
-          if (name) renamings[account.id] = name;
-        }
-        const pendingName = accountToOnboard && routeRenamings[accountToOnboard.id];
-        if (onboardResult.account && pendingName) {
-          renamings[onboardResult.account.id] = pendingName;
-        }
-      }
+      const renamings =
+        !isReonboarding && routeRenamings
+          ? collectRenamings(
+              routeRenamings,
+              accountsToDispatch,
+              accountToOnboard,
+              onboardResult.account,
+            )
+          : {};
 
       dispatch(
         addAccountsAction({
