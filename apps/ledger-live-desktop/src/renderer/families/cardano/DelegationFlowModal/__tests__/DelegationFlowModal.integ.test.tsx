@@ -33,7 +33,7 @@ const mockPools = [
 ];
 
 // Mock data generator for the account
-const getMockAccountData = getCardanoAccountFixture({ delegation: undefined });
+let getMockAccountData = getCardanoAccountFixture({ delegation: undefined });
 
 jest.mock("@ledgerhq/live-common/bridge/useBridgeTransaction", () => ({
   __esModule: true,
@@ -149,6 +149,7 @@ describe("Cardano DelegationFlowModal Integration", () => {
   ];
 
   beforeEach(() => {
+    getMockAccountData = getCardanoAccountFixture({ delegation: undefined });
     server.use(...handlers);
 
     if (!document.getElementById("modals")) {
@@ -217,6 +218,29 @@ describe("Cardano DelegationFlowModal Integration", () => {
     await waitFor(() => {
       expect(screen.getByTestId("device-action")).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ["show the deposit when the stake key is not registered", undefined, 1],
+    ["show no deposit when the stake key is registered without a pool", { status: true }, 0],
+  ])("should %s", async (_name, delegation, depositCount) => {
+    getMockAccountData = getCardanoAccountFixture({ delegation });
+    const { user } = render(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      <DelegationFlowModal account={getMockAccountData as any} />,
+      {
+        initialState: {
+          modals: {
+            MODAL_CARDANO_DELEGATE: { isOpened: true, data: { account: getMockAccountData } },
+          },
+        },
+      },
+    );
+    await user.click(await screen.findByTestId(`validator-row-${mockPools[0].poolId}`));
+    await user.click(document.getElementById("delegate-continue-button")!);
+
+    expect(await screen.findByText(/delegating to/i)).toBeInTheDocument();
+    expect(screen.queryAllByText("Stake key registration deposit")).toHaveLength(depositCount);
   });
 
   it("should display a bridge error if transaction preparation fails", async () => {

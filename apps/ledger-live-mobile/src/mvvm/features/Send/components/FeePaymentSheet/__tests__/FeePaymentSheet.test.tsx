@@ -57,6 +57,7 @@ const USDT_FEE_ASSET = {
 };
 const sponsoredSend = {
   mainAccount: { currency: { ticker: "TRX" } },
+  shortfalls: {},
   selectedFeeOptionId: "standard",
   providerName: "Tronify",
   offers: [

@@ -127,6 +127,14 @@ const createAccount = (
   };
 };
 
+const withoutDelegation = (): CardanoAccount => {
+  const account = createAccount();
+  return {
+    ...account,
+    cardanoResources: { ...account.cardanoResources, delegation: undefined },
+  };
+};
+
 const pendingOperation = { id: "op", hash: "other", type: "OUT", date: new Date() } as Operation;
 
 const openUndelegation = async (account: CardanoAccount) => {
@@ -347,6 +355,29 @@ describe("Cardano undelegation flow", () => {
     await sign(rendered);
     expect(await screen.findByText("You have successfully undelegated your assets")).toBeVisible();
     expect(signedTransaction().withdrawals[0].amount).toBe("7000000");
+  });
+
+  it("should block the undelegation when a sync removes the delegation on the summary", async () => {
+    const rendered = await openUndelegation(createAccount({ dRepHex: ABSTAIN_HEX }));
+    expect(await screen.findByTestId("undelegation-message")).toBeVisible();
+
+    await updateStoredAccount(rendered, withoutDelegation());
+
+    expect(await screen.findByText("Retry")).toBeVisible();
+    expect(screen.getByText("Cancel")).toBeVisible();
+    expect(screen.queryByTestId("undelegation-message")).toBeNull();
+    expect(screen.getByTestId("disabled-delegation-undelegate-continue")).toBeDisabled();
+  });
+
+  it("should keep the success screen when a sync removes the delegation", async () => {
+    const rendered = await openUndelegation(createAccount({ dRepHex: ABSTAIN_HEX }));
+    await continueToDevice(rendered, UNDELEGATE_CONTINUE);
+    await sign(rendered);
+    expect(await screen.findByText("You have successfully undelegated your assets")).toBeVisible();
+
+    await updateStoredAccount(rendered, withoutDelegation());
+
+    expect(screen.getByText("You have successfully undelegated your assets")).toBeVisible();
   });
 
   it("should finish a signed preparation when the account changes during the broadcast", async () => {

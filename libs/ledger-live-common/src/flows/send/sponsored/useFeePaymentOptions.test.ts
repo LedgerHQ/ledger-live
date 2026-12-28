@@ -2,13 +2,12 @@
  * @jest-environment jsdom
  */
 import { act, renderHook } from "@testing-library/react";
-import type { TokenAccount } from "@ledgerhq/types-live";
-import BigNumber from "bignumber.js";
 import type {
   SponsoredFeeAsset,
   SponsoredFeeQuote,
 } from "../../../bridge/generic-coin-framework/sponsored";
 import { USDT_FEE_ASSET } from "./fixtures/usdt";
+import type { SponsoredShortfall } from "./offerAffordability";
 import type { FeeOptionAmounts, FeePaymentLabels, FeePaymentOption } from "./types";
 import { useFeePaymentOptions } from "./useFeePaymentOptions";
 import {
@@ -28,7 +27,8 @@ const labels: FeePaymentLabels = {
   sponsoredPaidIn: ticker => `Paid in ${ticker}`,
   regular: "Regular transfer",
   regularPaidIn: "Paid in TRX",
-  insufficientFunds: ticker => `Not enough ${ticker}`,
+  shortfall: (shortfall, ticker) =>
+    shortfall === "native" ? "Not enough TRX for the fees" : `Not enough ${ticker}`,
   quoteUnavailable: "No price right now",
 };
 
@@ -39,32 +39,22 @@ const quoteOf = (feeAsset: SponsoredFeeAsset): SponsoredFeeQuote => ({
   networkFees: { rentPayment: 0n, transfer: 0n },
 });
 
-const usdtAccount = (spendable: number) =>
-  ({
-    id: "tron|usdt",
-    spendableBalance: new BigNumber(spendable),
-    pendingOperations: [],
-  }) as unknown as TokenAccount;
-
 const offerOf = (
   id: string,
   feeAsset: SponsoredFeeAsset,
   state: SponsoredOfferState,
-  feeTokenAccount: TokenAccount | null,
 ): SponsoredOffer => ({
   id,
   feeAsset,
   quote: state === "withdrawn" || state === "loading" ? null : quoteOf(feeAsset),
   quotedAt: NOW,
   state,
-  feeTokenAccount,
+  feeTokenAccount: null,
 });
-const usdtOffer = (
-  state: SponsoredOfferState = "live",
-  feeTokenAccount: TokenAccount | null = usdtAccount(10_000_000),
-) => offerOf("tronify", USDT_FEE_ASSET, state, feeTokenAccount);
+const usdtOffer = (state: SponsoredOfferState = "live") =>
+  offerOf("tronify", USDT_FEE_ASSET, state);
 const trxOffer = (state: SponsoredOfferState = "live") =>
-  offerOf("tronify-trx", TRX_FEE_ASSET, state, null);
+  offerOf("tronify-trx", TRX_FEE_ASSET, state);
 
 const feeOptionAmounts: FeeOptionAmounts = {
   standard: { value: "$4.12", secondaryValue: "16.48 TRX" },
@@ -82,6 +72,7 @@ type Params = Parameters<typeof useFeePaymentOptions>[0];
 const baseParams: Params = {
   selectedFeeOptionId: "standard",
   offers: [usdtOffer(), trxOffer()],
+  shortfalls: {},
   feeOptionAmounts,
   selectOption,
   labels,
@@ -212,17 +203,31 @@ describe("useFeePaymentOptions", () => {
   });
 
   describe("an option that can't be picked", () => {
-    it.each([
-      ["nothing is left after the rent", usdtAccount(3_000_000)],
-      ["the account holds none of the fee token", null],
-    ])("disables the USDT row and says why when %s", (_, feeTokenAccount) => {
-      const { result } = render({ offers: [usdtOffer("live", feeTokenAccount), trxOffer()] });
+    it.each<[SponsoredShortfall, string, string]>([
+      ["feeToken", "tronify", "Not enough USDT"],
+      ["native", "tronify", "Not enough TRX for the fees"],
+      ["native", "tronify-trx", "Not enough TRX for the fees"],
+    ])("disables a row short of its %s (%s), says why and keeps its fee", (shortfall, id, note) => {
+      const { result } = render({ shortfalls: { [id]: shortfall } });
 
-      expect(byId(result.current.options, "tronify")).toMatchObject({
+      expect(byId(result.current.options, id)).toMatchObject({
         disabled: true,
-        note: "Not enough USDT",
+        note,
+        fee: feeOptionAmounts.options[id],
       });
-      expect(byId(result.current.options, "tronify-trx")?.disabled).toBe(false);
+      const others = result.current.options.filter(option => option.id !== id);
+      expect(others.map(option => option.disabled)).toEqual([false, false]);
+    });
+
+    it("keeps Regular pickable when no sponsored option can be paid", () => {
+      const { result } = render({
+        selectedFeeOptionId: "tronify",
+        shortfalls: { tronify: "feeToken", "tronify-trx": "native" },
+      });
+      act(() => result.current.onSelect("standard"));
+
+      expect(confirmIn(result)).toBe(true);
+      expect(selectOption).toHaveBeenCalledWith("standard");
     });
 
     it("disables an expired row, with no note", () => {
@@ -283,7 +288,7 @@ describe("useFeePaymentOptions", () => {
     it("refuses to confirm a committed USDT pick that can no longer be paid", () => {
       const { result } = render({
         selectedFeeOptionId: "tronify",
-        offers: [usdtOffer("live", usdtAccount(3_000_000))],
+        shortfalls: { tronify: "feeToken" },
       });
 
       expect(result.current.confirmDisabled).toBe(true);

@@ -10,18 +10,25 @@ import { createContactsListSections } from "../utils";
 
 export type GetContactDisplayName = (contact: Contact) => string;
 
-function createContactsListItem(contact: Contact, avatarUrl?: string): ContactsListItem {
+function createContactsListItem(
+  contact: Contact,
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"],
+): ContactsListItem {
   return {
     contactId: contact.id,
     name: contact.name,
     isMe: contact.isMe,
     initial: getContactInitial(contact.name),
     addressCount: contact.addresses.length,
-    avatarUrl,
+    meAvatarUrl,
   };
 }
 
-function createSavedContactsListItems(contacts: readonly Contact[], normalizedQuery = "") {
+function createSavedContactsListItems(
+  contacts: readonly Contact[],
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"],
+  normalizedQuery = "",
+) {
   return contacts
     .filter(
       contact =>
@@ -29,7 +36,7 @@ function createSavedContactsListItems(contacts: readonly Contact[], normalizedQu
         (normalizedQuery.length === 0 || isContactNameMatching(contact, normalizedQuery)),
     )
     .sort((left, right) => left.name.localeCompare(right.name))
-    .map(contact => createContactsListItem(contact));
+    .map(contact => createContactsListItem(contact, meAvatarUrl));
 }
 
 function isContactNameMatching(contact: Contact, normalizedQuery: string): boolean {
@@ -49,7 +56,7 @@ function isMeContactMatching(
 
 export function createEmptyContactsListViewModel(
   me: Contact,
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"],
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"],
 ): EmptyContactsListViewModel {
   return {
     displayMode: "empty",
@@ -60,7 +67,7 @@ export function createEmptyContactsListViewModel(
 function createPopulatedContactsListViewModelFromSavedContacts(
   me: Contact,
   savedContacts: readonly ContactsListItem[],
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"],
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"],
 ): PopulatedContactsListViewModel {
   return {
     displayMode: "populated",
@@ -73,11 +80,11 @@ function createPopulatedContactsListViewModelFromSavedContacts(
 export function createPopulatedContactsListViewModel(
   me: Contact,
   contacts: readonly Contact[],
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"],
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"],
 ): PopulatedContactsListViewModel {
   return createPopulatedContactsListViewModelFromSavedContacts(
     me,
-    createSavedContactsListItems(contacts),
+    createSavedContactsListItems(contacts, meAvatarUrl),
     meAvatarUrl,
   );
 }
@@ -85,9 +92,9 @@ export function createPopulatedContactsListViewModel(
 export function createContactsListViewModel(
   me: Contact,
   contacts: readonly Contact[],
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"],
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"],
 ): EmptyContactsListViewModel | PopulatedContactsListViewModel {
-  const savedContacts = createSavedContactsListItems(contacts);
+  const savedContacts = createSavedContactsListItems(contacts, meAvatarUrl);
 
   if (savedContacts.length > 0) {
     return createPopulatedContactsListViewModelFromSavedContacts(me, savedContacts, meAvatarUrl);
@@ -102,7 +109,7 @@ export function createContactsSearchViewModel(
   contacts: readonly Contact[],
   query: string,
   getDisplayName: GetContactDisplayName,
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"],
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"],
 ): ContactsSearchViewModel {
   const normalizedQuery = query.trim().toLowerCase();
 
@@ -113,7 +120,7 @@ export function createContactsSearchViewModel(
     };
   }
 
-  const savedContacts = createSavedContactsListItems(contacts, normalizedQuery);
+  const savedContacts = createSavedContactsListItems(contacts, meAvatarUrl, normalizedQuery);
   const matchingMe = isMeContactMatching(me, normalizedQuery, getDisplayName)
     ? createContactsListItem(me, meAvatarUrl)
     : undefined;
