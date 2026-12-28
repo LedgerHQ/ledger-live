@@ -2,6 +2,7 @@ import { act, renderHook, withFlagOverrides } from "tests/testSetup";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
+import type { Operation } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { urls } from "~/config/urls";
 import { openURL } from "~/renderer/linking";
@@ -102,6 +103,36 @@ describe("useCardanoVoteDelegationViewModel", () => {
 
     expect(props?.rows).toEqual([]);
     expect(props?.onOpenValidator).toBeUndefined();
+  });
+
+  describe("when the DRep registered again after it retired", () => {
+    const accountWithVoteOn = (date: string): CardanoAccount => ({
+      ...accountWith({
+        dRepHex: DREP_HEX,
+        dRepRetired: false,
+        dRepRegisteredAt: "2026-08-11T12:33:00.000Z",
+      }),
+      operations: [
+        {
+          date: new Date(date),
+          extra: { voteTarget: { type: "drep", dRepId: DREP_ID } },
+        } as unknown as Operation,
+      ],
+    });
+
+    it("should show no vote delegation when the vote is older than the registration", () => {
+      const props = render(accountWithVoteOn("2026-06-01T00:00:00.000Z"));
+
+      expect(props?.rows).toEqual([]);
+      expect(props?.onOpenValidator).toBeUndefined();
+      expect(props?.emptyState?.actionLabel).toBe("Start vote delegation");
+    });
+
+    it("should show the DRep when the vote is newer than the registration", () => {
+      const props = render(accountWithVoteOn("2026-09-21T18:17:19.000Z"));
+
+      expect(props?.rows).toHaveLength(1);
+    });
   });
 
   it.each([

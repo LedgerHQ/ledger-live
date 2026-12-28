@@ -50,7 +50,6 @@ export function LiveApp({ route }: Props) {
       <TrackScreen category="Platform" name="App" />
       <WebPlatformPlayer
         manifest={manifest}
-        // @ts-expect-error FIXME LIVE-44809 string types harness
         inputs={{
           theme,
           lang: locale,

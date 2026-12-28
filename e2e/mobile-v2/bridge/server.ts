@@ -218,7 +218,19 @@ export async function setFeatureFlags(flags: PartialFeatures) {
       setFeatureFlag({ id: featureId.data, value: flags[featureId.data] });
     }
   }
+  await warnUnlessRemoteFlagsFetched();
   setAppliedFeatureFlags(await getFlags());
+}
+
+/** Waits for the app's first Firebase fetch, so the flags read next are the ones the spec sees. */
+async function warnUnlessRemoteFlagsFetched() {
+  const status = await waitRemoteFlags();
+  if (status !== "fetched") {
+    bridgeLogger.warn(
+      `Firebase flags ${status || "unanswered"}: the app runs on cached or default flags, ` +
+        "which a later fetch can change during the spec",
+    );
+  }
 }
 
 export function setFeatureFlag(flag: OverrideFeatureFlagPayload) {
@@ -276,6 +288,10 @@ export function getLogs() {
 
 export function getFlags() {
   return fetchData({ type: "getFlags", id: uuid() });
+}
+
+export function waitRemoteFlags() {
+  return fetchData({ type: "waitRemoteFlags", id: uuid() }, TIMEOUT.large);
 }
 
 export function getEnvs() {
@@ -368,6 +384,7 @@ function onMessage(messageStr: string) {
     case "ptxHandoff":
     case "appFlags":
     case "appEnvs":
+    case "remoteFlagsStatus":
     case "contactsImported":
     case "localManifestsImported":
       resolvePending(pendingResponses, msg.id, msg.payload);

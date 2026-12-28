@@ -9,6 +9,9 @@ export class ModularDrawerPage {
   private readonly searchBar = byId("modular-drawer-search-input");
   private readonly modularFlowView = byId("modular-drawer-flow-view");
   private readonly accountItem = byId("account-item");
+  private readonly drawerCloseButton = byId("bottom-sheet-header-close-button");
+  private readonly drawerBackButton = byId("bottom-sheet-header-back-button");
+  private readonly accountItemName = (name: string) => byId(`account-item-name-${name}`);
   /** The meta id row is unique; the ticker row is not for shared tickers. */
   private readonly assetItemMeta = (metaCurrencyId: string) =>
     byId(`asset-item-meta-${metaCurrencyId}`);
@@ -79,6 +82,41 @@ export class ModularDrawerPage {
   async selectNetwork(networkName: string): Promise<void> {
     await step(`Select network in modular drawer: ${networkName}`, async () => {
       await this.getNetworkItemIdMAD(networkName).tap();
+    });
+  }
+
+  async selectAccount(accountName: string): Promise<void> {
+    await step(`Select account ${accountName} in modular drawer`, async () => {
+      await this.accountItemName(accountName).tap();
+    });
+  }
+
+  async expectNumberOfAccounts(expectedCount: number) {
+    await step(`Expect ${expectedCount} accounts in modular drawer`, async () => {
+      await this.accountItem.expectCount(expectedCount);
+    });
+  }
+
+  async expectAccountNames(accounts: string[]): Promise<void> {
+    await step(`Expect account names ${accounts.join(", ")} in modular drawer`, async () => {
+      for (const account of accounts) {
+        await this.accountItemName(account).expectVisible();
+      }
+    });
+  }
+
+  async tapDrawerBackButton() {
+    await step("Tap the modular drawer back button", async () => {
+      await this.drawerBackButton.tap();
+    });
+  }
+
+  async tapDrawerCloseButton(options?: { onlyIfVisible: boolean }) {
+    await step("Close the modular drawer", async () => {
+      if (options?.onlyIfVisible && !(await this.drawerCloseButton.isVisible())) {
+        return;
+      }
+      await this.drawerCloseButton.tap();
     });
   }
 

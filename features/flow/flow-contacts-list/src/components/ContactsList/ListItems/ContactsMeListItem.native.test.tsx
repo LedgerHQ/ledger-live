@@ -19,7 +19,7 @@ describe("ContactsMeListItem", () => {
           isMe: true,
           initial: "M",
           addressCount: 1,
-          avatarUrl: undefined,
+          meAvatarUrl: "https://cdn.test/me.png",
         }}
         addressCountLabel="1 address"
         onOpen={jest.fn()}
@@ -46,7 +46,7 @@ describe("ContactsMeListItem", () => {
           isMe: true,
           initial: "M",
           addressCount: 1,
-          avatarUrl: "https://cdn.test/chosen.png",
+          meAvatarUrl: "https://cdn.test/chosen.png",
         }}
         addressCountLabel="1 address"
         onOpen={jest.fn()}
@@ -69,7 +69,7 @@ describe("ContactsMeListItem", () => {
           isMe: true,
           initial: "M",
           addressCount: 1,
-          avatarUrl: undefined,
+          meAvatarUrl: "https://cdn.test/me.png",
         }}
         addressCountLabel="1 address"
         onOpen={onOpen}

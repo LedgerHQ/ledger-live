@@ -2,6 +2,7 @@ import { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { Team } from "@ledgerhq/live-e2e-shared/enum/Team";
 import { setEnv } from "@shared/env";
 import { waitEarnReady } from "@e2e/bridge/server";
+import { FF_SOL_EARN_STAKING_DISABLED } from "@e2e/utils/featureFlagUtils";
 import { setTeamOwner } from "@e2e/helpers/allure/allure-helper";
 
 import type { ApplicationOptions } from "@e2e/page/index";
@@ -180,7 +181,7 @@ export function runNativeStakingCTATest(options: EarnTestOptions) {
     beforeAll(async () => {
       await beforeAllFunction({
         speculosApp: account.currency.speculosApp,
-        featureFlags: EARN_V2_FLAGS,
+        featureFlags: { ...EARN_V2_FLAGS, ...FF_SOL_EARN_STAKING_DISABLED },
         cliCommands: [liveDataWithAddressCommand(account)],
         speculosForSetupOnly: true,
       });

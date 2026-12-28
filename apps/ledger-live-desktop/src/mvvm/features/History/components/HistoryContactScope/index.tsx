@@ -6,7 +6,7 @@ import {
 } from "@features/platform-contacts";
 import type { Contact } from "@domain/entity-contact";
 
-type Props = Readonly<{ contact: Contact; meAvatarUrl?: ContactAvatarProps["meAvatarUrl"] }>;
+type Props = Readonly<{ contact: Contact; meAvatarUrl: ContactAvatarProps["meAvatarUrl"] }>;
 
 export function HistoryContactScope({ contact, meAvatarUrl }: Props) {
   const getDisplayName = useContactDisplayName();

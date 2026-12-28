@@ -49,6 +49,19 @@ const scanningProps = (onStop = jest.fn()) => ({
 });
 
 describe("the add account selection view", () => {
+  it("should show only the family's intro while it holds the scan back", () => {
+    const intro = {
+      Component: () => <p>family intro</p>,
+      onAllow: () => undefined,
+      onCancel: () => undefined,
+    };
+
+    render(<AddAccountView {...viewProps({ visible: false, intro })} />);
+
+    expect(screen.getByText("family intro")).toBeTruthy();
+    expect(screen.queryByTestId("add-account-selection")).toBeNull();
+  });
+
   it("should expose the selection state of every row", () => {
     render(<AddAccountView {...viewProps()} />);
 
@@ -123,13 +136,13 @@ describe("the add account selection view", () => {
     expect(screen.queryByTestId("add-account-selection")).toBeNull();
   });
 
-  it("should draw the host background behind the scan page and the selection", () => {
+  it("should draw the scanning background behind the scan page", () => {
     render(
       <AddAccountView
         {...viewProps({
           visible: false,
           scanning: scanningProps(),
-          pageBackground: <div data-testid="backdrop" />,
+          scanningBackground: <div data-testid="backdrop" />,
         })}
       />,
     );
@@ -137,9 +150,11 @@ describe("the add account selection view", () => {
     expect(screen.getByTestId("backdrop")).toBeTruthy();
   });
 
-  it("should draw the host background behind the selection", () => {
-    render(<AddAccountView {...viewProps({ pageBackground: <div data-testid="backdrop" /> })} />);
+  it("should not draw the scanning background behind the selection", () => {
+    render(
+      <AddAccountView {...viewProps({ scanningBackground: <div data-testid="backdrop" /> })} />,
+    );
 
-    expect(screen.getByTestId("backdrop")).toBeTruthy();
+    expect(screen.queryByTestId("backdrop")).toBeNull();
   });
 });

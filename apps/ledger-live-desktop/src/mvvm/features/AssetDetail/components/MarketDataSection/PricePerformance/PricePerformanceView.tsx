@@ -34,7 +34,9 @@ export function PricePerformanceView({
               trailingTitle={atlBlock.priceText}
               trailingDescription={atlBlock.changeText}
             />
-            <PricePerformanceListRow leadingTitle={sectionDisclaimer} trailingTitle={""} />
+            {sectionDisclaimer && (
+              <PricePerformanceListRow leadingTitle={sectionDisclaimer} trailingTitle={""} />
+            )}
           </div>
         )}
       </div>

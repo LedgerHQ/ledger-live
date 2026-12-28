@@ -1,7 +1,8 @@
 import { useMemo, useEffect, useState } from "react";
-import { AccountLike, AnyAccountId } from "@ledgerhq/types-live";
+import { AccountLike, AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
 import { AppManifest, DiscoverDB } from "../types";
 import { getParentAccount } from "../../account";
+import { getWalletApiIdFromAccountId } from "../converters";
 import { SetCurrentAccountHistDb } from "./types";
 import { useDappCurrentAccount } from "./useDappCurrentAccount";
 
@@ -30,7 +31,7 @@ export function useDappAccountLogic({
   accounts: AccountLike[];
   currentAccountHistDb?: DiscoverDB["currentAccountHist"];
   setCurrentAccountHistDb?: SetCurrentAccountHistDb;
-  initialAccountId?: AnyAccountId;
+  initialAccountId?: AnyAccountId | WalletApiAccountId;
 }) {
   const [initialAccountSelected, setInitialAccountSelected] = useState(false);
   const { currentAccount, setCurrentAccount, setCurrentAccountHist } = useDappCurrentAccount(
@@ -58,7 +59,9 @@ export function useDappAccountLogic({
 
   const initialAccount = useMemo(() => {
     if (!initialAccountId) return;
-    const account = accounts.find(a => a.id === initialAccountId);
+    const account = accounts.find(
+      a => a.id === initialAccountId || getWalletApiIdFromAccountId(a.id) === initialAccountId,
+    );
     if (!account) return;
     return isAccountCompatibleWithNetworks(account, manifest.dapp?.networks) ? account : undefined;
   }, [accounts, initialAccountId, manifest.dapp?.networks]);

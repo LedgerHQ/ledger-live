@@ -1,5 +1,7 @@
 import BigNumber from "bignumber.js";
+import { buildTransaction } from "./buildTransaction";
 import { getCardanoAccountFixture } from "./fixtures/accounts";
+import { getClaimAccountFixture, getClaimRewardTransactionFixture } from "./fixtures/claimReward";
 import { getProtocolParamsFixture } from "./fixtures/protocolParams";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { cardanoCoinConfig, cardanoTestnetCoinConfig, createMockContext } from "./fixtures/config";
@@ -117,5 +119,43 @@ describe("prepareTransaction", () => {
     // 2.5 ADA in, 2 ADA deposit: the remaining 0.5 ADA is below the minimum UTXO and becomes fee.
     expect(prepared.amount.toString()).toBe("0");
     expect(prepared.fees?.toString()).toBe("500000");
+  });
+
+  it("reports the fee of the signed body for a pool delegation that keeps its rewards, including leftover change folded into it", async () => {
+    const account = getCardanoAccountFixture({
+      delegation: {
+        status: true,
+        deposit: "2000000",
+        dRepHex: "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab",
+        rewards: new BigNumber(10e6),
+      },
+    });
+    account.cardanoResources.utxos[0].amount = new BigNumber(1e6);
+
+    const prepared = await prepareTransaction(account, {
+      ...baseTransaction(),
+      recipient: "",
+      mode: "delegate",
+      poolId: "7df262feae9201d1b2e32d4c825ca91b29fbafb2b8e556f6efb7f549",
+    });
+
+    const body = await buildTransaction(account, prepared);
+    expect(prepared.fees).toEqual(body.getFee());
+    expect(prepared.fees).toEqual(new BigNumber(1e6));
+  });
+
+  it("reports the fee of the signed body and no amount for a reward claim", async () => {
+    const account = getClaimAccountFixture();
+    const transaction = getClaimRewardTransactionFixture({
+      fees: undefined,
+      amount: new BigNumber(8),
+      subAccountId: "left from a token send",
+    });
+    const body = await buildTransaction(account, transaction);
+
+    const prepared = await prepareTransaction(account, transaction);
+
+    expect(prepared.amount.toString()).toBe("0");
+    expect(prepared.fees).toEqual(body.getFee());
   });
 });

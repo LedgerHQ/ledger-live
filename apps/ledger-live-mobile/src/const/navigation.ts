@@ -564,6 +564,7 @@ export enum ScreenName {
   CardanoUndelegationValidationError = "CardanoUndelegationValidationError",
   CardanoUndelegationValidationSuccess = "CardanoUndelegationValidationSuccess",
   CardanoVoteDelegationTarget = "CardanoVoteDelegationTarget",
+  CardanoVoteDelegationDRep = "CardanoVoteDelegationDRep",
   CardanoVoteDelegationReview = "CardanoVoteDelegationReview",
   CardanoVoteDelegationSelectDevice = "CardanoVoteDelegationSelectDevice",
   CardanoVoteDelegationConnectDevice = "CardanoVoteDelegationConnectDevice",

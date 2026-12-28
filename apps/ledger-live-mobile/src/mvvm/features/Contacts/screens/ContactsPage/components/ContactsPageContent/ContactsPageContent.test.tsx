@@ -20,7 +20,7 @@ function createViewModel({
   onActivate?: jest.Mock;
 } = {}): ContactsPageContentProps {
   return {
-    viewModel: createEmptyContactsListViewModel(mockMeContact()),
+    viewModel: createEmptyContactsListViewModel(mockMeContact(), "https://cdn.test/me.png"),
     searchQuery: "",
     onSearchQueryChange: jest.fn(),
     onOpenContact: jest.fn(),

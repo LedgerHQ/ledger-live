@@ -18,6 +18,7 @@ export function nextHeldState(
   holdsScreen: boolean,
 ): HeldState | null {
   if (machineState === null) return null;
+  if (machineState === "deviceBusy") return held?.afterLock ? held : null;
   if (holding) {
     return held?.afterLock ? held : { state: held?.state ?? machineState, afterLock: true };
   }

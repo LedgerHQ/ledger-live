@@ -2,7 +2,7 @@ import type { Operation } from "@ledgerhq/types-live";
 import { getNetworkParameters } from "../networks";
 import type { CardanoAccount, CardanoOperation } from "../types";
 import { getCurrentVoteDelegation } from "./currentVoteDelegation";
-import type { VoteTarget } from "./voteTarget";
+import { isSameVoteTarget, type VoteTarget } from "./voteTarget";
 
 export type VoteDelegationEffect = "effective" | "notEffective" | "unknown";
 
@@ -54,4 +54,18 @@ export function getVoteDelegationEffect(
   const { protocol10StartTime } = getNetworkParameters(account.currency.id);
   const mayPredateFirstRegistration = registeredAt < protocol10StartTime;
   return mayPredateFirstRegistration ? "unknown" : "notEffective";
+}
+
+/**
+ * Whether a vote for `target` would change nothing. A DRep that registered again after the vote is
+ * still reported as the current one, but only a new vote counts for it.
+ */
+export function isVoteAlreadyInForce(
+  account: Pick<CardanoAccount, "currency" | "operations" | "cardanoResources">,
+  target: VoteTarget,
+): boolean {
+  return (
+    isSameVoteTarget(target, account.cardanoResources?.delegation?.dRepHex) &&
+    getVoteDelegationEffect(account) !== "notEffective"
+  );
 }

@@ -5,7 +5,10 @@ import { getDefaultExplorerView, getValidatorExplorer } from "@domain/entity-cur
 import type { AccountDelegationsProps } from "@features/flow-account-detail-delegations";
 import { useFeature } from "@features/platform-feature-flags";
 import { shortAddressPreview } from "@ledgerhq/live-common/account/index";
-import { getCurrentVoteDelegation } from "@ledgerhq/live-common/families/cardano/drep";
+import {
+  getCurrentVoteDelegation,
+  getVoteDelegationEffect,
+} from "@ledgerhq/live-common/families/cardano/drep";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import { useDispatch } from "LLD/hooks/redux";
 import { urls } from "~/config/urls";
@@ -51,8 +54,8 @@ export const useCardanoVoteDelegationViewModel = (
 
   if (!enabled || current.type === "unsupported") return null;
 
-  // The protocol clears the vote delegation of a retired DRep: show it as none.
-  const isNone = current.type === "none" || (current.type === "drep" && current.retired === true);
+  // A DRep's retirement ends the vote delegation, even when the DRep registers again: show it as none.
+  const isNone = current.type === "none" || getVoteDelegationEffect(account) === "notEffective";
 
   const actions = [{ id: CHANGE, label: t("cardano.voteDelegation.change") }];
 

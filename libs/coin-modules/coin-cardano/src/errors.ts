@@ -65,6 +65,33 @@ export class CardanoVoteDelegationRequired extends Error {
   }
 }
 
+/** The account has no staking rewards to claim. */
+export class CardanoNoRewardsToClaim extends Error {
+  override name = "CardanoNoRewardsToClaim";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoNoRewardsToClaim");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
+/** Warning: a vote delegation may not be in effect, and the network then rejects the claim. */
+export class CardanoVoteDelegationUnknown extends Error {
+  override name = "CardanoVoteDelegationUnknown";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoVoteDelegationUnknown");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
+/** The claim would leave less than `amount` ADA, the minimum that its change output must hold. */
+export class CardanoClaimChangeTooLow extends Error {
+  override name = "CardanoClaimChangeTooLow";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "CardanoClaimChangeTooLow");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 /**
  * Cardano warning/error for high fees
  */

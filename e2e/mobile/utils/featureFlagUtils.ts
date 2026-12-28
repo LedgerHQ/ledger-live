@@ -112,6 +112,10 @@ export const FF_TEZOS_STAKING_ENABLED = {
   llmTezosStaking: { enabled: true },
 } satisfies PartialFeatures;
 
+export const FF_SOL_EARN_STAKING_DISABLED = {
+  ptxEarnSolStaking: { enabled: false },
+} satisfies PartialFeatures;
+
 export const FF_CONTACTS_ENABLED = {
   lwmContacts: {
     enabled: true,

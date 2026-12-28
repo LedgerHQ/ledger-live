@@ -3722,7 +3722,19 @@
       "flow": {
         "select": {
           "title": "Delegate your vote",
+          "dRep": "Delegate to a DRep",
+          "dRepDescription": "Choose who votes on your behalf",
           "current": "Current"
+        },
+        "dRep": {
+          "title": "Choose a DRep",
+          "search": "Search by name or DRep ID",
+          "unnamed": "Unnamed DRep",
+          "lastActive": "Last active {{date}}",
+          "lastActivityUnavailable": "Last activity unavailable",
+          "noResult": "No DRep found",
+          "noResultHint": "Check the name, or enter the complete DRep ID.",
+          "loadError": "The DRep list could not be loaded"
         },
         "review": {
           "title": "Review vote delegation",
@@ -12093,7 +12105,7 @@
     "marketRank": "Market rank",
     "tradingVolume24h": "24h trading volume",
     "tradingVolume24hTooltip": "The total amount traded in the last 24 hours.",
-    "marketStatsDisclaimer": "Market stats sourced from CoinGecko",
+    "marketStatsDisclaimer": "Market data is provided by CoinGecko.",
     "fallbackBanner": {
       "title": "Swap and Buy are not supported for this asset."
     },

@@ -4,10 +4,9 @@ import type { AnyAccountId, Operation } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 import type { ScreenTrackingParams } from "~/screens/ConnectDevice";
 
-/** The vote targets the protocol defines, as opposed to a DRep. */
-export type PresetVoteTarget = Exclude<NonNullable<Transaction["voteTarget"]>, { type: "drep" }>;
+export type VoteTarget = NonNullable<Transaction["voteTarget"]>;
 
-type ReviewParams = { accountId: AnyAccountId; voteTarget: PresetVoteTarget };
+type ReviewParams = { accountId: AnyAccountId; voteTarget: VoteTarget; dRepName?: string };
 
 type SigningParams = ReviewParams &
   ScreenTrackingParams & {
@@ -19,6 +18,7 @@ type SigningParams = ReviewParams &
 
 export type CardanoVoteDelegationFlowParamList = {
   [ScreenName.CardanoVoteDelegationTarget]: { accountId: AnyAccountId };
+  [ScreenName.CardanoVoteDelegationDRep]: { accountId: AnyAccountId };
   [ScreenName.CardanoVoteDelegationReview]: ReviewParams & {
     /** The account changed after the review: the user must check it again. */
     hasAccountChanged?: boolean;

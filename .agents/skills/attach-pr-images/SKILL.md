@@ -5,6 +5,8 @@ description: Upload screenshots, images or a recording into a pull request or is
 
 # Attach images to a PR
 
+Screenshots must first go through [pr-screenshots](../pr-screenshots/SKILL.md): sensitive data blurred, then approved by the PR author.
+
 `gh pr create|edit|comment` and `gh issue create|edit|comment` take `--attach PATH`. `gh` uploads
 the file to GitHub and writes its URL into the body, so it renders inline. See the
 [GitHub CLI doc](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli).

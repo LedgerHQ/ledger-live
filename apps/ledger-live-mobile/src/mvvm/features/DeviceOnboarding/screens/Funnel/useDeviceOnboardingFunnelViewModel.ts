@@ -16,6 +16,7 @@ import {
   isResumingSetupChecks,
   lastSavedStepName,
   phaseOf,
+  toDeviceUnlockSheetProps,
   unseededChecksTracking,
   useSeededFunnelTracking,
   useUnseededFunnelTracking,
@@ -40,6 +41,7 @@ import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import { ScreenName } from "~/const";
 import { knownDevicesSelector } from "~/reducers/knownDevices";
+import type { ContinueOnDeviceSheetProps } from "LLM/features/DeviceOnboarding/components/ContinueOnDeviceSheet";
 import { type DeviceOnboardingNavigatorParamList } from "LLM/features/DeviceOnboarding/navigation/types";
 import {
   useDeviceOnboardingHost,
@@ -84,7 +86,9 @@ function connectWhenIdle(
   onboarding.connect();
 }
 
-export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelModel {
+export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelModel & {
+  continueOnDevice?: ContinueOnDeviceSheetProps;
+} {
   const dmk = useDeviceManagementKit();
   const allKnownDevices = useSelector(knownDevicesSelector);
   const { pairedDeviceId, wasReadOnlyAtEntry, lockedAtStartup } = useRoute<FunnelRoute>().params;
@@ -251,12 +255,18 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   );
   const device = onboarding.liveDevice;
   const closeLabel = t("deviceOnboarding.checks.close");
+  const showingQuitConfirmation = confirmsQuit && quitConfirmationOpen;
+  const continueOnDevice =
+    machineState === "deviceBusy" && device && !onboarding.error && !showingQuitConfirmation
+      ? { ...toDeviceUnlockSheetProps(device), onQuit: leaveFromHeader }
+      : undefined;
   const suspendSheets =
+    !!continueOnDevice ||
     holdingLockedScreen ||
     deviceOffDuringChecks ||
     showPowerOnAfterUpdate ||
     reconnectFailed ||
-    (confirmsQuit && quitConfirmationOpen);
+    showingQuitConfirmation;
   const {
     showsRecoverDetail,
     recoverAvailable,
@@ -415,13 +425,14 @@ export function useDeviceOnboardingFunnelViewModel(): DeviceOnboardingFunnelMode
   );
   if (nextHeld !== heldState) setHeldState(nextHeld);
 
-  return checksWhileDeviceOff(withUnlockSheet(built, holdingLockedScreen, locked, device), {
+  const model = checksWhileDeviceOff(withUnlockSheet(built, holdingLockedScreen, locked, device), {
     active: deviceOffDuringChecks || showPowerOnAfterUpdate || reconnectFailed,
     device,
     quitConfirmationOpen: quitConfirmation?.isOpen === true,
     onQuit: screen.withCloseClick(waitingForUpdatedDevice ? onSetupQuit : leaveFromHeader),
     onRetry: reconnectFailed ? retryAfterFailure : null,
   });
+  return continueOnDevice ? { ...model, continueOnDevice } : model;
 }
 
 function readString(value: unknown): string | null {

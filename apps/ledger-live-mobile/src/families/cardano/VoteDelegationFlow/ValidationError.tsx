@@ -23,7 +23,7 @@ type Props = BaseComposite<
 
 export default function ValidationError({ navigation, route }: Props) {
   const isFocused = useIsFocused();
-  const { accountId, voteTarget, error } = route.params;
+  const { accountId, voteTarget, dRepName, error } = route.params;
 
   const onClose = useCallback(() => {
     navigation.getParent<StackNavigatorNavigation<BaseNavigatorStackParamList>>().pop();
@@ -31,8 +31,8 @@ export default function ValidationError({ navigation, route }: Props) {
 
   // Back to the review, over the device selection: a new attempt needs a new validation.
   const onRetry = useCallback(() => {
-    navigation.popTo(ScreenName.CardanoVoteDelegationReview, { accountId, voteTarget });
-  }, [accountId, navigation, voteTarget]);
+    navigation.popTo(ScreenName.CardanoVoteDelegationReview, { accountId, voteTarget, dRepName });
+  }, [accountId, dRepName, navigation, voteTarget]);
 
   return (
     <SafeAreaView edges={["bottom"]} isFlex>
