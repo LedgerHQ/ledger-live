@@ -31,6 +31,7 @@ import {
   SponsoredAmountShortfallError,
   SponsoredDeliveryTimeoutError,
   SponsoredFeeNotApprovedError,
+  SponsoredOrderRefundedError,
   SponsoredPayAssetMismatchError,
   SponsoredPaymentExpiredError,
   SponsoredPaymentFailedError,
@@ -102,7 +103,7 @@ export type SponsoredSendActions = Readonly<{
   onTransferError: (error: Error, signedPaymentTxId: string | null) => void;
   /** Orders again only when nothing was sent: else it checks the same order or transfer. After a
    * price rise it accepts the offered price and binds the next order to it. A payment that failed
-   * on-chain resets the flow: its approval is spent. */
+   * on-chain, or an order the provider refunded, resets the flow: its approval is spent. */
   retry: () => void;
   reset: () => void;
 }>;
@@ -193,6 +194,11 @@ function pollingFailureOf(
       return {
         kind: SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
         error: new SponsoredPaymentFailedError(),
+      };
+    case "orderRefunded":
+      return {
+        kind: SPONSORED_FAILURE_KIND.ORDER_REFUNDED,
+        error: new SponsoredOrderRefundedError(),
       };
     case "undelivered":
       return {
@@ -567,6 +573,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       paymentTxId: string,
       uploadError: Error | null,
       isStale: () => boolean,
+      isRecheck = false,
     ) => {
       dispatch({ type: "POLLING_START" });
       const wait = await awaitRentedTransfer({
@@ -574,6 +581,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         paymentTxId,
         getAccount: getMainAccount,
         uploadFailed: uploadError !== null,
+        isRecheck,
         isStale,
       });
       if (!wait || isStale()) return;
@@ -581,7 +589,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         dispatch({ type: "POLLING_SUCCESS" });
         return;
       }
-      if (wait.status === "paymentFailed") {
+      if (wait.status === "paymentFailed" || wait.status === "orderRefunded") {
         settleRent(paymentTxId);
         releasePendingOperation(paymentTxId);
       }
@@ -731,6 +739,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
     const { failureKind, paymentTxId, rentOrderRejection } = stateRef.current;
     switch (failureKind) {
       case SPONSORED_FAILURE_KIND.PAYMENT_FAILED:
+      case SPONSORED_FAILURE_KIND.ORDER_REFUNDED:
         reset();
         return;
       case SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED:
@@ -739,7 +748,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
         runExclusively(async isStale => {
           const seam = await getSeam();
           if (seam && paymentTxId && !isStale()) {
-            await pollDelivery(seam, paymentTxId, null, isStale);
+            await pollDelivery(seam, paymentTxId, null, isStale, true);
           }
         }).catch(error => log(LOG_TYPE, "rent check not started", { error }));
         return;

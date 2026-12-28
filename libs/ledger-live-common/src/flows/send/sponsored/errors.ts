@@ -93,6 +93,14 @@ export class SponsoredPaymentFailedError extends Error {
   }
 }
 
+/** The provider refunded the rent: no more energy is coming from it. */
+export class SponsoredOrderRefundedError extends Error {
+  override name = "SponsoredOrderRefundedError";
+  constructor() {
+    super("The rent order was refunded");
+  }
+}
+
 /** The rent is paid, but its energy wasn't seen arriving in time. */
 export class SponsoredDeliveryTimeoutError extends Error {
   override name = "SponsoredDeliveryTimeoutError";

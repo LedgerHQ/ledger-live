@@ -1689,7 +1689,7 @@ describe("Send Flow Integration", () => {
       });
 
       expect(
-        await screen.findByText(/Your payment to Tronify failed on the network \(tx-a-id\)/),
+        await screen.findByText(/Your payment to Tronify didn't go through \(tx-a-id\)/),
       ).toBeVisible();
       const startAgain = screen.getByTestId("send-sponsored-failure-retry");
       expect(startAgain).toHaveTextContent("Start again");

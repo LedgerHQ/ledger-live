@@ -29,6 +29,7 @@ import {
   FAILED_UPLOAD_TIMEOUT_MS,
   RENT_DELIVERY_TIMEOUT_MS,
   RENT_POLL_INTERVAL_MS,
+  RENT_SETTLEMENT_TIMEOUT_MS,
 } from "./awaitRentedTransfer";
 import {
   RENT,
@@ -1724,6 +1725,24 @@ describe("after the payment was sent", () => {
     expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
   });
 
+  it("never offers to pay again for energy that arrived, even once the order is refunded", async () => {
+    const readRentDelivery = jest.fn().mockResolvedValue(RENT_DELIVERED);
+    const { result, ...hook } = await pay({
+      readRentDelivery,
+      checkSponsoredTransfer: jest.fn().mockResolvedValue({ status: "blocked", reason: "trx" }),
+      readRentSettlement: jest.fn().mockResolvedValue("refunded"),
+    });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.TRANSFER_BLOCKED);
+
+    readRentDelivery.mockRejectedValue(new Error("node down"));
+    await retry({ result, ...hook });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+    expect(result.current.state.failureKind).not.toBe(SPONSORED_FAILURE_KIND.ORDER_REFUNDED);
+    expect(releasePendingOperation).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["an unconfirmed payment", RENT_PAYMENT_UNKNOWN],
     ["a missing delivery", RENT_PAID_ONLY],
@@ -1745,6 +1764,71 @@ describe("after the payment was sent", () => {
       expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
     },
   );
+
+  describe.each([
+    [
+      "a refunded order",
+      RENT_PAID_ONLY,
+      "refunded",
+      SPONSORED_FAILURE_KIND.DELIVERY_FAILED,
+      SPONSORED_FAILURE_KIND.ORDER_REFUNDED,
+    ],
+    [
+      "an order that was never paid",
+      RENT_PAYMENT_UNKNOWN,
+      "paymentFailed",
+      SPONSORED_FAILURE_KIND.PAYMENT_UNCONFIRMED,
+      SPONSORED_FAILURE_KIND.PAYMENT_FAILED,
+    ],
+  ])("%s", (_case, delivery, settlement, kindWhileOpen, kindOnceOver) => {
+    const readRentDelivery = jest.fn().mockResolvedValue(delivery);
+
+    it("is told on Check again without another wait, and lets the user start again", async () => {
+      const readRentSettlement = jest.fn().mockResolvedValue("open");
+      const { result, seam, ...hook } = await pay({ readRentDelivery, readRentSettlement });
+      await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+      expect(result.current.state.failureKind).toBe(kindWhileOpen);
+      expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
+      expect(releasePendingOperation).not.toHaveBeenCalled();
+
+      readRentSettlement.mockResolvedValue(settlement);
+      await retry({ result, ...hook });
+
+      expect(result.current.state.failureKind).toBe(kindOnceOver);
+      expect(releasePendingOperation).toHaveBeenCalledWith("txA");
+      expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
+
+      await retry({ result, ...hook });
+      expect(result.current.state).toMatchObject({ phase: SPONSORED_PHASE.IDLE, order: null });
+      expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
+    });
+
+    it("is told when the first wait ends", async () => {
+      const { result } = await pay({
+        readRentDelivery,
+        readRentSettlement: jest.fn().mockResolvedValue(settlement),
+      });
+      await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS);
+
+      expect(result.current.state.failureKind).toBe(kindOnceOver);
+    });
+  });
+
+  it.each([
+    ["an order the provider calls delivered", () => Promise.resolve("settled")],
+    ["an unreadable order", () => Promise.reject(new Error("node down"))],
+    ["an order whose read hangs", () => new Promise(() => {})],
+  ])("keeps the hold and Check again for %s", async (_case, readSettlement) => {
+    const { result } = await pay({
+      readRentDelivery: jest.fn().mockResolvedValue(RENT_PAID_ONLY),
+      readRentSettlement: jest.fn(readSettlement),
+    });
+    await advance(RENT_DELIVERY_TIMEOUT_MS + RENT_POLL_INTERVAL_MS + RENT_SETTLEMENT_TIMEOUT_MS);
+
+    expect(result.current.state.failureKind).toBe(SPONSORED_FAILURE_KIND.DELIVERY_FAILED);
+    expect(releasePendingOperation).not.toHaveBeenCalled();
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
+  });
 
   it("checks once at a time when Retry is pressed twice", async () => {
     const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);

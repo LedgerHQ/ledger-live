@@ -187,11 +187,14 @@ describe("useSponsoredFailureViewModel", () => {
     },
   );
 
-  it("closes the signing overlay to start again after a payment that failed on-chain", () => {
-    mockSponsoredState = failed(SPONSORED_FAILURE_KIND.PAYMENT_FAILED, { paymentTxId: "txA" });
+  it.each([
+    [SPONSORED_FAILURE_KIND.PAYMENT_FAILED, "paymentFailed"],
+    [SPONSORED_FAILURE_KIND.ORDER_REFUNDED, "orderRefunded"],
+  ])("closes the signing overlay to start again after %s", (kind, message) => {
+    mockSponsoredState = failed(kind, { paymentTxId: "txA" });
     const { result } = renderHook(() => useSponsoredFailureViewModel());
 
-    expect(result.current.message).toContain("send.newSendFlow.sponsoredFailure.paymentFailed");
+    expect(result.current.message).toContain(`send.newSendFlow.sponsoredFailure.${message}`);
     expect(result.current.retryLabel).toBe("send.newSendFlow.sponsoredFailure.startAgain");
 
     act(() => result.current.onRetry());

@@ -40,6 +40,8 @@ export const SPONSORED_FAILURE_KIND = {
   PAYMENT_UNCONFIRMED: "PAYMENT_UNCONFIRMED",
   // Final on-chain, so the approval is spent: the user starts again.
   PAYMENT_FAILED: "PAYMENT_FAILED",
+  // Paid, then refunded: no more energy is coming from this order.
+  ORDER_REFUNDED: "ORDER_REFUNDED",
   // Paid, but this order's energy wasn't seen arriving.
   DELIVERY_FAILED: "DELIVERY_FAILED",
   // Delivered, but the transfer can't go through as approved. Nothing was signed.

@@ -19,7 +19,9 @@ const ENERGY_TOLERANCE = 0.01;
 /** Tronify forgets an order after 8 days. */
 const ORDER_LIFETIME_MS = 8 * 24 * 60 * 60 * 1000;
 
-const CLOSED_ORDER_STATUSES = new Set(["complete", "refund_complete"]);
+const DELIVERED_ORDER_STATUS = "complete";
+
+const REFUNDED_ORDER_STATUS = "refund_complete";
 
 const TIMED_OUT_ORDER_STATUS = "timeout";
 
@@ -62,7 +64,7 @@ export type RentDeliveryState = {
 
 /** Whether the account may rent again without risking to pay twice for the same energy.
  * "paymentFailed" also covers a payment that never reached the chain: neither takes the funds. */
-export type RentSettlement = "open" | "settled" | "paymentFailed";
+export type RentSettlement = "open" | "settled" | "refunded" | "paymentFailed";
 
 function movedOrderedUsdt({ info }: IncludedTransaction, rent: RentToDeliver): boolean {
   if (info.receipt?.result !== "SUCCESS") return false;
@@ -265,9 +267,8 @@ export async function readRentSettlement(
   if (await isProofFinalized(logger, config, rent, proofIds)) return "settled";
 
   const order = await readOrder(logger, config, rent);
-  if (order?.orderStatus !== undefined && CLOSED_ORDER_STATUSES.has(order.orderStatus)) {
-    return "settled";
-  }
+  if (order?.orderStatus === REFUNDED_ORDER_STATUS) return "refunded";
+  if (order?.orderStatus === DELIVERED_ORDER_STATUS) return "settled";
 
   const { time } = await getLastBlock(logger, config, "finalized");
   return time !== undefined && time.getTime() >= payment.blockTime + orderLifetime(rent)

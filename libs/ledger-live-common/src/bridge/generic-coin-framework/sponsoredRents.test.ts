@@ -399,22 +399,33 @@ describe("refreshRentHold", () => {
     payRent();
     given();
     readRentSettlement.mockResolvedValue("paymentFailed");
-    const onPaymentFailed = jest.fn();
+    const releaseReservation = jest.fn();
 
-    await refreshRentHold(seam, "acc-1", onPaymentFailed);
+    await refreshRentHold(seam, "acc-1", releaseReservation);
 
-    expect(onPaymentFailed).toHaveBeenCalledWith("txA");
+    expect(releaseReservation).toHaveBeenCalledWith("txA");
+    expect(getRentHold("acc-1")).toBeNull();
+  });
+
+  it("releases the reservation of a refunded rent with its hold", async () => {
+    payRent();
+    readRentSettlement.mockResolvedValue("refunded");
+    const releaseReservation = jest.fn();
+
+    await refreshRentHold(seam, "acc-1", releaseReservation);
+
+    expect(releaseReservation).toHaveBeenCalledWith("txA");
     expect(getRentHold("acc-1")).toBeNull();
   });
 
   it("doesn't call a settled rent's payment failed", async () => {
     payRent();
     readRentSettlement.mockResolvedValue("settled");
-    const onPaymentFailed = jest.fn();
+    const releaseReservation = jest.fn();
 
-    await refreshRentHold(seam, "acc-1", onPaymentFailed);
+    await refreshRentHold(seam, "acc-1", releaseReservation);
 
-    expect(onPaymentFailed).not.toHaveBeenCalled();
+    expect(releaseReservation).not.toHaveBeenCalled();
   });
 
   it("keeps the hold when finalized data can't be read", async () => {

@@ -66,7 +66,7 @@ export type RentDeliveryState = {
 
 /** Whether the account may rent again without risking to pay twice for the same energy.
  * "paymentFailed" also covers a payment that never reached the chain: neither takes the funds. */
-export type RentSettlement = "open" | "settled" | "paymentFailed";
+export type RentSettlement = "open" | "settled" | "refunded" | "paymentFailed";
 
 /** The asset a sponsored fee is paid in, with the unit the Send flow displays it in: the framework's
  * `AssetInfo` only identifies an asset, so the seam carries the unit itself. */
