@@ -10,7 +10,7 @@ import { DeviceSelectionNavigationProps, DeviceSelectionNavigatorParamsList } fr
 import { getCustomAddAccountFlow } from "LLM/features/Accounts/utils/customAddAccountFlow";
 import { NetworkBasedAddAccountNavigator } from "LLM/features/Accounts/screens/AddAccount/types";
 import { useSelector, useStore } from "~/context/hooks";
-import { knownDevicesSelector } from "~/reducers/knownDevices";
+import { checkDeviceAvailability } from "LLM/features/Accounts/utils/checkDeviceAvailability";
 import { readOnlyModeEnabledSelector } from "~/reducers/settings";
 import type { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 import type { AddAccountsNavigation } from "LLM/features/Accounts/hooks/useOpenAddAccountOnExecutor";
@@ -104,8 +104,15 @@ export default function useSelectDeviceViewModel(
         navigation.getParent()?.goBack();
         return;
       }
-      const hasPairedDevice = knownDevicesSelector(store.getState()).length > 0;
-      if (route.params?.addAccountOnExecutor && hasPairedDevice) replaceWithAddAccountOnExecutor();
+      if (!route.params?.addAccountOnExecutor) return;
+
+      let isStillFocused = true;
+      checkDeviceAvailability(store.getState(), hasDevice => {
+        if (hasDevice && isStillFocused) replaceWithAddAccountOnExecutor();
+      });
+      return () => {
+        isStillFocused = false;
+      };
     }, [
       readOnlyModeEnabled,
       onCloseNavigation,

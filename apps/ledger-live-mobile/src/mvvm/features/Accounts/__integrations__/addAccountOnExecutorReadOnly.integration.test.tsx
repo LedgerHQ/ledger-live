@@ -5,8 +5,9 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { act, render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { BaseOnboardingTestScreens } from "@tests/OnboardingTestScreens";
+import { http, HttpResponse, server } from "@tests/server";
 import { DeviceModelId } from "@ledgerhq/types-devices";
-import { rnBleTransportIdentifier } from "@ledgerhq/live-dmk-mobile";
+import { mockserverIdentifier, rnBleTransportIdentifier } from "@ledgerhq/live-dmk-mobile";
 import { setReadOnlyMode } from "~/actions/settings";
 import { NavigatorName, ScreenName } from "~/const";
 import RebornBuyDeviceDrawer from "LLM/features/Reborn/drawers/RebornBuyDeviceDrawer";
@@ -83,9 +84,12 @@ const pairedDevice = {
   transport: rnBleTransportIdentifier,
 };
 
-type OpenOptions = { readOnly?: boolean; paired?: boolean };
+const mockServer = { enabled: true, url: "https://mock-server.test", token: "session-token" };
+const mockDevice = { ...pairedDevice, transport: mockserverIdentifier };
 
-async function openAddAccount({ readOnly = true, paired }: OpenOptions = {}) {
+type OpenOptions = { readOnly?: boolean; paired?: boolean; onMockServer?: boolean };
+
+async function openAddAccount({ readOnly = true, paired, onMockServer }: OpenOptions = {}) {
   const view = render(
     <ConnectDeviceRequestProvider>
       <Stack.Navigator>
@@ -101,8 +105,14 @@ async function openAddAccount({ readOnly = true, paired }: OpenOptions = {}) {
         { deviceOnboarding: { enabled: true, params: { unifiedEntryPoints: true } } },
         state => ({
           ...state,
-          settings: { ...state.settings, readOnlyModeEnabled: readOnly },
-          knownDevices: { knownDevices: (paired ?? !readOnly) ? [pairedDevice] : [] },
+          settings: {
+            ...state.settings,
+            readOnlyModeEnabled: readOnly,
+            ...(onMockServer && { mockServer }),
+          },
+          knownDevices: {
+            knownDevices: (paired ?? !readOnly) ? [onMockServer ? mockDevice : pairedDevice] : [],
+          },
         }),
       ),
     },
@@ -111,7 +121,7 @@ async function openAddAccount({ readOnly = true, paired }: OpenOptions = {}) {
   return view;
 }
 
-describe("Add account on the executor in read-only mode", () => {
+describe("Opening add account on the executor", () => {
   let addBackListener: jest.SpyInstance;
 
   beforeEach(() => {
@@ -182,6 +192,15 @@ describe("Add account on the executor in read-only mode", () => {
 
   it("opens the device list instead of the flow when no device is paired", async () => {
     await openAddAccount({ readOnly: false, paired: false });
+
+    expect(await screen.findByText(/Add a Ledger/i)).toBeVisible();
+    expect(screen.queryByTestId("add-account-flow")).toBeNull();
+  });
+
+  it("opens the device list when the mock server session of the saved device has ended", async () => {
+    server.use(http.get(`${mockServer.url}/*`, () => new HttpResponse(null, { status: 401 })));
+
+    await openAddAccount({ readOnly: false, onMockServer: true });
 
     expect(await screen.findByText(/Add a Ledger/i)).toBeVisible();
     expect(screen.queryByTestId("add-account-flow")).toBeNull();
