@@ -23,3 +23,4 @@ export * from "./ton";
 export * from "./sui";
 export * from "./canton";
 export * from "./concordium";
+export * from "./zcash";

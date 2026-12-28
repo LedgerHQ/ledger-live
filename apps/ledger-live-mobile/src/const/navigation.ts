@@ -486,6 +486,11 @@ export enum ScreenName {
   AleoUnbondValidationError = "AleoUnbondValidationError",
   AleoUnbondValidationSuccess = "AleoUnbondValidationSuccess",
 
+  ZcashActivationBirthday = "ZcashActivationBirthday",
+  ZcashActivationUfvk = "ZcashActivationUfvk",
+  ZcashActivationDevice = "ZcashActivationDevice",
+  ZcashActivationConfirmation = "ZcashActivationConfirmation",
+
   OnboardingWelcome = "OnboardingWelcome",
   OnboardingPostWelcomeSelection = "OnboardingPostWelcomeSelection",
   OnboardingNotificationsOptIn = "OnboardingNotificationsOptIn",
@@ -844,6 +849,8 @@ export enum NavigatorName {
   AleoBondPublicFlow = "AleoBondPublicFlow",
   AleoClaimUnbondFlow = "AleoClaimUnbondFlow",
   AleoUnbondFlow = "AleoUnbondFlow",
+  // Zcash
+  ZcashActivationFlow = "ZcashActivationFlow",
   // SUI
   SuiDelegateFlow = "SuiDelegationFlow",
   SuiUndelegateFlow = "SuiUndelegateFlow",

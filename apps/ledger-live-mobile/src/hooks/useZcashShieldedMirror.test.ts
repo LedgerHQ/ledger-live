@@ -6,25 +6,30 @@ import {
   setZcashShieldedSendSupported,
 } from "@ledgerhq/live-common/bridge/zcashRouting";
 import { useZcashShieldedMirror } from "./useZcashShieldedMirror";
+import { setZcashShieldedFlagInFirebase } from "./__tests__/zcashShieldedFlagState";
+
+jest.mock("@features/platform-feature-flags", () =>
+  require("./__tests__/zcashShieldedFlagState").featureFlagsModuleWithFirebaseValue(),
+);
 
 describe("useZcashShieldedMirror", () => {
+  beforeEach(() => setZcashShieldedFlagInFirebase(false));
+
   afterEach(() => {
     setZcashShieldedEnabled(false);
     setZcashShieldedSendSupported(true);
   });
 
   it("should enable the shielded mode when the mobile flag is on", () => {
-    renderHook(() => useZcashShieldedMirror(), {
-      overrideInitialState: withFlagOverrides({ zcashShieldedMobile: { enabled: true } }),
-    });
+    setZcashShieldedFlagInFirebase(true);
+    renderHook(() => useZcashShieldedMirror());
 
     expect(isZcashShieldedEnabled()).toBe(true);
   });
 
   it("should keep sends transparent-only when the mobile flag is on", () => {
-    renderHook(() => useZcashShieldedMirror(), {
-      overrideInitialState: withFlagOverrides({ zcashShieldedMobile: { enabled: true } }),
-    });
+    setZcashShieldedFlagInFirebase(true);
+    renderHook(() => useZcashShieldedMirror());
 
     expect(isZcashShieldedEnabled()).toBe(true);
     expect(isZcashShieldedSendEnabled()).toBe(false);
@@ -33,9 +38,9 @@ describe("useZcashShieldedMirror", () => {
   it("should keep the transparent-only mode when the mobile flag is off", () => {
     setZcashShieldedEnabled(true);
 
-    renderHook(() => useZcashShieldedMirror(), {
-      overrideInitialState: withFlagOverrides({ zcashShieldedMobile: { enabled: false } }),
-    });
+    setZcashShieldedFlagInFirebase(false);
+
+    renderHook(() => useZcashShieldedMirror());
 
     expect(isZcashShieldedEnabled()).toBe(false);
   });
@@ -46,6 +51,14 @@ describe("useZcashShieldedMirror", () => {
         zcashShielded: { enabled: true },
         zcashShieldedMobile: { enabled: false },
       }),
+    });
+
+    expect(isZcashShieldedEnabled()).toBe(false);
+  });
+
+  it("should stay transparent-only when only the debug menu turns the mobile flag on", () => {
+    renderHook(() => useZcashShieldedMirror(), {
+      overrideInitialState: withFlagOverrides({ zcashShieldedMobile: { enabled: true } }),
     });
 
     expect(isZcashShieldedEnabled()).toBe(false);
