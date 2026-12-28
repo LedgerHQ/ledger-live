@@ -38,6 +38,7 @@ import {
   SponsoredRentNotReservedError,
   SponsoredRentPendingError,
   SponsoredRentShortfallError,
+  SponsoredSendClosedError,
   SponsoredSendUnavailableError,
   SponsoredTransferChangedError,
 } from "./errors";
@@ -690,6 +691,11 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       signedPaymentTxId: string | null,
       broadcast: Broadcast,
     ) => {
+      // A callback kept from a reset flow would take the new flow's generation: it sends only the
+      // transfer of the rent the flow holds now.
+      if (signedPaymentTxId !== null && stateRef.current.paymentTxId !== signedPaymentTxId) {
+        throw new SponsoredSendClosedError();
+      }
       const generation = generationRef.current;
       const seam = await getSeam();
       const account = getMainAccount();

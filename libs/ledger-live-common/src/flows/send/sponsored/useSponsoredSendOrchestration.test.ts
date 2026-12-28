@@ -1889,6 +1889,20 @@ describe("after the payment was sent", () => {
       },
     );
 
+    it("is never broadcast by a callback kept from before a reset", async () => {
+      const { result, seam } = await pay();
+      givenSignedTransfer(seam);
+      const { sendTransfer } = result.current.actions;
+      const broadcast = jest.fn();
+
+      act(() => result.current.actions.reset());
+
+      await expect(sendTransfer(signedOperation, "txA", broadcast)).rejects.toMatchObject({
+        name: "SponsoredSendClosedError",
+      });
+      expect(broadcast).not.toHaveBeenCalled();
+    });
+
     it("succeeds on Check again when it went through after the flow called it unconfirmed", async () => {
       const { result, seam, ...hook } = await pay();
       givenSignedTransfer(seam);
