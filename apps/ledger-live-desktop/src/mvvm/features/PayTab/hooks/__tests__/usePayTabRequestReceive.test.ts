@@ -2,25 +2,8 @@ import { AssetCategory } from "@domain/api-aggregated-assets";
 import { AccountIdSchema } from "@domain/entity-account";
 import { act, renderHook } from "tests/testSetup";
 import { ETH_ACCOUNT_WITH_USDC } from "LLD/features/__mocks__/accounts.mock";
-import { useOpenAssetAndAccount } from "../../../ModularDialog/hooks/useOpenAssetAndAccount";
 import { USDC_TOKEN, fundedState } from "../../__integrations__/fixtures";
 import { usePayTabRequestReceive } from "../usePayTabRequestReceive";
-
-jest.mock("../../../ModularDialog/hooks/useOpenAssetAndAccount", () => ({
-  useOpenAssetAndAccount: jest.fn(),
-}));
-
-const mockedUseOpenAssetAndAccount = jest.mocked(useOpenAssetAndAccount);
-
-let openAssetAndAccount: jest.Mock;
-
-beforeEach(() => {
-  openAssetAndAccount = jest.fn(({ onSuccess }) => onSuccess(USDC_TOKEN, ETH_ACCOUNT_WITH_USDC));
-  mockedUseOpenAssetAndAccount.mockReturnValue({
-    openAssetAndAccount,
-    openAssetAndAccountPromise: jest.fn(),
-  });
-});
 
 describe("usePayTabRequestReceive", () => {
   it("should pick a stablecoin account in the receive flow, from Pay", () => {
@@ -30,9 +13,9 @@ describe("usePayTabRequestReceive", () => {
 
     act(() => result.current.open());
 
-    expect(openAssetAndAccount).toHaveBeenCalledWith(
-      expect.objectContaining({ categories: [AssetCategory.Stablecoins] }),
-    );
+    expect(store.getState().modularDialog.dialogParams?.categories).toEqual([
+      AssetCategory.Stablecoins,
+    ]);
     expect(store.getState().modularDialog).toEqual(
       expect.objectContaining({ flow: "receive_flow", source: "pay" }),
     );
@@ -44,6 +27,8 @@ describe("usePayTabRequestReceive", () => {
     });
 
     act(() => result.current.open());
+
+    act(() => store.getState().modularDialog.dialogParams?.onAccountSelected?.(USDC_TOKEN));
 
     expect(store.getState().receiveAddressDialog.target).toEqual({
       accountUUID:
@@ -60,6 +45,12 @@ describe("usePayTabRequestReceive", () => {
     });
 
     act(() => result.current.open());
+
+    act(() =>
+      store
+        .getState()
+        .modularDialog.dialogParams?.onAccountSelected?.(USDC_TOKEN, ETH_ACCOUNT_WITH_USDC),
+    );
 
     expect(store.getState().receiveAddressDialog.target).toBeNull();
     expect(store.getState().modals.MODAL_RECEIVE).toEqual(

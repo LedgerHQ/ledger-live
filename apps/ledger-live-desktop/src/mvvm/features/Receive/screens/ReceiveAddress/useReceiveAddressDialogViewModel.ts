@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { accountsSlice } from "@domain/entity-account";
 import {
   buildHtmlDisplaySegments,
@@ -18,7 +19,6 @@ import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { useCopyToClipboard } from "LLD/hooks/useCopyToClipboard";
 import { useLLDCoinFamily } from "~/renderer/families";
 import type { State } from "~/renderer/reducers";
-import { accountSelector } from "~/renderer/reducers/accounts";
 import { VerifyAddressExecutorLWD } from "../../verifyAddressIntent/VerifyAddressExecutorLWD";
 
 const toIncidentTextPart = (segment: HtmlLinkSegment) =>
@@ -27,7 +27,7 @@ const toIncidentTextPart = (segment: HtmlLinkSegment) =>
 const toIncidentTextParts = (html: string | undefined) =>
   html === undefined ? undefined : buildHtmlDisplaySegments(html).map(toIncidentTextPart);
 
-const { selectAccountLegacyId } = accountsSlice.getSelectors(
+const { selectAccountEntry, selectAccountDerivationTag } = accountsSlice.getSelectors(
   (state: State) => state.accountEntries,
 );
 
@@ -41,13 +41,13 @@ export function useReceiveAddressDialogViewModel({
   const onClose = useCallback(() => dispatch(closeReceiveAddressDialog()), [dispatch]);
   const onCopyAddress = useCopyToClipboard();
 
-  const legacyId = useSelector(state => selectAccountLegacyId(state, accountUUID));
-  const legacyAccount = useSelector(state =>
-    legacyId ? accountSelector(state, { accountId: legacyId }) : undefined,
-  );
   const { asset, network } = useReceiveNetwork(assetId);
   const token = asset?.type === "TokenCurrency" ? asset : undefined;
   const { receiveAddressConfig, receiveGateAction } = useLLDCoinFamily(network?.family);
+  const entry = useSelector(state => selectAccountEntry(state, accountUUID));
+  const accountCurrency = entry && findCryptoCurrencyById(entry.descriptor.network);
+  const accountId = entry?.legacyId;
+  const derivationTag = useSelector(state => selectAccountDerivationTag(state, accountUUID));
   const { incidents } = useFilteredServiceStatus({
     tickers: network ? [network.ticker] : [],
     entryPoint: "flow",
@@ -60,7 +60,6 @@ export function useReceiveAddressDialogViewModel({
       })),
     [incidents],
   );
-  const accountCurrency = legacyAccount?.currency;
   const checkAddressSanctioned = useMemo(
     () => accountCurrency && ((address: string) => isAddressSanctioned(accountCurrency, address)),
     [accountCurrency],
@@ -70,19 +69,19 @@ export function useReceiveAddressDialogViewModel({
   const getFamilyConfig = useMemo<ReceiveFamilyConfigPort | undefined>(
     () =>
       receiveAddressConfig &&
-      (input => receiveAddressConfig({ ...input, featureFlags, legacyAccount })),
-    [receiveAddressConfig, featureFlags, legacyAccount],
+      (input => receiveAddressConfig({ ...input, featureFlags, derivationTag })),
+    [receiveAddressConfig, featureFlags, derivationTag],
   );
 
   const onResolveGate = useMemo(
     () =>
-      receiveGateAction && legacyAccount
+      receiveGateAction && accountId
         ? () => {
             onClose();
-            receiveGateAction({ account: legacyAccount, token, dispatch });
+            receiveGateAction({ accountId, token, dispatch });
           }
         : undefined,
-    [receiveGateAction, legacyAccount, onClose, token, dispatch],
+    [receiveGateAction, accountId, onClose, token, dispatch],
   );
 
   return {

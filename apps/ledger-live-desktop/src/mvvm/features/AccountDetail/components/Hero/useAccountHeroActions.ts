@@ -14,8 +14,8 @@ import { getAccountTrackingFacts } from "../../utils/accountTracking";
 import type { AccountAsset, AccountAssetsByAction } from "./types";
 import { useInvestActions } from "./useInvestActions";
 import type { PickAccountAsset } from "./usePickAccountAsset";
-
 import { openReceiveFlow } from "LLD/features/Receive";
+
 export function useAccountHeroActions(
   account: Account,
   assets: readonly AccountAsset[],
@@ -44,7 +44,12 @@ export function useAccountHeroActions(
       );
       switch (id) {
         case "receive":
-          dispatch(openReceiveFlow({ account, sourcePage: ACCOUNT_DETAIL_PAGES.account }));
+          dispatch(
+            openReceiveFlow({
+              target: { accountId: account.id, assetId: account.currency.id },
+              sourcePage: ACCOUNT_DETAIL_PAGES.account,
+            }),
+          );
           return;
         case "send":
           void importLLDCoinFamily(account.currency.family).then(({ isTransferDisabled }) =>

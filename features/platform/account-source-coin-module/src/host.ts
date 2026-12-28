@@ -88,5 +88,7 @@ export type CoinModuleHost = {
   isReceiveFromDescriptor?(descriptor: AccountDescriptor): boolean;
   /** The receive of an account `isReceiveFromDescriptor` accepts, read from its descriptor with no network. */
   receiveFromDescriptor?(descriptor: AccountDescriptor): AccountReceive;
+  receiveGates?(currencyId: string): { hasAccountGate: boolean; hasAssetGate: boolean } | undefined;
+  tokenParentId?(assetId: string): Promise<string | undefined>;
   blacklistedTokenIds?(): readonly string[];
 };

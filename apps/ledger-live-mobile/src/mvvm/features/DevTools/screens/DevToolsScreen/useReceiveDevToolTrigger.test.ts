@@ -1,9 +1,12 @@
 import { Linking } from "react-native";
 import { act } from "@testing-library/react-native";
-import { genAccount, genTokenAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks__/currencies.mock";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
-import type { Account } from "@ledgerhq/types-live";
+import { accountsSlice, legacyAccountsSynced, AccountIdSchema } from "@domain/entity-account";
+import { computeAccountUUID } from "@domain/entity-account/schema.mock";
+import { fromLegacyAccount } from "@ledgerhq/live-common/account/accountDescriptor";
+import { cryptoAssetsApi } from "@domain/api-currency-token";
 import { renderHook } from "@tests/test-renderer";
 import { NavigatorName, ScreenName } from "~/const";
 import { useReceiveDevToolTrigger } from "./useReceiveDevToolTrigger";
@@ -17,24 +20,35 @@ jest.mock("@react-navigation/native", () => ({
 
 const ethereum = getCryptoCurrencyById("ethereum");
 const ethAccount = genAccount("receive-devtool-eth", { currency: ethereum, subAccountsCount: 0 });
-const usdcAccount = genTokenAccount(0, ethAccount, usdcToken);
-const ethAccountWithToken: Account = { ...ethAccount, subAccounts: [usdcAccount] };
+
+const descriptor = fromLegacyAccount(ethAccount);
+const accountUUID = computeAccountUUID(descriptor);
+const accountEntries = accountsSlice.reducer(
+  undefined,
+  legacyAccountsSynced([
+    { descriptor, accountUUID, legacyId: AccountIdSchema.parse(ethAccount.id) },
+  ]),
+);
 
 const renderTrigger = () =>
   renderHook(() => useReceiveDevToolTrigger(), {
     overrideInitialState: state => ({
       ...state,
-      accounts: { ...state.accounts, active: [ethAccountWithToken] },
+      accountEntries,
     }),
   });
 
 describe("useReceiveDevToolTrigger", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("opens the receive confirmation of the asset's token account with its parent", () => {
-    const { result } = renderTrigger();
-
-    act(() => result.current.onReceive({ legacyAccountId: ethAccount.id, assetId: usdcToken.id }));
+  it("opens the receive confirmation of the asset's token account with its parent", async () => {
+    const { result, store } = renderTrigger();
+    await act(async () => {
+      await store.dispatch(
+        cryptoAssetsApi.util.upsertQueryData("findTokenById", { id: usdcToken.id }, usdcToken),
+      );
+      await result.current.onReceive({ accountUUID, assetId: usdcToken.id });
+    });
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.ReceiveFunds, {
       screen: ScreenName.ReceiveConfirmation,
@@ -47,10 +61,10 @@ describe("useReceiveDevToolTrigger", () => {
     });
   });
 
-  it("opens the receive confirmation of the main account for its coin", () => {
+  it("opens the receive confirmation of the main account for its coin", async () => {
     const { result } = renderTrigger();
 
-    act(() => result.current.onReceive({ legacyAccountId: ethAccount.id, assetId: "ethereum" }));
+    await act(async () => result.current.onReceive({ accountUUID, assetId: "ethereum" }));
 
     expect(mockNavigate).toHaveBeenCalledWith(NavigatorName.ReceiveFunds, {
       screen: ScreenName.ReceiveConfirmation,
@@ -63,10 +77,12 @@ describe("useReceiveDevToolTrigger", () => {
     });
   });
 
-  it("opens nothing for an unknown account", () => {
+  it("opens nothing for an unknown account", async () => {
     const { result } = renderTrigger();
 
-    act(() => result.current.onReceive({ legacyAccountId: "unknown", assetId: "ethereum" }));
+    await act(async () =>
+      result.current.onReceive({ accountUUID: "unknown", assetId: "ethereum" }),
+    );
 
     expect(mockNavigate).not.toHaveBeenCalled();
   });

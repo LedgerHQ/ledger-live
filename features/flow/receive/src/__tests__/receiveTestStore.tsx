@@ -10,7 +10,7 @@ import {
 } from "@domain/entity-account";
 import { AccountDataSourceIdSchema, accountDataSlice } from "@domain/entity-account-data";
 import { mockAddressAccountDescriptor } from "@domain/entity-account-descriptor/schema.mock";
-import { accountReceivesSlice } from "@domain/entity-account-receive";
+import { accountReceivesSlice, accountReceiveNoticesSlice } from "@domain/entity-account-receive";
 import { mockAccountReceive } from "@domain/entity-account-receive/schema.mock";
 import { accountExistenceSlice } from "@domain/entity-account-existence";
 import { mockAccountExistence } from "@domain/entity-account-existence/schema.mock";
@@ -28,19 +28,24 @@ export const testReceive = mockAccountReceive();
 
 type ReceiveReads = Pick<
   Required<NonNullable<AccountDataSource["read"]>>,
-  "receive" | "accountExistence" | "accountGate" | "assetGate"
+  "receive" | "receiveNotices" | "accountExistence" | "accountGate" | "assetGate"
 >;
 
 /**
  * A store holding the account data the receive screens read, for the mock address account, with a
  * source answering `reads`: the mock receive, no gate and a used account by default.
  */
-export function makeReceiveTestStore(reads: Partial<ReceiveReads> = {}) {
+export function makeReceiveTestStore(
+  reads: Partial<ReceiveReads> = {},
+  subscribe?: AccountDataSource["subscribe"],
+) {
   const source: AccountDataSource = {
     id: AccountDataSourceIdSchema.parse("test"),
     supports: () => true,
+    subscribe,
     read: {
       receive: async () => testReceive,
+      receiveNotices: async () => ({}),
       accountExistence: async () => mockAccountExistence(),
       accountGate: async () => mockAccountGate(),
       assetGate: async (_target, query) => ({
@@ -56,6 +61,7 @@ export function makeReceiveTestStore(reads: Partial<ReceiveReads> = {}) {
       accountEntries: accountsSlice.reducer,
       discoveredAccounts: discoveredAccountsSlice.reducer,
       accountReceives: accountReceivesSlice.reducer,
+      accountReceiveNotices: accountReceiveNoticesSlice.reducer,
       accountExistence: accountExistenceSlice.reducer,
       accountGate: accountGateSlice.reducer,
       receiveVerifyHint: receiveVerifyHintSlice.reducer,

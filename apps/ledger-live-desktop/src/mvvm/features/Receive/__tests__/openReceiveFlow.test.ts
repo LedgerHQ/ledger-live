@@ -11,7 +11,11 @@ import { importLLDCoinFamily } from "~/renderer/families";
 import type { State } from "~/renderer/reducers";
 import { openReceiveAddressDialog } from "@features/flow-receive/state";
 import { openAssetAndAccountDialog } from "LLD/features/ModularDialog/hooks/useOpenAssetAndAccount";
-import { openModalWithReceiveFlow, openReceiveFlow } from "../openReceiveFlow";
+import {
+  openModalWithReceiveFlow,
+  openReceiveFromLegacyModal,
+} from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
+import { openReceiveFlow } from "../openReceiveFlow";
 
 jest.mock("~/renderer/families", () => ({ importLLDCoinFamily: jest.fn() }));
 jest.mock("LLD/features/ModularDialog/hooks/useOpenAssetAndAccount", () => ({
@@ -25,7 +29,7 @@ const usdcAccount = {
   type: "TokenAccount",
   id: `${entry.legacyId}+ethereum%2Ferc20%2Fusd__coin`,
   parentId: entry.legacyId,
-  token: { type: "TokenCurrency", id: "ethereum/erc20/usd__coin", parentCurrency: ethereum },
+  token: { type: "TokenCurrency", id: "ethereum/erc20/usd__coin", parentCurrencyId: ethereum.id },
 } as unknown as TokenAccount;
 const unknownAccount: Account = genAccount("unknown", { currency: ethereum });
 
@@ -65,7 +69,7 @@ describe("openReceiveFlow", () => {
 
   it("opens the address dialog for an account the account model holds", async () => {
     const dispatch = await run(
-      openReceiveFlow({ account: ethAccount, sourcePage: "Account Page" }),
+      openReceiveFromLegacyModal({ account: ethAccount, sourcePage: "Account Page" }),
     );
 
     expect(dispatch).toHaveBeenCalledWith(
@@ -77,9 +81,54 @@ describe("openReceiveFlow", () => {
     );
   });
 
+  it("opens a selected token with just the model account UUID and asset ID", async () => {
+    const target = { accountUUID: entry.accountUUID, assetId: usdcAccount.token.id };
+    const dispatch = await run(openReceiveFlow({ target }), { ...makeState(), accounts: [] });
+    expect(dispatch).toHaveBeenCalledWith(
+      openReceiveAddressDialog({ ...target, source: undefined }),
+    );
+  });
+
+  it("opens a token using the account page's account ID with an empty legacy store", async () => {
+    const dispatch = await run(
+      openReceiveFlow({ target: { accountId: ethAccount.id, assetId: usdcAccount.token.id } }),
+      { ...makeState(), accounts: [] },
+    );
+    expect(dispatch).toHaveBeenCalledWith(
+      openReceiveAddressDialog({
+        accountUUID: entry.accountUUID,
+        assetId: usdcAccount.token.id,
+        source: undefined,
+      }),
+    );
+  });
+
+  it("preselects the saved token in the old modal for a model target when the flag is off", async () => {
+    const state = makeState({ flags: {} });
+    const main = { ...ethAccount, subAccounts: [usdcAccount] };
+    const dispatch = await run(
+      openReceiveFlow({
+        target: { accountUUID: entry.accountUUID, assetId: usdcAccount.token.id },
+      }),
+      { ...state, accounts: [main] },
+    );
+    expect(dispatch).toHaveBeenCalledWith(
+      legacyModal({ account: usdcAccount, parentAccount: main }),
+    );
+  });
+
+  it("preselects the account in the old modal when the account page has no model entry yet", async () => {
+    const state = { ...makeState(), accounts: [unknownAccount] };
+    const dispatch = await run(
+      openReceiveFlow({ target: { accountId: unknownAccount.id, assetId: ethereum.id } }),
+      state,
+    );
+    expect(dispatch).toHaveBeenCalledWith(legacyModal({ account: unknownAccount }));
+  });
+
   it("opens the address dialog on the token of a token account", async () => {
     const dispatch = await run(
-      openReceiveFlow({ account: usdcAccount, parentAccount: ethAccount }),
+      openReceiveFromLegacyModal({ account: usdcAccount, parentAccount: ethAccount }),
     );
 
     expect(dispatch).toHaveBeenCalledWith(
@@ -90,7 +139,7 @@ describe("openReceiveFlow", () => {
   });
 
   it("finds the parent of a token account given without it", async () => {
-    const dispatch = await run(openReceiveFlow({ account: usdcAccount }));
+    const dispatch = await run(openReceiveFromLegacyModal({ account: usdcAccount }));
 
     expect(dispatch).toHaveBeenCalledWith(
       openReceiveAddressDialog(expect.objectContaining({ accountUUID: entry.accountUUID })),
@@ -102,14 +151,17 @@ describe("openReceiveFlow", () => {
       const state = makeState({
         flags: { newReceiveFlow: { enabled: false, params: { excludedCurrencyIds: [] } } },
       });
-      const dispatch = await run(openReceiveFlow({ account: ethAccount, sourcePage: "x" }), state);
+      const dispatch = await run(
+        openReceiveFromLegacyModal({ account: ethAccount, sourcePage: "x" }),
+        state,
+      );
 
       expect(dispatch).toHaveBeenCalledWith(legacyModal({ account: ethAccount, sourcePage: "x" }));
       expect(importLLDCoinFamily).not.toHaveBeenCalled();
     });
 
     it("when the account model does not hold the account", async () => {
-      const dispatch = await run(openReceiveFlow({ account: unknownAccount }));
+      const dispatch = await run(openReceiveFromLegacyModal({ account: unknownAccount }));
 
       expect(dispatch).toHaveBeenCalledWith(legacyModal({ account: unknownAccount }));
     });
@@ -118,7 +170,7 @@ describe("openReceiveFlow", () => {
       const state = makeState({
         flags: { newReceiveFlow: { enabled: true, params: { excludedCurrencyIds: ["ethereum"] } } },
       });
-      const dispatch = await run(openReceiveFlow({ account: ethAccount }), state);
+      const dispatch = await run(openReceiveFromLegacyModal({ account: ethAccount }), state);
 
       expect(dispatch).toHaveBeenCalledWith(legacyModal({ account: ethAccount }));
     });
@@ -127,14 +179,14 @@ describe("openReceiveFlow", () => {
       jest.mocked(importLLDCoinFamily).mockResolvedValue({
         receiveAddressConfig: () => ({ isSupported: false }),
       } as never);
-      const dispatch = await run(openReceiveFlow({ account: ethAccount }));
+      const dispatch = await run(openReceiveFromLegacyModal({ account: ethAccount }));
 
       expect(dispatch).toHaveBeenCalledWith(legacyModal({ account: ethAccount }));
     });
 
     it("during the onboarding receive", async () => {
       const dispatch = await run(
-        openReceiveFlow({ account: ethAccount }),
+        openReceiveFromLegacyModal({ account: ethAccount }),
         makeState({ onboardingReceive: true }),
       );
 
@@ -148,7 +200,7 @@ describe("openReceiveFlow", () => {
           noah: { enabled: true, params: { activeCurrencyIds: ["ethereum"] } },
         },
       });
-      const dispatch = await run(openReceiveFlow({ account: ethAccount }), state);
+      const dispatch = await run(openReceiveFromLegacyModal({ account: ethAccount }), state);
 
       expect(dispatch).toHaveBeenCalledWith(legacyModal({ account: ethAccount }));
     });
@@ -156,7 +208,7 @@ describe("openReceiveFlow", () => {
 
   it("falls back to the legacy modal when routing fails", async () => {
     jest.mocked(importLLDCoinFamily).mockRejectedValue(new Error("chunk load failed"));
-    const dispatch = await run(openReceiveFlow({ account: ethAccount }));
+    const dispatch = await run(openReceiveFromLegacyModal({ account: ethAccount }));
 
     expect(dispatch).toHaveBeenCalledWith(legacyModal({ account: ethAccount }));
   });
@@ -172,7 +224,7 @@ describe("openReceiveFlow", () => {
 
     it("opens the address dialog for a Noah asset account", async () => {
       const dispatch = await run(
-        openReceiveFlow({ account: ethAccount, shouldUseReceiveOptions: false }),
+        openReceiveFromLegacyModal({ account: ethAccount, shouldUseReceiveOptions: false }),
         noahState(),
       );
 
@@ -183,7 +235,7 @@ describe("openReceiveFlow", () => {
 
     it("opens the asset dialog of a Noah asset page", async () => {
       await run(
-        openReceiveFlow({
+        openReceiveFromLegacyModal({
           currencyIds: ["ethereum"],
           legacyAccount: { account: ethAccount },
           shouldUseReceiveOptions: false,
@@ -199,7 +251,7 @@ describe("openReceiveFlow", () => {
 
     it("keeps the options off when it falls back to the legacy modal", async () => {
       const dispatch = await run(
-        openReceiveFlow({ account: unknownAccount, shouldUseReceiveOptions: false }),
+        openReceiveFromLegacyModal({ account: unknownAccount, shouldUseReceiveOptions: false }),
         noahState(),
       );
 
@@ -225,7 +277,10 @@ describe("openReceiveFlow", () => {
 
     it("lets the user pick on an asset page, the legacy modal keeping its account", async () => {
       const dispatch = await run(
-        openReceiveFlow({ currencyIds: ["ethereum"], legacyAccount: { account: ethAccount } }),
+        openReceiveFlow({
+          currencyIds: ["ethereum"],
+          fallbackTarget: { accountId: ethAccount.id, assetId: ethereum.id },
+        }),
       );
 
       expect(openAssetAndAccountDialog).toHaveBeenCalledWith(
@@ -240,7 +295,10 @@ describe("openReceiveFlow", () => {
         flags: { newReceiveFlow: { enabled: false, params: { excludedCurrencyIds: [] } } },
       });
       const dispatch = await run(
-        openReceiveFlow({ currencyIds: ["ethereum"], legacyAccount: { account: ethAccount } }),
+        openReceiveFlow({
+          currencyIds: ["ethereum"],
+          fallbackTarget: { accountId: ethAccount.id, assetId: ethereum.id },
+        }),
         state,
       );
 
@@ -250,7 +308,11 @@ describe("openReceiveFlow", () => {
 
     it("opens the legacy modal on the account picked in token mode, out of token mode", async () => {
       const dispatch = await run(
-        openReceiveFlow({ account: ethAccount, parentAccount: null, receiveTokenMode: true }),
+        openReceiveFromLegacyModal({
+          account: ethAccount,
+          parentAccount: null,
+          receiveTokenMode: true,
+        }),
       );
       const [params] = jest.mocked(openAssetAndAccountDialog).mock.calls[0];
 
@@ -262,7 +324,7 @@ describe("openReceiveFlow", () => {
     });
 
     it("limits the asset dialog to the network of a token mode account", async () => {
-      await run(openReceiveFlow({ account: ethAccount, receiveTokenMode: true }));
+      await run(openReceiveFromLegacyModal({ account: ethAccount, receiveTokenMode: true }));
 
       expect(openAssetAndAccountDialog).toHaveBeenCalledWith(
         expect.objectContaining({ networkIds: ["ethereum"] }),
@@ -277,7 +339,7 @@ describe("openReceiveFlow", () => {
           noah: { enabled: true, params: { activeCurrencyIds: ["ethereum/erc20/usd__coin"] } },
         },
       });
-      await run(openReceiveFlow({ currencyIds: ["bitcoin"] }), state);
+      await run(openReceiveFromLegacyModal({ currencyIds: ["bitcoin"] }), state);
 
       expect(openAssetAndAccountDialog).toHaveBeenCalledWith(
         expect.objectContaining({ currencies: ["bitcoin"], areCurrenciesFiltered: true }),
@@ -294,7 +356,7 @@ describe("openReceiveFlow", () => {
       });
       const currencyIds = ["ethereum", "ethereum/erc20/usd__coin"];
       const dispatch = await run(
-        openReceiveFlow({ currencyIds, legacyAccount: { account: ethAccount } }),
+        openReceiveFromLegacyModal({ currencyIds, legacyAccount: { account: ethAccount } }),
         state,
       );
 
@@ -310,7 +372,7 @@ describe("openReceiveFlow", () => {
         },
       });
       const dispatch = await run(
-        openReceiveFlow({ currencyIds: ["ethereum/erc20/usd__coin"] }),
+        openReceiveFromLegacyModal({ currencyIds: ["ethereum/erc20/usd__coin"] }),
         state,
       );
 

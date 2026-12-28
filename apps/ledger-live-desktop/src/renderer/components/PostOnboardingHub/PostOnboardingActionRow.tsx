@@ -7,7 +7,7 @@ import { getDeviceModel } from "@ledgerhq/devices";
 import { track } from "@shared/analytics";
 import styled from "styled-components";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
-import { openModalWithReceiveFlow } from "LLD/features/Receive/openReceiveFlow";
+import { openModalWithReceiveFlow } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
 import { AllModalNames } from "~/renderer/modals/types";
 import { useNavigate } from "react-router";
 import { useCompleteActionCallback } from "./logic/useCompleteAction";

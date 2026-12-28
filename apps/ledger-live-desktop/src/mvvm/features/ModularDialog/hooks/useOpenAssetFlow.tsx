@@ -5,7 +5,7 @@ import type { AssetCategory } from "@domain/api-aggregated-assets";
 import { Account, AccountLike } from "@ledgerhq/types-live";
 import { ModularDrawerVisibleParams } from "@ledgerhq/live-common/modularDrawer/types/visibility";
 import { useDispatch } from "LLD/hooks/redux";
-import { openModalWithReceiveFlow } from "LLD/features/Receive/openReceiveFlow";
+import { openModalWithReceiveFlow } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
 import { getCurrentTrackingPage } from "@shared/analytics";
 import { failOperation } from "@shared/observability-operations";
 import { setDrawer } from "~/renderer/drawers/Provider";

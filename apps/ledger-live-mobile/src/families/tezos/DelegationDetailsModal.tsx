@@ -172,12 +172,13 @@ export default function DelegationDetailsModal({
   const onReceive = useCallback(() => {
     navigation.navigate(
       ...getReceiveRoute({
+        currency,
         accountId,
         parentId,
       }),
     );
     onClose();
-  }, [getReceiveRoute, accountId, parentId, navigation, onClose]);
+  }, [getReceiveRoute, accountId, parentId, currency, navigation, onClose]);
   const onChangeValidator = useCallback(() => {
     // FIXME how to get rid of Started step in nav stack?
     navigation.navigate(NavigatorName.TezosDelegationFlow, {

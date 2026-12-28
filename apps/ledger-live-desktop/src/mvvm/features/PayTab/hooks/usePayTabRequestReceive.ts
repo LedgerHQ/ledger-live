@@ -1,16 +1,11 @@
 import { useCallback } from "react";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
-import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { ModularDrawerLocation } from "@ledgerhq/live-common/modularDrawer/enums";
 import { AssetCategory } from "@domain/api-aggregated-assets";
-import { CryptoOrTokenCurrencyIdSchema } from "@domain/entity-currency";
 import { toReceiveTarget } from "@features/flow-receive";
 import { openReceiveAddressDialog } from "@features/flow-receive/state";
 import { useDispatch } from "LLD/hooks/redux";
-import { openModal } from "~/renderer/actions/modals";
+import { pickReceiveAccount, type ReceiveChoice } from "~/renderer/modals/Receive/entry";
 import type { ThunkResult } from "~/renderer/actions/types";
-import { setFlowValue, setSourceValue } from "~/renderer/reducers/modularDialog";
-import { useOpenAssetAndAccount } from "../../ModularDialog/hooks/useOpenAssetAndAccount";
 
 const REQUEST_SOURCE = "pay";
 
@@ -23,17 +18,11 @@ const REQUEST_CATEGORIES = [AssetCategory.Stablecoins] as const;
  * account model does not know yet opens the legacy receive modal.
  */
 const openRequestReceive =
-  (account: AccountLike, parentAccount?: Account): ThunkResult =>
+  (choice: ReceiveChoice): ThunkResult =>
   (dispatch, getState) => {
-    const mainAccount = account.type === "Account" ? account : parentAccount;
-    const assetId = CryptoOrTokenCurrencyIdSchema.safeParse(getAccountCurrency(account).id);
-    const target =
-      mainAccount &&
-      assetId.success &&
-      toReceiveTarget(getState().accountEntries, mainAccount.id, assetId.data);
-
+    const target = toReceiveTarget(getState().accountEntries, choice.accountId, choice.assetId);
     if (!target) {
-      dispatch(openModal("MODAL_RECEIVE", { account, parentAccount }));
+      dispatch(choice.openLegacy({}));
       return;
     }
     dispatch(openReceiveAddressDialog({ ...target, source: REQUEST_SOURCE }));
@@ -45,16 +34,18 @@ export type UsePayTabRequestReceive = Readonly<{
 
 export function usePayTabRequestReceive(): UsePayTabRequestReceive {
   const dispatch = useDispatch();
-  const { openAssetAndAccount } = useOpenAssetAndAccount();
 
   const open = useCallback(() => {
-    dispatch(setFlowValue(ModularDrawerLocation.RECEIVE_FLOW));
-    dispatch(setSourceValue(REQUEST_SOURCE));
-    openAssetAndAccount({
-      categories: REQUEST_CATEGORIES,
-      onSuccess: (account, parentAccount) => dispatch(openRequestReceive(account, parentAccount)),
-    });
-  }, [dispatch, openAssetAndAccount]);
+    pickReceiveAccount(
+      {
+        flow: ModularDrawerLocation.RECEIVE_FLOW,
+        source: REQUEST_SOURCE,
+        categories: REQUEST_CATEGORIES,
+      },
+      choice => dispatch(openRequestReceive(choice)),
+      dispatch,
+    );
+  }, [dispatch]);
 
   return { open };
 }

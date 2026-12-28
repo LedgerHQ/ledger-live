@@ -33,7 +33,6 @@ export { useAccountPortfolioToolProps } from "./useAccountPortfolioToolProps";
 export { useMockAccountsToolProps } from "./useMockAccountsToolProps";
 export { useAccountDetailToolProps } from "./useAccountDetailToolProps";
 export { useReceiveToolProps, type ReceiveToolTrigger } from "./useReceiveToolProps";
-export { findReceiveAccount } from "./findReceiveAccount";
 export {
   useModularDrawerToolProps,
   type ModularDrawerFlagId,

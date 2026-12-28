@@ -4,7 +4,7 @@ import { Receive } from "./Receive";
 
 const ETHEREUM: ReceiveToolAsset = {
   id: "uuid-eth:ethereum",
-  legacyAccountId: "js:2:ethereum:0xabc:",
+  accountUUID: "46bea02b-4aa3-50d5-b8e8-28c7f87ab470",
   assetId: "ethereum",
   label: "Ethereum 1",
   ticker: "ETH",
@@ -14,7 +14,7 @@ const ETHEREUM: ReceiveToolAsset = {
 
 const USDC: ReceiveToolAsset = {
   id: "uuid-eth:ethereum/erc20/usd__coin",
-  legacyAccountId: "js:2:ethereum:0xabc:",
+  accountUUID: "46bea02b-4aa3-50d5-b8e8-28c7f87ab470",
   assetId: "ethereum/erc20/usd__coin",
   label: "USD Coin",
   ticker: "USDC",
@@ -80,7 +80,7 @@ describe("Receive", () => {
 
     await user.press(screen.getByLabelText("USD Coin, Ethereum"));
     expect(trigger.onReceive).toHaveBeenCalledWith({
-      legacyAccountId: "js:2:ethereum:0xabc:",
+      accountUUID: "46bea02b-4aa3-50d5-b8e8-28c7f87ab470",
       assetId: "ethereum/erc20/usd__coin",
     });
   });

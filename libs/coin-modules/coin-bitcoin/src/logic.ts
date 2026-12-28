@@ -108,7 +108,7 @@ type CoinLogic = {
   onScreenTransactionRecipient?: (arg0: string) => string;
   postBuildBitcoinResources?: (arg0: Account, arg1?: BitcoinResources) => BitcoinResources;
   syncReplaceAddress?: (addr: string) => string;
-  injectGetAddressParams?: (arg0: Account) => CashAddrGetAddressParams;
+  injectGetAddressParams?: (account: Pick<Account, "currency">) => CashAddrGetAddressParams;
 };
 
 export const bchToCashaddrAddressWithoutPrefix = (recipient: string): string =>

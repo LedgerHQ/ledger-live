@@ -119,7 +119,8 @@ export const useTransferDrawerViewModel = (): TransferDrawerViewModel => {
     });
     closeDrawer();
     if (account) {
-      if (isReceiveSupported) openReceiveForAccount(account);
+      if (isReceiveSupported)
+        openReceiveForAccount({ accountId: account.id, currency: account.currency });
       return;
     }
     handleOpenReceiveDrawer();

@@ -89,6 +89,16 @@ export function getAccountDescriptorType(family: string): AccountDescriptor["typ
   return getLoader(family).accountDescriptorType;
 }
 
+export function getReceiveCapabilities(family: string) {
+  const loader = loaders.get(family);
+  if (!loader) return undefined;
+  return {
+    hasAccountGate: loader.loadAccountGate !== undefined,
+    hasAssetGate: loader.loadAssetGate !== undefined,
+    deviceAddress: loader.receive?.normalizeDescriptorDeviceAddress,
+  };
+}
+
 export function getLegacyAccountContext(family: string): LegacyAccountContext | undefined {
   return loaders.get(family)?.legacyAccountContext;
 }

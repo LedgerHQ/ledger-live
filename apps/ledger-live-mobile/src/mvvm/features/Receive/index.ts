@@ -1,11 +1,9 @@
 import { useCallback } from "react";
-import { useModularDrawerController } from "../ModularDrawer";
+import { useModularDrawerController, type AccountAssetSelection } from "../ModularDrawer";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { AssetCategory } from "@domain/api-aggregated-assets";
 import { NavigatorName, ScreenName } from "~/const";
 import { useNavigation } from "@react-navigation/native";
-import { AccountLike, Account } from "@ledgerhq/types-live";
-import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { RootNavigation } from "~/components/RootNavigator/types/helpers";
 import { setOriginFlow } from "~/analytics/originFlow";
 import { HOOKS_TRACKING_LOCATIONS } from "~/analytics/hooks/variables";
@@ -58,15 +56,7 @@ export function useOpenReceiveDrawer({
 
   const getReceiveRoute = useReceiveRoute();
   const openReceiveConfirmation = useCallback(
-    (account: AccountLike, parentAccount?: Account) => {
-      const accountCurrency = getAccountCurrency(account);
-
-      const confirmationParams = {
-        parentId: parentAccount?.id,
-        currency: accountCurrency,
-        accountId: (account.type !== "Account" && account?.parentId) || account.id,
-      };
-
+    (confirmationParams: AccountAssetSelection) => {
       // Onboarding (navigationOverride) keeps the legacy receive screen: its success step reads that
       // screen's outcome. Every other entry goes through the receive route rule.
       if (navigationOverride) {
@@ -110,7 +100,7 @@ export function useOpenReceiveDrawer({
           source: sourceScreenName,
           areCurrenciesFiltered: hasCurrencyIds || !!currency,
           enableAccountSelection: true,
-          onAccountSelected: openReceiveConfirmation,
+          onAccountAssetSelected: openReceiveConfirmation,
         });
       }
     },
@@ -128,9 +118,9 @@ export function useOpenReceiveDrawer({
   );
 
   const openReceiveForAccount = useCallback(
-    (account: AccountLike, parentAccount?: Account) => {
+    (selection: AccountAssetSelection) => {
       setOriginFlow(HOOKS_TRACKING_LOCATIONS.receiveFlow);
-      openReceiveConfirmation(account, parentAccount);
+      openReceiveConfirmation(selection);
     },
     [openReceiveConfirmation],
   );

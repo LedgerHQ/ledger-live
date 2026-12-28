@@ -23,8 +23,8 @@ import AngleDown from "~/renderer/icons/AngleDown";
 import { useLLDCoinFamily } from "~/renderer/families";
 import { useTokenTypes } from "~/renderer/families/useTokenTypes";
 import { blacklistedTokenIdsSelector } from "~/renderer/reducers/settings";
-
 import { openReceiveFlow } from "LLD/features/Receive";
+
 type Props = {
   account: Account;
 };
@@ -49,7 +49,7 @@ function TokensList({ account }: Props) {
   const onReceiveClick = useCallback(() => {
     dispatch(
       openReceiveFlow({
-        account,
+        target: { accountId: account.id, assetId: account.currency.id },
         receiveTokenMode: true,
         sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
       }),

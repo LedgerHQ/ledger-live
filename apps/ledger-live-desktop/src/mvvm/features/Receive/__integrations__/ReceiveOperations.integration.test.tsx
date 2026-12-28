@@ -187,7 +187,7 @@ describe("Receive RUM operations", () => {
     await user.click(gateAction);
 
     expect(receiveGateAction).toHaveBeenCalledWith(
-      expect.objectContaining({ account: expect.objectContaining({ id: algorand.account.id }) }),
+      expect.objectContaining({ accountId: algorand.account.id }),
     );
     expect(store.getState().receiveAddressDialog.target).toBeNull();
     expect(sink.succeed).toHaveBeenCalledTimes(1);

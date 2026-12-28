@@ -14,8 +14,8 @@ import {
 import useAddAccountAnalytics from "../../../analytics/useAddAccountAnalytics";
 import { IconContainer } from "./IconContainer";
 import { ACCOUNTS_SIDEBAR_PATH } from "LLD/components/SideBar/utils";
-
 import { openReceiveFlow } from "LLD/features/Receive";
+
 const ActionItem = styled(Flex)`
   cursor: pointer;
   padding: 12px;
@@ -58,7 +58,12 @@ const ActionsContainer = ({ account, currencyId }: Props) => {
     });
     setDrawer();
     if (location.pathname === "/manager") navigate(accountsPath);
-    dispatch(openReceiveFlow({ account, sourcePage: ADD_ACCOUNT_PAGE_NAME.FUNDING_ACTIONS }));
+    dispatch(
+      openReceiveFlow({
+        target: { accountId: account.id, assetId: account.currency.id },
+        sourcePage: ADD_ACCOUNT_PAGE_NAME.FUNDING_ACTIONS,
+      }),
+    );
   }, [account, accountsPath, dispatch, location.pathname, navigate, trackAddAccountEvent]);
 
   const handleBuy = useCallback(() => {

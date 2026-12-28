@@ -1,4 +1,5 @@
 import { isGenericCoinFrameworkFamily } from "../bridge/generic-coin-framework/genericCoinFrameworkFamilies";
+import { evmDeviceAddress } from "../families/evm/deviceAddress";
 import type { CoinModuleLoader, FamilySetup } from "./types";
 import { aleoLegacyAccountContext } from "../families/aleo/legacyAccountContext";
 import { hederaAccountKey } from "../families/hedera/accountKey";
@@ -243,6 +244,7 @@ export const coinModuleLoaders: CoinModuleLoader[] = [
       "alpen_testnet",
     ],
     accountDescriptorType: "address",
+    receive: { normalizeDescriptorDeviceAddress: evmDeviceAddress },
     loadSetup: () => import("../families/evm/setup"),
     loadLocalApi: () => import("../families/evm/coinModuleApi").then(m => m.createLocalEvmApi),
     loadTransaction: () => import("../families/evm/transaction").then(m => m.default),

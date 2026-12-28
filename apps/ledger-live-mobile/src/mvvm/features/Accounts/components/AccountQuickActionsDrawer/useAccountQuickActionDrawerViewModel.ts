@@ -56,6 +56,7 @@ export default function useAccountQuickActionDrawerViewModel({
       onPress: () =>
         navigation.navigate<keyof BaseNavigatorStackParamList>(
           ...getReceiveRoute({
+            currency,
             accountId: (account.type !== "Account" && account?.parentId) || account.id,
           }),
         ),

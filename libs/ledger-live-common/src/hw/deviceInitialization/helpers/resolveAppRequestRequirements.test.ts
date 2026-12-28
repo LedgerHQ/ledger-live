@@ -59,6 +59,14 @@ describe("deviceInitialization requirements", () => {
     expect(mockGetDerivationModesForCurrency).not.toHaveBeenCalled();
   });
 
+  it("uses the supplied receive path without looking up a derivation mode", async () => {
+    const path = "44'/60'/2'/0/0";
+    await expect(
+      resolveAppRequestRequirements({ currency: ethereumCurrency, derivationPath: path }),
+    ).resolves.toMatchObject({ requiresDerivation: { currencyId: "ethereum", path } });
+    expect(mockGetDerivationModesForCurrency).not.toHaveBeenCalled();
+  });
+
   it("resolves currency-only input with the default derivation path", async () => {
     await expect(resolveAppRequestRequirements({ currency: ethereumCurrency })).resolves.toEqual({
       appName: "Ethereum",

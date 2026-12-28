@@ -1,7 +1,4 @@
 import React, { type ComponentType, type ReactNode } from "react";
-import type { Account } from "@ledgerhq/types-live";
-import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
-import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
   LegacyAccountEntrySchema,
   accountsSlice,
@@ -61,10 +58,6 @@ const tronEntry = LegacyAccountEntrySchema.parse(
     descriptor: mockAddressAccountDescriptor({ network: "tron", path: "m/44h/195h/0h/0/0" }),
   }),
 );
-const tronAccount: Account = {
-  ...genAccount("tron", { currency: getCryptoCurrencyById("tron") }),
-  id: tronEntry.legacyId,
-};
 
 const USDT_ID = "tron/trc20/tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t";
 
@@ -103,7 +96,7 @@ const renderViewModel = (
       overrideInitialState: state => ({
         ...state,
         accountEntries: accountsSlice.reducer(undefined, legacyAccountsSynced([entry])),
-        accounts: { ...state.accounts, active: [tronAccount] },
+        accounts: { ...state.accounts, active: [] },
       }),
     },
   );
@@ -206,7 +199,7 @@ describe("useReceiveAddressScreenViewModel", () => {
 
     await waitFor(() =>
       expect(mockTronGateAction).toHaveBeenCalledWith(
-        expect.objectContaining({ account: tronAccount, token: undefined }),
+        expect.objectContaining({ accountId: tronEntry.legacyId, token: undefined }),
       ),
     );
     expect(refreshGate).not.toHaveBeenCalled();
@@ -224,7 +217,7 @@ describe("useReceiveAddressScreenViewModel", () => {
 
     expect(mockTronGateAction).toHaveBeenCalledWith(
       expect.objectContaining({
-        account: tronAccount,
+        accountId: tronEntry.legacyId,
         token: expect.objectContaining({ id: USDT_ID, ticker: "USDT" }),
       }),
     );

@@ -9,7 +9,7 @@ import type { HederaAccount, HederaOperation } from "@ledgerhq/live-common/famil
 import { Link } from "@ledgerhq/react-ui";
 import { urls } from "~/config/urls";
 import { useDispatch } from "LLD/hooks/redux";
-import { openReceiveFlow } from "LLD/features/Receive/openReceiveFlow";
+import { openReceiveFlow } from "LLD/features/Receive";
 import { RECEIVE_SOURCE_PAGE } from "LLD/features/Receive/types";
 import type {
   AddressCellProps,
@@ -110,15 +110,10 @@ const OperationDetailsPostAlert = ({
     );
 
     dispatch(
-      openReceiveFlow(
-        tokenAccount
-          ? {
-              account: tokenAccount,
-              parentAccount: account,
-              sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
-            }
-          : { account, sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE },
-      ),
+      openReceiveFlow({
+        target: { accountId: account.id, assetId: tokenAccount?.token.id ?? account.currency.id },
+        sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
+      }),
     );
   };
 

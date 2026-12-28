@@ -2,6 +2,7 @@ import React from "react";
 import {
   renderWithMockedCounterValuesProvider,
   fireEvent,
+  act,
   screen,
   waitFor,
   render,
@@ -9,7 +10,6 @@ import {
   withFlagOverrides,
 } from "tests/testSetup";
 import { useNavigate } from "react-router";
-import { useOpenAssetAndAccount } from "LLD/features/ModularDialog/hooks/useOpenAssetAndAccount";
 import { track, trackPage } from "@shared/analytics";
 import { BTC_ACCOUNT, ETH_ACCOUNT_WITH_USDC } from "LLD/features/__mocks__/accounts.mock";
 import { payCardFeatureTourInitialState } from "@features/flow-pay-feature-tour/state";
@@ -83,26 +83,11 @@ async function openBankTransferIntro() {
   return user;
 }
 
-jest.mock("LLD/features/ModularDialog/hooks/useOpenAssetAndAccount", () => ({
-  useOpenAssetAndAccount: jest.fn(),
-}));
-
-const mockedUseOpenAssetAndAccount = jest.mocked(useOpenAssetAndAccount);
-
-let openAssetAndAccount: jest.Mock;
-
 describe("PayTab integration", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockPayStablecoins();
     mockedUseNavigate.mockReturnValue(mockNavigate);
-    openAssetAndAccount = jest.fn(({ onSuccess }) => {
-      onSuccess(USDC_TOKEN, ETH_ACCOUNT_WITH_USDC);
-    });
-    mockedUseOpenAssetAndAccount.mockReturnValue({
-      openAssetAndAccount,
-      openAssetAndAccountPromise: jest.fn(),
-    });
   });
 
   it("should show the feature tour on first visit", () => {
@@ -229,9 +214,9 @@ describe("PayTab integration", () => {
     await user.click(await screen.findByRole("button", { name: "Add stablecoin" }));
     await user.click(await screen.findByTestId("pay-card-deposit-option-receive"));
 
-    expect(openAssetAndAccount).toHaveBeenCalledWith(
-      expect.objectContaining({ categories: [AssetCategory.Stablecoins] }),
-    );
+    const picker = store.getState().modularDialog.dialogParams;
+    expect(picker?.categories).toEqual([AssetCategory.Stablecoins]);
+    act(() => picker?.onAccountSelected?.(USDC_TOKEN, ETH_ACCOUNT_WITH_USDC));
     expect(store.getState().modularDialog.flow).toBe("receive_flow");
     expect(store.getState().receiveAddressDialog.target).toEqual(
       expect.objectContaining({ assetId: USDC_TOKEN.token.id, source: "pay" }),

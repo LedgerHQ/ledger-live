@@ -36,7 +36,11 @@ describe("xrp add token entry points", () => {
 
   it("opens the add token flow on the token the receive screen asks for", () => {
     const { token } = XRP_IOU_TOKEN_ACCOUNT;
-    receiveGateAction({ account: XRP_ACCOUNT, token, dispatch: mockDispatch });
+    receiveGateAction({
+      accountId: AccountIdSchema.parse(XRP_ACCOUNT.id),
+      token,
+      dispatch: mockDispatch,
+    });
 
     expect(mockDispatch).toHaveBeenCalledWith(
       openXrpDialog(AccountIdSchema.parse(XRP_ACCOUNT.id), { screen: "addAsset", token }),

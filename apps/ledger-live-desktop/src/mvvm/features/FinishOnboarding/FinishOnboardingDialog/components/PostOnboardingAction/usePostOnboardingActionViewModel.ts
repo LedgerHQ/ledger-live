@@ -5,7 +5,7 @@ import { useDispatch } from "LLD/hooks/redux";
 import { closeFinishPostOnboarding } from "LLD/features/FinishOnboarding/FinishOnboardingDialog/finishOnboardingDialog";
 import { EntryPoint } from "LLD/features/LedgerSyncEntryPoints/types";
 import useLedgerSyncEntryPointViewModel from "LLD/features/LedgerSyncEntryPoints/useLedgerSyncEntryPointViewModel";
-import { openModalWithReceiveFlow } from "LLD/features/Receive/openReceiveFlow";
+import { openModalWithReceiveFlow } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
 import { track } from "@shared/analytics";
 import { useCompleteActionCallback } from "~/renderer/components/PostOnboardingHub/logic/useCompleteAction";
 import { AllModalNames } from "~/renderer/modals/types";

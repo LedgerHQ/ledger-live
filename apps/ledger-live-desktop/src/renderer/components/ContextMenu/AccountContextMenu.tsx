@@ -27,8 +27,8 @@ import IconCoins from "~/renderer/icons/Coins";
 import { useOpenSendFlow } from "LLD/features/Send/hooks/useOpenSendFlow";
 import { buildSwapNavigationState } from "LLD/features/Market/utils/swapNavigation";
 import { useLLDCoinFamily } from "~/renderer/families";
-
 import { openReceiveFlow } from "LLD/features/Receive";
+
 type Props = {
   account: AccountLike;
   parentAccount?: Account | null;
@@ -74,8 +74,7 @@ export default function AccountContextMenu({ leftClick, children, account, paren
         callback: () =>
           dispatch(
             openReceiveFlow({
-              account,
-              parentAccount,
+              target: { accountId: mainAccount.id, assetId: currency.id },
               sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
             }),
           ),

@@ -130,13 +130,19 @@ export default function NoFunds({ route }: Readonly<Props>) {
       !parentAccount?.subAccounts?.some(subAccount => subAccount.id === account.id);
 
     const [navigator, params] = getReceiveRoute({
-      account,
       accountId: account.id,
       parentId: parentAccount?.id,
       currency,
       createTokenAccount: shouldCreateTokenAccount,
     });
-    onNavigate(navigator, params);
+    if (
+      navigator === NavigatorName.ReceiveFunds &&
+      params?.screen === ScreenName.ReceiveConfirmation
+    ) {
+      onNavigate(navigator, { ...params, params: { ...params.params, account } });
+    } else {
+      onNavigate(navigator, params);
+    }
   }, [getReceiveRoute, account, currency, onNavigate, page, parentAccount]);
 
   const onSwap = useCallback(() => {

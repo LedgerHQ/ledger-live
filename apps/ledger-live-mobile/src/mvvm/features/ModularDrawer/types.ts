@@ -43,17 +43,32 @@ export type DrawerBaseParams = {
   uiUseCase?: string;
 };
 
+export type AccountAssetSelection = Readonly<{
+  accountId: string;
+  parentId?: string;
+  currency: CryptoOrTokenCurrency;
+}>;
+
 type AccountOrDeviceDrawerCompletion = {
   completionMode?: never;
   presentation?: "drawer";
-  onAccountSelected?: (account: AccountLike, parentAccount?: Account) => void;
   onCurrencySelected?: never;
-};
+} & (
+  | {
+      onAccountSelected?: (account: AccountLike, parentAccount?: Account) => void;
+      onAccountAssetSelected?: never;
+    }
+  | {
+      onAccountAssetSelected: (selection: AccountAssetSelection) => void;
+      onAccountSelected?: never;
+    }
+);
 
 type CurrencyDrawerCompletion = {
   completionMode: "currency";
   presentation?: ModularDrawerPresentation;
   onAccountSelected?: never;
+  onAccountAssetSelected?: never;
   onCurrencySelected: (currency: CryptoOrTokenCurrency | null) => void;
 };
 

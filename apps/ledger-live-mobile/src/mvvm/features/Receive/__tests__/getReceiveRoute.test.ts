@@ -5,6 +5,7 @@ import {
   AccountIdSchema,
   LegacyAccountEntrySchema,
   accountsSlice,
+  remoteAccountsAdded,
   legacyAccountsSynced,
 } from "@domain/entity-account";
 import { mockAccountEntry } from "@domain/entity-account/schema.mock";
@@ -59,6 +60,23 @@ describe("getReceiveRoute", () => {
     );
   });
 
+  it("opens a token using the parent account UUID with an empty legacy store", () => {
+    const state = makeState();
+    const accountEntries = accountsSlice.reducer(
+      undefined,
+      remoteAccountsAdded([
+        {
+          descriptor: entry.descriptor,
+          accountUUID: entry.accountUUID,
+        },
+      ]),
+    );
+    const remoteOnly = { ...state, accountEntries, accounts: { ...state.accounts, active: [] } };
+    expect(
+      getReceiveRoute({ accountId: entry.accountUUID, currency: usdcAccount.token }, remoteOnly),
+    ).toEqual(newFlow({ accountUUID: entry.accountUUID, assetId: usdc.id }));
+  });
+
   it("should open the new screen on the token given as currency", () => {
     const params = { accountId: ethAccount.id, currency: usdc } as never;
 
@@ -79,6 +97,18 @@ describe("getReceiveRoute", () => {
     expect(getReceiveRoute({ accountId: usdcAccount.id }, makeState())).toEqual(
       newFlow({ accountUUID: entry.accountUUID, assetId: usdc.id }),
     );
+  });
+
+  it("opens an older token account ID using the asset selected by the caller", () => {
+    const params = { accountId: `${entry.legacyId}+0xabc`, currency: usdcAccount.token };
+    expect(getReceiveRoute(params, makeState())).toEqual(
+      newFlow({ accountUUID: entry.accountUUID, assetId: usdc.id }),
+    );
+  });
+
+  it("preserves an ambiguous old token ID without an asset in ReceiveConfirmation", () => {
+    const params = { accountId: `${entry.legacyId}+0xabc` };
+    expect(getReceiveRoute(params, makeState())).toEqual(legacy(params));
   });
 
   describe("should keep ReceiveConfirmation, with the same params", () => {

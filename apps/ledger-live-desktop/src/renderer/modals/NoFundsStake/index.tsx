@@ -20,8 +20,8 @@ import { TokenCurrency } from "@domain/entity-currency-token";
 import { useFetchCurrencyAll } from "@ledgerhq/live-common/exchange/swap/hooks/index";
 import { isTokenAccount } from "@ledgerhq/ledger-wallet-framework/account/helpers";
 import { buildSwapNavigationState } from "LLD/features/Market/utils/swapNavigation";
+import { openReceiveFromLegacyModal } from "~/renderer/modals/Receive/openReceiveFromLegacyModal";
 
-import { openReceiveFlow } from "LLD/features/Receive";
 const useText = (
   entryPoint: "noFunds" | "getFunds",
   ticker: CryptoCurrency["ticker"] | TokenCurrency["ticker"],
@@ -143,7 +143,7 @@ const NoFundsStakeModal = ({ account, parentAccount, entryPoint }: NoFundsStakeM
     dispatch(closeModal(modalName));
 
     dispatch(
-      openReceiveFlow({
+      openReceiveFromLegacyModal({
         parentAccount,
         account,
         sourcePage: RECEIVE_SOURCE_PAGE.ACCOUNT_PAGE,
