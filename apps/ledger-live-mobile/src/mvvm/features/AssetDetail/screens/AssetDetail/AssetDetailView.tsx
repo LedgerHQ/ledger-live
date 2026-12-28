@@ -41,6 +41,7 @@ type Props = Readonly<{
   hideReceiveInBalanceGraph: boolean;
   showFallbackBanner: boolean;
   showStockDisclaimerBanner: boolean;
+  isAssetNewsEnabled: boolean;
   hasPositiveBalance: boolean;
   coinOptions: AssetCoinOptionsViewModel;
   isLoading: boolean;
@@ -64,6 +65,7 @@ export function AssetDetailView({
   hideReceiveInBalanceGraph,
   showFallbackBanner,
   showStockDisclaimerBanner,
+  isAssetNewsEnabled,
   hasPositiveBalance,
   coinOptions,
   isLoading,
@@ -126,6 +128,7 @@ export function AssetDetailView({
             marketApiId={marketApiId}
             knownLedgerIds={knownLedgerIds}
             knownMarketId={knownMarketId}
+            showSourceNote={!isAssetNewsEnabled}
           />
           <Transactions
             currency={currency}
@@ -141,7 +144,7 @@ export function AssetDetailView({
             onAboutContentChange={onAboutContentChange}
           />
           <FallbackBanner show={showFallbackBanner} />
-          <MarketDataSource />
+          {isAssetNewsEnabled && <MarketDataSource />}
         </Box>
       </ScrollView>
       <Footer currency={currency} ledgerIds={ledgerIds} />

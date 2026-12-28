@@ -25,12 +25,14 @@ import { resolveAssetDetailSectionLoading } from "./utils/resolveAssetDetailSect
 
 type AssetDetailViewProps = Readonly<{
   viewModel: AssetDetailReady;
+  isAssetNewsEnabled: boolean;
   onNewsContentChange: (content: AssetDetailNewsContent) => void;
   onAboutContentChange: (content: AssetDetailAboutContent) => void;
 }>;
 
 export function AssetDetailView({
   viewModel,
+  isAssetNewsEnabled,
   onNewsContentChange,
   onAboutContentChange,
 }: AssetDetailViewProps) {
@@ -166,7 +168,7 @@ export function AssetDetailView({
 
         <AssetDetailAbout ledgerId={ledgerId} onContentChange={onAboutContentChange} />
 
-        {showMarketDataSection && <MarketDataSourceFooter />}
+        {isAssetNewsEnabled && showMarketDataSection && <MarketDataSourceFooter />}
       </div>
     </div>
   );

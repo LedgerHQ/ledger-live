@@ -1,11 +1,12 @@
 import React from "react";
-import { useMarketDataSourceFooterViewModel } from "./useMarketDataSourceFooterViewModel";
-import { MarketDataSourceFooterView } from "./MarketDataSourceFooterView";
+import { useTranslation } from "react-i18next";
 
 export function MarketDataSourceFooter() {
-  const { show } = useMarketDataSourceFooterViewModel();
+  const { t } = useTranslation();
 
-  if (!show) return null;
-
-  return <MarketDataSourceFooterView />;
+  return (
+    <p className="body-3 text-muted" data-testid="asset-detail-market-data-source">
+      {t("assetDetails.marketStatsDisclaimer")}
+    </p>
+  );
 }
