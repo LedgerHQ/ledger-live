@@ -145,12 +145,14 @@ export function declareSharedResources(...resources: SharedResource[]): void {
   registerSpecLockHooks();
 }
 
+type HoldSpecLockOptions = {
+  readonly acquired: AbandonableLease;
+  readonly targets: readonly LockTarget[];
+  readonly appAccounts: boolean;
+};
+
 /** CLI broadcasts wait for their confirmation, so only an app broadcast leaves a settle window. */
-function holdSpecLock(
-  acquired: AbandonableLease,
-  targets: readonly LockTarget[],
-  { appAccounts }: { readonly appAccounts: boolean },
-): void {
+function holdSpecLock({ acquired, targets, appAccounts }: HoldSpecLockOptions): void {
   const state = specLockState();
   state.lease = appAccounts ? acquired : { release: () => acquired.abandon() };
   state.lockedKeys = lockKeys(targets);
@@ -163,7 +165,7 @@ async function waitForSpecLock(
   const state = specLockState();
   try {
     const acquired = await acquireExclusiveLock(targets, state.label, LOCK_OPTIONS);
-    holdSpecLock(acquired, targets, { appAccounts });
+    holdSpecLock({ acquired, targets, appAccounts });
   } catch (error) {
     state.failure = error;
     state.lease = refuseExclusiveLocks(targets, `could not be locked by ${state.label}`);
@@ -179,7 +181,7 @@ async function tryLockSpec(
   try {
     const acquired = await tryAcquireExclusiveLock(targets, state.label, LOCK_OPTIONS);
     if (!acquired) return "busy";
-    holdSpecLock(acquired, targets, { appAccounts });
+    holdSpecLock({ acquired, targets, appAccounts });
     return "locked";
   } catch (error) {
     console.warn(`[exclusiveLock] could not check the spec's accounts: ${sanitizeError(error)}`);
@@ -192,12 +194,18 @@ const specPath = (spec: string) => (spec.startsWith("file://") ? fileURLToPath(s
 const holderLabel = (caps: WebdriverIO.Capabilities, specs: readonly string[]) =>
   `${String(caps.platformName ?? "mobile").toLowerCase()} ${path.basename(specPath(specs[0] ?? "unknown spec"))}`;
 
+type LockSpecBeforeItLoadsOptions = {
+  readonly caps: WebdriverIO.Capabilities;
+  readonly specs: readonly string[];
+  readonly cid: string;
+};
+
 /** Worker `beforeSession`: locks the keys an earlier attempt reported, unless busy and deferrable. */
-export async function lockSpecBeforeItLoads(
-  caps: WebdriverIO.Capabilities,
-  specs: readonly string[],
-  cid: string,
-): Promise<void> {
+export async function lockSpecBeforeItLoads({
+  caps,
+  specs,
+  cid,
+}: LockSpecBeforeItLoadsOptions): Promise<void> {
   const state = specLockState();
   state.cid = cid;
   state.label = holderLabel(caps, specs);
@@ -221,16 +229,24 @@ export async function lockSpecBeforeItLoads(
   await waitForSpecLock(targets, { appAccounts });
 }
 
+type SpecLoadedGateOptions = {
+  readonly decide: () => boolean;
+  readonly userFilter?: RegExp;
+  readonly invert: boolean;
+};
+
 /** Mocha calls `test` on its `grep` after the spec loads and before WDIO starts the session. */
 class SpecLoadedGate extends RegExp {
+  private readonly decide: () => boolean;
+  private readonly userFilter: RegExp | undefined;
+  private readonly invert: boolean;
   private verdict: boolean | undefined;
 
-  constructor(
-    private readonly decide: () => boolean,
-    private readonly userFilter: RegExp | undefined,
-    private readonly invert: boolean,
-  ) {
+  constructor({ decide, userFilter, invert }: SpecLoadedGateOptions) {
     super(".*");
+    this.decide = decide;
+    this.userFilter = userFilter;
+    this.invert = invert;
   }
 
   override test(title: string): boolean {
@@ -286,11 +302,11 @@ export function gateSpecOnceLoaded(config: WebdriverIO.Config, caps: WebdriverIO
   const userFilter = userFilterOf(mochaOpts);
   const plan = caps["custom:exclusiveLock"];
   mochaOpts.fgrep = undefined;
-  mochaOpts.grep = new SpecLoadedGate(
-    () => decideOnceSpecLoaded(caps, plan),
+  mochaOpts.grep = new SpecLoadedGate({
+    decide: () => decideOnceSpecLoaded(caps, plan),
     userFilter,
-    Boolean(mochaOpts.invert),
-  );
+    invert: Boolean(mochaOpts.invert),
+  });
 }
 
 /** Worker `after` and `afterSession`: the second call finds nothing left to release. */

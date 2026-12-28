@@ -114,7 +114,7 @@ export class ExclusiveLockService {
       history.lastRunFailed = exitCode !== 0;
       // A non-zero exit is a real failure: WDIO already queued its retry or failed the run.
       if (exitCode === 0) {
-        this.requeue(cid, { files: specs, retries, rid: cid }, deferred ? "end" : "front");
+        this.requeue({ files: specs, retries, rid: cid }, deferred ? "end" : "front");
       }
       return;
     }
@@ -139,7 +139,7 @@ export class ExclusiveLockService {
     specs: string[],
     cid: string,
   ): Promise<void> {
-    await lockSpecBeforeItLoads(capabilities, specs, cid);
+    await lockSpecBeforeItLoads({ caps: capabilities, specs, cid });
     gateSpecOnceLoaded(config, capabilities);
   }
 
@@ -187,11 +187,10 @@ export class ExclusiveLockService {
   }
 
   private requeue(
-    cid: string,
     queued: { files: string[]; retries: number; rid: string },
     position: "front" | "end",
   ): void {
-    const queue = queueOfWorker(cid);
+    const queue = queueOfWorker(queued.rid);
     if (!queue) {
       this.specsMaybeNotRun.push(`${specName(queued.files)} (could not be queued again)`);
       return;
