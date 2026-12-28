@@ -32,7 +32,6 @@ export class AllureReportingService {
   private readonly allureResultsDir: string;
 
   // Launcher-side state (main process)
-  private readonly specAttempts = new Map<string, number>();
   private specFileRetries = 0;
   private staticEnvContent = "";
   private bridgeEnvOwnerCid: string | undefined;
@@ -61,16 +60,11 @@ export class AllureReportingService {
     this.staticEnvContent = await prepareStaticEnvironment(capabilities);
   }
 
-  onWorkerStart(cid: string, caps: WebdriverIO.Capabilities, specs: string[]): void {
+  onWorkerStart(cid: string, caps: WebdriverIO.Capabilities): void {
     // Only record automatically on the final retry when retries are enabled (CI);
     // local runs (`specFileRetries: 0`) stay fast and can opt in via `E2E_FORCE_VIDEO=true`.
-    let isLastRetry = false;
-    if (this.specFileRetries > 0 && specs.length > 0) {
-      const key = specs.join(",");
-      const attempt = caps["custom:exclusiveLock"]?.testRuns ?? this.specAttempts.get(key) ?? 0;
-      this.specAttempts.set(key, attempt + 1);
-      isLastRetry = attempt >= this.specFileRetries;
-    }
+    const testRuns = caps["custom:exclusiveLock"]?.testRuns ?? 0;
+    const isLastRetry = this.specFileRetries > 0 && testRuns >= this.specFileRetries;
 
     const captureBridgeEnv =
       shouldWriteEnvironmentFile() &&
