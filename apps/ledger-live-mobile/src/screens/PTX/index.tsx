@@ -98,8 +98,11 @@ export function PtxScreen({ route, config }: Props) {
     }: ExchangeBuyParams = route.params || {};
     const inputs = { ...rest, goToURL: goToURL && decodeURIComponent(goToURL) };
 
-    // Token account ids only resolve in the flattened accounts.
-    const account = flattenedAccounts.find(a => a.id === accountId);
+    // Token account ids only resolve in the flattened accounts. Deeplinks may name the account
+    // by its Wallet API id instead.
+    const account = flattenedAccounts.find(
+      a => a.id === accountId || getWalletApiIdFromAccountId(a.id) === accountId,
+    );
     const isWalletApiManifest = !!apiVersion && semver.satisfies(WALLET_API_VERSION, apiVersion);
 
     if (!account || !isWalletApiManifest) return inputs;

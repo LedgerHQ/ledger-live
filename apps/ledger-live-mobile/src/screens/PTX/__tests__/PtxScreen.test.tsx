@@ -174,6 +174,14 @@ describe("PtxScreen — live app account input", () => {
     expect(inputs).not.toHaveProperty("defaultAccountId");
   });
 
+  it("passes the Wallet API id when the deeplink already names the account by it", () => {
+    const walletApiId = getWalletApiIdFromAccountId(tokenAccount.id);
+
+    const inputs = renderWithAccount({ account: walletApiId }, `buy?account=${walletApiId}`);
+
+    expect(inputs?.account).toBe(walletApiId);
+  });
+
   it("does not pass an account that is not found", () => {
     const inputs = renderWithAccount({ account: "unknown-account-id" });
 
