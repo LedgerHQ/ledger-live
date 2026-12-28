@@ -1173,7 +1173,7 @@ describe("the add account tracking", () => {
     });
 
     await act(async () => {
-      result.current.scan?.gate?.allow();
+      result.current.view.intro?.onAllow();
       await Promise.resolve();
     });
 
@@ -1260,18 +1260,55 @@ describe("the add account tracking", () => {
     );
   });
 
-  it("gates the scan behind the family's intro once the device is connected", () => {
+  it("shows the family's intro on the page, not in the device dialog, once connected", () => {
     const ConnectedIntro = () => null;
     const { result } = renderFlow({ ConnectedIntro });
+    expect(result.current.view.intro).toBeNull();
 
-    expect(result.current.scan?.gate?.Component).toBe(ConnectedIntro);
-    expect(result.current.scan?.gate?.isAllowed()).toBe(false);
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(result.current.view.intro?.Component).toBe(ConnectedIntro);
+    expect(result.current.scan?.gate).toBeUndefined();
+    expect(result.current.scan?.hidden).toBe(true);
   });
 
-  it("does not gate the scan without an intro", () => {
+  it("replaces the intro with the scanning page once it is allowed", async () => {
+    const { result } = renderFlow({ ConnectedIntro: () => null });
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    await act(async () => {
+      result.current.view.intro?.onAllow();
+      await Promise.resolve();
+    });
+
+    expect(result.current.view.intro).toBeNull();
+    expect(result.current.view.scanning).not.toBeNull();
+  });
+
+  it("leaves the flow when the intro is cancelled", () => {
+    const onCancel = jest.fn();
+    const { result } = renderFlow({ onCancel, ConnectedIntro: () => null });
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    act(() => result.current.view.intro?.onCancel());
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no intro for a family without one", () => {
     const { result } = renderFlow();
 
-    expect(result.current.scan?.gate).toBeUndefined();
+    act(() => {
+      result.current.scan?.intent.input.startScan(device()).subscribe();
+    });
+
+    expect(result.current.view.intro).toBeNull();
   });
 
   it("words the continue button after the variant and the selected count", () => {
