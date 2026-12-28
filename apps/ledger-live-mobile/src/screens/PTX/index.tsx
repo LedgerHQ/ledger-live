@@ -123,7 +123,12 @@ export function PtxScreen({ route, config }: Props) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
-  const { softExit, ...searchInput } = Object.fromEntries(searchParams.entries());
+  const {
+    softExit,
+    account: _account,
+    defaultAccountId: _defaultAccountId,
+    ...searchInput
+  } = Object.fromEntries(searchParams.entries());
 
   return manifest ? (
     <SafeAreaView edges={["bottom"]} isFlex>

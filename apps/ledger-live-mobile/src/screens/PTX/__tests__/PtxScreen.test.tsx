@@ -72,13 +72,14 @@ const STUB_MANIFEST: LiveAppManifest = {
   },
 };
 
-const makeProps = (params: Record<string, unknown> = {}) =>
+const makeProps = (params: Record<string, unknown> = {}, path?: string) =>
   ({
     navigation: {} as never,
     route: {
       key: "buy",
       name: ScreenName.ExchangeBuy,
       params: { platform: "buy-test", ...params },
+      path,
     },
   }) as unknown as React.ComponentProps<typeof PtxScreen>;
 
@@ -131,8 +132,8 @@ describe("PtxScreen — live app account input", () => {
   const tokenAccount = genTokenAccount(0, parent, usdcToken);
   const account = { ...parent, subAccounts: [tokenAccount] };
 
-  const renderWithAccount = (params: Record<string, unknown>) => {
-    render(<PtxScreen {...makeProps(params)} />, {
+  const renderWithAccount = (params: Record<string, unknown>, path?: string) => {
+    render(<PtxScreen {...makeProps(params, path)} />, {
       overrideInitialState: state => ({
         ...state,
         accounts: { ...state.accounts, active: [account] },
@@ -161,6 +162,16 @@ describe("PtxScreen — live app account input", () => {
       account: getWalletApiIdFromAccountId(accountId),
       mode: "onRamp",
     });
+  });
+
+  it("passes the Wallet API id when the account comes from a deeplink", () => {
+    const inputs = renderWithAccount(
+      { account: account.id },
+      `buy?account=${account.id}&defaultAccountId=${account.id}`,
+    );
+
+    expect(inputs?.account).toBe(getWalletApiIdFromAccountId(account.id));
+    expect(inputs).not.toHaveProperty("defaultAccountId");
   });
 
   it("does not pass an account that is not found", () => {
