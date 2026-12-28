@@ -68,6 +68,8 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
     signal: AbortSignal,
   ) => Promise<AddAccountReading>;
   readonly formatAccount?: (reading: AddAccountReading) => AddAccountFigures;
+  /** Opens the app's name editor for a found account; only the native rows offer it. */
+  readonly editAccountName?: (name: string, onRename: (name: string) => void) => void;
   readonly device?: AddAccountDevice;
   readonly toDevice?: (connection: DeviceConnectionResult) => ConnectedAddAccountDevice;
   readonly isToken?: boolean;

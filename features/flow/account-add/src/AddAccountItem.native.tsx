@@ -1,5 +1,6 @@
 import React from "react";
 import { Checkbox, ListItem, ListItemTrailing } from "@ledgerhq/lumen-ui-rnative";
+import { AddAccountEditNameSwipe } from "./AddAccountEditNameSwipe";
 import { ADD_ACCOUNT_CARD, AddAccountAmounts, AddAccountSummary } from "./AddAccountRowContent";
 import type {
   AddAccountNetworkIcon,
@@ -11,10 +12,11 @@ type AddAccountItemProps = Readonly<{
   row: AddAccountRow;
   networkIcon: AddAccountNetworkIcon;
   onToggle: AddAccountViewProps["onToggle"];
+  onEditName: AddAccountViewProps["onEditName"];
 }>;
 
-export function AddAccountItem({ row, networkIcon, onToggle }: AddAccountItemProps) {
-  return (
+export function AddAccountItem({ row, networkIcon, onToggle, onEditName }: AddAccountItemProps) {
+  const item = (
     <ListItem
       accessibilityRole="checkbox"
       accessibilityState={{ checked: row.selected }}
@@ -33,5 +35,14 @@ export function AddAccountItem({ row, networkIcon, onToggle }: AddAccountItemPro
         />
       </ListItemTrailing>
     </ListItem>
+  );
+  if (!onEditName) return item;
+  return (
+    <AddAccountEditNameSwipe
+      testID={`add-account-edit-name-${row.accountUUID}`}
+      onEditName={() => onEditName(row.accountUUID)}
+    >
+      {item}
+    </AddAccountEditNameSwipe>
   );
 }

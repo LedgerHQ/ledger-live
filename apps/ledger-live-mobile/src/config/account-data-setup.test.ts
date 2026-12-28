@@ -106,6 +106,15 @@ describe("addDiscoveredAccounts", () => {
     ]);
   });
 
+  it("should store the name the user gave the account", async () => {
+    mockSyncDetached.mockResolvedValue(bitcoin);
+    const store = setup();
+
+    await add(store, [{ descriptor: fromLegacyAccount(bitcoin), name: "Savings" }]);
+
+    expect([...store.getState().wallet.accountNames.values()]).toEqual(["Savings"]);
+  });
+
   it("should keep a held account when the accounts slice misses it", async () => {
     mockSyncDetached.mockResolvedValue({ ...bitcoin, operationsCount: 0 });
     const store = setup({ connected: false });

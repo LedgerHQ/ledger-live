@@ -63,6 +63,7 @@ import {
   continuationPlan,
   hasNewRefusal,
   settleScan,
+  withNames,
   type ScanNotice,
   type SelectedDiscoveredAccount,
 } from "./logic/addAccountPlan";
@@ -82,6 +83,10 @@ const { selectAccountEntry } = accountsSlice.getSelectors();
 type Readings = Readonly<Record<string, AddAccountReading | null>>;
 
 const NO_READINGS: Readings = {};
+
+type Names = ReadonlyMap<AccountUUID, string>;
+
+const NO_NAMES: Names = new Map();
 
 type Run<SetupInput, Flow extends string> =
   | {
@@ -115,8 +120,10 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const [introHeld, setIntroHeld] = useState(false);
   const { readAccount, formatAccount } = props;
   const [readings, setReadings] = useState(NO_READINGS);
+  const [names, setNames] = useState(NO_NAMES);
 
   const propsRef = useRef(props);
+  const namesRef = useRef(names);
   const labelsRef = useRef(labels);
   const journeyRef = useRef(journey);
   const entriesRef = useRef(accountEntries);
@@ -198,7 +205,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     labelsRef.current = labels;
     journeyRef.current = journey;
     entriesRef.current = accountEntries;
-  }, [accountEntries, journey, labels, props]);
+    namesRef.current = names;
+  }, [accountEntries, journey, labels, names, props]);
 
   const storeCompletion = useCallback((next: CompletionStates) => {
     completionRef.current = next;
@@ -326,7 +334,8 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       adding.current = true;
       setBusy(true);
       try {
-        const result = await propsRef.current.add(accounts);
+        const named = withNames(accounts, namesRef.current);
+        const result = await propsRef.current.add(named);
         const added = result ? result.added : accounts.length;
         if (reported.current) return;
         handedOff.current = true;
@@ -345,7 +354,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         }
         setJourney(current => finished(current));
         setRun(null);
-        propsRef.current.onComplete(accounts);
+        propsRef.current.onComplete(named);
       } catch (error) {
         if (detached.current) {
           endDetachedOperation(expectedId =>
@@ -607,6 +616,18 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const listedAccounts = freshAccounts(journey.found, isRowHidden).filter(account =>
     isRead(account.accountUUID),
   );
+  const renamed = (accountUUID: AccountUUID) => {
+    const name = names.get(accountUUID);
+    return name ? { name } : undefined;
+  };
+  const editName = (accountUUID: AccountUUID) => {
+    const account = journey.found.find(found => found.accountUUID === accountUUID);
+    if (!account || busy || adding.current || left.current) return;
+    const { name } = renamed(accountUUID) ?? foundAccountName(props.currency, account.candidate);
+    props.editAccountName?.(name, next =>
+      setNames(current => new Map(current).set(accountUUID, next)),
+    );
+  };
   const sections = <Row>(toRow: (row: AddAccountFoundRow) => Row) => {
     const rowsWhere = (used: boolean) =>
       listedAccounts
@@ -617,6 +638,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
             accountUUID: account.accountUUID,
             ...foundAccountName(props.currency, account.candidate),
             ...(reading ? formatAccount?.(reading) : undefined),
+            ...renamed(account.accountUUID),
           });
         });
     const usedRows = rowsWhere(true);
@@ -715,6 +737,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         if (busy || adding.current || left.current) return;
         setJourney(current => toggleSelected(current, accountUUID));
       },
+      onEditName: props.editAccountName ? editName : undefined,
       onContinue: () => {
         tracking.button("continue");
         setNotice(undefined);

@@ -2,6 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import type { AccountUUID } from "@domain/entity-account";
+import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AddAccountView } from "./AddAccountView";
 import type { AddAccountViewProps } from "./AddAccountView.types";
 
@@ -91,6 +92,23 @@ describe("the add account selection view", () => {
     fireEvent.press(screen.getByTestId("add-account-row-other"));
 
     expect(onToggle).toHaveBeenCalledWith("other");
+  });
+
+  it("should offer to edit the name of a row behind a swipe", () => {
+    const onEditName = jest.fn();
+    const onToggle = jest.fn();
+    render(<AddAccountView {...viewProps({ onEditName, onToggle })} />, { wrapper: I18nWrapper });
+
+    fireEvent.press(screen.getByTestId("add-account-edit-name-other"));
+
+    expect(onEditName).toHaveBeenCalledWith("other");
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("should not offer to edit a name when the app has no editor", () => {
+    render(<AddAccountView {...viewProps()} />);
+
+    expect(screen.queryByTestId("add-account-edit-name-other")).toBeNull();
   });
 
   it("should keep the continue button disabled when nothing can be continued", () => {

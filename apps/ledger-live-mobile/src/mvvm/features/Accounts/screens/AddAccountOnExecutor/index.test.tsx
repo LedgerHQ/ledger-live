@@ -68,6 +68,7 @@ function setup(params: Partial<Props["route"]["params"]> = {}, readOnlyModeEnabl
   const parentGoBack = jest.fn();
   const parentReplace = jest.fn();
   const navigation = {
+    navigate: jest.fn(),
     goBack: jest.fn(),
     getParent: () => ({ goBack: parentGoBack, replace: parentReplace }),
   };
@@ -242,6 +243,18 @@ describe("AddAccountOnExecutor", () => {
     ).toEqual({ modelId: "stax", transport: "usb" });
   });
 
+  it("opens the name editor on a found account", () => {
+    const { navigation } = setup();
+    const onRename = jest.fn();
+
+    act(() => flowProps().editAccountName?.("Bitcoin 1", onRename));
+
+    expect(navigation.navigate).toHaveBeenCalledWith(NavigatorName.AccountSettings, {
+      screen: ScreenName.EditAccountName,
+      params: { draftName: "Bitcoin 1", onDraftNameChange: onRename },
+    });
+  });
+
   it("goes back and tells the caller when the user leaves the flow", () => {
     const onCloseNavigation = jest.fn();
     const { navigation } = setup({ onCloseNavigation });
@@ -294,6 +307,20 @@ describe("AddAccountOnExecutor", () => {
           addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
         },
       });
+    });
+
+    it("keeps the name the user gave an account handed over to onboarding", async () => {
+      const synced = cantonAccount(false);
+      jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
+      const { store } = setup({ currency: canton });
+
+      await act(async () => {
+        await flowProps().add([
+          { descriptor: fromLegacyAccount(synced), name: "Savings" },
+        ] as never);
+      });
+
+      expect([...store.getState().wallet.accountNames.values()]).toEqual(["Savings"]);
     });
 
     it("rejects the add instead of opening the onboarding once the screen was removed", async () => {

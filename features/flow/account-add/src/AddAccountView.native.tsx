@@ -20,6 +20,7 @@ export function AddAccountView({
   canContinue,
   busy,
   onToggle,
+  onEditName,
   onContinue,
 }: AddAccountViewProps) {
   if (!scanning && !visible) return null;
@@ -43,6 +44,7 @@ export function AddAccountView({
                       row={row}
                       networkIcon={networkIcon}
                       onToggle={onToggle}
+                      onEditName={onEditName}
                     />
                   ))}
                 </React.Fragment>
