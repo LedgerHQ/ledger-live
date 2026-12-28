@@ -15,6 +15,7 @@ import Text from "~/renderer/components/Text";
 import TabBar from "~/renderer/components/TabBar";
 import Item from "./Item";
 import Filter from "./Filter";
+import DeveloperFilter from "./DeveloperFilter";
 import Sort from "./Sort";
 import UninstallAllButton from "./UninstallAllButton";
 import debounce from "lodash/debounce";
@@ -22,6 +23,8 @@ import InstallSuccessBanner from "./InstallSuccessBanner";
 import SearchBox from "../../../accounts/AccountList/SearchBox";
 import { App } from "@ledgerhq/types-live";
 import { AppType, SortOptions } from "@ledgerhq/live-common/apps/filtering";
+import type { AppDeveloperFilter } from "@ledgerhq/live-common/apps/developer";
+import { useFeature } from "@features/platform-feature-flags";
 import NoResults from "~/renderer/icons/NoResults";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { getEnv } from "@shared/env";
@@ -84,6 +87,8 @@ const AppsList = ({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState("");
   const [appFilter, setFilter] = useState<AppType>("all");
+  const [developer, setDeveloper] = useState<AppDeveloperFilter>("all");
+  const { enabled: isDeveloperInfoEnabled } = useFeature("myLedgerDisplayAppDeveloperName") || {};
   const [sort, setSort] = useState<SortOptions>({
     type: "marketcap",
     order: "desc",
@@ -105,6 +110,11 @@ const AppsList = ({
   useEffect(() => {
     setQuery("");
   }, [activeTab]);
+
+  const onTabChange = useCallback((index: number) => {
+    setActiveTab(index);
+    setDeveloper("all");
+  }, []);
   const isDeviceTab = activeTab === 1;
 
   /** retrieve search query from router location search params */
@@ -125,10 +135,14 @@ const AppsList = ({
   const { update, device, catalog } = useAppsSections(state, {
     query,
     appFilter,
+    developer: isDeveloperInfoEnabled ? developer : "all",
+    deviceDeveloper: isDeveloperInfoEnabled ? developer : "all",
     sort,
   });
 
   const displayedAppList = isDeviceTab ? device : catalog;
+  const hasActiveFilters =
+    !!isDeveloperInfoEnabled && (developer !== "all" || (!isDeviceTab && appFilter !== "all"));
 
   const mapApp = useCallback(
     (app: App, appStoreView: boolean, onlyUpdate?: boolean, showActions?: boolean) => {
@@ -181,7 +195,7 @@ const AppsList = ({
             withId
             ids={["manager-app-catalog", "manager-installed-apps"]}
             tabs={[t("manager.tabs.appCatalog"), t("manager.tabs.appsOnDevice")]}
-            onIndexChange={setActiveTab}
+            onIndexChange={onTabChange}
           />
         </StickyTabBar>
       )}
@@ -214,6 +228,11 @@ const AppsList = ({
                   ref={inputRef}
                 />
               </Box>
+              {isDeveloperInfoEnabled ? (
+                <Box mr={3}>
+                  <DeveloperFilter onDeveloperChange={setDeveloper} developer={developer} />
+                </Box>
+              ) : null}
               {!isDeviceTab ? (
                 <>
                   <Filter onFilterChange={debounce(setFilter, 100)} filter={appFilter} />
@@ -232,7 +251,7 @@ const AppsList = ({
             {displayedAppList.length ? (
               displayedAppList.map((app: App) => mapApp(app, !isDeviceTab))
             ) : (
-              <Placeholder />
+              <Placeholder hasActiveFilters={hasActiveFilters} />
             )}
           </>
         )}
