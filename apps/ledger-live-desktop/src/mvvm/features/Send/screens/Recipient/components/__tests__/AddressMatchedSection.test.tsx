@@ -17,7 +17,7 @@ jest.mock("@features/platform-contacts", () => ({
   useContactDisplayName: jest.requireActual<typeof import("@features/platform-contacts")>(
     "@features/platform-contacts",
   ).useContactDisplayName,
-  ContactAvatar: ({ testID, meAvatarUrl }: { testID?: string; meAvatarUrl?: string }) => (
+  ContactAvatar: ({ testID, meAvatarUrl }: { testID?: string; meAvatarUrl: string }) => (
     <span data-testid={testID} data-me-avatar-url={meAvatarUrl} />
   ),
 }));

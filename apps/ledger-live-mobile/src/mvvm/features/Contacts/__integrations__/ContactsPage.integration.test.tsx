@@ -22,7 +22,7 @@ function renderContactsPage(
       value={{ top: 0, right: 0, bottom: bottomSafeAreaInset, left: 0 }}
     >
       <ContactsView
-        viewModel={viewModel ?? createEmptyContactsListViewModel(me)}
+        viewModel={viewModel ?? createEmptyContactsListViewModel(me, "https://cdn.test/me.png")}
         searchQuery=""
         onSearchQueryChange={jest.fn()}
         onOpenContact={onOpenContact}
@@ -68,10 +68,11 @@ describe("ContactsPage", () => {
 
   it("should keep the search input outside the populated Contacts list", () => {
     const me = mockMeContact();
-    const viewModel = createPopulatedContactsListViewModel(me, [
+    const viewModel = createPopulatedContactsListViewModel(
       me,
-      mockContact({ id: "contact-ada", name: "Ada" }),
-    ]);
+      [me, mockContact({ id: "contact-ada", name: "Ada" })],
+      "https://cdn.test/me.png",
+    );
 
     renderContactsPage("ready", viewModel);
 
@@ -88,10 +89,11 @@ describe("ContactsPage", () => {
 
   it("should end the populated Contacts list above the system navigation bar", () => {
     const me = mockMeContact();
-    const viewModel = createPopulatedContactsListViewModel(me, [
+    const viewModel = createPopulatedContactsListViewModel(
       me,
-      mockContact({ id: "contact-ada", name: "Ada" }),
-    ]);
+      [me, mockContact({ id: "contact-ada", name: "Ada" })],
+      "https://cdn.test/me.png",
+    );
 
     renderContactsPage("ready", viewModel, 48);
 
