@@ -18,14 +18,13 @@ const onAccountSelected =
     const accountCurrency = getAccountCurrency(account);
 
     const confirmationParams = {
-      parentId: parentAccount?.id,
+      parentId: parentAccount?.type === "Account" ? parentAccount.id : undefined,
       currency: accountCurrency,
       accountId: (account.type !== "Account" && account?.parentId) || account.id,
       hideBackButton: true,
       source,
     };
 
-    // @ts-expect-error FIXME LIVE-44812 string types harness
     navigationRef.current?.navigate(...getReceiveRoute(confirmationParams, getState()));
   };
 
