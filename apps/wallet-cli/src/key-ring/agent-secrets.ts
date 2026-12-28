@@ -25,10 +25,14 @@ import { loadProfileIdentity } from "../agent-intent/profile-identity";
 import { Session } from "../session/session-store";
 import { createTestSeam } from "../shared/test-seam";
 import { stripControlChars } from "../shared/ui";
-import { AGENT_INTENT_TRUSTCHAIN_URLS, CLOUD_SYNC_API_URLS } from "./constants";
+import {
+  AGENT_INTENT_TRUSTCHAIN_URLS,
+  CLOUD_SYNC_API_URLS,
+  LKRP_APPLICATION_ID,
+} from "./constants";
 import { createAgentLedgerSyncSdk } from "./lkrp-sdk";
 
-const SECRET_PATH_RE = /^m\/0'\/17'\/(\d+)'\/(\d+)'\/(\d+)'$/;
+const SECRET_SUBPATH_RE = /^(\d+)'\/(\d+)'$/;
 const UNKNOWN_DATATYPE_MESSAGE = "Invalid value for: path parameter datatype";
 
 type AvailableSecret = {
@@ -90,16 +94,21 @@ export async function readSectionKey(
   return privateKeyAndChainCode.slice(0, 32);
 }
 
-function latestSecretPaths(tree: StreamTree): Map<string, string> {
-  const latest = new Map<string, { path: string; root: number; generation: number }>();
+async function openKeyRingPath(tree: StreamTree): Promise<string | undefined> {
+  const path = tree.getApplicationRootPath(LKRP_APPLICATION_ID);
+  const keyRing = await tree.getChild(path)?.resolve();
+  return keyRing && !keyRing.isClosed() ? path : undefined;
+}
+
+function latestSecretPaths(tree: StreamTree, keyRingPath: string): Map<string, string> {
+  const parent = `${keyRingPath}/`;
+  const latest = new Map<string, { path: string; generation: number }>();
   for (const path of Object.keys(tree.serialize())) {
-    const match = SECRET_PATH_RE.exec(path);
+    const match = path.startsWith(parent) && SECRET_SUBPATH_RE.exec(path.slice(parent.length));
     if (!match) continue;
-    const [root, id, generation] = [Number(match[1]), match[2], Number(match[3])];
+    const [id, generation] = [match[1], Number(match[2])];
     const known = latest.get(id);
-    const isNewer =
-      !known || root > known.root || (root === known.root && generation > known.generation);
-    if (isNewer) latest.set(id, { path, root, generation });
+    if (!known || generation > known.generation) latest.set(id, { path, generation });
   }
   return new Map([...latest].map(([id, { path }]) => [id, path]));
 }
@@ -118,7 +127,9 @@ export async function discoverSections(
   const agent = credentials.pubkey.toLowerCase();
   const granted: GrantedSection[] = [];
   const brokenIds: string[] = [];
-  for (const [id, path] of latestSecretPaths(tree)) {
+  const keyRingPath = await openKeyRingPath(tree);
+  if (!keyRingPath) return { granted, brokenIds };
+  for (const [id, path] of latestSecretPaths(tree, keyRingPath)) {
     const stream = tree.getChild(path);
     if (!stream || !claimsMember(stream, agent)) continue;
     try {

@@ -68,15 +68,32 @@ describe("discoverSections", () => {
   it("keeps only the newest generation of a secret", async () => {
     await fixture.addMember("m/0'/17'/0'/1'/9'");
     await fixture.addMember("m/0'/17'/0'/1'/10'");
-    await fixture.addMember("m/0'/17'/1'/2'/0'");
-    await fixture.addMember("m/0'/17'/0'/2'/5'");
 
     const { granted } = await discoverSections(fixture.tree, "root", fixture.credentials);
 
-    expect(granted.map(({ key }) => key.path).toSorted()).toEqual([
-      "m/0'/17'/0'/1'/10'",
-      "m/0'/17'/1'/2'/0'",
-    ]);
+    expect(granted.map(({ key }) => key.path)).toEqual(["m/0'/17'/0'/1'/10'"]);
+  });
+
+  it("finds nothing once the Key Ring above the secrets is closed", async () => {
+    await fixture.grant("1");
+    await fixture.grantWithoutKey("2");
+    await fixture.close("m/0'/17'/0'");
+
+    expect(await discoverSections(fixture.tree, "root", fixture.credentials)).toEqual({
+      granted: [],
+      brokenIds: [],
+    });
+  });
+
+  it("finds only the secrets of the newest Key Ring", async () => {
+    await fixture.grant("1");
+    await fixture.close("m/0'/17'/0'");
+    await fixture.addMember("m/0'/17'/1'", crypto.randomKeypair().publicKey);
+    await fixture.addMember("m/0'/17'/1'/2'/0'");
+
+    const { granted } = await discoverSections(fixture.tree, "root", fixture.credentials);
+
+    expect(granted.map(({ key }) => key.path)).toEqual(["m/0'/17'/1'/2'/0'"]);
   });
 
   it("ignores an old generation when the agent is not in the newest one", async () => {

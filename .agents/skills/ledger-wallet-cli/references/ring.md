@@ -58,7 +58,7 @@ The ring's keys derive from an encryption key that rotates whenever a member is 
 
 ## Destroy
 
-`ring destroy` tears down the ring remotely and wipes this machine's member key. Run it only when the human asks for it. It asks the human to type `destroy` at a prompt, so hand the human the command to run in their own terminal, where they answer both the confirmation and the password prompt.
+`ring destroy` tears down the ring remotely and wipes this machine's member key. It also makes every secret the human granted to agents unavailable: they have to save them again in the web app. Run it only when the human asks for it. It asks the human to type `destroy` at a prompt, so hand the human the command to run in their own terminal, where they answer both the confirmation and the password prompt.
 
 - A wrong password aborts with no changes. So does a `WALLET_PASS` that is set but empty (a failed keychain lookup): it counts as a mistake, never as a skip, so the remote ring is never orphaned.
 - Pressing Enter at the interactive password prompt skips the remote teardown and wipes only the local credentials.
