@@ -59,6 +59,12 @@ export class FakeTronifyChecks {
       .toEqual({ orders: 1, uploads: 1 });
   }
 
+  @step("Expect the app to have broadcast nothing to the fake TronGrid")
+  expectNothingBroadcast(): Promise<void> {
+    expect(this.fake.broadcasts()).toEqual([]);
+    return Promise.resolve();
+  }
+
   @step("Count the rent quotes the app asked for")
   rentQuoteCount(): Promise<number> {
     return Promise.resolve(this.requestCount(RENT_QUOTE_PATH));
