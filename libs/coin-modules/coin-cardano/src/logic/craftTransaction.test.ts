@@ -4,24 +4,27 @@ import type {
   TransactionIntent,
 } from "@ledgerhq/coin-module-framework/api/index";
 import { cardanoCoinConfig as config } from "../fixtures/config";
-import { types as TyphonTypes } from "@stricahq/typhonjs";
+import { address as TyphonAddress, types as TyphonTypes } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import { APITransaction } from "../api/api-types";
 import { getAllTransactionsByKeys } from "../api/fetchTransactions";
 import { getDelegationInfo } from "../api/getDelegationInfo";
+import { fetchDRepList } from "../api/getDReps";
 import { fetchNetworkInfo } from "../api/getNetworkInfo";
 import { getProtocolParamsFixture } from "../fixtures/protocolParams";
-import { extractPaymentKeyFromAddress } from "../utils";
-import { CardanoMinAmountError } from "../errors";
+import { extractPaymentKeyFromAddress, extractStakeKeyFromAddress } from "../utils";
+import { CardanoMinAmountError, CardanoVoteDelegationRequired } from "../errors";
 import { buildUnsignedTransaction, craftTransaction } from "./craftTransaction";
 
 jest.mock("../api/fetchTransactions");
 jest.mock("../api/getDelegationInfo");
+jest.mock("../api/getDReps");
 jest.mock("../api/getNetworkInfo");
 
 const mockFetchTxs = jest.mocked(getAllTransactionsByKeys);
 const mockGetDelegation = jest.mocked(getDelegationInfo);
 const mockFetchNetworkInfo = jest.mocked(fetchNetworkInfo);
+const mockFetchDReps = jest.mocked(fetchDRepList);
 
 // getAllTransactionsByKeys returns the paginated result shape; craftTransaction only reads the
 // transaction list, so wrap a plain list with a dummy blockHeight in the tests.
@@ -35,6 +38,15 @@ const RECIPIENT =
 const PAYMENT_KEY = extractPaymentKeyFromAddress(SENDER);
 const POLICY_ID = "a".repeat(56);
 const POOL_HASH = "b".repeat(56);
+const REWARD_ADDRESS_HEX = new TyphonAddress.RewardAddress(TyphonTypes.NetworkId.MAINNET, {
+  hash: Buffer.from(extractStakeKeyFromAddress(SENDER) as string, "hex"),
+  type: TyphonTypes.HashType.ADDRESS,
+}).getHex();
+const DREP_HEX = "22008e918639050ec8b708e5d8ff5224595098a28f0fc6671c66e292ab";
+const OTHER_DREP_HEX = `22${"c".repeat(56)}`;
+const REGISTERED_AT = "2026-08-11T12:33:00.000Z";
+const BEFORE_REGISTRATION = "2026-06-01T00:00:00.000Z";
+const AFTER_REGISTRATION = "2026-09-21T18:17:19.000Z";
 
 function makeTx(partial: Partial<APITransaction>): APITransaction {
   return {
@@ -442,7 +454,7 @@ describe("buildUnsignedTransaction — staking", () => {
   });
 });
 
-describe("buildUnsignedTransaction — account obligations are staking-only (swap-safe)", () => {
+describe("buildUnsignedTransaction — no withdrawal or certificate on a send (swap-safe)", () => {
   // The Conway ConwayWdrlNotDelegatedToDRep rule only constrains a tx that withdraws, and the
   // firmware swap policy denies any certificate or withdrawal on a swap.
   it("should not sweep rewards on a send even when delegated to a dRep", async () => {
@@ -467,37 +479,195 @@ describe("buildUnsignedTransaction — account obligations are staking-only (swa
     expect(tx.getCertificates()).toHaveLength(0);
   });
 
-  it("should still sweep claimable rewards via a withdrawal on a staking intent when delegated to a dRep", async () => {
+  it("should not look up the DRep status on a send", async () => {
     mockGetDelegation.mockResolvedValue(
-      registeredDelegation({ dRepHex: "drep1abc", rewards: new BigNumber("1500000") }),
+      registeredDelegation({ dRepHex: DREP_HEX, rewards: new BigNumber("1500000") }),
     );
 
-    const tx = await buildUnsignedTransaction(
-      config,
-      "cardano",
-      stakeIntent({ mode: "undelegate", type: "undelegate" }),
-    );
+    await buildUnsignedTransaction(config, "cardano", sendIntent());
 
-    expect(tx.getWithdrawals()).toHaveLength(1);
-    expect(tx.getWithdrawals()[0].amount).toEqual(new BigNumber("1500000"));
+    expect(mockFetchDReps).not.toHaveBeenCalled();
+  });
+});
+
+describe("buildUnsignedTransaction — staking with rewards", () => {
+  const REWARDS = new BigNumber("1500000");
+  const undelegateIntent = () => stakeIntent({ type: "undelegate", mode: "undelegate" });
+
+  const voteTx = (timestamp: string, dRepHex = DREP_HEX, status = true) =>
+    makeTx({
+      hash: `vote-${timestamp}-${dRepHex}`,
+      timestamp,
+      status,
+      certificate: {
+        stakeRegistrations: [],
+        stakeDeRegistrations: [],
+        stakeDelegations: [],
+        voteDelegations: [{ index: 0, stakeHex: REWARD_ADDRESS_HEX, dRepHex }],
+      },
+    });
+
+  const dRepList = (retired: boolean) => ({
+    count: 1,
+    pageNo: 1,
+    limit: 50,
+    dRepList: [
+      {
+        hex: DREP_HEX,
+        deposit: "500000000",
+        eActive: 0,
+        active: null,
+        retired: retired ? AFTER_REGISTRATION : null,
+        registered: REGISTERED_AT,
+        meta: null,
+      },
+    ],
   });
 
-  it("should still add the abstain vote on a staking intent when rewards exist but no dRep is set", async () => {
-    mockGetDelegation.mockResolvedValue(
-      registeredDelegation({ dRepHex: undefined, rewards: new BigNumber("1500000") }),
+  type Scenario = {
+    dRepHex?: string;
+    history?: APITransaction[];
+    retired?: boolean;
+    lookupFails?: boolean;
+  };
+
+  function arrange({ dRepHex, history = [], retired = false, lookupFails }: Scenario) {
+    mockGetDelegation.mockResolvedValue(registeredDelegation({ dRepHex, rewards: REWARDS }));
+    mockFetchTxs.mockResolvedValue(
+      paged([makeTx({ hash: "a", outputs: [output("10000000")] }), ...history]),
     );
+    if (lookupFails) mockFetchDReps.mockRejectedValue(new Error("down"));
+    else mockFetchDReps.mockResolvedValue(dRepList(retired));
+  }
 
-    const tx = await buildUnsignedTransaction(config, "cardano", stakeIntent());
+  const effective: Array<[string, Scenario]> = [
+    ["Always Abstain", { dRepHex: "2" }],
+    ["Always No Confidence", { dRepHex: "3" }],
+    [
+      "an active DRep with a later vote",
+      { dRepHex: DREP_HEX, history: [voteTx(AFTER_REGISTRATION)] },
+    ],
+    ["a vote cast as the DRep registered", { dRepHex: DREP_HEX, history: [voteTx(REGISTERED_AT)] }],
+    [
+      "older votes before and after the eligible one",
+      {
+        dRepHex: DREP_HEX,
+        history: [
+          voteTx(BEFORE_REGISTRATION),
+          voteTx(AFTER_REGISTRATION),
+          voteTx("2026-05-01T00:00:00.000Z"),
+        ],
+      },
+    ],
+    [
+      "equal timestamps, the current DRep first",
+      {
+        dRepHex: DREP_HEX,
+        history: [voteTx(AFTER_REGISTRATION), voteTx(AFTER_REGISTRATION, OTHER_DREP_HEX)],
+      },
+    ],
+    [
+      "equal timestamps, the current DRep last",
+      {
+        dRepHex: DREP_HEX,
+        history: [voteTx(AFTER_REGISTRATION, OTHER_DREP_HEX), voteTx(AFTER_REGISTRATION)],
+      },
+    ],
+  ];
+  const notEffective: Array<[string, Scenario]> = [
+    ["no DRep", {}],
+    ["a retired DRep", { dRepHex: DREP_HEX, retired: true, history: [voteTx(AFTER_REGISTRATION)] }],
+  ];
+  const unknown: Array<[string, Scenario]> = [
+    ["a DRep with no known vote", { dRepHex: DREP_HEX }],
+    [
+      "a failed DRep lookup",
+      { dRepHex: DREP_HEX, lookupFails: true, history: [voteTx(AFTER_REGISTRATION)] },
+    ],
+    [
+      "a vote older than the DRep's registration",
+      { dRepHex: DREP_HEX, history: [voteTx(BEFORE_REGISTRATION)] },
+    ],
+    [
+      "a failed vote transaction",
+      { dRepHex: DREP_HEX, history: [voteTx(AFTER_REGISTRATION, DREP_HEX, false)] },
+    ],
+  ];
 
-    expect(
-      tx
-        .getCertificates()
-        .some(
-          c =>
-            c.type === TyphonTypes.CertificateType.VOTE_DELEGATION &&
-            c.cert.dRep.type === TyphonTypes.DRepType.ABSTAIN,
-        ),
-    ).toBe(true);
+  it.each(effective)(
+    "withdraws the rewards on delegate and undelegate with %s",
+    async (_name, scenario) => {
+      arrange(scenario);
+
+      const delegateTx = await buildUnsignedTransaction(config, "cardano", stakeIntent());
+      const undelegateTx = await buildUnsignedTransaction(config, "cardano", undelegateIntent());
+
+      expect(delegateTx.getWithdrawals().map(w => w.amount)).toEqual([REWARDS]);
+      expect(delegateTx.getCertificates().map(c => c.type)).toEqual([
+        TyphonTypes.CertificateType.STAKE_DELEGATION,
+      ]);
+      expect(undelegateTx.getWithdrawals().map(w => w.amount)).toEqual([REWARDS]);
+      expect(undelegateTx.getCertificates().map(c => c.type)).toEqual([
+        TyphonTypes.CertificateType.STAKE_KEY_DE_REGISTRATION,
+      ]);
+    },
+  );
+
+  it.each([...notEffective, ...unknown])(
+    "keeps the rewards on delegate, without a vote certificate, with %s",
+    async (_name, scenario) => {
+      arrange(scenario);
+
+      const tx = await buildUnsignedTransaction(config, "cardano", stakeIntent());
+
+      expect(tx.getWithdrawals()).toHaveLength(0);
+      expect(tx.getCertificates().map(c => c.type)).toEqual([
+        TyphonTypes.CertificateType.STAKE_DELEGATION,
+      ]);
+    },
+  );
+
+  it.each(notEffective)(
+    "requires a vote delegation to undelegate with %s",
+    async (_name, scenario) => {
+      arrange(scenario);
+
+      await expect(
+        buildUnsignedTransaction(config, "cardano", undelegateIntent()),
+      ).rejects.toBeInstanceOf(CardanoVoteDelegationRequired);
+    },
+  );
+
+  it.each(unknown)("withdraws the rewards on undelegate with %s", async (_name, scenario) => {
+    arrange(scenario);
+
+    const tx = await buildUnsignedTransaction(config, "cardano", undelegateIntent());
+
+    expect(tx.getWithdrawals().map(w => w.amount)).toEqual([REWARDS]);
+    expect(tx.getCertificates().map(c => c.type)).toEqual([
+      TyphonTypes.CertificateType.STAKE_KEY_DE_REGISTRATION,
+    ]);
+  });
+
+  it("reports an unregistered stake key before the missing vote delegation", async () => {
+    mockGetDelegation.mockResolvedValue(registeredDelegation({ status: false, rewards: REWARDS }));
+
+    await expect(buildUnsignedTransaction(config, "cardano", undelegateIntent())).rejects.toThrow(
+      "Stake key is not registered",
+    );
+  });
+
+  it.each([
+    ["delegate", stakeIntent(), TyphonTypes.CertificateType.STAKE_DELEGATION],
+    ["undelegate", undelegateIntent(), TyphonTypes.CertificateType.STAKE_KEY_DE_REGISTRATION],
+  ])("adds nothing to %s without rewards", async (_mode, intent, certificateType) => {
+    mockGetDelegation.mockResolvedValue(registeredDelegation({ dRepHex: DREP_HEX }));
+
+    const tx = await buildUnsignedTransaction(config, "cardano", intent);
+
+    expect(tx.getWithdrawals()).toHaveLength(0);
+    expect(tx.getCertificates().map(c => c.type)).toEqual([certificateType]);
+    expect(mockFetchDReps).not.toHaveBeenCalled();
   });
 });
 
