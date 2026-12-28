@@ -149,6 +149,31 @@ function lookupErrorMessage(e: AgentIntentHttpError, profileId: string, intentId
   return listErrorMessage(e, profileId);
 }
 
+export function describeAgentIntentProfileError(e: unknown, profileId: string): Error {
+  return describeReadError(e, profileId, httpError => profileErrorMessage(httpError, profileId));
+}
+
+function profileErrorMessage(e: AgentIntentHttpError, profileId: string): string {
+  // Services that predate agent profile reads (agent-intent-service#277) return this.
+  if (e.type === "unexpected_caller") {
+    return (
+      "This Agent Intent service doesn't let agents read their profile yet. " +
+      `\`agent-intent show --profile ${profileId}\` prints the name and description from the ` +
+      "enrollment link, which the human may have changed."
+    );
+  }
+  const detail = redactServiceText(e.message);
+  const access = accessErrorMessage(e, profileId, detail);
+  if (access) return access;
+  if (e.status === 429) {
+    return `The Agent Intent service is rate-limiting requests (${detail}). Wait a moment and re-run.`;
+  }
+  if (e.status >= 500) {
+    return `The Agent Intent service failed (HTTP ${e.status}: ${detail}). Re-run the command later.`;
+  }
+  return `The Agent Intent service rejected the profile read (HTTP ${e.status}: ${detail}).`;
+}
+
 function listErrorMessage(e: AgentIntentHttpError, profileId: string): string {
   const detail = redactServiceText(e.message);
   const access = accessErrorMessage(e, profileId, detail);

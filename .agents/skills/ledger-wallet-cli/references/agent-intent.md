@@ -20,6 +20,14 @@ Read `profiles[].profileStatus` (also `profileId`, `environment`, `source`, `acc
 
 A request that only asks about profiles ("show my agent-intent profiles") is done here: report each profile's id, environment and `profileStatus`, or that there are none and that you can enroll. `pnpm --silent wallet-cli start agent-intent show --profile <id> --output json` adds the profile's `fingerprint`.
 
+**Your name.** The human may change the name and description you proposed, when they approve the enrollment or later. On an `enrolled` profile, read the ones they saved before you name yourself, and when they ask what you are called:
+
+```bash
+pnpm --silent wallet-cli start agent-intent profile --profile <id> --output json
+```
+
+`savedProfile.name` and `savedProfile.description` are what the human saved, and `savedLocally: true` means `list`, `show` and `recover` now use them too. `savedProfile: null` means none is saved yet: keep the name from the link. An error saying the service doesn't let agents read their profile yet means the same. It only reads from the service and updates the local profile, so re-running it is safe.
+
 ## 2. Before enrolling: keychain and state dir
 
 **Keychain.** `enroll` stores the agent key in the OS keychain: macOS Keychain, Windows Credential Manager, or on Linux a running Secret Service provider (gnome-keyring, KeePassXC) with an unlocked collection. On Linux without one, `enroll` fails before it prints a link, with `error.code` `"keychain_unavailable"` and exit code 1. It fails the same way, still before the link, when a keychain is running but refuses to store the key or can't read the profile's existing entry (the message contains `The OS keychain refused to store the agent key` or `The OS keychain can't read the entry of profile`, e.g. a locked collection). Nothing is saved, so the profile id stays free. Then:
