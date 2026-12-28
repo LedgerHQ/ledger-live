@@ -95,6 +95,17 @@ describe("restoreSponsoredRents", () => {
     await expect(storage.write([{ id: "held" }])).rejects.toThrow("disk full");
   });
 
+  it("keeps renting blocked after a restart even when the mark wasn't written", async () => {
+    givenAppData({ sponsoredRents: UNREADABLE, sponsoredRentsApart: [] });
+    const first = launch();
+    await expect(first.read()).resolves.toBe(UNREADABLE);
+    // The app quits before live-common writes its own mark.
+
+    const next = await launch().read();
+
+    expect(next).toEqual([{ $unreadableSince: expect.any(Number) }]);
+  });
+
   it("reports saved rents it can't restore", async () => {
     const error = new Error("The saved rents can't be read");
     jest.mocked(persistRents).mockRejectedValue(error);

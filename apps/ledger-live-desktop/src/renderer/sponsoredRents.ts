@@ -23,6 +23,8 @@ export function restoreSponsoredRents(): void {
       const saved: unknown = await getKey("app", key);
       if (typeof saved === "string") {
         key = OTHER_KEY[key];
+        // The mark lands before the switch, so the key in use never reads as holding no rent.
+        await saveKeyNow("app", key, [{ $unreadableSince: Date.now() }]);
         await saveKeyNow("app", "sponsoredRentsInUse", key);
       }
       return saved;
