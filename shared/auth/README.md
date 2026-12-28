@@ -77,9 +77,9 @@ const store = configureStore({
     getDefaultMiddleware().concat(
       createAuthMiddleware<State>({
         isFeatureEnabled: state => selectFeature(state, "lwdAuth").enabled ?? false,
-        createAuthProvider: getState =>
+        createAuthProvider: () =>
           new AuthSDK(authConfig, {
-            provider: withAuthTimeout(() => new LkrpIdentityProvider(() => getState().trustchain)),
+            provider: withAuthTimeout(() => createKeyRingIdentityProvider(keyRingRuntime)),
             fetch: withChallengeTimeout((input, init) => globalThis.fetch(input, init)),
           }),
       }),

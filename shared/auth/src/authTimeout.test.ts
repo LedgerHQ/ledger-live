@@ -1,3 +1,6 @@
+import { createServer, type Server, type ServerResponse } from "node:http";
+import { HttpResponse, delay, http, passthrough } from "msw";
+import { setupServer, type SetupServerApi } from "msw/node";
 import { AuthTimeoutError } from "./errors";
 import { AUTH_TIMEOUT_MS, withAuthTimeout, withChallengeTimeout } from "./authTimeout";
 
@@ -59,15 +62,11 @@ class StatefulProvider {
   }
 }
 
-function stalledFetch() {
-  return jest.fn(
-    (_input: string | URL | Request, init?: RequestInit) =>
-      new Promise<Response>((_, reject) => {
-        if (init?.signal?.aborted) reject(new Error("aborted"));
-        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
-      }),
+const outcomeOf = (call: Promise<unknown> | undefined) =>
+  call?.then(
+    () => "resolved",
+    (error: unknown) => error,
   );
-}
 
 describe("withAuthTimeout", () => {
   beforeEach(() => {
@@ -90,10 +89,7 @@ describe("withAuthTimeout", () => {
 
   it("should reject with AuthTimeoutError and warn when the renewal takes longer than the limit", async () => {
     const wrapped = withAuthTimeout(() => provider({ refresh: never }));
-    const outcome = wrapped.refresh?.({ token: TOKEN }).then(
-      () => "resolved",
-      (error: unknown) => error,
-    );
+    const outcome = outcomeOf(wrapped.refresh?.({ token: TOKEN }));
 
     await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
 
@@ -106,10 +102,7 @@ describe("withAuthTimeout", () => {
 
   it("should reject with AuthTimeoutError without a warning when the sign-in takes longer than the limit", async () => {
     const wrapped = withAuthTimeout(() => provider({ authenticate: never }));
-    const outcome = wrapped.authenticate({ challenge: "c" }).then(
-      () => "resolved",
-      (error: unknown) => error,
-    );
+    const outcome = outcomeOf(wrapped.authenticate({ challenge: "c" }));
 
     await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
 
@@ -152,10 +145,7 @@ describe("withAuthTimeout", () => {
       created.push(instance);
       return instance;
     });
-    const renewal = wrapped.refresh?.({ token: TOKEN }).then(
-      () => "resolved",
-      (error: unknown) => error,
-    );
+    const renewal = outcomeOf(wrapped.refresh?.({ token: TOKEN }));
     await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
     expect(await renewal).toBeInstanceOf(AuthTimeoutError);
 
@@ -177,10 +167,7 @@ describe("withAuthTimeout", () => {
         throw refusal;
       });
     const wrapped = withAuthTimeout(createProvider);
-    const outcome = wrapped.authenticate({ challenge: "c" }).then(
-      () => "resolved",
-      (error: unknown) => error,
-    );
+    const outcome = outcomeOf(wrapped.authenticate({ challenge: "c" }));
 
     await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
 
@@ -242,119 +229,146 @@ describe("withAuthTimeout", () => {
   });
 });
 
+async function listenAndStallAfterHeaders(localServer: Server): Promise<string> {
+  localServer.on("request", (_request, response: ServerResponse) => {
+    response.writeHead(200).write("{");
+  });
+  await new Promise<void>(resolve => localServer.listen(0, "127.0.0.1", resolve));
+  const address = localServer.address();
+  if (typeof address !== "object" || address === null) throw new Error("The server has no port");
+  return `http://127.0.0.1:${address.port}/`;
+}
+
 describe("withChallengeTimeout", () => {
+  const CHALLENGE_URL = "https://keycloak.example/auth";
+  const TIMEOUT_ERROR = new AuthTimeoutError("Keycloak challenge", AUTH_TIMEOUT_MS);
+  const challenge = jest.fn<Response, [{ request: Request }]>();
+  const server: SetupServerApi = setupServer(http.get(CHALLENGE_URL, challenge));
+  // MSW never aborts the body of a mocked response.
+  let localServer: Server;
+  const boundedFetch = withChallengeTimeout((input, init) => fetch(input, init));
+
+  const stallChallenge = () => server.use(http.get(CHALLENGE_URL, () => delay("infinite")));
+
+  beforeAll(() => {
+    server.listen({ onUnhandledRequest: "error" });
+  });
+
   beforeEach(() => {
-    jest.useFakeTimers();
+    localServer = createServer();
+    server.resetHandlers();
+    challenge.mockReset().mockImplementation(() => HttpResponse.text("ok"));
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
   });
 
   afterEach(() => {
+    localServer.closeAllConnections();
+    localServer.close();
     jest.useRealTimers();
   });
 
-  it("should reject with AuthTimeoutError when the request takes longer than the limit, whatever the fetch rejects with", async () => {
-    const fetch = stalledFetch();
-    const outcome = withChallengeTimeout(fetch)("https://keycloak/auth").then(
-      () => "resolved",
-      (error: unknown) => error,
-    );
+  afterAll(() => {
+    server.close();
+  });
+
+  it("should reject with AuthTimeoutError when the request takes longer than the limit", async () => {
+    stallChallenge();
+    const outcome = outcomeOf(boundedFetch(CHALLENGE_URL));
 
     await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
 
-    expect(await outcome).toEqual(new AuthTimeoutError("Keycloak challenge", AUTH_TIMEOUT_MS));
+    expect(await outcome).toEqual(TIMEOUT_ERROR);
+  });
+
+  it("should reject with AuthTimeoutError when the fetch drops the abort reason, as in React Native", async () => {
+    stallChallenge();
+    const fetchDroppingAbortReason = withChallengeTimeout((input, init) =>
+      fetch(input, init).catch(() => {
+        throw new DOMException("Aborted", "AbortError");
+      }),
+    );
+    const outcome = outcomeOf(fetchDroppingAbortReason(CHALLENGE_URL));
+
+    await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
+
+    expect(await outcome).toEqual(TIMEOUT_ERROR);
+  });
+
+  it("should reject with AuthTimeoutError when the body stalls after the headers", async () => {
+    const url = await listenAndStallAfterHeaders(localServer);
+    server.use(http.get(url, () => passthrough()));
+    let headersArrived!: () => void;
+    const headers = new Promise<void>(resolve => {
+      headersArrived = resolve;
+    });
+    const fetchReportingHeaders = withChallengeTimeout(async (input, init) => {
+      const response = await fetch(input, init);
+      headersArrived();
+      return response;
+    });
+    const outcome = outcomeOf(fetchReportingHeaders(url));
+    await headers;
+
+    await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
+
+    expect(await outcome).toEqual(TIMEOUT_ERROR);
   });
 
   it("should return the response and leave no timer when the request ends in time", async () => {
-    const fetch = jest.fn(async () => new Response("ok", { status: 200 }));
-
-    const response = await withChallengeTimeout(fetch)("https://keycloak/auth", {
-      method: "GET",
-    });
-
-    await expect(response.text()).resolves.toBe("ok");
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(fetch).toHaveBeenCalledWith(
-      "https://keycloak/auth",
-      expect.objectContaining({ method: "GET", signal: expect.any(AbortSignal) }),
+    challenge.mockImplementation(() =>
+      HttpResponse.text("created", { status: 201, headers: { "x-realm": "ledger" } }),
     );
+
+    const response = await boundedFetch(CHALLENGE_URL, { headers: { accept: "text/plain" } });
+
+    expect(response.status).toBe(201);
+    expect(response.headers.get("x-realm")).toBe("ledger");
+    await expect(response.text()).resolves.toBe("created");
+    expect(challenge.mock.calls[0][0].request.headers.get("accept")).toBe("text/plain");
     expect(jest.getTimerCount()).toBe(0);
   });
 
   it("should return an empty response when the request answers without a body", async () => {
-    const fetch = jest.fn(async () => new Response(null, { status: 204 }));
+    challenge.mockImplementation(() => new HttpResponse(null, { status: 204 }));
 
-    const response = await withChallengeTimeout(fetch)("https://keycloak/auth");
+    const response = await boundedFetch(CHALLENGE_URL);
 
     expect(response.status).toBe(204);
     await expect(response.text()).resolves.toBe("");
   });
 
-  it("should reject with AuthTimeoutError when the body stalls after the headers", async () => {
-    const fetch = jest.fn(async (_input: string | URL | Request, init?: RequestInit) => {
-      const body = new ReadableStream({
-        start(stream) {
-          init?.signal?.addEventListener("abort", () => stream.error(new Error("aborted")));
-        },
-      });
-      return new Response(body, { status: 200 });
-    });
-    const outcome = withChallengeTimeout(fetch)("https://keycloak/auth").then(
-      () => "resolved",
-      (error: unknown) => error,
-    );
-
-    await jest.advanceTimersByTimeAsync(AUTH_TIMEOUT_MS);
-
-    expect(await outcome).toEqual(new AuthTimeoutError("Keycloak challenge", AUTH_TIMEOUT_MS));
-  });
-
   it("should abort at once when the caller signal is already aborted", async () => {
-    const fetch = stalledFetch();
-    const caller = new AbortController();
-    caller.abort();
+    const reason = new Error("caller left");
 
-    await expect(
-      withChallengeTimeout(fetch)("https://keycloak/auth", { signal: caller.signal }),
-    ).rejects.toEqual(new Error("aborted"));
+    await expect(boundedFetch(CHALLENGE_URL, { signal: AbortSignal.abort(reason) })).rejects.toBe(
+      reason,
+    );
   });
 
-  it("should abort when the caller aborts", async () => {
-    const fetch = stalledFetch();
+  it.each([
+    ["the signal of the options", (signal: AbortSignal) => boundedFetch(CHALLENGE_URL, { signal })],
+    [
+      "the signal of a Request",
+      (signal: AbortSignal) => boundedFetch(new Request(CHALLENGE_URL, { signal })),
+    ],
+  ])("should abort when the caller aborts %s", async (_source, send) => {
+    stallChallenge();
+    const reason = new Error("caller left");
     const caller = new AbortController();
-    const outcome = withChallengeTimeout(fetch)("https://keycloak/auth", {
-      signal: caller.signal,
-    }).then(
-      () => "resolved",
-      (error: unknown) => error,
-    );
+    const outcome = outcomeOf(send(caller.signal));
 
-    caller.abort();
+    caller.abort(reason);
 
-    expect(await outcome).toEqual(new Error("aborted"));
+    expect(await outcome).toBe(reason);
   });
 
   it("should stop listening to the caller signal when the request ends", async () => {
-    const fetch = jest.fn(async () => new Response("ok", { status: 200 }));
     const caller = new AbortController();
     const removeListener = jest.spyOn(caller.signal, "removeEventListener");
 
-    await withChallengeTimeout(fetch)("https://keycloak/auth", { signal: caller.signal });
+    await boundedFetch(CHALLENGE_URL, { signal: caller.signal });
 
     expect(removeListener).toHaveBeenCalledTimes(1);
     expect(removeListener).toHaveBeenCalledWith("abort", expect.any(Function));
-  });
-
-  it("should abort when the caller aborts the signal of a Request", async () => {
-    const fetch = stalledFetch();
-    const caller = new AbortController();
-    const outcome = withChallengeTimeout(fetch)(
-      new Request("https://keycloak/auth", { signal: caller.signal }),
-    ).then(
-      () => "resolved",
-      (error: unknown) => error,
-    );
-
-    caller.abort();
-
-    expect(await outcome).toEqual(new Error("aborted"));
   });
 });
