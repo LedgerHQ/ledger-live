@@ -378,7 +378,7 @@ describe("db (app namespace allow list + keepLegacy)", () => {
       expect(await db.getKey("app", "sponsoredRents", undefined)).toBe(UNREADABLE);
     });
 
-    it("should keep Tronify rents apart, unencrypted, while the saved ones can't be decrypted", async () => {
+    it("should keep Tronify rents apart, encrypted, while the saved ones can't be decrypted", async () => {
       readFileMock.mockResolvedValueOnce(
         appJson({
           settings: { loaded: true },
@@ -393,14 +393,16 @@ describe("db (app namespace allow list + keepLegacy)", () => {
       db.init(testDir);
       await db.load("app");
       await db.setEncryptionKey("test-password");
-      const apart = [{ $unreadableSince: 1 }];
+      const apart = { rents: [{ $unreadableSince: 1 }] };
 
       await db.setKey("app", "sponsoredRentsApart", apart);
       await db.flush();
 
       const written = getWrittenData();
       expect(written.sponsoredRents).toBe(UNREADABLE);
-      expect(written.sponsoredRentsApart).toEqual(apart);
+      expect(typeof written.sponsoredRentsApart).toBe("string");
+      expect(written.sponsoredRentsApart).not.toContain("unreadableSince");
+      expect(await db.getKey("app", "sponsoredRentsApart", undefined)).toEqual(apart);
     });
 
     it("should still refuse a wrong password", async () => {

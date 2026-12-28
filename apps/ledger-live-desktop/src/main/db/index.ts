@@ -259,6 +259,7 @@ const encryptedDataPaths = [
   ["app", "agentIntentIdentity"],
   ["app", "wallet"],
   ["app", "sponsoredRents"],
+  ["app", "sponsoredRentsApart"],
 ] as const;
 
 type EncryptedAppKeyPath = (typeof encryptedDataPaths)[number][1];
@@ -267,6 +268,7 @@ type EncryptedAppKeyPath = (typeof encryptedDataPaths)[number][1];
 const OPTIONAL_ENCRYPTED_PATHS: ReadonlySet<EncryptedAppKeyPath> = new Set([
   "agentIntentIdentity",
   "sponsoredRents",
+  "sponsoredRentsApart",
 ]);
 
 let unreadablePaths = new Set<string>();
@@ -283,6 +285,7 @@ const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
     avatar: initialAvatarState,
   }),
   sponsoredRents: [],
+  sponsoredRentsApart: {},
 };
 
 for (const [, keyPath] of encryptedDataPaths) {

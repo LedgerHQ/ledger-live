@@ -41,17 +41,45 @@ describe("restoreSponsoredRents", () => {
 
     await expect(storage.read()).resolves.toBe(UNREADABLE);
     storage.write([{ $unreadableSince: 1 }]);
-    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRentsApart", [{ $unreadableSince: 1 }]);
+    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRentsApart", {
+      rents: [{ $unreadableSince: 1 }],
+    });
     expect(setKey).not.toHaveBeenCalledWith("app", "sponsoredRents", expect.anything());
   });
 
   it("goes on with the rents kept apart, the newer ones, even once the saved ones decrypt", async () => {
-    givenAppData({ sponsoredRents: [{ id: "older" }], sponsoredRentsApart: [{ id: "newer" }] });
+    givenAppData({
+      sponsoredRents: [{ id: "older" }],
+      sponsoredRentsApart: { rents: [{ id: "newer" }] },
+    });
     const storage = restoredStorage();
 
     await expect(storage.read()).resolves.toEqual([{ id: "newer" }]);
     storage.write([{ id: "saved" }]);
-    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRentsApart", [{ id: "saved" }]);
+    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRentsApart", { rents: [{ id: "saved" }] });
+  });
+
+  it("goes on with the rents kept apart once they are none, so the block doesn't start again", async () => {
+    givenAppData({ sponsoredRents: UNREADABLE, sponsoredRentsApart: { rents: [] } });
+    const storage = restoredStorage();
+
+    await expect(storage.read()).resolves.toEqual([]);
+  });
+
+  it("keeps the rents in the app data while the key apart holds only its empty default", async () => {
+    givenAppData({ sponsoredRents: [{ id: "rent" }], sponsoredRentsApart: {} });
+    const storage = restoredStorage();
+
+    await expect(storage.read()).resolves.toEqual([{ id: "rent" }]);
+    storage.write([{ id: "saved" }]);
+    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRents", [{ id: "saved" }]);
+  });
+
+  it("refuses rents kept apart that can't be decrypted either", async () => {
+    givenAppData({ sponsoredRents: [], sponsoredRentsApart: UNREADABLE });
+    const storage = restoredStorage();
+
+    await expect(storage.read()).resolves.toBe(UNREADABLE);
   });
 
   it("reports saved rents it can't restore", async () => {
