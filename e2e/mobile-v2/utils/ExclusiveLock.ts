@@ -236,7 +236,7 @@ type SpecLoadedGateOptions = {
 };
 
 /** Mocha calls `test` on its `grep` after the spec loads and before WDIO starts the session. */
-class SpecLoadedGate extends RegExp {
+export class SpecLoadedGate extends RegExp {
   private readonly decide: () => boolean;
   private readonly userFilter: RegExp | undefined;
   private readonly invert: boolean;

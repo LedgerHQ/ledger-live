@@ -94,6 +94,17 @@ A failing test gets a screen recording and the device logs (logcat on Android, t
 E2E_FORCE_VIDEO=true pnpm nx run lwm-e2e-tests:run:android-staging -- --spec specs/my-spec.spec.ts
 ```
 
+## Unit tests
+
+The WDIO services and helpers in `services/` and `utils/` have unit tests next to them, written with
+`node:test` as in `libs/live-e2e-shared`. They need no device and run in the lint CI job.
+
+```bash
+pnpm nx run lwm-e2e-tests:test
+```
+
+Keep them out of `specs/`, where `*.test.ts` files are spec helpers, not unit tests.
+
 ## Documentation
 
 For more information on specific topics refer to the following files in the `docs` folder:
