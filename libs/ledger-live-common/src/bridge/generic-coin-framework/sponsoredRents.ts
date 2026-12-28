@@ -48,10 +48,10 @@ export type SponsoredRent = Readonly<{
   settled: boolean;
 }>;
 
-/** The app's storage; `write` takes plain JSON, bigints tagged. */
+/** The app's storage; `write` takes plain JSON, bigints tagged, and resolves once it is kept. */
 export type RentStorage = Readonly<{
   read: () => Promise<unknown>;
-  write: (saved: unknown[]) => void;
+  write: (saved: unknown[]) => Promise<void>;
 }>;
 
 // By payment id. A settled rent stays: its delegations can't prove another one.
@@ -59,6 +59,8 @@ const rents = new Map<string, SponsoredRent>();
 const listeners = new Set<() => void>();
 let storage: RentStorage | null = null;
 let restored: Promise<void> = Promise.resolve();
+/** The write in flight, if any: the next one starts after it, so an older one can't land last. */
+let lastWrite: Promise<void> | null = null;
 /** When saved rents that couldn't be read stop blocking a rent, and where to read them again. */
 let unblock: Readonly<{ at: number; target: RentStorage }> | null = null;
 
@@ -74,14 +76,34 @@ function isOver({ settled, rent }: SponsoredRent): boolean {
   return settled && Date.now() >= rent.terms.orderedAt + lifetime;
 }
 
-function save(): void {
-  if (!storage) return;
+function save(): Promise<void> {
+  const target = storage;
+  if (!target) return Promise.resolve();
   // A signed transfer isn't kept: only the flow that signed it may send it, and a restart ends it.
   const saved = [...rents.values()].map(rent => ({ ...rent, signedTransfer: null }));
   const json = JSON.stringify(saved, (_key, value: unknown) =>
     typeof value === "bigint" ? { [BIGINT_TAG]: value.toString() } : value,
   );
-  storage.write(JSON.parse(json));
+  const plain: unknown[] = JSON.parse(json);
+  const run = () => target.write(plain);
+  // With none in flight it starts now: a read right after it sees it.
+  const written = lastWrite ? lastWrite.then(run) : new Promise<void>(resolve => resolve(run()));
+  const settled = written.catch(() => undefined);
+  lastWrite = settled;
+  void settled.then(() => {
+    if (lastWrite === settled) lastWrite = null;
+  });
+  return written;
+}
+
+function saveInBackground(): void {
+  save().catch((error: unknown) => log("sponsored-rents", "rents not saved", { error }));
+}
+
+function writeUnreadableMark(target: RentStorage, since: number): void {
+  new Promise<void>(resolve => resolve(target.write([{ [UNREADABLE_TAG]: since }]))).catch(
+    (error: unknown) => log("sponsored-rents", "unreadable mark not saved", { error }),
+  );
 }
 
 function notify(): void {
@@ -124,7 +146,7 @@ async function readSavedRents(target: RentStorage): Promise<SponsoredRent[]> {
   if (since !== null && Number.isFinite(since)) {
     const now = Date.now();
     // A clock set back can't stretch the wait: it starts again from now, once.
-    if (since > now) target.write([{ [UNREADABLE_TAG]: now }]);
+    if (since > now) writeUnreadableMark(target, now);
     const until = Math.min(since, now) + ORDER_LIFETIME_MS;
     if (now >= until) return [];
     unblock = { at: until, target };
@@ -137,7 +159,7 @@ async function readSavedRents(target: RentStorage): Promise<SponsoredRent[]> {
   } catch (error) {
     // The time is kept, not the bytes: no later read could tell which rents they held.
     const now = Date.now();
-    target.write([{ [UNREADABLE_TAG]: now }]);
+    writeUnreadableMark(target, now);
     unblock = { at: now + ORDER_LIFETIME_MS, target };
     throw error;
   }
@@ -156,7 +178,7 @@ export function persistRents(target: RentStorage): Promise<void> {
     }
     for (const rent of held) rents.set(rent.rent.paymentTxId, rent);
     storage = target;
-    save();
+    saveInBackground();
     notify();
   });
   return restored;
@@ -168,15 +190,19 @@ export function whenRentsRestored(): Promise<void> {
   return restored;
 }
 
-function store(rent: SponsoredRent): void {
+function store(rent: SponsoredRent): Promise<void> {
   rents.set(rent.rent.paymentTxId, rent);
-  save();
+  const saved = save();
   notify();
+  return saved;
 }
 
 function update(paymentTxId: string, changes: Partial<SponsoredRent>): void {
   const rent = rents.get(paymentTxId);
-  if (rent) store({ ...rent, ...changes });
+  if (!rent) return;
+  rents.set(paymentTxId, { ...rent, ...changes });
+  saveInBackground();
+  notify();
 }
 
 export function subscribeRents(listener: () => void): () => void {
@@ -186,11 +212,13 @@ export function subscribeRents(listener: () => void): () => void {
   };
 }
 
-/** Holds the account right before the payment is submitted, so no flow pays for its energy again. */
+/** Holds the account right before the payment is submitted, so no flow pays for its energy again.
+ * The hold is in memory at once; it resolves once it is saved, and the payment waits for that, so a
+ * restart can't lose it. */
 export function holdRent(
   rent: Pick<SponsoredRent, "mainAccountId" | "rent" | "energyNeeded" | "transfer">,
-): void {
-  store({
+): Promise<void> {
+  return store({
     ...rent,
     submitting: true,
     proofIds: [],
@@ -200,6 +228,13 @@ export function holdRent(
     signedTransfer: null,
     settled: false,
   });
+}
+
+/** Drops a hold whose payment was never submitted: nothing was paid. */
+export function dropRent(paymentTxId: string): void {
+  if (!rents.delete(paymentTxId)) return;
+  saveInBackground();
+  notify();
 }
 
 export function markRentSubmitted(paymentTxId: string): void {
@@ -324,5 +359,6 @@ export function resetRentsForTests(): void {
   listeners.clear();
   storage = null;
   restored = Promise.resolve();
+  lastWrite = null;
   unblock = null;
 }

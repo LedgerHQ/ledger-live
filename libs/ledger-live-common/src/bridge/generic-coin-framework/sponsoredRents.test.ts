@@ -8,6 +8,7 @@ import {
 } from "../../flows/send/sponsored/fixtures/rent";
 import type { RentDeliveryState, SponsoredCoinApi } from "./sponsored";
 import {
+  dropRent,
   getLatestRent,
   getRent,
   getRentHold,
@@ -432,13 +433,15 @@ describe("after a restart", () => {
     let saved: unknown[] | undefined;
     return {
       read: jest.fn(async (): Promise<unknown> => saved),
-      write: jest.fn((value: unknown[]) => {
+      write: jest.fn(async (value: unknown[]) => {
         saved = value;
       }),
     };
   };
 
   const restart = async (storage: ReturnType<typeof appStorage>) => {
+    // A restart comes after the writes queued before it.
+    await new Promise(setImmediate);
     resetRentsForTests();
     await persistRents(storage);
   };
@@ -509,6 +512,7 @@ describe("after a restart", () => {
     const earlier = appStorage();
     await persistRents(earlier);
     payRent("txOld", "acc-2");
+    await new Promise(setImmediate);
     const saved = earlier.write.mock.calls.at(-1)?.[0];
     resetRentsForTests();
     const storage = {
@@ -518,7 +522,7 @@ describe("after a restart", () => {
             finishRead = resolve;
           }),
       ),
-      write: jest.fn(),
+      write: jest.fn(async (_saved: unknown[]) => {}),
     };
 
     const restoring = persistRents(storage);
@@ -537,6 +541,7 @@ describe("after a restart", () => {
     await persistRents(storage);
     payRent("txOld");
     settleRent("txOld");
+    await new Promise(setImmediate);
     resetRentsForTests();
 
     const restoring = persistRents(storage);
@@ -582,7 +587,7 @@ describe("after a restart", () => {
 
   it("refuses saved rents it can't read, rather than drop their hold", async () => {
     await expect(
-      persistRents({ read: async () => "ciphertext", write: jest.fn() }),
+      persistRents({ read: async () => "ciphertext", write: jest.fn(async () => {}) }),
     ).rejects.toThrow("The saved rents can't be read");
     await expect(whenRentsRestored()).rejects.toThrow("The saved rents can't be read");
   });
@@ -594,7 +599,7 @@ describe("after a restart", () => {
       let saved: unknown[] | null = null;
       return {
         read: jest.fn(async (): Promise<unknown> => (saved === null ? unreadable() : saved)),
-        write: jest.fn((value: unknown[]) => {
+        write: jest.fn(async (value: unknown[]) => {
           saved = value;
         }),
       };
@@ -619,6 +624,7 @@ describe("after a restart", () => {
       resetRentsForTests();
       await persistRents(storage);
       payRent("txA");
+      await new Promise(setImmediate);
 
       resetRentsForTests();
       await persistRents(storage);
@@ -654,5 +660,85 @@ describe("after a restart", () => {
 
       await expect(whenRentsRestored()).resolves.toBeUndefined();
     });
+  });
+});
+
+describe("saving a hold before its payment", () => {
+  const holdOf = (paymentTxId: string) =>
+    holdRent({
+      mainAccountId: "acc-1",
+      rent: { ...RENT, paymentTxId },
+      energyNeeded: 64_285n,
+      transfer: null,
+    });
+
+  /** A storage whose writes land only when the test lets them. */
+  const slowStorage = () => {
+    const pending: Array<{ saved: unknown[]; land: () => void; fail: (e: Error) => void }> = [];
+    const storage = {
+      read: jest.fn(async (): Promise<unknown> => undefined),
+      write: jest.fn(
+        (saved: unknown[]) =>
+          new Promise<void>((land, fail) => {
+            pending.push({ saved, land: () => land(), fail });
+          }),
+      ),
+    };
+    return { storage, pending };
+  };
+
+  it("resolves once the hold is written, and holds the account before that", async () => {
+    const { storage, pending } = slowStorage();
+    await persistRents(storage).catch(() => {});
+    pending.splice(0).forEach(write => write.land());
+    let saved = false;
+
+    const held = holdOf("txA").then(() => {
+      saved = true;
+    });
+    await new Promise(setImmediate);
+
+    expect(getRentHold("acc-1")?.rent.paymentTxId).toBe("txA");
+    expect(saved).toBe(false);
+    pending[0].land();
+    await held;
+    expect(saved).toBe(true);
+  });
+
+  it("rejects when the hold can't be written", async () => {
+    const { storage, pending } = slowStorage();
+    await persistRents(storage).catch(() => {});
+    pending.splice(0).forEach(write => write.land());
+
+    const held = holdOf("txA");
+    await new Promise(setImmediate);
+    pending[0].fail(new Error("disk full"));
+
+    await expect(held).rejects.toThrow("disk full");
+  });
+
+  it("starts a write only once the one before it settled, so an older one never lands last", async () => {
+    const { storage, pending } = slowStorage();
+    await persistRents(storage).catch(() => {});
+    pending.splice(0).forEach(write => write.land());
+
+    void holdOf("txA");
+    void holdOf("txB");
+    await new Promise(setImmediate);
+    expect(storage.write).toHaveBeenCalledTimes(2);
+
+    pending[0].land();
+    await new Promise(setImmediate);
+    expect(storage.write).toHaveBeenCalledTimes(3);
+    expect(pending[1].saved).toHaveLength(2);
+  });
+
+  it("frees the account when the hold is dropped: nothing was paid", () => {
+    void holdOf("txA");
+
+    dropRent("txA");
+
+    expect(getRentHold("acc-1")).toBeNull();
+    expect(getRent("txA")).toBeNull();
   });
 });
