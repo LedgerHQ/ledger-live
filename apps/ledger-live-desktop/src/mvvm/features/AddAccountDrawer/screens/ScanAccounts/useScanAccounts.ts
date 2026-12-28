@@ -391,8 +391,10 @@ export function useScanAccounts({
   useEffect(() => {
     if (!isRegionRestricted) return;
     setDrawer();
-    dispatch(openCurrencyRegionRestrictedDialog(currency.name));
-  }, [isRegionRestricted, dispatch, currency.name]);
+    dispatch(
+      openCurrencyRegionRestrictedDialog({ currencyId: currency.id, currencyName: currency.name }),
+    );
+  }, [isRegionRestricted, dispatch, currency.id, currency.name]);
 
   return {
     creatableAccounts,

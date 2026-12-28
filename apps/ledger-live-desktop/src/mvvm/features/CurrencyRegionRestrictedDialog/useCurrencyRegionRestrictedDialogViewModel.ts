@@ -2,7 +2,6 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useDispatch, useSelector } from "LLD/hooks/redux";
 import { openURL } from "~/renderer/linking";
-import { urls } from "~/config/urls";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { track } from "@shared/analytics";
 import {
@@ -10,6 +9,7 @@ import {
   selectCurrencyRegionRestrictedDialogParams,
   selectIsCurrencyRegionRestrictedDialogOpen,
 } from "./currencyRegionRestrictedDialog";
+import { getRegionRestrictionCopy } from "./regionRestrictionCopy";
 
 export interface CurrencyRegionRestrictedDialogViewProps {
   isOpen: boolean;
@@ -28,7 +28,8 @@ const useCurrencyRegionRestrictedDialogViewModel = (): CurrencyRegionRestrictedD
   const dispatch = useDispatch();
   const isOpen = useSelector(selectIsCurrencyRegionRestrictedDialogOpen);
   const params = useSelector(selectCurrencyRegionRestrictedDialogParams);
-  const learnMoreUrl = useLocalizedUrl(urls.errors.AddressesSanctionedError);
+  const copy = getRegionRestrictionCopy(params?.currencyId);
+  const learnMoreUrl = useLocalizedUrl(copy.learnMoreUrl);
   const currencyName = params?.currencyName ?? "";
 
   const onClose = useCallback(() => {
@@ -44,9 +45,7 @@ const useCurrencyRegionRestrictedDialogViewModel = (): CurrencyRegionRestrictedD
   return {
     isOpen,
     title: t("errors.CurrencyRegionRestrictedError.title", { currencyName }),
-    description: t("errors.CurrencyRegionRestrictedError.description", {
-      currencyName,
-    }),
+    description: t(copy.descriptionKey, { currencyName }),
     learnMoreLabel: t("common.learnMore"),
     closeLabel: t("common.close"),
     onClose,

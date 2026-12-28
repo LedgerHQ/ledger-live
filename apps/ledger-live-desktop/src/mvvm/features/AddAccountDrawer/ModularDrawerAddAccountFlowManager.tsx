@@ -1,6 +1,6 @@
 import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
 import { getCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
-import { Flex, Text } from "@ledgerhq/react-ui/index";
+import { Flex, InfiniteLoader, Text } from "@ledgerhq/react-ui/index";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { Account, TokenAccount } from "@ledgerhq/types-live";
 import { AnimatePresence } from "framer-motion";
@@ -35,6 +35,7 @@ import { useLLDCoinFamily } from "~/renderer/families";
 import { ADD_ACCOUNT_FLOW_NAME } from "./analytics/addAccount.types";
 import { AddAccountFlowKindProvider } from "./analytics/AddAccountFlowKind";
 import { useIsAddAccountOnExecutor } from "./hooks/useIsAddAccountOnExecutor";
+import { useAddAccountRegionGate } from "./hooks/useAddAccountRegionGate";
 import { LEGACY_ADD_ACCOUNT_FLOW, NEW_ADD_ACCOUNT_FLOW } from "~/renderer/analytics/addAccountFlow";
 
 export const ANALYTICS_PROPERTY_FLOW = "Modular Add Account Flow";
@@ -289,6 +290,22 @@ const ModularDrawerAddAccountFlowManager = ({
   const CustomModularDrawerAddAccountFlowManager = specific?.ModularDrawerAddAccountFlowManager;
   const onExecutor = useIsAddAccountOnExecutor(cryptoCurrency, specific?.legacyAddAccountOnly);
   const addAccountFlow = specific?.addAccountFlow;
+  const regionGate = useAddAccountRegionGate(cryptoCurrency);
+
+  if (regionGate === "checking") {
+    return (
+      <Flex
+        flex={1}
+        height="100%"
+        alignItems="center"
+        justifyContent="center"
+        data-testid="add-account-region-check"
+      >
+        <InfiniteLoader />
+      </Flex>
+    );
+  }
+  if (regionGate === "restricted") return null;
 
   // A family with its own flow keeps it on the legacy path; on the executor, its slot runs the generic flow instead.
   if (CustomModularDrawerAddAccountFlowManager && !(onExecutor && addAccountFlow)) {

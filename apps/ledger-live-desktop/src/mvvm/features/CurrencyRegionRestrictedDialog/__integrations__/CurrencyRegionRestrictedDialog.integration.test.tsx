@@ -26,7 +26,7 @@ describe("CurrencyRegionRestrictedDialog Integration", () => {
     const { store } = render(<CurrencyRegionRestrictedDialog />);
 
     act(() => {
-      store.dispatch(openCurrencyRegionRestrictedDialog("Hyperliquid"));
+      store.dispatch(openCurrencyRegionRestrictedDialog({ currencyName: "Hyperliquid" }));
     });
 
     await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
@@ -40,7 +40,7 @@ describe("CurrencyRegionRestrictedDialog Integration", () => {
     const { store, user } = render(<CurrencyRegionRestrictedDialog />);
 
     act(() => {
-      store.dispatch(openCurrencyRegionRestrictedDialog("Hyperliquid"));
+      store.dispatch(openCurrencyRegionRestrictedDialog({ currencyName: "Hyperliquid" }));
     });
     await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
 
@@ -54,7 +54,7 @@ describe("CurrencyRegionRestrictedDialog Integration", () => {
     const { store, user } = render(<CurrencyRegionRestrictedDialog />);
 
     act(() => {
-      store.dispatch(openCurrencyRegionRestrictedDialog("Hyperliquid"));
+      store.dispatch(openCurrencyRegionRestrictedDialog({ currencyName: "Hyperliquid" }));
     });
     await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
 
@@ -62,5 +62,43 @@ describe("CurrencyRegionRestrictedDialog Integration", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(selectIsCurrencyRegionRestrictedDialogOpen(store.getState())).toBe(false);
+  });
+
+  it("shows the ADI description and article for the adi currency id", async () => {
+    const { store, user } = render(<CurrencyRegionRestrictedDialog />);
+
+    act(() => {
+      store.dispatch(
+        openCurrencyRegionRestrictedDialog({ currencyId: "adi", currencyName: "ADI" }),
+      );
+    });
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
+
+    expect(screen.getByText("ADI is not available in your region")).toBeVisible();
+    expect(
+      screen.getByText(
+        "ADI can't be reached from your region or network, so you can't add an ADI account right now.",
+      ),
+    ).toBeVisible();
+    await user.click(screen.getByTestId("region-restricted-learn-more"));
+    expect(openURL).toHaveBeenCalledWith(urls.adiGeoRestriction);
+  });
+
+  it("keeps the generic text and article for another currency id", async () => {
+    const { store, user } = render(<CurrencyRegionRestrictedDialog />);
+
+    act(() => {
+      store.dispatch(
+        openCurrencyRegionRestrictedDialog({
+          currencyId: "hyperliquid",
+          currencyName: "Hyperliquid",
+        }),
+      );
+    });
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
+
+    expect(screen.getByText("Access to Hyperliquid is restricted in your region.")).toBeVisible();
+    await user.click(screen.getByTestId("region-restricted-learn-more"));
+    expect(openURL).toHaveBeenCalledWith(urls.errors.AddressesSanctionedError);
   });
 });

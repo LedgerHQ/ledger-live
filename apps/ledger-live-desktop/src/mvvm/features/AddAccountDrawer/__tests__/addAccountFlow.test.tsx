@@ -436,6 +436,7 @@ describe("ModularDrawerAddAccountFlowManager", () => {
       expect(selectIsCurrencyRegionRestrictedDialogOpen(store.getState())).toBe(true),
     );
     expect(selectCurrencyRegionRestrictedDialogParams(store.getState())).toEqual({
+      currencyId: hypercoreCurrency.id,
       currencyName: "Hyperliquid",
     });
     expect(setDrawer).toHaveBeenCalled();

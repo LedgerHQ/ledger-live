@@ -10011,7 +10011,10 @@
     },
     "CurrencyRegionRestrictedError": {
       "title": "{{currencyName}} is not available in your region",
-      "description": "Access to {{currencyName}} is restricted in your region."
+      "description": "Access to {{currencyName}} is restricted in your region.",
+      "adi": {
+        "description": "ADI can't be reached from your region or network, so you can't add an ADI account right now."
+      }
     }
   },
   "cryptoOrg": {
