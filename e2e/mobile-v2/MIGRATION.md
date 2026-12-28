@@ -1,4 +1,4 @@
-<!-- baseline-sha: 73603fdc3b4f7fb7b1fd72bdf20f092aaae8d180 -->
+<!-- baseline-sha: 2a9aed7f6c3e423a6531895c457a5c3afaf33b47 -->
 
 # Detox to WDIO migration report
 
@@ -6,10 +6,10 @@
 
 | | |
 | --- | --- |
-| Generated | 2026-12-24T11:54:25Z |
-| Commit | `73603fdc3b4f7fb7b1fd72bdf20f092aaae8d180` |
+| Generated | 2026-12-28T15:58:39Z |
+| Commit | `2a9aed7f6c3e423a6531895c457a5c3afaf33b47` |
 | Uncommitted changes | none |
-| Check | Full check (helpers, config, utils and libs/live-e2e-shared changed since 7ea0b14765) |
+| Check | Full check (this skill, helpers and `libs/live-e2e-shared` changed since the previous report) |
 | Detox suite | `e2e/mobile` |
 | WDIO suite | `e2e/mobile-v2` |
 
@@ -17,9 +17,9 @@
 
 | Status | Specs |
 | --- | ---: |
-| pending | 251 |
+| pending | 249 |
 | in sync | 0 |
-| out of sync | 23 |
+| out of sync | 25 |
 | **total** | **274** |
 
 | Area | pending | in sync | out of sync |
@@ -39,12 +39,12 @@
 | onboarding | 17 |  |  |
 | portfolio | 1 |  |  |
 | postOnboarding | 1 |  |  |
-| send | 60 |  | 1 |
+| send | 59 |  | 2 |
 | settings | 9 |  | 3 |
 | stake | 5 |  |  |
 | subAccount | 12 |  |  |
 | swap | 28 |  | 14 |
-| verifyAddress | 22 |  | 1 |
+| verifyAddress | 21 |  | 2 |
 | wallet40Q2 | 8 |  |  |
 
 ## Specs
@@ -212,7 +212,7 @@
 | `send/sendValidAddress/sendMAX_ETH.spec.ts` | — | send | B2CQA-6124 | pending |
 | `send/sendValidAddress/sendValidAddressATOM.spec.ts` | — | send | B2CQA-2720 | pending |
 | `send/sendValidAddress/sendValidAddressBTC_LEGACY.spec.ts` | — | send | B2CQA-2722 | pending |
-| `send/sendValidAddress/sendValidAddressBTC_NATIVE_SEGWIT.spec.ts` | — | send | B2CQA-2724 | pending |
+| `send/sendValidAddress/sendValidAddressBTC_NATIVE_SEGWIT.spec.ts` | `send/sendValidAddress/sendValidAddressBTC_NATIVE_SEGWIT.spec.ts` | send | B2CQA-2724 | out of sync |
 | `send/sendValidAddress/sendValidAddressBTC_SEGWIT.spec.ts` | — | send | B2CQA-2723 | pending |
 | `send/sendValidAddress/sendValidAddressBTC_TAPROOT.spec.ts` | — | send | B2CQA-2725 | pending |
 | `send/sendValidAddress/sendValidAddressETH_USDT.spec.ts` | — | send | B2CQA-2703 | pending |
@@ -301,7 +301,7 @@
 | `verifyAddress/newReceiveFlow/verifyBTC.spec.ts` | — | verifyAddress | B2CQA-7011, B2CQA-7017 | pending |
 | `verifyAddress/receivePerTest/createAccount.spec.ts` | — | verifyAddress | B2CQA-1856, B2CQA-1861, B2CQA-7010 | pending |
 | `verifyAddress/receivePerTest/importCurrency.spec.ts` | — | verifyAddress | B2CQA-650 | pending |
-| `verifyAddress/receivePerTest/readOnlyFlows.spec.ts` | — | verifyAddress | B2CQA-1857, B2CQA-1858, B2CQA-1859, B2CQA-1860, B2CQA-7009, B2CQA-7012 | pending |
+| `verifyAddress/receivePerTest/readOnlyFlows.spec.ts` | `verifyAddress/receivePerTest/readOnlyFlows.spec.ts` | verifyAddress | B2CQA-1857, B2CQA-1858, B2CQA-1859, B2CQA-1860, B2CQA-7009, B2CQA-7012 | out of sync |
 | `verifyAddress/verifyAddressATOM.spec.ts` | — | verifyAddress | B2CQA-2560, B2CQA-2694 | pending |
 | `verifyAddress/verifyAddressBCH.spec.ts` | — | verifyAddress | B2CQA-2558, B2CQA-2693 | pending |
 | `verifyAddress/verifyAddressBSC.spec.ts` | — | verifyAddress | B2CQA-2686, B2CQA-2696 | pending |
