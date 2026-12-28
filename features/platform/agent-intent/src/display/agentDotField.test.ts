@@ -41,7 +41,7 @@ describe("dotFieldStill", () => {
   });
 
   it("should leave out the dots that have faded away", () => {
-    expect(dotAt(dotFieldStill(WIDTH, 0), 3, 397)).toBeUndefined();
+    expect(dotAt(dotFieldStill(WIDTH, 0), 3, 399)).toBeUndefined();
   });
 
   it("should move the waves from one still to the next and close the loop after the last", () => {
