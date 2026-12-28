@@ -3,6 +3,8 @@ import network from "@ledgerhq/live-network";
 import type { TronCoinConfig } from "../../config";
 import { EnergyRentProviderNotConfigured } from "../../types/errors";
 import {
+  TRADE_INFO_TIMEOUT_MS,
+  UPLOAD_HASH_TIMEOUT_MS,
   addTronRentRecord,
   checkEligibility,
   queryPreorderInfo,
@@ -160,6 +162,26 @@ describe("tronify network client", () => {
       const body = mockedNetwork.mock.calls[0][0].data as Record<string, unknown>;
       expect(body).toEqual({ orderId: "order-1", fromHash: "abc", signedData });
       expect(body).not.toHaveProperty("sourceFlag");
+    });
+
+    describe("that never completes", () => {
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
+
+      it("rejects at its deadline, so the payment is left to the chain", async () => {
+        mockedNetwork.mockImplementationOnce(() => new Promise(() => {}));
+
+        const error = uploadHash(mockLogger, config, {
+          orderId: "order-1",
+          fromHash: "abc",
+          signedData: {} as never,
+        }).catch((e: unknown) => e);
+        await jest.advanceTimersByTimeAsync(UPLOAD_HASH_TIMEOUT_MS);
+
+        expect(await error).toMatchObject({ name: "TronifyApiError", rule: "requestDeadline" });
+        expect(mockedNetwork.mock.calls[0][0].timeout).toBe(UPLOAD_HASH_TIMEOUT_MS);
+        expect(jest.getTimerCount()).toBe(0);
+      });
     });
   });
 
@@ -375,6 +397,24 @@ describe("tronify network client", () => {
         { pledgeHash: "e0a4346e1191fbbbbb3497d86fdfd335411c09bd3276ad26a5e46ac2f39061d4" },
       ],
     };
+
+    describe("that never completes", () => {
+      beforeEach(() => jest.useFakeTimers());
+      afterEach(() => jest.useRealTimers());
+
+      it("rejects at its deadline, so the delivery check reads it again later", async () => {
+        mockedNetwork.mockImplementationOnce(() => new Promise(() => {}));
+
+        const error = tradeInfo(mockLogger, config, { orderId: order.orderId }).catch(
+          (e: unknown) => e,
+        );
+        await jest.advanceTimersByTimeAsync(TRADE_INFO_TIMEOUT_MS);
+
+        expect(await error).toMatchObject({ name: "TronifyApiError", rule: "requestDeadline" });
+        expect(mockedNetwork.mock.calls[0][0].timeout).toBe(TRADE_INFO_TIMEOUT_MS);
+        expect(jest.getTimerCount()).toBe(0);
+      });
+    });
 
     it("returns the order, asked for by its id alone", async () => {
       mockedNetwork.mockResolvedValueOnce(envelope(order) as never);
