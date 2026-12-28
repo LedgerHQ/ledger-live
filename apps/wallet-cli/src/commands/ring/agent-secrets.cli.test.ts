@@ -83,6 +83,9 @@ const answerSecretsWith = (response: () => Response) => {
   fixture.intercept = url => (url.pathname.endsWith("/agent-secrets") ? response() : undefined);
 };
 
+const expiringKey = (id: string, expiresOn: string) =>
+  apiKeyPayload(id, "Expiring", { data: { value: SECRET_VALUE, expiresOn } });
+
 beforeAll(() => _setTestKeychain(new InMemoryKeychain().open));
 afterAll(resetTestSeams);
 beforeEach(async () => {
@@ -110,6 +113,37 @@ describe("ring secrets", () => {
       { id: "2", status: "available", type: "api_key", name: "Stripe", key_name: "ci-key" },
     ]);
   });
+
+  it("lists and reads an api key saved without a key name", async () => {
+    await fixture.grant("1", apiKeyPayload("1", "Stripe", { data: { value: SECRET_VALUE } }));
+
+    expect((await list()).stdout).toMatch(/^1 +Stripe +api_key$/m);
+    expect(await listJson()).toEqual([
+      { id: "1", status: "available", type: "api_key", name: "Stripe" },
+    ]);
+    expect((await get("--secret", "Stripe")).rawStdout).toBe(SECRET_VALUE);
+  });
+
+  it("shows when an api key expires", async () => {
+    await fixture.grant("1", expiringKey("1", "2027-03-31"));
+
+    expect((await list()).stdout).toMatch(/^1 +Expiring +api_key +2027-03-31$/m);
+    expect(await listJson()).toEqual([
+      { id: "1", status: "available", type: "api_key", name: "Expiring", expires_on: "2027-03-31" },
+    ]);
+  });
+
+  it.each(["2027-02-30", "tomorrow"])(
+    "keeps an api key readable without its invalid expiry date %s",
+    async expiresOn => {
+      await fixture.grant("1", expiringKey("1", expiresOn));
+
+      expect(await listJson()).toEqual([
+        { id: "1", status: "available", type: "api_key", name: "Expiring" },
+      ]);
+      expect((await get("--secret", "Expiring")).rawStdout).toBe(SECRET_VALUE);
+    },
+  );
 
   it("accepts an empty username", async () => {
     await fixture.grant(
@@ -185,6 +219,20 @@ describe("ring get", () => {
     expect(human.stdout).toContain(dest);
     expect(JSON.parse(json.stdout)).toMatchObject({ command: "ring get", output: dest });
     expect(human.rawStdout + json.rawStdout).toBe("");
+  });
+
+  it("says when an api key expires, outside the value", async () => {
+    await fixture.grant("3", expiringKey("3", "2027-03-31"));
+    const dest = join(fixture.env.XDG_STATE_HOME, "secret.txt");
+
+    const raw = await get("--id", "3");
+    const file = await get("--id", "3", "--out", dest);
+    const json = await get("--id", "3", "--out", dest, "--output", "json");
+
+    expect(raw.rawStdout).toBe(SECRET_VALUE);
+    expect(raw.stderr).toContain("Expires on 2027-03-31");
+    expect(file.stdout).toContain("(expires on 2027-03-31)");
+    expect(JSON.parse(json.stdout)).toMatchObject({ output: dest, expires_on: "2027-03-31" });
   });
 
   it.skipIf(process.platform === "win32")("creates the file with 0600 permissions", async () => {

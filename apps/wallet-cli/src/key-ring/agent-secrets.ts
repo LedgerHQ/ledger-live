@@ -38,6 +38,7 @@ type AvailableSecret = {
   name: string;
   username?: string;
   keyName?: string;
+  expiresOn?: string;
 };
 type UnavailableSecret = { id: string; status: "missing" | "unreadable" };
 
@@ -55,6 +56,7 @@ type ReadBlobs = (
 ) => Promise<(string | undefined)[]>;
 
 export type AgentSecretSelector = { name: string } | { id: string };
+export type OpenedAgentSecret = { value: Uint8Array; expiresOn?: string };
 
 const envelopeSchema = z.object({
   schemaVersion: z.literal(1),
@@ -64,7 +66,11 @@ const envelopeSchema = z.object({
   data: z.unknown(),
 });
 const loginSchema = z.object({ username: z.string(), password: z.string().min(1) });
-const apiKeySchema = z.object({ keyName: z.string(), value: z.string().min(1) });
+const apiKeySchema = z.object({
+  keyName: z.string().optional(),
+  value: z.string().min(1),
+  expiresOn: z.iso.date().optional().catch(undefined),
+});
 
 const collocatedDocumentSchema = z.object({
   agentSecretsDev: z
@@ -125,8 +131,8 @@ export async function discoverSections(
         key: {
           rootId,
           path,
-          encrypt: async data => crypto.encryptUserData(sectionKey, data),
-          decrypt: async data => crypto.decryptUserData(sectionKey, data),
+          encrypt: data => Promise.try(() => crypto.encryptUserData(sectionKey, data)),
+          decrypt: data => Promise.try(() => crypto.decryptUserData(sectionKey, data)),
         },
       });
     } catch {
@@ -236,8 +242,7 @@ function parseSecret(id: string, payload: unknown): AgentSecret {
     return { ...summary, username, value: password };
   }
   if (type === "api_key") {
-    const { keyName, value } = apiKeySchema.parse(data);
-    return { ...summary, keyName, value };
+    return { ...summary, ...apiKeySchema.parse(data) };
   }
   return summary;
 }
@@ -326,7 +331,7 @@ function selectSecret(secrets: readonly AgentSecret[], selector: AgentSecretSele
   if (matches.length > 1) {
     throw new Error(
       `Several granted secrets match (ids: ${matches.map(({ id }) => id).join(", ")}). ` +
-        "Use `wallet-cli ring get --id <id>` to read one of them.",
+        "Pass --id instead of --secret to choose one.",
     );
   }
   const [match] = matches;
@@ -334,7 +339,7 @@ function selectSecret(secrets: readonly AgentSecret[], selector: AgentSecretSele
   return match;
 }
 
-function secretBytes(secret: AgentSecret): Uint8Array {
+function openSecret(secret: AgentSecret): OpenedAgentSecret {
   if (secret.status !== "available") {
     const reason =
       secret.status === "missing"
@@ -347,7 +352,7 @@ function secretBytes(secret: AgentSecret): Uint8Array {
       `Secret ${secret.id} has the unsupported type "${stripControlChars(secret.type)}".`,
     );
   }
-  return new TextEncoder().encode(secret.value);
+  return { value: new TextEncoder().encode(secret.value), expiresOn: secret.expiresOn };
 }
 
 export async function listAgentSecrets(profileId: string): Promise<AgentSecretSummary[]> {
@@ -362,14 +367,14 @@ export async function listAgentSecrets(profileId: string): Promise<AgentSecretSu
 export async function readAgentSecret(
   profileId: string,
   selector: AgentSecretSelector,
-): Promise<Uint8Array> {
-  return secretBytes(selectSecret(await loadAgentSecrets(profileId), selector));
+): Promise<OpenedAgentSecret> {
+  return openSecret(selectSecret(await loadAgentSecrets(profileId), selector));
 }
 
 type ResolveAgentSecret = (profileId: string, name: string) => Promise<Uint8Array>;
 
-const resolver = createTestSeam<ResolveAgentSecret>((profileId, name) =>
-  readAgentSecret(profileId, { name }),
+const resolver = createTestSeam<ResolveAgentSecret>(
+  async (profileId, name) => (await readAgentSecret(profileId, { name })).value,
 );
 
 /** @internal Test seam: replaces `resolveAgentSecret`; `null` restores the real one. */

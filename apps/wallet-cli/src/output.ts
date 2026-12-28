@@ -254,6 +254,7 @@ export interface CommandOutput {
   ringDecrypt(result: { dest: string }): void;
   /** Output granted agent secrets, never their values (human: table; json: envelope). */
   ringSecrets(secrets: readonly AgentSecretSummary[]): void;
+  ringSecretWritten(p: { dest: string; expiresOn?: string }): void;
 
   // ---- Agent Intent ----
 
@@ -851,11 +852,17 @@ class HumanCommandOutput implements CommandOutput {
       writeStdout(colors.dim("No secrets granted to this agent."));
       return;
     }
-    const header = ["ID", "NAME", "TYPE", "USERNAME / KEY NAME"];
+    const header = ["ID", "NAME", "TYPE", "USERNAME / KEY NAME", "EXPIRES ON"];
     const rows = secrets.map(secret =>
       (secret.status === "available"
-        ? [secret.id, secret.name, secret.type, secret.username ?? secret.keyName ?? ""]
-        : [secret.id, `(${secret.status})`, "", ""]
+        ? [
+            secret.id,
+            secret.name,
+            secret.type,
+            secret.username ?? secret.keyName ?? "",
+            secret.expiresOn ?? "",
+          ]
+        : [secret.id, `(${secret.status})`, "", "", ""]
       ).map(stripControlChars),
     );
     const widths = header.map((title, i) =>
@@ -864,6 +871,11 @@ class HumanCommandOutput implements CommandOutput {
     const format = (row: string[]) => row.map((cell, i) => cell.padEnd(widths[i])).join("  ");
     writeStdout(colors.bold(format(header).trimEnd()));
     for (const row of rows) writeStdout(format(row).trimEnd());
+  }
+
+  ringSecretWritten({ dest, expiresOn }: { dest: string; expiresOn?: string }): void {
+    const expiry = expiresOn ? ` (expires on ${expiresOn})` : "";
+    writeStdout(`${colors.green("✔")} Written to ${dest}${expiry}`);
   }
 
   agentIntentProfiles(profiles: readonly AgentIntentProfileMeta[]): void {
@@ -1623,11 +1635,16 @@ class JsonCommandOutput implements CommandOutput {
                 name: secret.name,
                 username: secret.username,
                 key_name: secret.keyName,
+                expires_on: secret.expiresOn,
               }
             : { id: secret.id, status: secret.status },
         ),
       }),
     );
+  }
+
+  ringSecretWritten({ dest, expiresOn }: { dest: string; expiresOn?: string }): void {
+    this._writeNdjson(this._envelope({ output: dest, expires_on: expiresOn }));
   }
 
   agentIntentProfiles(profiles: readonly AgentIntentProfileMeta[]): void {

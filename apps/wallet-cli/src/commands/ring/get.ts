@@ -4,6 +4,7 @@ import { readAgentSecret, type AgentSecretSelector } from "../../key-ring/agent-
 import { trackRingSecretRead } from "../../analytics/ring-analytics";
 import { createCommandOutput } from "../../output";
 import { writeSecureFile } from "../../shared/secure-file";
+import { writeStderr } from "../../shared/ui";
 import { outputOption, resolveOutputFormat, resolveUserPath } from "../inputs";
 import { agentProfileOption } from "./shared";
 
@@ -38,14 +39,17 @@ export default defineCommand({
       if (format === "json" && !flags.out) {
         throw new Error("--output json requires --out <file>: the secret is never put in JSON.");
       }
-      const value = await out.withActivity("Reading agent secret…", "Agent secret read", () =>
-        readAgentSecret(flags.profile, selector),
+      const { value, expiresOn } = await out.withActivity(
+        "Reading agent secret…",
+        "Agent secret read",
+        () => readAgentSecret(flags.profile, selector),
       );
       if (flags.out) {
         const dest = resolveUserPath(flags.out);
         writeSecureFile(dest, value);
-        out.ringDecrypt({ dest });
+        out.ringSecretWritten({ dest, expiresOn });
       } else {
+        if (expiresOn) writeStderr(`Expires on ${expiresOn}\n`);
         process.stdout.write(value);
       }
       trackRingSecretRead({
