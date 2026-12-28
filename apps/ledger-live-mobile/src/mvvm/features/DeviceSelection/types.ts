@@ -23,6 +23,8 @@ export type SelectDeviceRouteParams = CommonParams & {
   inline?: boolean;
   analyticsPropertyFlow?: string;
   createTokenAccount?: boolean;
+  /** Selecting a device opens Add Account on the executor. */
+  addAccountOnExecutor?: boolean;
 };
 
 export type DeviceSelectionNavigatorParamsList = {

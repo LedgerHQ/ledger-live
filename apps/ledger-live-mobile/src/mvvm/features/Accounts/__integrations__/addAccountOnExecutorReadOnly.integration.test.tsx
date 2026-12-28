@@ -5,10 +5,14 @@ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { Button, Text } from "@ledgerhq/lumen-ui-rnative";
 import { act, render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { BaseOnboardingTestScreens } from "@tests/OnboardingTestScreens";
+import { DeviceModelId } from "@ledgerhq/types-devices";
+import { rnBleTransportIdentifier } from "@ledgerhq/live-dmk-mobile";
 import { setReadOnlyMode } from "~/actions/settings";
 import { NavigatorName, ScreenName } from "~/const";
 import RebornBuyDeviceDrawer from "LLM/features/Reborn/drawers/RebornBuyDeviceDrawer";
 import { ConnectDeviceRequestProvider } from "LLM/features/Reborn/drawers/ConnectDeviceRequestProvider";
+import DeviceSelectionNavigator from "LLM/features/DeviceSelection/Navigator";
+import { addKnownDevice } from "~/reducers/knownDevices";
 import AddAccountOnExecutor from "../screens/AddAccountOnExecutor";
 import { useOpenAddAccountOnExecutor } from "../hooks/useOpenAddAccountOnExecutor";
 
@@ -72,12 +76,22 @@ function Earn() {
   return <Text testID="earn-screen">Earn</Text>;
 }
 
-async function openAddAccount({ readOnly = true } = {}) {
+const pairedDevice = {
+  id: "device-id",
+  name: "Ledger Nano X",
+  deviceModelId: DeviceModelId.nanoX,
+  transport: rnBleTransportIdentifier,
+};
+
+type OpenOptions = { readOnly?: boolean; paired?: boolean };
+
+async function openAddAccount({ readOnly = true, paired }: OpenOptions = {}) {
   const view = render(
     <ConnectDeviceRequestProvider>
       <Stack.Navigator>
         <Stack.Screen name="Earn" component={Earn} />
         <Stack.Screen name={NavigatorName.AddAccounts} component={AddAccountsNavigator} />
+        <Stack.Screen name={NavigatorName.DeviceSelection} component={DeviceSelectionNavigator} />
         <Stack.Screen name={NavigatorName.BaseOnboarding} component={BaseOnboardingTestScreens} />
       </Stack.Navigator>
       <GlobalAddAccount />
@@ -85,7 +99,11 @@ async function openAddAccount({ readOnly = true } = {}) {
     {
       overrideInitialState: withFlagOverrides(
         { deviceOnboarding: { enabled: true, params: { unifiedEntryPoints: true } } },
-        state => ({ ...state, settings: { ...state.settings, readOnlyModeEnabled: readOnly } }),
+        state => ({
+          ...state,
+          settings: { ...state.settings, readOnlyModeEnabled: readOnly },
+          knownDevices: { knownDevices: (paired ?? !readOnly) ? [pairedDevice] : [] },
+        }),
       ),
     },
   );
@@ -146,6 +164,7 @@ describe("Add account on the executor in read-only mode", () => {
     expect(await screen.findByTestId("onboarding-setupLedger")).toBeVisible();
 
     act(() => {
+      store.dispatch(addKnownDevice(pairedDevice));
       store.dispatch(setReadOnlyMode(false));
     });
     pressAndroidBack();
@@ -159,5 +178,12 @@ describe("Add account on the executor in read-only mode", () => {
 
     expect(await screen.findByTestId("add-account-flow")).toBeVisible();
     expect(onCloseNavigation).not.toHaveBeenCalled();
+  });
+
+  it("opens the device list instead of the flow when no device is paired", async () => {
+    await openAddAccount({ readOnly: false, paired: false });
+
+    expect(await screen.findByText(/Add a Ledger/i)).toBeVisible();
+    expect(screen.queryByTestId("add-account-flow")).toBeNull();
   });
 });

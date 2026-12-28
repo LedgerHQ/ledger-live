@@ -134,12 +134,25 @@ describe("useDeviceNavigation", () => {
   });
 });
 
-const onExecutor = (flow: string, excludedCurrencyIds: string[], enabled = true) =>
+const pairedDevice = {
+  id: "device-id",
+  name: "Ledger Nano X",
+  deviceModelId: "nanoX",
+  transport: "rnble",
+};
+
+const onExecutor = (
+  flow: string,
+  excludedCurrencyIds: string[],
+  enabled = true,
+  knownDevices = [pairedDevice],
+) =>
   withFlagOverrides(
     { addAccountDeviceIntent: { enabled, params: { excludedCurrencyIds } } },
     (state: State): State => ({
       ...withDevice(state),
       modularDrawer: { ...state.modularDrawer, flow },
+      knownDevices: { knownDevices } as State["knownDevices"],
     }),
   );
 
@@ -181,6 +194,16 @@ describe("useDeviceNavigation with Add Account on the executor", () => {
     expect(target).toMatchObject({
       screen: ScreenName.AddAccountOnExecutor,
       params: { currency: parent, createTokenAccount: true },
+    });
+  });
+
+  it("shows the device list first when no device is paired", () => {
+    const [navigator, target] = navigateTo(onExecutor("add_account", [], true, []));
+
+    expect(navigator).toBe(NavigatorName.DeviceSelection);
+    expect(target).toMatchObject({
+      screen: ScreenName.SelectDevice,
+      params: { currency: mockBtcCryptoCurrency, addAccountOnExecutor: true },
     });
   });
 
