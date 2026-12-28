@@ -71,7 +71,7 @@ wallet-cli holds two kinds of credentials for the human. Each comes from its own
 | This machine holds | member key of LKRP application 17 | one software secp256k1 key per profile, created on this machine |
 | Created by | `ring init`, approved on the device | `agent-intent enroll` with no device; the human approves the link on their Ledger |
 | At rest | OS keychain, wrapped with the human's password (`WALLET_PASS`) | OS keychain, no password; on Linux without a usable one, and only after the human agrees, an unencrypted 0600 key file in the state dir |
-| Grants | per-name keys that encrypt and decrypt files and text | membership of the agent's own Trustchain (LKRP application 18): signing in to the Agent Intent service, proposing payments and swaps, and reading or cancelling its own proposals; plus, when the human shared account access, read access to their Ledger Sync stream (application 16): the synced account list, public data only |
+| Grants | per-name keys that encrypt and decrypt files and text | membership of the agent's own Trustchain (LKRP application 18): signing in to the Agent Intent service, proposing payments and swaps, and reading or cancelling its own proposals; plus, when the human shared account access, read access to their Ledger Sync stream (application 16): the synced account list, public data only; plus the secrets the human granted to this agent |
 | Teardown | `ring destroy` | no CLI command |
 
 What keeps them apart:

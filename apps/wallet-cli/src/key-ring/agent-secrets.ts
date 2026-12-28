@@ -23,7 +23,6 @@ import {
 } from "../agent-intent/enrolled-profile";
 import { loadProfileIdentity } from "../agent-intent/profile-identity";
 import { Session } from "../session/session-store";
-import { createTestSeam } from "../shared/test-seam";
 import { stripControlChars } from "../shared/ui";
 import {
   AGENT_INTENT_TRUSTCHAIN_URLS,
@@ -295,7 +294,10 @@ function toAccessError(profileId: string, e: unknown): unknown {
   return e;
 }
 
-async function loadAgentSecrets(profileId: string): Promise<AgentSecret[]> {
+async function loadAgentSecrets(
+  profileId: string,
+  onlyIds?: ReadonlySet<string>,
+): Promise<AgentSecret[]> {
   const readBlobs = selectBlobReader();
   const profile = requireEnrolledProfile(await Session.read(), profileId);
   const identity = await loadProfileIdentity(profile);
@@ -315,8 +317,9 @@ async function loadAgentSecrets(profileId: string): Promise<AgentSecret[]> {
       profile.trustchainId,
       credentials,
     );
-    const blobs = granted.length ? await readBlobs({ profile, credentials, sdk }, granted) : [];
-    const secrets = await Promise.all(granted.map((section, i) => decodeSecret(section, blobs[i])));
+    const wanted = onlyIds ? granted.filter(({ id }) => onlyIds.has(id)) : granted;
+    const blobs = wanted.length ? await readBlobs({ profile, credentials, sdk }, wanted) : [];
+    const secrets = await Promise.all(wanted.map((section, i) => decodeSecret(section, blobs[i])));
     return [...secrets, ...brokenIds.map(id => ({ id, status: "unreadable" }) as const)];
   } catch (e) {
     throw toAccessError(profileId, e);
@@ -379,18 +382,6 @@ export async function readAgentSecret(
   profileId: string,
   selector: AgentSecretSelector,
 ): Promise<OpenedAgentSecret> {
-  return openSecret(selectSecret(await loadAgentSecrets(profileId), selector));
+  const onlyIds = "id" in selector ? new Set([selector.id]) : undefined;
+  return openSecret(selectSecret(await loadAgentSecrets(profileId, onlyIds), selector));
 }
-
-type ResolveAgentSecret = (profileId: string, name: string) => Promise<Uint8Array>;
-
-const resolver = createTestSeam<ResolveAgentSecret>(
-  async (profileId, name) => (await readAgentSecret(profileId, { name })).value,
-);
-
-/** @internal Test seam: replaces `resolveAgentSecret`; `null` restores the real one. */
-export const _setTestResolveAgentSecret = resolver.set;
-
-/** Same selection, value and failures as `ring get --secret`. */
-export const resolveAgentSecret: ResolveAgentSecret = (profileId, name) =>
-  resolver.get()(profileId, name);

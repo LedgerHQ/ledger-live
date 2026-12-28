@@ -16,7 +16,7 @@ function requireSelector(name: string | undefined, id: string | undefined): Agen
 
 export default defineCommand({
   name: "get",
-  description: "Decrypt one secret granted to an agent profile, to stdout or a file.",
+  description: "Decrypt one secret granted to an agent profile, to a file or stdout.",
   options: {
     profile: agentProfileOption,
     secret: option(z.string().min(1).optional(), {
@@ -26,8 +26,12 @@ export default defineCommand({
       description: "Id of the secret, when several share a name",
     }),
     out: option(z.string().min(1).optional(), {
-      description: "Output file, created with 0600 permissions (default: stdout)",
+      description: "Output file, created with 0600 permissions",
       short: "o",
+    }),
+    stdout: option(z.boolean().default(false), {
+      description: "Print the secret to stdout instead of writing it to a file",
+      argumentKind: "flag",
     }),
     output: outputOption,
   },
@@ -38,6 +42,9 @@ export default defineCommand({
       const selector = requireSelector(flags.secret, flags.id);
       if (format === "json" && !flags.out) {
         throw new Error("--output json requires --out <file>: the secret is never put in JSON.");
+      }
+      if (Boolean(flags.out) === flags.stdout) {
+        throw new Error("Pass exactly one of --out <file> and --stdout.");
       }
       const { value, expiresOn } = await out.withActivity(
         "Reading agent secret…",

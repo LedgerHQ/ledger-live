@@ -3,7 +3,6 @@ import { crypto } from "@ledgerhq/hw-ledger-key-ring-protocol";
 import { resetTestSeams } from "../shared/test-seam";
 import {
   AgentSecretsFixture,
-  apiKeyPayload,
   cloudSyncDocument,
   loginPayload,
   PROFILE_ID,
@@ -13,12 +12,7 @@ import {
 import { redirectHttpTo } from "../testing/cli-runner";
 import { InMemoryKeychain } from "../testing/in-memory-keychain";
 import { pointStateHomeAt } from "../testing/state-home";
-import {
-  _setTestResolveAgentSecret,
-  discoverSections,
-  readSectionKey,
-  resolveAgentSecret,
-} from "./agent-secrets";
+import { discoverSections, readAgentSecret, readSectionKey } from "./agent-secrets";
 import { _setTestKeychain } from "./keychain-entry";
 
 let fixture: AgentSecretsFixture;
@@ -129,7 +123,7 @@ describe("readSectionKey", () => {
   });
 });
 
-describe("resolveAgentSecret", () => {
+describe("reading a secret", () => {
   let restoreStateHome: () => void;
 
   beforeEach(async () => {
@@ -141,35 +135,25 @@ describe("resolveAgentSecret", () => {
     restoreStateHome();
   });
 
-  it("returns the password or value bytes of the named secret", async () => {
-    await fixture.grant("1", loginPayload("1", "GitHub"));
-    await fixture.grant("2", apiKeyPayload("2", "Stripe", { data: { keyName: "", value: "v2" } }));
-
-    expect(await resolveAgentSecret(PROFILE_ID, "GitHub")).toEqual(
-      new TextEncoder().encode(SECRET_VALUE),
-    );
-    expect(await resolveAgentSecret(PROFILE_ID, "Stripe")).toEqual(new TextEncoder().encode("v2"));
-  });
-
-  it("fails like `ring get --secret`", async () => {
+  it("explains why no single value can be returned", async () => {
     await fixture.grant("1", loginPayload("1", "GitHub"));
     await fixture.grant("2", loginPayload("2", "GitHub"));
     await fixture.grant("3", loginPayload("3", "Note", { type: "note" }));
     await fixture.grant("4");
     await fixture.grant("5", loginPayload("5", ""));
 
-    await expect(resolveAgentSecret(PROFILE_ID, "GitHub")).rejects.toThrow(/ids: 1, 2/);
-    await expect(resolveAgentSecret(PROFILE_ID, "Note")).rejects.toThrow(/type "note"/);
-    await expect(resolveAgentSecret(PROFILE_ID, "github")).rejects.toThrow(
+    await expect(readAgentSecret(PROFILE_ID, { name: "GitHub" })).rejects.toThrow(/ids: 1, 2/);
+    await expect(readAgentSecret(PROFILE_ID, { name: "Note" })).rejects.toThrow(/type "note"/);
+    await expect(readAgentSecret(PROFILE_ID, { name: "github" })).rejects.toThrow(
       /named "github".*ids: 4, 5/,
     );
-    await expect(resolveAgentSecret("nobody", "GitHub")).rejects.toThrow(/named "nobody"/);
+    await expect(readAgentSecret("nobody", { name: "GitHub" })).rejects.toThrow(/named "nobody"/);
   });
 
   it("strips control characters from an unsupported type", async () => {
     await fixture.grant("1", loginPayload("1", "Card", { type: "ca\u001b[2Jrd" }));
 
-    await expect(resolveAgentSecret(PROFILE_ID, "Card")).rejects.toThrow('type "ca[2Jrd"');
+    await expect(readAgentSecret(PROFILE_ID, { name: "Card" })).rejects.toThrow('type "ca[2Jrd"');
   });
 
   it("keeps an unreadable Ledger Sync document out of the whole error chain", async () => {
@@ -180,7 +164,7 @@ describe("resolveAgentSecret", () => {
     process.env.WALLET_CLI_AGENT_SECRETS_STORAGE = "app16-collocated";
     let error: unknown;
     try {
-      error = await resolveAgentSecret(PROFILE_ID, "GitHub").catch((e: unknown) => e);
+      error = await readAgentSecret(PROFILE_ID, { name: "GitHub" }).catch((e: unknown) => e);
     } finally {
       delete process.env.WALLET_CLI_AGENT_SECRETS_STORAGE;
     }
@@ -189,16 +173,5 @@ describe("resolveAgentSecret", () => {
     expect(Bun.inspect(error)).toContain("could not be read");
     expect(Bun.inspect(error)).not.toContain(SECRET_VALUE);
     expect((error as Error).cause).toBeUndefined();
-  });
-
-  it("can be replaced by a test", async () => {
-    _setTestResolveAgentSecret(async (profileId, name) =>
-      new TextEncoder().encode(`${profileId}/${name}`),
-    );
-    try {
-      expect(await resolveAgentSecret("p", "n")).toEqual(new TextEncoder().encode("p/n"));
-    } finally {
-      _setTestResolveAgentSecret(null);
-    }
   });
 });

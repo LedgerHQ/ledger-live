@@ -75,7 +75,7 @@ pnpm --silent wallet-cli start ring get --profile <id> --secret 'GitHub' --out <
 
 - `ring secrets` shows each secret's id, name, type and username or key name, never its value, and when an API key expires (`expires_on`) if the human set a date: tell them when it has passed. `missing` means that nothing is stored for the grant, `unreadable` that its data or key is damaged.
 - `ring get` takes the exact name with `--secret`, or `--id` when several secrets share a name. It returns a login's password or an API key's value.
-- **Always pass `--out`.** Without it the value goes to stdout, so into your transcript. The file is written 0600; leave it unread and delete it after use.
+- **Always pass `--out`**, never `--stdout`: it puts the value in your transcript. The file is written 0600; leave it unread and delete it after use.
 - A secret that is not listed was not granted to this profile: ask the human to grant it in the web app.
 
 ## Errors
