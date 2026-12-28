@@ -40,6 +40,7 @@
     "@shared/env": "workspace:*",
     "@ledgerhq/hw-transport": "catalog:",
     "@ledgerhq/ledger-key-ring-protocol": "catalog:",
+    "@ledgerhq/e2e-test-filter": "workspace:*",
     "@ledgerhq/live-cli": "workspace:^",
     "@ledgerhq/live-common": "workspace:^",
     "@ledgerhq/live-dmk-speculos": "workspace:^",

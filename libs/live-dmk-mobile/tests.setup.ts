@@ -1,4 +1,3 @@
-import "@shared/env";
 import { cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { TextDecoder, TextEncoder } from "util";
