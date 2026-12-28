@@ -71,6 +71,20 @@ describe("restoreSponsoredRents", () => {
     await expect(launch().read()).resolves.toEqual([{ $unreadableSince: 1 }]);
   });
 
+  it("never takes a key other than the two for rents from sponsoredRentsInUse", async () => {
+    const data = givenAppData({
+      settings: { loaded: true },
+      sponsoredRents: [{ id: "rent" }],
+      sponsoredRentsInUse: "settings",
+    });
+    const storage = launch();
+
+    await expect(storage.read()).resolves.toEqual([{ id: "rent" }]);
+    storage.write([{ id: "saved" }]);
+    expect(data.sponsoredRents).toEqual([{ id: "saved" }]);
+    expect(data.settings).toEqual({ loaded: true });
+  });
+
   it("reports saved rents it can't restore", async () => {
     const error = new Error("The saved rents can't be read");
     jest.mocked(persistRents).mockRejectedValue(error);
