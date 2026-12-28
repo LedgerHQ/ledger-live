@@ -1,6 +1,6 @@
 import React from "react";
 import { Avatar, resolveAvatarColor } from "@ledgerhq/lumen-ui-react";
-import { getDefaultAvatarUrl, MyAvatar } from "@features/platform-avatar";
+import { MyAvatar } from "@features/platform-avatar";
 import { getContactAvatarInitials } from "../../utils/getContactAvatarInitials";
 import { useContactDisplayName } from "../../hooks/useContactDisplayName";
 import type { ContactAvatarProps } from "./ContactAvatar.types";
@@ -33,7 +33,7 @@ export function ContactAvatar({
   if (isMe) {
     return (
       <MyAvatar
-        url={meAvatarUrl ?? getDefaultAvatarUrl()}
+        url={meAvatarUrl}
         label={resolvedAriaLabel}
         size={size}
         appearance="thin"
