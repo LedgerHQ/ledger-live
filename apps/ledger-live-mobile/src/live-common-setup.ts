@@ -10,8 +10,6 @@ import { appVersion } from "LLM/utils/appVersion";
 import { Platform } from "react-native";
 import { setSecp256k1Instance } from "@ledgerhq/live-common/families/bitcoin/logic";
 import { setGlobalOnBridgeError } from "@ledgerhq/live-common/bridge/useBridgeTransaction";
-import { persistRents } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
-import storage from "LLM/storage";
 import { liveBlindSigningReporter } from "@ledgerhq/live-dmk-shared";
 import {
   getCryptoCurrencyById,
@@ -23,6 +21,7 @@ import {
 import { setCurrenciesResolver } from "@ledgerhq/ledger-wallet-framework/currencies";
 import "./experimental";
 import logger, { ConsoleLogger } from "./logger";
+import { restoreSponsoredRents } from "./sponsoredRents";
 import * as secp256k1 from "./logic/secp256k1";
 import BigNumber from "bignumber.js";
 
@@ -43,12 +42,7 @@ listen(log => {
 });
 
 setGlobalOnBridgeError(e => logger.critical(e));
-persistRents({
-  read: () => storage.get<unknown[]>("sponsoredRents"),
-  write: saved => {
-    storage.save("sponsoredRents", saved).catch(error => logger.critical(error));
-  },
-}).catch(error => logger.critical(error));
+restoreSponsoredRents().catch(error => logger.critical(error));
 setDeviceMode("event");
 setWalletAPIVersion(WALLET_API_VERSION);
 liveBlindSigningReporter.setContext({

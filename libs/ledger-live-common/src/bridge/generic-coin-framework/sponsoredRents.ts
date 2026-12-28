@@ -59,8 +59,12 @@ const rents = new Map<string, SponsoredRent>();
 const listeners = new Set<() => void>();
 let storage: RentStorage | null = null;
 let restored: Promise<void> = Promise.resolve();
+/** When saved rents that couldn't be read stop blocking a rent, and where to read them again. */
+let unblock: Readonly<{ at: number; target: RentStorage }> | null = null;
 
 const BIGINT_TAG = "$bigint";
+/** Saved in place of rents that couldn't be read: since when. */
+const UNREADABLE_TAG = "$unreadableSince";
 
 /** Tronify forgets an order after 8 days: past that and its rental, its delegations prove nothing. */
 const ORDER_LIFETIME_MS = 8 * 24 * 60 * 60 * 1000;
@@ -102,14 +106,52 @@ function parseSavedRents(saved: unknown): SponsoredRent[] {
   }));
 }
 
+function unreadableSince(saved: unknown): number | null {
+  if (!Array.isArray(saved) || saved.length !== 1) return null;
+  const [entry] = saved;
+  if (entry === null || typeof entry !== "object" || !(UNREADABLE_TAG in entry)) return null;
+  return Number(entry[UNREADABLE_TAG]);
+}
+
+/** Saved rents that can't be read may hide a paid rent still landing, so they block every rent
+ * until Tronify forgets its order; after that, none of them can matter. */
+async function readSavedRents(target: RentStorage): Promise<SponsoredRent[]> {
+  const read = await target.read().then(
+    (saved: unknown) => ({ saved }),
+    (error: unknown) => ({ error }),
+  );
+  const since = "saved" in read ? unreadableSince(read.saved) : null;
+  if (since !== null && Number.isFinite(since)) {
+    const now = Date.now();
+    // A clock set back can't stretch the wait: it starts again from now, once.
+    if (since > now) target.write([{ [UNREADABLE_TAG]: now }]);
+    const until = Math.min(since, now) + ORDER_LIFETIME_MS;
+    if (now >= until) return [];
+    unblock = { at: until, target };
+    throw new Error("The saved rents can't be read");
+  }
+  try {
+    if ("error" in read) throw read.error;
+    if (since !== null) throw new Error("The saved rents can't be read");
+    return parseSavedRents(read.saved);
+  } catch (error) {
+    // The time is kept, not the bytes: no later read could tell which rents they held.
+    const now = Date.now();
+    target.write([{ [UNREADABLE_TAG]: now }]);
+    unblock = { at: now + ORDER_LIFETIME_MS, target };
+    throw error;
+  }
+}
+
 /** Brings back the rents saved before a restart, then saves every change. Called once the app's
  * data can be read; a later call, after an unlock, keeps the rents already in memory. */
 export function persistRents(target: RentStorage): Promise<void> {
-  restored = target.read().then(saved => {
+  unblock = null;
+  restored = readSavedRents(target).then(savedRents => {
     // The rents held meanwhile are newer: they go after the saved ones, and win over them.
     const held = [...rents.values()];
     rents.clear();
-    for (const rent of parseSavedRents(saved)) {
+    for (const rent of savedRents) {
       if (!isOver(rent)) rents.set(rent.rent.paymentTxId, rent);
     }
     for (const rent of held) rents.set(rent.rent.paymentTxId, rent);
@@ -122,6 +164,7 @@ export function persistRents(target: RentStorage): Promise<void> {
 
 /** A hold checked before this resolves can miss the rent a restart left. */
 export function whenRentsRestored(): Promise<void> {
+  if (unblock && Date.now() >= unblock.at) return persistRents(unblock.target);
   return restored;
 }
 
@@ -281,4 +324,5 @@ export function resetRentsForTests(): void {
   listeners.clear();
   storage = null;
   restored = Promise.resolve();
+  unblock = null;
 }
