@@ -87,7 +87,7 @@ function save(): Promise<void> {
   const plain: unknown[] = JSON.parse(json);
   const run = () => target.write(plain);
   // With none in flight it starts now: a read right after it sees it.
-  const written = lastWrite ? lastWrite.then(run) : new Promise<void>(resolve => resolve(run()));
+  const written = lastWrite ? lastWrite.then(run) : (async () => run())();
   const settled = written.catch(() => undefined);
   lastWrite = settled;
   void settled.then(() => {
@@ -101,8 +101,8 @@ function saveInBackground(): void {
 }
 
 function writeUnreadableMark(target: RentStorage, since: number): void {
-  new Promise<void>(resolve => resolve(target.write([{ [UNREADABLE_TAG]: since }]))).catch(
-    (error: unknown) => log("sponsored-rents", "unreadable mark not saved", { error }),
+  (async () => target.write([{ [UNREADABLE_TAG]: since }]))().catch((error: unknown) =>
+    log("sponsored-rents", "unreadable mark not saved", { error }),
   );
 }
 
