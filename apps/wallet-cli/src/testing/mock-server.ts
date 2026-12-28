@@ -12,11 +12,17 @@ export type Route = {
 export class MockServer {
   private _server: ReturnType<typeof Bun.serve> | null = null;
   private _port = 0;
+  readonly unmatched: string[] = [];
 
   constructor(private readonly routes: Route[]) {}
 
+  /** Returns unmatched requests seen so far and clears the list. */
+  takeUnmatched(): string[] {
+    return this.unmatched.splice(0);
+  }
+
   start(): void {
-    const { routes } = this;
+    const { routes, unmatched } = this;
     const server = Bun.serve({
       port: 0,
       async fetch(req) {
@@ -39,8 +45,10 @@ export class MockServer {
           }
         }
 
-        console.warn(`[mock-server] UNMATCHED: ${req.method} ${url.pathname}`);
-        return new Response(`[mock-server] 404 Not Found: ${req.method} ${url.pathname}`, {
+        const entry = `${req.method} ${url.pathname}`;
+        unmatched.push(entry);
+        console.warn(`[mock-server] UNMATCHED: ${entry}`);
+        return new Response(`[mock-server] 404 Not Found: ${entry}`, {
           status: 404,
         });
       },

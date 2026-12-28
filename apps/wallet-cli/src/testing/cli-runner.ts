@@ -127,6 +127,9 @@ let interceptorsInstall: Promise<void> | null = null;
 let uninstallInterceptors: (() => void) | null = null;
 let currentMockPort: number | null = null;
 
+/** Header carrying the original `host` when the HTTP interceptor redirects to `MockServer`. */
+export const ORIGINAL_HOST_HEADER = "x-original-host";
+
 function resolveHttpArgs(
   base: Record<string, unknown>,
   firstArg: unknown,
@@ -141,11 +144,25 @@ function resolveHttpArgs(
     const merged = {
       ...base,
       ...(extra.method != null ? { method: extra.method } : {}),
-      ...(extra.headers != null ? { headers: extra.headers } : {}),
+      ...(extra.headers != null
+        ? {
+            headers: {
+              ...(extra.headers as Record<string, unknown>),
+              ...(base.headers as Record<string, unknown> | undefined),
+            },
+          }
+        : {}),
     };
     return [merged, rest[1] as ((...a: unknown[]) => unknown) | undefined];
   }
   return [base, rest[0] as ((...a: unknown[]) => unknown) | undefined];
+}
+
+function resolveOriginalHost(o: Record<string, unknown>): string | undefined {
+  if (typeof o.host === "string" && o.host) return o.host;
+  if (typeof o.hostname !== "string" || !o.hostname) return undefined;
+  const port = typeof o.port === "string" || typeof o.port === "number" ? o.port : undefined;
+  return port ? `${o.hostname}:${port}` : o.hostname;
 }
 
 function isLocal(url: string): boolean {
@@ -199,9 +216,13 @@ async function installInterceptors(): Promise<() => void> {
       const u = new URL(urlStr);
       const redirected = `http://localhost:${currentMockPort}${u.pathname}${u.search}`;
       if (input instanceof Request) {
-        return origFetch(new Request(redirected, input), init);
+        const headers = new Headers(init?.headers ?? input.headers);
+        headers.set(ORIGINAL_HOST_HEADER, u.host);
+        return origFetch(new Request(redirected, input), { ...init, headers });
       }
-      return origFetch(redirected, init);
+      const headers = new Headers(init?.headers);
+      headers.set(ORIGINAL_HOST_HEADER, u.host);
+      return origFetch(redirected, { ...init, headers });
     }
     return origFetch(input, init);
   };
@@ -229,15 +250,20 @@ async function installInterceptors(): Promise<() => void> {
         port: currentMockPort,
         path: u.pathname + u.search,
         method: "GET",
+        headers: { [ORIGINAL_HOST_HEADER]: u.host },
       };
     }
     const o = options as Record<string, unknown>;
+    const originalHost = resolveOriginalHost(o);
     return {
       hostname: "localhost",
       port: currentMockPort,
       path: o.path ?? "/",
       method: o.method ?? "GET",
-      headers: o.headers ?? {},
+      headers: {
+        ...(o.headers as Record<string, unknown> | undefined),
+        ...(originalHost ? { [ORIGINAL_HOST_HEADER]: originalHost } : {}),
+      },
     };
   }
 
@@ -387,6 +413,11 @@ export function runCleanups(cleanups: readonly (() => void)[]): { error: unknown
   return failure;
 }
 
+export type RunCliOptions = {
+  /** Keychain to use for this run instead of the default or `_setTestKeychain` seam. */
+  keychain?: InMemoryKeychain;
+};
+
 /**
  * Run the CLI in-process with the given argv and env overrides.
  * Captures stdout/stderr and returns them along with the exit code.
@@ -394,7 +425,11 @@ export function runCleanups(cleanups: readonly (() => void)[]): { error: unknown
  * This is the in-process equivalent of spawning `bun wrapper.ts ...args`.
  * Module loading (live-common-setup, each command on first use) happens once per test process.
  */
-export async function runCli(args: string[], env: Record<string, string> = {}): Promise<RunResult> {
+export async function runCli(
+  args: string[],
+  env: Record<string, string> = {},
+  options: RunCliOptions = {},
+): Promise<RunResult> {
   // Mirror the env defaults set by the old Bun.spawn approach:
   //   NO_COLOR=1            — disable ANSI escape codes in output
   //   CLAUDECODE=1          — triggers isInteractive() === false → disables spinner
@@ -468,8 +503,15 @@ export async function runCli(args: string[], env: Record<string, string> = {}): 
         errChunks.push(chunk);
       },
     });
-    // 6. Keychain: the test's own, or the in-memory one
-    const restoreKeychain = useRunCliKeychain(setTestKeychain, keychain);
+    // 6. Keychain: the option's own, else the test's seam, else the in-memory one
+    const restoreKeychain = options.keychain
+      ? (() => {
+          const previous = setTestKeychain(options.keychain.open);
+          return () => {
+            setTestKeychain(previous);
+          };
+        })()
+      : useRunCliKeychain(setTestKeychain, keychain);
     // Steps 4–6 only assign variables and cannot throw, so they register their undo together.
     cleanups.push(() => restoreEnv(savedEnv), restoreOutputCapture, restoreKeychain);
 
