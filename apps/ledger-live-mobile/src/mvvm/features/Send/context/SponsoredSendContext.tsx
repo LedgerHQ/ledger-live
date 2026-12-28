@@ -7,7 +7,13 @@ import React, {
   useState,
   type ReactNode,
 } from "react";
-import type { Account, Operation, TokenAccount, AccountId } from "@ledgerhq/types-live";
+import type {
+  Account,
+  Operation,
+  TokenAccount,
+  AccountId,
+  OperationId,
+} from "@ledgerhq/types-live";
 import type BigNumber from "bignumber.js";
 import { useFeature } from "@features/platform-feature-flags";
 import { track } from "@shared/analytics";
@@ -24,6 +30,11 @@ import {
   type SponsoredOffer,
 } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote";
 import { useApprovedSponsoredOffer } from "@ledgerhq/live-common/flows/send/sponsored/approvedOffer";
+import type {
+  SponsoredShortfall,
+  SponsoredShortfalls,
+} from "@ledgerhq/live-common/flows/send/sponsored/offerAffordability";
+import { removePendingOperation } from "@ledgerhq/live-common/flows/send/sponsored/rentReservation";
 import { useSponsoredSendFunnelTracking } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendFunnelTracking";
 import type { SponsoredSendActions } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendOrchestration";
 import { useSponsoredSendSession } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendSession";
@@ -66,6 +77,8 @@ type SponsoredSendContextValue = Readonly<{
   /** Some sponsored option is offered. */
   available: boolean;
   eligibilityPending: boolean;
+  /** The provider accepts this account, so a sponsored option can pay for the send. */
+  sponsorshipAllowed: boolean;
   /** Every sponsored option met for this send, withdrawn ones included, in list order. */
   offers: readonly SponsoredOffer[];
   /** The picked option's offer; null on Regular or once it is withdrawn. */
@@ -85,8 +98,10 @@ type SponsoredSendContextValue = Readonly<{
   feeTokenAccount: TokenAccount | null;
   /** Largest amount the fee token covers next to the rent; ≤ 0 when nothing fits, null until quoted. */
   sponsoredMaxAmount: BigNumber | null;
-  /** The sponsored pick can't pay the amount and the rent from the fee token. */
-  sponsoredUnaffordable: boolean;
+  /** What each sponsored option lacks for this send, by option id. */
+  shortfalls: SponsoredShortfalls;
+  /** What the sponsored pick lacks; null while it can be paid. */
+  sponsoredShortfall: SponsoredShortfall | null;
   /** The sponsored pick has no current price to approve, and none is about to land. */
   sponsoredQuoteUnavailable: boolean;
   /** The transfer is being rebuilt, so the rent can't be crafted yet. */
@@ -120,6 +135,17 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     },
     [reduxDispatch],
   );
+  const releasePendingOperation = useCallback(
+    (mainAccountId: AccountId, operationId: OperationId) => {
+      reduxDispatch(
+        updateAccountWithUpdater({
+          accountId: mainAccountId,
+          updater: (acc: Account) => removePendingOperation(acc, operationId),
+        }),
+      );
+    },
+    [reduxDispatch],
+  );
 
   const {
     mainAccount,
@@ -138,11 +164,13 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     parentAccount,
     transaction,
     reservePendingOperation,
+    releasePendingOperation,
   });
 
   const counterValueCurrency = useSelector(counterValueCurrencySelector);
   // From the session, not the quote: the quote sees no seam while a rent is arriving.
   const eligibilityPending = seam != null && eligibility === "pending";
+  const sponsorshipAllowed = eligibility === "allowed";
   const seamForNewRent = rentArriving ? null : seam;
   const { available, offers, valueInFiat } = useSponsoredFeeQuote({
     mainAccount,
@@ -157,6 +185,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const selection = useSponsoredFeeSelection({
     offers,
     phase: sponsoredState.phase,
+    mainAccount,
     account,
     transaction,
     updateTransaction: transactionActions.updateTransaction,
@@ -168,6 +197,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     committedOffer,
     selectStandard,
     resetSelection,
+    shortfalls,
   } = selection;
 
   const { flowSessionId } = useSendFlowTracking();
@@ -194,6 +224,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const nativeUnit = useMaybeAccountUnit(mainAccount);
   const feeAmounts = useSponsoredFeeAmounts({
     offers,
+    shortfalls,
     valueInFiat,
     committedOfferId: committedOffer?.id ?? null,
     nativeUnit,
@@ -267,6 +298,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       feeCurrencyTicker,
       available,
       eligibilityPending,
+      sponsorshipAllowed,
       offers,
       approvedOffer,
       feeTokenAccount: committedOffer?.feeTokenAccount ?? null,
@@ -291,6 +323,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       feeCurrencyTicker,
       available,
       eligibilityPending,
+      sponsorshipAllowed,
       offers,
       approvedOffer,
       committedOffer,

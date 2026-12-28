@@ -3,11 +3,13 @@ import BigNumber from "bignumber.js";
 import type { Unit } from "@domain/entity-currency-unit";
 import { formatFeeOptionAmounts } from "./feeAmounts";
 import { compareFeeOptions, showsBaseline, type FeeComparison } from "./feeComparison";
+import type { SponsoredShortfalls } from "./offerAffordability";
 import type { FeeOptionAmounts, SponsoredFeeAmounts } from "./types";
 import type { SponsoredFeeQuoteResult, SponsoredOffer } from "./useSponsoredFeeQuote";
 
 type UseSponsoredFeeAmountsParams = Readonly<{
   offers: readonly SponsoredOffer[];
+  shortfalls: SponsoredShortfalls;
   valueInFiat: SponsoredFeeQuoteResult["valueInFiat"];
   committedOfferId: string | null;
   /** The main account's unit, which the standard fee is paid in. */
@@ -25,7 +27,7 @@ export type SponsoredFeeAmountsDisplay = Readonly<{
   sponsoredFeeAmounts: SponsoredFeeAmounts | null;
   /** What the committed option saves; null unless it is cheaper in fiat. */
   savingsFiatFormatted: string | null;
-  /** The option Regular is nudged towards: the cheapest, at most as dear as Regular. */
+  /** The option Regular is nudged towards: the cheapest affordable one, at most as dear as Regular. */
   nudgeOfferId: string | null;
   /** What the nudged option saves; null unless cheaper in fiat, or when the Regular fee the Amount
    * screen shows reads differently from the one compared. */
@@ -34,6 +36,7 @@ export type SponsoredFeeAmountsDisplay = Readonly<{
 
 export function useSponsoredFeeAmounts({
   offers,
+  shortfalls,
   valueInFiat,
   committedOfferId,
   nativeUnit,
@@ -45,13 +48,18 @@ export function useSponsoredFeeAmounts({
     () =>
       nativeUnit
         ? compareFeeOptions({
-            options: offers.map(({ id, quote, state }) => ({ id, quote, live: state === "live" })),
+            options: offers.map(({ id, quote, state }) => ({
+              id,
+              quote,
+              live: state === "live",
+              affordable: !shortfalls[id],
+            })),
             nativeUnit,
             fiatUnit,
             valueInFiat,
           })
         : null,
-    [offers, nativeUnit, fiatUnit, valueInFiat],
+    [offers, shortfalls, nativeUnit, fiatUnit, valueInFiat],
   );
 
   const feeOptionAmounts = useMemo(

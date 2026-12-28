@@ -7,6 +7,7 @@ import type {
   FeeOptionAmounts,
   FeePaymentOption,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
+import type { SponsoredShortfalls } from "@ledgerhq/live-common/flows/send/sponsored/offerAffordability";
 import type { SponsoredOffer } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote";
 import { useFeePaymentSheetViewModel } from "../useFeePaymentSheetViewModel";
 
@@ -71,6 +72,7 @@ const onDone = jest.fn();
 
 let mockSponsoredSend: {
   mainAccount: { currency: { ticker: string } } | null;
+  shortfalls: SponsoredShortfalls;
   selectedFeeOptionId: string;
   providerName: string;
   offers: readonly SponsoredOffer[];
@@ -109,6 +111,7 @@ describe("useFeePaymentSheetViewModel", () => {
     jest.useFakeTimers({ now: NOW });
     mockSponsoredSend = {
       mainAccount: { currency: { ticker: "TRX" } },
+      shortfalls: {},
       selectedFeeOptionId: "standard",
       providerName: "Provider",
       offers: [usdtOffer(), trxOffer()],
@@ -248,7 +251,7 @@ describe("useFeePaymentSheetViewModel", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it("lets every option be picked while the fee token covers the rent", () => {
+  it("lets every option be picked while each can be paid", () => {
     const { result } = render();
 
     expect(result.current.options.map(option => option.disabled)).toEqual([false, false, false]);
@@ -257,24 +260,25 @@ describe("useFeePaymentSheetViewModel", () => {
   });
 
   it.each([
-    ["nothing is left after the rent", { feeTokenAccount: tokenAccount(3_000_000) }],
-    ["the account holds none of the fee token", { feeTokenAccount: null }],
-  ])("disables the USDT option and says why when %s", (_, overrides) => {
-    mockSponsoredSend.offers = [usdtOffer(overrides), trxOffer()];
-    const { result } = render();
-
-    const usdt = findOption(result.current.options, USDT_ID);
-
-    expect(usdt?.disabled).toBe(true);
-    expect(usdt?.note).toBe(
+    [
+      USDT_ID,
+      "feeToken",
       "You don't have enough USDT to cover the amount and the Provider energy rental fee.",
-    );
-    expect(findOption(result.current.options, TRX_ID)?.disabled).toBe(false);
-    expect(findRegular(result.current.options)?.disabled).toBe(false);
-  });
+    ],
+    [TRX_ID, "native", "You don't have enough TRX to pay the network fees with Provider."],
+  ] as const)(
+    "disables only the option that can't be paid (%s), and says why",
+    (id, lacks, note) => {
+      mockSponsoredSend.shortfalls = { [id]: lacks };
+      const { result } = render();
+
+      expect(findOption(result.current.options, id)).toMatchObject({ disabled: true, note });
+      expect(result.current.options.filter(option => option.disabled)).toHaveLength(1);
+    },
+  );
 
   it("ignores a pick of a disabled option", () => {
-    mockSponsoredSend.offers = [usdtOffer({ feeTokenAccount: null }), trxOffer()];
+    mockSponsoredSend.shortfalls = { [USDT_ID]: "feeToken" };
     const { result } = render();
 
     act(() => result.current.onSelect(USDT_ID));
@@ -295,7 +299,7 @@ describe("useFeePaymentSheetViewModel", () => {
 
   it("blocks Confirm while the selected sponsored option can no longer be paid", () => {
     mockSponsoredSend.selectedFeeOptionId = USDT_ID;
-    mockSponsoredSend.offers = [usdtOffer({ feeTokenAccount: null })];
+    mockSponsoredSend.shortfalls = { [USDT_ID]: "feeToken" };
     const { result } = render();
 
     act(() => result.current.onConfirm());
