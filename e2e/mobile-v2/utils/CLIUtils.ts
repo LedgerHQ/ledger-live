@@ -22,10 +22,12 @@ import logger from "@wdio/logger";
 
 const cliUtilsLogger = logger("CLI Utils");
 
-export type CliCommand = (
+export type CliCommand = ((
   userdataPath?: string,
   speculosAddress?: string,
-) => Observable<unknown> | Promise<unknown> | string;
+) => Observable<unknown> | Promise<unknown> | string) & {
+  canUseGeneratedUserdata?: () => boolean;
+};
 
 export class CLIUtils {
   static readonly executeCliCommandsOnApp = async (

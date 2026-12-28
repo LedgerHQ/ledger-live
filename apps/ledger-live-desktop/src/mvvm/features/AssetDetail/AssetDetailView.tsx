@@ -16,6 +16,7 @@ import { resolveRampLedgerIds } from "./utils/resolveRampLedgerIds";
 import { MarketPriceSection } from "./components/MarketPriceSection";
 import { AddressListSection } from "./components/AddressList";
 import { MarketDataSection } from "./components/MarketDataSection";
+import { MarketDataSourceFooter } from "./components/MarketDataSourceFooter";
 import { MetricsRowSection } from "./components/MetricsRowSection";
 import { TotalBalance } from "./components/TotalBalance";
 import { TransactionsSection } from "./components/TransactionsSection";
@@ -24,12 +25,14 @@ import { resolveAssetDetailSectionLoading } from "./utils/resolveAssetDetailSect
 
 type AssetDetailViewProps = Readonly<{
   viewModel: AssetDetailReady;
+  isAssetNewsEnabled: boolean;
   onNewsContentChange: (content: AssetDetailNewsContent) => void;
   onAboutContentChange: (content: AssetDetailAboutContent) => void;
 }>;
 
 export function AssetDetailView({
   viewModel,
+  isAssetNewsEnabled,
   onNewsContentChange,
   onAboutContentChange,
 }: AssetDetailViewProps) {
@@ -164,6 +167,8 @@ export function AssetDetailView({
         />
 
         <AssetDetailAbout ledgerId={ledgerId} onContentChange={onAboutContentChange} />
+
+        {isAssetNewsEnabled && showMarketDataSection && <MarketDataSourceFooter />}
       </div>
     </div>
   );

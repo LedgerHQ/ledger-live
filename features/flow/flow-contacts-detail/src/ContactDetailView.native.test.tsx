@@ -15,6 +15,7 @@ const onOpenLedgerWalletAccounts = () => undefined;
 
 const defaultProps = {
   onAddAddress,
+  meAvatarUrl: "https://cdn.test/me.png",
 };
 
 const meDetailProps = {
@@ -79,7 +80,7 @@ describe("ContactDetailPage", () => {
   });
 
   it("should hide the Ledger Wallet addresses entry without its intent", () => {
-    render(<ContactDetailView contact={mockMeContact()} onAddAddress={onAddAddress} />);
+    render(<ContactDetailView {...defaultProps} contact={mockMeContact()} />);
 
     expect(screen.getByText("My addresses (Me)")).toBeVisible();
     expect(screen.queryByTestId("contacts-detail-ledger-wallet-addresses")).toBeNull();

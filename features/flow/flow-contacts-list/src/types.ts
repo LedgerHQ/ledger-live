@@ -8,7 +8,7 @@ export type ContactsListItem = Readonly<{
   isMe: boolean;
   initial: string;
   addressCount: number;
-  avatarUrl: ContactAvatarProps["meAvatarUrl"];
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
 }>;
 
 export type ContactsListSection = Readonly<{

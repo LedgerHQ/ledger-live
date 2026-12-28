@@ -4,7 +4,7 @@ import { ContactAvatar, type ContactAvatarProps } from "@features/platform-conta
 
 type ContactDetailAvatarProps = Readonly<{
   contact: Contact;
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   size?: ContactAvatarProps["size"];
 }>;
 

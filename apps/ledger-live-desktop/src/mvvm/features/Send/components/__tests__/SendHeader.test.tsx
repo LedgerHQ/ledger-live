@@ -64,7 +64,7 @@ const baseModel = {
   handleScanPicked: jest.fn(),
   isScannerOpen: false,
   recipientContact: undefined,
-  meAvatarUrl: undefined,
+  meAvatarUrl: "https://cdn.test/me.png",
   recipientPlaceholder: "Enter address, ENS or contact",
   showBackButton: true,
   showRecipientInput: true,

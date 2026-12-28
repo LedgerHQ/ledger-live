@@ -124,6 +124,7 @@ export function makeContactsViewProps(
 ): ContactsViewProps {
   return {
     title: "Pay contact",
+    meAvatarUrl: "https://cdn.test/me.png",
     isEmpty: true,
     rows: [],
     labels: tableLabels,
