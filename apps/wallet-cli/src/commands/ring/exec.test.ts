@@ -50,7 +50,11 @@ afterEach(() => {
   resetTestSeams();
 });
 
-function run(start: () => FakeChild, specs = ["TOKEN", "OTHER=other"]): Promise<number> {
+function run(
+  start: () => FakeChild,
+  specs = ["TOKEN", "OTHER=other"],
+  inTerminal = false,
+): Promise<number> {
   return execWithSecrets(
     { profile: "bot", secrets: parseSecretSpecs(specs), command: "tool", args: ["-h", "x"] },
     () => {
@@ -60,6 +64,7 @@ function run(start: () => FakeChild, specs = ["TOKEN", "OTHER=other"]): Promise<
       spawned.push(call);
       return start();
     },
+    inTerminal,
   );
 }
 
@@ -173,6 +178,18 @@ describe("execWithSecrets", () => {
     child.emit("close", 0, null);
     await result;
     expect(listeners()).toEqual(before);
+  });
+
+  it("leaves Ctrl-C to the terminal, which sends it to the child itself", async () => {
+    const child = new FakeChild(1);
+    const result = run(() => child, ["TOKEN"], true);
+    await spawnHappened();
+
+    listeners().forEach(([forward], i) => forward.call(process, SIGNALS[i]));
+    expect(child.killed).toEqual(["SIGTERM", "SIGHUP"]);
+
+    child.emit("close", 0, null);
+    expect(await result).toBe(0);
   });
 
   it("still catches a Ctrl-C handled just after the child has ended from it", async () => {

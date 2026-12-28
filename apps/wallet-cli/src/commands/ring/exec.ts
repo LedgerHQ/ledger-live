@@ -1,5 +1,6 @@
 import { spawn as nodeSpawn } from "node:child_process";
 import { constants } from "node:os";
+import { isatty } from "node:tty";
 import { defineCommand, option } from "@bunli/core";
 import { z } from "zod";
 import { trackRingExecStarted } from "../../analytics/ring-analytics";
@@ -11,7 +12,7 @@ import { getPassthroughArgs } from "../../shared/invocation-argv";
 import { stripControlChars, writeStderr } from "../../shared/ui";
 import { agentProfileOption } from "./shared";
 
-const ENV_VAR_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const ENV_VAR_RE = /^[A-Za-z_]\w*$/;
 const WALLET_PASSWORD_VARIABLE = "WALLET_PASS";
 const FORWARDED_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 const EXIT_NOT_FOUND = 127;
@@ -21,7 +22,7 @@ const SECRET_REQUIRED_MESSAGE = "Pass at least one --secret <NAME> or --secret <
 
 type SecretMapping = { variable: string; name: string };
 type Child = {
-  readonly pid?: number | undefined;
+  readonly pid?: number;
   kill(signal: NodeJS.Signals): boolean;
   on(event: "error", listener: (error: Error) => void): unknown;
   on(
@@ -94,6 +95,9 @@ export function childEnvironment(
   return Object.fromEntries([...inherited, ...secrets]);
 }
 
+const STANDARD_STREAMS = [0, 1, 2];
+const isInTerminal = () => STANDARD_STREAMS.some(fd => isatty(fd));
+
 /** Replaces every listener of the forwarded signals; returns the undo. */
 function forwardSignals(forward: (signal: NodeJS.Signals) => void): () => void {
   const restores = FORWARDED_SIGNALS.map(signal => {
@@ -140,9 +144,13 @@ async function runChild(
   command: string,
   start: () => Child,
   onStarted: () => void,
+  inTerminal: boolean,
 ): Promise<number> {
   let child: Child | undefined;
-  const restoreListeners = forwardSignals(signal => child?.kill(signal));
+  const restoreListeners = forwardSignals(signal => {
+    const sentByTerminalToo = inTerminal && signal === "SIGINT";
+    if (!sentByTerminalToo) child?.kill(signal);
+  });
   try {
     child = start();
     const exitCode = waitForExitCode(child);
@@ -162,6 +170,7 @@ export async function execWithSecrets(
   { profile, secrets, command, args }: ExecRequest,
   onStarted: () => void,
   spawn: SpawnChild = nodeSpawn,
+  inTerminal = isInTerminal(),
 ): Promise<number> {
   const resolved: Uint8Array[] = [];
   let exitCode: Promise<number>;
@@ -179,7 +188,12 @@ export async function execWithSecrets(
       variables.push([variable, decoder.decode(value)]);
     }
     const env = childEnvironment(inheritedEnvironment(), variables);
-    exitCode = runChild(command, () => spawn(command, args, { env, stdio: "inherit" }), onStarted);
+    exitCode = runChild(
+      command,
+      () => spawn(command, args, { env, stdio: "inherit" }),
+      onStarted,
+      inTerminal,
+    );
   } finally {
     for (const value of resolved) value.fill(0);
   }
