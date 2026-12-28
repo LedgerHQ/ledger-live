@@ -51,7 +51,7 @@ import { accountNameWithDefaultSelector, walletSelector } from "~/reducers/walle
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { NetworkBasedAddAccountNavigator } from "../AddAccount/types";
 import { getCustomAddAccountFlow } from "../../utils/customAddAccountFlow";
-import { leaveExecutorScreen } from "../../utils/leaveExecutorScreen";
+import { closeExecutorScreen, leaveExecutorScreen } from "../../utils/leaveExecutorScreen";
 
 type Descriptor = SelectedDiscoveredAccount["descriptor"];
 
@@ -180,7 +180,7 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
   const leave = useCallback(() => {
     onCloseNavigation?.();
     if (unmounted.current) return;
-    navigation.goBack();
+    closeExecutorScreen(navigation);
   }, [navigation, onCloseNavigation]);
 
   useFocusEffect(
