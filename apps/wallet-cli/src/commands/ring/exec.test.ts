@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { EventEmitter } from "node:events";
-import { _setTestResolveAgentSecret } from "../../key-ring/agent-secrets";
+import { _setTestResolveAgentSecrets } from "../../key-ring/agent-secrets";
 import { installOutputCapture } from "../../shared/ui";
 import { resetTestSeams } from "../../shared/test-seam";
 import { childEnvironment, execWithSecrets, parseSecretSpecs, type SpawnChild } from "./exec";
@@ -33,12 +33,11 @@ beforeEach(() => {
   spawned = [];
   started = 0;
   stderr = "";
-  _setTestResolveAgentSecret(async (_profileId, selector) => {
-    const name = "name" in selector ? selector.name : selector.id;
-    if (name === "missing") throw new Error("No granted secret");
-    const bytes = new TextEncoder().encode(name === "nul" ? `${VALUE}\0` : VALUE);
-    resolved.push(bytes);
-    return bytes;
+  _setTestResolveAgentSecrets(async (_profileId, selectors) => {
+    const names = selectors.map(selector => ("name" in selector ? selector.name : selector.id));
+    if (names.includes("missing")) throw new Error("No granted secret");
+    resolved = names.map(name => new TextEncoder().encode(name === "nul" ? `${VALUE}\0` : VALUE));
+    return resolved;
   });
   restoreOutput = installOutputCapture({
     stderr: chunk => {
@@ -269,13 +268,12 @@ describe("execWithSecrets", () => {
     expect(listeners()).toEqual(before);
   });
 
-  it("starts nothing and wipes the first value when a later secret fails", async () => {
+  it("starts nothing when a later secret fails", async () => {
     await expect(run(() => new FakeChild(1), ["TOKEN", "X=missing"])).rejects.toThrow(
       "No granted secret",
     );
 
     expect(spawned).toEqual([]);
-    expectWiped(1);
   });
 
   it("refuses a value with a NUL byte without showing it", async () => {

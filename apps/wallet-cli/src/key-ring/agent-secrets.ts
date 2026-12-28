@@ -379,22 +379,18 @@ export async function listAgentSecrets(profileId: string): Promise<AgentSecretSu
   });
 }
 
-async function readAgentSecret(
+type ResolveAgentSecrets = (
   profileId: string,
-  selector: AgentSecretSelector,
-): Promise<OpenedAgentSecret> {
-  const onlyIds = "id" in selector ? new Set([selector.id]) : undefined;
-  return openSecret(selectSecret(await loadAgentSecrets(profileId, onlyIds), selector));
-}
+  selectors: readonly AgentSecretSelector[],
+) => Promise<Uint8Array[]>;
 
-type ResolveAgentSecret = (profileId: string, selector: AgentSecretSelector) => Promise<Uint8Array>;
+const resolver = createTestSeam<ResolveAgentSecrets>(async (profileId, selectors) => {
+  const secrets = await loadAgentSecrets(profileId);
+  return selectors.map(selector => openSecret(selectSecret(secrets, selector)).value);
+});
 
-const resolver = createTestSeam<ResolveAgentSecret>(
-  async (profileId, selector) => (await readAgentSecret(profileId, selector)).value,
-);
+/** @internal Test seam: replaces `resolveAgentSecrets`; `null` restores the real one. */
+export const _setTestResolveAgentSecrets = resolver.set;
 
-/** @internal Test seam: replaces `resolveAgentSecret`; `null` restores the real one. */
-export const _setTestResolveAgentSecret = resolver.set;
-
-export const resolveAgentSecret: ResolveAgentSecret = (profileId, selector) =>
-  resolver.get()(profileId, selector);
+export const resolveAgentSecrets: ResolveAgentSecrets = (profileId, selectors) =>
+  resolver.get()(profileId, selectors);

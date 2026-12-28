@@ -14,11 +14,11 @@ import { redirectHttpTo } from "../testing/cli-runner";
 import { InMemoryKeychain } from "../testing/in-memory-keychain";
 import { pointStateHomeAt } from "../testing/state-home";
 import {
-  _setTestResolveAgentSecret,
+  _setTestResolveAgentSecrets,
   discoverSections,
   listAgentSecrets,
   readSectionKey,
-  resolveAgentSecret,
+  resolveAgentSecrets,
   type AgentSecretSelector,
 } from "./agent-secrets";
 import { _setTestKeychain } from "./keychain-entry";
@@ -163,7 +163,7 @@ describe("reading secrets", () => {
   });
 
   const failure = (selector: AgentSecretSelector, profileId = PROFILE_ID) =>
-    expect(resolveAgentSecret(profileId, selector)).rejects;
+    expect(resolveAgentSecrets(profileId, [selector])).rejects;
 
   it("explains why a secret cannot be used", async () => {
     await fixture.grant("1", loginPayload("1", "GitHub"));
@@ -188,28 +188,37 @@ describe("reading secrets", () => {
     await failure({ name: "Card" }).toThrow('type "ca[2Jrd"');
   });
 
-  it("resolves the password or value bytes of the named secret", async () => {
+  it("resolves the password or value bytes of each selected secret, in order, from one load", async () => {
     await fixture.grant("1", loginPayload("1", "GitHub"));
     await fixture.grant("2", apiKeyPayload("2", "Stripe", { data: { keyName: "", value: "v2" } }));
 
-    expect(await resolveAgentSecret(PROFILE_ID, { name: "GitHub" })).toEqual(
-      new TextEncoder().encode(SECRET_VALUE),
-    );
-    expect(await resolveAgentSecret(PROFILE_ID, { name: "Stripe" })).toEqual(
+    const values = await resolveAgentSecrets(PROFILE_ID, [{ name: "Stripe" }, { id: "1" }]);
+
+    expect(values).toEqual([
       new TextEncoder().encode("v2"),
-    );
+      new TextEncoder().encode(SECRET_VALUE),
+    ]);
+    expect(fixture.requests.map(url => url.pathname)).toEqual([
+      "/v1/challenge",
+      "/v1/authenticate",
+      "/v1/trustchain/agent-root",
+      "/atomic/v1/agent-secrets",
+      "/atomic/v1/agent-secrets",
+    ]);
   });
 
   it("lets a test replace the resolver", async () => {
-    _setTestResolveAgentSecret(async (profileId, selector) =>
-      new TextEncoder().encode(`${profileId}/${JSON.stringify(selector)}`),
+    _setTestResolveAgentSecrets(async (profileId, selectors) =>
+      selectors.map(selector =>
+        new TextEncoder().encode(`${profileId}/${JSON.stringify(selector)}`),
+      ),
     );
     try {
-      expect(await resolveAgentSecret("p", { name: "n" })).toEqual(
+      expect(await resolveAgentSecrets("p", [{ name: "n" }])).toEqual([
         new TextEncoder().encode('p/{"name":"n"}'),
-      );
+      ]);
     } finally {
-      _setTestResolveAgentSecret(null);
+      _setTestResolveAgentSecrets(null);
     }
   });
 });

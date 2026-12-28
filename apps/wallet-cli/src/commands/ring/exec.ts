@@ -5,7 +5,7 @@ import { defineCommand, option } from "@bunli/core";
 import { z } from "zod";
 import { trackRingExecStarted } from "../../analytics/ring-analytics";
 import { CliProcessExitError } from "../../cli-process-exit-error";
-import { resolveAgentSecret, type AgentSecretSelector } from "../../key-ring/agent-secrets";
+import { resolveAgentSecrets, type AgentSecretSelector } from "../../key-ring/agent-secrets";
 import { createCommandOutput } from "../../output";
 import { inheritedEnvironment } from "../../shared/inherited-env";
 import { getPassthroughArgs } from "../../shared/invocation-argv";
@@ -187,21 +187,23 @@ export async function execWithSecrets(
   spawn: SpawnChild = nodeSpawn,
   inTerminal = isInTerminal(),
 ): Promise<number> {
-  const resolved: Uint8Array[] = [];
+  let values: Uint8Array[] = [];
   let exitCode: Promise<number>;
   try {
     const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
-    const variables: [string, string][] = [];
-    for (const { variable, selector } of secrets) {
-      const value = await resolveAgentSecret(profile, selector);
-      resolved.push(value);
+    values = await resolveAgentSecrets(
+      profile,
+      secrets.map(({ selector }) => selector),
+    );
+    const variables = values.map((value, i) => {
+      const { variable } = secrets[i];
       if (value.includes(0)) {
         throw new Error(
           `The secret for ${variable} contains a NUL byte, which an environment variable cannot hold.`,
         );
       }
-      variables.push([variable, decoder.decode(value)]);
-    }
+      return [variable, decoder.decode(value)] as const;
+    });
     const env = childEnvironment(inheritedEnvironment(), variables);
     exitCode = runChild(
       command,
@@ -210,7 +212,7 @@ export async function execWithSecrets(
       inTerminal,
     );
   } finally {
-    for (const value of resolved) value.fill(0);
+    for (const value of values) value.fill(0);
   }
   return exitCode;
 }
