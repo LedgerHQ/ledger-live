@@ -7,7 +7,7 @@ export type AgentRemovalStage =
       onRemoveAccess: () => void;
     }>
   | Readonly<{ step: "removing-access" }>
-  | Readonly<{ step: "access-failed"; onRetry: () => void }>
+  | Readonly<{ step: "access-rejected" | "access-failed"; onRetry: () => void }>
   | Readonly<{ step: "finish"; accountAccessRemoved: boolean; onFinish: () => void }>
   | Readonly<{ step: "deleting-profile" }>
   | Readonly<{ step: "profile-failed"; onRetry: () => void }>;

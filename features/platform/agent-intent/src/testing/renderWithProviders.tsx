@@ -17,6 +17,7 @@ const RESOURCES = {
         cancel: "Cancel",
         close: "Close",
         retry: "Retry",
+        tryAgain: "Try again",
       },
       agentIntent: {
         error: {
@@ -261,6 +262,10 @@ const RESOURCES = {
             cta: "Finish removal",
           },
           deletingProfile: "Deleting the agent profile…",
+          rejected: {
+            title: "Rejected on Ledger device",
+            description: "You have rejected agent removal on your Ledger device.",
+          },
           failedTitle: "Remove agent",
           accessFailed:
             "Removing access failed. The profile was kept; retry to remove access and delete it.",

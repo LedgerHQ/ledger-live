@@ -2,6 +2,7 @@ import React from "react";
 import { act, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { BackHandler, type HardwareBackPressEvent } from "react-native";
 import { http, HttpResponse } from "msw";
+import { Spot } from "@ledgerhq/lumen-ui-rnative";
 import {
   AGENT_INTENT_STATS_URL,
   AGENT_INTENTS_URL,
@@ -48,6 +49,9 @@ const ACCESS_REMOVED: AgentAccessRemovalResult = {
 class AgentApp16AccessError extends Error {
   override name = "AgentApp16AccessError";
 }
+
+const refusedOnDevice = () =>
+  Object.assign(new Error("Refused on the device"), { name: "UserRefusedOnDevice" });
 
 const deleteProfile = jest.fn<Response, [{ params: Record<string, unknown> }]>();
 
@@ -194,6 +198,37 @@ describe("Agent removal (Native)", () => {
     });
   });
 
+  it("should show a refusal on the device as info and remove the access on a new try", async () => {
+    const removeAgentAccess = mockRemoveAgentAccess()
+      .mockRejectedValueOnce(refusedOnDevice())
+      .mockResolvedValue(ACCESS_REMOVED);
+    const { user } = await startRemoval(removeAgentAccess);
+    await user.press(screen.getByText("Remove access"));
+
+    expect(await screen.findByText("Rejected on Ledger device")).toBeVisible();
+    expect(
+      screen.getByText("You have rejected agent removal on your Ledger device."),
+    ).toBeVisible();
+    expect(screen.UNSAFE_getByType(Spot).props.appearance).toBe("muted");
+    await user.press(screen.getByText("Try again"));
+
+    expect(await screen.findByText("Remove Oscar\u2019s agent? (step 2/2)")).toBeVisible();
+    expect(removeAgentAccess).toHaveBeenCalledTimes(2);
+  });
+
+  it("should go back to the agent when the user closes a refusal on the device", async () => {
+    const removeAgentAccess = mockRemoveAgentAccess().mockRejectedValue(refusedOnDevice());
+    const { user, onRemoved } = await startRemoval(removeAgentAccess);
+    await user.press(screen.getByText("Remove access"));
+
+    await user.press(await screen.findByText("Close"));
+
+    expect(screen.queryByTestId("removal-sheet-open")).toBeNull();
+    expect(screen.getByText("Remove agent")).toBeVisible();
+    expect(removeAgentAccess).toHaveBeenCalledTimes(1);
+    expect(onRemoved).not.toHaveBeenCalled();
+  });
+
   it("should offer to retry when removing the access fails", async () => {
     const removeAgentAccess = mockRemoveAgentAccess()
       .mockRejectedValueOnce(new Error("Device disconnected"))
@@ -206,6 +241,7 @@ describe("Agent removal (Native)", () => {
         "Removing access failed. The profile was kept; retry to remove access and delete it.",
       ),
     ).toBeVisible();
+    expect(screen.UNSAFE_getByType(Spot).props.appearance).toBe("error");
     await user.press(screen.getByText("Retry"));
 
     expect(await screen.findByText("Remove Oscar\u2019s agent? (step 2/2)")).toBeVisible();

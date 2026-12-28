@@ -95,6 +95,12 @@ function startJob(
   };
 }
 
+function retryRefusal(states: readonly AgentIntentSignIntentJobState[]) {
+  const last = states.at(-1);
+  if (last?.type !== "refused") throw new Error("The job is not refused");
+  last.retry();
+}
+
 async function runPendingWork() {
   for (let i = 0; i <= BROADCAST_POLL_ATTEMPTS; i++) {
     await jest.advanceTimersByTimeAsync(BROADCAST_POLL_INTERVAL_MS);
@@ -419,17 +425,70 @@ describe("agentIntentSignIntentJob", () => {
     ]);
   });
 
-  it("should report a refusal on the device without submitting", async () => {
-    const refusal = new UserRefusedOnDevice("refused");
+  it("should stay open after a refusal on the device, without a result or a submit", async () => {
     const requests = requestsMock();
 
-    const job = startJob(evmSigner(jest.fn().mockRejectedValue(refusal)), requests);
+    const job = startJob(
+      evmSigner(jest.fn().mockRejectedValue(new UserRefusedOnDevice("refused"))),
+      requests,
+    );
     await runPendingWork();
 
     expect(requests.submit).not.toHaveBeenCalled();
-    expect(job.results).toEqual([{ type: "refused", error: refusal }]);
-    expect(job.states.at(-1)).toEqual({ type: "refused" });
+    expect(job.results).toEqual([]);
+    expect(job.states.at(-1)).toEqual({ type: "refused", retry: expect.any(Function) });
+    expect(job.isCompleted()).toBe(false);
+  });
+
+  it("should craft and sign again when the user retries a refusal", async () => {
+    const requests = requestsMock();
+    const signTransaction = jest
+      .fn()
+      .mockRejectedValueOnce(new UserRefusedOnDevice("refused"))
+      .mockResolvedValue(EVM_SIGNATURE);
+    const job = startJob(evmSigner(signTransaction), requests);
+    await runPendingWork();
+
+    retryRefusal(job.states);
+    await runPendingWork();
+
+    expect(requests.craft).toHaveBeenCalledTimes(2);
+    expect(requests.submit).toHaveBeenCalledTimes(1);
+    expect(job.results).toEqual([expect.objectContaining({ type: "submitted" })]);
     expect(job.isCompleted()).toBe(true);
+  });
+
+  it("should sign once when the user taps retry twice", async () => {
+    const requests = requestsMock();
+    const signTransaction = jest
+      .fn()
+      .mockRejectedValueOnce(new UserRefusedOnDevice("refused"))
+      .mockResolvedValue(EVM_SIGNATURE);
+    const job = startJob(evmSigner(signTransaction), requests);
+    await runPendingWork();
+    const refused = [...job.states];
+
+    retryRefusal(refused);
+    retryRefusal(refused);
+    await runPendingWork();
+
+    expect(signTransaction).toHaveBeenCalledTimes(2);
+    expect(requests.submit).toHaveBeenCalledTimes(1);
+  });
+
+  it("should not sign when a refusal is retried after the job is torn down", async () => {
+    const requests = requestsMock();
+    const job = startJob(
+      evmSigner(jest.fn().mockRejectedValue(new UserRefusedOnDevice("refused"))),
+      requests,
+    );
+    await runPendingWork();
+    job.subscription.unsubscribe();
+
+    retryRefusal(job.states);
+    await runPendingWork();
+
+    expect(requests.craft).toHaveBeenCalledTimes(1);
   });
 
   it("should turn a DMK error object into an Error named by its tag", async () => {

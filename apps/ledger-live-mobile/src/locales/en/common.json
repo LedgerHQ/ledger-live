@@ -12928,6 +12928,10 @@
         "cta": "Finish removal"
       },
       "deletingProfile": "Deleting the agent profile…",
+      "rejected": {
+        "title": "Rejected on Ledger device",
+        "description": "You have rejected agent removal on your Ledger device."
+      },
       "failedTitle": "Remove agent",
       "accessFailed": "Removing access failed. The profile was kept; retry to remove access and delete it.",
       "profileFailed": "Deleting the profile failed. Agent access is removed; retry deletes only the profile."
@@ -13035,7 +13039,10 @@
     "sign": {
       "preparing": "Preparing the transaction…",
       "sending": "Sending the transaction…",
-      "refused": "You rejected the transaction on your device",
+      "refused": {
+        "title": "Rejected on Ledger device",
+        "description": "You have rejected the transaction on your Ledger device."
+      },
       "broadcastFailed": "The transaction failed on the network",
       "unconfirmed": {
         "title": "Transaction not confirmed",

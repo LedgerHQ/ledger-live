@@ -76,7 +76,6 @@ const ERROR_SOURCE_BY_STAGE: Readonly<Record<AgentIntentSignStage, IntentErrorSo
 function errorSourceOf(
   result: Exclude<AgentIntentSignIntentResult, { type: "submitted" }>,
 ): IntentErrorSource {
-  if (result.type === "refused") return "device refused";
   const isCraftError =
     result.error instanceof AgentIntentCraftExpiredError ||
     result.error instanceof AgentIntentCraftMismatchError;

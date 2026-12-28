@@ -530,7 +530,7 @@ function DeclinedContent({
     >
       <BottomSheetHeader />
       <InfoState
-        preset="error"
+        preset="info"
         size="hug"
         title={t("agentIntent.enrollment.declined.title")}
         description={t(

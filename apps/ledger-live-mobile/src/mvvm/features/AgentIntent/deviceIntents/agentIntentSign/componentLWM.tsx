@@ -76,10 +76,12 @@ export function AgentIntentSignIntentComponentLWM({ jobState, extraProps, onClos
     case "refused":
       return (
         <InfoState
-          preset="error"
+          preset="info"
           size="hug"
-          title={<Trans i18nKey="agentIntent.sign.refused" />}
+          title={<Trans i18nKey="agentIntent.sign.refused.title" />}
+          description={<Trans i18nKey="agentIntent.sign.refused.description" />}
           primaryCta={{ label: <Trans i18nKey="common.close" />, onPress: onClose }}
+          secondaryCta={{ label: <Trans i18nKey="common.tryAgain" />, onPress: jobState.retry }}
           testID="agent-intent-sign-refused"
         />
       );

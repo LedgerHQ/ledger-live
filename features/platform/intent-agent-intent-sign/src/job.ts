@@ -117,6 +117,7 @@ export const agentIntentSignIntentJob: Job<
     const { derivationPath, signer, requests, submission } = input;
     const controller = new AbortController();
     let stage: AgentIntentSignStage = "craft";
+    let canRetry = false;
 
     const ensureRunning = () => {
       if (subscriber.closed) throw new JobTornDown();
@@ -257,6 +258,16 @@ export const agentIntentSignIntentJob: Job<
       return signAndSubmit(false);
     };
 
+    const run = () => {
+      start().catch(fail);
+    };
+
+    const retry = () => {
+      if (!canRetry) return;
+      canRetry = false;
+      run();
+    };
+
     const fail = (error: unknown) => {
       if (error instanceof JobTornDown || subscriber.closed) return;
       if (isDeviceDisconnectedError(error)) {
@@ -264,17 +275,17 @@ export const agentIntentSignIntentJob: Job<
         return;
       }
       if (isUserRefusal(error)) {
-        onResult({ type: "refused", error: toError(error) });
-        subscriber.next({ type: "refused" });
-      } else {
-        const failure = toError(error);
-        onResult({ type: "failed", error: failure, stage });
-        subscriber.next({ type: "error", error: failure });
+        canRetry = true;
+        subscriber.next({ type: "refused", retry });
+        return;
       }
+      const failure = toError(error);
+      onResult({ type: "failed", error: failure, stage });
+      subscriber.next({ type: "error", error: failure });
       subscriber.complete();
     };
 
-    start().catch(fail);
+    run();
 
     return () => controller.abort();
   });

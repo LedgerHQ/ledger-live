@@ -13,6 +13,7 @@ export function AgentIntentRequestScreen() {
     signDrawer,
     approvalSheet,
     onSignOpened,
+    onSignJobStateChanged,
     onSignFinish,
     onSignInitializationFailed,
     onSignCancel,
@@ -31,6 +32,7 @@ export function AgentIntentRequestScreen() {
           swap={signDrawer.swap}
           isOpen={signDrawer.isOpen}
           onOpened={onSignOpened}
+          onJobStateChanged={onSignJobStateChanged}
           onFinish={onSignFinish}
           onInitializationFailed={onSignInitializationFailed}
           onCancel={onSignCancel}
