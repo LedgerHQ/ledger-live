@@ -52,5 +52,6 @@ export type AddAccountViewProps = {
   readonly canContinue: boolean;
   readonly busy: boolean;
   readonly onToggle: (accountUUID: AccountUUID) => void;
+  readonly onEditName?: (accountUUID: AccountUUID) => void;
   readonly onContinue: () => void;
 };

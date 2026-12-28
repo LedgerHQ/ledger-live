@@ -12,6 +12,7 @@ import {
   ListItemTrailing,
   Tag,
 } from "@ledgerhq/lumen-ui-react";
+import { useTranslation } from "@shared/i18n";
 import type {
   AddAccountFoundRow,
   AddAccountNetworkIcon,
@@ -33,6 +34,7 @@ export function AddAccountView({
   canContinue,
   busy,
   onToggle,
+  onEditName,
   onContinue,
 }: AddAccountViewProps) {
   if (intro) return <intro.Component onAllow={intro.onAllow} onCancel={intro.onCancel} />;
@@ -99,6 +101,12 @@ export function AddAccountView({
                 <AccountSummary row={row} networkIcon={networkIcon} />
                 <ListItemTrailing className="gap-12">
                   <AccountAmounts row={row} />
+                  {onEditName ? (
+                    <EditNameButton
+                      testID={`add-account-edit-name-${row.accountUUID}`}
+                      onEditName={() => onEditName(row.accountUUID)}
+                    />
+                  ) : null}
                   <Checkbox
                     className="pointer-events-none"
                     checked={row.selected}
@@ -163,5 +171,25 @@ function AccountAmounts({ row }: Readonly<{ row: AddAccountFoundRow }>) {
       {row.countervalue ? <ListItemTitle>{row.countervalue}</ListItemTitle> : null}
       <ListItemDescription>{row.amount}</ListItemDescription>
     </ListItemContent>
+  );
+}
+
+function EditNameButton({
+  testID,
+  onEditName,
+}: Readonly<{ testID: string; onEditName: () => void }>) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      appearance="transparent"
+      size="sm"
+      data-testid={testID}
+      onClick={event => {
+        event.stopPropagation();
+        onEditName();
+      }}
+    >
+      {t("addAccount.flow.editName")}
+    </Button>
   );
 }

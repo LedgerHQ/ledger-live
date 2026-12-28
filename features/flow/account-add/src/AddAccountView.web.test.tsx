@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import type { AccountUUID } from "@domain/entity-account";
+import { I18nWrapper } from "./__tests__/i18nWrapper";
 import { AddAccountView } from "./AddAccountView";
 import type { AddAccountViewProps } from "./AddAccountView.types";
 
@@ -110,6 +111,23 @@ describe("the add account selection view", () => {
     screen.getByTestId("add-account-row-other").click();
 
     expect(onToggle).toHaveBeenCalledWith("other");
+  });
+
+  it("should offer to edit the name of a row when the app has an editor", () => {
+    const onEditName = jest.fn();
+    const onToggle = jest.fn();
+    render(<AddAccountView {...viewProps({ onEditName, onToggle })} />, { wrapper: I18nWrapper });
+
+    screen.getByTestId("add-account-edit-name-other").click();
+
+    expect(onEditName).toHaveBeenCalledWith("other");
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it("should not offer to edit a name when the app has no editor", () => {
+    render(<AddAccountView {...viewProps()} />);
+
+    expect(screen.queryByTestId("add-account-edit-name-other")).toBeNull();
   });
 
   it("should list the accounts found while scanning and let the user stop", () => {

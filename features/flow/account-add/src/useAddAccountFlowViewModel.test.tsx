@@ -100,7 +100,9 @@ function renderFlow({
   toDevice,
   continueVariant,
   ConnectedIntro,
+  editAccountName,
 }: {
+  readonly editAccountName?: AddAccountFlowProps<undefined, "swap">["editAccountName"];
   readonly strict?: boolean;
   readonly readAccount?: AddAccountFlowProps<undefined, "swap">["readAccount"];
   readonly formatAccount?: AddAccountFlowProps<undefined, "swap">["formatAccount"];
@@ -147,6 +149,7 @@ function renderFlow({
     buildSetupInput: async () => undefined,
     continueVariant,
     ConnectedIntro,
+    editAccountName,
   };
   const rendered = renderHook(() => useAddAccountFlowViewModel(props), {
     wrapper: ({ children }) => {
@@ -387,6 +390,39 @@ describe("the add account flow", () => {
     unmount();
 
     expect(store.getState().discoveredAccounts[keptId]).toEqual(kept);
+  });
+
+  it("should show a renamed account and add it under that name", async () => {
+    const add = jest.fn(async () => undefined);
+    const onComplete = jest.fn();
+    const editAccountName = jest.fn((_name: string, onRename: (name: string) => void) =>
+      onRename("Savings"),
+    );
+    const { result } = renderFlow({ add, onComplete, editAccountName });
+    const { accountUUID } = publishScan(result);
+    act(() => {
+      result.current.scan?.intent.onJobComplete?.();
+    });
+    const defaultName = rowsOf(result.current.view.sections)[0]?.name;
+    expect(defaultName).toBeDefined();
+
+    act(() => result.current.view.onEditName?.(accountUUID));
+
+    expect(editAccountName).toHaveBeenCalledWith(defaultName, expect.any(Function));
+    expect(rowsOf(result.current.view.sections)[0]?.name).toBe("Savings");
+
+    await act(async () => result.current.view.onContinue());
+
+    const named = [expect.objectContaining({ name: "Savings" })];
+    expect(add).toHaveBeenCalledWith(named);
+    expect(onComplete).toHaveBeenCalledWith(named);
+  });
+
+  it("should not offer renaming without an editor", () => {
+    const { result } = renderFlow();
+    publishScan(result);
+
+    expect(result.current.view.onEditName).toBeUndefined();
   });
 
   it("should keep the selection unchanged while the accounts are being added", () => {
