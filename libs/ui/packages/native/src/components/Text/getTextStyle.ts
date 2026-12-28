@@ -3,8 +3,6 @@ import { BaseTextProps } from "./index";
 
 export type FontWeightTypes = "medium" | "semiBold" | "bold";
 
-export const fontWeightTypes: FontWeightTypes[] = ["medium", "semiBold", "bold"];
-
 const bracketSizes: Record<TextVariants, number> = {
   h1: 32,
   h1Inter: 32,
