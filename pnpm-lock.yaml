@@ -412,8 +412,8 @@ catalogs:
       specifier: 2.14.0
       version: 2.14.0
     '@noble/curves':
-      specifier: 2.5.0
-      version: 2.5.0
+      specifier: 2.5.2
+      version: 2.5.2
     '@noble/hashes':
       specifier: 2.5.0
       version: 2.5.0
@@ -17691,7 +17691,7 @@ importers:
         version: link:../../../support/test-quarantine
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
@@ -17885,7 +17885,7 @@ importers:
     dependencies:
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@trust/keyto':
         specifier: 1.0.1
         version: 1.0.1
@@ -20637,7 +20637,7 @@ importers:
         version: link:../../wallet-framework-test-setup
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
@@ -22404,7 +22404,7 @@ importers:
         version: link:../../wallet-framework-test-setup
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@support/jest':
         specifier: workspace:*
         version: link:../../../support/jest
@@ -22580,7 +22580,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       bignumber.js:
         specifier: 9.1.2
         version: 9.1.2
@@ -23064,7 +23064,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.0
@@ -23478,7 +23478,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.0
@@ -23548,7 +23548,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.0
@@ -23688,7 +23688,7 @@ importers:
         version: link:../../types-live
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.0
@@ -23889,7 +23889,7 @@ importers:
         version: 2.14.0
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.0
@@ -24726,7 +24726,7 @@ importers:
         version: link:../wallet-btc
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.0
@@ -25369,7 +25369,7 @@ importers:
         version: 0.7.0(typescript@7.1.2)
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.0
@@ -25711,7 +25711,7 @@ importers:
         version: link:../../../../support/test-quarantine
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@swc/core':
         specifier: 'catalog:'
         version: 1.15.11(@swc/helpers@0.5.23)
@@ -28326,7 +28326,7 @@ importers:
         version: 3.4.1(axios@1.22.0(debug@4.4.3))
       '@noble/curves':
         specifier: 'catalog:'
-        version: 2.5.0
+        version: 2.5.2
       '@noble/hashes':
         specifier: 'catalog:'
         version: 2.5.0
@@ -34660,6 +34660,10 @@ packages:
     resolution: {integrity: sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ==}
     engines: {node: '>= 20.19.0'}
 
+  '@noble/curves@2.5.2':
+    resolution: {integrity: sha512-3bU/EFdhd0MOqZOtnbY3LleUMT4ZFoGJxSWo8vZkmDnsxcQ3iUPHJ0F9PV6nQHo3RAaAG9VGy/OJYQUCk93meQ==}
+    engines: {node: '>= 20.19.0'}
+
   '@noble/ed25519@1.7.3':
     resolution: {integrity: sha512-iR8GBkDt0Q3GyaVcIu7mSsVIqnFbkbRzGLWlvhwunacoLwt4J3swfKhfaM6rN6WY+TBGoYT1GtT1mIh2/jGbRQ==}
 
@@ -34702,6 +34706,10 @@ packages:
 
   '@noble/hashes@2.5.0':
     resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/hashes@2.5.1':
+    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/post-quantum@0.6.1':
@@ -51228,7 +51236,7 @@ snapshots:
 
   '@bitcoinerlab/secp256k1@2.0.0':
     dependencies:
-      '@noble/curves': 2.5.0
+      '@noble/curves': 2.5.2
 
   '@braze/react-native-sdk@24.0.0': {}
 
@@ -53155,7 +53163,7 @@ snapshots:
   '@icp-sdk/core@6.1.1':
     dependencies:
       '@dfinity/cbor': 0.2.3
-      '@noble/curves': 2.5.0
+      '@noble/curves': 2.5.2
       '@noble/hashes': 2.5.0
       '@scure/bip32': 2.3.0
       '@scure/bip39': 2.3.0
@@ -54617,7 +54625,7 @@ snapshots:
       '@graphql-typed-document-node/core': 3.2.0(graphql@16.14.2)
       '@mysten/bcs': 2.1.0
       '@mysten/utils': 0.4.0
-      '@noble/curves': 2.5.0
+      '@noble/curves': 2.5.2
       '@noble/hashes': 2.5.0
       '@protobuf-ts/grpcweb-transport': 2.11.1
       '@protobuf-ts/runtime': 2.11.1
@@ -54759,6 +54767,10 @@ snapshots:
     dependencies:
       '@noble/hashes': 2.5.0
 
+  '@noble/curves@2.5.2':
+    dependencies:
+      '@noble/hashes': 2.5.1
+
   '@noble/ed25519@1.7.3': {}
 
   '@noble/ed25519@1.7.5': {}
@@ -54782,6 +54794,8 @@ snapshots:
   '@noble/hashes@2.4.0': {}
 
   '@noble/hashes@2.5.0': {}
+
+  '@noble/hashes@2.5.1': {}
 
   '@noble/post-quantum@0.6.1':
     dependencies:
@@ -57917,7 +57931,7 @@ snapshots:
 
   '@solana-program/token-2022@0.18.0(@solana/kit@8.3.0(bufferutil@4.1.0)(typescript@7.1.2)(utf-8-validate@6.0.6))(@solana/sysvars@8.3.0(typescript@7.1.2))':
     dependencies:
-      '@noble/curves': 2.5.0
+      '@noble/curves': 2.5.2
       '@solana-program/record': 0.4.1(@solana/kit@8.3.0(bufferutil@4.1.0)(typescript@7.1.2)(utf-8-validate@6.0.6))
       '@solana-program/system': 0.14.1(@solana/kit@8.3.0(bufferutil@4.1.0)(typescript@7.1.2)(utf-8-validate@6.0.6))
       '@solana-program/zk-elgamal-proof': 0.4.0(@solana/kit@8.3.0(bufferutil@4.1.0)(typescript@7.1.2)(utf-8-validate@6.0.6))
