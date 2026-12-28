@@ -1,4 +1,4 @@
-import { concatMap, defer, EMPTY, from, tap } from "rxjs";
+import { concatMap, defer, EMPTY, tap } from "rxjs";
 import {
   discoveredAccountsCleared,
   discoveredAccountsRegistered,
@@ -57,6 +57,7 @@ export function createScanIntent({
   onItems,
   onFinished,
   gate,
+  onHeld,
 }: {
   readonly currencyId: string;
   readonly rules: ScanRules | undefined;
@@ -70,6 +71,7 @@ export function createScanIntent({
   readonly onItems: (items: readonly ScannedAccount[], stop: () => void) => void;
   readonly onFinished: (items: readonly ScannedAccount[], error?: unknown) => void;
   readonly gate?: ScanGate;
+  readonly onHeld?: () => void;
 }): ScanIntent {
   let settled = false;
   let result: readonly ScannedAccount[] | undefined;
@@ -107,7 +109,11 @@ export function createScanIntent({
           },
         }),
       );
-      return gate ? from(gate.whenAllowed()).pipe(concatMap(() => scan)) : scan;
+      if (!gate) return scan;
+      return defer(() => {
+        if (!gate.isAllowed()) onHeld?.();
+        return gate.whenAllowed();
+      }).pipe(concatMap(() => scan));
     },
   };
 

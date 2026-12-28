@@ -21,6 +21,7 @@ import type {
 const ACCOUNT_CARD = "h-72 bg-surface px-16 hover:bg-surface-hover active:bg-surface-pressed";
 
 export function AddAccountView({
+  intro,
   visible,
   scanning,
   scanningBackground,
@@ -34,6 +35,7 @@ export function AddAccountView({
   onToggle,
   onContinue,
 }: AddAccountViewProps) {
+  if (intro) return <intro.Component onAllow={intro.onAllow} onCancel={intro.onCancel} />;
   if (scanning) {
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-scanning">

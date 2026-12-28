@@ -49,6 +49,19 @@ const scanningProps = (onStop = jest.fn()) => ({
 });
 
 describe("the add account selection view", () => {
+  it("should show only the family's intro while it holds the scan back", () => {
+    const intro = {
+      Component: () => <p>family intro</p>,
+      onAllow: () => undefined,
+      onCancel: () => undefined,
+    };
+
+    render(<AddAccountView {...viewProps({ visible: false, intro })} />);
+
+    expect(screen.getByText("family intro")).toBeTruthy();
+    expect(screen.queryByTestId("add-account-selection")).toBeNull();
+  });
+
   it("should expose the selection state of every row", () => {
     render(<AddAccountView {...viewProps()} />);
 
