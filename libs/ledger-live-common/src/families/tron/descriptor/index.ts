@@ -1,5 +1,6 @@
 import BigNumber from "bignumber.js";
 import type { CoinDescriptor, NetworkFeesInfo } from "../../../bridge/descriptor/types";
+import type { AccountResourcesUsed } from "../../../bridge/generic-coin-framework/sponsored";
 
 type TronFeeStatus = {
   estimatedFees?: BigNumber;
@@ -66,6 +67,18 @@ function getNetworkFeesInfo({
   };
 }
 
+function getFeeResources(transaction: unknown): AccountResourcesUsed | null {
+  const feeParameters = (transaction as { feeParameters?: Record<string, unknown> } | null)
+    ?.feeParameters;
+  const { energyEstimated, energyFromAccount, bandwidthFromAccount } = feeParameters ?? {};
+  // A failed estimate reports "0" for resources it couldn't read.
+  return energyEstimated === true &&
+    typeof energyFromAccount === "string" &&
+    typeof bandwidthFromAccount === "string"
+    ? { energyFromAccount, bandwidthFromAccount }
+    : null;
+}
+
 export const descriptor: CoinDescriptor = {
   send: {
     inputs: {},
@@ -73,6 +86,7 @@ export const descriptor: CoinDescriptor = {
       hasPresets: false,
       hasCustom: false,
       getNetworkFeesInfo,
+      getFeeResources,
       // Only a TRC-20 transfer burns energy: the landed rent won't change a TRX or TRC-10 send's fee.
       rentChangesFee: currency =>
         currency.type === "TokenCurrency" && currency.tokenType === "trc20",

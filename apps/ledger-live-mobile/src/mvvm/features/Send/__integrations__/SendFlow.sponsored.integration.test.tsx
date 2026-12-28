@@ -648,7 +648,7 @@ describe("Sponsored send flow integration tests", () => {
     await flushTimers(RENT_POLL_INTERVAL_MS);
 
     expect(
-      await screen.findByText(/Your payment to Tronify failed on the network \(txA-1\)/),
+      await screen.findByText(/Your payment to Tronify didn't go through \(txA-1\)/),
     ).toBeOnTheScreen();
     await user.press(screen.getByText("Start again"));
     await flushTimers();

@@ -157,3 +157,32 @@ describe("tron descriptor - rentChangesFee", () => {
     expect(rentChangesFee?.(currency)).toBe(false);
   });
 });
+
+describe("tron descriptor - getFeeResources", () => {
+  const getFeeResources = descriptor.send.fees.getFeeResources;
+
+  it("reads what the fee estimate takes from the account", () => {
+    const resources = { energyFromAccount: "64285", bandwidthFromAccount: "345" };
+
+    expect(getFeeResources?.({ feeParameters: { energyEstimated: true, ...resources } })).toEqual(
+      resources,
+    );
+  });
+
+  it.each([
+    ["there is no transaction", null],
+    ["the fee isn't estimated yet", { family: "tron" }],
+    [
+      "the estimate failed and reports zeros",
+      {
+        feeParameters: {
+          energyEstimated: false,
+          energyFromAccount: "0",
+          bandwidthFromAccount: "0",
+        },
+      },
+    ],
+  ])("is unknown while %s", (_label, transaction) => {
+    expect(getFeeResources?.(transaction)).toBeNull();
+  });
+});

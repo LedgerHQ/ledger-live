@@ -2,6 +2,7 @@ import type { Account, AccountBridge, AccountLike, TokenAccountId } from "@ledge
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import BigNumber from "bignumber.js";
 import type { Transaction } from "../../coin-modules/transaction-types";
+import type { AccountResourcesUsed } from "../generic-coin-framework/sponsored";
 
 /**
  * Memo field type configuration
@@ -289,6 +290,8 @@ export type FeeDescriptor = {
   getFeeCurrencyAccountId?: (transaction: unknown) => string | null;
   /** Family-specific network-fees explanation derived from the tx status; `null` ⇒ generic copy. */
   getNetworkFeesInfo?: (ctx: { transaction: unknown; status: unknown }) => NetworkFeesInfo | null;
+  /** What the regular fee takes from the account's own resources; null when unknown. */
+  getFeeResources?: (transaction: unknown) => AccountResourcesUsed | null;
   /** Whether a rented resource still on its way would lower this currency's send fee, so the Amount
    * step tells the user it is arriving. Absent ⇒ never. */
   rentChangesFee?: (currency: CryptoOrTokenCurrency) => boolean;

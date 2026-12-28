@@ -261,7 +261,7 @@ export async function readRent(
 export async function refreshRentHold(
   seam: SponsoredCoinApi,
   mainAccountId: AccountId,
-  onPaymentFailed?: (paymentTxId: string) => void,
+  releaseReservation?: (paymentTxId: string) => void,
 ): Promise<void> {
   const held = getRentHold(mainAccountId);
   if (!held || held.submitting) return;
@@ -273,7 +273,7 @@ export async function refreshRentHold(
   const settlement = await seam.readRentSettlement(held.rent, proofIds);
   if (settlement === "open") return;
   settleRent(paymentTxId);
-  if (settlement === "paymentFailed") onPaymentFailed?.(paymentTxId);
+  if (settlement !== "settled") releaseReservation?.(paymentTxId);
 }
 
 export function resetRentsForTests(): void {

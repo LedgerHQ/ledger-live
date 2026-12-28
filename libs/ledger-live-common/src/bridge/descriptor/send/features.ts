@@ -1,5 +1,6 @@
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type BigNumber from "bignumber.js";
+import type { AccountResourcesUsed } from "../../generic-coin-framework/sponsored";
 import { getSendDescriptor } from "../registry";
 import type {
   BalanceTypeConfig,
@@ -131,6 +132,11 @@ export const sendFeatures = {
     const d = getSendDescriptor(currency);
     return d?.fees.getNetworkFeesInfo?.(ctx) ?? null;
   },
+  getFeeResources: (
+    currency: CryptoOrTokenCurrency | undefined,
+    transaction: unknown,
+  ): AccountResourcesUsed | null =>
+    getSendDescriptor(currency)?.fees.getFeeResources?.(transaction) ?? null,
   rentChangesFee: (currency: CryptoOrTokenCurrency | undefined): boolean => {
     if (!currency) return false;
     return getSendDescriptor(currency)?.fees.rentChangesFee?.(currency) ?? false;

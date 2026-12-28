@@ -91,6 +91,7 @@ jest.mock("../../../../context/SendFlowContext", () => ({
         account: createMockAccount({ currency: createMockCurrency({ id: "tron" }) }),
         parentAccount: null,
       },
+      transaction: { transaction: null },
     },
   }),
 }));
@@ -171,15 +172,15 @@ describe("useFeePaymentViewModel", () => {
 
     expect(findOption(result.current.options, USDT_ID)).toMatchObject({
       label: "Pay with Provider",
-      paidInLabel: "Paid in USDT",
+      paidInLabel: "Pay in USDT",
     });
     expect(findOption(result.current.options, TRX_ID)).toMatchObject({
       label: "Pay with Provider",
-      paidInLabel: "Paid in TRX",
+      paidInLabel: "Pay in TRX",
     });
     expect(findRegular(result.current.options)).toMatchObject({
       label: "Regular transfer",
-      paidInLabel: "Paid in TRX",
+      paidInLabel: "Pay in TRX",
     });
   });
 
@@ -256,49 +257,17 @@ describe("useFeePaymentViewModel", () => {
     expect(mockGoToPreviousStep).toHaveBeenCalledTimes(1);
   });
 
-  describe("the disclaimer", () => {
-    const disclaimerFor = (ticker: string) =>
-      `With Provider, a third-party energy provider, fees are paid in ${ticker}.`;
+  it("introduces the provider while it still has an offer", () => {
+    const { result, rerender } = renderHook(() => useFeePaymentViewModel());
 
-    it.each([
-      ["Regular is committed", "standard", "USDT"],
-      ["TRX is committed", TRX_ID, "TRX"],
-    ])("names the committed or first offer's asset while %s", (_, selectedFeeOptionId, ticker) => {
-      mockSponsoredSend.selectedFeeOptionId = selectedFeeOptionId;
-      const { result } = renderHook(() => useFeePaymentViewModel());
+    expect(result.current.disclaimer).toBe(
+      "Provider is a third-party energy provider that helps you save on transaction fees.",
+    );
 
-      expect(result.current.disclaimer).toBe(disclaimerFor(ticker));
-    });
+    mockSponsoredSend.offers = [usdtOffer({ state: "withdrawn", quote: null })];
+    rerender();
 
-    it("names the staged option's asset, even once it is withdrawn", () => {
-      const { result, rerender } = renderHook(() => useFeePaymentViewModel());
-      act(() => {
-        result.current.onSelect(TRX_ID);
-      });
-      expect(result.current.disclaimer).toBe(disclaimerFor("TRX"));
-
-      mockSponsoredSend.offers = [usdtOffer(), trxOffer({ state: "withdrawn", quote: null })];
-      rerender();
-
-      expect(result.current.disclaimer).toBe(disclaimerFor("TRX"));
-    });
-
-    it("names the committed offer's asset while Regular is staged", () => {
-      mockSponsoredSend.selectedFeeOptionId = TRX_ID;
-      const { result } = renderHook(() => useFeePaymentViewModel());
-      act(() => {
-        result.current.onSelect("standard");
-      });
-
-      expect(result.current.disclaimer).toBe(disclaimerFor("TRX"));
-    });
-
-    it("is left out when no offer is left", () => {
-      mockSponsoredSend.offers = [usdtOffer({ state: "withdrawn", quote: null })];
-      const { result } = renderHook(() => useFeePaymentViewModel());
-
-      expect(result.current.disclaimer).toBeNull();
-    });
+    expect(result.current.disclaimer).toBeNull();
   });
 
   it("opens the gas sponsorship article from Learn more", () => {

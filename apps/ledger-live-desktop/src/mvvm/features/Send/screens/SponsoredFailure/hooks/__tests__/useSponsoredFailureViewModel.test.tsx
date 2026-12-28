@@ -247,12 +247,19 @@ describe("useSponsoredFailureViewModel", () => {
       expect(mockResetToStep).not.toHaveBeenCalled();
     });
 
-    it("goes back to Amount to start again after a payment that failed on-chain", () => {
-      const { message, retryLabel, onRetry } = fail("PAYMENT_FAILED");
+    it.each([
+      [
+        "PAYMENT_FAILED",
+        "Your payment to Provider didn't go through (tx-a). You didn't pay for the rental, but the network may have charged a fee for the failed payment.",
+      ],
+      [
+        "ORDER_REFUNDED",
+        "Provider closed your energy rental order (tx-a) without delivering all of its energy. You can start again.",
+      ],
+    ] as const)("goes back to Amount to start again after %s", (kind, expected) => {
+      const { message, retryLabel, onRetry } = fail(kind);
 
-      expect(message).toBe(
-        "Your payment to Provider failed on the network (tx-a). You didn't pay for the rental, but the network may have charged a fee for the failed payment.",
-      );
+      expect(message).toBe(expected);
       expect(retryLabel).toBe("Start again");
 
       onRetry();

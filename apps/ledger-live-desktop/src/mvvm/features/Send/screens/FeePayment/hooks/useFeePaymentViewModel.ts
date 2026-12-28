@@ -8,6 +8,8 @@ import type {
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { useFeePaymentOptions } from "@ledgerhq/live-common/flows/send/sponsored/useFeePaymentOptions";
 import { getMainAccount } from "@ledgerhq/ledger-wallet-framework/account/helpers";
+import { useSelector } from "LLD/hooks/redux";
+import { localeSelector } from "~/renderer/reducers/settings";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { openURL } from "~/renderer/linking";
 import { urls } from "~/config/urls";
@@ -18,9 +20,11 @@ import { useSendFlowTracking } from "../../../context/SendFlowTrackingContext";
 import { useSendFlowTrackingProperties } from "../../../hooks/useSendFlowTrackingProperties";
 import { useSponsoredShortfallMessage } from "../../../hooks/useSponsoredShortfallMessage";
 import { getSendFlowTrackingPage } from "../../../utils/contactTracking";
+import type { FeeResourceLabels } from "../types";
 
 export type FeePaymentViewModel = Readonly<{
   options: readonly FeePaymentOption[];
+  resourceLabels: FeeResourceLabels;
   /** Null with no sponsored option left. */
   disclaimer: string | null;
   learnMoreLabel: string;
@@ -34,12 +38,14 @@ export type FeePaymentViewModel = Readonly<{
 
 export function useFeePaymentViewModel(): FeePaymentViewModel {
   const { t } = useTranslation();
+  const locale = useSelector(localeSelector);
   const { navigation } = useFlowWizard<SendFlowStep>();
   const { state } = useSendFlowData();
   const { providerName, selectedFeeOptionId, offers, shortfalls, feeOptionAmounts, selectOption } =
     useSponsoredSend();
   const { account, parentAccount } = state.account;
-  const nativeTicker = account ? getMainAccount(account, parentAccount).currency.ticker : "";
+  const currency = account ? getMainAccount(account, parentAccount).currency : undefined;
+  const nativeTicker = currency?.ticker ?? "";
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
   const { flowSessionId } = useSendFlowTracking();
 
@@ -63,6 +69,9 @@ export function useFeePaymentViewModel(): FeePaymentViewModel {
       feeOptionAmounts,
       selectOption,
       labels,
+      currency,
+      transaction: state.transaction.transaction,
+      locale,
     });
 
   const onConfirm = useCallback(() => {
@@ -84,11 +93,18 @@ export function useFeePaymentViewModel(): FeePaymentViewModel {
 
   return {
     options,
+    resourceLabels: {
+      bandwidth: {
+        label: t("newSendFlow.feePayment.bandwidth"),
+        description: t("newSendFlow.feePayment.bandwidthDescription"),
+      },
+      energy: {
+        label: t("newSendFlow.feePayment.energy"),
+        description: t("newSendFlow.feePayment.energyDescription"),
+      },
+    },
     disclaimer: disclaimerTicker
-      ? t("newSendFlow.feePayment.disclaimer", {
-          feeCurrency: disclaimerTicker,
-          provider: providerName,
-        })
+      ? t("newSendFlow.feePayment.subtitle", { provider: providerName })
       : null,
     learnMoreLabel: t("common.learnMore"),
     learnMoreUrl,

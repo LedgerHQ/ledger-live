@@ -13,11 +13,11 @@ const baseProps: Omit<SponsoredFeeNudgeProps, "onOpen"> = {
 
 describe("SponsoredFeeNudge", () => {
   it("should confirm the savings with a badge when the sponsored option is selected", () => {
-    render(<SponsoredFeeNudge {...baseProps} selected label="Saved with Provider" />);
+    render(<SponsoredFeeNudge {...baseProps} selected label="$1.20 saved with Provider" />);
 
     const badge = screen.getByTestId("send-sponsored-fee-saved-badge");
     expect(badge).toBeVisible();
-    expect(badge).toHaveTextContent("Saved with Provider");
+    expect(badge).toHaveTextContent("$1.20 saved with Provider");
     expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
   });
 

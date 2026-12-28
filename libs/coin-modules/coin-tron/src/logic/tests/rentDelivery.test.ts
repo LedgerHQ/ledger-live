@@ -488,15 +488,15 @@ describe("readRentSettlement", () => {
     await expect(settlement([])).resolves.toBe("open");
   });
 
-  it.each(["complete", "refund_complete"])(
-    "is settled once Tronify closed the paid order as %s",
-    async orderStatus => {
-      givenOrder([], { orderStatus });
-      givenChain([], [trxPayment()]);
+  it.each([
+    ["complete", "settled"],
+    ["refund_complete", "refunded"],
+  ])("once Tronify closed the paid order as %s, is %s", async (orderStatus, expected) => {
+    givenOrder([], { orderStatus });
+    givenChain([], [trxPayment()]);
 
-      await expect(settlement()).resolves.toBe("settled");
-    },
-  );
+    await expect(settlement()).resolves.toBe(expected);
+  });
 
   it.each([
     ["8 days", 600, 8 * DAY_MS],

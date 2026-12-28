@@ -2,10 +2,12 @@
  * @jest-environment jsdom
  */
 import { act, renderHook } from "@testing-library/react";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type {
   SponsoredFeeAsset,
   SponsoredFeeQuote,
 } from "../../../bridge/generic-coin-framework/sponsored";
+import type { Transaction } from "../../../generated/types";
 import { USDT_FEE_ASSET } from "./fixtures/usdt";
 import type { SponsoredShortfall } from "./offerAffordability";
 import type { FeeOptionAmounts, FeePaymentLabels, FeePaymentOption } from "./types";
@@ -103,6 +105,35 @@ describe("useFeePaymentOptions", () => {
   });
   afterEach(() => jest.useRealTimers());
 
+  it("tells what each option takes from the account's own resources", () => {
+    const withResources = (offer: SponsoredOffer, bandwidthFromAccount: string) => ({
+      ...offer,
+      quote: offer.quote && {
+        ...offer.quote,
+        resources: { energyFromAccount: "10000", bandwidthFromAccount },
+      },
+    });
+    const { result } = render({
+      offers: [withResources(usdtOffer(), "0"), withResources(trxOffer(), "345")],
+      currency: getCryptoCurrencyById("tron"),
+      transaction: {
+        family: "tron",
+        feeParameters: {
+          energyEstimated: true,
+          energyFromAccount: "12000",
+          bandwidthFromAccount: "350",
+        },
+      } as unknown as Transaction,
+      locale: "en-US",
+    });
+
+    expect(result.current.options.map(option => option.resources)).toEqual([
+      { bandwidth: "0", energy: "10,000" },
+      { bandwidth: "345", energy: "10,000" },
+      { bandwidth: "350", energy: "12,000" },
+    ]);
+  });
+
   it("lists one row per offer, then Regular, each with its own ticker, fee and savings", () => {
     const { result } = render();
 
@@ -116,6 +147,7 @@ describe("useFeePaymentOptions", () => {
         selected: false,
         disabled: false,
         note: null,
+        resources: null,
       },
       {
         id: "tronify-trx",
@@ -126,6 +158,7 @@ describe("useFeePaymentOptions", () => {
         selected: false,
         disabled: false,
         note: null,
+        resources: null,
       },
       {
         id: "standard",
@@ -136,6 +169,7 @@ describe("useFeePaymentOptions", () => {
         selected: true,
         disabled: false,
         note: null,
+        resources: null,
       },
     ]);
   });

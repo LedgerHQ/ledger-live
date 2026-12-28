@@ -40,6 +40,8 @@ export const SPONSORED_FAILURE_KIND = {
   PAYMENT_UNCONFIRMED: "PAYMENT_UNCONFIRMED",
   // Final on-chain, so the approval is spent: the user starts again.
   PAYMENT_FAILED: "PAYMENT_FAILED",
+  // Paid, then refunded: no more energy is coming from this order.
+  ORDER_REFUNDED: "ORDER_REFUNDED",
   // Paid, but this order's energy wasn't seen arriving.
   DELIVERY_FAILED: "DELIVERY_FAILED",
   // Delivered, but the transfer can't go through as approved. Nothing was signed.
@@ -75,6 +77,8 @@ export type FeeOptionAmounts = Readonly<{
   savings: Readonly<Record<string, string | null>>;
 }>;
 
+export type FeePaymentResources = Readonly<{ bandwidth: string; energy: string }>;
+
 export type FeePaymentOption = Readonly<{
   id: string;
   label: string;
@@ -86,6 +90,8 @@ export type FeePaymentOption = Readonly<{
   disabled: boolean;
   /** Why the option can't be picked; null while it can. */
   note: string | null;
+  /** What it uses of the account's own; null when unknown. */
+  resources: FeePaymentResources | null;
 }>;
 
 /** The fee payment options' copy, translated by each app. */

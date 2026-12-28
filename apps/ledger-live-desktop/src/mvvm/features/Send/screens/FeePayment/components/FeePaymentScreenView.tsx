@@ -15,9 +15,12 @@ import {
   Link,
 } from "@ledgerhq/lumen-ui-react";
 import type { FeePaymentOption } from "LLD/features/Send/types";
+import { FeeResourceRow } from "./FeeResourceRow";
+import type { FeeResourceLabels } from "../types";
 
 type FeePaymentScreenViewProps = Readonly<{
   options: readonly FeePaymentOption[];
+  resourceLabels: FeeResourceLabels;
   disclaimer: string | null;
   learnMoreLabel: string;
   learnMoreUrl: string;
@@ -30,6 +33,7 @@ type FeePaymentScreenViewProps = Readonly<{
 
 export function FeePaymentScreenView({
   options,
+  resourceLabels,
   disclaimer,
   learnMoreLabel,
   learnMoreUrl,
@@ -42,6 +46,21 @@ export function FeePaymentScreenView({
   return (
     <>
       <DialogBody className="gap-12 -mt-12 pt-2" data-testid="send-fee-payment-options">
+        <p className="m-0 mb-12 body-2 text-muted" data-testid="send-fee-payment-disclaimer">
+          {disclaimer ? `${disclaimer} ` : null}
+          <Link
+            appearance="accent"
+            underline={false}
+            href={learnMoreUrl}
+            onClick={e => {
+              e.preventDefault();
+              onLearnMore();
+            }}
+            data-testid="send-fee-payment-learn-more"
+          >
+            {learnMoreLabel}
+          </Link>
+        </p>
         {options.map(option => (
           <Card
             key={option.id}
@@ -90,23 +109,22 @@ export function FeePaymentScreenView({
                 </p>
               </CardFooter>
             ) : null}
+            {option.selected && option.resources ? (
+              <CardFooter data-testid={`send-fee-payment-option-${option.id}-resources`}>
+                <FeeResourceRow
+                  id="bandwidth"
+                  {...resourceLabels.bandwidth}
+                  value={option.resources.bandwidth}
+                />
+                <FeeResourceRow
+                  id="energy"
+                  {...resourceLabels.energy}
+                  value={option.resources.energy}
+                />
+              </CardFooter>
+            ) : null}
           </Card>
         ))}
-        <p className="m-0 body-3 text-muted" data-testid="send-fee-payment-disclaimer">
-          {disclaimer ? `${disclaimer} ` : null}
-          <Link
-            appearance="accent"
-            size="sm"
-            href={learnMoreUrl}
-            onClick={e => {
-              e.preventDefault();
-              onLearnMore();
-            }}
-            data-testid="send-fee-payment-learn-more"
-          >
-            {learnMoreLabel}
-          </Link>
-        </p>
       </DialogBody>
       <DialogFooter className="flex flex-col">
         <Button

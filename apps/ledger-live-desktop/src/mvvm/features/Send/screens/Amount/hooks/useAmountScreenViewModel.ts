@@ -196,7 +196,10 @@ export function useAmountScreenViewModel({
     let label: string | null = null;
     if (sponsoredSelected) {
       if (savingsFiatFormatted) {
-        label = t("newSendFlow.feePayment.saved", { provider: providerName });
+        label = t("newSendFlow.feePayment.saved", {
+          amount: savingsFiatFormatted,
+          provider: providerName,
+        });
       }
     } else if (nudgeSavingsFiatFormatted && !hasInsufficientFundsError) {
       label = t("newSendFlow.feePayment.nudge", {
