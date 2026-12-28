@@ -55,9 +55,7 @@ export class AccountPage {
       await this.accountScreenScrollView.waitVisible();
       // ElementHandle.scrollTo never scrolls back, so stop above a folded list's button
       await this.firstSubAccountRow.scrollTo(this.accountScreenScrollView);
-      if (!(await row.isExisting())) {
-        await this.expandTokenListButton.tap({ scrollIn: this.accountScreenScrollView });
-      }
+      await this.expandTokenListButton.tap({ scrollIn: this.accountScreenScrollView });
       await row.scrollTo(this.accountScreenScrollView);
       await row.tap();
       await row.waitNotExist();
