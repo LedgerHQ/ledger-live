@@ -301,6 +301,10 @@ async function orderRentPayment(
   if (accountHasTheEnergy) {
     throw new ExchangeError(createTronifyUnsupportedTransfer("the account has the energy"));
   }
+  // The request may have sized the order for energy the account has since spent.
+  if (request.rentedEnergy < energyNeeded) {
+    throw new ExchangeError(createTronifyUnsupportedTransfer("the order is below the need"));
+  }
   if (!isLatestRentRequest()) throw replacedRentOrder();
   const order = await seam.craftEnergyRentTransaction(request, seam.feeOptionId);
   const signableUntilMs = order.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS;

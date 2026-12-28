@@ -590,6 +590,7 @@ describe("createTronifyRentRecord", () => {
     payerAddress: TRON_ADDRESS,
     receiverAddress: TRON_ADDRESS,
     energy: 64_285n,
+    rentedEnergy: 64_285n,
     durationSeconds: 3600,
     maxPayCoinAmt: "2.541",
     maxPayCoinCode: "USDT",
@@ -853,6 +854,15 @@ describe("createTronifyRentRecord", () => {
     expect(isEnergyDelivered).toHaveBeenCalledWith({
       receiverAddress: TRON_ADDRESS,
       energyNeeded: REQUEST.energy,
+    });
+    expectNoOrder();
+  });
+
+  it("refuses an order smaller than the transfer's need, before ordering", async () => {
+    buildEnergyRentRequest.mockResolvedValue({ ...REQUEST, rentedEnergy: 15_000n });
+
+    await expect(createRecord(rentParams())).rejects.toMatchObject({
+      cause: "TRONIFY_UNSUPPORTED_TRANSFER",
     });
     expectNoOrder();
   });
