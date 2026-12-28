@@ -15,6 +15,7 @@ import type { OnboardScreenViewModelParams } from "../types";
 
 interface UseOnboardingNavigationParams extends OnboardScreenViewModelParams {
   accountsToAdd: Account[];
+  accountToOnboard?: Account;
   cryptoCurrency: CryptoOrTokenCurrency;
   dispatch: Dispatch;
   existingAccounts: Account[];
@@ -28,6 +29,7 @@ export function useOnboardingNavigation({
   navigation,
   route,
   accountsToAdd,
+  accountToOnboard,
   cryptoCurrency,
   dispatch,
   existingAccounts,
@@ -38,6 +40,7 @@ export function useOnboardingNavigation({
     accountToReonboard,
     restoreState,
     addAccountFlow,
+    renamings: routeRenamings,
   } = route.params ?? {};
 
   const navigateToSuccess = useCallback(() => {
@@ -78,12 +81,24 @@ export function useOnboardingNavigation({
               return accounts;
             })();
 
+      const renamings: Record<string, string> = {};
+      if (!isReonboarding && routeRenamings) {
+        for (const account of accountsToDispatch) {
+          const name = routeRenamings[account.id];
+          if (name) renamings[account.id] = name;
+        }
+        const onboardedFrom = accountToOnboard ?? accountsToAdd.find(account => !account.used);
+        if (onboardResult.account && onboardedFrom && routeRenamings[onboardedFrom.id]) {
+          renamings[onboardResult.account.id] = routeRenamings[onboardedFrom.id];
+        }
+      }
+
       dispatch(
         addAccountsAction({
           existingAccounts,
           scannedAccounts: accountsToDispatch,
           selectedIds: accountsToDispatch.map(account => account.id),
-          renamings: {},
+          renamings,
         }),
       );
 
@@ -101,6 +116,8 @@ export function useOnboardingNavigation({
       isReonboarding,
       accountToReonboard,
       accountsToAdd,
+      accountToOnboard,
+      routeRenamings,
       dispatch,
       existingAccounts,
       restoreState,

@@ -47,7 +47,7 @@ import {
   readOnlyModeEnabledSelector,
 } from "~/reducers/settings";
 import { modularDrawerSourceSelector } from "~/reducers/modularDrawer";
-import { accountNameWithDefaultSelector, setAccountName, walletSelector } from "~/reducers/wallet";
+import { accountNameWithDefaultSelector, walletSelector } from "~/reducers/wallet";
 import type { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import type { NetworkBasedAddAccountNavigator } from "../AddAccount/types";
 import { getCustomAddAccountFlow } from "../../utils/customAddAccountFlow";
@@ -159,11 +159,12 @@ export function useAddAccountOnExecutorViewModel({ route, navigation }: Props): 
       if (synced.some(onboarding.needsOnboarding)) {
         if (unmounted.current) throw new Error("The screen closed before the onboarding handoff");
         handedOffToOnboarding.current = true;
+        const renamings: Record<string, string> = {};
         synced.forEach((account, index) => {
           const { name } = accounts[index];
-          if (name) dispatch(setAccountName(account.id, name));
+          if (name) renamings[account.id] = name;
         });
-        onboarding.onboard({ navigation, accountsToAdd: synced, currency });
+        onboarding.onboard({ navigation, accountsToAdd: synced, currency, renamings });
         return { added: 0 };
       }
       return addDiscoveredAccounts(accounts, store.getState, dispatch, synced);

@@ -309,10 +309,10 @@ describe("AddAccountOnExecutor", () => {
       });
     });
 
-    it("keeps the name the user gave an account handed over to onboarding", async () => {
+    it("forwards account renames to the onboarding screen", async () => {
       const synced = cantonAccount(false);
       jest.mocked(syncDiscoveredAccounts).mockResolvedValueOnce([synced]);
-      const { store } = setup({ currency: canton });
+      const { parentReplace } = setup({ currency: canton });
 
       await act(async () => {
         await flowProps().add([
@@ -320,7 +320,15 @@ describe("AddAccountOnExecutor", () => {
         ] as never);
       });
 
-      expect([...store.getState().wallet.accountNames.values()]).toEqual(["Savings"]);
+      expect(parentReplace).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+        screen: ScreenName.CantonOnboardAccount,
+        params: {
+          accountsToAdd: [synced],
+          currency: canton,
+          addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+          renamings: { [synced.id]: "Savings" },
+        },
+      });
     });
 
     it("rejects the add instead of opening the onboarding once the screen was removed", async () => {
