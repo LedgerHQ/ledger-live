@@ -38,7 +38,7 @@ describe("useDeviceNotOnboardedViewModel", () => {
   it("GIVEN a not onboarded device WHEN rendering THEN it exposes the product name", () => {
     // GIVEN
     const { result } = renderHook(
-      () => useDeviceNotOnboardedViewModel({ device: initializerDevice, onCancel: jest.fn() }),
+      () => useDeviceNotOnboardedViewModel({ device: initializerDevice }),
       { wrapper },
     );
 
@@ -46,11 +46,10 @@ describe("useDeviceNotOnboardedViewModel", () => {
     expect(result.current.productName).toBe("Ledger Nano X");
   });
 
-  it("GIVEN a not onboarded device WHEN setting up device THEN it opens onboarding and closes via onCancel", () => {
+  it("GIVEN a not onboarded device WHEN setting up device THEN it opens onboarding", () => {
     // GIVEN
-    const onCancel = jest.fn();
     const { result } = renderHook(
-      () => useDeviceNotOnboardedViewModel({ device: initializerDevice, onCancel }),
+      () => useDeviceNotOnboardedViewModel({ device: initializerDevice }),
       { wrapper },
     );
 
@@ -58,7 +57,6 @@ describe("useDeviceNotOnboardedViewModel", () => {
     result.current.onSetupDevice();
 
     // THEN
-    expect(mockedUseInitializerActions).toHaveBeenCalledWith(onCancel);
     expect(openOnboarding).toHaveBeenCalledTimes(1);
     expect(mockedTrackConnectAppButtonClicked).toHaveBeenCalledWith({
       sourceFlow: "my_ledger",

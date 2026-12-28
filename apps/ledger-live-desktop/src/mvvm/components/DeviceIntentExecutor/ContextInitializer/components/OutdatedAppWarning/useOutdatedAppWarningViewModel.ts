@@ -16,12 +16,11 @@ type OutdatedAppWarningState = Extract<
 type Params = Readonly<{
   state: OutdatedAppWarningState;
   device: InitializerDevice;
-  onCancel: () => void;
 }>;
 
-export function useOutdatedAppWarningViewModel({ state, device, onCancel }: Params) {
+export function useOutdatedAppWarningViewModel({ state, device }: Params) {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
-  const { openMyLedger } = useInitializerActions(onCancel);
+  const { openMyLedger } = useInitializerActions();
 
   const onOpenMyLedger = useCallback(() => {
     trackConnectAppButtonClicked({

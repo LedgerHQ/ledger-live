@@ -35,11 +35,10 @@ describe("useInvalidProviderViewModel", () => {
     });
   });
 
-  it("GIVEN an invalid provider WHEN going to settings THEN it opens experimental settings and closes via onCancel", () => {
+  it("GIVEN an invalid provider WHEN going to settings THEN it opens experimental settings", () => {
     // GIVEN
-    const onCancel = jest.fn();
     const { result } = renderHook(
-      () => useInvalidProviderViewModel({ device: initializerDevice, onCancel }),
+      () => useInvalidProviderViewModel({ device: initializerDevice }),
       { wrapper },
     );
 
@@ -47,7 +46,6 @@ describe("useInvalidProviderViewModel", () => {
     result.current.onGoToSettings();
 
     // THEN
-    expect(mockedUseInitializerActions).toHaveBeenCalledWith(onCancel);
     expect(openExperimentalSettings).toHaveBeenCalledTimes(1);
     expect(mockedTrackConnectAppButtonClicked).toHaveBeenCalledWith({
       sourceFlow: "my_ledger",

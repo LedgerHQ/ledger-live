@@ -1,23 +1,25 @@
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
 import { useNavigate } from "react-router";
 import { urls } from "~/config/urls";
 import { useLocalizedUrl } from "~/renderer/hooks/useLocalizedUrls";
 import { openURL } from "~/renderer/linking";
+import { CloseDeviceIntentExecutorContext } from "../CloseDeviceIntentExecutorContext";
 
 const MANAGER_ROUTE = "/manager";
 const ONBOARDING_ROUTE = "/onboarding/select-device";
 const EXPERIMENTAL_SETTINGS_ROUTE = "/settings/experimental";
 
-export function useInitializerActions(onNavigate?: () => void) {
+export function useInitializerActions() {
+  const closeDeviceIntentExecutor = useContext(CloseDeviceIntentExecutorContext);
   const navigate = useNavigate();
   const contactSupportUrl = useLocalizedUrl(urls.contactSupport);
 
   const navigateAndClose = useCallback(
     (to: string) => {
       navigate(to);
-      onNavigate?.();
+      closeDeviceIntentExecutor?.();
     },
-    [navigate, onNavigate],
+    [navigate, closeDeviceIntentExecutor],
   );
 
   const openMyLedger = useCallback(

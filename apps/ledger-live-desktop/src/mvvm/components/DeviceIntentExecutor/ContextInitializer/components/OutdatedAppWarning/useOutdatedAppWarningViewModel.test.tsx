@@ -36,7 +36,7 @@ describe("useOutdatedAppWarningViewModel", () => {
     });
   });
 
-  const renderViewModel = (onContinue = jest.fn(), onCancel = jest.fn()) =>
+  const renderViewModel = (onContinue = jest.fn()) =>
     renderHook(
       () =>
         useOutdatedAppWarningViewModel({
@@ -46,7 +46,6 @@ describe("useOutdatedAppWarningViewModel", () => {
             onContinue,
           },
           device: initializerDevice,
-          onCancel,
         }),
       { wrapper },
     );
@@ -59,16 +58,14 @@ describe("useOutdatedAppWarningViewModel", () => {
     expect(result.current.appName).toBe("Ethereum");
   });
 
-  it("GIVEN an outdated app warning WHEN calling onOpenMyLedger THEN it opens Manager for the app and closes via onCancel", () => {
+  it("GIVEN an outdated app warning WHEN calling onOpenMyLedger THEN it opens Manager for the app", () => {
     // GIVEN
-    const onCancel = jest.fn();
-    const { result } = renderViewModel(jest.fn(), onCancel);
+    const { result } = renderViewModel();
 
     // WHEN
     result.current.onOpenMyLedger();
 
     // THEN
-    expect(mockedUseInitializerActions).toHaveBeenCalledWith(onCancel);
     expect(openMyLedger).toHaveBeenCalledWith("Ethereum");
     expect(mockedTrackConnectAppButtonClicked).toHaveBeenCalledWith({
       sourceFlow: "my_ledger",

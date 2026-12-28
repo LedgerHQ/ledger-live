@@ -11,7 +11,7 @@ type Params = Readonly<{
 
 export function useUnsupportedFirmwareVersionViewModel({ device, onCancel }: Params) {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
-  const { openMyLedgerFirmwareUpdate } = useInitializerActions(onCancel);
+  const { openMyLedgerFirmwareUpdate } = useInitializerActions();
 
   const onUpdateLedgerOs = useCallback(() => {
     trackConnectAppButtonClicked({

@@ -6,12 +6,11 @@ import type { InitializerDevice } from "../../types";
 
 type Params = Readonly<{
   device: InitializerDevice;
-  onCancel: () => void;
 }>;
 
-export function useInvalidProviderViewModel({ device, onCancel }: Params) {
+export function useInvalidProviderViewModel({ device }: Params) {
   const { sourceFlow, analyticsProperties } = useDeviceIntentTracking();
-  const { openExperimentalSettings } = useInitializerActions(onCancel);
+  const { openExperimentalSettings } = useInitializerActions();
 
   const onGoToSettings = useCallback(() => {
     trackConnectAppButtonClicked({
