@@ -142,7 +142,7 @@ function warnZeroMatches(checkDir, files, baseFilter, expandedTags, runner) {
 
   // Only the playwright check is an approximation (a regex over spec path/content), so it alone
   // can miss tags that buildTags() attaches at collection time. The detox check *is* how the
-  // mobile runner selects specs, so a 0-match there is a real empty run and must stay a warning.
+  // mobile runner selects specs, so a 0-match there is a real empty run, which the caller refuses.
   const isUnverifiableTag = tag => !isMobile && isRuntimeGeneratedTag(tag);
 
   for (const tag of expandedTags) {
@@ -258,6 +258,19 @@ export function resolveE2eSelection({
   warnZeroMatches(checkDir, specFiles, baseFilter, expandedTags, runner);
 
   const filter = applySmokeFilter(baseFilter, smokeTests);
+  // Mobile skips every test job when nothing is selected, so the run would end green.
+  const selectsNoMobileSpec =
+    isMobile &&
+    !hasTeam &&
+    specFiles.length > 0 &&
+    filter &&
+    filterTestFiles(specFiles, filter).length === 0;
+  if (selectsNoMobileSpec) {
+    console.warn(
+      `::error title=E2E selection is empty::"${filter}" selects 0 specs in ${checkDir}; refusing a green run that tests nothing`,
+    );
+    ok = false;
+  }
   if (!ok || !hasTeam) return { filter, runner_filter: filter, ok, notes };
 
   const expander = specFiles.length

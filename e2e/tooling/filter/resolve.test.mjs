@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, test } from "node:test";
 
-import { estimatePlaywrightTestCount } from "./resolve.mjs";
+import { estimatePlaywrightTestCount, resolveE2eSelection } from "./resolve.mjs";
 
 const tempRoots = [];
 after(() => {
@@ -215,5 +215,30 @@ describe("estimatePlaywrightTestCount selects specs through the filter", () => {
     };
     assert.equal(countFor("@alpha", files, { team: "bst" }), 2);
     assert.equal(countFor("@alpha", files, { team: "bst", smokeTests: true }), 1);
+  });
+});
+
+describe("resolveE2eSelection on mobile", () => {
+  const mobileSpecs = {
+    "a.spec.ts": `addTestTags(["@alpha"]);\n`,
+    "b.spec.ts": `addTestTags(["@smoke"]);\n`,
+  };
+  const resolveMobile = (input, options = {}) =>
+    resolveE2eSelection({ input, checkDir: specTree(mobileSpecs), runner: "detox", ...options });
+
+  test("a filter that selects no spec fails, as the run would skip every test job", () => {
+    assert.equal(resolveMobile("@nosuchtag").ok, false);
+  });
+
+  test("a filter that selects a spec passes", () => {
+    assert.equal(resolveMobile("@alpha").ok, true);
+  });
+
+  test("smoke still selects its specs when the filter matches nothing", () => {
+    assert.equal(resolveMobile("@nosuchtag", { smokeTests: true }).ok, true);
+  });
+
+  test("no filter selects the whole suite", () => {
+    assert.equal(resolveMobile("").ok, true);
   });
 });
