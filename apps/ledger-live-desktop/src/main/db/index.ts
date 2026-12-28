@@ -143,6 +143,7 @@ const APP_NAMESPACE_ALLOWED_KEY_PATHS: ReadonlySet<string> = new Set([
   "history",
   "sponsoredRents",
   "sponsoredRentsApart",
+  "sponsoredRentsInUse",
   "PLAYWRIGHT_RUN", // e2e fixtures: localStorage seed (e.g. acceptedTermsVersion) and env overrides
 ]);
 
@@ -285,7 +286,7 @@ const ENCRYPTION_PATH_DEFAULTS: Record<EncryptedAppKeyPath, unknown> = {
     avatar: initialAvatarState,
   }),
   sponsoredRents: [],
-  sponsoredRentsApart: {},
+  sponsoredRentsApart: [],
 };
 
 for (const [, keyPath] of encryptedDataPaths) {

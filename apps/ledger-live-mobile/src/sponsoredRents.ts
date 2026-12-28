@@ -1,8 +1,7 @@
 import { persistRents } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
+import { SPONSORED_RENTS_KEY as KEY } from "LLM/storage/constants";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import logger from "./logger";
-
-const KEY = "sponsoredRents";
 
 /** Always in MMKV, whichever backend the storage migration selects: only its strict read tells a
  * missing key from a value it can't read, and a rent hold must never be read as none. */

@@ -393,7 +393,7 @@ describe("db (app namespace allow list + keepLegacy)", () => {
       db.init(testDir);
       await db.load("app");
       await db.setEncryptionKey("test-password");
-      const apart = { rents: [{ $unreadableSince: 1 }] };
+      const apart = [{ $unreadableSince: 1 }];
 
       await db.setKey("app", "sponsoredRentsApart", apart);
       await db.flush();
