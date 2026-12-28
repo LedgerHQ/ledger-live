@@ -1103,6 +1103,8 @@ describe("AssetDetail integration", () => {
     const CVS = "https://countervalues.live.ledger.com/v3";
     const NEWS_ID = "asset-detail-news";
     const ABOUT_ID = "asset-detail-about";
+    const SOURCE_FOOTER_ID = "asset-detail-market-data-source";
+    const SOURCE_NOTE = "Market data is provided by CoinGecko.";
     const assetNewsEnabled = () => withFlagOverrides({ assetNews: { enabled: true } });
 
     const renderBitcoinPage = (initialState?: ReturnType<typeof withFlagOverrides>) => {
@@ -1210,6 +1212,24 @@ describe("AssetDetail integration", () => {
       expect(await screen.findByTestId(ABOUT_ID)).toBeVisible();
       expectMarketView();
       expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
+    });
+
+    it("moves the CoinGecko source note to the page footer when the flag is on", async () => {
+      mockCurrency({ description: "Bitcoin is a currency." });
+      mockNews([]);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      const footer = await screen.findByTestId(SOURCE_FOOTER_ID);
+      expect(footer).toHaveTextContent(SOURCE_NOTE);
+      expect(screen.getAllByText(SOURCE_NOTE)).toEqual([footer]);
+    });
+
+    it("keeps the CoinGecko source note in price performance when the flag is off", async () => {
+      renderBitcoinPage();
+
+      expect(await screen.findByText(SOURCE_NOTE)).toBeVisible();
+      expect(screen.queryByTestId(SOURCE_FOOTER_ID)).not.toBeInTheDocument();
     });
 
     describe("when the displayed asset changes on the mounted page", () => {

@@ -34,7 +34,7 @@ export function ContactsSavedContactListItem({
           contactId={contact.contactId}
           name={contact.name}
           isMe={contact.isMe}
-          meAvatarUrl={contact.avatarUrl}
+          meAvatarUrl={contact.meAvatarUrl}
           size="md"
         />
         <ListItemContent>

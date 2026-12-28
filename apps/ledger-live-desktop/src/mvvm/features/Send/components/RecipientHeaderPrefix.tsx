@@ -5,7 +5,7 @@ import type { ContactId } from "@domain/entity-contact";
 
 type RecipientHeaderPrefixProps = Readonly<{
   contact: RecipientHeaderContact | undefined;
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   children: React.ReactNode;
 }>;
 

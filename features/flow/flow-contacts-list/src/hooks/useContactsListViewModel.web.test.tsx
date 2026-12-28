@@ -36,7 +36,7 @@ describe("useContactsListViewModel", () => {
       wrapper: makeWrapper({ isAvatarEnabled: true }),
     });
 
-    expect(result.current.me.avatarUrl).toBe(CHOSEN_AVATAR_TEST_URL);
+    expect(result.current.me.meAvatarUrl).toBe(CHOSEN_AVATAR_TEST_URL);
   });
 
   it("returns the default avatar url when the avatar flag is off", () => {
@@ -44,6 +44,6 @@ describe("useContactsListViewModel", () => {
       wrapper: makeWrapper({ isAvatarEnabled: false }),
     });
 
-    expect(result.current.me.avatarUrl).toBe(DEFAULT_AVATAR_TEST_URL);
+    expect(result.current.me.meAvatarUrl).toBe(DEFAULT_AVATAR_TEST_URL);
   });
 });
