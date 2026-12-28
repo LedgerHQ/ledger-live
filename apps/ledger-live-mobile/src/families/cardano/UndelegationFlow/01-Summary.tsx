@@ -46,7 +46,7 @@ export default function UndelegationSummary({ navigation, route }: Props) {
   invariant(account, "account must be defined");
 
   const { cardanoResources } = account as CardanoAccount;
-  const currentDelegation = cardanoResources.delegation as CardanoDelegation;
+  const currentDelegation = cardanoResources.delegation;
   const mainAccount = getMainAccount(account, parentAccount);
   const bridge = useAccountBridge<CardanoTransaction>(account, undefined);
 
@@ -164,7 +164,12 @@ export default function UndelegationSummary({ navigation, route }: Props) {
           title={<Trans i18nKey="common.continue" />}
           containerStyle={styles.continueButton}
           onPress={onContinue}
-          disabled={bridgePending || !!bridgeError || Object.keys(status.errors).length > 0}
+          disabled={
+            !currentDelegation ||
+            bridgePending ||
+            !!bridgeError ||
+            Object.keys(status.errors).length > 0
+          }
           pending={bridgePending}
           testID="delegation-undelegate-continue"
         />
@@ -268,20 +273,19 @@ const styles = StyleSheet.create({
 
 function SummaryWords({
   account,
+  currentDelegation,
   status,
 }: {
   account: AccountLike;
-  currentDelegation: CardanoDelegation;
+  currentDelegation?: CardanoDelegation;
   status: TransactionStatus;
 }) {
   const unit = useAccountUnit(account);
   const { t } = useTranslation();
   const { colors } = useTheme();
 
-  invariant((account as CardanoAccount).cardanoResources.delegation, "delegation must be defined");
-  const depositRefundAmount = new BigNumber(
-    (account as CardanoAccount).cardanoResources.delegation!.deposit,
-  );
+  if (!currentDelegation) return null;
+  const depositRefundAmount = new BigNumber(currentDelegation.deposit);
 
   const formatConfig = {
     disableRounding: true,

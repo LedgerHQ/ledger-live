@@ -144,6 +144,7 @@ export function useAssetDetailViewModel() {
   const hideReceiveInBalanceGraph = !isCurrencySupported || hasAssetAccounts;
   const showFallbackBanner = isCurrencySupported && !isBuyAvailable && !availableOnSwap;
   const robinhoodDisclaimer = useFeature("llRobinhoodDisclaimer");
+  const isAssetNewsEnabled = useFeature("assetNews")?.enabled === true;
   const hasPositiveBalance = (distributionItem?.amount ?? 0) > 0;
   const showStockDisclaimerBanner =
     !!robinhoodDisclaimer?.enabled &&
@@ -181,6 +182,7 @@ export function useAssetDetailViewModel() {
     hideReceiveInBalanceGraph,
     showFallbackBanner,
     showStockDisclaimerBanner,
+    isAssetNewsEnabled,
     hasPositiveBalance,
     coinOptions,
     isLoading,

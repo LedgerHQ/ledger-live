@@ -11,9 +11,16 @@ type Props = Readonly<{
   marketApiId?: string;
   knownLedgerIds?: readonly string[];
   knownMarketId?: string;
+  showSourceNote: boolean;
 }>;
 
-export function MarketData({ currency, marketApiId, knownLedgerIds, knownMarketId }: Props) {
+export function MarketData({
+  currency,
+  marketApiId,
+  knownLedgerIds,
+  knownMarketId,
+  showSourceNote,
+}: Props) {
   const { t } = useTranslation();
   return (
     <Box lx={containerStyle}>
@@ -29,9 +36,11 @@ export function MarketData({ currency, marketApiId, knownLedgerIds, knownMarketI
         knownLedgerIds={knownLedgerIds}
         knownMarketId={knownMarketId}
       />
-      <DescriptionItem>
-        <DescriptionItemLabel>{t("assetDetail.marketStats.disclaimer")}</DescriptionItemLabel>
-      </DescriptionItem>
+      {showSourceNote && (
+        <DescriptionItem>
+          <DescriptionItemLabel>{t("assetDetail.marketStats.disclaimer")}</DescriptionItemLabel>
+        </DescriptionItem>
+      )}
     </Box>
   );
 }
