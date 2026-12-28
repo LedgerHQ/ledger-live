@@ -7,6 +7,7 @@ import { readOnlyModeEnabledSelector } from "~/reducers/settings";
 import { useRebornBuyDeviceDrawerController } from "LLM/features/Reborn/hooks/useRebornBuyDeviceDrawerController";
 import type { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
+import { useRegionGate } from "LLM/features/Accounts/hooks/useRegionGate";
 import type { SelectDeviceRouteParams } from "../types";
 
 /** Opens the add account device list. */
@@ -48,7 +49,10 @@ export function useOpenOrAskForDevice<Params extends ReadOnlyGateParams>(
   );
 }
 
-/** Opens the add account device list. In read-only mode, asks for a device first. */
+/**
+ * Opens the add account device list, after the region check. In read-only mode, asks for a device
+ * first.
+ */
 export function useOpenSelectDevice() {
-  return useOpenOrAskForDevice(useNavigateToSelectDevice());
+  return useRegionGate(useOpenOrAskForDevice(useNavigateToSelectDevice()));
 }

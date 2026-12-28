@@ -3,6 +3,10 @@ import { BackHandler, type HardwareBackPressEvent } from "react-native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { Button, Text } from "@ledgerhq/lumen-ui-rnative";
+import { rebornBuyDeviceDrawerStateSelector } from "~/reducers/rebornBuyDeviceDrawer";
+import { evmDefaults } from "@ledgerhq/coin-evm/config";
+import { server, http, HttpResponse } from "@tests/server";
+import { RegionRestrictedDrawer } from "LLM/features/Accounts/components/RegionRestrictedDrawer";
 import { act, render, screen, withFlagOverrides } from "@tests/test-renderer";
 import { BaseOnboardingTestScreens } from "@tests/OnboardingTestScreens";
 import { setReadOnlyMode } from "~/actions/settings";
@@ -26,6 +30,8 @@ function pressAndroidBack() {
 }
 
 // Like the global modular drawer: rendered next to the screens, not inside one.
+let gatedCurrencyId = "ethereum";
+
 function GlobalAddAccount() {
   const openSelectDevice = useOpenSelectDevice();
   return (
@@ -34,7 +40,7 @@ function GlobalAddAccount() {
         testID="earn-add-account"
         onPress={() =>
           openSelectDevice({
-            currency: getCryptoCurrencyById("ethereum"),
+            currency: getCryptoCurrencyById(gatedCurrencyId),
             context: AddAccountContexts.AddAccounts,
             onCloseNavigation,
           })
@@ -43,6 +49,7 @@ function GlobalAddAccount() {
         Add account
       </Button>
       <RebornBuyDeviceDrawer />
+      <RegionRestrictedDrawer />
     </>
   );
 }
@@ -81,6 +88,7 @@ describe("Add account from a live app", () => {
 
   beforeEach(() => {
     onCloseNavigation.mockClear();
+    gatedCurrencyId = "ethereum";
     backHandlers = [];
     addBackListener = jest
       .spyOn(BackHandler, "addEventListener")
@@ -143,5 +151,56 @@ describe("Add account from a live app", () => {
 
     expect(await screen.findByText(/Add a Ledger/i)).toBeVisible();
     expect(onCloseNavigation).not.toHaveBeenCalled();
+  });
+
+  describe("for a currency with a region probe", () => {
+    const rpcUri = evmDefaults.adi.node.type === "external" ? evmDefaults.adi.node.uri : "";
+    const adiChainId = `0x${evmDefaults.adi.chainId.toString(16)}`;
+
+    function mockAdi(explorerStatus: number, rpcStatus = 200) {
+      server.use(
+        http.get(
+          "*/api/v2/config/backend-version",
+          () => new HttpResponse(null, { status: explorerStatus }),
+        ),
+        http.post(rpcUri, () =>
+          rpcStatus === 200
+            ? HttpResponse.json({ jsonrpc: "2.0", id: 1, result: adiChainId })
+            : new HttpResponse(null, { status: rpcStatus }),
+        ),
+      );
+    }
+
+    beforeEach(() => {
+      gatedCurrencyId = "adi";
+    });
+
+    it("shows the region block instead of the device list when the region is restricted", async () => {
+      mockAdi(403);
+
+      await openAddAccount({ readOnly: false });
+
+      expect(await screen.findByTestId("region-restricted-learn-more")).toBeOnTheScreen();
+      expect(screen.queryByText(/Add a Ledger/i)).toBeNull();
+      expect(onCloseNavigation).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows the region block, not the buy-device drawer, in read-only mode", async () => {
+      mockAdi(403);
+
+      const { store } = await openAddAccount();
+
+      expect(await screen.findByTestId("region-restricted-learn-more")).toBeOnTheScreen();
+      expect(rebornBuyDeviceDrawerStateSelector(store.getState()).isOpen).toBe(false);
+    });
+
+    it("shows the device list when the explorer and the rpc both fail", async () => {
+      mockAdi(500, 500);
+
+      const { store } = await openAddAccount({ readOnly: false });
+
+      expect(await screen.findByText(/Add a Ledger/i)).toBeVisible();
+      expect(store.getState().currencyRegionRestrictedDrawer.isOpen).toBe(false);
+    });
   });
 });

@@ -544,8 +544,19 @@ export default function useScanDeviceAccountsViewModel({
       navigation.getParent<StackNavigatorNavigation<BaseNavigatorStackParamList>>()?.popToTop();
     }
 
-    dispatch(openCurrencyRegionRestrictedDrawer(currency.name));
-  }, [isRegionRestricted, inline, onCancel, onModalHide, navigation, dispatch, currency.name]);
+    dispatch(
+      openCurrencyRegionRestrictedDrawer({ currencyId: currency.id, currencyName: currency.name }),
+    );
+  }, [
+    isRegionRestricted,
+    inline,
+    onCancel,
+    onModalHide,
+    navigation,
+    dispatch,
+    currency.id,
+    currency.name,
+  ]);
 
   return {
     alreadyEmptyAccount,
