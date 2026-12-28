@@ -9,14 +9,14 @@ wallet-cli calls the hosts below over HTTPS. In a sandbox that allows only liste
 | `global.api.prd.ledger.com` | token lists (`/cal`): `account discover`, `balances`, `operations`, `send`, `assets`, `swap`, `earn positions`, `agent-intent send` and `swap`. Agent Intent (`/agent-intent`, `/keycloak`): every `agent-intent` command that has Network = yes in SKILL.md, except `sync` | yes |
 | `swap.ledger.com` | `swap`, `agent-intent swap` | yes |
 | `earn.api.live.ledger.com` | `earn` | yes for `earn`; optional for `balances` and `operations` on Solana accounts |
-| `trustchain.api.live.ledger.com` (HTTPS and WebSocket) | `ring init`, `encrypt`, `decrypt`, `destroy`; `agent-intent` enroll, recover, `sync` and the authenticated commands | yes; optional for `swap quote` and `execute` (API auth key) |
-| `cloud-sync.api.live.ledger.com` | `agent-intent sync` | yes |
+| `trustchain.api.live.ledger.com` (HTTPS and WebSocket) | `ring init`, `encrypt`, `decrypt`, `destroy`, `secrets`, `get`; `agent-intent` enroll, recover, `sync` and the authenticated commands | yes; optional for `swap quote` and `execute` (API auth key) |
+| `cloud-sync.api.live.ledger.com` | `agent-intent sync`, `ring secrets`, `ring get` | yes |
 | `manager.api.live.ledger.com`, `scriptrunner.api.live.ledger.com` (WebSocket) | `genuine-check`; other device commands when the device must open or install an app | yes |
 | `api.segment.io` | every command (analytics) | no: a block costs at most 2.5 s |
 
 `session`, `skill`, `ring keys` and `agent-intent list`, `show` and `wait` call no host but `api.segment.io`. The Agent Intent review links open on `app.agents.ledger.com` in the human's browser; wallet-cli itself never calls it. Resolving an ENS name (SKILL.md) calls the human's Ethereum RPC (`ETH_RPC_URL`), not a wallet-cli host.
 
-Staging and test networks call other hosts: `agent-intent --environment staging` uses `global.api.stg.ledger-test.com`, `trustchain-backend.api.aws.stg.ldg-tech.com` and `cloud-sync-backend.api.ledger-test.com`; Solana devnet and testnet use `api.devnet.solana.com` and `api.testnet.solana.com`. `SWAP_API_BASE` and `EARN_API_BASE_URL` replace `swap.ledger.com` and `earn.api.live.ledger.com`; the Solana validator lists of `earn` stay on `earn.api.live.ledger.com` unless `SOLANA_VALIDATORS_URL` and `SOLANA_VALIDATOR_APY_URL` replace them.
+Staging and test networks call other hosts: a profile enrolled with `agent-intent enroll --environment staging` uses `global.api.stg.ledger-test.com`, `trustchain-backend.api.aws.stg.ldg-tech.com` and `cloud-sync-backend.api.ledger-test.com`; Solana devnet and testnet use `api.devnet.solana.com` and `api.testnet.solana.com`. `SWAP_API_BASE` and `EARN_API_BASE_URL` replace `swap.ledger.com` and `earn.api.live.ledger.com`; the Solana validator lists of `earn` stay on `earn.api.live.ledger.com` unless `SOLANA_VALIDATORS_URL` and `SOLANA_VALIDATOR_APY_URL` replace them.
 
 ## A blocked host
 

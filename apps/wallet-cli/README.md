@@ -25,11 +25,12 @@ Most commands accept `--output json`. `send`, `earn deposit`, `earn withdraw`, `
 | Swap | `swap quote`, `swap status`, `swap execute` | execute only |
 | Earn | `earn yields`, `earn positions`, `earn deposit`, `earn withdraw` | deposit / withdraw, except with `--dry-run` |
 | Device | `genuine-check` | yes |
-| Key Ring | `ring init`, `ring encrypt`, `ring decrypt`, `ring keys`, `ring destroy` | init only |
+| Key Ring | `ring init`, `ring encrypt`, `ring decrypt`, `ring keys`, `ring destroy`, `ring secrets`, `ring get` | init only |
 | Agent Intent | `agent-intent enroll`, `wait`, `recover`, `list`, `show`, `sync`, `send`, `swap`, `intents`, `status`, `cancel` | no |
 | Agent skill | `skill list`, `skill retrieve`, `skill install`, `skill doctor` | no |
 
 - **Key Ring** encrypts files or text (AES-256-GCM) under named keys backed by Ledger Key Ring (LKRP). After `ring init`, it needs network access but no device.
+- **Agent secrets** are logins and API keys that a user saves in the Agent Intent web app and grants to an agent. `ring secrets --profile <id>` lists them without their values, and `ring get` decrypts one. Both use the agent's own key: no device, no `ring init`.
 - **Agent Intent** gives a remote agent its own software identity. The agent proposes Ethereum and Solana sends and Ethereum swaps, and a human reviews them in the Agent Intent frontend. It needs no device or signer and never broadcasts, and its trust model is separate from `ring`. It stores the agent key in the OS keychain (on Linux, a Secret Service provider such as gnome-keyring); without one, or (on Linux) when it refuses the write or can't read the profile's entry, e.g. a locked collection, `agent-intent enroll` fails with `keychain_unavailable`. On Linux only, `--allow-plaintext-key` stores the key in an unencrypted 0600 file instead, only after the human explicitly agrees, and is ignored when a keychain is available and accepts the key. A profile enrolled that way needs a wallet-cli that has this flag.
 
 The wallet-cli skill documents each command, the safety rules and the Agent Intent flow in detail. Print it with `wallet-cli skill retrieve wallet-cli-usage`, or read the [source on GitHub](https://github.com/LedgerHQ/ledger-live/blob/develop/.agents/skills/ledger-wallet-cli/SKILL.md).
@@ -59,6 +60,7 @@ wallet-cli skill doctor --fix             # reinstall outdated or missing skills
 - `swap quote`, `swap execute` and `agent-intent swap` authenticate their quote requests to the Ledger API with a dedicated key. The key is stored in the OS keychain as `api-auth-key-<hash>` (service `ledger-wallet-cli`). Without a usable OS keychain (on Linux: no Secret Service), or when the key can't be saved there, quote requests are sent without a token and a warning is printed on stderr; no throwaway key is generated. It is not the Key Ring key, and `session reset` and `ring destroy` do not remove it. If authentication fails or takes more than 10 s (not counting a keychain dialog waiting for the user), the request is sent without a token.
 - `LEDGER_AUTH_KEYCLOAK_BASE_URL`, `LEDGER_AUTH_KEYCLOAK_REALM` and `LEDGER_AUTH_CLIENT_ID` override the Keycloak defaults for development.
 - `SWAP_API_BASE` points `swap quote`, `swap execute`, `swap status` and `agent-intent swap` at another Swap API for development, and wallet-cli prints that URL on stderr. The default is `https://swap.ledger.com/v5`. It must be an http(s) URL without `user:pass@`, query or fragment, or wallet-cli stops before any request. Quote requests send their token there, so point Keycloak at the same environment. For staging: `SWAP_API_BASE=https://global.api.stg.ledger-test.com/swap/v5` and `LEDGER_AUTH_KEYCLOAK_BASE_URL=https://global.api.stg.ledger-test.com/keycloak`.
+- `WALLET_CLI_AGENT_SECRETS_STORAGE=app16-collocated` makes `ring secrets` and `ring get` read the development copy that the web app keeps in the user's Ledger Sync document, so the profile needs Ledger Sync account access. The default, `app17`, has no backend yet: a granted secret answers `Agent secrets are not available yet.`
 - The compiled binary also reads these variables from a `.env` file in the folder it runs in, and `pnpm wallet-cli start` from `apps/wallet-cli/.env`. A variable already set in the environment wins.
 
 ## Speculos
