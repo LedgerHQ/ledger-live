@@ -81,10 +81,10 @@ describe("Account screen token navigation", () => {
     expect(screen.getByTestId(`operations-history-${usdcAccount.id}`)).toBeOnTheScreen();
   });
 
-  it("lists no token on a token account screen", () => {
+  it("lists no token on a token account screen", async () => {
     renderAccountScreen({ accountId: usdcAccount.id, parentId: ethAccountWithToken.id });
 
-    expect(screen.getByTestId(`operations-history-${usdcAccount.id}`)).toBeOnTheScreen();
+    expect(await screen.findByTestId(`operations-history-${usdcAccount.id}`)).toBeOnTheScreen();
     expect(screen.queryByTestId(usdcRow)).toBeNull();
   });
 });
