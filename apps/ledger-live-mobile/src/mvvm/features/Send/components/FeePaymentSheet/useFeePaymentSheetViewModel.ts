@@ -4,10 +4,11 @@ import { track } from "@shared/analytics";
 import { SEND_FLOW_STEP } from "@ledgerhq/live-common/flows/send/types";
 import type { FeePaymentLabels } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { useFeePaymentOptions } from "@ledgerhq/live-common/flows/send/sponsored/useFeePaymentOptions";
-import { useTranslation } from "~/context/Locale";
+import { useLocale, useTranslation } from "~/context/Locale";
 import { useLocalizedUrl } from "LLM/hooks/useLocalizedUrls";
 import { urls } from "~/utils/urls";
 import { useSponsoredSend } from "../../context/SponsoredSendContext";
+import { useSendFlowData } from "../../context/SendFlowContext";
 import { useSendFlowTracking } from "../../context/SendFlowTrackingContext";
 import { useSendFlowTrackingProperties } from "../../hooks/useSendFlowTrackingProperties";
 import { useSponsoredShortfallMessage } from "../../hooks/useSponsoredShortfallMessage";
@@ -18,6 +19,8 @@ export function useFeePaymentSheetViewModel({
   onDone,
 }: Readonly<{ onDone: () => void }>): FeePaymentSheetViewModel {
   const { t } = useTranslation();
+  const { locale } = useLocale();
+  const { state } = useSendFlowData();
   const {
     mainAccount,
     providerName,
@@ -51,6 +54,9 @@ export function useFeePaymentSheetViewModel({
       feeOptionAmounts,
       selectOption,
       labels,
+      currency: mainAccount?.currency,
+      transaction: state.transaction.transaction,
+      locale,
     });
 
   const onConfirm = useCallback(() => {
@@ -73,18 +79,25 @@ export function useFeePaymentSheetViewModel({
   return {
     title: t("send.newSendFlow.feePayment.title"),
     disclaimer: disclaimerTicker
-      ? t("send.newSendFlow.feePayment.disclaimer", {
-          feeCurrency: disclaimerTicker,
-          provider: providerName,
-        })
+      ? t("send.newSendFlow.feePayment.subtitle", { provider: providerName })
       : null,
     learnMoreLabel: t("common.learnMore"),
     onLearnMore,
     options,
+    resourceLabels: {
+      bandwidth: {
+        label: t("send.newSendFlow.feePayment.bandwidth"),
+        description: t("send.newSendFlow.feePayment.bandwidthDescription"),
+      },
+      energy: {
+        label: t("send.newSendFlow.feePayment.energy"),
+        description: t("send.newSendFlow.feePayment.energyDescription"),
+      },
+    },
     confirmLabel: t("send.newSendFlow.feePayment.confirm"),
     confirmDisabled,
     onSelect,
     onConfirm,
-    onClose: reset,
+    onDismiss: reset,
   };
 }

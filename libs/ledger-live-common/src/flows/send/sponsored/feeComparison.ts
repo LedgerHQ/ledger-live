@@ -2,6 +2,7 @@ import BigNumber from "bignumber.js";
 import type { Unit } from "@domain/entity-currency-unit";
 import { formatCurrencyUnitFragment } from "@ledgerhq/live-currency-format";
 import type {
+  RentPayment,
   SponsoredFeeAsset,
   SponsoredFeeQuote,
 } from "../../../bridge/generic-coin-framework/sponsored";
@@ -85,6 +86,32 @@ const pricedAsset =
     return fiat?.isFinite() && fiat.gt(0) ? fiat : null;
   };
 
+/** The rent and the TRX burned next to it, one part when both are in the native asset. */
+export function feeCostOf({
+  rent,
+  networkFees,
+  nativeUnit,
+  rentFiat,
+  networkFeesFiat,
+}: Readonly<{
+  rent: RentPayment;
+  networkFees: bigint;
+  nativeUnit: Unit;
+  rentFiat: BigNumber | null;
+  networkFeesFiat: BigNumber | null;
+}>): FeeCost {
+  const parts: FeeCostPart[] =
+    rent.asset.type === "native"
+      ? [{ unit: nativeUnit, amount: new BigNumber((rent.amount + networkFees).toString()) }]
+      : [
+          { unit: rent.asset.unit, amount: new BigNumber(rent.amount.toString()) },
+          ...(networkFees > 0n
+            ? [{ unit: nativeUnit, amount: new BigNumber(networkFees.toString()) }]
+            : []),
+        ];
+  return { parts, fiat: sumPriced([rentFiat, networkFeesFiat]) };
+}
+
 const sumPriced = (values: readonly (BigNumber | null)[]): BigNumber | null =>
   values.every(value => value !== null)
     ? values.reduce<BigNumber>((total, value) => total.plus(value ?? 0), new BigNumber(0))
@@ -144,16 +171,13 @@ export function compareFeeOptions({
     const networkFees = quote.networkFees.rentPayment + quote.networkFees.transfer;
     const rentFiat = price(quote.feeAsset, quote.value);
     const networkFeesFiat = price(nativeAsset, networkFees);
-    const paidInNative = quote.feeAsset.type === "native";
-    const parts: FeeCostPart[] = paidInNative
-      ? [{ unit: nativeUnit, amount: new BigNumber((quote.value + networkFees).toString()) }]
-      : [
-          { unit: quote.feeAsset.unit, amount: new BigNumber(quote.value.toString()) },
-          ...(networkFees > 0n
-            ? [{ unit: nativeUnit, amount: new BigNumber(networkFees.toString()) }]
-            : []),
-        ];
-    const cost: FeeCost = { parts, fiat: sumPriced([rentFiat, networkFeesFiat]) };
+    const cost = feeCostOf({
+      rent: { asset: quote.feeAsset, amount: quote.value },
+      networkFees,
+      nativeUnit,
+      rentFiat,
+      networkFeesFiat,
+    });
     const comparison =
       live && regular ? compareDisplayed(regular, cost, nativeUnit, fiatUnit) : null;
     const vsRegular = comparison ? vsRegularOf(comparison.difference) : null;

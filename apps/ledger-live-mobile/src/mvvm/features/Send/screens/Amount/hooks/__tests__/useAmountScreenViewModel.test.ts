@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/consistent-type-assertions */
+import type { FeeAmountDisplay } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { renderHook } from "@testing-library/react-native";
 import BigNumber from "bignumber.js";
 import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
@@ -59,7 +60,7 @@ function mockSponsored({
   sponsoredShortfall = null as "feeToken" | "native" | null,
   sponsoredQuoteUnavailable = false,
   sponsoredCommitted = false,
-  committedRentFee = null as string | null,
+  committedFee = null as FeeAmountDisplay | null,
   rentArriving = false,
   eligibilityPending = false,
   sponsorshipAllowed = false,
@@ -81,7 +82,7 @@ function mockSponsored({
     sponsoredShortfall,
     sponsoredQuoteUnavailable,
     sponsoredCommitted,
-    committedRentFee,
+    committedFee,
     rentArriving,
   });
 }
@@ -254,7 +255,7 @@ describe("useAmountScreenViewModel", () => {
           eligibilityPending: true,
           selected: true,
           sponsoredCommitted: true,
-          committedRentFee: "3.2 USDT",
+          committedFee: { value: "€2.90", secondaryValue: "3.2 USDT + 0.268 TRX" },
         });
 
         expect(renderReady().sponsoredFee).toMatchObject({ locked: true, pending: false });
@@ -325,6 +326,10 @@ describe("useAmountScreenViewModel", () => {
           infoDescription: "send.newSendFlow.feePayment.disclaimer",
           error: null,
         });
+        expect(mockT).toHaveBeenCalledWith("send.newSendFlow.feePayment.saved", {
+          amount: "€0.80",
+          provider: "Provider",
+        });
       });
 
       it("shows a pending fee and no badge while the picked option's quote reloads", () => {
@@ -336,12 +341,12 @@ describe("useAmountScreenViewModel", () => {
         });
       });
 
-      it("keeps a committed pick, locked at the paid rent, once the live option is withdrawn", () => {
+      it("keeps a committed pick, locked at the bound total, once the live option is withdrawn", () => {
         mockSponsored({
           available: false,
           selected: true,
           sponsoredCommitted: true,
-          committedRentFee: "3.2 USDT",
+          committedFee: { value: "€2.90", secondaryValue: "3.2 USDT + 0.268 TRX" },
         });
 
         expect(renderReady().sponsoredFee).toEqual({
@@ -349,7 +354,11 @@ describe("useAmountScreenViewModel", () => {
           selected: true,
           locked: true,
           pending: false,
-          fee: { value: "3.2 USDT", secondaryValue: null, originalValue: null },
+          fee: {
+            value: "€2.90",
+            secondaryValue: "3.2 USDT + 0.268 TRX",
+            originalValue: null,
+          },
           infoDescription: "send.newSendFlow.feePayment.disclaimer",
           error: null,
         });

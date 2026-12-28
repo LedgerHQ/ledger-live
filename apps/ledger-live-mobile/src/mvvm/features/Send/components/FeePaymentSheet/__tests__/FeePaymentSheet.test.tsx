@@ -3,7 +3,11 @@ import { act, fireEvent, render, screen } from "@tests/test-renderer";
 import BigNumber from "bignumber.js";
 import { FeePaymentSheet } from "..";
 
-type SheetProps = Readonly<{ children: React.ReactNode; onClose?: () => void }>;
+type SheetProps = Readonly<{
+  children: React.ReactNode;
+  onClose?: () => void;
+  onDismiss?: () => void;
+}>;
 const mockSheet: { props: SheetProps | null } = { props: null };
 
 // Like gorhom's portal, the sheet hands its content to a host outside the tree that renders it.
@@ -15,7 +19,7 @@ jest.mock("@ledgerhq/lumen-ui-rnative", () => {
       mockSheet.props = props;
       return null;
     },
-    BottomSheetView: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+    BottomSheetScrollView: ({ children }: { children: React.ReactNode }) => <>{children}</>,
     BottomSheetHeader: ({ title }: { title: string }) => <RN.Text>{title}</RN.Text>,
   };
 });
@@ -32,6 +36,9 @@ jest.mock("../../../context/SponsoredSendContext", () => {
     },
   };
 });
+jest.mock("../../../context/SendFlowContext", () => ({
+  useSendFlowData: () => ({ state: { transaction: { transaction: null } } }),
+}));
 jest.mock("../../../context/SendFlowTrackingContext", () => ({
   useSendFlowTracking: () => ({ flowSessionId: "session-1" }),
 }));
@@ -118,17 +125,28 @@ describe("FeePaymentSheet", () => {
     expect(sheetRef.current.dismiss).toHaveBeenCalledTimes(1);
   });
 
-  it("drops an unconfirmed pick, and tells its host, when it closes", () => {
+  it("drops an unconfirmed pick, and tells its host, when it is dismissed", () => {
     const { rerender } = renderSheet();
     fireEvent.press(screen.getByTestId("send-fee-payment-option-tronify"));
     rerender(<>{mockSheet.props?.children}</>);
     expect(screen.getByTestId("send-fee-payment-option-tronify")).toBeSelected();
 
-    act(() => mockSheet.props?.onClose?.());
+    act(() => mockSheet.props?.onDismiss?.());
     rerender(<>{mockSheet.props?.children}</>);
 
     expect(screen.getByTestId("send-fee-payment-option-standard")).toBeSelected();
     expect(selectOption).not.toHaveBeenCalled();
     expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an unconfirmed pick while a tooltip minimizes it", () => {
+    const { rerender } = renderSheet();
+    fireEvent.press(screen.getByTestId("send-fee-payment-option-tronify"));
+
+    act(() => mockSheet.props?.onClose?.());
+    rerender(<>{mockSheet.props?.children}</>);
+
+    expect(screen.getByTestId("send-fee-payment-option-tronify")).toBeSelected();
+    expect(onClosed).not.toHaveBeenCalled();
   });
 });

@@ -23,6 +23,7 @@ let mockTransaction: MockTransaction;
 let mockPhase: SponsoredPhase;
 let mockMainAccount: ReturnType<typeof tronAccount>;
 let mockRentPayment: { asset: unknown; amount: bigint } | null;
+let mockBoundOffer: { comparison: Record<string, unknown> } | null;
 let mockIsSigning: boolean;
 let mockRentArriving: boolean;
 let mockEligibility: SponsoredEligibility;
@@ -205,6 +206,7 @@ beforeEach(() => {
   mockPhase = SPONSORED_PHASE.IDLE;
   mockMainAccount = tronAccount();
   mockRentPayment = null;
+  mockBoundOffer = null;
   mockIsSigning = false;
   mockRentArriving = false;
   mockEligibility = "allowed";
@@ -221,7 +223,7 @@ beforeEach(() => {
     eligibility: mockEligibility,
     intent: INTENT,
     intentFailed: false,
-    state: { phase: mockPhase, rentPayment: mockRentPayment },
+    state: { phase: mockPhase, rentPayment: mockRentPayment, boundOffer: mockBoundOffer },
     actions,
     rentArriving: mockRentArriving,
     rentDeliveredAt: mockRentDeliveredAt,
@@ -532,19 +534,54 @@ describe("SponsoredSendProvider", () => {
     expect(result.current.value.waivesNativeFee).toBe(true);
   });
 
-  it("shows the rent TX-A pays, in its asset, for a pick committed past IDLE", () => {
+  it("shows the bound total, burned TRX included, for a pick committed past IDLE", () => {
     const { result, rerender } = renderSelected();
     expect(result.current.value.sponsoredCommitted).toBe(false);
-    expect(result.current.value.committedRentFee).toBeNull();
+    expect(result.current.value.committedFee).toBeNull();
 
     mockPhase = SPONSORED_PHASE.TRANSFER;
     mockRentPayment = { asset: QUOTE.feeAsset, amount: 3_200_000n };
+    mockBoundOffer = {
+      comparison: {
+        fiatCurrency: { units: [{ name: "Euro", code: "EUR", magnitude: 2 }] },
+        rent: 3_200_000n,
+        rentFiat: null,
+        networkFees: 268_000n,
+        networkFeesFiat: null,
+      },
+    };
     mockOffers = [usdtOffer(WITHDRAWN)];
     rerender({});
 
     expect(result.current.value.sponsoredCommitted).toBe(true);
-    expect(result.current.value.committedRentFee).toMatch(/^3\.2\sUSDT$/);
+    expect(result.current.value.committedFee).toEqual({
+      value: expect.stringMatching(/^3\.2\sUSDT \+ 0\.268\sTRX$/),
+      secondaryValue: null,
+    });
     expect(result.current.value.feeCurrencyTicker).toBe("USDT");
+  });
+
+  it("tells what a committed pick saves at the price paid, not at the last quote", () => {
+    const { result, rerender } = renderSelected();
+    mockPhase = SPONSORED_PHASE.TRANSFER;
+    mockBoundOffer = {
+      comparison: {
+        fiatCurrency: { units: [{ name: "Euro", code: "EUR", magnitude: 2 }] },
+        comparedIn: "fiat",
+        regularFeeFiat: new BigNumber(400),
+        rent: 3_200_000n,
+        rentFiat: new BigNumber(320),
+        networkFees: 0n,
+        networkFeesFiat: new BigNumber(0),
+      },
+    };
+    mockRentPayment = { asset: QUOTE.feeAsset, amount: 3_600_000n };
+    rerender({});
+    expect(result.current.value.savingsFiatFormatted).toMatch(/^0\.4\sEUR$/);
+
+    mockRentPayment = { asset: QUOTE.feeAsset, amount: 4_100_000n };
+    rerender({});
+    expect(result.current.value.savingsFiatFormatted).toBeNull();
   });
 
   it("keeps the sponsored pick while signing, even if the option disappears", () => {
@@ -821,7 +858,7 @@ describe("sponsored send funnel tracking", () => {
     const { result } = renderContext();
 
     expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith({
-      state: { phase: SPONSORED_PHASE.IDLE, rentPayment: null },
+      state: { phase: SPONSORED_PHASE.IDLE, rentPayment: null, boundOffer: null },
       provider: "sponsored",
       feeOption: STANDARD_FEE_OPTION_ID,
       feeOptionOrigin: "user",
