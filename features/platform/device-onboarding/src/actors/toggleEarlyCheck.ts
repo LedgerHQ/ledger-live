@@ -4,7 +4,7 @@ import {
   type DeviceSessionId,
 } from "@ledgerhq/device-management-kit";
 import { fromCallback } from "xstate";
-import { ToggleEarlyCheckCommand, type EarlyCheckToggle } from "../device/toggleEarlyCheckCommand";
+import { EarlyCheckToggle, ToggleEarlyCheckCommand } from "../device/toggleEarlyCheckCommand";
 import type { OnboardingEvent } from "../types";
 
 export type ToggleEarlyCheckEvent = Extract<
@@ -17,6 +17,11 @@ export type ToggleEarlyCheckInput = {
   sessionId: DeviceSessionId;
   toggle: EarlyCheckToggle;
 };
+
+export function sendEarlyCheckExit(dmk: DeviceManagementKit, sessionId: DeviceSessionId): void {
+  const command = new ToggleEarlyCheckCommand(EarlyCheckToggle.Exit);
+  dmk.sendCommand({ sessionId, command }).catch(() => undefined);
+}
 
 export const toggleEarlyCheck = fromCallback<ToggleEarlyCheckEvent, ToggleEarlyCheckInput>(
   ({ input, sendBack }) => {
