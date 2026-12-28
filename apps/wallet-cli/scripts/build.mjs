@@ -41,6 +41,7 @@ for (const target of targets) {
       "src/cli.ts",
       "--compile",
       "--minify",
+      "--no-compile-autoload-dotenv",
       `--target=bun-${target}`,
       `--outfile=${outfile}`,
     ],

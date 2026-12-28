@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import "./shared/dotenv";
 import "@shared/env";
 import { resolve } from "node:path";
 import { createCLI } from "@bunli/core";

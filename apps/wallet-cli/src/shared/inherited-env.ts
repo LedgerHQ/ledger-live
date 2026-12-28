@@ -1,10 +1,24 @@
-const SET_AT_STARTUP = ["USER_ID", "LEDGER_CLIENT_VERSION"];
-const inherited = SET_AT_STARTUP.map(name => [name, process.env[name]] as const);
+const callerValues = new Map(
+  ["USER_ID", "LEDGER_CLIENT_VERSION"].map(name => [name, process.env[name]]),
+);
 
-/** `process.env` without the values `live-common-setup` writes for wallet-cli itself. */
+/** Reads `.env` for wallet-cli itself; a variable the caller set wins. */
+export function loadDotenv(): void {
+  const callerNames = new Set(Object.keys(process.env));
+  try {
+    process.loadEnvFile();
+  } catch {
+    return;
+  }
+  for (const name of Object.keys(process.env)) {
+    if (!callerNames.has(name)) callerValues.set(name, undefined);
+  }
+}
+
+/** `process.env` without the values wallet-cli set for itself: from `.env` and `live-common-setup`. */
 export function inheritedEnvironment(): NodeJS.ProcessEnv {
   const environment = { ...process.env };
-  for (const [name, value] of inherited) {
+  for (const [name, value] of callerValues) {
     if (value === undefined) delete environment[name];
     else environment[name] = value;
   }
