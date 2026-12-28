@@ -18,9 +18,22 @@ export type ToggleEarlyCheckInput = {
   toggle: EarlyCheckToggle;
 };
 
+const earlyCheckExitTimeoutMs = 60_000;
+const pendingEarlyCheckExits = new Map<DeviceSessionId, Promise<void>>();
+
 export function sendEarlyCheckExit(dmk: DeviceManagementKit, sessionId: DeviceSessionId): void {
   const command = new ToggleEarlyCheckCommand(EarlyCheckToggle.Exit);
-  dmk.sendCommand({ sessionId, command }).catch(() => undefined);
+  const exit: Promise<void> = dmk
+    .sendCommand({ sessionId, command, abortTimeout: earlyCheckExitTimeoutMs })
+    .catch(() => undefined)
+    .then(() => {
+      if (pendingEarlyCheckExits.get(sessionId) === exit) pendingEarlyCheckExits.delete(sessionId);
+    });
+  pendingEarlyCheckExits.set(sessionId, exit);
+}
+
+export function pendingEarlyCheckExit(sessionId: DeviceSessionId): Promise<void> | undefined {
+  return pendingEarlyCheckExits.get(sessionId);
 }
 
 export const toggleEarlyCheck = fromCallback<ToggleEarlyCheckEvent, ToggleEarlyCheckInput>(
