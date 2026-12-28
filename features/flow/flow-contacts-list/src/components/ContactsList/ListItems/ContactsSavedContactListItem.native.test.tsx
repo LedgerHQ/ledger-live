@@ -19,7 +19,7 @@ describe("ContactsSavedContactListItem", () => {
           isMe: false,
           initial: "A",
           addressCount: 2,
-          avatarUrl: undefined,
+          meAvatarUrl: "https://cdn.test/me.png",
         }}
         addressCountLabel="2 addresses"
         onOpen={jest.fn()}
@@ -42,7 +42,7 @@ describe("ContactsSavedContactListItem", () => {
           isMe: false,
           initial: "A",
           addressCount: 2,
-          avatarUrl: undefined,
+          meAvatarUrl: "https://cdn.test/me.png",
         }}
         addressCountLabel="2 addresses"
         onOpen={onOpen}

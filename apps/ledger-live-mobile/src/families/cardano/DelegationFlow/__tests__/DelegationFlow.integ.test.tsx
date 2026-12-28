@@ -19,15 +19,15 @@ import { ScreenName } from "~/const";
 import * as useBridgeTransaction from "@ledgerhq/live-common/bridge/useBridgeTransaction";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
 
-const mockAccount: CardanoAccount = getCardanoAccountFixture({
-  delegation: {
-    rewards: new BigNumber("0"),
-    status: false,
-    poolId: undefined,
-    dRepHex: undefined,
-    deposit: "0",
-  },
-});
+const unregisteredStakeKey = {
+  rewards: new BigNumber("0"),
+  status: false,
+  poolId: undefined,
+  dRepHex: undefined,
+  deposit: "0",
+};
+
+let mockAccount: CardanoAccount;
 
 jest.mock("LLM/hooks/useAccountScreen", () => ({
   useAccountScreen: () => ({ account: mockAccount, parentAccount: null }),
@@ -125,6 +125,14 @@ const INITIAL_STATE = {
   }),
 };
 
+const DEPOSIT_LABEL = "Stake Key Registration deposit";
+
+const openSummary = async () => {
+  const { user } = render(<TestNavigator />, { ...INITIAL_STATE });
+  await user.press(await screen.findByTestId("cardano-delegation-start-button"));
+  expect(await screen.findByText("LBF1 - Ledger by Figment 1")).toBeVisible();
+};
+
 describe("DelegationFlow Integration", () => {
   const mockPools = [
     {
@@ -168,6 +176,7 @@ describe("DelegationFlow Integration", () => {
   ];
 
   beforeEach(() => {
+    mockAccount = getCardanoAccountFixture({ delegation: unregisteredStakeKey });
     server.use(...handlers);
   });
 
@@ -189,6 +198,22 @@ describe("DelegationFlow Integration", () => {
     // Continue is pressed
     const continueButton = await screen.findByTestId("enabled-cardano-summary-continue-button");
     expect(continueButton).toBeVisible();
+  });
+
+  it("should show the deposit when the stake key is not registered", async () => {
+    await openSummary();
+
+    expect(screen.getByText(DEPOSIT_LABEL)).toBeVisible();
+  });
+
+  it("should delegate without a deposit when the account has a vote delegation and no pool", async () => {
+    mockAccount = getCardanoAccountFixture({
+      delegation: { ...unregisteredStakeKey, status: true, dRepHex: "2", deposit: "2000000" },
+    });
+    await openSummary();
+
+    expect(screen.queryByText(DEPOSIT_LABEL)).toBeNull();
+    expect(screen.getByTestId("enabled-cardano-summary-continue-button")).toBeVisible();
   });
 
   it("should display a bridge error if transaction preparation fails", async () => {

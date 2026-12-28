@@ -12,7 +12,7 @@ describe("OperationDetailsContactView", () => {
           contactId: ContactIdSchema.parse("contact-payee"),
           rawName: "Payee 1",
           isMe: false,
-          meAvatarUrl: undefined,
+          meAvatarUrl: "https://cdn.test/me.png",
         }}
       />,
     );

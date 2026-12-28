@@ -23,7 +23,7 @@ const ACCOUNT_CARD = "h-72 bg-surface px-16 hover:bg-surface-hover active:bg-sur
 export function AddAccountView({
   visible,
   scanning,
-  pageBackground,
+  scanningBackground,
   title,
   sections,
   networkIcon,
@@ -37,7 +37,7 @@ export function AddAccountView({
   if (scanning) {
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-scanning">
-        {pageBackground}
+        {scanningBackground}
         <header className="flex flex-col gap-8">
           <h2 className="heading-4-semi-bold text-base">{scanning.title}</h2>
         </header>
@@ -78,7 +78,6 @@ export function AddAccountView({
   if (!visible) return null;
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-24" data-testid="add-account-selection">
-      {pageBackground}
       <header className="flex flex-col gap-8">
         <h2 className="heading-4-semi-bold text-base">{title}</h2>
         {notice ? <p className="body-2 text-muted">{notice}</p> : null}

@@ -40,7 +40,7 @@ jest.mock("@features/platform-contacts", () => ({
   }: {
     name: string;
     testID?: string;
-    meAvatarUrl?: string;
+    meAvatarUrl: string;
   }) => {
     const RN = jest.requireActual<typeof import("react-native")>("react-native");
     return (

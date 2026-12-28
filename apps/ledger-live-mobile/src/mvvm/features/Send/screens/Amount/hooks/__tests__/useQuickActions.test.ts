@@ -49,6 +49,7 @@ describe("useQuickActions", () => {
     parentAccount: null,
     transaction: baseTransaction,
     availableBalance,
+    disabled: false,
     onSetAmountFromRatio,
     onSelectMax,
   };
@@ -88,23 +89,13 @@ describe("useQuickActions", () => {
   });
 
   describe("disabled state", () => {
-    it("disables all actions when balance is zero", () => {
-      const zeroBalanceAccount = {
-        ...mockAccount,
-        balance: new BigNumber(0),
-      } as unknown as Account;
-      jest
-        .mocked(getMainAccount)
-        .mockReturnValue(zeroBalanceAccount as ReturnType<typeof getMainAccount>);
-
-      const { result } = renderHook(() =>
-        useQuickActions({ ...defaultParams, account: zeroBalanceAccount }),
-      );
+    it("disables all actions when told to", () => {
+      const { result } = renderHook(() => useQuickActions({ ...defaultParams, disabled: true }));
 
       expect(result.current.every(a => a.disabled)).toBe(true);
     });
 
-    it("enables actions when balance is positive", () => {
+    it("enables actions otherwise", () => {
       const { result } = renderHook(() => useQuickActions(defaultParams));
 
       expect(result.current.every(a => a.disabled)).toBe(false);

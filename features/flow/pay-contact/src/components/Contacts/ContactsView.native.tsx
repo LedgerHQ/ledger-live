@@ -18,7 +18,7 @@ export type ContactsViewNativeProps = ContactsNativeProps &
     title: string;
     payLabel: string;
     contacts: readonly Contact[];
-    meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
+    meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
     hasMore: boolean;
   }>;
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { TrackScreen } from "@shared/analytics-react";
+import { useFeature } from "@features/platform-feature-flags";
 import { ASSET_DETAIL_TRACKING_PAGE_NAME } from "LLD/features/AssetDetail/constants";
 import { AssetDetailView } from "./AssetDetailView";
 import { ScrubbedPriceProvider } from "./context/ScrubbedPriceContext";
@@ -11,6 +12,7 @@ import { useAssetWithFundsSnapshot } from "./hooks/useAssetWithFundsSnapshot";
 const AssetDetail = () => {
   const { t } = useTranslation();
   const viewModel = useAssetDetailViewModel();
+  const isAssetNewsEnabled = useFeature("assetNews")?.enabled === true;
 
   const isReady = viewModel.mode === "ready";
   const currencyId = isReady
@@ -46,6 +48,7 @@ const AssetDetail = () => {
       <ScrubbedPriceProvider>
         <AssetDetailView
           viewModel={viewModel}
+          isAssetNewsEnabled={isAssetNewsEnabled}
           onNewsContentChange={onNewsContentChange}
           onAboutContentChange={onAboutContentChange}
         />

@@ -13,5 +13,5 @@ export type PaySuccessViewProps = Pick<
 > &
   Readonly<{
     rows: ReadonlyArray<PaySuccessSummaryRow>;
-    meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
+    meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   }>;

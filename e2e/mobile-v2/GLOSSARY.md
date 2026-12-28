@@ -62,7 +62,7 @@ _Avoid_: WS server
 ## Setup & device emulation
 
 **Userdata**:
-A JSON fixture in `userdata/` that gives the app a deterministic initial state.
+The deterministic initial state a **Spec** loads into the app: the base in `utils/userdata.ts`, with an optional fixture from `userdata/` and the spec's overrides merged over it.
 _Avoid_: app state
 
 **InitializationManager**:
