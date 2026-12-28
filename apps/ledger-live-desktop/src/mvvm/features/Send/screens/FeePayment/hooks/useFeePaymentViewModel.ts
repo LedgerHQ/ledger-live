@@ -44,7 +44,8 @@ export function useFeePaymentViewModel(): FeePaymentViewModel {
   const { providerName, selectedFeeOptionId, offers, shortfalls, feeOptionAmounts, selectOption } =
     useSponsoredSend();
   const { account, parentAccount } = state.account;
-  const nativeTicker = account ? getMainAccount(account, parentAccount).currency.ticker : "";
+  const currency = account ? getMainAccount(account, parentAccount).currency : undefined;
+  const nativeTicker = currency?.ticker ?? "";
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
   const { flowSessionId } = useSendFlowTracking();
 
@@ -68,6 +69,7 @@ export function useFeePaymentViewModel(): FeePaymentViewModel {
       feeOptionAmounts,
       selectOption,
       labels,
+      currency,
       transaction: state.transaction.transaction,
       locale,
     });

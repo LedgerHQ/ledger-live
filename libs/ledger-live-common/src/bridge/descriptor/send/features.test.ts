@@ -94,6 +94,19 @@ describe("sendFeatures.getTrackingAttributes", () => {
   });
 });
 
+describe("sendFeatures.getFeeResources", () => {
+  const resources = { energyFromAccount: "10", bandwidthFromAccount: "20" };
+  const transaction = { feeParameters: { energyEstimated: true, ...resources } };
+
+  it("asks the family's descriptor", () => {
+    expect(sendFeatures.getFeeResources(tron, transaction)).toEqual(resources);
+  });
+
+  it.each([ethereum, undefined])("is unknown without a hook", currency => {
+    expect(sendFeatures.getFeeResources(currency, transaction)).toBeNull();
+  });
+});
+
 describe("sendFeatures.rentChangesFee", () => {
   it("asks the parent family's descriptor for a token", () => {
     const trc20 = { type: "TokenCurrency", tokenType: "trc20", parentCurrencyId: "tron" };

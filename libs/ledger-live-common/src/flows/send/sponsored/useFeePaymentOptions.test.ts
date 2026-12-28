@@ -2,6 +2,7 @@
  * @jest-environment jsdom
  */
 import { act, renderHook } from "@testing-library/react";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type {
   SponsoredFeeAsset,
   SponsoredFeeQuote,
@@ -114,6 +115,7 @@ describe("useFeePaymentOptions", () => {
     });
     const { result } = render({
       offers: [withResources(usdtOffer(), "0"), withResources(trxOffer(), "345")],
+      currency: getCryptoCurrencyById("tron"),
       transaction: {
         family: "tron",
         feeParameters: {

@@ -1,10 +1,12 @@
 import { useCallback, useMemo, useState } from "react";
+import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type {
   AccountResourcesUsed,
   SponsoredFeeAsset,
 } from "../../../bridge/generic-coin-framework/sponsored";
 import type { Transaction } from "../../../generated/types";
-import { formatResources, regularResourcesOf } from "./feeResources";
+import { sendFeatures } from "../../../bridge/descriptor/send/features";
+import { formatResources } from "./feeResources";
 import type { SponsoredShortfall, SponsoredShortfalls } from "./offerAffordability";
 import { isOfferLive, type SponsoredOffer } from "./useSponsoredFeeQuote";
 import { STANDARD_FEE_OPTION_ID } from "./types";
@@ -17,6 +19,7 @@ type UseFeePaymentOptionsParams = Readonly<{
   feeOptionAmounts: FeeOptionAmounts | null;
   selectOption: (id: string) => void;
   labels: FeePaymentLabels;
+  currency?: CryptoOrTokenCurrency;
   transaction?: Transaction | null;
   locale?: string;
 }>;
@@ -58,6 +61,7 @@ export function useFeePaymentOptions({
   feeOptionAmounts,
   selectOption,
   labels,
+  currency,
   transaction,
   locale,
 }: UseFeePaymentOptionsParams): FeePaymentOptions {
@@ -131,10 +135,10 @@ export function useFeePaymentOptions({
         selected: pendingId === STANDARD_FEE_OPTION_ID,
         disabled: false,
         note: null,
-        resources: resourcesOf(regularResourcesOf(transaction)),
+        resources: resourcesOf(sendFeatures.getFeeResources(currency, transaction)),
       },
     ];
-  }, [offers, shortfalls, labels, feeOptionAmounts, pendingId, transaction, locale]);
+  }, [offers, shortfalls, labels, feeOptionAmounts, pendingId, currency, transaction, locale]);
 
   const committedOffer = offers.find(
     offer => offer.id === selectedFeeOptionId && offer.state !== "withdrawn",
