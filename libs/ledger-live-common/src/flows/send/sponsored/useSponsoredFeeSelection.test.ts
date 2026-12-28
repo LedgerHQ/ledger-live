@@ -126,8 +126,21 @@ describe("useSponsoredFeeSelection", () => {
 
     expect(result.current.selection.selectedFeeOptionId).toBe(STANDARD_FEE_OPTION_ID);
     expect(result.current.selection.sponsoredSelected).toBe(false);
+    expect(result.current.selection.selectionOrigin).toBe("default");
     expect(result.current.selection.committedOffer).toBeNull();
     expect(result.current.transaction).toBe(initialTransaction);
+  });
+
+  it("turns a pre-selected option into the user's pick on selectOption, keeping the amount", () => {
+    const { result } = render({ initialTransaction: MAX_TRANSACTION });
+    act(() => result.current.selection.preselectOption("tronify"));
+    expect(result.current.selection.selectionOrigin).toBe("default");
+    const preselected = result.current.transaction;
+
+    act(() => result.current.selection.selectOption("tronify"));
+
+    expect(result.current.selection.selectionOrigin).toBe("user");
+    expect(result.current.transaction).toBe(preselected);
   });
 
   it.each(["tronify", "tronify-trx"])(

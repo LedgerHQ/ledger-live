@@ -32,6 +32,7 @@ import {
 import type { SponsoredFeeQuote } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
 import { addPendingOperation } from "@ledgerhq/live-common/account/index";
 import { useSponsoredFeeSelection } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeSelection";
+import { useFeeOptionPreselection } from "@ledgerhq/live-common/flows/send/sponsored/useFeeOptionPreselection";
 import { useSponsoredFeeAmounts } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeAmounts";
 import { useReestimateOnRentDelivery } from "@ledgerhq/live-common/flows/send/sponsored/useReestimateOnRentDelivery";
 import { SEND_FLOW_STEP, type SendFlowStep } from "@ledgerhq/live-common/flows/send/types";
@@ -200,9 +201,10 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
 
   // Signature is its own step here, so being on Amount also means not signing.
   const { currentStep } = useFlowWizard<SendFlowStep>();
+  const onAmountStep = currentStep === SEND_FLOW_STEP.AMOUNT;
   useReestimateOnRentDelivery({
     deliveredAt: rentDeliveredAt,
-    active: currentStep === SEND_FLOW_STEP.AMOUNT,
+    active: onAmountStep,
     updateTransaction: transactionActions.updateTransaction,
   });
 
@@ -217,6 +219,14 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
     fiatUnit: counterValueCurrency.units[0],
     shownRegularFee: state.transaction.status?.estimatedFees ?? null,
     locale,
+  });
+
+  useFeeOptionPreselection({
+    active: onAmountStep && sponsoredState.phase === SPONSORED_PHASE.IDLE,
+    offers,
+    comparison: feeAmounts.comparison,
+    mainAccount,
+    selection,
   });
 
   const approvedOffer = useApprovedSponsoredOffer({

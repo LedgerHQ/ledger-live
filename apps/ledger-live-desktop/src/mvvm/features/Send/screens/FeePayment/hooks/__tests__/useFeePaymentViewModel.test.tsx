@@ -245,14 +245,15 @@ describe("useFeePaymentViewModel", () => {
     expect(mockGoToPreviousStep).toHaveBeenCalledTimes(1);
   });
 
-  it("only returns to the previous step when Confirm keeps the current option", () => {
+  it("makes the current option the user's pick when Confirm keeps it", () => {
+    mockSponsoredSend.selectedFeeOptionId = TRX_ID;
     const { result } = renderHook(() => useFeePaymentViewModel());
 
     act(() => {
       result.current.onConfirm();
     });
 
-    expect(mockSelectOption).not.toHaveBeenCalled();
+    expect(mockSelectOption).toHaveBeenCalledWith(TRX_ID);
     expect(mockGoToPreviousStep).toHaveBeenCalledTimes(1);
   });
 

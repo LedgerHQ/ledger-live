@@ -20,7 +20,13 @@ export function FeePaymentSheet({ sheetRef, onClosed }: FeePaymentSheetProps) {
   }, [onClose, onClosed]);
 
   return (
-    <BottomSheet ref={sheetRef} enableDynamicSizing snapPoints={null} onClose={handleClose}>
+    <BottomSheet
+      ref={sheetRef}
+      enableDynamicSizing
+      snapPoints={null}
+      onClose={handleClose}
+      onDismiss={handleClose}
+    >
       <BottomSheetView style={{ paddingBottom: bottomInset + 16 }}>
         <FeePaymentSheetView {...viewModel} />
       </BottomSheetView>

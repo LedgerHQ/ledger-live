@@ -632,7 +632,81 @@ describe("SponsoredSendProvider", () => {
     });
   });
 
+  describe("pre-selection", () => {
+    beforeEach(() => {
+      mockValueInFiat = WITH_FIAT;
+    });
+
+    it("selects the cheapest option on the Amount screen, as the default", () => {
+      const { result } = renderContext();
+      act(() => result.current.value.setAmountFocused(true));
+      applyUpdates();
+
+      expect(result.current.value.selectedFeeOptionId).toBe("tronify-trx");
+      expect(mockTransaction.sponsored).toBe(true);
+      expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith(
+        expect.objectContaining({ feeOption: "tronify-trx", feeOptionOrigin: "default" }),
+      );
+    });
+
+    it.each([
+      ["while signing", true, SPONSORED_PHASE.IDLE],
+      ["once a rent is under way", false, SPONSORED_PHASE.FAILED],
+    ])("doesn't move %s", (_, isSigning, phase) => {
+      mockIsSigning = isSigning;
+      mockPhase = phase;
+      const { result } = renderContext();
+
+      act(() => result.current.value.setAmountFocused(true));
+
+      expect(result.current.value.selectedFeeOptionId).toBe(STANDARD_FEE_OPTION_ID);
+    });
+
+    it("moves to the live sibling once a pre-selected offer is withdrawn", () => {
+      const { result, rerender } = renderContext();
+      act(() => result.current.value.setAmountFocused(true));
+      applyUpdates();
+      expect(result.current.value.selectedFeeOptionId).toBe("tronify-trx");
+
+      mockOffers = [usdtOffer(), trxOffer(WITHDRAWN)];
+      rerender({});
+      applyUpdates();
+
+      expect(result.current.value.selectedFeeOptionId).toBe("tronify");
+      expect(mockTransaction.sponsored).toBe(true);
+    });
+
+    it("holds while the fee picker is open", () => {
+      const { result, rerender } = renderContext();
+      act(() => result.current.value.setAmountFocused(true));
+      act(() => result.current.value.setFeePickerOpen(true));
+
+      mockOffers = [usdtOffer(), trxOffer({ quote: { ...TRX_QUOTE, value: 12_900_000n } })];
+      rerender({});
+      expect(result.current.value.selectedFeeOptionId).toBe("tronify-trx");
+
+      act(() => result.current.value.setFeePickerOpen(false));
+      expect(result.current.value.selectedFeeOptionId).toBe("tronify");
+    });
+
+    it("snaps Max down by the rent of a pre-selected USDT option", () => {
+      mockMainAccount = tronAccount(0);
+      mockTransaction = { amount: new BigNumber(0), useAllAmount: true };
+      const { result, rerender } = renderContext();
+      act(() => result.current.value.setAmountFocused(true));
+      applyUpdates();
+      rerender({});
+
+      expect(result.current.value.selectedFeeOptionId).toBe("tronify");
+      expect(mockTransaction).toMatchObject({ useAllAmount: false, amount: SNAPPED_MAX });
+    });
+  });
+
   describe("a rent that has been delivered", () => {
+    beforeEach(() => {
+      mockOffers = [];
+    });
+
     const renderOnAmount = () => {
       const rendered = renderContext();
       act(() => rendered.result.current.value.setAmountFocused(true));
@@ -817,14 +891,14 @@ describe("SponsoredSendProvider", () => {
 });
 
 describe("sponsored send funnel tracking", () => {
-  it("tracks the funnel with the send flow's properties and the picked option", () => {
+  it("tracks the funnel with the send flow's properties, the option and who picked it", () => {
     const { result } = renderContext();
 
     expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith({
       state: { phase: SPONSORED_PHASE.IDLE, rentPayment: null },
       provider: "sponsored",
       feeOption: STANDARD_FEE_OPTION_ID,
-      feeOptionOrigin: "user",
+      feeOptionOrigin: "default",
       fiatCurrency: { units: [{ name: "Euro", code: "EUR", magnitude: 2 }] },
       flowSessionId: "session-1",
       properties: { flow: "send" },
@@ -834,7 +908,11 @@ describe("sponsored send funnel tracking", () => {
     act(() => result.current.value.selectOption("tronify-trx"));
 
     expect(mockUseSponsoredSendFunnelTracking).toHaveBeenLastCalledWith(
-      expect.objectContaining({ provider: "sponsored", feeOption: "tronify-trx" }),
+      expect.objectContaining({
+        provider: "sponsored",
+        feeOption: "tronify-trx",
+        feeOptionOrigin: "user",
+      }),
     );
   });
 });

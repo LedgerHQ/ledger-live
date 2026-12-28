@@ -939,6 +939,27 @@ describe("Sponsored send flow integration tests", () => {
       );
     });
 
+    it("should rent with the pre-selected TRX option, and report it as the default", async () => {
+      const { user } = renderWithTrxOption();
+
+      await reviewHalfTheBalance(user, { sponsored: false });
+      await signRent();
+
+      expect(seam.craftEnergyRentTransaction).toHaveBeenCalledWith(
+        expect.anything(),
+        TRX_FEE_OPTION_ID,
+      );
+      expect(sponsoredEvents()).toEqual([
+        {
+          event: "gas_sponsorship_order_created",
+          properties: expect.objectContaining({
+            fee_option: TRX_FEE_OPTION_ID,
+            fee_option_origin: "default",
+          }),
+        },
+      ]);
+    });
+
     it("should rent with the TRX option and report it on every funnel event", async () => {
       const { user, store } = renderWithTrxOption();
       const pendingSun = () => {
