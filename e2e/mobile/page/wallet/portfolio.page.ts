@@ -261,8 +261,9 @@ export default class PortfolioPage {
 
   @Step("Navigate asset Page {{{0}}}")
   async goToSpecificAsset(currencyName: string) {
-    await this.assetItem(currencyName).scrollTo(this.accountsList);
-    await this.assetItem(currencyName).tap();
+    const assetRow = this.assetItem(currencyName);
+    await this.revealFromTop(assetRow);
+    await assetRow.tap();
   }
 
   @Step("Tap on Connect button")
@@ -567,24 +568,24 @@ export default class PortfolioPage {
   }
 
   /**
-   * Starts from the top of the list so the header is reached from below: a header already scrolled
+   * Starts from the top of the list so the target is reached from below: one already scrolled
    * up to the floating top bar would otherwise be pushed under it by revealForTap.
    */
-  private async revealSectionHeader(header: NativeHandle) {
+  private async revealFromTop(target: NativeHandle) {
     await this.accountsList.waitVisible();
     await this.ensureHeroVisible(this.quickActionsCtas);
-    await header.revealForTap(this.accountsList);
+    await target.revealForTap(this.accountsList);
   }
 
   @Step("Tap cryptos section title")
   async tapCryptosSectionTitle() {
-    await this.revealSectionHeader(this.cryptosSectionHeader);
+    await this.revealFromTop(this.cryptosSectionHeader);
     await this.cryptosSectionHeader.tap();
   }
 
   @Step("Tap stablecoins section title")
   async tapStablecoinsSectionTitle() {
-    await this.revealSectionHeader(this.stablecoinsSectionHeader);
+    await this.revealFromTop(this.stablecoinsSectionHeader);
     await this.stablecoinsSectionHeader.tap();
   }
 
