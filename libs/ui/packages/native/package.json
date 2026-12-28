@@ -103,7 +103,6 @@
     "./components/transitions/Transition": "./src/components/transitions/Transition.tsx",
     "./icons/BracketLeft": "./src/icons/BracketLeft.tsx",
     "./icons/BracketRight": "./src/icons/BracketRight.tsx",
-    "./icons/Info": "./src/icons/Info.tsx",
     "./styles/StyleProvider": "./src/styles/StyleProvider.tsx",
     "./*": "./src/*.ts",
     "./*/": "./src/*/index.ts",
