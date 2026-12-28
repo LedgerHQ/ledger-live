@@ -1,4 +1,8 @@
-import type { DeviceManagementKit, TransportIdentifier } from "@ledgerhq/device-management-kit";
+import type {
+  ConnectedDevice,
+  DeviceManagementKit,
+  TransportIdentifier,
+} from "@ledgerhq/device-management-kit";
 import {
   connectDeviceUseCase,
   DefaultDeviceDiscoveryService,
@@ -21,6 +25,7 @@ export type ConnectDeviceInput = {
   dmk: DeviceManagementKit;
   onConnected: (result: DeviceConnectionResult) => void;
   isMockServerEnabled: boolean;
+  canReuseConnectedSession?: (session: ConnectedDevice) => boolean;
 };
 
 export function connectDevice(input: ConnectDeviceInput): Observable<DesktopConnectDeviceUIState> {

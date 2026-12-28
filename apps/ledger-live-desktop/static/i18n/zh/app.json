@@ -8249,18 +8249,11 @@
       "title" : "抱歉，资金不够支付费用",
       "description" : "请确保该账户资金充足。"
     },
-    "NotEnoughBalanceSwap" : {
-      "title" : "抱歉，余额不足（包括网络费用）。请调整数额或核对余额。",
-      "description" : "请确保该账户资金充足。"
-    },
     "NotEnoughBalanceBecauseDestinationNotCreated" : {
       "title" : "接收地址未激活。发送至少 {{minimalAmount}} 来将其激活"
     },
     "NotEnoughGas" : {
       "title" : "您的账户中需要有 {{fees}} {{ticker}} 以支付 {{cryptoName}} 网络上的交易费用。<link0>购买 {{ticker}}</link0> 或向账户存入更多资产。"
-    },
-    "NotEnoughGasSwap" : {
-      "title" : "您需要 {{fees}} {{ticker}} 的网络费用才能在 {{cryptoName}} 网络上进行互换。<link0>买入 {{ticker}}</link0>"
     },
     "TronEmptyAccount" : {
       "title" : "您首先需要向该地址发送至少 0.1 TRX 才能启用 TRC20 代币接收。<link0>了解更多</link0>"
@@ -8816,9 +8809,6 @@
     },
     "SwapExchangeRateAmountTooHigh" : {
       "title" : "数额必须低于 {{maxAmountFromFormatted}}"
-    },
-    "SwapExchangeRateAmountTooLowOrTooHigh" : {
-      "title" : "数额不可用。请调整数值。"
     },
     "PolkadotElectionClosed" : {
       "title" : "必须关闭验证者选举"

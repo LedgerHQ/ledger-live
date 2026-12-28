@@ -43,4 +43,19 @@ run("tronify queryPreorderInfo [integ]", () => {
     expect(Number(quote.payCoinAmt)).toBeGreaterThan(0);
     expect(quote.payCoinCode).toBe("USDT");
   });
+
+  it("returns a TRX-priced quote for the exact pledge when extraTrxNum is left out", async () => {
+    const quote = await queryPreorderInfo(logger, config, {
+      fromAddress: RECEIVER,
+      pledgeAddress: RECEIVER,
+      pledgeNum: 32000,
+      pledgeDay: "0",
+      pledgeHour: "0",
+      pledgeMinute: "10",
+    });
+
+    expect(quote.pledgeNum).toBe(32000);
+    expect(Number(quote.pledgeTrxNum)).toBeGreaterThan(0);
+    expect(quote.payCoinCode).toBeUndefined();
+  });
 });

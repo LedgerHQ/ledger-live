@@ -17,6 +17,7 @@ export type OsUpdatesState =
 export type OsUpdatesOrchestratorStateMachineContext = OsUpdatesOrchestratorStateMachineInput & {
   currentStep: OsUpdatesSteps;
   currentState: OsUpdatesState;
+  deprecatedApps: string[];
   failedError?: unknown;
 };
 

@@ -1,6 +1,6 @@
 import { reduce, mergeMap } from "rxjs/operators";
 import fs from "fs";
-import { scan, scanCommonOpts } from "../../scan";
+import { currencyOpt, indexOpt, scan, schemeOpt } from "../../scan";
 import type { ScanCommonOpts } from "../../scan";
 import { toAccountRaw } from "@ledgerhq/live-common/account/serialization";
 import { Account } from "@ledgerhq/types-live";
@@ -16,7 +16,9 @@ export type LiveDataJobOpts = ScanCommonOpts &
 export default {
   description: "utility for Ledger Live app.json file",
   args: [
-    ...scanCommonOpts,
+    currencyOpt,
+    schemeOpt,
+    indexOpt,
     {
       name: "appjson",
       type: String,

@@ -26,6 +26,7 @@ export function HistoryView({
   dustFilterThreshold,
   onToggleHideSmallValueTokenOperations,
   contact,
+  meAvatarUrl,
   showHistoryTypeSwitcher,
   historyTab,
   cardAsset,
@@ -56,6 +57,7 @@ export function HistoryView({
         dustFilterThreshold={dustFilterThreshold}
         onToggleHideSmallValueTokenOperations={onToggleHideSmallValueTokenOperations}
         contact={isCardTab ? undefined : contact}
+        meAvatarUrl={meAvatarUrl}
         cardAssetName={cardAssetName}
       />
       {showHistoryTypeSwitcher ? (

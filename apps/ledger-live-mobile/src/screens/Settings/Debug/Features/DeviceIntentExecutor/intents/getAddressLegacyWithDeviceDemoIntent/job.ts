@@ -1,6 +1,5 @@
 import { concat, from, of, timer } from "rxjs";
 import { catchError, ignoreElements, map } from "rxjs/operators";
-import type { DerivationMode } from "@ledgerhq/types-live";
 import { withDevice } from "@ledgerhq/live-common/hw/deviceAccess";
 import getAddress from "@ledgerhq/live-common/hw/getAddress/index";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -25,7 +24,6 @@ export const getAddressLegacyWithDeviceDemoIntentJob: Job<
           getAddress(transport, {
             currency: getCryptoCurrencyById(input.currencyId),
             path: input.path,
-            derivationMode: input.derivationMode as DerivationMode, // eslint-disable-line @typescript-eslint/consistent-type-assertions
           }),
         ).pipe(map(result => ({ type: "completed" as const, address: result.address }))),
       ),

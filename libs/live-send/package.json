@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-send",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "private": true,
   "description": "Shared Ledger Wallet send-flow helpers extracted from live-common",
   "keywords": [
@@ -28,7 +28,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

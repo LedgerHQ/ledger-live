@@ -7,7 +7,7 @@ inputs:
   runner:
     description: >-
       Which test runner produced the results, so the Filter pattern is built the way that runner selects tests:
-      'playwright' matches test titles (--grep), 'detox' matches spec files (regex over file path/content).
+      'playwright' matches test titles (--grep), 'detox' and 'wdio' match spec files (regex over file path/content).
     required: true
 outputs:
   failed_count:
@@ -39,7 +39,7 @@ runs:
         JQ_ESC='def esc: gsub("(?<c>[.^$*+?()\\[\\]{}|,\\\\/-])"; "\\" + .c) | gsub(" "; "\\s");'
 
         case "$RUNNER" in
-          detox)
+          detox|wdio)
             # Detox selects whole spec files via a literal substring match against the
             # file path (e2e/tooling/filter/selectSpecs.mjs), so the reusable unit is the
             # failed spec file (basename), emitted raw (unescaped). Source: Allure
@@ -58,7 +58,7 @@ runs:
             shopt -u nullglob
             ;;
           *)
-            echo "::error title=Failed tests summary::Unknown runner '$RUNNER' (expected 'detox' or 'playwright')"
+            echo "::error title=Failed tests summary::Unknown runner '$RUNNER' (expected 'detox', 'wdio' or 'playwright')"
             exit 1
             ;;
         esac
@@ -76,15 +76,16 @@ runs:
         # ITEMS_JQ produces the exact list of rerun units this runner selects by, as a JSON
         # array. FILTER_PATTERN and failed_count are both derived from it, so the count can
         # never diverge from what users actually rerun.
-        if [ "$RUNNER" = "detox" ]; then
+        if [ "$RUNNER" = "detox" ] || [ "$RUNNER" = "wdio" ]; then
           # Spec files (basename) that still have a genuinely-failing test after retries.
           # Each Allure result is one attempt; retries of a test share a historyId. A test
           # "finally failed" when it has a failed/broken attempt and never passed. A spec
           # file is included when it holds at least one such test. The spec basename is read
-          # from the `sourceFile` label (set by e2e/mobile/jest.config.js).
+          # from the `sourceFile` label (Detox) or the part of `fullName` before `#` (WDIO).
           ITEMS_JQ='
             def specFile:
-              ([ (.labels // [])[] | select(.name == "sourceFile") | .value ][0] // "")
+              ([ (.labels // [])[] | select(.name == "sourceFile") | .value ][0]
+               // ((.fullName // "") | split("#")[0]))
               | sub(".*/"; "");
             [ .[] | { id: (.historyId // .fullName // .name), spec: specFile, status: .status } ]
             | group_by(.id)

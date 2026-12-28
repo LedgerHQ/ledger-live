@@ -76,3 +76,9 @@ last two arrive only with the second page.
 `src/mocks/card/state.ts` holds the switchboard the panel and the handler share. It lives on
 `globalThis`, because the panel's props are built in `@devtools/bindings`, which cannot import from
 an app.
+
+## Asset news
+
+`src/mocks/marketAssetNews/handler.ts` answers `GET /v3/markets/news/:id` with `mockMarketAssetNews()`,
+because the endpoint (BACK-13291) is not deployed yet. Turn the `assetNews` feature flag on to see the
+News section on the asset page; without it the section stays hidden.

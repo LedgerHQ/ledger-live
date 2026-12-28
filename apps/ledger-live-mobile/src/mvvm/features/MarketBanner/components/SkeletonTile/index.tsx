@@ -1,6 +1,5 @@
 import React, { useEffect } from "react";
 import { View, StyleSheet } from "react-native";
-import { Flex } from "@ledgerhq/native-ui";
 import { useTheme } from "@ledgerhq/lumen-ui-rnative/styles";
 import Animated, {
   useSharedValue,
@@ -18,7 +17,7 @@ const STAGGER_DELAY = 100;
 
 const SkeletonTile = ({ index }: SkeletonTileProps) => {
   const { theme } = useTheme();
-  const skeletonColor = theme.colors.bg.muted;
+  const skeletonColor = theme.colors.bg.mutedStrong;
 
   const opacity = useSharedValue(0.4);
 
@@ -50,17 +49,15 @@ const SkeletonTile = ({ index }: SkeletonTileProps) => {
       style={[styles.container, { backgroundColor: theme.colors.bg.mutedTransparent }]}
       testID={`market-banner-skeleton-${index}`}
     >
-      <Flex alignItems="center" justifyContent="center" flex={1} rowGap={8}>
+      <Animated.View style={[styles.icon, { backgroundColor: skeletonColor }, animatedStyle]} />
+      <View style={styles.textGroup}>
         <Animated.View
-          style={[styles.iconSkeleton, { backgroundColor: skeletonColor }, animatedStyle]}
+          style={[styles.nameBar, { backgroundColor: skeletonColor }, animatedStyle]}
         />
         <Animated.View
-          style={[styles.nameSkeleton, { backgroundColor: skeletonColor }, animatedStyle]}
+          style={[styles.changeBar, { backgroundColor: skeletonColor }, animatedStyle]}
         />
-        <Animated.View
-          style={[styles.changeSkeleton, { backgroundColor: skeletonColor }, animatedStyle]}
-        />
-      </Flex>
+      </View>
     </View>
   );
 };
@@ -70,23 +67,32 @@ const styles = StyleSheet.create({
     width: SKELETON_TILE_WIDTH,
     flexGrow: 1,
     borderRadius: 12,
-    padding: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 16,
     marginRight: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    rowGap: 12,
   },
-  iconSkeleton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: 24,
   },
-  nameSkeleton: {
+  textGroup: {
+    width: "100%",
+    alignItems: "center",
+    rowGap: 8,
+  },
+  nameBar: {
     width: 60,
-    height: 14,
-    borderRadius: 4,
+    height: 12,
+    borderRadius: 6,
   },
-  changeSkeleton: {
+  changeBar: {
     width: 48,
-    height: 14,
-    borderRadius: 4,
+    height: 12,
+    borderRadius: 6,
   },
 });
 

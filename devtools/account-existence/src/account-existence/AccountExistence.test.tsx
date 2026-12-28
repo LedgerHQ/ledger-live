@@ -31,17 +31,15 @@ describe("AccountExistence", () => {
     expect(screen.getByText('{"type":"address"}')).toBeVisible();
   });
 
-  it("shows an account never read", () => {
+  it("shows a placeholder before a read", () => {
     renderTool([makeAccount()]);
     expect(screen.getByText("1 account")).toBeVisible();
-    expect(screen.getByText("never read")).toBeVisible();
-    expect(screen.queryByText("yes")).toBeNull();
-    expect(screen.queryByText("no")).toBeNull();
+    expect(screen.getByText("not fetched yet")).toBeVisible();
   });
 
-  it("shows whether the account was used, and the answering source", () => {
+  it("shows whether the account was used after a read", () => {
     renderTool([makeAccount({ sourceId: "full-sync", readAt: 0, used: false })]);
-    expect(screen.getByText("no")).toBeVisible();
+    expect(screen.getByText("used: no")).toBeVisible();
     expect(screen.getByText(/^full-sync · /)).toBeVisible();
   });
 
@@ -60,7 +58,7 @@ describe("AccountExistence", () => {
 
   it("does not read again an account being read", () => {
     renderTool([makeAccount({ reading: true, error: "Error: down" })]);
-    expect(screen.getByText("reading…")).toBeVisible();
+    expect(screen.getByText("reading…", { selector: "div" })).toBeVisible();
     expect(screen.queryByText("Error: down")).toBeNull();
     expect(screen.getByRole("button", { name: "Read" })).toBeDisabled();
   });

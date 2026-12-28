@@ -2,6 +2,7 @@ import React from "react";
 import { render, screen, waitFor, act } from "tests/testSetup";
 import { useNavigate } from "react-router";
 import MarketBanner from "../index";
+import { simulateScrollLayout } from "tests/utils/simulateScrollLayout";
 
 const mockNavigate = jest.fn();
 
@@ -11,28 +12,6 @@ jest.mock("react-router", () => ({
 }));
 
 const mockedUseNavigate = jest.mocked(useNavigate);
-
-function simulateScrollLayout(
-  container: Element,
-  scrollLeft: number,
-  clientWidth: number,
-  scrollWidth: number,
-) {
-  Object.defineProperty(container, "scrollLeft", {
-    value: scrollLeft,
-    writable: true,
-    configurable: true,
-  });
-  Object.defineProperty(container, "clientWidth", {
-    value: clientWidth,
-    configurable: true,
-  });
-  Object.defineProperty(container, "scrollWidth", {
-    value: scrollWidth,
-    configurable: true,
-  });
-  container.dispatchEvent(new Event("scroll"));
-}
 
 describe("MarketBanner integration", () => {
   beforeEach(() => {

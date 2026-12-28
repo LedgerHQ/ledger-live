@@ -145,7 +145,7 @@ describe("useAccountHeroViewModel", () => {
 
       act(() => result.current.onTilePress("swap"));
 
-      expect(onAction).toHaveBeenCalledWith("swap", "quick_action");
+      expect(onAction).toHaveBeenCalledWith("swap");
     });
 
     it("opens the More sheet instead of calling the port", () => {
@@ -171,7 +171,7 @@ describe("useAccountHeroViewModel", () => {
 
       act(() => result.current.onActionPress("receive"));
 
-      expect(onAction).toHaveBeenCalledWith("receive", "quick_action");
+      expect(onAction).toHaveBeenCalledWith("receive");
     });
 
     it("closes the More sheet and forwards the picked action", () => {
@@ -181,7 +181,7 @@ describe("useAccountHeroViewModel", () => {
       act(() => result.current.onMoreActionPress("earn"));
 
       expect(result.current.isMoreSheetOpen).toBe(false);
-      expect(onAction).toHaveBeenCalledWith("earn", "more");
+      expect(onAction).toHaveBeenCalledWith("earn");
     });
 
     it("closes the More sheet without an action", () => {

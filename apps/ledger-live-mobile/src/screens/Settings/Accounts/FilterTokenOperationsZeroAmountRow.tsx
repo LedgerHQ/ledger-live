@@ -21,13 +21,19 @@ function FilterTokenOperationsZeroAmountRow() {
     [dispatch],
   );
 
+  const title = t("settings.display.filterTokenOperationsZeroAmount");
+
   return (
     <SettingsRow
       event="FilterTokenOperationsZeroAmountRow"
-      title={t("settings.display.filterTokenOperationsZeroAmount")}
+      title={title}
       desc={t("settings.display.filterTokenOperationsZeroAmountDesc")}
     >
-      <Switch checked={filterTokenOperationsZeroAmountEnabled} onChange={onChange} />
+      <Switch
+        accessibilityLabel={title}
+        checked={filterTokenOperationsZeroAmountEnabled}
+        onChange={onChange}
+      />
     </SettingsRow>
   );
 }

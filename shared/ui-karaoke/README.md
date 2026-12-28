@@ -10,7 +10,7 @@ A story of phrases: one phrase at a time. The user taps to see the next one, or 
 | Entry | Status |
 | --- | --- |
 | `@shared/ui-karaoke/native` | React Native implementation (`src/native/`) |
-| `@shared/ui-karaoke/web` | Web implementation (`src/web/`), same props contract (`src/Karaoke.types.ts`). With `autoAdvanceMs`, each phrase shows by itself; a click still moves on at once. |
+| `@shared/ui-karaoke/web` | Web implementation (`src/web/`), same props contract (`src/Karaoke.types.ts`). With `autoAdvanceMs` (one wait, or one per phrase), each phrase shows by itself; a click still moves on at once. |
 
 ## Exports
 

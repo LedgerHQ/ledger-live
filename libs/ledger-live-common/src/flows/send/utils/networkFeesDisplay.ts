@@ -1,6 +1,6 @@
 import BigNumber from "bignumber.js";
 import { formatCurrencyUnit } from "@ledgerhq/coin-module-framework/currencies/formatCurrencyUnit";
-import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, TokenAccount, TokenAccountId } from "@ledgerhq/types-live";
 import type { Unit } from "@domain/entity-currency-unit";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { FeePresetOption } from "../../../bridge/descriptor/types";
@@ -17,7 +17,7 @@ export function resolveFeeDisplayContext(params: {
   mainAccount: Account;
   accountCurrency: CryptoOrTokenCurrency;
   accountUnit: Unit;
-  feeCurrencyAccountId?: string | null;
+  feeCurrencyAccountId?: TokenAccountId | null;
 }): FeeDisplayContext {
   const feeCurrencySubAccount = params.feeCurrencyAccountId
     ? ((params.mainAccount.subAccounts ?? []).find(

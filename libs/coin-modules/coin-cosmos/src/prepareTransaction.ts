@@ -1,59 +1,10 @@
 import { getEnv } from "@ledgerhq/live-env";
-import { CacheRes, makeLRUCache } from "@ledgerhq/live-network/cache";
 import { log } from "@ledgerhq/logs";
-import type { Account, AccountBridge } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import {
-  buildTransaction,
-  CosmosTransactionParams,
-  messageParamsFromTransaction,
-  resolveSourceValidator,
-  resolveTransactionValidators,
-  txToMessages,
-} from "./buildTransaction";
-import cryptoFactory, { resolveChainCurrencyId } from "./chain/chain";
-import cosmosCoinConfig, { type CosmosCoinConfig } from "./config";
-import { getMaxEstimatedBalance } from "./logic";
+import { buildTransaction, CosmosTransactionParams, txToMessages } from "./buildTransaction";
+import cryptoFactory from "./chain/chain";
+import type { CosmosCoinConfig } from "./config";
 import { CosmosAPI } from "./network/Cosmos";
-import { COSMOS_MEMO_TYPE, STAKING_DEFAULT_MEMO } from "./logic/transaction/intentAdapter";
-import { Transaction } from "./types";
-
-export const calculateFees: CacheRes<
-  Array<{
-    account: Account;
-    transaction: Transaction;
-  }>,
-  {
-    gasWanted: BigNumber;
-    gasWantedFees: BigNumber;
-  }
-> = makeLRUCache(
-  async ({
-    account,
-    transaction,
-  }): Promise<{
-    gasWanted: BigNumber;
-    gasWantedFees: BigNumber;
-  }> => {
-    return await getEstimatedFees(
-      cosmosCoinConfig.getCoinConfig(resolveChainCurrencyId(account.currency.id)),
-      messageParamsFromTransaction(account, transaction),
-    );
-  },
-  ({ account, transaction }) =>
-    `${account.id}_${account.currency.id}_${transaction.amount.toFixed()}_${
-      transaction.recipient
-    }_${String(transaction.useAllAmount)}_${transaction.mode}_${resolveTransactionValidators(
-      transaction,
-    )
-      .map(v => `${v.address}-${v.amount}`)
-      .join("_")}_${transaction.memoValue ? transaction.memoValue.toString() : ""}_${
-      resolveSourceValidator(transaction) ?? ""
-    }`,
-  {
-    ttl: 1000 * 10, // 10 sec
-  },
-);
 
 export const getEstimatedFees = async (
   config: CosmosCoinConfig,
@@ -105,47 +56,3 @@ export const getEstimatedFees = async (
 
   return { gasWanted, gasWantedFees };
 };
-
-export const prepareTransaction: AccountBridge<Transaction>["prepareTransaction"] = async (
-  account,
-  transaction,
-) => {
-  let { amount } = transaction;
-
-  const usesDefaultMemo = transaction.mode !== "send" && !transaction.memoValue;
-  const transactionWithMemo: Transaction = usesDefaultMemo
-    ? { ...transaction, memoType: COSMOS_MEMO_TYPE, memoValue: STAKING_DEFAULT_MEMO }
-    : transaction;
-
-  const { gasWanted, gasWantedFees } = await calculateFees({
-    account,
-    transaction: {
-      ...transactionWithMemo,
-      amount: transaction.useAllAmount
-        ? account.spendableBalance.minus(new BigNumber(2500))
-        : amount,
-    },
-  });
-
-  if (transaction.useAllAmount) {
-    amount = getMaxEstimatedBalance(account, gasWantedFees);
-  }
-
-  if (
-    usesDefaultMemo ||
-    !gasWantedFees.eq(transaction.fees || new BigNumber(0)) ||
-    !gasWanted.eq(transaction.gas || new BigNumber(0)) ||
-    !amount.eq(transaction.amount)
-  ) {
-    return {
-      ...transactionWithMemo,
-      fees: gasWantedFees,
-      gas: gasWanted,
-      amount,
-    };
-  }
-
-  return transaction;
-};
-
-export default prepareTransaction;

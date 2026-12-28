@@ -27,7 +27,7 @@ describe("DebugToolPage on desktop", () => {
   });
 
   it("opens the category of the tool from the back arrow", async () => {
-    const open = renderToolPage("moreConfiguration");
+    const open = renderToolPage("env");
 
     await userEvent.click(screen.getByLabelText("Back"));
 

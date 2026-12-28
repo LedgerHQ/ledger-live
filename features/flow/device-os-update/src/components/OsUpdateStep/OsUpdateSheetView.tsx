@@ -4,8 +4,10 @@ import { BackupSelectionContent } from "../sheets/BackupSelectionContent/BackupS
 import { BatteryTooLowContent } from "../sheets/BatteryTooLowContent/BatteryTooLowContent";
 import { ConnectionTimedOutContent } from "../sheets/ConnectionTimedOutContent/ConnectionTimedOutContent";
 import { ContinueOnDeviceContent } from "../sheets/ContinueOnDeviceContent/ContinueOnDeviceContent";
+import { DeprecatedAppsContent } from "../sheets/DeprecatedAppsContent/DeprecatedAppsContent";
 import { DeviceDisconnectedContent } from "../sheets/DeviceDisconnectedContent/DeviceDisconnectedContent";
 import { DeviceLockedContent } from "../sheets/DeviceLockedContent/DeviceLockedContent";
+import { RebootTimedOutContent } from "../sheets/RebootTimedOutContent/RebootTimedOutContent";
 import { InstallFirmwareRefusedContent } from "../sheets/InstallFirmwareRefusedContent/InstallFirmwareRefusedContent";
 import { SecureConnectionRefusedContent } from "../sheets/SecureConnectionRefusedContent/SecureConnectionRefusedContent";
 import { UnexpectedErrorContent } from "../sheets/UnexpectedErrorContent/UnexpectedErrorContent";
@@ -21,10 +23,12 @@ export function isSheetHeaderHidden(sheet: OsUpdateSheet): boolean {
     case "continueOnDevice":
       return false;
     case "connectionTimedOut":
+    case "rebootTimedOut":
     case "batteryTooLow":
     case "unexpectedError":
     case "secureConnectionRefused":
     case "installFirmwareRefused":
+    case "deprecatedApps":
     case "backupSelection":
       return true;
     default: {
@@ -63,6 +67,14 @@ export function OsUpdateSheetView({ sheet, device }: Props) {
       );
     case "connectionTimedOut":
       return <ConnectionTimedOutContent onRestart={sheet.onRestart} onCancel={sheet.onCancel} />;
+    case "rebootTimedOut":
+      return (
+        <RebootTimedOutContent
+          actionModelId={actionModelId}
+          onContinue={sheet.onContinue}
+          onCancel={sheet.onCancel}
+        />
+      );
     case "batteryTooLow":
       return (
         <BatteryTooLowContent
@@ -87,6 +99,15 @@ export function OsUpdateSheetView({ sheet, device }: Props) {
         <InstallFirmwareRefusedContent
           productName={productName}
           onRetry={sheet.onRetry}
+          onCancel={sheet.onCancel}
+        />
+      );
+    case "deprecatedApps":
+      return (
+        <DeprecatedAppsContent
+          productName={productName}
+          appNames={sheet.appNames}
+          onContinue={sheet.onContinue}
           onCancel={sheet.onCancel}
         />
       );

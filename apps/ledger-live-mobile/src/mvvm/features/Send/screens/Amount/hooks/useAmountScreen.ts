@@ -18,6 +18,7 @@ import { useSendFlowTracking } from "../../../context/SendFlowTrackingContext";
 import { getActiveWarningsTrackingProperties } from "../../../utils/tracking";
 import { getActiveWarningIds } from "../../../utils/messageTracking";
 import { useSendAmountDisplayMode } from "@ledgerhq/live-common/flows/send/amount/SendAmountDisplayModeContext";
+import { isOfferLive } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeQuote";
 
 type AmountScreenViewModelBase = Readonly<{
   onReview: () => void;
@@ -48,7 +49,15 @@ export function useAmountScreen(): AmountScreenViewModel {
   const { startSigning } = useSendSignature();
   const { flowSessionId, recipientType } = useSendFlowTracking();
   const sendFlowTrackingProperties = useSendFlowTrackingProperties();
-  const { reviewReady: sponsoredReviewReady, setAmountFocused } = useSponsoredSend();
+  const {
+    reviewReady: sponsoredReviewReady,
+    sponsoredSelected,
+    sponsoredCommitted,
+    committedOffer,
+    approvedOffer,
+    actions: sponsoredActions,
+    setAmountFocused,
+  } = useSponsoredSend();
 
   useFocusEffect(
     useCallback(() => {
@@ -82,8 +91,11 @@ export function useAmountScreen(): AmountScreenViewModel {
   );
 
   const onReview = useCallback(() => {
-    // Wait: the rent screen would craft TX-A without an intent, or for a pick about to revert.
-    if (!sponsoredReviewReady) return;
+    // Wait: the rent screen would craft TX-A without an approved offer, or for a pick about to
+    // revert. The clock is read again: the quote may have expired since the last render.
+    const startsRent = sponsoredSelected && !sponsoredCommitted;
+    if (!sponsoredReviewReady || (startsRent && !isOfferLive(committedOffer))) return;
+    if (startsRent && approvedOffer) sponsoredActions.approveOffer(approvedOffer);
     track("button_clicked", {
       ...trackingProperties,
       button: "review",
@@ -102,6 +114,11 @@ export function useAmountScreen(): AmountScreenViewModel {
     inputMode,
     source,
     sponsoredReviewReady,
+    sponsoredSelected,
+    sponsoredCommitted,
+    committedOffer,
+    approvedOffer,
+    sponsoredActions,
   ]);
 
   const onSelectCoinControl = useCallback(() => {

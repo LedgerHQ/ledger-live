@@ -29,7 +29,7 @@ export const sharedReporters: NonNullable<Options["reporters"]> = deepFreeze([
 /**
  * ESM-only packages that CJS code reaches through `require`, and that jest has to transform.
  * Matched against pnpm's store directory name, where a scope separator becomes a `+`
- * (`@noble+hashes@2.4.0`), hence the escaped `\\+`.
+ * (`@noble+hashes@<version>`), hence the escaped `\\+`.
  */
 const esmDeps = ["@noble\\+"];
 

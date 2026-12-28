@@ -2,6 +2,8 @@
 // besides its tool configs. CHECKS describes each check under its name, which is how
 // hygiene-debt.mjs lists a package that cannot pass it yet.
 //
+// README.md is hidden from Nx (.nxignore), so its checks run apart: `validate.mjs --readmes`.
+//
 // The scripts' paths are not checked: the layers spell them both "src" and "./src". The lint and
 // fmt rules report a config flag on them.
 
@@ -163,20 +165,15 @@ function manifestFindings(workspaceRoot, projectRoot) {
   return found;
 }
 
+const README_CHECKS = ["readme", "status-marker"];
+
 /**
- * @param {import("./index.mjs").RuleContext} context
- * @param {{ debt?: typeof HYGIENE_DEBT }} [overrides] for tests
+ * @param {Finding[]} found
+ * @param {string[]} listed the debt entries of the checks that produced `found`
+ * @param {string} projectRoot
  * @returns {import("./index.mjs").Violation[]}
  */
-export function check({ workspaceRoot, projectRoot }, { debt = HYGIENE_DEBT } = {}) {
-  if (!LAYERS.some(layer => projectRoot.startsWith(layer))) return [];
-
-  const found = [
-    ...readmeFindings(workspaceRoot, projectRoot),
-    ...manifestFindings(workspaceRoot, projectRoot),
-  ];
-  const listed = debt[projectRoot]?.checks ?? [];
-
+function report(found, listed, projectRoot) {
   return [
     ...found
       .filter(({ check: name }) => !listed.includes(name))
@@ -190,9 +187,54 @@ export function check({ workspaceRoot, projectRoot }, { debt = HYGIENE_DEBT } = 
   ];
 }
 
+/** @param {string} projectRoot */
+const inLayers = projectRoot => LAYERS.some(layer => projectRoot.startsWith(layer));
+
+/**
+ * @param {string} projectRoot
+ * @param {typeof HYGIENE_DEBT} debt
+ * @param {(name: string) => boolean} keep
+ * @returns {string[]}
+ */
+const debtChecks = (projectRoot, debt, keep) => (debt[projectRoot]?.checks ?? []).filter(keep);
+
+/**
+ * The manifest checks, which the cached `lint:tool-config` target of the package runs.
+ *
+ * @param {import("./index.mjs").RuleContext} context
+ * @param {{ debt?: typeof HYGIENE_DEBT }} [overrides] for tests
+ * @returns {import("./index.mjs").Violation[]}
+ */
+export function check({ workspaceRoot, projectRoot }, { debt = HYGIENE_DEBT } = {}) {
+  if (!inLayers(projectRoot)) return [];
+
+  return report(
+    manifestFindings(workspaceRoot, projectRoot),
+    debtChecks(projectRoot, debt, name => !README_CHECKS.includes(name)),
+    projectRoot,
+  );
+}
+
+/**
+ * The README checks, which no cached target can run: Nx does not see READMEs.
+ *
+ * @param {import("./index.mjs").RuleContext} context
+ * @param {{ debt?: typeof HYGIENE_DEBT }} [overrides] for tests
+ * @returns {import("./index.mjs").Violation[]}
+ */
+export function checkReadme({ workspaceRoot, projectRoot }, { debt = HYGIENE_DEBT } = {}) {
+  if (!inLayers(projectRoot)) return [];
+
+  return report(
+    readmeFindings(workspaceRoot, projectRoot),
+    debtChecks(projectRoot, debt, name => README_CHECKS.includes(name)),
+    projectRoot,
+  );
+}
+
 /** @type {import("./index.mjs").Rule} */
 export default {
   name: "hygiene",
-  inputs: ["{projectRoot}/package.json", "{projectRoot}/README.md"],
+  inputs: ["{projectRoot}/package.json"],
   check: context => check(context),
 };

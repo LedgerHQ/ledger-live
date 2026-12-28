@@ -40,6 +40,7 @@ export function GeneralChoiceSheet({ sheet, search, onClose }: GeneralChoiceShee
             onClose();
             if (selected !== null && selected !== shownSheet.value) shownSheet.onSelect(selected);
           }}
+          testID={`settings-general-${shownSheet.id}-sheet`}
         />
       ) : null}
     </QueuedBottomSheet>

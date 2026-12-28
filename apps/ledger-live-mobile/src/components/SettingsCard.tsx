@@ -1,7 +1,7 @@
 import React from "react";
 import { View } from "react-native";
 import styled from "styled-components/native";
-import { RectButton } from "react-native-gesture-handler";
+import { LegacyRectButton } from "react-native-gesture-handler";
 import { IconType } from "@ledgerhq/native-ui/components/Icon/type";
 import { Box, BoxedIcon, Text } from "@ledgerhq/native-ui";
 import { ChevronRightMedium } from "@ledgerhq/native-ui/assets/icons";
@@ -26,9 +26,9 @@ function Card({
   return (
     <Box borderBottomColor={"neutral.c40"} borderBottomWidth={"1px"}>
       {onPress ? (
-        <RectButton onPress={onPress} {...otherProps}>
+        <LegacyRectButton onPress={onPress} {...otherProps}>
           {children}
-        </RectButton>
+        </LegacyRectButton>
       ) : (
         <View {...otherProps}>{children}</View>
       )}

@@ -20,6 +20,7 @@ function input(
     liveMachineState: machineState,
     onboardedOnEntry: false,
     currentStep: "restore-recover-backup",
+    currentSetupStep: null,
     seedPath: null,
     pastRecover: false,
     recoverAvailable: true,
@@ -93,7 +94,7 @@ describe("useUnseededFunnelViewModel", () => {
     expect(result.current?.status).toBe("recoverRestore");
   });
 
-  it("should show the restore choice instead of Recover restore when the flag hides Recover", () => {
+  it("should show the restore choice instead of Recover restore on a host without that screen", () => {
     const { result } = renderHook(() => useFunnelOf(input("deviceSetup.restoreRecover"), false));
 
     expect(setupOf(result.current).stage).toMatchObject({
@@ -117,6 +118,56 @@ describe("useUnseededFunnelViewModel", () => {
     act(() => result.current.dismiss());
 
     expect(result.current.visibleState).toBe("deviceSetup.restoreChoice");
+  });
+
+  describe("when the device reconnects during the setup (LIVE-44144)", () => {
+    it("should keep the security step while a reconnect after setup re-runs the checks", () => {
+      let machineState = "deviceSetup.newSeed";
+      let seeded = false;
+      const { result, rerender } = renderHook(() =>
+        useFunnelOf(input(machineState, { seeded, currentSetupStep: "newSeed" })),
+      );
+      expect(setupOf(result.current).stage).toMatchObject({ kind: "security", index: 4 });
+
+      seeded = true;
+      for (const state of [
+        "awaitingSession",
+        "readingState",
+        "routing",
+        "checks.genuineCheck.running",
+        "checks.checksSucceeded",
+        "deviceSetup.waiting",
+      ]) {
+        machineState = state;
+        rerender(undefined);
+        expect(setupOf(result.current).stage).toMatchObject({ kind: "security", index: 4 });
+      }
+    });
+
+    it("should keep the stage reached before the drop while a mid-setup reconnect re-runs the checks", () => {
+      let machineState = "deviceSetup.pin";
+      const { result, rerender } = renderHook(() =>
+        useFunnelOf(input(machineState, { currentSetupStep: "pin" })),
+      );
+      expect(setupOf(result.current).stage).toMatchObject({ kind: "pin", index: 2 });
+
+      for (const state of [
+        "awaitingSession",
+        "readingState",
+        "routing",
+        "checks.genuineCheck.running",
+      ]) {
+        machineState = state;
+        rerender(undefined);
+        expect(setupOf(result.current).stage).toMatchObject({ kind: "pin", index: 2 });
+      }
+    });
+
+    it("should start the checks from the first step after a device restart", () => {
+      const { result } = renderHook(() => useFunnel("checks.checksIdle"));
+
+      expect(setupOf(result.current).stage).toMatchObject({ kind: "checks", index: 0 });
+    });
   });
 
   describe("on a Nano that updates its OS after setup", () => {

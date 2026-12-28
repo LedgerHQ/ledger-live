@@ -6,7 +6,7 @@ import {
   TransactionStatus,
 } from "@ledgerhq/live-common/families/celo/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 export type CeloRevokeFlowFlowParamList = {
@@ -19,28 +19,28 @@ export type CeloRevokeFlowFlowParamList = {
     account?: CeloAccount;
   };
   [ScreenName.CeloRevokeValidatorSelect]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     validator?: CeloValidatorGroup;
   };
   [ScreenName.CeloRevokeAmount]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     amount?: TransactionStatus["amount"];
     vote?: CeloVote;
   };
   [ScreenName.CeloRevokeSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction | null;
     status?: TransactionStatus;
   };
   [ScreenName.CeloRevokeConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -51,15 +51,15 @@ export type CeloRevokeFlowFlowParamList = {
     forceSelectDevice?: boolean;
   };
   [ScreenName.CeloRevokeValidationSuccess]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;
   };
   [ScreenName.CeloRevokeValidationError]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;

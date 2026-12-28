@@ -5,6 +5,7 @@ import validateLegacyScore from "./validation/legacy-score.ts";
 import validateNodeModulesSize from "./validation/node-modules-size.ts";
 import validatePrTitle from "./validation/pr-title.ts";
 import validateSmokeTag from "./validation/smoke-tag.ts";
+import validateWorkflowSync from "./validation/workflow-sync.ts";
 
 schedule(validatePrTitle);
 schedule(validateCommits);
@@ -13,3 +14,4 @@ schedule(validateDependencyChecks);
 schedule(validateLegacyScore);
 schedule(validateSmokeTag);
 schedule(validateCodeownersFirst);
+schedule(validateWorkflowSync);

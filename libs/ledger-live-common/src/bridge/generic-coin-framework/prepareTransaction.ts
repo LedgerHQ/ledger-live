@@ -1,4 +1,4 @@
-import type { Account, AccountBridge } from "@ledgerhq/types-live";
+import type { Account, AccountBridge, AnyAccountId } from "@ledgerhq/types-live";
 import { getCoinModuleApi } from "./api";
 import { buildContext } from "./api/context";
 import { getBridgeApi } from "./bridge";
@@ -289,7 +289,7 @@ function withFailedEstimation(
 
 function findTokenOfSubAccount(
   account: Account | undefined,
-  subAccountId: string,
+  subAccountId: AnyAccountId,
 ): TokenCurrency | undefined {
   const subAccount = account?.subAccounts?.find(sub => sub.id === subAccountId);
   return subAccount && "token" in subAccount ? subAccount.token : undefined;

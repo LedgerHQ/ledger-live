@@ -1,5 +1,21 @@
 # @features/platform-assets-table
 
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-currency@0.5.4
+  - @features/platform-market-countervalues@0.6.3
+
+## 0.5.1-next.0
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @domain/entity-currency@0.5.4-next.0
+  - @features/platform-market-countervalues@0.6.3-next.0
+
 ## 0.5.0
 
 ### Minor Changes

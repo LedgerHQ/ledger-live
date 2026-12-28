@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-tron",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "private": true,
   "description": "Ledger Hardware Wallet Tron Application API",
   "keywords": [
@@ -43,7 +43,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "jest": "catalog:",
     "rimraf": "4.4.1",

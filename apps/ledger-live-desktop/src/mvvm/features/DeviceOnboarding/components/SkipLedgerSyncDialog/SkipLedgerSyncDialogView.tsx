@@ -1,6 +1,7 @@
 import React from "react";
 import { Button, DialogBody, DialogFooter, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { TrackScreen } from "@shared/analytics-react";
+import { onboardingPages } from "@features/platform-device-onboarding-analytics";
 import { FunnelDialog } from "@features/flow-device-onboarding/web";
 import type { SkipLedgerSyncDialogViewProps } from "./types";
 
@@ -30,7 +31,7 @@ export function SkipLedgerSyncDialogView({
       testID={skipLedgerSyncDialogTestIds.dialog}
     >
       {trackingProps ? (
-        <TrackScreen category="Drawer : Skip Ledger sync confirmation" {...trackingProps} />
+        <TrackScreen category={onboardingPages.skipLedgerSyncConfirmation} {...trackingProps} />
       ) : null}
       <DialogHeader density="compact" />
       <DialogBody className="flex flex-col items-center gap-8 px-24 text-center">

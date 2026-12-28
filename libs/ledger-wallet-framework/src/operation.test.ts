@@ -4,6 +4,7 @@ import { Operation } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount, genOperation, genTokenAccount } from "./mocks/account";
 import {
+  getOperationAmountNumber,
   isAddressPoisoningOperation,
   isOldestPendingOperation,
   isOldestBitcoinPendingOperation,
@@ -18,6 +19,20 @@ const usdc = { parentCurrencyId: "ethereum" } as TokenCurrency;
 const fakeToken = { parentCurrencyId: "bitcoin" } as TokenCurrency;
 
 describe("Operation.ts", () => {
+  describe("getOperationAmountNumber", () => {
+    it("is outgoing for a vote delegation, its value being the fee plus any deposit", () => {
+      const account = genAccount("myAccount", { currency: ethereum });
+      const operation = {
+        ...genOperation(account, account, account.operations, new Prando("")),
+        type: "DELEGATE_VOTE" as const,
+        value: new BigNumber(2170000),
+        fee: new BigNumber(170000),
+      };
+
+      expect(getOperationAmountNumber(operation).toString()).toBe("-2170000");
+    });
+  });
+
   describe("isPoisoningAddressOperation", () => {
     it("should detect a token operation with 0 amount with the correct currency", () => {
       const account = genAccount("myAccount", { currency: ethereum });

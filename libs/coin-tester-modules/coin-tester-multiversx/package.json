@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-multiversx",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "Ledger MultiversX Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -53,8 +53,7 @@
     "@swc/core": "catalog:",
     "typescript": "catalog:",
     "oxlint": "catalog:",
-    "oxfmt": "catalog:",
-    "@typescript/native": "catalog:"
+    "oxfmt": "catalog:"
   },
   "nx": {
     "targets": {

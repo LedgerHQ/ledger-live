@@ -7,6 +7,7 @@ import { TIMEOUT } from "@e2e/utils/timeouts";
 export default class RecoverRestorePage {
   private readonly screen = byId("device-onboarding-recover-restore");
   private readonly closeButton = byId("device-onboarding-recover-restore-close");
+  private readonly continueButton = byId("device-onboarding-recover-restore-continue");
 
   @Step("Expect the Recover restore screen")
   async expectVisible() {
@@ -16,6 +17,12 @@ export default class RecoverRestorePage {
   @Step("Expect the Recover restore screen to be gone")
   async expectClosed() {
     await this.screen.waitNotVisible();
+  }
+
+  @Step("Continue the restore in Recover")
+  async continue() {
+    await waitForIosTransitionEnd();
+    await this.continueButton.tap();
   }
 
   @Step("Close the Recover restore screen")

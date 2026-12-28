@@ -1,6 +1,6 @@
 // The mock backend: a pure in-memory UTXO ledger served over MSW, implementing Strica's proprietary
-// `/v1/*` API. Used by the staking scenarios (delegate/undelegate), which can't run on a real node
-// until multi-witness signing lands. Sends/token scenarios use the real Yaci devnet instead
+// `/v1/*` API. Used by the pool delegation scenarios (delegate/undelegate), which the devnet does not
+// cover. Sends, token and vote delegation scenarios use the real Yaci devnet instead
 // (yaci.ts / yaciIndexer.ts / yaciAdapter.ts).
 import { APIDelegation, APITransaction, HashType } from "@ledgerhq/coin-cardano/api/api-types";
 import { getProtocolParamsFixture } from "@ledgerhq/coin-cardano/fixtures/protocolParams";

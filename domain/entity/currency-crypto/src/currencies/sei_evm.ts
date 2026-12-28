@@ -42,6 +42,7 @@ export const sei_evm = currency({
       tx: "https://seistream.app/transactions/$hash",
       address: "https://seistream.app/account/$address",
       token: "https://seistream.app/tokens/$address",
+      validator: "https://seistream.app/validators/$address",
     },
   ],
 });

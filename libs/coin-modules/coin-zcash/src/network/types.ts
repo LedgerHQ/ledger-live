@@ -23,6 +23,8 @@ export type SyncShieldedArgs = {
 export interface ZCashClient {
   readonly grpcUrl: string;
   readonly network: string;
+  /** Blocks per shielded scan chunk this engine asks for when the coin config sets none. */
+  readonly shieldedBatchSize?: number;
   getChainTip(): Promise<number>;
   /** @param timestamp - Unix timestamp in **seconds** (not milliseconds). */
   findBlockHeight(timestamp: number): Promise<number>;

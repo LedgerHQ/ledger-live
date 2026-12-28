@@ -1,6 +1,6 @@
 import type { Balance } from "@ledgerhq/coin-module-framework/api/index";
 import { fetchAccountStateInfo, fetchBalance } from "../network/api";
-import type { CasperContext } from "../types/config";
+import type { CasperContext } from "../config";
 
 export async function getBalance(context: CasperContext, address: string): Promise<Balance[]> {
   const config = await context.config();

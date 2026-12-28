@@ -27,7 +27,10 @@ function DevToolsView({
   footer,
 }: DevToolsViewProps & Pick<DevToolsProps, "onClose" | "hidesHeader">) {
   return (
-    <div data-testid="devtools" className="flex h-full min-h-0 flex-col gap-8 bg-canvas text-base">
+    <div
+      data-testid="devtools"
+      className="flex h-full min-h-0 flex-1 flex-col gap-8 bg-canvas text-base"
+    >
       {activeTool && (
         <ToolHeader tool={activeTool} onBack={toolBack.onBack} backLabel={toolBack.label} />
       )}

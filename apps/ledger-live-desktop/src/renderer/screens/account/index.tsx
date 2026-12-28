@@ -29,10 +29,9 @@ import { PerpsAccountBanner } from "LLD/features/Accounts/components/PerpsAccoun
 import EmptyStateAccount from "./EmptyStateAccount";
 import TokensList from "./TokensList";
 import { AccountStakeBanner } from "~/renderer/screens/account/AccountStakeBanner";
-import { AccountLike, Account, Operation } from "@ledgerhq/types-live";
+import { AccountLike, Account, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import { State } from "~/renderer/reducers";
 import { useLLDCoinFamily } from "~/renderer/families";
-import NftEntryPoint from "LLD/features/NftEntryPoint";
 import { useAddressPoisoningOperationsFamilies } from "@ledgerhq/live-common/hooks/useAddressPoisoningOperationsFamilies";
 import { ACCOUNTS_SIDEBAR_PATH } from "LLD/components/SideBar/utils";
 import { useAccountBackNavigation } from "./hooks/useAccountBackNavigation";
@@ -46,11 +45,14 @@ const AccountHeaderActionsRow = styled(Box)`
 `;
 
 type Params = {
-  id?: string;
-  parentId?: string;
+  id?: AnyAccountId;
+  parentId?: AnyAccountId;
 };
 
-const mapStateToProps = (state: State, ownProps: { id?: string; parentId?: string }) => {
+const mapStateToProps = (
+  state: State,
+  ownProps: { id?: AnyAccountId; parentId?: AnyAccountId },
+) => {
   const { id, parentId } = ownProps;
   const accounts = accountsSelector(state);
   const parentAccount: Account | undefined | null = parentId
@@ -83,8 +85,8 @@ type Props = {
 };
 
 type OwnProps = {
-  id?: string;
-  parentId?: string;
+  id?: AnyAccountId;
+  parentId?: AnyAccountId;
 };
 
 const AccountPage = ({
@@ -189,8 +191,6 @@ const AccountPage = ({
           {AccountBodyHeader ? (
             <AccountBodyHeader account={account} parentAccount={parentAccount} />
           ) : null}
-
-          {account.type === "Account" && <NftEntryPoint account={account} />}
 
           {account.type === "Account" ? <TokensList account={account} /> : null}
           <OperationsList

@@ -3,7 +3,7 @@ import { Trans } from "react-i18next";
 import { connect } from "react-redux";
 import styled from "styled-components";
 import { createStructuredSelector } from "reselect";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AccountId } from "@ledgerhq/types-live";
 import logger from "~/renderer/logger";
 import { accountsSelector } from "~/renderer/reducers/accounts";
 import { closeModal } from "~/renderer/actions/modals";
@@ -32,7 +32,7 @@ const mapDispatchToProps = {
   closeModal,
 };
 function ExportOperations({ accounts, closeModal }: Props) {
-  const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const [checkedIds, setCheckedIds] = useState<AccountId[]>([]);
   const { success, isLoading, exportCsv, resetState } = useExportOperationsCsv({
     accounts,
     checkedIds,

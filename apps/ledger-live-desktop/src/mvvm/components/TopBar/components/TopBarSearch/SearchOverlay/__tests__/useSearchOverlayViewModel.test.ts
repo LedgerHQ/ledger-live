@@ -13,6 +13,12 @@ jest.mock("react-router", () => ({
 
 jest.mock("../useAssetSearchBar");
 
+const mockGetCategory = jest.fn();
+jest.mock("@features/platform-aggregated-assets", () => ({
+  ...jest.requireActual("@features/platform-aggregated-assets"),
+  useAssetTrackingCategory: () => mockGetCategory,
+}));
+
 const mockedUseAssetSearchBar = jest.mocked(useAssetSearchBar);
 const mockedTrack = jest.mocked(track);
 const mockNavigate = jest.fn();
@@ -56,6 +62,7 @@ describe("useSearchOverlayViewModel", () => {
   beforeEach(() => {
     resetTrackingPages();
     setTrackingSource("");
+    mockGetCategory.mockReturnValue("crypto");
     mockUseNavigate.mockReturnValue(mockNavigate);
   });
 
@@ -117,9 +124,49 @@ describe("useSearchOverlayViewModel", () => {
         asset: "Bitcoin",
         page: "",
         flow: "global_search",
+        category: "crypto",
         source: "",
         searched: true,
       });
+    });
+
+    it("tracks the category of the clicked asset from its ticker and ledger ids", () => {
+      mockSearchBar({ mode: "results", isOpen: true, query: "usd" });
+      mockGetCategory.mockReturnValue("stable");
+      const { result } = renderHook(() => useSearchOverlayViewModel());
+
+      act(() => {
+        result.current.contextValue.navigateToAsset("tether", {
+          name: "Tether",
+          ticker: "USDT",
+          ledgerIds: ["ethereum/erc20/usd_tether__erc20_"],
+        } as MarketCurrencyData);
+      });
+
+      expect(mockGetCategory).toHaveBeenCalledWith({
+        ticker: "USDT",
+        ledgerIds: ["ethereum/erc20/usd_tether__erc20_"],
+      });
+      expect(mockedTrack).toHaveBeenCalledWith(
+        "asset_clicked",
+        expect.objectContaining({ category: "stable" }),
+      );
+    });
+
+    it("tracks the category of a stock suggestion that only carries ledger ids", () => {
+      mockSearchBar({ mode: "suggestions", isOpen: true, query: "" });
+      mockGetCategory.mockReturnValue("stocks");
+      const { result } = renderHook(() => useSearchOverlayViewModel());
+
+      act(() => {
+        result.current.contextValue.navigateToAsset("aaplx", { id: "aaplx", ledgerIds: ["aapl"] });
+      });
+
+      expect(mockGetCategory).toHaveBeenCalledWith({ ticker: "", ledgerIds: ["aapl"] });
+      expect(mockedTrack).toHaveBeenCalledWith(
+        "asset_clicked",
+        expect.objectContaining({ category: "stocks" }),
+      );
     });
 
     it("tracks asset_clicked with searched=false when clicking the default suggestions list", () => {

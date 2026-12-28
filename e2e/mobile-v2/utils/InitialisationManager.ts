@@ -1,45 +1,58 @@
 import type { SpeculosAppType } from "@ledgerhq/live-e2e-shared/enum/AppInfos";
 import type { PartialFeatures } from "@shared/feature-flags";
+import { addAttachment } from "@wdio/allure-reporter";
 import logger from "@wdio/logger";
-import { randomUUID } from "node:crypto";
-import { copyFileSync, mkdirSync, rmSync } from "node:fs";
-import path from "node:path";
+import { rmSync } from "node:fs";
 import { loadConfig, setFeatureFlags } from "@e2e-mobile/bridge/server";
 import { CLIUtils, type CliCommand } from "@e2e-mobile/utils/CLIUtils";
+import { captureBridgeEnvironment } from "@e2e-mobile/utils/EnvironmentFile";
 import { SpeculosUtils } from "@e2e-mobile/utils/SpeculosUtils";
 import { setupDeadline } from "@e2e-mobile/utils/SpeculosSetupBudget";
+import { getMergedFeatureFlags } from "@e2e-mobile/utils/featureFlags";
+import { writeTempUserdata, type UserdataOptions } from "@e2e-mobile/utils/userdata";
 
 const initManagerLogger = logger("Initialisation Manager");
 
-export type InitOptions = {
+export type InitOptions = UserdataOptions & {
   speculosApp?: SpeculosAppType;
   cliCommands?: CliCommand[];
   cliCommandsOnApp?: {
     app: SpeculosAppType;
     cmd: CliCommand;
   }[];
-  userdata?: string;
   testedCurrencies?: string[];
   featureFlags?: PartialFeatures;
 };
 
 export class InitializationManager {
   static async initialize(options: InitOptions): Promise<void> {
-    const userDataPath = path.resolve("userdata", `${options.userdata || "skip-onboarding"}.json`);
-    const tempUserDataDir = path.resolve("userdata", "temp");
-    const userDataPathSpeculos = path.resolve(
-      tempUserDataDir,
-      `temp-userdata-${randomUUID()}.json`,
-    );
-    mkdirSync(tempUserDataDir, { recursive: true });
-    copyFileSync(userDataPath, userDataPathSpeculos);
+    const { userdata, appState, settings } = options;
+    const userDataPathSpeculos = writeTempUserdata({ userdata, appState, settings });
     try {
       const deadline = setupDeadline();
       const { speculosApp, cliCommands = [], cliCommandsOnApp = [], featureFlags } = options;
 
+      const runLevelFlags = getMergedFeatureFlags();
+      const mergedFeatureFlags = getMergedFeatureFlags(featureFlags);
+      await addAttachment(
+        "Feature Flags",
+        JSON.stringify(mergedFeatureFlags, null, 2),
+        "application/json",
+      );
+
+      const commandsWithoutDevice = cliCommandsOnApp.filter(({ cmd }) =>
+        cmd.canUseGeneratedUserdata?.(),
+      );
+      const commandsWithDevice = cliCommandsOnApp.filter(
+        command => !commandsWithoutDevice.includes(command),
+      );
+      for (const { cmd } of commandsWithoutDevice) {
+        await CLIUtils.executeCliCommand(cmd, userDataPathSpeculos);
+      }
+
       // Group commands by app name
       const commandsByAppMap = new Map<string, { app: SpeculosAppType; cmds: CliCommand[] }>();
-      for (const { app, cmd } of cliCommandsOnApp) {
+      for (const { app, cmd } of commandsWithDevice) {
         const existing = commandsByAppMap.get(app.name);
         if (existing) {
           existing.cmds.push(cmd);
@@ -89,24 +102,20 @@ export class InitializationManager {
 
       // Finalize setup only after successful global CLI run
       await loadConfig(userDataPathSpeculos, true);
-      await setFeatureFlags({
-        brazePushNotifications: { enabled: false },
-        llmModularDrawer: {
-          enabled: true,
-          params: {
-            add_account: true,
-            live_app: true,
-            live_apps_allowlist: [],
-            live_apps_blocklist: ["revoke-cash"],
-            receive_flow: true,
-            send_flow: false,
-            enableModularization: true,
-            searchDebounceTime: 300,
-            backendEnvironment: "PROD",
-          },
-        },
-        ...featureFlags,
-      });
+
+      const customData = driver.capabilities["custom:data"];
+      if (customData?.captureBridgeEnv) {
+        // Capture run-level FF.* / ENV.* before applying spec-level overrides so
+        // environment.properties reflects app + Firebase + run-level flags only.
+        await setFeatureFlags(runLevelFlags);
+        customData.captureBridgeEnv = false;
+        await captureBridgeEnvironment();
+        if (featureFlags && Object.keys(featureFlags).length > 0) {
+          await setFeatureFlags(mergedFeatureFlags);
+        }
+      } else {
+        await setFeatureFlags(mergedFeatureFlags);
+      }
     } finally {
       rmSync(userDataPathSpeculos, { force: true });
     }

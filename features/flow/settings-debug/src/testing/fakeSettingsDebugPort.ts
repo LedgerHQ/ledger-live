@@ -6,6 +6,7 @@ import type {
   SettingsDebugPort,
   SettingsDebugValues,
 } from "../ports";
+import type { AddAccountToolPort } from "../screens/AddAccountTool/AddAccountTool.types";
 import type { DeviceOnboardingQaToolPort } from "../screens/DeviceOnboardingQaTool/DeviceOnboardingQaTool.types";
 
 export const FAKE_USER_ID = "user-id-123";
@@ -71,6 +72,18 @@ export function createFakeMockAccountsToolPort(
   };
 }
 
+export function createFakeAddAccountToolPort(
+  overrides: Partial<AddAccountToolPort> = {},
+): AddAccountToolPort {
+  return {
+    currencies: [
+      { id: "bitcoin", name: "Bitcoin" },
+      { id: "ethereum", name: "Ethereum" },
+    ],
+    ...overrides,
+  };
+}
+
 export function createFakeDeviceOnboardingQaToolPort(
   overrides: Partial<DeviceOnboardingQaToolPort> = {},
 ): DeviceOnboardingQaToolPort {
@@ -78,6 +91,7 @@ export function createFakeDeviceOnboardingQaToolPort(
     dmk: null,
     connector: { connect: jest.fn() },
     createPorts: jest.fn(),
+    releaseRejectedConnection: jest.fn(),
     initialMachineInputs: {
       offerSync: false,
       connectSeededDevice: false,

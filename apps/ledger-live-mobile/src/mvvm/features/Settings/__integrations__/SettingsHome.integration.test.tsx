@@ -7,6 +7,12 @@ jest.mock("@react-native-firebase/app", () => ({
   getApp: () => ({ options: { projectId: "ledger-live-staging" } }),
 }));
 
+const mockUseExperimental = jest.fn(() => false);
+jest.mock("~/experimental", () => ({
+  ...jest.requireActual("~/experimental"),
+  useExperimental: () => mockUseExperimental(),
+}));
+
 const HOME_SECTIONS = [
   "general",
   "assetManagement",
@@ -105,6 +111,10 @@ describe("Settings home developer tools", () => {
   const setDevBuild = (value: boolean) =>
     Object.defineProperty(global, "__DEV__", { value, configurable: true });
 
+  beforeEach(() => {
+    mockUseExperimental.mockReturnValue(false);
+  });
+
   afterEach(() => {
     setDevBuild(isDevBuild);
   });
@@ -113,7 +123,7 @@ describe("Settings home developer tools", () => {
     return renderWithReactQuery(<SettingsNavigator />, {
       overrideInitialState: withFlagOverrides({ newSettings: { enabled: true } }, state => ({
         ...state,
-        appstate: { ...state.appstate, debugMenuVisible: isDebugUnlocked },
+        settings: { ...state.settings, developerToolsUnlocked: isDebugUnlocked },
       })),
     });
   }
@@ -150,11 +160,11 @@ describe("Settings home developer tools", () => {
     const title = await screen.findByTestId("settings-home-title");
 
     for (let tap = 0; tap < 4; tap++) await user.press(title);
-    expect(store.getState().appstate.debugMenuVisible).toBe(false);
+    expect(store.getState().settings.developerToolsUnlocked).toBe(false);
     expect(screen.queryByTestId("settings-home-debug")).toBeNull();
 
     await user.press(title);
-    expect(store.getState().appstate.debugMenuVisible).toBe(true);
+    expect(store.getState().settings.developerToolsUnlocked).toBe(true);
     expect(await screen.findByTestId("settings-home-developer")).toBeVisible();
     expect(screen.getByTestId("settings-home-debug")).toBeVisible();
   });
@@ -168,14 +178,17 @@ describe("Settings home developer tools", () => {
     expect(getNavBarTitle()).toHaveTextContent("Developer");
   });
 
-  it("unlocks debugMenuVisible for the session when opening Developer or Debug from Settings home", async () => {
-    const { user, store } = renderSettingsHome({ isDebugUnlocked: false });
+  it.each(["settings-home-developer", "settings-home-debug"])(
+    "saves the unlock when %s opens through an experimental setting, so the section stays after turning it off",
+    async rowTestId => {
+      setDevBuild(false);
+      mockUseExperimental.mockReturnValue(true);
+      const { user, store } = renderSettingsHome({ isDebugUnlocked: false });
 
-    expect(store.getState().appstate.debugMenuVisible).toBe(false);
+      expect(store.getState().settings.developerToolsUnlocked).toBe(false);
+      await user.press(await screen.findByTestId(rowTestId));
 
-    await user.press(await screen.findByTestId("settings-home-developer"));
-
-    expect(store.getState().appstate.debugMenuVisible).toBe(true);
-    expect(await screen.findByTestId("settings-developer")).toBeVisible();
-  });
+      expect(store.getState().settings.developerToolsUnlocked).toBe(true);
+    },
+  );
 });

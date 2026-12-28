@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { useNavigation } from "@react-navigation/core";
 import { useCallback } from "react";
@@ -8,16 +9,18 @@ import { NetworkBasedAddAccountNavigator } from "../AddAccount/types";
 import { AddAccountContexts } from "../AddAccount/enums";
 import { AccountLikeEnhanced } from "../ScanDeviceAccounts/types";
 import useAnalytics from "LLM/hooks/useAnalytics";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 import { useReceiveRoute } from "LLM/features/Receive/hooks/useReceiveRoute";
 
 export type Props = BaseComposite<
   StackNavigatorProps<NetworkBasedAddAccountNavigator, ScreenName.AddAccountsSuccess>
 >;
 export default function useAddAccountSuccessViewModel({ route }: Props) {
-  const { currency, accountsToAdd, context, onCloseNavigation } = route.params || {};
+  const { currency, accountsToAdd, context, onCloseNavigation, addAccountFlow } =
+    route.params || {};
   const { colors, space } = useTheme();
   const navigation = useNavigation();
-  const { analyticsMetadata } = useAnalytics(context);
+  const { analyticsMetadata } = useAnalytics(context, undefined, addAccountFlow);
 
   const keyExtractor = useCallback((item: AccountLikeEnhanced) => item?.id, []);
 
@@ -25,7 +28,7 @@ export default function useAddAccountSuccessViewModel({ route }: Props) {
 
   const getReceiveRoute = useReceiveRoute();
   const goToAccounts = useCallback(
-    (accountId: string) => () => {
+    (accountId: AnyAccountId) => () => {
       if (context === AddAccountContexts.AddAccounts) {
         navigation.navigate(ScreenName.Account, {
           accountId,
@@ -53,5 +56,6 @@ export default function useAddAccountSuccessViewModel({ route }: Props) {
     goToAccounts,
     keyExtractor,
     onCloseNavigation,
+    addAccountFlow: addAccountFlow ?? LEGACY_ADD_ACCOUNT_FLOW,
   };
 }

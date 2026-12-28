@@ -37,32 +37,46 @@ export function FlagEditorBottomSheetContent({
   return (
     <>
       <BottomSheetHeader title={display.id} />
-      <BottomSheetScrollView>
-        <Box lx={{ gap: "s8", padding: "s16" }}>
+      <BottomSheetScrollView
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <Box lx={{ gap: "s16", padding: "s16" }}>
           <Box
             lx={{
               flexDirection: "row",
+              alignItems: "center",
               justifyContent: "space-between",
-              backgroundColor: "canvasMuted",
+              backgroundColor: "muted",
               borderRadius: "md",
-              padding: "s8",
+              paddingHorizontal: "s16",
+              paddingVertical: "s12",
+              gap: "s12",
             }}
           >
-            <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
-              <Switch checked={display.resolved.enabled} onCheckedChange={toggleFeatureFlag} />
+            <Box lx={{ flexShrink: 1 }}>
               <Text typography="body2SemiBold" lx={{ color: "base" }}>
                 {display.resolved.enabled ? "Enabled" : "Disabled"}
               </Text>
+              <Text typography="body4" lx={{ color: "muted" }}>
+                Local Override takes priority
+              </Text>
             </Box>
-            <Button
-              onPress={() => {
-                resetJson();
-                clearOverride(display.id);
-              }}
-              disabled={!display.isOverridden}
-            >
-              Restore
-            </Button>
+            <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s12" }}>
+              <Button
+                appearance="gray"
+                size="sm"
+                onPress={() => {
+                  resetJson();
+                  clearOverride(display.id);
+                }}
+                disabled={!display.isOverridden}
+              >
+                Restore
+              </Button>
+              <Switch checked={display.resolved.enabled} onCheckedChange={toggleFeatureFlag} />
+            </Box>
           </Box>
           <FlagJsonEditor
             value={currentJsonFlag}

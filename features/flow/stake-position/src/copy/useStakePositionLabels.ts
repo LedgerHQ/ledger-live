@@ -34,6 +34,7 @@ export type StakePositionDetailsLabels = Readonly<{
   account: string;
   validator: string;
   earnMore: string;
+  reactivate: string;
 }>;
 
 export type StakePositionDetailsCopy = Readonly<{
@@ -51,6 +52,15 @@ type DetailsVariant = Readonly<{
   notice: StakePositionNotice | null;
   apy?: StakePositionRate;
 }>;
+
+function exitCopyOf(
+  t: (key: string) => string,
+  status: StakePositionState,
+  exitAction: StakePositionExitAction | null,
+): string | null {
+  if (exitAction !== null) return t(`stakePosition.actions.${exitAction}`);
+  return status === "deactivating" ? t("stakePosition.actions.deactivationOngoing") : null;
+}
 
 export function useStakePositionDetailsCopy({
   ticker,
@@ -74,9 +84,10 @@ export function useStakePositionDetailsCopy({
         account: t("stakePosition.details.account"),
         validator: t("stakePosition.details.validator"),
         earnMore: t("stakePosition.actions.earnMore"),
+        reactivate: t("stakePosition.actions.reactivate"),
       },
       state: t(`stakePosition.status.${status}`),
-      exitAction: exitAction === null ? null : t(`stakePosition.actions.${exitAction}`),
+      exitAction: exitCopyOf(t, status, exitAction),
       notice: notice === null ? null : t(`stakePosition.notice.${notice}`, { ticker }),
       apyBadge:
         rate === undefined

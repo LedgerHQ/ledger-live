@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { SettingsHomeDevTools } from "@features/flow-settings/native";
-import { openDebugMenu } from "~/actions/appstate";
+import { unlockDeveloperTools } from "~/actions/settings";
 import { ScreenName } from "~/const";
 import { useDispatch } from "~/context/hooks";
 import type { StackNavigatorNavigation } from "~/components/RootNavigator/types/helpers";
@@ -12,7 +12,7 @@ type SettingsNavigation = StackNavigatorNavigation<
   ScreenName.SettingsScreen
 >;
 
-/** Developer and Debug rows of the Settings home: both in dev builds or once unlocked from About. */
+/** Developer and Debug rows of the Settings home: both in dev builds or once unlocked. Opening a row saves the unlock, so the section stays when the last experimental setting is turned off. */
 export function useSettingsDevTools(navigation: SettingsNavigation): SettingsHomeDevTools {
   const dispatch = useDispatch();
   const isDevToolsVisible = useIsDebugVisible();
@@ -21,13 +21,13 @@ export function useSettingsDevTools(navigation: SettingsNavigation): SettingsHom
     () => ({
       onOpenDeveloper: isDevToolsVisible
         ? () => {
-            dispatch(openDebugMenu());
+            dispatch(unlockDeveloperTools());
             navigation.navigate(ScreenName.SettingsSection, { section: "developer" });
           }
         : undefined,
       onOpenDebug: isDevToolsVisible
         ? () => {
-            dispatch(openDebugMenu());
+            dispatch(unlockDeveloperTools());
             navigation.navigate(ScreenName.SettingsSection, { section: "debug" });
           }
         : undefined,

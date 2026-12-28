@@ -11,7 +11,6 @@ import type {
 } from "./StakePositionDetailsView.types";
 
 const NOTICE_APPEARANCE = {
-  deactivating: "info",
   missingAuthority: "warning",
   updating: "info",
 } as const satisfies Record<StakePositionNotice, StakePositionNoticeAppearance>;
@@ -34,6 +33,8 @@ export function useStakePositionDetailsViewModel({
   notice,
   showEarnMore,
   onEarnMore,
+  showReactivate,
+  onReactivate,
   onSelectExitAction,
   testID,
 }: StakePositionDetailsProps): StakePositionDetailsViewProps {
@@ -64,14 +65,22 @@ export function useStakePositionDetailsViewModel({
       imageUrl: toHttpsImageUrl(validator.imageUrl),
       initial: initialOf(validator.name),
     },
+    // A deactivating position has no exit to offer: its button says so, disabled.
     exitAction:
-      copy.exitAction === null ? null : { label: copy.exitAction, isPending: isExitActionPending },
+      copy.exitAction === null
+        ? null
+        : {
+            label: copy.exitAction,
+            isPending: isExitActionPending,
+            isDisabled: exitAction === null || isExitActionPending,
+          },
     notice:
       notice === null || copy.notice === null
         ? null
         : { text: copy.notice, appearance: NOTICE_APPEARANCE[notice] },
     showEarnMore,
     onEarnMore,
+    onReactivate: showReactivate ? onReactivate : undefined,
     onSelectExitAction: selectExitAction,
     testID,
   };

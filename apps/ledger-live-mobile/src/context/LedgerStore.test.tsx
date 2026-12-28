@@ -2,13 +2,22 @@ import React from "react";
 import { Text } from "react-native";
 import { act, render, screen } from "@testing-library/react-native";
 import { configureStore } from "@reduxjs/toolkit";
-import { combineReducers, type Store } from "redux";
+import { combineReducers } from "redux";
+import keyRingReducer, {
+  keyRingInitialState,
+  selectHasKeyRingMemberKey,
+} from "@domain/entity-key-ring";
+import { keyRingRuntimeExtra } from "@features/platform-key-ring/store";
 import { payCardAuthSlice, selectCardAuthStatus } from "@features/flow-pay-card-auth/state";
 import { getCardSessionToken } from "@features/platform-card";
 import { featureFlagsReducer, setCachedFlagsSettled } from "@shared/feature-flags";
 import { liveConfigOverridesReducer } from "@shared/live-config-overrides";
 import { receiveVerifyHintSlice } from "@features/flow-receive/state";
 import settingsReducer from "~/reducers/settings";
+import agentIntentIdentityReducer, {
+  AGENT_INTENT_IDENTITY_KEY,
+} from "@domain/entity-agent-intent-identity";
+import { mockAgentIntentIdentityRecord } from "@domain/entity-agent-intent-identity/schema.mock";
 import LedgerStoreProvider from "./LedgerStore";
 
 const mockGetSettings = jest.fn<Promise<unknown>, []>(() => Promise.resolve(undefined));
@@ -24,6 +33,7 @@ const mockGetPayCardState = jest.fn<Promise<unknown>, []>(() => Promise.resolve(
 const mockGetReceiveVerifyHintState = jest.fn<Promise<unknown>, []>(() =>
   Promise.resolve(undefined),
 );
+const mockGetAgentIntentIdentity = jest.fn<Promise<unknown>, []>(() => Promise.resolve(undefined));
 
 jest.mock("../db", () => {
   const empty = () => Promise.resolve(undefined);
@@ -50,6 +60,7 @@ jest.mock("../db", () => {
     getReceiveVerifyHintState: () => mockGetReceiveVerifyHintState(),
     getAccountAnalyticsIntroductionState: empty,
     getTrustchainState: empty,
+    getAgentIntentIdentity: () => mockGetAgentIntentIdentity(),
     getWalletExportState: empty,
     getLargeMoverState: empty,
     getIdentities: empty,
@@ -74,22 +85,46 @@ jest.mock("@features/platform-card", () => ({
   getCardSessionToken: jest.fn(async () => null),
 }));
 
+// The app store's thunk extra holds the key ring runtime the boot import reads.
+const KEY_RING_EXTRA = keyRingRuntimeExtra({
+  getState: () => ({ trustchain: keyRingInitialState }),
+});
+
 // A store without the feature-flags middleware, so the test decides when the cache settles.
-const createStore = () => configureStore({ reducer: { featureFlags: featureFlagsReducer } });
+const createStore = () =>
+  configureStore({
+    reducer: { featureFlags: featureFlagsReducer },
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware({ thunk: { extraArgument: KEY_RING_EXTRA } }),
+  });
 const createStoreWithOverrides = () =>
   configureStore({
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware({ thunk: { extraArgument: KEY_RING_EXTRA } }),
     reducer: { featureFlags: featureFlagsReducer, liveConfigOverrides: liveConfigOverridesReducer },
   });
 
 const createStoreWithReceiveVerifyHint = () =>
   configureStore({
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware({ thunk: { extraArgument: KEY_RING_EXTRA } }),
     reducer: {
       featureFlags: featureFlagsReducer,
       receiveVerifyHint: receiveVerifyHintSlice.reducer,
     },
   });
 
-const renderProvider = (store: Store) =>
+const createStoreWithAgentIntentIdentity = () =>
+  configureStore({
+    middleware: getDefaultMiddleware =>
+      getDefaultMiddleware({ thunk: { extraArgument: KEY_RING_EXTRA } }),
+    reducer: {
+      featureFlags: featureFlagsReducer,
+      [AGENT_INTENT_IDENTITY_KEY]: agentIntentIdentityReducer,
+    },
+  });
+
+const renderProvider = (store: React.ComponentProps<typeof LedgerStoreProvider>["store"]) =>
   render(
     <LedgerStoreProvider store={store} onInitFinished={() => {}}>
       {({ ready }) => <Text>{ready ? "ready" : "loading"}</Text>}
@@ -113,6 +148,7 @@ describe("LedgerStoreProvider", () => {
     mockBackfillOnboardingDate.mockClear();
     mockGetFeatureFlagsState.mockReset().mockResolvedValue(undefined);
     mockSaveFeatureFlagsState.mockClear();
+    mockGetAgentIntentIdentity.mockReset().mockResolvedValue(undefined);
     jest.spyOn(console, "error").mockImplementation(() => {});
     mockBootstrapCardSession.mockClear();
     jest.mocked(getCardSessionToken).mockReset();
@@ -154,6 +190,8 @@ describe("LedgerStoreProvider", () => {
     async storedSettings => {
       mockGetSettings.mockResolvedValueOnce(storedSettings);
       const store = configureStore({
+        middleware: getDefaultMiddleware =>
+          getDefaultMiddleware({ thunk: { extraArgument: KEY_RING_EXTRA } }),
         reducer: combineReducers({ featureFlags: featureFlagsReducer, settings: settingsReducer }),
       });
       store.dispatch(setCachedFlagsSettled());
@@ -174,6 +212,8 @@ describe("LedgerStoreProvider", () => {
       }),
     );
     const store = configureStore({
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware({ thunk: { extraArgument: KEY_RING_EXTRA } }),
       reducer: { featureFlags: featureFlagsReducer, payCardAuth: payCardAuthSlice.reducer },
     });
     store.dispatch(setCachedFlagsSettled());
@@ -276,6 +316,48 @@ describe("LedgerStoreProvider", () => {
     expect(mockSaveAccounts).not.toHaveBeenCalled();
   });
 
+  describe("Agent Intent identity", () => {
+    it("should read an empty identity when nothing is stored", async () => {
+      const store = createStoreWithAgentIntentIdentity();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(store.getState()[AGENT_INTENT_IDENTITY_KEY]).toMatchObject({
+        isHydrated: true,
+        records: {},
+      });
+    });
+
+    it("should read the stored identity", async () => {
+      const record = mockAgentIntentIdentityRecord();
+      mockGetAgentIntentIdentity.mockResolvedValue({ production: record });
+      const store = createStoreWithAgentIntentIdentity();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(store.getState()[AGENT_INTENT_IDENTITY_KEY]).toMatchObject({
+        isHydrated: true,
+        records: { production: record },
+      });
+    });
+
+    it("should boot but leave the identity unread when it cannot be read", async () => {
+      mockGetAgentIntentIdentity.mockRejectedValue(corruptValueError());
+      const store = createStoreWithAgentIntentIdentity();
+      store.dispatch(setCachedFlagsSettled());
+
+      renderProvider(store);
+      await act(() => jest.runAllTimersAsync());
+
+      expect(screen.getByText("ready")).toBeOnTheScreen();
+      expect(store.getState()[AGENT_INTENT_IDENTITY_KEY].isHydrated).toBe(false);
+    });
+  });
+
   it("should stop the boot when the known devices cannot be read", async () => {
     mockGetKnownDevices.mockRejectedValue(corruptValueError());
     const store = createStore();
@@ -358,5 +440,36 @@ describe("LedgerStoreProvider", () => {
 
       expect(store.getState().receiveVerifyHint.hasSeenReceiveVerifyHint).toBe(false);
     });
+  });
+
+  it("should store the member key before the app renders ready or a subscriber reads it", async () => {
+    const store = configureStore({
+      reducer: { featureFlags: featureFlagsReducer, trustchain: keyRingReducer },
+      middleware: getDefaultMiddleware =>
+        getDefaultMiddleware({ thunk: { extraArgument: KEY_RING_EXTRA } }),
+    });
+    store.dispatch(setCachedFlagsSettled());
+    const keyAtNotification: boolean[] = [];
+    store.subscribe(() => {
+      const trustchainChanged = store.getState().trustchain !== keyRingInitialState;
+      if (trustchainChanged) keyAtNotification.push(selectHasKeyRingMemberKey(store.getState()));
+    });
+    const keyAtReadyRender: boolean[] = [];
+
+    render(
+      <LedgerStoreProvider store={store} onInitFinished={() => {}}>
+        {({ ready }) => {
+          if (ready) keyAtReadyRender.push(selectHasKeyRingMemberKey(store.getState()));
+          return <Text>{ready ? "ready" : "loading"}</Text>;
+        }}
+      </LedgerStoreProvider>,
+    );
+    await act(() => jest.runAllTimersAsync());
+
+    expect(screen.getByText("ready")).toBeOnTheScreen();
+    expect(keyAtReadyRender.length).toBeGreaterThan(0);
+    expect(keyAtReadyRender.every(Boolean)).toBe(true);
+    expect(keyAtNotification.length).toBeGreaterThan(0);
+    expect(keyAtNotification.every(Boolean)).toBe(true);
   });
 });

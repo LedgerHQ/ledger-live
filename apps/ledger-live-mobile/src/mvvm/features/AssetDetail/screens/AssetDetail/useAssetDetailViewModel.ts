@@ -18,6 +18,7 @@ import type { AssetDetailNavigatorParamsList } from "../../types";
 import { useAssetActionsAvailability } from "./components/Footer/useFooterViewModel";
 import { useAssetCoinOptionsViewModel } from "./components/CoinOptions/useAssetCoinOptionsViewModel";
 import { useAssetMarketData } from "./hooks/useAssetMarketData";
+import { useAssetNewsPageProperties } from "./hooks/useAssetNewsPageProperties";
 import { useReceiveNetworkLedgerIds } from "./hooks/useReceiveNetworkLedgerIds";
 import { isRobinhoodExclusiveAsset } from "./utils/isRobinhoodExclusiveAsset";
 
@@ -143,11 +144,23 @@ export function useAssetDetailViewModel() {
   const hideReceiveInBalanceGraph = !isCurrencySupported || hasAssetAccounts;
   const showFallbackBanner = isCurrencySupported && !isBuyAvailable && !availableOnSwap;
   const robinhoodDisclaimer = useFeature("llRobinhoodDisclaimer");
+  const isAssetNewsEnabled = useFeature("assetNews")?.enabled === true;
   const hasPositiveBalance = (distributionItem?.amount ?? 0) > 0;
   const showStockDisclaimerBanner =
     !!robinhoodDisclaimer?.enabled &&
     hasPositiveBalance &&
     isRobinhoodExclusiveAsset(receiveLedgerIds);
+
+  const {
+    pageProperties: newsPageProperties,
+    onNewsContentChange,
+    onAboutContentChange,
+  } = useAssetNewsPageProperties({
+    assetKey: currency?.id ?? marketId,
+    marketId,
+    ledgerId: ledgerIds[0],
+    isMarketLoading,
+  });
 
   const coinOptions = useAssetCoinOptionsViewModel({
     currency,
@@ -169,10 +182,14 @@ export function useAssetDetailViewModel() {
     hideReceiveInBalanceGraph,
     showFallbackBanner,
     showStockDisclaimerBanner,
+    isAssetNewsEnabled,
     hasPositiveBalance,
     coinOptions,
     isLoading,
     ledgerIds: receiveLedgerIds,
+    newsPageProperties,
+    onNewsContentChange,
+    onAboutContentChange,
     shouldRedirectToMarket,
   };
 }

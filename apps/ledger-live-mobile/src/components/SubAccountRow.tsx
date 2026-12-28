@@ -1,6 +1,6 @@
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import React, { memo, useCallback } from "react";
-import { RectButton, Gesture, GestureDetector } from "react-native-gesture-handler";
+import { LegacyRectButton, Gesture, GestureDetector } from "react-native-gesture-handler";
 import { scheduleOnRN } from "react-native-worklets";
 import { TokenAccount, Account } from "@ledgerhq/types-live";
 import { useSelector } from "~/context/hooks";
@@ -69,7 +69,7 @@ function SubAccountRow({
 
   return (
     <GestureDetector gesture={longPressGesture}>
-      <RectButton
+      <LegacyRectButton
         onPress={() => onSubAccountPress(account)}
         style={{ alignItems: "center" }}
         testID={testID}
@@ -103,7 +103,7 @@ function SubAccountRow({
             {valueChange.percentage ? <Delta percent valueChange={valueChange} /> : null}
           </Box>
         </Flex>
-      </RectButton>
+      </LegacyRectButton>
     </GestureDetector>
   );
 }

@@ -12,7 +12,6 @@ import {
   useCardTransactionsViewModel,
 } from "@features/flow-pay-card-transactions";
 import { useCardLinkedWallets } from "@features/flow-pay-card-wallets";
-import { reorderByIndex } from "@shared/ui-list-reorder";
 import type {
   CardAssetDialogState,
   CardAssetRow,
@@ -26,6 +25,23 @@ const RECENT_TRANSACTIONS_SHOWN = 3;
 const EMPTY_CURRENCIES = new Map();
 const NO_PRICE: CardAssetsProps["getCounterValue"] = () => null;
 const NO_COUNTERVALUE: CardAssetsProps["formatCountervalue"] = () => "";
+
+function reorderByIndex<T>(items: readonly T[], fromIndex: number, toIndex: number): T[] {
+  if (
+    fromIndex === toIndex ||
+    fromIndex < 0 ||
+    toIndex < 0 ||
+    fromIndex >= items.length ||
+    toIndex >= items.length
+  ) {
+    return [...items];
+  }
+
+  const reordered = [...items];
+  const [item] = reordered.splice(fromIndex, 1);
+  reordered.splice(toIndex, 0, item);
+  return reordered;
+}
 
 export function formatCardAssetCryptoAmount(
   balance: string | null,
@@ -179,36 +195,35 @@ export function useCardAssetsViewModel(props?: CardAssetsProps): CardAssetsViewM
   }, [refetch]);
 
   const onMoveAsset = useCallback(
-    async (id: string, toIndex: number) => {
+    async (id: string, toIndex: number): Promise<boolean> => {
       const fromIndex = rows.findIndex(row => row.id === id);
-      if (fromIndex < 0 || toIndex < 0 || toIndex >= rows.length || fromIndex === toIndex) return;
+      if (fromIndex < 0 || toIndex < 0 || toIndex >= rows.length || fromIndex === toIndex) {
+        return false;
+      }
 
       const previousOrder = rows.map(row => row.id);
       const reorderedRows = reorderByIndex(rows, fromIndex, toIndex);
+      const wallets = reorderedRows.flatMap((row, index) =>
+        row.addressId === undefined ? [] : [{ addressId: row.addressId, priority: index + 1 }],
+      );
+      if (wallets.length !== reorderedRows.length) return false;
+
       const requestId = ++latestMoveRequestId.current;
 
       setReorderingAssetIds(current => new Set(current).add(id));
       setAssetOrder(reorderedRows.map(row => row.id));
 
+      const rollBack = () => {
+        const isLatestMove = latestMoveRequestId.current === requestId;
+        if (isLatestMove) setAssetOrder(previousOrder);
+        return !isLatestMove;
+      };
+
       try {
-        const result = await updateCardWalletPriorities({
-          wallets: reorderedRows.map((row, index) => {
-            if (row.addressId === undefined) {
-              throw new Error(`Missing address id for card wallet ${row.id}`);
-            }
-
-            return {
-              addressId: row.addressId,
-              priority: index + 1,
-            };
-          }),
-        }).unwrap();
-
-        if (!result.success && latestMoveRequestId.current === requestId) {
-          setAssetOrder(previousOrder);
-        }
+        const result = await updateCardWalletPriorities({ wallets }).unwrap();
+        return result.success ? true : rollBack();
       } catch {
-        if (latestMoveRequestId.current === requestId) setAssetOrder(previousOrder);
+        return rollBack();
       } finally {
         setReorderingAssetIds(current => {
           const next = new Set(current);

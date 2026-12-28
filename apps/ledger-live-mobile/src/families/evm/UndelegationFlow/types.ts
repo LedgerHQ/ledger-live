@@ -5,12 +5,12 @@ import type {
   StakingValidatorItem,
 } from "@ledgerhq/live-common/families/evm/staking/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ScreenName } from "~/const";
 
 type AccountRouteParams = {
-  accountId: string;
-  parentId?: string | null;
+  accountId: AnyAccountId;
+  parentId?: AccountId | null;
 };
 
 export type EvmUndelegationFlowParamList = {

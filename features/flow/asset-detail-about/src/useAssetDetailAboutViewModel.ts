@@ -1,15 +1,24 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useGetMarketAssetAboutQuery } from "@domain/api-market-asset-about";
 import { useFeature } from "@features/platform-feature-flags";
+import { track } from "@shared/analytics";
 import { useI18n, useTranslation } from "@shared/i18n";
 import { useOpenLink } from "@shared/linking";
-import { getAboutLinks } from "./logic/getAboutLinks";
+import { getAboutLinks, type AboutLinkId } from "./logic/getAboutLinks";
 import { truncateDescription } from "./logic/truncateDescription";
 import type { AssetDetailAboutProps } from "./AssetDetailAbout.types";
 import type { AssetDetailAboutViewProps } from "./AssetDetailAboutView.types";
 
+const TRACKING_PAGE = "Asset";
+const LINK_BUTTONS: Record<AboutLinkId, string> = {
+  website: "website",
+  twitter: "x (twitter)",
+  whitepaper: "white paper",
+};
+
 export function useAssetDetailAboutViewModel({
   ledgerId,
+  onContentChange,
 }: AssetDetailAboutProps): AssetDetailAboutViewProps {
   const { t } = useTranslation();
   const { language: lang } = useI18n();
@@ -39,10 +48,31 @@ export function useAssetDetailAboutViewModel({
   const toggleKey = isExpanded ? "assetDetailAbout.showLess" : "assetDetailAbout.showMore";
   const toggleLabel = preview?.isTruncatable ? t(toggleKey) : undefined;
 
-  const onToggleDescription = useCallback(
-    () => setExpansion(current => ({ ledgerId, isExpanded: !current.isExpanded })),
-    [ledgerId],
+  const onToggleDescription = useCallback(() => {
+    track("button_clicked", {
+      button: isExpanded ? "about show less" : "about show more",
+      page: TRACKING_PAGE,
+      asset: ledgerId,
+    });
+    setExpansion(current => ({ ledgerId, isExpanded: !current.isExpanded }));
+  }, [ledgerId, isExpanded]);
+
+  const onOpenLink = useCallback(
+    (id: AboutLinkId, url: string) => {
+      track("button_clicked", { button: LINK_BUTTONS[id], page: TRACKING_PAGE, asset: ledgerId });
+      openLink(url, {
+        inApp: { enableBarCollapsing: true, showTitle: true, enableDefaultShareMenuItem: true },
+      });
+    },
+    [ledgerId, openLink],
   );
+
+  const isLoaded = isEnabled && Boolean(ledgerId) && (isError || about !== undefined);
+  const hasDescription = Boolean(preview?.text);
+  const hasLinks = links.length > 0;
+  useEffect(() => {
+    onContentChange?.({ isLoaded, hasDescription, hasLinks });
+  }, [onContentChange, isLoaded, hasDescription, hasLinks]);
 
   return {
     title: t("assetDetailAbout.title"),
@@ -50,6 +80,6 @@ export function useAssetDetailAboutViewModel({
     toggleLabel,
     links,
     onToggleDescription,
-    onOpenLink: openLink,
+    onOpenLink,
   };
 }

@@ -1,6 +1,7 @@
 import { act, renderHook } from "tests/testSetup";
 import { usePerpsHandlers } from "../usePerpsHandlers";
 import { handlers as perpsHandlers } from "@ledgerhq/live-common/wallet-api/Perps/server";
+import { track } from "@shared/analytics";
 import { setDrawer } from "~/renderer/drawers/Provider";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
@@ -57,6 +58,7 @@ describe("usePerpsHandlers", () => {
         "withdraw.execute": expect.any(Function),
         "migration.execute": expect.any(Function),
       },
+      track,
     });
   });
 

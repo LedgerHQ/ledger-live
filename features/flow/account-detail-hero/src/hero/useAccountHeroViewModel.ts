@@ -64,7 +64,7 @@ export function useAccountHeroViewModel({
 
   const onActionPress = useCallback(
     (id: QuickActionId) => {
-      if (isHeroAction(id)) onAction(id, "quick_action");
+      if (isHeroAction(id)) onAction(id);
     },
     [onAction],
   );
@@ -76,7 +76,7 @@ export function useAccountHeroViewModel({
         setIsMoreSheetOpen(true);
         return;
       }
-      onAction(id, "quick_action");
+      onAction(id);
     },
     [onAction, onOpenMore],
   );
@@ -84,7 +84,7 @@ export function useAccountHeroViewModel({
   const onMoreActionPress = useCallback(
     (id: QuickActionId) => {
       setIsMoreSheetOpen(false);
-      if (isHeroAction(id)) onAction(id, "more");
+      if (isHeroAction(id)) onAction(id);
     },
     [onAction],
   );

@@ -86,6 +86,13 @@ Prefer the raw `--filter` form when:
 pnpm run test --filter="!./apps/*" --filter="...[HEAD~1]"
 ```
 
+### Files Nx ignores
+
+[`.nxignore`](../.nxignore) hides `docs/` folders, `README.md` and `CHANGELOG.md` from Nx. Editing
+one changes no task hash and makes no project affected, so a PR that only touches them starts no
+project job. A check that must read one of them cannot declare it as an Nx input: the README checks
+of `lint:tool-config` run apart, through `validate.mjs --readmes`.
+
 ### Prefer Nx
 
 Prefer `nx` over a raw `--filter` because:

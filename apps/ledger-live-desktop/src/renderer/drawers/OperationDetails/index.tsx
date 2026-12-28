@@ -22,7 +22,15 @@ import {
   useOperationFeeCurrency,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/operationFee";
 import { getEnv } from "@shared/env";
-import { Account, AccountLike, Operation, OperationType } from "@ledgerhq/types-live";
+import {
+  Account,
+  AccountLike,
+  Operation,
+  OperationType,
+  AccountId,
+  AnyAccountId,
+  OperationId,
+} from "@ledgerhq/types-live";
 import { TFunction } from "i18next";
 import uniq from "lodash/uniq";
 import React, { Component, useCallback, useMemo } from "react";
@@ -87,9 +95,9 @@ import { OperationDetailsContact } from "LLD/features/OperationDetails/component
 const mapStateToProps = (
   state: State,
   props: {
-    operationId: string;
-    accountId: string;
-    parentId?: string | null;
+    operationId: OperationId;
+    accountId: AnyAccountId;
+    parentId?: AccountId | null;
   },
 ) => {
   const { operationId, accountId, parentId } = props;
@@ -858,7 +866,7 @@ type OperationDetailsExtraProps = {
   account: Account;
   type: OperationType;
 };
-const OperationDetailsExtra = ({ operation }: OperationDetailsExtraProps) => {
+export const OperationDetailsExtra = ({ operation }: OperationDetailsExtraProps) => {
   let jsx = null;
 
   // Safety type checks

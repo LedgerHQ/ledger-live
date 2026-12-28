@@ -26,6 +26,7 @@ export const previewPorts: DeviceOnboardingFlowPorts = {
   isAndroid: false,
   renderCounterfeitWarning: () => null,
   renderFirmwareUpdateAvailable: () => null,
+  firmwareOfferCoversHeader: false,
   renderUnsupportedUpdate: () => null,
   renderSkipLedgerSync: () => null,
   hasExperimentalHeader: false,

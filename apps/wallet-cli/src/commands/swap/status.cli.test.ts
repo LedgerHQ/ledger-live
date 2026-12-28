@@ -5,7 +5,7 @@ import { runCli } from "../../testing/cli-runner";
 const SWAP_ID = "swap-123";
 const PROVIDER = "exodus";
 
-type StatusRequest = { provider: string; swapId: string };
+type StatusRequest = { provider: string; swapId: string; network?: string };
 
 function answerLikeSwapApi(statusByProviderAndSwapId: Record<string, string>) {
   return (requests: StatusRequest[]) =>
@@ -148,5 +148,109 @@ describe("swap status when the provider lookup fails", () => {
     const { error } = JSON.parse(stdout);
     expect(error.message).toContain(`was not found for provider "nearintents"`);
     expect(error.message).not.toContain("re-run with");
+  });
+});
+
+describe("swap status for a 1inch Fusion order", () => {
+  const FUSION_SWAP_ID = "fusion-order-1";
+
+  const server = new MockServer([
+    statusRoute(requests =>
+      Response.json(
+        requests.map(req => ({
+          ...req,
+          status:
+            req.provider === "oneinchfusion" &&
+            req.swapId === FUSION_SWAP_ID &&
+            req.network === "ethereum"
+              ? "finished"
+              : "unknown",
+        })),
+      ),
+    ),
+  ]);
+
+  beforeAll(() => server.start());
+  afterAll(() => server.stop());
+
+  function runFusionStatus(...extraArgs: string[]) {
+    return runCli(
+      [
+        "swap",
+        "status",
+        "--swap-id",
+        FUSION_SWAP_ID,
+        "--provider",
+        "oneinch",
+        "--output",
+        "json",
+        ...extraArgs,
+      ],
+      { WALLET_CLI_MOCK_PORT: String(server.port) },
+    );
+  }
+
+  it("returns the real status when --network is given", async () => {
+    const { stdout, stderr, exitCode } = await runFusionStatus("--network", "ethereum");
+    expect(exitCode, `stderr: ${stderr}`).toBe(0);
+
+    const data = JSON.parse(stdout);
+    expect(data.swapId).toBe(FUSION_SWAP_ID);
+    expect(data.status).toBe("FINISHED");
+  });
+
+  it("does not find the order without --network", async () => {
+    const { stdout, exitCode } = await runFusionStatus();
+    expect(exitCode).toBe(1);
+
+    const { error } = JSON.parse(stdout);
+    expect(error.message).toContain(`was not found for provider "oneinch"`);
+    expect(error.message).toContain("re-run with --network <currencyId>");
+  });
+
+  it("fails when --network is not a known currency", async () => {
+    const { stdout, exitCode } = await runFusionStatus("--network", "not-a-network");
+    expect(exitCode).toBe(1);
+
+    const { error } = JSON.parse(stdout);
+    expect(error.message).toContain("Unknown network (--network): not-a-network");
+  });
+});
+
+describe("swap status when the Fusion lookup fails", () => {
+  const server = new MockServer([
+    statusRoute(requests =>
+      requests.some(({ provider }) => provider === "oneinchfusion")
+        ? new Response("fusion unavailable", { status: 500 })
+        : Response.json(requests.map(req => ({ ...req, status: "unknown" }))),
+    ),
+  ]);
+
+  beforeAll(() => server.start());
+  afterAll(() => server.stop());
+
+  it("fails instead of reporting the swap as pending", async () => {
+    const { stdout, exitCode } = await runCli(
+      [
+        "swap",
+        "status",
+        "--swap-id",
+        "missing-swap",
+        "--provider",
+        "oneinch",
+        "--network",
+        "ethereum",
+        "--output",
+        "json",
+      ],
+      { WALLET_CLI_MOCK_PORT: String(server.port) },
+    );
+    expect(exitCode).toBe(1);
+
+    const data = JSON.parse(stdout);
+    expect(data.ok).toBe(false);
+    expect(data.status).toBeUndefined();
+    expect(data.error.message).toContain("HTTP 500");
+    expect(data.error.message).not.toContain("was not found");
   });
 });

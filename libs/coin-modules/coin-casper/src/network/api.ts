@@ -7,30 +7,30 @@ import {
   NodeErrorCodeAccountNotFound,
   NodeErrorCodeQueryFailed,
 } from "../constants";
-import type { CasperConfig } from "../types/config";
+import type { CasperCoinConfig } from "../config";
 import { IndexerResponseRoot, ITxnHistoryData, RpcError } from "../types/network";
 
-const getCasperIndexerURL = (config: CasperConfig, path: string): string => {
+const getCasperIndexerURL = (config: CasperCoinConfig, path: string): string => {
   const baseUrl = config.infra.API_CASPER_INDEXER;
   if (!baseUrl) throw new Error("API base URL not available");
 
   return new URL(path, baseUrl).toString();
 };
 
-const getCasperNodeURL = (config: CasperConfig): string => {
+const getCasperNodeURL = (config: CasperCoinConfig): string => {
   const baseUrl = config.infra.API_CASPER_NODE_ENDPOINT;
   if (!baseUrl) throw new Error("API base URL not available");
 
   return baseUrl;
 };
 
-export const getCasperNodeRpcClient = (config: CasperConfig): RpcClient => {
+export const getCasperNodeRpcClient = (config: CasperCoinConfig): RpcClient => {
   const url = getCasperNodeURL(config);
   const handler = new HttpHandler(url);
   return new RpcClient(handler);
 };
 
-const casperIndexerWrapper = async <T>(config: CasperConfig, path: string) => {
+const casperIndexerWrapper = async <T>(config: CasperCoinConfig, path: string) => {
   const url = getCasperIndexerURL(config, path);
 
   try {
@@ -52,7 +52,7 @@ const casperIndexerWrapper = async <T>(config: CasperConfig, path: string) => {
 };
 
 export const fetchAccountStateInfo = async (
-  config: CasperConfig,
+  config: CasperCoinConfig,
   publicKey: string,
 ): Promise<{
   purseUref: string | undefined;
@@ -85,7 +85,10 @@ export const fetchAccountStateInfo = async (
   }
 };
 
-export const fetchBalance = async (config: CasperConfig, purseUref: string): Promise<BigNumber> => {
+export const fetchBalance = async (
+  config: CasperCoinConfig,
+  purseUref: string,
+): Promise<BigNumber> => {
   const client = getCasperNodeRpcClient(config);
   try {
     const { stateRootHash } = await client.getStateRootHashLatest();
@@ -98,7 +101,7 @@ export const fetchBalance = async (config: CasperConfig, purseUref: string): Pro
 };
 
 export const fetchLastBlock = async (
-  config: CasperConfig,
+  config: CasperCoinConfig,
 ): Promise<{ height: number; hash: string; time: Date }> => {
   const client = getCasperNodeRpcClient(config);
   try {
@@ -114,7 +117,7 @@ export const fetchLastBlock = async (
   }
 };
 
-export const fetchChainspecToml = async (config: CasperConfig): Promise<string> => {
+export const fetchChainspecToml = async (config: CasperCoinConfig): Promise<string> => {
   const client = getCasperNodeRpcClient(config);
   try {
     const { chainspecBytes } = await client.getChainspec();
@@ -135,7 +138,7 @@ export const fetchChainspecToml = async (config: CasperConfig): Promise<string> 
  * Accounts with a very large feed are refused outright with a 403 `access_denied`.
  */
 export const fetchTxsPage = async (
-  config: CasperConfig,
+  config: CasperCoinConfig,
   addr: string,
   page: number,
 ): Promise<IndexerResponseRoot<ITxnHistoryData>> =>
@@ -144,18 +147,8 @@ export const fetchTxsPage = async (
     `accounts/${addr}/ledgerlive-deploys?page=${page}&page_size=${CASPER_INDEXER_MAX_PAGE_SIZE}`,
   );
 
-export const fetchTxs = async (config: CasperConfig, addr: string): Promise<ITxnHistoryData[]> => {
-  const first = await fetchTxsPage(config, addr, 1);
-  const txs = [...first.data];
-
-  for (let page = 2; page <= first.page_count; page++) {
-    txs.push(...(await fetchTxsPage(config, addr, page)).data);
-  }
-  return txs;
-};
-
 export const broadcastTx = async (
-  config: CasperConfig,
+  config: CasperCoinConfig,
   transaction: Transaction,
 ): Promise<string> => {
   const client = getCasperNodeRpcClient(config);

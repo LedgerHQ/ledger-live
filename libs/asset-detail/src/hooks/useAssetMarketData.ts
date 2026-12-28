@@ -36,13 +36,18 @@ export function useAssetMarketData({
   const skipMarketQuery = !enabled || skipMarketQueryBase;
 
   const {
-    data: marketFromHook,
-    isLoading: isLoadingMarket,
+    currentData: marketFromHook,
+    isLoading: isLoadingMarketQuery,
+    isFetching: isFetchingMarket,
     isError: isErrorMarket,
   } = useGetCurrencyDataQuery(currencyQueryArgs, {
     skip: skipMarketQuery,
     pollingInterval: REFETCH_TIME_ONE_MINUTE * BASIC_REFETCH,
   });
+
+  // `currentData` is undefined while an uncached arg is fetched, but `isLoading` stays
+  // false once an earlier arg loaded. Background polling keeps `currentData`, so it never counts.
+  const isLoadingMarket = isLoadingMarketQuery || (isFetchingMarket && !marketFromHook);
 
   const effectiveLedgerIds = useMemo<readonly string[] | undefined>(
     () => knownLedgerIds ?? marketFromHook?.ledgerIds,
@@ -62,8 +67,9 @@ export function useAssetMarketData({
   });
 
   const {
-    data: assetData,
-    isLoading: isLoadingDada,
+    currentData: assetData,
+    isLoading: isLoadingDadaQuery,
+    isFetching: isFetchingDada,
     isError: isErrorDada,
   } = assetsDataApi.useGetAssetDataQuery(
     {
@@ -77,6 +83,8 @@ export function useAssetMarketData({
       pollingInterval: REFETCH_TIME_ONE_MINUTE * BASIC_REFETCH,
     },
   );
+
+  const isLoadingDada = isLoadingDadaQuery || (isFetchingDada && !assetData);
 
   // The per-asset query stays subscribed even when the bulk entry wins: it supplies
   // `ledgerCurrencyFromDada` (used for un-held assets) and the fallback market entry.
@@ -105,11 +113,13 @@ export function useAssetMarketData({
   // CoinGecko's response carries the full multi-network list. `marketCurrencyData`
   // can lose it when the DADA branch wins (its `ledgerIds` is scoped to a single
   // id), so prefer `marketFromHook?.ledgerIds` and fall back to whatever's left.
+  const marketFromHookLedgerIds = marketFromHook?.ledgerIds;
+  const marketCurrencyLedgerIds = marketCurrencyData?.ledgerIds;
   const ledgerIds = useMemo<string[]>(() => {
-    if (marketFromHook?.ledgerIds?.length) return marketFromHook.ledgerIds;
-    if (marketCurrencyData?.ledgerIds?.length) return marketCurrencyData.ledgerIds;
+    if (marketFromHookLedgerIds?.length) return marketFromHookLedgerIds;
+    if (marketCurrencyLedgerIds?.length) return marketCurrencyLedgerIds;
     return knownLedgerIds ? [...knownLedgerIds] : [];
-  }, [marketFromHook?.ledgerIds, marketCurrencyData?.ledgerIds, knownLedgerIds]);
+  }, [marketFromHookLedgerIds, marketCurrencyLedgerIds, knownLedgerIds]);
 
   return {
     marketCurrencyData,

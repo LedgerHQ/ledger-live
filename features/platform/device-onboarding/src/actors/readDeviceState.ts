@@ -8,6 +8,7 @@ import {
   type GetOsVersionResponse,
 } from "@ledgerhq/device-management-kit";
 import { fromCallback } from "xstate";
+import { isDeviceBusy } from "../device/errors";
 import { readOnboardingState, sendOsVersionCommand } from "../device/onboardingState";
 import { createRetryPolicy, withRetries, type RetryPolicy } from "../retry";
 import type { OnboardingEvent } from "../types";
@@ -27,6 +28,8 @@ export type ReadDeviceStateEvent = Extract<
 export type ReadDeviceStateInput = {
   dmk: DeviceManagementKit;
   sessionId: DeviceSessionId;
+  initialRead?: boolean;
+  delayMs?: number;
   retryPolicy?: RetryPolicy;
 };
 
@@ -65,16 +68,18 @@ export function mapDeviceState(response: GetOsVersionResponse): ReadDeviceStateE
  * already use it.
  */
 async function readOnDashboard(
-  dmk: DeviceManagementKit,
-  sessionId: DeviceSessionId,
+  { dmk, sessionId, initialRead }: ReadDeviceStateInput,
   isCancelled: () => boolean,
 ): Promise<GetOsVersionResponse> {
   const app = await dmk.sendCommand({ sessionId, command: new GetAppAndVersionCommand() });
   stopIfCancelled(isCancelled);
 
+  if (initialRead && !isSuccessCommandResult(app) && isDeviceBusy(app.error)) throw app.error;
   if (isSuccessCommandResult(app) && !isDashboardName(app.data.name)) {
-    await dmk.sendCommand({ sessionId, command: new CloseAppCommand() });
+    const close = await dmk.sendCommand({ sessionId, command: new CloseAppCommand() });
     stopIfCancelled(isCancelled);
+    if (initialRead && !isSuccessCommandResult(close) && isDeviceBusy(close.error))
+      throw close.error;
   }
 
   return sendOsVersionCommand(dmk, sessionId);
@@ -90,26 +95,29 @@ export const readDeviceState = fromCallback<ReadDeviceStateEvent, ReadDeviceStat
   ({ input, sendBack }) => {
     let stopped = false;
 
-    const policy = input.retryPolicy ?? createRetryPolicy(() => true);
+    const policy =
+      input.retryPolicy ?? createRetryPolicy(error => !input.initialRead || !isDeviceBusy(error));
 
     const isCancelled = () => stopped;
 
-    withRetries(() => readOnDashboard(input.dmk, input.sessionId, isCancelled), policy, {
-      isCancelled,
-    })
-      .then(response => {
-        if (!stopped) {
-          sendBack(mapDeviceState(response));
-        }
-      })
-      .catch((error: unknown) => {
-        if (!stopped) {
-          sendBack({ type: "DEVICE_STATE_FAILED", output: error });
-        }
-      });
+    const read = async () => {
+      try {
+        const response = await withRetries(() => readOnDashboard(input, isCancelled), policy, {
+          isCancelled,
+        });
+        if (!stopped) sendBack(mapDeviceState(response));
+      } catch (error) {
+        if (!stopped) sendBack({ type: "DEVICE_STATE_FAILED", output: error });
+      }
+    };
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (input.delayMs) timer = setTimeout(read, input.delayMs);
+    else void read();
 
     return () => {
       stopped = true;
+      clearTimeout(timer);
     };
   },
 );

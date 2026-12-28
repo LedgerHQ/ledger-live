@@ -33,6 +33,7 @@
     "exportUserIdForUserLogs": [
       "apps/ledger-live-desktop/src/renderer/components/ExportLogsButton.tsx",
       "apps/ledger-live-desktop/src/mvvm/hooks/useExportLogs.ts",
+      "apps/ledger-live-desktop/src/mvvm/features/Settings/sections/about.tsx",
       "apps/ledger-live-mobile/src/screens/Settings/Debug/Information/EquipmentIdRow.tsx",
       "apps/ledger-live-mobile/src/screens/RatingsModal/index.tsx"
     ],

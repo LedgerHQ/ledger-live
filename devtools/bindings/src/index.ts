@@ -81,3 +81,4 @@ export { AccountRedactionProvider, useAccountRedaction } from "./accountRedactio
 export type { AccountRedaction } from "./accountRedaction";
 export { useContactsToolProps } from "./useContactsToolProps";
 export type { ContactsToolHost, ContactsToolSendHistoryAccounts } from "./useContactsToolProps";
+export { useAccountToolProps } from "./useAccountToolProps";

@@ -8,6 +8,7 @@ import { mockFearAndGreedLatest } from "@domain/api-market-index-fear-and-greed/
 import altcoinSeasonHandlers from "../../tests/handlers/altcoinSeason";
 import countervaluesHandlers from "../../tests/handlers/countervalues";
 import marketHandlers from "../../tests/handlers/market";
+import marketAssetNewsHandlers from "../../tests/handlers/marketAssetNews";
 import cardHandlers from "./card/handler";
 
 const assetsHandler = ({ request }: { request: Request }) => {
@@ -28,6 +29,7 @@ const handlers = [
   }),
   ...altcoinSeasonHandlers,
   ...marketHandlers,
+  ...marketAssetNewsHandlers,
   ...countervaluesHandlers,
   ...cardHandlers,
 ];

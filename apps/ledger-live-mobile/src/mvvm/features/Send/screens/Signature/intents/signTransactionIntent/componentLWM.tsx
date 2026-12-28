@@ -4,6 +4,8 @@ import { InfoState } from "@shared/ui-info-state";
 import type { SignTransactionIntentJobState } from "@ledgerhq/live-common/intents/signTransactionIntent";
 import { useTranslation } from "~/context/Locale";
 import InfiniteLoader from "~/components/InfiniteLoader";
+import ModalLock from "~/components/ModalLock";
+import { SponsoredStepHeader } from "../../../../components/SponsoredStepHeader";
 import { SimplifiedTransactionConfirm } from "../../components/SimplifiedTransactionConfirm";
 import type { SignatureExtraProps } from "./types";
 
@@ -18,14 +20,30 @@ export function SignTransactionIntentComponentLWM({
   extraProps,
   onClose,
 }: SignTransactionIntentComponentLWMProps) {
-  const { t } = useTranslation();
-  const sponsoredTransferTitle = extraProps.sponsoredTransfer
-    ? t("send.newSendFlow.sponsoredTransferSignature.title")
-    : undefined;
-
   if (!jobState) {
     return null;
   }
+
+  const isSponsored = extraProps.sponsoredTransfer;
+  const isCloseLocked = isSponsored && jobState.type !== "signed" && jobState.type !== "cancelled";
+
+  return (
+    <>
+      {isSponsored ? <SponsoredStepHeader step={2} /> : null}
+      {isCloseLocked ? <ModalLock /> : null}
+      <SignatureBody jobState={jobState} extraProps={extraProps} onClose={onClose} />
+    </>
+  );
+}
+
+type SignatureBodyProps = Readonly<{
+  jobState: SignTransactionIntentJobState;
+  extraProps: SignatureExtraProps;
+  onClose: () => void;
+}>;
+
+function SignatureBody({ jobState, extraProps, onClose }: SignatureBodyProps) {
+  const { t } = useTranslation();
 
   switch (jobState.type) {
     case "pending":
@@ -33,7 +51,12 @@ export function SignTransactionIntentComponentLWM({
       return (
         <SimplifiedTransactionConfirm
           deviceModelId={jobState.deviceModelId}
-          title={sponsoredTransferTitle}
+          deviceName={extraProps.sponsoredTransfer ? extraProps.deviceName : undefined}
+          title={
+            extraProps.sponsoredTransfer
+              ? t("send.newSendFlow.sponsoredTransferSignature.title")
+              : undefined
+          }
         />
       );
     case "device-streaming":

@@ -3,7 +3,6 @@ import { patchOperationWithHash } from "@ledgerhq/ledger-wallet-framework/operat
 import network from "@ledgerhq/live-network/network";
 import { log } from "@ledgerhq/logs";
 import { Operation, SignedOperation } from "@ledgerhq/types-live";
-import { AxiosError } from "axios";
 import BigNumber from "bignumber.js";
 import semver from "semver";
 import cryptoFactory from "../chain/chain";
@@ -62,7 +61,6 @@ export class CosmosAPI {
   protected readonly defaultEndpoint: string;
   private readonly version: string;
   private readonly chainInstance: cosmosBase;
-  private readonly currencyId: string;
   private _cosmosSDKVersion: Promise<string> | null = null;
   private get cosmosSDKVersion(): Promise<string> {
     if (!this._cosmosSDKVersion) {
@@ -77,65 +75,13 @@ export class CosmosAPI {
     config?: CosmosCoinConfig,
   ) {
     const crypto = cryptoFactory(currencyId, config);
-    this.currencyId = currencyId;
     this.chainInstance = crypto;
     this.defaultEndpoint = options?.endpoint?.toString() ?? crypto.lcd;
     this.version = options?.version ?? crypto.version;
   }
 
-  getAccountInfo = async (
-    address: string,
-    denom: string,
-  ): Promise<{
-    balances: BigNumber;
-    blockHeight: number;
-    txs: CosmosTx[];
-    delegations: CosmosDelegation[];
-    redelegations: CosmosRedelegation[];
-    unbondings: CosmosUnbonding[];
-    accountInfo: { sequence: number; accountNumber: number };
-  }> => {
-    try {
-      const [accountInfo, balances, blockHeight, txs, delegations, redelegations, unbondings] =
-        await Promise.all([
-          this.getAccount(address),
-          this.getAllBalances(address, denom),
-          this.getHeight(),
-          this.getTransactions(address, 100),
-          this.getDelegations(address, denom),
-          this.getRedelegations(address),
-          this.getUnbondings(address),
-        ]);
-
-      const staking = await this.mergeQueuedStaking(
-        { delegations, redelegations, unbondings },
-        address,
-        denom,
-        blockHeight,
-      );
-
-      return {
-        accountInfo,
-        balances,
-        blockHeight,
-        txs,
-        ...staking,
-      };
-    } catch (e) {
-      const error = e as AxiosError;
-      if (error.isAxiosError) {
-        throw new Error(
-          `Error during ${this.currencyId} synchronization: ${JSON.stringify(error.toJSON())}`,
-        );
-      } else {
-        throw new Error(`Error during ${this.currencyId} synchronization: ${error.message}`);
-      }
-    }
-  };
-
   /**
-   * Merge Babylon's queued x/epoching staking into the base staking. `blockHeight` is optional —
-   * getAccountInfo passes its own to avoid a second getHeight.
+   * Merge Babylon's queued x/epoching staking into the base staking.
    */
   private mergeQueuedStaking = async (
     staking: {
@@ -145,7 +91,6 @@ export class CosmosAPI {
     },
     address: string,
     denom: string,
-    blockHeight?: number,
   ): Promise<{
     delegations: CosmosDelegation[];
     redelegations: CosmosRedelegation[];
@@ -153,7 +98,7 @@ export class CosmosAPI {
   }> => {
     if (!this.chainInstance.epochedStaking || !denom) return staking;
     const [height, queued] = await Promise.all([
-      blockHeight !== undefined ? Promise.resolve(blockHeight) : this.getHeight(),
+      this.getHeight(),
       fetchQueuedStakingMessages(this.defaultEndpoint, address, denom),
     ]);
     // re-anchor epoched unbondings to the fast-unbonding estimate — the chain's completion_time is the
@@ -257,9 +202,11 @@ export class CosmosAPI {
    */
   getAccount = async (
     address: string,
-  ): Promise<{ accountNumber: number; sequence: number; pubKeyType: string; pubKey: string }> => {
+  ): Promise<{ accountNumber: string; sequence: number; pubKeyType: string; pubKey: string }> => {
     const accountData = {
-      accountNumber: 0,
+      // A uint64 kept as its decimal string: some chains (VERONA, currency id `xion`, since v32)
+      // assign account numbers of 2^63 and above, which a JS number cannot hold exactly.
+      accountNumber: "0",
       sequence: 0,
       pubKeyType: this.chainInstance.defaultPubKeyType,
       pubKey: "",
@@ -278,7 +225,7 @@ export class CosmosAPI {
         account["@type"] === "/cosmos.auth.v1beta1.BaseAccount" ? account : account.base_account;
 
       if (srcAccount.account_number) {
-        accountData.accountNumber = parseInt(srcAccount.account_number);
+        accountData.accountNumber = String(srcAccount.account_number);
       }
 
       if (srcAccount.sequence) {
@@ -500,74 +447,10 @@ export class CosmosAPI {
     return unbondings;
   };
 
-  getTransactions = async (address: string, paginationSize: number): Promise<CosmosTx[]> => {
-    const senderTxs = await this.fetchAllTransactions(address, "message.sender", paginationSize);
-    const recipientTxs = await this.fetchAllTransactions(
-      address,
-      "transfer.recipient",
-      paginationSize,
-    );
-
-    return [...senderTxs, ...recipientTxs];
-  };
-
-  private async fetchAllTransactions(
-    address: string,
-    filterOn: "message.sender" | "transfer.recipient",
-    paginationSize: number,
-  ) {
-    try {
-      let allTxs: CosmosTx[] = [];
-      let paginationOffset = 0;
-      let page = 1;
-      let hasMore: boolean;
-
-      // Unparseable version → legacy params: semver.gte throws, and the catch would hide it as empty history.
-      const coerced = semver.coerce(await this.cosmosSDKVersion);
-      const useModernParams = coerced !== null && semver.gte(coerced, "0.50.0");
-      const queryParam = useModernParams ? "query" : "events";
-
-      do {
-        const params = new URLSearchParams({ [queryParam]: `${filterOn}='${address}'` });
-        if (useModernParams) {
-          params.set("page", String(page));
-          params.set("limit", String(paginationSize));
-          params.set("order_by", "ORDER_BY_DESC");
-        } else {
-          params.set("pagination.limit", String(paginationSize));
-          params.set("pagination.offset", String(paginationOffset));
-          params.set("pagination.reverse", "true");
-        }
-
-        // A failed page reads as an empty one: the walk ends, keeping the pages already fetched.
-        const { txs, total } = await this.fetchTransactions(params).catch(e => {
-          log("debug", "Could not fetch txs page", { e, page, paginationOffset });
-          return { txs: [] as CosmosTx[], total: 0 };
-        });
-
-        if (useModernParams) {
-          page += 1;
-        } else {
-          paginationOffset += paginationSize;
-        }
-        allTxs = allTxs.concat(txs);
-        // The walk only advances on the txs it receives, so an empty page never reaches `total`:
-        // without the `txs.length` term, a node counting more than it serves is paged forever.
-        hasMore = txs.length > 0 && allTxs.length < total;
-      } while (hasMore);
-
-      return allTxs;
-    } catch (e) {
-      log("debug", "Could not fetch txs", { e });
-      // Tx fetching failed, we return an empty array
-      return [];
-    }
-  }
-
   /**
    * Bounded fetch for the Alpaca `listOperations`: at most `count` most-recent txs per stream
    * (one query each, no fetch-all loop), reported per stream so the caller can tell which streams
-   * still have older txs. The existing `getTransactions` keeps its full-history behaviour.
+   * still have older txs.
    */
   getTransactionsPage = async (
     address: string,

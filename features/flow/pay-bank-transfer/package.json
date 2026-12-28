@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-pay-bank-transfer",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "Pay cash-to-stable bank transfer intro for Ledger Wallet",
   "main": "src/index.ts",
@@ -47,7 +47,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

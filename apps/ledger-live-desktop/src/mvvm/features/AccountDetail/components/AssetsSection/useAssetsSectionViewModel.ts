@@ -1,7 +1,8 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Row, Table } from "@tanstack/react-table";
 import type { Account } from "@ledgerhq/types-live";
+import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import {
   ACCOUNT_DETAIL_EVENTS,
   ACCOUNT_DETAIL_PAGES,
@@ -27,11 +28,12 @@ import {
   useAssetAccountChainNavigate,
 } from "LLD/utils/assetAccountChain";
 import type { useLLDCoinFamily } from "~/renderer/families";
-import { useCalculateCountervalueCallback } from "~/renderer/actions/general";
+import { useCalculateCountervalueCallback, useDistribution } from "~/renderer/actions/general";
 import {
   blacklistedTokenIdsSelector,
   hideEmptyTokenAccountsSelector,
 } from "~/renderer/reducers/settings";
+import { resolveAggregatedCurrency } from "@ledgerhq/asset-aggregation/assetDistribution/index";
 import { getAccountTrackingFacts } from "../../utils/accountTracking";
 import { buildAccountAssetItems } from "../../utils/buildAccountAssetItems";
 
@@ -50,6 +52,12 @@ export function useAssetsSectionViewModel(
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsSelector);
   const blacklistedTokenIds = useSelector(blacklistedTokenIdsSelector);
   const calculateCountervalue = useCalculateCountervalueCallback();
+  const [hasPressedRow, setHasPressedRow] = useState(false);
+  const { list: distributionList, isLoading: isDistributionLoading } = useDistribution({
+    showEmptyAccounts: true,
+    hideEmptyTokenAccount: hideEmptyTokenAccounts,
+    enabled: hasPressedRow,
+  });
   const { t } = useTranslation();
 
   const assetItems = useMemo(
@@ -96,6 +104,26 @@ export function useAssetsSectionViewModel(
     [assetItems, cryptoTrends, stockTrends],
   );
 
+  const [pendingCurrency, setPendingCurrency] = useState<CryptoOrTokenCurrency>();
+
+  const openAsset = useCallback(
+    (currency: CryptoOrTokenCurrency) => {
+      const assetId = resolveAggregatedCurrency(distributionList, currency).id;
+      navigate(getAssetDetailPath(assetId), {
+        from: accountChainPageKey(account.id),
+        to: assetChainPageKey(assetId),
+      });
+    },
+    [account.id, navigate, distributionList],
+  );
+
+  // The grouping of networks under one asset is only known once the distribution has loaded.
+  useEffect(() => {
+    if (!pendingCurrency || isDistributionLoading) return;
+    setPendingCurrency(undefined);
+    openAsset(pendingCurrency);
+  }, [pendingCurrency, isDistributionLoading, openAsset]);
+
   const onRowClick = useCallback(
     ({ original }: Row<AssetTableItem>) => {
       track(
@@ -103,12 +131,10 @@ export function useAssetsSectionViewModel(
         accountAssetClickedProps(getAccountTrackingFacts(account), original.currency.ticker),
       );
       setTrackingSource(ACCOUNT_DETAIL_PAGES.account);
-      navigate(getAssetDetailPath(original.currency.id), {
-        from: accountChainPageKey(account.id),
-        to: assetChainPageKey(original.currency.id),
-      });
+      setHasPressedRow(true);
+      setPendingCurrency(original.currency);
     },
-    [account, navigate],
+    [account],
   );
 
   return {

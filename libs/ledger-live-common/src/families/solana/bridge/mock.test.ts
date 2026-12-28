@@ -1,5 +1,9 @@
 import BigNumber from "bignumber.js";
-import { VersionedTransaction } from "@solana/web3.js";
+import {
+  decodeMessage,
+  decodeTransaction,
+  signatureBytes,
+} from "@ledgerhq/coin-solana/network/chain/transaction";
 import { firstValueFrom, filter } from "rxjs";
 import type { Account } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -33,6 +37,10 @@ const tokenAccount = {
     units: [{ name: "USDC", code: "USDC", magnitude: 6 }],
   },
 } as unknown as NonNullable<Account["subAccounts"]>[number];
+
+function instructionCountOf(message: ReturnType<typeof decodeMessage>): number {
+  return message.version === 1 ? message.instructionHeaders.length : message.instructions.length;
+}
 
 describe("solana mock bridge", () => {
   it("creates a transaction with useAllAmount set, so the send flows offer Max", () => {
@@ -119,19 +127,18 @@ describe("solana mock bridge", () => {
         .pipe(filter(e => e.type === "signed")),
     );
 
-    const signed = VersionedTransaction.deserialize(
-      Buffer.from(event.signedOperation.signature, "base64"),
+    const signed = decodeMessage(
+      decodeTransaction(Buffer.from(event.signedOperation.signature, "base64")),
     );
-    const keys = signed.message.staticAccountKeys.map(k => k.toBase58());
 
-    expect(keys).toEqual([
+    expect(signed.staticAccounts).toEqual([
       SENDER,
       RECIPIENT,
       "ComputeBudget111111111111111111111111111111",
       "11111111111111111111111111111111",
     ]);
     // Compute-unit limit, compute-unit price (always set, floored), transfer.
-    expect(signed.message.compiledInstructions).toHaveLength(3);
+    expect(instructionCountOf(signed)).toBe(3);
   });
 
   it("signs a partner-built transaction, keeping its instructions", async () => {
@@ -144,11 +151,9 @@ describe("solana mock bridge", () => {
         .pipe(filter(e => e.type === "signed")),
     );
 
-    const signed = VersionedTransaction.deserialize(
-      Buffer.from(event.signedOperation.signature, "base64"),
-    );
+    const signed = decodeTransaction(Buffer.from(event.signedOperation.signature, "base64"));
 
-    expect(signed.message.compiledInstructions).toHaveLength(1);
-    expect(signed.signatures[0]).not.toEqual(new Uint8Array(64));
+    expect(instructionCountOf(decodeMessage(signed))).toBe(1);
+    expect(signatureBytes(signed)[0]).not.toEqual(new Uint8Array(64));
   });
 });

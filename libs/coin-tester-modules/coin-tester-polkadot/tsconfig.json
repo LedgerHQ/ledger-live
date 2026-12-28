@@ -1,8 +1,9 @@
 {
   "extends": "@support/tsconfig/lib",
   "compilerOptions": {
-    "types": ["node", "jest"],
-    "exactOptionalPropertyTypes": true,
-    "composite": true
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "composite": true,
+    "types": ["node", "jest"]
   }
 }

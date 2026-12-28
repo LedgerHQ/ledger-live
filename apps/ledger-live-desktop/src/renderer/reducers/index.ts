@@ -16,8 +16,7 @@ import marketBanner, { MarketBannerState } from "./marketBanner";
 import wallet from "./wallet";
 import type { WalletState } from "./wallet";
 import walletSync, { WalletSyncState } from "./walletSync";
-import trustchain from "./trustchain";
-import { TrustchainStore } from "@ledgerhq/ledger-key-ring-protocol/store";
+import trustchain, { type KeyRingState } from "@domain/entity-key-ring";
 import { getEnv } from "@shared/env";
 import {
   countervaluesReducer,
@@ -58,6 +57,7 @@ import settingsSecurity, {
 } from "@domain/entity-settings-security";
 import { restoreDebugSettings } from "../actions/debugSettings";
 import { supportedFiatsSlice, type SupportedFiatsState } from "@domain/entity-currency-fiat";
+import { avatarSlice, type StoredAvatar } from "@domain/entity-avatar";
 import { contactsSlice, type ContactsState } from "@domain/entity-contact";
 import { deviceOsUpdateSlice, type DeviceOsUpdateState } from "@domain/entity-device-os-update";
 import { accountDataSlice, type AccountDataState } from "@domain/entity-account-data";
@@ -162,7 +162,7 @@ export type State = LLDRTKApiState & {
   settingsCurrency: SettingsCurrencyState;
   settingsLanguage: SettingsLanguageState;
   settingsTheme: SettingsThemeState;
-  trustchain: TrustchainStore;
+  trustchain: KeyRingState;
   [AGENT_INTENT_IDENTITY_KEY]: AgentIntentIdentityState;
   UI: UIState;
   wallet: WalletState;
@@ -182,6 +182,7 @@ export type State = LLDRTKApiState & {
   knownDevices: KnownDevicesState;
   supportedFiats: SupportedFiatsState;
   contacts: ContactsState;
+  avatar: StoredAvatar;
   deviceOsUpdate: DeviceOsUpdateState;
   accountData: AccountDataState;
   accountReceives: AccountReceivesState;
@@ -272,6 +273,7 @@ const appReducer = combineReducers({
   knownDevices,
   supportedFiats: supportedFiatsSlice.reducer,
   contacts: contactsSlice.reducer,
+  avatar: avatarSlice.reducer,
   deviceOsUpdate: deviceOsUpdateSlice.reducer,
   accountData: accountDataSlice.reducer,
   accountReceives: accountReceivesSlice.reducer,

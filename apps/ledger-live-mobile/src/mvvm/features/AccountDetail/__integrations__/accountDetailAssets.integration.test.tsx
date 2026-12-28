@@ -7,7 +7,9 @@ import { maticEth, usdcToken } from "@ledgerhq/live-common/modularDrawer/__mocks
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import type { Account, TokenAccount } from "@ledgerhq/types-live";
-import { render, screen, within, withFlagOverrides } from "@tests/test-renderer";
+import { act, render, screen, waitFor, within, withFlagOverrides } from "@tests/test-renderer";
+import { http, server } from "@tests/server";
+import { dadaAssetsHandler } from "~/mocks/dada/handler";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { BASE_NAVIGATOR_ID, NavigatorName, ScreenName } from "~/const";
 import type { State } from "~/reducers/types";
@@ -19,6 +21,10 @@ import {
   XRP_MPT_TOKEN_ACCOUNT,
   makeFrozenTokenAccount,
 } from "~/families/xrp/__mocks__/account.mock";
+
+const endpoints = {
+  assets: jest.fn<Response | Promise<Response>, [{ request: Request }]>(),
+};
 
 function withBalance<T extends Account | TokenAccount>(account: T, balance: string): T {
   return { ...account, balance: new BigNumber(balance), spendableBalance: new BigNumber(balance) };
@@ -36,6 +42,14 @@ const ethAccount: Account = {
     withBalance(genTokenAccount(1, ethRoot, maticEth), "0"),
   ],
 };
+const baseAccount = withBalance(
+  genAccount("account-detail-assets-base", {
+    currency: getCryptoCurrencyById("base"),
+    operationsSize: 2,
+    subAccountsCount: 0,
+  }),
+  "1000000000000000000",
+);
 const emptyBtcAccount = genAccount("account-detail-assets-empty", {
   currency: getCryptoCurrencyById("bitcoin"),
   operationsSize: 0,
@@ -82,6 +96,12 @@ function AssetDetailProbe({ route }: Readonly<{ route: { params?: AssetDetailTar
   );
 }
 
+function OtherScreenProbe() {
+  return <Text testID="other-screen">Other screen</Text>;
+}
+
+let currentNavigation: { navigate: (name: string) => void } | undefined;
+
 type Settings = Readonly<{ blacklistedTokenIds?: string[]; hideEmptyTokenAccounts?: boolean }>;
 
 function renderAccount(
@@ -89,13 +109,22 @@ function renderAccount(
   { blacklistedTokenIds = [], hideEmptyTokenAccounts = false }: Settings = {},
 ) {
   return render(
-    <Stack.Navigator id={BASE_NAVIGATOR_ID} screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      id={BASE_NAVIGATOR_ID}
+      screenOptions={{ headerShown: false }}
+      screenListeners={({ navigation }) => ({
+        focus: () => {
+          currentNavigation = navigation;
+        },
+      })}
+    >
       <Stack.Screen
         name={ScreenName.Account}
         component={AccountScreen}
         initialParams={{ accountId: account.id }}
       />
       <Stack.Screen name={NavigatorName.AssetDetail} component={AssetDetailProbe as never} />
+      <Stack.Screen name={ScreenName.MarketList} component={OtherScreenProbe as never} />
     </Stack.Navigator>,
     {
       overrideInitialState: (state: State): State => {
@@ -109,6 +138,7 @@ function renderAccount(
             ...withFlag.accounts,
             active: [
               ethAccount,
+              baseAccount,
               emptyBtcAccount,
               algorandAccount,
               stellarAccount,
@@ -140,6 +170,11 @@ describe("AccountDetail assets", () => {
 
   beforeEach(() => {
     savedProvider = LiveConfig.instance.provider;
+    endpoints.assets.mockReset().mockImplementation(dadaAssetsHandler);
+    server.use(
+      http.get("https://dada.api.ledger-test.com/v1/assets", endpoints.assets),
+      http.get("https://dada.api.ledger.com/v1/assets", endpoints.assets),
+    );
   });
 
   afterEach(() => {
@@ -198,6 +233,75 @@ describe("AccountDetail assets", () => {
     expect(await screen.findByTestId("asset-detail-target")).toHaveTextContent(
       `${ScreenName.AssetDetail}|${usdcToken.id}|Account`,
     );
+  });
+
+  it("opens the aggregated asset detail when the coin is bridged on another network", async () => {
+    const { user } = renderAccount(baseAccount);
+
+    await user.press(await screen.findByTestId(`assetItem-${baseAccount.currency.name}`));
+
+    expect(await screen.findByTestId("asset-detail-target")).toHaveTextContent(
+      `${ScreenName.AssetDetail}|ethereum|Account`,
+    );
+  });
+
+  it("does not load the asset grouping until a row is pressed", async () => {
+    const { user } = renderAccount(baseAccount);
+
+    const row = await screen.findByTestId(`assetItem-${baseAccount.currency.name}`);
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+    const requestsBeforePress = endpoints.assets.mock.calls.length;
+
+    await user.press(row);
+
+    await waitFor(() => expect(endpoints.assets).toHaveBeenCalledTimes(requestsBeforePress + 1));
+  });
+
+  it("waits for the asset grouping before opening the asset detail", async () => {
+    let releaseAssets: () => void = () => undefined;
+    const assetsReleased = new Promise<void>(resolve => {
+      releaseAssets = resolve;
+    });
+    endpoints.assets.mockImplementation(async args => {
+      await assetsReleased;
+      return dadaAssetsHandler(args);
+    });
+    const { user } = renderAccount(baseAccount);
+
+    await user.press(await screen.findByTestId(`assetItem-${baseAccount.currency.name}`));
+    expect(screen.queryByTestId("asset-detail-target")).toBeNull();
+
+    releaseAssets();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("asset-detail-target")).toHaveTextContent(
+        `${ScreenName.AssetDetail}|ethereum|Account`,
+      ),
+    );
+  });
+
+  it("does not open the asset detail when another screen took over while the grouping loaded", async () => {
+    let releaseAssets: () => void = () => undefined;
+    const assetsReleased = new Promise<void>(resolve => {
+      releaseAssets = resolve;
+    });
+    endpoints.assets.mockImplementation(async args => {
+      await assetsReleased;
+      return dadaAssetsHandler(args);
+    });
+    const { user } = renderAccount(baseAccount);
+
+    await user.press(await screen.findByTestId(`assetItem-${baseAccount.currency.name}`));
+    act(() => currentNavigation?.navigate(ScreenName.MarketList));
+    expect(await screen.findByTestId("other-screen")).toBeVisible();
+    releaseAssets();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(500);
+    });
+
+    expect(screen.queryByTestId("asset-detail-target")).toBeNull();
   });
 
   it.each([

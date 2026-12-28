@@ -6,11 +6,13 @@ import { DeviceActionContent } from "LLM/components/DeviceActionContent";
 
 type SimplifiedTransactionConfirmProps = Readonly<{
   deviceModelId: DeviceModelId;
+  deviceName?: string;
   title?: string;
 }>;
 
 export function SimplifiedTransactionConfirm({
   deviceModelId,
+  deviceName,
   title,
 }: SimplifiedTransactionConfirmProps) {
   const { t } = useTranslation();
@@ -20,6 +22,7 @@ export function SimplifiedTransactionConfirm({
       action="continue"
       description={t("send.newSendFlow.sign.description")}
       deviceModelId={deviceModelId}
+      deviceName={deviceName}
       testID="send-signature-prompt"
       title={title ?? t("send.newSendFlow.sign.title", { wording: getProductName(deviceModelId) })}
     />

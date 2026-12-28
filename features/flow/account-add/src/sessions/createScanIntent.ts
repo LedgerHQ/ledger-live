@@ -1,4 +1,4 @@
-import { defer, EMPTY, tap } from "rxjs";
+import { concatMap, defer, EMPTY, tap } from "rxjs";
 import {
   discoveredAccountsCleared,
   discoveredAccountsRegistered,
@@ -27,6 +27,7 @@ import {
 } from "@features/platform-intent-scan-accounts";
 import { ScanAccountsIntentView } from "./ScanAccountsIntentView";
 import type { ScanAccountsIntentExtra } from "./ScanAccountsIntentView.types";
+import type { ScanGate } from "./scanGate";
 
 type JobState = ScanAccountsIntentJobState<ScannedAccount>;
 
@@ -52,8 +53,11 @@ export function createScanIntent({
   dispatch,
   remembered,
   isCurrent,
+  onStarted,
   onItems,
   onFinished,
+  gate,
+  onHeld,
 }: {
   readonly currencyId: string;
   readonly rules: ScanRules | undefined;
@@ -63,8 +67,11 @@ export function createScanIntent({
   readonly dispatch: DiscoveryDispatch;
   readonly remembered: Map<AccountUUID, DiscoveredAccount>;
   readonly isCurrent: () => boolean;
-  readonly onItems: (items: readonly ScannedAccount[]) => void;
+  readonly onStarted?: () => void;
+  readonly onItems: (items: readonly ScannedAccount[], stop: () => void) => void;
   readonly onFinished: (items: readonly ScannedAccount[], error?: unknown) => void;
+  readonly gate?: ScanGate;
+  readonly onHeld?: () => void;
 }): ScanIntent {
   let settled = false;
   let result: readonly ScannedAccount[] | undefined;
@@ -81,12 +88,13 @@ export function createScanIntent({
       error = undefined;
       remembered.clear();
       dispatch(discoveredAccountsCleared());
-      return defer(() =>
-        discoverAccounts(
+      const scan = defer(() => {
+        onStarted?.();
+        return discoverAccounts(
           { derive: derive(connection), readExistence: readExistence() },
           { ...rules, currencyId },
-        ),
-      ).pipe(
+        );
+      }).pipe(
         tap(account => {
           if (!isCurrent()) return;
           remembered.set(computeAccountUUID(account.descriptor), account);
@@ -101,6 +109,11 @@ export function createScanIntent({
           },
         }),
       );
+      if (!gate) return scan;
+      return defer(() => {
+        if (!gate.isAllowed()) onHeld?.();
+        return gate.whenAllowed();
+      }).pipe(concatMap(() => scan));
     },
   };
 
@@ -115,7 +128,7 @@ export function createScanIntent({
         result = items;
       },
       onJobStateChanged: (jobState: JobState) => {
-        if (jobState.type === "scanning") onItems(jobState.items);
+        if (jobState.type === "scanning") onItems(jobState.items, jobState.stop);
       },
       onJobComplete: () => {
         finish(result ?? [], error);

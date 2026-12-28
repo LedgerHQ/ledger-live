@@ -21,7 +21,12 @@ export type HiddenTokensSheetViewProps = Readonly<{
 export type AssetManagementViewProps = Readonly<{
   rows: readonly AssetManagementRowViewProps[];
   hiddenTokens: HiddenTokensSheetViewProps;
+  assetSettings: Readonly<{ isOpen: boolean; onClose: () => void }>;
   testID?: string;
 }>;
 
-export type AssetManagementProps = Readonly<{ testID?: string }>;
+export type AssetManagementProps = Readonly<{
+  testID?: string;
+  /** Opens the app's own screen for the asset settings. Without it the section opens its dialog. */
+  onOpenAssetSettings?: () => void;
+}>;

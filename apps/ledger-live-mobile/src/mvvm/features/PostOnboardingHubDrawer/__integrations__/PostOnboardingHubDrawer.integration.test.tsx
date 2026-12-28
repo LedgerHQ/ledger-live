@@ -14,6 +14,7 @@ import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import { PostOnboardingHubDrawerWrapper } from "../PostOnboardingHubDrawerWrapper";
 import { NotificationsPromptProvider } from "LLM/features/NotificationsPrompt";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 let mockDrawerProps: QueuedBottomSheetProps | undefined;
 const originalPlatform = Platform.OS;
@@ -75,7 +76,7 @@ function openedDrawerWithLedgerSyncState(state: State): State {
     trustchain: {
       ...state.trustchain,
       trustchain: {
-        rootId: "rootId",
+        rootId: KeyRingTreeIdSchema.parse("rootId"),
         applicationPath: "applicationPath",
         walletSyncEncryptionKey: "walletSyncEncryptionKey",
       },

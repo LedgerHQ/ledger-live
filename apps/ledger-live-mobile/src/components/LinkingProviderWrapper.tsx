@@ -8,6 +8,7 @@ import {
   DEFAULT_LANGUAGE,
   type LinkingConfig,
 } from "@shared/linking";
+import { openInAppBrowser } from "@shared/linking/native";
 import { languageSelector } from "~/reducers/settings";
 
 export function LinkingProviderWrapper({
@@ -18,6 +19,7 @@ export function LinkingProviderWrapper({
   const config = useMemo<LinkingConfig>(
     () => ({
       openExternal: url => Linking.openURL(url),
+      openInApp: openInAppBrowser,
       onLinkOpened: url => {
         track("OpenURL", { url });
       },

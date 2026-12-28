@@ -1,10 +1,46 @@
 @import "tailwindcss/theme.css";
 @import "tailwindcss/preflight.css";
 @import "tailwindcss/utilities.css";
+@import "@ledgerhq/lumen-design-core/themes/tailwind/ledger-live.css";
 @import "@ledgerhq/lumen-ui-react/tailwind.css";
 @import "@ledgerhq/device-mockserver-react/tailwind.css";
 
-@config "../../tailwind.config.ts";
+@source "../../../../features/**/src/**/*.{ts,tsx}";
+@source "../../../../shared/**/src/**/*.{ts,tsx}";
+@source "../../../../devtools/**/src/**/*.{ts,tsx}";
+
+@theme {
+  --animate-search-placeholder-slide-in: search-placeholder-slide-in 400ms
+    cubic-bezier(0, 0, 0.58, 1) forwards;
+  --animate-search-placeholder-slide-out: search-placeholder-slide-out 400ms
+    cubic-bezier(0, 0, 0.58, 1) forwards;
+
+  @keyframes search-placeholder-slide-in {
+    from {
+      transform: translateY(48px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes search-placeholder-slide-out {
+    0% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    75% {
+      transform: translateY(-75%);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+  }
+}
 
 body {
   font-family: Inter;

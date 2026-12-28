@@ -9,7 +9,10 @@ import {
 import { ContactDetailHeaderAddAddress } from "./ContactDetailHeaderAddAddress";
 import { ContactDetailHeaderIdentity } from "./ContactDetailHeaderIdentity";
 
-type ContactDetailHeaderProps = Pick<ContactDetailViewProps, "contact" | "onAddAddress"> &
+type ContactDetailHeaderProps = Pick<
+  ContactDetailViewProps,
+  "contact" | "meAvatarUrl" | "onAddAddress"
+> &
   Readonly<{
     detailActions?: ContactDetailActionsProps;
     isCollapsed: boolean;
@@ -41,6 +44,7 @@ function getCompactHeaderLayout(detailActions?: ContactDetailActionsProps): Read
 
 export function ContactDetailHeader({
   contact,
+  meAvatarUrl,
   onAddAddress,
   detailActions,
   isCollapsed,
@@ -59,7 +63,7 @@ export function ContactDetailHeader({
     >
       <ContactDetailHeaderIdentity
         contact={contact}
-
+        meAvatarUrl={meAvatarUrl}
         name={getDisplayName(contact)}
         addressCount={copy.addressCount}
         isCollapsed={isCollapsed}

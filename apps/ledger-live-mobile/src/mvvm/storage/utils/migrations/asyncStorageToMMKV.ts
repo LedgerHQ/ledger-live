@@ -1,6 +1,8 @@
+import { AGENT_INTENT_IDENTITY_KEY } from "@domain/entity-agent-intent-identity";
 import { log } from "@ledgerhq/logs";
 import type { StorageState } from "LLM/storage/types";
 import { STORAGE_TYPE } from "LLM/storage/constants";
+import { scrubError } from "LLM/storage/scrubError";
 import { MIGRATION_STATUS_KEY, MIGRATION_STATUS } from "./constants";
 import mmkvStorage from "LLM/storage/mmkvStorageWrapper";
 import asyncStorage, { CHUNKED_KEY } from "LLM/storage/asyncStorageWrapper";
@@ -39,7 +41,7 @@ export const migrator = {
       log("Storage", "Migration completed");
       return true;
     } catch (error) {
-      console.error("Failed to migrate from AsyncStorage to MMKV!", error);
+      console.error("Failed to migrate from AsyncStorage to MMKV!", scrubError(error));
       return false;
     }
   },
@@ -51,7 +53,8 @@ export const migrator = {
     await asyncStorage.keys().then(keys =>
       Promise.all(
         keys
-          .filter(key => !key.includes(CHUNKED_KEY))
+          // The App-18 identity lives in MMKV only: an AsyncStorage copy must never replace it.
+          .filter(key => !key.includes(CHUNKED_KEY) && key !== AGENT_INTENT_IDENTITY_KEY)
           .map(key =>
             asyncStorage.getString(key).then(value => {
               if (value !== null) {
@@ -76,9 +79,10 @@ export const migrator = {
     state.lastError = undefined;
 
     try {
-      await mmkvStorage.deleteAll();
+      // The App-18 identity lives in MMKV only, whatever the migration selects: a reset keeps it.
+      await mmkvStorage.delete(mmkvStorage.keys().filter(key => key !== AGENT_INTENT_IDENTITY_KEY));
     } catch (e) {
-      console.warn("Failed to delete all data from MMKV during reset", e);
+      console.warn("Failed to delete all data from MMKV during reset", scrubError(e));
     }
   },
 

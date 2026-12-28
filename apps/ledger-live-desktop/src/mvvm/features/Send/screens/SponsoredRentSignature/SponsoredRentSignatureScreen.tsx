@@ -28,6 +28,7 @@ export function SponsoredRentSignatureScreen() {
     onRetrySign,
     cancelLabel,
     onCancel,
+    deviceName,
   } = useSponsoredRentSignatureViewModel();
   const { t } = useTranslation();
 
@@ -75,7 +76,11 @@ export function SponsoredRentSignatureScreen() {
           device ? <LockedDevicePrompt deviceModelId={device.modelId} onRetry={onRetry} /> : null
         }
         renderDeviceSignatureRequested={({ device }) => (
-          <SimplifiedTransactionConfirm device={device} />
+          <SimplifiedTransactionConfirm
+            device={device}
+            deviceName={deviceName}
+            title={t("newSendFlow.sponsoredRentSignature.title")}
+          />
         )}
       />
     );

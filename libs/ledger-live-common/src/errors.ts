@@ -400,14 +400,6 @@ export class SwapExchangeRateAmountTooHigh extends Error {
   }
 }
 
-export class SwapExchangeRateAmountTooLowOrTooHigh extends Error {
-  override name = "SwapExchangeRateAmountTooLowOrTooHigh";
-  constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "SwapExchangeRateAmountTooLowOrTooHigh");
-    if (fields) Object.assign(this, fields);
-  }
-}
-
 export class SwapGenericAPIError extends Error {
   override name = "SwapGenericAPIError";
   constructor(message?: string) {
@@ -836,21 +828,6 @@ export class ReplacementTransactionUnderpriced extends Error {
   }
 }
 
-export class NotEnoughBalanceSwap extends Error {
-  override name = "NotEnoughBalanceSwap";
-  constructor(message?: string) {
-    super(message || "NotEnoughBalanceSwap");
-  }
-}
-
-export class NotEnoughGasSwap extends Error {
-  override name = "NotEnoughGasSwap";
-  constructor(message?: string, fields?: Record<string, unknown>) {
-    super(message || "NotEnoughGasSwap");
-    if (fields) Object.assign(this, fields);
-  }
-}
-
 export class FeeNotLoadedSwap extends Error {
   override name = "FeeNotLoadedSwap";
   constructor(message?: string) {
@@ -1146,5 +1123,19 @@ export class PlatformAPIPermissionDenied extends Error {
   override name = "PlatformAPIPermissionDenied";
   constructor(method: string) {
     super(`Permission denied for method ${method}`);
+  }
+}
+
+export class BinaryMessageNotSupported extends Error {
+  override name = "BinaryMessageNotSupported";
+  constructor(message?: string) {
+    super(message || "BinaryMessageNotSupported");
+  }
+}
+
+export class InconsistentEip191Message extends Error {
+  override name = "InconsistentEip191Message";
+  constructor(message?: string) {
+    super(message || "InconsistentEip191Message");
   }
 }

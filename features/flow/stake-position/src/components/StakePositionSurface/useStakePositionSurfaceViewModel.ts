@@ -10,5 +10,7 @@ export function useStakePositionSurfaceViewModel({
 }: StakePositionSurfaceProps): StakePositionSurfaceViewProps {
   const title = useStakePositionTitle(heading, ticker, currencyName);
 
-  return { ...props, title, isTitleInHeader: heading.kind === "details" };
+  const isDetails = heading.kind === "details";
+
+  return { ...props, title, isTitleInHeader: isDetails, isFullHeight: isDetails };
 }

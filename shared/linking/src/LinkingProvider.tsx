@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
-import type { LinkingConfig, OpenLink } from "./types";
+import type { InAppBrowserOptions, LinkingConfig, OpenInApp, OpenLink } from "./types";
 import { assertSafeUrl } from "./assertSafeUrl";
 import { localizeUrl } from "./localizeUrl";
 import { redactUrl } from "./redactUrl";
@@ -16,20 +16,26 @@ export function LinkingProvider({
   return <LinkingContext.Provider value={config}>{children}</LinkingContext.Provider>;
 }
 
+function callOpenInApp(openInApp: OpenInApp, url: string, inApp: true | InAppBrowserOptions) {
+  return inApp === true ? openInApp(url) : openInApp(url, inApp);
+}
+
 export function useOpenLink(): OpenLink {
   const config = useContext(LinkingContext);
   if (!config) {
     throw new Error("useOpenLink must be used within a <LinkingProvider>");
   }
-  const { openExternal, onLinkOpened } = config;
+  const { openExternal, openInApp, onLinkOpened } = config;
 
   return useCallback(
     (url, options) => {
       assertSafeUrl(url);
       onLinkOpened?.(options?.sensitive ? redactUrl(url) : url);
-      Promise.resolve(openExternal(url)).catch(() => {});
+      const inApp = options?.inApp;
+      const opened = inApp && openInApp ? callOpenInApp(openInApp, url, inApp) : openExternal(url);
+      Promise.resolve(opened).catch(() => {});
     },
-    [openExternal, onLinkOpened],
+    [openExternal, openInApp, onLinkOpened],
   );
 }
 

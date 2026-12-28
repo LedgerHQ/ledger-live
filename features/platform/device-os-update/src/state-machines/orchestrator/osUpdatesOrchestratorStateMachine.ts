@@ -87,6 +87,7 @@ export const osUpdatesOrchestratorStateMachine = setup({
     ...input,
     currentStep: INITIAL_STEP,
     currentState: stepLoadingState(INITIAL_STEP),
+    deprecatedApps: [],
   }),
   initial: "PreChecks",
   on: {
@@ -117,15 +118,16 @@ export const osUpdatesOrchestratorStateMachine = setup({
         }),
         onDone: [
           {
-            guard: ({ event }) => event.output === PreChecksNextAction.CreateBackup,
+            guard: ({ event }) => event.output.nextAction === PreChecksNextAction.CreateBackup,
+            actions: assign({ deprecatedApps: ({ event }) => event.output.deprecatedApps }),
             target: "CreateBackup",
           },
           {
-            guard: ({ event }) => event.output === PreChecksNextAction.PerformOsUpdates,
+            guard: ({ event }) => event.output.nextAction === PreChecksNextAction.PerformOsUpdates,
             target: "ApplyUpdates",
           },
           {
-            guard: ({ event }) => event.output === PreChecksNextAction.RestoreBackup,
+            guard: ({ event }) => event.output.nextAction === PreChecksNextAction.RestoreBackup,
             target: "RestoreBackup",
           },
           {
@@ -156,6 +158,7 @@ export const osUpdatesOrchestratorStateMachine = setup({
           dmk: context.dmk,
           connectedDevice: context.connectedDevice,
           storage: context.storage,
+          deprecatedApps: context.deprecatedApps,
           unlockTimeout: context.unlockTimeout,
           parentRef: self,
         }),

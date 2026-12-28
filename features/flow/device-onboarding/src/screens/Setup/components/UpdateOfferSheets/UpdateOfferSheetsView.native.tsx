@@ -61,7 +61,7 @@ export function UpdateOfferSheetsView({ offer, skip }: UpdateOfferSheetsViewProp
           preset="info"
           size="hug"
           title={offer.title}
-          description={offer.description}
+          description={`${offer.versions}\n\n${offer.description}`}
           primaryCta={{
             label: offer.updateLabel,
             onPress: offer.onUpdate,

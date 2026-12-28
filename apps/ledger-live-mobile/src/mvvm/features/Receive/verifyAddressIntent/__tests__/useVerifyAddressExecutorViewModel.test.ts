@@ -127,7 +127,6 @@ describe("useVerifyAddressExecutorViewModel", () => {
       await waitFor(() => expect(states).toContainEqual({ type: "confirmed", address }));
       expect(mockGetAddress).toHaveBeenCalledWith(expect.anything(), {
         currency: VERIFY_ACCOUNT.currency,
-        derivationMode: VERIFY_ACCOUNT.derivationMode,
         path: "44'/60'/0'/0/0",
         verify: true,
       });

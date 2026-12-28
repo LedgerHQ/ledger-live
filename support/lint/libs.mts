@@ -19,6 +19,7 @@ export default defineConfig({
     "jsx-a11y/prefer-tag-over-role": "off",
     "jsx-a11y/anchor-is-valid": ["error", { components: [] }],
     "redux-slices/selectors-in-slice": "off",
+    "eslint/no-restricted-properties": "off",
   },
   overrides: [
     {

@@ -4,7 +4,15 @@ import { useAmountScreen } from "../useAmountScreen";
 
 const mockStartSigning = jest.fn();
 const mockSetAmountFocused = jest.fn();
+const mockApproveOffer = jest.fn();
+const APPROVED_OFFER = { feeOptionId: "tronify-trx" };
 let mockReviewReady: boolean;
+let mockSponsoredPick: {
+  sponsoredSelected: boolean;
+  sponsoredCommitted: boolean;
+  committedOffer: { state: string; quotedAt: number | null } | null;
+};
+const NOW = 1_000_000;
 
 jest.mock("@react-navigation/native", () => {
   const { useEffect } = jest.requireActual("react");
@@ -32,6 +40,9 @@ jest.mock("../../../../context/SponsoredSendContext", () => ({
   useSponsoredSend: () => ({
     reviewReady: mockReviewReady,
     setAmountFocused: mockSetAmountFocused,
+    approvedOffer: APPROVED_OFFER,
+    actions: { approveOffer: mockApproveOffer },
+    ...mockSponsoredPick,
   }),
 }));
 jest.mock("../../../../context/SendFlowTrackingContext", () => ({
@@ -45,7 +56,14 @@ jest.mock("@ledgerhq/live-common/flows/send/amount/SendAmountDisplayModeContext"
 }));
 
 describe("useAmountScreen", () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSponsoredPick = {
+      sponsoredSelected: false,
+      sponsoredCommitted: false,
+      committedOffer: null,
+    };
+  });
 
   it("starts signing on Review", () => {
     mockReviewReady = true;
@@ -78,5 +96,39 @@ describe("useAmountScreen", () => {
     unmount();
 
     expect(mockSetAmountFocused).toHaveBeenLastCalledWith(false);
+  });
+
+  describe("with a sponsored option picked", () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: NOW });
+      mockReviewReady = true;
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each([
+      ["its quote is live", { state: "live", quotedAt: NOW }, false, 1, 1],
+      [
+        "its quote expired since the last render",
+        { state: "live", quotedAt: NOW - 60_000 },
+        false,
+        0,
+        0,
+      ],
+      ["its rent is already paid, whatever the offer", null, true, 1, 0],
+    ])(
+      "signs on Review only while %s, approving an offer only for a new rent",
+      (_, committedOffer, sponsoredCommitted, signings, approvals) => {
+        mockSponsoredPick = { sponsoredSelected: true, sponsoredCommitted, committedOffer };
+        const { result } = renderHook(() => useAmountScreen());
+
+        act(() => result.current.onReview());
+
+        expect(mockStartSigning).toHaveBeenCalledTimes(signings);
+        expect(mockApproveOffer.mock.calls).toEqual(Array(approvals).fill([APPROVED_OFFER]));
+      },
+    );
   });
 });

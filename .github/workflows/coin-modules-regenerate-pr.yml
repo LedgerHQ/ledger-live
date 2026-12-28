@@ -31,7 +31,7 @@ jobs:
       endsWith(github.event.pull_request.head.ref, '-update') &&
       github.event.sender.type != 'Bot' &&
       contains(github.event.pull_request.body, '- [x] Regenerate this PR')
-    runs-on: ledger-wallet-2cpu-aws-public
+    runs-on: ledger-wallet-2cpu-aws-public-cached
     timeout-minutes: 30
     permissions:
       contents: read

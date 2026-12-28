@@ -219,7 +219,10 @@ describe("db (app namespace allow list + keepLegacy)", () => {
     await db.setEncryptionKey("test-password");
 
     expect(await db.hasBeenDecrypted()).toBe(true);
-    expect(typeof (await db.getKey("app", "trustchain", undefined))).toBe("object");
+    expect(await db.getKey("app", "trustchain", undefined)).toEqual({
+      trustchain: null,
+      memberCredentials: null,
+    });
     expect(typeof (await db.getKey("app", "wallet", undefined))).toBe("object");
     expect(await db.getKey("app", "agentIntentIdentity", undefined)).toEqual({});
   });

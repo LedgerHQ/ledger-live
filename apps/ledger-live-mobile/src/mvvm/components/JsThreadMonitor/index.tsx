@@ -1,19 +1,22 @@
 import React from "react";
-import { StyleSheet, View, Text } from "react-native";
+import { StyleSheet } from "react-native";
+import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
+import { FloatingButton } from "@shared/ui-floating-button";
 import useEnv from "@features/platform-env";
-import FloatingDebugButton from "~/components/FloatingDebugButton";
 import { useJsThreadMonitor } from "./useJsThreadMonitor";
 
 export function JsThreadMonitor() {
   if (!useEnv("JS_THREAD_MONITOR")) return null;
   return (
-    <FloatingDebugButton onPress={noop} Icon={<BadgeContent />} boxWidth={44} boxHeight={36} />
+    <FloatingButton width={44} height={36}>
+      <BadgeContent />
+    </FloatingButton>
   );
 }
 
-function noop() {}
-
 const PLACEHOLDER = "-";
+
+type SeverityColor = "muted" | "success" | "warning" | "error";
 
 function BadgeContent() {
   const { stallPercentage, maxStall } = useJsThreadMonitor();
@@ -23,33 +26,37 @@ function BadgeContent() {
   const maxStallText = maxStall === null ? PLACEHOLDER : `${maxStall}ms`;
 
   return (
-    <View style={styles.container}>
-      <Text style={[styles.percentage, { color }]}>{percentageText}</Text>
-      <Text style={styles.maxStall}>{maxStallText}</Text>
-    </View>
+    <Box
+      lx={{
+        minWidth: "s44",
+        minHeight: "s36",
+        borderRadius: "md",
+        backgroundColor: "surface",
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: "s4",
+        paddingVertical: "s2",
+      }}
+    >
+      <Text typography="body4SemiBold" lx={{ color }} style={styles.tabular}>
+        {percentageText}
+      </Text>
+      <Text typography="body4" lx={{ color: "muted" }} style={styles.tabular}>
+        {maxStallText}
+      </Text>
+    </Box>
   );
 }
 
-function getSeverityColor(stallPercentage: number | null): string {
-  if (stallPercentage === null) return "#aaa"; // no data yet
-  if (stallPercentage < 5) return "#2ecc40"; // green
-  if (stallPercentage < 15) return "#ff851b"; // yellow/orange
-  return "#ff4136"; // red
+function getSeverityColor(stallPercentage: number | null): SeverityColor {
+  if (stallPercentage === null) return "muted";
+  if (stallPercentage < 5) return "success";
+  if (stallPercentage < 15) return "warning";
+  return "error";
 }
 
 const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  percentage: {
-    fontSize: 10,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  maxStall: {
-    fontSize: 8,
-    color: "#aaa",
+  tabular: {
     fontVariant: ["tabular-nums"],
   },
 });

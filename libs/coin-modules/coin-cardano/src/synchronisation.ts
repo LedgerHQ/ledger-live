@@ -3,25 +3,28 @@ import { encodeAccountId, getSyncHash } from "@ledgerhq/ledger-wallet-framework/
 import {
   AccountShapeInfo,
   GetAccountShape,
-  mergeOps,
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { inferSubOperations } from "@ledgerhq/ledger-wallet-framework/serialization/index";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import type { Operation, OperationType, TokenAccount } from "@ledgerhq/types-live";
+import type { Operation, OperationType, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import { utils as TyphonUtils } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import uniqBy from "lodash/uniqBy";
 import { APITransaction } from "./api/api-types";
 import { getDelegationInfo } from "./api/getDelegationInfo";
+import { withDRepStatus } from "./logic/dReps";
 import { fetchNetworkInfo } from "./api/getNetworkInfo";
 import { getTransactions } from "./api/getTransactions";
 import { buildSubAccounts } from "./buildSubAccounts";
+import { mergeRefetchedOperations } from "./mergeRefetchedOperations";
 import {
   calculateMinAdaForTokens,
   computeAdaBalance,
+  findOwnedStakeDelegation,
   findStakeDeRegistration,
   findStakeRegistration,
+  findVoteDelegation,
   findWithdrawal,
   getAccountChange,
   getAccountStakeCredential,
@@ -47,7 +50,7 @@ import {
   ProtocolParams,
   StakeCredential,
 } from "./types";
-import type { CardanoContext } from "./config";
+import { buildSyncHash, resolveKeychainObservableRange, type CardanoContext } from "./config";
 
 export const makeGetAccountShape =
   (
@@ -89,7 +92,11 @@ export const makeGetAccountShape =
     });
 
     // when new tokens are added / blacklist changes, we need to sync again because we need to go through all operations again
-    const syncHash = await getSyncHash(currency.id, blacklistedTokenIds);
+    const config = await context.config(currency.id);
+    const syncHash = buildSyncHash(
+      await getSyncHash(currency.id, blacklistedTokenIds),
+      resolveKeychainObservableRange(config),
+    );
     const outdatedSyncHash = initialAccount?.syncHash !== syncHash;
 
     const requiredConfirmations = 90;
@@ -106,7 +113,6 @@ export const makeGetAccountShape =
           ? lastBlockHeight - requiredConfirmations
           : 0;
 
-    const config = await context.config(currency.id);
     const {
       transactions: newTransactions,
       blockHeight,
@@ -159,8 +165,12 @@ export const makeGetAccountShape =
           stakeCred: stakeCredential,
         }).getBech32(),
       }));
-    const cardanoNetworkInfo = await fetchNetworkInfo(config);
-    const delegationInfo = await getDelegationInfo(config, stakeCredential.key);
+    const getDelegation = async () =>
+      withDRepStatus(config, await getDelegationInfo(config, stakeCredential.key));
+    const [cardanoNetworkInfo, delegationInfo] = await Promise.all([
+      fetchNetworkInfo(config),
+      getDelegation(),
+    ]);
 
     const minAdaForTokens = calculateMinAdaForTokens(
       freshAddresses[0].address,
@@ -185,7 +195,11 @@ export const makeGetAccountShape =
       ),
     );
 
-    const operations = mergeOps(Object.values(stableOperationsByIds), newOperations);
+    const operations = mergeRefetchedOperations(
+      oldOperations,
+      newOperations,
+      newTransactions.map(t => t.hash),
+    );
 
     return {
       id: accountId,
@@ -211,7 +225,7 @@ export const makeGetAccountShape =
 
 export function mapTxToAccountOperation(
   tx: APITransaction,
-  accountId: string,
+  accountId: AccountId,
   accountCredentialsMap: Record<string, PaymentCredential>,
   stakeCredential: StakeCredential,
   subAccounts: Array<TokenAccount>,
@@ -272,14 +286,24 @@ export function mapTxToAccountOperation(
     });
   }
 
+  // Only certificates of this account's stake key classify the operation. A vote delegation next to
+  // a pool (un)delegation (the automatic Abstain) keeps the pool type. A vote in a transaction that
+  // credits the account (funded by someone else) stays IN.
+  const voteDelegation = findVoteDelegation(tx, stakeCredential.key, networkParams.networkId);
+  const voteTarget = voteDelegation?.voteTarget;
   let mainOperationType: OperationType;
-  if (tx.certificate.stakeDelegations.length) {
+  if (findOwnedStakeDelegation(tx, stakeCredential.key)) {
     mainOperationType = "DELEGATE";
-  } else if (
-    tx.certificate.stakeDeRegistrations.length ||
-    tx.certificate.stakeDeRegsConway?.length
-  ) {
+    if (voteTarget && voteTarget.type !== "abstain") {
+      extra.voteTarget = voteTarget;
+    }
+  } else if (refund !== undefined) {
     mainOperationType = "UNDELEGATE";
+  } else if (voteDelegation && !operationValue.isGreaterThan(0)) {
+    mainOperationType = "DELEGATE_VOTE";
+    if (voteTarget) {
+      extra.voteTarget = voteTarget;
+    }
   } else {
     mainOperationType = getOperationType({
       valueChange: operationValue,

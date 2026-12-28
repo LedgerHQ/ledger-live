@@ -183,6 +183,8 @@ export class ExchangeModule extends CustomModule {
     isEmbedded,
     swapEntryPoint,
     correlationId,
+    sourceCurrencyCategory,
+    targetCurrencyCategory,
   }: ExchangeSwapParams) {
     const { operationHash, swapId } = await this.request<ExchangeSwapParams, SwapResult>(
       "custom.exchange.swap",
@@ -202,6 +204,8 @@ export class ExchangeModule extends CustomModule {
         isEmbedded,
         swapEntryPoint,
         correlationId,
+        sourceCurrencyCategory,
+        targetCurrencyCategory,
       },
     );
 

@@ -1,4 +1,5 @@
 import React, { type ReactElement } from "react";
+import { HiddenSettingsProvider, type SettingId } from "@features/flow-settings";
 import { DEBUG_TEST_IDS } from "../components/DebugMenu/debugTestIds";
 import { DebugHub } from "../screens/DebugHub/DebugHub";
 import { DebugSectionMenu } from "../screens/DebugSectionMenu/DebugSectionMenu";
@@ -50,11 +51,13 @@ const SECTIONS_HIDDEN = {
 export function describeDebugHub(driver: DebugMenuTestDriver) {
   const { platform, queries, select, type } = driver;
 
-  const renderHub = () => {
+  const renderHub = (rowsToHide: readonly SettingId[] = []) => {
     const { port, open } = createFakeDebugPort();
     driver.render(
       <I18nWrapper>
-        <DebugHub platform={platform} port={port} />
+        <HiddenSettingsProvider rowsToHide={rowsToHide}>
+          <DebugHub platform={platform} port={port} />
+        </HiddenSettingsProvider>
       </I18nWrapper>,
     );
     return { open };
@@ -157,6 +160,15 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
 
         expect(queries.getByText("No debug tool matches your search")).toBeTruthy();
       });
+
+      it("hides My Ledger provider from search results when myLedgerProvider is hidden", async () => {
+        renderHub(["myLedgerProvider"]);
+
+        await search("provider");
+
+        expect(queries.queryByText("My Ledger provider")).toBeNull();
+        expect(queries.getByText("No debug tool matches your search")).toBeVisible();
+      });
     });
   });
 }
@@ -164,11 +176,13 @@ export function describeDebugHub(driver: DebugMenuTestDriver) {
 export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
   const { platform, queries, select } = driver;
 
-  const renderSection = (section: DebugSectionId) => {
+  const renderSection = (section: DebugSectionId, rowsToHide: readonly SettingId[] = []) => {
     const { port, open } = createFakeDebugPort();
     driver.render(
       <I18nWrapper>
-        <DebugSectionMenu section={section} platform={platform} port={port} />
+        <HiddenSettingsProvider rowsToHide={rowsToHide}>
+          <DebugSectionMenu section={section} platform={platform} port={port} />
+        </HiddenSettingsProvider>
       </I18nWrapper>,
     );
     return { open, settings: port.settings };
@@ -225,6 +239,13 @@ export function describeDebugSectionMenu(driver: DebugMenuTestDriver) {
       expect(queries.getByText("Custom priority fee gate")).toBeTruthy();
       expect(queries.getByText("Custom multiplier for the base fee")).toBeTruthy();
       expect(queries.getByText("Enable network logs")).toBeTruthy();
+    });
+
+    it("hides My Ledger provider in the Configuration section when myLedgerProvider is hidden", () => {
+      renderSection("configuration", ["myLedgerProvider"]);
+
+      expect(queries.queryByText("My Ledger provider")).toBeNull();
+      expect(queries.getByText("Enable network logs")).toBeVisible();
     });
 
     it("lists the install set of apps tool on both platforms", () => {

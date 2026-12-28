@@ -870,12 +870,6 @@
     "ticket": "LIVE-43550"
   },
   {
-    "path": "apps/ledger-live-mobile/src/components/FloatingDebugButton.tsx",
-    "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
-    "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",
-    "ticket": "LIVE-43550"
-  },
-  {
     "path": "apps/ledger-live-mobile/src/components/DebugTheme.tsx",
     "reason": "Legacy Settings, deleted once the flow-settings packages are rolled out (monorepo architecture 2027)",
     "target": "@features/flow-settings* (settings, general, security, debug, developer… already exist)",

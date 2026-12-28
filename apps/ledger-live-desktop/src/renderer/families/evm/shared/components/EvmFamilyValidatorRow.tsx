@@ -2,9 +2,9 @@ import { formatCurrencyUnit } from "@ledgerhq/live-common/currencies/index";
 import {
   getDefaultExplorerView,
   getAddressExplorer,
+  getValidatorExplorer,
   CryptoCurrency,
 } from "@domain/entity-currency-crypto";
-import { getValidatorExplorerUrl } from "@ledgerhq/live-common/families/evm/staking/logic";
 import type { StakingValidatorItem } from "@ledgerhq/live-common/families/evm/staking/types";
 import { Unit } from "@domain/entity-currency-unit";
 import BigNumber from "bignumber.js";
@@ -31,12 +31,12 @@ function EvmFamilyValidatorRow({ validator, active, onClick, unit, currency }: P
 
   const onExternalLink = useCallback(
     (address: string) => {
-      const customUrl = getValidatorExplorerUrl(currency.id, address);
+      const customUrl = getValidatorExplorer(explorerView, address);
       const fallback = explorerView && getAddressExplorer(explorerView, address);
       const url = customUrl ?? fallback;
       if (url) openURL(url);
     },
-    [currency.id, explorerView],
+    [explorerView],
   );
 
   return (

@@ -4,6 +4,7 @@ import { useTransactionAction } from "~/renderer/hooks/useConnectAppAction";
 import { selectIsBuyDeviceOpen } from "LLD/features/BuyDevice/buyDeviceDialog";
 import { hasOnboardedDeviceSelector } from "~/renderer/reducers/settings";
 import { useSendFlowActions } from "../../../context/SendFlowContext";
+import { useConnectedDeviceName } from "../../../hooks/useConnectedDeviceName";
 import { useSendSignatureSession } from "./useSendSignatureSession";
 
 export function useSignatureViewModel() {
@@ -17,7 +18,9 @@ export function useSignatureViewModel() {
     finishWithError,
     onLockedDeviceShown,
     onDeviceConfirmationShown,
+    isSponsoredTransfer,
   } = useSendSignatureSession();
+  const deviceName = useConnectedDeviceName();
 
   const wasBuyDeviceOpenRef = useRef(false);
   const isBuyDeviceOpen = useSelector(selectIsBuyDeviceOpen);
@@ -46,5 +49,7 @@ export function useSignatureViewModel() {
     finishWithError,
     onLockedDeviceShown,
     onDeviceConfirmationShown,
+    isSponsoredTransfer,
+    deviceName,
   };
 }

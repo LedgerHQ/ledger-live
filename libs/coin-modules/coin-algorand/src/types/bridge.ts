@@ -21,12 +21,12 @@ export const AlgorandOperationTypeEnum = {
 };
 
 export type AlgorandResourcesBridge = {
-  rewards: BigNumber;
+  rewards?: BigNumber;
   nbAssets: number;
 };
 
 export type AlgorandResourcesRaw = {
-  rewards: string;
+  rewards?: string;
   nbAssets: number;
 };
 
@@ -36,6 +36,11 @@ export type AlgorandTransaction = TransactionCommon & {
   fees: BigNumber | null | undefined;
   assetId: string | null | undefined;
   memo: string | null | undefined;
+  memoType?: string | null;
+  memoValue?: string | null;
+  nonce?: BigNumber | null;
+  assetReference?: string;
+  assetOwner?: string;
 };
 
 export type AlgorandTransactionRaw = TransactionCommonRaw & {
@@ -44,6 +49,11 @@ export type AlgorandTransactionRaw = TransactionCommonRaw & {
   fees: string | null | undefined;
   assetId: string | null | undefined;
   memo: string | null | undefined;
+  memoType?: string | null;
+  memoValue?: string | null;
+  nonce?: string | null;
+  assetReference?: string;
+  assetOwner?: string;
 };
 
 export type TransactionStatus = TransactionStatusCommon;
@@ -81,9 +91,9 @@ export function isAlgorandOperationExtraRaw(
 }
 
 export type AlgorandAccount = Account & {
-  algorandResources: AlgorandResourcesBridge;
+  algorandResources?: AlgorandResourcesBridge;
 };
 
 export type AlgorandAccountRaw = AccountRaw & {
-  algorandResources: AlgorandResourcesRaw;
+  algorandResources?: AlgorandResourcesRaw;
 };

@@ -18,7 +18,7 @@ const STATE_STYLES: Record<DiffState, { sign: string; className: string }> = {
  */
 export function FlagDiffView({ diff }: FlagDiffViewProps) {
   return (
-    <pre className="block bg-canvas-muted body-3 w-full font-mono rounded-md min-h-[200px] p-8 overflow-auto">
+    <pre className="block min-h-[200px] w-full bg-transparent p-12 font-mono body-3">
       {diff.map(({ state, text }, index) => {
         const { sign, className } = STATE_STYLES[state];
         return (

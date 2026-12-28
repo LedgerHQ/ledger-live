@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useToolsFromConfig } from "../hooks";
+import { useDevToolsNavigation, useToolCatalog } from "../hooks";
 import type { DevToolsShellValue } from "../context/shellContext";
 import type { DevToolsConfig, ToolId } from "@devtools/registry";
 
@@ -20,7 +20,8 @@ export function useDevToolsViewModel({
   footer,
   initialToolId,
 }: DevToolsInput): DevToolsViewProps {
-  const { categories, startToolId } = useToolsFromConfig(config, "native", initialToolId);
+  const { tools, categories } = useToolCatalog(config, "native");
+  const { startToolId } = useDevToolsNavigation(tools, initialToolId);
   const shell = useMemo(() => ({ categories, footer }), [categories, footer]);
 
   return { shell, startToolId: startToolId ?? undefined };

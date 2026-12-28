@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-dmk-shared",
-  "version": "0.43.0",
+  "version": "0.44.0",
   "description": "Ledger Device Management Kit shared module",
   "private": true,
   "license": "Apache-2.0",
@@ -58,7 +58,6 @@
     "react-dom": "catalog:",
     "rxjs": "catalog:",
     "ws": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "rimraf": "catalog:",
     "oxlint": "catalog:"

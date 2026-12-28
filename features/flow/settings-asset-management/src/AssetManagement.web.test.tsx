@@ -74,7 +74,7 @@ describe("AssetManagement (web)", () => {
     ]);
   });
 
-  it("shows the three rows with their descriptions", () => {
+  it("shows the rows with their descriptions", () => {
     renderSection();
 
     expect(screen.getByTestId("settings-assets")).toBeVisible();
@@ -105,7 +105,7 @@ describe("AssetManagement (web)", () => {
 
     expect(within(dialog).getByText("Hidden assets")).toBeVisible();
     expect(
-      within(dialog).getByText("Remove an asset to display it in Ledger Wallet."),
+      within(dialog).getByText("Unhide an asset to display it in Ledger Wallet."),
     ).toBeVisible();
     expect(within(dialog).queryByText("Ethereum")).not.toBeInTheDocument();
     expect(
@@ -150,22 +150,44 @@ describe("AssetManagement (web)", () => {
     expect(screen.queryByTestId("settings-asset-management-hidden-tokens")).not.toBeInTheDocument();
   });
 
-  it("edits the confirmations and the unit of the crypto asset the user picks", async () => {
+  it("edits the confirmations and the unit of the asset the user picks, in the asset settings dialog", async () => {
     const user = userEvent.setup();
     const { setConfirmations, setUnit } = renderSection(undefined, undefined, {
       cryptoAssets: [BITCOIN, STELLAR],
     });
 
-    expect(screen.queryByText("Number of confirmations")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Crypto assets")).toHaveTextContent("Select crypto asset");
-    await user.click(screen.getByRole("option", { name: /Bitcoin/ }));
+    expect(screen.queryByText("Number of confirmation")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("setting-cryptoAssets"));
+    const dialog = await screen.findByTestId("settings-asset-management-asset-settings");
+    expect(within(dialog).getByText("Select an asset to manage its settings")).toBeVisible();
 
-    expect(screen.getByLabelText("Crypto assets")).toHaveTextContent("Bitcoin");
-    expect(screen.getByLabelText("Number of confirmations")).toHaveValue("2");
-    await user.click(screen.getByRole("button", { name: "Increase the number of confirmations" }));
+    await user.click(within(dialog).getByTestId("asset-settings-bitcoin"));
+    expect(within(dialog).getByText("Bitcoin settings")).toBeVisible();
+    const confirmations = within(dialog).getByRole("textbox");
+    expect(confirmations).toHaveValue("2");
+    await user.clear(confirmations);
+    await user.type(confirmations, "3");
     await user.click(screen.getByRole("option", { name: "sat" }));
+    await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
     expect(setConfirmations.mock.calls).toEqual([["bitcoin", 3]]);
     expect(setUnit.mock.calls).toEqual([["bitcoin", "0"]]);
+  });
+
+  it("keeps Confirm disabled while the confirmations are out of the limits", async () => {
+    const user = userEvent.setup();
+    const { setConfirmations } = renderSection(undefined, undefined, {
+      cryptoAssets: [BITCOIN],
+    });
+
+    await user.click(screen.getByTestId("setting-cryptoAssets"));
+    const dialog = await screen.findByTestId("settings-asset-management-asset-settings");
+    await user.click(within(dialog).getByTestId("asset-settings-bitcoin"));
+    const confirmations = within(dialog).getByRole("textbox");
+    await user.clear(confirmations);
+    await user.type(confirmations, "9");
+
+    expect(within(dialog).getByRole("button", { name: "Confirm" })).toBeDisabled();
+    expect(setConfirmations).not.toHaveBeenCalled();
   });
 });

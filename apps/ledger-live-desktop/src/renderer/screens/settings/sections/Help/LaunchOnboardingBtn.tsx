@@ -3,20 +3,16 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Track } from "@shared/analytics-react";
 import Button from "~/renderer/components/Button";
-import { useWalletFeaturesConfig } from "@features/platform-feature-flags";
+import { useLaunchOnboardingRoute } from "LLD/features/DeviceOnboarding/entry";
 
 const LaunchOnboardingBtn = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { shouldUseLazyOnboarding } = useWalletFeaturesConfig("desktop");
+  const launchOnboardingRoute = useLaunchOnboardingRoute();
 
   const handleLaunchOnboarding = useCallback(() => {
-    if (shouldUseLazyOnboarding) {
-      navigate("/onboarding/select-device");
-    } else {
-      navigate("/onboarding");
-    }
-  }, [navigate, shouldUseLazyOnboarding]);
+    navigate(launchOnboardingRoute);
+  }, [navigate, launchOnboardingRoute]);
 
   return (
     <>

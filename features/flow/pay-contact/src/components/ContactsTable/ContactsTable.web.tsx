@@ -14,12 +14,19 @@ import type { ContactsViewProps } from "../Contacts/ContactsView";
 
 type ContactsTableProps = Pick<
   ContactsViewProps,
-  "rows" | "labels" | "renderAddresses" | "onContactPress" | "onViewContact" | "onViewTransactions"
+  | "rows"
+  | "labels"
+  | "meAvatarUrl"
+  | "renderAddresses"
+  | "onContactPress"
+  | "onViewContact"
+  | "onViewTransactions"
 >;
 
 export function ContactsTable({
   rows,
   labels,
+  meAvatarUrl,
   renderAddresses,
   onContactPress,
   onViewContact,
@@ -53,6 +60,7 @@ export function ContactsTable({
               contact={contact}
               transactionCount={transactionCount}
               labels={labels}
+              meAvatarUrl={meAvatarUrl}
               renderAddresses={renderAddresses}
               onContactPress={onContactPress}
               onViewContact={onViewContact}

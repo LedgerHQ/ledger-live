@@ -11,7 +11,9 @@ const isRebootAction = (action: unknown): boolean => {
   return false;
 };
 
-export const rebootMiddleware: Middleware<object, State> = store => next => async action => {
+// Synchronous: an error a later middleware throws, such as a refused identity write, must reach
+// the caller of `dispatch` instead of becoming a rejected promise nobody awaits.
+export const rebootMiddleware: Middleware<object, State> = store => next => action => {
   const result = next(action);
 
   if (isRebootAction(action)) {

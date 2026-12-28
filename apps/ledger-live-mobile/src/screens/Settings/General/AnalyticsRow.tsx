@@ -30,13 +30,11 @@ const AnalyticsRow = () => {
     [dispatch],
   );
 
+  const title = t("settings.display.analytics");
+
   return (
-    <SettingsRow
-      event="AnalyticsRow"
-      title={t("settings.display.analytics")}
-      desc={t("settings.display.analyticsDesc")}
-    >
-      <Switch checked={analyticsEnabled} onChange={toggleAnalytics} />
+    <SettingsRow event="AnalyticsRow" title={title} desc={t("settings.display.analyticsDesc")}>
+      <Switch accessibilityLabel={title} checked={analyticsEnabled} onChange={toggleAnalytics} />
     </SettingsRow>
   );
 };

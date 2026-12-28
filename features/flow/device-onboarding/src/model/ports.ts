@@ -35,8 +35,11 @@ export type SkipLedgerSyncSlotProps = Readonly<{
   onClose: () => void;
   /** The user closed it (header or backdrop), not code. */
   onClosePressed: () => void;
+  /** The user chose "Enable sync" in the skip dialog (desktop dialog); the mobile drawer has no such button. */
+  onGoBackPressed?: () => void;
   onActivate: () => void;
   onSkip: () => void;
+  declineAction?: "goBack" | "enableSync";
   /** Set in a tracked funnel: the drawer then sends its pages with these. */
   trackingProps?: TrackingProps;
 }>;
@@ -64,9 +67,17 @@ export type DeviceOnboardingFlowPorts = Readonly<{
   isNewFirmwareUpdateUxSupported: (device: OnboardingDevice, firmwareVersion: string) => boolean;
   /** Android cannot update every device over Bluetooth: it then asks for a USB cable. */
   isAndroid: boolean;
+  /** The counterfeit warning flag of the touchscreen devices, apart from the one of legacy Nanos. Defaults to false. */
+  touchscreenCounterfeitWarningEnabled?: boolean;
   /** Slots for app drawers that the legacy onboarding and the firmware update also use. */
   renderCounterfeitWarning: (props: CounterfeitWarningSlotProps) => ReactNode;
   renderFirmwareUpdateAvailable: (props: FirmwareUpdateAvailableSlotProps) => ReactNode;
+  /**
+   * Whether the firmware offer is a sheet or dialog that covers the header, so the header quit
+   * button is hidden while it is open. Set to false when the offer is shown inline or in previews.
+   * Defaults to true.
+   */
+  firmwareOfferCoversHeader?: boolean;
   renderUnsupportedUpdate: (props: UnsupportedUpdateSlotProps) => ReactNode;
   /** The legacy Ledger Sync activation also uses this drawer, so it stays in the app. */
   renderSkipLedgerSync: (props: SkipLedgerSyncSlotProps) => ReactNode;

@@ -8,7 +8,7 @@ import { useTheme } from "styled-components/native";
 import { ButtonAction } from "~/contentCards/cards/types";
 import { Size } from "~/contentCards/cards/vertical/types";
 import { WidthFactor } from "~/contentCards/layouts/types";
-import FastImage from "react-native-fast-image";
+import { Image } from "@shared/ui-image";
 
 export const MediaStyles: {
   [key in Size]: object;
@@ -84,7 +84,7 @@ export const Media = ({ uri, size, filledImage, isMediaOnly, mediaType }: MediaP
     );
   } else {
     return (
-      <FastImage
+      <Image
         source={{ uri }}
         style={{ ...MediaStyles[size], ...extraStylesCard, ...mediaOnlyStyle }}
         resizeMode={isBigOrMediumCardAndFilled ? "cover" : "contain"}

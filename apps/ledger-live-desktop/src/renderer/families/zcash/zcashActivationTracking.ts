@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { useEffect } from "react";
 import { track } from "@shared/analytics";
 import { useSelector } from "LLD/hooks/redux";
@@ -63,13 +64,13 @@ export function getDurationBucket(ms: number): DurationBucket {
 // Accounts whose private balance was enabled in this session and whose first sync has
 // not ended yet, with the enabling time. Nothing is persisted: closing the app before
 // the first sync ends means no event for it.
-const pendingFirstSync = new Map<string, number>();
+const pendingFirstSync = new Map<AnyAccountId, number>();
 
-export function markPrivateBalanceEnabled(accountId: string, now = Date.now()) {
+export function markPrivateBalanceEnabled(accountId: AnyAccountId, now = Date.now()) {
   pendingFirstSync.set(accountId, now);
 }
 
-function reportFirstSyncFailed(accountId: string, enabledAt: number, now: number) {
+function reportFirstSyncFailed(accountId: AnyAccountId, enabledAt: number, now: number) {
   track(ZCASH_PRIVATE_BALANCE_FIRST_SYNC_FAILED, {
     currency: "zcash",
     durationBucket: getDurationBucket(now - enabledAt),
@@ -83,7 +84,7 @@ function reportFirstSyncFailed(accountId: string, enabledAt: number, now: number
  * started by hand stops without `lastSyncError`, like a user stop, so that the wallet
  * sync does not retry it on its own.
  */
-export function markFirstSyncFailed(accountId: string, now = Date.now()) {
+export function markFirstSyncFailed(accountId: AnyAccountId, now = Date.now()) {
   const enabledAt = pendingFirstSync.get(accountId);
   if (enabledAt !== undefined) reportFirstSyncFailed(accountId, enabledAt, now);
 }

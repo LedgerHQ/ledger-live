@@ -1,4 +1,4 @@
-import type ts from "typescript";
+import type * as ts from "typescript/ast";
 import type { Edit } from "./edits.ts";
 import type { ImportPlan, NativeUiImports, Reference } from "./imports.ts";
 import { boxFlexRecipe } from "./recipes/boxFlex.ts";

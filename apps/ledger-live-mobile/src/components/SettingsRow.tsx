@@ -103,6 +103,8 @@ export default function SettingsRow({
     title$ = <Touchable onPress={onHelpPress}>{title$}</Touchable>;
   }
 
+  const isPressable = !!onPress || !!onLongPress;
+
   return (
     <StyledRowContainer hasBorderTop={hasBorderTop} compact={compact}>
       <StyledTouchableRow
@@ -114,6 +116,7 @@ export default function SettingsRow({
         compact={compact}
         testID={testID}
         disabled={disabled}
+        accessible={isPressable}
       >
         {iconLeft && (
           <Flex paddingRight={6} justifyContent={centeredIcon ? "center" : undefined}>

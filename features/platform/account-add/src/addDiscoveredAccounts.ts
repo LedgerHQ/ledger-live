@@ -3,6 +3,7 @@ import type { AccountContext } from "@domain/entity-account-context";
 export type DiscoveredAccountToAdd<Descriptor> = Readonly<{
   descriptor: Descriptor;
   context?: AccountContext;
+  name?: string;
 }>;
 
 export type AddDiscoveredAccountsPorts<

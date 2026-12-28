@@ -57,7 +57,7 @@ describe("toBroadcastFailureLog", () => {
     expect(first.errorGroup).toBe(second.errorGroup);
   });
 
-  it("keeps flat error properties as they are and drops nested ones", () => {
+  it("keeps flat error properties and drops nested ones", () => {
     const error = Object.assign(new Error("failed"), {
       code: "ERR_REJECTED",
       transactionId: 0,
@@ -71,6 +71,19 @@ describe("toBroadcastFailureLog", () => {
       transactionId: 0,
       retryable: false,
       payload: signedTx,
+    });
+  });
+
+  it("redacts account ids and extended keys from the error properties", () => {
+    const extendedKey = `xpub6C${"TestKey".repeat(15)}`;
+    const error = Object.assign(new Error("failed"), {
+      accountId: `js:2:bitcoin:${extendedKey}:native_segwit`,
+      key: extendedKey,
+    });
+
+    expect(toBroadcastFailureLog(failure(error)).errorContext).toEqual({
+      accountId: "js:2:bitcoin:[redacted]:native_segwit",
+      key: "[redacted]",
     });
   });
 

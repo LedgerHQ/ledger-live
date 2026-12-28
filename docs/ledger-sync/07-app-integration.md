@@ -14,7 +14,8 @@ identically.
 Each app mounts a `<WalletSyncProvider>` near the root (LWD `renderer/Default.tsx`, LWM
 `AppProviders.tsx`). The provider runs `useWatchWalletSync()`, which:
 
-1. builds the `TrustchainSDK` (`useTrustchainSdk`) and `CloudSyncSDK` (`useCloudSyncSDK`),
+1. builds the key ring client (`useKeyRingClient`, built with `createKeyRingClient` from
+   `useKeyRingClientSetup`) and the `CloudSyncSDK` (`useCloudSyncSDK`),
 2. starts the watch loop with the app's selectors + `saveUpdate`,
 3. returns `{ visualPending, walletSyncError, onUserRefresh }` via context
    (`useWalletSyncUserState()`), consumed by the UI (refresh button, error badge).
@@ -78,7 +79,8 @@ UI via selectors; they are not part of the `Account` object itself.
 
 ### Building the SDKs
 
-`useTrustchainSdk` constructs the SDK with context `{ applicationId: 16, name: <instance name>,
+`useKeyRingClient` builds the key ring client with `createKeyRingClient` from the setup of
+`useKeyRingClientSetup`, which signs in with context `{ applicationId: 16, name: <instance name>,
 apiBaseUrl }`, where `name` is the user-set instance name and the URLs come from the feature
 flag's `environment` param. `useCloudSyncSDK` builds `new CloudSyncSDK({ apiBaseUrl, slug: "live",
 getCurrentVersion, saveNewUpdate })`. Each call takes the key and the auth that `v1CloudSyncKey` and

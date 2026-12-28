@@ -3,7 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BigNumber from "bignumber.js";
 import type { AssetDetailCurrencyProps } from "LLM/features/AssetDetail/types";
 import type { FormattedValue } from "@ledgerhq/lumen-ui-rnative";
-import type { Account, AccountLike, DistributionItem, Operation } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  DistributionItem,
+  Operation,
+  AnyAccountId,
+} from "@ledgerhq/types-live";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import { getOperationAmountNumber } from "@ledgerhq/live-common/operation";
 import { flattenAccounts } from "@ledgerhq/ledger-wallet-framework/account/helpers";
@@ -458,14 +464,14 @@ export function useBalanceGraphViewModel({
   const countervaluesStateRef = useRef(countervaluesState);
   countervaluesStateRef.current = countervaluesState;
 
-  const allowedIds = useMemo(() => {
+  const allowedIds = useMemo((): Set<AnyAccountId> => {
     if (distributionItem) {
       return new Set(distributionItem.accounts.map(a => a.id));
     }
     if (currency?.type === "CryptoCurrency") {
       return new Set(allAccounts.filter(a => a.currency.id === currency.id).map(a => a.id));
     }
-    return new Set<string>();
+    return new Set();
   }, [distributionItem, currency, allAccounts]);
 
   const rootAccounts: Account[] = useMemo(() => {
@@ -507,7 +513,7 @@ export function useBalanceGraphViewModel({
   const operations = operationsRef.current;
 
   const currencyByAccountId = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof getAccountCurrency>>();
+    const map = new Map<AnyAccountId, ReturnType<typeof getAccountCurrency>>();
     for (const account of flattenAccounts(rootAccounts)) {
       map.set(account.id, getAccountCurrency(account));
     }

@@ -18,7 +18,7 @@ import { needsTokenAllowance } from "@ledgerhq/live-e2e-shared/swap";
 import { verifyAmountsAndAcceptSwap } from "@ledgerhq/live-e2e-shared/speculos";
 import BigNumber from "bignumber.js";
 
-import { addOwner, addTag, addTestId } from "@wdio/allure-reporter";
+import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
 
 setEnv("DISABLE_TRANSACTION_BROADCAST", true);
@@ -59,13 +59,9 @@ export const runSwapTest = (
   describe("Swap - accepted", () => {
     it(`[${accountToDebit.currency.testLabel}-${accountToCredit.currency.testLabel}] - Swap`, async () => {
       // allure data
-      await addOwner(Team.SWAP);
-      for (const tmsLink of tmsLinks) {
-        await addTestId(tmsLink);
-      }
-      for (const tag of tags) {
-        await addTag(tag);
-      }
+      await setTeamOwner(Team.SWAP);
+      await addTmsLinks(tmsLinks);
+      await addTestTags(tags);
 
       // init options
       const options = {

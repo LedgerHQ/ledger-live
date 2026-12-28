@@ -2,6 +2,7 @@ import type {
   MemberCredentials,
   Trustchain,
   TrustchainMember,
+  TrustchainStream,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
 import {
   App18MemberMissingError,
@@ -19,6 +20,14 @@ export async function findOwnMember(
   const stream = await port.getApplicationStream(trustchain, memberCredentials, {
     ignorePermissionsChecks: true,
   });
+  return ownMemberOf(stream, memberCredentials);
+}
+
+/** This wallet's member in an App-18 application stream already read. */
+export function ownMemberOf(
+  stream: TrustchainStream | undefined,
+  memberCredentials: MemberCredentials,
+): TrustchainMember {
   if (stream === undefined) throw new App18StreamMissingError();
   if (stream.closed) throw new App18StreamClosedError();
   const member = stream.members.find(({ id }) => sameId(id, memberCredentials.pubkey));

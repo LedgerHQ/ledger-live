@@ -6,6 +6,11 @@ import type {
   DeviceInfo,
   FirmwareUpdateContext,
   Operation,
+  AccountId,
+  AnyAccountId,
+  NonAccountString,
+  WalletApiAccountId,
+  OperationId,
 } from "@ledgerhq/types-live";
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
@@ -33,7 +38,6 @@ import type { MyLedgerNavigatorStackParamList } from "./MyLedgerNavigator";
 import { NavigatorName, ScreenName } from "~/const";
 import type { FirmwareUpdateProps } from "~/screens/FirmwareUpdate";
 import type { AlgorandOptInFlowParamList } from "../../../families/algorand/OptInFlow/types";
-import type { AlgorandClaimRewardsFlowParamList } from "../../../families/algorand/Rewards/ClaimRewardsFlow/type";
 import type { CeloActivateFlowParamList } from "../../../families/celo/ActivateFlow/types";
 import type { CeloLockFlowParamList } from "../../../families/celo/LockFlow/types";
 import type { CeloRegistrationFlowParamList } from "../../../families/celo/RegistrationFlow/types";
@@ -159,8 +163,8 @@ export type BaseNavigatorStackParamList = {
     mode?: string;
     currency?: string;
     account?: string;
-    accountId?: string;
-    defaultAccountId?: string;
+    accountId?: NonAccountString;
+    walletAccountId?: WalletApiAccountId;
     defaultCurrencyId?: string;
     defaultTicker?: string;
     customDappURL?: string;
@@ -181,20 +185,20 @@ export type BaseNavigatorStackParamList = {
   };
   [ScreenName.VerifyAccount]: {
     account: AccountLike;
-    accountId?: string;
-    parentId?: string;
+    accountId?: AnyAccountId;
+    parentId?: AccountId;
     title?: string;
     onSuccess: (_: AccountLike) => void;
     onError: (_: Error) => void;
     onClose: () => void;
   };
   [ScreenName.OperationDetails]: {
-    accountId?: string;
-    parentId?: string | null;
+    accountId?: AnyAccountId;
+    parentId?: AccountId | null;
     operation: Operation;
     disableAllLinks?: boolean;
     isSubOperation?: boolean;
-    key?: string;
+    key?: OperationId;
   };
   [ScreenName.EditDeviceName]: {
     device: Device;
@@ -206,14 +210,14 @@ export type BaseNavigatorStackParamList = {
   [ScreenName.PortfolioOperationHistory]: undefined;
   [ScreenName.Account]: {
     account?: AccountLike;
-    accountId?: string;
-    parentId?: string;
+    accountId?: AnyAccountId;
+    parentId?: AccountId;
     currencyId?: string;
     currencyType?: "CryptoCurrency" | "TokenCurrency";
   };
   [ScreenName.ScanRecipient]: {
-    accountId?: string;
-    parentId?: string;
+    accountId?: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction;
     justScanned?: boolean;
     onScanned?: (address: string) => void;
@@ -221,10 +225,10 @@ export type BaseNavigatorStackParamList = {
   };
   [ScreenName.BleDevicePairingFlow]: undefined;
   [ScreenName.AnalyticsOperations]: {
-    accountsIds: string[];
+    accountsIds: AnyAccountId[];
   };
   [ScreenName.ProviderList]: {
-    accountId: string;
+    accountId: AnyAccountId;
     accountAddress: string;
     currency: CryptoCurrency | TokenCurrency;
     type: "onRamp" | "offRamp";
@@ -302,7 +306,6 @@ export type BaseNavigatorStackParamList = {
   [NavigatorName.PolkadotBondFlow]: NavigatorScreenParams<PolkadotBondFlowParamList>;
 
   // Algorand
-  [NavigatorName.AlgorandClaimRewardsFlow]: NavigatorScreenParams<AlgorandClaimRewardsFlowParamList>;
   [NavigatorName.AlgorandOptInFlow]: NavigatorScreenParams<AlgorandOptInFlowParamList>;
 
   // Celo
@@ -317,8 +320,8 @@ export type BaseNavigatorStackParamList = {
   [NavigatorName.CeloManageAssetsNavigator]: {
     params?: {
       account?: AccountLike;
-      accountId?: string | null;
-      parentId?: string | null;
+      accountId?: AnyAccountId | null;
+      parentId?: AccountId | null;
     };
   };
 
@@ -358,7 +361,7 @@ export type BaseNavigatorStackParamList = {
 
   // Xrp
   [ScreenName.XrpAddTokenSelectToken]: {
-    accountId: string;
+    accountId: AnyAccountId;
   };
   [NavigatorName.XrpAddTokenFlow]: NavigatorScreenParams<XrpAddTokenFlowParamList>;
   [NavigatorName.XrpManageTokenFlow]: NavigatorScreenParams<XrpManageTokenFlowParamList>;

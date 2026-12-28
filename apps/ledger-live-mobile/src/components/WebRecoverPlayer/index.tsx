@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, BackHandler, Platform } from "react-native";
@@ -24,7 +25,7 @@ const LOADER_FADE_OUT_DURATION_MS = 250;
 
 type Props = {
   manifest: LiveAppManifest;
-  inputs?: Record<string, string | undefined>;
+  inputs?: Record<string, NonAccountString | undefined>;
 };
 
 const headerShownIds = [
@@ -114,7 +115,12 @@ const WebRecoverPlayer = ({ manifest, inputs }: Props) => {
   }, [handleBypassOnboarding, webviewState]);
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor }]} isFlex edges={["top"]}>
+    <SafeAreaView
+      testID="recover-player"
+      style={[styles.root, { backgroundColor }]}
+      isFlex
+      edges={["top"]}
+    >
       <Web3AppWebview
         ref={webviewAPIRef}
         manifest={manifest}

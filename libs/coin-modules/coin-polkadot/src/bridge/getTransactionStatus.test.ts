@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import { createMockPolkadotContext } from "../test/config.fixture";
+import { createMockPolkadotContext, polkadotMainnetConfigValue } from "../test/config.fixture";
 import type { PolkadotAccount, PolkadotResources, Transaction } from "../types";
 import { createFixtureAccount, createFixtureTransaction } from "../types/bridge.fixture";
 import { buildGetTransactionStatus } from "./getTransactionStatus";
@@ -39,8 +39,10 @@ const apiStubs = [
 ];
 
 const HOLDER_ADDRESS = "12YA86tRQhHgwU3SSj56aesUKB7GKvdnZTTTXRop4vd3YgDV";
+const HOLDER_ADDRESS_PREFIX_42 = "5DbrymdMYv2DVw2vV626SW3KTZ7cdd5eUxiyN8pTWqbXNN4o";
 const OTHER_ADDRESS = "15oodc5d8DWJodZhTD6qsxxSQRYWhdkWCrwqNHajDirXRrAD";
 const VALIDATOR_ADDRESS = "13jAJfhpFkRZj1TSSdFopaiFeKnof2q7g4GNdcxcg8Lvx6QN";
+const WESTEND_ADDRESS = "5CWxM4P2jSh17EBBscV9XNmxynnEsAP4B5qSYTBNiU8XD7XZ";
 const FEES = new BigNumber(158612606);
 const MINIMUM_BOND = new BigNumber(10_000_000_000);
 const FEES_SAFETY_BUFFER = new BigNumber(1_000_000_000);
@@ -103,9 +105,16 @@ const names = (record: Record<string, Error | undefined>): Record<string, string
 
 describe("getTransactionStatus", () => {
   const getTransactionStatus = buildGetTransactionStatus(createMockPolkadotContext());
+  const getWestendTransactionStatus = buildGetTransactionStatus(
+    createMockPolkadotContext({ ...polkadotMainnetConfigValue, ss58Prefix: 42 }),
+  );
 
-  const statusOf = async (account: PolkadotAccount, transaction: Transaction) => {
-    const status = await getTransactionStatus(account, transaction);
+  const statusOf = async (
+    account: PolkadotAccount,
+    transaction: Transaction,
+    get = getTransactionStatus,
+  ) => {
+    const status = await get(account, transaction);
     return {
       errors: names(status.errors),
       warnings: names(status.warnings),
@@ -187,6 +196,37 @@ describe("getTransactionStatus", () => {
       const status = await statusOf(
         buildAccount(),
         buildTransaction({ recipient: "ewrererewrew" }),
+      );
+
+      expect(status.errors).toEqual({ recipient: "InvalidAddress" });
+    });
+
+    it("accepts a prefix 42 recipient on a network whose SS58 prefix is 42", async () => {
+      const status = await statusOf(
+        buildAccount(),
+        buildTransaction({ recipient: WESTEND_ADDRESS }),
+        getWestendTransactionStatus,
+      );
+
+      expect(status.errors).toEqual({});
+    });
+
+    it("rejects the account itself encoded with prefix 42 as recipient", async () => {
+      const status = await statusOf(
+        { ...buildAccount(), freshAddress: HOLDER_ADDRESS },
+        buildTransaction({ recipient: HOLDER_ADDRESS_PREFIX_42 }),
+        getWestendTransactionStatus,
+      );
+
+      expect(status.errors).toEqual({
+        recipient: "InvalidAddressBecauseDestinationIsAlsoSource",
+      });
+    });
+
+    it("rejects a Westend prefix 42 recipient on polkadot", async () => {
+      const status = await statusOf(
+        buildAccount(),
+        buildTransaction({ recipient: WESTEND_ADDRESS }),
       );
 
       expect(status.errors).toEqual({ recipient: "InvalidAddress" });
@@ -340,6 +380,16 @@ describe("getTransactionStatus", () => {
       );
 
       expect(status.errors).toEqual({ recipient: "InvalidAddress" });
+    });
+
+    it("accepts a prefix 42 controller on the first bond on a network whose SS58 prefix is 42", async () => {
+      const status = await statusOf(
+        buildAccount(),
+        buildTransaction({ mode: "bond", recipient: WESTEND_ADDRESS }),
+        getWestendTransactionStatus,
+      );
+
+      expect(status.errors.recipient).toBeUndefined();
     });
 
     it("rejects a recipient that is already a controller on the first bond", async () => {

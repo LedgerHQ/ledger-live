@@ -36,7 +36,7 @@ export type SetupScreenProps = {
   device: OnboardingDevice;
   stage: SetupScreenStage;
   checks: SetupChecksProps | null;
-  onQuit: () => void;
+  onQuit?: () => void;
   suspendSheets?: boolean;
   reportsRecoveryKey?: boolean;
   connection?: SessionReconnect | null;

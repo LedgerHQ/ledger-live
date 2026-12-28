@@ -1,9 +1,9 @@
 import React from "react";
-import type { IntentWalletSyncRun } from "@devtools/bindings";
+import type { KeyRingIntentWalletSyncRun } from "@devtools/bindings";
 import { LedgerSyncDeviceIntentExecutorLWM } from "../../WalletSync/deviceIntents/LedgerSyncDeviceIntentExecutorLWM";
 
 type IntentWalletSyncExecutorProps = Readonly<{
-  run: IntentWalletSyncRun | null;
+  run: KeyRingIntentWalletSyncRun | null;
   onUserCancel: () => void;
 }>;
 

@@ -133,6 +133,8 @@ async function executeSwapAttempt(
       isEmbedded,
       swapEntryPoint,
       correlationId,
+      sourceCurrencyCategory,
+      targetCurrencyCategory,
     } = params;
 
     const trackingParams = {
@@ -343,6 +345,8 @@ async function executeSwapAttempt(
           sponsored,
           isEmbeddedSwap: isEmbedded,
           swapEntryPoint,
+          sourceCurrencyCategory,
+          targetCurrencyCategory,
           ...(correlationId && { correlationId }),
           willRetryOnSignatureError,
         },

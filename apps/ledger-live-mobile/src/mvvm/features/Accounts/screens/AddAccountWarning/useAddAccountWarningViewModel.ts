@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { BaseComposite, StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import { ScreenName } from "~/const";
@@ -7,6 +8,7 @@ import { useNavigation } from "@react-navigation/core";
 import { useCallback } from "react";
 import { AddAccountContexts } from "../AddAccount/enums";
 import useAnalytics from "LLM/hooks/useAnalytics";
+import { LEGACY_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 import { useReceiveRoute } from "LLM/features/Receive/hooks/useReceiveRoute";
 
 export type Props = BaseComposite<
@@ -14,17 +16,25 @@ export type Props = BaseComposite<
 >;
 
 export default function useAddAccountWarningViewModel({ route }: Props) {
-  const { emptyAccount, emptyAccountName, currency, context, onCloseNavigation } =
-    route.params || {};
+  const {
+    emptyAccount,
+    emptyAccountName,
+    cannotAddMessage,
+    cannotAddReason,
+    currency,
+    context,
+    onCloseNavigation,
+    addAccountFlow,
+  } = route.params || {};
   const { colors, space } = useTheme();
   const navigation = useNavigation();
-  const { analyticsMetadata } = useAnalytics(context);
+  const { analyticsMetadata } = useAnalytics(context, undefined, addAccountFlow);
 
   const statusColor = colors.warning.c70;
 
   const getReceiveRoute = useReceiveRoute();
   const goToAccounts = useCallback(
-    (accountId: string) => () => {
+    (accountId: AnyAccountId) => () => {
       if (context === AddAccountContexts.AddAccounts) {
         navigation.navigate(ScreenName.Account, {
           accountId,
@@ -56,9 +66,12 @@ export default function useAddAccountWarningViewModel({ route }: Props) {
     space,
     emptyAccount,
     emptyAccountName,
+    cannotAddMessage,
+    cannotAddReason,
     currency,
     statusColor,
     goToAccounts,
     handleOnCloseWarningScreen,
+    addAccountFlow: addAccountFlow ?? LEGACY_ADD_ACCOUNT_FLOW,
   };
 }

@@ -1,6 +1,6 @@
 {
   "name": "@devtools/bindings",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "private": true,
   "description": "App-specific builders that adapt Ledger Live state into @devtools tool props (one builder per tool)",
   "main": "src/index.ts",
@@ -98,7 +98,6 @@
     "@testing-library/react": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "jest-sonar": "0.2.16",

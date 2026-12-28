@@ -1,8 +1,10 @@
 import BigNumber from "bignumber.js";
-import { APITransaction } from "./api/api-types";
+import { APITransaction, HashType } from "./api/api-types";
 import {
   canStake,
   computeAdaBalance,
+  findOwnedStakeDelegation,
+  findVoteDelegation,
   getOutputIndex,
   isAlreadyStaking,
   isValidNumString,
@@ -125,5 +127,148 @@ describe("computeAdaBalance", () => {
     });
     expect(total.toFixed()).toBe("1800000");
     expect(spendable.toFixed()).toBe("0");
+  });
+});
+
+describe("certificate ownership", () => {
+  const MAINNET = 1;
+  const STAKE_KEY = "22".repeat(28);
+  const FOREIGN_STAKE_KEY = "99".repeat(28);
+  const rewardHex = (stakeKey: string) => `e1${stakeKey}`;
+  const DREP_HEX = `22${"11".repeat(28)}`;
+
+  const txWith = (certificate: Partial<APITransaction["certificate"]>): APITransaction =>
+    ({
+      certificate: {
+        stakeRegistrations: [],
+        stakeDeRegistrations: [],
+        stakeDelegations: [],
+        ...certificate,
+      },
+    }) as unknown as APITransaction;
+
+  describe("findOwnedStakeDelegation", () => {
+    const delegation = (key: string) => ({
+      index: 0,
+      poolKeyHash: "pool",
+      stakeCredential: { key, type: HashType.ADDRESS },
+    });
+
+    it("returns the delegation of the account's stake key among several", () => {
+      const own = delegation(STAKE_KEY);
+      const tx = txWith({ stakeDelegations: [delegation(FOREIGN_STAKE_KEY), own] });
+
+      expect(findOwnedStakeDelegation(tx, STAKE_KEY)).toBe(own);
+    });
+
+    it("ignores a delegation of another stake key", () => {
+      const tx = txWith({ stakeDelegations: [delegation(FOREIGN_STAKE_KEY)] });
+
+      expect(findOwnedStakeDelegation(tx, STAKE_KEY)).toBeUndefined();
+    });
+
+    it("ignores a delegation of a script stake credential with the same hash", () => {
+      const tx = txWith({
+        stakeDelegations: [
+          {
+            index: 0,
+            poolKeyHash: "pool",
+            stakeCredential: { key: STAKE_KEY, type: HashType.SCRIPT },
+          },
+        ],
+      });
+
+      expect(findOwnedStakeDelegation(tx, STAKE_KEY)).toBeUndefined();
+    });
+  });
+
+  describe("findVoteDelegation", () => {
+    it("returns the target of the account's vote delegation", () => {
+      const tx = txWith({
+        voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_KEY), dRepHex: "2" }],
+      });
+
+      expect(findVoteDelegation(tx, STAKE_KEY, MAINNET)).toEqual({
+        voteTarget: { type: "abstain" },
+      });
+    });
+
+    it("ignores the vote delegation of another stake key", () => {
+      const tx = txWith({
+        voteDelegations: [{ index: 0, stakeHex: rewardHex(FOREIGN_STAKE_KEY), dRepHex: "2" }],
+      });
+
+      expect(findVoteDelegation(tx, STAKE_KEY, MAINNET)).toBeUndefined();
+    });
+
+    it("ignores the vote delegation of the same stake key on another network", () => {
+      const tx = txWith({
+        voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_KEY), dRepHex: "2" }],
+      });
+
+      expect(findVoteDelegation(tx, STAKE_KEY, 0)).toBeUndefined();
+    });
+
+    it("returns the last of several vote delegations of the account", () => {
+      const tx = txWith({
+        voteDelegations: [
+          { index: 0, stakeHex: rewardHex(STAKE_KEY), dRepHex: "2" },
+          { index: 1, stakeHex: rewardHex(FOREIGN_STAKE_KEY), dRepHex: "2" },
+          { index: 2, stakeHex: rewardHex(STAKE_KEY), dRepHex: "3" },
+        ],
+      });
+
+      expect(findVoteDelegation(tx, STAKE_KEY, MAINNET)).toEqual({
+        voteTarget: { type: "noConfidence" },
+      });
+    });
+
+    it("returns the vote delegation with the highest certificate index whatever the array order", () => {
+      const tx = txWith({
+        voteDelegations: [
+          { index: 2, stakeHex: rewardHex(STAKE_KEY), dRepHex: "3" },
+          { index: 0, stakeHex: rewardHex(STAKE_KEY), dRepHex: "2" },
+        ],
+      });
+
+      expect(findVoteDelegation(tx, STAKE_KEY, MAINNET)).toEqual({
+        voteTarget: { type: "noConfidence" },
+      });
+    });
+
+    it("returns undefined when the transaction has no vote delegation", () => {
+      expect(findVoteDelegation(txWith({}), STAKE_KEY, MAINNET)).toBeUndefined();
+    });
+
+    it("finds the vote delegation without a target when the DRep code is not one the backend is known to send", () => {
+      const tx = txWith({
+        voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_KEY), dRepHex: "zz" }],
+      });
+
+      expect(findVoteDelegation(tx, STAKE_KEY, MAINNET)).toEqual({ voteTarget: undefined });
+    });
+
+    it("matches the stake address regardless of letter case", () => {
+      const tx = txWith({
+        voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_KEY).toUpperCase(), dRepHex: "3" }],
+      });
+
+      expect(findVoteDelegation(tx, STAKE_KEY, MAINNET)).toEqual({
+        voteTarget: { type: "noConfidence" },
+      });
+    });
+
+    it("returns a DRep target in CIP-129 form", () => {
+      const tx = txWith({
+        voteDelegations: [{ index: 0, stakeHex: rewardHex(STAKE_KEY), dRepHex: DREP_HEX }],
+      });
+
+      expect(findVoteDelegation(tx, STAKE_KEY, MAINNET)).toEqual({
+        voteTarget: {
+          type: "drep",
+          dRepId: "drep1ygg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg42v5vz",
+        },
+      });
+    });
   });
 });

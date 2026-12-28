@@ -30,12 +30,14 @@ export type UseDeviceOnboardingToolPropsInput = {
   toolState: Pick<DeviceOnboardingToolState, "log" | "machineContext" | "nextStates">;
   /** A host without the `deviceOnboarding` flag leaves it out, and the tool hides its switches. */
   featureFlag?: FeatureFlagControls;
+  forgetDevices?: () => void;
 };
 
 export function useDeviceOnboardingToolProps({
   session,
   toolState,
   featureFlag,
+  forgetDevices,
 }: UseDeviceOnboardingToolPropsInput): DeviceOnboardingToolProps {
   const { status, device, state, context, exit, sendableEvents, error, connect, send, reset } =
     session;
@@ -57,6 +59,7 @@ export function useDeviceOnboardingToolProps({
       send,
       reset,
       ...featureFlag,
+      forgetDevices,
     }),
     [
       status,
@@ -73,6 +76,7 @@ export function useDeviceOnboardingToolProps({
       send,
       reset,
       featureFlag,
+      forgetDevices,
     ],
   );
 }

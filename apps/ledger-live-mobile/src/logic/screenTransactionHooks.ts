@@ -11,6 +11,7 @@ import type {
   SignedOperation,
   Operation,
   BroadcastConfig,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
@@ -40,7 +41,6 @@ import type {
 } from "../components/RootNavigator/types/helpers";
 import type { SendFundsNavigatorStackParamList } from "../components/RootNavigator/types/SendFundsNavigator";
 import type { SignTransactionNavigatorParamList } from "../components/RootNavigator/types/SignTransactionNavigator";
-import type { AlgorandClaimRewardsFlowParamList } from "~/families/algorand/Rewards/ClaimRewardsFlow/type";
 import type { StellarAddAssetFlowParamList } from "~/families/stellar/AddAssetFlow/types";
 import { mevProtectionSelector } from "~/reducers/settings";
 import { useNewSendFlowFeature } from "LLM/features/Send/hooks/useNewSendFlowFeature";
@@ -50,10 +50,6 @@ import { runWhenIdle } from "./runWhenIdle";
 type Navigation =
   | StackNavigatorNavigation<SendFundsNavigatorStackParamList, ScreenName.SendSummary>
   | StackNavigatorNavigation<SignTransactionNavigatorParamList, ScreenName.SignTransactionSummary>
-  | StackNavigatorNavigation<
-      AlgorandClaimRewardsFlowParamList,
-      ScreenName.AlgorandClaimRewardsSummary
-    >
   | StackNavigatorNavigation<StellarAddAssetFlowParamList, ScreenName.StellarAddAssetValidation>;
 
 export const shouldRestartFlow = (error: Error) =>
@@ -62,7 +58,6 @@ export const shouldRestartFlow = (error: Error) =>
 type Route =
   | StackNavigatorRoute<SendFundsNavigatorStackParamList, ScreenName.SendSummary>
   | StackNavigatorRoute<SignTransactionNavigatorParamList, ScreenName.SignTransactionSummary>
-  | StackNavigatorRoute<AlgorandClaimRewardsFlowParamList, ScreenName.AlgorandClaimRewardsSummary>
   | StackNavigatorRoute<StellarAddAssetFlowParamList, ScreenName.StellarAddAssetValidation>;
 
 const completeSignBroadcast = ({
@@ -78,7 +73,10 @@ const completeSignBroadcast = ({
   routeParams: Route["params"];
   mainAccount: Account;
   operation: Operation;
-  updateAccountWithUpdater: (accountId: string, updater: (account: Account) => Account) => void;
+  updateAccountWithUpdater: (
+    accountId: AnyAccountId,
+    updater: (account: Account) => Account,
+  ) => void;
 }): void => {
   formatOperation(mainAccount).then(fmt =>
     log("transaction-summary", `✔️ broadcasted! optimistic operation: ${fmt(operation)}`),

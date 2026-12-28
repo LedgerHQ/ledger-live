@@ -3,7 +3,9 @@ import {
   decodeRawData,
   decodeTransaction,
   getTronResources,
+  isCanonicalTransferContractTx,
   isCanonicalTriggerSmartContractTx,
+  signedTxBandwidth,
 } from "./utils";
 
 describe("decodeTransaction", () => {
@@ -193,6 +195,71 @@ describe("isCanonicalTriggerSmartContractTx", () => {
     ],
   ])("rejects a payment carrying %s", (_label, rawDataHex) => {
     expect(isCanonicalTriggerSmartContractTx(rawDataHex)).toBe(false);
+  });
+});
+
+const TRONIFY_TRX_PAYMENT_HEX =
+  "0a02d825220899dc85f7b04269a340b8a6d0e5a5345a67080112630a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412320a1541484d54851263295961c3650e11e55f009425a4e712154129228e5d382b7a2c2a0dbc05e6d6507f4dbb3bbe1898d85d70d9c2bae5a534";
+
+describe("isCanonicalTransferContractTx", () => {
+  it("accepts a payment Tronify built", () => {
+    expect(isCanonicalTransferContractTx(TRONIFY_TRX_PAYMENT_HEX)).toBe(true);
+  });
+
+  it.each([
+    ["an unknown field", TRONIFY_TRX_PAYMENT_HEX + "9a060400000000"],
+    ["an explicit zero fee_limit", TRONIFY_TRX_PAYMENT_HEX + "900100"],
+    [
+      "an unknown field inside the TransferContract",
+      "0a02d825220899dc85f7b04269a340b8a6d0e5a5345a69080112650a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412340a1541484d54851263295961c3650e11e55f009425a4e712154129228e5d382b7a2c2a0dbc05e6d6507f4dbb3bbe1898d85d200170d9c2bae5a534",
+    ],
+    ["bytes the decoder throws on", "ff"],
+    ["no bytes", ""],
+    ["non-hex characters", "zz"],
+    ["an odd number of hex digits", TRONIFY_TRX_PAYMENT_HEX + "0"],
+  ])("rejects a payment carrying %s", (_label, rawDataHex) => {
+    expect(isCanonicalTransferContractTx(rawDataHex)).toBe(false);
+  });
+
+  it("rejects a contract without a parameter", () => {
+    const refBlockBytes = "0a02d825";
+    const contractOfTypeOnly = "5a020801";
+
+    expect(isCanonicalTransferContractTx(refBlockBytes + contractOfTypeOnly)).toBe(false);
+  });
+});
+
+describe("decodeRawData of a contract provider and name", () => {
+  it("exposes them, so a payment carrying them can be refused", () => {
+    const withProviderAndName =
+      "0a02d825220899dc85f7b04269a340b8a6d0e5a5345a6d080112630a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412320a1541484d54851263295961c3650e11e55f009425a4e712154129228e5d382b7a2c2a0dbc05e6d6507f4dbb3bbe1898d85d1a010122017870d9c2bae5a534";
+
+    expect(decodeRawData(withProviderAndName).contract[0]).toMatchObject({
+      provider: "01",
+      ContractName: "78",
+    });
+    expect(decodeRawData(TRONIFY_TRX_PAYMENT_HEX).contract[0]).not.toHaveProperty("provider");
+    expect(decodeRawData(TRONIFY_TRX_PAYMENT_HEX).contract[0]).not.toHaveProperty("ContractName");
+  });
+});
+
+describe("signedTxBandwidth", () => {
+  it("counts a 133-byte payment as 267, as the chain charged it", () => {
+    expect(signedTxBandwidth(TRONIFY_TRX_PAYMENT_HEX)).toBe(267);
+  });
+
+  it.each([
+    [127, 1 + 1 + 127 + 67 + 64],
+    [128, 1 + 2 + 128 + 67 + 64],
+    [16_384, 1 + 3 + 16_384 + 67 + 64],
+  ])("counts the length prefix of %i bytes", (length, bandwidth) => {
+    expect(signedTxBandwidth("00".repeat(length))).toBe(bandwidth);
+  });
+
+  it("refuses to size non-hex data", () => {
+    expect(() => signedTxBandwidth("zz")).toThrow(
+      "Cannot size a transaction from non-hex raw data",
+    );
   });
 });
 

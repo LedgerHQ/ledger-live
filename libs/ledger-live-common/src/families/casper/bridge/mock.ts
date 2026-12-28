@@ -7,7 +7,13 @@ import {
   InvalidAddressBecauseDestinationIsAlsoSource,
 } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Account, AccountBridge, AccountLike, CurrencyBridge } from "@ledgerhq/types-live";
-import { CASPER_DUMMY_ADDRESS } from "@ledgerhq/coin-casper/constants";
+import {
+  CASPER_DUMMY_ADDRESS,
+  CASPER_FEES_CSPR,
+  CASPER_MAX_TRANSFER_ID,
+  CASPER_MINIMUM_VALID_AMOUNT_CSPR,
+  CASPER_MINIMUM_VALID_AMOUNT_MOTES,
+} from "@ledgerhq/coin-casper/constants";
 import type { Transaction, TransactionStatus } from "../types";
 import {
   scanAccounts,
@@ -17,12 +23,7 @@ import {
   sync,
   makeAccountBridgeReceive,
 } from "../../../bridge/mockHelpers";
-import {
-  getAddress,
-  getEstimatedFees,
-  isAddressValid,
-  validateMemo,
-} from "@ledgerhq/coin-casper/logic";
+import { getEstimatedFees, isAddressValid, validateMemo } from "@ledgerhq/coin-casper/logic";
 import {
   getSerializedAddressParameters,
   updateTransaction,
@@ -32,12 +33,6 @@ import {
   InvalidMinimumAmount,
   MayBlockAccount,
 } from "@ledgerhq/coin-casper/errors";
-import {
-  CASPER_FEES_CSPR,
-  CASPER_MAX_TRANSFER_ID,
-  CASPER_MINIMUM_VALID_AMOUNT_CSPR,
-  CASPER_MINIMUM_VALID_AMOUNT_MOTES,
-} from "../consts";
 import { getMainAccount } from "../../../account";
 import { validateAddress } from "../../../bridge/validateAddress";
 
@@ -56,7 +51,7 @@ const getTransactionStatus = async (a: Account, t: Transaction): Promise<Transac
   const warnings: TransactionStatus["warnings"] = {};
 
   const { balance, spendableBalance } = a;
-  const { address } = getAddress(a);
+  const address = a.freshAddress;
   const { recipient, useAllAmount } = t;
   let { amount } = t;
 
@@ -121,7 +116,7 @@ const getTransactionStatus = async (a: Account, t: Transaction): Promise<Transac
 };
 
 const prepareTransaction = async (a: Account, t: Transaction): Promise<Transaction> => {
-  const { address } = getAddress(a);
+  const address = a.freshAddress;
   const { recipient } = t;
 
   if (recipient && address) {

@@ -32,7 +32,7 @@ describe("getZCashClient", () => {
   });
 
   // The native module is loaded lazily and cached: the renderer resolves this
-  // same import to the IPC client, and React Native to the stub.
+  // same import to the IPC client, and React Native to the native-module client.
   it("loads the engine module once and reuses it", async () => {
     const first = await getZCashModule();
 

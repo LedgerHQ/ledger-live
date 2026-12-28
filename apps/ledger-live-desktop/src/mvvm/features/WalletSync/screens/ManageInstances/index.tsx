@@ -8,13 +8,13 @@ import DeviceActionInstanceStep from "./02-DeviceActionInstanceStep";
 import DeleteInstanceWithTrustchain from "./03-DeleteInstanceWithTrustchain";
 import DeletionFinalStep from "./04-DeletionFinalStep";
 import { DeletionError, ErrorReason } from "./04-DeletionError";
-import { TrustchainMember } from "@ledgerhq/ledger-key-ring-protocol/types";
+import type { KeyRingMember } from "@features/platform-key-ring";
 import DeletionErrorFinalStep from "./04-DeletionFinalErrorStep";
 
 type Props = Readonly<{
   // Kept by the drawer: the DIE device step runs while this screen is unmounted.
-  selectedInstance: TrustchainMember | null;
-  onSelectInstance: (instance: TrustchainMember) => void;
+  selectedInstance: KeyRingMember | null;
+  onSelectInstance: (instance: KeyRingMember) => void;
 }>;
 
 const WalletSyncManageInstances = forwardRef<BackRef, Props>(
@@ -40,7 +40,7 @@ const WalletSyncManageInstances = forwardRef<BackRef, Props>(
       }
     };
 
-    const goToDeleteInstance = (instance: TrustchainMember) => {
+    const goToDeleteInstance = (instance: KeyRingMember) => {
       onSelectInstance(instance);
       goToNextScene();
     };

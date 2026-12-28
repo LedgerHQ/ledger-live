@@ -3,18 +3,45 @@ import { getAccountCurrency } from "@ledgerhq/ledger-wallet-framework/account/in
 import { formatTransactionStatus } from "@ledgerhq/ledger-wallet-framework/formatters";
 import {
   fromTransactionCommonRaw,
-  fromTransactionStatusRawCommon as fromTransactionStatusRaw,
+  fromTransactionStatusRawCommon,
   toTransactionCommonRaw,
-  toTransactionStatusRawCommon as toTransactionStatusRaw,
+  toTransactionStatusRawCommon,
 } from "@ledgerhq/ledger-wallet-framework/serialization";
 import type { Account } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
-import type { Transaction, TransactionRaw } from "./types";
+import { createDRepVoteTarget, type VoteTarget } from "./logic/voteTarget";
+import type { Transaction, TransactionRaw, TransactionStatus, TransactionStatusRaw } from "./types";
+
+/** Shows a DRep ID as the device does. A summary never throws, so an invalid ID shows as given. */
+function formatDRepIdForSummary(dRepId: string): string {
+  try {
+    const target = createDRepVoteTarget(dRepId);
+    return target.type === "drep" ? target.dRepId : dRepId;
+  } catch {
+    return dRepId;
+  }
+}
+
+const formatVoteTarget = (target: VoteTarget | undefined): string => {
+  switch (target?.type) {
+    case "drep":
+      return formatDRepIdForSummary(target.dRepId);
+    case "abstain":
+      return "ALWAYS ABSTAIN";
+    case "noConfidence":
+      return "ALWAYS NO CONFIDENCE";
+    default:
+      return "";
+  }
+};
 
 export const formatTransaction = (
-  { mode, amount, recipient, useAllAmount, subAccountId }: Transaction,
+  { mode, amount, recipient, useAllAmount, subAccountId, voteTarget }: Transaction,
   mainAccount: Account,
 ): string => {
+  if (mode === "claimReward") return "\n  CLAIMREWARD";
+  if (mode === "voteDelegate") return `\n  VOTEDELEGATE ${formatVoteTarget(voteTarget)}`;
+
   const account =
     (subAccountId && (mainAccount.subAccounts || []).find(a => a.id === subAccountId)) ||
     mainAccount;
@@ -42,6 +69,7 @@ export const fromTransactionRaw = (tr: TransactionRaw): Transaction => {
     memo: tr.memo,
     poolId: tr.poolId,
     protocolParams: tr.protocolParams,
+    ...(tr.voteTarget && { voteTarget: tr.voteTarget }),
   };
 };
 
@@ -55,8 +83,19 @@ export const toTransactionRaw = (t: Transaction): TransactionRaw => {
     memo: t.memo,
     poolId: t.poolId,
     protocolParams: t.protocolParams,
+    ...(t.voteTarget && { voteTarget: t.voteTarget }),
   };
 };
+
+export const toTransactionStatusRaw = (status: TransactionStatus): TransactionStatusRaw => ({
+  ...toTransactionStatusRawCommon(status),
+  ...(status.deposit && { deposit: status.deposit.toString() }),
+});
+
+export const fromTransactionStatusRaw = (raw: TransactionStatusRaw): TransactionStatus => ({
+  ...fromTransactionStatusRawCommon(raw),
+  ...(raw.deposit !== undefined && { deposit: new BigNumber(raw.deposit) }),
+});
 
 export default {
   formatTransaction,

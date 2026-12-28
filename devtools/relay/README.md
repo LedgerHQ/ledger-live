@@ -9,14 +9,14 @@ This is a **pairing broker** built for the two-role model in `@devtools/transpor
 Every connection declares its identity in the connect URL (no in-band hello frame):
 
 ```
-ws://localhost:9090/?role=host&id=ledger-live-desktop
-ws://localhost:9090/?role=tool&id=web-tools&target=ledger-live-desktop
+ws://localhost:9090/?role=host&id=lld
+ws://localhost:9090/?role=tool&id=web-tools&target=1
 ```
 
 Two roles exist per session:
 
 - **`host`** — the Ledger Live app (desktop or mobile). It registers its own `id`.
-- **`tool`** — the DevTools UI (e.g. web-tools). It names the `target` host it wants to reach.
+- **`tool`** — the DevTools UI (e.g. web-tools). It names the `target` host it wants to reach by the session uid the relay gave that host (`1`, `2`, …), not by its `id`.
 
 When both roles of the same session are connected, the relay pairs them and forwards messages directly between the two sockets. Before that, messages from the tool are dropped with a log. If a new client connects for a slot that is already taken (e.g. a page reload), the previous occupant is evicted and the pair is reformed.
 

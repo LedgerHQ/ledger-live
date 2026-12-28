@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-currency-token",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "private": true,
   "description": "Domain entity for token currencies: Zod schema with FK-based parent currency reference",
   "main": "src/index.ts",
@@ -31,7 +31,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

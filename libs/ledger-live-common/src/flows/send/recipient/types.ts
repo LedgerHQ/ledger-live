@@ -1,5 +1,5 @@
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 
 export type RecentAddress = Readonly<{
   address: string;
@@ -8,7 +8,7 @@ export type RecentAddress = Readonly<{
   name?: string;
   ensName?: string;
   isLedgerAccount?: boolean;
-  accountId?: string;
+  accountId?: AnyAccountId;
 }>;
 
 export type AddressValidationStatus =

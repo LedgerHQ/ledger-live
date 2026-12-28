@@ -280,8 +280,8 @@ The shell calls `React.lazy(metadata.loader)` for each enabled tool and renders 
 
 DevTools packages do **not** run Tailwind themselves — they rely on the host app's Tailwind build. Two requirements on the host:
 
-1. Its `tailwind.config` `content` array must include `devtools/**/src/**/*.{ts,tsx}` so classes used inside any devtool are emitted.
-2. Its Tailwind config must extend the Lumen `ledgerLivePreset` (`@ledgerhq/lumen-design-core`). DevTools styles use Lumen CSS variables (`bg-canvas-muted`, `text-base`, …) which only resolve under that preset.
+1. Its stylesheet must `@source` `devtools/**/src/**/*.{ts,tsx}` so classes used inside any devtool are emitted.
+2. Its stylesheet must import the Lumen theme, `@ledgerhq/lumen-design-core/themes/tailwind/ledger-live.css`. DevTools styles use Lumen CSS variables (`bg-canvas-muted`, `text-base`, …) which only resolve under that theme.
 
 If a class doesn't render, check those two points first.
 

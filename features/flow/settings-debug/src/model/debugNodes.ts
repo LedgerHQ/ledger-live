@@ -38,6 +38,7 @@ export const DEBUG_NODES = [
     sharedTool("contentCards", "Grid2", ["qa"]),
     desktopTool("genericAwarenessModal", "Slideshow", ["qa"]),
     sharedTool("analyticsConsentQa", "ShieldCheck", ["qa"]),
+    desktopTool("addAccount", "Wallet", ["device", "qa"]),
     mobileTool("notificationsPromptQa", "Bell", ["qa"]),
     mobileTool("largeMover", "Dollar", ["qa"]),
     mobileTool("playground", "Code"),
@@ -49,7 +50,6 @@ export const DEBUG_NODES = [
     leadingSharedTool("appToggles", "Switch"),
     leadingSharedTool("env", "Code"),
     leadingSharedTool("coinConfig", "Coins"),
-    sharedTool("moreConfiguration", "Settings"),
   ]),
 
   ...menuSection("connectivity", "Wifi", [
@@ -73,6 +73,5 @@ export const DEBUG_NODES = [
 
   ...menuSection("generators", "Experiment", [
     sharedTool("mockAccounts", "Wallet", ["destructive"]),
-    mobileTool("mockAccountsByType", "Grid", ["destructive"]),
   ]),
 ] as const;

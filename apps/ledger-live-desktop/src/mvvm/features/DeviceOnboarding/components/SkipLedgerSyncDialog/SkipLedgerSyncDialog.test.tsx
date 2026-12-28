@@ -12,6 +12,7 @@ function renderDialog(overrides: Partial<SkipLedgerSyncSlotProps> = {}) {
     isOpen: true,
     onClose: jest.fn(),
     onClosePressed: jest.fn(),
+    onGoBackPressed: jest.fn(),
     onActivate: jest.fn(),
     onSkip: jest.fn(),
     ...overrides,
@@ -24,6 +25,7 @@ const copy = {
   title: t("deviceOnboarding.skipLedgerSync.title"),
   confirm: t("deviceOnboarding.skipLedgerSync.confirm"),
   goBack: t("deviceOnboarding.skipLedgerSync.goBack"),
+  enableSync: t("deviceOnboarding.skipLedgerSync.enableSync"),
 };
 
 describe("SkipLedgerSyncDialog", () => {
@@ -52,10 +54,11 @@ describe("SkipLedgerSyncDialog", () => {
   });
 
   it("should close without skipping or activating when the user goes back", async () => {
-    const { onSkip, onClose, onActivate, user } = renderDialog();
+    const { onSkip, onClose, onActivate, onGoBackPressed, user } = renderDialog();
 
     await user.click(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack));
 
+    expect(onGoBackPressed).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onSkip).not.toHaveBeenCalled();
     expect(onActivate).not.toHaveBeenCalled();
@@ -92,5 +95,18 @@ describe("SkipLedgerSyncDialog", () => {
     renderDialog({ isOpen: false, trackingProps: { sourceFlow: "onboarding" } });
 
     expect(TrackScreen).not.toHaveBeenCalled();
+  });
+
+  it("should offer to enable sync instead of going back for an unseeded device", async () => {
+    const { onActivate, onClose, onSkip, user } = renderDialog({ declineAction: "enableSync" });
+    expect(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack)).toHaveTextContent(
+      copy.enableSync,
+    );
+
+    await user.click(screen.getByTestId(skipLedgerSyncDialogTestIds.goBack));
+
+    expect(onActivate).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onSkip).not.toHaveBeenCalled();
   });
 });

@@ -262,6 +262,23 @@ describe("listOperations", () => {
     },
   );
 
+  it("gives operations of the same block and index distinct ids, events keyed by their extrinsic", async () => {
+    const extra = { index: 2 } as PolkadotOperationExtra;
+    mockGetOperations.mockResolvedValue([
+      polkadotOperation({ type: "OUT", blockHeight: 10, hash: "0xa", extra }),
+      polkadotOperation({ type: "REWARD_PAYOUT", blockHeight: 10, hash: "0xa", extra }),
+      polkadotOperation({ type: "REWARD_PAYOUT", blockHeight: 10, hash: "0xb", extra }),
+    ]);
+
+    const [operations] = await listOperations(logger, config, fakeAddress, { startAt: 0 });
+
+    expect(operations.map(op => op.id)).toEqual([
+      "10-2",
+      "10-2-REWARD_PAYOUT-0xa",
+      "10-2-REWARD_PAYOUT-0xb",
+    ]);
+  });
+
   it("should handle empty operations array", async () => {
     const limit = 5;
     const startAt = 0;
@@ -415,5 +432,30 @@ describe("listOperations", () => {
       ],
       10,
     ]);
+  });
+
+  it("exposes the pallet method, amounts and validators of a staking operation", async () => {
+    mockGetOperations.mockResolvedValueOnce([
+      polkadotOperation({
+        extra: {
+          index: 2,
+          palletMethod: "staking.nominate",
+          validators: ["validator1"],
+          bondedAmount: new BigNumber(7),
+        } as PolkadotOperationExtra,
+      }),
+      polkadotOperation({ id: "2", extra: { index: 3 } as PolkadotOperationExtra }),
+    ]);
+
+    const [[staking, plain]] = await listOperations(logger, config, fakeAddress, {});
+
+    expect(staking.details).toMatchObject({
+      familyExtra: {
+        palletMethod: "staking.nominate",
+        validators: ["validator1"],
+        bondedAmount: "7",
+      },
+    });
+    expect(plain.details).toBeUndefined();
   });
 });

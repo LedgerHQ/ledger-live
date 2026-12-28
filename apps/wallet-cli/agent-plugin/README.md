@@ -127,7 +127,7 @@ The plugin itself sends nothing. wallet-cli, which the skill runs, talks to:
 - Ledger services: blockchain data, swap and staking providers, Ledger Sync, and the Agent Intent service with its encrypted enrollment relay.
 - Segment, for anonymous usage analytics: the command and flag names, how long a command took, error names and error messages with typed values and addresses removed, the network, asset class and amount of a send, stake or withdrawal, the Ethereum vault ID of a deposit or withdrawal that went through, as listed by Ledger's vault service, the assets, provider, amounts and swap ID of a swap, the wallet-cli version, and the OS type and version. Every installation reports under the same fixed ID and the IP address is replaced with `0.0.0.0`. No wallet addresses, account labels, keys or file contents are sent. Set `DO_NOT_TRACK=1` in the environment wallet-cli runs in to turn the analytics off.
 
-wallet-cli keeps its state on your machine in `~/.local/state/ledger-wallet-cli` (Windows: `%LOCALAPPDATA%\ledger-wallet-cli\State`) and its keys in the OS keychain. See the [Ledger Privacy Policy](https://www.ledger.com/privacy-policy) and the [Ledger Agent Intent Terms of Use](https://shop.ledger.com/pages/ledger-agent-intent-terms-of-use).
+wallet-cli keeps its state on your machine in `~/.local/state/ledger-wallet-cli` (Windows: `%LOCALAPPDATA%\ledger-wallet-cli\State`) and its keys in the OS keychain. See the [Ledger Privacy Policy](https://www.ledger.com/privacy-policy).
 
 ## Disclosure
 
@@ -154,7 +154,7 @@ For help with your Ledger or Ledger Wallet, contact [Ledger Support](https://sup
 
 ## License
 
-The plugin and wallet-cli are released under the Apache License 2.0 (`license` in `plugin.json`).
+The plugin, wallet-cli and the Agent Intent SDK it uses are released under the Apache License 2.0 (`license` in `plugin.json`). Ledger Wallet is released under the MIT License.
 
 ## Other skills in this repository
 
@@ -190,6 +190,8 @@ capabilities:
 ```
 
 ## Legal Notice
+
+Terms of use: the [Ledger Agent Intent Terms of Use](https://shop.ledger.com/pages/ledger-agent-intent-terms-of-use) and the [Ledger Wallet Terms of Use](https://shop.ledger.com/pages/ledger-live-terms-of-use). For more information, refer to this [disclaimer](https://developers.ledger.com/docs/ai-tools/overview#important-legal-notice).
 
 These AI skills are provided by Ledger SAS as a developer resource to accelerate integration with Ledger products. They are provided "as is," without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, or non-infringement.
 

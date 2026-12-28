@@ -13,4 +13,6 @@ export const IDLE_SPONSORED_STATE: SponsoredState = {
   failureError: null,
   rentOrderRejection: null,
   retryLockedUntil: null,
+  reviewedOffer: null,
+  boundOffer: null,
 };

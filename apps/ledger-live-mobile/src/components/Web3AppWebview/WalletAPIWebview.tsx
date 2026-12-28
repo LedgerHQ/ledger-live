@@ -14,12 +14,17 @@ import { useDeviceIntentExchangeEnabled } from "LLM/features/WalletApiExchange/h
 import { INTERNAL_APP_IDS, WC_ID } from "@ledgerhq/live-common/wallet-api/constants";
 import { useInternalAppIds } from "@ledgerhq/live-common/hooks/useInternalAppIds";
 import { useFeature } from "@features/platform-feature-flags";
+import useEnv from "@features/platform-env";
 import { getDappInjectedJavaScript } from "./dappInject";
 import { DappAccountGate } from "./DappAccountGate";
 import { MANIFEST_DOMAIN_CHECK_ORIGIN_WHITELIST } from "./manifestDomainGuard";
 import GenericErrorBottomModal from "~/components/GenericErrorBottomModal";
 import { E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT } from "~/e2e/webviewNetworkLogCapture";
 import { webviewLogStore } from "~/e2e/webviewLogStore";
+import {
+  WEBVIEW_ANALYTICS_CAPTURE_SCRIPT,
+  composeInjectedJavaScript,
+} from "~/analytics/webviewAnalyticsCapture";
 
 const APPLICATION_NAME = `ledgerlivemobile/${appVersion} llm-${Platform.OS}/${appVersion}`;
 
@@ -45,6 +50,7 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
   ) => {
     const manifestDomainCheckEnabled = useFeature("llmWebviewManifestDomainCheck")?.enabled;
     const deviceIntentExchangeEnabled = useDeviceIntentExchangeEnabled(manifest.id);
+    const analyticsConsoleEnabled = Boolean(useEnv("ANALYTICS_CONSOLE"));
 
     const {
       onMessage,
@@ -152,7 +158,10 @@ export const WalletAPIWebview = forwardRef<WebviewAPI, WebviewProps>(
           webviewDebuggingEnabled={__DEV__ || !!Config.E2E}
           allowsUnsecureHttps={__DEV__ && !!Config.IGNORE_CERTIFICATE_ERRORS}
           javaScriptCanOpenWindowsAutomatically={javaScriptCanOpenWindowsAutomatically}
-          injectedJavaScriptBeforeContentLoaded={getDappInjectedJavaScript(manifest.dapp?.provider)}
+          injectedJavaScriptBeforeContentLoaded={composeInjectedJavaScript(
+            getDappInjectedJavaScript(manifest.dapp?.provider),
+            analyticsConsoleEnabled ? WEBVIEW_ANALYTICS_CAPTURE_SCRIPT : undefined,
+          )}
           injectedJavaScript={Config.DETOX ? E2E_WEBVIEW_NETWORK_CAPTURE_SCRIPT : undefined}
           {...webviewProps}
           {...webviewCacheOptions}

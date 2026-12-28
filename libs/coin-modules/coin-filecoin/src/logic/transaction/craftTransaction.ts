@@ -5,21 +5,25 @@ import type {
 } from "@ledgerhq/coin-module-framework/api/index";
 import { Message } from "iso-filecoin/message";
 import { abiEncodeTransferParams, encodeTxnParams } from "../../erc20/tokenAccounts";
-import { convertAddressFilToEth, validateAddress } from "../../network/addresses";
+import { convertAddressFilToEth, isFilEthAddress, validateAddress } from "../../network/addresses";
 import { BroadcastBlockIncl } from "../../types";
 import { fetchEstimatedFees } from "../../network/api";
 import { getNextSequence } from "../account/getNextSequence";
+import { FILECOIN_GAS_LIMIT_PARAMETER } from "./estimateFees";
 
 // Inline method numbers from Filecoin spec (mirrors src/bridge/utils.ts Methods enum).
 // logic/ must not import from bridge/, so we inline the relevant constants here.
 const METHOD_TRANSFER = 0;
 const METHOD_INVOKE_EVM = 3844450837;
 
-// The generic signing path always passes fee parameters, usually without any Filecoin gas value.
-// They are used only as a complete set; otherwise the gas is estimated.
+// Used only as a complete set; otherwise the gas is estimated.
 function customGas(customFees?: FeeEstimation) {
   const p = customFees?.parameters;
-  const [gasFeeCap, gasLimit, gasPremium] = [p?.["gasFeeCap"], p?.["gasLimit"], p?.["gasPremium"]];
+  const [gasFeeCap, gasLimit, gasPremium] = [
+    p?.["gasFeeCap"],
+    p?.[FILECOIN_GAS_LIMIT_PARAMETER],
+    p?.["gasPremium"],
+  ];
   if ([gasFeeCap, gasLimit, gasPremium].some(value => value === undefined || value === null)) {
     return undefined;
   }
@@ -46,7 +50,7 @@ export async function craftTransaction(
   }
   const from = senderValidation.parsedAddress.toString();
 
-  const nonce = await getNextSequence(from);
+  const nonce = typeof intent.sequence === "bigint" ? intent.sequence : await getNextSequence(from);
 
   let to: string;
   let value: string;
@@ -62,7 +66,9 @@ export async function craftTransaction(
     }
     to = recipientValidation.parsedAddress.toString();
     value = intent.amount.toString();
-    method = METHOD_TRANSFER;
+    method = isFilEthAddress(recipientValidation.parsedAddress)
+      ? METHOD_INVOKE_EVM
+      : METHOD_TRANSFER;
   } else if (assetType === "erc20") {
     const asset = intent.asset as { type: "erc20"; assetReference: string };
     const contractAddr = asset.assetReference.toLowerCase();

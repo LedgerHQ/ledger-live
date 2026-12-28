@@ -1,12 +1,8 @@
 import { track } from "@shared/analytics";
-import { v1CloudSyncAuth, v1CloudSyncKey } from "@features/platform-wallet-sync/legacy";
-import { useTrustchainSdk } from "./useTrustchainSdk";
+import { useKeyRingClient } from "./useKeyRingClient";
 import { useSelector, useDispatch } from "~/context/hooks";
-import {
-  trustchainSelector,
-  resetTrustchainStore,
-  memberCredentialsSelector,
-} from "@ledgerhq/ledger-key-ring-protocol/store";
+import { resetKeyRingState, selectKeyRingSession } from "@features/platform-key-ring";
+import { selectKeyRingTreeId } from "@domain/entity-key-ring";
 import { useMutation } from "@tanstack/react-query";
 import { AnalyticsEvents } from "LLM/features/WalletSync/Analytics/enums";
 import { QueryKey } from "./type.hooks";
@@ -17,26 +13,24 @@ import { Steps } from "../types/Activation";
 
 export function useDestroyTrustchain() {
   const dispatch = useDispatch();
-  const cloudSyncSDK = useCloudSyncSDK();
-  const sdk = useTrustchainSdk();
-  const trustchain = useSelector(trustchainSelector);
-  const memberCredentials = useSelector(memberCredentialsSelector);
+  const cloudSync = useCloudSyncSDK();
+  const client = useKeyRingClient();
+  const session = useSelector(selectKeyRingSession);
+  const treeId = useSelector(selectKeyRingTreeId);
   const { setCurrentStep } = useCurrentStep();
 
   const deleteMutation = useMutation({
     mutationFn: async () => {
-      if (!trustchain || !memberCredentials) {
+      const stream = client.getStream(session);
+      if (!stream) {
         return;
       }
-      await cloudSyncSDK.destroy(
-        v1CloudSyncKey(sdk, trustchain),
-        v1CloudSyncAuth(sdk, trustchain, memberCredentials),
-      );
-      await sdk.destroyApplication(trustchain, memberCredentials);
+      await cloudSync.destroy(stream);
+      await client.destroy(session);
     },
-    mutationKey: [QueryKey.destroyTrustchain, trustchain],
+    mutationKey: [QueryKey.destroyTrustchain, treeId],
     onSuccess: () => {
-      dispatch(resetTrustchainStore());
+      dispatch(resetKeyRingState());
       track(AnalyticsEvents.LedgerSyncDeactivated);
       dispatch(walletSyncUpdate({ data: null, version: 0 }));
       setCurrentStep(Steps.Activation);

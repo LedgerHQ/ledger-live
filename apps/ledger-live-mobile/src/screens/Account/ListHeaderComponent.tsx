@@ -39,7 +39,6 @@ import { CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import WarningBannerStatus from "~/components/WarningBannerStatus";
 import WarningCustomBanner from "~/components/WarningCustomBanner";
 import ErrorWarning from "./ErrorWarning";
-import NftEntryPoint from "LLM/features/NftEntryPoint";
 import perFamilyPendingTransferProposals from "../../generated/PendingTransferProposals";
 import { PerpsAccountBanner } from "LLM/features/Accounts/components/PerpsAccountBanner";
 
@@ -274,7 +273,6 @@ export function useListHeaderComponents({
             </SectionContainer>,
           ]
         : []),
-      ...(account.type === "Account" ? [<NftEntryPoint account={account} key={account.id} />] : []),
     ],
   };
 }

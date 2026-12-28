@@ -13,7 +13,7 @@ description: Trigger the on-demand E2E / Coin Tester CI workflows (Desktop E2E, 
 
 | What the diff touches | How to scope |
 |---|---|
-| One coin module (`libs/coin-modules/coin-solana`) | `test_filter=@solana` + Coin Tester `chain=solana` |
+| One coin module (`libs/coin-modules/coin-tron`) | `test_filter=@tron` + Coin Tester `chain=tron` |
 | A coin family (`**/families/evm`) | `test_filter=@family-evm` (or `@generic-coin-framework`) |
 | A specific spec / flow (`swap`, `subAccount`, `newSendFlow`) | `test_filter` with the tag or spec path |
 | Everything one team owns | `team=<slug>` — **ANDs** with `test_filter`, Smoke and the device |

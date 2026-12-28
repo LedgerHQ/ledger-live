@@ -1,3 +1,4 @@
+import type { WalletApiAccountId } from "@ledgerhq/types-live";
 import { ExchangeStartResult, SwapLiveError } from "@ledgerhq/wallet-api-exchange-module";
 import BigNumber from "bignumber.js";
 import { ExchangeSwap } from "../../exchange/swap/types";
@@ -20,6 +21,8 @@ export type CompleteExchangeUiRequest = {
   sponsored?: boolean;
   isEmbeddedSwap?: boolean;
   swapEntryPoint?: string;
+  sourceCurrencyCategory?: string[];
+  targetCurrencyCategory?: string[];
 };
 
 type FundStartParamsUiRequest = {
@@ -47,8 +50,8 @@ export type ExchangeStartParamsUiRequest =
 
 export type SwapUiRequest = CompleteExchangeUiRequest & {
   provider?: string;
-  fromAccountId?: string;
-  toAccountId?: string;
+  fromAccountId?: WalletApiAccountId;
+  toAccountId?: WalletApiAccountId;
   tokenCurrency?: string;
   correlationId?: string;
   willRetryOnSignatureError?: boolean;

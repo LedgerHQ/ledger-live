@@ -135,6 +135,16 @@ export class OnboardingPage extends AppPage {
     }
   }
 
+  @step("Expect the legacy onboarding entry for $0")
+  async expectLegacyOnboardingEntry(device: DeviceModelId) {
+    if (SYNC_ONBOARDING_DEVICES.has(device)) {
+      await expect(this.page).toHaveURL(new RegExp(`/onboarding/sync/(manual/)?${device}$`));
+    } else {
+      await this.expectDeviceSelectionScreen();
+      await this.expectDeviceCards();
+    }
+  }
+
   @step("Expect the use case screen")
   async expectUseCaseScreen() {
     await expect(this.page).toHaveURL(/\/onboarding\/select-use-case$/);

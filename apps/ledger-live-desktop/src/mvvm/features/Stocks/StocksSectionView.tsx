@@ -7,7 +7,7 @@ import {
   SubheaderTitle,
   SubheaderShowMore,
 } from "@ledgerhq/lumen-ui-react";
-import { HorizontalScroll } from "LLD/components/HorizontalScroll";
+import { HorizontalScroll } from "@shared/ui-horizontal-scroll/web";
 import { StockPill } from "./components/StockPill";
 import { StocksSkeleton } from "./components/StocksSkeleton";
 import { splitIntoTwoRows } from "./utils/splitIntoTwoRows";

@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-app-password-removal",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "description": "App password removal flow for Ledger Wallet Mobile: deactivating the password and keeping the last protection while a card is active",
   "main": "src/index.ts",
@@ -56,7 +56,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

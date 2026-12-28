@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-xrp",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "private": true,
   "description": "Ledger XRP Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -48,7 +48,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "axios": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",

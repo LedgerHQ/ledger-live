@@ -194,6 +194,11 @@ async function init() {
   setSwapQuotesStore(store.dispatch);
   syncFirmwareDistributionSalt(store, setFirmwareDistributionSalt);
   setIdentitiesStore(store);
+  if (__DEV__) {
+    void import("LLD/features/DevTools/screens/DevToolsScreen/startDevToolsRelay").then(relay =>
+      relay.startDevToolsRelay(store),
+    );
+  }
 
   // Feature flags: install the LiveConfig provider (serves non-feature `config_*` keys) and
   // point analytics at the Redux slice. The middleware (wired at store creation) drives the

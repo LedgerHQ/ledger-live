@@ -1,6 +1,6 @@
 {
   "name": "@devtools/device-onboarding",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "private": true,
   "description": "Run the shared device onboarding flow against a real device.",
   "main": "src/index.ts",
@@ -68,7 +68,6 @@
     "@tanstack/react-table": "catalog:",
     "class-variance-authority": "catalog:",
     "react-test-renderer": "catalog:",
-    "@typescript/native": "catalog:",
     "oxlint": "catalog:",
     "oxfmt": "catalog:"
   },

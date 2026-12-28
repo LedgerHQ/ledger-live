@@ -27,6 +27,7 @@ import { useWalletFeaturesConfig } from "@features/platform-feature-flags";
 export function Welcome() {
   const {
     t,
+    isRedirecting,
     accessSettings,
     openTermsAndConditions,
     openPrivacyPolicy,
@@ -57,6 +58,9 @@ export function Welcome() {
   const shouldUseAnalyticsOptInScreenV2 = useShouldUseAnalyticsOptInScreenV2(EntryPoint.onboarding);
   const isAnalyticsOptInOpen = extendedAnalyticsOptInPromptProps.isOpened;
   const shouldHideWelcomeCarousel = isAnalyticsOptInOpen && shouldUseAnalyticsOptInScreenV2;
+
+  if (isRedirecting)
+    return <div className="size-full bg-canvas" data-testid="welcome-redirecting" />;
 
   return (
     <WelcomeContainer ref={containerRef}>

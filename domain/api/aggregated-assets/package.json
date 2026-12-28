@@ -1,6 +1,6 @@
 {
   "name": "@domain/api-aggregated-assets",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "Domain API client for DADA (Dynamic Assets Data Aggregator): wire contract, RTK Query endpoints and response transforms",
   "main": "src/index.ts",
@@ -29,7 +29,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "msw": "catalog:",
     "oxfmt": "catalog:",

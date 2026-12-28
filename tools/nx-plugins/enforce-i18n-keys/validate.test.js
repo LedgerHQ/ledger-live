@@ -1,9 +1,10 @@
-const { describe, it } = require("node:test");
+const { after, describe, it } = require("node:test");
 const assert = require("node:assert");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const {
+  closeServers,
   extractKeys,
   failureMessages,
   findMissingKeys,
@@ -13,6 +14,8 @@ const {
 } = require("./validate");
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "i18n-keys-"));
+
+after(closeServers);
 
 function write(name, source) {
   const file = path.join(tmp, name);

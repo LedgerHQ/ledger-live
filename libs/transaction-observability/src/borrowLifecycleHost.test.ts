@@ -93,6 +93,7 @@ describe("borrow lifecycle", () => {
           outcome: "failure",
           failure_class: "abandoned",
           path: "borrow",
+          manifest_id: "borrow",
         }),
       },
     ]);
@@ -322,7 +323,7 @@ describe("borrow lifecycle", () => {
     expect(await lifecycle.received()).toEqual([
       {
         url: "https://borrow.example.test/v1/tx/lifecycle",
-        body: expect.objectContaining({ failure_class: "abandoned" }),
+        body: expect.objectContaining({ failure_class: "abandoned", manifest_id: "lido" }),
       },
     ]);
   });

@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-contacts-add-contact",
-  "version": "0.10.5",
+  "version": "0.10.6",
   "private": true,
   "description": "Shared Add contact flow for Desktop and Mobile",
   "main": "src/index.ts",
@@ -63,7 +63,6 @@
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "class-variance-authority": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",

@@ -16,6 +16,7 @@ import {
   type OnboardingButton,
   type OnboardingPage,
   type SeededResult,
+  type TrackingProps,
 } from "@features/platform-device-onboarding-analytics";
 import type { TrackedScreen, UpdateStep } from "../types";
 import { checksPage } from "../logic/checksPage";
@@ -27,12 +28,15 @@ type Input = Readonly<{
   machineState: string | null;
   machineContext: DeviceOnboardingContext | null;
   firmwareUpdateStarted: boolean;
+  /** Sent on every event when the host's global `platform` is not the plan's (desktop sends `lld`). */
+  platform?: string;
 }>;
 
 export type SeededFunnelTracking = Readonly<{
   /** Set only in the seeded funnel: the drawers then send the seeded page names. */
   funnelProps: FunnelProps | null;
-  trackClick: (button: OnboardingButton) => void;
+  /** `extraProps` overrides what the click inherits, such as the `page` of a drawer. */
+  trackClick: (button: OnboardingButton, extraProps?: TrackingProps) => void;
   screensFor: (step: UpdateStep | null) => readonly TrackedScreen[];
   /** Sends the end event of a machine exit. Returns the result the Sync offer screen needs. */
   trackExit: (
@@ -52,18 +56,21 @@ export function useSeededFunnelTracking({
   machineState,
   machineContext,
   firmwareUpdateStarted,
+  platform,
 }: Input): SeededFunnelTracking {
   const result = useMemo(
-    () => (machineContext ? toSeededResult(machineContext, firmwareUpdateStarted) : null),
-    [machineContext, firmwareUpdateStarted],
+    () => (machineContext ? toSeededResult(machineContext, firmwareUpdateStarted, platform) : null),
+    [machineContext, firmwareUpdateStarted, platform],
   );
   const deviceType = result?.deviceType ?? null;
   const firmwareVersion = result?.firmwareVersion ?? null;
   const firmwareVersionOnEntry = result?.firmwareVersionOnEntry ?? null;
   const funnelProps = useMemo(
     () =>
-      deviceType ? seededProps(deviceType, { firmwareVersionOnEntry, firmwareVersion }) : null,
-    [deviceType, firmwareVersionOnEntry, firmwareVersion],
+      deviceType
+        ? seededProps(deviceType, { firmwareVersionOnEntry, firmwareVersion, platform })
+        : null,
+    [deviceType, firmwareVersionOnEntry, firmwareVersion, platform],
   );
   const page =
     result && machineContext
@@ -87,8 +94,8 @@ export function useSeededFunnelTracking({
   }, [page, result, trackStarted]);
 
   const trackClick = useCallback(
-    (button: OnboardingButton) => {
-      if (funnelProps) trackOnboardingClick(button, funnelProps);
+    (button: OnboardingButton, extraProps?: TrackingProps) => {
+      if (funnelProps) trackOnboardingClick(button, funnelProps, extraProps);
     },
     [funnelProps],
   );
@@ -122,7 +129,7 @@ export function useSeededFunnelTracking({
 
   const trackExit = useCallback(
     (reason: DeviceOnboardingExitReason, context: DeviceOnboardingContext) => {
-      const exitResult = toSeededResult(context, firmwareUpdateStarted);
+      const exitResult = toSeededResult(context, firmwareUpdateStarted, platform);
       const outcome = exitOutcome(reason, context);
       if (!exitResult || outcome === "legacy") return null;
       trackStarted(exitResult);
@@ -130,7 +137,7 @@ export function useSeededFunnelTracking({
       if (outcome === "aborted") trackSeededAborted(exitResult);
       return exitResult;
     },
-    [firmwareUpdateStarted, trackStarted],
+    [firmwareUpdateStarted, platform, trackStarted],
   );
 
   const trackAbort = useCallback(() => {

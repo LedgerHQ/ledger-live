@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { SPONSORED_PHASE, type SponsoredState } from "./types";
+import { SPONSORED_PHASE, type ApprovedSponsoredOffer, type SponsoredState } from "./types";
 import type { SponsoredSendActions } from "./useSponsoredSendOrchestration";
 
 export type SponsoredRentPayment = Readonly<{
@@ -12,24 +12,28 @@ export type SponsoredRentPayment = Readonly<{
 export function useSponsoredRentPayment({
   state,
   actions,
-  approvedFee,
+  intentPending,
 }: Readonly<{
   state: SponsoredState;
   actions: SponsoredSendActions;
-  approvedFee: bigint | null;
+  /** The transfer is being rebuilt: crafting now would refuse it as changed. */
+  intentPending: boolean;
 }>): SponsoredRentPayment {
-  const { phase, order, paymentTxId } = state;
+  const { phase, order, paymentTxId, reviewedOffer } = state;
 
   // Mounted from Review (IDLE) and again on a retry that cleared the order (RENT_SIGNING).
-  const craftInFlightRef = useRef(false);
+  // Keyed by its offer: a reset during a craft drops its result, so the next one mustn't wait for it.
+  const craftInFlightRef = useRef<{ offer: ApprovedSponsoredOffer | null } | null>(null);
   useEffect(() => {
     const needsCraft = phase === SPONSORED_PHASE.IDLE || phase === SPONSORED_PHASE.RENT_SIGNING;
-    if (!needsCraft || order || craftInFlightRef.current) return;
-    craftInFlightRef.current = true;
-    void actions.craftRent(approvedFee).finally(() => {
-      craftInFlightRef.current = false;
+    if (!needsCraft || order || intentPending) return;
+    if (craftInFlightRef.current?.offer === reviewedOffer) return;
+    const craft = { offer: reviewedOffer };
+    craftInFlightRef.current = craft;
+    void actions.craftRent(reviewedOffer).finally(() => {
+      if (craftInFlightRef.current === craft) craftInFlightRef.current = null;
     });
-  }, [phase, order, actions, approvedFee]);
+  }, [phase, order, actions, reviewedOffer, intentPending]);
 
   const submittedOrderRef = useRef<typeof order>(null);
   const submitSignature = useCallback(

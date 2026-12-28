@@ -143,9 +143,8 @@ describe("buildConnectAppDeviceActionInput", () => {
       ensureAppReadyInput: makeInput({
         requiresDerivation: {
           currencyId: "ethereum",
-          derivationMode: "ethM" as any,
           path: "44'/60'/0'/0/0",
-          forceFormat: "eip55",
+          getAddressParams: { coinSpecific: true },
         },
       }),
       getDeprecationConfig: mockGetDeprecationConfig,
@@ -167,9 +166,8 @@ describe("buildConnectAppDeviceActionInput", () => {
     expect(mockGetCryptoCurrencyById).toHaveBeenCalledWith("ethereum");
     expect(mockGetAddress).toHaveBeenCalledWith(expect.anything(), {
       currency: { id: "ethereum" },
-      derivationMode: "ethM",
       path: "44'/60'/0'/0/0",
-      forceFormat: "eip55",
+      coinSpecific: true,
     });
   });
 
@@ -184,7 +182,6 @@ describe("buildConnectAppDeviceActionInput", () => {
       ensureAppReadyInput: makeInput({
         requiresDerivation: {
           currencyId: "ethereum",
-          derivationMode: "ethM" as any,
           path: "44'/60'/0'/0/0",
         },
       }),

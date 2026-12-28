@@ -1,4 +1,4 @@
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type {
@@ -36,8 +36,8 @@ export type MultiversXDelegationFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.MultiversXDelegationSelectDevice]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction?: Transaction | null | undefined;
     status?: TransactionStatus;
     validators: MultiversXProvider[];
@@ -45,8 +45,8 @@ export type MultiversXDelegationFlowParamList = {
   };
   [ScreenName.MultiversXDelegationConnectDevice]: {
     device: Device;
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     transaction: Transaction;
     status: TransactionStatus;
     appName?: string;
@@ -59,14 +59,14 @@ export type MultiversXDelegationFlowParamList = {
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.MultiversXDelegationValidationError]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     error: Error;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.MultiversXDelegationValidationSuccess]: {
-    accountId: string;
+    accountId: AnyAccountId;
     deviceId: string;
     transaction: Transaction;
     result: Operation;

@@ -13,4 +13,6 @@ export const ExplorerViewSchema = z.object({
   token: z.string().optional(),
   /** Stake pool detail URL. */
   stakePool: z.string().optional(),
+  /** Staking validator detail URL (e.g. `"https://seistream.app/validators/$address"`). */
+  validator: z.string().optional(),
 });

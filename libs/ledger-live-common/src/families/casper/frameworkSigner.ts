@@ -1,0 +1,37 @@
+import {
+  addressFromDeviceResponse,
+  getSigningPayload,
+  tagSignature,
+} from "@ledgerhq/coin-casper/logic";
+import type { CasperSigner } from "./types";
+
+export type CasperFrameworkSigner = {
+  getAddress(
+    path: string,
+    options?: { verify?: boolean },
+  ): Promise<{ path: string; address: string; publicKey: string }>;
+  signTransaction(path: string, txJson: string): Promise<string>;
+};
+
+/** Adapts the device-level {@link CasperSigner} to the generic framework. secp256k1 only. */
+export function createFrameworkSigner(signer: CasperSigner): CasperFrameworkSigner {
+  return {
+    async getAddress(path, options = {}) {
+      const r = options.verify
+        ? await signer.showAddressAndPubKey(path)
+        : await signer.getAddressAndPubKey(path);
+
+      const address = addressFromDeviceResponse(r);
+      // The generic flow feeds this `publicKey` to `combine`, which only accepts the tagged form.
+      // Casper shipped on the old bridge with seedIdentifier = raw pubkey (038c8c…, 66 chars).
+      // The new format is the tagged address (02038c8c…, 68 chars). freshAddress is unchanged,
+      // so sameAccountIdentity's address fallback preserves accounts on rescan, but id-keyed
+      // settings (account name, etc.) reset on the first rescan after migrating.
+      return { path, address, publicKey: address };
+    },
+    async signTransaction(path, txJson) {
+      const { signatureRS } = await signer.sign(path, getSigningPayload(txJson));
+      return tagSignature(signatureRS);
+    },
+  };
+}

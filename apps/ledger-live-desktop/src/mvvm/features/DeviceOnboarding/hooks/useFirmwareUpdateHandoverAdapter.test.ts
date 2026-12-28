@@ -1,7 +1,11 @@
 import { DeviceModelId } from "@ledgerhq/devices";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
 import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
+import { reconnectTimeoutMs } from "@features/flow-device-onboarding";
+import type { DeviceOnboardingConnector } from "@features/platform-device-onboarding";
+import { Subject } from "rxjs";
 import { act, renderHook } from "tests/testSetup";
+import { createDeviceOnboardingPorts, releaseUnopenedConnection } from "../utils/ports";
 import { useFirmwareUpdateHandoverAdapter } from "./useFirmwareUpdateHandoverAdapter";
 
 const firmwareLookup: {
@@ -23,32 +27,21 @@ jest.mock("@ledgerhq/live-common/deviceSDK/hooks/useGetLatestAvailableFirmware",
   },
 }));
 
-const setDrawer = jest.fn();
-jest.mock("~/renderer/drawers/Provider", () => ({
-  setDrawer: (...args: unknown[]) => setDrawer(...args),
+const mockUseUpdateFlow = jest.fn();
+jest.mock("./useFirmwareUpdateWithAppsRestore", () => ({
+  useFirmwareUpdateWithAppsRestore: (input: unknown) => mockUseUpdateFlow(input),
 }));
 
-const mockKeepAwake = jest.fn();
-jest.mock("~/renderer/hooks/useKeepScreenAwake", () => ({
-  useKeepScreenAwake: (enabled: boolean) => mockKeepAwake(enabled),
-}));
-
-jest.mock("~/renderer/modals/UpdateFirmwareModal", () => ({
-  __esModule: true,
-  default: () => null,
-}));
-
-jest.mock("~/renderer/screens/manager/FirmwareUpdate", () => ({
-  initialStepId: () => "idCheck",
+jest.mock("../utils/ports", () => ({
+  createDeviceOnboardingPorts: jest.fn((connection: { sessionId: string }) => ({
+    openSession: jest.fn(async () => ({ sessionId: connection.sessionId, deviceModelId: 1 })),
+    currentSessionId: () => connection.sessionId,
+    closeSession: jest.fn(async () => undefined),
+  })),
+  releaseUnopenedConnection: jest.fn(async () => undefined),
 }));
 
 const delegated = "checks.firmwareUpdateDelegated";
-
-type DrawerProps = {
-  onDrawerClose: () => void;
-  onRequestClose: () => void;
-  setFirmwareUpdateCompleted: (completed: boolean) => void;
-};
 
 function nanoDevice(): Device {
   return {
@@ -73,11 +66,32 @@ function publishAvailableFirmware() {
   } as FirmwareUpdateContext;
 }
 
+function createUpdateFlow() {
+  return {
+    phase: "idle",
+    openFirmwareUpdate: jest.fn(),
+    reset: jest.fn(),
+    isAllowManagerOpen: false,
+    isLocked: false,
+    retry: jest.fn(),
+    cancel: jest.fn(),
+    apps: [],
+    listingError: null,
+    restoreError: null,
+  };
+}
+
 function renderAdapter(
   initial: { machineState?: string; currentSessionId?: string | null; device?: Device | null } = {},
 ) {
   const send = jest.fn();
   const onReconnectRequired = jest.fn();
+  const connections = new Subject<unknown>();
+  const connector = {
+    connect: jest.fn(() => connections),
+  } as unknown as DeviceOnboardingConnector<Device> & { connect: jest.Mock };
+  const updateFlow = createUpdateFlow();
+  mockUseUpdateFlow.mockReturnValue(updateFlow);
   const props = {
     machineState: initial.machineState ?? delegated,
     currentSessionId:
@@ -85,18 +99,51 @@ function renderAdapter(
     device: initial.device === undefined ? nanoDevice() : initial.device,
   };
   const rendered = renderHook(() =>
-    useFirmwareUpdateHandoverAdapter({ ...props, send, onReconnectRequired }),
+    useFirmwareUpdateHandoverAdapter({
+      ...props,
+      connector,
+      send,
+      onReconnectRequired,
+    }),
   );
   const rerenderWith = (next: Partial<typeof props>) => {
     Object.assign(props, next);
     rendered.rerender(undefined);
   };
-  const openDrawer = () => {
+  const openUpdate = () => {
     publishAvailableFirmware();
     rendered.rerender(undefined);
-    return setDrawer.mock.calls[0]?.[1] as DrawerProps;
+    return updateFlow.openFirmwareUpdate;
   };
-  return { ...rendered, send, onReconnectRequired, rerenderWith, openDrawer };
+  const lastUpdateFlowInput = () =>
+    mockUseUpdateFlow.mock.calls[mockUseUpdateFlow.mock.calls.length - 1][0] as {
+      device: Device | null;
+      connect: (expectedDevice: Device) => void;
+    };
+  return {
+    ...rendered,
+    send,
+    onReconnectRequired,
+    connector,
+    connections,
+    updateFlow,
+    rerenderWith,
+    openUpdate,
+    lastUpdateFlowInput,
+  };
+}
+
+/** The ports the adapter created for the connection with this session id, in creation order. */
+function portsCreatedFor(sessionId: string) {
+  const mockCreate = createDeviceOnboardingPorts as unknown as jest.Mock;
+  const index = mockCreate.mock.calls.findIndex(
+    ([connection]) => connection.sessionId === sessionId,
+  );
+  if (index === -1) return undefined;
+  return mockCreate.mock.results[index].value as {
+    openSession: jest.Mock;
+    closeSession: jest.Mock;
+  };
 }
 
 describe("useFirmwareUpdateHandoverAdapter", () => {
@@ -108,156 +155,296 @@ describe("useFirmwareUpdateHandoverAdapter", () => {
     firmwareHookCalls.length = 0;
   });
 
-  it("opens the update drawer for the update a nano held back until setup", () => {
-    const { openDrawer } = renderAdapter({
+  it("opens the OS update through the apps restore flow", () => {
+    const { openUpdate, updateFlow } = renderAdapter({
       machineState: "postSetupFirmware.firmwareUpdateDelegated",
     });
 
-    openDrawer();
+    openUpdate();
 
-    expect(setDrawer).toHaveBeenCalledTimes(1);
-    expect(mockKeepAwake).toHaveBeenLastCalledWith(true);
+    expect(updateFlow.openFirmwareUpdate).toHaveBeenCalledTimes(1);
+    expect(updateFlow.openFirmwareUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deviceInfo: expect.any(Object),
+        firmwareUpdateContext: expect.any(Object),
+      }),
+      expect.any(Function),
+    );
   });
 
-  it("closes the handover once when both drawer closes fire", () => {
-    const { send, openDrawer } = renderAdapter();
-    const drawerProps = openDrawer();
+  it("asks for a new session when the update flow reports the update done", async () => {
+    const { send, onReconnectRequired, openUpdate, updateFlow } = renderAdapter();
+    openUpdate();
+    const onReturn = updateFlow.openFirmwareUpdate.mock.calls[0][1] as (result: {
+      updated: boolean;
+    }) => void;
 
-    act(() => {
-      drawerProps.onDrawerClose();
-      drawerProps.onRequestClose();
+    await act(async () => {
+      onReturn({ updated: true });
     });
 
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).not.toHaveBeenCalled();
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
+  });
+
+  it("closes the handover without a result when the user leaves the update flow", async () => {
+    const { send, onReconnectRequired, openUpdate, updateFlow } = renderAdapter();
+    openUpdate();
+    const onReturn = updateFlow.openFirmwareUpdate.mock.calls[0][1] as (result: {
+      updated: boolean;
+    }) => void;
+
+    await act(async () => {
+      onReturn({ updated: false });
+    });
+
+    expect(onReconnectRequired).not.toHaveBeenCalled();
     expect(send).toHaveBeenCalledWith({
       type: "FIRMWARE_UPDATE_FLOW_CLOSED",
       reason: "userClosed",
     });
-    expect(setDrawer).toHaveBeenLastCalledWith();
-    expect(mockKeepAwake).toHaveBeenLastCalledWith(false);
   });
 
-  it.each(["onDrawerClose", "onRequestClose"] as const)(
-    "closes the handover once from %s alone",
-    close => {
-      const { send, openDrawer } = renderAdapter();
-      const drawerProps = openDrawer();
+  it("passes null device to the update flow when the run session is lost and no replacement exists", () => {
+    const { lastUpdateFlowInput } = renderAdapter({ currentSessionId: null });
 
-      act(() => {
-        drawerProps[close]();
+    expect(lastUpdateFlowInput().device).toBeNull();
+  });
+
+  it("waits for the restored session to close before reporting the update flow return", async () => {
+    let resolveClose: () => void = () => undefined;
+    (createDeviceOnboardingPorts as unknown as jest.Mock).mockImplementationOnce(
+      (connection: { sessionId: string }) => ({
+        openSession: jest.fn(async () => ({ sessionId: connection.sessionId, deviceModelId: 1 })),
+        currentSessionId: () => connection.sessionId,
+        closeSession: jest.fn(
+          () =>
+            new Promise<void>(resolve => {
+              resolveClose = resolve;
+            }),
+        ),
+      }),
+    );
+    const { connections, lastUpdateFlowInput, onReconnectRequired, openUpdate, updateFlow } =
+      renderAdapter();
+    openUpdate();
+    act(() => lastUpdateFlowInput().connect(nanoDevice()));
+    await act(async () => {
+      connections.next({
+        type: "connected",
+        connection: { device: nanoDevice(), sessionId: "session-2", dmk: {}, reportedName: null },
       });
+    });
 
-      expect(send).toHaveBeenCalledTimes(1);
-      expect(send).toHaveBeenCalledWith({
-        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
-        reason: "userClosed",
-      });
-    },
-  );
+    const onReturn = updateFlow.openFirmwareUpdate.mock.calls[0][1] as (result: {
+      updated: boolean;
+    }) => void;
 
-  it.each(["error", "no-available-firmware"] as const)(
-    "closes the handover without opening the drawer when the lookup returns %s",
-    status => {
-      const { send, rerender } = renderAdapter();
-
-      firmwareLookup.status = status;
-      rerender(undefined);
-
-      expect(send).toHaveBeenCalledTimes(1);
-      expect(send).toHaveBeenCalledWith({
-        type: "FIRMWARE_UPDATE_FLOW_CLOSED",
-        reason: "neverOpened",
-      });
-      expect(setDrawer).not.toHaveBeenCalled();
-    },
-  );
-
-  it("asks for a new session when the update completed, even while the session is alive", () => {
-    const { onReconnectRequired, send, openDrawer } = renderAdapter();
-    const drawerProps = openDrawer();
-
-    act(() => drawerProps.setFirmwareUpdateCompleted(true));
-    act(() => drawerProps.onDrawerClose());
-
-    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("asks for a new session when the user closes the drawer after the session was lost", () => {
-    const { onReconnectRequired, send, rerenderWith, openDrawer } = renderAdapter();
-    const drawerProps = openDrawer();
-
-    rerenderWith({ currentSessionId: null });
-    act(() => drawerProps.onDrawerClose());
-
-    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: false });
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("asks for a new session when no update can be shown and the session is gone", () => {
-    const { onReconnectRequired, send, rerender, rerenderWith } = renderAdapter();
-
-    rerenderWith({ currentSessionId: null });
-    firmwareLookup.status = "error";
-    rerender(undefined);
-
-    expect(onReconnectRequired).toHaveBeenCalledWith({});
-    expect(send).not.toHaveBeenCalled();
-    expect(setDrawer).not.toHaveBeenCalled();
-  });
-
-  it("does not report anything when the update completes and the drawer stays open", () => {
-    const { send, onReconnectRequired, openDrawer } = renderAdapter();
-    const drawerProps = openDrawer();
-
-    act(() => drawerProps.setFirmwareUpdateCompleted(true));
-
-    expect(send).not.toHaveBeenCalled();
+    await act(async () => {
+      onReturn({ updated: true });
+    });
     expect(onReconnectRequired).not.toHaveBeenCalled();
-    expect(setDrawer).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveClose();
+    });
+    expect(onReconnectRequired).toHaveBeenCalledWith({ updated: true });
   });
 
-  it("closes the drawer when the machine leaves the handover, and ignores its late close", () => {
-    const { send, rerenderWith, openDrawer } = renderAdapter();
-    const drawerProps = openDrawer();
-
-    rerenderWith({ machineState: "readingState" });
-
-    expect(setDrawer).toHaveBeenLastCalledWith();
-    act(() => drawerProps.onDrawerClose());
-    expect(send).not.toHaveBeenCalled();
-  });
-
-  it("closes the drawer when the host unmounts", () => {
-    const { send, unmount, openDrawer } = renderAdapter();
-    openDrawer();
+  it("resets the update flow when the host unmounts", () => {
+    const { updateFlow, unmount } = renderAdapter();
 
     unmount();
 
-    expect(setDrawer).toHaveBeenLastCalledWith();
-    expect(send).not.toHaveBeenCalled();
+    expect(updateFlow.reset).toHaveBeenCalled();
   });
 
-  it("does not look up firmware again when the device returns after the drawer opens", () => {
-    const device = nanoDevice();
-    const { rerenderWith, openDrawer } = renderAdapter({ device });
-    openDrawer();
-    expect(setDrawer).toHaveBeenCalledTimes(1);
+  it("does not look up firmware again once the update flow is open", () => {
+    const { openUpdate } = renderAdapter();
 
-    rerenderWith({ device: null });
-    rerenderWith({ device });
+    openUpdate();
 
-    expect(firmwareHookCalls.at(-1)?.isHookEnabled).toBe(false);
-    expect(setDrawer).toHaveBeenCalledTimes(1);
+    expect(firmwareHookCalls.at(-1)).toEqual({ isHookEnabled: false });
   });
 
-  it("leaves the drawer closed when the firmware metadata is missing", () => {
-    const { send, rerender } = renderAdapter();
+  it("leaves the firmware missing without opening the update flow", () => {
+    const { updateFlow, rerenderWith } = renderAdapter();
+    firmwareLookup.status = "no-available-firmware";
 
-    firmwareLookup.status = "available-firmware";
-    rerender(undefined);
+    rerenderWith({});
 
-    expect(setDrawer).not.toHaveBeenCalled();
-    expect(send).not.toHaveBeenCalled();
+    expect(updateFlow.openFirmwareUpdate).not.toHaveBeenCalled();
+  });
+
+  it("resets the update flow and stops its reconnections when the machine leaves the handover", () => {
+    const { updateFlow, rerenderWith, connector } = renderAdapter();
+    const flowInput = mockUseUpdateFlow.mock.calls.at(-1)?.[0] as {
+      connect: (expectedDevice: Device) => void;
+    };
+    act(() => flowInput.connect(nanoDevice()));
+    expect(connector.connect).toHaveBeenCalledTimes(1);
+
+    rerenderWith({ machineState: "checks.checksIdle" });
+
+    expect(updateFlow.reset).toHaveBeenCalled();
+  });
+
+  describe("reconnections of the apps restore", () => {
+    it("opens the session of the device that rebooted and hands it to the flow", async () => {
+      const { connector, connections, lastUpdateFlowInput } = renderAdapter();
+      const expected = nanoDevice();
+      const restored = { ...nanoDevice(), deviceId: "restored-id" };
+
+      act(() => lastUpdateFlowInput().connect(expected));
+      expect(connector.connect).toHaveBeenCalledWith({ expectedDevice: expected });
+
+      await act(async () => {
+        connections.next({
+          type: "connected",
+          connection: { device: restored, sessionId: "session-2", dmk: {}, reportedName: null },
+        });
+      });
+
+      expect(portsCreatedFor("session-2")?.openSession).toHaveBeenCalledTimes(1);
+      expect(lastUpdateFlowInput().device).toEqual(restored);
+      expect(releaseUnopenedConnection).not.toHaveBeenCalled();
+    });
+
+    it("releases a connected device that is not the one that rebooted, and keeps the flow on the expected device", async () => {
+      const { connector, connections, lastUpdateFlowInput } = renderAdapter();
+      const stax = { ...nanoDevice(), modelId: DeviceModelId.stax, deviceName: "Stax" };
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+
+      await act(async () => {
+        connections.next({
+          type: "connected",
+          connection: { device: stax, sessionId: "session-2", dmk: {}, reportedName: null },
+        });
+      });
+
+      expect(lastUpdateFlowInput().device).toEqual(nanoDevice());
+      expect(portsCreatedFor("session-2")).toBeUndefined();
+      expect(releaseUnopenedConnection).toHaveBeenCalledWith(
+        expect.objectContaining({ sessionId: "session-2" }),
+      );
+      expect(connections.observed).toBe(false);
+
+      // The rejected attempt does not block the next one, which can then connect the expected device.
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      expect(connector.connect).toHaveBeenCalledTimes(2);
+    });
+
+    it("drops a failed attempt, so the next one can connect", () => {
+      const { connector, connections, lastUpdateFlowInput } = renderAdapter();
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      expect(connections.observed).toBe(true);
+
+      act(() => connections.next({ type: "failed", reason: "no-known-device" }));
+      expect(connections.observed).toBe(false);
+
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      expect(connector.connect).toHaveBeenCalledTimes(2);
+    });
+
+    it("ends an attempt that never finds the device at the reconnect timeout, so a retry can connect", () => {
+      jest.useFakeTimers();
+      try {
+        const { connector, connections, lastUpdateFlowInput } = renderAdapter();
+        act(() => lastUpdateFlowInput().connect(nanoDevice()));
+        expect(connections.observed).toBe(true);
+
+        act(() => {
+          jest.advanceTimersByTime(reconnectTimeoutMs);
+        });
+        expect(connections.observed).toBe(false);
+
+        act(() => lastUpdateFlowInput().connect(nanoDevice()));
+        expect(connector.connect).toHaveBeenCalledTimes(2);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("keeps an attempt that connected alive past the reconnect timeout", async () => {
+      jest.useFakeTimers();
+      try {
+        const { connections, lastUpdateFlowInput } = renderAdapter();
+        act(() => lastUpdateFlowInput().connect(nanoDevice()));
+        await act(async () => {
+          connections.next({
+            type: "connected",
+            connection: {
+              device: nanoDevice(),
+              sessionId: "session-2",
+              dmk: {},
+              reportedName: null,
+            },
+          });
+        });
+
+        act(() => {
+          jest.advanceTimersByTime(reconnectTimeoutMs);
+        });
+
+        expect(connections.observed).toBe(true);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("keeps one attempt in flight at a time", () => {
+      const { connector, lastUpdateFlowInput } = renderAdapter();
+
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+
+      expect(connector.connect).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes the restored session when the flow stops", async () => {
+      const { connections, lastUpdateFlowInput, rerenderWith } = renderAdapter();
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      await act(async () => {
+        connections.next({
+          type: "connected",
+          connection: { device: nanoDevice(), sessionId: "session-2", dmk: {}, reportedName: null },
+        });
+      });
+      const ports = portsCreatedFor("session-2");
+
+      rerenderWith({ machineState: "checks.checksIdle" });
+
+      expect(ports?.closeSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("closes a session that finishes opening after the flow stopped", async () => {
+      const { connections, lastUpdateFlowInput, unmount } = renderAdapter();
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+
+      await act(async () => {
+        connections.next({
+          type: "connected",
+          connection: {
+            device: nanoDevice(),
+            sessionId: "session-late",
+            dmk: {},
+            reportedName: null,
+          },
+        });
+        unmount();
+      });
+
+      expect(portsCreatedFor("session-late")?.closeSession).toHaveBeenCalledTimes(1);
+    });
+
+    it("unsubscribes the reconnections when the host unmounts", () => {
+      const { connections, lastUpdateFlowInput, unmount } = renderAdapter();
+      act(() => lastUpdateFlowInput().connect(nanoDevice()));
+      expect(connections.observed).toBe(true);
+
+      unmount();
+
+      expect(connections.observed).toBe(false);
+    });
   });
 });

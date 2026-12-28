@@ -8,8 +8,10 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import { TokenCurrencyIdSchema } from "@domain/entity-currency-token";
 import getCompleteSwapHistory from "./getCompleteSwapHistory";
 
+const findTokenById = jest.fn();
+
 setCryptoAssetsStore({
-  findTokenById: async () => undefined,
+  findTokenById,
   findTokenByAddressInCurrency: async () => undefined,
   getTokensSyncHash: async () => "",
 });
@@ -56,6 +58,8 @@ const makeOperation = (
 });
 
 describe("getCompleteSwapHistory", () => {
+  beforeEach(() => findTokenById.mockReset().mockResolvedValue(undefined));
+
   it("returns valid swaps and keeps resolved sender parent account", async () => {
     const senderParent = genAccount("sender-parent", { operationsSize: 1, currency: ethereum });
     const senderToken = genTokenAccount(0, senderParent, makeTokenCurrency("mock:token:sender"));
@@ -79,6 +83,53 @@ describe("getCompleteSwapHistory", () => {
     expect(result[0].data).toHaveLength(1);
     expect(result[0].data[0].fromParentAccount?.id).toBe(senderParent.id);
     expect(result[0].data[0].toAccount.id).toBe(receiverAccount.id);
+  });
+
+  describe("the received token", () => {
+    const receiverParent = genAccount("token-receiver", { operationsSize: 0, currency: ethereum });
+    const token = makeTokenCurrency("mock:token:received");
+    const receiverToken = genTokenAccount(0, receiverParent, token);
+    const bitcoinReceiver: Account = {
+      ...genAccount("btc-receiver", {
+        operationsSize: 0,
+        currency: getCryptoCurrencyById("bitcoin"),
+      }),
+      id: "js:2:bitcoin:xpub6legacy:native_segwit",
+    };
+
+    const makeSender = (receiverAccountId: string, tokenId: string): Account => {
+      const sender = genAccount("token-sender", { operationsSize: 1, currency: ethereum });
+      return {
+        ...sender,
+        swapHistory: [makeSwapOperation(receiverAccountId, sender.operations[0], tokenId)],
+      };
+    };
+
+    it.each([
+      ["main", bitcoinReceiver],
+      ["token", receiverToken],
+    ])(
+      "never looks up a token by account id for a swap saved with its receiving %s account id as token id",
+      async (_, receiver) => {
+        const sender = makeSender(receiver.id, receiver.id);
+
+        const [section] = await getCompleteSwapHistory([sender, receiverParent, receiver]);
+
+        expect(section.data[0].toAccount.id).toBe(receiver.id);
+        expect(findTokenById).not.toHaveBeenCalled();
+      },
+    );
+
+    it("shows a token account that does not exist yet for a swap saved with its token id", async () => {
+      findTokenById.mockResolvedValue(token);
+      const sender = makeSender(receiverParent.id, token.id);
+
+      const [section] = await getCompleteSwapHistory([sender, receiverParent]);
+
+      expect(section.data[0].toAccount).toMatchObject({ type: "TokenAccount", token });
+      expect(section.data[0].toParentAccount?.id).toBe(receiverParent.id);
+      expect(section.data[0].toExists).toBe(false);
+    });
   });
 
   it("derives finalAmount for a finished DEX swap from the receiving token account IN operation", async () => {
@@ -290,7 +341,8 @@ describe("getCompleteSwapHistory", () => {
   describe("an entry held by the receiving account (perps withdraw)", () => {
     const txHash = "0xpayouthash";
     const source = genAccount("withdraw-source", { operationsSize: 0, currency: ethereum });
-    const makeReceiver = (operationId: string): Account => {
+    const submittedAt = new Date("2026-01-01T10:00:00.000Z");
+    const makeReceiver = (operationId: string, status = "pending"): Account => {
       const receiver = genAccount("withdraw-receiver", { operationsSize: 0, currency: ethereum });
       const payout = makeOperation({
         id: `${receiver.id}-${txHash}-IN`,
@@ -307,7 +359,9 @@ describe("getCompleteSwapHistory", () => {
           {
             ...makeSwapOperation(receiver.id, payout),
             operationId,
+            status,
             fromAccountId: source.id,
+            createdAt: submittedAt.getTime(),
           },
         ],
       };
@@ -320,11 +374,27 @@ describe("getCompleteSwapHistory", () => {
 
       expect(section.data[0].fromAccount.id).toBe(source.id);
       expect(section.data[0].toAccount.id).toBe(receiver.id);
-      expect(section.data[0].operation.hash).toBe(txHash);
+      expect(section.data[0].operation?.hash).toBe(txHash);
     });
 
-    it("is left out until it is anchored to an operation", async () => {
-      expect(await getCompleteSwapHistory([source, makeReceiver("")])).toEqual([]);
+    it.each(["pending", "refunded", "expired"])(
+      "shows a %s withdraw without a payout tx, dated by its submit",
+      async status => {
+        const [section] = await getCompleteSwapHistory([source, makeReceiver("", status)]);
+
+        expect(section.data[0]).toMatchObject({ swapId: "swap-id-1", status, date: submittedAt });
+        expect(section.data[0].operation).toBeUndefined();
+        expect(section.data[0].fromAccount.id).toBe(source.id);
+      },
+    );
+
+    it("is dated by its submit once anchored, until the payout operation is synced", async () => {
+      const receiver = { ...makeReceiver("0xnotsyncedyet"), operations: [] };
+
+      const [section] = await getCompleteSwapHistory([source, receiver]);
+
+      expect(section.data[0].date).toEqual(submittedAt);
+      expect(section.data[0].operation).toBeUndefined();
     });
 
     it("is left out when the source account is gone", async () => {

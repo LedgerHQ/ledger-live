@@ -1,3 +1,4 @@
+import type { LooseAccountId } from "@domain/entity-account";
 import type {
   AnalyticsCatalog,
   AnalyticsInitialSelection,
@@ -27,7 +28,7 @@ export type AnalyticsSelectionAction =
       initialSelection?: AnalyticsInitialSelection;
     }>
   | Readonly<{ type: "selectAsset"; assetId: string | null; catalog: AnalyticsCatalog }>
-  | Readonly<{ type: "selectAccount"; accountId: string | null; catalog: AnalyticsCatalog }>
+  | Readonly<{ type: "selectAccount"; accountId: LooseAccountId | null; catalog: AnalyticsCatalog }>
   | Readonly<{ type: "selectMetric"; metric: AnalyticsMetric }>;
 
 export function analyticsSelectionReducer(

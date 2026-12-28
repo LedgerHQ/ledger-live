@@ -26,8 +26,11 @@ import { buildContext } from "../../../bridge/generic-coin-framework/api/context
  * `isAccountEmpty` reads one of them. So the `accountInfo` the framework passes as its second argument
  * goes unread here, and this hook fetches the account itself.
  */
-export async function buildAccountShape(address: string): Promise<FamilyAccountShape> {
-  const context = buildContext<TronCoinConfig>("tron");
+export async function buildAccountShape(
+  currencyId: string,
+  address: string,
+): Promise<FamilyAccountShape> {
+  const context = buildContext<TronCoinConfig>(currencyId);
   const config = await context.config();
   const accounts = await fetchTronAccount(context.logger, config, address);
   // An unactivated address still gets the zeroed defaults. Leaving `tronResources` absent instead
@@ -210,7 +213,7 @@ export default function tronBridge(currency: CryptoCurrency): BridgeApi {
     getAssetFromToken: (token: TokenCurrency, owner: string) => getAssetFromToken(token, owner),
     computeIntentType: (transaction: Record<string, unknown>) => computeIntentType(transaction),
     buildIntentData,
-    buildAccountShape,
+    buildAccountShape: address => buildAccountShape(currency.id, address),
     describeOptimisticOperation,
     getDeviceSignOptions,
     // TRON's TRC-20 `fee_limit` is a ceiling, not a charge, so it cannot come from
@@ -218,6 +221,8 @@ export default function tronBridge(currency: CryptoCurrency): BridgeApi {
     forwardsFeeParametersToCraft: true,
     // Resync to recover dropped history: LIVE-41088, LIVE-41093
     // and to decode failed TRC20 transfers: LIVE-41633
-    syncVersion: "2",
+    // and to read the TRX contracts move and calls attach, with distinct ids for repeated
+    // operations of a transaction: BACK-11812
+    syncVersion: "3",
   };
 }

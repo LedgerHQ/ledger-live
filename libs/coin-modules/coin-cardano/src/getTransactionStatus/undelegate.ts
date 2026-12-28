@@ -1,6 +1,7 @@
 import BigNumber from "bignumber.js";
 import { buildTransaction } from "../buildTransaction";
-import { CardanoNotEnoughFunds } from "../errors";
+import { CardanoNotEnoughFunds, CardanoVoteDelegationRequired } from "../errors";
+import { isVoteRequiredToUndelegate } from "../logic/undelegationPreparation";
 import type { CardanoAccount, CardanoResources, Transaction, TransactionStatus } from "../types";
 import { isRecoverableBuildError } from "./buildErrors";
 
@@ -21,6 +22,16 @@ export async function getUndelegateTransactionStatus(
 
   if (account.balance.eq(0)) {
     throw new CardanoNotEnoughFunds();
+  }
+
+  if (isVoteRequiredToUndelegate(account)) {
+    return {
+      errors: { amount: new CardanoVoteDelegationRequired() },
+      warnings,
+      estimatedFees: new BigNumber(0),
+      amount: new BigNumber(0),
+      totalSpent: new BigNumber(0),
+    };
   }
 
   try {

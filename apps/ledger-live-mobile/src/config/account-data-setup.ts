@@ -1,4 +1,5 @@
-import type { AccountDataSource } from "@domain/api-account-data";
+import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
+import { getAccountDataRuntime, type AccountDataSource } from "@domain/api-account-data";
 import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import type { AccountDescriptor } from "@domain/entity-account-descriptor";
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -23,6 +24,7 @@ import {
   createFullSyncSource,
   type FullSyncHost,
 } from "@ledgerhq/live-common/account-data/full-sync/createFullSyncSource";
+import type { Account } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import { DdRum, ErrorSource } from "@datadog/mobile-react-native";
 import { updateAccountWithUpdater } from "~/actions/accounts";
@@ -76,13 +78,22 @@ export function addDiscoveredAccounts(
   accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
   getState: () => State,
   dispatch: (action: { type: string }) => unknown,
+  synced?: readonly Account[],
 ): Promise<void> {
+  const alreadySynced = new Map(accounts.map((item, index) => [item, synced?.[index]]));
   const syncOptions = {
     prepareCurrency,
     blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
   };
+  const namesById = new Map<string, string>();
   return storeDiscoveredAccounts(accounts, {
-    sync: ({ descriptor, context }) => syncDetached(descriptor, syncOptions, undefined, context),
+    sync: async item => {
+      const account =
+        alreadySynced.get(item) ??
+        (await syncDetached(item.descriptor, syncOptions, undefined, item.context));
+      if (item.name) namesById.set(account.id, item.name);
+      return account;
+    },
     isHeld: (account, descriptor) => {
       const state = getState();
       return (
@@ -91,12 +102,17 @@ export function addDiscoveredAccounts(
       );
     },
     add: scannedAccounts => {
+      const renamings: Record<string, string> = {};
+      for (const { id } of scannedAccounts) {
+        const name = namesById.get(id);
+        if (name) renamings[id] = name;
+      }
       dispatch(
         addAccountsAction({
           existingAccounts: accountsSelector(getState()),
           scannedAccounts: [...scannedAccounts],
           selectedIds: scannedAccounts.map(({ id }) => id),
-          renamings: {},
+          renamings,
         }),
       );
     },
@@ -118,5 +134,70 @@ export function connectAccounts(store: AccountsReduxStore<State>) {
         error instanceof Error ? (error.stack ?? "") : "",
       );
     },
+  });
+}
+
+/** Account discovery on the Device Intent session, with the legacy scan rules: UI reaches account data only through this file. */
+export { deriveOnSession } from "@ledgerhq/live-common/account-data/discovery/deriveOnSession";
+export { legacyScanRules } from "@ledgerhq/live-common/account-data/discovery/legacyScanRules";
+export {
+  completeOnSession,
+  needsCompletion,
+} from "@ledgerhq/live-common/account-data/discovery/completeOnSession";
+
+/** The address and native balance of a discovered account. One whose key is not its receive address takes a detached sync for both. */
+export function readDiscoveredAccount(
+  descriptor: AccountDescriptor,
+  getState: () => State,
+  dispatch: ThunkDispatch<unknown, unknown, UnknownAction>,
+  signal: AbortSignal,
+): Promise<{ address: string; balance: string }> {
+  const read = <K extends "receive" | "balance">(kind: K) =>
+    dispatch((_dispatch, _getState, extra) =>
+      getAccountDataRuntime(extra).router.read(kind, descriptor, { signal }),
+    );
+  return read("receive").then(
+    async ({ data: { address } }) => {
+      const [native] = (await read("balance")).data;
+      return { address, balance: native?.balance ?? "0" };
+    },
+    async () => {
+      const account = await syncDetached(
+        descriptor,
+        { prepareCurrency, blacklistedTokenIds: blacklistedTokenIdsSelector(getState()) },
+        signal,
+      );
+      return { address: account.freshAddress, balance: account.balance.toFixed() };
+    },
+  );
+}
+
+/** Syncs each selected account without adding it: the legacy accounts a family flow takes over before it adds them. */
+export function syncDiscoveredAccounts(
+  accounts: readonly DiscoveredAccountToAdd<AccountDescriptor>[],
+  getState: () => State,
+): Promise<Account[]> {
+  const syncOptions = {
+    prepareCurrency,
+    blacklistedTokenIds: blacklistedTokenIdsSelector(getState()),
+  };
+  return Promise.all(
+    accounts.map(({ descriptor, context }) =>
+      syncDetached(descriptor, syncOptions, undefined, context),
+    ),
+  );
+}
+
+/** The legacy accounts the store holds for these descriptors, in that order; a descriptor no legacy account backs is left out. */
+export function legacyAccountsOf(
+  descriptors: readonly AccountDescriptor[],
+  getState: () => State,
+): Account[] {
+  const state = getState();
+  const accounts = accountsSelector(state);
+  return descriptors.flatMap(descriptor => {
+    const legacyId = selectAccountEntry(state, computeAccountUUID(descriptor))?.legacyId;
+    const account = accounts.find(({ id }) => id === legacyId);
+    return account ? [account] : [];
   });
 }

@@ -82,6 +82,11 @@ export type PolkadotConfig = {
     safetyBuffer?: number;
   };
   hasBeenMigrated?: boolean;
+  /**
+   * SS58 prefix of the network, accepted in addresses besides Polkadot's 0 that Ledger Wallet encodes accounts with.
+   * @default 0
+   */
+  ss58Prefix?: number;
 };
 
 export type PolkadotCoinConfig = CurrencyConfig & PolkadotConfig;
@@ -142,6 +147,7 @@ export const polkadotDefaults = {
     },
     name: "Westend",
     unit: { name: "WND", code: "WND", magnitude: 12 },
+    ss58Prefix: 42,
     sidecar: {
       url: "https://polkadot-westend-rest-api.coin.ledger.com/v1/rc",
     },
@@ -162,6 +168,7 @@ export const polkadotDefaults = {
     },
     name: "Assethub Westend",
     unit: { name: "WND", code: "WND", magnitude: 12 },
+    ss58Prefix: 42,
     sidecar: {
       url: "https://polkadot-westend-rest-api.coin.ledger.com/v1",
     },

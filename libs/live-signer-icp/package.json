@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-icp",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "private": true,
   "description": "Ledger Hardware Wallet Internet Computer Application API",
   "keywords": [
@@ -44,7 +44,6 @@
     "rimraf": "4.4.1",
     "@swc/jest": "catalog:",
     "@swc/core": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "oxlint": "catalog:"
   },

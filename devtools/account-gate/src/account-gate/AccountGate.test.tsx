@@ -30,55 +30,44 @@ describe("AccountGate", () => {
     expect(screen.getByText("No account in the accounts slice.")).toBeVisible();
   });
 
-  it("discloses the descriptor under the account UUID", async () => {
-    renderTool([makeAccount({ descriptor: '{"type":"address"}' })]);
-    expect(screen.getByText('{"type":"address"}')).not.toBeVisible();
-    await userEvent.click(screen.getByText("uuid-1"));
-    expect(screen.getByText('{"type":"address"}')).toBeVisible();
-  });
-
-  it("shows an account never read", () => {
+  it("shows the placeholder before a read", () => {
     renderTool([makeAccount()]);
     expect(screen.getByText("1 account")).toBeVisible();
-    expect(screen.getByText("never read")).toBeVisible();
+    expect(screen.getByText("not fetched yet")).toBeVisible();
   });
 
-  it("shows the account gate and send gate, and the answering source", () => {
+  it("shows the gates, the asset reads and their error after a read", () => {
     renderTool([
       makeAccount({
-        sourceId: "coin-module",
         readAt: 0,
-        gate: "onboarding",
-        sendGate: "onboarding",
-      }),
-    ]);
-    expect(screen.getByText("onboarding")).toBeVisible();
-    expect(screen.getByText("send: onboarding")).toBeVisible();
-    expect(screen.getByText(/^coin-module · /)).toBeVisible();
-  });
-
-  it("shows each asset read with its gate and receive gate, and its error", () => {
-    renderTool([
-      makeAccount({
         gate: "none",
-        sendGate: "none",
+        sendGate: "onboarding",
         assets: [
-          {
-            assetId: "stellar/asset/usdc",
-            reading: false,
-            readAt: 0,
-            sourceId: "full-sync",
-            gate: "activation · trustline",
-            receiveGate: "activation · trustline",
-          },
+          { assetId: "stellar/asset/usdc", reading: false, readAt: 0, receiveGate: "trustline" },
           { assetId: "stellar/asset/bad", reading: false, error: "Error: not a token" },
         ],
       }),
     ]);
+    expect(screen.getByText("send: onboarding")).toBeVisible();
     expect(screen.getByText("stellar/asset/usdc")).toBeVisible();
-    expect(screen.getByText("activation · trustline")).toBeVisible();
-    expect(screen.getByText("receive: activation · trustline")).toBeVisible();
+    expect(screen.getByText("receive: trustline")).toBeVisible();
     expect(screen.getByText("Error: not a token")).toBeVisible();
+    expect(screen.queryByText("not fetched yet")).toBeNull();
+  });
+
+  it("shows an asset read although the account itself was never read", () => {
+    renderTool([
+      makeAccount({
+        assets: [{ assetId: "ethereum", reading: false, readAt: 1, gate: "none" }],
+      }),
+    ]);
+    expect(screen.queryByText("not fetched yet")).toBeNull();
+    expect(screen.getByText("ethereum")).toBeVisible();
+  });
+
+  it("shows an account read error", () => {
+    renderTool([makeAccount({ error: "Error: down" })]);
+    expect(screen.getByText("Error: down")).toBeVisible();
   });
 
   it("reads one account, all of them, and an asset typed in", async () => {
@@ -96,17 +85,5 @@ describe("AccountGate", () => {
     const { onReadAsset } = renderTool([makeAccount()]);
     await userEvent.click(screen.getByRole("button", { name: "Read asset" }));
     expect(onReadAsset).not.toHaveBeenCalled();
-  });
-
-  it("does not read again an account being read", () => {
-    renderTool([makeAccount({ reading: true })]);
-    expect(screen.getByText("reading…")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Read" })).toBeDisabled();
-  });
-
-  it("shows a read again after a failure as reading, not the old error", () => {
-    renderTool([makeAccount({ reading: true, error: "Error: down" })]);
-    expect(screen.getByText("reading…")).toBeVisible();
-    expect(screen.queryByText("Error: down")).toBeNull();
   });
 });

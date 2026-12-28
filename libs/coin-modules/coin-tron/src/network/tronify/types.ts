@@ -27,8 +27,8 @@ export type TronifyEnergyOrderParams = {
   pledgeHour: string;
   /** Rental duration — minutes "0" | "10". Day, hour and minute may not all be "0". */
   pledgeMinute: string;
-  /** Extra TRX sent to the wallet: "0" (none) or a value in [0.8, 500]. Sending it selects Tronify's USDT payment. */
-  extraTrxNum: string;
+  /** Extra TRX sent to the wallet: "0" (none) or a value in [0.8, 500]. Any value gets a USDT price; only leaving it out gets a TRX one. */
+  extraTrxNum?: string;
   /** Extra bandwidth to rent; "0" or omitted means none. */
   pledgeBandwidthNum?: string;
 };
@@ -43,6 +43,7 @@ export type QueryPreorderInfoData = {
   orderType: string;
   orderPrice: number;
   pledgeNum: number;
+  /** The rent in TRX: what a TRX payment costs. */
   pledgeTrxNum: string;
   /** Whether paying the rent in USDT (Flow 2) is currently available. */
   usdtModeAvailable: boolean;
@@ -52,12 +53,12 @@ export type QueryPreorderInfoData = {
   payCoinAmt?: string;
   /** Returned with USDT-payment quotes; not read by coin-tron. */
   transferTrxFee?: number;
-  extraTrxNum: string;
-  pledgeBandwidthNum: string;
-  activeAccountFee: string;
-  purchaseTRXFee: string;
-  purchaseBandwidthFee: string;
-  purchaseEnergyFee: string;
+  extraTrxNum?: string;
+  pledgeBandwidthNum?: string;
+  activeAccountFee?: string;
+  purchaseTRXFee?: string;
+  purchaseBandwidthFee?: string;
+  purchaseEnergyFee?: string;
 };
 
 /**
@@ -79,12 +80,15 @@ export type TronifySignedTransaction = TronifyUnsignedTransaction & {
 export type AddTronRentRecordData = {
   orderId: string;
   transaction: TronifyUnsignedTransaction;
-  payCoinCode: string;
-  payCoinAmt: string;
-  purchaseEnergyFee: string;
-  purchaseTRXFee: string;
-  purchaseBandwidthFee: string;
-  activeAccountFee: string;
+  /** Set on orders paid in USDT, absent on TRX ones. */
+  payCoinCode?: string;
+  payCoinAmt?: string;
+  /** What an order paid in TRX costs. */
+  pledgeTrxNum?: string;
+  purchaseEnergyFee?: string;
+  purchaseTRXFee?: string;
+  purchaseBandwidthFee?: string;
+  activeAccountFee?: string;
 };
 
 export type UploadHashRequest = {

@@ -117,13 +117,14 @@ export function createApi() {
       const api = await resolveApi(context);
       return getStakes(api, address, options?.cursor);
     },
-    validateIntent: (
-      _context: MultiversXContext,
+    validateIntent: async (
+      context: MultiversXContext,
       intent: TransactionIntent | StakingTransactionIntent,
       balances: Balance[],
       options?: { customFees?: FeeEstimation },
     ): Promise<TransactionValidation> => {
-      return validateIntent(intent, balances, options?.customFees);
+      const api = await resolveApi(context);
+      return validateIntent(api, intent, balances, options?.customFees);
     },
     getNextSequence: async (context: MultiversXContext, address: string): Promise<bigint> => {
       const api = await resolveApi(context);

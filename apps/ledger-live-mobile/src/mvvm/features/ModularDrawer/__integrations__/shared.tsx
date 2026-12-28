@@ -7,7 +7,7 @@ import DeviceSelectionNavigator from "LLM/features/DeviceSelection/Navigator";
 import AddAccountsNavigator from "LLM/features/Accounts/Navigator";
 import { createStore, withReadOnlyDisabled, withFlagOverrides } from "@tests/test-renderer";
 
-import { Button } from "@ledgerhq/native-ui";
+import { Button } from "@ledgerhq/lumen-ui-rnative";
 import {
   BTC_ACCOUNT,
   ETH_ACCOUNT,
@@ -75,22 +75,16 @@ const MockModularDrawerComponent = ({
   return (
     <>
       <Button
-        type="shade"
-        size="large"
-        outline
-        mt={6}
-        mb={8}
+        appearance="gray"
+        size="lg"
         onPress={() => handleOpenDrawer(true, flow)}
         role="button"
       >
         {WITH_ACCOUNT_SELECTION}
       </Button>
       <Button
-        type="shade"
-        size="large"
-        outline
-        mt={6}
-        mb={8}
+        appearance="gray"
+        size="lg"
         onPress={() => handleOpenDrawer(false, flow)}
         role="button"
       >

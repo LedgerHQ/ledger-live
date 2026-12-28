@@ -3,14 +3,17 @@ import React, { useCallback, useMemo, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { useNavigation, useRoute, useTheme } from "@react-navigation/native";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
-import { getAddressExplorer, getDefaultExplorerView } from "@domain/entity-currency-crypto";
+import {
+  getAddressExplorer,
+  getDefaultExplorerView,
+  getValidatorExplorer,
+} from "@domain/entity-currency-crypto";
 import {
   canDelegate,
   canRedelegate,
   canUndelegate,
   canWithdraw,
   getRedelegation,
-  getValidatorExplorerUrl,
   hasChainRewards,
   mapDelegations,
   mapUnbondings,
@@ -191,7 +194,7 @@ function Delegations({ account }: { account: StakingAccount }) {
     (address: string) => {
       const explorerView = getDefaultExplorerView(account.currency);
       const url =
-        getValidatorExplorerUrl(account.currency.id, address) ||
+        getValidatorExplorer(explorerView, address) ||
         (explorerView && getAddressExplorer(explorerView, address));
       if (url) Linking.openURL(url);
     },

@@ -1,4 +1,4 @@
-import { Account } from "@ledgerhq/types-live";
+import { Account, WalletApiAccountId } from "@ledgerhq/types-live";
 import { getAccountIdFromWalletAccountId } from "../converters";
 import { getMainAccount, getParentAccount } from "../../account/index";
 import { normalizePublicKeyForAddress } from "@ledgerhq/coin-tezos/logic-public";
@@ -24,7 +24,7 @@ const ACCOUNT_PUBLIC_KEY_RESOLVERS: Partial<Record<string, AccountPublicKeyResol
 
 export const accountGetPublicKeyLogic = (
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
 ): string => {
   tracking.accountGetPublicKeyRequested(manifest);
 

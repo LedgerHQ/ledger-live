@@ -33,15 +33,15 @@ export const HBTC_COIN_TYPE =
   "0xd30fb3f8914efdbeb7b8e85fae1d65dc584b44a1281f66737b92bb9f03a59d06::btc::BTC";
 
 /**
- * Received 0.001 hBTC from one Hashi deposit, which credits the address balance: the account holds
+ * Received hBTC only through Hashi deposits, which credit the address balance: the account holds
  * no hBTC coin object. Holds SUI coin objects for dry-run gas.
  */
-export const HBTC_HOLDER = "0xab7314c1d9e5f55518078ebb326522ebafd4853c65822e2449309a1b67448b7c";
+export const HBTC_HOLDER = "0x1e8152fdbf4a6f7b042358a359733b919350791c4ea958561cc1c44e2d736dc1";
 
-/** The Hashi deposit that credited {@link HBTC_HOLDER}, and its amount in satoshis. */
+/** A Hashi deposit that credited {@link HBTC_HOLDER}, and its amount in satoshis. */
 export const HBTC_DEPOSIT = {
-  digest: "G3d7HHVZrR5zLG2U9MNanZc15tgqANZ5MHbMG6V4CwV9",
-  amount: "100000",
+  digest: "9Gino8dupcKxiKev6TYdDY3mMkYUgmvMGcCUquZKiEye",
+  amount: "30000",
 };
 
 /** Local stand-in for the hBTC token entry of the crypto-assets list. */

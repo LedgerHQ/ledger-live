@@ -335,6 +335,51 @@ describe("device setup", () => {
     actor.stop();
   });
 
+  it("clears setup progress when an unseeded device reconnects back on welcome", async () => {
+    const { actor } = await launch({
+      osVersion: [
+        os(unseeded),
+        os({ ...unseeded, onboardingState: OnboardingStep.WelcomeScreen1 }),
+      ],
+      ...passingChecks,
+    });
+    actor.send({ type: "CONTINUE" });
+    await settle();
+    await expectChecksPassed(actor);
+
+    actor.send(stepChanged(OnboardingStep.NewDevice));
+    expect(actor.getSnapshot().context.currentSetupStep).toBe(OnboardingStep.NewDevice);
+    expect(actor.getSnapshot().context.seedPath).toBe(SeedPath.NewSeed);
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+
+    expect(actor.getSnapshot().context.currentSetupStep).toBeNull();
+    expect(actor.getSnapshot().context.seedPath).toBeNull();
+    actor.stop();
+  });
+
+  it("keeps seedPath when a seeded device reconnects reporting WelcomeScreen1", async () => {
+    const { actor } = await launch({
+      osVersion: [os(unseeded), os({ ...seeded, onboardingState: OnboardingStep.WelcomeScreen1 })],
+      ...passingChecks,
+    });
+    actor.send({ type: "CONTINUE" });
+    await settle();
+    await expectChecksPassed(actor);
+
+    actor.send(stepChanged(OnboardingStep.NewDevice));
+    expect(actor.getSnapshot().context.seedPath).toBe(SeedPath.NewSeed);
+
+    actor.send({ type: "TRANSPORT_LOST" });
+    actor.send({ type: "SESSION_READY", sessionId: "session-2" });
+    await settle();
+
+    expect(actor.getSnapshot().context.seedPath).toBe(SeedPath.NewSeed);
+    actor.stop();
+  });
+
   it("stays put on a step it does not map, until the device is ready", async () => {
     const { actor } = await enterSetup();
 

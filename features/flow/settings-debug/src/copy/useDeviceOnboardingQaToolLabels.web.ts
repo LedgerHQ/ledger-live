@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "@shared/i18n";
-import type { MachineInputKey } from "../screens/DeviceOnboardingQaTool/DeviceOnboardingQaTool.types";
+import type { MachineInputKey } from "@features/platform-device-onboarding";
 
 export function useDeviceOnboardingQaToolLabels() {
   const { t } = useTranslation();

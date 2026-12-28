@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-tester-stacks",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "Ledger Stacks Coin Tester",
   "main": "src/scenarii.test.ts",
@@ -48,7 +48,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

@@ -48,3 +48,8 @@ export type RecoverNewSeedViewProps = Readonly<{
   onClose: () => void;
   sheet: RecoverDetailSheet | null;
 }>;
+
+/** What the web screen takes: no experimental header there. */
+export type RecoverNewSeedWebScreenProps = Readonly<
+  Omit<RecoverNewSeedScreenProps, "hasExperimentalHeader">
+>;

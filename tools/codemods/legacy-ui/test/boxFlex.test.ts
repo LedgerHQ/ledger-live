@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { applyEdits } from "../src/edits.ts";
+import { parse, syntaxDiagnostics } from "../src/parse.ts";
 import { collectNativeUiImports, collectReferences, createImportPlan } from "../src/imports.ts";
 import { resolveToken } from "../src/rows.ts";
 import { transform } from "../src/index.ts";
@@ -14,13 +15,8 @@ function run(source: string, fileName = "input.tsx") {
   return transform(source, { recipes: ["box-flex"], fileName });
 }
 
-function syntaxErrors(code: string): readonly ts.Diagnostic[] {
-  const { diagnostics } = ts.transpileModule(code, {
-    fileName: "input.tsx",
-    reportDiagnostics: true,
-    compilerOptions: { jsx: ts.JsxEmit.Preserve },
-  });
-  return diagnostics ?? [];
+function syntaxErrors(code: string) {
+  return syntaxDiagnostics(code, "input.tsx");
 }
 
 function component(attributes: string, tag = "Flex"): string {
@@ -59,13 +55,7 @@ function isNumericLiteral(node: ts.Expression): boolean {
 }
 
 function lxObjects(code: string): ts.ObjectLiteralExpression[] {
-  const sourceFile = ts.createSourceFile(
-    "expected.tsx",
-    code,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
+  const sourceFile = parse("expected.tsx", code);
   const found: ts.ObjectLiteralExpression[] = [];
   const visit = (node: ts.Node): void => {
     if (
@@ -79,7 +69,7 @@ function lxObjects(code: string): ts.ObjectLiteralExpression[] {
     ) {
       found.push(node.initializer.expression);
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(sourceFile);
   return found;
@@ -357,13 +347,7 @@ describe("box-flex transform", () => {
 
 describe("named imports of the import plan", () => {
   const source = 'import { Box } from "@ledgerhq/native-ui";\nexport const Fixture = Box;\n';
-  const sourceFile = ts.createSourceFile(
-    "input.tsx",
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
+  const sourceFile = parse("input.tsx", source);
   const imports = collectNativeUiImports(sourceFile);
   const references = collectReferences(sourceFile, new Set(["Box"]));
   const request = { module: LUMEN, imported: "Box", locals: ["Box", "LumenBox"] };

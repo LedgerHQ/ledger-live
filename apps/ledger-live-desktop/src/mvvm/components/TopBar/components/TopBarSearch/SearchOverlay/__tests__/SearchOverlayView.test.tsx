@@ -1,24 +1,9 @@
 import React from "react";
 import { render, screen, waitFor, act } from "tests/testSetup";
+import { simulateScrollLayout } from "tests/utils/simulateScrollLayout";
 import { SearchOverlay } from "..";
 import { useAssetSearchBar } from "../useAssetSearchBar";
 import { SearchMode, SearchResults, SearchSuggestions } from "../types";
-
-function simulateScrollLayout(
-  container: Element,
-  scrollLeft: number,
-  clientWidth: number,
-  scrollWidth: number,
-) {
-  Object.defineProperty(container, "scrollLeft", {
-    value: scrollLeft,
-    writable: true,
-    configurable: true,
-  });
-  Object.defineProperty(container, "clientWidth", { value: clientWidth, configurable: true });
-  Object.defineProperty(container, "scrollWidth", { value: scrollWidth, configurable: true });
-  container.dispatchEvent(new Event("scroll"));
-}
 
 jest.mock("../useAssetSearchBar");
 

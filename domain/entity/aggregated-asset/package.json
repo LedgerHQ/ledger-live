@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-aggregated-asset",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Domain entity for aggregated assets: crypto-asset metadata, network info and currency ordering",
   "main": "src/index.ts",
@@ -30,7 +30,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

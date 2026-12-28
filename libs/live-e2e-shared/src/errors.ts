@@ -21,3 +21,14 @@ export class ExclusiveLockRefusedError extends Error {
 export class ExclusiveLockBusyError extends Error {
   override name = "ExclusiveLockBusyError";
 }
+
+export class PerpsApiError extends Error {
+  override name = "PerpsApiError";
+  readonly status: number;
+  readonly detail: string;
+  constructor(pathname: string, status: number, detail: string) {
+    super(`Perps API ${pathname} failed: ${status} ${detail}`.trim());
+    this.status = status;
+    this.detail = detail;
+  }
+}

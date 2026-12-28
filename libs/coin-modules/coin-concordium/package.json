@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-concordium",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Concordium coin integration",
   "keywords": [
     "Ledger",
@@ -204,7 +204,6 @@
     "@types/invariant": "2.2.37",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

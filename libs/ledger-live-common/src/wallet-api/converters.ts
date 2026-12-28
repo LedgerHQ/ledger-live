@@ -1,5 +1,12 @@
 import BigNumber from "bignumber.js";
-import type { Account, AccountLike, MaxSpendableFilters } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  MaxSpendableFilters,
+  AnyAccountId,
+  WalletApiAccountId,
+  NonAccountString,
+} from "@ledgerhq/types-live";
 import { log } from "@ledgerhq/logs";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { v5 as uuidv5 } from "uuid";
@@ -30,23 +37,30 @@ const familyWalletApiToLive: Partial<Record<string, string>> = FAMILIES_MAPPING_
 
 // The namespace is a randomly generated uuid v4 from https://www.uuidgenerator.net/
 const NAMESPACE = "c3c78073-6844-409e-9e75-171ab4c7f9a2";
-const uuidToAccountId = new Map<string, string>();
+const uuidToAccountId = new Map<NonAccountString, AnyAccountId>();
 
-export const getAccountIdFromWalletAccountId = (walletAccountId: string): string | undefined =>
-  uuidToAccountId.get(walletAccountId);
+export const getAccountIdFromWalletAccountId = (
+  walletAccountId: NonAccountString,
+): AnyAccountId | undefined => uuidToAccountId.get(walletAccountId);
 
-export const getWalletApiIdFromAccountId = (id: string): string => uuidv5(id, NAMESPACE);
+export const getWalletApiIdFromAccountId = (id: AnyAccountId): WalletApiAccountId =>
+  uuidv5(id, NAMESPACE);
 
-export const setWalletApiIdForAccountId = (accountId: string): void => {
+export const setWalletApiIdForAccountId = (accountId: AnyAccountId): void => {
   const walletApiId = getWalletApiIdFromAccountId(accountId);
   uuidToAccountId.set(walletApiId, accountId);
+};
+
+type BrandedWalletApiAccountIds = {
+  id: WalletApiAccountId;
+  parentAccountId?: WalletApiAccountId;
 };
 
 export function accountToWalletAPIAccount(
   accountNames: AccountNamesState,
   account: AccountLike,
   parentAccount?: Account | null,
-): WalletAPIAccount {
+): WalletAPIAccount & BrandedWalletApiAccountIds {
   const walletApiId = getWalletApiIdFromAccountId(account.id);
   uuidToAccountId.set(walletApiId, account.id);
 

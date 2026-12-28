@@ -1,5 +1,5 @@
 import type { Principal } from "@icp-sdk/core/principal";
-import { sha224 } from "@noble/hashes/sha2";
+import { sha224 } from "@noble/hashes/sha2.js";
 
 const SUBACCOUNT_LENGTH = 32;
 const ACCOUNT_ID_DOMAIN = new TextEncoder().encode("\x0Aaccount-id");

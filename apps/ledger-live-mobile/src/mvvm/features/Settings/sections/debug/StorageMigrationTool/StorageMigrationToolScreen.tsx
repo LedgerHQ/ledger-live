@@ -4,6 +4,7 @@ import { StorageMigrationTool } from "@features/flow-settings-debug/native";
 import { SettingsScrollView } from "@features/flow-settings/native";
 import storage from "LLM/storage";
 import { rejectWithError } from "LLM/utils/rejectWithError";
+import { redactAgentIntentIdentityJson } from "@domain/entity-agent-intent-identity";
 
 export function StorageMigrationToolScreen() {
   const [storageState, setStorageState] = useState(() => ({ ...storage.getState() }));
@@ -23,7 +24,9 @@ export function StorageMigrationToolScreen() {
           await storage.resetMigration();
           refresh();
         }}
-        onCopy={async () => copyToClipboard(await storage.stringify())}
+        onCopy={async () =>
+          copyToClipboard(redactAgentIntentIdentityJson(await storage.stringify()))
+        }
         onTriggerError={() => {
           const error = new Error("Debug Storage Error");
           storage.incrementNumberOfErrorsDebug(error);

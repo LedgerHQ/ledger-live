@@ -28,6 +28,7 @@ import {
   headerCopy,
   featureFlagCopy,
   featureFlagSourceCopy,
+  devicesCopy,
   logCopy,
   overrideCopy,
 } from "./configCopy";
@@ -215,6 +216,7 @@ function OverrideSection({ vm }: Readonly<{ vm: DeviceOnboardingViewModel }>) {
 function ConfigTab({ vm }: Readonly<{ vm: DeviceOnboardingViewModel }>) {
   return (
     <>
+      {vm.forgetDevices ? <DevicesSection onReset={vm.forgetDevices} /> : null}
       {vm.featureFlagRows.length > 0 ? (
         <FeatureFlagSection
           rows={vm.featureFlagRows}
@@ -282,6 +284,19 @@ function LogTab({ vm }: Readonly<{ vm: DeviceOnboardingViewModel }>) {
         }
       >
         {logCopy.export}
+      </Button>
+    </Box>
+  );
+}
+
+function DevicesSection({ onReset }: Readonly<{ onReset: () => void }>) {
+  const { divider } = useToolStyles();
+
+  return (
+    <Box lx={SECTION_LX} style={divider}>
+      <SectionHeader title={devicesCopy.title} description={devicesCopy.description} />
+      <Button size="sm" appearance="transparent" onPress={onReset}>
+        {devicesCopy.reset}
       </Button>
     </Box>
   );

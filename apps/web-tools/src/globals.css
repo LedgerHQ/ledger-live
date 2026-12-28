@@ -1,9 +1,11 @@
 @import "tailwindcss/theme.css";
 @import "tailwindcss/preflight.css";
 @import "tailwindcss/utilities.css";
+@import "@ledgerhq/lumen-design-core/themes/tailwind/ledger-live.css";
 @import "@ledgerhq/lumen-ui-react/tailwind.css";
 
-@config "../tailwind.config.ts";
+@source "../../../features/**/src/**/*.{js,ts,jsx,tsx}";
+@source "../../../devtools/**/src/**/*.{js,ts,jsx,tsx}";
 
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@100;300;400;500;600;700;900&display=swap");
 

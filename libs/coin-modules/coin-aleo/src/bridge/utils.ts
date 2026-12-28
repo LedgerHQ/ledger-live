@@ -4,7 +4,7 @@ import type { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { getCryptoAssetsStore } from "@ledgerhq/ledger-wallet-framework/cryptoAssetsStore";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
-import type { OperationType } from "@ledgerhq/types-live";
+import type { OperationType, AccountId } from "@ledgerhq/types-live";
 import {
   parseTransactionFields,
   resolveStakingOperationType,
@@ -20,7 +20,7 @@ import type {
 } from "../types";
 
 export const toBridgeOperation = (
-  ledgerAccountId: string,
+  ledgerAccountId: AccountId,
   rawTx: AleoPublicTransaction,
   address: string,
   bondArguments?: { validator: string; amount: BigNumber },
@@ -69,7 +69,7 @@ export const toBridgeOperation = (
 };
 
 export const toPrivateBridgeOperation = (
-  ledgerAccountId: string,
+  ledgerAccountId: AccountId,
   enrichedRecord: EnrichedPrivateRecord,
   address: string,
 ): AleoOperation => {
@@ -99,7 +99,7 @@ export const toPrivateBridgeOperation = (
 };
 
 export const toPrivateFeeBridgeOperation = (
-  ledgerAccountId: string,
+  ledgerAccountId: AccountId,
   feeRecord: AleoPrivateRecord,
   details: AleoPublicTransactionDetailsResponse,
   address: string,

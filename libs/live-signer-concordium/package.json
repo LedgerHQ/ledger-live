@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/live-signer-concordium",
-  "version": "0.9.10",
+  "version": "0.9.11",
   "description": "Ledger Hardware Wallet Concordium Signer",
   "keywords": [
     "Ledger",
@@ -40,7 +40,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "jest": "catalog:",
     "rimraf": "4.4.1",

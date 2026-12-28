@@ -1,4 +1,5 @@
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
+import type { CannotAddReason } from "@features/flow-account-add";
 import { ScreenName } from "~/const";
 import type { Device } from "@ledgerhq/types-devices";
 import type { Account } from "@ledgerhq/types-live";
@@ -6,6 +7,7 @@ import type { Props as TouchableProps } from "~/components/Touchable";
 import { AddAccountContexts } from "./enums";
 import type { CantonOnboardAccountParamList } from "~/families/canton/Onboard/types";
 import type { AleoAddAccountParamList } from "~/families/aleo/AddAccountFlow/types";
+import type { AddAccountFlowKind } from "~/analytics/addAccountFlow";
 
 export type AddAccountContextType = `${AddAccountContexts}`;
 
@@ -16,6 +18,7 @@ export type CommonParams = {
   navigationDepth?: number;
   currency: CryptoOrTokenCurrency;
   sourceScreenName?: string;
+  addAccountFlow?: AddAccountFlowKind;
 };
 export type NetworkBasedAddAccountNavigator = {
   [ScreenName.ScanDeviceAccounts]: CommonParams & {
@@ -25,12 +28,17 @@ export type NetworkBasedAddAccountNavigator = {
     returnToSwap?: boolean;
     onSuccess?: (res: { scannedAccounts: Account[]; selected: Account[] }) => void;
   };
+  [ScreenName.AddAccountOnExecutor]: CommonParams & {
+    createTokenAccount?: boolean;
+  };
   [ScreenName.AddAccountsSuccess]: CommonParams & {
     accountsToAdd: Account[];
   };
   [ScreenName.AddAccountsWarning]: CommonParams & {
     emptyAccount?: Account;
     emptyAccountName?: string;
+    cannotAddMessage?: string;
+    cannotAddReason?: CannotAddReason;
   };
   [ScreenName.NoAssociatedAccounts]: Pick<CommonParams, "onCloseNavigation"> & {
     CustomNoAssociatedAccounts: ({

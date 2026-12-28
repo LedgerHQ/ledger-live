@@ -384,6 +384,15 @@ describe("useChecksDrawers", () => {
     expect(result.current.updateStep).toBe("offerSheet");
   });
 
+  it("should keep the header quit button when the offer is on the screen, not in a sheet", () => {
+    const { FlowWrapper } = setup({ ...createFakePorts(), firmwareOfferCoversHeader: false });
+    const input = drawersInput();
+    const { result } = renderHook(() => useChecksDrawers(input), { wrapper: FlowWrapper });
+
+    expect(result.current.updateStep).toBe("offerSheet");
+    expect(result.current.headerQuitHidden).toBe(false);
+  });
+
   it("should ignore a close that comes after the offer is no longer open", () => {
     const { FlowWrapper } = setup();
     const input = drawersInput();

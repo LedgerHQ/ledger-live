@@ -35,7 +35,15 @@ const CARDS = [
 
 describe("AssetDetailNewsView (Web)", () => {
   it("renders the title and a card per news", () => {
-    renderView(<AssetDetailNewsView title="News" cards={CARDS} onOpenNews={jest.fn()} />);
+    renderView(
+      <AssetDetailNewsView
+        title="News"
+        cards={CARDS}
+        onOpenNews={jest.fn()}
+        onPreviousNews={jest.fn()}
+        onNextNews={jest.fn()}
+      />,
+    );
 
     expect(screen.getByText("News")).toBeVisible();
     expect(screen.getAllByTestId("asset-detail-news-card")).toHaveLength(2);
@@ -43,17 +51,33 @@ describe("AssetDetailNewsView (Web)", () => {
   });
 
   it("renders nothing without news", () => {
-    renderView(<AssetDetailNewsView title="News" cards={[]} onOpenNews={jest.fn()} />);
+    renderView(
+      <AssetDetailNewsView
+        title="News"
+        cards={[]}
+        onOpenNews={jest.fn()}
+        onPreviousNews={jest.fn()}
+        onNextNews={jest.fn()}
+      />,
+    );
 
     expect(screen.queryByTestId("asset-detail-news")).not.toBeInTheDocument();
   });
 
   it("opens the clicked news", async () => {
     const onOpenNews = jest.fn();
-    renderView(<AssetDetailNewsView title="News" cards={CARDS} onOpenNews={onOpenNews} />);
+    renderView(
+      <AssetDetailNewsView
+        title="News"
+        cards={CARDS}
+        onOpenNews={onOpenNews}
+        onPreviousNews={jest.fn()}
+        onNextNews={jest.fn()}
+      />,
+    );
 
     await userEvent.click(screen.getByText("Network upgrade scheduled"));
 
-    expect(onOpenNews).toHaveBeenCalledWith("https://www.coindesk.com/");
+    expect(onOpenNews).toHaveBeenCalledWith("https://www.coindesk.com/", 2);
   });
 });

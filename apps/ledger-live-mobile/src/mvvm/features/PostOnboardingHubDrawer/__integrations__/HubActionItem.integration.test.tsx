@@ -10,6 +10,7 @@ import type { PostOnboardingActionRowProps } from "~/components/PostOnboarding/P
 import { i18n } from "~/context/Locale";
 import type { State } from "~/reducers/types";
 import { HubActionItem } from "../components/HubActionItem";
+import { KeyRingTreeIdSchema } from "@domain/entity-key-ring";
 
 const baseProps = (
   overrides: Partial<PostOnboardingActionRowProps> = {},
@@ -27,7 +28,7 @@ function withLedgerSyncActive(state: State): State {
     trustchain: {
       ...state.trustchain,
       trustchain: {
-        rootId: "rootId",
+        rootId: KeyRingTreeIdSchema.parse("rootId"),
         applicationPath: "applicationPath",
         walletSyncEncryptionKey: "walletSyncEncryptionKey",
       },

@@ -49,11 +49,13 @@ export function useConnectNewDeviceViewModel({
     callbacksRef.current = { onConnected, onClose, sourceFlow, checkIsNewDevice };
   }, [onConnected, onClose, sourceFlow, checkIsNewDevice]);
   const initialDelaysRef = useRef(delays);
+  const handedOffRef = useRef(false);
 
   useEffect(() => {
     const subscription = connectNewDevice({
       dmk,
       onConnected: result => {
+        handedOffRef.current = true;
         const { connectedDevice } = result;
         trackDeviceConnected({
           sourceFlow: callbacksRef.current.sourceFlow,
@@ -83,7 +85,7 @@ export function useConnectNewDeviceViewModel({
   }, [dmk]);
 
   const { state } = viewState;
-  useConnectNewDeviceTracking(state, checkIsNewDevice);
+  useConnectNewDeviceTracking(state, checkIsNewDevice, handedOffRef);
 
   const onCloseErrorDialog = useCallback(() => {
     switch (state.type) {

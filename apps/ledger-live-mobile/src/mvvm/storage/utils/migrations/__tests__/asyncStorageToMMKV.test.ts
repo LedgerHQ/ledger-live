@@ -1,3 +1,4 @@
+import { AGENT_INTENT_IDENTITY_KEY } from "@domain/entity-agent-intent-identity";
 import asyncStorageWrapper from "LLM/storage/asyncStorageWrapper";
 import mmkvStorageWrapper from "LLM/storage/mmkvStorageWrapper";
 import { STORAGE_TYPE } from "LLM/storage/constants";
@@ -84,6 +85,71 @@ describe("migrate", () => {
   });
 });
 
+describe("migrate when an MMKV write fails on an account key", () => {
+  const accountKey = "accounts.active.js:2:bitcoin:xpubTestAccount1:native_segwit";
+  let result: boolean;
+
+  beforeEach(async () => {
+    // Arrange
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    jest.spyOn(migrator, "markMigrationStatusInProgress").mockImplementation(() => undefined);
+    jest.spyOn(asyncStorageWrapper, "keys").mockResolvedValue([accountKey]);
+    jest.spyOn(asyncStorageWrapper, "getString").mockResolvedValue("{}");
+    jest.spyOn(mmkvStorageWrapper, "saveString").mockImplementation(() => {
+      throw new Error(`MMKV.set(...): Failed to set value for key "${accountKey}"!`);
+    });
+
+    // Act
+    result = await migrator.migrate({
+      storageType: STORAGE_TYPE.ASYNC_STORAGE,
+      migrationStatus: MIGRATION_STATUS.NOT_STARTED,
+      numberOfReadErrors: 0,
+    });
+  });
+
+  it("should report the migration as failed", () => {
+    expect(result).toBe(false);
+  });
+
+  it("should log the error without the account id", () => {
+    const [[, loggedError]] = jest.mocked(console.error).mock.calls;
+    expect(loggedError).toBeInstanceOf(Error);
+    expect((loggedError as Error).message).toBe(
+      'MMKV.set(...): Failed to set value for key "accounts.active.js:2:bitcoin:[redacted]:native_segwit"!',
+    );
+    expect((loggedError as Error).stack).not.toContain("xpubTestAccount");
+  });
+});
+
+describe("resetMigration when deleting an account key fails", () => {
+  const accountKey = "accounts.active.js:2:bitcoin:xpubTestAccount1:native_segwit";
+
+  beforeEach(async () => {
+    // Arrange
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(migrator, "markMigrationStatusNotStarted").mockImplementation(() => undefined);
+    jest.spyOn(mmkvStorageWrapper, "keys").mockReturnValue([accountKey]);
+    jest
+      .spyOn(mmkvStorageWrapper, "delete")
+      .mockRejectedValue(new Error(`MMKV.remove(...): Failed to remove key "${accountKey}"!`));
+
+    // Act
+    await migrator.resetMigration({
+      storageType: STORAGE_TYPE.MMKV,
+      migrationStatus: MIGRATION_STATUS.COMPLETED,
+      numberOfReadErrors: 0,
+    });
+  });
+
+  it("should log the error without the account id", () => {
+    const [[, loggedError]] = jest.mocked(console.warn).mock.calls;
+    expect((loggedError as Error).message).toBe(
+      'MMKV.remove(...): Failed to remove key "accounts.active.js:2:bitcoin:[redacted]:native_segwit"!',
+    );
+    expect((loggedError as Error).stack).not.toContain("xpubTestAccount");
+  });
+});
+
 describe("handleMigration", () => {
   let migrateMethod: jest.SpyInstance;
 
@@ -127,13 +193,13 @@ describe("handleMigration", () => {
 });
 
 describe("resetMigration", () => {
-  let deleteAllMethod: jest.SpyInstance;
+  let deleteMethod: jest.SpyInstance;
   let markMigrationStatusNotStartedMethod: jest.SpyInstance;
 
   beforeEach(async () => {
     // Arrange
-    deleteAllMethod = jest
-      .spyOn(mmkvStorageWrapper, "deleteAll")
+    deleteMethod = jest
+      .spyOn(mmkvStorageWrapper, "delete")
       .mockImplementation(() => Promise.resolve());
     markMigrationStatusNotStartedMethod = jest
       .spyOn(migrator, "markMigrationStatusNotStarted")
@@ -147,11 +213,44 @@ describe("resetMigration", () => {
     });
   });
 
-  it("should call deleteAll #mmkvStorage.deleteAll", () => {
-    expect(deleteAllMethod).toHaveBeenCalled();
+  it("should delete the MMKV keys #mmkvStorage.delete", () => {
+    expect(deleteMethod).toHaveBeenCalled();
   });
 
   it("should call markMigrationStatusNotStarted #markMigrationStatusNotStarted", () => {
     expect(markMigrationStatusNotStartedMethod).toHaveBeenCalled();
+  });
+});
+
+describe("the App-18 identity, which lives in MMKV only", () => {
+  const identity = JSON.stringify({ production: { memberCredentials: "kept" } });
+
+  it("should not be copied from AsyncStorage over the MMKV one by a migration", async () => {
+    jest.spyOn(asyncStorageWrapper, "keys").mockResolvedValue([AGENT_INTENT_IDENTITY_KEY, "key1"]);
+    const getString = jest.spyOn(asyncStorageWrapper, "getString").mockResolvedValue("older");
+    const saveString = jest
+      .spyOn(mmkvStorageWrapper, "saveString")
+      .mockImplementation(() => undefined);
+
+    await migrator.migrateData();
+
+    expect(getString).not.toHaveBeenCalledWith(AGENT_INTENT_IDENTITY_KEY);
+    expect(saveString).not.toHaveBeenCalledWith(AGENT_INTENT_IDENTITY_KEY, expect.anything());
+    expect(saveString).toHaveBeenCalledWith("key1", "older");
+  });
+
+  it("should be kept by a reset, which clears every other MMKV key", async () => {
+    jest.spyOn(migrator, "markMigrationStatusNotStarted").mockImplementation(() => undefined);
+    mmkvStorageWrapper.saveString(AGENT_INTENT_IDENTITY_KEY, identity);
+    mmkvStorageWrapper.saveString("other", "value");
+
+    await migrator.resetMigration({
+      storageType: STORAGE_TYPE.MMKV,
+      migrationStatus: MIGRATION_STATUS.COMPLETED,
+      numberOfReadErrors: 0,
+    });
+
+    expect(mmkvStorageWrapper.getString(AGENT_INTENT_IDENTITY_KEY)).toBe(identity);
+    expect(mmkvStorageWrapper.getString("other")).toBeNull();
   });
 });

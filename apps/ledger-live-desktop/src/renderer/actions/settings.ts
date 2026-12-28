@@ -77,10 +77,6 @@ export const setHideNightlyLayer = (hideNightlyLayer: boolean) =>
     hideNightlyLayer,
   });
 
-export const setAllowDebugReactQuery = (allowReactQueryDebug: boolean) =>
-  saveSettings({
-    allowReactQueryDebug,
-  });
 export const setAllowExperimentalApps = (allowExperimentalApps: boolean) =>
   saveSettings({
     allowExperimentalApps,

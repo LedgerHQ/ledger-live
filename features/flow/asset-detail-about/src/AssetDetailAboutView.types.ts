@@ -12,5 +12,5 @@ export type AssetDetailAboutViewProps = Readonly<{
   toggleLabel?: string;
   links: readonly AssetDetailAboutLink[];
   onToggleDescription: () => void;
-  onOpenLink: (url: string) => void;
+  onOpenLink: (id: AboutLinkId, url: string) => void;
 }>;

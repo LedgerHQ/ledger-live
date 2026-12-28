@@ -9,6 +9,7 @@ import {
   ACCOUNT_DESCRIPTOR_EDGES,
   BIGNUMBER_NAMED_IMPORT,
   CHALK,
+  DERIVATION_MODE,
   GLOB,
 } from "./restricted-imports.mts";
 import { sliceSelectorsWaivers } from "./src/redux-slices.js";
@@ -62,6 +63,7 @@ export default defineConfig({
       "error",
       { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
     ],
+    "eslint/no-restricted-properties": ["error", DERIVATION_MODE],
     "import/no-duplicates": "error",
     "import/no-named-as-default": "off",
     "typescript/no-deprecated": "error",

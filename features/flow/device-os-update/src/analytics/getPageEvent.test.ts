@@ -49,6 +49,43 @@ describe("getPageEvent", () => {
       { page: OsUpdatePage.BATTERY_LOW, batteryLevel: 12 },
     ],
     [
+      "Continue On Device for the secure connection during the pre-checks",
+      {
+        step: OsUpdatesSteps.PRE_CHECKS,
+        state: { type: PreChecksStateType.AWAITING_ALLOW_SECURE_CONNECTION },
+      },
+      {
+        page: OsUpdatePage.CONTINUE_ON_DEVICE,
+        step: OsUpdateFlowStep.PRE_CHECKS,
+        deviceAction: OsUpdateDeviceAction.ALLOW_SECURE_CONNECTION,
+      },
+    ],
+    [
+      "Secure Connection Refused during the pre-checks",
+      {
+        step: OsUpdatesSteps.PRE_CHECKS,
+        state: {
+          type: PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED,
+          retry: jest.fn(),
+          cancel,
+        },
+      },
+      { page: OsUpdatePage.SECURE_CONNECTION_REFUSED, step: OsUpdateFlowStep.PRE_CHECKS },
+    ],
+    [
+      "Deprecated Apps with the number of apps",
+      {
+        step: OsUpdatesSteps.PRE_CHECKS,
+        state: {
+          type: PreChecksStateType.DEPRECATED_APPS_WARNING,
+          appNames: ["Bitcoin Cash", "Zcash"],
+          continue: jest.fn(),
+          cancel,
+        },
+      },
+      { page: OsUpdatePage.DEPRECATED_APPS, deprecatedAppCount: 2 },
+    ],
+    [
       "Preparing during the backup",
       { step: OsUpdatesSteps.CREATE_BACKUP, state: { type: CreateBackupStateType.LOADING } },
       { page: OsUpdatePage.PREPARING, step: OsUpdateFlowStep.CREATE_BACKUP },
@@ -124,6 +161,18 @@ describe("getPageEvent", () => {
         },
       },
       { page: OsUpdatePage.CONNECTION_TIMED_OUT, step: OsUpdateFlowStep.PRE_CHECKS },
+    ],
+    [
+      "Reboot Timed Out after a flash",
+      {
+        step: OsUpdatesSteps.APPLY_UPDATES,
+        state: {
+          type: ApplyUpdatesStateType.REBOOT_TIMED_OUT,
+          retry: jest.fn(),
+          cancel: jest.fn(),
+        },
+      },
+      { page: OsUpdatePage.REBOOT_TIMED_OUT, step: OsUpdateFlowStep.APPLY_UPDATES },
     ],
     [
       "Restoring during an inline restore",

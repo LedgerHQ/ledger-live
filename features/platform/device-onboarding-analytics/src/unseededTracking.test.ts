@@ -3,7 +3,6 @@ import { RecoveryKeyStatus, SeedPath } from "@features/platform-device-onboardin
 import { track } from "@shared/analytics";
 import { onboardingPages, unseededProps } from "./funnelTracking";
 import {
-  karaokeScreen,
   karaokes,
   setupPage,
   setupSuccessPages,
@@ -12,6 +11,7 @@ import {
 } from "./unseededTracking";
 
 jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
   track: jest.fn(),
   trackPage: jest.fn(),
   getPreviousTrackingPage: jest.fn(() => "Pin setup"),
@@ -85,16 +85,6 @@ describe("setupSuccessPages", () => {
 
 describe("events", () => {
   const props = unseededProps(DeviceModelId.STAX, SeedPath.NewSeed);
-
-  it("should open the karaoke on its first phrase", () => {
-    expect(karaokeScreen(karaokes.intro, props, 4)).toEqual({
-      category: "Unseeded - Karaoke intro",
-      ...props,
-      karaokeType: "unseeded-intro",
-      phraseIndex: 1,
-      phraseCount: 4,
-    });
-  });
 
   it("should count the shown phrase from 1", () => {
     trackKaraokeAdvanced(karaokes.recover, props, 1, 3);

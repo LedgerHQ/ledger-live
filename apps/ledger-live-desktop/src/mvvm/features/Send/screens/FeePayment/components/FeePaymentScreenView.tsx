@@ -18,7 +18,7 @@ import type { FeePaymentOption } from "LLD/features/Send/types";
 
 type FeePaymentScreenViewProps = Readonly<{
   options: readonly FeePaymentOption[];
-  disclaimer: string;
+  disclaimer: string | null;
   learnMoreLabel: string;
   learnMoreUrl: string;
   onLearnMore: () => void;
@@ -93,7 +93,7 @@ export function FeePaymentScreenView({
           </Card>
         ))}
         <p className="m-0 body-3 text-muted" data-testid="send-fee-payment-disclaimer">
-          {disclaimer}{" "}
+          {disclaimer ? `${disclaimer} ` : null}
           <Link
             appearance="accent"
             size="sm"

@@ -8,6 +8,7 @@ import logger from "~/renderer/logger";
 import { openURL } from "~/renderer/linking";
 import { useSendFlowActions, useSendFlowData } from "../../../context/SendFlowContext";
 import { useSponsoredSend } from "../../../context/SponsoredSendContext";
+import { useConnectedDeviceName } from "../../../hooks/useConnectedDeviceName";
 
 export type SponsoredRentSignatureRequest = Readonly<{
   account: AccountLike;
@@ -39,6 +40,7 @@ export type SponsoredRentSignatureViewModel = Readonly<{
   onRetrySign: () => void;
   cancelLabel: string;
   onCancel: () => void;
+  deviceName: string;
 }>;
 
 /** TX-A: raw-signs the rent payment for the provider to broadcast — never broadcast it here. */
@@ -46,16 +48,17 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
   const { t } = useTranslation();
   const { state: sendFlowState } = useSendFlowData();
   const { close } = useSendFlowActions();
-  const { state, actions, providerName, providerTermsUrl, quote } = useSponsoredSend();
+  const { state, actions, providerName, providerTermsUrl, intentPending } = useSponsoredSend();
 
   const { isCrafting, submitSignature } = useSponsoredRentPayment({
     state,
     actions,
-    approvedFee: quote?.value ?? null,
+    intentPending,
   });
 
   const account = sendFlowState.account.account;
   const parentAccount = sendFlowState.account.parentAccount;
+  const deviceName = useConnectedDeviceName();
 
   const [signError, setSignError] = useState<Error | null>(null);
 
@@ -110,5 +113,6 @@ export function useSponsoredRentSignatureViewModel(): SponsoredRentSignatureView
     onRetrySign,
     cancelLabel: t("newSendFlow.sponsoredFailure.cancel"),
     onCancel: close,
+    deviceName,
   };
 }

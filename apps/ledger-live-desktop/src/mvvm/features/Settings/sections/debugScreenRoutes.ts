@@ -35,14 +35,13 @@ type DesktopDebugDrawerScreen = keyof typeof DESKTOP_DEBUG_SCREEN_DRAWERS;
 export const DESKTOP_DEVTOOLS_ADDRESS = "devTools";
 const DEVTOOLS_ROUTE = `/settings/${toDebugPath({ kind: "hub" })}/${DESKTOP_DEVTOOLS_ADDRESS}`;
 
-/** The tools opened by address: DevTools inside the Debug section, and the legacy Developer page. */
+/** The tools opened by address, inside the DevTools of the Debug section. */
 export const DESKTOP_DEBUG_SCREEN_ROUTES = {
   devTools: DEVTOOLS_ROUTE,
   featureFlags: `${DEVTOOLS_ROUTE}?tool=feature-flags`,
   appToggles: `${DEVTOOLS_ROUTE}?tool=app-toggles`,
   env: `${DEVTOOLS_ROUTE}?tool=env`,
   coinConfig: `${DEVTOOLS_ROUTE}?tool=coin-config`,
-  moreConfiguration: "/settings/developer",
 } as const satisfies Record<
   Exclude<
     DebugScreenId<"desktop">,

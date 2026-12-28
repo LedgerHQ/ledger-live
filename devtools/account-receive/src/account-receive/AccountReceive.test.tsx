@@ -24,43 +24,24 @@ describe("AccountReceive", () => {
     expect(screen.getByText("No account in the accounts slice.")).toBeVisible();
   });
 
-  it("shows an account never read", () => {
+  it("shows a placeholder before a read", () => {
     renderTool([makeAccount()]);
     expect(screen.getByText("1 account")).toBeVisible();
-    expect(screen.getByText("never read")).toBeVisible();
+    expect(screen.getByText("not fetched yet")).toBeVisible();
   });
 
-  it("shows the receive address, how the device confirms it, and the answering source", () => {
+  it("shows the addresses and the device verification after a read", () => {
     renderTool([
       makeAccount({
-        sourceId: "full-sync",
         readAt: 0,
-        receive: {
-          address: "ldg::1220ab",
-          verification: "address at m/44h/6767h/0h/0h/0h: canton_9f3c",
-        },
-      }),
-    ]);
-    expect(screen.getByText("ldg::1220ab")).toBeVisible();
-    expect(screen.getByText("address at m/44h/6767h/0h/0h/0h: canton_9f3c")).toBeVisible();
-    expect(screen.getByText(/^full-sync · /)).toBeVisible();
-  });
-
-  it("says when the device cannot confirm the address", () => {
-    renderTool([makeAccount({ receive: { address: "0.0.1234" } })]);
-    expect(screen.getByText("no device verification")).toBeVisible();
-    expect(screen.queryByText("Verify")).toBeNull();
-  });
-
-  it("shows the shielded address next to the transparent one", () => {
-    renderTool([
-      makeAccount({
-        receive: { address: "t1transparent" },
+        receive: { address: "t1transparent", verification: "address at m/44h: abc" },
         shielded: { address: "u1shielded" },
       }),
     ]);
     expect(screen.getByText("t1transparent")).toBeVisible();
+    expect(screen.getByText("address at m/44h: abc")).toBeVisible();
     expect(screen.getByText("u1shielded")).toBeVisible();
+    expect(screen.getByText("no device verification")).toBeVisible();
   });
 
   it("shows the last error", () => {
@@ -78,7 +59,7 @@ describe("AccountReceive", () => {
 
   it("disables the read of an account being read", () => {
     renderTool([makeAccount({ reading: true })]);
-    expect(screen.getByText("reading…")).toBeVisible();
+    expect(screen.getAllByText("reading…")[0]).toBeVisible();
     expect(screen.getByText("Read")).toBeDisabled();
   });
 });

@@ -127,6 +127,16 @@ describe("Help page actions", () => {
 
     expect(screen.getByTestId("location")).toHaveTextContent("/onboarding/select-device");
   });
+
+  it("opens the device onboarding connect screen when its flag is on", async () => {
+    const { user } = renderHelp({
+      deviceOnboarding: { enabled: true, params: { connectSeededDevice: true } },
+    });
+
+    await user.click(screen.getByTestId("settings-help-launchOnboarding-button"));
+
+    expect(screen.getByTestId("location")).toHaveTextContent("/onboarding/device-onboarding");
+  });
 });
 
 describe("Help page tracking", () => {

@@ -1,4 +1,4 @@
-import { Account } from "@ledgerhq/types-live";
+import { Account, AnyAccountId } from "@ledgerhq/types-live";
 import { useBridgeSyncState } from "./context";
 import type { SyncState } from "./types";
 
@@ -10,7 +10,7 @@ const nothingState: SyncState = {
 export function useAccountSyncState({
   accountId,
 }: {
-  accountId?: string | null;
+  accountId?: AnyAccountId | null;
 } = {}): SyncState {
   const syncState = useBridgeSyncState();
   return (accountId && syncState[accountId]) || nothingState;

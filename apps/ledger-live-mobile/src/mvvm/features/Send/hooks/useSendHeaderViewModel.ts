@@ -27,10 +27,12 @@ import {
 } from "@ledgerhq/live-common/flows/send/utils";
 import { getRecipientHeaderPresentation } from "@ledgerhq/live-common/flows/send/recipient/utils/getRecipientHeaderPresentation";
 import type { RecipientHeaderContact } from "@ledgerhq/live-common/flows/send/recipient/utils/getRecipientHeaderPresentation";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   isEligibleAddressCurrency,
   useContactsFeature,
   useContactDisplayName,
+  type ContactAvatarProps,
 } from "@features/platform-contacts";
 import { selectContacts } from "@domain/entity-contact";
 import { useSelector } from "~/context/hooks";
@@ -56,6 +58,7 @@ export type SendHeaderViewModel = {
   };
   formattedAddress: string;
   recipientContact: RecipientHeaderContact | undefined;
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   recipientPlaceholder: string;
   handleBackPress: () => void;
   handleClose: () => void;
@@ -92,6 +95,7 @@ export function useSendHeaderViewModel(): SendHeaderViewModel {
     excludedCurrencyIds,
   } = useContactsFeature("mobile");
   const contacts = useSelector(selectContacts);
+  const meAvatarUrl = useMyAvatarUrl();
   const { selectedContact, clearSelectedContact } = useRecipientContactSelection();
   const { recipientType, setInputMethod } = useSendFlowTracking();
 
@@ -385,6 +389,7 @@ export function useSendHeaderViewModel(): SendHeaderViewModel {
     recipientSearch,
     formattedAddress,
     recipientContact: recipientHeader.contact,
+    meAvatarUrl,
     recipientPlaceholder,
     handleBackPress,
     handleClose,

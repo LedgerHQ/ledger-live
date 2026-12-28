@@ -73,7 +73,7 @@ no quote-awareness. Since the derivation path contains `'` characters,
 
 ## Signer
 
-`signOperation` hands the signer `Transaction.toBytes()`, not a hash. A
+The framework signer (`signTransaction`) hands the signer `Transaction.toBytes()`, not a hash. A
 signature over those bytes fails `validate()` with `invalid signature`. The
 hash is already inside the bytes: `toBytes()` is a calltable serialization,
 `[u8 version][u32 field count][(u16 index, u32 offset) × N][u32 blob length][blob]`,
@@ -83,7 +83,7 @@ where field 0 is the 32-byte hash and field 1 is the payload, and
 `src/signer.ts` reads the header, checks that identity, and signs field 0.
 The result is byte-for-byte what `tx.sign(privateKey)` produces. The device
 app gets the same bytes and derives the hash the same way, so
-`signOperation` needs no change.
+`signTransaction` needs no change.
 
 `CalltableSerialization` exists in casper-js-sdk, but the package does not
 export it from its single entry point (`dist/lib.node.js`), so we wrote our
@@ -112,7 +112,7 @@ does not exercise anyway.
 ## Scope
 
 `src/devnet.test.ts` checks the infrastructure. `src/scenarii.test.ts`
-sends five transfers from user 0 to user 1 through the full bridge path and
+sends five transfers from user 0 to user 1 through the generic coin framework bridge and
 asserts the OUT operation on the sender and the IN operation on the
 recipient for each one.
 
@@ -124,8 +124,8 @@ matter which suite runs first.
 
 ### What the indexer mock does and does not prove
 
-`getAccountShape` reads balance and block height from the node RPC, but
-takes operations only from the indexer. Since the devnet has no indexer,
+The sync reads balance and block height from the node RPC, but
+takes operations only from the indexer (`listOperations`). Since the devnet has no indexer,
 `src/indexer.ts` serves `accounts/<publicKey>/ledgerlive-deploys` from
 `msw`. For each transfer it reads the transaction back from the node RPC
 and indexes that record under both parties' public keys, the way the real
@@ -140,7 +140,7 @@ exactly that.
 
 The scenario points `API_CASPER_INDEXER` at `http://casper-indexer.mock/`.
 `src/devnet.test.ts` keeps `http://127.0.0.1:1/`, so an accidental
-`fetchTxs` call there fails fast on a dead port instead of hanging.
+indexer call there fails fast on a dead port instead of hanging.
 
 ### Pinned module behavior
 
@@ -149,22 +149,14 @@ a claim that this behavior is correct.
 
 | Behavior | Where |
 | --- | --- |
-| `fee` on both operations comes from the `CASPER_FEES_MOTES` constant (0.1 CSPR), never from the chain | `mapTxToOps` |
-| `fee` is set on the IN operation too, even though the recipient pays nothing | `mapTxToOps` |
-| `blockHeight` is hardcoded to `1`, the scenario does not check it | `mapTxToOps` |
+| `fee` on an operation is the chain's `cost` for the deploy | `listOperations` (`tx.cost`) |
+| `fee` is set on the IN operation too, even though the recipient pays nothing | generic-coin-framework adapter |
 
 Each send's balance assertion is a plain equality: the sender's balance
 drops by the operation's full `value`. After all five sends, the
 recipient's balance has risen by `GENESIS_USER_BALANCE_MOTES` minus five
 times `CASPER_FEES_MOTES`, the sender's genesis balance, less one fee per
 send. That works because the devnet charges a flat fee for a native
-transfer, and that fee happens to match the module's constant (see the
-table above). Each equality also pins `CASPER_FEES_MOTES` against the
-chain's real cost, so if an image bump changes that cost, the assertion
-fails and the module's hardcoded fee is what needs fixing.
-
-`mapTxToOps` reads `txArgs.id` inside a `try` block whose `catch` turns any
-error into a warning and an empty operation list. If an entry lacks
-`args.id`, reading it throws a `TypeError`, but `src/indexer.ts` declares
-its factory's return type as `ITxnHistoryData`, where `args.id` is
-required, so the compiler catches that case before it happens.
+transfer, and the scenario's `CASPER_FEES_MOTES` expectation matches it.
+If an image bump changes that cost, the assertion fails and the
+expectation needs updating.

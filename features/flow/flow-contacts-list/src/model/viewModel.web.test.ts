@@ -6,12 +6,14 @@ import {
   createEmptyContactsListViewModel,
   createPopulatedContactsListViewModel,
 } from "./viewModel";
+import type { ContactsPageViewModel } from "../types";
 
 const me = mockMeContact({ addresses: [mockContactAddress()] });
 const ada = mockContact({ id: "contact-ada", name: "Ada" });
 const ben = mockContact({ id: "contact-ben", name: "Ben", addresses: [mockContactAddress()] });
 const olive = mockContact({ id: "contact-olive", name: "Olive" });
 const contacts = [olive, me, ben, ada];
+const ME_AVATAR_URL = "https://cdn.test/me.png";
 
 const search = (query: string, meContact = me) =>
   createContactsSearchViewModel(
@@ -19,25 +21,29 @@ const search = (query: string, meContact = me) =>
     [...contacts, meContact],
     query,
     formatTestContactDisplayName,
+    ME_AVATAR_URL,
   );
 
 describe("createContactsListViewModel", () => {
   it("keeps the raw Me name so the view renders it through the display name rule", () => {
-    expect(createEmptyContactsListViewModel(me).me).toEqual({
+    expect(createEmptyContactsListViewModel(me, ME_AVATAR_URL).me).toEqual({
       contactId: "contact-me",
       name: "Me",
       isMe: true,
       initial: "M",
       addressCount: 1,
+      meAvatarUrl: ME_AVATAR_URL,
     });
   });
 
   it("returns the empty list when Me is the only contact", () => {
-    expect(createContactsListViewModel(me, [me])).toEqual(createEmptyContactsListViewModel(me));
+    expect(createContactsListViewModel(me, [me], ME_AVATAR_URL)).toEqual(
+      createEmptyContactsListViewModel(me, ME_AVATAR_URL),
+    );
   });
 
   it("keeps Me apart and sorts saved contacts into alphabetical sections", () => {
-    const viewModel = createPopulatedContactsListViewModel(me, contacts);
+    const viewModel = createPopulatedContactsListViewModel(me, contacts, ME_AVATAR_URL);
 
     expect(viewModel.me.isMe).toBe(true);
     expect(viewModel.savedContacts.map(contact => [contact.name, contact.addressCount])).toEqual([
@@ -53,7 +59,7 @@ describe("createContactsSearchViewModel", () => {
   it("returns the full list for a blank query", () => {
     expect(search("  ")).toEqual({
       status: "results",
-      ...createPopulatedContactsListViewModel(me, contacts),
+      ...createPopulatedContactsListViewModel(me, contacts, ME_AVATAR_URL),
     });
   });
 
@@ -81,3 +87,40 @@ describe("createContactsSearchViewModel", () => {
     expect(search("zzz")).toEqual({ status: "no-results", displayMode: "empty" });
   });
 });
+
+describe("meAvatarUrl of the list items", () => {
+  const meAvatarUrl = "https://cdn.test/chosen.png";
+  const getMe = (viewModel: ContactsPageViewModel) =>
+    "me" in viewModel ? viewModel.me : undefined;
+
+  it.each([
+    ["an empty list", () => createEmptyContactsListViewModel(me, meAvatarUrl)],
+    ["a populated list", () => createPopulatedContactsListViewModel(me, contacts, meAvatarUrl)],
+    ["a list of Me alone", () => createContactsListViewModel(me, [me], meAvatarUrl)],
+    ["a list of contacts", () => createContactsListViewModel(me, contacts, meAvatarUrl)],
+    ["a blank search", () => createSearch("", meAvatarUrl)],
+    ["a search matching Me", () => createSearch("me", meAvatarUrl)],
+  ])("is set in %s", (_name, createViewModel) => {
+    expect(getMe(createViewModel())?.meAvatarUrl).toBe(meAvatarUrl);
+  });
+
+  it("is set on the saved contacts", () => {
+    const { savedContacts } = createPopulatedContactsListViewModel(me, contacts, meAvatarUrl);
+
+    expect(savedContacts.map(contact => contact.meAvatarUrl)).toEqual([
+      meAvatarUrl,
+      meAvatarUrl,
+      meAvatarUrl,
+    ]);
+  });
+});
+
+function createSearch(query: string, meAvatarUrl: string) {
+  return createContactsSearchViewModel(
+    me,
+    contacts,
+    query,
+    formatTestContactDisplayName,
+    meAvatarUrl,
+  );
+}

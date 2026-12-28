@@ -36,18 +36,21 @@ export type EnergyRentOrderRef = { orderId: string; payerAddress: string };
  * `AssetInfo` only identifies an asset, so the seam carries the unit itself. */
 export type SponsoredFeeAsset = AssetInfo & { unit: Unit };
 
-/** `value` is in `feeAsset` base units; `originalValue` is the standard fee it replaces, in the
- * network's native base units. No delta: the two can be in different units. */
+/** `value` is the rent in `feeAsset` base units: what the user approves. `networkFees` is burned on
+ * top of it, and `originalValue` is the standard fee it replaces, both in the network's native base
+ * units. No delta: the amounts can be in different units. */
 export type SponsoredFeeQuote = {
   feeAsset: SponsoredFeeAsset;
   value: bigint;
+  networkFees: { rentPayment: bigint; transfer: bigint };
   originalValue: bigint;
 };
 
 /** The rent payment the app locks against the payer until it syncs. */
 export type RentPayment = { asset: SponsoredFeeAsset; amount: bigint };
 
-/** Models TRON energy rental only; not validated against a second mechanism. */
+/** Models TRON energy rental only; not validated against a second mechanism. A method's optional
+ * `feeOptionId` names the sponsored option it is about; without it, `feeOptionId` is meant. */
 export interface SponsoredCoinApi {
   readonly feeOptionId: string;
   readonly providerName: string;
@@ -60,15 +63,22 @@ export interface SponsoredCoinApi {
   /** Decimal-string sequence for the TX-A pending reservation: a local dedup key, not a nonce. */
   reservationDedupKey(paymentTxId: string): string;
   listFeeOptions(intent: unknown): Promise<FeeOptionMeta[]>;
-  estimateSponsoredFeeQuote(intent: unknown): Promise<SponsoredFeeQuote>;
+  estimateSponsoredFeeQuote(intent: unknown, feeOptionId?: string): Promise<SponsoredFeeQuote>;
   /** Whether the provider takes this asset as payment: eligibility is asked for such sends only. */
   paysFeeIn(asset: AssetInfo): boolean;
   /** Rejects when the provider's verdict cannot be had: a rejection is never "allowed". */
   checkEligibility(): Promise<"allowed" | "blocked">;
   /** `approvedFee` is the sponsored fee approved on Review, in `feeAsset` base units: the order is
    * bound to it. */
-  buildEnergyRentRequest(intent: unknown, approvedFee: bigint): Promise<EnergyRentRequest>;
-  craftEnergyRentTransaction(request: EnergyRentRequest): Promise<EnergyRentOrder>;
+  buildEnergyRentRequest(
+    intent: unknown,
+    approvedFee: bigint,
+    feeOptionId?: string,
+  ): Promise<EnergyRentRequest>;
+  craftEnergyRentTransaction(
+    request: EnergyRentRequest,
+    feeOptionId?: string,
+  ): Promise<EnergyRentOrder>;
   /** Null for a failure the flow reports as a generic payment failure. */
   classifyRentOrderError(error: unknown): RentOrderRejection | null;
   submitEnergyRentPayment(payment: { orderId: string; signedTransaction: unknown }): Promise<void>;
@@ -84,7 +94,7 @@ export interface SponsoredCoinApi {
   // Family-owned so the generic Send flow never handles the opaque `transaction` directly.
   getEnergyRentSignaturePayload(transaction: unknown): { toSign: string; paymentTxId: string };
   buildSignedEnergyRentTransaction(transaction: unknown, deviceSignature: string): unknown;
-  rentPayment(order: EnergyRentOrder): RentPayment;
+  rentPayment(order: EnergyRentOrder, feeOptionId?: string): RentPayment;
 }
 
 /** Null unless `kind` is "local" and the family registers a sponsored seam. Pass the network id, not a token's currency id. */

@@ -1,6 +1,6 @@
 {
   "name": "@domain/api-push-devices",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Domain API client for Push Devices Service: RTK Query mutation and Redux sync middleware",
   "main": "src/index.ts",
@@ -35,7 +35,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

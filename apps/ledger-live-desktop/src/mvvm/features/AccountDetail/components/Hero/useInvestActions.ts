@@ -5,8 +5,10 @@ import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { AssetActionId } from "@features/platform-quick-actions";
 import { ACCOUNT_DETAIL_PAGES } from "@features/flow-account-detail";
 import { setTrackingSource } from "@shared/analytics";
-import { buildBuyNavigationState } from "LLD/features/Market/utils/buyNavigation";
-import { buildSellNavigationState } from "LLD/features/Market/utils/sellNavigation";
+import {
+  buildBuyNavigationState,
+  buildSellNavigationState,
+} from "LLD/features/Market/utils/tradeNavigation";
 import { useNavigateToStakeForAccount } from "LLD/hooks/useNavigateToStakeForAccount";
 import type { AccountAsset, AccountAssetsByAction } from "./types";
 import { useOpenNetworkAssetPicker } from "./useOpenNetworkAssetPicker";

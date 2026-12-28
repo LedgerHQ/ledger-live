@@ -5,7 +5,6 @@ import { useFocusEffect } from "@react-navigation/native";
 import useEnv from "@features/platform-env";
 import { useFeature } from "@features/platform-feature-flags";
 import { useServicesEntryPointsFeature } from "@features/flow-portfolio-services-entry-points";
-import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 
 import { useRefreshAccountsOrderingWhenIdle } from "~/actions/general";
 import { usePortfolioBalance } from "LLM/hooks/usePortfolioBalance";
@@ -22,11 +21,8 @@ import { useAutoRedirectToPostOnboarding } from "~/hooks/useAutoRedirectToPostOn
 import { usePostOnboardingCompletionTracking } from "~/logic/postOnboarding/usePostOnboardingCompletionTracking";
 import { useWallet40Theme } from "LLM/hooks/useWallet40Theme";
 import storage from "LLM/storage";
-import { DdRum } from "@datadog/mobile-react-native";
-import { PORTFOLIO_VIEW_ID, TOP_CHAINS } from "~/utils/constants";
-import { ddAddViewLoadingTime } from "LLM/utils/ddAddViewLoadingTime";
-import { buildFeatureFlagTags } from "~/utils/datadogUtils";
 import { ScreenName } from "~/const";
+import { usePortfolioRumView } from "./usePortfolioRumView";
 
 interface UsePortfolioViewModelResult {
   isAWalletCardDisplayed: boolean;
@@ -66,21 +62,7 @@ const usePortfolioViewModel = (navigation: {
   const refreshAccountsOrdering = useRefreshAccountsOrderingWhenIdle();
   useFocusEffect(refreshAccountsOrdering);
 
-  useEffect(() => {
-    if (!llmDatadog?.enabled) return;
-    const topChains = allAccounts.reduce<string[]>((acc, account) => {
-      const currencyName = getAccountCurrency(account).name.toLowerCase();
-      if (TOP_CHAINS.includes(currencyName)) acc.push(getAccountCurrency(account).name);
-      return acc;
-    }, []);
-    DdRum.startView(
-      PORTFOLIO_VIEW_ID,
-      ScreenName.Portfolio,
-      { topChains, featureFlags: buildFeatureFlagTags() },
-      Date.now(),
-    );
-    ddAddViewLoadingTime();
-  }, [allAccounts, llmDatadog?.enabled]);
+  usePortfolioRumView(allAccounts, !!llmDatadog?.enabled);
 
   const hasTokenAccounts = useSelector(hasTokenAccountsNotBlacklistedSelector);
   const hasNonTokenAccounts = useSelector(hasNonTokenAccountsSelector);

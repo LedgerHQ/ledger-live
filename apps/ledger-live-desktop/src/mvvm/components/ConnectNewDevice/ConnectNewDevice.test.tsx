@@ -118,6 +118,22 @@ describe("ConnectNewDevice", () => {
     expect(onConnected).toHaveBeenCalledWith(connectionResult);
   });
 
+  it("GIVEN a connection WHEN the caller leaves in onConnected THEN it should not send deviceflow_aborted", () => {
+    // GIVEN
+    const { emit, input, onConnected, unmount } = setupTest();
+    emit({ type: ConnectNewDeviceUIStateTypes.Connecting, device });
+    onConnected.mockImplementation(() => unmount());
+
+    // WHEN
+    act(() => input().onConnected(connectionResult));
+
+    // THEN
+    expect(onConnected).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(track).mock.calls.filter(([name]) => name === "deviceflow_aborted")).toEqual(
+      [],
+    );
+  });
+
   it("GIVEN a device whose model is not known WHEN the flow is done THEN it should send device_connected with isNewDevice true", () => {
     // GIVEN
     const { input } = setupTest();

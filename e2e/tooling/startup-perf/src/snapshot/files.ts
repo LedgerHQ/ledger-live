@@ -20,8 +20,16 @@ export const MANIFEST_FILE = "snapshot.json";
 // (`identities`, formerly `user`), as the no-accounts installs do, and saves them at every start,
 // which inject.ts checks to know the app read the storage. And each install makes its own
 // trustchain member keypair at its first launch, which known-regression's B (LIVE-36190) makes
-// again at every launch: a stored one would hide that regression.
-const INSTALL_KEYS = new Set(["ble", "knownDevices", IDENTITIES_KEY, "user", "trustchain"]);
+// again at every launch: a stored one would hide that regression. Its App-18 member keypair
+// (`agentIntentIdentity`) belongs to the install too.
+const INSTALL_KEYS = new Set([
+  "ble",
+  "knownDevices",
+  IDENTITIES_KEY,
+  "user",
+  "trustchain",
+  "agentIntentIdentity",
+]);
 const INSTALL_SETTINGS = ["lastConnectedDevice"];
 
 export interface SnapshotManifest {

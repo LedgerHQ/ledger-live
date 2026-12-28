@@ -1,5 +1,4 @@
 import React from "react";
-import styled from "styled-components";
 import { useTranslation } from "react-i18next";
 import { Banner } from "@ledgerhq/lumen-ui-react";
 import {
@@ -47,9 +46,9 @@ export const AccountSelector = ({
           className="mt-16"
         />
       )}
-      <AddAccountContainer>
+      <div className="my-16 flex flex-[0_1_auto] px-8">
         <AddAccountButton onAddAccountClick={onAddAccountClick} />
-      </AddAccountContainer>
+      </div>
     </>
   );
 
@@ -67,11 +66,3 @@ export const AccountSelector = ({
     </>
   );
 };
-
-export const AddAccountContainer = styled.div`
-  display: flex;
-  padding: 0 8px;
-  flex: 0 1 auto;
-  margin-bottom: 16px;
-  margin-top: 16px;
-`;

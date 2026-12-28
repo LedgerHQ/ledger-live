@@ -1,19 +1,11 @@
 // Goal of this file is to inject all necessary device/signer dependency to coin-modules
 
-import { createBridges } from "@ledgerhq/coin-cosmos/bridge/index";
-import { CosmosCoinConfig } from "@ledgerhq/coin-cosmos/config";
+import cosmosCoinConfig, { CosmosCoinConfig } from "@ledgerhq/coin-cosmos/config";
 import cosmosResolver from "@ledgerhq/coin-cosmos/hw-getAddress";
-import {
-  CosmosAccount,
-  CosmosOperation,
-  Transaction,
-  TransactionStatus,
-} from "@ledgerhq/coin-cosmos/types/index";
 import { CosmosSigner } from "@ledgerhq/coin-cosmos/types/signer";
 import Transport from "@ledgerhq/hw-transport";
 import { DmkSignerCosmos, LegacySignerCosmos } from "@ledgerhq/live-signer-cosmos";
-import { Bridge } from "@ledgerhq/types-live";
-import { CreateSigner, createResolver, executeWithSigner } from "../../bridge/setup";
+import { CreateSigner, createResolver } from "../../bridge/setup";
 import { getCurrencyConfiguration } from "../../config";
 import { Resolver } from "../../hw/getAddress/types";
 import { isDmkTransport } from "../../hw/dmkUtils";
@@ -38,9 +30,9 @@ const getCurrencyConfig = (currencyId?: string) => {
   return getCurrencyConfiguration<CosmosCoinConfig>(currencyId);
 };
 
-const bridge: Bridge<Transaction, CosmosAccount, TransactionStatus, CosmosOperation> =
-  createBridges(executeWithSigner(createSigner), getCurrencyConfig);
+// `cryptoFactory` falls back to hardcoded chain params while this config is not installed.
+cosmosCoinConfig.setCoinConfig(getCurrencyConfig);
 
 const resolver: Resolver = createResolver(createSigner, cosmosResolver);
 
-export { bridge, resolver };
+export { resolver };

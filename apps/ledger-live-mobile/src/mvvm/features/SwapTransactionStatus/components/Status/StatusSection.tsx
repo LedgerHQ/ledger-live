@@ -13,6 +13,7 @@ type StatusSectionProps = Readonly<{
   sentAmount?: string;
   receivedAmount?: string;
   showReceivedAmountEstimated?: boolean;
+  notice?: string;
   isLoading: boolean;
 }>;
 
@@ -24,6 +25,7 @@ export function StatusSection({
   sentAmount,
   receivedAmount,
   showReceivedAmountEstimated,
+  notice,
   isLoading,
 }: StatusSectionProps) {
   const { heading, estimatedLabel, sendRow, receiveRow } = useStatusSectionViewModel({
@@ -66,6 +68,11 @@ export function StatusSection({
           testId="swap-transaction-status-receive"
         />
       </Box>
+      {notice ? (
+        <Text typography="body3" lx={{ color: "muted" }} testID="swap-transaction-status-notice">
+          {notice}
+        </Text>
+      ) : null}
     </Box>
   );
 }

@@ -7,14 +7,17 @@ import { useContextMenuNavigation } from "./useContextMenuNavigation";
 
 export function useContextMenuViewModel(): ContextMenuViewProps {
   const [open, setOpen] = useState(false);
+  const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
   const { view, direction, navigateTo, goBack, reset } = useContextMenuNavigation();
   const location = useLocation();
 
   const close = useCallback(() => setOpen(false), []);
+  const openAvatarPicker = useCallback(() => setIsAvatarPickerOpen(true), []);
+  const onCloseAvatarPicker = useCallback(() => setIsAvatarPickerOpen(false), []);
 
   const contextValue = useMemo(
-    () => ({ close, view, direction, navigateTo, goBack }),
-    [close, view, direction, navigateTo, goBack],
+    () => ({ close, view, direction, navigateTo, goBack, openAvatarPicker }),
+    [close, view, direction, navigateTo, goBack, openAvatarPicker],
   );
 
   const onOpenChange = useCallback(
@@ -35,5 +38,7 @@ export function useContextMenuViewModel(): ContextMenuViewProps {
     open,
     onOpenChange,
     contextValue,
+    isAvatarPickerOpen,
+    onCloseAvatarPicker,
   };
 }

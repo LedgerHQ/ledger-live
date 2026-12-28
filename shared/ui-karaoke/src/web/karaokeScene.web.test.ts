@@ -1,5 +1,4 @@
 import {
-  FINAL_READING_MS,
   FIRST_KARAOKE_STEP,
   glowOfScene,
   nextKaraokeStep,
@@ -53,11 +52,16 @@ describe("karaoke scene", () => {
     });
   });
 
-  it("should move the glow down once the final title is read", () => {
+  it("should fade the top glow at once on the final, then bring the glow down like under an action", () => {
     expect(glowOfScene({ kind: "final" }, false)).toEqual({
       showTop: false,
+      showBottom: false,
+      delayMs: 0,
+    });
+    expect(glowOfScene({ kind: "final" }, true)).toEqual({
+      showTop: false,
       showBottom: true,
-      delayMs: FINAL_READING_MS,
+      delayMs: 0,
     });
   });
 });

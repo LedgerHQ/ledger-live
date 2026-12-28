@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { useLocation } from "react-router";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import {
   dismissStakePosition,
   releaseStakePosition,
@@ -67,7 +67,7 @@ function useDismissOnNavigation(requestId: number | undefined) {
 }
 
 /** The request's account, kept after it leaves the wallet so a signed exit can still finish. */
-function useRequestAccount(accountId: string | undefined) {
+function useRequestAccount(accountId: AnyAccountId | undefined) {
   const walletAccount = useSelector(state =>
     accountId ? accountSelector(state, { accountId }) : undefined,
   );

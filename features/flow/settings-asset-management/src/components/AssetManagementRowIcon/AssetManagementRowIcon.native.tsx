@@ -1,10 +1,8 @@
 import React from "react";
 import {
-  Coins,
   CoinsEye,
   EyeCross,
-  Maths,
-  CheckmarkCircle,
+  Settings,
   TransferHorizontal,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
 import type { AssetManagementRowIconProps } from "./AssetManagementRowIcon.types";
@@ -20,10 +18,6 @@ export function AssetManagementRowIcon({ id }: AssetManagementRowIconProps) {
     case "hiddenTokens":
       return <EyeCross size={ICON_SIZE} />;
     case "cryptoAssets":
-      return <Coins size={ICON_SIZE} />;
-    case "cryptoAssetConfirmations":
-      return <CheckmarkCircle size={ICON_SIZE} />;
-    case "cryptoAssetUnit":
-      return <Maths size={ICON_SIZE} />;
+      return <Settings size={ICON_SIZE} />;
   }
 }

@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { TrackScreen } from "@shared/analytics-react";
 import {
   stakeProgramsToEarnParam,
@@ -52,9 +53,9 @@ let lastKnownManifest: LiveAppManifest | undefined;
  * route or a deeplink is dropped, whether it claims the capability or denies it.
  */
 function withNativeStakePositionInput(
-  params: Record<string, string | undefined>,
+  params: Record<string, NonAccountString | undefined>,
   isEnabled: boolean,
-): Record<string, string | undefined> {
+): Record<string, NonAccountString | undefined> {
   const granted = Object.fromEntries(
     Object.entries(params).filter(([key]) => key !== NATIVE_STAKE_POSITION_INPUT_KEY),
   );
@@ -145,7 +146,8 @@ function Earn({ route }: Props) {
     const { customDappURL, customDappUrl, ...restParams } = params;
     const dappUrl = customDappURL ?? customDappUrl;
 
-    const baseInitParams: Record<string, string | undefined> = {
+    // @ts-expect-error FIXME LIVE-44810 string types harness
+    const baseInitParams: Record<string, NonAccountString | undefined> = {
       theme,
       lang: language,
       locale: language,

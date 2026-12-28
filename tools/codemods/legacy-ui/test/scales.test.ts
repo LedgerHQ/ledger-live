@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@jest/globals";
 import fs from "node:fs";
 import path from "node:path";
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import { parse } from "../src/parse.ts";
 import { radii, SCALES_SOURCE, space } from "../src/scales.ts";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
@@ -27,11 +28,9 @@ function numberArrayExport(sourceFile: ts.SourceFile, name: string): number[] | 
 }
 
 describe("scales", () => {
-  const sourceFile = ts.createSourceFile(
+  const sourceFile = parse(
     SCALES_SOURCE,
     fs.readFileSync(path.join(REPO_ROOT, SCALES_SOURCE), "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
   );
 
   it("space equals the native-ui scale", () => {

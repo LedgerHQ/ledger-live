@@ -17,7 +17,6 @@ function makeActions(overrides: Partial<LeaveActions> = {}): LeaveActions {
   return {
     allowLeave: false,
     state: "checks.checksIdle",
-    status: "running",
     unseeded: false,
     seedPath: null,
     confirmsQuit: false,
@@ -101,6 +100,21 @@ describe("blockBack", () => {
     expect(actions.leaveFirmwareReconnect).toHaveBeenCalled();
   });
 
+  it("should open and dismiss quit confirmation on Back during a pre-setup reconnect", () => {
+    const actions = makeActions({
+      state: awaitingSessionAfterFirmwareUpdateState,
+      unseeded: true,
+      resumingSetupChecks: true,
+      confirmsQuit: true,
+    });
+
+    blockBack(makeEvent(), actions);
+    expect(actions.requestQuit).toHaveBeenCalledTimes(1);
+    blockBack(makeEvent(), { ...actions, quitConfirmationOpen: true });
+    expect(actions.continueSetup).toHaveBeenCalledTimes(1);
+    expect(actions.leaveFirmwareReconnect).not.toHaveBeenCalled();
+  });
+
   it("should continue the setup when the quit confirmation is already open", () => {
     const actions = makeActions({ confirmsQuit: true, quitConfirmationOpen: true });
 
@@ -134,16 +148,16 @@ describe("blockBack", () => {
     expect(actions.quitMachine).toHaveBeenCalled();
   });
 
-  it("should leave the session when the machine is not running", () => {
-    const actions = makeActions({ status: "idle", state: null });
+  it("should leave the session when there is no machine state", () => {
+    const actions = makeActions({ state: null });
 
     blockBack(makeEvent(), actions);
 
     expect(actions.leave).toHaveBeenCalled();
   });
 
-  it("should treat a session that waits for the device as running", () => {
-    const actions = makeActions({ status: "idle", state: "awaitingSession" });
+  it("should quit the machine whenever a machine state exists", () => {
+    const actions = makeActions({ state: "awaitingSession" });
 
     blockBack(makeEvent(), actions);
 
@@ -152,7 +166,7 @@ describe("blockBack", () => {
 });
 
 describe("quitOrLeaveSession", () => {
-  it("should ask before quitting a running session that loses progress", () => {
+  it("should ask before quitting a session that loses progress", () => {
     const actions = makeActions({ confirmsQuit: true });
 
     quitOrLeaveSession(actions);
@@ -160,7 +174,7 @@ describe("quitOrLeaveSession", () => {
     expect(actions.requestQuit).toHaveBeenCalled();
   });
 
-  it("should quit a running session that loses nothing", () => {
+  it("should quit a session that loses nothing", () => {
     const actions = makeActions();
 
     quitOrLeaveSession(actions);
@@ -168,8 +182,8 @@ describe("quitOrLeaveSession", () => {
     expect(actions.quitMachine).toHaveBeenCalled();
   });
 
-  it("should leave when nothing runs", () => {
-    const actions = makeActions({ status: "idle", state: null });
+  it("should leave when there is no machine state", () => {
+    const actions = makeActions({ state: null });
 
     quitOrLeaveSession(actions);
 
@@ -189,9 +203,23 @@ function makeQuit(overrides: Partial<Parameters<typeof setupQuit>[0]> = {}) {
 }
 
 describe("setupQuit", () => {
-  it("should stop the reconnect while waiting for the updated device", () => {
+  it("should confirm before leaving a pre-setup firmware reconnect", () => {
     const { quit, handlers } = makeQuit({
       liveState: awaitingSessionAfterFirmwareUpdateState,
+      resumingSetupChecks: true,
+      confirmsQuit: true,
+    });
+
+    quit();
+
+    expect(handlers.requestQuit).toHaveBeenCalledTimes(1);
+    expect(handlers.leaveFirmwareReconnect).not.toHaveBeenCalled();
+  });
+
+  it("should stop the reconnect directly after setup even if the genuine verdict was reset", () => {
+    const { quit, handlers } = makeQuit({
+      liveState: awaitingSessionAfterFirmwareUpdateState,
+      resumingSetupChecks: false,
       confirmsQuit: true,
     });
 

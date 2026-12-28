@@ -1,7 +1,7 @@
 # @features/platform-account-data
 
 > [!CAUTION]
-> **Status: UNSTABLE.** API may change while the first screens adopt it.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 `useAccountData(kind, accountUUID, { query, maxAge })` keeps one kind of data of one account read while mounted, and returns `{ accountUUID, pending, error, hasMore, refresh, loadMore }`. The screen reads the data with the entity's own selectors:
 

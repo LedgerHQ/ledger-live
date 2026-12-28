@@ -1,6 +1,6 @@
 {
   "name": "@domain/api-market-index-global",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Domain API client for the global market index: RTK Query endpoint injected into the Countervalues service api",
   "main": "src/index.ts",
@@ -26,7 +26,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "msw": "catalog:",
     "oxfmt": "catalog:",

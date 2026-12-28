@@ -1,3 +1,5 @@
+import type { AccountUUID } from "@domain/entity-account";
+import { computeAccountUUID } from "@domain/entity-account/descriptor";
 import type { AccountContext } from "@domain/entity-account-context";
 import { accountDescriptorKey, type AccountDescriptor } from "@domain/entity-account-descriptor";
 import {
@@ -10,10 +12,24 @@ import {
 import { freshAccounts, scanDeadEnd, type FoundAccount } from "./addAccountJourney";
 import { errorName, scanErrorKind, type ScanErrorKind } from "./scanError";
 
+export type CannotAddReason = "NO_ASSOCIATED_ACCOUNTS" | "ALREADY_EMPTY_ACCOUNT";
+
 export type SelectedDiscoveredAccount = {
   readonly descriptor: AccountDescriptor;
   readonly context?: AccountContext;
+  /** Set when the user renamed the account before adding it. */
+  readonly name?: string;
 };
+
+export function withNames(
+  accounts: readonly SelectedDiscoveredAccount[],
+  names: ReadonlyMap<AccountUUID, string>,
+): readonly SelectedDiscoveredAccount[] {
+  return accounts.map(account => {
+    const name = names.get(computeAccountUUID(account.descriptor));
+    return name ? { ...account, name } : account;
+  });
+}
 
 export function isRegionRestricted(error: unknown): boolean {
   return scanErrorKind(error) === "region-restricted";
@@ -106,6 +122,12 @@ export type ScanNotice =
   | "region-restricted"
   | "scan-unsupported-derivation"
   | ScanFailureNotice;
+
+export function cannotAddReason(notice: ScanNotice): CannotAddReason | undefined {
+  if (notice === "nothing-to-add") return "NO_ASSOCIATED_ACCOUNTS";
+  if (notice === "already-empty") return "ALREADY_EMPTY_ACCOUNT";
+  return undefined;
+}
 
 export type ScanOutcome =
   | "nothing_to_add"

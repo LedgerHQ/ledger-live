@@ -1,0 +1,9 @@
+# Mobile E2E conventions
+
+WebdriverIO rules for `e2e/mobile-v2`. Shared rules: [E2E conventions](../../docs/e2e-conventions.md).
+
+MUST and MUST NOT are required. SHOULD is the default, and the same section states any exception.
+
+## Element handles MUST use the WDIO native API
+
+[`ElementHandle`](../components/ElementHandle.ts) MUST build every behaviour on the WDIO native API (`driver`, `element`, `expect`). It MUST deviate only where the native API stalls, crashes, hides the real error, or overruns the caller's timeout. Each deviation MUST be documented in [`components/README.md`](../components/README.md) under its own heading, stating the native behaviour and the **Workaround**. An undocumented deviation MUST be removed or documented.

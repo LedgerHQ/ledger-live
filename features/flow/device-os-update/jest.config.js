@@ -22,6 +22,7 @@ module.exports = createFlowJestConfig({
       // The device-action animation: no native Lottie module in a node env.
       "^@shared/lottie/native$": testFile("mocks/lottie.native.tsx"),
       "^react-native-config$": testFile("mocks/reactNativeConfig.ts"),
+      "^react-native-gesture-handler$": testFile("mocks/gestureHandler.native.ts"),
     },
     setupFilesAfterEnv: [...nativeSetupFilesAfterEnv, testFile("setup.native.ts")],
   },

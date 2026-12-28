@@ -1,22 +1,22 @@
 import { useQueries, UseQueryResult } from "@tanstack/react-query";
 import { QueryKey } from "./type.hooks";
-import getTrustchainApi, {
-  StatusAPIResponse as TrustchainStatus,
-} from "@ledgerhq/ledger-key-ring-protocol/api";
+import type { KeyRingServiceStatus } from "@features/platform-key-ring";
 import { getCloudSyncApi, StatusAPIResponse as CloudSyncStatus } from "@shared/cloud-sync";
 import { useFeature } from "@features/platform-feature-flags";
 import getWalletSyncEnvironmentParams from "@ledgerhq/live-common/walletSync/getEnvironmentParams";
+import { useKeyRingClient } from "./useKeyRingClient";
 
 export function useLedgerSyncStatus() {
   const featureWalletSync = useFeature("llmWalletSync");
   const isWalletSyncEnabled = featureWalletSync?.enabled === true;
-  const { trustchainApiBaseUrl, cloudSyncApiBaseUrl } = getWalletSyncEnvironmentParams(
+  const keyRing = useKeyRingClient();
+  const { cloudSyncApiBaseUrl } = getWalletSyncEnvironmentParams(
     featureWalletSync?.params?.environment,
   );
   const QUERIES = [
     {
       queryKey: [QueryKey.fetchTrustchainStatus],
-      queryFn: () => getTrustchainApi(trustchainApiBaseUrl).fetchStatus(),
+      queryFn: () => keyRing.serviceStatus(),
       enabled: isWalletSyncEnabled,
     },
     {
@@ -32,7 +32,7 @@ export function useLedgerSyncStatus() {
   });
 }
 
-function combineData(results: UseQueryResult<TrustchainStatus | CloudSyncStatus, Error>[]) {
+function combineData(results: UseQueryResult<KeyRingServiceStatus | CloudSyncStatus, Error>[]) {
   return {
     error: results.find(result => result.isError)?.error || null,
     isLoading: results.some(result => result.isLoading),

@@ -22,13 +22,13 @@ const AnimatedScreenWrapper = ({
   direction: NavigationDirection;
 }) => {
   const variants = {
-    enter: (direction: NavigationDirection) => ({
-      x: direction === "FORWARD" ? 100 : -100,
+    enter: (navigationDirection: NavigationDirection) => ({
+      x: navigationDirection === "FORWARD" ? 100 : -100,
       opacity: 0,
     }),
     center: { x: 0, opacity: 1 },
-    exit: (direction: NavigationDirection) => ({
-      x: direction === "FORWARD" ? -100 : 100,
+    exit: (navigationDirection: NavigationDirection) => ({
+      x: navigationDirection === "FORWARD" ? -100 : 100,
       opacity: 0,
     }),
   };

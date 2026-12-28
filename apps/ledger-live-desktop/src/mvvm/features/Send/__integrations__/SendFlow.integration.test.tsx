@@ -12,13 +12,16 @@ import {
   recordPendingRent,
   resetPendingRentsForTests,
 } from "@ledgerhq/live-common/flows/send/sponsored/pendingRents";
+import { TRX_APPROVED_OFFER } from "@ledgerhq/live-common/flows/send/sponsored/fixtures/approvedOffer";
 import type { SponsoredCoinApi } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsored";
+import { getPendingNativeSpent } from "@ledgerhq/live-common/bridge/generic-coin-framework/utils";
 import type { Operation, SignedOperation } from "@ledgerhq/types-live";
 import {
   SPONSORED_FAILURE_KIND,
   SPONSORED_PHASE,
 } from "@ledgerhq/live-common/flows/send/sponsored/types";
 import { mockContact, mockContactAddress } from "@domain/entity-contact/schema.mock";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import {
   TRON_USDT_FEE_ASSET,
   createMockTronUsdtAccount,
@@ -120,18 +123,53 @@ function mockTronifySeam(overrides: Partial<SponsoredCoinApi> = {}) {
       feeAsset: TRON_USDT_FEE_ASSET,
       value: 3_200_000n,
       originalValue: 6_430_000n,
+      networkFees: { rentPayment: 0n, transfer: 0n },
     }),
     ...overrides,
   });
 }
 
-async function navigateToRentSignature(user: ReturnType<typeof renderSendFlow>["user"]) {
+const TRX_FEE_ASSET = { type: "native", unit: getCryptoCurrencyById("tron").units[0] } as const;
+
+/** Lists Tronify in USDT and in TRX, quoting each option for its own asset. */
+function mockTronifySeamWithTrx(overrides: Partial<SponsoredCoinApi> = {}) {
+  mockTronifySeam({
+    listFeeOptions: jest.fn().mockResolvedValue([
+      { id: "tronify", feeAsset: TRON_USDT_FEE_ASSET },
+      { id: "tronify-trx", feeAsset: TRX_FEE_ASSET },
+      { id: "standard", feeAsset: { type: "native" } },
+    ]),
+    estimateSponsoredFeeQuote: jest.fn((_intent: unknown, feeOptionId?: string) =>
+      Promise.resolve(
+        feeOptionId === "tronify-trx"
+          ? {
+              feeAsset: TRX_FEE_ASSET,
+              value: 2_000_000n,
+              originalValue: 6_430_000n,
+              networkFees: { rentPayment: 268_000n, transfer: 132_000n },
+            }
+          : {
+              feeAsset: TRON_USDT_FEE_ASSET,
+              value: 3_200_000n,
+              originalValue: 6_430_000n,
+              networkFees: { rentPayment: 0n, transfer: 0n },
+            },
+      ),
+    ),
+    ...overrides,
+  });
+}
+
+async function navigateToRentSignature(
+  user: ReturnType<typeof renderSendFlow>["user"],
+  feeOptionId = "tronify",
+) {
   await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
 
   await user.click(await screen.findByTestId("send-fee-payment-entry"));
   expect(await screen.findByTestId("send-fee-payment-options")).toBeVisible();
 
-  await user.click(screen.getByTestId("send-fee-payment-option-tronify"));
+  await user.click(screen.getByTestId(`send-fee-payment-option-${feeOptionId}`));
   await user.click(screen.getByTestId("send-fee-payment-confirm"));
   expect(await screen.findByTestId("send-amount-step")).toBeVisible();
 
@@ -1121,11 +1159,7 @@ describe("Send Flow Integration", () => {
       const user = setupFakeTimersUser();
 
       await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
-      // Without countervalues there is no fiat saving, so the nudge names the fee asset instead.
-      expect(await screen.findByTestId("send-sponsored-fee-nudge")).toHaveTextContent(
-        "Pay network fee in USDT",
-      );
-      await user.click(screen.getByTestId("send-fee-payment-entry"));
+      await user.click(await screen.findByTestId("send-fee-payment-entry"));
 
       expect(await screen.findByText(/fees are paid in USDT/)).toBeVisible();
       // Both fees come from one quote, so they render together once it resolves.
@@ -1165,8 +1199,9 @@ describe("Send Flow Integration", () => {
         const user = setupFakeTimersUser();
         await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
 
-        expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeVisible();
-        expect(screen.getByTestId("send-fee-payment-entry")).toBeVisible();
+        expect(await screen.findByTestId("send-fee-payment-entry")).toBeVisible();
+        // Without countervalues, no saving can be claimed.
+        expect(screen.queryByTestId("send-sponsored-fee-nudge")).toBeNull();
         expect(screen.queryByTestId("send-network-fees-spinner")).toBeNull();
       });
 
@@ -1238,6 +1273,7 @@ describe("Send Flow Integration", () => {
         feeAsset: TRON_USDT_FEE_ASSET,
         value: 3_200_000n,
         originalValue: 6_430_000n,
+        networkFees: { rentPayment: 0n, transfer: 0n },
       });
       mockTronifySeam({
         estimateSponsoredFeeQuote,
@@ -1290,7 +1326,7 @@ describe("Send Flow Integration", () => {
       });
 
       await waitFor(() => expect(screen.queryByTestId("send-sponsored-rent-arriving")).toBeNull());
-      expect(await screen.findByTestId("send-sponsored-fee-nudge")).toBeVisible();
+      expect(await screen.findByTestId("send-fee-payment-entry")).toBeVisible();
       expect(estimateSponsoredFeeQuote).toHaveBeenCalled();
     });
 
@@ -1302,7 +1338,7 @@ describe("Send Flow Integration", () => {
 
       await navigateToRentSignature(user);
       expect(mockSponsoredOrchestrationActions.craftRent).toHaveBeenCalledTimes(1);
-      expect(screen.getAllByText("Approve network fees sponsoring")).toHaveLength(2);
+      expect(screen.getAllByText("Step 1 of 2")).toHaveLength(2);
       expect(screen.getByTestId("send-sponsored-rent-signature-terms")).toHaveTextContent(
         "By signing this transaction, you agree to Tronify's Terms and Conditions.",
       );
@@ -1358,6 +1394,8 @@ describe("Send Flow Integration", () => {
           event: "gas_sponsorship_order_created",
           properties: expect.objectContaining({
             provider: "tronify",
+            fee_option: "tronify",
+            fee_option_origin: "user",
             order_status: "created",
             fee_amount: 3.2,
             fee_currency: "USDT",
@@ -1366,13 +1404,126 @@ describe("Send Flow Integration", () => {
         },
         {
           event: "gas_sponsorship_energy_delivered",
-          properties: expect.objectContaining({ order_status: "delivered" }),
+          properties: expect.objectContaining({ order_status: "delivered", fee_option: "tronify" }),
         },
         {
           event: "gas_sponsorship_send_success",
-          properties: expect.objectContaining({ order_status: "delivered" }),
+          properties: expect.objectContaining({ order_status: "delivered", fee_option: "tronify" }),
         },
       ]);
+    });
+
+    describe("with the TRX option listed", () => {
+      it("offers both Tronify options next to Regular, each paid in its own currency", async () => {
+        mockTronifySeamWithTrx();
+
+        renderSendFlow(tronAccount, {}, [], { flags: { gasSponsorship: { enabled: true } } });
+        const user = setupFakeTimersUser();
+
+        await navigateToAmountScreen(user, VALID_TRON_RECIPIENT);
+        await user.click(await screen.findByTestId("send-fee-payment-entry"));
+
+        const rows = await screen.findAllByTestId(/^send-fee-payment-option-[^-]+(-trx)?$/);
+        expect(rows.map(row => row.dataset.testid)).toEqual([
+          "send-fee-payment-option-tronify",
+          "send-fee-payment-option-tronify-trx",
+          "send-fee-payment-option-standard",
+        ]);
+        expect(screen.getByTestId("send-fee-payment-option-tronify")).toHaveTextContent(
+          "Paid in USDT",
+        );
+        expect(screen.getByTestId("send-fee-payment-option-tronify-trx")).toHaveTextContent(
+          "Paid in TRX",
+        );
+        // The rent and the TRX the rent payment and the transfer still burn.
+        expect(
+          await screen.findByTestId("send-fee-payment-option-tronify-trx-fee"),
+        ).toHaveTextContent("2.4 TRX");
+      });
+
+      it("rents with the TRX option and reports it on every funnel event", async () => {
+        mockTronifySeamWithTrx();
+        const { broadcast, resolve: resolveBroadcast } = deferBroadcast();
+
+        const { store } = renderSendFlow(tronAccount, {}, [], {
+          flags: { gasSponsorship: { enabled: true } },
+        });
+        const user = setupFakeTimersUser();
+
+        await navigateToRentSignature(user, "tronify-trx");
+        expect(mockSponsoredOrchestrationActions.craftRent).toHaveBeenCalledWith(
+          expect.objectContaining({ feeOptionId: "tronify-trx", asset: TRX_FEE_ASSET }),
+        );
+
+        setMockDeviceActionResult({
+          signedOperation: { signature: combinedTxASignature },
+          device: {},
+        });
+        await act(async () => {
+          setMockOrchestrationState({
+            order: { ...rentOrder, payCoinCode: "TRX", payCoinAmt: "2" },
+            toSign: rawDataHex,
+            paymentTxId: "tx-a-id",
+            rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
+            boundOffer: TRX_APPROVED_OFFER,
+          });
+        });
+        await act(async () => {
+          setMockOrchestrationState({ phase: SPONSORED_PHASE.POLLING, paymentTxId: "tx-a-id" });
+        });
+        setMockDeviceActionResult({ signedOperation: { signature: "tx-c-signature" }, device: {} });
+        await act(async () => {
+          setMockOrchestrationState({ phase: SPONSORED_PHASE.TRANSFER });
+        });
+        await waitFor(() => expect(broadcast).toHaveBeenCalled());
+        await act(async () =>
+          resolveBroadcast({
+            id: "tx-c",
+            hash: "tx-c-hash",
+            type: "FEES",
+            value: new BigNumber(6_430_000),
+            fee: new BigNumber(6_430_000),
+            senders: [],
+            recipients: [],
+            accountId: tronAccount.id,
+            date: new Date(),
+            blockHeight: null,
+            blockHash: null,
+            extra: {},
+            transactionRaw: { family: "tron", sponsored: true },
+          } as unknown as Operation),
+        );
+        expect(await screen.findByTestId("send-confirmation-step")).toBeVisible();
+        const sender = store
+          .getState()
+          .accounts.find((account: { id: string }) => account.id === tronAccount.id);
+        expect(sender?.pendingOperations).toHaveLength(1);
+        expect(getPendingNativeSpent(sender?.pendingOperations ?? []).toString()).toBe("132000");
+        await act(async () => {
+          setMockOrchestrationState({ phase: SPONSORED_PHASE.DONE });
+        });
+
+        expect(sponsoredEvents()).toEqual([
+          {
+            event: "gas_sponsorship_order_created",
+            properties: expect.objectContaining({
+              provider: "tronify",
+              fee_option: "tronify-trx",
+              fee_option_origin: "user",
+              fee_amount: 2,
+              fee_currency: "TRX",
+            }),
+          },
+          {
+            event: "gas_sponsorship_energy_delivered",
+            properties: expect.objectContaining({ provider: "tronify", fee_option: "tronify-trx" }),
+          },
+          {
+            event: "gas_sponsorship_send_success",
+            properties: expect.objectContaining({ provider: "tronify", fee_option: "tronify-trx" }),
+          },
+        ]);
+      });
     });
 
     it("offers a retry when the rent payment is refused on the device, and re-signs it on retry", async () => {

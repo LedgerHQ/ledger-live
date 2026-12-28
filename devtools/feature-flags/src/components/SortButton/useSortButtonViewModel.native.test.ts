@@ -22,7 +22,7 @@ describe("useSortButtonViewModel", () => {
   it("applies the selected category and direction", () => {
     const setSort = jest.fn();
     const { result } = renderHook(() => useSortButtonViewModel(input("name", "asc", setSort)));
-    result.current.select({ category: "enabled", direction: "desc", label: "Enabled last" });
+    result.current.select({ category: "enabled", direction: "desc" });
     expect(setSort).toHaveBeenCalledWith("enabled", "desc");
   });
 });

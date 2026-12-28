@@ -1,18 +1,30 @@
 import { accountToWalletAPIAccount } from "@ledgerhq/live-common/wallet-api/converters";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type {
+  Account,
+  AccountLike,
+  AnyAccountId,
+  WalletApiAccountId,
+  TokenCurrencyId,
+} from "@ledgerhq/types-live";
 import type { AccountNamesState } from "@domain/entity-account-name";
 import type { SwapDefaultAccounts } from "./useSwapDefaultAccounts";
 
 type TokenParams = {
   fromTokenId?: string;
-  toTokenId?: string;
+  toTokenId?: TokenCurrencyId;
 };
 
 export type SwapLocationState = {
   defaultAccount?: AccountLike;
   defaultParentAccount?: Account;
-  defaultAccountId?: string | { fromAccountId?: string; toAccountId?: string };
-  defaultParentAccountId?: string;
+  defaultAccountId?:
+    | AnyAccountId
+    | WalletApiAccountId
+    | {
+        fromAccountId?: AnyAccountId | WalletApiAccountId;
+        toAccountId?: AnyAccountId | WalletApiAccountId;
+      };
+  defaultParentAccountId?: AnyAccountId;
   defaultCurrency?: { id?: string; fromCurrencyId?: string; toCurrencyId?: string };
   defaultAmountFrom?: string;
   from?: string;

@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import React, { useMemo, useEffect, useRef } from "react";
 import { useSelector, useDispatch, useStore } from "~/context/hooks";
@@ -502,7 +503,7 @@ export const DeeplinksProvider = ({
                                * ie: "ledgerlive://earn?action=stake" will open staking flow
                                *
                                * * @params ?action: string
-                               * * @params &accountId: string
+                               * * @params &accountId: AnyAccountId
                                * ie: "ledgerlive://earn?action=stake-account&accountId=XXXX" will open staking flow with specific account
                                *
                                * * @params ?action: string

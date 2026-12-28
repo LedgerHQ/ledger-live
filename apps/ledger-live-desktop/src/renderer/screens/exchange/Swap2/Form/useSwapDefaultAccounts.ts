@@ -1,18 +1,24 @@
 import { useMemo } from "react";
 import { useSelector } from "LLD/hooks/redux";
-import { Account, AccountLike } from "@ledgerhq/types-live";
+import { Account, AccountLike, AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
 import { flattenAccountsSelector } from "~/renderer/reducers/accounts";
 
 export type SwapDefaultAccountsState = {
   defaultAccount?: AccountLike;
   defaultParentAccount?: Account;
-  defaultAccountId?: string | { fromAccountId?: string; toAccountId?: string };
-  defaultParentAccountId?: string;
+  defaultAccountId?:
+    | AnyAccountId
+    | WalletApiAccountId
+    | {
+        fromAccountId?: AnyAccountId | WalletApiAccountId;
+        toAccountId?: AnyAccountId | WalletApiAccountId;
+      };
+  defaultParentAccountId?: AnyAccountId;
 } | null;
 
 export type SwapDefaultAccounts = {
-  rawFromAccountId: string | undefined;
-  rawToAccountId: string | undefined;
+  rawFromAccountId: AnyAccountId | WalletApiAccountId | undefined;
+  rawToAccountId: AnyAccountId | WalletApiAccountId | undefined;
   resolvedDefaultFromAccount: AccountLike | undefined;
   resolvedDefaultFromParentAccount: Account | undefined;
   resolvedDefaultToAccount: AccountLike | undefined;

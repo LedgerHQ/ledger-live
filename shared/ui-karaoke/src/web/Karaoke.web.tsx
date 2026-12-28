@@ -8,11 +8,13 @@ import React, {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { DESKTOP_GLOW_PARAMS, Glow } from "@shared/ui-glow/web";
 import { KaraokeLines } from "./KaraokeLines";
 import { KARAOKE_ACTION_ENTER, KARAOKE_EASE, KARAOKE_HINT_LEAVE } from "./karaokeMotion";
 import {
+  autoAdvanceDelayOf,
   FIRST_KARAOKE_STEP,
   glowOfScene,
   nextKaraokeStep,
@@ -31,6 +33,7 @@ type KaraokeState = Readonly<{
   scene: KaraokeScene;
   tapLabel: string;
   action: ReactNode;
+  isAdvanceFocusedRef: RefObject<boolean>;
   advance: () => void;
 }>;
 
@@ -76,13 +79,15 @@ function Root({
   const advanceOnTimer = useEffectEvent(advanceFrom);
   const advance = useCallback(() => advanceFrom(step), [advanceFrom, step]);
 
+  const waitMs =
+    scene.kind === "phrase" ? autoAdvanceDelayOf(autoAdvanceMs, scene.index) : undefined;
   useEffect(() => {
-    if (autoAdvanceMs === undefined || scene.kind !== "phrase") return;
-    const timer = setTimeout(() => advanceOnTimer(scene), autoAdvanceMs);
+    if (waitMs === undefined || scene.kind !== "phrase") return;
+    const timer = setTimeout(() => advanceOnTimer(scene), waitMs);
     return () => clearTimeout(timer);
-  }, [autoAdvanceMs, scene]);
+  }, [waitMs, scene]);
 
-  const isLeavingTop = scene.kind === "waitingForAction";
+  const isLeavingTop = scene.kind === "waitingForAction" || scene.kind === "final";
   const [isBottomGlowDue, setIsBottomGlowDue] = useState(false);
   useEffect(() => {
     if (!isLeavingTop) return;
@@ -91,8 +96,19 @@ function Root({
   }, [isLeavingTop]);
   const glow = glowOfScene(scene, isBottomGlowDue);
 
+  const isAdvanceFocusedRef = useRef(false);
+  useEffect(() => {
+    const rememberFocus = (event: FocusEvent) => {
+      isAdvanceFocusedRef.current =
+        event.target instanceof Element &&
+        event.target.matches(`[data-testid="${karaokeTestIds.advance}"]`);
+    };
+    document.addEventListener("focusin", rememberFocus);
+    return () => document.removeEventListener("focusin", rememberFocus);
+  }, []);
+
   const karaoke = useMemo<KaraokeState>(
-    () => ({ phrases, scene, tapLabel, action, advance }),
+    () => ({ phrases, scene, tapLabel, action, isAdvanceFocusedRef, advance }),
     [phrases, scene, tapLabel, action, advance],
   );
 
@@ -113,22 +129,20 @@ function Root({
   );
 }
 
+function useFocusHandoff(isAdvanceFocusedRef: RefObject<boolean>) {
+  return useCallback(
+    (wrapper: HTMLDivElement | null) => {
+      if (!wrapper || !isAdvanceFocusedRef.current || !isFocusLost()) return;
+      isAdvanceFocusedRef.current = false;
+      wrapper.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    },
+    [isAdvanceFocusedRef],
+  );
+}
+
 function Sequence() {
-  const { phrases, scene, tapLabel, action, advance } = useKaraoke();
-  const advanceRef = useRef<HTMLButtonElement>(null);
-  const isAdvanceFocusedRef = useRef(false);
-  useEffect(() => {
-    const rememberFocus = (event: FocusEvent) => {
-      isAdvanceFocusedRef.current = event.target === advanceRef.current;
-    };
-    document.addEventListener("focusin", rememberFocus);
-    return () => document.removeEventListener("focusin", rememberFocus);
-  }, []);
-  const takeFocusFromAdvance = useCallback((actionWrapper: HTMLDivElement | null) => {
-    if (!actionWrapper || !isAdvanceFocusedRef.current || !isFocusLost()) return;
-    isAdvanceFocusedRef.current = false;
-    actionWrapper.querySelector<HTMLElement>(FOCUSABLE)?.focus();
-  }, []);
+  const { phrases, scene, tapLabel, action, isAdvanceFocusedRef, advance } = useKaraoke();
+  const takeFocusFromAdvance = useFocusHandoff(isAdvanceFocusedRef);
 
   if (scene.kind === "final") return null;
   const isWaitingForAction = scene.kind === "waitingForAction";
@@ -141,7 +155,6 @@ function Sequence() {
           aria-label={tapLabel}
           data-testid={karaokeTestIds.advance}
           className="pointer-events-auto absolute inset-0 cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
-          ref={advanceRef}
           onClick={advance}
         />
       )}
@@ -167,11 +180,13 @@ function Sequence() {
 }
 
 function Final({ children }: KaraokeFinalProps) {
-  const { scene } = useKaraoke();
+  const { scene, isAdvanceFocusedRef } = useKaraoke();
+  const takeFocusFromAdvance = useFocusHandoff(isAdvanceFocusedRef);
   if (scene.kind !== "final") return null;
 
   return (
     <div
+      ref={takeFocusFromAdvance}
       className={`absolute inset-0 transition-opacity duration-600 ${KARAOKE_EASE} starting:opacity-0`}
     >
       {children}

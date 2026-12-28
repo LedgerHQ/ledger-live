@@ -14,6 +14,7 @@ import { RestoreStatus } from "@domain/entity-device-os-update";
 import {
   previewBackupCreatedAt,
   previewBatteryPercentage,
+  previewDeprecatedApps,
   previewError,
   previewTargetVersion,
   type ProgressPreset,
@@ -106,6 +107,24 @@ export const previewGroups: readonly PreviewGroup[] = [
         preChecks({
           type: PreChecksStateType.CONNECTION_TIMED_OUT,
           retry: onClose,
+          cancel: onClose,
+        }),
+      ),
+      step("preChecks.secureConnection", "Allow secure connection", () =>
+        preChecks({ type: PreChecksStateType.AWAITING_ALLOW_SECURE_CONNECTION }),
+      ),
+      step("preChecks.secureConnectionRefused", "Secure connection refused", ({ onClose }) =>
+        preChecks({
+          type: PreChecksStateType.ALLOW_SECURE_CONNECTION_REFUSED,
+          retry: onClose,
+          cancel: onClose,
+        }),
+      ),
+      step("preChecks.deprecatedApps", "Deprecated apps", ({ onClose }) =>
+        preChecks({
+          type: PreChecksStateType.DEPRECATED_APPS_WARNING,
+          appNames: previewDeprecatedApps,
+          continue: onClose,
           cancel: onClose,
         }),
       ),
@@ -235,6 +254,13 @@ export const previewGroups: readonly PreviewGroup[] = [
       step("applyUpdates.timedOut", "Timed out", ({ onClose }) =>
         applyUpdates({
           type: ApplyUpdatesStateType.CONNECTION_TIMED_OUT,
+          retry: onClose,
+          cancel: onClose,
+        }),
+      ),
+      step("applyUpdates.rebootTimedOut", "Reboot timed out", ({ onClose }) =>
+        applyUpdates({
+          type: ApplyUpdatesStateType.REBOOT_TIMED_OUT,
           retry: onClose,
           cancel: onClose,
         }),

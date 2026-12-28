@@ -1,6 +1,7 @@
 import React from "react";
 import { Box, Button, Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
 import { InfoState } from "@shared/ui-info-state";
+import type { ExecutorState } from "@features/platform-device-intent";
 import type { SignRawTransactionIntentJobState } from "@ledgerhq/live-common/intents/signRawTransactionIntent";
 import { DeviceIntentExecutor } from "LLM/components/DeviceIntentExecutor";
 import TranslatedError from "~/components/TranslatedError";
@@ -15,6 +16,7 @@ type SponsoredRentSignatureViewProps = Readonly<{
   craftingLabel: string;
   cancelLabel: string;
   intentExtraProps: RentSignatureExtraProps;
+  onExecutorStateChanged: (executorState: ExecutorState) => void;
   onIntentJobStateChanged: (jobState: SignRawTransactionIntentJobState) => void;
   onIntentJobError: (error: unknown) => void;
   onUserCancel: () => void;
@@ -25,6 +27,7 @@ export function SponsoredRentSignatureView({
   craftingLabel,
   cancelLabel,
   intentExtraProps,
+  onExecutorStateChanged,
   onIntentJobStateChanged,
   onIntentJobError,
   onUserCancel,
@@ -83,7 +86,7 @@ export function SponsoredRentSignatureView({
           deviceInitializationInput={step.deviceInitializationInput}
           intent={step.signIntent}
           intentComponentExtraProps={intentExtraProps}
-          onExecutorStateChanged={noop}
+          onExecutorStateChanged={onExecutorStateChanged}
           onIntentJobStateChanged={onIntentJobStateChanged}
           onIntentJobComplete={noop}
           onIntentJobError={onIntentJobError}

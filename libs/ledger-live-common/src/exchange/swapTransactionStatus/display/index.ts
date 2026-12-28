@@ -13,12 +13,13 @@ import type { SwapTransactionStatusControllerViewModel } from "../hooks/useSwapT
 import type { SwapTransactionStatusParams } from "../types";
 import type { CryptoCurrency, ExplorerView } from "@domain/entity-currency-crypto";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import type { TransactionStatusValue } from "@ledgerhq/wallet-api-exchange-module";
 import { HYPERCORE_CURRENCY_ID, PERPS_SWAPKIT_PROVIDER } from "../../../wallet-api/Perps/constants";
 
 const MAX_DISPLAY_DECIMALS = 8;
 const SWAPS_XYZ_SCAN_URL = "https://scan.swaps.xyz/transactions";
+const HYPERLIQUID_TX_EXPLORER_URL = "https://app.hyperliquid.xyz/explorer/tx";
 
 export type ResolvedSwapTransactionStatusAccountLike = {
   account: AccountLike;
@@ -168,7 +169,7 @@ export function isSwapPayoutOperation(
 
 export function resolveSwapTransactionStatusAccountLike(
   accounts: AccountLike[],
-  accountId: string | undefined,
+  accountId: AnyAccountId | undefined,
 ): ResolvedSwapTransactionStatusAccountLike | undefined {
   if (!accountId) return undefined;
   const account = accounts.find(a => a.id === accountId);
@@ -229,6 +230,7 @@ export function getSwapTransactionStatusExplorerUrl({
   provider,
   swapId,
   operationHash,
+  payinTxHash,
   operation,
   fromCurrency,
   getTransactionExplorer,
@@ -236,6 +238,7 @@ export function getSwapTransactionStatusExplorerUrl({
   provider: string | undefined;
   swapId: string;
   operationHash: string | undefined;
+  payinTxHash?: string;
   operation?: Operation;
   fromCurrency: CryptoOrTokenCurrency | undefined;
   getTransactionExplorer?: SwapTransactionStatusTransactionExplorerBuilder;
@@ -256,6 +259,7 @@ export function getSwapTransactionStatusExplorerUrl({
     });
   }
 
+  if (!operationHash && payinTxHash) return `${HYPERLIQUID_TX_EXPLORER_URL}/${payinTxHash}`;
   if (!mainCurrency || !operationHash) return undefined;
   return getCurrencyTransactionExplorerUrl(
     mainCurrency,
@@ -297,6 +301,19 @@ export function getSwapTransactionStatusDetailsViewModel({
     shouldShowProvider: Boolean(provider && providerName),
     truncatedSwapId: truncateSwapTransactionStatusIdentifier(swapId),
   };
+}
+
+export function getPerpsWithdrawStatusNoticeKey(
+  {
+    isPerpsWithdraw,
+    receiveStatus,
+  }: Pick<SwapTransactionStatusDisplayViewModel, "isPerpsWithdraw" | "receiveStatus">,
+  translationPrefix: string,
+): string | undefined {
+  if (!isPerpsWithdraw) return undefined;
+  if (receiveStatus === "refunded") return `${translationPrefix}.withdrawRefunded`;
+  if (receiveStatus === "expired") return `${translationPrefix}.withdrawExpired`;
+  return undefined;
 }
 
 export function getSwapTransactionStatusReceiveDisplayStatus(
@@ -445,11 +462,11 @@ export function useSwapTransactionStatusDisplayViewModel({
 
   const sendCurrency = sendResolved ? getAccountCurrency(sendResolved.account) : undefined;
   const receiveCurrency = receiveResolved ? getAccountCurrency(receiveResolved.account) : undefined;
+  const isPerpsWithdraw = isPerpsWithdrawSwap(provider, sendCurrency);
   // A perps withdraw is anchored to its payout, made on the receiving account: its explorer is
   // the receiving currency one, also before the payout operation is synced.
   const explorerCurrency =
-    isPerpsWithdrawSwap(provider, sendCurrency) ||
-    isSwapPayoutOperation(sendResolved, receiveResolved, details?.operationHash)
+    isPerpsWithdraw || isSwapPayoutOperation(sendResolved, receiveResolved, details?.operationHash)
       ? receiveCurrency
       : sendCurrency;
   const explorerMainCurrency =
@@ -484,6 +501,7 @@ export function useSwapTransactionStatusDisplayViewModel({
     provider,
     swapId: params.swapId,
     operationHash: details?.operationHash,
+    payinTxHash: isPerpsWithdraw ? details?.payinTxHash : undefined,
     operation: sendOperation,
     fromCurrency: explorerCurrency,
     getTransactionExplorer,
@@ -507,7 +525,7 @@ export function useSwapTransactionStatusDisplayViewModel({
     providerData,
     swapId: params.swapId,
     explorerUrl,
-    isPerpsWithdraw: isPerpsWithdrawSwap(provider, sendCurrency),
+    isPerpsWithdraw,
     isStatusSectionLoading,
     isFooterLoading: transactionStatus.isInitialLoading,
   };

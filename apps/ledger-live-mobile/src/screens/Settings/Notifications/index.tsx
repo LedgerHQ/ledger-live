@@ -95,14 +95,21 @@ function NotificationSettingsRow({ disabled, notificationKey, label }: Notificat
     ],
   );
 
+  const title = t(`settings.notifications.${translationKey}.title`);
+
   return (
     <SettingsRow
       event={`${capitalizedKey}Row`}
-      title={t(`settings.notifications.${translationKey}.title`)}
+      title={title}
       desc={t(`settings.notifications.${translationKey}.desc`)}
       label={label}
     >
-      <Switch checked={notifications[notificationKey]} disabled={disabled} onChange={onChange} />
+      <Switch
+        accessibilityLabel={title}
+        checked={notifications[notificationKey]}
+        disabled={disabled}
+        onChange={onChange}
+      />
     </SettingsRow>
   );
 }

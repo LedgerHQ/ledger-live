@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import React, { useCallback, useMemo } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import useTheme from "~/renderer/hooks/useTheme";
@@ -30,7 +31,7 @@ export function LiveApp({ appId: propsAppId }: LiveAppProps) {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
   const urlParams = location.state as {
     returnTo?: string;
-    accountId?: string;
+    accountId?: NonAccountString;
     yieldId?: string;
     customDappUrl?: string;
     [key: string]: string | undefined;

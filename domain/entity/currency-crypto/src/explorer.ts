@@ -27,3 +27,8 @@ export const getStakePoolExplorer = (
   explorerView: ExplorerView | undefined,
   poolId: string,
 ): string | undefined => explorerView?.stakePool?.replace("$poolId", poolId);
+
+export const getValidatorExplorer = (
+  explorerView: ExplorerView | undefined,
+  address: string,
+): string | undefined => explorerView?.validator?.replace("$address", address.toLowerCase());

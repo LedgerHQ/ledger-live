@@ -15,7 +15,7 @@
  *  limitations under the License.
  ********************************************************************************/
 
-import { sha3_256 as sha3Hash } from "@noble/hashes/sha3";
+import { sha3_256 as sha3Hash } from "@noble/hashes/sha3.js";
 import Transport from "@ledgerhq/hw-transport";
 import { StatusCodes } from "@ledgerhq/hw-transport/errors";
 import { bip32asBuffer } from "./bip32";
@@ -186,7 +186,7 @@ export default class Aptos {
   private publicKeyToAddress(pubKey: Buffer): Buffer {
     const hash = sha3Hash.create();
     hash.update(pubKey);
-    hash.update("\x00");
+    hash.update(Buffer.from("\x00"));
     return Buffer.from(hash.digest());
   }
 

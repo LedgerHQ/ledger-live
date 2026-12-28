@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { log } from "@ledgerhq/logs";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, WalletApiAccountId } from "@ledgerhq/types-live";
 import { createAccountNotFound, createUnknownError, ServerError } from "@ledgerhq/wallet-api-core";
 import { customWrapper } from "@ledgerhq/wallet-api-server";
 import { loadStakeDepositEstimateForFamily } from "../../coin-modules/registry";
@@ -8,7 +8,7 @@ import type { StakeDepositEstimate } from "../../coin-modules/types";
 import { getAccountIdFromWalletAccountId } from "../converters";
 
 export type StakeDepositEstimateParams = {
-  accountId: string;
+  accountId: WalletApiAccountId;
 };
 
 export type StakeDepositEstimateResult = {
@@ -38,7 +38,7 @@ async function estimateOf(account: Account): Promise<StakeDepositEstimate> {
 }
 
 export const handlers = ({ accounts }: { accounts: AccountLike[] }) => {
-  const findSolanaMainAccount = (walletAccountId: string) => {
+  const findSolanaMainAccount = (walletAccountId: WalletApiAccountId) => {
     const accountId = getAccountIdFromWalletAccountId(walletAccountId);
     const account = accounts.find(item => item.id === accountId);
     if (!account) throw new ServerError(createAccountNotFound(walletAccountId));

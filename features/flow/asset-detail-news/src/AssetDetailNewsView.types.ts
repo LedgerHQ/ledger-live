@@ -9,5 +9,7 @@ export type AssetDetailNewsCard = Readonly<{
 export type AssetDetailNewsViewProps = Readonly<{
   title: string;
   cards: readonly AssetDetailNewsCard[];
-  onOpenNews: (url: string) => void;
+  onOpenNews: (url: string, position: number) => void;
+  onPreviousNews: () => void;
+  onNextNews: () => void;
 }>;

@@ -2,7 +2,7 @@ import React from "react";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DEFAULT_ME_CONTACT_NAME } from "@domain/entity-contact";
-import { mockContact } from "@domain/entity-contact/schema.mock";
+import { mockContact, mockMeContact } from "@domain/entity-contact/schema.mock";
 import { ContactsView } from "../ContactsView";
 import { makeContactsViewProps, renderWithContacts } from "./shared";
 import type { ContactsViewProps } from "../ContactsView";
@@ -112,5 +112,18 @@ describe("ContactsView (Web)", () => {
     expect(screen.getByText("Addresses")).toHaveAttribute("hideBelow", "xl");
     expect(screen.getByText("Transactions")).toHaveAttribute("hideBelow", "xl");
     expect(screen.getByText("0 transaction")).toHaveAttribute("hideBelow", "xl");
+  });
+
+  it("should render the Me avatar from the given url", () => {
+    renderView({
+      isEmpty: false,
+      rows: [{ contact: mockMeContact(), transactionCount: 0 }],
+      meAvatarUrl: "https://cdn.test/chosen.png",
+    });
+
+    expect(screen.getByTestId("contacts-avatar-contact-me")).toHaveAttribute(
+      "src",
+      "https://cdn.test/chosen.png",
+    );
   });
 });

@@ -36,6 +36,10 @@ export type OnboardingDevice = Readonly<{
 export type QuitConfirmationModel = {
   isOpen: boolean;
   stepName: string;
+  /** Set by the host that tracks the funnel: the dialog then sends its page while it is open. */
+  screenTracking?: ScreenTracking | null;
   onContinue: () => void;
+  /** Closes the dialog without pressing Continue (header cross, Escape, backdrop). Defaults to `onContinue`. */
+  onDismiss?: () => void;
   onLeave: () => void;
 };

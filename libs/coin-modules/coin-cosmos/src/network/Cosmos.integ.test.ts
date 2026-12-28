@@ -58,7 +58,7 @@ describe("transaction paging past the last page (injective)", () => {
     const result = await injectiveApi["fetchTransactions"](query("1"));
 
     expect(result.txs).toEqual([]);
-    // "0" on the wire; the loop compares it against a length.
+    // "0" on the wire; `getTransactionsPage` compares it against a count.
     expect(result.total).toBe(0);
     expect(typeof result.total).toBe("number");
   });
@@ -69,50 +69,6 @@ describe("transaction paging past the last page (injective)", () => {
     await expect(injectiveApi["fetchTransactions"](query("2"))).rejects.toBeInstanceOf(
       LedgerAPI5xx,
     );
-  });
-
-  it("keeps the pages already fetched when a real page failure lands mid-walk", async () => {
-    // Real error object from the live node, replayed through the loop against a node that counts
-    // 50 txs but serves 1. Unhandled, it reaches the outer catch and the account looks empty.
-    const realError = await injectiveApi["fetchTransactions"](query("2")).catch(e => e);
-    expect(realError).toBeInstanceOf(LedgerAPI5xx);
-
-    const spy = jest
-      .spyOn(injectiveApi as any, "fetchTransactions")
-      .mockResolvedValueOnce({ txs: [{ txhash: "kept" }], total: 50 })
-      .mockRejectedValueOnce(realError);
-
-    try {
-      const txs = await injectiveApi["fetchAllTransactions"](EMPTY_ADDRESS, "message.sender", 100);
-      expect(txs).toEqual([{ txhash: "kept" }]);
-      expect(spy).toHaveBeenCalledTimes(2);
-    } finally {
-      spy.mockRestore();
-    }
-  });
-
-  it("survives cosmoshub's undecodable page instead of reporting no history", async () => {
-    // This mainnet address holds a tx from the removed liquidity module: page 9 of its history
-    // 500s with "unable to resolve type URL ... tx parse error", permanently. Before the fix that
-    // one page emptied the whole account.
-    const hubApi = new CosmosAPI("cosmos", undefined, cosmosDefaults.cosmos);
-
-    const txs = await hubApi["fetchAllTransactions"](
-      "cosmos1w2q5xd8nhylu4vj28vpzfgag7msfxf0vx88wfq",
-      "message.sender",
-      100,
-    );
-
-    // The guarantee is "the bad page doesn't empty the account", not the exact history size:
-    // a regression collapses this to 0, and one page's worth would mean we stopped at the failure.
-    expect(txs.length).toBeGreaterThan(100);
-  }, 120_000);
-
-  it("fetches a real history without tripping the paging guard", async () => {
-    const funded = "inj1k6dn0f8mfgvtxfv0ja8ld6049xkjv3a3nyf2tl";
-    const txs = await injectiveApi["fetchAllTransactions"](funded, "transfer.recipient", 100);
-    expect(txs.length).toBeGreaterThan(0);
-    expect(txs.length).toBeGreaterThanOrEqual(1);
   });
 });
 

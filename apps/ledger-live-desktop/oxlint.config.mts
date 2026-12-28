@@ -15,7 +15,7 @@ import {
   NAVIGATOR_CLIPBOARD,
   WALLET_FRAMEWORK_CURRENCY_TYPES,
 } from "@support/lint/restricted-imports";
-import { SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
+import { BRANDED_STRINGS_PLUGIN, SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
 import { coinFamiliesLint } from "@support/lint/coin-families";
 import { legacyUiLint } from "@support/lint/legacy-ui";
 import { lumenWebLint } from "@support/lint/lumen";
@@ -34,6 +34,31 @@ const legacyUi = legacyUiLint({
     "~/renderer/components/Text",
   ],
 });
+
+// Key ring trust goes through @features/platform-key-ring: the protocol packages and the secrets stay behind it.
+const KEY_RING_PATHS = [
+  {
+    name: "@domain/entity-key-ring",
+    importNames: ["selectKeyRingSecrets"],
+    message:
+      "The member key and the key tree stay in @features/platform-key-ring. Read a meaning with selectIsLedgerSyncActive, selectIsKeyRingMember or selectKeyRingTreeId, or pass selectKeyRingSession to the key ring client.",
+  },
+];
+const KEY_RING_PATTERNS = [
+  {
+    group: ["@ledgerhq/ledger-key-ring-protocol", "@ledgerhq/ledger-key-ring-protocol/*"],
+    message:
+      "Use @features/platform-key-ring (KeyRingClient, session, state actions, intents, identity provider) and @domain/entity-key-ring (slice, selectors).",
+  },
+  {
+    group: ["@ledgerhq/hw-ledger-key-ring-protocol", "@ledgerhq/hw-ledger-key-ring-protocol/*"],
+    message: "Use getKeyRingDeviceRequirement from @features/platform-key-ring.",
+  },
+  {
+    group: ["@features/platform-intent-wallet-sync"],
+    message: "The Ledger Sync device intents moved to @features/platform-key-ring.",
+  },
+];
 
 const RESTRICTED_IMPORTS = {
   paths: [
@@ -57,6 +82,7 @@ const RESTRICTED_IMPORTS = {
     },
     ...WALLET_FRAMEWORK_CURRENCY_TYPES,
     ...ACCOUNT_DESCRIPTOR,
+    ...KEY_RING_PATHS,
   ],
   patterns: [
     LIVE_COMMON_LIB,
@@ -67,6 +93,7 @@ const RESTRICTED_IMPORTS = {
     LIVE_COMMON_FEATURE_FLAGS,
     LIVE_COMMON_CURRENCY_ACCESSORS,
     ACCOUNT_DATA_SOURCES,
+    ...KEY_RING_PATTERNS,
   ],
 };
 
@@ -92,10 +119,16 @@ export default defineConfig({
   },
   categories: { correctness: "error", suspicious: "warn", pedantic: "off" },
   plugins: ["eslint", "import", "oxc", "unicorn", "typescript", "react", "jest"],
-  jsPlugins: [SUFFIX_IMPORTS_PLUGIN, ...coinFamilies.jsPlugins, ...legacyUi.jsPlugins],
+  jsPlugins: [
+    BRANDED_STRINGS_PLUGIN,
+    SUFFIX_IMPORTS_PLUGIN,
+    ...coinFamilies.jsPlugins,
+    ...legacyUi.jsPlugins,
+  ],
   settings: lumenWeb.settings,
   ignorePatterns: ["*.min.js", "src/mvvm/hooks/redux.ts", "tests/artifacts/**"],
   rules: {
+    "branded-strings/no-plain-id": "error",
     "eslint/no-unused-vars": "warn",
     "eslint/no-empty-pattern": "warn",
     "eslint/no-constant-binary-expression": "warn",
@@ -134,6 +167,10 @@ export default defineConfig({
   },
   overrides: [
     {
+      files: ["**/*.test.{ts,tsx}", "**/__tests__/**", "**/__integrations__/**", "tests/**"],
+      rules: { "branded-strings/no-plain-id": "off" },
+    },
+    {
       files: ["src/mvvm/**/*.{ts,tsx}"],
       jsPlugins: lumenWeb.jsPlugins,
       rules: lumenWeb.rules,
@@ -143,14 +180,23 @@ export default defineConfig({
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          {
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR, ...KEY_RING_PATHS],
+            patterns: KEY_RING_PATTERNS,
+          },
         ],
       },
     },
     {
       files: ACCOUNT_DATA_SETUP_FILES,
       rules: {
-        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...KEY_RING_PATHS],
+            patterns: KEY_RING_PATTERNS,
+          },
+        ],
       },
     },
     {
@@ -158,7 +204,10 @@ export default defineConfig({
       rules: {
         "eslint/no-restricted-imports": [
           "error",
-          { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR] },
+          {
+            paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT, ...ACCOUNT_DESCRIPTOR, ...KEY_RING_PATHS],
+            patterns: KEY_RING_PATTERNS,
+          },
         ],
       },
     },

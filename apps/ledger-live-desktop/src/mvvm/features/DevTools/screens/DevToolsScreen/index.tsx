@@ -6,6 +6,7 @@ import { IntentWalletSyncExecutor } from "../../IntentWalletSync/IntentWalletSyn
 import { AccountDiscoveryExecutor } from "../../AccountDiscovery/AccountDiscoveryExecutor";
 import { useDevToolsScreenViewModel } from "./useDevToolsScreenViewModel";
 import { accountRedaction } from "./accountRedaction";
+import { cn } from "LLD/utils/cn";
 
 type Props = Readonly<{
   onClose?: () => void;
@@ -25,10 +26,7 @@ function DevToolsScreenContent({ onClose: onCloseOverride, isInOwnWindow = false
     config,
     initialToolId,
     onClose,
-    transport,
-    hubUrl,
-    setHubUrl,
-    role,
+    relayPanel,
     intentWalletSyncRun,
     onIntentWalletSyncRunCancelled,
     accountDiscoveryRun,
@@ -39,7 +37,7 @@ function DevToolsScreenContent({ onClose: onCloseOverride, isInOwnWindow = false
   return (
     <div
       style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0 }}
-      className="rounded-md overflow-hidden pb-32"
+      className={cn("overflow-hidden rounded-md", !isInOwnWindow && !onCloseOverride && "pb-32")}
     >
       <DevTools
         key={initialToolId}
@@ -47,9 +45,7 @@ function DevToolsScreenContent({ onClose: onCloseOverride, isInOwnWindow = false
         initialToolId={initialToolId}
         onClose={onClose}
         hidesHeader={isInOwnWindow}
-        footer={
-          <TransportPanel transport={transport} hubUrl={hubUrl} setHubUrl={setHubUrl} role={role} />
-        }
+        footer={relayPanel && <TransportPanel {...relayPanel} />}
       />
       <IntentWalletSyncExecutor
         run={intentWalletSyncRun}

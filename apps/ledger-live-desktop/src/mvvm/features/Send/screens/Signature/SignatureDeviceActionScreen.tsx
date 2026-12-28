@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { DialogBody } from "@ledgerhq/lumen-ui-react";
 import type { SignedOperation } from "@ledgerhq/types-live";
 import type { Device } from "@ledgerhq/live-common/hw/actions/types";
@@ -35,7 +36,10 @@ export const SignatureDeviceActionScreen = () => {
     finishWithError,
     onLockedDeviceShown,
     onDeviceConfirmationShown,
+    isSponsoredTransfer,
+    deviceName,
   } = useSignatureViewModel();
+  const { t } = useTranslation();
 
   if (!account || !transaction || !request) {
     return null;
@@ -62,7 +66,14 @@ export const SignatureDeviceActionScreen = () => {
             );
           }}
           renderDeviceSignatureRequested={({ device }) => (
-            <SimplifiedTransactionConfirm device={device} onShown={onDeviceConfirmationShown} />
+            <SimplifiedTransactionConfirm
+              device={device}
+              deviceName={isSponsoredTransfer ? deviceName : undefined}
+              title={
+                isSponsoredTransfer ? t("newSendFlow.sponsoredTransferSignature.title") : undefined
+              }
+              onShown={onDeviceConfirmationShown}
+            />
           )}
         />
       </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback, useRef } from "react";
+import React, { useEffect, useCallback, useRef, useState } from "react";
 import { useSelector } from "LLD/hooks/redux";
 import styled from "styled-components";
 import { color } from "styled-system";
@@ -8,6 +8,7 @@ import { createPortal } from "react-dom";
 import { modalsStateSelector } from "~/renderer/reducers/modals";
 import { selectIsAnyDialogOpen } from "~/renderer/reducers/dialogs";
 import { useDeviceBlocked } from "./DeviceAction/DeviceBlocker";
+import { useExecutorDialogOpen } from "./DeviceAction/ExecutorDialogOpen";
 import SideDrawerHeader from "./SideDrawerHeader";
 
 const DURATION = 250;
@@ -82,11 +83,23 @@ const transitionContainerStyles = {
     visibility: "hidden",
   },
 };
-const DrawerContainer = styled.div.attrs<{ state: TransitionStatus }>(({ state }) => ({
-  style: {
-    ...transitionContainerStyles[state as keyof typeof transitionContainerStyles],
-  },
-}))`
+const concealedStyle: React.CSSProperties = {
+  opacity: 0,
+  pointerEvents: "none",
+  transition: "none",
+};
+const DrawerContainer = styled.div.attrs<{ state: TransitionStatus; $concealed: boolean }>(
+  ({ state, $concealed }) => ({
+    inert: $concealed,
+    style: {
+      ...(transitionContainerStyles[
+        state as keyof typeof transitionContainerStyles
+      ] as React.CSSProperties),
+      ...($concealed ? concealedStyle : {}),
+    },
+  }),
+)<{ $concealed: boolean }>`
+  transition: opacity ${DURATION}ms ease-out;
   color: ${p => p.theme.colors.neutral.c90};
   position: fixed;
   left: 0;
@@ -108,6 +121,7 @@ export type DrawerProps = {
   preventBackdropClick?: boolean;
   forceDisableFocusTrap?: boolean;
   shouldRestoreFocusOnClose?: boolean;
+  hideWhileExecutorDialogOpen?: boolean;
   style?: React.CSSProperties;
   withPaddingTop?: boolean;
   closeButtonComponent?: React.ComponentType<{
@@ -125,11 +139,18 @@ export function SideDrawer({
   preventBackdropClick = false,
   forceDisableFocusTrap = false,
   shouldRestoreFocusOnClose = true,
+  hideWhileExecutorDialogOpen = false,
   closeButtonComponent,
   ...props
 }: DrawerProps) {
   const domNode = document.getElementById("modals");
   const deviceBlocked = useDeviceBlocked();
+  const executorDialogOpen = useExecutorDialogOpen();
+  const concealedNow = hideWhileExecutorDialogOpen && executorDialogOpen;
+  const [concealedWhileOpen, setConcealedWhileOpen] = useState(concealedNow);
+  if (isOpen && concealedWhileOpen !== concealedNow) setConcealedWhileOpen(concealedNow);
+  // Closing resets the drawer's options, so the exit keeps what was last on screen.
+  const concealed = isOpen ? concealedNow : concealedWhileOpen;
 
   const onKeyPress = useCallback(
     (e: React.MouseEvent | KeyboardEvent) => {
@@ -138,13 +159,15 @@ export function SideDrawer({
         !preventBackdropClick &&
         (e as KeyboardEvent).key === "Escape" &&
         onRequestClose &&
-        !deviceBlocked
+        !deviceBlocked &&
+        !executorDialogOpen &&
+        !(e as KeyboardEvent).defaultPrevented
       ) {
         e.preventDefault();
         onRequestClose(e);
       }
     },
-    [isOpen, preventBackdropClick, onRequestClose, deviceBlocked],
+    [isOpen, preventBackdropClick, onRequestClose, deviceBlocked, executorDialogOpen],
   );
   useEffect(() => {
     window.addEventListener("keydown", onKeyPress, false);
@@ -159,7 +182,9 @@ export function SideDrawer({
   const modalsState = useSelector(modalsStateSelector);
   const isAnyDialogOpen = useSelector(selectIsAnyDialogOpen);
   const shouldDisableFocusTrap =
-    isAnyDialogOpen || Object.values(modalsState).some(state => state?.isOpened);
+    isAnyDialogOpen ||
+    executorDialogOpen ||
+    Object.values(modalsState).some(state => state?.isOpened);
   const deactivateFocusTrap = useCallback(() => {
     focusTrap.current?.deactivate({ returnFocus: shouldRestoreFocusOnCloseRef.current });
     focusTrap.current = null;
@@ -201,6 +226,7 @@ export function SideDrawer({
             <DrawerContainer
               ref={nodeRef}
               state={state}
+              $concealed={concealed}
               tabIndex={-1}
               data-testid="side-drawer-container"
             >

@@ -2,6 +2,15 @@ require File.join(File.dirname(`node --print "require.resolve('expo/package.json
 require File.join(File.dirname(`node --print "require.resolve('react-native/package.json')"`), "scripts/react_native_pods")
 require_relative './cocoapods_pathname_workaround'
 
+# A git fsmonitor socket in a pod clone breaks the pod cache copy (unix socket path over 104 bytes)
+def disable_git_fsmonitor_for_pod_downloads
+  index = ENV.fetch('GIT_CONFIG_COUNT', '0').to_i
+  ENV["GIT_CONFIG_KEY_#{index}"] = 'core.fsmonitor'
+  ENV["GIT_CONFIG_VALUE_#{index}"] = 'false'
+  ENV['GIT_CONFIG_COUNT'] = (index + 1).to_s
+end
+disable_git_fsmonitor_for_pod_downloads
+
 require 'json'
 podfile_properties = JSON.parse(File.read(File.join(__dir__, 'Podfile.properties.json'))) rescue {}
 

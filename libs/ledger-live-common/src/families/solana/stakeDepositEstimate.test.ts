@@ -1,10 +1,6 @@
 import BigNumber from "bignumber.js";
-import {
-  ComputeBudgetProgram,
-  PublicKey,
-  StakeProgram,
-  type VersionedMessage,
-} from "@solana/web3.js";
+import bs58 from "bs58";
+import { decodeMessage } from "@ledgerhq/coin-solana/network/chain/transaction";
 import { solanaDefaults } from "@ledgerhq/coin-solana/config";
 import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -25,6 +21,25 @@ const STAKE_INSTRUCTION_DEACTIVATE = 5;
 const SET_COMPUTE_UNIT_PRICE = 3;
 const COMPUTE_UNITS_PER_MESSAGE = 200_000;
 const SOL = 1_000_000_000;
+const STAKE_PROGRAM = "Stake11111111111111111111111111111111111111";
+const COMPUTE_BUDGET_PROGRAM = "ComputeBudget111111111111111111111111111111";
+
+type Message = ReturnType<typeof decodeMessage>;
+type Instruction = { programAddress: string; data: Uint8Array };
+
+function messageOf(bytes: Uint8Array): Message {
+  return decodeMessage({ messageBytes: bytes, signatures: {} } as unknown as Parameters<
+    typeof decodeMessage
+  >[0]);
+}
+
+function instructionsOf(message: Message): Instruction[] {
+  if (message.version === 1) throw new Error("the crafting builds legacy messages only");
+  return message.instructions.map(({ programAddressIndex, data }) => ({
+    programAddress: message.staticAccounts[programAddressIndex],
+    data: Uint8Array.from(data ?? []),
+  }));
+}
 
 type ChainState = {
   baseFee: number;
@@ -65,9 +80,9 @@ function resetChain() {
   Object.assign(chain, initialChain());
 }
 
-function kindOf(message: VersionedMessage): MessageKind {
-  const stake = message.compiledInstructions.find(instruction =>
-    message.staticAccountKeys[instruction.programIdIndex].equals(StakeProgram.programId),
+function kindOf(message: Message): MessageKind {
+  const stake = instructionsOf(message).find(
+    instruction => instruction.programAddress === STAKE_PROGRAM,
   );
   if (!stake) return "create";
   const type = Buffer.from(stake.data).readUInt32LE(0);
@@ -75,12 +90,11 @@ function kindOf(message: VersionedMessage): MessageKind {
   return type === STAKE_INSTRUCTION_WITHDRAW ? "withdraw" : "create";
 }
 
-function priorityFeeOf(message: VersionedMessage): number {
-  const priced = message.compiledInstructions.find(
+function priorityFeeOf(message: Message): number {
+  const priced = instructionsOf(message).find(
     instruction =>
-      message.staticAccountKeys[instruction.programIdIndex].equals(
-        ComputeBudgetProgram.programId,
-      ) && instruction.data[0] === SET_COMPUTE_UNIT_PRICE,
+      instruction.programAddress === COMPUTE_BUDGET_PROGRAM &&
+      instruction.data[0] === SET_COMPUTE_UNIT_PRICE,
   );
   if (!priced) return 0;
   const microLamports = Number(Buffer.from(priced.data).readBigUInt64LE(1));
@@ -103,14 +117,15 @@ let blockhashesIssued = 0;
 const fakeChainApi = {
   config: {},
   getLatestBlockhash: async () => ({
-    blockhash: new PublicKey(Buffer.alloc(32, ++blockhashesIssued % 256)).toBase58(),
+    blockhash: bs58.encode(Buffer.alloc(32, ++blockhashesIssued % 256)),
     lastValidBlockHeight: 100,
   }),
   getRecentPrioritizationFees: async () => [
     { slot: 1, prioritizationFee: chain.recentPriorityFee },
   ],
   getSimulationComputeUnits: async () => null,
-  getFeeForMessage: async (message: VersionedMessage) => {
+  getFeeForMessage: async (bytes: Uint8Array) => {
+    const message = messageOf(bytes);
     const kind = kindOf(message);
     if (failsNow(kind === "create" ? chain.failing.createFee : chain.failing.unstakeFees)) {
       throw new Error("RPC unavailable");

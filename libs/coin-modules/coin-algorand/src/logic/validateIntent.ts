@@ -9,17 +9,232 @@ import {
   RecipientRequired,
   InvalidAddressBecauseDestinationIsAlsoSource,
   AmountRequired,
+  FeeNotLoaded,
+  FeeTooHigh,
   NotEnoughBalance,
   NotEnoughBalanceInParentAccount,
   NotEnoughBalanceBecauseDestinationNotCreated,
 } from "@ledgerhq/ledger-wallet-framework/errors";
 import { isValidAddress } from "algosdk";
 import type { AlgorandContext } from "../config";
-import { AlgorandASANotOptInInRecipient, AlgorandMemoExceededSizeError } from "../errors";
+import {
+  AlgorandASANotOptInInRecipient,
+  AlgorandAssetIdNotSet,
+  AlgorandMemoExceededSizeError,
+  FeeTooLow,
+} from "../errors";
 import { getAccount } from "../network";
-import type { AlgorandMemo } from "../types";
-import { ALGORAND_MIN_ACCOUNT_BALANCE } from "./common";
+import type { AlgorandMemo, AlgorandOperationMode } from "../types";
+import {
+  ALGORAND_MIN_ACCOUNT_BALANCE,
+  ALGORAND_MIN_FEE,
+  computeMinimumBalance,
+  isAsaAsset,
+} from "./common";
 import { validateMemo } from "./validateMemo";
+
+type ModeValidation = Pick<TransactionValidation, "errors" | "warnings" | "amount" | "totalSpent">;
+
+function validateRecipient(
+  intent: TransactionIntent<AlgorandMemo>,
+  mode: AlgorandOperationMode,
+): Error | undefined {
+  if (!intent.recipient) {
+    return new RecipientRequired();
+  }
+
+  if (!isValidAddress(intent.recipient)) {
+    return new InvalidAddress();
+  }
+
+  if (mode === "send" && intent.sender === intent.recipient) {
+    return new InvalidAddressBecauseDestinationIsAlsoSource();
+  }
+
+  if (mode === "optIn" && intent.sender !== intent.recipient) {
+    return new InvalidAddress();
+  }
+
+  return undefined;
+}
+
+async function validateOptIn({
+  context,
+  intent,
+  balances,
+  fees,
+}: {
+  context: AlgorandContext;
+  intent: TransactionIntent<AlgorandMemo>;
+  balances: Balance[];
+  fees: bigint;
+}): Promise<ModeValidation> {
+  const errors: Record<string, Error> = {};
+
+  if (!isAsaAsset(intent.asset)) {
+    errors.assetId = new AlgorandAssetIdNotSet();
+  }
+
+  const config = await context.config();
+  const { assets: heldAssets } = await getAccount(config, intent.sender);
+  const nativeBalance = balances.find(b => b.asset.type === "native");
+  const onChainReserve = computeMinimumBalance(heldAssets.length, true);
+  const lockedReserve = (nativeBalance?.locked ?? 0n) + ALGORAND_MIN_ACCOUNT_BALANCE;
+  const value = nativeBalance?.value ?? 0n;
+
+  if (value - lockedReserve < fees || value - onChainReserve < fees) {
+    errors.amount = new NotEnoughBalance();
+  }
+
+  return { errors, warnings: {}, amount: 0n, totalSpent: fees };
+}
+
+type SendFunds = {
+  balance: bigint;
+  locked: bigint;
+  fees: bigint;
+  assetReference: string | undefined;
+  tokenBalance: Balance | undefined;
+};
+
+function resolveSendAmount(intent: TransactionIntent<AlgorandMemo>, funds: SendFunds): bigint {
+  if (!intent.useAllAmount) {
+    return intent.amount;
+  }
+
+  if (funds.assetReference && funds.tokenBalance) {
+    return funds.tokenBalance.value;
+  }
+
+  const spendable = funds.balance - funds.locked - funds.fees;
+  return spendable > 0n ? spendable : 0n;
+}
+
+function findSpendError(amount: bigint, totalSpent: bigint, funds: SendFunds): Error | undefined {
+  const spendableNative = funds.balance - funds.locked;
+
+  if (!funds.assetReference) {
+    return totalSpent > spendableNative ? new NotEnoughBalance() : undefined;
+  }
+
+  if (funds.tokenBalance && amount > funds.tokenBalance.value) {
+    return new NotEnoughBalance();
+  }
+
+  return funds.fees > spendableNative ? new NotEnoughBalanceInParentAccount() : undefined;
+}
+
+function findAmountError(
+  intent: TransactionIntent<AlgorandMemo>,
+  amount: bigint,
+  totalSpent: bigint,
+  funds: SendFunds,
+): Error | undefined {
+  if (intent.useAllAmount && amount <= 0n) {
+    return new NotEnoughBalance();
+  }
+
+  if (funds.assetReference && !funds.tokenBalance) {
+    return new NotEnoughBalance();
+  }
+
+  if (!intent.useAllAmount && amount <= 0n) {
+    return new AmountRequired();
+  }
+
+  return findSpendError(amount, totalSpent, funds);
+}
+
+async function findRecipientAccountErrors({
+  context,
+  recipient,
+  amount,
+  assetReference,
+  hasAmountError,
+}: {
+  context: AlgorandContext;
+  recipient: string;
+  amount: bigint;
+  assetReference: string | undefined;
+  hasAmountError: boolean;
+}): Promise<Record<string, Error>> {
+  const config = await context.config();
+  const recipientAccount = await getAccount(config, recipient);
+
+  if (assetReference) {
+    const hasOptedIn = recipientAccount.assets.some(a => a.assetId === assetReference);
+    return hasOptedIn ? {} : { recipient: new AlgorandASANotOptInInRecipient() };
+  }
+
+  const isDestinationNotCreated =
+    BigInt(recipientAccount.balance.toString()) === 0n && amount < ALGORAND_MIN_ACCOUNT_BALANCE;
+  if (hasAmountError || amount <= 0n || !isDestinationNotCreated) {
+    return {};
+  }
+
+  return {
+    amount: new NotEnoughBalanceBecauseDestinationNotCreated("", { minimalAmount: "0.1 ALGO" }),
+  };
+}
+
+async function validateSend({
+  context,
+  intent,
+  balances,
+  fees,
+  isRecipientValid,
+}: {
+  context: AlgorandContext;
+  intent: TransactionIntent<AlgorandMemo>;
+  balances: Balance[];
+  fees: bigint;
+  isRecipientValid: boolean;
+}): Promise<ModeValidation> {
+  const nativeBalance = balances.find(b => b.asset.type === "native");
+  const assetReference = isAsaAsset(intent.asset) ? intent.asset.assetReference : undefined;
+  const funds: SendFunds = {
+    balance: nativeBalance?.value ?? 0n,
+    locked: nativeBalance?.locked ?? 0n,
+    fees,
+    assetReference,
+    tokenBalance: assetReference
+      ? balances.find(b => isAsaAsset(b.asset) && b.asset.assetReference === assetReference)
+      : undefined,
+  };
+
+  const amount = resolveSendAmount(intent, funds);
+  const totalSpent = assetReference ? amount : amount + fees;
+  const errors: Record<string, Error> = {};
+  const warnings: Record<string, Error> = {};
+
+  if (intent.asset.type !== "native" && !assetReference) {
+    errors.assetId = new AlgorandAssetIdNotSet();
+  }
+
+  const amountError = findAmountError(intent, amount, totalSpent, funds);
+  if (amountError) {
+    errors.amount = amountError;
+  }
+
+  if (!assetReference && amount > 0n && fees * 10n > amount) {
+    warnings.feeTooHigh = new FeeTooHigh();
+  }
+
+  if (isRecipientValid) {
+    Object.assign(
+      errors,
+      await findRecipientAccountErrors({
+        context,
+        recipient: intent.recipient,
+        amount,
+        assetReference,
+        hasAmountError: !!amountError,
+      }),
+    );
+  }
+
+  return { errors, warnings, amount, totalSpent };
+}
 
 /**
  * Validate a transaction intent for Algorand
@@ -34,119 +249,40 @@ export async function validateIntent(
   balances: Balance[],
   customFees?: FeeEstimation,
 ): Promise<TransactionValidation> {
-  const errors: Record<string, Error> = {};
-  const warnings: Record<string, Error> = {};
-
   const fees = customFees?.value ?? 0n;
-  let amount = intent.amount;
+  const mode = (intent.type || "send") as AlgorandOperationMode;
+  const recipientError = validateRecipient(intent, mode);
 
-  // Validate recipient
-  if (!intent.recipient) {
-    errors.recipient = new RecipientRequired();
-  } else if (!isValidAddress(intent.recipient)) {
-    errors.recipient = new InvalidAddress();
-  } else if (intent.sender === intent.recipient) {
-    errors.recipient = new InvalidAddressBecauseDestinationIsAlsoSource();
-  }
+  let validation: ModeValidation;
 
-  // Get native balance
-  const nativeBalance = balances.find(b => b.asset.type === "native");
-  const balance = nativeBalance?.value ?? 0n;
-  const locked = nativeBalance?.locked ?? 0n;
-
-  // Check for token transfer
-  const isTokenTransfer = intent.asset.type !== "native";
-  let tokenBalance: Balance | undefined;
-
-  if (isTokenTransfer) {
-    const intentAssetRef = (intent.asset as { assetReference?: string }).assetReference;
-    tokenBalance = balances.find(b => {
-      if (b.asset.type !== "asa") return false;
-      const balanceAssetRef = (b.asset as { assetReference?: string }).assetReference;
-      return balanceAssetRef === intentAssetRef;
-    });
-
-    if (!tokenBalance) {
-      errors.amount = new NotEnoughBalance();
+  switch (mode) {
+    case "send":
+      validation = await validateSend({
+        context,
+        intent,
+        balances,
+        fees,
+        isRecipientValid: !recipientError,
+      });
+      break;
+    case "optIn":
+      validation = await validateOptIn({ context, intent, balances, fees });
+      break;
+    default: {
+      const unsupportedMode: never = mode;
+      throw new Error(`Unsupported Algorand intent type: ${String(unsupportedMode)}`);
     }
   }
 
-  // Validate amount
-  if (amount <= 0n && !intent.useAllAmount) {
-    errors.amount = new AmountRequired();
+  const errors = { ...validation.errors };
+  if (recipientError) {
+    errors.recipient = recipientError;
   }
 
-  // Handle useAllAmount
-  if (intent.useAllAmount) {
-    if (isTokenTransfer && tokenBalance) {
-      amount = tokenBalance.value;
-    } else {
-      const spendable = balance - locked - fees;
-      amount = spendable > 0n ? spendable : 0n;
-    }
-  }
-
-  // Calculate total spent
-  const totalSpent = isTokenTransfer ? amount : amount + fees;
-
-  // Check balance
-  if (!errors.amount) {
-    if (isTokenTransfer) {
-      // Check token balance
-      if (tokenBalance && amount > tokenBalance.value) {
-        errors.amount = new NotEnoughBalance();
-      }
-      // Check native balance for fees
-      if (fees > balance - locked) {
-        errors.amount = new NotEnoughBalanceInParentAccount();
-      }
-    } else {
-      // Check native balance
-      const spendable = balance - locked;
-      if (totalSpent > spendable) {
-        errors.amount = new NotEnoughBalance();
-      }
-    }
-  }
-
-  // Validate recipient account (fetch once for both ASA opt-in and native minimum balance checks)
-  if (!errors.recipient && intent.recipient) {
-    try {
-      const config = await context.config();
-      const recipientAccount = await getAccount(config, intent.recipient);
-
-      if (isTokenTransfer) {
-        // Check if recipient has opted in to the ASA token
-        const intentAssetRef = (intent.asset as { assetReference?: string }).assetReference;
-        if (intentAssetRef) {
-          const hasOptedIn = recipientAccount.assets.map(a => a.assetId).includes(intentAssetRef);
-          if (!hasOptedIn) {
-            errors.recipient = new AlgorandASANotOptInInRecipient();
-          }
-        }
-      } else if (amount > 0n) {
-        // Check minimum balance requirement for native transfers
-        const recipientBalance = BigInt(recipientAccount.balance.toString());
-        if (recipientBalance === 0n && amount < ALGORAND_MIN_ACCOUNT_BALANCE) {
-          errors.amount = new NotEnoughBalanceBecauseDestinationNotCreated("", {
-            minimalAmount: "0.1 ALGO",
-          });
-        }
-      }
-    } catch {
-      // Handle account fetch error
-      if (isTokenTransfer) {
-        // If we can't fetch the account, assume it doesn't exist and hasn't opted in
-        errors.recipient = new AlgorandASANotOptInInRecipient();
-      } else if (amount > 0n) {
-        // Account doesn't exist yet, need minimum balance for native transfer
-        if (amount < ALGORAND_MIN_ACCOUNT_BALANCE) {
-          errors.amount = new NotEnoughBalanceBecauseDestinationNotCreated("", {
-            minimalAmount: "0.1 ALGO",
-          });
-        }
-      }
-    }
+  if (customFees?.value === 0n) {
+    errors.fees = new FeeNotLoaded();
+  } else if (customFees && customFees.value < ALGORAND_MIN_FEE) {
+    errors.fees = new FeeTooLow();
   }
 
   // Validate memo
@@ -155,11 +291,5 @@ export async function validateIntent(
     errors.transaction = new AlgorandMemoExceededSizeError();
   }
 
-  return {
-    errors,
-    warnings,
-    estimatedFees: fees,
-    amount,
-    totalSpent,
-  };
+  return { ...validation, errors, estimatedFees: fees };
 }

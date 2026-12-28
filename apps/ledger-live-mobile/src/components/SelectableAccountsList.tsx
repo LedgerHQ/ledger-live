@@ -10,9 +10,9 @@ import {
   LayoutChangeEvent,
   TextStyle,
 } from "react-native";
-import { RectButton } from "react-native-gesture-handler";
+import { LegacyRectButton } from "react-native-gesture-handler";
 import { useNavigation } from "@react-navigation/native";
-import { Account } from "@ledgerhq/types-live";
+import { Account, AccountId } from "@ledgerhq/types-live";
 import { FlexBoxProps } from "@ledgerhq/native-ui/components/Layout/Flex/index";
 import { Flex, Text, Button } from "@ledgerhq/native-ui";
 import Swipeable, { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -42,7 +42,7 @@ type Props = FlexBoxProps & {
   onPressAccount?: (_: Account) => void;
   onSelectAll?: (_: Account[], autoSelect?: boolean) => void;
   onUnselectAll?: (_: Account[]) => void;
-  selectedIds: string[];
+  selectedIds: AccountId[];
   isDisabled?: boolean;
   forceSelected?: boolean;
   emptyState?: ReactNode;
@@ -256,7 +256,7 @@ const SelectableAccount = ({
     return (
       <Flex width="auto" flexDirection="row" alignItems="center" justifyContent="center" ml={2}>
         <Animated.View style={[animatedStyle]} onLayout={setLayout}>
-          <RectButton
+          <LegacyRectButton
             enabled={!isDisabled}
             onPress={editAccountName}
             hitSlop={selectAllHitSlop}
@@ -265,7 +265,7 @@ const SelectableAccount = ({
             <Button type="main" disabled={isDisabled} paddingLeft={0} paddingRight={0}>
               <Trans i18nKey="common.editName" />
             </Button>
-          </RectButton>
+          </LegacyRectButton>
         </Animated.View>
       </Flex>
     );

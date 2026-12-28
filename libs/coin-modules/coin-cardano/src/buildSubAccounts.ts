@@ -4,15 +4,15 @@ import {
   emptyHistoryCache,
   encodeTokenAccountId,
 } from "@ledgerhq/ledger-wallet-framework/account/index";
-import { mergeOps } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import type { CryptoCurrency, TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import type { Account, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import { utils as TyphonUtils } from "@stricahq/typhonjs";
 import BigNumber from "bignumber.js";
 import groupBy from "lodash/groupBy";
 import keyBy from "lodash/keyBy";
 import { APITransaction } from "./api/api-types";
+import { mergeRefetchedOperations } from "./mergeRefetchedOperations";
 import { getAccountChange, getMemoFromTx, isFailedTransaction, isHexString } from "./logic";
 import { CardanoOperation, CardanoOperationExtra, PaymentCredential, Token } from "./types";
 
@@ -50,7 +50,7 @@ const mapTxToTokenAccountOperation = async ({
   newTransactions,
   accountCredentialsMap,
 }: {
-  parentAccountId: string;
+  parentAccountId: AccountId;
   parentCurrency: CryptoCurrency;
   newTransactions: Array<APITransaction>;
   accountCredentialsMap: Record<string, PaymentCredential>;
@@ -117,7 +117,7 @@ export async function buildSubAccounts({
   accountCredentialsMap,
 }: {
   initialAccount: Account | undefined;
-  parentAccountId: string;
+  parentAccountId: AccountId;
   parentCurrency: CryptoCurrency;
   newTransactions: Array<APITransaction>;
   tokens: Array<Token>;
@@ -146,16 +146,31 @@ export async function buildSubAccounts({
     return tokensBalanceByAssetId[assetId]?.amount || new BigNumber(0);
   };
 
+  const refetchedHashes = new Set(newTransactions.map(t => t.hash));
   for (const [tokenAccountId, tokenAccount] of Object.entries(tokenAccountsById)) {
     const balance = balanceOf(tokenAccount.token);
-    tokenAccountsById[tokenAccountId] = { ...tokenAccount, balance, spendableBalance: balance };
+    const operations = tokenOperationsByAccId[tokenAccountId]
+      ? tokenAccount.operations
+      : tokenAccount.operations.filter(({ hash }) => !refetchedHashes.has(hash));
+    tokenAccountsById[tokenAccountId] = {
+      ...tokenAccount,
+      balance,
+      spendableBalance: balance,
+      ...(operations.length === tokenAccount.operations.length
+        ? {}
+        : { operations, operationsCount: operations.length }),
+    };
   }
 
   for (const tokenAccountId in tokenOperationsByAccId) {
     const initialTokenAccount = tokenAccountsById[tokenAccountId];
     const oldOperations = initialTokenAccount?.operations || [];
     const newOperations = tokenOperationsByAccId[tokenAccountId] || [];
-    const operations = mergeOps(oldOperations, newOperations);
+    const operations = mergeRefetchedOperations(
+      oldOperations,
+      newOperations,
+      newTransactions.map(t => t.hash),
+    );
     const { token: tokenCurrency } = await decodeTokenAccountId(tokenAccountId);
     if (tokenCurrency) {
       const accountBalance = balanceOf(tokenCurrency);

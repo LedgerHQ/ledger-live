@@ -42,8 +42,12 @@ const config: Config = {
     {
       ...sharedConfig,
       displayName: "devnet",
-      // Both need Docker and the same host ports: run them serially (--runInBand).
-      testMatch: ["<rootDir>/src/scenarii.test.ts", "<rootDir>/src/nu7Activation.test.ts"],
+      // All need Docker and the same host ports: run them serially (--runInBand).
+      testMatch: [
+        "<rootDir>/src/scenarii.test.ts",
+        "<rootDir>/src/nu7Activation.test.ts",
+        "<rootDir>/src/nu8Activation.test.ts",
+      ],
     },
   ],
 };

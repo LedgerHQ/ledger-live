@@ -10,7 +10,9 @@ import {
 import {
   broadcastLogger,
   coinModuleCallLogger,
+  customActionEventMapper,
   customErrorEventMapper,
+  customLogEventMapper,
   customResourceEventMapper,
   initializeDatadogProvider,
   isDatadogRecording,
@@ -112,6 +114,10 @@ describe("recording gate", () => {
   });
 });
 
+const EXTENDED_KEY = `xpub6C${"TestKey".repeat(15)}`;
+const ACCOUNT_ID = `js:2:bitcoin:${EXTENDED_KEY}:native_segwit`;
+const REDACTED_ACCOUNT_ID = "js:2:bitcoin:[redacted]:native_segwit";
+
 describe("customErrorEventMapper", () => {
   const mapError = customErrorEventMapper(false);
 
@@ -135,6 +141,81 @@ describe("customErrorEventMapper", () => {
       expect.objectContaining({
         message: "Something went wrong",
       }),
+    );
+  });
+
+  it("redacts account ids and extended keys from the message and the stack", () => {
+    const event = {
+      message: `no address for ${ACCOUNT_ID}`,
+      stacktrace: `Error: invalid key ${EXTENDED_KEY}\n    at sync (main.jsbundle:1:2)`,
+      context: {},
+    } as Parameters<typeof mapError>[0];
+
+    expect(mapError(event)).toEqual(
+      expect.objectContaining({
+        message: `no address for ${REDACTED_ACCOUNT_ID}`,
+        stacktrace: "Error: invalid key [redacted]\n    at sync (main.jsbundle:1:2)",
+      }),
+    );
+  });
+});
+
+describe("customLogEventMapper", () => {
+  type LogEvent = Parameters<typeof customLogEventMapper>[0];
+
+  it("redacts account ids and extended keys from the message and the error", () => {
+    const event: LogEvent = {
+      message: `sync of ${ACCOUNT_ID} failed`,
+      errorMessage: `invalid key ${EXTENDED_KEY}`,
+      stacktrace: `Error: invalid key ${EXTENDED_KEY}\n    at sync (main.jsbundle:1:2)`,
+      context: {},
+      status: "error",
+    };
+
+    expect(customLogEventMapper(event)).toEqual(
+      expect.objectContaining({
+        message: `sync of ${REDACTED_ACCOUNT_ID} failed`,
+        errorMessage: "invalid key [redacted]",
+        stacktrace: "Error: invalid key [redacted]\n    at sync (main.jsbundle:1:2)",
+      }),
+    );
+  });
+
+  it("adds no error to a log that has none", () => {
+    const mapped = customLogEventMapper({ message: "started", context: {}, status: "info" });
+
+    expect(mapped).toEqual({ message: "started", context: { featureFlags: {} }, status: "info" });
+  });
+});
+
+type ActionEvent = Parameters<typeof customActionEventMapper>[0];
+
+const tapAction = (name: string): ActionEvent => ({
+  type: "TAP" as ActionEvent["type"],
+  name,
+  context: {},
+  timestampMs: 0,
+  attributes: {},
+});
+
+describe("customActionEventMapper", () => {
+  it.each([
+    [
+      "a Bitcoin account id",
+      "account-js:2:bitcoin:xpub6TestExtendedPublicKeyForUnitTests0123:native_segwit",
+    ],
+    ["a Hedera account id", "asset-detail-address-item-js:2:hedera:0.0.12345:hederaBip44"],
+    [
+      "an operation id",
+      `operation-row-js:2:ethereum:0x${"a1b2".repeat(10)}:-0x${"ab12".repeat(16)}-OUT`,
+    ],
+  ])("drops a tap named after %s", (_, name) => {
+    expect(customActionEventMapper(tapAction(name))).toBeNull();
+  });
+
+  it("keeps a tap with a static name", () => {
+    expect(customActionEventMapper(tapAction("portfolio-receive-button"))).toEqual(
+      expect.objectContaining({ name: "portfolio-receive-button" }),
     );
   });
 });
@@ -595,9 +676,51 @@ describe("customResourceEventMapper", () => {
   });
 });
 
+const sdkRoot = path.dirname(require.resolve("@datadog/mobile-react-native/package.json"));
+const requireSdk = (file: string) => jest.requireActual(path.join(sdkRoot, "lib/commonjs", file));
+
+describe("under the Datadog SDK error tracking", () => {
+  const { DdRumErrorTracking } = requireSdk("rum/instrumentation/DdRumErrorTracking.js");
+  const { DdRum } = requireSdk("rum/DdRum.js");
+  const { BufferSingleton } = requireSdk("sdk/DatadogProvider/Buffer/BufferSingleton.js");
+
+  const nativeRum = { addError: jest.fn(() => Promise.resolve()) };
+  const sdkNativeRum = DdRum.nativeRum;
+
+  beforeAll(() => {
+    DdRum.nativeRum = nativeRum;
+    DdRum.registerErrorEventMapper(customErrorEventMapper(false));
+    BufferSingleton.onInitialization();
+  });
+
+  afterAll(() => {
+    BufferSingleton.reset();
+    DdRum.unregisterErrorEventMapper();
+    DdRum.nativeRum = sdkNativeRum;
+  });
+
+  it("sends no extended key of an uncaught error, its cause or its properties", async () => {
+    const error = Object.assign(new Error(`no address for ${ACCOUNT_ID}`), {
+      cause: { message: `invalid key ${EXTENDED_KEY}` },
+      accountId: ACCOUNT_ID,
+    });
+
+    DdRumErrorTracking.onGlobalError(error, true);
+    await jest.runAllTimersAsync();
+
+    expect(nativeRum.addError).toHaveBeenCalledWith(
+      `no address for ${REDACTED_ACCOUNT_ID}`,
+      "SOURCE",
+      expect.any(String),
+      expect.objectContaining({ "_dd.error.is_crash": true }),
+      expect.any(Number),
+      expect.any(String),
+    );
+    expect(JSON.stringify(nativeRum.addError.mock.calls)).not.toContain(EXTENDED_KEY);
+  });
+});
+
 describe("under the Datadog SDK resource tracking", () => {
-  const sdkRoot = path.dirname(require.resolve("@datadog/mobile-react-native/package.json"));
-  const requireSdk = (file: string) => jest.requireActual(path.join(sdkRoot, "lib/commonjs", file));
   const requestProxy = "rum/instrumentation/resourceTracking/requestProxy";
   const { XHRProxy } = requireSdk(`${requestProxy}/XHRProxy/XHRProxy.js`);
   const { ResourceReporter } = requireSdk(`${requestProxy}/common/ResourceReporter.js`);

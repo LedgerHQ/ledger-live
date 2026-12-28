@@ -153,6 +153,7 @@ export const INITIAL_STATE: SettingsState = {
   },
   hasSeenAnalyticsOptInPrompt: false,
   debugOsUpdateBannerMode: "off",
+  developerToolsUnlocked: false,
   mockServer: { enabled: false, url: "", token: "" },
   dismissedContentCards: {},
   starredMarketCoins: [],
@@ -462,6 +463,10 @@ const handlers: ReducerMap<SettingsState, SettingsPayload> = {
   [SettingsActionTypes.SET_DEBUG_OS_UPDATE_BANNER_MODE]: (state, action) => ({
     ...state,
     debugOsUpdateBannerMode: (action as Action<SettingsSetDebugOsUpdateBannerMode>).payload,
+  }),
+  [SettingsActionTypes.UNLOCK_DEVELOPER_TOOLS]: state => ({
+    ...state,
+    developerToolsUnlocked: true,
   }),
   [SettingsActionTypes.SET_MOCK_SERVER_SETTINGS]: (state, action) => ({
     ...state,
@@ -791,6 +796,8 @@ export const supportedCounterValuesSelector = createSelector(
 );
 export const hasSeenAnalyticsOptInPromptSelector = (state: State) =>
   state.settings.hasSeenAnalyticsOptInPrompt;
+export const developerToolsUnlockedSelector = (state: State) =>
+  state.settings.developerToolsUnlocked;
 export const debugOsUpdateBannerModeSelector = (state: State) =>
   state.settings.debugOsUpdateBannerMode;
 export const mockServerSettingsSelector = (state: State) => state.settings.mockServer;

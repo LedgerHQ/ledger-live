@@ -1,37 +1,55 @@
 import React from "react";
-import { render, screen } from "tests/testSetup";
+import { render, screen, withFlagOverrides } from "tests/testSetup";
+import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
+import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import type { TokenAccount } from "@ledgerhq/types-live";
 import AccountDetailDelegations from ".";
-import { useCardanoDelegationsViewModel } from "./useCardanoDelegationsViewModel";
 
-jest.mock("./useCardanoDelegationsViewModel");
-jest.mock("@features/flow-account-detail-delegations", () => ({
-  AccountDelegations: ({ testID }: { testID: string }) => <div data-testid={testID} />,
-}));
+const cardanoAccount = (delegation?: Record<string, unknown>): CardanoAccount =>
+  ({
+    ...genAccount("cardano-delegations", {
+      currency: getCryptoCurrencyById("cardano"),
+      operationsSize: 0,
+    }),
+    cardanoResources: { delegation },
+  }) as unknown as CardanoAccount;
 
-const mockViewModel = jest.mocked(useCardanoDelegationsViewModel);
-const mainAccount = { type: "Account", cardanoResources: {} } as CardanoAccount;
-const tokenAccount = { type: "TokenAccount" } as TokenAccount;
+const renderDelegations = (account: CardanoAccount | TokenAccount, enabled = true) =>
+  render(<AccountDetailDelegations account={account} />, {
+    initialState: withFlagOverrides({ cardanoVoteDelegation: { enabled } }),
+  });
 
 describe("Cardano AccountDetailDelegations", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockViewModel.mockReturnValue({ testID: "cardano-delegations" } as ReturnType<
-      typeof useCardanoDelegationsViewModel
-    >);
+  it("should show the vote delegation after the pool delegation when the flag is on", () => {
+    renderDelegations(cardanoAccount({ dRepHex: "2" }));
+
+    const pool = screen.getByTestId("account-detail-cardano-delegations");
+    const vote = screen.getByTestId("account-detail-cardano-vote-delegation");
+    expect(pool).toBeVisible();
+    expect(vote).toBeVisible();
+    expect(pool.compareDocumentPosition(vote) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText("Always Abstain")).toBeVisible();
   });
 
-  it("renders the shared delegations of a main account", () => {
-    render(<AccountDetailDelegations account={mainAccount} />);
+  it("should show the vote delegation empty state with its action when there is none", () => {
+    renderDelegations(cardanoAccount(undefined));
 
-    expect(screen.getByTestId("cardano-delegations")).toBeInTheDocument();
+    expect(screen.getByTestId("account-detail-cardano-vote-delegation-empty")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Start vote delegation" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "How vote delegation works" })).toBeVisible();
   });
 
-  it("renders nothing for a token account", () => {
-    const { container } = render(<AccountDetailDelegations account={tokenAccount} />);
+  it("should hide the vote delegation when the flag is off", () => {
+    renderDelegations(cardanoAccount({ dRepHex: "2" }), false);
+
+    expect(screen.getByTestId("account-detail-cardano-delegations")).toBeVisible();
+    expect(screen.queryByTestId("account-detail-cardano-vote-delegation")).toBeNull();
+  });
+
+  it("should render nothing for a token account", () => {
+    const { container } = renderDelegations({ type: "TokenAccount" } as TokenAccount);
 
     expect(container).toBeEmptyDOMElement();
-    expect(mockViewModel).not.toHaveBeenCalled();
   });
 });

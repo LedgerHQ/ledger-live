@@ -16,7 +16,6 @@ import { track, trackPage } from "@shared/analytics";
 import { getEnv, setEnv } from "@shared/env";
 import { SettingsRoute } from "LLD/features/Settings";
 import { downloadJson } from "~/renderer/files";
-import { isModalOpened } from "~/renderer/reducers/modals";
 import { INITIAL_STATE as SETTINGS_INITIAL_STATE } from "~/renderer/reducers/settings";
 import { server, http, HttpResponse } from "tests/server";
 import { render, screen, waitFor, withFlagOverrides } from "tests/testSetup";
@@ -450,11 +449,11 @@ describe("Developer section with newSettings on", () => {
     });
 
     it("opens the create form", async () => {
-      const { user, store } = renderDeveloper();
+      const { user } = renderDeveloper();
 
       await user.click(screen.getByRole("button", { name: "Create" }));
 
-      expect(isModalOpened(store.getState(), "MODAL_CREATE_LOCAL_APP")).toBe(true);
+      expect(await screen.findByRole("dialog", { name: "Create a local app" })).toBeVisible();
     });
 
     it("opens a local app", async () => {

@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-account-discovery",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "description": "Account discovery as a stream of account descriptors: candidates derived on the device, then asked to the account data sources whether they exist",
   "main": "src/index.ts",
@@ -42,7 +42,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

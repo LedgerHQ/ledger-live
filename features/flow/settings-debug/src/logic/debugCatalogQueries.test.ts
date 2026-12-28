@@ -66,16 +66,16 @@ describe("isSortedByTitle", () => {
       "contentCards",
       "genericAwarenessModal",
       "analyticsConsentQa",
+      "addAccount",
     ]);
   });
 
-  it("leaves the DevTools shortcuts and the legacy menu as the tools of Configuration", () => {
+  it("leaves the DevTools shortcuts as the tools of Configuration", () => {
     expect(getEntriesOfSection("configuration", "mobile").map(({ id }) => id)).toEqual([
       "featureFlags",
       "appToggles",
       "env",
       "coinConfig",
-      "moreConfiguration",
     ]);
   });
 });

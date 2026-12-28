@@ -32,7 +32,6 @@
     "index-types.d.ts",
     "jest-runtime-globals.d.ts",
     "tests/jestSetup.ts",
-    "tailwind.config.ts",
     "tools"
   ]
 }

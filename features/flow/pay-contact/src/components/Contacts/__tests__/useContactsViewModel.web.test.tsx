@@ -5,9 +5,15 @@ import {
   mockContactWithAddress,
   mockMeContact,
 } from "@domain/entity-contact/schema.mock";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import type { ContactOperation } from "@features/platform-contacts";
 import { useContactsViewModel } from "../useContactsViewModel";
-import { makeAddContactProps, makeContactsProps, makeContactsWrapper } from "./shared";
+import {
+  makeAddContactProps,
+  makeContactsProps,
+  makeContactsStore,
+  makeContactsWrapper,
+} from "./shared";
 
 function renderViewModel(
   contacts: Parameters<typeof makeContactsWrapper>[0],
@@ -125,5 +131,20 @@ describe("useContactsViewModel", () => {
     });
 
     expect(result.current.addContactDialog.isOpen).toBe(true);
+  });
+
+  it("should expose the chosen avatar url when the avatar flag is on", () => {
+    const { result } = renderViewModel([]);
+
+    expect(result.current.meAvatarUrl).toBe(CHOSEN_AVATAR_TEST_URL);
+  });
+
+  it("should expose the default avatar url when the avatar flag is off", () => {
+    const store = makeContactsStore([], { isAvatarEnabled: false });
+    const { result } = renderHook(() => useContactsViewModel(makeContactsProps()), {
+      wrapper: makeContactsWrapper([], undefined, store),
+    });
+
+    expect(result.current.meAvatarUrl).toBe(DEFAULT_AVATAR_TEST_URL);
   });
 });

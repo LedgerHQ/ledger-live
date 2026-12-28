@@ -26,20 +26,9 @@ export const useCardanoDelegationsViewModel = (
   const onSelectRowAction = useCallback(
     (_rowId: string, actionId: string) => {
       if (actionId === REDELEGATE) dispatch(openModal("MODAL_CARDANO_DELEGATE", { account }));
-      if (actionId === UNDELEGATE) {
-        const hasRewardsWithNoDrepDelegation =
-          delegation?.rewards.isGreaterThan(0) && delegation.dRepHex === undefined;
-        dispatch(
-          openModal(
-            hasRewardsWithNoDrepDelegation
-              ? "MODAL_CARDANO_UNDELEGATE_SELF_TX_INFO"
-              : "MODAL_CARDANO_UNDELEGATE",
-            { account },
-          ),
-        );
-      }
+      if (actionId === UNDELEGATE) dispatch(openModal("MODAL_CARDANO_UNDELEGATE", { account }));
     },
-    [account, delegation, dispatch],
+    [account, dispatch],
   );
 
   const onStartDelegating = useCallback(() => {

@@ -1,5 +1,5 @@
 import { assign } from "xstate";
-import { isSetupStep } from "../types.internals";
+import { isSetupStep, isWelcomeStep } from "../types.internals";
 import {
   isRecoveryKeyBackupInProgress,
   OnboardingStep,
@@ -82,6 +82,13 @@ export function exitContract(
   };
 }
 
+const clearedSetupProgress = {
+  currentSetupStep: null,
+  seedPath: null,
+  recoveryKeyBackupOpen: false,
+  pollingPaused: false,
+} as const;
+
 const update = assign<DeviceOnboardingContext, OnboardingEvent, undefined, OnboardingEvent, never>;
 
 export const contextActions = {
@@ -89,6 +96,11 @@ export const contextActions = {
     if (event.type !== "DEVICE_STATE_READ") {
       return {};
     }
+
+    const restarted =
+      !event.state.isOnboarded &&
+      isWelcomeStep(event.state.currentOnboardingStep) &&
+      context.currentSetupStep !== null;
 
     return {
       lastDeviceState: event.state,
@@ -100,6 +112,7 @@ export const contextActions = {
         context.recoveryKeyBackupOpen,
         event.state.recoveryKeyStatus,
       ),
+      ...(restarted ? clearedSetupProgress : {}),
     };
   }),
   rememberUnreadableDeviceState: update(({ context, event }) => {
@@ -247,10 +260,5 @@ export const contextActions = {
       ),
     };
   }),
-  forgetSetupProgress: update({
-    currentSetupStep: null,
-    seedPath: null,
-    recoveryKeyBackupOpen: false,
-    pollingPaused: false,
-  }),
+  forgetSetupProgress: update(clearedSetupProgress),
 };

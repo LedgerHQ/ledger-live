@@ -7,6 +7,7 @@ import { ScreenName } from "~/const";
 const routesWithConfirmation: string[] = [
   ScreenName.SelectDevice,
   ScreenName.ScanDeviceAccounts,
+  ScreenName.AddAccountOnExecutor,
   ScreenName.NoAssociatedAccounts,
 ];
 export default function CloseWithConfirmation({

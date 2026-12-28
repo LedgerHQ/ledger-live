@@ -17,6 +17,6 @@
       "@e2e-mobile/*": ["./*"]
     },
   },
-  "include": ["./**/*.ts"],
-  "exclude": ["node_modules", "allure-*", "logs"]
+  "include": ["./**/*.ts", "./**/*.mts"],
+  "exclude": ["node_modules", "artifacts"]
 }

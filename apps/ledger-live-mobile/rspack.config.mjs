@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as Repack from "@callstack/repack";
@@ -9,6 +10,11 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { withRozenite } from "@rozenite/repack";
 
 const require = createRequire(import.meta.url);
+
+if (!process.env.RSPACK_LOADER_WORKER_THREADS) {
+  const loaderWorkersWithinCpuQuota = Math.max(1, os.availableParallelism() - 1);
+  rspack.setGlobalOptions({ workerPool: { maxWorkers: loaderWorkersWithinCpuQuota } });
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

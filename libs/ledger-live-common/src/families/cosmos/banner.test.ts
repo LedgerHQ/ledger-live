@@ -15,10 +15,6 @@ import { LiveConfig } from "@ledgerhq/live-config/LiveConfig";
 import { liveConfig } from "../../config/sharedConfig";
 import cryptoFactory from "@ledgerhq/coin-cosmos/chain/chain";
 
-jest.mock("@ledgerhq/coin-cosmos/prepareTransaction", () => ({
-  calculateFees: jest.fn(() => Promise.resolve({})),
-}));
-
 jest.mock("@ledgerhq/coin-cosmos/chain/chain");
 
 jest.mock("@ledgerhq/coin-cosmos/logic", () => ({

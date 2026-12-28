@@ -52,6 +52,7 @@ export function AddressMatchedSection({ viewModel }: AddressMatchedSectionProps)
             recipient={suggestion.recipient}
             description={suggestion.description}
             contact={suggestion.contact}
+            meAvatarUrl={suggestion.meAvatarUrl}
             isReady={suggestion.isReady}
             showActions={suggestion.showActions}
             hasAddressBook={suggestion.hasAddressBook}

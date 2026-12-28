@@ -6,6 +6,7 @@ import {
   setAccountName as setAccountNameRTK,
   initFromUserData,
 } from "@domain/entity-account-name";
+import { setAvatar, type StoredAvatar } from "@domain/entity-avatar";
 import { setContacts, type ContactsState } from "@domain/entity-contact";
 import { walletSyncSlice, walletSyncUpdate, type WSState } from "@domain/entity-wallet-sync";
 import {
@@ -21,7 +22,7 @@ import {
 import type { State } from "./types";
 import { shallowEqual } from "react-redux";
 import { useSelector } from "~/context/hooks";
-import type { Account, AccountLike, AccountUserData } from "@ledgerhq/types-live";
+import type { Account, AccountLike, AccountUserData, AnyAccountId } from "@ledgerhq/types-live";
 
 const walletReducer = combineReducers({
   accountNames: accountNamesSlice.reducer,
@@ -40,13 +41,14 @@ export type ExportedWalletState = {
   walletSyncState: WSState;
   nonImportedAccountInfos: NonImportedAccountInfo[];
   accountsData: {
-    accountNames: Array<[string, string]>;
+    accountNames: Array<[AnyAccountId, string]>;
   };
   contacts: ContactsState["contacts"];
   recentAddresses: RecentAddressesState;
+  avatar: StoredAvatar;
 };
 
-type WalletPersistenceState = Pick<State, "wallet" | "contacts">;
+type WalletPersistenceState = Pick<State, "wallet" | "contacts" | "avatar">;
 
 export const exportWalletState = (state: WalletPersistenceState): ExportedWalletState => ({
   walletSyncState: state.wallet.walletSync.walletSyncState,
@@ -56,6 +58,7 @@ export const exportWalletState = (state: WalletPersistenceState): ExportedWallet
   },
   contacts: state.contacts.contacts,
   recentAddresses: state.wallet.recentAddresses,
+  avatar: state.avatar,
 });
 
 export const walletStateExportShouldDiffer = (
@@ -66,7 +69,8 @@ export const walletStateExportShouldDiffer = (
   a.wallet.nonImportedAccountInfos !== b.wallet.nonImportedAccountInfos ||
   a.wallet.accountNames !== b.wallet.accountNames ||
   a.contacts.contacts !== b.contacts.contacts ||
-  a.wallet.recentAddresses !== b.wallet.recentAddresses;
+  a.wallet.recentAddresses !== b.wallet.recentAddresses ||
+  a.avatar !== b.avatar;
 
 export const importWalletState =
   (payload: Partial<ExportedWalletState>) =>
@@ -88,11 +92,14 @@ export const importWalletState =
     if (payload.recentAddresses !== undefined) {
       dispatch(updateRecentAddresses(payload.recentAddresses));
     }
+    if (payload.avatar) {
+      dispatch(setAvatar(payload.avatar));
+    }
   };
 
 // Positional-argument wrappers kept so existing call sites need no change.
 
-export const setAccountName = (accountId: string, name: string) =>
+export const setAccountName = (accountId: AnyAccountId, name: string) =>
   setAccountNameRTK({ accountId, name });
 
 export { updateRecentAddresses };

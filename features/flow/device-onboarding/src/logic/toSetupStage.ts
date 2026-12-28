@@ -88,6 +88,11 @@ function stageOrder(modelId: string, updateAfterSetup: boolean) {
   return updateAfterSetup ? nanoUpdateAfterSetupOrder : nanoOrder;
 }
 
+export function resumingChecksStage(modelId: string): SetupStage {
+  const order = stageOrder(modelId, false);
+  return { index: 0, total: order.length, kind: SetupStageKind.Checks, indicator: "loading" };
+}
+
 function stageKindOf(
   machineState: string,
   order: readonly SetupStageKind[],

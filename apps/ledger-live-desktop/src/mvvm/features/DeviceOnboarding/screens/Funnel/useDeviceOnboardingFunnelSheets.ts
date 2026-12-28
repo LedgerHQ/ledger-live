@@ -4,10 +4,9 @@ import { asChecksState } from "@features/platform-device-onboarding";
 import {
   awaitingSessionAfterFirmwareUpdateState,
   deviceLockedState,
-  isDeviceOffDuringChecks,
+  isDeviceOffWhileHeld,
   isHoldingLockedScreen,
   isResumingChecks,
-  leaveRules,
   nextHeldState,
   reconnectTimeoutMs,
   useAfterDelay,
@@ -16,10 +15,12 @@ import {
   type SessionReconnect,
 } from "@features/flow-device-onboarding";
 import { toDeviceActionModelId } from "@features/platform-device-action-content";
-import type { DeviceOnboardingQaFunnelRun } from "@features/flow-settings-debug/web";
+import type { DeviceOnboardingFlowHostRun } from "../../components/DeviceOnboardingFlowHost/types";
 
 type Input = Readonly<{
-  run: DeviceOnboardingQaFunnelRun;
+  run: DeviceOnboardingFlowHostRun;
+  heldBackUpdatePending: boolean;
+  resumingSetupChecks: boolean;
 }>;
 
 export type FunnelSheetDevice = Readonly<{
@@ -33,6 +34,8 @@ export type FunnelSheets = Readonly<{
   unlockOpen: boolean;
   powerOnOpen: boolean;
   reconnect: SessionReconnect | null;
+  deviceOffDuringChecks: boolean;
+  holdingLockedScreen: boolean;
   /** The unlock sheet comes first: the others stay hidden while the device is locked. */
   suspendSheets: boolean;
 }>;
@@ -42,16 +45,19 @@ function holdsChecks(machineState: string | null): boolean {
 }
 
 /** Which sheet stands over the funnel for the run: the device lock, a device that dropped during the checks, or a failed reconnection. */
-export function useDeviceOnboardingFunnelSheets({ run }: Input): FunnelSheets {
-  const { state: machineState, context, snapshot, liveDevice, status, error, connect } = run;
+export function useDeviceOnboardingFunnelSheets({
+  run,
+  heldBackUpdatePending,
+  resumingSetupChecks,
+}: Input): FunnelSheets {
+  const { state: machineState, context, liveDevice, status, error, connect } = run;
   const [heldState, setHeldState] = useState<HeldState | null>(null);
 
   const locked = machineState === deviceLockedState;
   const holdingLockedScreen = isHoldingLockedScreen(machineState, heldState);
-  const { heldBackUpdatePending } = leaveRules(context, snapshot?.context);
-  const deviceOffDuringChecks = isDeviceOffDuringChecks({
+  const deviceOffDuringChecks = isDeviceOffWhileHeld({
     machineState,
-    heldMachineState: heldState?.state ?? null,
+    held: heldState,
     onboardedOnEntry: context?.onboardedOnEntry ?? null,
     hasLiveDevice: liveDevice !== null,
     returningFromFirmwareUpdate: context?.returningFromFirmwareUpdate === true,
@@ -88,7 +94,8 @@ export function useDeviceOnboardingFunnelSheets({ run }: Input): FunnelSheets {
     reconnectTimeoutMs,
     updateWaitAttempt,
   );
-  const waitingForDevice = deviceOffDuringChecks || waitingForUpdatedDevice;
+  const waitingForDevice =
+    deviceOffDuringChecks || (waitingForUpdatedDevice && !resumingSetupChecks);
   const reconnectFailed =
     (deviceOffDuringChecks && (reconnection.timedOut || error !== null)) ||
     (waitingForUpdatedDevice && (updateReconnectTimedOut || error !== null));
@@ -115,6 +122,8 @@ export function useDeviceOnboardingFunnelSheets({ run }: Input): FunnelSheets {
     unlockOpen: locked && device !== null,
     powerOnOpen: waitingForDevice && !reconnectFailed && device !== null,
     reconnect: reconnectFailed ? { state: "failed", retry } : null,
+    deviceOffDuringChecks,
+    holdingLockedScreen,
     suspendSheets: holdingLockedScreen,
   };
 }

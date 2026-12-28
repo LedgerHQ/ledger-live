@@ -1,6 +1,6 @@
 {
   "name": "@features/platform-intent-complete-accounts",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Device intent that completes selected accounts on the open device session",
   "main": "src/index.ts",
@@ -33,7 +33,6 @@
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
     "@types/react-test-renderer": "19.0.0",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

@@ -1,5 +1,6 @@
 import { defineConfig } from "oxlint";
 import base from "./libs.mts";
+import { BRANDED_STRINGS_PLUGIN } from "./plugins.mts";
 import {
   BIGNUMBER_NAMED_IMPORT,
   CHALK,
@@ -19,13 +20,16 @@ import {
 export default defineConfig({
   extends: [base],
   categories: { correctness: "error", suspicious: "warn", pedantic: "off" },
+  jsPlugins: [BRANDED_STRINGS_PLUGIN],
   rules: {
     // What the coin modules add.
+    "branded-strings/no-plain-id": "error",
     "eslint/eqeqeq": "error",
     "eslint/no-restricted-imports": [
       "error",
       { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT], patterns: [COIN_MODULE_CREATE_API] },
     ],
+    "eslint/no-restricted-properties": "off",
     "eslint/no-unsafe-optional-chaining": "warn",
     "import/no-cycle": "error",
     "jest/no-focused-tests": "warn",
@@ -51,6 +55,21 @@ export default defineConfig({
     "unicorn/no-useless-spread": "off",
   },
   overrides: [
+    {
+      // "accountId" and "xpub" are values of the chain here, not the ids of the wallet.
+      files: [
+        "coin-cardano/src/api/**",
+        "coin-concordium/**",
+        "coin-hedera/src/{logic,network}/**",
+        "coin-near/src/network/**",
+        "coin-polkadot/src/network/**",
+        "coin-zcash/src/signer/**",
+        "src/**",
+        "**/*.test.{ts,tsx}",
+        "**/{test,tests,__tests__}/**",
+      ],
+      rules: { "branded-strings/no-plain-id": "off" },
+    },
     {
       // The domain logic of a coin module depends on the framework, logs and network only.
       files: ["**/src/logic/**", "**/src/network/**"],
@@ -111,6 +130,15 @@ export default defineConfig({
     },
     {
       files: ["coin-celo/src/api/index.ts", "coin-celo/src/bridge/synchronisation.ts"],
+      rules: {
+        "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
+      },
+    },
+    {
+      files: [
+        "coin-zcash/src/network/native/engine.native.ts",
+        "coin-zcash/src/network/native/engineLoader.ts",
+      ],
       rules: {
         "eslint/no-restricted-imports": ["error", { paths: [CHALK, GLOB, BIGNUMBER_NAMED_IMPORT] }],
       },

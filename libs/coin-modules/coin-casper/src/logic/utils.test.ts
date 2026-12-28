@@ -1,53 +1,18 @@
-import {
-  isNoErrorReturnCode,
-  getPath,
-  isError,
-  methodToString,
-  getRandomTransferID,
-  toSafeNumber,
-  getTransferIdFromMemo,
-} from "./utils";
+import { PublicKey, Transaction } from "casper-js-sdk";
+import { TEST_ADDRESSES } from "../__tests__/fixtures/addresses.fixture";
+import { createMockSignedTransaction } from "../__tests__/fixtures/transaction.fixture";
 import type { CasperMemo } from "../types";
+import { combine } from "./combine";
+import {
+  addressFromDeviceResponse,
+  getSigningPayload,
+  getTransferIdFromMemo,
+  methodToString,
+  tagSignature,
+  toSafeNumber,
+} from "./utils";
 
 describe("Casper utils", () => {
-  describe("isNoErrorReturnCode", () => {
-    test("should return true for code 0x9000", () => {
-      expect(isNoErrorReturnCode(0x9000)).toBe(true);
-    });
-
-    test("should return false for other codes", () => {
-      expect(isNoErrorReturnCode(0x6984)).toBe(false);
-      expect(isNoErrorReturnCode(0x6a80)).toBe(false);
-      expect(isNoErrorReturnCode(0)).toBe(false);
-    });
-  });
-
-  describe("getPath", () => {
-    test("should add m/ prefix if not present", () => {
-      expect(getPath("44'/506'/0'/0/0")).toBe("m/44'/506'/0'/0/0");
-    });
-
-    test("should not modify path if m/ prefix is already present", () => {
-      expect(getPath("m/44'/506'/0'/0/0")).toBe("m/44'/506'/0'/0/0");
-    });
-
-    test("should handle empty path", () => {
-      expect(getPath("")).toBe("");
-    });
-  });
-
-  describe("isError", () => {
-    test("should not throw for successful return code", () => {
-      expect(() => isError({ returnCode: 0x9000, errorMessage: "Success" })).not.toThrow();
-    });
-
-    test("should throw for error return codes", () => {
-      expect(() => isError({ returnCode: 0x6a80, errorMessage: "Bad data" })).toThrow(
-        "27264 - Bad data",
-      );
-    });
-  });
-
   describe("methodToString", () => {
     test("should return 'Token transfer' for method 0", () => {
       expect(methodToString(0)).toBe("Token transfer");
@@ -56,23 +21,6 @@ describe("Casper utils", () => {
     test("should return 'Unknown' for other methods", () => {
       expect(methodToString(1)).toBe("Unknown");
       expect(methodToString(999)).toBe("Unknown");
-    });
-  });
-
-  describe("getRandomTransferID", () => {
-    test("should return a string containing a number", () => {
-      const result = getRandomTransferID();
-      expect(typeof result).toBe("string");
-      expect(Number.isNaN(parseInt(result, 10))).toBe(false);
-    });
-
-    test("should generate different IDs on multiple calls", () => {
-      const id1 = getRandomTransferID();
-      const id2 = getRandomTransferID();
-      const id3 = getRandomTransferID();
-
-      // There's a very small chance these could be the same, but it's extremely unlikely
-      expect(new Set([id1, id2, id3]).size).toBeGreaterThan(0);
     });
   });
 
@@ -104,13 +52,63 @@ describe("Casper utils", () => {
         { type: "string", kind: "transferId", value: "12345" } as CasperMemo,
         "12345",
       ],
-      [
-        "generic-adapter memo { type: 'transferId' }",
-        { type: "transferId", value: "9007199254740993" } as CasperMemo,
-        "9007199254740993",
-      ],
     ])("returns correct transferId for %s", (_desc, memo, expected) => {
       expect(getTransferIdFromMemo(memo)).toBe(expected);
     });
+  });
+});
+
+const response = (Address = "") => ({
+  publicKey: Buffer.from(TEST_ADDRESSES.SECP256K1.slice(2), "hex"),
+  Address,
+});
+
+describe("addressFromDeviceResponse", () => {
+  it("lowercases the address the device supplies", () => {
+    expect(addressFromDeviceResponse(response(TEST_ADDRESSES.SECP256K1.toUpperCase()))).toBe(
+      TEST_ADDRESSES.SECP256K1,
+    );
+  });
+
+  it("tags the public key with secp256k1 when the device supplies no address", () => {
+    expect(addressFromDeviceResponse(response())).toBe(TEST_ADDRESSES.SECP256K1);
+  });
+
+  it("returns a value casper-js-sdk parses as a public key on both branches", () => {
+    expect(() => PublicKey.fromHex(addressFromDeviceResponse(response()))).not.toThrow();
+    expect(() =>
+      PublicKey.fromHex(addressFromDeviceResponse(response(TEST_ADDRESSES.SECP256K1))),
+    ).not.toThrow();
+  });
+});
+
+describe("tagSignature", () => {
+  it("prepends the secp256k1 tag byte", () => {
+    const signatureRS = Buffer.alloc(64, 0xab);
+
+    const tagged = tagSignature(signatureRS);
+
+    expect(tagged).toHaveLength(130);
+    expect(tagged).toBe(`02${signatureRS.toString("hex")}`);
+  });
+
+  it("turns a device signature into one combine accepts with the tagged public key", () => {
+    const { unsignedTx, untaggedSignature, taggedSignature, publicKey } =
+      createMockSignedTransaction();
+
+    const signature = tagSignature(Buffer.from(untaggedSignature, "hex"));
+
+    expect(signature).toBe(taggedSignature);
+    expect(() => Transaction.fromJSON(combine(unsignedTx, [signature], publicKey))).not.toThrow();
+  });
+});
+
+describe("getSigningPayload", () => {
+  it("returns the bytes of the crafted transaction, not the JSON string", () => {
+    const { unsignedTx } = createMockSignedTransaction();
+
+    expect(getSigningPayload(unsignedTx)).toEqual(
+      Buffer.from(Transaction.fromJSON(unsignedTx).toBytes()),
+    );
   });
 });

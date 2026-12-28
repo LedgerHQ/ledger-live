@@ -38,6 +38,14 @@ export class NotEnoughEGLDForFees extends Error {
   }
 }
 
+export class GasLessThanEstimate extends Error {
+  override name = "GasLessThanEstimate";
+  constructor(message?: string, fields?: Record<string, unknown>) {
+    super(message || "GasLessThanEstimate");
+    if (fields) Object.assign(this, fields);
+  }
+}
+
 export class MultiversXRoundNotFinal extends Error {
   override name = "MultiversXRoundNotFinal";
 }

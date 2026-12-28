@@ -27,6 +27,12 @@ jest.mock("LLM/features/AssetDetail/hooks/useAssetDetailNavigation", () => ({
   useAssetDetailNavigation: () => ({ openFromMarket: mockOpenFromMarket }),
 }));
 
+const mockGetCategory = jest.fn();
+jest.mock("@features/platform-aggregated-assets", () => ({
+  ...jest.requireActual("@features/platform-aggregated-assets"),
+  useAssetTrackingCategory: () => mockGetCategory,
+}));
+
 jest.mock("LLM/features/GlobalSearch/hooks/useGlobalSearchDefaults");
 jest.mock("LLM/features/GlobalSearch/hooks/useGlobalSearchResults");
 
@@ -50,6 +56,7 @@ const resultsState = (overrides: Partial<GlobalSearchResults> = {}): GlobalSearc
 describe("useGlobalSearchViewModel", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetCategory.mockReturnValue("crypto");
     mockedDefaults.mockReturnValue({
       defaultSections: EMPTY_SECTIONS,
       isLoadingDefaults: false,
@@ -189,9 +196,11 @@ describe("useGlobalSearchViewModel", () => {
       asset: "Bitcoin",
       page: ScreenName.GlobalSearch,
       flow: "global_search",
+      category: "crypto",
       searched: false,
       source: "Portfolio",
     });
+    expect(mockGetCategory).toHaveBeenCalledWith(expect.objectContaining({ id: "bitcoin" }));
     expect(mockOpenFromMarket).toHaveBeenCalledWith({
       marketCurrencyId: "bitcoin",
       ledgerCurrencyIds: ["bitcoin"],
@@ -233,6 +242,7 @@ describe("useGlobalSearchViewModel", () => {
       asset: "Apple",
       page: ScreenName.GlobalSearch,
       flow: "global_search",
+      category: "stocks",
       searched: false,
       source: "Portfolio",
     });

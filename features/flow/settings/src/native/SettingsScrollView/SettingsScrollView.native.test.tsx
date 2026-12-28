@@ -31,4 +31,27 @@ describe("SettingsScrollView", () => {
 
     expect(screen.getByTestId("settings-scroll")).toHaveProp("alwaysBounceVertical", false);
   });
+
+  it("closes the keyboard when the content is dragged", () => {
+    render(
+      <SettingsScrollView testID="settings-scroll">
+        <Text>Row</Text>
+      </SettingsScrollView>,
+    );
+
+    expect(screen.getByTestId("settings-scroll")).toHaveProp("keyboardDismissMode", "on-drag");
+  });
+
+  it("keeps the focused input above the keyboard", () => {
+    render(
+      <SettingsScrollView testID="settings-scroll">
+        <Text>Row</Text>
+      </SettingsScrollView>,
+    );
+
+    expect(screen.getByTestId("settings-scroll")).toHaveProp(
+      "automaticallyAdjustKeyboardInsets",
+      true,
+    );
+  });
 });

@@ -6,7 +6,7 @@ export class LockscreenPage extends AppPage {
   readonly container = this.page.getByTestId("lockscreen-container");
   private passwordInput = this.page.getByTestId("lockscreen-password-input");
   private loginButton = this.page.getByTestId("lockscreen-login-button");
-  readonly inputError = this.page.locator("id=input-error"); // no data-testid because css style is applied
+  readonly inputError = this.page.locator('[aria-invalid="true"]');
   readonly logo = this.page.getByTestId("logo");
 
   @step("Submit password")

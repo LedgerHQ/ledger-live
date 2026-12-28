@@ -1,7 +1,7 @@
 # Debugging the JavaScript bundle
 
 - We use [Rsdoctor](https://rsdoctor.rs) for bundle analysis
-- PRs are checked via `.github/workflows/rsdoctor-pr.yml`
+- Bundle sizes are checked weekly by [`rsdoctor-weekly.yml`](../../../.github/workflows/rsdoctor-weekly.yml), see [`tools/rsdoctor-report`](../../../tools/rsdoctor-report/README.md)
 
 Run locally:
 
@@ -9,4 +9,4 @@ Run locally:
 pnpm --filter ledger-live-desktop run doctor
 ```
 
-Reports are written under `rsdoctor/desktop-<bundle>/`. Open the generated HTML or use the PR comment from the Rsdoctor action for diff views.
+Reports are written under `rsdoctor/desktop-<bundle>/`. Open the generated HTML for details.

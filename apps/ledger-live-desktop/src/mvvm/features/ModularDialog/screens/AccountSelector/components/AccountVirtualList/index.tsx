@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React, { useCallback } from "react";
 import { Account, AccountListItem } from "../AccountListItem";
 import { VirtualList } from "LLD/components/VirtualList";
@@ -8,7 +9,7 @@ export const AccountVirtualList = ({
   bottomComponent,
 }: {
   accounts: Account[];
-  onClick: (accountId: string) => void;
+  onClick: (accountId: AnyAccountId) => void;
   bottomComponent?: React.ReactNode;
 }) => {
   const renderAccountListItem = useCallback(

@@ -37,11 +37,12 @@ const INTERMEDIATE_BARREL_WAIVERS = {
   "features/platform/currencies/src/fixtures/index.ts": ORPHAN,
   "shared/feature-flags/src/flags/index.ts": ORPHAN,
   "shared/feature-flags/src/flags/team-coin-integration/index.ts": ORPHAN,
+  "shared/feature-flags/src/flags/team-earn/index.ts": ORPHAN,
   "shared/feature-flags/src/flags/team-engagement/index.ts": ORPHAN,
   "shared/feature-flags/src/flags/team-live-devices/index.ts": ORPHAN,
   "shared/feature-flags/src/flags/team-platform/index.ts": ORPHAN,
-  "shared/feature-flags/src/flags/team-ptx/index.ts": ORPHAN,
-  "shared/feature-flags/src/flags/team-recover-software/index.ts": ORPHAN,
+  "shared/feature-flags/src/flags/team-recover/index.ts": ORPHAN,
+  "shared/feature-flags/src/flags/team-trading/index.ts": ORPHAN,
   "shared/feature-flags/src/flags/team-wallet-xp/index.ts": ORPHAN,
 };
 

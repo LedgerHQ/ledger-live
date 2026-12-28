@@ -17,7 +17,7 @@ concurrency:
 jobs:
   prerelease:
     name: "Prerelease"
-    runs-on: ledger-wallet-4cpu-aws-public-docker
+    runs-on: ledger-wallet-4cpu-aws-public-docker-base
     permissions:
       contents: read
       id-token: write
@@ -143,26 +143,13 @@ jobs:
           LLD: LLD(${{ steps.post-desktop-version.outputs.version }})
           LLM: LLM(${{ steps.post-mobile-version.outputs.version }})
           GITHUB_TOKEN: ${{ steps.generate-token.outputs.token }}
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        name: trigger prerelease build for desktop
+      - name: trigger prerelease build for desktop
         if: ${{ steps.desktop-version.outputs.version != steps.post-desktop-version.outputs.version }}
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          INPUTS_REF: ${{ inputs.ref }}
-          REF_NAME: ${{ github.ref_name }}
+        uses: LedgerHQ/ledger-live/tools/actions/composites/dispatch-desktop-prerelease@develop
         with:
-          github-token: ${{ steps.generate-token.outputs.token }}
-          script: |
-            const ref = process.env.EVENT_NAME === 'workflow_dispatch' ? process.env.INPUTS_REF : process.env.REF_NAME;
-            github.rest.actions.createWorkflowDispatch({
-              owner: "ledgerhq",
-              repo: "ledger-live-build",
-              ref: "main",
-              workflow_id: "pre-desktop.yml",
-              inputs: {
-                ref,
-              }
-            });
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref_name }}
+          update-test: ${{ github.event_name == 'push' && github.ref_name == 'release' && endsWith(steps.post-desktop-version.outputs.version, '-next.0') }}
+          token: ${{ steps.generate-token.outputs.token }}
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         name: trigger prerelease build of mobile
         if: ${{ steps.mobile-version.outputs.version != steps.post-mobile-version.outputs.version }}

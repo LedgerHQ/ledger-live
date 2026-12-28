@@ -8,7 +8,3 @@ export enum QueryKey {
   fetchTrustchainStatus = "fetchTrustchainStatus",
   fetchCloudSyncStatus = "fetchCloudSyncStatus",
 }
-
-export enum ErrorType {
-  NO_TRUSTCHAIN = "No such trustchain",
-}

@@ -16,7 +16,7 @@ import {
   ARB_ACCOUNT,
 } from "./shared";
 import { ModularDrawer, useModularDrawerController } from "..";
-import { Button } from "@ledgerhq/native-ui";
+import { Button } from "@ledgerhq/lumen-ui-rnative";
 import { State } from "~/reducers/types";
 import { INITIAL_STATE } from "~/reducers/settings";
 

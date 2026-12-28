@@ -1,6 +1,7 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { Operation } from "@ledgerhq/coin-module-framework/api/types";
 import { CryptoCurrency } from "@ledgerhq/ledger-wallet-framework/types";
+import { encodeAddress } from "@polkadot/util-crypto";
 import { type PolkadotCoinConfig } from "../config";
 import network from "../network";
 import { PolkadotOperation } from "../types";
@@ -21,7 +22,7 @@ export async function listOperations(
     logger,
     config,
     fakeAccountId,
-    addr,
+    config.ss58Prefix === undefined ? addr : encodeAddress(addr, config.ss58Prefix),
     currency,
     startAt,
     limit,
@@ -30,16 +31,34 @@ export async function listOperations(
   return [operations.map(convertToCoreOperation), blockHeight];
 }
 
+function buildFamilyExtra(extra: PolkadotOperation["extra"]): Record<string, unknown> | undefined {
+  if (!extra?.palletMethod) return undefined;
+
+  return {
+    palletMethod: extra.palletMethod,
+    ...(extra.transferAmount !== undefined
+      ? { transferAmount: extra.transferAmount.toFixed() }
+      : {}),
+    ...(extra.bondedAmount !== undefined ? { bondedAmount: extra.bondedAmount.toFixed() } : {}),
+    ...(extra.unbondedAmount !== undefined
+      ? { unbondedAmount: extra.unbondedAmount.toFixed() }
+      : {}),
+    ...(extra.withdrawUnbondedAmount !== undefined
+      ? { withdrawUnbondedAmount: extra.withdrawUnbondedAmount.toFixed() }
+      : {}),
+    ...(extra.validatorStash !== undefined ? { validatorStash: extra.validatorStash } : {}),
+    ...(extra.validators !== undefined ? { validators: extra.validators } : {}),
+  };
+}
+
 const convertToCoreOperation = (operation: PolkadotOperation): Operation => {
   const { hash, type, value, fee, blockHeight, senders, recipients, date, extra } = operation;
   const signedExtrinsic = !EVENT_OPERATION_TYPES.has(type);
-  // The legacy value holds the fee the signer paid, which the framework adds back itself
+  const eventIdSuffix = signedExtrinsic ? "" : `-${type}-${hash}`;
   const valueWithoutFee = type === "IN" ? value : value.minus(fee);
+  const familyExtra = buildFamilyExtra(extra);
   return {
-    // The recommended identifier is to use the block ID (height or hash) and operation index.
-    // However, `blockHash` is always set to `null` in our codebase.
-    // https://wiki.polkadot.network/build/build-protocol-info/#unique-identifiers-for-extrinsics
-    id: `${blockHeight ?? 0}-${extra.index}`,
+    id: `${blockHeight ?? 0}-${extra.index}${eventIdSuffix}`,
     asset: { type: "native" },
     tx: {
       hash,
@@ -58,5 +77,6 @@ const convertToCoreOperation = (operation: PolkadotOperation): Operation => {
     value: BigInt(valueWithoutFee.toFixed()),
     senders,
     recipients,
+    ...(familyExtra ? { details: { familyExtra } } : {}),
   };
 };

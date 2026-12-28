@@ -147,13 +147,16 @@ export function toKeyRingError(error: unknown): KeyRingError | undefined {
  * The error to hand to an error screen, so it shows the same translated text as before typed
  * errors: both apps translate key ring errors by their v1 names. Returns the original v1 error
  * when there is one, an error named after the category's translation otherwise (including for a
- * key ring error that lost its prototype), and any other error unchanged.
+ * key ring error that lost its prototype), and any other error unchanged. An `Error` in always
+ * gives an `Error` out, so error views need no narrowing.
  *
  * @example
  * ```tsx
  * <ErrorDisplay error={keyRingErrorForDisplay(error)} onRetry={onRetry} />
  * ```
  */
+export function keyRingErrorForDisplay(error: Error): Error;
+export function keyRingErrorForDisplay(error: unknown): unknown;
 export function keyRingErrorForDisplay(error: unknown): unknown {
   const typed = toKeyRingError(error);
   if (!typed) return error;

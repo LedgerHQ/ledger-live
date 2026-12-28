@@ -5,15 +5,15 @@ import type {
   BlockTransaction,
 } from "@ledgerhq/coin-module-framework/api/index";
 import BigNumber from "bignumber.js";
-import { ESDT_SYSTEM_SC_BECH32, METACHAIN_SHARD } from "../../constants";
+import { ESDT_SYSTEM_SC_BECH32, PROTOCOL_REWARD_SENDER } from "../../constants";
 import { MultiversXRoundNotFinal } from "../../errors";
 import type { MultiversXNetworkApi } from "../../network/api";
 import type { MultiversXApiTransaction, MultiversXTransactionOperation } from "../../types";
+import { getFeesPayer } from "../utils";
 import { assertBlockHeight, getBlockInfo } from "./getBlockInfo";
 
 const NATIVE_ASSET: AssetInfo = { type: "native" };
 const EGLD_AS_ESDT_IDENTIFIER = "EGLD-000000";
-const PROTOCOL_REWARD_SENDER = String(METACHAIN_SHARD);
 
 /**
  * Get the transactions of a metachain round, across all shards, with their transfers, inner
@@ -40,8 +40,7 @@ export async function getBlock(api: MultiversXNetworkApi, height: number): Promi
 
 function toBlockTransaction(tx: MultiversXApiTransaction): BlockTransaction {
   const failed = tx.status !== "success";
-  const isProtocolReward = tx.sender === PROTOCOL_REWARD_SENDER;
-  const feesPayer = isProtocolReward ? undefined : (tx.relayer ?? tx.sender);
+  const feesPayer = getFeesPayer(tx);
 
   return {
     hash: tx.txHash ?? "",

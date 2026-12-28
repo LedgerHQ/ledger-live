@@ -58,9 +58,9 @@ describe("tron signer adapter", () => {
 
   describe("getAddress", () => {
     it("does not ask the device to display the address when the framework passes its options object", async () => {
-      // `signOperation.ts` passes `{ derivationMode }` — an object carrying no `verify` at all, which
-      // only type-checks here because the erasure above lets it through.
-      await signer().getAddress("44'/195'/0'/0/0", { derivationMode: "" } as never);
+      // `signOperation.ts` passes the family's sign options — an object carrying no `verify` at all,
+      // which only type-checks here because the erasure above lets it through.
+      await signer().getAddress("44'/195'/0'/0/0", {} as never);
 
       expect(getAddress).toHaveBeenCalledWith("44'/195'/0'/0/0", false);
     });

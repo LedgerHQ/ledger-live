@@ -13,6 +13,7 @@ import {
   AlgorandAccount,
   AlgorandOperationExtra,
 } from "@ledgerhq/live-common/families/algorand/types";
+import { formatMemo } from "@ledgerhq/live-common/families/algorand/ui";
 import { useSettings } from "~/hooks";
 import { useAccountUnit } from "LLM/hooks/useAccountUnit";
 
@@ -26,6 +27,8 @@ function OperationDetailsExtra({ operation, account }: Props) {
   const unit = useAccountUnit(account);
   const discreet = useSelector(discreetModeSelector);
   const { locale } = useSettings();
+
+  const memo = formatMemo(operation);
   const formattedRewards = operation.extra.rewards?.gt(0)
     ? formatCurrencyUnit(unit, operation.extra.rewards, {
         locale,
@@ -35,6 +38,7 @@ function OperationDetailsExtra({ operation, account }: Props) {
         discreet,
       })
     : null;
+
   return (
     <>
       {formattedRewards && (
@@ -43,9 +47,7 @@ function OperationDetailsExtra({ operation, account }: Props) {
       {operation.extra.assetId && (
         <Section title={t("operationDetails.extra.assetId")} value={operation.extra.assetId} />
       )}
-      {operation.extra.memo && (
-        <Section title={t("operationDetails.extra.memo")} value={operation.extra.memo} />
-      )}
+      {memo && <Section title={t("operationDetails.extra.memo")} value={memo} />}
     </>
   );
 }

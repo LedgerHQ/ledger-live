@@ -6,7 +6,7 @@ import {
   PostOnboardingTool,
   type DebugScreenId,
 } from "@features/flow-settings-debug";
-import { LottieDebugger } from "@features/flow-settings-debug/web";
+import { AddAccountTool, LottieDebugger } from "@features/flow-settings-debug/web";
 import { DeviceOnboardingQa } from "LLD/features/DeviceOnboarding";
 import { LargeScreenUpsellQa } from "LLD/features/LargeScreenUpsell";
 import OsUpdatesDebugPage from "LLD/features/OsUpdate/Debug/OsUpdatesDebugPage";
@@ -19,6 +19,8 @@ import { DeviceSimulationDevToolContent } from "~/renderer/screens/settings/sect
 import { useDeviceSimulationDevToolViewModel } from "~/renderer/screens/settings/sections/Developer/DeviceSimulationDevTool/useDeviceSimulationDevToolViewModel";
 import { ReleaseToursDevToolContent } from "~/renderer/screens/settings/sections/Developer/FeaturesAndFlowsDevTool/ReleaseToursDevToolContent";
 import GenericAwarenessModalDevScreen from "~/renderer/screens/settings/sections/Developer/GenericAwarenessModalDevTool/screens/GenericAwarenessModalDevScreen";
+import { AddAccountToolFlow } from "./addAccountTool/AddAccountToolFlow";
+import { useAddAccountToolAdapter } from "./addAccountTool/useAddAccountToolAdapter";
 import { ConnectNewDeviceToolScreen } from "./connectNewDeviceTool/ConnectNewDeviceToolScreen";
 import { CustomLockScreenToolScreen } from "./CustomLockScreenToolScreen";
 import { MockAccountsToolScreen } from "./mockAccountsTool/MockAccountsToolScreen";
@@ -35,6 +37,15 @@ export const LOTTIE_DEVICE_MODELS = [
 
 function DesktopPostOnboardingTool() {
   return <PostOnboardingTool port={usePostOnboardingToolAdapter()} />;
+}
+
+function DesktopAddAccountTool() {
+  return (
+    <AddAccountTool
+      port={useAddAccountToolAdapter()}
+      renderFlow={flow => <AddAccountToolFlow {...flow} />}
+    />
+  );
 }
 
 function ExpandedDeviceSimulation() {
@@ -64,6 +75,7 @@ export const DESKTOP_DEBUG_PAGES = {
   deviceSimulation: <ExpandedDeviceSimulation />,
   genericAwarenessModal: <GenericAwarenessModalDevScreen />,
   analyticsConsentQa: <AnalyticsConsentOptInDevScreen />,
+  addAccount: <DesktopAddAccountTool />,
   postOnboarding: <DesktopPostOnboardingTool />,
 } as const satisfies Partial<Record<DebugScreenId<"desktop">, ReactElement>>;
 

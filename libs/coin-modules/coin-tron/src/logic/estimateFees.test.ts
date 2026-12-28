@@ -23,6 +23,7 @@ import {
   MEMO_FEE_PESSIMISTIC,
   STANDARD_FEES_NATIVE,
   STANDARD_FEES_TRC_20,
+  type RentPayCoin,
 } from "./constants";
 import {
   computeBandwidthFee,
@@ -756,6 +757,9 @@ describe("estimateFees", () => {
         bandwidthRequired: "350",
         bandwidthAvailable: "0",
         energyEstimated: false,
+        energyFromAccount: "0",
+        bandwidthFromAccount: "0",
+        energyRented: "0",
         // The energy price is unknown on this path, so the ceiling falls back to the flat default.
         feeLimit: String(DEFAULT_TRC20_FEES_LIMIT),
       });
@@ -785,9 +789,43 @@ describe("estimateFees", () => {
         // (5000 - 1000) free + 600 staked
         bandwidthAvailable: "4600",
         energyEstimated: true,
+        energyFromAccount: "31895",
+        bandwidthFromAccount: "350",
+        energyRented: "0",
         // 31_895 * energyFee(210) = 6_697_950 gross, under the default, so the default stands.
         feeLimit: String(DEFAULT_TRC20_FEES_LIMIT),
       });
+    });
+
+    it("reports only what the account contributes when it cannot cover the transfer", async () => {
+      mockGetTronAccountNetwork.mockResolvedValue(
+        buildNetworkInfo({
+          freeNetLimit: new BigNumber(349),
+          energyLimit: new BigNumber(10_000),
+        }),
+      );
+      mockTriggerConstantContract.mockResolvedValue({ energy_used: 31_895 });
+
+      const result = await estimateFees(mockLogger, mockConfig, sendTrc20);
+
+      expect(breakdownOf(result)).toMatchObject({
+        energyFromAccount: "10000",
+        bandwidthFromAccount: "0",
+        energyRented: "0",
+      });
+    });
+
+    it("takes no bandwidth from an account that has none, even when bandwidth is free of charge", async () => {
+      mockGetTronAccountNetwork.mockResolvedValue(
+        buildNetworkInfo({ energyLimit: new BigNumber(100_000) }),
+      );
+      mockGetChainParameters.mockResolvedValue({ ...chainParams, transactionFee: 0 });
+      mockTriggerConstantContract.mockResolvedValue({ energy_used: 31_895 });
+
+      const result = await estimateFees(mockLogger, mockConfig, sendTrc20);
+
+      expect(result.value).toBe(0n);
+      expect(breakdownOf(result).bandwidthFromAccount).toBe("0");
     });
 
     it("sizes the fee limit against the gross energy cost, not the fee the account will pay", async () => {
@@ -837,6 +875,7 @@ describe("estimateFees", () => {
       const breakdown = breakdownOf(result);
       expect(breakdown.energyEstimated).toBe(false);
       expect(breakdown.energyRequired).toBe("1000001");
+      expect(breakdown.energyFromAccount).toBe("0");
       expect(breakdown.feeLimit).toBe(String(DEFAULT_TRC20_FEES_LIMIT));
     });
 
@@ -902,6 +941,15 @@ const usdtQuote = {
   payCoinCode: "USDT",
   payCoinAmt: USDT_QUOTE_AMT,
   fees: { energy: "2.727", trx: "0.773", bandwidth: "0", activateAccount: "0" },
+};
+
+const TRX_RENT = 4_225_000n;
+const trxQuote = {
+  energy: BigInt(ENERGY_USED),
+  durationSeconds: 600,
+  payCoinCode: "TRX",
+  payCoinAmt: "4.225",
+  fees: {},
 };
 
 describe("estimateTronifyFees", () => {
@@ -1039,7 +1087,7 @@ describe("estimateTronifyFees", () => {
     },
   );
 
-  it("should reject a coin-config rentalExtraTrx of 0, which Tronify prices in TRX", async () => {
+  it("should reject a coin-config rentalExtraTrx of 0, which rents without a bandwidth top-up", async () => {
     config = setTronifyConfig({
       url: "https://open.tronify.io",
       sourceFlag: "ledgerLive",
@@ -1134,18 +1182,24 @@ describe("estimateTronifyFees", () => {
     });
   });
 
-  it("should throw a clear error (not a TypeError) when payCoinCode is missing", async () => {
-    // payCoinCode is unvalidated network data; a missing/non-string value must yield the explicit
-    // "unsupported payCoinCode" error rather than a raw TypeError from toUpperCase().
-    mockGetEnergyRentQuote.mockResolvedValue({
-      ...usdtQuote,
-      payCoinCode: undefined as unknown as string,
-    });
+  it.each([
+    ["missing", undefined],
+    ["an array that prints as a coin code", ["USDT"]],
+  ])(
+    "should throw a clear error (not a TypeError) when payCoinCode is %s",
+    async (_label, payCoinCode) => {
+      // payCoinCode is unvalidated network data; a missing/non-string value must yield the explicit
+      // "unsupported payCoinCode" error rather than a raw TypeError from toUpperCase().
+      mockGetEnergyRentQuote.mockResolvedValue({
+        ...usdtQuote,
+        payCoinCode: payCoinCode as unknown as string,
+      });
 
-    await expect(estimateTronifyFees(mockLogger, config, sendTrc20)).rejects.toThrow(
-      /unsupported payCoinCode/,
-    );
-  });
+      await expect(estimateTronifyFees(mockLogger, config, sendTrc20)).rejects.toThrow(
+        /unsupported payCoinCode/,
+      );
+    },
+  );
 
   it("should throw when Tronify returns a non-numeric payCoinAmt", async () => {
     mockGetEnergyRentQuote.mockResolvedValue({ ...usdtQuote, payCoinAmt: "not-a-number" });
@@ -1260,19 +1314,27 @@ describe("estimateSponsoredFeeQuote", () => {
         unit: { name: "USDT", code: "USDT", magnitude: 6 },
       },
       value: TRONIFY_VALUE,
+      networkFees: { rentPayment: 0n, transfer: 0n },
       originalValue: STANDARD_BURN,
+      resources: expect.objectContaining({ energyRequired: String(ENERGY_USED) }),
     });
   });
 
-  it("returns a fresh fee asset per call, so mutating one never leaks into the next", async () => {
-    const first = await estimateSponsoredFeeQuote(mockLogger, config, sendTrc20);
-    const mutated = first.feeAsset.unit as { code: string };
-    mutated.code = "MUTATED";
+  it.each<RentPayCoin>(["USDT", "TRX"])(
+    "returns a fresh %s fee asset per call, so mutating one never leaks into the next",
+    async payCoin => {
+      config = tronifyConfigWith({ trxPaymentEnabled: true });
+      mockGetEnergyRentQuote.mockResolvedValue(payCoin === "TRX" ? trxQuote : usdtQuote);
 
-    const second = await estimateSponsoredFeeQuote(mockLogger, config, sendTrc20);
+      const first = await estimateSponsoredFeeQuote(mockLogger, config, sendTrc20, payCoin);
+      const mutated = first.feeAsset.unit as { code: string };
+      mutated.code = "MUTATED";
 
-    expect(second.feeAsset.unit?.code).toBe("USDT");
-  });
+      const second = await estimateSponsoredFeeQuote(mockLogger, config, sendTrc20, payCoin);
+
+      expect(second.feeAsset.unit?.code).toBe(payCoin);
+    },
+  );
 
   it("propagates estimateTronifyFees' throw on a non-TRC-20 intent (caller renders no savings)", async () => {
     await expect(estimateSponsoredFeeQuote(mockLogger, config, sendNative)).rejects.toThrow(
@@ -1290,6 +1352,301 @@ const tronifyConfigWith = (tronify: Record<string, unknown> = {}): TronCoinConfi
       tronify: { url: "https://open.tronify.io", sourceFlag: "ledgerLive", ...tronify },
     },
   }) as unknown as TronCoinConfig;
+
+const pools = (free: number, staked = 0, energy = 0) =>
+  buildNetworkInfo({
+    freeNetLimit: new BigNumber(free),
+    netLimit: new BigNumber(staked),
+    energyLimit: new BigNumber(energy),
+  });
+
+describe("sponsored fees per pay coin", () => {
+  const trxConfig = tronifyConfigWith({ trxPaymentEnabled: true });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetTronAccountNetwork.mockResolvedValue(pools(0));
+    mockGetChainParameters.mockResolvedValue(chainParams);
+    mockTriggerConstantContract.mockResolvedValue({ energy_used: ENERGY_USED });
+    mockGetEnergyRentQuote.mockImplementation(async (_logger, _config, { payCoin }) =>
+      payCoin === "TRX" ? trxQuote : usdtQuote,
+    );
+  });
+
+  // Sizes: 270 bytes for the rent payment in TRX, 350 for the transfer; 1000 sun per byte.
+  it.each([
+    ["no bandwidth", pools(0), 270_000n, 350_000n, "0"],
+    ["free bandwidth for both transactions", pools(620), 0n, 0n, "350"],
+    ["free bandwidth one byte short of both", pools(619), 0n, 350_000n, "0"],
+    [
+      "free bandwidth for the transfer alone, spent by the rent payment",
+      pools(350),
+      0n,
+      350_000n,
+      "0",
+    ],
+    ["free bandwidth short of the rent payment", pools(269), 270_000n, 350_000n, "0"],
+    ["staked bandwidth for both transactions", pools(0, 620), 0n, 0n, "350"],
+    [
+      "staked bandwidth for the rent payment and free for the transfer",
+      pools(350, 270),
+      0n,
+      0n,
+      "350",
+    ],
+    ["two pools that only cover a transaction together", pools(200, 200), 270_000n, 350_000n, "0"],
+    [
+      "staked bandwidth spent by the rent payment, though free bandwidth would have covered it",
+      pools(270, 350),
+      0n,
+      350_000n,
+      "0",
+    ],
+  ])(
+    "prices a rent paid in TRX with %s",
+    async (_label, networkInfo, rentPayment, transfer, bandwidthFromAccount) => {
+      mockGetTronAccountNetwork.mockResolvedValue(networkInfo);
+
+      const quote = await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20, "TRX");
+
+      expect(quote.value).toBe(TRX_RENT);
+      expect(quote.networkFees).toEqual({ rentPayment, transfer });
+      expect(quote.resources.bandwidthFromAccount).toBe(bandwidthFromAccount);
+    },
+  );
+
+  it("prices Regular on the transfer alone, whatever the rent payment spends", async () => {
+    mockGetTronAccountNetwork.mockResolvedValue(pools(350));
+
+    const quote = await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20, "TRX");
+
+    expect(quote.networkFees.transfer).toBe(350_000n);
+    expect(quote.originalValue).toBe(BigInt(ENERGY_USED * chainParams.energyFee));
+  });
+
+  it("pays a bandwidth-only shortfall from the USDT rent's top-up, but not in TRX", async () => {
+    mockGetTronAccountNetwork.mockResolvedValue(pools(0, 0, ENERGY_USED));
+
+    const inUsdt = await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20);
+    const inTrx = await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20, "TRX");
+
+    expect(inUsdt.originalValue).toBe(350_000n);
+    expect(inUsdt.networkFees).toEqual({ rentPayment: 0n, transfer: 0n });
+    expect(inTrx.networkFees).toEqual({ rentPayment: 270_000n, transfer: 350_000n });
+  });
+
+  it.each([
+    ["the rent payment first, then part of the transfer", 1500, 0.8, 0n, 250_000n],
+    ["part of the rent payment only", 3000, 0.8, 250_000n, 1_050_000n],
+    ["an amount a float multiplication gets wrong, to the sun", 3000, 1.005, 45_000n, 1_050_000n],
+    ["whole sun only", 3000, 0.8000009, 250_000n, 1_050_000n],
+  ])(
+    "spends the top-up on %s",
+    async (_label, transactionFee, rentalExtraTrx, rentPayment, transfer) => {
+      mockGetChainParameters.mockResolvedValue({ ...chainParams, transactionFee });
+
+      const quote = await estimateSponsoredFeeQuote(
+        mockLogger,
+        tronifyConfigWith({ rentalExtraTrx }),
+        sendTrc20,
+      );
+
+      expect(quote.networkFees).toEqual({ rentPayment, transfer });
+    },
+  );
+
+  // At 3000 sun per byte the top-up alone would not cover both.
+  it.each([
+    ["free", pools(700)],
+    ["staked", pools(0, 700)],
+  ])(
+    "burns nothing for a rent paid in USDT when %s bandwidth covers both transactions",
+    async (_label, networkInfo) => {
+      mockGetTronAccountNetwork.mockResolvedValue(networkInfo);
+      mockGetChainParameters.mockResolvedValue({ ...chainParams, transactionFee: 3000 });
+
+      const quote = await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20);
+
+      expect(quote.networkFees).toEqual({ rentPayment: 0n, transfer: 0n });
+      expect(quote.resources.bandwidthFromAccount).toBe("350");
+    },
+  );
+
+  it("keeps the whole USDT top-up for the transfer when the rent payment took the only bandwidth", async () => {
+    mockGetTronAccountNetwork.mockResolvedValue(pools(350));
+    mockGetChainParameters.mockResolvedValue({ ...chainParams, transactionFee: 3000 });
+
+    const quote = await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20);
+
+    expect(quote.networkFees).toEqual({ rentPayment: 0n, transfer: 250_000n });
+  });
+
+  it("reports the account's own resources, the total needed and the energy rented separately", async () => {
+    mockGetTronAccountNetwork.mockResolvedValue(pools(700, 0, 10_000));
+    mockGetEnergyRentQuote.mockResolvedValue({ ...usdtQuote, energy: 96_295n });
+
+    const { resources } = await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20);
+
+    expect(resources).toMatchObject({
+      energyRequired: String(ENERGY_USED),
+      energyFromAccount: "10000",
+      energyRented: String(ENERGY_USED),
+      bandwidthRequired: "350",
+      bandwidthFromAccount: "350",
+    });
+  });
+
+  it("puts everything a TRX rent costs in the framework estimate's value, and its parts in parameters", async () => {
+    const result = await estimateTronifyFees(mockLogger, trxConfig, sendTrc20, "TRX");
+
+    expect(result.value).toBe(TRX_RENT + 270_000n + 350_000n);
+    expect(result.originalValue).toBe(STANDARD_BURN);
+    expect(result.parameters).toMatchObject({
+      rentPaymentNetworkFee: "270000",
+      transferNetworkFee: "350000",
+      energyRented: String(ENERGY_USED),
+    });
+    expect(() => JSON.stringify(result.parameters)).not.toThrow();
+  });
+
+  it("keeps burned TRX out of the value of a rent paid in USDT", async () => {
+    mockGetChainParameters.mockResolvedValue({ ...chainParams, transactionFee: 3000 });
+
+    const result = await estimateTronifyFees(mockLogger, trxConfig, sendTrc20);
+
+    expect(result.value).toBe(TRONIFY_VALUE);
+    expect(result.parameters).toMatchObject({ transferNetworkFee: "1050000" });
+  });
+
+  it("asks Tronify for the same pledge in both coins, and for a top-up in USDT only", async () => {
+    await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20);
+    await estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20, "TRX");
+
+    const common = {
+      payerAddress: SENDER,
+      receiverAddress: SENDER,
+      energy: BigInt(ENERGY_USED),
+      rentedEnergy: BigInt(ENERGY_USED),
+      durationSeconds: 600,
+    };
+    const requests = mockGetEnergyRentQuote.mock.calls.map(([, , request]) => request);
+    expect(requests).toStrictEqual([
+      { ...common, payCoin: "USDT", extraTrx: 0.8 },
+      { ...common, payCoin: "TRX" },
+    ]);
+  });
+
+  it("gives no TRX quote while the switch is off, before any network read, and still quotes USDT", async () => {
+    const config = tronifyConfigWith();
+
+    await expect(
+      estimateSponsoredFeeQuote(mockLogger, config, sendTrc20, "TRX"),
+    ).rejects.toMatchObject({ name: "EnergyRentProviderNotConfigured" });
+    expect(mockTriggerConstantContract).not.toHaveBeenCalled();
+    await expect(estimateSponsoredFeeQuote(mockLogger, config, sendTrc20)).resolves.toMatchObject({
+      value: TRONIFY_VALUE,
+    });
+  });
+
+  it("gives no TRX quote above the TRX cap, and still quotes USDT", async () => {
+    const config = tronifyConfigWith({ trxPaymentEnabled: true, maxRentAmountTrx: 4 });
+
+    await expect(estimateSponsoredFeeQuote(mockLogger, config, sendTrc20, "TRX")).rejects.toThrow(
+      /4225000 TRX base units, above the 4000000 cap/,
+    );
+    await expect(estimateSponsoredFeeQuote(mockLogger, config, sendTrc20)).resolves.toMatchObject({
+      value: TRONIFY_VALUE,
+    });
+  });
+
+  it.each([
+    ["in USDT", usdtQuote, /unsupported payCoinCode: USDT; expected TRX/],
+    ["without a price", { ...trxQuote, payCoinAmt: undefined }, /invalid payCoinAmt/],
+    ["of 0 TRX", { ...trxQuote, payCoinAmt: "0" }, /invalid payCoinAmt/],
+  ])("refuses a quote %s when TRX was asked for", async (_label, quote, message) => {
+    mockGetEnergyRentQuote.mockResolvedValue(quote);
+
+    await expect(
+      estimateSponsoredFeeQuote(mockLogger, trxConfig, sendTrc20, "TRX"),
+    ).rejects.toThrow(message);
+  });
+});
+
+describe("buildEnergyRentRequest paid in TRX", () => {
+  const trxConfig = tronifyConfigWith({ trxPaymentEnabled: true });
+  const NETWORK_FEES = 620_000n;
+
+  const trxBalance = (value: bigint, locked = 0n) =>
+    mockGetBalance.mockResolvedValue([{ value, locked, asset: { type: "native" } }]);
+
+  const build = (config = trxConfig, fee = TRX_RENT) =>
+    buildEnergyRentRequest(mockLogger, config, sendTrc20, fee, "TRX");
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetTronAccountNetwork.mockResolvedValue(pools(0));
+    mockGetChainParameters.mockResolvedValue(chainParams);
+    mockTriggerConstantContract.mockResolvedValue({ energy_used: ENERGY_USED });
+    trxBalance(50_000_000n);
+  });
+
+  it("caps the order at the approved rent plus the margin, in TRX and without a top-up", async () => {
+    await expect(build()).resolves.toStrictEqual({
+      payerAddress: SENDER,
+      receiverAddress: SENDER,
+      payCoin: "TRX",
+      energy: BigInt(ENERGY_USED),
+      rentedEnergy: BigInt(ENERGY_USED),
+      durationSeconds: 600,
+      maxPayCoinAmt: "4.43625",
+      maxPayCoinCode: "TRX",
+    });
+  });
+
+  it("applies the coin-config price margin, 0 included", async () => {
+    const config = tronifyConfigWith({ trxPaymentEnabled: true, rentPriceMargin: 0 });
+
+    await expect(build(config)).resolves.toMatchObject({ maxPayCoinAmt: "4.225" });
+  });
+
+  it("accepts a balance that exactly covers the rent and what both transactions burn", async () => {
+    trxBalance(TRX_RENT + NETWORK_FEES);
+
+    await expect(build()).resolves.toMatchObject({ maxPayCoinAmt: "4.225" });
+  });
+
+  it("refuses a balance one sun short of the rent and what both transactions burn", async () => {
+    trxBalance(TRX_RENT + NETWORK_FEES - 1n);
+
+    await expect(build()).rejects.toMatchObject({ name: "EnergyRentInsufficientBalance" });
+  });
+
+  it("needs only the rent when bandwidth covers both transactions", async () => {
+    mockGetTronAccountNetwork.mockResolvedValue(pools(620));
+    trxBalance(TRX_RENT);
+
+    await expect(build()).resolves.toMatchObject({ maxPayCoinAmt: "4.225" });
+  });
+
+  it("does not count locked TRX", async () => {
+    trxBalance(50_000_000n, 50_000_000n - TRX_RENT);
+
+    await expect(build()).rejects.toMatchObject({ name: "EnergyRentInsufficientBalance" });
+  });
+
+  it("refuses an approved rent above the TRX cap", async () => {
+    await expect(build(trxConfig, 30_000_001n)).rejects.toThrow(
+      /30000001 TRX base units is above the 30000000 cap/,
+    );
+  });
+
+  it("refuses while the TRX switch is off, before any network read", async () => {
+    await expect(build(tronifyConfigWith())).rejects.toMatchObject({
+      name: "EnergyRentProviderNotConfigured",
+    });
+    expect(mockTriggerConstantContract).not.toHaveBeenCalled();
+  });
+});
 
 describe("buildEnergyRentRequest", () => {
   let config: TronCoinConfig;
@@ -1317,13 +1674,24 @@ describe("buildEnergyRentRequest", () => {
     expect(request).toEqual({
       payerAddress: SENDER,
       receiverAddress: SENDER,
+      payCoin: "USDT",
       energy: BigInt(ENERGY_USED),
+      rentedEnergy: BigInt(ENERGY_USED),
       durationSeconds: 600,
       extraTrx: 0.8,
       maxPayCoinAmt: "3.36",
       maxPayCoinCode: "USDT",
     });
     expect(mockGetEnergyRentQuote).not.toHaveBeenCalled();
+  });
+
+  it("rents the whole need without reading the account's resources, even when it has the energy", async () => {
+    mockGetTronAccountNetwork.mockResolvedValue(pools(0, 0, 1_000_000));
+
+    await expect(
+      buildEnergyRentRequest(mockLogger, config, sendTrc20, REVIEW_FEE),
+    ).resolves.toMatchObject({ rentedEnergy: BigInt(ENERGY_USED) });
+    expect(mockGetTronAccountNetwork).not.toHaveBeenCalled();
   });
 
   it.each([

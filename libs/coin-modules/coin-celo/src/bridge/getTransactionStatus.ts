@@ -108,7 +108,16 @@ const useAllAmountValue = (inputs: StatusInputs): BigNumber => {
   }
 };
 
+const withdrawnAmount = ({ account, transaction }: StatusInputs): BigNumber => {
+  const withdrawIndex = transaction.index || 0;
+  return (
+    account.celoResources?.pendingWithdrawals?.find(({ index }) => index === withdrawIndex)
+      ?.value ?? new BigNumber(0)
+  );
+};
+
 const computeAmount = (inputs: StatusInputs): BigNumber => {
+  if (inputs.transaction.mode === "withdraw") return withdrawnAmount(inputs);
   const amount = inputs.useAllAmount
     ? useAllAmountValue(inputs)
     : new BigNumber(inputs.transaction.amount);
@@ -297,7 +306,8 @@ const getTransactionStatusWith = async (
   const client = getCeloClient(config);
   const inputs = await readStatusInputs(config, client, account, transaction);
   const amount = computeAmount(inputs);
-  const spent = computeSpent(inputs, amount);
+  const debitedAmount = transaction.mode === "withdraw" ? new BigNumber(0) : amount;
+  const spent = computeSpent(inputs, debitedAmount);
 
   if (isAllFundsSpent(config, inputs, amount)) {
     warnings.amount = new CeloAllFundsWarning();
@@ -307,7 +317,7 @@ const getTransactionStatusWith = async (
     errors.amount = new AmountRequired();
   }
 
-  checkBalances(inputs, amount, spent, errors);
+  checkBalances(inputs, debitedAmount, spent, errors);
 
   if (transaction.mode === "vote") {
     await checkVote(config, client, logger, transaction, errors);

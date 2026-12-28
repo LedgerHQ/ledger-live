@@ -37,8 +37,7 @@ type AminoMsg = {
 /**
  * Framework-neutral inputs the amino/proto builders read — no dependency on `@types/live`
  * `Account` / `Transaction`. The Alpaca logic layer builds this straight from a `TransactionIntent`
- * (`intentToMessageParams`); the bridge derives it from its account/transaction
- * (`messageParamsFromTransaction`). `memo` is carried for fee estimation; `txToMessages` ignores it.
+ * (`intentToMessageParams`). `memo` is carried for fee estimation; `txToMessages` ignores it.
  */
 export type CosmosTransactionParams = {
   mode: CosmosOperationMode;
@@ -308,9 +307,7 @@ export function normalizeCosmosOperationMode(mode: CosmosOperationMode): CosmosO
 }
 
 /**
- * Account/transaction-bridge adapter: derive {@link CosmosTransactionParams} from the `@types/live`
- * account/transaction the bridge holds, so `signOperation` / `prepareTransaction` keep feeding the
- * shared builders without leaking those types into the Alpaca logic layer.
+ * Derive {@link CosmosTransactionParams} from a `@types/live` account and Cosmos transaction.
  */
 export function messageParamsFromTransaction(
   account: Account,

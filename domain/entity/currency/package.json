@@ -1,6 +1,6 @@
 {
   "name": "@domain/entity-currency",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": true,
   "description": "Currency union types (Currency, CryptoOrTokenCurrency) composed from the currency entity packages",
   "main": "src/index.ts",
@@ -30,7 +30,6 @@
     "@swc/core": "catalog:",
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

@@ -89,6 +89,13 @@ process.on("SIGINT", () => {
   const argv = mainOptions._unknown || [];
   const args = await cmd.args;
   const options = commandLineArgs(args, { argv, stopAtFirstUnknown: true });
+  const unknownArgs: string[] = options._unknown ?? [];
+  if (unknownArgs.length > 0) {
+    console.error(
+      `Unknown option for ledger-live ${mainOptions.command}: ${unknownArgs.join(" ")}`,
+    );
+    process.exit(1);
+  }
   from(cmd.job(options)).subscribe({
     next: log => {
       if (log !== undefined) console.log(log);

@@ -175,6 +175,39 @@ describe("toStakePositionDetailsProps", () => {
     });
   });
 
+  describe("Reactivate", () => {
+    it.each([
+      ["active", false],
+      ["activating", false],
+      ["deactivating", false],
+      ["inactive", true],
+    ] as const)("should be offered on an %s chain position: %p", (state, showReactivate) => {
+      const details = toStakePositionDetailsProps(ready(), { ...ACTIVE_EXIT, state }, FORMAT);
+
+      expect(details.showReactivate).toBe(showReactivate);
+    });
+
+    it("should be held back while the backend has not shown the user's own transaction", () => {
+      const details = toStakePositionDetailsProps(
+        ready({}, { isPolling: true }),
+        { ...ACTIVE_EXIT, state: "inactive" },
+        FORMAT,
+      );
+
+      expect(details.showReactivate).toBe(false);
+    });
+
+    it("should be held back while a transaction of the position is in flight", () => {
+      const details = toStakePositionDetailsProps(
+        ready(),
+        { ...ACTIVE_EXIT, state: "inactive", isPending: true },
+        FORMAT,
+      );
+
+      expect(details.showReactivate).toBe(false);
+    });
+  });
+
   describe("notice", () => {
     it("should show none when the backend and the chain agree", () => {
       const details = toStakePositionDetailsProps(
@@ -209,7 +242,7 @@ describe("toStakePositionDetailsProps", () => {
     it("should say the position is updating, and hold the exit back, while the backend has not shown the user's own transaction", () => {
       const details = toStakePositionDetailsProps(
         ready({}, { isPolling: true }),
-        { state: "deactivating", action: null, notice: "deactivating", isPending: false },
+        { state: "deactivating", action: null, notice: null, isPending: false },
         FORMAT,
       );
 

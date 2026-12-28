@@ -14,10 +14,10 @@ const sendIntent = {
 
 const config = { denom: "uatom" } as CosmosCoinConfig;
 
-const makeApi = () =>
+const makeApi = (accountNumber = "7") =>
   ({
     getAccount: jest.fn().mockResolvedValue({
-      accountNumber: 7,
+      accountNumber,
       sequence: 3,
       pubKeyType: "/cosmos.crypto.secp256k1.PubKey",
       pubKey: "",
@@ -46,6 +46,35 @@ describe("logic/transaction/craftTransaction", () => {
     expect(payload.chainId).toBe("cosmoshub-4");
     expect(payload.signable.length).toBeGreaterThan(0);
   });
+
+  it("signs an account number above 2^53 exactly", async () => {
+    // VERONA (Cosmos SDK 0.55) numbers new accounts from 2^63; makeSignDoc in @cosmjs/amino < 0.39
+    // threw "Input not in int53 range" for them.
+    const api = makeApi("9223372036978232597");
+
+    const crafted = await craftTransaction(config, api, "cosmos", sendIntent, {
+      value: 500n,
+      parameters: { gasLimit: "200000" },
+    });
+    const payload = JSON.parse(crafted.transaction) as CosmosCraftedTransaction;
+    const signDoc = JSON.parse(Buffer.from(payload.signable, "base64").toString("utf8"));
+
+    expect(payload.accountNumber).toBe("9223372036978232597");
+    expect(signDoc.account_number).toBe("9223372036978232597");
+    expect(signDoc.sequence).toBe("3");
+  });
+
+  it.each(["18446744073709551616", "-1", "1e21", ""])(
+    "rejects the invalid account number %p",
+    async accountNumber => {
+      await expect(
+        craftTransaction(config, makeApi(accountNumber), "cosmos", sendIntent, {
+          value: 500n,
+          parameters: { gasLimit: "200000" },
+        }),
+      ).rejects.toThrow("invalid account number");
+    },
+  );
 
   it("crafts a delegate staking transaction with a MsgDelegate proto message", async () => {
     const api = makeApi();

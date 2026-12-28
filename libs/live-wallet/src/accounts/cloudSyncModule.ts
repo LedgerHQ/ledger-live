@@ -20,7 +20,13 @@
  * allowing the system to retry importing accounts that previously failed with
  * an exponential backoff strategy to avoid excessive retry attempts.
  */
-import { Account, AccountBridge, BridgeCacheSystem, TransactionCommon } from "@ledgerhq/types-live";
+import {
+  Account,
+  AccountBridge,
+  BridgeCacheSystem,
+  TransactionCommon,
+  AccountId,
+} from "@ledgerhq/types-live";
 import type { CloudSyncDataManager, UpdateDiff, DistantDiff } from "@shared/cloud-sync-module";
 import { z } from "zod";
 
@@ -65,7 +71,7 @@ const manager = {
 
     // let's figure out the new local accounts
     const added: AccountDescriptor[] = [];
-    const distantServerAccountIds = new Set<string>(latestState?.map(a => a.id) || []);
+    const distantServerAccountIds = new Set<AccountId>(latestState?.map(a => a.id) || []);
     for (const account of localData.list) {
       const id = account.id;
       if (!distantServerAccountIds.has(id)) {
@@ -82,7 +88,7 @@ const manager = {
     }
 
     // let's figure out the locally deleted accounts that we will need to take into account
-    const removed = new Set();
+    const removed = new Set<AccountId>();
     const localAccountIds = new Set(localData.list.map(a => a.id));
     const nonImportedAccountInfos = new Set(localData.nonImportedAccountInfos.map(a => a.id));
     for (const id of distantServerAccountIds) {
@@ -132,8 +138,8 @@ const manager = {
     let hasChanges = false;
 
     // non imported accounts are considered as "added" so we have opportunity to recheck them
-    const nonImportedById = new Map<string, NonImportedAccountInfo>();
-    const nextNonImportedById = new Map<string, NonImportedAccountInfo>();
+    const nonImportedById = new Map<AccountId, NonImportedAccountInfo>();
+    const nextNonImportedById = new Map<AccountId, NonImportedAccountInfo>();
     for (const nonImported of localData.nonImportedAccountInfos) {
       nonImportedById.set(nonImported.id, nonImported);
       const { id, attempts, attemptsLastTimestamp } = nonImported;
@@ -221,14 +227,14 @@ export function diffWalletSyncState(
 ): WalletSyncDiff {
   const added: AccountDescriptor[] = [];
   const removed: string[] = [];
-  const existingIds = new Set<string>();
+  const existingIds = new Set<AccountId>();
   if (currentState) {
     for (const { id } of currentState) {
       existingIds.add(id);
     }
   }
   if (newState) {
-    const nextIds = new Set<string>();
+    const nextIds = new Set<AccountId>();
     for (const data of newState) {
       nextIds.add(data.id);
       if (!existingIds.has(data.id)) {
@@ -292,7 +298,7 @@ export type WalletSyncAccountsUpdate = {
  * logic related to {wallet sync data update -> local state} management
  */
 export async function resolveWalletSyncDiffIntoSyncUpdate(
-  existingIds: Set<string>,
+  existingIds: Set<AccountId>,
   diff: WalletSyncDiff,
   { getAccountBridge, bridgeCache, blacklistedTokenIds }: CloudSyncDataManagerResolutionContext,
 ): Promise<WalletSyncAccountsUpdate> {

@@ -74,7 +74,7 @@ describe("useDebugSectionMenuViewModel", () => {
     ]);
   });
 
-  it("lists the DevTools shortcuts first in Configuration, then the settings rows, and More configuration last", () => {
+  it("lists the DevTools shortcuts first in Configuration, then the settings rows", () => {
     expect(rowIdsOf("configuration", { recoverDeeplinks: PROD_RECOVER }, "mobile")).toEqual([
       "featureFlags",
       "appToggles",
@@ -88,7 +88,6 @@ describe("useDebugSectionMenuViewModel", () => {
       "eip1559PriorityFeeLowerGate",
       "eip1559BaseFeeMultiplier",
       "networkLogs",
-      "moreConfiguration",
     ]);
   });
 

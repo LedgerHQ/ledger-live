@@ -13,3 +13,4 @@ export * from "./mock-accounts";
 export * from "./account-receive";
 export * from "./account-existence";
 export * from "./account-gate";
+export * from "./account";

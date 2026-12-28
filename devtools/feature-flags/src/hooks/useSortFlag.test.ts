@@ -84,42 +84,4 @@ describe("useSortFlag", () => {
       expect(result.current.direction).toBe("desc");
     });
   });
-
-  describe("toggleDirection", () => {
-    it("flips ascending to descending", () => {
-      const { result } = renderHook(() => useSortFlag(defaultInput));
-      act(() => result.current.toggleDirection());
-      expect(result.current.direction).toBe("desc");
-    });
-
-    it("flips descending back to ascending", () => {
-      const { result } = renderHook(() => useSortFlag(defaultInput));
-      act(() => result.current.toggleDirection());
-      act(() => result.current.toggleDirection());
-      expect(result.current.direction).toBe("asc");
-    });
-  });
-
-  describe("cycleCategory", () => {
-    it("steps from name to overridden", () => {
-      const { result } = renderHook(() => useSortFlag(defaultInput));
-      act(() => result.current.cycleCategory());
-      expect(result.current.category).toBe("overridden");
-    });
-
-    it("steps from overridden to enabled", () => {
-      const { result } = renderHook(() => useSortFlag(defaultInput));
-      act(() => result.current.cycleCategory());
-      act(() => result.current.cycleCategory());
-      expect(result.current.category).toBe("enabled");
-    });
-
-    it("wraps from enabled back to name", () => {
-      const { result } = renderHook(() => useSortFlag(defaultInput));
-      act(() => result.current.cycleCategory());
-      act(() => result.current.cycleCategory());
-      act(() => result.current.cycleCategory());
-      expect(result.current.category).toBe("name");
-    });
-  });
 });

@@ -37,7 +37,7 @@ export function useSetupViewModel({
   const closeSheet = () => checks?.onCloseSheet();
   const quitAfterClosingError = () => {
     closeSheet();
-    onQuit();
+    onQuit?.();
   };
   const { allowSheet: _allowSheet, ...errorDrawers } = useChecksErrorDrawers({
     device,
@@ -47,7 +47,7 @@ export function useSetupViewModel({
     onCloseSheet: closeSheet,
     onErrorCancel: quitAfterClosingError,
     onSkipFirmwareCheck: checks?.onSkipFirmwareCheck,
-    onAllowDismiss: onQuit,
+    onAllowDismiss: () => onQuit?.(),
     onNotGenuineClose: closeSheet,
     onOpenExperimentalSettings,
     funnelProps,

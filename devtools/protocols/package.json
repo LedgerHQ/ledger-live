@@ -1,6 +1,6 @@
 {
   "name": "@devtools/protocols",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "Shared WebSocket message contracts for DevTools host ⇄ tool communication",
   "sideEffects": false,
@@ -28,7 +28,6 @@
     "@swc/jest": "catalog:",
     "@types/jest": "catalog:",
     "jest": "catalog:",
-    "@typescript/native": "catalog:",
     "oxlint": "catalog:",
     "oxfmt": "catalog:"
   }

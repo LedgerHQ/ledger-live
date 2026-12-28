@@ -4,6 +4,8 @@ import { useSelector } from "LLD/hooks/redux";
 import { useRemoteLiveAppManifest } from "@ledgerhq/live-common/platform/providers/RemoteLiveAppProvider/index";
 import { useFeature } from "@features/platform-feature-flags";
 import { useAgentIntentEntryPoints } from "@features/flow-agent-intent-entry-points";
+import { getEnv } from "@shared/env";
+import { themeSelector } from "~/renderer/actions/general";
 import { accountsSelector } from "~/renderer/reducers/accounts";
 import { sidebarCollapsedSelector } from "~/renderer/reducers/settings";
 import { setTrackingSource, track } from "@shared/analytics";
@@ -30,6 +32,8 @@ export function useSideBarViewModel(): SideBarViewModel {
   const isCardDisabled = !manifest;
 
   const collapsed = useSelector(sidebarCollapsedSelector);
+  const theme = useSelector(themeSelector);
+  const isLogoAnimationDisabled = !!getEnv("PLAYWRIGHT_RUN");
   const noAccounts = useSelector(accountsSelector).length === 0;
 
   const payTabFeature = useFeature("lwdPayTab");
@@ -100,6 +104,8 @@ export function useSideBarViewModel(): SideBarViewModel {
   return {
     navRef,
     collapsed,
+    theme,
+    isLogoAnimationDisabled,
     earnLabel,
     isCardDisabled,
     isPayTabEnabled,

@@ -29,12 +29,13 @@ function createRequiredDerivation(params: {
 
   return async () => {
     const transport = new DmkCompatTransport(dmk, sessionId);
-    const { currencyId, ...derivationRest } = requiresDerivation;
+    const { currencyId, getAddressParams, ...derivationRest } = requiresDerivation;
 
     dmk._unsafeBypassIntentQueue({ bypass: true, sessionId });
 
     try {
       const derivation = await getAddress(transport, {
+        ...getAddressParams,
         currency: getCryptoCurrencyById(currencyId),
         ...derivationRest,
       });

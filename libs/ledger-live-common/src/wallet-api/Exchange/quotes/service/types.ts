@@ -1,5 +1,5 @@
 /**
- * Raw aggregator payload shapes. Moved to `@domain/api-swap-quotes`; re-exported
+ * Raw aggregator payload shapes. Moved to `@domain/api-swap`; re-exported
  * here for the existing live-common call sites.
  */
 export type {
@@ -23,4 +23,4 @@ export type {
   RawQuoteTags,
   RawTokenAllowanceData,
   TradeMethod,
-} from "@domain/api-swap-quotes";
+} from "@domain/api-swap";

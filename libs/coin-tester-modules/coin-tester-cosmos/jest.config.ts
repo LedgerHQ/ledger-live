@@ -18,7 +18,7 @@ const config: Config = {
   // @ledgerhq packages resolve to their TS source (via the condition above), so
   // swc must transform them even inside node_modules; everything else there
   // stays ignored.
-  transformIgnorePatterns: ["/node_modules/.pnpm/(?!@ledgerhq\\+)"],
+  transformIgnorePatterns: ["/node_modules/.pnpm/(?!@ledgerhq\\+|@noble\\+)"],
   moduleFileExtensions: ["ts", "tsx", "js", "jsx", "json", "node"],
   // @ledgerhq sources use ESM ".js" specifiers on ".ts" files; strip the
   // extension so jest resolves the TypeScript source.

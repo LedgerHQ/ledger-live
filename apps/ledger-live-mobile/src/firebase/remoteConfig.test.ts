@@ -201,6 +201,28 @@ describe("fetchRemoteFlags", () => {
   });
 });
 
+describe("hasFetchedRemoteFlags", () => {
+  it("is false before any fetch", async () => {
+    const { hasFetchedRemoteFlags } = await loadModule();
+    expect(hasFetchedRemoteFlags()).toBe(false);
+  });
+
+  it("stays false after a failed fetch", async () => {
+    mockFetchAndActivate.mockRejectedValue(new Error("network down"));
+    const { fetchRemoteFlags, hasFetchedRemoteFlags } = await loadModule();
+
+    await expect(fetchRemoteFlags()).rejects.toThrow("network down");
+    expect(hasFetchedRemoteFlags()).toBe(false);
+  });
+
+  it("is true after a successful fetch", async () => {
+    const { fetchRemoteFlags, hasFetchedRemoteFlags } = await loadModule();
+
+    await fetchRemoteFlags();
+    expect(hasFetchedRemoteFlags()).toBe(true);
+  });
+});
+
 describe("subscribeToRemoteFlags", () => {
   it("notifies every subscriber after a successful fetch", async () => {
     mockGetAll.mockReturnValue({

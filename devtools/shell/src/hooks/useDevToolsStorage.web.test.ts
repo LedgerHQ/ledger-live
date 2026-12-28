@@ -40,11 +40,21 @@ describe("useDevToolsStorage", () => {
     expect(result.current.recentToolIds).toEqual(["tool-b", "tool-a"]);
   });
 
-  it("writes recentToolIds to storage and nothing else", () => {
+  it("writes recentToolIds to storage", () => {
     const { rerender } = renderHook(({ id }) => useDevToolsStorage(id), { initialProps });
     rerender({ id: "feature-flags" });
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}")).toEqual({
       recentToolIds: ["feature-flags"],
+    });
+  });
+
+  it("keeps the pinned tools when it writes the recent ones", () => {
+    localStorage.setItem(STORAGE_KEY, serialize({ pinnedToolIds: ["env"] }));
+    const { rerender } = renderHook(({ id }) => useDevToolsStorage(id), { initialProps });
+    rerender({ id: "feature-flags" });
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}")).toEqual({
+      recentToolIds: ["feature-flags"],
+      pinnedToolIds: ["env"],
     });
   });
 

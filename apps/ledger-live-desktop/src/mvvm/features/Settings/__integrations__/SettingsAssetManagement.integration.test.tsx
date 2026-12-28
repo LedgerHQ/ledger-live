@@ -4,7 +4,15 @@ import {
 } from "@domain/entity-settings-asset-management";
 import React from "react";
 import { Route, Routes } from "react-router";
-import { act, render, screen, waitFor, within, withFlagOverrides } from "tests/testSetup";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+  withFlagOverrides,
+} from "tests/testSetup";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { CryptoCurrencyIdSchema, getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { type TokenCurrency, TokenCurrencyIdSchema } from "@domain/entity-currency-token";
@@ -108,21 +116,6 @@ async function openHiddenTokensWithUsdt() {
   const dialog = await screen.findByTestId("settings-asset-management-hidden-tokens");
   await within(dialog).findByText("Tether USD");
   return { ...rendered, dialog };
-}
-
-/** Picks an option with the keyboard, the way the base select takes a choice under jsdom. */
-async function pick(
-  user: ReturnType<typeof renderAssetManagement>["user"],
-  select: string,
-  option: RegExp,
-) {
-  await user.click(screen.getByRole("combobox", { name: select }));
-  const target = await screen.findByRole("option", { name: option });
-  for (const _ of screen.getAllByRole("option")) {
-    if (target.hasAttribute("data-highlighted")) break;
-    await user.keyboard("{ArrowDown}");
-  }
-  await user.keyboard("{Enter}");
 }
 
 const bitcoinSettings = (state: Parameters<typeof currencySettingsLocaleSelector>[0]) =>
@@ -299,11 +292,21 @@ describe("Settings Asset management section", () => {
     expect(mockFindTokenById).not.toHaveBeenCalled();
   });
 
-  describe("crypto assets", () => {
-    it("hides the crypto assets without account", () => {
+  describe("asset settings", () => {
+    async function openAssetSettings(
+      user: ReturnType<typeof renderAssetManagement>["user"],
+      assetId: string,
+    ) {
+      await user.click(screen.getByTestId("setting-cryptoAssets"));
+      const dialog = await screen.findByTestId("settings-asset-management-asset-settings");
+      await user.click(await within(dialog).findByTestId(`asset-settings-${assetId}`));
+      return dialog;
+    }
+
+    it("hides the asset settings row without account", () => {
       renderAssetManagement(true, "/settings/assetManagement", []);
 
-      expect(screen.queryByText("Crypto assets")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("setting-cryptoAssets")).not.toBeInTheDocument();
     });
 
     it("saves the confirmations and the unit of the picked asset in the app store", async () => {
@@ -311,20 +314,25 @@ describe("Settings Asset management section", () => {
       const { confirmationsNb } = bitcoinSettings(store.getState().settingsAssetManagement);
       const otherUnit = BITCOIN.units[1];
 
-      await pick(user, "Crypto assets", /Bitcoin/);
-      await user.click(
-        screen.getByRole("button", { name: "Increase the number of confirmations" }),
+      const dialog = await openAssetSettings(user, BITCOIN.id);
+      const confirmations = within(dialog).getByLabelText("Number of confirmation");
+      await user.clear(confirmations);
+      await user.type(confirmations, String(confirmationsNb + 1));
+      expect(within(dialog).getByRole("combobox", { name: "Unit" })).toHaveTextContent("BTC");
+      await user.click(within(dialog).getByRole("combobox", { name: "Unit" }));
+      fireEvent.click(await screen.findByRole("option", { name: otherUnit.code }));
+      expect(within(dialog).getByRole("combobox", { name: "Unit" })).toHaveTextContent(
+        otherUnit.code,
       );
-      await pick(user, "Unit", new RegExp(`^${otherUnit.code}$`));
+      expect(within(dialog).getByRole("combobox", { name: "Unit" })).toHaveTextContent(
+        otherUnit.code,
+      );
+      await user.click(within(dialog).getByRole("button", { name: "Confirm" }));
 
       expect(bitcoinSettings(store.getState().settingsAssetManagement)).toEqual({
         confirmationsNb: confirmationsNb + 1,
         unit: otherUnit,
       });
-      expect(screen.getByLabelText("Number of confirmations")).toHaveValue(
-        String(confirmationsNb + 1),
-      );
-      expect(screen.getByRole("combobox", { name: "Unit" })).toHaveTextContent(otherUnit.code);
       expect(track).toHaveBeenCalledWith("setting_changed", {
         setting: "number of confirmations",
         value: String(confirmationsNb + 1),
@@ -333,19 +341,17 @@ describe("Settings Asset management section", () => {
       });
     });
 
-    it("says an asset without confirmations has no settings", async () => {
+    it("hides the confirmations of an asset without confirmations", async () => {
       const { user } = renderAssetManagement();
 
-      await pick(user, "Crypto assets", /Stellar/);
+      const dialog = await openAssetSettings(user, STELLAR.id);
 
-      expect(screen.getByText("No settings for this asset")).toBeVisible();
-      expect(screen.getByRole("combobox", { name: "Unit" })).toBeVisible();
+      expect(within(dialog).queryByLabelText("Number of confirmation")).not.toBeInTheDocument();
+      expect(within(dialog).getByRole("combobox", { name: "Unit" })).toBeVisible();
     });
 
-    it("shows a change made elsewhere in the app", async () => {
+    it("shows the confirmations saved elsewhere in the app when the asset is opened", async () => {
       const { user, store } = renderAssetManagement();
-      await pick(user, "Crypto assets", /Bitcoin/);
-
       act(() => {
         store.dispatch(
           setCurrencySettings({
@@ -355,7 +361,9 @@ describe("Settings Asset management section", () => {
         );
       });
 
-      expect(screen.getByLabelText("Number of confirmations")).toHaveValue("5");
+      const dialog = await openAssetSettings(user, BITCOIN.id);
+
+      expect(within(dialog).getByLabelText("Number of confirmation")).toHaveValue("5");
     });
   });
 });

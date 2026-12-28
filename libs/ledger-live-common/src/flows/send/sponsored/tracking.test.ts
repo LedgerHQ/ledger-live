@@ -1,6 +1,7 @@
 import BigNumber from "bignumber.js";
 import { getFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
 import type { SponsoredFeeAsset } from "../../../bridge/generic-coin-framework/sponsored";
+import { TRX_APPROVED_OFFER, TRX_FEE_ASSET, USDT_APPROVED_OFFER } from "./fixtures/approvedOffer";
 import { IDLE_SPONSORED_STATE } from "./fixtures/state";
 import { USDT_FEE_ASSET, USDT_RENT_PAYMENT } from "./fixtures/usdt";
 import {
@@ -13,6 +14,7 @@ import {
   SPONSORED_ORDER_STATUS,
   SPONSORED_PHASE,
   SPONSORED_SEND_EVENT,
+  type ApprovedSponsoredOffer,
   type SponsoredPhase,
   type SponsoredState,
 } from "./types";
@@ -128,16 +130,15 @@ describe("getSponsoredOrderStatus", () => {
 });
 
 describe("getSponsoredSendTrackingProperties", () => {
-  const usd = getFiatCurrencyByTicker("USD");
   const input = {
     provider: "tronify",
-    quotedFee: { asset: USDT_FEE_ASSET, amount: 2_840_000n },
-    standardFeeFiat: null,
-    sponsoredFeeFiat: null,
-    fiatCurrency: usd,
+    feeOption: "tronify",
+    feeOptionOrigin: "user",
+    fiatCurrency: getFiatCurrencyByTicker("USD"),
   };
+  const approved = (offer: ApprovedSponsoredOffer = USDT_APPROVED_OFFER) => ({ boundOffer: offer });
 
-  it("reports the ordered rent, in the fee asset's main unit", () => {
+  it("reports the option, its origin and the ordered rent, in the fee asset's main unit", () => {
     expect(
       getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.ORDER_CREATED, {
         ...input,
@@ -145,6 +146,8 @@ describe("getSponsoredSendTrackingProperties", () => {
       }),
     ).toEqual({
       provider: "tronify",
+      fee_option: "tronify",
+      fee_option_origin: "user",
       order_status: SPONSORED_ORDER_STATUS.CREATED,
       energy_ordered: 64_285,
       fee_amount: 3.2,
@@ -154,10 +157,41 @@ describe("getSponsoredSendTrackingProperties", () => {
     });
   });
 
-  it("falls back to the quoted fee before an order exists", () => {
+  it("keeps the USDT provider for the TRX option", () => {
+    expect(
+      getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.ORDER_CREATED, {
+        ...input,
+        feeOption: "tronify-trx",
+        state: withOrder(SPONSORED_PHASE.RENT_SIGNING, approved(TRX_APPROVED_OFFER)),
+      }),
+    ).toMatchObject({ provider: "tronify", fee_option: "tronify-trx" });
+  });
+
+  it("reports the bound offer's option, whatever is picked since", () => {
+    expect(
+      getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_SUCCESS, {
+        ...input,
+        feeOption: "standard",
+        state: withOrder(SPONSORED_PHASE.DONE, approved(TRX_APPROVED_OFFER)),
+      }),
+    ).toMatchObject({ fee_option: "tronify-trx" });
+  });
+
+  it("reports the pick when the craft failed before binding an offer", () => {
+    expect(
+      getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_FAILED, {
+        ...input,
+        feeOption: "tronify-trx",
+        state: stateWith({ phase: SPONSORED_PHASE.FAILED }),
+      }),
+    ).toMatchObject({ fee_option: "tronify-trx" });
+  });
+
+  it("falls back to the approved rent before an order exists", () => {
     const properties = getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_FAILED, {
       ...input,
       state: stateWith({
+        ...approved(),
         phase: SPONSORED_PHASE.FAILED,
         failureKind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
         failureError: Object.assign(new Error("short"), { name: "EnergyRentInsufficientBalance" }),
@@ -167,18 +201,17 @@ describe("getSponsoredSendTrackingProperties", () => {
     expect(properties).toMatchObject({
       order_status: null,
       energy_ordered: null,
-      fee_amount: 2.84,
+      fee_amount: 3.2,
       fee_currency: "USDT",
       failure_kind: SPONSORED_FAILURE_KIND.RENT_PAYMENT,
       error_name: "EnergyRentInsufficientBalance",
     });
   });
 
-  it("reports no fee without an order or a quote", () => {
+  it("reports no fee without an order or an approval", () => {
     expect(
       getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_FAILED, {
         ...input,
-        quotedFee: null,
         state: stateWith({ phase: SPONSORED_PHASE.FAILED }),
       }),
     ).toMatchObject({ fee_amount: null, fee_currency: null, error_name: null });
@@ -199,49 +232,67 @@ describe("getSponsoredSendTrackingProperties", () => {
   });
 
   describe("savings", () => {
-    // In USD cents: the 2.84 USDT quote prices at $2.84 against a $5 standard fee.
-    const priced = {
-      ...input,
-      standardFeeFiat: new BigNumber(500),
-      sponsoredFeeFiat: new BigNumber(284),
-    };
+    const savingsFor = (state: Partial<SponsoredState>) =>
+      getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_SUCCESS, {
+        ...input,
+        state: withOrder(SPONSORED_PHASE.DONE, state),
+      }).savings_fiat;
 
-    it("reports the quote's savings in the fiat's main unit before an order exists", () => {
-      expect(
-        getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_FAILED, {
-          ...priced,
-          state: stateWith({ phase: SPONSORED_PHASE.FAILED }),
-        }),
-      ).toMatchObject({ savings_fiat: 2.16, fiat_currency: "USD" });
+    const snapshotted = (comparison: Partial<ApprovedSponsoredOffer["comparison"]>) =>
+      approved({
+        ...USDT_APPROVED_OFFER,
+        comparison: { ...USDT_APPROVED_OFFER.comparison, ...comparison },
+      });
+
+    it("reports what the approved USDT rent saves, in the fiat's main unit", () => {
+      expect(savingsFor(approved())).toBe(1.8);
     });
 
-    it("prices the savings on the rent an accepted price rise orders", () => {
+    it("counts the TRX a TRX send burns next to its rent", () => {
       expect(
-        getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_SUCCESS, {
-          ...priced,
-          state: withOrder(SPONSORED_PHASE.DONE),
+        savingsFor({
+          ...approved(TRX_APPROVED_OFFER),
+          rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
         }),
-      ).toMatchObject({ fee_amount: 3.2, savings_fiat: 1.8 });
+      ).toBe(4.4);
     });
 
-    it("reports no savings once the rent costs more than the standard fee", () => {
+    it("scales the rent an accepted price rise orders", () => {
       expect(
-        getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_SUCCESS, {
-          ...priced,
-          standardFeeFiat: new BigNumber(300),
-          state: withOrder(SPONSORED_PHASE.DONE),
+        savingsFor({
+          ...approved(),
+          rentPayment: { asset: USDT_FEE_ASSET, amount: 4_000_000n },
         }),
-      ).toMatchObject({ savings_fiat: null });
+      ).toBe(1);
     });
 
-    it("reports no savings without a fiat price", () => {
+    it("reports none when a price rise brings the rent to what Regular displays", () => {
       expect(
-        getSponsoredSendTrackingProperties(SPONSORED_SEND_EVENT.SEND_SUCCESS, {
-          ...priced,
-          sponsoredFeeFiat: null,
-          state: withOrder(SPONSORED_PHASE.DONE),
+        savingsFor({
+          ...approved(),
+          rentPayment: { asset: USDT_FEE_ASSET, amount: 5_004_000n },
         }),
-      ).toMatchObject({ savings_fiat: null });
+      ).toBeNull();
+    });
+
+    it("reports none between a 300.9-cent Regular fee and a 300.1-cent rent, both $3.00", () => {
+      expect(
+        savingsFor(
+          snapshotted({ regularFeeFiat: new BigNumber(300.9), rentFiat: new BigNumber(300.1) }),
+        ),
+      ).toBeNull();
+    });
+
+    it("reports none when Review compared the fees in TRX", () => {
+      expect(savingsFor(snapshotted({ comparedIn: "native" }))).toBeNull();
+    });
+
+    it("reports none when the burned TRX had no price", () => {
+      expect(savingsFor(snapshotted({ networkFeesFiat: null }))).toBeNull();
+    });
+
+    it("reports none without an approval", () => {
+      expect(savingsFor({})).toBeNull();
     });
   });
 

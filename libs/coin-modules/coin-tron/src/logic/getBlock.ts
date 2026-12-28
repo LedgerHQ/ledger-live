@@ -1,5 +1,6 @@
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import type {
+  AssetInfo,
   Block,
   BlockInfo,
   BlockOperation,
@@ -22,6 +23,9 @@ import {
   decodeTrc20TransferLog,
 } from "../network/utils";
 import type { TrongridTxInfo, TrongridTxType } from "../types";
+import { TronMissingBlockReceipts } from "../types/errors";
+import { readCallValues } from "../network/callValue";
+import { readInternalTransfers } from "./internalTransfers";
 
 type BlockTxInfo = TrongridTxInfo;
 
@@ -51,15 +55,9 @@ export async function getBlock(
     throw new Error(`Invalid block height: ${height}`);
   }
 
-  const [data, txInfos] = await Promise.all([
+  const [data, txInfosOrError] = await Promise.all([
     getBlockWithTransactions(logger, config, height),
-    getTransactionInfoByBlockNum(logger, config, height).catch(error => {
-      logger("tron/getBlock", "Failed to fetch transaction info, falling back to ret fees", {
-        height,
-        error,
-      });
-      return [];
-    }),
+    getTransactionInfoByBlockNum(logger, config, height).catch((error: unknown) => ({ error })),
   ]);
   const header = data.block_header.raw_data;
   const blockTimestamp = header.timestamp ?? 0;
@@ -75,13 +73,51 @@ export async function getBlock(
   }
 
   const rawTxs = data.transactions ?? [];
-  const txInfoById = buildTxInfoMap(txInfos);
+  const txInfoById = readReceipts(logger, height, rawTxs, txInfosOrError);
 
   const transactions: BlockTransaction[] = rawTxs
     .map(tx => toBlockTransaction(logger, tx, blockTimestamp, info.height, txInfoById))
     .filter((tx): tx is BlockTransaction => tx !== null);
 
   return { info, transactions };
+}
+
+/**
+ * Without its receipt, a successful contract call loses the TRC20 transfers, internal transfers and
+ * creation endowment only the receipt holds, so its block must be retried rather than served
+ * unbalanced. A node that lacks the block's receipts serves an empty or partial list, not an error.
+ */
+function readReceipts(
+  logger: Logger,
+  height: number,
+  rawTxs: BlockTransactionAPI[],
+  txInfosOrError: TransactionInfoByBlockNumAPI[] | { error: unknown },
+): Map<string, TransactionInfoByBlockNumAPI> {
+  const fetched = Array.isArray(txInfosOrError);
+  const fetchError = fetched ? undefined : txInfosOrError.error;
+  const txInfoById = buildTxInfoMap(fetched ? txInfosOrError : []);
+  const hasCallWithoutReceipt = rawTxs.some(
+    tx => isSuccessfulContractCall(tx) && !txInfoById.has(tx.txID),
+  );
+  if (hasCallWithoutReceipt) {
+    throw new TronMissingBlockReceipts(
+      `No receipts for the contract calls of block ${height}: retry required`,
+      { height, cause: fetchError },
+    );
+  }
+  if (!fetched) {
+    logger("tron/getBlock", "Failed to fetch transaction info, falling back to ret fees", {
+      height,
+      error: fetchError,
+    });
+  }
+  return txInfoById;
+}
+
+function isSuccessfulContractCall(tx: BlockTransactionAPI): boolean {
+  const type = tx.raw_data.contract[0]?.type;
+  const succeeded = (tx.ret?.[0]?.contractRet ?? "SUCCESS") === "SUCCESS";
+  return succeeded && (type === "TriggerSmartContract" || type === "CreateSmartContract");
 }
 
 function buildTxInfoMap(
@@ -102,6 +138,20 @@ function toBlockTransaction(
   if (!txInfo) return null;
 
   const fee = txDetail?.fee ?? tx.ret?.[0]?.fee ?? 0;
+  const operations = toTransactionOperations(
+    txInfo,
+    tx.raw_data.contract[0]?.parameter.value.data,
+    txDetail,
+  );
+
+  // TRX (or TRC10) a contract sends during the call — a DEX payout, an exchange withdrawal, a
+  // refund — appears in neither `raw_data` nor the event logs, only in the receipt's internal
+  // transactions. A failed transaction reverts all of them, so they are only read for a success.
+  const internalOperations = txInfo.hasFailed ? [] : toInternalTransferOperations(logger, txDetail);
+  // The value the sender attaches to the call, refunded as well when the transaction fails.
+  const callValueOperations = txInfo.hasFailed
+    ? []
+    : toCallValueOperations(logger, tx, txInfo, txDetail);
 
   return {
     hash: txInfo.txID,
@@ -109,12 +159,72 @@ function toBlockTransaction(
     fees: BigInt(fee),
     feesAsset: { type: "native" },
     feesPayer: txInfo.from,
-    operations: toTransactionOperations(
-      txInfo,
-      tx.raw_data.contract[0]?.parameter.value.data,
-      txDetail,
-    ),
+    operations: [...callValueOperations, ...operations, ...internalOperations],
   };
+}
+
+function contractAddressOf(
+  contract: BlockTransactionAPI["raw_data"]["contract"][number],
+  txDetail: TransactionInfoByBlockNumAPI | undefined,
+): string | undefined {
+  if (contract.type === "CreateSmartContract") return txDetail?.contract_address;
+  if (contract.type === "TriggerSmartContract") return contract.parameter.value.contract_address;
+  return undefined;
+}
+
+/**
+ * The debit/credit pair of every value the sender attached to a smart contract call (to the called
+ * contract) or creation (to the created contract, which only the receipt names).
+ */
+function toCallValueOperations(
+  logger: Logger,
+  tx: BlockTransactionAPI,
+  txInfo: BlockTxInfo,
+  txDetail: TransactionInfoByBlockNumAPI | undefined,
+): BlockOperation[] {
+  const contract = tx.raw_data.contract[0];
+  if (!contract) return [];
+  const contractAddressHex = contractAddressOf(contract, txDetail);
+  if (!contractAddressHex) return [];
+
+  const contractAddress = encode58Check(contractAddressHex);
+  return readCallValues(logger, tx.txID, contract.type, contract.parameter.value).flatMap(
+    ({ amount, tokenId }) => {
+      const asset: AssetInfo = tokenId
+        ? { type: "trc10", assetReference: tokenId }
+        : { type: "native" };
+      return [
+        {
+          type: "transfer" as const,
+          address: txInfo.from,
+          peer: contractAddress,
+          asset,
+          amount: -amount,
+        },
+        { type: "transfer" as const, address: contractAddress, peer: txInfo.from, asset, amount },
+      ];
+    },
+  );
+}
+
+/**
+ * The debit/credit pair of every value a contract moved during the transaction. No fee is
+ * attached: the transaction's fee payer already pays for the whole execution.
+ */
+function toInternalTransferOperations(
+  logger: Logger,
+  txDetail: TransactionInfoByBlockNumAPI | undefined,
+): BlockOperation[] {
+  return readInternalTransfers(logger, txDetail).flatMap(({ from, to, amount, tokenId }) => {
+    // A `tokenId` names the TRC10 token moved; without one the value is TRX.
+    const asset: AssetInfo = tokenId
+      ? { type: "trc10", assetReference: tokenId }
+      : { type: "native" };
+    return [
+      { type: "transfer" as const, address: from, peer: to, asset, amount: -amount },
+      { type: "transfer" as const, address: to, peer: from, asset, amount },
+    ];
+  });
 }
 
 function toTransactionOperations(

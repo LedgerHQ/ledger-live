@@ -39,7 +39,7 @@ import type {
   TransactionRaw as casperTransactionRaw,
   TransactionStatus as casperTransactionStatus,
   TransactionStatusRaw as casperTransactionStatusRaw,
-} from "@ledgerhq/coin-casper/types/index";
+} from "../families/casper/types";
 import type {
   Transaction as celoTransaction,
   TransactionRaw as celoTransactionRaw,
@@ -80,12 +80,6 @@ import type {
   HederaGenericTransaction as hederaGenericTransaction,
   HederaGenericTransactionRaw as hederaGenericTransactionRaw,
 } from "../families/hedera/types";
-import type {
-  Transaction as iconTransaction,
-  TransactionRaw as iconTransactionRaw,
-  TransactionStatus as iconTransactionStatus,
-  TransactionStatusRaw as iconTransactionStatusRaw,
-} from "@ledgerhq/coin-icon/types/index";
 import type {
   Transaction as internet_computerTransaction,
   TransactionRaw as internet_computerTransactionRaw,
@@ -198,7 +192,6 @@ export type Transaction =
   | filecoinTransaction
   | hederaTransaction
   | hederaGenericTransaction
-  | iconTransaction
   | internet_computerTransaction
   | kaspaTransaction
   | minaTransaction
@@ -231,7 +224,6 @@ export type TransactionRaw =
   | filecoinTransactionRaw
   | hederaTransactionRaw
   | hederaGenericTransactionRaw
-  | iconTransactionRaw
   | internet_computerTransactionRaw
   | kaspaTransactionRaw
   | minaTransactionRaw
@@ -263,7 +255,6 @@ export type TransactionStatus =
   | evmTransactionStatus
   | filecoinTransactionStatus
   | hederaTransactionStatus
-  | iconTransactionStatus
   | internet_computerTransactionStatus
   | kaspaTransactionStatus
   | minaTransactionStatus
@@ -295,7 +286,6 @@ export type TransactionStatusRaw =
   | evmTransactionStatusRaw
   | filecoinTransactionStatusRaw
   | hederaTransactionStatusRaw
-  | iconTransactionStatusRaw
   | internet_computerTransactionStatusRaw
   | kaspaTransactionStatusRaw
   | minaTransactionStatusRaw

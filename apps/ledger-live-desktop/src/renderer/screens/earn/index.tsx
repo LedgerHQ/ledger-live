@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import {
   stakeProgramsToEarnParam,
   getEthDepositScreenSetting,
@@ -29,6 +30,7 @@ import { useDeepLinkListener } from "~/renderer/screens/earn/useDeepLinkListener
 import { useEarnAppLifecycleMonitoring } from "~/renderer/analytics/useEarnAppLifecycleMonitoring";
 import { useLocation } from "react-router";
 import { useVersionedStakePrograms } from "LLD/hooks/useVersionedStakePrograms";
+import { useDeviceIntentSignEnabled } from "LLD/features/WalletApiSignature/hooks/useDeviceIntentSignEnabled";
 import { NetworkErrorScreen } from "~/renderer/components/Web3AppWebview/NetworkError";
 import Box from "~/renderer/components/Box";
 import { computeEarnUiVersion } from "@ledgerhq/live-common/domain/computeEarnUiVersion";
@@ -42,8 +44,8 @@ const DEFAULT_MANIFEST_ID =
  * the route state is dropped, whether it claims the capability or denies it.
  */
 function withoutNativeStakePositionInput(
-  routeState: Record<string, string | undefined>,
-): Record<string, string | undefined> {
+  routeState: Record<string, NonAccountString | undefined>,
+): Record<string, NonAccountString | undefined> {
   return Object.fromEntries(
     Object.entries(routeState).filter(([key]) => key !== NATIVE_STAKE_POSITION_INPUT_KEY),
   );
@@ -107,10 +109,11 @@ const Earn = () => {
   );
   const nativeStakePositionEnabled = useFeature("ptxEarnSolStaking")?.enabled ?? false;
   const { updateManifests } = useRemoteLiveAppContext();
+  const deviceIntentSignEnabled = useDeviceIntentSignEnabled(manifest?.id ?? earnManifestId ?? "");
 
   const inputs = useMemo(() => {
     const routeState = withoutNativeStakePositionInput(
-      (location.state as Record<string, string | undefined> | null) ?? {},
+      (location.state as Record<string, NonAccountString | undefined> | null) ?? {},
     );
     const { customDappUrl, ...earnRouteParams } = routeState;
 
@@ -124,6 +127,7 @@ const Earn = () => {
       OS: "web",
       uiVersion: computedUiVersion,
       lw40enabled: "true",
+      lldWalletApiDeviceIntentSignEnabled: deviceIntentSignEnabled ? "true" : "false",
       stakeProgramsParam: stakeProgramsParam ? JSON.stringify(stakeProgramsParam) : undefined,
       stakeCurrenciesParam: stakeCurrenciesParam ? JSON.stringify(stakeCurrenciesParam) : undefined,
       ethDepositCohort,
@@ -151,6 +155,7 @@ const Earn = () => {
     discreetMode,
     devMode,
     computedUiVersion,
+    deviceIntentSignEnabled,
     stakeProgramsParam,
     stakeCurrenciesParam,
     ethDepositCohort,

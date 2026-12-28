@@ -5,7 +5,7 @@ import {
 import { GetAccountShape } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { encodeOperationId } from "@ledgerhq/ledger-wallet-framework/operation";
 import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
-import { Operation, TokenAccount } from "@ledgerhq/types-live";
+import { Operation, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { pinConfig, type CantonContext } from "../config";
 import { isCantonAccountEmpty } from "../helpers";
@@ -162,7 +162,7 @@ function chargeSeparateFee(
  */
 function toOperations(
   rows: ValidOperationInfo[],
-  accountId: string,
+  accountId: AccountId,
   partyId: string,
   pendingHashes: ReadonlySet<string>,
 ): Operation[] {
@@ -346,7 +346,6 @@ export function makeGetAccountShape(
       const addressResult = await getAddress(info.deviceId ?? "", {
         path: derivationPath,
         currency: currency,
-        derivationMode: derivationMode,
         verify: false,
       });
       publicKey = addressResult.publicKey;

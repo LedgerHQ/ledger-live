@@ -7,6 +7,7 @@ export type {
   MarketStateSlice,
   ResolveDistributionItemParams,
 } from "./resolveDistributionItem";
+export { resolveAggregatedCurrency } from "./resolveAggregatedCurrency";
 export { resolveAssetMarketInputs } from "./resolveAssetMarketInputs";
 export type { AssetMarketInputs, ResolveAssetMarketInputsParams } from "./resolveAssetMarketInputs";
 export { buildMainAccountByIdMap, lookupParentAccountFromMap } from "./parentAccountLookup";

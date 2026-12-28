@@ -3,7 +3,7 @@ import { Download } from "@ledgerhq/lumen-ui-react/symbols";
 import { MinimumCard } from "./Card";
 import { LiveAppManifest } from "@ledgerhq/live-common/platform/types";
 import { useNavigate } from "react-router";
-import { HorizontalScroll } from "LLD/components/HorizontalScroll";
+import { HorizontalScroll } from "@shared/ui-horizontal-scroll/web";
 import { SectionHeader } from "./SectionHeader";
 import { useTranslation } from "react-i18next";
 

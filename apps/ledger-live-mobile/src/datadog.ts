@@ -14,9 +14,18 @@ import type {
   LogsConfigurationOptions,
 } from "@datadog/mobile-react-native";
 import type { LogEvent } from "@ledgerhq/live-common/hooks/useBroadcast";
+import {
+  decodeAccountId,
+  decodeTokenAccountIdSync,
+  getAccountCurrency,
+} from "@ledgerhq/ledger-wallet-framework/account/index";
+import type { AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import type { Features } from "@shared/feature-flags";
 import { ScreenName } from "./const";
-import type { ViewNamePredicate } from "@datadog/mobile-react-navigation";
+import type {
+  ParamsTrackingPredicate,
+  ViewTrackingPredicate,
+} from "@datadog/mobile-react-navigation";
 import { EXCLUDED_ERROR_DESCRIPTION, EXCLUDED_LOGS_ERROR_NAME } from "./utils/constants";
 import { buildFeatureFlagTags } from "./utils/datadogUtils";
 import {
@@ -33,7 +42,11 @@ import {
   toDatadogSettlementLog,
   type LogEvent as TransactionLogEvent,
 } from "@ledgerhq/transaction-observability";
-import { containsIdentifiers, scrubResourceUrl } from "@features/platform-observability-redaction";
+import {
+  containsIdentifiers,
+  scrubAccountIdentifiers,
+  scrubResourceUrl,
+} from "@features/platform-observability-redaction";
 
 type DatadogRemoteParams = NonNullable<Features["llmDatadog"]["params"]>;
 type ErrorEventMapper = NonNullable<RumConfigurationOptions["errorEventMapper"]>;
@@ -183,6 +196,12 @@ const isExcludedErrorDescription = (errorDescription: string): boolean => {
   });
 };
 
+// The SDK's own copy of an uncaught error, with its raw message, stack, cause and properties.
+const RAW_ERROR_ATTRIBUTE = "_dd.error.raw";
+
+const withoutRawError = (context: object): object =>
+  Object.fromEntries(Object.entries(context).filter(([key]) => key !== RAW_ERROR_ATTRIBUTE));
+
 /**
  * The custom errorEventMapper function for Datadog RUM.
  * This function is called for every RUM error event before it is sent to Datadog.
@@ -201,20 +220,28 @@ export const customErrorEventMapper: (disableErrorTracking: boolean) => ErrorEve
 
     return {
       ...event,
+      message: scrubAccountIdentifiers(event.message),
+      stacktrace: scrubAccountIdentifiers(event.stacktrace),
       context: {
-        ...event.context,
+        ...withoutRawError(event.context),
         featureFlags: buildFeatureFlagTags(),
       },
     };
   };
 
+const ACTION_NAME_SEPARATOR = "-";
+
+const actionNameHoldsIdentifier = (name: string): boolean =>
+  [name, ...name.split(ACTION_NAME_SEPARATOR)].some(part => containsIdentifiers(part));
+
 /**
  * Custom event mapper for action events.
+ * Drops rather than renames: the SDK ignores a renamed action.
  * @param event The ActionEvent object to map.
  * @returns The mapped ActionEvent object.
  */
 export const customActionEventMapper: ActionEventMapper = event => {
-  if (!event) return null;
+  if (!event || actionNameHoldsIdentifier(event.name)) return null;
   return {
     ...event,
     context: {
@@ -231,8 +258,12 @@ export const customActionEventMapper: ActionEventMapper = event => {
  */
 export const customLogEventMapper: LogEventMapper = event => {
   if (!event) return null;
+  const { message, errorMessage, stacktrace } = event;
   return {
     ...event,
+    message: scrubAccountIdentifiers(message),
+    ...(errorMessage && { errorMessage: scrubAccountIdentifiers(errorMessage) }),
+    ...(stacktrace && { stacktrace: scrubAccountIdentifiers(stacktrace) }),
     context: {
       ...event.context,
       featureFlags: buildFeatureFlagTags(),
@@ -371,21 +402,42 @@ export function transactionSettlementLogger(event: TransactionLogEvent): void {
   }
 }
 
-/**
- * A predicate function to determine the view name for tracking purposes.
- *
- * This function modifies the view name based on the current route and its parameters.
- * If the route is the Portfolio screen, it returns null to stop tracking.
- *
- * @param route - The current navigation route.
- * @param trackedName - The base name to be tracked.
- * @returns The modified view name or null if tracking should be stopped.
- */
-export const viewNamePredicate: ViewNamePredicate = ({ name }, trackedName) => {
-  // If the route is the Portfolio screen, we stop the native navigation tracking as we will manually track the view
-  if ([ScreenName.Portfolio, ScreenName.MarketList].includes(name as ScreenName)) {
-    return null;
+// Skipped, not renamed to null: the SDK must still record the route or it discards the next tab.
+export const viewTrackingPredicate: ViewTrackingPredicate = ({ name }) =>
+  name !== ScreenName.Portfolio;
+
+const currencyIdOfAccountId = (accountId: AnyAccountId): string =>
+  accountId.includes("+")
+    ? decodeTokenAccountIdSync(accountId).tokenId
+    : decodeAccountId(accountId).currencyId;
+
+const stringParam = (value: unknown): string | undefined =>
+  typeof value === "string" && value !== "" ? value : undefined;
+
+const viewCurrencyId = (name: string, params: Record<string, unknown>): string | undefined => {
+  const currencyId = stringParam(params.currencyId);
+  const accountId = stringParam(params.accountId);
+  switch (name) {
+    case ScreenName.AssetDetail:
+      return currencyId;
+    case ScreenName.AccountDetail:
+      return accountId && currencyIdOfAccountId(accountId);
+    case ScreenName.Account:
+      if (currencyId) return currencyId;
+      if (params.account) return getAccountCurrency(params.account as AccountLike).id;
+      return accountId && currencyIdOfAccountId(accountId);
+    default:
+      return undefined;
   }
-  // For other routes,
-  return trackedName;
+};
+
+// Params, not a view name: a renamed view loses its grouped URL in Datadog.
+export const paramsTrackingPredicate: ParamsTrackingPredicate = ({ name, params }) => {
+  let currencyId: string | undefined;
+  try {
+    currencyId = params ? viewCurrencyId(name, params) : undefined;
+  } catch {
+    return undefined;
+  }
+  return currencyId && !containsIdentifiers(currencyId) ? { currencyId } : undefined;
 };

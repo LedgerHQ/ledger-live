@@ -8,7 +8,6 @@ libs/coin-tester-modules/coin-tester-vechain/src/scenarii/vechain.ts:generic-api
 libs/coin-tester-modules/coin-tester-vechain/src/scenarii/vechain.ts:generic-api-key:20
 libs/ledger-key-ring-protocol/src/__tests__/unit/store.test.ts:generic-api-key:41
 libs/ledger-key-ring-protocol/src/__tests__/unit/types.test.ts:generic-api-key:6
-libs/coin-modules/coin-solana/src/logic/tests/listOperations.unit.test.ts:generic-api-key:822
 apps/ledger-live-mobile/src/state-manager/configureStore.test.ts:generic-api-key:62
 apps/ledger-live-desktop/src/state-manager/configureStore.test.ts:generic-api-key:26
 

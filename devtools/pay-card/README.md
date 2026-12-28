@@ -113,7 +113,7 @@ pay-card/
 
 ## Styling
 
-DevTools packages rely on the host app's Tailwind build (web) and Lumen `ThemeProvider` (native). The host's `tailwind.config` must include `devtools/**/src/**/*.{ts,tsx}` and extend the Lumen `ledgerLivePreset`.
+DevTools packages rely on the host app's Tailwind build (web) and Lumen `ThemeProvider` (native). The host's stylesheet must `@source` `devtools/**/src/**/*.{ts,tsx}` and import the Lumen theme (`@ledgerhq/lumen-design-core/themes/tailwind/ledger-live.css`).
 
 ## Tests
 

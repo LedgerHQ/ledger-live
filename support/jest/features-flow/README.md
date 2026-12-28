@@ -48,6 +48,9 @@ The Native project also maps `react-native-svg` to host elements. The real packa
 Native internals that the lightweight `react-native` mock does not provide; the SVG mock preserves
 test IDs and accessibility props without loading that native implementation.
 
+It maps `react-native-sortables`, which ships ESM only, to a grid that renders every item at rest
+in data order, so a view that holds the Pay Card manage drawer renders with no gesture.
+
 ## Queued bottom sheet
 
 The Native project maps `@shared/ui-queued-bottom-sheet` to the double that package ships

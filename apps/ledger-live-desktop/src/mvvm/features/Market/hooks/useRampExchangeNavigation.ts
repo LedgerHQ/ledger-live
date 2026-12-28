@@ -9,8 +9,11 @@ import {
 } from "@ledgerhq/live-common/account/index";
 import { getAvailableAccountsById } from "@ledgerhq/live-common/exchange/swap/utils/index";
 import { useOpenAssetAndAccount } from "LLD/features/ModularDialog/hooks/useOpenAssetAndAccount";
-import { buildBuyNavigationState, type BuyNavigationOnRampState } from "../utils/buyNavigation";
-import { buildSellNavigationState, type SellNavigationOffRampState } from "../utils/sellNavigation";
+import {
+  buildTradeNavigationState,
+  type BuyNavigationOnRampState,
+  type SellNavigationOffRampState,
+} from "../utils/tradeNavigation";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import type { Account, AccountLike } from "@ledgerhq/types-live";
 
@@ -35,7 +38,7 @@ type BuildRampStateParams = {
 };
 
 function buildRampNavigationState(kind: RampExchangeKind, params: BuildRampStateParams) {
-  return kind === "buy" ? buildBuyNavigationState(params) : buildSellNavigationState(params);
+  return buildTradeNavigationState(kind, params);
 }
 
 function emptyLedgerRampState(

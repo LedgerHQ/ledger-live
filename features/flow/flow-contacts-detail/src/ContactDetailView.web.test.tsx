@@ -21,6 +21,7 @@ const onAddAddress = () => undefined;
 
 const defaultProps = {
   onAddAddress,
+  meAvatarUrl: "https://cdn.test/me.png",
 };
 
 describe("ContactDetailView", () => {
@@ -49,6 +50,21 @@ describe("ContactDetailView", () => {
     expect(screen.getByText("contacts.addYourAddress")).toBeInTheDocument();
     expect(screen.getByText("contacts.detail.emptyState.meTitle")).toBeInTheDocument();
     expect(screen.getByText("contacts.detail.emptyState.meDescription")).toBeInTheDocument();
+  });
+
+  it("should render the Me avatar from the given url", () => {
+    render(
+      <ContactDetailView
+        {...defaultProps}
+        contact={mockMeContact()}
+        meAvatarUrl="https://cdn.test/chosen.png"
+      />,
+    );
+
+    expect(screen.getByTestId("contacts-detail-me-avatar")).toHaveAttribute(
+      "src",
+      "https://cdn.test/chosen.png",
+    );
   });
 
   it("should render a custom Me display name with the Me suffix", () => {

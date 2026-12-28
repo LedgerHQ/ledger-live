@@ -7,9 +7,10 @@ import { AccountIdSchema, accountsSlice } from "@domain/entity-account";
 import reducers from "~/reducers";
 import { addOneAccount, deleteAccount, replaceAccounts } from "~/actions/accounts";
 import { accountsSelector } from "~/reducers/accounts";
+import { accountNameWithDefaultSelector, setAccountName } from "~/reducers/wallet";
 import { prepareCurrency } from "~/bridge/cache";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
-import { addDiscoveredAccounts, connectAccounts } from "./account-data-setup";
+import { addDiscoveredAccounts, connectAccounts, legacyAccountsOf } from "./account-data-setup";
 
 type SyncArgs = [unknown, unknown, unknown, unknown];
 const mockSyncDetached = jest.fn<Promise<Account>, SyncArgs>();
@@ -33,6 +34,27 @@ function setup({ connected = true } = {}) {
   if (connected) connectAccounts(store);
   return store;
 }
+
+describe("legacyAccountsOf", () => {
+  it("returns the legacy accounts of the descriptors, in their order", () => {
+    const store = setup();
+    store.dispatch(replaceAccounts([eth, polygon]));
+
+    const found = legacyAccountsOf(
+      [fromLegacyAccount(polygon), fromLegacyAccount(eth)],
+      store.getState,
+    );
+
+    expect(found.map(({ id }) => id)).toEqual([polygon.id, eth.id]);
+  });
+
+  it("leaves out a descriptor no legacy account backs", () => {
+    const store = setup();
+    store.dispatch(replaceAccounts([eth]));
+
+    expect(legacyAccountsOf([fromLegacyAccount(polygon)], store.getState)).toEqual([]);
+  });
+});
 
 const add = (
   store: ReturnType<typeof setup>,
@@ -83,6 +105,30 @@ describe("addDiscoveredAccounts", () => {
     expect(accountsSelector(store.getState())).toEqual([
       expect.objectContaining({ id: bitcoin.id }),
     ]);
+  });
+
+  it("should store the name the user gave the account", async () => {
+    mockSyncDetached.mockResolvedValue(bitcoin);
+    const store = setup();
+
+    await add(store, [{ descriptor: fromLegacyAccount(bitcoin), name: "Savings" }]);
+
+    expect([...store.getState().wallet.accountNames.values()]).toEqual(["Savings"]);
+  });
+
+  it("should not overwrite the name of a held account in a mixed batch", async () => {
+    mockSyncDetached.mockResolvedValueOnce(eth).mockResolvedValueOnce(bitcoin);
+    const store = setup();
+    store.dispatch(addOneAccount(eth));
+    store.dispatch(setAccountName(eth.id, "Original"));
+
+    await add(store, [
+      { descriptor: fromLegacyAccount(eth), name: "Overwritten" },
+      { descriptor: fromLegacyAccount(bitcoin), name: "Savings" },
+    ]);
+
+    expect(accountNameWithDefaultSelector(store.getState().wallet, eth)).toBe("Original");
+    expect(accountNameWithDefaultSelector(store.getState().wallet, bitcoin)).toBe("Savings");
   });
 
   it("should keep a held account when the accounts slice misses it", async () => {

@@ -110,9 +110,10 @@ export function useSignatureExecutorViewModel() {
     [request, onSignedOperation],
   );
 
+  const [deviceName, setDeviceName] = useState("");
   const intentExtraProps = useMemo<SignatureExtraProps>(
-    () => ({ sponsoredTransfer: isSponsoredTransfer, onDeviceConfirmationShown }),
-    [isSponsoredTransfer, onDeviceConfirmationShown],
+    () => ({ sponsoredTransfer: isSponsoredTransfer, deviceName, onDeviceConfirmationShown }),
+    [isSponsoredTransfer, deviceName, onDeviceConfirmationShown],
   );
 
   const broadcastSignedOperation = useCallback(() => {
@@ -153,6 +154,10 @@ export function useSignatureExecutorViewModel() {
 
   const onExecutorStateChanged = useCallback(
     (executorState: ExecutorState) => {
+      if (executorState.type === "executingIntent") {
+        setDeviceName(executorState.connectionResult.compatDeviceName);
+        return;
+      }
       if (executorState.type !== "deviceDisconnected") return;
       // The signature is already in hand, so the device is no longer needed to broadcast it.
       if (signedOperationRef.current) {

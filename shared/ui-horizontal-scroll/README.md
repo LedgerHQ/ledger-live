@@ -6,7 +6,7 @@
 Horizontal scroll container shared by the News carousel and other rails.
 
 ```tsx
-import { HorizontalScroll } from "@shared/ui-horizontal-scroll";
+import { HorizontalScroll } from "@shared/ui-horizontal-scroll/web";
 
 <HorizontalScroll>{cards}</HorizontalScroll>;
 ```

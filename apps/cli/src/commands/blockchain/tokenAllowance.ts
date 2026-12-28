@@ -1,6 +1,5 @@
 import BigNumber from "bignumber.js";
 import { from } from "rxjs";
-import { concatMap } from "rxjs/operators";
 import type { Account, DerivationMode } from "@ledgerhq/types-live";
 import { formatCurrencyUnit } from "@ledgerhq/live-currency-format";
 import { findCryptoCurrencyByKeyword, getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -8,7 +7,6 @@ import {
   encodeAccountId,
   decodeAccountId,
   emptyHistoryCache,
-  getMainAccount,
 } from "@ledgerhq/live-common/account/index";
 import {
   asDerivationMode,
@@ -16,8 +14,8 @@ import {
   getDerivationScheme,
 } from "@ledgerhq/ledger-wallet-framework/derivation";
 import { getEvmTokenAllowance } from "@ledgerhq/live-common/families/evm/getTokenAllowance";
-import { scan, scanCommonOpts } from "../../scan";
-import type { ScanCommonOpts } from "../../scan";
+import { currencyOpt, indexOpt } from "../../scan";
+import type { CurrencyCommonOpts } from "../../scan";
 
 function normalizeOptToString(value: unknown): string | undefined {
   if (typeof value === "string") return value;
@@ -109,7 +107,8 @@ function formatAllowanceOutput(
   ].join("\n");
 }
 
-export type TokenAllowanceJobOpts = ScanCommonOpts & {
+export type TokenAllowanceJobOpts = CurrencyCommonOpts & {
+  index?: number;
   token: string | string[];
   spender: string | string[];
   format: string;
@@ -119,12 +118,13 @@ export type TokenAllowanceJobOpts = ScanCommonOpts & {
 export default {
   description: "check ERC-20 token approval status (allowance) for an EVM account",
   args: [
-    ...scanCommonOpts,
+    currencyOpt,
+    indexOpt,
     {
       name: "ownerAddress",
       type: String,
       typeDesc: "address",
-      desc: "EVM account owner address (on-chain read only; no device or app.json). Requires --currency.",
+      desc: "EVM account owner address (on-chain read only, no device)",
     },
     {
       name: "token",
@@ -158,53 +158,33 @@ export default {
       throw new Error("--spender <address> is required");
     }
 
-    if (ownerAddress) {
-      const currencyKeyword = normalizeOptToString(opts.currency);
-      if (!currencyKeyword) {
-        throw new Error("--currency is required when using --ownerAddress");
-      }
-      const currencyFromKeyword = findCryptoCurrencyByKeyword(currencyKeyword);
-      if (!currencyFromKeyword) {
-        throw new Error(`Unknown currency: ${currencyKeyword}`);
-      }
-      if (currencyFromKeyword.family !== "evm") {
-        throw new Error(
-          `tokenAllowance only supports EVM chains with --ownerAddress. Got family ${currencyFromKeyword.family}.`,
-        );
-      }
-      const accountIndex =
-        typeof opts.index === "number"
-          ? opts.index
-          : opts.index !== undefined
-            ? Number.parseInt(String(opts.index), 10)
-            : 0;
-      const mainAccount = buildMinimalEvmAccountFromOwnerAddress({
-        currencyId: currencyFromKeyword.id,
-        address: ownerAddress,
-        derivationMode: asDerivationMode(opts.scheme ?? ""),
-        index: Number.isFinite(accountIndex) ? accountIndex : 0,
-      });
-      return from(
-        getEvmTokenAllowance(mainAccount, tokenId, spender).then(result =>
-          formatAllowanceOutput(opts, result),
-        ),
+    if (!ownerAddress) {
+      throw new Error("--ownerAddress <address> is required");
+    }
+    const currencyKeyword = normalizeOptToString(opts.currency);
+    if (!currencyKeyword) {
+      throw new Error("--currency is required");
+    }
+    const currencyFromKeyword = findCryptoCurrencyByKeyword(currencyKeyword);
+    if (!currencyFromKeyword) {
+      throw new Error(`Unknown currency: ${currencyKeyword}`);
+    }
+    if (currencyFromKeyword.family !== "evm") {
+      throw new Error(
+        `tokenAllowance only supports EVM chains. Got family ${currencyFromKeyword.family}.`,
       );
     }
-
-    return scan(opts).pipe(
-      concatMap(account => {
-        const mainAccount = getMainAccount(account);
-        if (mainAccount.currency.family !== "evm") {
-          throw new Error(
-            `tokenAllowance only supports EVM accounts. Account currency is ${mainAccount.currency.family}. Use --currency ethereum (or another EVM chain).`,
-          );
-        }
-        return from(
-          getEvmTokenAllowance(mainAccount, tokenId, spender).then(result =>
-            formatAllowanceOutput(opts, result),
-          ),
-        );
-      }),
+    const accountIndex = opts.index ?? 0;
+    const mainAccount = buildMinimalEvmAccountFromOwnerAddress({
+      currencyId: currencyFromKeyword.id,
+      address: ownerAddress,
+      derivationMode: asDerivationMode(""),
+      index: Number.isFinite(accountIndex) ? accountIndex : 0,
+    });
+    return from(
+      getEvmTokenAllowance(mainAccount, tokenId, spender).then(result =>
+        formatAllowanceOutput(opts, result),
+      ),
     );
   },
 };

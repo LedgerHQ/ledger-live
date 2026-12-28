@@ -35,6 +35,8 @@ export const previewReleaseNotes = `- New lock screen gallery
 
 export const previewBatteryPercentage = 12;
 
+export const previewDeprecatedApps = ["Bitcoin Cash", "Zcash", "Ethereum Classic"];
+
 const BACKUP_AGE_MS = 25 * 60 * 60 * 1000;
 export const previewBackupCreatedAt = () => new Date(Date.now() - BACKUP_AGE_MS);
 

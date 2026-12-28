@@ -35,6 +35,7 @@ import {
 } from "@features/flow-contacts-add-address";
 import { getMinVersion } from "@ledgerhq/live-common/apps/support";
 import { resolveCurrencyConfig } from "@ledgerhq/live-common/flows/send/utils/resolveCurrencyConfig";
+import { useMyAvatarUrl } from "@features/platform-avatar";
 import {
   useContactDisplayName,
   resolveEligibleAddressCurrencyIds,
@@ -461,6 +462,7 @@ export function useContactDetailScreenViewModel(): ContactDetailScreenViewModel 
   }, [navigation, shouldRedirect]);
 
   const getDisplayName = useContactDisplayName();
+  const meAvatarUrl = useMyAvatarUrl();
 
   if (waitingForDeleteSheet) {
     return {
@@ -476,6 +478,7 @@ export function useContactDetailScreenViewModel(): ContactDetailScreenViewModel 
 
   const pageProps: ContactDetailViewProps = {
     contact,
+    meAvatarUrl,
     onAddAddress,
     ledgerWalletAccountsIntent: detailSharedState?.ledgerWalletAccountsIntent,
     onOpenLedgerWalletAccounts,

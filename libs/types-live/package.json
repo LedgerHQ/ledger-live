@@ -22,7 +22,8 @@
   "license": "Apache-2.0",
   "dependencies": {
     "bignumber.js": "^9.1.2",
-    "rxjs": "catalog:"
+    "rxjs": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@ledgerhq/test-quarantine": "workspace:*",
@@ -34,7 +35,6 @@
     "rimraf": "4.4.1",
     "@swc/jest": "catalog:",
     "@swc/core": "catalog:",
-    "@typescript/native": "catalog:",
     "typescript": "catalog:",
     "oxlint": "catalog:"
   },
@@ -52,6 +52,7 @@
     "watch:es": "tsc --watch --project tsconfig.build.json -m esnext --moduleResolution bundler --outDir lib-es",
     "lint": "oxlint ./src",
     "lint:fix": "pnpm lint --fix",
+    "typecheck": "tsc --noEmit --customConditions node",
     "test": "jest",
     "coverage": "jest --coverage"
   },

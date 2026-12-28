@@ -22,7 +22,6 @@ import ExchangeDeveloperMode from "./ExchangeDeveloperMode";
 import ExchangeTestPartnerMode from "./ExchangeTestPartnerMode";
 import LottieTester from "./LottieTester";
 import PostOnboardingHubTester from "./PostOnboardingHubTester";
-import AllowDebugReactQueryToggle from "./AllowDebugReactQueryToggle";
 import MockAppUpdate from "./MockAppUpdate";
 import EnableAnalyticsConsole from "./EnableAnalyticsConsole";
 import EnableThemeConsole from "./EnableThemeConsole";
@@ -142,14 +141,6 @@ const Default = () => {
 
       <BrazeTools />
 
-      {__DEV__ && (
-        <Row
-          title={t("settings.developer.debugReactQuery")}
-          desc={t("settings.developer.debugReactQueryDesc")}
-        >
-          <AllowDebugReactQueryToggle />
-        </Row>
-      )}
       <OpenDevToolsRow />
       <FeaturesAndFlowsDevTool />
       <AnalyticsConsentOptInDevTool />

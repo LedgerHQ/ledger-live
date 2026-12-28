@@ -21,7 +21,7 @@ export function SettingsPageView({
 }: SettingsPageViewProps) {
   return (
     <div
-      className="flex flex-col gap-24 has-[[data-scrollable-menu]]:max-h-full"
+      className="flex flex-col gap-24 pb-32 has-[[data-scrollable-menu]]:max-h-full"
       data-testid={testID}
     >
       <NavBar>

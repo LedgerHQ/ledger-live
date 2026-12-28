@@ -6,6 +6,7 @@ import type { InstalledItem } from "@ledgerhq/live-common/apps/types";
 import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
 import {
   toAppRestoreItems,
+  toAppRestoreProgress,
   useReconnectWhileDeviceOff,
   type AppRestoreItem,
 } from "@features/flow-device-onboarding";
@@ -14,7 +15,7 @@ import useConnectAppAction, { useConnectManagerAction } from "~/renderer/hooks/u
 import { useKeepScreenAwake } from "~/renderer/hooks/useKeepScreenAwake";
 import UpdateFirmwareModal from "~/renderer/modals/UpdateFirmwareModal";
 import { initialStepId } from "~/renderer/screens/manager/FirmwareUpdate";
-import { toAppRestoreProgress } from "../utils/toAppRestoreProgress";
+import { toSkippedAppReason } from "../utils/toSkippedAppReason";
 
 export type FirmwareUpdateRequest = Readonly<{
   deviceInfo: DeviceInfo;
@@ -38,6 +39,8 @@ export type FirmwareUpdateWithAppsRestore = Readonly<{
     update: FirmwareUpdateRequest,
     onReturn: (result: FirmwareUpdateReturn) => void,
   ) => void;
+  /** Drops the session without a result, for when the host leaves the update flow. */
+  reset: () => void;
 }>;
 
 type OnReturn = (result: FirmwareUpdateReturn) => void;
@@ -104,9 +107,21 @@ export function useFirmwareUpdateWithAppsRestore({
   device: Device | null;
   connect: (expectedDevice: Device) => void;
 }>): FirmwareUpdateWithAppsRestore {
-  const [session, setSession] = useState<Session | null>(null);
+  const [sessionState, setSessionState] = useState<Session | null>(null);
+  const session = sessionState;
+  const sessionRef = useRef<Session | null>(null);
+  const setSession = useCallback((next: Session | null) => {
+    sessionRef.current = next;
+    setSessionState(next);
+  }, []);
   useKeepScreenAwake(session !== null);
-  const [listingError, setListingError] = useState<Error | null>(null);
+  const [listingErrorState, setListingErrorState] = useState<Error | null>(null);
+  const listingError = listingErrorState;
+  const listingErrorRef = useRef<Error | null>(null);
+  const setListingError = useCallback((next: Error | null) => {
+    listingErrorRef.current = next;
+    setListingErrorState(next);
+  }, []);
   const deviceRef = useRef(device);
   const completedRef = useRef(false);
   const ownsDrawerRef = useRef(false);
@@ -114,15 +129,20 @@ export function useFirmwareUpdateWithAppsRestore({
   const lastAppOpRef = useRef<string | null>(null);
   const hasRestoredRef = useRef(false);
   const listSnapshotRef = useRef<ListSnapshot>({ result: null, error: null });
+  // Bumped by `reset`: the drawer callbacks of a dropped session then do nothing.
+  const generationRef = useRef(0);
 
   useEffect(() => {
     deviceRef.current = device;
   }, [device]);
 
-  const finish = useCallback((onReturn: OnReturn, updated: boolean) => {
-    setSession(null);
-    onReturn({ updated });
-  }, []);
+  const finish = useCallback(
+    (onReturn: OnReturn, updated: boolean) => {
+      setSession(null);
+      onReturn({ updated });
+    },
+    [setSession],
+  );
 
   useEffect(() => {
     if (session?.phase === "listing" && device === null) finish(session.onReturn, false);
@@ -145,10 +165,11 @@ export function useFirmwareUpdateWithAppsRestore({
         appNames.length > 0 &&
         manager.firmwareUpdateWillUninstallApps(update.deviceInfo, target.modelId);
       let closed = false;
+      const generation = generationRef.current;
       completedRef.current = false;
 
       const closeUpdateModal = () => {
-        if (closed) return;
+        if (closed || generation !== generationRef.current) return;
         closed = true;
         ownsDrawerRef.current = false;
         setDrawer();
@@ -184,6 +205,8 @@ export function useFirmwareUpdateWithAppsRestore({
           device: target,
           installed,
           setFirmwareUpdateCompleted: (completed: boolean) => {
+            // A dropped drawer may still report: that must not mark the update that replaced it.
+            if (generation !== generationRef.current) return;
             completedRef.current = completed;
           },
         },
@@ -192,7 +215,7 @@ export function useFirmwareUpdateWithAppsRestore({
       setSession({ phase: "updating", onReturn });
       return true;
     },
-    [finish],
+    [finish, setSession],
   );
 
   const openFirmwareUpdate = useCallback<FirmwareUpdateWithAppsRestore["openFirmwareUpdate"]>(
@@ -213,7 +236,7 @@ export function useFirmwareUpdateWithAppsRestore({
         stale: listSnapshotRef.current,
       });
     },
-    [openUpdateModal],
+    [openUpdateModal, setListingError, setSession],
   );
 
   const managerAction = useConnectManagerAction();
@@ -237,7 +260,15 @@ export function useFirmwareUpdateWithAppsRestore({
     if (isNewError && listError) {
       setListingError(listError);
     }
-  }, [listError, listedInstalled, listState.error, listState.result, openUpdateModal, session]);
+  }, [
+    listError,
+    listedInstalled,
+    listState.error,
+    listState.result,
+    openUpdateModal,
+    session,
+    setListingError,
+  ]);
 
   const connectAppAction = useConnectAppAction();
   const restoreSession =
@@ -351,6 +382,7 @@ export function useFirmwareUpdateWithAppsRestore({
     restoredDevice,
     restoring,
     retryRestore,
+    setSession,
   ]);
 
   useEffect(() => {
@@ -365,7 +397,7 @@ export function useFirmwareUpdateWithAppsRestore({
       failed: reconnecting.failed,
       expectedDevice: device,
     });
-  }, [device, reconnecting]);
+  }, [device, reconnecting, setSession]);
 
   useEffect(
     () => () => {
@@ -383,11 +415,52 @@ export function useFirmwareUpdateWithAppsRestore({
         ? toAppRestoreItems(
             restoreSession.apps,
             restoreSession.failed,
-            toAppRestoreProgress({ opened, listedApps, currentAppOp, skippedAppOps, installQueue }),
+            toAppRestoreProgress({
+              opened,
+              listedApps,
+              currentAppOp,
+              skippedAppOps: skippedAppOps.map(({ appOp, reason }) => ({
+                appOp,
+                reason: toSkippedAppReason(reason),
+              })),
+              installQueue,
+            }),
           )
         : noRestoreApps,
     [currentAppOp, installQueue, listedApps, opened, restoreSession, skippedAppOps],
   );
+
+  // `retryRestore` changes identity with the restored device. Reading it from a ref keeps `reset`
+  // stable, so effects that depend on `reset` do not tear the active flow down.
+  const retryRestoreRef = useRef(retryRestore);
+  useEffect(() => {
+    retryRestoreRef.current = retryRestore;
+  }, [retryRestore]);
+
+  const reset = useCallback(() => {
+    if (
+      sessionRef.current === null &&
+      !ownsDrawerRef.current &&
+      !hasRestoredRef.current &&
+      listingErrorRef.current === null
+    ) {
+      return;
+    }
+    generationRef.current += 1;
+    if (ownsDrawerRef.current) {
+      ownsDrawerRef.current = false;
+      setDrawer();
+    }
+    completedRef.current = false;
+    handledProblemRef.current = null;
+    lastAppOpRef.current = null;
+    if (hasRestoredRef.current) {
+      hasRestoredRef.current = false;
+      retryRestoreRef.current();
+    }
+    setListingError(null);
+    setSession(null);
+  }, [setListingError, setSession]);
 
   const isAllowManagerOpen = restoring
     ? restoreState.allowManagerRequested &&
@@ -413,7 +486,15 @@ export function useFirmwareUpdateWithAppsRestore({
       setListingError(null);
       listRetry();
     }
-  }, [isListing, listRetry, reconnectRetry, reconnecting, restoring, retryRestore]);
+  }, [
+    isListing,
+    listRetry,
+    reconnectRetry,
+    reconnecting,
+    restoring,
+    retryRestore,
+    setListingError,
+  ]);
 
   const cancel = useCallback(() => {
     if (session?.phase === "listing") finish(session.onReturn, false);
@@ -429,5 +510,6 @@ export function useFirmwareUpdateWithAppsRestore({
     listingError,
     restoreError: restoring ? (restoreError ?? null) : reconnectError,
     openFirmwareUpdate,
+    reset,
   };
 }

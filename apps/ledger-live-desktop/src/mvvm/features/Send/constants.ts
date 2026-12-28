@@ -114,7 +114,7 @@ export const SEND_STEP_CONFIGS: Record<SendFlowStep, SendStepConfig> = {
     id: SEND_FLOW_STEP.SPONSORED_RENT_SIGNATURE,
     canGoBack: false,
     floating: true,
-    titleKey: "newSendFlow.sponsoredRentSignature.title",
+    sponsoredSignatureStep: 1,
     showAvailable: false,
     height: "fit",
   },
@@ -159,13 +159,15 @@ export const SEND_STEP_CONFIGS: Record<SendFlowStep, SendStepConfig> = {
   },
 };
 
+export const SPONSORED_SIGNATURE_COUNT = 2;
+
 /** SIGNATURE's header while it signs a sponsored send's transfer, the second of its two signatures. */
 export const SPONSORED_TRANSFER_SIGNATURE_HEADER: Pick<
   SendStepConfig,
-  "showTitle" | "titleKey" | "showAvailable"
+  "showTitle" | "sponsoredSignatureStep" | "showAvailable"
 > = {
   showTitle: true,
-  titleKey: "newSendFlow.sponsoredTransferSignature.title",
+  sponsoredSignatureStep: 2,
   showAvailable: false,
 };
 

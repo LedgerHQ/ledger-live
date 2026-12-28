@@ -35,6 +35,7 @@ export const STELLAR: CryptoAsset = {
 
 type FakePortOptions = Readonly<{
   withClosedHandler?: boolean;
+  withOpenHiddenAssets?: boolean;
   /** The crypto assets the app gives; without it the app gives no crypto assets settings. */
   cryptoAssets?: readonly CryptoAsset[];
 }>;
@@ -43,13 +44,14 @@ type FakePortOptions = Readonly<{
 export function createFakeAssetManagementPort(
   initial?: Partial<AssetManagementSettingsValues>,
   hiddenTokens: readonly HiddenTokenGroup[] = [],
-  { withClosedHandler = true, cryptoAssets }: FakePortOptions = {},
+  { withClosedHandler = true, withOpenHiddenAssets = false, cryptoAssets }: FakePortOptions = {},
 ) {
   const { port, updates } = createFakePort<AssetManagementSettingsValues, AssetManagementUpdate>(
     DEFAULT_VALUES,
     initial,
   );
   const showToken = jest.fn();
+  const openHiddenAssets = jest.fn();
   const onHiddenTokensClosed = jest.fn();
   const setConfirmations = jest.fn();
   const setUnit = jest.fn();
@@ -61,6 +63,7 @@ export function createFakeAssetManagementPort(
     setValue: port.setValue,
     hiddenTokens,
     showToken,
+    ...(withOpenHiddenAssets ? { openHiddenAssets } : {}),
     ...(withClosedHandler ? { onHiddenTokensClosed } : {}),
     ...(cryptoAssets ? { cryptoAssets: { assets: cryptoAssets, setConfirmations, setUnit } } : {}),
   };
@@ -69,6 +72,7 @@ export function createFakeAssetManagementPort(
     port: assetManagementPort,
     updates,
     showToken,
+    openHiddenAssets,
     onHiddenTokensClosed,
     setConfirmations,
     setUnit,

@@ -2,7 +2,8 @@ import type { FeePaymentOption } from "@ledgerhq/live-common/flows/send/sponsore
 
 export type FeePaymentSheetViewModel = Readonly<{
   title: string;
-  disclaimer: string;
+  /** Null with no sponsored option left. */
+  disclaimer: string | null;
   learnMoreLabel: string;
   onLearnMore: () => void;
   options: readonly FeePaymentOption[];

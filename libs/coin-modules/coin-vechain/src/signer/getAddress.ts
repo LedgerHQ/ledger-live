@@ -7,7 +7,7 @@ import { GetAddressOptions } from "@ledgerhq/ledger-wallet-framework/derivation"
 const resolver = (signerContext: SignerContext<VechainSigner>): GetAddressFn => {
   return async (deviceId: string, { path, verify }: GetAddressOptions) => {
     const sig = await signerContext(deviceId, async signer => {
-      return await signer.getAddress(path, verify, false); // Note: Do we need to check askChainCode or false?
+      return await signer.getAddress(path, verify, false);
     });
 
     if (!sig.address || !sig.publicKey.length)

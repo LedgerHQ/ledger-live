@@ -3,6 +3,7 @@
 import { addAccountsAction } from "@ledgerhq/live-common/account/addAccounts";
 import { act, renderHook } from "@tests/test-renderer";
 import { NavigatorName, ScreenName } from "~/const";
+import { NEW_ADD_ACCOUNT_FLOW } from "~/analytics/addAccountFlow";
 import { useOnboardingNavigation } from "../hooks/useOnboardingNavigation";
 import {
   createMockAccount,
@@ -29,6 +30,36 @@ describe("useOnboardingNavigation", () => {
   });
 
   describe("navigateToSuccess", () => {
+    it("keeps the add account flow the onboarding was started from", () => {
+      const accountsToAdd = [createMockAccount({ id: "new-1" })];
+      const mockRoute = { params: { addAccountFlow: NEW_ADD_ACCOUNT_FLOW } };
+
+      const { result } = renderHook(() =>
+        useOnboardingNavigation({
+          navigation: mockNavigation as any,
+          route: mockRoute as any,
+          accountsToAdd,
+          cryptoCurrency: mockCryptoCurrency,
+          dispatch: mockDispatch,
+          existingAccounts: mockExistingAccounts,
+          restoreNavigationSnapshot: mockRestoreNavigationSnapshot,
+        }),
+      );
+
+      act(() => {
+        result.current.navigateToSuccess();
+      });
+
+      expect(mockParentNavigate).toHaveBeenCalledWith(NavigatorName.AddAccounts, {
+        screen: ScreenName.AddAccountsSuccess,
+        params: {
+          accountsToAdd,
+          currency: mockCryptoCurrency,
+          addAccountFlow: NEW_ADD_ACCOUNT_FLOW,
+        },
+      });
+    });
+
     it("should navigate to AddAccountsSuccess screen", () => {
       const accountsToAdd = [createMockAccount({ id: "new-1" })];
       const mockRoute = { params: {} };
@@ -97,6 +128,52 @@ describe("useOnboardingNavigation", () => {
         }),
       );
       expect(mockParentNavigate).toHaveBeenCalled();
+    });
+
+    it("should carry account renames onto the onboarded account id and kept accounts", () => {
+      const usedAccount = createMockAccount({ id: "used-1", used: true });
+      const pendingAccount = createMockAccount({ id: "pre-onboard-1", used: false });
+      const onboardResult = createMockOnboardResult({
+        account: createMockAccount({ id: "onboarded-party-1" }),
+        partyId: "party-123",
+      });
+      const mockRoute = {
+        params: {
+          renamings: {
+            "used-1": "Main",
+            "pre-onboard-1": "Savings",
+          },
+        },
+      };
+
+      const { result } = renderHook(() =>
+        useOnboardingNavigation({
+          navigation: mockNavigation as any,
+          route: mockRoute as any,
+          accountsToAdd: [usedAccount, pendingAccount],
+          accountToOnboard: pendingAccount,
+          cryptoCurrency: mockCryptoCurrency,
+          dispatch: mockDispatch,
+          existingAccounts: mockExistingAccounts,
+          restoreNavigationSnapshot: mockRestoreNavigationSnapshot,
+        }),
+      );
+
+      act(() => {
+        result.current.finishOnboarding(onboardResult);
+      });
+
+      expect(mockDispatch).toHaveBeenCalledWith(
+        addAccountsAction({
+          existingAccounts: mockExistingAccounts,
+          scannedAccounts: [usedAccount, onboardResult.account],
+          selectedIds: [usedAccount.id, onboardResult.account.id],
+          renamings: {
+            "used-1": "Main",
+            "onboarded-party-1": "Savings",
+          },
+        }),
+      );
     });
 
     it("should keep already-onboarded (unfunded) Canton accounts instead of dropping them", () => {

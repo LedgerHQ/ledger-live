@@ -3,10 +3,10 @@
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import type * as TypeScript from "typescript";
+import * as ts from "typescript/ast";
+import { API } from "typescript/sync";
 
 import { globToRegExp, isInFolderWaiver, isLegacyModule, repoPath } from "./legacy-ui.mts";
 import {
@@ -43,8 +43,18 @@ const SOURCE = /\.[cm]?[jt]sx?$/;
 const DISABLE_DIRECTIVE = /^\s*(?:eslint|oxlint)-disable(-next-line|-line)?(?=\s|$)([\s\S]*)$/;
 const EXPLANATION = /\s--(?:\s|$)/;
 
-const require = createRequire(import.meta.url);
-const ts = require("typescript") as typeof TypeScript;
+let api: API | undefined;
+
+function parse(file: string, text: string): ts.SourceFile {
+  if (!api) {
+    const started = new API({ cwd: process.cwd() });
+    process.once("exit", () => started.close());
+    api = started;
+  }
+  const retained = api.createSourceFile(file, text);
+  retained.dispose();
+  return retained.sourceFile;
+}
 
 export interface CheckInput {
   /** The folder the waiver keys are relative to. */
@@ -60,14 +70,15 @@ export interface CheckInput {
  * declarations, `import()`, `import("...")` types, `import x = require()` and the specifier calls.
  */
 function importSpecifiers(file: string): string[] {
-  const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest);
+  const source = parse(file, fs.readFileSync(file, "utf8"));
   return importsOf(source).map(({ specifier }) => specifier);
 }
 
 /** Each specifier `no-legacy-import` checks in `source`, with the line its node starts on, from 1. */
-function importsOf(source: TypeScript.SourceFile): { specifier: string; line: number }[] {
+function importsOf(source: ts.SourceFile): { specifier: string; line: number }[] {
   const imports: { specifier: string; line: number }[] = [];
-  function visit(node: TypeScript.Node) {
+  function visit(node: ts.Node) {
+    if (node.flags & ts.NodeFlags.Reparsed) return;
     const specifier = specifierOf(node);
     if (
       specifier &&
@@ -76,14 +87,14 @@ function importsOf(source: TypeScript.SourceFile): { specifier: string; line: nu
       const line = source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
       imports.push({ specifier: specifier.text, line });
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   }
   visit(source);
   return imports;
 }
 
 /** The specifier node, when `node` takes one. */
-function specifierOf(node: TypeScript.Node): TypeScript.Node | undefined {
+function specifierOf(node: ts.Node): ts.Node | undefined {
   if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) return node.moduleSpecifier;
   if (ts.isExternalModuleReference(node)) return node.expression;
   if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
@@ -96,7 +107,7 @@ function specifierOf(node: TypeScript.Node): TypeScript.Node | undefined {
 /**
  * The call's callee in the ESTree shape `isSpecifierCall` reads, with `import()` read as a `require()`.
  */
-function estreeCallee(call: TypeScript.CallExpression): Parameters<typeof isSpecifierCall>[0] {
+function estreeCallee(call: ts.CallExpression): Parameters<typeof isSpecifierCall>[0] {
   const callee = call.expression;
   if (callee.kind === ts.SyntaxKind.ImportKeyword) {
     return { callee: { type: "Identifier", name: "require" } };
@@ -188,10 +199,10 @@ function* sourceFiles(dir: string): Generator<string> {
  * A comment sits in the trivia before some token: TypeScript splits that trivia into the trailing
  * comments of the line and the leading comments after it, so both halves are read.
  */
-function commentRanges(sourceFile: TypeScript.SourceFile): TypeScript.CommentRange[] {
+function commentRanges(sourceFile: ts.SourceFile): ts.CommentRange[] {
   const { text } = sourceFile;
-  const ranges = new Map<number, TypeScript.CommentRange>();
-  function visit(node: TypeScript.Node) {
+  const ranges = new Map<number, ts.CommentRange>();
+  function visit(node: ts.Node) {
     const children = node.getChildren(sourceFile);
     if (children.length > 0) {
       for (const child of children) visit(child);
@@ -235,10 +246,7 @@ function disableDirective(comment: string): DisableDirective | null {
  * reached through a namespace import of one (`<UI.Flex />`), which `no-banned-component` reports on the
  * element rather than on the import.
  */
-function legacyUseLines(
-  source: TypeScript.SourceFile,
-  isLegacy: (specifier: string) => boolean,
-): number[] {
+function legacyUseLines(source: ts.SourceFile, isLegacy: (specifier: string) => boolean): number[] {
   const lines = importsOf(source)
     .filter(({ specifier }) => isLegacy(specifier))
     .map(({ line }) => line);
@@ -256,20 +264,20 @@ function legacyUseLines(
     }
   }
   if (namespaces.size === 0) return lines;
-  function rootName(tag: TypeScript.JsxTagNameExpression): string | undefined {
+  function rootName(tag: ts.JsxTagNameExpression): string | undefined {
     if (!ts.isPropertyAccessExpression(tag)) return undefined;
-    let expression: TypeScript.Expression = tag;
+    let expression: ts.Expression = tag;
     while (ts.isPropertyAccessExpression(expression)) expression = expression.expression;
     return ts.isIdentifier(expression) ? expression.text : undefined;
   }
-  function visit(node: TypeScript.Node) {
+  function visit(node: ts.Node) {
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const root = rootName(node.tagName);
       if (root !== undefined && namespaces.has(root)) {
         lines.push(source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1);
       }
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   }
   visit(source);
   return lines;
@@ -297,7 +305,7 @@ function inlineDisables({ repoRoot, folderWaivers, apps }: CheckInput): string[]
       if (!text.includes("-disable")) continue;
       const key = repoPath(repoRoot, file);
       const folderWaived = isInFolderWaiver(key, folderWaivers);
-      const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+      const sourceFile = parse(file, text);
       let legacyLines: number[] | undefined;
       for (const { pos, end } of commentRanges(sourceFile)) {
         const directive = disableDirective(text.slice(pos, end));

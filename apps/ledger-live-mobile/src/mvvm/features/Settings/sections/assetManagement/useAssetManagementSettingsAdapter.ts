@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from "react";
+import { type NavigationProp, useNavigation } from "@react-navigation/native";
 import {
   applyAssetManagementUpdate,
   type AssetManagementSettingsPort,
@@ -11,6 +12,8 @@ import {
   setHideEmptyTokenAccounts,
   showToken as showTokenAction,
 } from "~/actions/settings";
+import type { SettingsNavigatorStackParamList } from "~/components/RootNavigator/types/SettingsNavigator";
+import { ScreenName } from "~/const";
 import { useDispatch, useSelector } from "~/context/hooks";
 import {
   filterTokenOperationsZeroAmountEnabledSelector,
@@ -26,6 +29,7 @@ import { useHiddenTokenGroups } from "./useHiddenTokenGroups";
  */
 export function useAssetManagementSettingsAdapter(): AssetManagementSettingsPort {
   const dispatch = useDispatch();
+  const navigation = useNavigation<NavigationProp<SettingsNavigatorStackParamList>>();
   const hideEmptyTokenAccounts = useSelector(hideEmptyTokenAccountsEnabledSelector);
   const filterTokenOperationsZeroAmount = useSelector(
     filterTokenOperationsZeroAmountEnabledSelector,
@@ -57,8 +61,13 @@ export function useAssetManagementSettingsAdapter(): AssetManagementSettingsPort
     [dispatch],
   );
 
+  const openHiddenAssets = useCallback(
+    () => navigation.navigate(ScreenName.SettingsHiddenAssets),
+    [navigation],
+  );
+
   return useMemo(
-    () => ({ values, setValue, hiddenTokens, showToken, cryptoAssets }),
-    [values, setValue, hiddenTokens, showToken, cryptoAssets],
+    () => ({ values, setValue, hiddenTokens, showToken, openHiddenAssets, cryptoAssets }),
+    [values, setValue, hiddenTokens, showToken, openHiddenAssets, cryptoAssets],
   );
 }

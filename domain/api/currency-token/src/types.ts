@@ -1,9 +1,10 @@
 import { z } from "zod";
 import type { TokenCurrency } from "@domain/entity-currency-token";
+import type { LooseBrand } from "@shared/schema-primitives";
 import { ApiTokenResponseSchema, PersistedCALSchema, PersistedTokenEntrySchema } from "./schema";
 
 export interface TokenByIdParams {
-  id: string;
+  id: LooseBrand<"CryptoCurrencyId"> | LooseBrand<"TokenCurrencyId">;
 }
 
 /** Parameters for the `findTokenByAddressInCurrency` query. */

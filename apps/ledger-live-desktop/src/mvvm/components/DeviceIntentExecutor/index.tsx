@@ -3,7 +3,7 @@ import {
   type DeviceIntentExecutorProps,
   type ExecutorPlatformConfiguration,
 } from "@features/platform-device-intent";
-import { DeviceIntentExecutor as BaseDeviceIntentExecutor } from "@features/platform-device-intent/react";
+import { useDeviceIntentExecutorUi } from "@features/platform-device-intent/react";
 import type {
   DeviceFlowFailure,
   DeviceIntentTrackingProperties,
@@ -16,6 +16,7 @@ import {
 } from "@ledgerhq/live-dmk-shared/react";
 import { Dialog, DialogBody, DialogContent, DialogHeader } from "@ledgerhq/lumen-ui-react";
 import { DialogBackgroundToneProvider } from "@shared/ui-info-state/web";
+import { ExecutorDialogOpenMarker } from "~/renderer/components/DeviceAction/ExecutorDialogOpen";
 import { DeviceDisconnected } from "./components/DeviceDisconnected";
 import { IntentError } from "./components/IntentError";
 import { InvalidOperation } from "./components/InvalidOperation";
@@ -44,6 +45,8 @@ type Props<JobState, Input, ExtraProps, Result = undefined> = Omit<
    * Generic analytics bag merged into the deviceUxV2 funnel events emitted by this flow.
    */
   analyticsProperties?: DeviceIntentTrackingProperties;
+  /** Hides the dialog while the intent runs, until the executor needs the user again. */
+  hidden?: boolean;
 };
 
 const platformConfig: ExecutorPlatformConfiguration<InitializationInput, InitializerConfig> = {
@@ -57,6 +60,7 @@ const platformConfig: ExecutorPlatformConfiguration<InitializationInput, Initial
 export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undefined>(
   props: Props<JobState, Input, ExtraProps, Result>,
 ): React.ReactElement | null {
+  const { hidden = false, ...executorProps } = props;
   const {
     wrappedProps,
     hasHeaderOverride,
@@ -66,12 +70,19 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
     onHeaderClosePressed,
     onOverlayDismiss,
     onEscapeKeyDown,
-  } = useDeviceIntentExecutorViewModel(props);
+  } = useDeviceIntentExecutorViewModel(executorProps);
+  const { element, phase } = useDeviceIntentExecutorUi({
+    ...wrappedProps,
+    platformConfig,
+    initializerConfig: wrappedProps.initializerConfig,
+  });
+  const open = !(hidden && (phase === "intentExecution" || phase === "idle"));
 
   if (!wrappedProps.enabled) return null;
 
   return (
-    <Dialog open={wrappedProps.enabled} onOpenChange={onOpenChange} height="fit">
+    <Dialog open={open} onOpenChange={onOpenChange} height="fit">
+      {open ? <ExecutorDialogOpenMarker /> : null}
       <DialogContent
         aria-describedby={undefined}
         className="max-h-[90vh] w-[400px] p-0 text-base"
@@ -85,13 +96,7 @@ export function DeviceIntentExecutor<JobState, Input, ExtraProps, Result = undef
               {!hasHeaderOverride && (
                 <DialogHeader density="compact" onClose={onHeaderClosePressed} className="!mb-0" />
               )}
-              <DialogBody className="!mb-0 flex min-h-0 flex-col px-24 pb-24">
-                <BaseDeviceIntentExecutor
-                  {...wrappedProps}
-                  platformConfig={platformConfig}
-                  initializerConfig={wrappedProps.initializerConfig}
-                />
-              </DialogBody>
+              <DialogBody className="!mb-0 flex min-h-0 flex-col px-24 pb-24">{element}</DialogBody>
             </DeviceIntentExecutorHeaderContext.Provider>
           </DeviceIntentTrackingProvider>
         </DialogBackgroundToneProvider>

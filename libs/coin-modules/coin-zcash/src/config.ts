@@ -13,7 +13,7 @@ export type ZcashConfig = {
     timeoutMs?: number;
     /**
      * Maximum number of blocks the native engine scans per shielded sync chunk.
-     * @default ZCASH_SHIELDED_BATCH_SIZE (5000)
+     * @default the engine client's `shieldedBatchSize` (2000 on mobile), else ZCASH_SHIELDED_BATCH_SIZE (5000)
      */
     batchSize?: number;
   };

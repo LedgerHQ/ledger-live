@@ -18,6 +18,8 @@ import type {
   OperationType,
   StakingDelegation,
   StakingUnbonding,
+  AnyAccountId,
+  OperationId,
 } from "@ledgerhq/types-live";
 import { isStakingAccount } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
@@ -98,14 +100,14 @@ const BUY_DEEPLINK = "ledgerlive://buy";
  * of gas (`screens/exchange/index.tsx` looks it up by `id`); without it the user lands on a generic
  * buy screen. Composed here rather than in the coin module because that id is a wallet-side concept —
  * a coin module is handed an address and an xpub, and giving it one would put a Ledger Live identifier
- * into a contract meant to hold none. `useSwapTransaction.ts` builds its own link at this same layer.
+ * into a contract meant to hold none.
  *
  * Left alone when the link already names an account, so a family that has the id by another route
  * keeps its own answer.
  */
 export function addAccountToBuyLinks(
   errors: Record<string, Error>,
-  accountId: string,
+  accountId: AnyAccountId,
 ): Record<string, Error> {
   for (const error of Object.values(errors)) {
     const holder = error as { links?: unknown };
@@ -123,7 +125,7 @@ export function addAccountToBuyLinks(
   return errors;
 }
 
-function withBuyAccount(link: string, accountId: string): string {
+function withBuyAccount(link: string, accountId: AnyAccountId): string {
   const queryStart = link.indexOf("?");
   const base = queryStart === -1 ? link : link.slice(0, queryStart);
   // Exact host match, so a hypothetical `ledgerlive://buyback` is not treated as the buy flow.
@@ -256,13 +258,22 @@ function isSponsoredOperation(op: Operation): boolean {
   return !!raw && "sponsored" in raw && raw.sponsored === true;
 }
 
+const BASE_UNITS = /^\d+$/;
+
+function pendingNativeFee(op: Operation): BigNumber {
+  if (!isSponsoredOperation(op)) return op.fee;
+  const raw = op.transactionRaw;
+  const burn = raw && "sponsoredBurn" in raw ? raw.sponsoredBurn : undefined;
+  return new BigNumber(typeof burn === "string" && BASE_UNITS.test(burn) ? burn : 0);
+}
+
 /**
  * `pendingOperations` are optimistic and don’t affect `spendableBalance` until the next sync.
- * Lock the native amount already committed by pending ops: fees for any non-sponsored op, plus outgoing value for OUT-family ops. See LIVE-33180.
+ * Lock the native amount already committed by pending ops: fees for any non-sponsored op, what a sponsored one still burns, plus outgoing value for OUT-family ops. See LIVE-33180.
  */
 export function getPendingNativeSpent(pendingOperations: Operation[]): BigNumber {
   return pendingOperations.reduce((spent, op) => {
-    const withFee = isSponsoredOperation(op) ? spent : spent.plus(op.fee);
+    const withFee = spent.plus(pendingNativeFee(op));
     if (op.type === "FEES") return withFee;
     if (OPERATION_TYPE_OUT_FAMILY.includes(op.type)) return withFee.plus(op.value);
 
@@ -640,6 +651,7 @@ const OPERATION_TYPES: ReadonlySet<string> = new Set<OperationType>([
   "SHIELDED_TX_INTERNAL",
   "STAKE_NEURON",
   "TOP_UP_NEURON",
+  "DELEGATE_VOTE",
 ]);
 
 export function isOperationType(value: string): value is OperationType {
@@ -701,7 +713,7 @@ function getDelegationIntentFields(
  * as the A4 client numbers the operations it builds from one transaction.
  */
 export function withDistinctOperationIds<T extends OperationCommon>(operations: T[]): T[] {
-  const occurrences = new Map<string, number>();
+  const occurrences = new Map<OperationId, number>();
   return operations.map(operation => {
     if (!operation.id) return operation;
     const repeat = occurrences.get(operation.id) ?? 0;
@@ -982,6 +994,7 @@ function computeOperationValue(
       "DELEGATE",
       "UNDELEGATE",
       "REDELEGATE",
+      "DELEGATE_VOTE",
       "CONTRACT_CALL",
       "UPDATE_ACCOUNT",
     ].includes(opType)
@@ -1008,7 +1021,7 @@ export function isIncomingCoreOp(operation: CoreOperation): boolean {
 }
 
 export function adaptCoreOperationToLiveOperation(
-  accountId: string,
+  accountId: AnyAccountId,
   op: CoreOperation,
   reviveFamilyExtra?: (extraRaw: OperationExtraRaw) => OperationExtra,
   feesPayerRule?: FeesPayerRule,

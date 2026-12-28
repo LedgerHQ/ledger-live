@@ -22,7 +22,6 @@ const MIN_AMOUNT = new BigNumber(CASPER_MINIMUM_VALID_AMOUNT_MOTES);
 
 jest.mock("@ledgerhq/coin-casper/logic", () => ({
   ...jest.requireActual("@ledgerhq/coin-casper/logic"),
-  getAddress: jest.fn(),
   getEstimatedFees: jest.fn(),
   isAddressValid: jest.fn(),
   validateMemo: jest.fn(),
@@ -50,12 +49,7 @@ jest.mock("../../../bridge/validateAddress", () => ({
   validateAddress: jest.fn(),
 }));
 
-import {
-  getAddress,
-  getEstimatedFees,
-  isAddressValid,
-  validateMemo,
-} from "@ledgerhq/coin-casper/logic";
+import { getEstimatedFees, isAddressValid, validateMemo } from "@ledgerhq/coin-casper/logic";
 import mock from "./mock";
 
 const { accountBridge } = mock;
@@ -65,6 +59,7 @@ const makeAccount = (overrides?: Partial<Account>): Account =>
     id: "casper:account",
     type: "Account",
     currency: { name: "Casper" },
+    freshAddress: VALID_ADDRESS,
     balance: new BigNumber("10000000000"),
     spendableBalance: new BigNumber("10000000000"),
     ...overrides,
@@ -81,7 +76,6 @@ const makeTx = (overrides?: Partial<Transaction>): Transaction => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
-  (getAddress as jest.Mock).mockReturnValue({ address: VALID_ADDRESS });
   (isAddressValid as jest.Mock).mockReturnValue(true);
   (validateMemo as jest.Mock).mockReturnValue(true);
   (getEstimatedFees as jest.Mock).mockReturnValue(MOCK_FEES);

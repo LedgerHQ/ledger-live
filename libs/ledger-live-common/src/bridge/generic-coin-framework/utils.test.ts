@@ -1643,6 +1643,27 @@ describe("coin-framework utils", () => {
       ).toEqual([{ value: 10n, locked: 0n, asset: { type: "native" } }]);
     });
 
+    it.each([
+      ["locks the fee a sponsored pending token send still burns", "3", 3n],
+      ["locks nothing for a burn that isn't a base-unit amount", "0.5", 0n],
+      ["locks nothing for a burn that isn't a string", 3, 0n],
+    ])("%s", (_label, sponsoredBurn, locked) => {
+      expect(
+        extractBalances({
+          spendableBalance: BigNumber(10),
+          balance: BigNumber(10),
+          pendingOperations: [
+            {
+              type: "FEES",
+              value: BigNumber(1),
+              fee: BigNumber(1),
+              transactionRaw: { sponsored: true, sponsoredBurn },
+            },
+          ],
+        } as unknown as Account),
+      ).toEqual([{ value: 10n, locked, asset: { type: "native" } }]);
+    });
+
     it("locks nothing on native for a sponsored staking-family pending op (e.g. STAKE)", () => {
       expect(
         extractBalances({
@@ -1884,7 +1905,7 @@ describe("coin-framework utils", () => {
       });
     });
 
-    it.each([["FEES"], ["DELEGATE"], ["UNDELEGATE"], ["REDELEGATE"]])(
+    it.each([["FEES"], ["DELEGATE"], ["UNDELEGATE"], ["REDELEGATE"], ["DELEGATE_VOTE"]])(
       "handles %s operation where value = value + fees",
       operationType => {
         const op = {
@@ -2358,12 +2379,19 @@ describe("coin-framework utils", () => {
   });
 
   describe("isOperationType", () => {
-    it.each(["IN", "OUT", "FEES", "NONE", "DELEGATE", "NFT_IN", "STAKE", "TOP_UP_NEURON"])(
-      "returns true for known type %s",
-      type => {
-        expect(isOperationType(type)).toBe(true);
-      },
-    );
+    it.each([
+      "IN",
+      "OUT",
+      "FEES",
+      "NONE",
+      "DELEGATE",
+      "DELEGATE_VOTE",
+      "NFT_IN",
+      "STAKE",
+      "TOP_UP_NEURON",
+    ])("returns true for known type %s", type => {
+      expect(isOperationType(type)).toBe(true);
+    });
 
     it.each(["", "in", "CLAIM_REWARD", "transfer", "unknown_type"])(
       "returns false for unknown string %s",

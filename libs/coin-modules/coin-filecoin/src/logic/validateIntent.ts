@@ -11,7 +11,16 @@ import {
   NotEnoughBalance,
   RecipientRequired,
 } from "@ledgerhq/ledger-wallet-framework/errors";
+import { FilecoinFeeEstimationFailed } from "../errors";
 import { isRecipientValidForTokenTransfer, validateAddress } from "../network/addresses";
+import { FILECOIN_ESTIMATION_FAILED_PARAMETER } from "./transaction/estimateFees";
+
+// Locked funds (`total - spendable` for FIL) cannot pay an amount or a fee.
+function spendable(balance: Balance | undefined): bigint {
+  if (!balance) return 0n;
+  const free = balance.value - (balance.locked ?? 0n);
+  return free > 0n ? free : 0n;
+}
 
 function validateRecipient(
   intent: TransactionIntent,
@@ -45,7 +54,7 @@ function validateTokenAmount(
     b => "assetReference" in b.asset && b.asset.assetReference.toLowerCase() === assetRef,
   );
 
-  const tokenAvailable = tokenBalance?.value ?? 0n;
+  const tokenAvailable = spendable(tokenBalance);
   const amount = intent.useAllAmount ? tokenAvailable : intent.amount;
 
   if (amount <= 0n) {
@@ -55,8 +64,7 @@ function validateTokenAmount(
   }
 
   // Token transfers still require native FIL to cover gas fees
-  const nativeBal = balances.find(b => b.asset.type === "native");
-  const nativeAvailable = nativeBal?.value ?? 0n;
+  const nativeAvailable = spendable(balances.find(b => b.asset.type === "native"));
   if (estimatedFees > 0n && estimatedFees > nativeAvailable) {
     errors.amount = new NotEnoughBalance();
   }
@@ -71,8 +79,7 @@ function validateNativeAmount(
   errors: Record<string, Error>,
   warnings: Record<string, Error>,
 ): bigint {
-  const nativeBalance = balances.find(b => b.asset.type === "native");
-  const available = nativeBalance?.value ?? 0n;
+  const available = spendable(balances.find(b => b.asset.type === "native"));
 
   let amount = intent.amount;
   if (intent.useAllAmount) {
@@ -109,6 +116,17 @@ export async function validateIntent(
   const amount = isTokenTransfer
     ? validateTokenAmount(intent, balances, estimatedFees, errors)
     : validateNativeAmount(intent, balances, estimatedFees, errors, warnings);
+
+  // A fallback fee is a guess: the send can be confirmed only once the estimation succeeds. An
+  // input error comes first, since it explains why the estimation failed (a token send from an
+  // account with no FIL for gas). With none, the failure is transient: reject, so the caller
+  // prepares the transaction again instead of keeping an error until the input changes.
+  if (
+    customFees?.parameters?.[FILECOIN_ESTIMATION_FAILED_PARAMETER] === true &&
+    Object.keys(errors).length === 0
+  ) {
+    throw new FilecoinFeeEstimationFailed();
+  }
 
   const totalSpent = isTokenTransfer ? amount : amount + estimatedFees;
 

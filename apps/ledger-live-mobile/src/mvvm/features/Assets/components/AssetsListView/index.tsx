@@ -1,6 +1,6 @@
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback } from "react";
 import { FlashList, FlashListProps } from "@shopify/flash-list";
-import { Flex } from "@ledgerhq/native-ui";
+import { Box } from "@ledgerhq/lumen-ui-rnative";
 import { Pressable } from "react-native";
 import { Asset } from "~/types/asset";
 import BigNumber from "bignumber.js";
@@ -12,15 +12,15 @@ import AssetItem from "../AssetItem";
 
 type ViewProps = ReturnType<typeof useAssetsListViewModel>;
 
+const SyncFlashList = globalSyncRefreshControl<FlashListProps<Asset>>(FlashList);
+
 const View: React.FC<ViewProps> = ({
   assetsToDisplay,
   onItemPress,
   onContentChange,
   isSyncEnabled,
 }) => {
-  const List = useMemo(() => {
-    return isSyncEnabled ? globalSyncRefreshControl<FlashListProps<Asset>>(FlashList) : FlashList;
-  }, [isSyncEnabled]);
+  const List = isSyncEnabled ? SyncFlashList : FlashList;
 
   const renderItem = useCallback(
     ({ item }: { item: Asset }) => {
@@ -32,9 +32,9 @@ const View: React.FC<ViewProps> = ({
           hitSlop={6}
           onPress={onItemPress.bind(null, item)}
         >
-          <Flex height={40} flexDirection="row" columnGap={12}>
+          <Box lx={{ height: "s40", flexDirection: "row", columnGap: "s12" }}>
             <AssetItem asset={item} balance={BigNumber(item.amount)} />
-          </Flex>
+          </Box>
         </Pressable>
       );
     },

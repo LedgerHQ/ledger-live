@@ -1,4 +1,4 @@
-import { hexToU8a, isHex } from "@polkadot/util";
+import { hexToU8a, isHex, u8aEq } from "@polkadot/util";
 import { encodeAddress, decodeAddress } from "@polkadot/util-crypto";
 
 const POLKADOT_SS58_PREFIX = 0;
@@ -21,6 +21,14 @@ export const isValidAddress = (
       ss58Format,
     );
     return true;
+  } catch {
+    return false;
+  }
+};
+
+export const isSameAccount = (address: string, other: string): boolean => {
+  try {
+    return u8aEq(decodeAddress(address), decodeAddress(other));
   } catch {
     return false;
   }

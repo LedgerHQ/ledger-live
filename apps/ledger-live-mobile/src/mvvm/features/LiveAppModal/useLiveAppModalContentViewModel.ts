@@ -1,3 +1,4 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Linking, Platform } from "react-native";
 import { useTheme } from "styled-components/native";
@@ -26,7 +27,7 @@ export type ExtraInputs = Record<string, string | undefined> | null;
 export interface LiveAppModalContentViewModel {
   manifest: LiveAppManifest | null | undefined;
   isManifestLoading: boolean;
-  inputs: Record<string, string | undefined>;
+  inputs: Record<string, NonAccountString | undefined>;
   customHandlers: WalletAPICustomHandlers;
   webviewAPIRef: React.RefObject<WebviewAPI | null>;
   onWebviewStateChange: (state: WebviewState) => void;

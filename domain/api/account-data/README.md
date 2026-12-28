@@ -1,7 +1,7 @@
 # @domain/api-account-data
 
 > [!CAUTION]
-> **Status: UNSTABLE.** API may change while the first sources plug in.
+> **Status: STABLE** — Production-ready; API is considered stable.
 
 The source contract, the router that picks a source per account, and the thunks that read into the slices.
 

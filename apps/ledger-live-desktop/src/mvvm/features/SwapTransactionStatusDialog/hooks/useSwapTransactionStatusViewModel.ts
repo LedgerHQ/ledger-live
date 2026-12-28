@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { flattenAccounts } from "@ledgerhq/live-common/account/index";
 import {
   type SwapTransactionStatusParams,
+  getPerpsWithdrawStatusNoticeKey,
   useSwapTransactionStatusDisplayViewModel,
   type SwapTransactionStatusTransactionExplorerBuilder,
 } from "@ledgerhq/live-common/exchange/swapTransactionStatus/index";
@@ -32,8 +33,10 @@ export function useSwapTransactionStatusViewModel(params: SwapTransactionStatusP
 
   // A withdraw is titled as such wherever it is opened from, Swap History included.
   const title = viewModel.isPerpsWithdraw ? t("perpsTransactionStatus.withdrawTitle") : undefined;
+  const statusNoticeKey = getPerpsWithdrawStatusNoticeKey(viewModel, "perpsTransactionStatus");
+  const statusNotice = statusNoticeKey ? t(statusNoticeKey) : undefined;
 
-  return { ...viewModel, title };
+  return { ...viewModel, title, statusNotice };
 }
 
 export type SwapTransactionStatusViewModel = ReturnType<typeof useSwapTransactionStatusViewModel>;

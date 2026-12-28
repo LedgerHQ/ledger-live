@@ -11,6 +11,7 @@ describe("createContactsListSections", () => {
           isMe: false,
           initial: "Z",
           addressCount: 0,
+          meAvatarUrl: "https://cdn.test/me.png",
         },
         {
           contactId: ContactIdSchema.parse("contact-zhanna"),
@@ -18,6 +19,7 @@ describe("createContactsListSections", () => {
           isMe: false,
           initial: "Ж",
           addressCount: 1,
+          meAvatarUrl: "https://cdn.test/me.png",
         },
         {
           contactId: ContactIdSchema.parse("contact-anna"),
@@ -25,6 +27,7 @@ describe("createContactsListSections", () => {
           isMe: false,
           initial: "A",
           addressCount: 2,
+          meAvatarUrl: "https://cdn.test/me.png",
         },
         {
           contactId: ContactIdSchema.parse("contact-amelia"),
@@ -32,6 +35,7 @@ describe("createContactsListSections", () => {
           isMe: false,
           initial: "A",
           addressCount: 0,
+          meAvatarUrl: "https://cdn.test/me.png",
         },
       ]),
     ).toEqual([
@@ -44,6 +48,7 @@ describe("createContactsListSections", () => {
             isMe: false,
             initial: "A",
             addressCount: 2,
+            meAvatarUrl: "https://cdn.test/me.png",
           },
           {
             contactId: ContactIdSchema.parse("contact-amelia"),
@@ -51,6 +56,7 @@ describe("createContactsListSections", () => {
             isMe: false,
             initial: "A",
             addressCount: 0,
+            meAvatarUrl: "https://cdn.test/me.png",
           },
         ],
       },
@@ -63,6 +69,7 @@ describe("createContactsListSections", () => {
             isMe: false,
             initial: "Z",
             addressCount: 0,
+            meAvatarUrl: "https://cdn.test/me.png",
           },
         ],
       },
@@ -75,6 +82,7 @@ describe("createContactsListSections", () => {
             isMe: false,
             initial: "Ж",
             addressCount: 1,
+            meAvatarUrl: "https://cdn.test/me.png",
           },
         ],
       },

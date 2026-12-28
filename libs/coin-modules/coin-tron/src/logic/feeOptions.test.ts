@@ -2,7 +2,11 @@ import type { FeeEstimation, TransactionIntent } from "@ledgerhq/coin-module-fra
 import type { Logger } from "@ledgerhq/coin-module-framework/config";
 import { type TronCoinConfig, type TronContext } from "../config";
 import type { TronMemo, TronTxData } from "../types";
-import { STANDARD_FEE_OPTION_ID, TRONIFY_FEE_OPTION_ID } from "./constants";
+import {
+  STANDARD_FEE_OPTION_ID,
+  TRONIFY_FEE_OPTION_ID,
+  TRONIFY_TRX_FEE_OPTION_ID,
+} from "./constants";
 import { estimateFees } from "./estimateFees";
 import { listFeeOptions } from "./feeOptions";
 
@@ -25,6 +29,12 @@ const activatedConfig = {
   status: { type: "active" },
   energyRent: { provider: "tronify", tronify: TRONIFY_SETTINGS },
 } as unknown as TronCoinConfig;
+
+const withTrxSwitch = (trxPaymentEnabled: unknown) =>
+  ({
+    ...activatedConfig,
+    energyRent: { provider: "tronify", tronify: { ...TRONIFY_SETTINGS, trxPaymentEnabled } },
+  }) as unknown as TronCoinConfig;
 
 const notActivatedConfig = {
   explorer: { url: "https://explorer" },
@@ -228,6 +238,48 @@ describe("listFeeOptions", () => {
         feeAsset: { type: "native" },
       },
     ]);
+  });
+
+  it("offers Tronify paid in USDT, then in TRX, then standard while the TRX switch is on", async () => {
+    mockConfig.mockResolvedValue(withTrxSwitch(true));
+
+    await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([
+      tronifyOption,
+      {
+        id: TRONIFY_TRX_FEE_OPTION_ID,
+        feeAsset: { type: "native", unit: { name: "TRX", code: "TRX", magnitude: 6 } },
+      },
+      standardOption,
+    ]);
+  });
+
+  it.each([false, "true", 1])("offers no TRX option while its switch is %p", async value => {
+    mockConfig.mockResolvedValue(withTrxSwitch(value));
+
+    await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([
+      tronifyOption,
+      standardOption,
+    ]);
+  });
+
+  it.each([
+    ["the sender has enough energy", fee(1_000_000n, { required: "5000", available: "5000" })],
+    ["the energy simulation failed", fee(1_000_000n, { required: "1", available: "0" }, false)],
+  ])("returns [standard] with the TRX switch on when %s", async (_label, estimation) => {
+    mockConfig.mockResolvedValue(withTrxSwitch(true));
+    mockEstimateFees.mockResolvedValue(estimation);
+
+    await expect(listFeeOptions(mockContext, sendTrc20())).resolves.toEqual([standardOption]);
+  });
+
+  it("returns [standard] with the TRX switch on for a non-USDT TRC-20 transfer", async () => {
+    mockConfig.mockResolvedValue(withTrxSwitch(true));
+    const otherToken: TransactionIntent<TronMemo, TronTxData> = {
+      ...sendTrc20(),
+      asset: { type: "trc20", assetReference: "TEkxiTehnzSmSe2XqrBj4w32RUN966rdz8" },
+    };
+
+    await expect(listFeeOptions(mockContext, otherToken)).resolves.toEqual([standardOption]);
   });
 
   it("degrades to [standard] (never throws) when the standard estimate fails", async () => {

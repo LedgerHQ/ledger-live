@@ -1,12 +1,13 @@
 import React from "react";
 import type { TextProps as RNTextProps } from "react-native";
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { NetworkFeesRow } from "../NetworkFeesRow";
 import type { NetworkFeesViewModel, SponsoredFeeEntryViewModel } from "../../types";
 
 const dismiss = jest.fn();
 const mockPresent = jest.fn();
 const mockOnConfirm = jest.fn();
+const mockSheetOnCloses: Array<() => void> = [];
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0, top: 0, left: 0, right: 0 }),
@@ -86,7 +87,10 @@ jest.mock("@ledgerhq/lumen-ui-rnative", () => {
         <RN.Text>{children}</RN.Text>
       </RN.Pressable>
     ),
-    BottomSheet: ({ children }: { children: React.ReactNode }) => <RN.View>{children}</RN.View>,
+    BottomSheet: ({ children, onClose }: { children: React.ReactNode; onClose?: () => void }) => {
+      if (onClose) mockSheetOnCloses.push(onClose);
+      return <RN.View>{children}</RN.View>;
+    },
     BottomSheetView: ({ children }: { children: React.ReactNode }) => <RN.View>{children}</RN.View>,
     BottomSheetHeader: ({ title }: { title: React.ReactNode }) => <RN.Text>{title}</RN.Text>,
     Divider: () => null,
@@ -412,11 +416,25 @@ describe("NetworkFeesRow sponsored fee entry", () => {
     });
   });
 
+  it("keeps the open sheet once the last offer is withdrawn, until it closes", () => {
+    mockSheetOnCloses.length = 0;
+    const { rerender } = render(
+      <NetworkFeesRow viewModel={editableViewModel} sponsored={sponsoredEntry} />,
+    );
+    fireEvent.press(screen.getByTestId("send-fee-payment-entry"));
+
+    rerender(<NetworkFeesRow viewModel={editableViewModel} sponsored={null} />);
+    expect(screen.getByTestId("send-fee-payment-option-tronify")).toBeOnTheScreen();
+
+    act(() => mockSheetOnCloses.forEach(onClose => onClose()));
+    expect(screen.queryByTestId("send-fee-payment-option-tronify")).toBeNull();
+  });
+
   it("renders no fee payment entry or sheet without a sponsored option", () => {
     render(<NetworkFeesRow viewModel={editableViewModel} sponsored={null} />);
 
     expect(screen.queryByTestId("send-fee-payment-entry")).toBeNull();
-    expect(screen.queryByTestId("send-fee-payment-options")).toBeNull();
+    expect(screen.queryByTestId("send-fee-payment-option-tronify")).toBeNull();
   });
 });
 

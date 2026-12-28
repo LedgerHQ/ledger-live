@@ -4,7 +4,7 @@ import { SEND_FLOW_STEP } from "@ledgerhq/live-common/flows/send/types";
 import type { Account } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { sendFeatures } from "@ledgerhq/live-common/bridge/descriptor/send/features";
-import { renderHook, withFlagOverrides } from "@tests/test-renderer";
+import { act, renderHook, withFlagOverrides } from "@tests/test-renderer";
 import { ScreenName } from "~/const";
 import { useMaybeAccountName } from "~/reducers/wallet";
 
@@ -14,7 +14,10 @@ import { useSendAmountDisplayMode } from "@ledgerhq/live-common/flows/send/amoun
 import { useAvailableBalance } from "../useAvailableBalance";
 import { useCurrentSendFlowStep } from "../useCurrentSendFlowStep";
 import { useSendHeaderViewModel } from "../useSendHeaderViewModel";
+import { setAvatar } from "@domain/entity-avatar";
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
 import { mockContact, mockContactAddress } from "@domain/entity-contact/schema.mock";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import { useRecipientContactSelection } from "../../context/RecipientContactSelectionContext";
 import { useSendFlowTracking } from "../../context/SendFlowTrackingContext";
 
@@ -738,6 +741,38 @@ describe("useSendHeaderViewModel", () => {
       });
 
       expect(result.current.formattedAddress).toBe("Ada");
+    });
+
+    it("exposes the chosen avatar url when the avatar flag is on", () => {
+      mockAmountStep({ address: ADDRESS });
+
+      const { result, store } = renderHook(() => useSendHeaderViewModel(), {
+        overrideInitialState: withFlagOverrides(
+          { avatar: { enabled: true } },
+          withContactForAddress,
+        ),
+      });
+      act(() => {
+        store.dispatch(setAvatar(mockAvatar()));
+      });
+
+      expect(result.current.meAvatarUrl).toBe(CHOSEN_AVATAR_TEST_URL);
+    });
+
+    it("exposes the default avatar url when the avatar flag is off", () => {
+      mockAmountStep({ address: ADDRESS });
+
+      const { result, store } = renderHook(() => useSendHeaderViewModel(), {
+        overrideInitialState: withFlagOverrides(
+          { avatar: { enabled: false } },
+          withContactForAddress,
+        ),
+      });
+      act(() => {
+        store.dispatch(setAvatar(mockAvatar()));
+      });
+
+      expect(result.current.meAvatarUrl).toBe(DEFAULT_AVATAR_TEST_URL);
     });
 
     it("shows the self-transfer label instead of a contact saved for the same address", () => {

@@ -46,18 +46,56 @@ export function decodeRawData(rawTx: string): Record<string, any> {
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => Buffer.from(a).equals(Buffer.from(b));
 
-/** Whether a transaction of TriggerSmartContract calls re-encodes to its own bytes: the decoder
- * skips unknown and repeated fields, and whatever follows an end-group tag. */
+const HEX_BYTES = /^([0-9a-f]{2})+$/i;
+
+type ProtoContract = { getParameter(): { getValue_asU8(): Uint8Array } | undefined };
+
+// The decoder skips unknown and repeated fields, and whatever follows an end-group tag.
+function isCanonicalTx(rawDataHex: string, contractClass: string): boolean {
+  if (!HEX_BYTES.test(rawDataHex)) return false;
+  try {
+    const proto = tronWebProto();
+    const bytes = Buffer.from(rawDataHex, "hex");
+    const raw = proto.Transaction.raw.deserializeBinary(bytes);
+    return (
+      sameBytes(raw.serializeBinary(), bytes) &&
+      raw.getContractList().every((contract: ProtoContract) => {
+        const value = contract.getParameter()?.getValue_asU8();
+        return (
+          value !== undefined &&
+          sameBytes(proto[contractClass].deserializeBinary(value).serializeBinary(), value)
+        );
+      })
+    );
+  } catch {
+    // google-protobuf asserts instead of failing, e.g. on an int64 it cannot write back.
+    return false;
+  }
+}
+
 export function isCanonicalTriggerSmartContractTx(rawDataHex: string): boolean {
-  const { Transaction, TriggerSmartContract } = tronWebProto();
-  const bytes = Buffer.from(rawDataHex, "hex");
-  const raw = Transaction.raw.deserializeBinary(bytes);
+  return isCanonicalTx(rawDataHex, "TriggerSmartContract");
+}
+
+export function isCanonicalTransferContractTx(rawDataHex: string): boolean {
+  return isCanonicalTx(rawDataHex, "TransferContract");
+}
+
+// https://github.com/tronprotocol/java-tron/blob/71654e1700b56712815d922e781538d18a648953/chainbase/src/main/java/org/tron/core/db/BandwidthProcessor.java#L114-L128
+const FIELD_TAG_BYTES = 1;
+const SIGNATURE_FIELD_BYTES = FIELD_TAG_BYTES + 1 + 65;
+const MAX_RESULT_SIZE_IN_TX = 64;
+
+/** The bandwidth a single-signature transaction with these raw bytes consumes on chain. */
+export function signedTxBandwidth(rawDataHex: string): number {
+  if (!HEX_BYTES.test(rawDataHex)) {
+    throw new Error("Cannot size a transaction from non-hex raw data");
+  }
+  const length = rawDataHex.length / 2;
+  let lengthPrefixBytes = 1;
+  while (length >= 128 ** lengthPrefixBytes) lengthPrefixBytes++;
   return (
-    sameBytes(raw.serializeBinary(), bytes) &&
-    raw.getContractList().every((contract: { getParameter(): { getValue_asU8(): Uint8Array } }) => {
-      const value = contract.getParameter().getValue_asU8();
-      return sameBytes(TriggerSmartContract.deserializeBinary(value).serializeBinary(), value);
-    })
+    FIELD_TAG_BYTES + lengthPrefixBytes + length + SIGNATURE_FIELD_BYTES + MAX_RESULT_SIZE_IN_TX
   );
 }
 
@@ -140,6 +178,12 @@ function convertContractFromRaw(contract: any) {
     },
     // TronGrid's name; 0 (owner) is the default and stays off, as TronGrid leaves it.
     ...(contract.getPermissionId() ? { Permission_id: contract.getPermissionId() } : {}),
+    ...(contract.getProvider_asU8().length > 0
+      ? { provider: convertBufferToHex(contract.getProvider_asU8()) }
+      : {}),
+    ...(contract.getContractname_asU8().length > 0
+      ? { ContractName: convertBufferToHex(contract.getContractname_asU8()) }
+      : {}),
   };
 }
 

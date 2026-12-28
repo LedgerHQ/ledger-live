@@ -1,4 +1,17 @@
-import { convertSecp256k1DERToRaw, normalizeTo32Bytes } from "./signer";
+import { TezosCurves } from "@ledgerhq/hw-app-tezos";
+import Transport from "@ledgerhq/hw-transport";
+import { convertSecp256k1DERToRaw, createSignerTezos, normalizeTo32Bytes } from "./signer";
+
+const mockTezosGetAddress = jest.fn();
+const mockTezosSignOperation = jest.fn();
+jest.mock("@ledgerhq/hw-app-tezos", () => ({
+  ...jest.requireActual("@ledgerhq/hw-app-tezos"),
+  __esModule: true,
+  default: jest.fn().mockImplementation(() => ({
+    getAddress: mockTezosGetAddress,
+    signOperation: mockTezosSignOperation,
+  })),
+}));
 
 // DER encoding helpers
 function buildDer(r: Buffer, s: Buffer): string {
@@ -95,5 +108,72 @@ describe("convertSecp256k1DERToRaw", () => {
     sShort.copy(expectedS, 31);
     expect(result).toBe(r32.toString("hex") + expectedS.toString("hex"));
     expect(result.length).toBe(128);
+  });
+});
+
+const receivePaths = [
+  { derivationMode: "tezbox", path: "44'/1729'/2'/0'" },
+  { derivationMode: "tezosbip44h", path: "44'/1729'/2'/0'/0'" },
+  { derivationMode: "tezosSecp256k1", path: "44'/1729'/2'" },
+  { derivationMode: "galleonL", path: "44'/1729'/0'/0'/2'" },
+  { derivationMode: "tezboxL", path: "44'/1729'/0'/2'" },
+];
+
+describe("createSignerTezos getAddress", () => {
+  beforeEach(() => {
+    mockTezosGetAddress.mockReset().mockResolvedValue({ address: "tz1", publicKey: "00" });
+  });
+
+  it.each(receivePaths)(
+    "asks the device for the same curve on $path with or without the $derivationMode mode",
+    async ({ derivationMode, path }) => {
+      const signer = createSignerTezos(new Transport());
+
+      await signer.getAddress(path, { verify: true, derivationMode });
+      await signer.getAddress(path, { verify: true });
+
+      const [withMode, withoutMode] = mockTezosGetAddress.mock.calls;
+      expect(withoutMode).toEqual(withMode);
+    },
+  );
+
+  it("asks the device for secp256k1 on a tz2 path without a mode", async () => {
+    const signer = createSignerTezos(new Transport());
+
+    await signer.getAddress("44'/1729'/2'");
+
+    expect(mockTezosGetAddress).toHaveBeenCalledWith("44'/1729'/2'", {
+      verify: false,
+      curve: TezosCurves.SECP256K1,
+    });
+  });
+});
+
+describe("createSignerTezos signTransaction", () => {
+  beforeEach(() => {
+    mockTezosSignOperation.mockReset().mockResolvedValue({ signature: "ab".repeat(64) });
+  });
+
+  it.each(receivePaths)(
+    "signs on $path with the same curve with or without the $derivationMode mode",
+    async ({ derivationMode, path }) => {
+      const signer = createSignerTezos(new Transport());
+
+      await signer.signTransaction(path, "00", { derivationMode });
+      await signer.signTransaction(path, "00");
+
+      const [withMode, withoutMode] = mockTezosSignOperation.mock.calls;
+      expect(withoutMode).toEqual(withMode);
+    },
+  );
+
+  it("signs with secp256k1 on a tz2 path without a mode", async () => {
+    const signer = createSignerTezos(new Transport());
+
+    await signer.signTransaction("44'/1729'/2'", "00");
+
+    expect(mockTezosSignOperation).toHaveBeenCalledWith("44'/1729'/2'", "00", {
+      curve: TezosCurves.SECP256K1,
+    });
   });
 });

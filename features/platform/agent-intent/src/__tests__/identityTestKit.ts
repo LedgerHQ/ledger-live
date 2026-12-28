@@ -2,11 +2,11 @@ import type {
   MemberCredentials,
   Trustchain,
   TrustchainMember,
+  TrustchainStream,
 } from "@ledgerhq/ledger-key-ring-protocol/types";
 import { configureStore } from "@reduxjs/toolkit";
 import type { App18IdentityDependencies } from "../identity/resolveApp18Identity";
 import type { RecoveredApp18Identity } from "../ports/identityStore";
-import type { TrustchainStreamView } from "../ports/trustchain";
 import agentIntentIdentityReducer, {
   AGENT_INTENT_IDENTITY_KEY,
   type App18Identity,
@@ -28,7 +28,7 @@ export function buildMember(overrides: Partial<TrustchainMember> = {}): Trustcha
   return { id: PUBKEY, name: "Ledger Wallet", permissions: 0x03, ...overrides };
 }
 
-export function buildStream(members: TrustchainMember[] = [buildMember()]): TrustchainStreamView {
+export function buildStream(members: TrustchainMember[] = [buildMember()]): TrustchainStream {
   return { path: "m/0'/18'/0'", members, closed: false };
 }
 
@@ -52,7 +52,7 @@ export function createDependencies() {
       .mockImplementation(restored => Promise.resolve(restored)),
     getApplicationStream: jest
       .fn<
-        Promise<TrustchainStreamView | undefined>,
+        Promise<TrustchainStream | undefined>,
         [Trustchain, MemberCredentials, { readonly ignorePermissionsChecks?: boolean }?]
       >()
       .mockResolvedValue(buildStream()),

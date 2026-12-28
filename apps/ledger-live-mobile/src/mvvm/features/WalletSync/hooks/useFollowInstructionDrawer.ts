@@ -43,10 +43,11 @@ export function useFollowInstructionDrawer(
 
   const [scene, setScene] = useState<Scene>({ kind: SceneKind.Loader });
 
+  // The run of the last render, so a retry starts with the current client.
   const retry = useCallback(async () => {
     setScene({ kind: SceneKind.Loader });
     await run(setScene);
-  }, []); // oxlint-disable-line react-hooks/exhaustive-deps
+  }, [run]);
 
   const goToDelete = useCallback(() => {
     setScene({ kind: SceneKind.ConfirmDeleteWrongSeedError });

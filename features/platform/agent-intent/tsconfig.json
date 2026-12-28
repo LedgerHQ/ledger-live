@@ -1,8 +1,6 @@
 {
-  "extends": "@support/tsconfig/logic",
+  "extends": "@support/tsconfig/client",
   "compilerOptions": {
-    "types": [
-      "jest"
-    ]
+    "types": ["jest", "node"]
   }
 }

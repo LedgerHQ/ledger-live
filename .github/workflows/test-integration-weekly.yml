@@ -31,7 +31,7 @@ jobs:
           - ubuntu-22.04
         include:
           - os: ubuntu-22.04
-            runner: ledger-wallet-4cpu-aws-public
+            runner: ledger-wallet-4cpu-aws-public-cached
 
     runs-on: ${{ matrix.runner }}
     steps:

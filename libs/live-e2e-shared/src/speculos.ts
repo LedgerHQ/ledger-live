@@ -466,20 +466,6 @@ export const specs: Specs = {
     },
     dependencies: [],
   },
-  Velora: {
-    appQuery: {
-      model: getSpeculosModel(),
-      appName: "Velora",
-    },
-    dependencies: [AppInfos.ETHEREUM],
-  },
-  One_Inch: {
-    appQuery: {
-      model: getSpeculosModel(),
-      appName: "1inch",
-    },
-    dependencies: [AppInfos.ETHEREUM],
-  },
   Mina: {
     currency: getCryptoCurrencyById("mina"),
     appQuery: {
@@ -806,10 +792,11 @@ export async function waitForReviewTransaction(options: ScreenWaitOptions = {}):
 
 export async function fetchCurrentScreenTexts(speculosApiPort: number): Promise<string> {
   const speculosAddress = getSpeculosAddress();
+  const headers = getSpeculosHeaders();
   const response = await retryAxiosRequest(() =>
     axios.get<ResponseData>(
       `${speculosAddress}:${speculosApiPort}/events?stream=false&currentscreenonly=true`,
-      { headers: getSpeculosHeaders() },
+      { headers },
     ),
   );
   return response.data.events.map(event => event.text).join(" ");
@@ -820,10 +807,11 @@ export async function getDeviceLabelCoordinates(
   speculosApiPort: number,
 ): Promise<{ x: number; y: number }> {
   const speculosAddress = getSpeculosAddress();
+  const headers = getSpeculosHeaders();
   const response = await retryAxiosRequest(() =>
     axios.get<ResponseData>(
       `${speculosAddress}:${speculosApiPort}/events?stream=false&currentscreenonly=true`,
-      { headers: getSpeculosHeaders() },
+      { headers },
     ),
   );
   const event = response.data.events.find(e => e.text === label);
@@ -838,10 +826,11 @@ export async function getDeviceLabelCoordinates(
 async function pressFirstLabelFoundOnScreen(labels: string[]): Promise<string> {
   const speculosApiPort = getEnv("SPECULOS_API_PORT");
   const speculosAddress = getSpeculosAddress();
+  const headers = getSpeculosHeaders();
   const response = await retryAxiosRequest(() =>
     axios.get<ResponseData>(
       `${speculosAddress}:${speculosApiPort}/events?stream=false&currentscreenonly=true`,
-      { headers: getSpeculosHeaders() },
+      { headers },
     ),
   );
 
@@ -861,10 +850,11 @@ async function pressFirstLabelFoundOnScreen(labels: string[]): Promise<string> {
 
 export async function fetchAllEvents(speculosApiPort: number): Promise<string[]> {
   const speculosAddress = getSpeculosAddress();
+  const headers = getSpeculosHeaders();
   const response = await retryAxiosRequest(() =>
     axios.get<ResponseData>(
       `${speculosAddress}:${speculosApiPort}/events?stream=false&currentscreenonly=false`,
-      { headers: getSpeculosHeaders() },
+      { headers },
     ),
   );
   return response.data.events.map(event => event.text);
@@ -873,11 +863,12 @@ export async function fetchAllEvents(speculosApiPort: number): Promise<string[]>
 /** Clears the screen events recorded so far, so the next review is checked against its own pages only. */
 export async function resetSpeculosEvents(port?: number): Promise<void> {
   const speculosAddress = getSpeculosAddress();
+  const headers = getSpeculosHeaders();
   // The device controllers that sign read the same port.
   const speculosApiPort = port ?? getEnv("SPECULOS_API_PORT");
   await retryAxiosRequest(() =>
     axios.delete(`${speculosAddress}:${speculosApiPort}/events`, {
-      headers: getSpeculosHeaders(),
+      headers,
     }),
   );
 }
@@ -978,11 +969,12 @@ export function expectMemoTagInEvents(tx: Transaction, events: string[]) {
 
 export async function takeScreenshot(port?: number): Promise<Buffer | undefined> {
   const speculosAddress = getSpeculosAddress();
+  const headers = getSpeculosHeaders();
   const speculosApiPort = port ?? getEnv("SPECULOS_API_PORT");
   try {
     const response = await retryAxiosRequest(() =>
       axios.get(`${speculosAddress}:${speculosApiPort}/screenshot`, {
-        headers: getSpeculosHeaders(),
+        headers,
         responseType: "arraybuffer",
       }),
     );

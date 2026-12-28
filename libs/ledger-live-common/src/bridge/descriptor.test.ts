@@ -564,13 +564,10 @@ describe("sendFeatures", () => {
 
   describe("applyMemoToTransaction", () => {
     describe("fallback behavior", () => {
-      it.each(["algorand", "internet_computer", "mina"])(
-        "should use default memo field for %s",
-        family => {
-          const result = applyMemoToTransaction(family, "test memo");
-          expect(result).toEqual({ memo: "test memo" });
-        },
-      );
+      it.each(["internet_computer", "mina"])("should use default memo field for %s", family => {
+        const result = applyMemoToTransaction(family, "test memo");
+        expect(result).toEqual({ memo: "test memo" });
+      });
 
       it("should handle undefined memo with fallback", () => {
         const result = applyMemoToTransaction("unknown_chain", undefined);

@@ -1,5 +1,5 @@
 import type { AppResult } from "@ledgerhq/live-common/hw/actions/app";
-import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+import { getCryptoCurrencyById, type CryptoCurrency } from "@domain/entity-currency-crypto";
 import { Flex, Text } from "@ledgerhq/react-ui/index";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
 import { Account, TokenAccount } from "@ledgerhq/types-live";
@@ -12,11 +12,19 @@ import AnimatedScreenWrapper from "./components/AnimatedScreenWrapper";
 import { BackButtonArrow } from "./components/BackButton";
 import { AccountSelection } from "./screens/AccountSelection";
 import HeaderGradient from "./components/HeaderGradient";
-import { MODULAR_DRAWER_ADD_ACCOUNT_STEP, ModularDrawerAddAccountStep } from "./domain";
+import type { CannotAddReason } from "@features/flow-account-add";
+import type { CannotAdd } from "./screens/AccountsWarning/types";
+import {
+  MODULAR_DRAWER_ADD_ACCOUNT_STEP,
+  ModularDrawerAddAccountStep,
+  WARNING_REASON,
+  type AddAccountFamilyFlow,
+} from "./domain";
 import AccountsAdded from "./screens/AccountsAdded";
 import AccountsWarning from "./screens/AccountsWarning";
 import ConnectYourDevice from "./screens/ConnectYourDevice";
 import EditAccountName from "./screens/EditAccountName";
+import ExecutorConnectStep from "./screens/ExecutorConnectStep";
 import FundAccount from "./screens/FundAccount";
 import ScanAccounts from "./screens/ScanAccounts";
 import { useAddAccountFlowNavigation } from "./useAddAccountFlowNavigation";
@@ -25,6 +33,9 @@ import { useDispatch } from "LLD/hooks/redux";
 import { setFlowValue } from "~/renderer/reducers/modularDialog";
 import { useLLDCoinFamily } from "~/renderer/families";
 import { ADD_ACCOUNT_FLOW_NAME } from "./analytics/addAccount.types";
+import { AddAccountFlowKindProvider } from "./analytics/AddAccountFlowKind";
+import { useIsAddAccountOnExecutor } from "./hooks/useIsAddAccountOnExecutor";
+import { LEGACY_ADD_ACCOUNT_FLOW, NEW_ADD_ACCOUNT_FLOW } from "~/renderer/analytics/addAccountFlow";
 
 export const ANALYTICS_PROPERTY_FLOW = "Modular Add Account Flow";
 
@@ -49,14 +60,25 @@ const StepContainer = styled(Flex)`
   width: 100%;
 `;
 
-const ModularDrawerAddAccountFlowManager = ({
+type AddAccountStepsProps = ModularDrawerAddAccountFlowManagerProps & {
+  cryptoCurrency: CryptoCurrency;
+  onExecutor: boolean;
+  addAccountFlow?: AddAccountFamilyFlow;
+};
+
+const AddAccountSteps = ({
   currency,
+  cryptoCurrency,
+  onExecutor,
   onAccountSelected,
-}: ModularDrawerAddAccountFlowManagerProps) => {
+  addAccountFlow,
+}: AddAccountStepsProps) => {
   const { t } = useTranslation();
 
   const [connectAppResult, setConnectAppResult] = useState<AppResult>();
   const [selectedAccounts, setSelectedAccounts] = useState<Account[]>([]);
+  const [introAccepted, setIntroAccepted] = useState(false);
+  const [cannotAdd, setCannotAdd] = useState<CannotAdd>();
 
   const {
     currentStep,
@@ -82,10 +104,6 @@ const ModularDrawerAddAccountFlowManager = ({
   const { scanAttempt, retryScan } = useScanAttempt(navigateToConnectDevice);
 
   const isAccountSelectionFlow = !!onAccountSelected;
-  const cryptoCurrency =
-    currency.type === "CryptoCurrency"
-      ? currency
-      : getCryptoCurrencyById(currency.parentCurrencyId);
 
   const handleConnect = useCallback(
     (result: AppResult) => {
@@ -95,32 +113,58 @@ const ModularDrawerAddAccountFlowManager = ({
     [navigateToScanAccounts],
   );
 
+  const handleAccountsSelected = useCallback(
+    (accounts: Account[]) => {
+      setSelectedAccounts(accounts);
+      navigateToAccountsAdded();
+    },
+    [navigateToAccountsAdded],
+  );
+
+  const handleCannotAdd = useCallback(
+    (message: string, reason?: CannotAddReason) => {
+      setCannotAdd({ message, reason });
+      navigateToWarningScreen(WARNING_REASON.NO_ACCOUNTS_TO_ADD);
+    },
+    [navigateToWarningScreen],
+  );
+
   const dispatch = useDispatch();
 
-  const specific = useLLDCoinFamily(cryptoCurrency.family);
-  const CustomModularDrawerAddAccountFlowManager = specific?.ModularDrawerAddAccountFlowManager;
-
-  if (CustomModularDrawerAddAccountFlowManager) {
+  const renderConnectStep = () => {
+    if (onExecutor) {
+      return (
+        <ExecutorConnectStep
+          currency={cryptoCurrency}
+          isToken={currency.type === "TokenCurrency"}
+          inline={isAccountSelectionFlow}
+          addAccountFlow={addAccountFlow}
+          introAccepted={introAccepted}
+          onIntroAccepted={() => setIntroAccepted(true)}
+          onComplete={handleAccountsSelected}
+          onAlreadyEmpty={account =>
+            navigateToWarningScreen(WARNING_REASON.ALREADY_EMPTY_ACCOUNT, account)
+          }
+          onCannotAdd={handleCannotAdd}
+          onOnboarded={isAccountSelectionFlow ? handleAccountsSelected : undefined}
+        />
+      );
+    }
     return (
-      <CustomModularDrawerAddAccountFlowManager
-        currency={currency}
-        onAccountSelected={onAccountSelected}
-      />
+      <StepContainer paddingX="8px" data-test-id="content">
+        <ConnectYourDevice
+          currency={cryptoCurrency}
+          onConnect={handleConnect}
+          analyticsPropertyFlow={ANALYTICS_PROPERTY_FLOW}
+        />
+      </StepContainer>
     );
-  }
+  };
 
   const renderStepContent = (step: ModularDrawerAddAccountStep) => {
     switch (step) {
       case MODULAR_DRAWER_ADD_ACCOUNT_STEP.CONNECT_YOUR_DEVICE:
-        return (
-          <StepContainer paddingX="8px" data-test-id="content">
-            <ConnectYourDevice
-              currency={cryptoCurrency}
-              onConnect={handleConnect}
-              analyticsPropertyFlow={ANALYTICS_PROPERTY_FLOW}
-            />
-          </StepContainer>
-        );
+        return renderConnectStep();
       case MODULAR_DRAWER_ADD_ACCOUNT_STEP.SCAN_ACCOUNTS:
         if (!connectAppResult) {
           throw new Error("Missing 'connectAppResult'");
@@ -134,10 +178,7 @@ const ModularDrawerAddAccountFlowManager = ({
               isToken={currency.type === "TokenCurrency"}
               inline={isAccountSelectionFlow}
               onRetry={retryScan}
-              onComplete={accounts => {
-                setSelectedAccounts(accounts);
-                navigateToAccountsAdded();
-              }}
+              onComplete={handleAccountsSelected}
               analyticsPropertyFlow={ANALYTICS_PROPERTY_FLOW}
               navigateToWarningScreen={navigateToWarningScreen}
             />
@@ -165,6 +206,7 @@ const ModularDrawerAddAccountFlowManager = ({
               warningReason={warningReason}
               currency={cryptoCurrency}
               emptyAccount={emptyAccount}
+              cannotAdd={cannotAdd}
               navigateToEditAccountName={navigateToEditAccountName}
               navigateToFundAccount={navigateToFundAccount}
               isAccountSelectionFlow={isAccountSelectionFlow}
@@ -232,6 +274,42 @@ const ModularDrawerAddAccountFlowManager = ({
         {renderStepContent(currentStep)}
       </AnimatedScreenWrapper>
     </AnimatePresence>
+  );
+};
+
+const ModularDrawerAddAccountFlowManager = ({
+  currency,
+  onAccountSelected,
+}: ModularDrawerAddAccountFlowManagerProps) => {
+  const cryptoCurrency =
+    currency.type === "CryptoCurrency"
+      ? currency
+      : getCryptoCurrencyById(currency.parentCurrencyId);
+  const specific = useLLDCoinFamily(cryptoCurrency.family);
+  const CustomModularDrawerAddAccountFlowManager = specific?.ModularDrawerAddAccountFlowManager;
+  const onExecutor = useIsAddAccountOnExecutor(cryptoCurrency, specific?.legacyAddAccountOnly);
+  const addAccountFlow = specific?.addAccountFlow;
+
+  // A family with its own flow keeps it on the legacy path; on the executor, its slot runs the generic flow instead.
+  if (CustomModularDrawerAddAccountFlowManager && !(onExecutor && addAccountFlow)) {
+    return (
+      <CustomModularDrawerAddAccountFlowManager
+        currency={currency}
+        onAccountSelected={onAccountSelected}
+      />
+    );
+  }
+
+  return (
+    <AddAccountFlowKindProvider value={onExecutor ? NEW_ADD_ACCOUNT_FLOW : LEGACY_ADD_ACCOUNT_FLOW}>
+      <AddAccountSteps
+        currency={currency}
+        cryptoCurrency={cryptoCurrency}
+        onExecutor={onExecutor}
+        onAccountSelected={onAccountSelected}
+        addAccountFlow={addAccountFlow}
+      />
+    </AddAccountFlowKindProvider>
   );
 };
 

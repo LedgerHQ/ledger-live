@@ -9,7 +9,7 @@ functions, and `z.string().uuid()` is the deprecated Zod 3 form.
 | Need | Use | Precedent |
 | --- | --- | --- |
 | A fixed set of strings | `z.enum([...])` | `PortfolioAccountStatusSchema` in [`account-portfolio/src/schema.ts`](../../../../domain/api/account-portfolio/src/schema.ts) |
-| One of several shapes | `z.union([...])` | `BalanceGroupSchema` in the same file, `RawQuoteApiSchema` in [`swap-quotes/src/schema.ts`](../../../../domain/api/swap-quotes/src/schema.ts) |
+| One of several shapes | `z.union([...])` | `BalanceGroupSchema` in the same file, `RawQuoteApiSchema` in [`swap/src/quotes/schema.ts`](../../../../domain/api/swap/src/quotes/schema.ts) |
 | An ISO date-time | `DateTimeIsoSchema`, which wraps `z.iso.datetime({ offset: true })` | [`shared/schema-primitives/src/string.ts`](../../../../shared/schema-primitives/src/string.ts) |
 | A UUID | `z.uuid()` | `AccountAliasSchema` in [`account-alias/src/schema.ts`](../../../../domain/entity/account-alias/src/schema.ts) |
 | An email | `z.email()` | none yet |
@@ -25,5 +25,5 @@ Type the argument of `build.query<Result, Arg>` in the api package's `types.ts`,
 [`account-portfolio/src/types.ts`](../../../../domain/api/account-portfolio/src/types.ts)). When a
 schema already describes the argument, infer it instead of restating it (`ResolvedQuotesInput`, the
 `z.infer` of `ResolvedQuotesInputSchema` in
-[`swap-quotes/src/types.ts`](../../../../domain/api/swap-quotes/src/types.ts)). `void` means no
+[`swap/src/quotes/types.ts`](../../../../domain/api/swap/src/quotes/types.ts)). `void` means no
 argument.

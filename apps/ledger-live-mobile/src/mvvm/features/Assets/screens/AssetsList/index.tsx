@@ -5,13 +5,13 @@ import { ScreenName } from "~/const";
 
 import { StackNavigatorProps } from "~/components/RootNavigator/types/helpers";
 import SafeAreaView from "~/components/SafeAreaView";
-import { Flex, Text } from "@ledgerhq/native-ui";
+import { Box, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Refresh } from "@ledgerhq/lumen-ui-rnative/symbols";
 import { AssetsListNavigator } from "./types";
 import { useTranslation } from "~/context/Locale";
 import { useSelector } from "~/context/hooks";
 import { hasNoAccountsSelector, isUpToDateSelector } from "~/reducers/accounts";
 import { useGlobalSyncState } from "@ledgerhq/live-common/bridge/react/useGlobalSyncState";
-import { RefreshMedium } from "@ledgerhq/icons-ui/nativeLegacy";
 import Spinning from "~/components/Spinning";
 import { parseBoolean } from "LLM/utils/parseBoolean";
 import AccountsEmptyList from "LLM/components/EmptyList/AccountsEmptyList";
@@ -37,19 +37,19 @@ export default function AssetsList({ route }: Props) {
       <TrackScreen name="Assets" source={sourceScreenName} />
       <SafeAreaView edges={["left", "right", "bottom"]} isFlex style={{ marginHorizontal: 16 }}>
         {showHeader && (
-          <Text variant="h1Inter" fontWeight="semiBold" fontSize={28} paddingY={2}>
+          <Text typography="heading2SemiBold" lx={{ color: "base", paddingVertical: "s2" }}>
             {t("assets.title")}
           </Text>
         )}
         {syncPending && (
-          <Flex flexDirection="row" alignItems="center" my={3}>
+          <Box lx={{ flexDirection: "row", alignItems: "center", marginVertical: "s12" }}>
             <Spinning clockwise>
-              <RefreshMedium size={20} color="neutral.c80" />
+              <Refresh size={20} color="muted" />
             </Spinning>
-            <Text color="neutral.c80" ml={2}>
+            <Text typography="body2" lx={{ color: "muted", marginLeft: "s8" }}>
               {t("portfolio.syncPending")}
             </Text>
-          </Flex>
+          </Box>
         )}
         {hasNoAccount ? (
           <AccountsEmptyList sourceScreenName={sourceScreenName} />

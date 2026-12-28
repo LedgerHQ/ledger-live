@@ -7,7 +7,7 @@ import {
 import { OnboardingStep, type DeviceOnboardingState } from "@features/platform-device-onboarding";
 import { activeDeviceSessionSubject } from "@ledgerhq/live-dmk-shared";
 import type { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
-import { act, renderHook, waitFor } from "tests/testSetup";
+import { act, renderHook, waitFor, withFlagOverrides } from "tests/testSetup";
 import { BehaviorSubject, Observable, of } from "rxjs";
 import { useDeviceOnboardingToolSession } from "LLD/features/DevTools/DeviceOnboarding/useDeviceOnboardingTool";
 
@@ -141,6 +141,10 @@ async function reachFirmwareHandover(result: { current: ReturnType<typeof useSes
   await waitFor(() => expect(result.current.state).toBe("checks.firmwareUpdateDelegated"));
 }
 
+const SEEDED_DEVICE_FLOW = withFlagOverrides({
+  deviceOnboarding: { enabled: true, params: { connectSeededDevice: true } },
+});
+
 describe("the desktop onboarding session", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -155,7 +159,9 @@ describe("the desktop onboarding session", () => {
   });
 
   it("opens the update drawer, then resumes the machine on the new session after the update and the reboot", async () => {
-    const { result, rerender } = renderHook(() => useSession());
+    const { result, rerender } = renderHook(() => useSession(), {
+      initialState: SEEDED_DEVICE_FLOW,
+    });
     await reachFirmwareHandover(result);
 
     firmwareLookup.status = "ongoing";
@@ -190,7 +196,7 @@ describe("the desktop onboarding session", () => {
   });
 
   it("resumes the machine when the same Ledger is plugged back in after a disconnect", async () => {
-    const { result } = renderHook(() => useSession());
+    const { result } = renderHook(() => useSession(), { initialState: SEEDED_DEVICE_FLOW });
     act(() => result.current.connect());
     await waitFor(() => expect(result.current.state).toBe("readingState"));
     const actor = result.current.actorRef.current;
@@ -210,7 +216,7 @@ describe("the desktop onboarding session", () => {
   });
 
   it("restarts the machine on the new identity when another Ledger replaces the lost one", async () => {
-    const { result } = renderHook(() => useSession());
+    const { result } = renderHook(() => useSession(), { initialState: SEEDED_DEVICE_FLOW });
     act(() => result.current.connect());
     await waitFor(() => expect(result.current.state).toBe("readingState"));
     expect(result.current.context?.deviceModelId).toBe(DmkDeviceModelId.NANO_X);

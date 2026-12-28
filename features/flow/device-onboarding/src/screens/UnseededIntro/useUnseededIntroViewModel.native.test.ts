@@ -23,11 +23,6 @@ describe("useUnseededIntroViewModel", () => {
       false,
     );
 
-    expect(result.current.screenTracking).toMatchObject({
-      category: "Unseeded - Karaoke intro",
-      phraseIndex: 1,
-      phraseCount: 4,
-    });
     act(() => result.current.onAdvance(1));
     act(() => result.current.onAction());
 

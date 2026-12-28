@@ -3,6 +3,14 @@
   "name": "enforce-tool-config",
   "projectType": "library",
   "targets": {
+    "lint:tool-config": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "{workspaceRoot}",
+        "command": "node tools/nx-plugins/enforce-tool-config/validate.mjs --readmes"
+      }
+    },
     "test": {
       "executor": "nx:run-commands",
       "cache": true,

@@ -7,6 +7,7 @@ import getFullAppVersion from "~/logic/version";
 import { getEnv } from "@shared/env";
 import { sendFile } from "~/e2e/bridge/client";
 import { leaveAppFor } from "LLM/features/AppLock/adapters/appVisibility";
+import Config from "react-native-config";
 
 const getJSONStringifyReplacer: () => (key: string, value: unknown) => unknown = () => {
   const ancestors: unknown[] = [];
@@ -71,7 +72,7 @@ export default function useExportLogs() {
         url: file.uri,
       };
 
-      if (getEnv("DETOX")) {
+      if (getEnv("DETOX") || Config.E2E) {
         const fileContent = await file.base64();
         sendFile({ fileName: "ledgerwallet-logs.txt", fileContent });
       } else {

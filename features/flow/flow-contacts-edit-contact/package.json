@@ -1,6 +1,6 @@
 {
   "name": "@features/flow-contacts-edit-contact",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "description": "Shared Edit contact flow for Desktop and Mobile",
   "main": "src/index.ts",
@@ -61,7 +61,6 @@
     "@testing-library/react-native": "catalog:",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",
     "oxfmt": "catalog:",

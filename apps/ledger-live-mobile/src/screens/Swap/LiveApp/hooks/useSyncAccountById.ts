@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { useBridgeSync } from "@ledgerhq/live-common/bridge/react/index";
 import { useCountervaluesPolling } from "@features/platform-market-countervalues";
 import { useWalletSyncUserState } from "LLM/features/WalletSync/components/WalletSyncContext";
@@ -9,7 +10,7 @@ export function useSyncAccountById() {
   const { poll } = useCountervaluesPolling();
 
   const syncAccountById = useCallback(
-    (accountId?: string) => {
+    (accountId?: AnyAccountId) => {
       if (!accountId) return;
 
       poll();

@@ -1,7 +1,6 @@
 import { WrongDeviceForAccount } from "@ledgerhq/ledger-wallet-framework/errors";
 import { GetAddressFn } from "@ledgerhq/ledger-wallet-framework/bridge/getAddressWrapper";
-import { isSegwitDerivationMode } from "@ledgerhq/ledger-wallet-framework/derivation";
-import type { Account, AccountBridge, DerivationMode } from "@ledgerhq/types-live";
+import type { Account, AccountBridge } from "@ledgerhq/types-live";
 import { Observable } from "rxjs";
 import { Transaction } from "../types";
 
@@ -19,10 +18,8 @@ export const receive =
       void (async function () {
         try {
           const r = await getAddress(deviceId, {
-            derivationMode: account.derivationMode as DerivationMode,
             currency: account.currency,
             path: account.freshAddressPath,
-            segwit: isSegwitDerivationMode(account.derivationMode as DerivationMode),
           });
 
           if (r.publicKey !== account.seedIdentifier) {

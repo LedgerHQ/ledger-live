@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { Edit } from "../edits.ts";
 import { countDeclarations, type ComponentBinding } from "../imports.ts";
 import type { JsxElementNode } from "../jsx.ts";
@@ -78,7 +78,7 @@ function enumLayoutText(attribute: ts.JsxAttribute, sourceFile: ts.SourceFile): 
 
 function isStringValued(expression: ts.Expression): boolean {
   const node = unwrapped(expression);
-  if (ts.isStringLiteralLike(node)) return true;
+  if (ts.isStringLiteralLikeNode(node)) return true;
   return (
     ts.isConditionalExpression(node) &&
     isStringValued(node.whenTrue) &&
@@ -92,7 +92,7 @@ function containsJsx(node: ts.Node): boolean {
     ts.isJsxElement(node) ||
     ts.isJsxSelfClosingElement(node) ||
     ts.isJsxFragment(node) ||
-    ts.forEachChild(node, containsJsx) === true
+    node.forEachChild(containsJsx) === true
   );
 }
 
@@ -103,7 +103,7 @@ function unwrapped(expression: ts.Expression): ts.Expression {
     ts.isAsExpression(current) ||
     ts.isSatisfiesExpression(current) ||
     ts.isNonNullExpression(current) ||
-    ts.isTypeAssertionExpression(current)
+    ts.isTypeAssertion(current)
   ) {
     current = current.expression;
   }

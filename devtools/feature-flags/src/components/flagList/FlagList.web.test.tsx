@@ -48,13 +48,13 @@ describe("FlagList", () => {
     });
 
     it("clears the override of the selected flag when the details dialog restores it", async () => {
-      const setOverride = jest.fn();
+      const clearOverride = jest.fn();
       const overrides: PartialFeatures = { mockFeature: { enabled: true } };
       const user = userEvent.setup();
-      render(<FlagList {...baseProps} overrides={overrides} setOverride={setOverride} />);
+      render(<FlagList {...baseProps} overrides={overrides} clearOverride={clearOverride} />);
       await user.click(screen.getByText("mockFeature"));
       await user.click(screen.getByRole("button", { name: "Restore" }));
-      expect(setOverride).toHaveBeenCalledWith("mockFeature", undefined);
+      expect(clearOverride).toHaveBeenCalledWith("mockFeature");
     });
   });
 });

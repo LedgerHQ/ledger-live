@@ -65,7 +65,6 @@ export const scenarioCardanoTokenYaci: Scenario<GenericTransaction, Account> = {
     const { address } = await getAddress("", {
       path: FRESH_ADDRESS_PATH,
       currency: CARDANO_TESTNET,
-      derivationMode: "",
     });
     recipient = (await signer.getAddress(RECIPIENT_PATH, TESTNET.networkId)).address;
     registerAddress(address, TESTNET.networkId);

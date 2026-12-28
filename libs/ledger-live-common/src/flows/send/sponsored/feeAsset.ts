@@ -33,24 +33,14 @@ export function tokenSpendableAfterPending(tokenAccount: TokenAccount): BigNumbe
   );
 }
 
-export function isSponsoredFeeUnaffordable({
-  account,
-  transaction,
-  feeTokenAccount,
-  rentValue,
-}: {
-  account: AccountLike;
-  transaction: { amount: BigNumber; useAllAmount?: boolean };
-  feeTokenAccount: TokenAccount | null;
-  rentValue: bigint;
-}): boolean {
-  if (!feeTokenAccount) return true;
-  const spendable = tokenSpendableAfterPending(feeTokenAccount);
-  const rent = new BigNumber(rentValue.toString());
-  if (account.id !== feeTokenAccount.id) return spendable.lt(rent);
-  // A Max send spends the whole balance, so nothing is left for the rent.
-  const amount = transaction.useAllAmount ? spendable : transaction.amount;
-  return spendable.lt(amount.plus(rent));
+/** What the send takes from its account: a Max not yet resolved to an amount takes it all. */
+export function amountSent(
+  account: AccountLike,
+  transaction: { amount: BigNumber; useAllAmount?: boolean },
+): BigNumber {
+  return transaction.useAllAmount && account.type === "TokenAccount"
+    ? tokenSpendableAfterPending(account)
+    : transaction.amount;
 }
 
 /** Largest amount that leaves the rent plus a 1% margin, so an order priced slightly above the

@@ -15,11 +15,6 @@ export type CosmosSignature = {
   return_code: number | string;
 };
 
-export type CosmosSignatureSdk = {
-  signature: Uint8Array;
-  return_code: number | string;
-};
-
 export interface CosmosSigner {
   getAddressAndPubKey(
     path: number[],

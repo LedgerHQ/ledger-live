@@ -1,5 +1,5 @@
 # @devtools/account-existence
 
-The `accountExistence` kind of each account (`@domain/entity-account-existence`): whether it was ever used, with the source that answered, the last error, and buttons to read it again.
+The `accountExistence` kind of each account (`@domain/entity-account-existence`): one section per account with a Read button, whether it was ever used, the answering source and the last error.
 
-Imports no `@devtools/*` package, as any tool ([import boundaries](../../.claude/skills/devtools-import-boundary/SKILL.md)). Its props come from `useAccountExistenceToolProps` in `@devtools/bindings`.
+Renders its data with the shared `@devtools/account-bricks`, the only `@devtools/*` package a tool may import ([import boundaries](../../.claude/skills/devtools-import-boundary/SKILL.md)). Its props come from `useAccountExistenceToolProps` in `@devtools/bindings`.

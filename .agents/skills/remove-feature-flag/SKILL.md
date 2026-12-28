@@ -127,7 +127,8 @@ Skip this section for `no pr` or `no watch`.
    cycles.
 3. Re-run an apparently unrelated failure once. If it fails again, report it
    and stop without changing unrelated code.
-4. When required draft checks pass, mark the PR Ready for review.
+4. When required draft checks pass, mark the PR Ready for review. If the PR changes
+   something visible, first wait for the approved screenshots to be in its description.
 5. Continue watching checks triggered by that transition under the same rules.
 6. Finish only when all required checks are green, or when a guardrail stops
    the workflow.

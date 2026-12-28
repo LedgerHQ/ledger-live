@@ -1,7 +1,15 @@
 import type { ConnectedDevice, DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import type { OsUpdate } from "@ledgerhq/dmk-ledger-wallet";
 import { log } from "@ledgerhq/logs";
-import { createActor, fromPromise, sendTo, setup, type Actor, type AnyActorRef } from "xstate";
+import {
+  createActor,
+  fromCallback,
+  fromPromise,
+  sendTo,
+  setup,
+  type Actor,
+  type AnyActorRef,
+} from "xstate";
 import { ApplyUpdatesStateType } from "../../types/ApplyUpdatesState";
 import { CreateBackupStateType } from "../../types/CreateBackupState";
 import { OsUpdatesSteps } from "../../types/OsUpdatesSteps";
@@ -73,6 +81,9 @@ const stepStub = <TOutput>(output: TOutput) =>
     output: () => output,
   });
 
+const preChecksStub = (nextAction: PreChecksNextAction, deprecatedApps: string[] = []) =>
+  stepStub({ nextAction, deprecatedApps });
+
 const throwingStep = (message: string) =>
   fromPromise(async () => {
     throw new Error(message);
@@ -142,7 +153,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
 
   describe("pre-checks step", () => {
     it("should start the pre-checks child with a loading pre-checks progress", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.Completed) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.Completed) }));
 
       expect(actor.getSnapshot().value).toBe("PreChecks");
       expect(progress()).toEqual({
@@ -152,7 +163,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should assign the state sent by the pre-checks child while staying on the pre-checks step", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.Completed) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.Completed) }));
 
       child("preChecks")?.send({
         type: "EMIT",
@@ -167,7 +178,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should skip straight to the apply-updates step when no backup is needed", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.PerformOsUpdates) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.PerformOsUpdates) }));
 
       finishPreChecks();
 
@@ -175,7 +186,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should reach Done when the pre-checks child completes on any other next action", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.Completed) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.Completed) }));
 
       finishPreChecks();
 
@@ -184,7 +195,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should stop the pre-checks child and call onStop when the child requests a stop", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.Completed) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.Completed) }));
 
       child("preChecks")?.send({ type: "REQUEST_STOP" });
 
@@ -214,7 +225,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
 
   describe("create-backup step", () => {
     it("should enter the create-backup step with a loading create-backup progress", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
 
       finishPreChecks();
 
@@ -225,8 +236,26 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
       });
     });
 
+    it("should pass the deprecated apps found by the pre-checks to the create-backup child", () => {
+      const createBackupInput = jest.fn();
+      start(
+        withSteps({
+          preChecks: preChecksStub(PreChecksNextAction.CreateBackup, ["Zcash"]),
+          createBackup: fromCallback(({ input }) => {
+            createBackupInput(input);
+          }),
+        }),
+      );
+
+      finishPreChecks();
+
+      expect(createBackupInput).toHaveBeenCalledWith(
+        expect.objectContaining({ deprecatedApps: ["Zcash"] }),
+      );
+    });
+
     it("should assign the state sent by the create-backup child under the create-backup step", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
       finishPreChecks();
 
       child("createBackup")?.send({
@@ -241,7 +270,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should enter the apply-updates step when the create-backup child completes", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
       finishPreChecks();
 
       child("createBackup")?.send({ type: "FINISH" });
@@ -250,7 +279,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should stop the create-backup child and call onStop when the child requests a stop", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
       finishPreChecks();
 
       child("createBackup")?.send({ type: "REQUEST_STOP" });
@@ -263,7 +292,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     it("should emit the create-backup UNEXPECTED_ERROR when the create-backup child throws", async () => {
       start(
         withSteps({
-          preChecks: stepStub(PreChecksNextAction.CreateBackup),
+          preChecks: preChecksStub(PreChecksNextAction.CreateBackup),
           createBackup: throwingStep("create-backup crashed"),
         }),
       );
@@ -291,7 +320,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     };
 
     it("should enter the apply-updates step with a loading apply-updates progress", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
 
       reachApplyUpdates();
 
@@ -302,7 +331,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should assign the state sent by the apply-updates child under the apply-updates step", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
       reachApplyUpdates();
 
       child("applyUpdates")?.send({
@@ -327,7 +356,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should reach Done when the apply-updates child completes", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
       reachApplyUpdates();
 
       child("applyUpdates")?.send({ type: "FINISH" });
@@ -337,7 +366,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should stop the apply-updates child and call onStop when the child requests a stop", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
       reachApplyUpdates();
 
       child("applyUpdates")?.send({ type: "REQUEST_STOP" });
@@ -350,7 +379,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     it("should emit the apply-updates UNEXPECTED_ERROR when the apply-updates child throws", async () => {
       start(
         withSteps({
-          preChecks: stepStub(PreChecksNextAction.CreateBackup),
+          preChecks: preChecksStub(PreChecksNextAction.CreateBackup),
           applyUpdates: throwingStep("apply-updates crashed"),
         }),
       );
@@ -372,7 +401,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
 
   describe("restore-backup step", () => {
     const reachRestoreBackup = () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.RestoreBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.RestoreBackup) }));
       finishPreChecks();
     };
 
@@ -422,7 +451,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     it("should emit the restore-backup UNEXPECTED_ERROR when the restore-backup child throws", async () => {
       start(
         withSteps({
-          preChecks: stepStub(PreChecksNextAction.RestoreBackup),
+          preChecks: preChecksStub(PreChecksNextAction.RestoreBackup),
           restoreBackup: throwingStep("restore-backup crashed"),
         }),
       );
@@ -450,7 +479,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should log each step the orchestrator enters", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.CreateBackup) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.CreateBackup) }));
       finishPreChecks();
 
       expect(logged()).toEqual(
@@ -473,7 +502,7 @@ describe("OsUpdatesOrchestratorStateMachine", () => {
     });
 
     it("should log the stop request with the step it interrupted", () => {
-      start(withSteps({ preChecks: stepStub(PreChecksNextAction.Completed) }));
+      start(withSteps({ preChecks: preChecksStub(PreChecksNextAction.Completed) }));
 
       child("preChecks")?.send({ type: "REQUEST_STOP" });
 

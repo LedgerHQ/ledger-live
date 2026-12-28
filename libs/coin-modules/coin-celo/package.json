@@ -1,6 +1,6 @@
 {
   "name": "@ledgerhq/coin-celo",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "celo coin integration",
   "keywords": [
     "Ledger",
@@ -133,7 +133,6 @@
     "@types/imurmurhash": "0.1.4",
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
-    "@typescript/native": "catalog:",
     "jest": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

@@ -482,6 +482,93 @@ describe("makeSync", () => {
     });
   });
 
+  describe("a shape that carries the stored account data", () => {
+    const op = (id: string) =>
+      ({
+        id,
+        hash: id,
+        type: "IN",
+        date: new Date("2024-05-12T17:04:12"),
+        value: new BigNumber(1),
+      }) as Operation;
+    const restricted = { ready: false, reason: "geoRestricted" } as const;
+    const tokenAccount = {
+      type: "TokenAccount",
+      id: "token-1",
+      parentId: "js:2:bitcoin::",
+      balance: new BigNumber(7),
+      spendableBalance: new BigNumber(7),
+      operationsCount: 0,
+      operations: [],
+      pendingOperations: [],
+      creationDate: new Date(),
+      balanceHistoryCache: createEmptyHistoryCache(),
+      swapHistory: [],
+    } as unknown as NonNullable<Account["subAccounts"]>[number];
+
+    const stored = () =>
+      createAccount({
+        id: "js:2:bitcoin::",
+        balance: new BigNumber(100),
+        spendableBalance: new BigNumber(80),
+        operations: [op("stored")],
+        operationsCount: 1,
+        subAccounts: [tokenAccount],
+        lastSyncDate: new Date(1_700_000_000_000),
+      });
+
+    it.each([true, false])(
+      "keeps balances, operations and token accounts and adds the mark when shouldMergeOps is %s",
+      async mergesOps => {
+        const account = stored();
+        const sync$ = makeSync({
+          getAccountShape: () =>
+            Promise.resolve({
+              id: account.id,
+              readiness: restricted,
+              balance: account.balance,
+              spendableBalance: account.spendableBalance,
+              operations: account.operations,
+              operationsCount: account.operationsCount,
+            }),
+          shouldMergeOps: mergesOps,
+        })(account, {} as SyncConfig);
+
+        const synced = (await firstValueFrom(sync$))(account);
+
+        expect(synced.readiness).toEqual(restricted);
+        expect(synced.balance).toEqual(new BigNumber(100));
+        expect(synced.spendableBalance).toEqual(new BigNumber(80));
+        expect(synced.operations.map(o => o.id)).toEqual(["stored"]);
+        expect(synced.subAccounts?.map(sub => [sub.id, sub.balance])).toEqual([
+          ["token-1", new BigNumber(7)],
+        ]);
+        expect(synced.lastSyncDate.getTime()).toBeGreaterThan(1_700_000_000_000);
+      },
+    );
+
+    it("keeps the stored readiness when the shape carries none", async () => {
+      const account = { ...stored(), readiness: restricted };
+      const sync$ = makeSync({
+        getAccountShape: () => Promise.resolve({ id: account.id, balance: new BigNumber(101) }),
+      })(account, {} as SyncConfig);
+
+      const synced = (await firstValueFrom(sync$))(account);
+
+      expect(synced.readiness).toEqual(restricted);
+      expect(synced.balance).toEqual(new BigNumber(101));
+    });
+
+    it("completes without an error", async () => {
+      const account = stored();
+      const sync$ = makeSync({
+        getAccountShape: () => Promise.resolve({ id: account.id, readiness: restricted }),
+      })(account, {} as SyncConfig);
+
+      await expect(lastValueFrom(sync$)).resolves.toEqual(expect.any(Function));
+    });
+  });
+
   describe("shouldMergeOps", () => {
     const op = (id: string, date: string) =>
       ({ id, hash: id, type: "IN", date: new Date(date), value: new BigNumber(1) }) as Operation;
@@ -726,6 +813,31 @@ describe("makeScanAccounts", () => {
       },
       type: "discovered",
     });
+  });
+
+  it("passes the derivation mode to the seed identifier probe only", async () => {
+    const currency = getCryptoCurrencyById("tezos") as unknown as CryptoCurrency;
+    const getAddressFn = jest.fn((_deviceId: string, { path }: { path: string }) =>
+      Promise.resolve({ address: `tz-${path}`, path, publicKey: `pk-${path}` }),
+    );
+    const scanAccounts = makeScanAccounts({
+      getAccountShape: () => Promise.resolve({ id: "tezbox-account" }),
+      getAddressFn,
+    });
+
+    await firstValueFrom(
+      scanAccounts({
+        currency,
+        deviceId: "deviceId",
+        scheme: "tezbox",
+        syncConfig: { paginationConfig: {} },
+      }),
+    );
+
+    expect(getAddressFn.mock.calls.map(([, options]) => options)).toEqual([
+      { currency, path: "44'/1729'/0'", derivationMode: "tezbox" },
+      { currency, path: "44'/1729'/0'/0'" },
+    ]);
   });
 
   it("throws an error when the GetAccountShape does not return an id", async () => {

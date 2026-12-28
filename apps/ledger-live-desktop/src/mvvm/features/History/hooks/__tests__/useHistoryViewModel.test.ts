@@ -1,6 +1,8 @@
 import { settingsLanguageInitialState } from "@features/platform-settings-language";
 import { settingsAssetManagementInitialState } from "@domain/entity-settings-asset-management";
 import { renderHook, act, waitFor, withFlagOverrides } from "tests/testSetup";
+import { mockAvatar } from "@domain/entity-avatar/schema.mock";
+import { CHOSEN_AVATAR_TEST_URL, DEFAULT_AVATAR_TEST_URL } from "@features/platform-avatar/testing";
 import { useNavigate, useLocation } from "react-router";
 import { useHistoryViewModel } from "../useHistoryViewModel";
 import { track } from "@shared/analytics";
@@ -146,6 +148,39 @@ describe("useHistoryViewModel navigateBack", () => {
     expect(track).toHaveBeenLastCalledWith("button_clicked", {
       button: "dust_filter",
       enabled: false,
+    });
+  });
+
+  describe("useHistoryViewModel meAvatarUrl", () => {
+    beforeEach(() => {
+      jest.clearAllMocks();
+      mockUseNavigate.mockReturnValue(mockNavigate);
+      mockUseLocation.mockReturnValue({
+        pathname: "/history",
+        state: null,
+        key: "default",
+        search: "",
+        hash: "",
+      });
+    });
+
+    it("is the chosen avatar when the avatar flag is on", () => {
+      const { result } = renderHook(() => useHistoryViewModel(), {
+        initialState: { avatar: mockAvatar(), ...withFlagOverrides({ avatar: { enabled: true } }) },
+      });
+
+      expect(result.current.meAvatarUrl).toBe(CHOSEN_AVATAR_TEST_URL);
+    });
+
+    it("is the default avatar when the avatar flag is off", () => {
+      const { result } = renderHook(() => useHistoryViewModel(), {
+        initialState: {
+          avatar: mockAvatar(),
+          ...withFlagOverrides({ avatar: { enabled: false } }),
+        },
+      });
+
+      expect(result.current.meAvatarUrl).toBe(DEFAULT_AVATAR_TEST_URL);
     });
   });
 });

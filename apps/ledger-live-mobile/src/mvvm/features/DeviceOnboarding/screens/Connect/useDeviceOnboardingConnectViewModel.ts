@@ -21,6 +21,7 @@ import {
   deviceLockedState,
   shouldRevealFunnel,
   toDeviceUnlockSheetProps,
+  useStartupLock,
 } from "@features/flow-device-onboarding";
 import { selectPairedKnownDevices } from "../../utils/pairedDevice";
 
@@ -28,6 +29,7 @@ export type DeviceOnboardingConnectModel = Readonly<{
   closeLabel: string;
   showDeviceList: boolean;
   unlockSheet: DeviceUnlockSheetProps | null;
+  continueOnDevice: DeviceUnlockSheetProps | null;
   languagePrompt: LanguagePromptProps | null;
   onConnected: (result: DeviceConnectionResult) => void;
   onClose: () => void;
@@ -73,6 +75,8 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     context?.onboardedOnEntry === false;
   const onLanguageDone = useCallback(() => setLanguageDone(true), []);
 
+  const lockedAtStartup = useStartupLock(state, error);
+
   // Keep the pairing screen until the machine knows which screen comes next.
   useEffect(() => {
     if (!pairedDevice || revealed.current) return;
@@ -82,8 +86,18 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     navigation.replace(ScreenName.DeviceOnboardingFunnel, {
       pairedDeviceId: pairedDevice.deviceId,
       wasReadOnlyAtEntry,
+      ...(lockedAtStartup ? { lockedAtStartup: true as const } : {}),
     });
-  }, [error, languageDone, navigation, offerLanguage, pairedDevice, state, wasReadOnlyAtEntry]);
+  }, [
+    error,
+    languageDone,
+    lockedAtStartup,
+    navigation,
+    offerLanguage,
+    pairedDevice,
+    state,
+    wasReadOnlyAtEntry,
+  ]);
 
   const onConnected = useCallback(
     (result: DeviceConnectionResult) => {
@@ -111,14 +125,14 @@ export function useDeviceOnboardingConnectViewModel(): DeviceOnboardingConnectMo
     });
   }, [navigation]);
 
-  const deviceIsLocked = state === deviceLockedState && error === null;
-  const unlockSheet =
-    deviceIsLocked && pairedDevice ? toDeviceUnlockSheetProps(pairedDevice) : null;
+  const sheetDevice =
+    pairedDevice && error === null ? toDeviceUnlockSheetProps(pairedDevice) : null;
 
   return {
     closeLabel: t("common.close"),
     showDeviceList: isFocused || pairedDevice !== undefined,
-    unlockSheet,
+    unlockSheet: state === deviceLockedState ? sheetDevice : null,
+    continueOnDevice: state === "deviceBusy" ? sheetDevice : null,
     languagePrompt: offerLanguage ? { device: pairedDevice, onDone: onLanguageDone } : null,
     onConnected,
     onClose,

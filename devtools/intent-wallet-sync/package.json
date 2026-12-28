@@ -1,6 +1,6 @@
 {
   "name": "@devtools/intent-wallet-sync",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "description": "Launch the Ledger Sync add and remove member intents on the Device Intent Executor and log every job state.",
   "main": "src/index.ts",
@@ -46,7 +46,6 @@
     "@types/jest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "@typescript/native": "catalog:",
     "babel-jest": "catalog:",
     "jest": "catalog:",
     "jest-environment-jsdom": "catalog:",

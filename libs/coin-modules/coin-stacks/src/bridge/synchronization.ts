@@ -7,7 +7,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/account/index";
 import { GetAccountShape, makeSync } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { log } from "@ledgerhq/logs";
-import { Account, TokenAccount } from "@ledgerhq/types-live";
+import { Account, TokenAccount, AccountId } from "@ledgerhq/types-live";
 import { getAddressFromPublicKey } from "@stacks/transactions";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
@@ -86,7 +86,7 @@ export function calculateSpendableBalance(
  */
 export async function createTokenAccount(
   address: string,
-  parentAccountId: string,
+  parentAccountId: AccountId,
   tokenId: string,
   tokenBalance: string,
   transactionsList: TransactionResponse[],
@@ -144,7 +144,7 @@ export async function createTokenAccount(
  */
 export async function buildTokenAccounts(
   address: string,
-  parentAccountId: string,
+  parentAccountId: AccountId,
   tokenTxs: Record<string, TransactionResponse[]>,
   tokenBalances: Record<string, string>,
   initialAccount?: Account,
@@ -205,7 +205,7 @@ export const getAccountShape: GetAccountShape<StacksAccount> = async info => {
   const pubKey = reconciliatePublicKey(rest.publicKey, initialAccount);
   invariant(pubKey, "publicKey is required");
 
-  const accountId: string = encodeAccountId({
+  const accountId: AccountId = encodeAccountId({
     type: "js",
     version: "2",
     currencyId: currency.id,

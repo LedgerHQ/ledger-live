@@ -101,28 +101,30 @@ export function useChecksViewModel({
     onCloseScreen?.();
     quit();
   };
-  const { headerQuitHidden, reopenFirmwareOffer, updateStep, ...drawers } = useChecksDrawers({
-    device,
-    state,
-    error,
-    update,
-    onRetry,
-    onCloseSheet,
-    onErrorCancel: quit,
-    onSkipFirmwareCheck,
-    onAcceptUpdate,
-    onAllowDismiss: closeAndQuit,
-    onNotGenuineClose: quit,
-    onOpenExperimentalSettings,
-    onRequestUpdate,
-    onUpdateSheetClosed,
-    funnelProps,
-    suspendSheets,
-    updateAfterSetup,
-  });
+  const { headerQuitHidden, reopenFirmwareOffer, requestUpdate, updateStep, ...drawers } =
+    useChecksDrawers({
+      device,
+      state,
+      error,
+      update,
+      onRetry,
+      onCloseSheet,
+      onErrorCancel: quit,
+      onSkipFirmwareCheck,
+      onAcceptUpdate,
+      onAllowDismiss: closeAndQuit,
+      onNotGenuineClose: quit,
+      onOpenExperimentalSettings,
+      onRequestUpdate,
+      onUpdateSheetClosed,
+      funnelProps,
+      suspendSheets,
+      updateAfterSetup,
+    });
   const installUpdate = () => {
     onInstallUpdate?.();
-    reopenFirmwareOffer();
+    if (drawers.firmwareUpdate.isOpen) requestUpdate();
+    else reopenFirmwareOffer();
   };
   const layout = checksLayout(state, update !== null);
 
