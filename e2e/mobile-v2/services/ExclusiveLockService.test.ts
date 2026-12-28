@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { beforeEach, describe, mock, test } from "node:test";
@@ -41,6 +41,11 @@ function endWorker(service: ExclusiveLockService, exitCode: number, report?: Loc
 
 const discovered: LockAttemptReport = { outcome: "discovered", keys: KEYS };
 const deferred: LockAttemptReport = { outcome: "deferred", keys: KEYS };
+
+function writeTruncatedReport() {
+  writeLockAttemptReport(CID, discovered);
+  writeFileSync(path.join("artifacts/exclusive-lock-attempts", `${CID}.json`), '{"outcome":');
+}
 
 describe("ExclusiveLockService", () => {
   let warn: ReturnType<typeof mock.method>;
@@ -160,5 +165,41 @@ describe("ExclusiveLockService", () => {
       String(warn.mock.calls[0]?.arguments[0]),
       /1 spec\(s\) loaded once.*1 spec\(s\) moved to the end of the queue.*send\.spec\.ts \(1x\).*these 2 attempt\(s\)/,
     );
+  });
+
+  test("fails the run when a spec that ran no test can no longer be queued again", () => {
+    fakeLauncher();
+    const service = new ExclusiveLockService();
+    startWorker(service);
+    Reflect.deleteProperty(globalThis, RUNNING_LAUNCHER);
+    endWorker(service, 0, discovered);
+
+    assert.throws(() => service.onComplete(), {
+      name: "SevereServiceError",
+      message: /send\.spec\.ts \(could not be queued again\)/,
+    });
+  });
+
+  test("fails the run when a passing attempt's report cannot be read", () => {
+    fakeLauncher();
+    const service = new ExclusiveLockService();
+    startWorker(service);
+    writeTruncatedReport();
+    endWorker(service, 0);
+
+    assert.throws(() => service.onComplete(), {
+      name: "SevereServiceError",
+      message: /send\.spec\.ts \(unreadable lock attempt report\)/,
+    });
+  });
+
+  test("leaves a failed attempt with an unreadable report to WDIO's own retry", () => {
+    fakeLauncher();
+    const service = new ExclusiveLockService();
+    startWorker(service);
+    writeTruncatedReport();
+    endWorker(service, 1);
+
+    assert.doesNotThrow(() => service.onComplete());
   });
 });

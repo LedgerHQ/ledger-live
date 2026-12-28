@@ -113,23 +113,23 @@ describe("a worker's spec attempt", () => {
     mock.method(console, "warn", () => {});
   });
 
-  test("compiles the user's grep string as mocha does, then clears fgrep", async () => {
-    const { runs, config } = await attemptSpec({
+  test("compiles the user's grep string as mocha does", async () => {
+    const { runs } = await attemptSpec({
       mochaOpts: { grep: "/^send/i" },
       titles: ["SEND eth", "swap then send"],
     });
 
     assert.deepEqual(runs, [true, false]);
-    assert.equal(config.mochaOpts?.fgrep, undefined);
   });
 
-  test("matches the user's fgrep literally", async () => {
-    const { runs } = await attemptSpec({
+  test("matches the user's fgrep literally, then clears it so mocha keeps the gate", async () => {
+    const { runs, config } = await attemptSpec({
       mochaOpts: { fgrep: "ETH (USDT)" },
       titles: ["Send ETH (USDT)", "Send ETH USDT"],
     });
 
     assert.deepEqual(runs, [true, false]);
+    assert.equal(config.mochaOpts?.fgrep, undefined);
   });
 
   test("lets the app broadcast when the run allows it and the spec declares no lock", async () => {
