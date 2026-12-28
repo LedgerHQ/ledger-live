@@ -1,8 +1,7 @@
 import React, { PureComponent } from "react";
 import Modal from "~/renderer/components/Modal";
 import Body from "./Body";
-import { StepId } from "./types";
-import type { DeregistrationKind } from "@ledgerhq/live-common/families/cardano/drep";
+import { FlowKind, StepId } from "./types";
 import { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 
 type State = {
@@ -15,10 +14,10 @@ const INITIAL_STATE: { stepId: StepId } = {
 export type UnDelegationModalProps = {
   account: CardanoAccount;
   /** What the user chose on the account page. Defaults to "undelegate". */
-  kind?: DeregistrationKind;
+  kind?: FlowKind;
 };
 
-class UndelegationModal extends PureComponent<UnDelegationModalProps, State> {
+class UndelegationModal extends PureComponent<unknown, State> {
   state = INITIAL_STATE;
   handleReset = () =>
     this.setState({

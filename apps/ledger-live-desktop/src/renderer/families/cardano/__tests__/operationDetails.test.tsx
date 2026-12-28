@@ -1,4 +1,5 @@
-import React from "react";
+import React, { Suspense } from "react";
+import { useTranslation } from "react-i18next";
 import BigNumber from "bignumber.js";
 import { render, screen, waitFor } from "tests/testSetup";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
@@ -15,6 +16,9 @@ import type {
 } from "@ledgerhq/live-common/families/cardano/types";
 import { getDRep } from "@ledgerhq/live-common/families/cardano/drep";
 import { OperationDetails } from "~/renderer/drawers/OperationDetails";
+import OperationComponent from "~/renderer/components/OperationsList/Operation";
+import { OperationRow } from "LLD/features/History/components/OperationRow";
+import type { OperationRow as OperationRowType } from "LLD/features/History/types";
 import { importLLDCoinFamily } from "~/renderer/families";
 import { AFTER_ONBOARDING_STATE } from "~/renderer/reducers/settings";
 
@@ -183,5 +187,118 @@ describe("Cardano OperationDetails drawer", () => {
 
     expect(await screen.findByTestId("transaction-type")).toHaveTextContent("Vote delegated");
     expect(screen.queryByText("Vote delegated to")).not.toBeInTheDocument();
+  });
+});
+
+const makeFeeOperationAccount = (extra: CardanoOperationExtra): CardanoAccount => {
+  const account = makeAccount(extra);
+  const [operation] = account.operations;
+  account.operations = [{ ...operation, type: "FEES", value: operation.fee } as CardanoOperation];
+  return account;
+};
+
+const LegacyList = ({ account }: { account: CardanoAccount }) => {
+  const { t } = useTranslation();
+  return (
+    <Suspense fallback={null}>
+      <OperationComponent
+        t={t}
+        account={account}
+        operation={account.operations[0]}
+        onOperationClick={() => {}}
+      />
+    </Suspense>
+  );
+};
+
+const HistoryRow = ({ account }: { account: CardanoAccount }) => {
+  const [operation] = account.operations;
+  const row = {
+    original: {
+      operation,
+      account,
+      currency: account.currency,
+      amount: operation.value.negated(),
+      type: "OUT",
+      address: "",
+      isPending: false,
+      isUnread: false,
+    },
+  } as unknown as OperationRowType;
+  return (
+    <table>
+      <tbody>
+        <OperationRow row={row} onRowClick={() => {}} />
+      </tbody>
+    </table>
+  );
+};
+
+describe("Cardano reward claim in the history", () => {
+  const claim = () => makeFeeOperationAccount({ rewards: "5 ADA" });
+  const views = {
+    "history row": (account: CardanoAccount) => <HistoryRow account={account} />,
+    "legacy list": (account: CardanoAccount) => <LegacyList account={account} />,
+  };
+  const renderView = (view: keyof typeof views, account: CardanoAccount, discreetMode = false) =>
+    render(views[view](account), {
+      initialState: {
+        accounts: [account],
+        settings: AFTER_ONBOARDING_STATE,
+        settingsSecurity: { hideBalance: discreetMode },
+      },
+    });
+
+  beforeAll(async () => {
+    await importLLDCoinFamily("cardano");
+    await getAccountBridge(makeAccount({}));
+  });
+
+  describe.each(["history row", "legacy list"] as const)("in the %s", view => {
+    it("should show the claimed amount under the label and the fee as the amount", async () => {
+      renderView(view, claim());
+
+      expect(await screen.findByText("Rewards claimed")).toBeVisible();
+      expect(screen.getByText("5 ADA")).toBeVisible();
+      expect(screen.getByText(/^-\s?0\.17\d*\sADA$/)).toBeVisible();
+    });
+
+    it("should hide the claimed amount in discreet mode", async () => {
+      renderView(view, claim(), true);
+
+      expect(await screen.findByText("Rewards claimed")).toBeVisible();
+      expect(screen.queryByText("5 ADA")).toBeNull();
+    });
+
+    it("should keep the label of a fee without a withdrawal", async () => {
+      renderView(view, makeFeeOperationAccount({}));
+
+      expect(await screen.findByText("Fees")).toBeVisible();
+      expect(screen.queryByText("Rewards claimed")).toBeNull();
+    });
+  });
+
+  it("should show the claimed amount and the fee in the details", async () => {
+    renderDrawer(claim());
+
+    expect(await screen.findByTestId("transaction-type")).toHaveTextContent("Rewards claimed");
+    expect(screen.getByTestId("operation-type")).toHaveTextContent("Rewards claimed");
+    expect(screen.getByTestId("operation-claimed-rewards")).toHaveTextContent("5 ADA");
+    expect(screen.getByText("Fee")).toBeVisible();
+    expect(screen.getByText(/^0\.174521\sADA$/)).toBeVisible();
+    expect(screen.queryByText("Earned rewards")).toBeNull();
+  });
+
+  it("should hide the claimed amount of the details in discreet mode", async () => {
+    const account = claim();
+    render(<OperationDetails operationId={account.operations[0].id} accountId={account.id} />, {
+      initialState: {
+        accounts: [account],
+        settings: AFTER_ONBOARDING_STATE,
+        settingsSecurity: { hideBalance: true },
+      },
+    });
+
+    expect(await screen.findByTestId("operation-claimed-rewards")).toHaveTextContent("***");
   });
 });

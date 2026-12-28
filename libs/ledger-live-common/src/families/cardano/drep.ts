@@ -28,7 +28,12 @@ export {
   getDeregistrationKind,
   type DeregistrationKind,
 } from "@ledgerhq/coin-cardano/logic/deregistrationKind";
-export { getClaimRewardError } from "@ledgerhq/coin-cardano/logic/claimReward";
+export {
+  getClaimedRewards,
+  getClaimRewardAction,
+  getClaimRewardError,
+  type ClaimRewardAction,
+} from "@ledgerhq/coin-cardano/logic/claimReward";
 export { isTransactionRejected } from "@ledgerhq/coin-cardano/api/submitTransaction";
 
 /**

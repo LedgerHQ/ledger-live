@@ -100,6 +100,7 @@ function OperationComponent({
         isStuck={bridge.isStuckOperation(operation)}
         t={t}
         family={cryptoCurrency.family}
+        typeOverride={specific.operationDetails?.getTypeOverride?.(operation)}
       />
       {withAccount && <AccountCell accountName={accountName} currency={currency} />}
       {withAddress ? <AddressCell operation={operation} currency={currency} /> : <Box flex="1" />}

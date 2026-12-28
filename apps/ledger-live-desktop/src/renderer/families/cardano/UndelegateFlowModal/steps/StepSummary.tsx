@@ -6,6 +6,7 @@ import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import {
   getDeregistrationKind,
   getVoteDelegationEffect,
+  type DeregistrationKind,
 } from "@ledgerhq/live-common/families/cardano/drep";
 import Box from "~/renderer/components/Box";
 import Button from "~/renderer/components/Button";
@@ -49,7 +50,8 @@ function StepSummary(props: StepProps) {
   if (!account || !transaction || !account.cardanoResources.delegation) return null;
 
   const feesCurrency = getAccountCurrency(account);
-  const { messageKey } = COPY[getDeregistrationKind(account) ?? kind];
+  // A claim has its own summary step.
+  const { messageKey } = COPY[getDeregistrationKind(account) ?? (kind as DeregistrationKind)];
   const { deposit: stakeKeyDeposit, rewards } = account.cardanoResources.delegation;
   const voteDisclosureKey = isVoteDelegationEnabled
     ? VOTE_DISCLOSURE_KEYS[getVoteDelegationEffect(account)]
@@ -183,6 +185,8 @@ export function StepSummaryFooter({
   preparation,
   error,
   onClose,
+  account,
+  kind,
 }: StepProps) {
   const { errors } = status;
   const canNext =
@@ -190,7 +194,8 @@ export function StepSummaryFooter({
     !bridgePending &&
     !error &&
     transaction &&
-    preparation !== "pending";
+    preparation !== "pending" &&
+    !(kind === "claimRewards" && account?.pendingOperations.length);
   return (
     <Box horizontal justifyContent="flex-end" flow={2} grow>
       <Button mr={1} onClick={onClose}>

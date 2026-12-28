@@ -1,4 +1,4 @@
-import type { DeregistrationKind } from "@ledgerhq/live-common/families/cardano/drep";
+import type { FlowKind } from "./types";
 
 const DEPOSIT_COPY = {
   messageKey: "cardano.unDelegation.deposit.message",
@@ -22,4 +22,9 @@ export const COPY = {
     titleKey: "cardano.voteDelegation.recoverDeposit",
     successKey: "cardano.unDelegation.deposit.recoverDepositSuccess",
   },
-} as const satisfies Record<DeregistrationKind, unknown>;
+  claimRewards: {
+    titleKey: "cardano.claimRewards.title",
+    successKey: "cardano.claimRewards.success",
+    prepareKey: "cardano.claimRewards.prepare",
+  },
+} as const satisfies Record<FlowKind, unknown>;

@@ -6,6 +6,10 @@ import type { CardanoCoinConfig } from "@ledgerhq/coin-cardano/config";
 import { CardanoDRepListError } from "@ledgerhq/coin-cardano/errors";
 import { getCurrencyConfiguration } from "../../config";
 import { log } from "@ledgerhq/logs";
+import type { AnyAccountId } from "@ledgerhq/types-live";
+import { useBridgeSync } from "../../bridge/react/context";
+import type { SyncState } from "../../bridge/react/types";
+import { useAccountSyncState } from "../../bridge/react/useAccountSyncState";
 import { useDebounce } from "../../hooks/useDebounce";
 import { getDRep, listDReps, type DRep, type DRepPage } from "./drep";
 import { getPoolPageSize } from "./staking";
@@ -208,4 +212,89 @@ export function useDRepList(currency: CryptoCurrency): {
     loadMore,
     retry,
   };
+}
+
+const CLAIM_SYNC_TIMEOUT_MS = 60_000;
+
+export type ClaimRejectionSyncStatus = "syncing" | "succeeded" | "failed";
+
+type ClaimSyncRun = {
+  rejection: Error | undefined;
+  attempt: number;
+  pass: 1 | 2;
+  status: ClaimRejectionSyncStatus;
+};
+
+const firstPass = (rejection: Error | undefined, attempt = 0): ClaimSyncRun => ({
+  rejection,
+  attempt,
+  pass: 1,
+  status: "syncing",
+});
+
+/**
+ * Syncs the account after the network rejected a claim, so that it can be rebuilt. It does nothing
+ * while `rejection` is undefined.
+ *
+ * It syncs twice: a sync joins one already in flight, which may hold data from before the rejection,
+ * so only the second is sure to have started after it.
+ */
+export function useClaimRejectionSync({
+  accountId,
+  lastSyncDate,
+  rejection,
+}: {
+  accountId: AnyAccountId;
+  lastSyncDate: Date;
+  rejection: Error | undefined;
+}): { status: ClaimRejectionSyncStatus; retry: () => void } {
+  const sync = useBridgeSync();
+  const syncState = useAccountSyncState({ accountId });
+  const [run, setRun] = useState(() => firstPass(rejection));
+  if (run.rejection !== rejection) setRun(firstPass(rejection));
+  const request = useRef<{ run: ClaimSyncRun; before: SyncState; lastSyncDate: Date }>(undefined);
+  const { attempt } = run;
+
+  useEffect(() => {
+    if (!rejection) return;
+    const timeout = setTimeout(
+      () =>
+        setRun(current =>
+          current.status === "syncing" ? { ...current, status: "failed" } : current,
+        ),
+      CLAIM_SYNC_TIMEOUT_MS,
+    );
+    return () => clearTimeout(timeout);
+  }, [rejection, attempt]);
+
+  useEffect(() => {
+    if (!run.rejection || run.status !== "syncing") return;
+    const sent = request.current;
+    if (sent?.run !== run) {
+      // BridgeSync drops a request for an account that is syncing.
+      if (syncState.pending) return;
+      request.current = { run, before: syncState, lastSyncDate };
+      sync({
+        type: "SYNC_ONE_ACCOUNT",
+        accountId,
+        priority: 100,
+        reason: "claim-rejected",
+      });
+      return;
+    }
+    // Each sync sets a new state object, even one too short to be seen as pending.
+    if (syncState.pending || syncState === sent.before) return;
+    // A cancelled sync ends without an error and keeps the same date object.
+    const isStale = run.pass === 2 && lastSyncDate === sent.lastSyncDate;
+    if (syncState.error || isStale) setRun({ ...run, status: "failed" });
+    else if (run.pass === 1) setRun({ ...run, pass: 2 });
+    else setRun({ ...run, status: "succeeded" });
+  }, [accountId, lastSyncDate, run, sync, syncState]);
+
+  const retry = useCallback(
+    () => setRun(current => firstPass(current.rejection, current.attempt + 1)),
+    [],
+  );
+
+  return { status: run.status, retry };
 }

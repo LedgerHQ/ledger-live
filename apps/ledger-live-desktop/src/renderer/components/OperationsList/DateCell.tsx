@@ -4,6 +4,7 @@ import { TFunction } from "i18next";
 import React from "react";
 import styled from "styled-components";
 import Box from "~/renderer/components/Box";
+import Discreet from "~/renderer/components/Discreet";
 import { getOperationTypeI18nKey } from "~/renderer/helpers/operationTypeI18nKey";
 import OperationDate from "./OperationDate";
 
@@ -25,6 +26,7 @@ type Props = {
   editable?: boolean;
   isStuck?: boolean;
   family?: string;
+  typeOverride?: { i18nKey: string; amount?: string };
 };
 
 const PendingLoadingIcon = ({ displayWarning }: { displayWarning: boolean }): React.JSX.Element => {
@@ -47,6 +49,7 @@ const DateCell = ({
   editable,
   isStuck,
   family,
+  typeOverride,
 }: Props): React.JSX.Element => {
   const ellipsis = {
     display: "block",
@@ -67,8 +70,13 @@ const DateCell = ({
         {text ||
           (operation.hasFailed
             ? t("operationDetails.failed")
-            : t(getOperationTypeI18nKey(operation.type, family)))}
+            : t(typeOverride?.i18nKey ?? getOperationTypeI18nKey(operation.type, family)))}
       </Box>
+      {!text && !operation.hasFailed && typeOverride?.amount ? (
+        <Box fontSize={3} color="neutral.c80" style={ellipsis}>
+          <Discreet>{typeOverride.amount}</Discreet>
+        </Box>
+      ) : null}
       {editable ? (
         <Box fontSize={3} color="neutral.c80">
           <Box ff="Inter|SemiBold" fontSize={3} color="neutral.c80" style={ellipsis}>

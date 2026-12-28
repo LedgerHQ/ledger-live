@@ -146,6 +146,12 @@ export type LLDCoinFamily<
     getAmount?: (operation: O) => BigNumber;
 
     /**
+     * Label an operation differently from its type (list + details drawer). The list shows
+     * `amount`, formatted, under the label.
+     */
+    getTypeOverride?: (operation: O) => { i18nKey: string; amount?: string } | undefined;
+
+    /**
      * Override the currency used to display operation fees in the details drawer
      * (e.g. Celo CIP-64 fees paid in a non-native token). Called during render
      * and may invoke React hooks; return undefined to fall back to

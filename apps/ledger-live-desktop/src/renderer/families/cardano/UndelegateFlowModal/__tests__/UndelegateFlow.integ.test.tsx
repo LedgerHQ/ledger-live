@@ -1,10 +1,16 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import BigNumber from "bignumber.js";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { getCardanoAccountFixture } from "@ledgerhq/coin-cardano/fixtures/accounts";
 import { getDelegationFixture } from "@ledgerhq/coin-cardano/fixtures/delegation";
 import { getProtocolParamsFixture } from "@ledgerhq/coin-cardano/fixtures/protocolParams";
 import { getAccountBridge } from "@ledgerhq/live-common/bridge/index";
+import {
+  BridgeSyncContext,
+  BridgeSyncStateContext,
+} from "@ledgerhq/live-common/bridge/react/context";
+import type { BridgeSyncState } from "@ledgerhq/live-common/bridge/react/types";
+import { track } from "@shared/analytics";
 import type { CardanoAccount, Transaction } from "@ledgerhq/live-common/families/cardano/types";
 import type { Operation, SignedOperation } from "@ledgerhq/types-live";
 import { useSelector } from "LLD/hooks/redux";
@@ -112,7 +118,7 @@ function AccountPage() {
   return (
     <>
       <ContextMenu account={account} />
-      <UndelegateFlowModal account={account} />
+      <UndelegateFlowModal />
     </>
   );
 }
@@ -130,7 +136,7 @@ function VoteAccountPage() {
   return (
     <>
       <AccountDetailDelegations account={account} />
-      <UndelegateFlowModal account={account} />
+      <UndelegateFlowModal />
     </>
   );
 }
@@ -177,6 +183,65 @@ const continueToDevice = async ({ user }: Rendered) => {
 
 const signedCertificates = (call = 0) =>
   mockSigner.sign.mock.calls[call][0].transaction.certificates;
+
+const fakeSync = {
+  request: jest.fn(),
+  setState: (_state: BridgeSyncState) => {},
+};
+
+function FakeBridgeSync({ children }: Readonly<{ children: React.ReactNode }>) {
+  const [state, setState] = useState<BridgeSyncState>({});
+  fakeSync.setState = setState;
+  return (
+    <BridgeSyncContext.Provider value={fakeSync.request}>
+      <BridgeSyncStateContext.Provider value={state}>{children}</BridgeSyncStateContext.Provider>
+    </BridgeSyncContext.Provider>
+  );
+}
+
+function ClaimAccountPage() {
+  return (
+    <FakeBridgeSync>
+      <VoteAccountPage />
+    </FakeBridgeSync>
+  );
+}
+
+async function openClaim(account: CardanoAccount) {
+  const rendered = render(<ClaimAccountPage />, { initialState: { accounts: [account] } });
+  await rendered.user.click(screen.getByRole("button", { name: "Claim rewards" }));
+  await screen.findByTestId("modal-cardano-undelegate");
+  return rendered;
+}
+
+const startSync = ({ id }: CardanoAccount) =>
+  act(async () => fakeSync.setState({ [id]: { pending: true, error: null } }));
+
+type SyncOutcome = { patch?: object; error?: Error; isCancelled?: boolean };
+
+async function finishSync(
+  rendered: Rendered,
+  account: CardanoAccount,
+  { patch, error, isCancelled }: SyncOutcome = {},
+) {
+  await startSync(account);
+  if (!error && !isCancelled) {
+    const lastSyncDate = new Date(Date.now() + 1000);
+    await updateStoredAccount(rendered, account, { ...patch, lastSyncDate });
+  }
+  await act(async () =>
+    fakeSync.setState({ [account.id]: { pending: false, error: error ?? null } }),
+  );
+}
+
+async function claimAndGetRejected(rendered: Rendered) {
+  endpoints.submit.mockImplementationOnce(() => rejectedByNetwork());
+  await continueToDevice(rendered);
+  await waitFor(() => expect(fakeSync.request).toHaveBeenCalled());
+}
+
+const getRetry = () => screen.getByRole("button", { name: /Retry/ });
+const queryPrepareClaim = () => screen.queryByRole("button", { name: "Prepare reward claim" });
 
 const rejectedByNetwork = () =>
   HttpResponse.json({ error: "tx submission failed" }, { status: 400 });
@@ -588,6 +653,258 @@ describe("Cardano undelegation flow", () => {
       expect(await screen.findByText(PREPARE_RECOVERY_REASON)).toBeVisible();
       await continueToDevice(rendered);
       expect(await screen.findByText("Deposit recovery prepared")).toBeVisible();
+    });
+  });
+
+  describe("reward claim", () => {
+    const PREPARE_CLAIM_REASON = /Cardano lets you claim rewards only when/;
+    const PENDING = /A transaction is waiting for confirmation/;
+    const UNKNOWN_WARNING = "The network may reject this claim";
+    const REJECTED = /may have rejected the transaction because your vote delegation/;
+
+    const effective = () => makeAccount({ dRepHex: ABSTAIN_HEX });
+    const unknown = () => makeAccount({ dRepHex: DREP_HEX });
+
+    it("should send one withdrawal and no certificate", async () => {
+      const rendered = await openClaim(effective());
+      expect(screen.getByTestId("cardano-claim-rewards")).toHaveTextContent(/^5\D/);
+      await waitFor(() =>
+        expect(screen.getByTestId("cardano-claim-fee")).toHaveTextContent(/0\.\d+/),
+      );
+      expect(screen.queryByText(UNKNOWN_WARNING)).toBeNull();
+      await continueToDevice(rendered);
+
+      expect(await screen.findByText("Reward claim sent")).toBeVisible();
+      expect(signedCertificates()).toHaveLength(0);
+      const { withdrawals } = mockSigner.sign.mock.calls[0][0].transaction;
+      expect(withdrawals).toEqual([expect.objectContaining({ amount: "5000000" })]);
+      const [stored] = accountsSelector(rendered.store.getState());
+      expect(stored.pendingOperations).toEqual([
+        expect.objectContaining({ type: "FEES", hash: "tx-hash" }),
+      ]);
+      expect(track).toHaveBeenCalledWith("claim_rewards_completed", {
+        flow: "stake",
+        action: "claim_rewards",
+        currency: "ADA",
+      });
+    });
+
+    it("should prepare with an Abstain vote first when no vote is effective", async () => {
+      const rendered = await openClaim(makeAccount({ dRepHex: undefined }));
+      expect(screen.getByText(PREPARE_CLAIM_REASON)).toBeVisible();
+      await continueToDevice(rendered);
+
+      expect(await screen.findByText("Reward claim prepared")).toBeVisible();
+      expect(signedCertificates()).toEqual([expect.objectContaining({ type: "VOTE_DELEGATION" })]);
+      expect(track).not.toHaveBeenCalledWith("claim_rewards_completed", expect.anything());
+    });
+
+    it("should warn that the network may reject a claim with an unknown vote", async () => {
+      await openClaim(unknown());
+
+      expect(await screen.findByText(UNKNOWN_WARNING)).toBeVisible();
+      await waitFor(() => expect(getContinue()).toBeEnabled());
+    });
+
+    it("should warn about another fee when the history already holds an Abstain vote", async () => {
+      const vote = operation({ type: "DELEGATE_VOTE", extra: { voteTarget: { type: "abstain" } } });
+      await openClaim(makeAccount({ dRepHex: undefined }, { operations: [vote] }));
+
+      expect(screen.getByText(/Your history already contains an Abstain vote/)).toBeVisible();
+      await waitFor(() => expect(getContinue()).toBeEnabled());
+    });
+
+    it("should sync twice after a rejection, then claim the synced rewards", async () => {
+      const account = unknown();
+      const rendered = await openClaim(account);
+      await claimAndGetRejected(rendered);
+      await rendered.user.click(getRetry());
+      expect(screen.queryByTestId("cardano-claim-summary")).toBeNull();
+      expect(queryPrepareClaim()).toBeNull();
+
+      await finishSync(rendered, account);
+      await rendered.user.click(getRetry());
+      expect(screen.queryByTestId("cardano-claim-summary")).toBeNull();
+      await finishSync(rendered, account, {
+        patch: withDelegation(account, { dRepHex: DREP_HEX, rewards: new BigNumber(7e6) }),
+      });
+
+      expect(fakeSync.request).toHaveBeenCalledTimes(2);
+      expect(screen.getByText(REJECTED)).toBeVisible();
+      const feeRequests = endpoints.networkInfo.mock.calls.length;
+      await rendered.user.click(getRetry());
+      await continueToDevice(rendered);
+      expect(await screen.findByText("Reward claim sent")).toBeVisible();
+      expect(endpoints.networkInfo.mock.calls.length).toBeGreaterThan(feeRequests);
+      expect(mockSigner.sign.mock.calls[1][0].transaction.withdrawals).toEqual([
+        expect.objectContaining({ amount: "7000000" }),
+      ]);
+    });
+
+    it("should offer the Abstain step after the rejection of a claim", async () => {
+      const account = unknown();
+      const rendered = await openClaim(account);
+      await claimAndGetRejected(rendered);
+      await finishSync(rendered, account);
+      await finishSync(rendered, account);
+
+      await rendered.user.click(screen.getByRole("button", { name: "Prepare reward claim" }));
+
+      expect(await screen.findByText(PREPARE_CLAIM_REASON)).toBeVisible();
+      expect(screen.getByText(/replaces any vote delegation you have/)).toBeVisible();
+      await continueToDevice(rendered);
+      expect(await screen.findByText("Reward claim prepared")).toBeVisible();
+    });
+
+    it("should open the Abstain step on retry when the sync shows no effective vote", async () => {
+      const account = unknown();
+      const rendered = await openClaim(account);
+      await claimAndGetRejected(rendered);
+      await finishSync(rendered, account);
+      await finishSync(rendered, account, {
+        patch: withDelegation(account, { dRepHex: DREP_HEX, dRepRetired: true }),
+      });
+      expect(queryPrepareClaim()).toBeNull();
+
+      await rendered.user.click(getRetry());
+
+      expect(await screen.findByText(PREPARE_CLAIM_REASON)).toBeVisible();
+    });
+
+    it.each<[string, SyncOutcome]>([
+      ["fails", { error: new Error("sync failed") }],
+      ["is cancelled", { isCancelled: true }],
+    ])("should offer only Retry when the sync %s", async (_name, outcome) => {
+      const account = unknown();
+      const rendered = await openClaim(account);
+      await claimAndGetRejected(rendered);
+      // Only the second sync must move the sync date, so a cancelled one is detected there.
+      if (outcome.isCancelled) await finishSync(rendered, account, outcome);
+      await finishSync(rendered, account, outcome);
+
+      expect(screen.getByText(/Your account could not be synced/)).toBeVisible();
+      expect(queryPrepareClaim()).toBeNull();
+      const requests = fakeSync.request.mock.calls.length;
+      await rendered.user.click(getRetry());
+      expect(fakeSync.request).toHaveBeenCalledTimes(requests + 1);
+      expect(screen.queryByText(/Your account could not be synced/)).toBeNull();
+    });
+
+    it("should not count a sync that was running at the rejection", async () => {
+      const account = unknown();
+      const rendered = await openClaim(account);
+      await startSync(account);
+      endpoints.submit.mockImplementationOnce(() => rejectedByNetwork());
+      await continueToDevice(rendered);
+      expect(await screen.findByRole("button", { name: "Close" })).toBeVisible();
+      expect(fakeSync.request).not.toHaveBeenCalled();
+
+      await act(async () => fakeSync.setState({ [account.id]: { pending: false, error: null } }));
+      await finishSync(rendered, account);
+
+      expect(queryPrepareClaim()).toBeNull();
+      await finishSync(rendered, account);
+      expect(queryPrepareClaim()).toBeVisible();
+    });
+
+    it("should give a rejected Abstain step the plain Retry", async () => {
+      endpoints.submit.mockImplementationOnce(() => rejectedByNetwork());
+      const rendered = await openClaim(makeAccount({ dRepHex: undefined }));
+      await continueToDevice(rendered);
+
+      expect(await screen.findByRole("button", { name: "Retry" })).toBeEnabled();
+      expect(queryPrepareClaim()).toBeNull();
+      expect(fakeSync.request).not.toHaveBeenCalled();
+    });
+
+    it("should return to the summary when the rewards change on the device step", async () => {
+      mockSigner.sign.mockImplementationOnce(() => new Promise(() => {}));
+      const account = effective();
+      const rendered = await openClaim(account);
+      await continueToDevice(rendered);
+      expect(await screen.findByTestId("device-action")).toBeInTheDocument();
+
+      await updateStoredAccount(
+        rendered,
+        account,
+        withDelegation(account, { dRepHex: ABSTAIN_HEX, rewards: new BigNumber(7e6) }),
+      );
+
+      expect(await screen.findByTestId("cardano-claim-rewards")).toHaveTextContent(/^7\D/);
+      expect(screen.queryByTestId("device-action")).toBeNull();
+    });
+
+    it("should show the warning before signing when the vote becomes unknown", async () => {
+      mockSigner.sign.mockImplementationOnce(() => new Promise(() => {}));
+      const account = effective();
+      const rendered = await openClaim(account);
+      await continueToDevice(rendered);
+      expect(await screen.findByTestId("device-action")).toBeInTheDocument();
+
+      await updateStoredAccount(rendered, account, withDelegation(account, { dRepHex: DREP_HEX }));
+
+      expect(await screen.findByText(UNKNOWN_WARNING)).toBeVisible();
+      expect(screen.queryByTestId("device-action")).toBeNull();
+    });
+
+    it("should not offer to prepare again when the vote becomes unknown before a rejection", async () => {
+      const account = makeAccount({ dRepHex: DREP_HEX, dRepRetired: true });
+      const rendered = await openClaim(account);
+      endpoints.submit.mockImplementationOnce(async () => {
+        await updateStoredAccount(
+          rendered,
+          account,
+          withDelegation(account, { dRepHex: DREP_HEX }),
+        );
+        return rejectedByNetwork();
+      });
+      await continueToDevice(rendered);
+
+      await waitFor(() => expect(getRetry()).toBeVisible());
+      expect(queryPrepareClaim()).toBeNull();
+    });
+
+    it("should stay on the device step when only the pool changes", async () => {
+      mockSigner.sign.mockImplementationOnce(() => new Promise(() => {}));
+      const account = effective();
+      const rendered = await openClaim(account);
+      await continueToDevice(rendered);
+      expect(await screen.findByTestId("device-action")).toBeInTheDocument();
+
+      await updateStoredAccount(
+        rendered,
+        account,
+        withDelegation(account, { dRepHex: ABSTAIN_HEX, poolId: "other-pool" }),
+      );
+
+      expect(screen.getByTestId("device-action")).toBeInTheDocument();
+    });
+
+    it.each([
+      ["the claim", ABSTAIN_HEX],
+      ["its preparation", undefined],
+    ])("should offer ways to add funds when the fee for %s is too high", async (_name, dRepHex) => {
+      const account = makeAccount({ dRepHex });
+      account.cardanoResources.utxos = [];
+      await openClaim(account);
+
+      expect(await screen.findByText(/not enough .* to pay the network fee/)).toBeVisible();
+      expect(screen.queryByText(/unstake/)).toBeNull();
+      expect(getContinue()).toBeDisabled();
+    });
+
+    it("should leave the device step when a pending operation appears", async () => {
+      mockSigner.sign.mockImplementation(() => new Promise(() => {}));
+      const account = effective();
+      const rendered = await openClaim(account);
+      await continueToDevice(rendered);
+      expect(await screen.findByTestId("device-action")).toBeInTheDocument();
+
+      await updateStoredAccount(rendered, account, { pendingOperations: [operation({})] });
+
+      expect(await screen.findByTestId("cardano-claim-summary")).toHaveTextContent(PENDING);
+      expect(screen.queryByTestId("device-action")).toBeNull();
+      expect(getContinue()).toBeDisabled();
     });
   });
 

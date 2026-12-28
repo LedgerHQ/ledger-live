@@ -207,6 +207,10 @@ const OperationD = (props: Props) => {
     ? getTransactionExplorer(getDefaultExplorerView(mainAccount.currency), operation)
     : getDefaultTransactionExplorer(getDefaultExplorerView(mainAccount.currency), operation.hash);
 
+  const typeLabelKey =
+    specific?.operationDetails?.getTypeOverride?.(operation)?.i18nKey ??
+    getOperationTypeI18nKey(operation.type, cryptoCurrency.family);
+
   const OpDetailsPostAccountSection =
     specific?.operationDetails?.OperationDetailsPostAccountSection;
   const OpDetailsExtra = specific?.operationDetails?.OperationDetailsExtra || OperationDetailsExtra;
@@ -465,9 +469,7 @@ const OperationD = (props: Props) => {
         mb={1}
         data-testid="transaction-type"
       >
-        {editable
-          ? t("operation.type.SENDING")
-          : t(getOperationTypeI18nKey(operation.type, cryptoCurrency.family))}
+        {editable ? t("operation.type.SENDING") : t(typeLabelKey)}
       </Text>
 
       <Box alignItems="center" mt={0}>
@@ -638,7 +640,7 @@ const OperationD = (props: Props) => {
             fontSize={4}
             color="neutral.c70"
           >
-            {t(getOperationTypeI18nKey(operation.type, cryptoCurrency.family))}
+            {t(typeLabelKey)}
           </Text>
         </OpDetailsData>
       </OpDetailsSection>
