@@ -353,7 +353,7 @@
     "@ledgerhq/zcash-utils-win32-x64-msvc": "catalog:"
   },
   "devDependencies": {
-    "@datadog/rspack-plugin": "3.5.6",
+    "@datadog/rspack-plugin": "3.5.8",
     "@domain/entity-account-descriptor": "workspace:*",
     "@domain/entity-derivation-path": "workspace:*",
     "@domain/entity-market-asset-news": "workspace:*",

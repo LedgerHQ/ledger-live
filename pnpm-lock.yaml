@@ -1942,8 +1942,8 @@ importers:
         version: 5.19.2
     devDependencies:
       '@datadog/rspack-plugin':
-        specifier: 3.5.6
-        version: 3.5.6(@babel/parser@7.29.15)(@babel/traverse@7.29.16)(@babel/types@7.29.15)(@rspack/core@2.3.7(@swc/helpers@0.5.23))
+        specifier: 3.5.8
+        version: 3.5.8(@babel/parser@7.29.15)(@babel/traverse@7.29.16)(@babel/types@7.29.15)(@rspack/core@2.3.7(@swc/helpers@0.5.23))
       '@domain/entity-account-descriptor':
         specifier: workspace:*
         version: link:../../domain/entity/account-descriptor
@@ -32550,8 +32550,8 @@ packages:
     resolution: {integrity: sha512-BuedZ4vHzmQkitMMdIhVLQ+nPpHl7WRwcuumJeXt0ylhwGGwt7Kf+4CoS1tDB0FljJXi4izweFfFFTirrijP5w==}
     engines: {node: '>=16'}
 
-  '@datadog/rspack-plugin@3.5.6':
-    resolution: {integrity: sha512-t9hWq51KiJULJBtsf3MtFRZNsikRNqvo9zQFAZtGtKuj7BCfV52RaPDQwHXMgrzQLBXN9zNwdYxz4RZoJ6/LPQ==}
+  '@datadog/rspack-plugin@3.5.8':
+    resolution: {integrity: sha512-W5c3jE8+6bUCZsnR5BK5Smkg/0heKYBPZ47jwp6+q/+CtQdvAf9Q75K0wLWyghj53I+yaUV3VaDtADh4WZZE7A==}
     peerDependencies:
       '@babel/parser': ^7.24.5
       '@babel/traverse': ^7.24.5
@@ -51972,7 +51972,7 @@ snapshots:
       source-map: 0.8.0
     optional: true
 
-  '@datadog/rspack-plugin@3.5.6(@babel/parser@7.29.15)(@babel/traverse@7.29.16)(@babel/types@7.29.15)(@rspack/core@2.3.7(@swc/helpers@0.5.23))':
+  '@datadog/rspack-plugin@3.5.8(@babel/parser@7.29.15)(@babel/traverse@7.29.16)(@babel/types@7.29.15)(@rspack/core@2.3.7(@swc/helpers@0.5.23))':
     dependencies:
       '@datadog/js-instrumentation-wasm': 1.1.0
       '@jridgewell/remapping': 2.3.5
