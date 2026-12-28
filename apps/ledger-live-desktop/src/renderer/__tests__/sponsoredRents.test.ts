@@ -9,6 +9,17 @@ jest.mock("@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents", 
 jest.mock("~/renderer/storage", () => ({ getKey: jest.fn(), setKey: jest.fn() }));
 jest.mock("~/renderer/logger", () => ({ critical: jest.fn() }));
 
+const UNREADABLE = "ciphertext";
+
+/** The app data, by key, as the storage reads it. */
+const givenAppData = (data: Record<string, unknown>) =>
+  jest.mocked(getKey).mockImplementation(async (_ns, keyPath) => data[keyPath]);
+
+const restoredStorage = () => {
+  restoreSponsoredRents();
+  return jest.mocked(persistRents).mock.calls[0][0];
+};
+
 describe("restoreSponsoredRents", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -16,15 +27,31 @@ describe("restoreSponsoredRents", () => {
   });
 
   it("keeps the rents in the app data, under the sponsoredRents key", async () => {
-    jest.mocked(getKey).mockResolvedValue([{ id: "rent" }]);
-
-    restoreSponsoredRents();
-    const storage = jest.mocked(persistRents).mock.calls[0][0];
+    givenAppData({ sponsoredRents: [{ id: "rent" }] });
+    const storage = restoredStorage();
 
     await expect(storage.read()).resolves.toEqual([{ id: "rent" }]);
-    expect(getKey).toHaveBeenCalledWith("app", "sponsoredRents");
     storage.write([{ id: "saved" }]);
     expect(setKey).toHaveBeenCalledWith("app", "sponsoredRents", [{ id: "saved" }]);
+  });
+
+  it("keeps the rents apart once the saved ones can't be decrypted, which leaves them as they are", async () => {
+    givenAppData({ sponsoredRents: UNREADABLE });
+    const storage = restoredStorage();
+
+    await expect(storage.read()).resolves.toBe(UNREADABLE);
+    storage.write([{ $unreadableSince: 1 }]);
+    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRentsApart", [{ $unreadableSince: 1 }]);
+    expect(setKey).not.toHaveBeenCalledWith("app", "sponsoredRents", expect.anything());
+  });
+
+  it("goes on with the rents kept apart, the newer ones, even once the saved ones decrypt", async () => {
+    givenAppData({ sponsoredRents: [{ id: "older" }], sponsoredRentsApart: [{ id: "newer" }] });
+    const storage = restoredStorage();
+
+    await expect(storage.read()).resolves.toEqual([{ id: "newer" }]);
+    storage.write([{ id: "saved" }]);
+    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRentsApart", [{ id: "saved" }]);
   });
 
   it("reports saved rents it can't restore", async () => {
