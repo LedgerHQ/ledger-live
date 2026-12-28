@@ -6,7 +6,7 @@ export function MarketDataSourceFooterView() {
 
   return (
     <p className="body-3 text-muted" data-testid="asset-detail-market-data-source">
-      {t("assetDetails.marketDataSource")}
+      {t("assetDetails.marketStatsDisclaimer")}
     </p>
   );
 }

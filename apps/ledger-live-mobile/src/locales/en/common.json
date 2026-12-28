@@ -12118,7 +12118,6 @@
       "seeAll": "See all",
       "empty": "No accounts yet. Tap Add to get started."
     },
-    "marketDataSource": "Market data is provided by CoinGecko.",
     "marketStats": {
       "title": "Market stats",
       "marketCap": "Market cap",
@@ -12131,7 +12130,7 @@
       "tradingVolume": "24h trading volume",
       "tradingVolumeTooltip": "The total amount traded in the last 24 hours.",
       "error": "Unable to load market stats",
-      "disclaimer": "Market stats sourced from CoinGecko"
+      "disclaimer": "Market data is provided by CoinGecko."
     },
     "pricePerformance": {
       "title": "Price performance",

@@ -12096,8 +12096,7 @@
     "marketRank": "Market rank",
     "tradingVolume24h": "24h trading volume",
     "tradingVolume24hTooltip": "The total amount traded in the last 24 hours.",
-    "marketStatsDisclaimer": "Market stats sourced from CoinGecko",
-    "marketDataSource": "Market data is provided by CoinGecko.",
+    "marketStatsDisclaimer": "Market data is provided by CoinGecko.",
     "fallbackBanner": {
       "title": "Swap and Buy are not supported for this asset."
     },

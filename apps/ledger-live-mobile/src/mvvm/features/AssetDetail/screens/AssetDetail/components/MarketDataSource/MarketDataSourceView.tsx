@@ -12,7 +12,7 @@ export function MarketDataSourceView() {
       lx={{ color: "muted" }}
       testID={ASSET_DETAIL_TEST_IDS.marketDataSource}
     >
-      {t("assetDetail.marketDataSource")}
+      {t("assetDetail.marketStats.disclaimer")}
     </Text>
   );
 }

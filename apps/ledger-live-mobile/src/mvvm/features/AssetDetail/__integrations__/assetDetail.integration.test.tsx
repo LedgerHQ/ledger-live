@@ -934,6 +934,7 @@ describe("AssetDetail news and about sections", () => {
   const SOLANA_ABOUT = "Solana is a high-throughput blockchain.";
   const BITCOIN_NEWS = "Spot ETF inflows hit a monthly high";
   const SOLANA_NEWS = "Validators approve the new client release";
+  const SOURCE_NOTE = "Market data is provided by CoinGecko.";
   const assetNewsEnabled = {
     overrideInitialState: withFlagOverrides({ assetNews: { enabled: true } }),
   };
@@ -1043,15 +1044,16 @@ describe("AssetDetail news and about sections", () => {
 
     renderBitcoinPage(assetNewsEnabled);
 
-    expect(await screen.findByText("Market data is provided by CoinGecko.")).toBeVisible();
-    expect(screen.queryByText("Market stats sourced from CoinGecko")).toBeNull();
+    const footer = await screen.findByTestId(ASSET_DETAIL_TEST_IDS.marketDataSource);
+    expect(footer).toHaveTextContent(SOURCE_NOTE);
+    expect(screen.getAllByText(SOURCE_NOTE)).toHaveLength(1);
   });
 
   it("keeps the CoinGecko source note in market data when the flag is off", async () => {
     renderBitcoinPage();
 
-    expect(await screen.findByText("Market stats sourced from CoinGecko")).toBeVisible();
-    expect(screen.queryByText("Market data is provided by CoinGecko.")).toBeNull();
+    expect(await screen.findByText(SOURCE_NOTE)).toBeVisible();
+    expect(screen.queryByTestId(ASSET_DETAIL_TEST_IDS.marketDataSource)).toBeNull();
   });
 
   it("sends Page Asset once with the news and about properties", async () => {
