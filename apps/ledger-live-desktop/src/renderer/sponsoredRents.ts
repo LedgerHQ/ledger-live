@@ -1,5 +1,5 @@
 import { persistRents } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
-import { getKey, setKey } from "~/renderer/storage";
+import { getKey, saveKeyNow } from "~/renderer/storage";
 import logger from "~/renderer/logger";
 
 type RentsKey = "sponsoredRents" | "sponsoredRentsApart";
@@ -23,10 +23,10 @@ export function restoreSponsoredRents(): void {
       const saved: unknown = await getKey("app", key);
       if (typeof saved === "string") {
         key = OTHER_KEY[key];
-        setKey("app", "sponsoredRentsInUse", key);
+        await saveKeyNow("app", "sponsoredRentsInUse", key);
       }
       return saved;
     },
-    write: saved => setKey("app", key, saved),
+    write: saved => saveKeyNow("app", key, saved),
   }).catch(error => logger.critical(error));
 }

@@ -179,7 +179,7 @@ describe("isTronifyEnergyDelivered", () => {
 
   it("tells the rent is pending while the saved rents can't be read", async () => {
     await expect(
-      persistRents({ read: async () => "ciphertext", write: jest.fn() }),
+      persistRents({ read: async () => "ciphertext", write: jest.fn(async () => {}) }),
     ).rejects.toThrow("The saved rents can't be read");
 
     await expect(check(deliveredParams)).rejects.toMatchObject({ cause: "TRONIFY_RENT_PENDING" });
@@ -1217,6 +1217,16 @@ describe("uploadTronifyHash", () => {
       orderId,
       signedTransaction: SIGNED_TRANSACTION,
     });
+  });
+
+  it("pays nothing and frees the account when the hold can't be saved", async () => {
+    await persistRents({
+      read: async () => undefined,
+      write: jest.fn().mockResolvedValueOnce(undefined).mockRejectedValue(new Error("disk full")),
+    });
+
+    await expect(upload(uploadParams())).rejects.toMatchObject({ cause: "TRONIFY_UNAVAILABLE" });
+    expectNoSubmit();
   });
 
   it("holds the account until the rent is settled, as the Send flow does", async () => {

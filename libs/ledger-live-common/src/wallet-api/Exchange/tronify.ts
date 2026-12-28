@@ -34,6 +34,7 @@ import {
   PAYMENT_EXPIRY_MARGIN_MS,
   getLatestRent,
   getRentHold,
+  dropRent,
   holdRent,
   markRentSubmitted,
   readRent,
@@ -449,11 +450,17 @@ export async function uploadTronifyHash(
   rentOrders.delete(order.orderId);
   const { mainAccountId, orderId, payerAddress, receiverAddress, paymentTxId } = order;
   // Held before the submit, as the Send flow does, so neither flow pays for this energy again.
-  holdRent({
+  const held = holdRent({
     mainAccountId,
     rent: { orderId, payerAddress, receiverAddress, paymentTxId, terms: order.delivery },
     energyNeeded: order.energyNeeded,
     transfer: null,
+  });
+  // Saved before the payment, or a restart could lose the hold and pay again.
+  await held.catch(() => {
+    // Nothing was paid: the account may rent again.
+    dropRent(paymentTxId);
+    throw new ExchangeError(createTronifyUnavailable());
   });
 
   await seam

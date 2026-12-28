@@ -18,6 +18,7 @@ import {
   getRent,
   getRentHold,
   whenRentsRestored,
+  dropRent,
   holdRent,
   markRentSubmitted,
   settleRent,
@@ -626,7 +627,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
           networkFee: boundOffer.networkFees.rentPayment,
           reservationSequence: seam.reservationDedupKey(paymentTxId),
         });
-        holdRent({
+        return holdRent({
           mainAccountId,
           rent: {
             orderId: order.orderId,
@@ -643,6 +644,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       await runExclusively(async isStale => {
         let seam: SponsoredCoinApi | null;
         let signedTransaction: unknown;
+        let held: Promise<void>;
         try {
           seam = await getSeam();
           await whenRentsRestored();
@@ -657,10 +659,26 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
             order.transaction,
             combinedSignature,
           );
-          // No await from here to the submit, so no other Send can pay too.
-          holdAccount(seam);
+          // No await from the check to the hold, so no other Send can pay too.
+          held = holdAccount(seam);
         } catch (error) {
           log(LOG_TYPE, "rent payment not sent", { error });
+          if (!isStale()) dispatch({ type: "SUBMIT_FAILURE", error: error as Error });
+          return;
+        }
+
+        // The hold must be saved before the payment, or a restart could lose it and pay again.
+        try {
+          await held;
+          if (isStale()) throw new SponsoredSendClosedError();
+          if (Date.now() >= order.paymentExpiresAt - PAYMENT_EXPIRY_MARGIN_MS) {
+            throw new SponsoredPaymentExpiredError();
+          }
+        } catch (error) {
+          log(LOG_TYPE, "rent payment not sent", { error });
+          // Nothing was paid: the account may rent again, and its balance is free.
+          dropRent(paymentTxId);
+          releasePendingOperation(paymentTxId);
           if (!isStale()) dispatch({ type: "SUBMIT_FAILURE", error: error as Error });
           return;
         }
@@ -683,6 +701,7 @@ export function useSponsoredSendOrchestration(params: UseSponsoredSendOrchestrat
       mainAccountId,
       assertCovered,
       reserveRentPayment,
+      releasePendingOperation,
       runExclusively,
       pollDelivery,
     ],

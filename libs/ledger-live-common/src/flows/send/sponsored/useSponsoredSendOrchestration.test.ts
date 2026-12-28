@@ -16,6 +16,7 @@ import {
   getRent,
   getRentHold,
   holdRent,
+  persistRents,
   resetRentsForTests,
   setSignedTransfer,
   settleRent,
@@ -1578,6 +1579,81 @@ describe("a rent this account paid elsewhere that is still pending", () => {
     await act(async () => {
       await result.current.actions.startRentPayment("sig", "txA");
     });
+
+    expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
+  });
+});
+
+describe("while the hold is being saved", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const advance = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+
+  /** Restores from a storage whose next write, the hold's, lands only when the test says. */
+  const signWithSlowSave = async () => {
+    const hold = deferred<void>();
+    const write = jest.fn().mockResolvedValueOnce(undefined).mockReturnValueOnce(hold.promise);
+    await persistRents({ read: async () => undefined, write });
+    const seam = makeSeam({
+      craftEnergyRentTransaction: jest
+        .fn()
+        .mockResolvedValue(rentOrder({ paymentExpiresAt: Date.now() + 360_000 })),
+    });
+    mockGetSponsoredCoinApi.mockResolvedValue(seam);
+    const hook = renderHook(() => useSponsoredSendOrchestration(defaultParams));
+    await act(async () => {
+      await hook.result.current.actions.craftRent(REVIEW_OFFER);
+    });
+    act(() => {
+      void hook.result.current.actions.startRentPayment("sig", "txA");
+    });
+    await advance(0);
+    return { ...hook, seam, hold };
+  };
+
+  it("submits the payment only once the hold is saved", async () => {
+    const { seam, hold } = await signWithSlowSave();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).not.toBeNull();
+    expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+
+    hold.resolve();
+    await advance(0);
+
+    expect(seam.submitEnergyRentPayment).toHaveBeenCalledTimes(1);
+  });
+
+  it("pays nothing and frees the account and its balance when the hold can't be saved", async () => {
+    const { result, seam, hold } = await signWithSlowSave();
+
+    hold.reject(new Error("disk full"));
+    await advance(0);
+
+    expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
+    expect(releasePendingOperation).toHaveBeenCalledWith("txA");
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
+  });
+
+  it("pays nothing when the payment expired meanwhile", async () => {
+    const { seam, hold } = await signWithSlowSave();
+
+    await advance(360_000);
+    hold.resolve();
+    await advance(0);
+
+    expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
+    expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();
+    expect(releasePendingOperation).toHaveBeenCalledWith("txA");
+  });
+
+  it("pays nothing when the flow closed meanwhile", async () => {
+    const { seam, hold, unmount } = await signWithSlowSave();
+
+    unmount();
+    hold.resolve();
+    await advance(0);
 
     expect(seam.submitEnergyRentPayment).not.toHaveBeenCalled();
     expect(getRentHold(MAIN_ACCOUNT_ID)).toBeNull();

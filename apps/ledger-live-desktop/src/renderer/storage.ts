@@ -270,6 +270,17 @@ export async function persistAgentIntentIdentity(
   assertNotReset();
 }
 
+/** Written straight to main and saved on disk when it resolves; rejects when it can't be. */
+export async function saveKeyNow<K extends keyof DatabaseValues>(
+  ns: "app",
+  keyPath: K,
+  value: DatabaseValues[K],
+): Promise<void> {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+  await db.setKey(ns, keyPath, value as Serializable);
+  await db.saveNow(ns);
+}
+
 export const resetAll = () => {
   writeGeneration++;
   debouncedSetKeys.forEach(debouncedSetKey => debouncedSetKey.cancel());
