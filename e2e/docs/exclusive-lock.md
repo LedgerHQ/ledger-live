@@ -79,7 +79,10 @@ next pass waits for busy locks.
   to learn its keys, then queued again in front to lock them before the app starts. Neither attempt
   starts a session or writes Allure results, but WDIO counts each as a skipped spec file, and the
   run ends with an `[exclusiveLock]` line that counts them and names the deferred specs. Lock waits
-  are left out of the shard timings.
+  are left out of the shard timings. If such a spec cannot be queued again, or the launcher cannot
+  read how its attempt ended, the run fails at the end and names it, so it is never silently
+  skipped. The launcher's queue is WDIO's private `Launcher._schedule`; recheck it after a
+  `@wdio/cli` upgrade.
 - Retries (Playwright `retry > 0`, Detox `--retries`, WDIO `specFileRetries`) never defer; they
   wait.
 - Without R2, a lock never counts as busy, so local runs wait instead of deferring.

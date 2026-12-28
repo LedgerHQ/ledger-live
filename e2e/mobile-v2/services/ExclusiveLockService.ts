@@ -1,5 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { SevereServiceError } from "webdriverio";
 import { LOCK_DEFERRAL_PASSES } from "@ledgerhq/live-e2e-shared/exclusiveLock/deferralPasses";
 import {
   gateSpecOnceLoaded,
@@ -68,6 +69,7 @@ const specName = (specs: readonly string[]) =>
 export class ExclusiveLockService {
   private readonly histories = new Map<string, SpecLockHistory>();
   private warnedQueueOutOfReach = false;
+  private readonly specsMaybeNotRun: string[] = [];
 
   // --- Launcher hooks ---
 
@@ -97,9 +99,13 @@ export class ExclusiveLockService {
   }
 
   onWorkerEnd(cid: string, exitCode: number, specs: string[], retries: number): void {
-    const report = takeLockAttemptReport(cid);
+    const takenReport = takeLockAttemptReport(cid);
+    const report = takenReport === "unreadable" ? undefined : takenReport;
     recordFinishedLockAttempt(cid, report);
     const history = this.history(specs);
+    if (takenReport === "unreadable" && exitCode === 0) {
+      this.specsMaybeNotRun.push(`${history.name} (unreadable lock attempt report)`);
+    }
     if (report?.outcome === "discovered" || report?.outcome === "deferred") {
       history.keys = report.keys;
       const deferred = report.outcome === "deferred";
@@ -117,23 +123,12 @@ export class ExclusiveLockService {
   }
 
   onComplete(): void {
-    const histories = [...this.histories.values()];
-    const discoveries = histories.reduce((count, history) => count + history.discoveries, 0);
-    const deferred = histories.filter(history => history.deferrals > 0);
-    const deferrals = deferred.reduce((count, history) => count + history.deferrals, 0);
-    if (discoveries + deferrals === 0) return;
-    const deferredSpecs = deferred.map(history => `${history.name} (${history.deferrals}x)`);
-    console.warn(
-      [
-        `[exclusiveLock] ${discoveries} spec(s) loaded once to learn their lock keys.`,
-        deferred.length > 0
-          ? `${deferred.length} spec(s) moved to the end of the queue while their locks were busy: ${deferredSpecs.join(", ")}.`
-          : "",
-        `WDIO counts these ${discoveries + deferrals} attempt(s), which ran no test, as skipped spec files.`,
-      ]
-        .filter(Boolean)
-        .join(" "),
-    );
+    this.warnAboutAttemptsThatRanNoTest();
+    if (this.specsMaybeNotRun.length > 0) {
+      throw new SevereServiceError(
+        `[exclusiveLock] spec file(s) that may have run no test: ${this.specsMaybeNotRun.join(", ")}`,
+      );
+    }
   }
 
   // --- Worker hooks ---
@@ -154,6 +149,26 @@ export class ExclusiveLockService {
 
   async afterSession(): Promise<void> {
     await releaseSpecLock();
+  }
+
+  private warnAboutAttemptsThatRanNoTest(): void {
+    const histories = [...this.histories.values()];
+    const discoveries = histories.reduce((count, history) => count + history.discoveries, 0);
+    const deferred = histories.filter(history => history.deferrals > 0);
+    const deferrals = deferred.reduce((count, history) => count + history.deferrals, 0);
+    if (discoveries + deferrals === 0) return;
+    const deferredSpecs = deferred.map(history => `${history.name} (${history.deferrals}x)`);
+    console.warn(
+      [
+        `[exclusiveLock] ${discoveries} spec(s) loaded once to learn their lock keys.`,
+        deferred.length > 0
+          ? `${deferred.length} spec(s) moved to the end of the queue while their locks were busy: ${deferredSpecs.join(", ")}.`
+          : "",
+        `WDIO counts these ${discoveries + deferrals} attempt(s), which ran no test, as skipped spec files.`,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    );
   }
 
   private history(specs: readonly string[]): SpecLockHistory {
@@ -178,7 +193,7 @@ export class ExclusiveLockService {
   ): void {
     const queue = queueOfWorker(cid);
     if (!queue) {
-      console.error(`[exclusiveLock] ${specName(queued.files)} could not be queued again: not run`);
+      this.specsMaybeNotRun.push(`${specName(queued.files)} (could not be queued again)`);
       return;
     }
     if (position === "front") queue.unshift(queued);

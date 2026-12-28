@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const ATTEMPTS_DIR = "artifacts/exclusive-lock-attempts";
@@ -58,19 +58,15 @@ function parseLockAttemptReport(value: unknown): LockAttemptReport | undefined {
 }
 
 /** Reads and removes the report of the worker `cid`, which exits before the launcher reads it. */
-export function takeLockAttemptReport(cid: string): LockAttemptReport | undefined {
+export function takeLockAttemptReport(cid: string): LockAttemptReport | "unreadable" | undefined {
   const file = reportPath(cid);
-  let content: string;
+  if (!existsSync(file)) return undefined;
   try {
-    content = readFileSync(file, "utf8");
+    return parseLockAttemptReport(JSON.parse(readFileSync(file, "utf8"))) ?? "unreadable";
   } catch {
-    return undefined;
-  }
-  rmSync(file, { force: true });
-  try {
-    return parseLockAttemptReport(JSON.parse(content));
-  } catch {
-    return undefined;
+    return "unreadable";
+  } finally {
+    rmSync(file, { force: true });
   }
 }
 
