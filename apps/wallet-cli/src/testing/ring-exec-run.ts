@@ -5,7 +5,8 @@ import { disposeWalletCliDmkTransportFully } from "../device/register-dmk-transp
 import { _setTestResolveAgentSecret } from "../key-ring/agent-secrets";
 import { SECRET_VALUE } from "./agent-secrets-fixture";
 
-_setTestResolveAgentSecret(async (_profileId, name) => {
+_setTestResolveAgentSecret(async (_profileId, selector) => {
+  const name = "name" in selector ? selector.name : selector.id;
   if (name !== "TOKEN") throw new Error(`No granted secret is named "${name}".`);
   return new TextEncoder().encode(SECRET_VALUE);
 });

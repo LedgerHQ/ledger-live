@@ -141,6 +141,50 @@ describe("ring exec", () => {
     });
   });
 
+  it("picks a secret by id when two share a name, and takes names and ids together", async () => {
+    await fixture.grant(
+      "3",
+      loginPayload("3", "TOKEN", { data: { username: "bob", password: "third" } }),
+    );
+    const { exitCode, output } = await ringExec([
+      ...PROFILE,
+      "--secret",
+      "OTHER=My key",
+      "--id",
+      "TOKEN=3",
+      "--",
+      ...child(),
+    ]);
+
+    expect(output).toBe("");
+    expect(exitCode).toBe(0);
+    expect(report().hashes).toMatchObject({ TOKEN: sha256("third"), OTHER: sha256("second") });
+  });
+
+  it("starts nothing for an ambiguous name and points to --id", async () => {
+    await fixture.grant("3", loginPayload("3", "TOKEN"));
+
+    const { exitCode, output } = await ringExec([
+      ...PROFILE,
+      "--secret",
+      "TOKEN",
+      "--",
+      ...child(),
+    ]);
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain("(ids: 1, 3). Pass --id instead of --secret to choose one.");
+    expect(childRan()).toBe(false);
+  });
+
+  it("starts nothing for an unknown id", async () => {
+    const { exitCode, output } = await ringExec([...PROFILE, "--id", "TOKEN=9", "--", ...child()]);
+
+    expect(exitCode).toBe(1);
+    expect(output).toContain('No granted secret has the id "9".');
+    expect(childRan()).toBe(false);
+  });
+
   it("hands over every argument after -- and reads none of them", async () => {
     const childArgs = "-h --version --output json --no-color --secret Z --profile other -- x".split(
       " ",
@@ -252,6 +296,8 @@ describe("ring exec", () => {
     ["no --profile", ["--secret", "TOKEN", "--", "cmd", "--profile", "x"], "option 'profile'"],
     ["no --secret", [...PROFILE, "--", "cmd", "--secret", "TOKEN"], "at least one --secret"],
     ["--secret without a value", [...PROFILE, "--secret", "--", "cmd"], "at least one --secret"],
+    ["--id without a value", [...PROFILE, "--id", "--", "cmd"], "at least one --secret"],
+    ["--id without a variable", [...PROFILE, "--id", "3", "--", "cmd"], "--id ENV_VAR=ID"],
     ["a bad variable name", [...PROFILE, "--secret", "My key", "--", "cmd"], "ENV_VAR=NAME"],
   ])("refuses %s before any request", async (_name, args, message) => {
     const { exitCode, output } = await ringExec(args);

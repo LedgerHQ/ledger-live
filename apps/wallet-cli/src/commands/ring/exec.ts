@@ -5,7 +5,7 @@ import { defineCommand, option } from "@bunli/core";
 import { z } from "zod";
 import { trackRingExecStarted } from "../../analytics/ring-analytics";
 import { CliProcessExitError } from "../../cli-process-exit-error";
-import { resolveAgentSecret } from "../../key-ring/agent-secrets";
+import { resolveAgentSecret, type AgentSecretSelector } from "../../key-ring/agent-secrets";
 import { createCommandOutput } from "../../output";
 import { inheritedEnvironment } from "../../shared/inherited-env";
 import { getPassthroughArgs } from "../../shared/invocation-argv";
@@ -18,9 +18,11 @@ const FORWARDED_SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 const EXIT_NOT_FOUND = 127;
 const EXIT_NOT_EXECUTABLE = 126;
 const EXIT_SIGNAL_BASE = 128;
-const SECRET_REQUIRED_MESSAGE = "Pass at least one --secret <NAME> or --secret <ENV_VAR=NAME>";
+const SECRET_REQUIRED_MESSAGE =
+  "Pass at least one --secret <NAME>, --secret <ENV_VAR=NAME> or --id <ENV_VAR=ID>";
 
-type SecretMapping = { variable: string; name: string };
+type SecretMapping = { variable: string; selector: AgentSecretSelector };
+type SecretSpecs = { names?: readonly string[]; ids?: readonly string[] };
 type Child = {
   readonly pid?: number;
   kill(signal: NodeJS.Signals): boolean;
@@ -49,34 +51,47 @@ const quoted = (value: string) => `"${stripControlChars(value)}"`;
 const variableKey = (variable: string, platform: NodeJS.Platform) =>
   platform === "win32" ? variable.toUpperCase() : variable;
 
-function parseSecretSpec(spec: string): SecretMapping {
+function assertVariable(variable: string, usage: string): void {
+  if (ENV_VAR_RE.test(variable)) return;
+  throw new Error(
+    `${quoted(variable)} is not a valid environment variable name. ` +
+      `Use ${usage} to choose the variable for a secret.`,
+  );
+}
+
+function parseNameSpec(spec: string): SecretMapping {
   const separator = spec.indexOf("=");
   const variable = separator < 0 ? spec : spec.slice(0, separator);
   const name = spec.slice(separator + 1);
-  if (!ENV_VAR_RE.test(variable)) {
-    throw new Error(
-      `${quoted(variable)} is not a valid environment variable name. ` +
-        "Use --secret ENV_VAR=NAME to choose the variable for a secret.",
-    );
-  }
+  assertVariable(variable, "--secret ENV_VAR=NAME");
   if (!name) throw new Error(`--secret ${quoted(spec)} names no secret. Use ENV_VAR=NAME.`);
-  return { variable, name };
+  return { variable, selector: { name } };
+}
+
+function parseIdSpec(spec: string): SecretMapping {
+  const separator = spec.indexOf("=");
+  const id = spec.slice(separator + 1);
+  if (separator < 0 || !id) {
+    throw new Error(`--id ${quoted(spec)} needs a variable and an id. Use --id ENV_VAR=ID.`);
+  }
+  const variable = spec.slice(0, separator);
+  assertVariable(variable, "--id ENV_VAR=ID");
+  return { variable, selector: { id } };
 }
 
 export function parseSecretSpecs(
-  specs: readonly string[],
+  { names = [], ids = [] }: SecretSpecs,
   platform: NodeJS.Platform = process.platform,
 ): SecretMapping[] {
+  const mappings = [...names.map(parseNameSpec), ...ids.map(parseIdSpec)];
+  if (mappings.length === 0) throw new Error(SECRET_REQUIRED_MESSAGE);
   const seen = new Set<string>();
-  return specs.map(spec => {
-    const mapping = parseSecretSpec(spec);
-    const key = variableKey(mapping.variable, platform);
-    if (seen.has(key)) {
-      throw new Error(`Several --secret options set the variable ${quoted(mapping.variable)}.`);
-    }
+  for (const { variable } of mappings) {
+    const key = variableKey(variable, platform);
+    if (seen.has(key)) throw new Error(`Several secrets set the variable ${quoted(variable)}.`);
     seen.add(key);
-    return mapping;
-  });
+  }
+  return mappings;
 }
 
 export function childEnvironment(
@@ -177,12 +192,12 @@ export async function execWithSecrets(
   try {
     const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
     const variables: [string, string][] = [];
-    for (const { variable, name } of secrets) {
-      const value = await resolveAgentSecret(profile, name);
+    for (const { variable, selector } of secrets) {
+      const value = await resolveAgentSecret(profile, selector);
       resolved.push(value);
       if (value.includes(0)) {
         throw new Error(
-          `Secret ${quoted(name)} contains a NUL byte, which an environment variable cannot hold.`,
+          `The secret for ${variable} contains a NUL byte, which an environment variable cannot hold.`,
         );
       }
       variables.push([variable, decoder.decode(value)]);
@@ -200,25 +215,25 @@ export async function execWithSecrets(
   return exitCode;
 }
 
+const secretSpecs = z
+  .array(z.string(SECRET_REQUIRED_MESSAGE).min(1, SECRET_REQUIRED_MESSAGE), SECRET_REQUIRED_MESSAGE)
+  .optional();
+
 export default defineCommand({
   name: "exec",
   description:
     "Run a command with an agent profile's secrets in its environment only. Prevents accidental leaks; the command itself can still read the secrets.",
   options: {
     profile: agentProfileOption,
-    secret: option(
-      z
-        .array(
-          z.string(SECRET_REQUIRED_MESSAGE).min(1, SECRET_REQUIRED_MESSAGE),
-          SECRET_REQUIRED_MESSAGE,
-        )
-        .min(1, SECRET_REQUIRED_MESSAGE),
-      {
-        description:
-          "Secret to pass, as NAME or ENV_VAR=NAME to choose the variable (repeatable); the command follows `--`",
-        repeatable: true,
-      },
-    ),
+    secret: option(secretSpecs, {
+      description:
+        "Secret to pass, as NAME or ENV_VAR=NAME to choose the variable (repeatable); the command follows `--`",
+      repeatable: true,
+    }),
+    id: option(secretSpecs, {
+      description: "Secret to pass by id, as ENV_VAR=ID, when several share a name (repeatable)",
+      repeatable: true,
+    }),
   },
   handler: async ({ flags, positional }) => {
     const out = createCommandOutput("human", { command: "ring exec", network: "all" });
@@ -235,7 +250,7 @@ export default defineCommand({
           `Unexpected argument ${quoted(positional[0])} before \`--\`. The command goes after it.`,
         );
       }
-      const secrets = parseSecretSpecs(flags.secret);
+      const secrets = parseSecretSpecs({ names: flags.secret, ids: flags.id });
       const exitCode = await execWithSecrets(
         { profile: flags.profile, secrets, command, args },
         () => trackRingExecStarted({ secretsCount: secrets.length }),

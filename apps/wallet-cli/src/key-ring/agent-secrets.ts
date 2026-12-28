@@ -387,14 +387,14 @@ async function readAgentSecret(
   return openSecret(selectSecret(await loadAgentSecrets(profileId, onlyIds), selector));
 }
 
-type ResolveAgentSecret = (profileId: string, name: string) => Promise<Uint8Array>;
+type ResolveAgentSecret = (profileId: string, selector: AgentSecretSelector) => Promise<Uint8Array>;
 
 const resolver = createTestSeam<ResolveAgentSecret>(
-  async (profileId, name) => (await readAgentSecret(profileId, { name })).value,
+  async (profileId, selector) => (await readAgentSecret(profileId, selector)).value,
 );
 
 /** @internal Test seam: replaces `resolveAgentSecret`; `null` restores the real one. */
 export const _setTestResolveAgentSecret = resolver.set;
 
-export const resolveAgentSecret: ResolveAgentSecret = (profileId, name) =>
-  resolver.get()(profileId, name);
+export const resolveAgentSecret: ResolveAgentSecret = (profileId, selector) =>
+  resolver.get()(profileId, selector);

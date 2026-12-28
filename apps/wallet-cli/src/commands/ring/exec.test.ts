@@ -33,7 +33,8 @@ beforeEach(() => {
   spawned = [];
   started = 0;
   stderr = "";
-  _setTestResolveAgentSecret(async (_profileId, name) => {
+  _setTestResolveAgentSecret(async (_profileId, selector) => {
+    const name = "name" in selector ? selector.name : selector.id;
     if (name === "missing") throw new Error("No granted secret");
     const bytes = new TextEncoder().encode(name === "nul" ? `${VALUE}\0` : VALUE);
     resolved.push(bytes);
@@ -56,7 +57,12 @@ function run(
   inTerminal = false,
 ): Promise<number> {
   return execWithSecrets(
-    { profile: "bot", secrets: parseSecretSpecs(specs), command: "tool", args: ["-h", "x"] },
+    {
+      profile: "bot",
+      secrets: parseSecretSpecs({ names: specs }),
+      command: "tool",
+      args: ["-h", "x"],
+    },
     () => {
       started++;
     },
@@ -80,28 +86,44 @@ function expectWiped(count: number): void {
 
 describe("parseSecretSpecs", () => {
   it("maps a name to itself and splits ENV_VAR=NAME at the first =", () => {
-    expect(parseSecretSpecs(["_Name1", "X=My key", "Y=A=B"])).toEqual([
-      { variable: "_Name1", name: "_Name1" },
-      { variable: "X", name: "My key" },
-      { variable: "Y", name: "A=B" },
+    expect(parseSecretSpecs({ names: ["_Name1", "X=My key", "Y=A=B"] })).toEqual([
+      { variable: "_Name1", selector: { name: "_Name1" } },
+      { variable: "X", selector: { name: "My key" } },
+      { variable: "Y", selector: { name: "A=B" } },
     ]);
+  });
+
+  it("maps an id to the variable before it, next to the names", () => {
+    expect(parseSecretSpecs({ names: ["X"], ids: ["Y=3"] })).toEqual([
+      { variable: "X", selector: { name: "X" } },
+      { variable: "Y", selector: { id: "3" } },
+    ]);
+  });
+
+  it.each([["3"], ["Y="], ["=3"], ["1Y=3"], [""]])("refuses the id %j", spec => {
+    expect(() => parseSecretSpecs({ ids: [spec] })).toThrow("--id ENV_VAR=ID");
+  });
+
+  it("refuses an empty list", () => {
+    expect(() => parseSecretSpecs({ names: [], ids: [] })).toThrow("at least one --secret");
   });
 
   it.each([["My key"], ["1X=NAME"], ["=NAME"], [""], ["X\n"]])(
     "refuses the variable of %j",
     spec => {
-      expect(() => parseSecretSpecs([spec])).toThrow("ENV_VAR=NAME");
+      expect(() => parseSecretSpecs({ names: [spec] })).toThrow("ENV_VAR=NAME");
     },
   );
 
   it("refuses an empty secret name", () => {
-    expect(() => parseSecretSpecs(["X="])).toThrow("names no secret");
+    expect(() => parseSecretSpecs({ names: ["X="] })).toThrow("names no secret");
   });
 
   it("refuses two specs for one variable, ignoring case only on Windows", () => {
-    expect(() => parseSecretSpecs(["X", "X=other"], "linux")).toThrow('"X"');
-    expect(() => parseSecretSpecs(["X", "x"], "win32")).toThrow('"x"');
-    expect(parseSecretSpecs(["X", "x"], "linux")).toHaveLength(2);
+    expect(() => parseSecretSpecs({ names: ["X", "X=other"] }, "linux")).toThrow('"X"');
+    expect(() => parseSecretSpecs({ names: ["X"], ids: ["X=3"] }, "linux")).toThrow('"X"');
+    expect(() => parseSecretSpecs({ names: ["X", "x"] }, "win32")).toThrow('"x"');
+    expect(parseSecretSpecs({ names: ["X", "x"] }, "linux")).toHaveLength(2);
   });
 });
 
@@ -259,7 +281,7 @@ describe("execWithSecrets", () => {
   it("refuses a value with a NUL byte without showing it", async () => {
     const error = await run(() => new FakeChild(1), ["TOKEN", "X=nul"]).catch((e: Error) => e);
 
-    expect(String(error)).toContain('"nul" contains a NUL byte');
+    expect(String(error)).toContain("The secret for X contains a NUL byte");
     expect(String(error)).not.toContain("s3cr3t");
     expect(spawned).toEqual([]);
     expectWiped(2);
