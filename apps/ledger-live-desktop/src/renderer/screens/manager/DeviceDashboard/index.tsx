@@ -1,5 +1,5 @@
 import React, { memo, useRef, useState, useCallback, useMemo, useEffect } from "react";
-import styled from "styled-components";
+import styled, { DefaultTheme, ThemeProvider, useTheme } from "styled-components";
 import { useTranslation } from "react-i18next";
 import { App, DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
 import { Exec, InstalledItem, ListAppsResult } from "@ledgerhq/live-common/apps/types";
@@ -17,6 +17,9 @@ import AppList from "./AppsList";
 import DeviceInformationSummary from "./DeviceInformationSummary";
 import ProviderWarning from "./ProviderWarning";
 import AppDepsInstallModal from "./AppDepsInstallModal";
+import CommunityAppInstallModal from "./CommunityAppInstallModal";
+import { isCommunityApp } from "@ledgerhq/live-common/apps/developer";
+import { useFeature } from "@features/platform-feature-flags";
 import AppDepsUnInstallModal from "./AppDepsUnInstallModal";
 import ErrorModal from "~/renderer/modals/ErrorModal/index";
 import {
@@ -53,6 +56,16 @@ const QuitIconWrapper = styled.div`
   border-radius: 100%;
   margin: ${p => -p.theme.space[5]}px auto ${p => p.theme.space[6]}px auto;
 `;
+
+const LUMEN_INTERACTIVE = "var(--text-interactive)";
+
+/** Swaps the legacy purple for the Lumen interactive color, as in the My Ledger designs. */
+const withLumenInteractive = (theme: DefaultTheme): DefaultTheme => {
+  const colors: DefaultTheme["colors"] = { ...theme.colors };
+  colors.wallet = LUMEN_INTERACTIVE;
+  colors.primary = { ...theme.colors.primary, c80: LUMEN_INTERACTIVE };
+  return { ...theme, colors };
+};
 
 type Props = {
   device: Device;
@@ -95,6 +108,10 @@ const DeviceDashboard = ({
     undefined,
   );
 
+  /** community app waiting for the user to accept the disclaimer before installing */
+  const [communityAppToInstall, setCommunityAppToInstall] = useState<App | undefined>(undefined);
+  const { enabled: isDeveloperInfoEnabled } = useFeature("myLedgerDisplayAppDeveloperName") || {};
+
   const [appUninstallDep, setAppUninstallDep] = useState<
     { dependents: App[]; app: App } | undefined
   >(undefined);
@@ -129,6 +146,20 @@ const DeviceDashboard = ({
       : state;
     return distribute(newState);
   }, [state, installQueue]);
+
+  /** Installs an app; a community app first shows the disclaimer, which is always the last step. */
+  const installApp = useCallback(
+    (app: App) => {
+      if (isDeveloperInfoEnabled && isCommunityApp(app)) setCommunityAppToInstall(app);
+      else dispatch({ type: "install", name: app.name });
+    },
+    [dispatch, isDeveloperInfoEnabled],
+  );
+
+  const onCloseCommunityAppInstallModal = useCallback(
+    () => setCommunityAppToInstall(undefined),
+    [],
+  );
 
   const onCloseDepsInstallModal = useCallback(
     () => setAppInstallDep(undefined),
@@ -194,7 +225,10 @@ const DeviceDashboard = ({
   });
   const isFirmwareDeprecated = manager.firmwareUnsupported(device.modelId, deviceInfo);
 
-  return (
+  const theme = useTheme();
+  const myLedgerTheme = useMemo(() => withLumenInteractive(theme), [theme]);
+
+  const content = (
     <>
       {renderFirmwareUpdateBanner
         ? renderFirmwareUpdateBanner({
@@ -251,13 +285,20 @@ const DeviceDashboard = ({
           isIncomplete={isIncomplete}
           setAppInstallDep={setAppInstallDep}
           setAppUninstallDep={setAppUninstallDep}
+          installApp={installApp}
           t={t}
         />
         <AppDepsInstallModal
           app={appInstallDep && appInstallDep.app}
           dependencies={appInstallDep && appInstallDep.dependencies}
           dispatch={dispatch}
+          installApp={installApp}
           onClose={onCloseDepsInstallModal}
+        />
+        <CommunityAppInstallModal
+          app={communityAppToInstall}
+          dispatch={dispatch}
+          onClose={onCloseCommunityAppInstallModal}
         />
         <AppDepsUnInstallModal
           app={appUninstallDep && appUninstallDep.app}
@@ -267,6 +308,12 @@ const DeviceDashboard = ({
         />
       </Container>
     </>
+  );
+
+  return isDeveloperInfoEnabled ? (
+    <ThemeProvider theme={myLedgerTheme}>{content}</ThemeProvider>
+  ) : (
+    content
   );
 };
 export default memo<Props>(DeviceDashboard);

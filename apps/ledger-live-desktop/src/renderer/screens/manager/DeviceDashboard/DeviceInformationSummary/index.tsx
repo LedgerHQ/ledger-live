@@ -12,6 +12,7 @@ import CustomImageManagerButton from "./CustomImageManagerButton";
 import DeviceLanguage from "./DeviceLanguage";
 import DeviceName from "./DeviceName";
 import Certificate from "~/renderer/icons/Certificate";
+import { useFeature } from "@features/platform-feature-flags";
 import { Device } from "@ledgerhq/types-devices";
 import { isNavigationLocked } from "~/renderer/reducers/application";
 import { useSelector } from "LLD/hooks/redux";
@@ -85,6 +86,7 @@ const DeviceInformationSummary = ({
   setHasCustomLockScreen,
 }: Props) => {
   const navigationLocked = useSelector(isNavigationLocked);
+  const { enabled: isDeveloperInfoEnabled } = useFeature("myLedgerDisplayAppDeveloperName") || {};
 
   return (
     <Card px={22} py={24} mb={4} data-testid="device-storage-card">
@@ -133,7 +135,7 @@ const DeviceInformationSummary = ({
                   alignItems="center"
                   data-testid="device-genuine-badge"
                 >
-                  <Certificate />
+                  <Certificate color={isDeveloperInfoEnabled ? "var(--text-interactive)" : undefined} />
                   <Text variant="h5Inter" fontSize={4} color="neutral.c70" ml={1}>
                     <Trans i18nKey="manager.deviceStorage.genuine" />
                   </Text>
