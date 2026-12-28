@@ -9,7 +9,7 @@ _setTestResolveAgentSecrets(async (_profileId, selectors) =>
   selectors.map(selector => {
     const name = "name" in selector ? selector.name : selector.id;
     if (name !== "TOKEN") throw new Error(`No granted secret is named "${name}".`);
-    return new TextEncoder().encode(SECRET_VALUE);
+    return { value: new TextEncoder().encode(SECRET_VALUE) };
   }),
 );
 

@@ -2,6 +2,7 @@
 "use strict";
 
 const { spawnSync } = require("node:child_process");
+const { accessSync, constants } = require("node:fs");
 
 const platformPackages = {
   "darwin:arm64": ["@ledgerhq/wallet-cli-darwin-arm64", "bin/wallet-cli"],
@@ -31,8 +32,21 @@ try {
   process.exit(1);
 }
 
+function isExecutable(file) {
+  try {
+    accessSync(file, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// A failed execve aborts Node 24, so spawnSync reports a binary that cannot run.
+const canReplaceProcess =
+  process.platform !== "win32" && typeof process.execve === "function" && isExecutable(executable);
+
 // A parent process would die on a signal and orphan the binary; forwarding would deliver Ctrl-C twice.
-if (process.platform !== "win32" && typeof process.execve === "function") {
+if (canReplaceProcess) {
   process.execve(executable, [executable, ...process.argv.slice(2)], process.env);
 }
 

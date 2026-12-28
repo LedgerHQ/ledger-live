@@ -5,7 +5,11 @@ import { defineCommand, option } from "@bunli/core";
 import { z } from "zod";
 import { trackRingExecStarted } from "../../analytics/ring-analytics";
 import { CliProcessExitError } from "../../cli-process-exit-error";
-import { resolveAgentSecrets, type AgentSecretSelector } from "../../key-ring/agent-secrets";
+import {
+  resolveAgentSecrets,
+  type AgentSecretSelector,
+  type OpenedAgentSecret,
+} from "../../key-ring/agent-secrets";
 import { createCommandOutput } from "../../output";
 import { inheritedEnvironment } from "../../shared/inherited-env";
 import { getPassthroughArgs } from "../../shared/invocation-argv";
@@ -180,6 +184,13 @@ async function runChild(
   }
 }
 
+function warnWhenExpired(variable: string, expiresOn: string | undefined): void {
+  const today = new Date().toLocaleDateString("sv-SE");
+  if (expiresOn && expiresOn < today) {
+    writeStderr(`The secret for ${variable} expired on ${expiresOn}.\n`);
+  }
+}
+
 /** Returns the exit code: the child's own, or the shell's convention for a signal or failed start. */
 export async function execWithSecrets(
   { profile, secrets, command, args }: ExecRequest,
@@ -187,15 +198,15 @@ export async function execWithSecrets(
   spawn: SpawnChild = nodeSpawn,
   inTerminal = isInTerminal(),
 ): Promise<number> {
-  let values: Uint8Array[] = [];
+  let opened: OpenedAgentSecret[] = [];
   let exitCode: Promise<number>;
   try {
     const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
-    values = await resolveAgentSecrets(
+    opened = await resolveAgentSecrets(
       profile,
       secrets.map(({ selector }) => selector),
     );
-    const variables = values.map((value, i) => {
+    const variables = opened.map(({ value }, i) => {
       const { variable } = secrets[i];
       if (value.includes(0)) {
         throw new Error(
@@ -205,6 +216,7 @@ export async function execWithSecrets(
       return [variable, decoder.decode(value)] as const;
     });
     const env = childEnvironment(inheritedEnvironment(), variables);
+    opened.forEach(({ expiresOn }, i) => warnWhenExpired(secrets[i].variable, expiresOn));
     exitCode = runChild(
       command,
       () => spawn(command, args, { env, stdio: "inherit" }),
@@ -212,7 +224,7 @@ export async function execWithSecrets(
       inTerminal,
     );
   } finally {
-    for (const value of values) value.fill(0);
+    for (const { value } of opened) value.fill(0);
   }
   return exitCode;
 }

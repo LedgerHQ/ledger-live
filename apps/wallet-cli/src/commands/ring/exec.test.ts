@@ -7,6 +7,8 @@ import { childEnvironment, execWithSecrets, parseSecretSpecs, type SpawnChild } 
 
 const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 const VALUE = "\uFEFFs3cr3t-value";
+const TODAY = new Date().toLocaleDateString("sv-SE");
+const EXPIRY_DATES: Record<string, string> = { expired: "2020-01-31", today: TODAY };
 const listeners = () => SIGNALS.map(signal => process.rawListeners(signal));
 
 class FakeChild extends EventEmitter {
@@ -37,7 +39,7 @@ beforeEach(() => {
     const names = selectors.map(selector => ("name" in selector ? selector.name : selector.id));
     if (names.includes("missing")) throw new Error("No granted secret");
     resolved = names.map(name => new TextEncoder().encode(name === "nul" ? `${VALUE}\0` : VALUE));
-    return resolved;
+    return resolved.map((value, i) => ({ value, expiresOn: EXPIRY_DATES[names[i]] }));
   });
   restoreOutput = installOutputCapture({
     stderr: chunk => {
@@ -266,6 +268,16 @@ describe("execWithSecrets", () => {
     expect(stderr).toBe("Could not run tool (ENOEXEC)\n");
     expectWiped(2);
     expect(listeners()).toEqual(before);
+  });
+
+  it("says which secret has expired and still runs the command", async () => {
+    const child = new FakeChild(1);
+    const result = run(() => child, ["TOKEN", "OLD=expired", "LAST_DAY=today"]);
+    await spawnHappened();
+    child.emit("close", 0, null);
+
+    expect(await result).toBe(0);
+    expect(stderr).toBe("The secret for OLD expired on 2020-01-31.\n");
   });
 
   it("starts nothing when a later secret fails", async () => {

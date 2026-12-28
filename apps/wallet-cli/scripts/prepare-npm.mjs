@@ -20,6 +20,7 @@ const platforms = [
     key: "linux-arm64",
     packageName: "@ledgerhq/wallet-cli-linux-arm64",
     os: "linux",
+    libc: "glibc",
     cpu: "arm64",
     bin: { "wallet-cli": "./bin/wallet-cli" },
     source: "dist/linux-arm64/cli",
@@ -30,6 +31,7 @@ const platforms = [
     key: "linux-x64",
     packageName: "@ledgerhq/wallet-cli-linux-x64",
     os: "linux",
+    libc: "glibc",
     cpu: "x64",
     bin: { "wallet-cli": "./bin/wallet-cli" },
     source: "dist/linux-x64/cli",
@@ -141,6 +143,7 @@ async function preparePlatformBinaries() {
       bin: platform.bin,
       os: [platform.os],
       cpu: [platform.cpu],
+      ...(platform.libc && { libc: [platform.libc] }),
       files: ["bin/", "LICENSE", "THIRD_PARTY_NOTICES.md"],
       publishConfig: {
         access: "public",

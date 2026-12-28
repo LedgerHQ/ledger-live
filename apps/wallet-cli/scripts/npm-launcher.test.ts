@@ -22,14 +22,14 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-function installPlatformPackage() {
+function installPlatformPackage({ mode = 0o755 } = {}) {
   const bin = join(
     dir,
     `node_modules/@ledgerhq/wallet-cli-${process.platform}-${process.arch}/bin`,
   );
   mkdirSync(bin, { recursive: true });
   const script = `#!/bin/sh\nexec "${process.execPath}" "${RING_EXEC}" --secret TOKEN -- "$@"\n`;
-  writeFileSync(join(bin, "wallet-cli"), script, { mode: 0o755 });
+  writeFileSync(join(bin, "wallet-cli"), script, { mode });
 }
 
 function start(command: string[]) {
@@ -111,6 +111,14 @@ describe.skipIf(!canReplaceProcess)("npm launcher", () => {
     expect(await exited, output.stderr).toBe(7);
     expect(output.stdout).toBe("[a b]\n[--no-color]\n[--]\n[]\n");
   }, 20_000);
+
+  it("reports a binary it may not execute in one line", async () => {
+    installPlatformPackage({ mode: 0o644 });
+    const { output, exited } = start(["--version"]);
+
+    expect(await exited).toBe(1);
+    expect(output.stderr).toMatch(/^spawnSync .* EACCES\n$/);
+  });
 
   it("explains a missing platform package", async () => {
     const { output, exited } = start(["--version"]);

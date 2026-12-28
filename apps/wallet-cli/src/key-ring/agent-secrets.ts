@@ -354,7 +354,7 @@ function selectSecret(secrets: readonly AgentSecret[], selector: AgentSecretSele
   return match;
 }
 
-function openSecret(secret: AgentSecret): OpenedAgentSecret {
+function requireValue(secret: AgentSecret): { value: string; expiresOn?: string } {
   if (secret.status !== "available") {
     const reason =
       secret.status === "missing"
@@ -367,7 +367,7 @@ function openSecret(secret: AgentSecret): OpenedAgentSecret {
       `Secret ${secret.id} has the unsupported type "${stripControlChars(secret.type)}".`,
     );
   }
-  return { value: new TextEncoder().encode(secret.value), expiresOn: secret.expiresOn };
+  return { value: secret.value, expiresOn: secret.expiresOn };
 }
 
 export async function listAgentSecrets(profileId: string): Promise<AgentSecretSummary[]> {
@@ -379,18 +379,24 @@ export async function listAgentSecrets(profileId: string): Promise<AgentSecretSu
   });
 }
 
-type ResolveAgentSecrets = (
+async function readAgentSecrets(
   profileId: string,
   selectors: readonly AgentSecretSelector[],
-) => Promise<Uint8Array[]>;
+): Promise<OpenedAgentSecret[]> {
+  const ids = selectors.flatMap(selector => ("id" in selector ? [selector.id] : []));
+  const onlyIds = ids.length === selectors.length ? new Set(ids) : undefined;
+  const secrets = await loadAgentSecrets(profileId, onlyIds);
+  const selected = selectors.map(selector => requireValue(selectSecret(secrets, selector)));
+  return selected.map(({ value, expiresOn }) => ({
+    value: new TextEncoder().encode(value),
+    expiresOn,
+  }));
+}
 
-const resolver = createTestSeam<ResolveAgentSecrets>(async (profileId, selectors) => {
-  const secrets = await loadAgentSecrets(profileId);
-  return selectors.map(selector => openSecret(selectSecret(secrets, selector)).value);
-});
+const resolver = createTestSeam(readAgentSecrets);
 
 /** @internal Test seam: replaces `resolveAgentSecrets`; `null` restores the real one. */
 export const _setTestResolveAgentSecrets = resolver.set;
 
-export const resolveAgentSecrets: ResolveAgentSecrets = (profileId, selectors) =>
+export const resolveAgentSecrets: typeof readAgentSecrets = (profileId, selectors) =>
   resolver.get()(profileId, selectors);
