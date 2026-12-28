@@ -182,12 +182,24 @@ const getSeiAccountReadiness: AccountReadinessFn = async (currency, address) => 
   return unassociated ? { ready: false, reason: "activationRequired" } : { ready: true };
 };
 
-/** ADI's readiness is regional and the same for every address. */
-const getAdiAccountReadiness: AccountReadinessFn = currency => probeExplorerReadiness(currency);
+type CurrencyReadinessFn = (currency: CryptoCurrency) => Promise<AccountReadiness>;
+
+/** Readiness that is the same for every address, so it can be read before any account exists. */
+const regionReadinessByChainId = new Map<ChainId, CurrencyReadinessFn>([
+  [CHAIN_ID.ADI, probeExplorerReadiness],
+]);
+
+export const getCurrencyRegionReadiness = byCurrencyId(
+  (chainId: ChainId) => regionReadinessByChainId.get(chainId),
+  undefined,
+);
 
 const accountReadinessByChainId = new Map<ChainId, AccountReadinessFn>([
   [CHAIN_ID.SEI_EVM, getSeiAccountReadiness],
-  [CHAIN_ID.ADI, getAdiAccountReadiness],
+  ...[...regionReadinessByChainId].map(([chainId, readiness]): [ChainId, AccountReadinessFn] => [
+    chainId,
+    currency => readiness(currency),
+  ]),
 ]);
 
 const getAccountReadinessFn = byCurrencyId(
