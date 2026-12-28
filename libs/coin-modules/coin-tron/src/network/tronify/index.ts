@@ -100,20 +100,35 @@ const ELIGIBILITY_CONTRACT = {
 } as const;
 
 // The request timeout only bounds socket idleness; live-network cannot cancel, so a late result is dropped.
-function withEligibilityDeadline<T>(call: Promise<T>, ms: number): Promise<T> {
+function withDeadline<T>(call: Promise<T>, ms: number, message: string, rule: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () =>
-        reject(
-          new TronifyApiError("Tronify eligibility check timed out", {
-            rule: "eligibilityDeadline",
-          }),
-        ),
-      ms,
-    );
+    timer = setTimeout(() => reject(new TronifyApiError(message, { rule })), ms);
   });
   return Promise.race([call, deadline]).finally(() => clearTimeout(timer));
+}
+
+/** Leaves a payment Tronify hasn't confirmed to the chain, like any other upload error: by then the
+ * order's last 30 s before payment expiry, when the flow stops submitting, are over. */
+export const UPLOAD_HASH_TIMEOUT_MS = 30_000;
+
+/** A delivery check that can't read the order counts it as unreadable and reads it on a later
+ * poll, every 3 s. */
+export const TRADE_INFO_TIMEOUT_MS = 10_000;
+
+function postWithDeadline<Body extends object, Data>(
+  logger: Logger,
+  config: TronCoinConfig,
+  endpoint: string,
+  body: Body,
+  timeout: number,
+): Promise<Data> {
+  return withDeadline(
+    post<Body, Data>(logger, config, endpoint, body, { timeout }),
+    timeout,
+    `Tronify ${endpoint} timed out`,
+    "requestDeadline",
+  );
 }
 
 /** Asks Tronify whether it serves the calling user. Any failure rejects, never reads as `allowed`. */
@@ -122,7 +137,7 @@ export async function checkEligibility(
   config: TronCoinConfig,
 ): Promise<TronifyEligibility> {
   const { sourceFlag } = getTronifyConfig(config);
-  const data = await withEligibilityDeadline(
+  const data = await withDeadline(
     post<object, Partial<TronifyEligibilityData> | null | undefined>(
       logger,
       config,
@@ -131,6 +146,8 @@ export async function checkEligibility(
       { timeout: ELIGIBILITY_CONTRACT.timeoutMs, redactMessage: true },
     ),
     ELIGIBILITY_CONTRACT.timeoutMs,
+    "Tronify eligibility check timed out",
+    "eligibilityDeadline",
   ).catch((error: unknown) => {
     if (error instanceof TronifyApiError) throw error;
     throw new TronifyApiError("Tronify eligibility request failed", {
@@ -175,7 +192,7 @@ export async function uploadHash(
   config: TronCoinConfig,
   request: UploadHashRequest,
 ): Promise<UploadHashData> {
-  return post(logger, config, "uploadHash", request);
+  return postWithDeadline(logger, config, "uploadHash", request, UPLOAD_HASH_TIMEOUT_MS);
 }
 
 /** One order by id, or undefined when Tronify doesn't know it. */
@@ -185,11 +202,12 @@ export async function tradeInfo(
   request: TradeInfoRequest,
 ): Promise<TradeInfoData | undefined> {
   try {
-    const order = await post<TradeInfoRequest, Partial<TradeInfoData> | null>(
+    const order = await postWithDeadline<TradeInfoRequest, Partial<TradeInfoData> | null>(
       logger,
       config,
       "tradeInfo",
       request,
+      TRADE_INFO_TIMEOUT_MS,
     );
     return order?.orderId === request.orderId ? (order as TradeInfoData) : undefined;
   } catch (error) {
