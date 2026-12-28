@@ -35,7 +35,11 @@ import {
   type AgentLinkRequest,
 } from "./agentLink";
 import type { AgentAccessStatus } from "./agentRemoval";
-import { assertLedgerSyncContext, grantApp16Access } from "../internals/app16AgentAccess";
+import {
+  assertLedgerSyncContext,
+  grantApp16Access,
+  type App16Grant,
+} from "../internals/app16AgentAccess";
 import { addAgentToApp18, assertAgentAccessCurrent } from "../internals/app18AgentAccess";
 import type {
   AgentRelayWebSocketFactory,
@@ -173,7 +177,9 @@ function startAgentEnrollment(
   // What this instance knows may have committed, in case the store dropped or never kept a record.
   let deviceWriteMayHaveCommitted = false;
   let grantMayHaveCommittedHere = false;
-  const nameMayBeWritten = () => deviceWriteMayHaveCommitted || grantMayHaveCommittedHere;
+  // Apart from the grant itself: an agent Ledger Sync already held keeps its member name there.
+  let grantMayHaveWrittenName = false;
+  const nameMayBeWritten = () => deviceWriteMayHaveCommitted || grantMayHaveWrittenName;
   // The agents list's status at the last device steps: delivering without access needs `missing`.
   let knownAccountAccess: AgentAccessStatus | undefined;
   let running: Promise<AgentDeviceStepsResult> | undefined;
@@ -309,7 +315,7 @@ function startAgentEnrollment(
     const attempt = newAttempt(rootId, true);
     await attempt.open();
     const device = watchDevice(session, attempt.assertWritable);
-    let granted: App16AccountAccess;
+    let granted: App16Grant;
     try {
       // Again after the store calls, as App-18 checks right before its device write.
       attempt.assertWritable();
@@ -324,13 +330,15 @@ function startAgentEnrollment(
         await attempt.forget();
       } else {
         grantMayHaveCommittedHere = true;
+        grantMayHaveWrittenName = true;
         await attempt.settle();
       }
       throw error;
     }
     grantMayHaveCommittedHere = true;
+    if (granted.holdsName) grantMayHaveWrittenName = true;
     await attempt.settle();
-    return granted;
+    return granted.access;
   };
 
   // For a recovery too: the agent must not be told "rejected" while it holds any access.

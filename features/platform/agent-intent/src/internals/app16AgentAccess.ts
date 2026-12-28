@@ -2,7 +2,7 @@ import type { AgentIntentEnvironment, App18Identity } from "@domain/entity-agent
 import { AgentAccountAccessIncompleteError, App16ContextError } from "../errors";
 import type { App16AccountAccess, LedgerSyncContext } from "../agents/agentAccess";
 import { APP_16_AGENT_PERMISSIONS } from "./constants";
-import { encodeDeviceMemberName } from "./memberName";
+import { encodeDeviceMemberName, isSameMemberName } from "./memberName";
 import { sameId } from "./storedIdentity";
 import type { AgentDeviceSession } from "../ports/agentTrustchain";
 import type { AgentKey } from "./app18AgentAccess";
@@ -19,6 +19,12 @@ export type GrantApp16AccessInput = {
   readonly identity: App18Identity;
 };
 
+export type App16Grant = {
+  readonly access: App16AccountAccess;
+  /** Whether Ledger Sync lists the agent under this name: a member it already held keeps its own. */
+  readonly holdsName: boolean;
+};
+
 /**
  * Adds the agent to the latest Ledger Sync stream through the App-18 session, which shares the
  * backend and the device login. Idempotent: the SDK skips a member already in the stream.
@@ -26,7 +32,7 @@ export type GrantApp16AccessInput = {
 export async function grantApp16Access(
   session: AgentDeviceSession,
   { ledgerSync, app18, agent, identity }: GrantApp16AccessInput,
-): Promise<App16AccountAccess> {
+): Promise<App16Grant> {
   assertLedgerSyncContext(ledgerSync, app18);
   // Names the application only: the SDK resolves its latest stream and reads no key.
   const application = {
@@ -34,12 +40,13 @@ export async function grantApp16Access(
     applicationPath: ledgerSync.applicationPath,
     walletSyncEncryptionKey: "",
   };
+  const name = encodeDeviceMemberName(agent.name);
   await session.sdk.addMemberToApplicationWithDevice(
     session.deviceId,
     application,
     {
       id: agent.publicKey,
-      name: encodeDeviceMemberName(agent.name),
+      name,
       permissions: APP_16_AGENT_PERMISSIONS,
     },
     session.callbacks,
@@ -60,19 +67,21 @@ export async function grantApp16Access(
       undefined,
     );
   // As wallet-cli checks it: a member with another mask gets no access the agent accepts.
-  const holdsAgent =
-    latest?.members.some(
-      ({ id, permissions }) =>
-        sameId(id, agent.publicKey) && permissions >>> 0 === APP_16_AGENT_PERMISSIONS,
-    ) ?? false;
-  if (latest === undefined || latest.closed || !holdsAgent) {
+  const member = latest?.members.find(
+    ({ id, permissions }) =>
+      sameId(id, agent.publicKey) && permissions >>> 0 === APP_16_AGENT_PERMISSIONS,
+  );
+  if (latest === undefined || latest.closed || member === undefined) {
     throw new AgentAccountAccessIncompleteError();
   }
   return {
-    mode: "direct-app16-key-reader",
-    environment: ledgerSync.environment,
-    trustchainId: ledgerSync.rootId,
-    applicationPath: latest.path,
+    access: {
+      mode: "direct-app16-key-reader",
+      environment: ledgerSync.environment,
+      trustchainId: ledgerSync.rootId,
+      applicationPath: latest.path,
+    },
+    holdsName: isSameMemberName(member.name, name),
   };
 }
 

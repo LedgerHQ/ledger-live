@@ -13,3 +13,9 @@ export function encodeDeviceMemberName(name: string): string {
   }
   return encoded;
 }
+
+/** The key ring SDK reads member names back without a leading byte order mark. */
+export function isSameMemberName(listed: string, name: string): boolean {
+  const withoutMark = (value: string) => value.replace(/^\uFEFF+/, "");
+  return withoutMark(listed) === withoutMark(name);
+}

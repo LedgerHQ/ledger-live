@@ -1007,6 +1007,56 @@ describe("createAgentEnrollment", () => {
       expect(writtenNames(sdk)).toEqual({ app18: ["First"], app16: ["Second", "Second"] });
     });
 
+    it("should keep the name a grant wrote when the check after it failed", async () => {
+      const { enrollment, session, steps, sdk, reopen } = setup();
+      await enrollment.runDeviceSteps(session, { ...steps, name: "First" });
+      const reopened = await reopen(enrollment);
+      sdk.addMemberToApplicationWithDevice.mockImplementationOnce(async () => {
+        sdk.restoreTrustchain.mockRejectedValueOnce(new Error("offline"));
+        return "m/0'/16'/1'";
+      });
+      await expect(
+        reopened.runDeviceSteps(session, { ...steps, ledgerSync, name: "Second" }),
+      ).rejects.toThrow("offline");
+      expect(reopened.fixedName()).toBe("Second");
+
+      const result = await reopened.runDeviceSteps(session, {
+        ...steps,
+        ledgerSync,
+        name: "Third",
+      });
+
+      expect(result.name).toBe("Second");
+    });
+
+    it("should take a new name after a failed run that found the agent in App-18 and Ledger Sync", async () => {
+      const { enrollment, session, steps, sdk, profiles, reopen } = setup();
+      await enrollment.runDeviceSteps(session, { ...steps, ledgerSync, name: "First" });
+      const reopened = await reopen(enrollment);
+      // The device is still asked to log in, although the SDK then skips the member it holds.
+      sdk.addMemberToApplicationWithDevice.mockImplementationOnce(async () => {
+        sdk.restoreTrustchain.mockRejectedValueOnce(new Error("offline"));
+        return "m/0'/16'/1'";
+      });
+      await expect(
+        reopened.runDeviceSteps(session, { ...steps, ledgerSync, name: "Second" }),
+      ).rejects.toThrow("offline");
+      expect(reopened.fixedName()).toBeUndefined();
+
+      const result = await reopened.runDeviceSteps(session, {
+        ...steps,
+        ledgerSync,
+        name: "Third",
+      });
+      await reopened.saveProfile();
+
+      expect(result.name).toBe("Third");
+      expect(profiles.create).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ name: "Third" }),
+      );
+    });
+
     it("should go back to the link's name on a run without one, after a refused run with another", async () => {
       const { enrollment, session, steps, sdk, request } = setup();
       sdk.createStreamWithDevice.mockRejectedValueOnce(namedError("UserRefusedOnDevice"));
