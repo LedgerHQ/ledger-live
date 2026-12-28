@@ -29,7 +29,10 @@ import {
   type SwapBlockReason,
   type SwapQuote,
 } from "@features/platform-agent-intent/swap";
-import type { AgentIntentSignIntentResult } from "@features/platform-intent-agent-intent-sign";
+import type {
+  AgentIntentSignIntentJobState,
+  AgentIntentSignIntentResult,
+} from "@features/platform-intent-agent-intent-sign";
 import type { Account } from "@ledgerhq/types-live";
 import { trackPage } from "@shared/analytics";
 import { ScreenName } from "~/const";
@@ -69,6 +72,7 @@ export type AgentIntentRequestScreenViewModel = Readonly<{
   signDrawer: SignDrawer | null;
   approvalSheet: SwapApprovalSheet;
   onSignOpened: () => void;
+  onSignJobStateChanged: (jobState: AgentIntentSignIntentJobState) => void;
   onSignFinish: (result: AgentIntentSignIntentResult) => void;
   onSignInitializationFailed: () => void;
   onSignCancel: (closedFailure: DeviceFlowFailure | null) => void;
@@ -206,6 +210,16 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     [tracking, closeSignDrawer],
   );
 
+  const onSignJobStateChanged = useCallback(
+    (jobState: AgentIntentSignIntentJobState) => {
+      if (jobState.type === "crafting") isSigningRef.current = true;
+      if (jobState.type !== "refused") return;
+      isSigningRef.current = false;
+      if (tracking) trackSignDeviceFailed(tracking.properties.intent, "device refused");
+    },
+    [tracking],
+  );
+
   const onSignFinish = useCallback(
     (result: AgentIntentSignIntentResult) => {
       isSigningRef.current = false;
@@ -260,6 +274,7 @@ export function useAgentIntentRequestScreenViewModel(): AgentIntentRequestScreen
     signDrawer,
     approvalSheet: approval.sheet,
     onSignOpened,
+    onSignJobStateChanged,
     onSignFinish,
     onSignInitializationFailed,
     onSignCancel,

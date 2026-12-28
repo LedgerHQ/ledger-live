@@ -32,9 +32,10 @@ function stageOf(progress: AgentRemovalProgress, actions: StageActions): AgentRe
       };
     case "removing-access":
       return { step: "removing-access" };
+    case "access-rejected":
     case "access-failed":
       return {
-        step: "access-failed",
+        step: progress.step,
         onRetry: () => actions.removeAccess(progress.withoutAccountAccess),
       };
     case "finish":

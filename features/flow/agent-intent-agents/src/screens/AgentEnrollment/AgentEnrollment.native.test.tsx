@@ -1,6 +1,7 @@
 import React from "react";
 import { screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { http, HttpResponse } from "msw";
+import { Spot } from "@ledgerhq/lumen-ui-rnative";
 import { useGetAgentProfilesQuery } from "@domain/api-agent-intent";
 import {
   AGENT_PROFILES_URL,
@@ -463,6 +464,7 @@ describe("AgentEnrollment (Native)", () => {
       screen.getByText("You have rejected adding this agent on your Ledger device."),
     ).toBeVisible();
     expect(screen.getByTestId("agent-intent-enrollment-declined")).toBeExpanded();
+    expect(screen.UNSAFE_getByType(Spot).props.appearance).toBe("muted");
     expect(screen.getByTestId("agent-intent-enrollment-review")).toBeVisible();
     expect(steps.saveProfile).not.toHaveBeenCalled();
     await user.press(screen.getByTestId("agent-intent-enrollment-declined-try-again"));

@@ -14,7 +14,7 @@
 | `submitting`   | —                                        | The signature is sent to the BFF.                          |
 | `broadcasting` | —                                        | Accepted; the intent status is read until it settles.      |
 | `submitted`    | `submitted { transactionId?, outcome }`  | Final, with `transactionId?`; `outcome` is `success`, `failed` or `pending`. |
-| `refused`    | `refused { error }`                      | Refused on the device; the intent stays pending.           |
+| `refused`    | —                                        | Refused on the device; the job stays open and `retry` crafts and signs again. |
 | `error`      | `failed { error, stage }`                | Any other failure; `stage` is `craft`, `sign` or `submit`. |
 
 - A swap passes `prepareSwap`, which returns the craft parameters from a fresh quote. It runs before every craft, retries included, and counts in that craft's 15 s; its errors end the job as `failed` at the `craft` stage, as they were thrown.

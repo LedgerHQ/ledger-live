@@ -75,6 +75,14 @@ function infoStateOf(
         title: t("agentIntent.removal.removingAccess"),
         content: <Pending />,
       };
+    case "access-rejected":
+      return {
+        preset: "info",
+        title: t("agentIntent.removal.rejected.title"),
+        description: t("agentIntent.removal.rejected.description"),
+        primaryCta: { label: t("common.close"), onPress: onClose },
+        secondaryCta: { label: t("common.tryAgain"), onPress: stage.onRetry },
+      };
     case "access-failed":
       return {
         preset: "error",

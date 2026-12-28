@@ -4,11 +4,11 @@ import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import { SwapBlockedError, type SwapQuote } from "@features/platform-agent-intent/swap";
 import type {
   AgentIntentBroadcastOutcome,
+  AgentIntentSignIntentJobState,
   AgentIntentSignIntentResult,
 } from "@features/platform-intent-agent-intent-sign";
 import { DeviceFlowFailureType, type DeviceFlowFailure } from "@ledgerhq/live-dmk-shared";
 import { track, trackPage } from "@shared/analytics";
-import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
 import type { Account } from "@ledgerhq/types-live";
 import { act, renderHook } from "@tests/test-renderer";
 import { agentIntents } from "~/mocks/agentIntent/data";
@@ -58,6 +58,8 @@ const SUBMITTED: AgentIntentSignIntentResult = {
   transactionId: "0xabc",
   outcome: "success",
 };
+
+const REFUSED: AgentIntentSignIntentJobState = { type: "refused", retry: jest.fn() };
 
 const LIVE_QUOTE: SwapQuote = {
   provider: "oneinch",
@@ -240,7 +242,7 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());
 
-    act(() => result.current.onSignFinish({ type: "refused", error: new UserRefusedOnDevice() }));
+    act(() => result.current.onSignJobStateChanged(REFUSED));
 
     expect(result.current.signDrawer?.isOpen).toBe(true);
 
@@ -382,23 +384,37 @@ describe("useAgentIntentRequestScreenViewModel", () => {
     },
   );
 
-  it("should not track a cancel when the drawer closes after a refusal", () => {
+  it("should track a refusal once, without a cancel when the drawer closes after it", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());
+    jest.mocked(track).mockClear();
 
-    act(() => result.current.onSignFinish({ type: "refused", error: new UserRefusedOnDevice() }));
+    act(() => result.current.onSignJobStateChanged(REFUSED));
     act(() => result.current.onSignCancel(null));
 
-    expect(track).not.toHaveBeenCalledWith(
-      "button_clicked",
-      expect.objectContaining({ button: "cancel" }),
-    );
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["intent_failed", expect.objectContaining({ intent: "send", errorSource: "device refused" })],
+    ]);
+  });
+
+  it("should track the cancel of a signing retried after a refusal", () => {
+    const { result } = renderViewModel(sendEth);
+    act(() => result.current.request.onReview());
+    act(() => result.current.onSignJobStateChanged(REFUSED));
+    jest.mocked(track).mockClear();
+
+    act(() => result.current.onSignJobStateChanged({ type: "crafting" }));
+    act(() => result.current.onSignCancel(null));
+
+    expect(jest.mocked(track).mock.calls).toEqual([
+      ["button_clicked", expect.objectContaining({ button: "cancel" })],
+    ]);
   });
 
   it("should track the cancel of a new review after a refusal", () => {
     const { result } = renderViewModel(sendEth);
     act(() => result.current.request.onReview());
-    act(() => result.current.onSignFinish({ type: "refused", error: new UserRefusedOnDevice() }));
+    act(() => result.current.onSignJobStateChanged(REFUSED));
     act(() => result.current.onSignCancel(null));
     act(() => result.current.onSignDismissed());
 

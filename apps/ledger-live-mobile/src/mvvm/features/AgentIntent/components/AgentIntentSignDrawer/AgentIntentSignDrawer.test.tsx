@@ -50,6 +50,7 @@ function orchestrationParams() {
 
 const onIntentJobComplete = jest.fn();
 const onUserCancel = jest.fn();
+const onJobStateChanged = jest.fn();
 
 function mockInitializationInput(deviceInitializationInput: unknown) {
   jest.mocked(useAgentIntentSignOrchestration).mockReturnValue({
@@ -78,6 +79,7 @@ beforeEach(() => {
   mockExecutorProps = undefined;
   onIntentJobComplete.mockClear();
   onUserCancel.mockClear();
+  onJobStateChanged.mockClear();
   jest
     .mocked(useAgentIntentSwapPreparation)
     .mockImplementation(swap => (swap ? prepareSwap : undefined));
@@ -95,6 +97,7 @@ function renderDrawer(onOpened: () => void, swap?: AgentIntentSwapOperation) {
       swap={swap}
       isOpen
       onOpened={onOpened}
+      onJobStateChanged={onJobStateChanged}
       onFinish={jest.fn()}
       onInitializationFailed={jest.fn()}
       onCancel={jest.fn()}
@@ -182,6 +185,17 @@ describe("AgentIntentSignDrawer", () => {
 
     act(() => executor().onIntentJobStateChanged?.({ type: "crafting" }));
 
+    expect(executor().enabled).toBe(true);
+  });
+
+  it("should report a refusal and keep the device executor running, so it can be retried", () => {
+    mockInitializationInput({ appName: "Ethereum" });
+    renderDrawer(jest.fn());
+    const refused = { type: "refused", retry: jest.fn() } as const;
+
+    act(() => executor().onIntentJobStateChanged?.(refused));
+
+    expect(onJobStateChanged).toHaveBeenLastCalledWith(refused);
     expect(executor().enabled).toBe(true);
   });
 });

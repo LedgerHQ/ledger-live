@@ -58,6 +58,20 @@ describe("createAgentRemovalController", () => {
     });
   });
 
+  it.each([true, false])(
+    "should tell a refusal on the device from a failure (withoutAccountAccess: %s)",
+    async withoutAccountAccess => {
+      const refusal = Object.assign(new Error("Refused"), { name: "UserRefusedOnDevice" });
+      const removeAgentAccess = jest
+        .fn<ReturnType<RemoveAgentAccess>, Parameters<RemoveAgentAccess>>()
+        .mockRejectedValue(refusal);
+
+      await expect(
+        controllerWith({ removeAgentAccess }).removeAccess(withoutAccountAccess),
+      ).resolves.toEqual({ step: "access-rejected", withoutAccountAccess });
+    },
+  );
+
   it("should fail the access removal on any other error", async () => {
     const removeAgentAccess = jest
       .fn<ReturnType<RemoveAgentAccess>, Parameters<RemoveAgentAccess>>()
@@ -97,9 +111,10 @@ describe("progressOnReopen", () => {
     expect(progressOnReopen(finish)).toBe(finish);
   });
 
-  it("should start again a removal whose access is not removed yet", () => {
-    expect(progressOnReopen({ step: "access-failed", withoutAccountAccess: false })).toBe(
-      ACCESS_STEP,
-    );
-  });
+  it.each(["access-rejected", "access-failed"] as const)(
+    "should start again a removal left at %s",
+    step => {
+      expect(progressOnReopen({ step, withoutAccountAccess: false })).toBe(ACCESS_STEP);
+    },
+  );
 });

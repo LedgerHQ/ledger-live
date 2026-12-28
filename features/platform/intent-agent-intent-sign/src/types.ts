@@ -66,7 +66,7 @@ export type AgentIntentSignIntentJobState =
   | Readonly<{ type: "submitting" }>
   | Readonly<{ type: "broadcasting" }>
   | Readonly<{ type: "submitted"; transactionId?: string; outcome: AgentIntentBroadcastOutcome }>
-  | Readonly<{ type: "refused" }>
+  | Readonly<{ type: "refused"; retry: () => void }>
   | Readonly<{ type: "error"; error: Error }>;
 
 export type AgentIntentSignIntentResult =
@@ -75,7 +75,6 @@ export type AgentIntentSignIntentResult =
       transactionId?: string;
       outcome: AgentIntentBroadcastOutcome;
     }>
-  | Readonly<{ type: "refused"; error: Error }>
   | Readonly<{ type: "failed"; error: Error; stage: AgentIntentSignStage }>;
 
 export type AgentIntentSignIntentDefinition = IntentDefinition<

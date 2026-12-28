@@ -121,11 +121,6 @@ describe("trackSignResult", () => {
 
   it.each([
     [
-      "a refusal on the device",
-      { type: "refused", error: new Error("UserRefusedOnDevice") },
-      "device refused",
-    ],
-    [
       "an expired craft",
       { type: "failed", error: new AgentIntentCraftExpiredError(), stage: "sign" },
       "craft",

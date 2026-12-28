@@ -2,6 +2,7 @@ import React from "react";
 import { Linking } from "react-native";
 import { render, screen } from "@tests/test-renderer";
 import { DeviceModelId } from "@ledgerhq/device-management-kit";
+import { Spot } from "@ledgerhq/lumen-ui-rnative";
 import { useGetAgentIntentQuery } from "@domain/api-agent-intent";
 import type { AgentIntentRecord } from "@domain/entity-agent-intent";
 import {
@@ -139,19 +140,37 @@ describe("AgentIntentSignIntentComponentLWM", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("should let the user close after refusing on the device", async () => {
-    const { user, onClose } = renderComponent({ type: "refused" });
+  it("should show a refusal on the device as info and let the user close it", async () => {
+    const retry = jest.fn();
+    const { user, onClose, store } = renderComponent({ type: "refused", retry });
 
-    expect(screen.getByText("You rejected the transaction on your device")).toBeVisible();
+    expect(screen.getByText("Rejected on Ledger device")).toBeVisible();
+    expect(
+      screen.getByText("You have rejected the transaction on your Ledger device."),
+    ).toBeVisible();
+    expect(screen.UNSAFE_getByType(Spot).props.appearance).toBe("muted");
+    expect(store.getState().appstate.modalLock).toBe(false);
     await user.press(screen.getByText("Close"));
 
     expect(onClose).toHaveBeenCalledTimes(1);
+    expect(retry).not.toHaveBeenCalled();
   });
 
-  it("should let the user close after a failure", async () => {
+  it("should let the user try again after refusing on the device", async () => {
+    const retry = jest.fn();
+    const { user, onClose } = renderComponent({ type: "refused", retry });
+
+    await user.press(screen.getByText("Try again"));
+
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("should show a failure as an error and let the user close it", async () => {
     const { user, onClose } = renderComponent({ type: "error", error: new Error("boom") });
 
     expect(screen.getByTestId("agent-intent-sign-error")).toBeVisible();
+    expect(screen.UNSAFE_getByType(Spot).props.appearance).toBe("error");
     await user.press(screen.getByText("Close"));
 
     expect(onClose).toHaveBeenCalledTimes(1);

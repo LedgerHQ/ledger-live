@@ -25,6 +25,7 @@ type Props = Readonly<{
   swap: AgentIntentSwapOperation | undefined;
   isOpen: boolean;
   onOpened: () => void;
+  onJobStateChanged: (jobState: AgentIntentSignIntentJobState) => void;
   onFinish: (result: AgentIntentSignIntentResult) => void;
   onInitializationFailed: () => void;
   onCancel: (closedFailure: DeviceFlowFailure | null) => void;
@@ -40,6 +41,7 @@ export function AgentIntentSignDrawer({
   swap,
   isOpen,
   onOpened,
+  onJobStateChanged,
   onFinish,
   onInitializationFailed,
   onCancel,
@@ -68,9 +70,13 @@ export function AgentIntentSignDrawer({
 
   const lastJobStateRef = useRef<AgentIntentSignIntentJobState | undefined>(undefined);
   const [finishedJobState, setFinishedJobState] = useState<AgentIntentSignIntentJobState>();
-  const onIntentJobStateChanged = useCallback((jobState: AgentIntentSignIntentJobState) => {
-    lastJobStateRef.current = jobState;
-  }, []);
+  const onIntentJobStateChanged = useCallback(
+    (jobState: AgentIntentSignIntentJobState) => {
+      lastJobStateRef.current = jobState;
+      onJobStateChanged(jobState);
+    },
+    [onJobStateChanged],
+  );
   const onJobComplete = useCallback(() => {
     setFinishedJobState(lastJobStateRef.current);
     onIntentJobComplete();
