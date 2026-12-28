@@ -54,12 +54,17 @@ export function useUnlockScreenViewModel(): UnlockScreenViewModel {
 
       try {
         const isAccountDecrypted = await hasBeenDecrypted();
+        // Restored once the password is known good, whatever loads after: an attempt that failed
+        // after decrypting leaves the next one on the second branch. Restoring again keeps the
+        // rents held in memory.
         if (!isAccountDecrypted) {
           await setEncryptionKey(password);
+          restoreSponsoredRents();
           await dispatch(fetchAccounts());
           await dispatch(fetchTrustchain());
+        } else if (await isEncryptionKeyCorrect(password)) {
           restoreSponsoredRents();
-        } else if (!(await isEncryptionKeyCorrect(password))) {
+        } else {
           throw new PasswordIncorrectError();
         }
         await dispatch(fetchAgentIntentIdentity());
