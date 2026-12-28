@@ -489,10 +489,17 @@ describe("useDeviceOnboardingRun", () => {
     expect(session.watched).toBe(false);
   });
 
-  it.each(["unmount", "discard", "reset"] as const)(
+  type Harness = ReturnType<typeof createHarness>;
+
+  it.each([
+    ["unmount", ({ unmount }: Harness) => unmount()],
+    ["discard", ({ result }: Harness) => result.current.discard()],
+    ["reset", ({ result }: Harness) => result.current.reset()],
+  ])(
     "keeps the session open on %s until the device answers the early check exit",
-    async leave => {
-      const { result, unmount, connection, closeSession, fake } = createHarness();
+    async (_name, leave) => {
+      const harness = createHarness();
+      const { result, connection, closeSession, fake } = harness;
       act(() => result.current.adopt(connection));
       await act(() => settle());
       act(() => {
@@ -509,7 +516,7 @@ describe("useDeviceOnboardingRun", () => {
         result.current.send({ type: "QUIT" });
       });
 
-      act(() => (leave === "unmount" ? unmount() : result.current[leave]()));
+      act(() => leave(harness));
       await act(() => settle());
       expect(closeSession).not.toHaveBeenCalled();
 
