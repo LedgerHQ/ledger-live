@@ -2,6 +2,7 @@ import React from "react";
 import { Box, DescriptionItem, DescriptionItemLabel } from "@ledgerhq/lumen-ui-rnative";
 import type { LumenViewStyle } from "@ledgerhq/lumen-ui-rnative/styles";
 import { useTranslation } from "~/context/Locale";
+import { useFeature } from "@features/platform-feature-flags";
 import type { AssetDetailCurrencyProps } from "LLM/features/AssetDetail/types";
 import { MarketStats } from "../MarketStats";
 import { PricePerformance } from "../PricePerformance";
@@ -15,6 +16,7 @@ type Props = Readonly<{
 
 export function MarketData({ currency, marketApiId, knownLedgerIds, knownMarketId }: Props) {
   const { t } = useTranslation();
+  const isAssetNewsEnabled = useFeature("assetNews")?.enabled === true;
   return (
     <Box lx={containerStyle}>
       <MarketStats
@@ -29,9 +31,11 @@ export function MarketData({ currency, marketApiId, knownLedgerIds, knownMarketI
         knownLedgerIds={knownLedgerIds}
         knownMarketId={knownMarketId}
       />
-      <DescriptionItem>
-        <DescriptionItemLabel>{t("assetDetail.marketStats.disclaimer")}</DescriptionItemLabel>
-      </DescriptionItem>
+      {!isAssetNewsEnabled && (
+        <DescriptionItem>
+          <DescriptionItemLabel>{t("assetDetail.marketStats.disclaimer")}</DescriptionItemLabel>
+        </DescriptionItem>
+      )}
     </Box>
   );
 }

@@ -20,6 +20,7 @@ import { FallbackBanner } from "./components/FallbackBanner";
 import { StockDisclaimerBanner } from "./components/StockDisclaimerBanner";
 import { HiddenAssetBanner } from "./components/HiddenAssetBanner";
 import { MarketData } from "./components/MarketData";
+import { MarketDataSource } from "./components/MarketDataSource";
 import { AssetInfoSections } from "./components/AssetInfoSections";
 import { AssetDetailPerpsCta } from "./components/AssetDetailPerpsCta";
 import { CTAS_HEIGHT } from "./utils/constants";
@@ -140,6 +141,7 @@ export function AssetDetailView({
             onAboutContentChange={onAboutContentChange}
           />
           <FallbackBanner show={showFallbackBanner} />
+          <MarketDataSource />
         </Box>
       </ScrollView>
       <Footer currency={currency} ledgerIds={ledgerIds} />

@@ -16,6 +16,7 @@ import { resolveRampLedgerIds } from "./utils/resolveRampLedgerIds";
 import { MarketPriceSection } from "./components/MarketPriceSection";
 import { AddressListSection } from "./components/AddressList";
 import { MarketDataSection } from "./components/MarketDataSection";
+import { MarketDataSourceFooter } from "./components/MarketDataSourceFooter";
 import { MetricsRowSection } from "./components/MetricsRowSection";
 import { TotalBalance } from "./components/TotalBalance";
 import { TransactionsSection } from "./components/TransactionsSection";
@@ -164,6 +165,8 @@ export function AssetDetailView({
         />
 
         <AssetDetailAbout ledgerId={ledgerId} onContentChange={onAboutContentChange} />
+
+        {showMarketDataSection && <MarketDataSourceFooter />}
       </div>
     </div>
   );

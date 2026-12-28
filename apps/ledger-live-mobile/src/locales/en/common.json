@@ -12118,6 +12118,7 @@
       "seeAll": "See all",
       "empty": "No accounts yet. Tap Add to get started."
     },
+    "marketDataSource": "Market data is provided by CoinGecko.",
     "marketStats": {
       "title": "Market stats",
       "marketCap": "Market cap",

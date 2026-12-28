@@ -1212,6 +1212,23 @@ describe("AssetDetail integration", () => {
       expect(screen.queryByTestId(NEWS_ID)).not.toBeInTheDocument();
     });
 
+    it("moves the CoinGecko source note to the page footer when the flag is on", async () => {
+      mockCurrency({ description: "Bitcoin is a currency." });
+      mockNews([]);
+
+      renderBitcoinPage(assetNewsEnabled());
+
+      expect(await screen.findByText("Market data is provided by CoinGecko.")).toBeVisible();
+      expect(screen.queryByText("Market stats sourced from CoinGecko")).not.toBeInTheDocument();
+    });
+
+    it("keeps the CoinGecko source note in price performance when the flag is off", async () => {
+      renderBitcoinPage();
+
+      expect(await screen.findByText("Market stats sourced from CoinGecko")).toBeVisible();
+      expect(screen.queryByText("Market data is provided by CoinGecko.")).not.toBeInTheDocument();
+    });
+
     describe("when the displayed asset changes on the mounted page", () => {
       const ETHEREUM_DETAIL = {
         ...MarketMockedResponse.bitcoinDetail[0],

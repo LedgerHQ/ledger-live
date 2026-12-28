@@ -1035,6 +1035,25 @@ describe("AssetDetail news and about sections", () => {
     expect(screen.getByText(BITCOIN_NEWS)).toBeVisible();
   });
 
+  it("moves the CoinGecko source note to the page footer when the flag is on", async () => {
+    serveAssetInfo({
+      about: { bitcoin: aboutOf(BITCOIN_ABOUT) },
+      news: { bitcoin: newsOf(BITCOIN_NEWS) },
+    });
+
+    renderBitcoinPage(assetNewsEnabled);
+
+    expect(await screen.findByText("Market data is provided by CoinGecko.")).toBeVisible();
+    expect(screen.queryByText("Market stats sourced from CoinGecko")).toBeNull();
+  });
+
+  it("keeps the CoinGecko source note in market data when the flag is off", async () => {
+    renderBitcoinPage();
+
+    expect(await screen.findByText("Market stats sourced from CoinGecko")).toBeVisible();
+    expect(screen.queryByText("Market data is provided by CoinGecko.")).toBeNull();
+  });
+
   it("sends Page Asset once with the news and about properties", async () => {
     serveAssetInfo({
       about: { bitcoin: aboutOf(BITCOIN_ABOUT) },
