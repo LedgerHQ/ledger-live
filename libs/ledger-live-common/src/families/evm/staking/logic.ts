@@ -41,21 +41,40 @@ export const getStakingContract = byCurrencyId(
   (chainId: ChainId) => evmStaking.STAKING_CONTRACTS[chainId],
   undefined,
 );
-export const getValidatorExplorerUrl = byCurrencyId(evmStaking.getValidatorExplorerUrl, undefined);
-export const getUnbondingPeriodDays = byCurrencyId(evmStaking.getUnbondingPeriodDays, undefined);
-export const getMaxRedelegations = byCurrencyId(evmStaking.getMaxRedelegations, undefined);
-export const getDelegationVisibilityDelayMinutes = byCurrencyId(
-  evmStaking.getDelegationVisibilityDelayMinutes,
-  undefined,
-);
-export const hasUnbondingPeriod = byCurrencyId(evmStaking.hasUnbondingPeriod, false);
-export const hasDelegationVisibilityDelay = byCurrencyId(
-  evmStaking.hasDelegationVisibilityDelay,
-  false,
-);
-export const hasRedelegation = byCurrencyId(evmStaking.hasRedelegation, false);
-export const hasCompound = byCurrencyId(evmStaking.hasCompound, false);
-export const hasChainRewards = byCurrencyId(evmStaking.hasChainRewards, false);
+const getStakingConfig = (currencyId: string): EvmConfigInfo["staking"] => {
+  try {
+    return getCurrencyConfiguration<EvmConfigInfo>(currencyId).staking;
+  } catch {
+    return undefined;
+  }
+};
+
+export const getUnbondingPeriodDays = (currencyId: string): number | undefined => {
+  return getStakingConfig(currencyId)?.unbondingPeriodDays;
+};
+export const getMaxRedelegations = (currencyId: string): number | undefined => {
+  return getStakingConfig(currencyId)?.maxRedelegations;
+};
+export const getDelegationVisibilityDelayMinutes = (currencyId: string): number | undefined => {
+  return getStakingConfig(currencyId)?.delegationVisibilityDelayMinutes;
+};
+export const hasUnbondingPeriod = (currencyId: string): boolean => {
+  const days = getUnbondingPeriodDays(currencyId);
+  return typeof days === "number" && days > 0;
+};
+export const hasDelegationVisibilityDelay = (currencyId: string): boolean => {
+  const minutes = getDelegationVisibilityDelayMinutes(currencyId);
+  return typeof minutes === "number" && minutes > 0;
+};
+export const hasRedelegation = (currencyId: string): boolean => {
+  return typeof getStakingConfig(currencyId)?.functions?.redelegate === "string";
+};
+export const hasCompound = (currencyId: string): boolean => {
+  return typeof getStakingConfig(currencyId)?.functions?.compoundReward === "string";
+};
+export const hasChainRewards = (currencyId: string): boolean => {
+  return typeof getStakingConfig(currencyId)?.functions?.claimReward === "string";
+};
 export const getStakingContractAddress = byCurrencyId(
   evmStaking.getStakingContractAddress,
   undefined,
@@ -201,12 +220,12 @@ export function canRedelegate(
   invariant(account.stakingResources, "stakingResources should exist");
   // The chain must expose a redelegate precompile function; without it the
   // transaction will always fail, so the UI action should be hidden entirely.
-  const stakingContract = getStakingContract(account.currency.id);
-  if (!stakingContract?.functions.redelegate) return false;
+  const staking = getStakingConfig(account.currency.id);
+  if (!staking?.functions?.redelegate) return false;
   const redelegations = account.stakingResources.redelegations ?? [];
   const now = new Date();
   const activeRedelegations = redelegations.filter(rd => rd.completionDate > now);
-  const maxRedelegations = stakingContract.maxRedelegations;
+  const maxRedelegations = staking.maxRedelegations;
   if (maxRedelegations !== undefined && activeRedelegations.length >= maxRedelegations)
     return false;
   // Cannot redelegate FROM a validator that currently holds an active incoming
@@ -218,7 +237,7 @@ export function canRedelegate(
 export function canCompound(account: StakingAccount, delegation: StakingDelegation): boolean {
   // The chain must expose a compound precompile function; without it the
   // transaction will always fail, so the UI option should be hidden entirely.
-  if (!getStakingContract(account.currency.id)?.functions.compoundReward) return false;
+  if (!getStakingConfig(account.currency.id)?.functions?.compoundReward) return false;
   // Compounding restakes accrued rewards, so it only makes sense when there is
   // something to restake.
   return delegation.pendingRewards.gt(0);
