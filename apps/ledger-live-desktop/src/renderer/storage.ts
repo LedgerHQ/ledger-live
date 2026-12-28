@@ -95,7 +95,8 @@ type DatabaseValues = {
   receiveVerifyHint: ReceiveVerifyHintState;
   accountAnalyticsIntroduction: AccountAnalyticsIntroductionState;
   sponsoredRents: unknown[];
-  sponsoredRentsApart: { rents?: unknown[] };
+  sponsoredRentsApart: unknown[];
+  sponsoredRentsInUse: "sponsoredRents" | "sponsoredRentsApart";
 };
 
 // Infers the type seen from the user side (non-raw).

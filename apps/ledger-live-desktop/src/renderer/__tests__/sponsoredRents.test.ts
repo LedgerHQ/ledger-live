@@ -11,11 +11,20 @@ jest.mock("~/renderer/logger", () => ({ critical: jest.fn() }));
 
 const UNREADABLE = "ciphertext";
 
-/** The app data, by key, as the storage reads it. */
-const givenAppData = (data: Record<string, unknown>) =>
+/** The app data, by key, as the storage reads it; a write is read back on the next launch. */
+function givenAppData(initial: Record<string, unknown>) {
+  const data = { ...initial };
   jest.mocked(getKey).mockImplementation(async (_ns, keyPath) => data[keyPath]);
+  jest.mocked(setKey).mockImplementation((_ns, keyPath, value) => {
+    // Ciphertext that can't be decrypted refuses writes; the db logs it and the renderer goes on.
+    if (data[keyPath] !== UNREADABLE) data[keyPath] = value;
+  });
+  return data;
+}
 
-const restoredStorage = () => {
+/** One app launch: the storage the rents are restored from. */
+const launch = () => {
+  jest.mocked(persistRents).mockClear();
   restoreSponsoredRents();
   return jest.mocked(persistRents).mock.calls[0][0];
 };
@@ -27,59 +36,39 @@ describe("restoreSponsoredRents", () => {
   });
 
   it("keeps the rents in the app data, under the sponsoredRents key", async () => {
-    givenAppData({ sponsoredRents: [{ id: "rent" }] });
-    const storage = restoredStorage();
+    const data = givenAppData({ sponsoredRents: [{ id: "rent" }] });
+    const storage = launch();
 
     await expect(storage.read()).resolves.toEqual([{ id: "rent" }]);
     storage.write([{ id: "saved" }]);
-    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRents", [{ id: "saved" }]);
+    expect(data.sponsoredRents).toEqual([{ id: "saved" }]);
   });
 
-  it("keeps the rents apart once the saved ones can't be decrypted, which leaves them as they are", async () => {
-    givenAppData({ sponsoredRents: UNREADABLE });
-    const storage = restoredStorage();
+  it("moves the rents to the other key once the saved ones can't be decrypted, and stays there", async () => {
+    const data = givenAppData({ sponsoredRents: UNREADABLE, sponsoredRentsApart: [] });
+    const first = launch();
+    await expect(first.read()).resolves.toBe(UNREADABLE);
+    first.write([{ $unreadableSince: 1 }]);
 
-    await expect(storage.read()).resolves.toBe(UNREADABLE);
-    storage.write([{ $unreadableSince: 1 }]);
-    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRentsApart", {
-      rents: [{ $unreadableSince: 1 }],
-    });
-    expect(setKey).not.toHaveBeenCalledWith("app", "sponsoredRents", expect.anything());
+    const next = launch();
+
+    await expect(next.read()).resolves.toEqual([{ $unreadableSince: 1 }]);
+    next.write([]);
+    await expect(launch().read()).resolves.toEqual([]);
+    expect(data.sponsoredRents).toBe(UNREADABLE);
   });
 
-  it("goes on with the rents kept apart, the newer ones, even once the saved ones decrypt", async () => {
+  it("moves the rents back once the key apart can't be decrypted either", async () => {
     givenAppData({
-      sponsoredRents: [{ id: "older" }],
-      sponsoredRentsApart: { rents: [{ id: "newer" }] },
+      sponsoredRents: [],
+      sponsoredRentsApart: UNREADABLE,
+      sponsoredRentsInUse: "sponsoredRentsApart",
     });
-    const storage = restoredStorage();
+    const first = launch();
+    await expect(first.read()).resolves.toBe(UNREADABLE);
+    first.write([{ $unreadableSince: 1 }]);
 
-    await expect(storage.read()).resolves.toEqual([{ id: "newer" }]);
-    storage.write([{ id: "saved" }]);
-    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRentsApart", { rents: [{ id: "saved" }] });
-  });
-
-  it("goes on with the rents kept apart once they are none, so the block doesn't start again", async () => {
-    givenAppData({ sponsoredRents: UNREADABLE, sponsoredRentsApart: { rents: [] } });
-    const storage = restoredStorage();
-
-    await expect(storage.read()).resolves.toEqual([]);
-  });
-
-  it("keeps the rents in the app data while the key apart holds only its empty default", async () => {
-    givenAppData({ sponsoredRents: [{ id: "rent" }], sponsoredRentsApart: {} });
-    const storage = restoredStorage();
-
-    await expect(storage.read()).resolves.toEqual([{ id: "rent" }]);
-    storage.write([{ id: "saved" }]);
-    expect(setKey).toHaveBeenCalledWith("app", "sponsoredRents", [{ id: "saved" }]);
-  });
-
-  it("refuses rents kept apart that can't be decrypted either", async () => {
-    givenAppData({ sponsoredRents: [], sponsoredRentsApart: UNREADABLE });
-    const storage = restoredStorage();
-
-    await expect(storage.read()).resolves.toBe(UNREADABLE);
+    await expect(launch().read()).resolves.toEqual([{ $unreadableSince: 1 }]);
   });
 
   it("reports saved rents it can't restore", async () => {

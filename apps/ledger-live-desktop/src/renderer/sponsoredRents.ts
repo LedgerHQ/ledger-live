@@ -2,30 +2,30 @@ import { persistRents } from "@ledgerhq/live-common/bridge/generic-coin-framewor
 import { getKey, setKey } from "~/renderer/storage";
 import logger from "~/renderer/logger";
 
+type RentsKey = "sponsoredRents" | "sponsoredRentsApart";
+
+const OTHER_KEY: Readonly<Record<RentsKey, RentsKey>> = {
+  sponsoredRents: "sponsoredRentsApart",
+  sponsoredRentsApart: "sponsoredRents",
+};
+
 /** Call once the app data is decrypted: the saved rents are encrypted with the accounts.
  *
- * Ciphertext that can't be decrypted is kept and can't be written over, so from then on the rents
- * go under a key of their own, also encrypted: otherwise the mark that blocks renting could never
- * be saved. Once it holds rents, that key has the newer ones and stays in use. */
+ * Ciphertext that can't be decrypted is kept and can't be written over, so the rents then move to
+ * the other encrypted key, or the mark that blocks renting could never be saved. sponsoredRentsInUse
+ * names the key in use: it holds no rent, so it stays unencrypted and readable. */
 export function restoreSponsoredRents(): void {
-  let apart = false;
+  let key: RentsKey = "sponsoredRents";
   persistRents({
     read: async () => {
-      const kept: unknown = await getKey("app", "sponsoredRentsApart");
-      // Ciphertext here too: its rents can't be told apart from none.
-      if (typeof kept === "string") return kept;
-      const rents = (kept as { rents?: unknown } | null | undefined)?.rents;
-      if (rents !== undefined) {
-        apart = true;
-        return rents;
+      key = (await getKey("app", "sponsoredRentsInUse")) ?? "sponsoredRents";
+      const saved: unknown = await getKey("app", key);
+      if (typeof saved === "string") {
+        key = OTHER_KEY[key];
+        setKey("app", "sponsoredRentsInUse", key);
       }
-      const saved: unknown = await getKey("app", "sponsoredRents");
-      apart = saved != null && !Array.isArray(saved);
       return saved;
     },
-    write: saved => {
-      if (apart) setKey("app", "sponsoredRentsApart", { rents: saved });
-      else setKey("app", "sponsoredRents", saved);
-    },
+    write: saved => setKey("app", key, saved),
   }).catch(error => logger.critical(error));
 }
