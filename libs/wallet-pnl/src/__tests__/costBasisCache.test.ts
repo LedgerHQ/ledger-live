@@ -1,5 +1,6 @@
+import { pairId } from "@domain/entity-market-countervalues";
 import { getCostBasis, invalidatePnLCache } from "../costBasisCache";
-import { EUR, USD } from "../scenarios/currencies";
+import { BTC, EUR, USD } from "../scenarios/currencies";
 import { resetOperationIdCounter } from "../scenarios/operations";
 import { buildHodlerScenario } from "../scenarios/hodler";
 import { buildMultiAssetScenario } from "../scenarios/multiAsset";
@@ -50,16 +51,20 @@ describe("costBasisCache — memoisation policy (key = accountId | fiat | lastOp
       const inEur = getCostBasis(scenario.heldAccount, EUR, scenario.countervalues);
 
       const usdHistoryOnly = (() => {
+        const btcToUsd = pairId({ from: BTC, to: USD });
+        const btcToEur = pairId({ from: BTC, to: EUR });
         const { data, status, cache } = scenario.countervalues;
         return {
-          data: { ...data, "BTC USD": data["BTC EUR"] },
-          status: { ...status, "BTC USD": status["BTC EUR"] },
-          cache: { ...cache, "BTC USD": cache["BTC EUR"] },
+          data: { ...data, [btcToUsd]: data[btcToEur] },
+          status: { ...status, [btcToUsd]: status[btcToEur] },
+          cache: { ...cache, [btcToUsd]: cache[btcToEur] },
         };
       })();
       const inUsd = getCostBasis(scenario.heldAccount, USD, usdHistoryOnly);
 
       expect(inUsd).not.toBe(inEur);
+      expect(inEur.totalCostInCounterValue.gt(0)).toBe(true);
+      expect(inUsd.totalCostInCounterValue).toEqual(inEur.totalCostInCounterValue);
     });
   });
 

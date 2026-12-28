@@ -1,21 +1,26 @@
 import type { Currency } from "@domain/entity-currency";
-import type { RateGranularity } from "./types";
+import type { CounterValueApiId, CounterValuePairKey, RateGranularity } from "./types";
+
+/** Brands without parsing: every conversion goes through here. */
+function toApiId(id: string): CounterValueApiId {
+  return id as CounterValueApiId;
+}
 
 /** The id a currency is known by on the countervalues API. */
-export function inferCurrencyAPIID(currency: Currency): string {
+export function inferCurrencyAPIID(currency: Currency): CounterValueApiId {
   switch (currency.type) {
     case "FiatCurrency": {
-      return currency.ticker;
+      return toApiId(currency.ticker);
     }
     case "CryptoCurrency":
     case "TokenCurrency": {
       // temporary solution to support assethub_polkadot
-      if (currency.id === "assethub_polkadot") return "polkadot";
+      if (currency.id === "assethub_polkadot") return toApiId("polkadot");
 
       // temporary solution to support concordium_testnet
-      if (currency.id === "concordium_testnet") return "concordium";
+      if (currency.id === "concordium_testnet") return toApiId("concordium");
 
-      return currency.id;
+      return toApiId(currency.id);
     }
   }
 }
@@ -71,8 +76,8 @@ export function parseFormattedDate(str: string): Date {
 }
 
 /** Hash identifying a pair of currencies. Internal use only, never sent to the API. */
-export function pairId({ from, to }: { from: Currency; to: Currency }): string {
-  return `${inferCurrencyAPIID(to)} ${inferCurrencyAPIID(from)}`;
+export function pairId({ from, to }: { from: Currency; to: Currency }): CounterValuePairKey {
+  return `${inferCurrencyAPIID(to)} ${inferCurrencyAPIID(from)}` as CounterValuePairKey;
 }
 
 /** Magnitude ratio between two currencies' default units. */

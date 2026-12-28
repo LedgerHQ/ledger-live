@@ -1,6 +1,15 @@
 import { z } from "zod";
 import { CurrencySchema } from "@domain/entity-currency";
 
+/** Id of a currency on the countervalues API; it differs from the currency id for some currencies. */
+export const CounterValueApiIdSchema = z.string().min(1).brand<"CounterValueApiId">();
+
+/** Key of a pair of currencies in the countervalues state: `"<to API id> <from API id>"`. */
+export const CounterValuePairKeySchema = z
+  .string()
+  .refine(key => key.slice(1, -1).includes(" "), "Expected an API id on each side of a space")
+  .brand<"CounterValuePairKey">();
+
 /** Resolution of a rate datapoint: one per day, or one per hour. */
 export const RateGranularitySchema = z.enum(["daily", "hourly"]);
 
@@ -22,7 +31,7 @@ export const TrackingPairSchema = z.object({
 
 /** Per-pair bookkeeping driving the incremental fetching logic. */
 export const CounterValuesStatusSchema = z.record(
-  z.string(),
+  CounterValuePairKeySchema,
   z.object({
     /** Time of the last pull. */
     timestamp: z.number().optional(),
@@ -56,9 +65,9 @@ export const PairRateMapCacheSchema = z.object({
 
 /** The internal state of countervalues. */
 export const CounterValuesStateSchema = z.object({
-  data: z.record(z.string(), RateMapSchema),
+  data: z.record(CounterValuePairKeySchema, RateMapSchema),
   status: CounterValuesStatusSchema,
-  cache: z.record(z.string(), PairRateMapCacheSchema),
+  cache: z.record(CounterValuePairKeySchema, PairRateMapCacheSchema),
   /** Set by import, cleared after the first load; triggers a hole check on that run. */
   checkHolesOnNextLoad: z.boolean().optional(),
 });
@@ -69,7 +78,20 @@ export const CounterValuesStateSchema = z.object({
  */
 export const CounterValuesStateRawSchema = z
   .object({ status: CounterValuesStatusSchema })
-  .catchall(RateMapRawSchema);
+  .catchall(RateMapRawSchema)
+  .pipe(
+    z.intersection(
+      z.object({ status: CounterValuesStatusSchema }),
+      z.looseRecord(CounterValuePairKeySchema, RateMapRawSchema),
+    ),
+  )
+  .refine(
+    raw =>
+      Object.keys(raw).every(
+        key => key === "status" || CounterValuePairKeySchema.safeParse(key).success,
+      ),
+    "Every key but status must be a pair key",
+  );
 
 /** User configuration driving the countervalues logic. */
 export const CountervaluesSettingsSchema = z.object({

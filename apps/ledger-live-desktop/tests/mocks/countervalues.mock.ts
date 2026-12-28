@@ -1,8 +1,6 @@
-import { CounterValuesStateRaw, CounterValuesStatus } from "@domain/entity-market-countervalues";
+import { CounterValuesStateRawSchema } from "@domain/entity-market-countervalues";
 
-// eslint-disable-next-line @typescript-eslint/consistent-type-assertions
-export const initialCountervaluesMock = {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions
+export const initialCountervaluesMock = CounterValuesStateRawSchema.parse({
   status: {
     "USD ethereum": {
       oldestDateRequested: "2020-04-22T11:51:36.000Z",
@@ -29,7 +27,7 @@ export const initialCountervaluesMock = {
       oldestDateRequested: "2020-04-22T11:51:36.000Z",
       timestamp: 1749558512861,
     },
-  } as CounterValuesStatus,
+  },
   "USD ethereum": {
     latest: 2773.41,
     "2023-07-10": 1866.0360578521072,
@@ -79,4 +77,4 @@ export const initialCountervaluesMock = {
     "2024-02-23": 0.9999,
     "2023-10-01": 0.9999,
   },
-} as unknown as CounterValuesStateRaw;
+});

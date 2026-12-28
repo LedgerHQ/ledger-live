@@ -3,9 +3,15 @@
  */
 import { getEnv, setEnv } from "@shared/env";
 import { marketCountervaluesApi } from "@domain/api-market-countervalues";
+import { CounterValueApiIdSchema } from "@domain/entity-market-countervalues";
 
 // calApiExtra rejects an empty client version when the store is created, and its default is empty.
 setEnv("LEDGER_CLIENT_VERSION", "web-tools-test");
+
+const bitcoinInUsd = {
+  to: CounterValueApiIdSchema.parse("USD"),
+  froms: [CounterValueApiIdSchema.parse("bitcoin")],
+};
 
 type Store = (typeof import("../index"))["store"];
 
@@ -31,10 +37,7 @@ describe("web-tools store: countervalues", () => {
     );
 
     const result = await store.dispatch(
-      marketCountervaluesApi.endpoints.getSpotRates.initiate(
-        { to: "USD", froms: ["bitcoin"] },
-        { forceRefetch: true },
-      ),
+      marketCountervaluesApi.endpoints.getSpotRates.initiate(bitcoinInUsd, { forceRefetch: true }),
     );
 
     expect(result.data).toEqual({ bitcoin: 9000 });
@@ -60,10 +63,9 @@ describe("web-tools store: countervalues", () => {
     setEnv("LEDGER_COUNTERVALUES_API", "https://countervalues.staging.test");
     try {
       await store.dispatch(
-        marketCountervaluesApi.endpoints.getSpotRates.initiate(
-          { to: "USD", froms: ["bitcoin"] },
-          { forceRefetch: true },
-        ),
+        marketCountervaluesApi.endpoints.getSpotRates.initiate(bitcoinInUsd, {
+          forceRefetch: true,
+        }),
       );
     } finally {
       setEnv("LEDGER_COUNTERVALUES_API", production);

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CounterValueApiIdSchema } from "@domain/entity-market-countervalues";
 
 /**
  * A rates payload as received: keys are date stamps for a historical window, or currency API ids
@@ -11,7 +12,7 @@ import { z } from "zod";
 export const RawRatesResponseSchema = z.record(z.string(), z.unknown());
 
 /** Supported crypto API ids, most valuable first. */
-export const CounterValueIdsSortedByMarketCapSchema = z.array(z.string().min(1));
+export const CounterValueIdsSortedByMarketCapSchema = z.array(CounterValueApiIdSchema);
 
 /** Raw `/v3/spot/simple` payload, before the USD rate is picked out of it. */
 export const SpotSimpleResponseSchema = z.record(z.string(), z.number());

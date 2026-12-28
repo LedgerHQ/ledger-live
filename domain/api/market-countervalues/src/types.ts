@@ -2,10 +2,12 @@ import type { SerializedError } from "@reduxjs/toolkit";
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query";
 import type { CryptoOrTokenCurrencyId, Currency } from "@domain/entity-currency";
 import type {
+  CounterValueApiId,
   CounterValuesCacheView,
   RateGranularity,
   TrackingPair,
 } from "@domain/entity-market-countervalues";
+import type { SpotRatesResponse } from "./schema";
 
 /** Decides which `from` currencies may share a batched spot request. */
 export type BatchStrategySolver = {
@@ -15,16 +17,16 @@ export type BatchStrategySolver = {
 /** One historical window, already resolved to API ids and formatted date bounds. */
 export type HistoricalRatesArgs = {
   granularity: RateGranularity;
-  from: string;
-  to: string;
+  from: CounterValueApiId;
+  to: CounterValueApiId;
   start: string;
   end: string;
 };
 
 /** One spot request: many `froms` against a single `to`, as API ids. */
 export type SpotRatesArgs = {
-  to: string;
-  froms: string[];
+  to: CounterValueApiId;
+  froms: CounterValueApiId[];
 };
 
 /**
@@ -54,7 +56,7 @@ export type RateQueryPromise<T> = Promise<RateQueryResult<T>> & { unsubscribe?: 
  */
 export type RateFetchers = {
   fetchHistoricalWindow(args: HistoricalRatesArgs): RateQueryPromise<Record<string, number>>;
-  fetchSpotBatch(args: SpotRatesArgs): RateQueryPromise<Record<string, number>>;
+  fetchSpotBatch(args: SpotRatesArgs): RateQueryPromise<SpotRatesResponse>;
 };
 
 /**

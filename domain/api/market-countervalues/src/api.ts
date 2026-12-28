@@ -8,6 +8,7 @@ import type {
   CounterValueIdsSortedByMarketCap,
   RatesResponse,
   RawRatesResponse,
+  SpotRatesResponse,
   SpotSimpleResponse,
 } from "./schema";
 import { extractUsdToFiatRate } from "./internals/extractUsdToFiatRate";
@@ -47,7 +48,7 @@ export const marketCountervaluesApi = countervaluesApi
         keepUnusedDataFor: 0,
       }),
 
-      getSpotRates: build.query<RatesResponse, SpotRatesArgs>({
+      getSpotRates: build.query<SpotRatesResponse, SpotRatesArgs>({
         query: ({ to, froms }) => ({
           url: "/v3/spot/simple",
           params: { to, froms: froms.join(",") },
@@ -64,7 +65,8 @@ export const marketCountervaluesApi = countervaluesApi
         query: () => "/v3/supported/crypto",
         providesTags: ["CounterValueIdsSortedByMarketCap"],
         keepUnusedDataFor: THIRTY_MINUTES,
-        responseSchema: CounterValueIdsSortedByMarketCapSchema,
+        rawResponseSchema: CounterValueIdsSortedByMarketCapSchema,
+        transformResponse: (ids: CounterValueIdsSortedByMarketCap) => ids,
         catchSchemaFailure: describeSchemaFailure,
         extraOptions: noRetryOptions,
       }),

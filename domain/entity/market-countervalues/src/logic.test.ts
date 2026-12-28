@@ -19,8 +19,14 @@ import {
   resolveTrackingPairs,
   trackingPairIds,
 } from "./logic";
+import {
+  CounterValueApiIdSchema,
+  CounterValuePairKeySchema,
+  CounterValuesStateRawSchema,
+} from "./schema";
 import type {
   CounterValuesState,
+  CounterValuesStateRaw,
   CountervaluesSettings,
   RateMapStats,
   TrackingPair,
@@ -32,10 +38,17 @@ import {
   pairId,
 } from "./helpers";
 
+const usdBitcoin = CounterValuePairKeySchema.parse("USD bitcoin");
+const usdEthereum = CounterValuePairKeySchema.parse("USD ethereum");
+const eurBitcoin = CounterValuePairKeySchema.parse("EUR bitcoin");
+
 describe("filterSupportedTrackingPairs", () => {
   const bitcoin = getCryptoCurrencyById("bitcoin");
   const ethereum = getCryptoCurrencyById("ethereum");
   const usd = getFiatCurrencyByTicker("USD");
+  const bitcoinApiId = CounterValueApiIdSchema.parse("bitcoin");
+  const ethereumApiId = CounterValueApiIdSchema.parse("ethereum");
+  const polkadotApiId = CounterValueApiIdSchema.parse("polkadot");
   const unsupportedToken: TokenCurrency = {
     type: "TokenCurrency",
     id: TokenCurrencyIdSchema.parse(
@@ -65,7 +78,7 @@ describe("filterSupportedTrackingPairs", () => {
     const supportedPair = trackingPair(bitcoin);
     const unsupportedPair = trackingPair(unsupportedToken);
 
-    expect(filterSupportedTrackingPairs([supportedPair, unsupportedPair], ["bitcoin"])).toEqual([
+    expect(filterSupportedTrackingPairs([supportedPair, unsupportedPair], [bitcoinApiId])).toEqual([
       supportedPair,
     ]);
   });
@@ -73,7 +86,7 @@ describe("filterSupportedTrackingPairs", () => {
   test("should keep supported crypto pairs", () => {
     const pairs = [trackingPair(bitcoin), trackingPair(ethereum)];
 
-    expect(filterSupportedTrackingPairs(pairs, ["bitcoin", "ethereum"])).toBe(pairs);
+    expect(filterSupportedTrackingPairs(pairs, [bitcoinApiId, ethereumApiId])).toBe(pairs);
   });
 
   test("should keep pairs unchanged when supported ids are unavailable", () => {
@@ -86,13 +99,13 @@ describe("filterSupportedTrackingPairs", () => {
   test("should keep fiat source pairs", () => {
     const pairs = [{ from: usd, to: bitcoin, startDate: new Date("2026-06-19T00:00:00.000Z") }];
 
-    expect(filterSupportedTrackingPairs(pairs, ["bitcoin"])).toBe(pairs);
+    expect(filterSupportedTrackingPairs(pairs, [bitcoinApiId])).toBe(pairs);
   });
 
   test("should match supported ids through countervalues API id inference", () => {
     const pairs = [trackingPair(assetHubPolkadot)];
 
-    expect(filterSupportedTrackingPairs(pairs, ["polkadot"])).toBe(pairs);
+    expect(filterSupportedTrackingPairs(pairs, [polkadotApiId])).toBe(pairs);
   });
 });
 
@@ -113,12 +126,12 @@ describe("exportCountervalues", () => {
       const recentDailyKey = formatCounterValueDay(recentDailyDate);
 
       const state = createState({
-        "USD bitcoin": new Map([[recentDailyKey, 50000]]),
+        [usdBitcoin]: new Map([[recentDailyKey, 50000]]),
       });
 
       const exported = exportCountervalues(state, defaultTrackingPairs);
 
-      expect(exported["USD bitcoin"]).toEqual({
+      expect(exported[usdBitcoin]).toEqual({
         [recentDailyKey]: 50000,
       });
     });
@@ -128,12 +141,12 @@ describe("exportCountervalues", () => {
       const recentHourlyKey = formatCounterValueHour(recentHourlyDate);
 
       const state = createState({
-        "USD bitcoin": new Map([[recentHourlyKey, 51000]]),
+        [usdBitcoin]: new Map([[recentHourlyKey, 51000]]),
       });
 
       const exported = exportCountervalues(state, defaultTrackingPairs);
 
-      expect(exported["USD bitcoin"]).toEqual({
+      expect(exported[usdBitcoin]).toEqual({
         [recentHourlyKey]: 51000,
       });
     });
@@ -145,7 +158,7 @@ describe("exportCountervalues", () => {
       const recentDailyKey = formatCounterValueDay(recentDailyDate);
 
       const state = createState({
-        "USD bitcoin": new Map([
+        [usdBitcoin]: new Map([
           [oldHourlyKey, 48000],
           [recentDailyKey, 52000],
         ]),
@@ -153,17 +166,17 @@ describe("exportCountervalues", () => {
 
       const exported = exportCountervalues(state, defaultTrackingPairs);
 
-      expect(exported["USD bitcoin"]).toEqual({
+      expect(exported[usdBitcoin]).toEqual({
         [recentDailyKey]: 52000,
       });
     });
 
     test("does not export latest (history only); pair with only latest is omitted", () => {
       const state = createState({
-        "USD bitcoin": new Map([["latest", 48000]]),
+        [usdBitcoin]: new Map([["latest", 48000]]),
       });
       const exported = exportCountervalues(state, defaultTrackingPairs);
-      expect(exported["USD bitcoin"]).toBeUndefined();
+      expect(exported[usdBitcoin]).toBeUndefined();
     });
 
     test("handles mixed data with multiple pairs", () => {
@@ -179,14 +192,14 @@ describe("exportCountervalues", () => {
       const borderlineHourlyKey = `${formatCounterValueDay(borderlineHourlyDate)}T00`;
 
       const state = createState({
-        "USD bitcoin": new Map([
+        [usdBitcoin]: new Map([
           [oldHourlyKey, 48000],
           [recentHourlyKey, 52000],
           ["latest", 53000],
           [recentDailyKey, 50000],
           [oldDailyKey, 45000],
         ]),
-        "USD ethereum": new Map([
+        [usdEthereum]: new Map([
           [oldHourlyKey, 3000],
           ["latest", 3100],
           [recentHourlyKey, 3200],
@@ -196,13 +209,13 @@ describe("exportCountervalues", () => {
 
       const exported = exportCountervalues(state, defaultTrackingPairs);
 
-      expect(exported["USD bitcoin"]).toEqual({
+      expect(exported[usdBitcoin]).toEqual({
         [recentHourlyKey]: 52000,
         [recentDailyKey]: 50000,
         [oldDailyKey]: 45000,
       });
 
-      expect(exported["USD ethereum"]).toEqual({
+      expect(exported[usdEthereum]).toEqual({
         [recentHourlyKey]: 3200,
         [borderlineHourlyKey]: 3300,
       });
@@ -212,51 +225,51 @@ describe("exportCountervalues", () => {
   test("skips pairs that are not in trackingPairs", () => {
     const recentDailyKey = formatCounterValueDay(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000));
     const state = createState({
-      "USD bitcoin": new Map([[recentDailyKey, 50000]]),
-      "EUR bitcoin": new Map([[recentDailyKey, 3000]]),
+      [usdBitcoin]: new Map([[recentDailyKey, 50000]]),
+      [eurBitcoin]: new Map([[recentDailyKey, 3000]]),
     });
 
     const trackingPairs: TrackingPair[] = [{ from: bitcoin, to: usd, startDate: new Date() }];
 
     const exported = exportCountervalues(state, trackingPairs);
 
-    expect(exported["USD bitcoin"]).toEqual({ [recentDailyKey]: 50000 });
-    expect(exported["EUR bitcoin"]).toBeUndefined();
+    expect(exported[usdBitcoin]).toEqual({ [recentDailyKey]: 50000 });
+    expect(exported[eurBitcoin]).toBeUndefined();
   });
 
   test("skips invalid data", () => {
     const recentDailyKey = formatCounterValueDay(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000));
     const state = createState({
-      "USD bitcoin": new Map([[recentDailyKey, 50000]]),
+      [usdBitcoin]: new Map([[recentDailyKey, 50000]]),
       ...["ethereum/erc20/wrapped_bitcoin", "arbitrum/erc20/wrapped_btc"],
     });
 
     const exported = exportCountervalues(state, defaultTrackingPairs);
 
-    expect(exported["USD bitcoin"]).toEqual({ [recentDailyKey]: 50000 });
-    expect(exported["USD ethereum"]).toBeUndefined();
+    expect(exported[usdBitcoin]).toEqual({ [recentDailyKey]: 50000 });
+    expect(exported[usdEthereum]).toBeUndefined();
   });
 
   test("skips empty data maps and does not export pairs with only latest", () => {
     const recentDailyKey = formatCounterValueDay(new Date(Date.now() - 1 * 24 * 60 * 60 * 1000));
     const state = createState({
-      "USD bitcoin": new Map([[recentDailyKey, 50000]]),
-      "USD ethereum": new Map([["latest", 3000]]),
+      [usdBitcoin]: new Map([[recentDailyKey, 50000]]),
+      [usdEthereum]: new Map([["latest", 3000]]),
     });
 
     const exported = exportCountervalues(state, defaultTrackingPairs);
 
-    expect(exported["USD bitcoin"]).toEqual({ [recentDailyKey]: 50000 });
-    expect(exported["USD ethereum"]).toBeUndefined();
+    expect(exported[usdBitcoin]).toEqual({ [recentDailyKey]: 50000 });
+    expect(exported[usdEthereum]).toBeUndefined();
   });
 
   test("exports status when present (to track unknown pairs and avoid redoing failed HTTP)", () => {
     const state: CounterValuesState = {
       data: {
-        "USD bitcoin": new Map([["2024-01-01", 55000]]),
+        [usdBitcoin]: new Map([["2024-01-01", 55000]]),
       },
       status: {
-        "USD bitcoin": {
+        [usdBitcoin]: {
           timestamp: 1234567890,
           failures: 0,
           oldestDateRequested: "2024-01-01",
@@ -268,7 +281,7 @@ describe("exportCountervalues", () => {
     const exported = exportCountervalues(state, defaultTrackingPairs);
 
     expect(exported.status).toEqual(state.status);
-    expect(exported["USD bitcoin"]).toEqual({ "2024-01-01": 55000 });
+    expect(exported[usdBitcoin]).toEqual({ "2024-01-01": 55000 });
   });
 
   function createState(data: Record<string, unknown>) {
@@ -283,10 +296,10 @@ describe("hasNewCountervaluesToExport", () => {
 
   test("returns true when set of status keys changes (new or removed pair)", () => {
     const oldState = {
-      ...createState({ "USD bitcoin": new Map([["2024-01-01", 1]]) }),
-      status: { "USD bitcoin": {} },
+      ...createState({ [usdBitcoin]: new Map([["2024-01-01", 1]]) }),
+      status: { [usdBitcoin]: {} },
       cache: {
-        "USD bitcoin": {
+        [usdBitcoin]: {
           map: new Map(),
           stats: {
             oldest: "2024-01-01",
@@ -300,10 +313,10 @@ describe("hasNewCountervaluesToExport", () => {
     } as CounterValuesState;
     const newState = {
       ...oldState,
-      status: { "USD bitcoin": {}, "USD ethereum": {} },
+      status: { [usdBitcoin]: {}, [usdEthereum]: {} },
       cache: {
         ...oldState.cache,
-        "USD ethereum": {
+        [usdEthereum]: {
           map: new Map(),
           stats: {
             oldest: "2024-01-01",
@@ -320,10 +333,10 @@ describe("hasNewCountervaluesToExport", () => {
 
   test("returns true when cache.stats.oldest or cache.stats.earliest changes", () => {
     const oldState = {
-      ...createState({ "USD bitcoin": new Map([["2024-01-01", 1]]) }),
-      status: { "USD bitcoin": {} },
+      ...createState({ [usdBitcoin]: new Map([["2024-01-01", 1]]) }),
+      status: { [usdBitcoin]: {} },
       cache: {
-        "USD bitcoin": {
+        [usdBitcoin]: {
           map: new Map(),
           stats: {
             oldest: "2024-01-01",
@@ -338,7 +351,7 @@ describe("hasNewCountervaluesToExport", () => {
     const newState = {
       ...oldState,
       cache: {
-        "USD bitcoin": {
+        [usdBitcoin]: {
           map: new Map(),
           stats: {
             oldest: "2024-01-01",
@@ -355,10 +368,10 @@ describe("hasNewCountervaluesToExport", () => {
 
   test("returns false when state is unchanged (same status keys and cache stats)", () => {
     const state = {
-      ...createState({ "USD bitcoin": new Map([["2024-01-01", 1]]) }),
-      status: { "USD bitcoin": {} },
+      ...createState({ [usdBitcoin]: new Map([["2024-01-01", 1]]) }),
+      status: { [usdBitcoin]: {} },
       cache: {
-        "USD bitcoin": {
+        [usdBitcoin]: {
           map: new Map(),
           stats: {
             oldest: "2024-01-01",
@@ -385,9 +398,9 @@ describe("checkHolesOnNextLoad", () => {
   };
 
   test("importCountervalues sets checkHolesOnNextLoad true so first load after restore checks holes", () => {
-    const raw = {
+    const raw: CounterValuesStateRaw = {
       status: {},
-      "USD bitcoin": { "2024-01-01": 50000 },
+      [usdBitcoin]: { "2024-01-01": 50000 },
     };
     const imported = importCountervalues(raw, settings);
     expect(imported.checkHolesOnNextLoad).toBe(true);
@@ -407,7 +420,7 @@ describe("calculate", () => {
     marketCapBatchingAfterRank: 20,
   };
   const state = importCountervalues(
-    { status: {}, "USD bitcoin": { "2024-01-01": 50000 } },
+    { status: {}, [usdBitcoin]: { "2024-01-01": 50000 } },
     settings,
   );
 
@@ -431,6 +444,19 @@ describe("calculate", () => {
     ).toBeCloseTo(0.05);
   });
 
+  test.each([
+    ["assethub_polkadot", "USD polkadot"],
+    ["concordium_testnet", "USD concordium"],
+  ])("converts %s with the saved rates of %s", (id, key) => {
+    const from = getCryptoCurrencyById(id);
+    const restored = importCountervalues(
+      CounterValuesStateRawSchema.parse({ status: {}, [key]: { "2024-01-01": 5 } }),
+      settings,
+    );
+
+    expect(calculate(restored, { value: 10 ** from.units[0].magnitude, from, to: usd })).toBe(500);
+  });
+
   test("returns undefined for a pair that is not tracked", () => {
     expect(calculate(state, { value: 1e8, from: bitcoin, to: eur })).toBeUndefined();
   });
@@ -452,7 +478,7 @@ describe("calculate", () => {
 describe("autofillGaps", () => {
   const bitcoin = getCryptoCurrencyById("bitcoin");
   const usd = getFiatCurrencyByTicker("USD");
-  const raw = { status: {}, "USD bitcoin": { "2024-01-01": 50000 } };
+  const raw: CounterValuesStateRaw = { status: {}, [usdBitcoin]: { "2024-01-01": 50000 } };
 
   function settings(autofillGaps: boolean): CountervaluesSettings {
     return { trackingPairs: [], autofillGaps, refreshRate: 60000, marketCapBatchingAfterRank: 20 };
@@ -461,16 +487,16 @@ describe("autofillGaps", () => {
   test("shifts the last known rate forward, so a hole resolves to it", () => {
     const state = importCountervalues(raw, settings(true));
 
-    expect(state.cache["USD bitcoin"].map.get("2024-01-02")).toBe(50000);
-    expect(state.cache["USD bitcoin"].fallback).toBe(50000);
+    expect(state.cache[usdBitcoin].map.get("2024-01-02")).toBe(50000);
+    expect(state.cache[usdBitcoin].fallback).toBe(50000);
     expect(calculate(state, { value: 1e8, from: bitcoin, to: usd })).toBe(5e6);
   });
 
   test("leaves the hole open when off, and no latest rate is inferred", () => {
     const state = importCountervalues(raw, settings(false));
 
-    expect(state.cache["USD bitcoin"].map.has("2024-01-02")).toBe(false);
-    expect(state.cache["USD bitcoin"].fallback).toBe(0);
+    expect(state.cache[usdBitcoin].map.has("2024-01-02")).toBe(false);
+    expect(state.cache[usdBitcoin].fallback).toBe(0);
     expect(calculate(state, { value: 1e8, from: bitcoin, to: usd })).toBeUndefined();
   });
 });
@@ -501,7 +527,7 @@ describe("resolveTrackingPairs", () => {
       { from: bitcoin, to: usd, startDate: older },
     ]);
 
-    expect(trackingPairIds(resolved)).toEqual(["USD bitcoin", "USD ethereum"]);
+    expect(trackingPairIds(resolved)).toEqual(["USD bitcoin", usdEthereum]);
   });
 });
 

@@ -10,8 +10,9 @@ import {
   importCountervalues,
 } from "./logic";
 import { formatCounterValueDay, formatCounterValueHour, pairId } from "./helpers";
+import { CounterValuePairKeySchema } from "./schema";
 import { buildMultiCV, dailyHistory, getBTCValues } from "./mock";
-import type { CounterValuesState, CountervaluesSettings } from "./types";
+import type { CounterValuePairKey, CounterValuesState, CountervaluesSettings } from "./types";
 
 const DAY = 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
@@ -32,7 +33,7 @@ const PAIRS: Array<{ from: Currency; to: Currency }> = [
   { from: bitcoin, to: eur },
 ];
 
-type Patches = Array<Record<string, Record<string, unknown>>>;
+type Patches = Array<Record<CounterValuePairKey, Record<string, unknown>>>;
 
 // applyRatePatches keeps a pair's Map and cache entry when a load leaves its values as they were.
 // These checks compare it with rebuilding every pair a load touches, as it did before: no conversion,
@@ -57,7 +58,7 @@ describe.each([
       });
       expect(cacheContent(kept[i])).toEqual(cacheContent(rebuilt[i]));
       expect(Object.keys(kept[i].data).sort()).toEqual(Object.keys(rebuilt[i].data).sort());
-      for (const id of Object.keys(rebuilt[i].data)) {
+      for (const id of pairKeys(rebuilt[i].data)) {
         expect([...kept[i].data[id]]).toEqual([...rebuilt[i].data[id]]);
       }
       expect(exportCountervalues(kept[i], settings.trackingPairs)).toEqual(
@@ -112,7 +113,8 @@ describe("applyRatePatches while the clock moves 13 hours between loads", () => 
     const last = kept.length - 1;
     let missing = 0;
 
-    for (const [id, entry] of Object.entries(rebuilt[last].cache)) {
+    for (const id of pairKeys(rebuilt[last].cache)) {
+      const entry = rebuilt[last].cache[id];
       const keptEntry = kept[last].cache[id];
       for (const key of entry.map.keys()) {
         if (keptEntry.map.has(key)) continue;
@@ -319,7 +321,7 @@ function rebuildEveryTouchedPair(
   settings: CountervaluesSettings,
 ): CounterValuesState {
   const cache = { ...next.cache };
-  for (const patch of patches) for (const id of Object.keys(patch)) delete cache[id];
+  for (const patch of patches) for (const id of pairKeys(patch)) delete cache[id];
   return applyRatePatches(previous, { ...next, cache }, patches, settings);
 }
 
@@ -340,7 +342,7 @@ function run(
     jest.setSystemTime(Date.now() + stepMs);
     const next = nextOf(state);
     for (const patch of patches)
-      for (const id of Object.keys(patch)) next.status[id] = { timestamp: 1 };
+      for (const id of pairKeys(patch)) next.status[id] = { timestamp: 1 };
     state = applyPatches(state, next, patches, settings);
     states.push(state);
   }
@@ -352,7 +354,7 @@ function run(
 function loads(state: CounterValuesState): Array<{ name: string; patches: Patches }> {
   const btcHistory = history(state, btcUsd);
   const ethHistory = history(state, ethUsd);
-  const latest = (id: string) => state.data[id]?.get("latest") ?? 1;
+  const latest = (id: CounterValuePairKey) => state.data[id]?.get("latest") ?? 1;
   return [
     {
       name: "the same history again and the same latest",
@@ -401,6 +403,10 @@ function conversions(state: CounterValuesState): unknown[] {
     );
   }
   return out;
+}
+
+function pairKeys(record: Record<CounterValuePairKey, unknown>): CounterValuePairKey[] {
+  return Object.keys(record).map(key => CounterValuePairKeySchema.parse(key));
 }
 
 function cacheContent(state: CounterValuesState) {
@@ -466,7 +472,7 @@ function nextOf(state: CounterValuesState) {
   return { data: { ...state.data }, cache: { ...state.cache }, status: { ...state.status } };
 }
 
-function history(state: CounterValuesState, id: string): Record<string, number> {
+function history(state: CounterValuesState, id: CounterValuePairKey): Record<string, number> {
   return Object.fromEntries([...(state.data[id] ?? new Map())].filter(([k]) => k !== "latest"));
 }
 

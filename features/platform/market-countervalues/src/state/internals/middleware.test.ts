@@ -1,8 +1,10 @@
 import type { UnknownAction } from "@reduxjs/toolkit";
 import {
   exportCountervalues,
+  inferCurrencyAPIID,
   initialState,
   setCountervaluesState,
+  type CounterValueApiId,
   type CountervaluesSettings,
   type TrackingPair,
 } from "@domain/entity-market-countervalues";
@@ -42,6 +44,9 @@ function trackingPair(from: Currency): TrackingPair {
   return { from, to: usd, startDate: new Date("2026-06-19T00:00:00.000Z") };
 }
 
+const bitcoinApiId = inferCurrencyAPIID(bitcoin);
+const ethereumApiId = inferCurrencyAPIID(ethereum);
+
 function settingsWith(trackingPairs: TrackingPair[]): CountervaluesSettings {
   return { trackingPairs, autofillGaps: true, refreshRate: 60_000, marketCapBatchingAfterRank: 20 };
 }
@@ -53,7 +58,7 @@ function createContext({
   restartOn,
 }: {
   settings?: CountervaluesSettings;
-  supportedIds?: string[];
+  supportedIds?: CounterValueApiId[];
   persist?: SyncContext<unknown>["config"]["persist"];
   restartOn?: SyncContext<unknown>["config"]["restartOn"];
 } = {}) {
@@ -152,7 +157,7 @@ describe("readSupportedSettings", () => {
   it("drops the pairs the supported ids do not list", () => {
     const { context } = createContext({
       settings: settingsWith([trackingPair(bitcoin), trackingPair(ethereum)]),
-      supportedIds: ["bitcoin"],
+      supportedIds: [bitcoinApiId],
     });
 
     const { trackingPairs } = readSupportedSettings(context, createSession());
@@ -161,13 +166,13 @@ describe("readSupportedSettings", () => {
   });
 
   it("returns the same object while neither input changes, and a new one when one does", () => {
-    const { context, store } = createContext({ supportedIds: ["bitcoin"] });
+    const { context, store } = createContext({ supportedIds: [bitcoinApiId] });
     const session = createSession();
 
     const first = readSupportedSettings(context, session);
     expect(readSupportedSettings(context, session)).toBe(first);
 
-    store.supportedIds = { data: ["bitcoin", "ethereum"] };
+    store.supportedIds = { data: [bitcoinApiId, ethereumApiId] };
     const afterIds = readSupportedSettings(context, session);
     expect(afterIds).not.toBe(first);
 
@@ -177,7 +182,7 @@ describe("readSupportedSettings", () => {
 });
 
 describe("shouldBatchCurrency", () => {
-  const supportedIds = ["bitcoin", "ethereum"];
+  const supportedIds = [bitcoinApiId, ethereumApiId];
 
   it("never batches a fiat", () => {
     expect(shouldBatchCurrency(usd, [], 0)).toBe(false);
@@ -186,7 +191,7 @@ describe("shouldBatchCurrency", () => {
   it("batches a crypto ranked below the limit or not ranked at all", () => {
     expect(shouldBatchCurrency(bitcoin, supportedIds, 0)).toBe(false);
     expect(shouldBatchCurrency(ethereum, supportedIds, 0)).toBe(true);
-    expect(shouldBatchCurrency(ethereum, ["bitcoin"], 20)).toBe(true);
+    expect(shouldBatchCurrency(ethereum, [bitcoinApiId], 20)).toBe(true);
   });
 });
 

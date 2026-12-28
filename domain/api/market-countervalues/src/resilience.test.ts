@@ -11,6 +11,7 @@ import { mockTokenCurrency } from "@domain/entity-currency-token/schema.mock";
 import {
   exportCountervalues,
   importCountervalues,
+  inferCurrencyAPIID,
   initialState,
   pairId,
   type CounterValuesState,
@@ -109,7 +110,7 @@ describe("a hung connection", () => {
     const result = await settle(
       store.dispatch(
         marketCountervaluesApi.endpoints.getSpotRates.initiate(
-          { to: "USD", froms: ["bitcoin"] },
+          { to: inferCurrencyAPIID(usd), froms: [inferCurrencyAPIID(btc)] },
           { forceRefetch: true },
         ),
       ),
@@ -177,7 +178,7 @@ describe("a malformed response", () => {
     expect(result.data).toBeUndefined();
     expect(result.error).toMatchObject({
       status: "CUSTOM_ERROR",
-      error: expect.stringContaining("responseSchema rejected the response"),
+      error: expect.stringContaining("rawResponseSchema rejected the response"),
     });
   });
 });

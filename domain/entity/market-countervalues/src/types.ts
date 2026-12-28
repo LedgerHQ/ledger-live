@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type {
+  CounterValueApiIdSchema,
+  CounterValuePairKeySchema,
   CounterValuesStateRawSchema,
   CounterValuesStateSchema,
   CounterValuesStatusSchema,
@@ -12,6 +14,10 @@ import type {
   TrackingPairSchema,
 } from "./schema";
 
+/** Id of a currency on the countervalues API, inferred from {@link CounterValueApiIdSchema}. */
+export type CounterValueApiId = z.infer<typeof CounterValueApiIdSchema>;
+/** Key of a pair in the countervalues state, inferred from {@link CounterValuePairKeySchema}. */
+export type CounterValuePairKey = z.infer<typeof CounterValuePairKeySchema>;
 /** Rate resolution, inferred from {@link RateGranularitySchema}. */
 export type RateGranularity = z.infer<typeof RateGranularitySchema>;
 /** Rates keyed by date, inferred from {@link RateMapSchema}. */

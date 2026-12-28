@@ -6,6 +6,7 @@ import {
   importCountervalues,
   inferCurrencyAPIID,
   setCountervaluesState,
+  type CounterValueApiId,
   type CounterValuesState,
   type CounterValuesStateRaw,
   type CountervaluesSettings,
@@ -247,7 +248,7 @@ export function restoreSavedState<S>(
  */
 export function shouldBatchCurrency(
   currency: Currency,
-  supportedIds: string[],
+  supportedIds: CounterValueApiId[],
   batchingAfterRank: number,
 ): boolean {
   if (currency.type === "FiatCurrency") return false;
@@ -541,7 +542,7 @@ function readSettings<S>(context: SyncContext<S>, session: Session): Countervalu
  * @param context
  * The store the sync runs in.
  */
-function readSupportedIdsOrDefault<S>(context: SyncContext<S>): string[] {
+function readSupportedIdsOrDefault<S>(context: SyncContext<S>): CounterValueApiId[] {
   return context.readSupportedIds().data ?? defaultCounterValueIdsSortedByMarketCap;
 }
 
@@ -654,7 +655,7 @@ export type Session = {
   /** The inputs and output of the last `readSupportedSettings`, so unchanged inputs give the same object. */
   supportedSettingsMemo: {
     settings: CountervaluesSettings;
-    supportedIds: string[];
+    supportedIds: CounterValueApiId[];
     value: CountervaluesSettings;
   } | null;
   /** The supported settings last reconciled: a different object starts the reload debounce. */
@@ -675,4 +676,4 @@ export type Session = {
 type CountervaluesRootState = { countervalues: CountervaluesStoreState };
 
 /** The supported crypto ids query, as far as the sync reads it. */
-type SupportedIdsResult = { data?: string[]; error?: unknown };
+type SupportedIdsResult = { data?: CounterValueApiId[]; error?: unknown };
