@@ -34,7 +34,13 @@ function startWorker(service: ExclusiveLockService) {
   return caps["custom:exclusiveLock"];
 }
 
-function endWorker(service: ExclusiveLockService, exitCode: number, report?: LockAttemptReport) {
+type EndWorkerOptions = {
+  readonly service: ExclusiveLockService;
+  readonly exitCode: number;
+  readonly report?: LockAttemptReport;
+};
+
+function endWorker({ service, exitCode, report }: EndWorkerOptions) {
   if (report) writeLockAttemptReport(CID, report);
   service.onWorkerEnd(CID, exitCode, SPEC, 1);
 }
@@ -79,7 +85,7 @@ describe("ExclusiveLockService", () => {
     const service = new ExclusiveLockService();
     startWorker(service);
 
-    endWorker(service, 0, discovered);
+    endWorker({ service, exitCode: 0, report: discovered });
 
     assert.deepEqual(queue, [{ files: SPEC, retries: 1, rid: CID }, OTHER_SPEC]);
     assert.deepEqual(startWorker(service)?.keys, KEYS);
@@ -91,7 +97,7 @@ describe("ExclusiveLockService", () => {
 
     for (let deferral = 1; deferral <= LOCK_DEFERRAL_PASSES; deferral++) {
       assert.equal(startWorker(service)?.mayDefer, true);
-      endWorker(service, 0, deferred);
+      endWorker({ service, exitCode: 0, report: deferred });
       assert.deepEqual(queue.at(-1), { files: SPEC, retries: 1, rid: CID });
     }
 
@@ -103,7 +109,7 @@ describe("ExclusiveLockService", () => {
     const service = new ExclusiveLockService();
     startWorker(service);
 
-    endWorker(service, 1, discovered);
+    endWorker({ service, exitCode: 1, report: discovered });
 
     assert.deepEqual(queue, [OTHER_SPEC]);
   });
@@ -112,7 +118,7 @@ describe("ExclusiveLockService", () => {
     fakeLauncher();
     const service = new ExclusiveLockService();
     startWorker(service);
-    endWorker(service, 1);
+    endWorker({ service, exitCode: 1 });
 
     const retry = startWorker(service);
 
@@ -123,9 +129,9 @@ describe("ExclusiveLockService", () => {
     fakeLauncher();
     const service = new ExclusiveLockService();
     startWorker(service);
-    endWorker(service, 1);
+    endWorker({ service, exitCode: 1 });
     startWorker(service);
-    endWorker(service, 0, discovered);
+    endWorker({ service, exitCode: 0, report: discovered });
 
     assert.equal(startWorker(service)?.mayDefer, false);
   });
@@ -152,11 +158,11 @@ describe("ExclusiveLockService", () => {
     fakeLauncher();
     const service = new ExclusiveLockService();
     startWorker(service);
-    endWorker(service, 0, discovered);
+    endWorker({ service, exitCode: 0, report: discovered });
     startWorker(service);
-    endWorker(service, 0, deferred);
+    endWorker({ service, exitCode: 0, report: deferred });
     startWorker(service);
-    endWorker(service, 0, { outcome: "ran", waitedMs: 0 });
+    endWorker({ service, exitCode: 0, report: { outcome: "ran", waitedMs: 0 } });
 
     service.onComplete();
 
@@ -172,7 +178,7 @@ describe("ExclusiveLockService", () => {
     const service = new ExclusiveLockService();
     startWorker(service);
     Reflect.deleteProperty(globalThis, RUNNING_LAUNCHER);
-    endWorker(service, 0, discovered);
+    endWorker({ service, exitCode: 0, report: discovered });
 
     assert.throws(() => service.onComplete(), {
       name: "SevereServiceError",
@@ -185,7 +191,7 @@ describe("ExclusiveLockService", () => {
     const service = new ExclusiveLockService();
     startWorker(service);
     writeTruncatedReport();
-    endWorker(service, 0);
+    endWorker({ service, exitCode: 0 });
 
     assert.throws(() => service.onComplete(), {
       name: "SevereServiceError",
@@ -198,7 +204,7 @@ describe("ExclusiveLockService", () => {
     const service = new ExclusiveLockService();
     startWorker(service);
     writeTruncatedReport();
-    endWorker(service, 1);
+    endWorker({ service, exitCode: 1 });
 
     assert.doesNotThrow(() => service.onComplete());
   });

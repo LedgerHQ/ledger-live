@@ -22,8 +22,10 @@ import { testCapabilities } from "@e2e-mobile/utils/testCapabilities";
 const SPEC_LOCK_STATE = Symbol.for("@ledgerhq/e2e-mobile-v2/specExclusiveLock");
 const CID = "0-1";
 
+type MochaRunsOptions = { readonly grep: RegExp; readonly invert: boolean; readonly title: string };
+
 /** How mocha applies `grep` and `invert` to a test's full title. */
-const mochaRuns = (grep: RegExp, invert: boolean, title: string) => grep.test(title) !== invert;
+const mochaRuns = ({ grep, invert, title }: MochaRunsOptions) => grep.test(title) !== invert;
 
 const countingDecision = (verdict: boolean) => {
   const decision = { calls: 0, decide: () => (decision.calls++, verdict) };
@@ -48,7 +50,7 @@ describe("SpecLoadedGate", () => {
     test(`${runs ? "runs" : "skips"} "${title}" with filter ${filter} invert=${invert} and lock decision ${decision}`, () => {
       const gate = new SpecLoadedGate({ decide: () => decision, userFilter: filter, invert });
 
-      assert.equal(mochaRuns(gate, invert, title), runs);
+      assert.equal(mochaRuns({ grep: gate, invert, title }), runs);
     });
   }
 
@@ -78,25 +80,27 @@ describe("SpecLoadedGate", () => {
   });
 });
 
+type AttemptSpecOptions = {
+  readonly plan?: LockAttemptPlan;
+  readonly mochaOpts?: WebdriverIO.MochaOpts;
+  readonly loadSpec?: () => void;
+  readonly titles?: readonly string[];
+};
+
 /** WDIO's order: `beforeSession`, then mocha loads the spec, then filters its tests. */
-async function attemptSpec(options: {
-  plan?: LockAttemptPlan;
-  mochaOpts?: WebdriverIO.MochaOpts;
-  loadSpec?: () => void;
-  titles?: string[];
-}) {
-  const config: WebdriverIO.Config = { capabilities: [], mochaOpts: options.mochaOpts };
+async function attemptSpec({ plan, mochaOpts, loadSpec, titles = ["test"] }: AttemptSpecOptions) {
+  const config: WebdriverIO.Config = { capabilities: [], mochaOpts };
   const caps = testCapabilities({
     platformName: "Android",
     "appium:optionalIntentArguments": "-e disable_broadcast 1",
-    "custom:exclusiveLock": options.plan,
+    "custom:exclusiveLock": plan,
   });
   await lockSpecBeforeItLoads({ caps, specs: ["/specs/send.spec.ts"], cid: CID });
   gateSpecOnceLoaded(config, caps);
-  options.loadSpec?.();
+  loadSpec?.();
   const grep = config.mochaOpts?.grep;
   assert.ok(grep instanceof RegExp);
-  const runs = (options.titles ?? ["test"]).map(title => mochaRuns(grep, false, title));
+  const runs = titles.map(title => mochaRuns({ grep, invert: false, title }));
   return { runs, caps, config, report: takeLockAttemptReport(CID) };
 }
 
