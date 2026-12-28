@@ -1830,6 +1830,35 @@ describe("after the payment was sent", () => {
     expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
   });
 
+  it("keeps the hold when the energy is found while a refund is being read", async () => {
+    let finishDelivery: (state: typeof RENT_DELIVERED) => void = () => {};
+    let finishSettlement: (settlement: "refunded") => void = () => {};
+    const { result } = await pay({
+      readRentDelivery: jest.fn(
+        () =>
+          new Promise<typeof RENT_DELIVERED>(resolve => {
+            finishDelivery = resolve;
+          }),
+      ),
+      readRentSettlement: jest.fn(
+        () =>
+          new Promise<"refunded">(resolve => {
+            finishSettlement = resolve;
+          }),
+      ),
+    });
+    await advance(RENT_DELIVERY_TIMEOUT_MS);
+    finishDelivery(RENT_DELIVERED);
+    await advance(0);
+    finishSettlement("refunded");
+    await advance(0);
+
+    expect(result.current.state.phase).toBe(SPONSORED_PHASE.FAILED);
+    expect(result.current.state.failureKind).not.toBe(SPONSORED_FAILURE_KIND.ORDER_REFUNDED);
+    expect(releasePendingOperation).not.toHaveBeenCalled();
+    expect(getRentHold(MAIN_ACCOUNT_ID)?.rent.paymentTxId).toBe("txA");
+  });
+
   it("checks once at a time when Retry is pressed twice", async () => {
     const readRentDelivery = jest.fn().mockResolvedValue(RENT_PAID_ONLY);
     const { result } = await pay({ readRentDelivery });

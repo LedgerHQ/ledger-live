@@ -31,12 +31,20 @@ async function readOrderEnd(
 ): Promise<RentedTransferWait | null> {
   const held = getRent(paymentTxId);
   // Energy that arrived once can still serve this transfer, even if the order was refunded since.
-  if (!held || held.deliveredAt !== null) return null;
+  if (held?.deliveredAt !== null) return null;
   const settlement = await seam.readRentSettlement(held.rent, held.proofIds);
+  // The last delivery read may still be running, and have found the energy meanwhile.
+  if (getRent(paymentTxId)?.deliveredAt !== null) return null;
   if (settlement === "paymentFailed") return { status: "paymentFailed" };
   // "settled" can be an order delivered all the same: starting again would pay for it twice.
   return settlement === "refunded" ? { status: "orderRefunded" } : null;
 }
+
+const orNull = (reading: Promise<RentedTransferWait | null>) =>
+  reading.catch(error => {
+    log("sponsored-send", "rent delivery check failed", { error });
+    return null;
+  });
 
 /** Waits until this rent's own energy arrived and its transfer can be sent. Null once `isStale`. */
 export async function awaitRentedTransfer({
@@ -81,11 +89,11 @@ export async function awaitRentedTransfer({
     return null;
   };
 
-  const orNull = (reading: Promise<RentedTransferWait | null>) =>
-    reading.catch(error => {
-      log("sponsored-send", "rent delivery check failed", { error });
-      return null;
-    });
+  const timeoutOutcome = (): RentedTransferWait => {
+    if (deliveredAt !== null) return { status: "blocked", reason: block };
+    return { status: paid ? "undelivered" : "paymentUnconfirmed" };
+  };
+
   const readEnd = () => within(orNull(readOrderEnd(seam, paymentTxId)), RENT_SETTLEMENT_TIMEOUT_MS);
 
   let checksEndNow = isRecheck;
@@ -93,17 +101,13 @@ export async function awaitRentedTransfer({
     const reading = orNull(readOnce());
     const outcome = await within(reading, deadline() - Date.now());
     if (outcome) return outcome;
-    if (checksEndNow && deliveredAt === null) {
+    const timedOut = Date.now() >= deadline();
+    if (deliveredAt === null && (timedOut || checksEndNow)) {
       checksEndNow = false;
       const end = await readEnd();
       if (end) return end;
     }
-    if (Date.now() >= deadline()) {
-      if (deliveredAt !== null) return { status: "blocked", reason: block };
-      const end = await readEnd();
-      if (end) return end;
-      return { status: paid ? "undelivered" : "paymentUnconfirmed" };
-    }
+    if (timedOut) return timeoutOutcome();
     await delay(RENT_POLL_INTERVAL_MS);
   }
   return null;
