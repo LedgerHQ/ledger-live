@@ -11,7 +11,7 @@ it needs. Each app implements the ports. The identity itself and its slice live 
 The Agent Intent flows also share its display logic and React Native UI:
 
 - `@features/platform-agent-intent`: headless display logic: agent names and avatars, intent summaries and amounts.
-- `@features/platform-agent-intent/native`: React Native components: agent avatar, agent source logo, intent row, loading and error states.
+- `@features/platform-agent-intent/native`: React Native components: agent avatar, agent page scroll view and the top bar that collapses with it, agent source logo, intent row, loading and error states.
 - `@features/platform-agent-intent/swap`: headless swap preparation and the swap provider table.
 - `@features/platform-agent-intent/testing`: `renderWithProviders` for the flows' tests.
 

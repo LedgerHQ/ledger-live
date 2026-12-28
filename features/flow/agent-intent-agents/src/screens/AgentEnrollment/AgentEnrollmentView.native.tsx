@@ -1,12 +1,18 @@
-import React, { type ReactNode, useRef } from "react";
-import { Platform, View, type TextInput as NativeTextInput } from "react-native";
+import React, { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  BackHandler,
+  Keyboard,
+  Platform,
+  View,
+  type TextInput as NativeTextInput,
+} from "react-native";
 import {
   Banner,
   BottomSheetHeader,
   BottomSheetScrollView,
   Box,
   Button,
-  IconButton,
+  InteractiveIcon,
   Spinner,
   Tag,
   Text,
@@ -24,14 +30,21 @@ import {
   DeleteCircle,
   Information,
   LedgerLogo,
+  Refresh,
 } from "@ledgerhq/lumen-ui-rnative/symbols";
-import { QueuedBottomSheet, useBottomSheetBottomInset } from "@shared/ui-queued-bottom-sheet";
+import {
+  QueuedBottomSheet,
+  useBottomSheetBottomInset,
+  useBottomSheetFooterInset,
+} from "@shared/ui-queued-bottom-sheet";
 import { useBottomSheetKeyboardAwareInput } from "@shared/ui-queued-bottom-sheet/keyboard";
 import { useTranslation } from "@shared/i18n";
 import { InfoState, type InfoStateProps } from "@shared/ui-info-state";
 import {
   AgentAvatar,
+  AgentHeroAvatar,
   AgentHalftoneScrollView,
+  type AgentPageScroll,
   AgentSourceLogo,
   ErrorState,
   LoadingState,
@@ -44,11 +57,13 @@ import type {
 } from "./types";
 
 type ReviewProps = Extract<AgentEnrollmentViewProps, { status: "review" }>;
+type TopBarProps = Readonly<{ headerHeight: number; scrollY?: AgentPageScroll }>;
 type DeliveryProps = Extract<AgentEnrollmentViewProps, { status: "delivery" }>;
 type BannerProblem = Exclude<EnrollmentProblem, { kind: "declined" }>;
 
 const MONOSPACE_FONT = Platform.select({ ios: "Menlo", default: "monospace" });
 const SHEET_BOTTOM_SPACING = 24;
+const EDIT_BUTTON_MIN_WIDTH = 91;
 
 function EnrollmentInfoState(props: InfoStateProps) {
   return (
@@ -69,24 +84,28 @@ function SectionTitle({ children }: Readonly<{ children: ReactNode }>) {
 function ReviewHeader({
   agent,
   recovery,
-  isBusy,
+  canEditName,
   onEditName,
 }: Readonly<{
   agent: EnrollmentAgent;
   recovery: boolean;
-  isBusy: boolean;
+  canEditName: boolean;
   onEditName: () => void;
 }>) {
   const { t } = useTranslation();
   return (
-    <Box lx={{ alignItems: "center", gap: "s16", paddingTop: "s32" }}>
-      <AgentAvatar avatar={agent.avatar} size={96} />
-      <Box lx={{ alignItems: "center", gap: "s4" }}>
-        <Text typography="body1" lx={{ color: "muted", textAlign: "center" }}>
+    <Box lx={{ alignItems: "center", gap: "s16" }} style={{ paddingTop: 28 }}>
+      <AgentHeroAvatar
+        avatar={agent.avatar}
+        size={96}
+        replayLabel={t("agentIntent.replayAvatar", { name: agent.name })}
+      />
+      <Box lx={{ alignItems: "center", gap: "s4", paddingTop: "s12" }}>
+        <Text typography="body2" lx={{ color: "muted", textAlign: "center" }}>
           {t(recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle")}
         </Text>
         <Text
-          typography="heading3SemiBold"
+          typography="heading4SemiBold"
           lx={{ color: "base", textAlign: "center" }}
           numberOfLines={1}
         >
@@ -95,8 +114,9 @@ function ReviewHeader({
       </Box>
       <Button
         appearance="gray"
-        size="md"
-        disabled={isBusy}
+        size="sm"
+        style={{ minWidth: EDIT_BUTTON_MIN_WIDTH }}
+        disabled={!canEditName}
         onPress={onEditName}
         testID="agent-intent-enrollment-edit-name"
       >
@@ -168,12 +188,12 @@ function AgentIdSection({
 }: Readonly<{ agentId: string; onShowInfo: () => void }>) {
   const { t } = useTranslation();
   return (
-    <Box lx={{ gap: "s8" }} testID="agent-intent-enrollment-agent-id">
+    <Box lx={{ gap: "s12" }} testID="agent-intent-enrollment-agent-id">
       <Box lx={{ flexDirection: "row", alignItems: "center", gap: "s4" }}>
         <SectionTitle>{t("agentIntent.enrollment.agentId")}</SectionTitle>
-        <IconButton
-          appearance="no-background"
-          size="sm"
+        <InteractiveIcon
+          iconType="stroked"
+          size={20}
           icon={Information}
           accessibilityLabel={t("agentIntent.enrollment.agentIdInfo")}
           onPress={onShowInfo}
@@ -181,9 +201,10 @@ function AgentIdSection({
         />
       </Box>
       <Text
-        typography="body1"
+        typography="body2"
         lx={{ color: "muted" }}
-        style={{ fontFamily: MONOSPACE_FONT }}
+        // Menlo has no medium weight and would turn bold.
+        style={{ fontFamily: MONOSPACE_FONT, fontWeight: "400" }}
         selectable
       >
         {agentId}
@@ -192,7 +213,8 @@ function AgentIdSection({
   );
 }
 
-function AgentIdInfoContent() {
+function AgentIdInfoContent({ onClose }: Readonly<{ onClose: () => void }>) {
+  useCloseSheetOnAndroidBack(onClose);
   const { t } = useTranslation();
   const bottomInset = useBottomSheetBottomInset();
   return (
@@ -217,7 +239,7 @@ function AgentIdInfoSheet({ isOpen, onClose }: Readonly<{ isOpen: boolean; onClo
       contentHasBottomSpace
       testID="agent-intent-enrollment-agent-id-sheet"
     >
-      {isOpen ? <AgentIdInfoContent /> : null}
+      {isOpen ? <AgentIdInfoContent onClose={onClose} /> : null}
     </QueuedBottomSheet>
   );
 }
@@ -229,19 +251,19 @@ function AboutAgent({
 }: Readonly<{ agent: EnrollmentAgent; isBusy: boolean; onEditDescription: () => void }>) {
   const { t } = useTranslation();
   return (
-    <Box lx={{ gap: "s16", alignItems: "flex-start" }} testID="agent-intent-enrollment-role">
+    <Box lx={{ gap: "s12", alignItems: "flex-start" }} testID="agent-intent-enrollment-role">
       <SectionTitle>{t("agentIntent.detail.about")}</SectionTitle>
-      <Text typography="body1" lx={{ color: "muted" }}>
+      <Text typography="body2" lx={{ color: "muted" }}>
         {agent.description}
         {agent.isDescriptionWrittenByAgent ? (
-          <Text typography="body1" lx={{ color: "mutedSubtle" }}>
+          <Text typography="body2" lx={{ color: "mutedSubtle" }}>
             {` (${t("agentIntent.enrollment.generatedByAgent")})`}
           </Text>
         ) : null}
       </Text>
       <Button
         appearance="gray"
-        size="md"
+        size="sm"
         disabled={isBusy}
         onPress={onEditDescription}
         testID="agent-intent-enrollment-edit-description"
@@ -252,65 +274,146 @@ function AboutAgent({
   );
 }
 
-function AgentProfileForm({ sheet }: Readonly<{ sheet: AgentProfileSheet }>) {
+function AgentProfileForm({
+  sheet,
+  isNameWrittenByAgent,
+}: Readonly<{ sheet: AgentProfileSheet; isNameWrittenByAgent: boolean }>) {
+  useCloseSheetOnAndroidBack(sheet.onCancel);
   const { t } = useTranslation();
-  const bottomInset = useBottomSheetBottomInset();
+  const footerInset = useBottomSheetFooterInset();
   const inputRef = useRef<NativeTextInput>(null);
   const keyboardAwareProps = useBottomSheetKeyboardAwareInput(inputRef);
+  // Save rises with the keyboard in this fixed-height sheet and would cover a field below the image.
+  const [isInputFocused, setIsInputFocused] = useState(false);
+  useEffect(() => {
+    // Android's back button closes the keyboard but leaves the field focused.
+    const subscription = Keyboard.addListener("keyboardDidHide", () => {
+      inputRef.current?.blur();
+      setIsInputFocused(false);
+    });
+    return () => subscription.remove();
+  }, []);
   const isDescription = sheet.field === "description";
-  const title = t(
+  const label = t(
     isDescription
       ? "agentIntent.enrollment.editProfile.descriptionTitle"
-      : "agentIntent.enrollment.editProfile.nameTitle",
+      : "agentIntent.enrollment.editProfile.nameLabel",
+  );
+  const fieldTitleKey = isDescription
+    ? "agentIntent.enrollment.editProfile.descriptionTitle"
+    : "agentIntent.enrollment.editProfile.nameTitle";
+  const title = t(
+    sheet.image ? "agentIntent.enrollment.editProfile.imageOrNameTitle" : fieldTitleKey,
   );
   return (
     <BottomSheetScrollView
-      contentContainerStyle={{ paddingBottom: bottomInset + SHEET_BOTTOM_SPACING }}
+      contentContainerStyle={{ paddingBottom: footerInset + SHEET_BOTTOM_SPACING }}
       keyboardShouldPersistTaps="handled"
+      testID="agent-intent-enrollment-profile-form"
     >
       <BottomSheetHeader density="expanded" title={title} />
-      <Box lx={{ gap: "s16" }}>
+      {sheet.image && !isInputFocused ? (
+        <Box lx={{ alignItems: "center", gap: "s16", paddingBottom: "s24" }}>
+          <AgentAvatar avatar={sheet.image.avatar} size={96} />
+          <Button
+            appearance="gray"
+            size="md"
+            icon={Refresh}
+            onPress={sheet.image.onGenerate}
+            testID="agent-intent-enrollment-generate-image"
+          >
+            {t("agentIntent.enrollment.editProfile.generateImage")}
+          </Button>
+        </Box>
+      ) : null}
+      <Box lx={{ gap: "s8" }}>
         <TextInput
           ref={inputRef}
-          label={title}
+          label={label}
           value={sheet.text}
           onChangeText={sheet.onChangeText}
           maxCount={sheet.maxLength}
           status={sheet.text.length > sheet.maxLength ? "error" : undefined}
           multiline={isDescription}
           minLines={isDescription ? 4 : undefined}
-          autoFocus
+          // The keyboard would cover the image the user came to change.
+          autoFocus={!sheet.image}
           testID="agent-intent-enrollment-profile-input"
-          {...keyboardAwareProps}
+          onFocus={event => {
+            setIsInputFocused(true);
+            keyboardAwareProps.onFocus(event);
+          }}
+          onBlur={event => {
+            setIsInputFocused(false);
+            keyboardAwareProps.onBlur(event);
+          }}
         />
-        <Button
-          appearance="base"
-          size="lg"
-          isFull
-          disabled={!sheet.canSave}
-          onPress={sheet.onSave}
-          testID="agent-intent-enrollment-profile-save"
-        >
-          {t("agentIntent.enrollment.editProfile.save")}
-        </Button>
-        <Button appearance="gray" size="lg" isFull onPress={sheet.onCancel}>
-          {t("agentIntent.enrollment.editProfile.cancel")}
-        </Button>
+        {isDescription ? null : (
+          <Text typography="body3" lx={{ color: "mutedSubtle" }}>
+            {t(
+              isNameWrittenByAgent
+                ? "agentIntent.enrollment.editProfile.nameDisclaimer"
+                : "agentIntent.enrollment.editProfile.editedNameDisclaimer",
+            )}
+          </Text>
+        )}
       </Box>
     </BottomSheetScrollView>
   );
 }
 
-function AgentProfileEditSheet({ sheet }: Readonly<{ sheet: AgentProfileSheet | undefined }>) {
+function AgentProfileSaveButton({
+  canSave,
+  onSave,
+}: Readonly<Pick<AgentProfileSheet, "canSave" | "onSave">>) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      appearance="base"
+      size="lg"
+      isFull
+      disabled={!canSave}
+      onPress={onSave}
+      testID="agent-intent-enrollment-profile-save"
+    >
+      {t("agentIntent.enrollment.editProfile.save")}
+    </Button>
+  );
+}
+
+/** For a sheet's content, which exists only while the sheet is shown: a queued one must not react. */
+function useCloseSheetOnAndroidBack(onClose: () => void) {
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      onClose();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [onClose]);
+}
+
+function AgentProfileEditSheet({
+  sheet,
+  isNameWrittenByAgent,
+}: Readonly<{ sheet: AgentProfileSheet | undefined; isNameWrittenByAgent: boolean }>) {
   return (
     <QueuedBottomSheet
       isRequestingToBeOpened={sheet !== undefined}
       onClose={sheet?.onCancel}
-      enableDynamicSizing
-      contentHasBottomSpace
+      // Fixed height: a content-sized sheet re-snaps behind the keyboard (see the package README).
+      snapPoints="fullWithOffset"
+      footer={
+        sheet ? <AgentProfileSaveButton canSave={sheet.canSave} onSave={sheet.onSave} /> : null
+      }
       testID="agent-intent-enrollment-profile-sheet"
     >
-      {sheet ? <AgentProfileForm key={sheet.field} sheet={sheet} /> : null}
+      {sheet ? (
+        <AgentProfileForm
+          key={sheet.field}
+          sheet={sheet}
+          isNameWrittenByAgent={isNameWrittenByAgent}
+        />
+      ) : null}
     </QueuedBottomSheet>
   );
 }
@@ -331,17 +434,25 @@ function Capabilities({
   return (
     <Box lx={{ gap: "s12" }} testID={testID}>
       <SectionTitle>{title}</SectionTitle>
-      {items.map(item => (
-        <Box
-          key={item}
-          lx={{ flexDirection: "row", alignItems: "center", gap: "s12", paddingStart: "s8" }}
-        >
-          <Icon size={20} color={color} />
-          <Text typography="body1" lx={{ flex: 1, color: "muted" }}>
-            {item}
-          </Text>
-        </Box>
-      ))}
+      <Box>
+        {items.map(item => (
+          <Box
+            key={item}
+            lx={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: "s12",
+              paddingHorizontal: "s8",
+              paddingVertical: "s4",
+            }}
+          >
+            <Icon size={24} color={color} />
+            <Text typography="body2" lx={{ flex: 1, color: "muted" }}>
+              {item}
+            </Text>
+          </Box>
+        ))}
+      </Box>
     </Box>
   );
 }
@@ -361,18 +472,18 @@ function AgentDetails({
   return (
     <>
       <AboutAgent agent={agent} isBusy={isBusy} onEditDescription={onEditDescription} />
-      <Capabilities
-        title={t("agentIntent.enrollment.cannotDo.title")}
-        items={[
-          t("agentIntent.enrollment.cannotDo.funds"),
-          t("agentIntent.enrollment.cannotDo.keys"),
-        ]}
-        icon={DeleteCircle}
-        color="error"
-        testID="agent-intent-enrollment-cannot-do"
-      />
-      {recovery ? null : (
-        <>
+      <Box lx={{ gap: "s12" }}>
+        <Capabilities
+          title={t("agentIntent.enrollment.cannotDo.title")}
+          items={[
+            t("agentIntent.enrollment.cannotDo.funds"),
+            t("agentIntent.enrollment.cannotDo.keys"),
+          ]}
+          icon={DeleteCircle}
+          color="error"
+          testID="agent-intent-enrollment-cannot-do"
+        />
+        {recovery ? null : (
           <Capabilities
             title={t("agentIntent.enrollment.canDo.title")}
             items={[
@@ -383,10 +494,12 @@ function AgentDetails({
             color="success"
             testID="agent-intent-enrollment-can-do"
           />
-          <Text typography="body4" lx={{ color: "muted" }}>
-            {t("agentIntent.enrollment.disclaimer")}
-          </Text>
-        </>
+        )}
+      </Box>
+      {recovery ? null : (
+        <Text typography="body4" lx={{ color: "muted" }}>
+          {t("agentIntent.enrollment.disclaimer")}
+        </Text>
       )}
     </>
   );
@@ -478,15 +591,6 @@ function ReviewFooter({
   return (
     <Box lx={{ gap: "s16", paddingHorizontal: "s16", paddingVertical: "s24" }}>
       {problem ? <ProblemBanner problem={problem} onContinue={onContinue} /> : null}
-      {canApprove ? null : (
-        <Text
-          typography="body3"
-          lx={{ color: "muted", textAlign: "center" }}
-          testID="agent-intent-enrollment-unavailable"
-        >
-          {t("agentIntent.enrollment.unavailable")}
-        </Text>
-      )}
       <Button
         appearance="base"
         size="lg"
@@ -521,6 +625,7 @@ function DeclinedContent({
   onClose,
   onTryAgain,
 }: Readonly<{ recovery: boolean; onClose: () => void; onTryAgain: () => void }>) {
+  useCloseSheetOnAndroidBack(onClose);
   const { t } = useTranslation();
   const bottomInset = useBottomSheetBottomInset();
   return (
@@ -574,11 +679,12 @@ function DeclinedSheet({
   );
 }
 
-function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
+function Review(props: ReviewProps & TopBarProps) {
   const {
     agent,
     recovery,
     step,
+    canEditName,
     profileSheet,
     onEditName,
     onEditDescription,
@@ -589,7 +695,9 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
     onApprove,
     onDismissProblem,
     headerHeight,
+    scrollY,
   } = props;
+  const { t } = useTranslation();
   const isBusy = step !== "review";
   const isDeclined = problem?.kind === "declined";
   return (
@@ -597,22 +705,38 @@ function Review(props: ReviewProps & Readonly<{ headerHeight: number }>) {
       <AgentHalftoneScrollView
         avatar={agent.avatar}
         headerHeight={headerHeight}
-        contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 32 }}
+        contentStyle={{ paddingHorizontal: 16, paddingBottom: 16, gap: 24 }}
+        hero={
+          <ReviewHeader
+            agent={agent}
+            recovery={recovery}
+            canEditName={!isBusy && canEditName}
+            onEditName={onEditName}
+          />
+        }
+        collapsedTitle={t(
+          recovery ? "agentIntent.enrollment.recoverTitle" : "agentIntent.enrollment.newTitle",
+        )}
+        scrollY={scrollY}
         testID="agent-intent-enrollment-review-content"
       >
-        <ReviewHeader agent={agent} recovery={recovery} isBusy={isBusy} onEditName={onEditName} />
-        <IntentPath agent={agent} recovery={recovery} />
-        <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
-        <AgentDetails
-          agent={agent}
-          recovery={recovery}
-          isBusy={isBusy}
-          onEditDescription={onEditDescription}
-        />
+        <Box lx={{ gap: "s32" }}>
+          <IntentPath agent={agent} recovery={recovery} />
+          <AgentIdSection agentId={agent.agentId} onShowInfo={onShowAgentIdInfo} />
+          <AgentDetails
+            agent={agent}
+            recovery={recovery}
+            isBusy={isBusy}
+            onEditDescription={onEditDescription}
+          />
+        </Box>
       </AgentHalftoneScrollView>
       <ReviewFooter {...props} problem={isDeclined ? undefined : problem} />
       <AgentIdInfoSheet isOpen={isAgentIdInfoOpen} onClose={onHideAgentIdInfo} />
-      <AgentProfileEditSheet sheet={profileSheet} />
+      <AgentProfileEditSheet
+        sheet={profileSheet}
+        isNameWrittenByAgent={agent.isNameWrittenByAgent}
+      />
       <DeclinedSheet
         isOpen={isDeclined}
         recovery={recovery}
@@ -754,9 +878,7 @@ function AgentEnrollmentContent(props: Exclude<AgentEnrollmentViewProps, ReviewP
   }
 }
 
-export function AgentEnrollmentView(
-  props: AgentEnrollmentViewProps & Readonly<{ headerHeight: number }>,
-) {
+export function AgentEnrollmentView(props: AgentEnrollmentViewProps & TopBarProps) {
   if (props.status === "review") return <Review {...props} />;
   return (
     <View style={{ flex: 1, marginTop: props.headerHeight }}>

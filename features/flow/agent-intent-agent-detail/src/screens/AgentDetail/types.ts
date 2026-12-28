@@ -1,14 +1,16 @@
 import type { AgentIntentId, AgentPubkey } from "@domain/entity-agent-intent";
 import type { AgentAvatar, TrackUsdRates } from "@features/platform-agent-intent";
+import type { AgentPageScroll } from "@features/platform-agent-intent/native";
 import type { MoreProposals, ProposalData } from "../../types";
 
 export type AgentDetailProps = Readonly<{
   agentPubkey: AgentPubkey;
-  onTitleChange: (title: string) => void;
+  onTitleChange: (title: string, iconRef?: string) => void;
   onOpenIntent: (intentId: AgentIntentId) => void;
   onViewHistory?: () => void;
   trackUsdRates: TrackUsdRates;
   headerHeight?: number;
+  scrollY?: AgentPageScroll;
 }>;
 
 export type AgentDetailViewProps =

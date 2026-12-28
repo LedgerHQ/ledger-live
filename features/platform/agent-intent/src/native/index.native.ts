@@ -1,6 +1,7 @@
 export * from "../components/AgentAvatar";
 export * from "../components/AgentHalftone";
 export * from "../components/AgentSourceLogo";
+export * from "../components/AgentTopBar";
 export * from "../components/ErrorState";
 export * from "../components/IntentRow";
 export * from "../components/IntentStatusTag";
