@@ -43,14 +43,23 @@ hand only, for example after a failed cleanup.
 ## Use in e2e hooks
 
 `closePerpsMarkets` from [`perpsFlow.ts`](./perpsFlow.ts) closes the given markets on the test's
-own Speculos, then waits until the API lists no position there. The desktop Perps specs call it
-from `afterEach` through `closePerpsPositionsOpenedByTest`
-([`perpsPositionFlows.ts`](../../../../e2e/desktop/tests/utils/perpsPositionFlows.ts)), for the
-markets that had no position when the test started.
+own Speculos, then waits until the API lists no position there. The desktop and mobile Perps
+specs call it from `afterEach` through `closePerpsPositionsOpenedByTest`
+([`perpsPositionFlows.ts`](./perpsPositionFlows.ts)), for the markets that had no position when
+the test started. Each app passes the account address and its own Speculos relaunch.
+
+Desktop relaunches the app's Speculos and restores its app afterwards. Mobile calls the flows
+through the `app.perpsDriver` page, which runs on the Jest host and uses a Speculos of its own
+(`withRelaunchableSpeculos`), so cleanup works even when the app or its bridge is down.
 
 `openPerpsPosition` opens one small isolated market order on the test's own Speculos, then waits
-until the API lists the position. The close spec calls it from `beforeEach` through
+until the API lists the position. The close specs call it from `beforeEach` through
 `openPerpsPositionThroughDriver`, so only the close itself goes through the UI.
+
+[`perpsMarkets.ts`](./perpsMarkets.ts) holds the market groups the specs trade, and
+[`perpsLiveAppStorage.ts`](./perpsLiveAppStorage.ts) the localStorage that skips the live app
+onboarding. [`perpsLiveAppManifest.ts`](./perpsLiveAppManifest.ts) resolves the live app
+manifest from `PERPS_LIVE_APP_MANIFEST_ID` (staging by default).
 
 ## Required environment
 
@@ -61,4 +70,6 @@ until the API lists the position. The close spec calls it from `beforeEach` thro
 ## Tests
 
 `pnpm --filter @ledgerhq/live-e2e-shared test` runs the unit tests, which fake the API and the
-device ([`perpsRunner.test.ts`](./perpsRunner.test.ts), [`perpsSigning.test.ts`](./perpsSigning.test.ts)).
+device ([`perpsRunner.test.ts`](./perpsRunner.test.ts), [`perpsSigning.test.ts`](./perpsSigning.test.ts),
+[`perpsPositionFlows.test.ts`](./perpsPositionFlows.test.ts)). The position flows take an optional
+`driver` for that.

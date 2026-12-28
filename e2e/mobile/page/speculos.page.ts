@@ -19,9 +19,12 @@ import {
   shareViewKey,
   confirmContactAction as confirmContactActionDevice,
   resetSpeculosEvents,
+  acceptPerpsDeposit,
+  signHyperliquidMessage,
+  type PerpsDepositReview,
 } from "@ledgerhq/live-e2e-shared/speculos";
 import { signTronRentPayment } from "@ledgerhq/live-e2e-shared/families/tronSponsored";
-import { setExchangeDependencies } from "@e2e/utils/speculosUtils";
+import { relaunchSpeculos, setExchangeDependencies } from "@e2e/utils/speculosUtils";
 import { TransactionType } from "@ledgerhq/live-e2e-shared/models/Transaction";
 import { DelegateType } from "@ledgerhq/live-e2e-shared/models/Delegate";
 import { Account, AccountType } from "@ledgerhq/live-e2e-shared/enum/Account";
@@ -57,6 +60,21 @@ export default class SpeculosPage {
   async signTronRentPayment(options: SignTronRentPaymentOptions) {
     const { amount, payee } = options;
     await signTronRentPayment(amount, payee);
+  }
+
+  @Step("Relaunch Speculos with the {{{0}}} app")
+  async relaunch(appName: string) {
+    return relaunchSpeculos(appName);
+  }
+
+  @Step("Accept the Perps deposit on Speculos")
+  async acceptPerpsDeposit(review: PerpsDepositReview) {
+    await acceptPerpsDeposit(review);
+  }
+
+  @Step("Sign the Hyperliquid message on Speculos")
+  async signHyperliquidMessage() {
+    await signHyperliquidMessage();
   }
 
   @Step("Clear the device screen events")

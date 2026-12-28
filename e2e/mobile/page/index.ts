@@ -33,6 +33,7 @@ import EvmStakePage from "@e2e/page/trade/evmStake.page";
 import TezosStakePage from "@e2e/page/trade/tezosStake.page";
 import SwapPage from "@e2e/page/trade/swap.page";
 import SwapLiveAppPage from "@e2e/page/liveApps/swapLiveApp";
+import PerpsDriverPage from "@e2e/page/liveApps/perpsDriver";
 import MainNavigationPage from "@e2e/page/wallet/mainNavigation.page";
 import MyWalletPage from "@e2e/page/wallet/myWallet.page";
 import ContactsPage from "@e2e/page/wallet/contacts.page";
@@ -50,6 +51,9 @@ import WalletApiSignatureDrawer from "@e2e/page/drawer/walletApiSignature.drawer
 import Wallet40DrawersPage from "@e2e/page/drawer/wallet40Drawers.drawer";
 
 import fs from "fs";
+import { importWebviewLocalStorage } from "@e2e/bridge/server";
+import type { WebviewLocalStorageSeed } from "@ledgerhq/live-e2e-shared/bridge/types";
+import { replaceWebviewLocalStorageSeeds } from "@ledgerhq/live-e2e-shared/bridge/webviewLocalStorageSeeds";
 import { InitializationManager, InitOptions } from "@e2e/utils/initUtil";
 import {
   getUserdataPath,
@@ -102,6 +106,7 @@ export class Application {
   private evmStakePageInstance = lazyInit(EvmStakePage);
   private readonly tezosStakePageInstance = lazyInit(TezosStakePage);
   private swapLiveAppInstance = lazyInit(SwapLiveAppPage);
+  private perpsDriverInstance = lazyInit(PerpsDriverPage);
   private swapPageInstance = lazyInit(SwapPage);
   private mainNavigationPageInstance = lazyInit(MainNavigationPage);
   private myWalletPageInstance = lazyInit(MyWalletPage);
@@ -122,11 +127,14 @@ export class Application {
   /** The accounts the last `init` loaded into the app. */
   public loadedAccounts: RawAccount[] = [];
 
+  private webviewLocalStorageSeeds: WebviewLocalStorageSeed[] = [];
+
   @Step("Account initialization")
   public async init(options: ApplicationOptions) {
     this.loadedAccounts = [];
     if (options.userdata === null) {
       await InitializationManager.initializeFreshInstall(options);
+      await this.seedWebviewLocalStorage(options.webviewLocalStorage);
       return;
     }
     const userdataSpeculos = writeTempUserdata({
@@ -141,6 +149,19 @@ export class Application {
     } finally {
       fs.unlinkSync(userdataPath);
     }
+    await this.seedWebviewLocalStorage(options.webviewLocalStorage);
+  }
+
+  // Inits within a spec share WebView storage.
+  private async seedWebviewLocalStorage(seed: InitOptions["webviewLocalStorage"]) {
+    const next = seed && {
+      hostnamePrefix: seed.hostnamePrefix,
+      entries: seed.entries(this.loadedAccounts),
+    };
+    const seeds = replaceWebviewLocalStorageSeeds(this.webviewLocalStorageSeeds, next);
+    if (seeds.length === 0 && this.webviewLocalStorageSeeds.length === 0) return;
+    await importWebviewLocalStorage(seeds);
+    this.webviewLocalStorageSeeds = seeds;
   }
 
   public get walletApiSignatureDrawer() {
@@ -277,6 +298,10 @@ export class Application {
 
   public get swapLiveApp() {
     return this.swapLiveAppInstance();
+  }
+
+  public get perpsDriver() {
+    return this.perpsDriverInstance();
   }
 
   public get mainNavigation() {

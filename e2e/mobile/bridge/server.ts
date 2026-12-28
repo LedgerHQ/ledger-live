@@ -11,6 +11,7 @@ import type {
   MessageData,
   OverrideFeatureFlagPayload,
   ServerData,
+  WebviewLocalStorageSeed,
 } from "@ledgerhq/live-e2e-shared/bridge/types";
 import type { FeatureId, PartialFeatures } from "@shared/feature-flags";
 import { FeatureIdSchema } from "@shared/feature-flags";
@@ -210,6 +211,11 @@ export async function overrideLiveConfig(payload: Record<string, unknown>) {
 /** Replaces the user id the app generated on a fresh install, e.g. to share it with a Manager API lookup. */
 export async function overrideUserId(userId: string) {
   await postAndAwaitAck({ type: "overrideUserId", id: uniqueId(), payload: userId });
+}
+
+/** Seeds webview localStorage before load, for hosts with each prefix. */
+export async function importWebviewLocalStorage(seeds: WebviewLocalStorageSeed[]) {
+  await postAndAwaitAck({ type: "importWebviewLocalStorage", id: uniqueId(), payload: seeds });
 }
 
 export async function importLocalManifests(manifests: LiveAppManifest[]) {

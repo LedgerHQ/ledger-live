@@ -16,6 +16,8 @@ import {
   getSpeculinhoRunIdFromError,
 } from "@ledgerhq/live-e2e-shared/speculosCI";
 import { knownSpeculosAddress } from "@ledgerhq/live-e2e-shared/speculosAddress";
+import { setSpeculosApiPort } from "@ledgerhq/live-e2e-shared/speculosDriver";
+import { showSpeculosScreen } from "@ledgerhq/live-e2e-shared/speculosScreen";
 import { isSpeculosRemote } from "@e2e/helpers/commonHelpers";
 import { addKnownSpeculos, getEnvs, removeKnownSpeculos } from "@e2e/bridge/server";
 import { CLI } from "@e2e/utils/cliUtils";
@@ -376,6 +378,41 @@ export async function withTemporarySpeculos<T>(
   }
 }
 
+/** Like `withTemporarySpeculos`, but relaunchable and host-only. */
+export async function withRelaunchableSpeculos<T>(
+  work: (relaunch: (appName: string) => Promise<{ port: number }>) => Promise<T>,
+): Promise<T> {
+  const previousPort = getEnv("SPECULOS_API_PORT");
+  const previousAddress = process.env.SPECULOS_ADDRESS;
+  const previousSessionToken = process.env.SPECULOS_SESSION_TOKEN;
+  let currentId: string | undefined;
+  const release = async () => {
+    if (!currentId) return;
+    const id = currentId;
+    currentId = undefined;
+    await deleteSpeculos(id).catch(error =>
+      log.warn("E2E", `Could not release temporary Speculos ${id}: ${sanitizeError(error)}`),
+    );
+  };
+  // No ADB reverse or app transport, so a lost emulator cannot block it.
+  const relaunch = async (appName: string) => {
+    await release();
+    const speculos = await launchSpeculos(appName);
+    currentId = speculos.id;
+    if (isSpeculosRemote()) await waitForSpeculosReady(speculos.id);
+    setSpeculosApiPort(speculos.port);
+    return speculos;
+  };
+  try {
+    return await work(relaunch);
+  } finally {
+    await release();
+    restoreProcessEnv("SPECULOS_ADDRESS", previousAddress);
+    restoreProcessEnv("SPECULOS_SESSION_TOKEN", previousSessionToken);
+    if (previousPort > 0) setSpeculosApiPort(previousPort);
+  }
+}
+
 /** How long the app may take to report an env value the test just pushed over the bridge. */
 const BRIDGE_ENV_SYNC_TIMEOUT = 15_000;
 
@@ -441,4 +478,15 @@ export async function removeSpeculosAndDeregisterKnownSpeculos(deviceId?: string
     await removeKnownSpeculos(knownSpeculosAddress(process.env.SPECULOS_ADDRESS, speculosPort));
     await waitForBridgeEnv({ key: "DEVICE_PROXY_URL", expectedValue: "" });
   }
+}
+
+/** Replaces the app's Speculos with a fresh one running `appName`. */
+export async function relaunchSpeculos(appName: string) {
+  await removeSpeculosAndDeregisterKnownSpeculos();
+  const speculos = await launchSpeculos(appName);
+  if (isSpeculosRemote()) await waitForSpeculosReady(speculos.id);
+  await registerSpeculos(speculos.port);
+  await registerKnownSpeculos(speculos.port);
+  await showSpeculosScreen(speculos.id);
+  return speculos;
 }

@@ -2,7 +2,11 @@ import { expect } from "@playwright/test";
 import { step } from "tests/misc/reporters/step";
 import { WebViewAppPage } from "tests/page/webViewApp.page";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
-import type { PerpsMarketGroup, PerpsOrderSide, ProviderPosition } from "tests/utils/perpsMarkets";
+import type {
+  PerpsMarketGroup,
+  PerpsOrderSide,
+  ProviderPosition,
+} from "@ledgerhq/live-e2e-shared/perps/perpsMarkets";
 
 type AutoCloseOffsets = { takeProfit: string; stopLoss: string };
 

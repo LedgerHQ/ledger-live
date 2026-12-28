@@ -3,6 +3,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import cloneDeep from "lodash/cloneDeep";
 import merge from "lodash/merge";
+import type { Account } from "@ledgerhq/live-e2e-shared/enum/Account";
 import { loadConfig } from "@e2e/bridge/server";
 
 const USERDATA_DIR = path.resolve(__dirname, "../userdata");
@@ -136,7 +137,22 @@ export async function loadUserdata(options: UserdataOptions = {}): Promise<void>
 }
 
 type RawTokenAccount = { id: string; tokenId?: string };
-export type RawAccount = { id: string; currencyId: string; subAccounts?: RawTokenAccount[] };
+export type RawAccount = {
+  id: string;
+  currencyId: string;
+  index?: number;
+  freshAddress?: string;
+  subAccounts?: RawTokenAccount[];
+};
 
 export const readUserdataAccounts = (name: string): RawAccount[] =>
   (readUserdataFile(name)?.data?.accounts ?? []).map((entry: { data: RawAccount }) => entry.data);
+
+/** Address of `account` among the accounts `app.init` loaded. */
+export function getLoadedAccountAddress(accounts: RawAccount[], account: Account): string {
+  const loaded = accounts.find(
+    ({ currencyId, index }) => currencyId === account.currency.id && index === account.index,
+  );
+  if (!loaded?.freshAddress) throw new Error(`${account.accountName} is not loaded`);
+  return loaded.freshAddress;
+}

@@ -1,4 +1,4 @@
-import { HIP3_REFERENCE_MARKET_ID } from "@ledgerhq/live-e2e-shared/perps/perpsRequests";
+import { HIP3_REFERENCE_MARKET_ID } from "./perpsRequests";
 
 export type PerpsOrderSide = "long" | "short";
 
