@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { useFeature } from "@features/platform-feature-flags";
 import counterValueFormatter from "@ledgerhq/live-common/market/utils/countervalueFormatter";
 import { longDayFormat, useDateFormatter, fromNow } from "~/renderer/hooks/useDateFormatter";
 import type { MarketDataSectionCurrencyData } from "../../hooks/useMarketDataSectionCurrencyData";
@@ -33,6 +34,7 @@ export function usePricePerformanceViewModel(currencyData: MarketDataSectionCurr
   const { t } = useTranslation();
   const { data, showSkeleton, counterValueUnit, locale } = currencyData;
   const formatLongDate = useDateFormatter(longDayFormat);
+  const isAssetNewsEnabled = useFeature("assetNews")?.enabled === true;
 
   const sectionTitle = t("assetDetails.pricePerformance");
 
@@ -70,7 +72,7 @@ export function usePricePerformanceViewModel(currencyData: MarketDataSectionCurr
     atlBlock,
     showSkeleton,
     sectionTitle,
-    sectionDisclaimer: t("assetDetails.marketStatsDisclaimer"),
+    sectionDisclaimer: isAssetNewsEnabled ? undefined : t("assetDetails.marketStatsDisclaimer"),
   };
 }
 

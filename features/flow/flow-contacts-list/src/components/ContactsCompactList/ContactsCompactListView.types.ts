@@ -5,7 +5,7 @@ import type { ContactAvatarProps } from "@features/platform-contacts";
 export type ContactsCompactListViewProps = Readonly<{
   contacts: readonly Contact[];
   labels: ContactsCompactListLabels;
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   onSelectContact: (contact: Contact) => void;
   testID?: string;
 }>;

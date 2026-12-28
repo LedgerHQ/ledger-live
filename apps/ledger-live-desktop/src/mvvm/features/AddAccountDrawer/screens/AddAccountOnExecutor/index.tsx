@@ -16,7 +16,7 @@ const AddAccountOnExecutor = (props: AddAccountOnExecutorProps) => {
         {...flow}
         Executor={AddAccountExecutorLWD}
         lock={<DeviceBlocker />}
-        pageBackground={<LoadingOverlay theme={theme} />}
+        scanningBackground={<LoadingOverlay theme={theme} />}
         onPageVisibleChange={onPageVisibleChange}
       />
     </>

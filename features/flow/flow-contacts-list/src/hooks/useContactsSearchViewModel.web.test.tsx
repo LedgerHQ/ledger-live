@@ -32,7 +32,7 @@ function makeWrapper({ isAvatarEnabled = true }: { isAvatarEnabled?: boolean } =
 }
 
 function getMeAvatarUrl(viewModel: ReturnType<typeof useContactsSearchViewModel>) {
-  return "me" in viewModel ? viewModel.me?.avatarUrl : undefined;
+  return "me" in viewModel ? viewModel.me?.meAvatarUrl : undefined;
 }
 
 describe("useContactsSearchViewModel", () => {

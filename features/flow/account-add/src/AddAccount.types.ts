@@ -72,7 +72,7 @@ export type AddAccountFlowProps<SetupInput, Flow extends string> = {
   readonly toDevice?: (connection: DeviceConnectionResult) => ConnectedAddAccountDevice;
   readonly isToken?: boolean;
   readonly lock?: ReactNode;
-  readonly pageBackground?: ReactNode;
+  readonly scanningBackground?: ReactNode;
   readonly onPageVisibleChange?: (visible: boolean) => void;
   readonly deviceConnectionParams?: DeviceConnectionParams;
   /** Screen shown once the device is connected and before the scan starts; allowing it starts the scan. */
