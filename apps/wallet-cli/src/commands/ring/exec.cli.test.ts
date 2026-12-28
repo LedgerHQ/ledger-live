@@ -311,22 +311,23 @@ describe("ring exec", () => {
 describe("ring exec in its own process", () => {
   const RUNNER = resolve(import.meta.dir, "../../testing/ring-exec-run.ts");
 
+  const runnerEnv = () => ({
+    ...process.env,
+    ...stateHomeEnv(dir),
+    TMPDIR: dir,
+    TMP: dir,
+    TEMP: dir,
+    FORCE_COLOR: undefined,
+    NO_COLOR: "1",
+    CLAUDECODE: "1",
+    WALLET_CLI_NO_NUDGE: "1",
+  });
+
   function start(args: string[], env: NodeJS.ProcessEnv = {}) {
     const proc = spawn(process.execPath, [RUNNER, ...args], {
       detached: !isWindows,
       stdio: ["ignore", "pipe", "pipe"],
-      env: {
-        ...process.env,
-        ...stateHomeEnv(dir),
-        TMPDIR: dir,
-        TMP: dir,
-        TEMP: dir,
-        FORCE_COLOR: undefined,
-        NO_COLOR: "1",
-        CLAUDECODE: "1",
-        WALLET_CLI_NO_NUDGE: "1",
-        ...env,
-      },
+      env: { ...runnerEnv(), ...env },
     });
     const output = { stdout: "", stderr: "" };
     proc.stdout.on("data", chunk => (output.stdout += chunk));
@@ -358,6 +359,42 @@ describe("ring exec in its own process", () => {
         expect(output).toEqual({ stdout: "ready\n", stderr: "" });
       } finally {
         if (proc.exitCode === null && proc.signalCode === null) process.kill(-pid, "SIGKILL");
+      }
+    },
+    20_000,
+  );
+
+  it.skipIf(isWindows)(
+    "delivers Ctrl-C typed in a terminal to the child once",
+    async () => {
+      const script = join(dir, "count-interrupts.mjs");
+      writeFileSync(
+        script,
+        "let count = 0;" +
+          'process.on("SIGINT", () => { if (++count === 1) setTimeout(() => process.exit(count), 500); });' +
+          'setInterval(() => {}, 1000); console.log("ready");',
+      );
+      const ctrlC = "\x03";
+      let output = "";
+      const proc = Bun.spawn(
+        [process.execPath, RUNNER, "--secret", "TOKEN", "--", process.execPath, script],
+        {
+          env: runnerEnv(),
+          terminal: {
+            data: (terminal, chunk) => {
+              const wasReady = output.includes("ready");
+              output += Buffer.from(chunk).toString("utf8");
+              if (!wasReady && output.includes("ready")) terminal.write(ctrlC);
+            },
+          },
+        },
+      );
+      try {
+        const interruptsReceived = await proc.exited;
+        expect(interruptsReceived, output).toBe(1);
+      } finally {
+        proc.kill("SIGKILL");
+        proc.terminal?.close();
       }
     },
     20_000,
