@@ -83,7 +83,7 @@ What keeps them apart:
 - **Pinned environments.** Each Agent Intent profile records `staging` or `production`, and `enroll` rejects an approval for the other one.
 - **The seed stays on the Ledger** in both. The keys rest differently on Linux without a Secret Service provider. `ring`'s keychain entry is not pinned to the Secret Service, so its member key lands in the kernel keyring instead, where any process under the same uid can read it and a reboot loses it. The agent key is pinned: `enroll` checks for a Secret Service before it saves the key and stops with `keychain_unavailable`, and the key file it writes only after the human agrees (agent-intent.md, step 2) is readable by any process under the same uid too.
 
-The result: a leaked agent key lets someone propose payments and swaps as the agent, read or cancel its proposals, and, when account access was shared, read the human's synced account list and the secrets granted to that agent, but not decrypt `ring` data. Neither key can sign a transaction.
+The result: a leaked agent key lets someone propose payments and swaps as the agent, read or cancel its proposals, read the secrets granted to that agent, and, when account access was shared, read the human's synced account list, but not decrypt `ring` data. Neither key can sign a transaction.
 
 To cut an agent off, the human removes it from their Ledger Sync instances in Ledger Wallet, which ends its account list access (`sync` then reports "no longer has Ledger Sync access"), and stops approving its intents. That does not take back secrets granted to the agent: the human deletes those in the web app and changes the passwords and keys. No wallet-cli command revokes a profile.
 
