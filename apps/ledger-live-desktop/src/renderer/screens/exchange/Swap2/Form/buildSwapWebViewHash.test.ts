@@ -69,13 +69,14 @@ describe("buildSwapWebViewHash", () => {
     expect(toAccountId).not.toBe(usdcAccount.id);
   });
 
-  it("drops the account ids when no account could be resolved", () => {
+  it("drops unresolved account ids but keeps the amount", () => {
     const unknownAccountId = "js:2:ethereum:0xdead:+0xbeef";
     const params = build({
       defaultAccountId: { fromAccountId: unknownAccountId, toAccountId: unknownAccountId },
+      defaultAmountFrom: "1.5",
     });
 
-    expect(params.toString()).toBe("");
+    expect(params.toString()).toBe("amountFrom=1.5");
   });
 
   it("strips the account id out of the from path", () => {
