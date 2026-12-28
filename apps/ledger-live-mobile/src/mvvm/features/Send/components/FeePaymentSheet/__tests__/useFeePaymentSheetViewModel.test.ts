@@ -85,6 +85,9 @@ let mockSponsoredSend: {
 jest.mock("../../../context/SponsoredSendContext", () => ({
   useSponsoredSend: () => mockSponsoredSend,
 }));
+jest.mock("../../../context/SendFlowContext", () => ({
+  useSendFlowData: () => ({ state: { transaction: { transaction: null } } }),
+}));
 jest.mock("../../../context/SendFlowTrackingContext", () => ({
   useSendFlowTracking: () => ({ flowSessionId: "session-1" }),
 }));
@@ -104,8 +107,8 @@ const findRegular = (options: readonly FeePaymentOption[]) => findOption(options
 
 const render = () => renderHook(() => useFeePaymentSheetViewModel({ onDone }));
 
-const disclaimerFor = (ticker: string) =>
-  `With Provider, a third-party energy provider, fees are paid in ${ticker}.`;
+const SUBTITLE =
+  "Provider is a third-party energy provider that helps you save on transaction fees.";
 
 describe("useFeePaymentSheetViewModel", () => {
   beforeEach(() => {
@@ -139,19 +142,19 @@ describe("useFeePaymentSheetViewModel", () => {
   it("labels each option with its provider and the currency it is paid in", () => {
     const { result } = render();
 
-    expect(result.current.title).toBe("Select fee payment");
+    expect(result.current.title).toBe("Select fees payment");
     expect(result.current.confirmLabel).toBe("Confirm");
     expect(findOption(result.current.options, USDT_ID)).toMatchObject({
       label: "Pay with Provider",
-      paidInLabel: "Paid in USDT",
+      paidInLabel: "Pay in USDT",
     });
     expect(findOption(result.current.options, TRX_ID)).toMatchObject({
       label: "Pay with Provider",
-      paidInLabel: "Paid in TRX",
+      paidInLabel: "Pay in TRX",
     });
     expect(findRegular(result.current.options)).toMatchObject({
       label: "Regular transfer",
-      paidInLabel: "Paid in TRX",
+      paidInLabel: "Pay in TRX",
     });
   });
 
@@ -178,22 +181,12 @@ describe("useFeePaymentSheetViewModel", () => {
   it("discloses the third-party provider and links to the gas sponsorship article", () => {
     const { result } = render();
 
-    expect(result.current.disclaimer).toBe(disclaimerFor("USDT"));
+    expect(result.current.disclaimer).toBe(SUBTITLE);
     expect(result.current.learnMoreLabel).toBe("Learn more");
 
     act(() => result.current.onLearnMore());
 
     expect(mockedOpenURL).toHaveBeenCalledWith("https://support.ledger.com/gas-sponsorship");
-  });
-
-  it("names the staged option's asset in the disclaimer, even once it is withdrawn", () => {
-    const { result, rerender } = render();
-    act(() => result.current.onSelect(TRX_ID));
-
-    mockSponsoredSend.offers = [usdtOffer(), trxOffer({ state: "withdrawn", quote: null })];
-    rerender({});
-
-    expect(result.current.disclaimer).toBe(disclaimerFor("TRX"));
   });
 
   it("leaves the disclaimer out when no offer is left", () => {
@@ -293,7 +286,7 @@ describe("useFeePaymentSheetViewModel", () => {
     const { result } = render();
     act(() => result.current.onSelect(TRX_ID));
 
-    act(() => result.current.onClose());
+    act(() => result.current.onDismiss());
 
     expect(findOption(result.current.options, TRX_ID)?.selected).toBe(false);
     expect(findRegular(result.current.options)?.selected).toBe(true);

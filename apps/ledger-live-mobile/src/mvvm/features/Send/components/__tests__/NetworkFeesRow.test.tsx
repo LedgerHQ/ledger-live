@@ -7,7 +7,7 @@ import type { NetworkFeesViewModel, SponsoredFeeEntryViewModel } from "../../typ
 const dismiss = jest.fn();
 const mockPresent = jest.fn();
 const mockOnConfirm = jest.fn();
-const mockSheetOnCloses: Array<() => void> = [];
+const mockSheetOnDismisses: Array<() => void> = [];
 
 jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ bottom: 0, top: 0, left: 0, right: 0 }),
@@ -87,11 +87,18 @@ jest.mock("@ledgerhq/lumen-ui-rnative", () => {
         <RN.Text>{children}</RN.Text>
       </RN.Pressable>
     ),
-    BottomSheet: ({ children, onClose }: { children: React.ReactNode; onClose?: () => void }) => {
-      if (onClose) mockSheetOnCloses.push(onClose);
+    BottomSheet: ({
+      children,
+      onDismiss,
+    }: {
+      children: React.ReactNode;
+      onDismiss?: () => void;
+    }) => {
+      if (onDismiss) mockSheetOnDismisses.push(onDismiss);
       return <RN.View>{children}</RN.View>;
     },
-    BottomSheetView: ({ children }: { children: React.ReactNode }) => <RN.View>{children}</RN.View>,
+    BottomSheetView: Passthrough,
+    BottomSheetScrollView: Passthrough,
     BottomSheetHeader: ({ title }: { title: React.ReactNode }) => <RN.Text>{title}</RN.Text>,
     Divider: () => null,
     DescriptionItem: ({ children }: { children: React.ReactNode }) => <RN.View>{children}</RN.View>,
@@ -141,7 +148,7 @@ jest.mock("../../utils/tracking", () => ({
 }));
 jest.mock("../FeePaymentSheet/useFeePaymentSheetViewModel", () => ({
   useFeePaymentSheetViewModel: () => ({
-    title: "Select fee payment",
+    title: "Select fees payment",
     disclaimer: "Disclaimer",
     learnMoreLabel: "Learn more",
     onLearnMore: jest.fn(),
@@ -149,18 +156,22 @@ jest.mock("../FeePaymentSheet/useFeePaymentSheetViewModel", () => ({
       {
         id: "tronify",
         label: "Pay with Provider",
-        paidInLabel: "Paid in USDT",
+        paidInLabel: "Pay in USDT",
         fee: null,
         selected: true,
         disabled: false,
         note: null,
       },
     ],
+    resourceLabels: {
+      bandwidth: { label: "Bandwidth", description: "About bandwidth" },
+      energy: { label: "Energy", description: "About energy" },
+    },
     confirmLabel: "Confirm",
     confirmDisabled: false,
     onSelect: jest.fn(),
     onConfirm: mockOnConfirm,
-    onClose: jest.fn(),
+    onDismiss: jest.fn(),
   }),
 }));
 
@@ -273,7 +284,7 @@ describe("NetworkFeesRow info drawer", () => {
 
 describe("NetworkFeesRow sponsored fee entry", () => {
   const sponsoredEntry: SponsoredFeeEntryViewModel = {
-    label: "Saved with Provider",
+    label: "$0.80 saved with Provider",
     selected: true,
     locked: false,
     pending: false,
@@ -288,7 +299,7 @@ describe("NetworkFeesRow sponsored fee entry", () => {
     render(<NetworkFeesRow viewModel={editableViewModel} sponsored={sponsoredEntry} />);
 
     expect(screen.getByTestId("send-sponsored-fee-saved-badge")).toHaveTextContent(
-      "Saved with Provider",
+      "$0.80 saved with Provider",
     );
     expect(screen.getByTestId("send-sponsored-fee-original-value")).toHaveTextContent("€3.60");
     expect(screen.getByTestId("send-sponsored-fee-value")).toHaveTextContent("€2.80");
@@ -354,7 +365,7 @@ describe("NetworkFeesRow sponsored fee entry", () => {
     render(<NetworkFeesRow viewModel={editableViewModel} sponsored={sponsoredEntry} />);
 
     expect(screen.getByTestId("send-fee-payment-option-tronify")).toHaveTextContent(
-      /Pay with Provider.*Paid in USDT/,
+      /Pay with Provider.*Pay in USDT/,
     );
     fireEvent.press(screen.getByTestId("send-fee-payment-confirm"));
 
@@ -416,8 +427,8 @@ describe("NetworkFeesRow sponsored fee entry", () => {
     });
   });
 
-  it("keeps the open sheet once the last offer is withdrawn, until it closes", () => {
-    mockSheetOnCloses.length = 0;
+  it("keeps the open sheet once the last offer is withdrawn, until it is dismissed", () => {
+    mockSheetOnDismisses.length = 0;
     const { rerender } = render(
       <NetworkFeesRow viewModel={editableViewModel} sponsored={sponsoredEntry} />,
     );
@@ -426,7 +437,7 @@ describe("NetworkFeesRow sponsored fee entry", () => {
     rerender(<NetworkFeesRow viewModel={editableViewModel} sponsored={null} />);
     expect(screen.getByTestId("send-fee-payment-option-tronify")).toBeOnTheScreen();
 
-    act(() => mockSheetOnCloses.forEach(onClose => onClose()));
+    act(() => mockSheetOnDismisses.forEach(onDismiss => onDismiss()));
     expect(screen.queryByTestId("send-fee-payment-option-tronify")).toBeNull();
   });
 

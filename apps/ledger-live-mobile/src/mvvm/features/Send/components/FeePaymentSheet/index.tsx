@@ -1,6 +1,10 @@
 import React, { useCallback } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BottomSheet, BottomSheetView, type useBottomSheetRef } from "@ledgerhq/lumen-ui-rnative";
+import {
+  BottomSheet,
+  BottomSheetScrollView,
+  type useBottomSheetRef,
+} from "@ledgerhq/lumen-ui-rnative";
 import { useFeePaymentSheetViewModel } from "./useFeePaymentSheetViewModel";
 import { FeePaymentSheetView } from "./FeePaymentSheetView";
 
@@ -13,17 +17,18 @@ export function FeePaymentSheet({ sheetRef, onClosed }: FeePaymentSheetProps) {
   const { bottom: bottomInset } = useSafeAreaInsets();
   const onDone = useCallback(() => sheetRef.current?.dismiss(), [sheetRef]);
   // The view model stays out here: only props cross into the sheet's portal.
-  const { onClose, ...viewModel } = useFeePaymentSheetViewModel({ onDone });
-  const handleClose = useCallback(() => {
-    onClose();
+  const { onDismiss, ...viewModel } = useFeePaymentSheetViewModel({ onDone });
+  // Not onClose: a resource's tooltip only minimizes the sheet, which must keep the staged pick.
+  const handleDismiss = useCallback(() => {
+    onDismiss();
     onClosed?.();
-  }, [onClose, onClosed]);
+  }, [onDismiss, onClosed]);
 
   return (
-    <BottomSheet ref={sheetRef} enableDynamicSizing snapPoints={null} onClose={handleClose}>
-      <BottomSheetView style={{ paddingBottom: bottomInset + 16 }}>
+    <BottomSheet ref={sheetRef} enableDynamicSizing snapPoints={null} onDismiss={handleDismiss}>
+      <BottomSheetScrollView contentContainerStyle={{ paddingBottom: bottomInset + 16 }}>
         <FeePaymentSheetView {...viewModel} />
-      </BottomSheetView>
+      </BottomSheetScrollView>
     </BottomSheet>
   );
 }

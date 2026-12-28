@@ -15,6 +15,7 @@ import {
   Link,
   Text,
 } from "@ledgerhq/lumen-ui-rnative";
+import { FeeResourceRow } from "./FeeResourceRow";
 import type { FeePaymentSheetViewModel } from "./types";
 
 const STRUCK_THROUGH = { textDecorationLine: "line-through" } as const;
@@ -25,25 +26,32 @@ export function FeePaymentSheetView({
   learnMoreLabel,
   onLearnMore,
   options,
+  resourceLabels,
   confirmLabel,
   confirmDisabled,
   onSelect,
   onConfirm,
-}: Omit<FeePaymentSheetViewModel, "onClose">) {
+}: Omit<FeePaymentSheetViewModel, "onDismiss">) {
+  const resourcesHint = [resourceLabels.bandwidth, resourceLabels.energy]
+    .map(({ label, description }) => `${label}: ${description}`)
+    .join(" ");
   return (
     <Box testID="send-fee-payment-options" lx={{ gap: "s24" }}>
-      <BottomSheetHeader density="expanded" title={title} />
-      <Text typography="body2" lx={{ color: "muted" }} testID="send-fee-payment-disclaimer">
-        {disclaimer ? `${disclaimer} ` : null}
-        <Link
-          appearance="accent"
-          size="sm"
-          onPress={onLearnMore}
-          testID="send-fee-payment-learn-more"
-        >
-          {learnMoreLabel}
-        </Link>
-      </Text>
+      <Box>
+        <BottomSheetHeader density="expanded" title={title} />
+        <Text typography="body2" lx={{ color: "muted" }} testID="send-fee-payment-disclaimer">
+          {disclaimer ? `${disclaimer} ` : null}
+          <Link
+            appearance="accent"
+            size="sm"
+            underline={false}
+            onPress={onLearnMore}
+            testID="send-fee-payment-learn-more"
+          >
+            {learnMoreLabel}
+          </Link>
+        </Text>
+      </Box>
       <Box lx={{ gap: "s12" }}>
         {options.map(option => (
           <Card
@@ -52,6 +60,8 @@ export function FeePaymentSheetView({
             outlined={option.selected}
             disabled={option.disabled}
             onPress={() => onSelect(option.id)}
+            // VoiceOver reads the card as one element, so its info icons are out of reach.
+            accessibilityHint={option.selected && option.resources ? resourcesHint : undefined}
             accessibilityState={{ selected: option.selected, disabled: option.disabled }}
             testID={`send-fee-payment-option-${option.id}`}
           >
@@ -94,6 +104,23 @@ export function FeePaymentSheetView({
                 >
                   {option.note}
                 </Text>
+              </CardFooter>
+            ) : null}
+            {option.selected && option.resources ? (
+              <CardFooter
+                lx={{ gap: "s12" }}
+                testID={`send-fee-payment-option-${option.id}-resources`}
+              >
+                <FeeResourceRow
+                  id="bandwidth"
+                  {...resourceLabels.bandwidth}
+                  value={option.resources.bandwidth}
+                />
+                <FeeResourceRow
+                  id="energy"
+                  {...resourceLabels.energy}
+                  value={option.resources.energy}
+                />
               </CardFooter>
             ) : null}
           </Card>

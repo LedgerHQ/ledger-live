@@ -1,12 +1,10 @@
 import BigNumber from "bignumber.js";
-import type { RentPayment } from "../../../bridge/generic-coin-framework/sponsored";
-import { displayedFiatSavings } from "./feeComparison";
+import { boundSavingsFiat } from "./boundFee";
 import {
   SPONSORED_FAILURE_KIND,
   SPONSORED_ORDER_STATUS,
   SPONSORED_PHASE,
   SPONSORED_SEND_EVENT,
-  type SponsoredComparisonSnapshot,
   type SponsoredOrderStatus,
   type SponsoredSendEvent,
   type SponsoredSendTrackingInput,
@@ -48,21 +46,6 @@ function toMajorUnits(amount: BigNumber, magnitude: number | undefined): number 
   return magnitude === undefined ? null : amount.shiftedBy(-magnitude).toNumber();
 }
 
-/** What the fee paid saves next to Regular, all in, as Review compared them in fiat: an accepted
- * price rise scales the rent and can take the saving away. */
-function getSavingsFiat(
-  fee: RentPayment | null,
-  snapshot: SponsoredComparisonSnapshot | undefined,
-): BigNumber | null {
-  if (!fee || snapshot?.comparedIn !== "fiat") return null;
-  const { regularFeeFiat, rent, rentFiat, networkFeesFiat, fiatCurrency } = snapshot;
-  const fiatUnit = fiatCurrency.units[0];
-  if (!regularFeeFiat || !rentFiat || !networkFeesFiat || rent <= 0n || !fiatUnit) return null;
-  // Paid in the approved asset, so its fiat price scales with the amount.
-  const paidRentFiat = rentFiat.times(fee.amount.toString()).div(rent.toString());
-  return displayedFiatSavings(regularFeeFiat, paidRentFiat.plus(networkFeesFiat), fiatUnit);
-}
-
 export function getSponsoredSendTrackingProperties(
   event: SponsoredSendEvent,
   input: SponsoredSendTrackingInput,
@@ -72,7 +55,7 @@ export function getSponsoredSendTrackingProperties(
   const quotedFee = approved ? { asset: approved.asset, amount: approved.rent } : null;
   const fee = state.rentPayment ?? quotedFee;
   const fiatCurrency = approved?.comparison.fiatCurrency ?? input.fiatCurrency;
-  const savingsFiat = getSavingsFiat(fee, approved?.comparison);
+  const savingsFiat = approved && fee ? boundSavingsFiat(approved.comparison, fee) : null;
   return {
     provider,
     fee_option: approved?.feeOptionId ?? feeOption,

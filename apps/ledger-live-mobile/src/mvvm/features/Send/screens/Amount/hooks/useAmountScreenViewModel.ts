@@ -88,7 +88,7 @@ export function useAmountScreenViewModel({
     sponsoredShortfall,
     sponsoredQuoteUnavailable,
     sponsoredCommitted,
-    committedRentFee,
+    committedFee,
     rentArriving,
   } = useSponsoredSend();
   const shortfallMessage = useSponsoredShortfallMessage();
@@ -225,7 +225,10 @@ export function useAmountScreenViewModel({
     let label: string | null = null;
     if (sponsoredSelected) {
       if (savingsFiatFormatted) {
-        label = t("send.newSendFlow.feePayment.saved", { provider: providerName });
+        label = t("send.newSendFlow.feePayment.saved", {
+          amount: savingsFiatFormatted,
+          provider: providerName,
+        });
       }
     } else if (nudgeSavingsFiatFormatted && !hasInsufficientFundsError) {
       label = t("send.newSendFlow.feePayment.nudge", {
@@ -233,18 +236,16 @@ export function useAmountScreenViewModel({
         provider: providerName,
       });
     }
-    const committedFee = committedRentFee
-      ? { value: committedRentFee, secondaryValue: null, originalValue: null }
-      : null;
+    const lockedFee = committedFee && { ...committedFee, originalValue: null };
     return {
       label,
       selected: sponsoredSelected,
       locked: sponsoredCommitted,
       pending: false,
-      // A committed pick shows the rent TX-A pays. While the quote reloads, falling back to the
-      // standard estimate would misstate the chosen fee.
+      // While the quote reloads, falling back to the standard estimate would misstate the chosen
+      // fee.
       fee: sponsoredSelected
-        ? (committedFee ?? sponsoredFeeAmounts?.sponsored ?? PENDING_SPONSORED_FEE)
+        ? (lockedFee ?? sponsoredFeeAmounts?.sponsored ?? PENDING_SPONSORED_FEE)
         : null,
       infoDescription: sponsoredSelected
         ? t("send.newSendFlow.feePayment.disclaimer", {
@@ -258,7 +259,7 @@ export function useAmountScreenViewModel({
     sponsoredAvailable,
     eligibilityPending,
     sponsoredCommitted,
-    committedRentFee,
+    committedFee,
     sponsoredSelected,
     savingsFiatFormatted,
     nudgeSavingsFiatFormatted,

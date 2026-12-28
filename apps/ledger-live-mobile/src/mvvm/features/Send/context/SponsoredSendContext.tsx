@@ -15,6 +15,7 @@ import { addPendingOperation } from "@ledgerhq/live-common/account/index";
 import {
   SPONSORED_PHASE,
   type ApprovedSponsoredOffer,
+  type FeeAmountDisplay,
   type FeeOptionAmounts,
   type SponsoredFeeAmounts,
   type SponsoredState,
@@ -34,7 +35,10 @@ import type { SponsoredSendActions } from "@ledgerhq/live-common/flows/send/spon
 import { useSponsoredSendSession } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredSendSession";
 import { useSponsoredFeeAmounts } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeAmounts";
 import { useReestimateOnRentDelivery } from "@ledgerhq/live-common/flows/send/sponsored/useReestimateOnRentDelivery";
-import { formatRentPayment } from "@ledgerhq/live-common/flows/send/sponsored/feeAsset";
+import {
+  formatBoundFee,
+  formatBoundSavings,
+} from "@ledgerhq/live-common/flows/send/sponsored/boundFee";
 import { useSponsoredFeeSelection } from "@ledgerhq/live-common/flows/send/sponsored/useSponsoredFeeSelection";
 import { useDispatch, useSelector } from "~/context/hooks";
 import { useLocale } from "~/context/Locale";
@@ -62,8 +66,8 @@ type SponsoredSendContextValue = Readonly<{
   reviewReady: boolean;
   /** Past IDLE on the sponsored pick: TX-A is under way or paid, so the pick outlives the live option. */
   sponsoredCommitted: boolean;
-  /** The rent TX-A pays, shown for a committed pick in place of the live quote; null until crafted. */
-  committedRentFee: string | null;
+  /** The bound total, shown for a committed pick in place of the live quote; null until crafted. */
+  committedFee: FeeAmountDisplay | null;
   /** The committed fee's asset ticker: the rent TX-A pays, else the committed offer's; empty on Regular. */
   feeCurrencyTicker: string;
   selectOption: (id: string) => void;
@@ -259,13 +263,20 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
   const committed = phase !== SPONSORED_PHASE.IDLE;
   const reviewReady = !sponsoredSelected || committed || approvedOffer !== null;
   const waivesNativeFee = sponsoredSelected && (committed || committedOffer !== null);
-  // The live option and its quote can drop once the rented energy lands: show the rent TX-A pays.
+  // The live option and its quote can drop once the rented energy lands: show the bound total.
   const sponsoredCommitted = sponsoredSelected && committed;
-  const rentPayment = sponsoredState.rentPayment;
-  const committedRentFee = useMemo(
-    () => (sponsoredCommitted && rentPayment ? formatRentPayment(rentPayment, locale) : null),
-    [sponsoredCommitted, rentPayment, locale],
+  const { rentPayment, boundOffer } = sponsoredState;
+  const committedFee = useMemo(
+    () =>
+      sponsoredCommitted && rentPayment && boundOffer && nativeUnit
+        ? formatBoundFee(boundOffer, rentPayment, nativeUnit, locale)
+        : null,
+    [sponsoredCommitted, rentPayment, boundOffer, nativeUnit, locale],
   );
+  const savingsFiatFormatted =
+    committedFee && rentPayment && boundOffer
+      ? formatBoundSavings(boundOffer, rentPayment, locale)
+      : feeAmounts.savingsFiatFormatted;
   const feeCurrencyTicker =
     rentPayment?.asset.unit?.code ?? committedOffer?.feeAsset.unit?.code ?? "";
 
@@ -281,6 +292,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       mainAccount,
       ...selection,
       ...feeAmounts,
+      savingsFiatFormatted,
       providerName,
       providerTermsUrl,
       waivesErrorKeys,
@@ -288,7 +300,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       waivesNativeFee,
       reviewReady,
       sponsoredCommitted,
-      committedRentFee,
+      committedFee,
       feeCurrencyTicker,
       available,
       eligibilityPending,
@@ -306,6 +318,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       mainAccount,
       selection,
       feeAmounts,
+      savingsFiatFormatted,
       providerName,
       providerTermsUrl,
       waivesErrorKeys,
@@ -313,7 +326,7 @@ export function SponsoredSendProvider({ children }: Readonly<{ children: ReactNo
       waivesNativeFee,
       reviewReady,
       sponsoredCommitted,
-      committedRentFee,
+      committedFee,
       feeCurrencyTicker,
       available,
       eligibilityPending,
