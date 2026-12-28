@@ -79,12 +79,13 @@ describe("Testing ListHeaderComponent Component", () => {
     const getUseListHeaderComponentsResult = (
       currencyConfig: CurrencyConfig,
       mainActions: ActionButtonEvent[] = [{ label: {} as React.ReactNode } as ActionButtonEvent],
+      readiness?: Account["readiness"],
     ) => {
       let hookResult: ReturnType<typeof useListHeaderComponents> | undefined;
 
       const TestComponent = () => {
         hookResult = useListHeaderComponents({
-          account: ACCOUNT,
+          account: readiness ? { ...ACCOUNT, readiness } : ACCOUNT,
           currency: {} as CryptoCurrency,
           currencyConfig,
           countervalueAvailable: false,
@@ -161,6 +162,30 @@ describe("Testing ListHeaderComponent Component", () => {
 
     const findByKey = (components: React.ReactNode[], key: string) =>
       components.find(c => React.isValidElement(c) && c.key === key);
+
+    it("renders the geo restriction banner for a restricted account", () => {
+      const { listHeaderComponents } = getUseListHeaderComponentsResult(
+        {} as unknown as CurrencyConfig,
+        undefined,
+        { ready: false, reason: "geoRestricted" },
+      );
+
+      expect(findByKey(listHeaderComponents, "AccountGeoRestrictionBanner")).toBeTruthy();
+    });
+
+    it.each([
+      ["ready", { ready: true }],
+      ["without readiness", undefined],
+      ["waiting for activation", { ready: false, reason: "activationRequired" }],
+    ])("does not render the geo restriction banner for an account %s", (_label, readiness) => {
+      const { listHeaderComponents } = getUseListHeaderComponentsResult(
+        {} as unknown as CurrencyConfig,
+        undefined,
+        readiness,
+      );
+
+      expect(findByKey(listHeaderComponents, "AccountGeoRestrictionBanner")).toBeFalsy();
+    });
 
     it("renders the quick actions section when there are main actions", () => {
       const { listHeaderComponents } = getUseListHeaderComponentsResult(

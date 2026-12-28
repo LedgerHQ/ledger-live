@@ -17,6 +17,7 @@ import { Addresses } from "./components/Addresses";
 import { Transactions } from "./components/Transactions";
 import { Footer } from "./components/Footer";
 import { FallbackBanner } from "./components/FallbackBanner";
+import { GeoRestrictionBanner } from "./components/GeoRestrictionBanner";
 import { StockDisclaimerBanner } from "./components/StockDisclaimerBanner";
 import { HiddenAssetBanner } from "./components/HiddenAssetBanner";
 import { MarketData } from "./components/MarketData";
@@ -41,6 +42,7 @@ type Props = Readonly<{
   hideReceiveInBalanceGraph: boolean;
   showFallbackBanner: boolean;
   showStockDisclaimerBanner: boolean;
+  showGeoRestrictionBanner: boolean;
   isAssetNewsEnabled: boolean;
   hasPositiveBalance: boolean;
   coinOptions: AssetCoinOptionsViewModel;
@@ -65,6 +67,7 @@ export function AssetDetailView({
   hideReceiveInBalanceGraph,
   showFallbackBanner,
   showStockDisclaimerBanner,
+  showGeoRestrictionBanner,
   isAssetNewsEnabled,
   hasPositiveBalance,
   coinOptions,
@@ -116,6 +119,7 @@ export function AssetDetailView({
           />
           <AssetDetailBorrowCta distributionItem={distributionItem} trackingPage="Asset Detail" />
           <AssetDetailPerpsCta currencyId={header.ledgerId} trackingPage="Asset" />
+          <GeoRestrictionBanner show={showGeoRestrictionBanner} />
           <StockDisclaimerBanner show={showStockDisclaimerBanner} />
           <Addresses
             currency={currency}

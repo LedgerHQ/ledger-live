@@ -6,6 +6,11 @@ const resources = {
     translation: {
       accountDetailNotices: {
         actions: { learnMore: "Learn more", openPerps: "Open Perps" },
+        geoRestricted: {
+          title: "Limited availability",
+          description:
+            "Your balance, transaction history and explorer access may be unavailable or out of date in your region or network.",
+        },
         migration: {
           title: "{{from}} is migrating to {{to}}",
           description: "Learn more about the migration, or contact support if you need assistance.",

@@ -714,6 +714,48 @@ describe("AssetDetail screen layout", () => {
     });
   });
 
+  describe("geo restriction banner", () => {
+    const restrictedAdiAccount = () => ({
+      overrideInitialState: (state: State): State => ({
+        ...state,
+        accounts: {
+          ...state.accounts,
+          active: [
+            {
+              ...genAccount("adi-restricted", { currency: getCryptoCurrencyById("adi") }),
+              readiness: { ready: false, reason: "geoRestricted" },
+            },
+          ],
+        },
+      }),
+    });
+
+    it("shows the banner when an account of the asset is restricted", async () => {
+      mockUseCurrencyById.mockImplementation((id: string) => ({
+        currency: findCryptoCurrencyById(id),
+        loading: false,
+        error: undefined,
+      }));
+
+      render(<AssetDetailTestNavigator params={{ currencyId: "adi" }} />, restrictedAdiAccount());
+
+      await waitFor(() =>
+        expect(
+          screen.getByTestId(`${ASSET_DETAIL_TEST_IDS.geoRestrictionBanner}-geoRestricted`),
+        ).toBeVisible(),
+      );
+      expect(screen.getByText("Limited availability")).toBeVisible();
+    });
+
+    it("hides the banner when the asset accounts are ready", () => {
+      render(<AssetDetailTestNavigator />, withBtcAccounts(1));
+
+      expect(
+        screen.queryByTestId(`${ASSET_DETAIL_TEST_IDS.geoRestrictionBanner}-geoRestricted`),
+      ).toBeNull();
+    });
+  });
+
   describe("market-origin navigation (marketState)", () => {
     it("renders the screen when navigated from Market with a marketState hint", async () => {
       render(

@@ -3,6 +3,14 @@ import { CURRENCY_NOTICES, type CurrencyNoticeId } from "./currencyNotices";
 
 const learnMore = (link: string): LearnMoreAction => ({ type: "learnMore", link });
 
+function geoRestrictionNotices({
+  isGeoRestricted,
+  geoRestrictionLink,
+}: AccountNoticeSignals): AccountNotice[] {
+  if (!isGeoRestricted) return [];
+  return [{ id: "geoRestricted", action: learnMore(geoRestrictionLink) }];
+}
+
 function statusNotices({
   status,
   currencyName,
@@ -42,5 +50,10 @@ function currencyNotices({
 }
 
 export function resolveAccountNotices(signals: AccountNoticeSignals): readonly AccountNotice[] {
-  return [...statusNotices(signals), ...customNotices(signals), ...currencyNotices(signals)];
+  return [
+    ...geoRestrictionNotices(signals),
+    ...statusNotices(signals),
+    ...customNotices(signals),
+    ...currencyNotices(signals),
+  ];
 }

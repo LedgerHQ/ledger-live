@@ -2,6 +2,7 @@ import type { AccountNoticeSignals } from "../model/types";
 import { resolveAccountNotices } from "./resolveAccountNotices";
 
 const SUPPORT = "https://support.ledger.com";
+const GEO_LINK = "https://support.ledger.com/geo";
 
 const signals = (overrides: Partial<AccountNoticeSignals> = {}): AccountNoticeSignals => ({
   currencyId: "ethereum",
@@ -9,6 +10,8 @@ const signals = (overrides: Partial<AccountNoticeSignals> = {}): AccountNoticeSi
   supportLink: SUPPORT,
   isRobinhoodDisclaimerEnabled: true,
   isPerpsEnabled: true,
+  isGeoRestricted: false,
+  geoRestrictionLink: GEO_LINK,
   ...overrides,
 });
 
@@ -69,6 +72,16 @@ describe("resolveAccountNotices", () => {
     expect(ids({ currencyId: "hypercore", isPerpsEnabled: false })).toEqual([]);
   });
 
+  it("links the geo restriction notice to its article", () => {
+    expect(resolveAccountNotices(signals({ isGeoRestricted: true }))).toEqual([
+      { id: "geoRestricted", action: { type: "learnMore", link: GEO_LINK } },
+    ]);
+  });
+
+  it("has no geo restriction notice when the account is not restricted", () => {
+    expect(ids({ isGeoRestricted: false })).not.toContain("geoRestricted");
+  });
+
   it("orders status, custom banner, then the currency notices", () => {
     expect(
       ids({
@@ -77,5 +90,16 @@ describe("resolveAccountNotices", () => {
         currencyId: "robinhood",
       }),
     ).toEqual(["migration", "custom", "robinhoodDisclaimer"]);
+  });
+
+  it("puts the geo restriction notice before every other notice", () => {
+    expect(
+      ids({
+        isGeoRestricted: true,
+        status: { type: "migration", from: "A", to: "B" },
+        customBanner: { text: "Heads up" },
+        currencyId: "robinhood",
+      }),
+    ).toEqual(["geoRestricted", "migration", "custom", "robinhoodDisclaimer"]);
   });
 });

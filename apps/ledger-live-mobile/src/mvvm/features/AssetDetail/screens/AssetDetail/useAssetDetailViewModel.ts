@@ -19,6 +19,7 @@ import { useAssetActionsAvailability } from "./components/Footer/useFooterViewMo
 import { useAssetCoinOptionsViewModel } from "./components/CoinOptions/useAssetCoinOptionsViewModel";
 import { useAssetMarketData } from "./hooks/useAssetMarketData";
 import { useAssetNewsPageProperties } from "./hooks/useAssetNewsPageProperties";
+import { useShowGeoRestrictionBanner } from "./hooks/useShowGeoRestrictionBanner";
 import { useReceiveNetworkLedgerIds } from "./hooks/useReceiveNetworkLedgerIds";
 import { isRobinhoodExclusiveAsset } from "./utils/isRobinhoodExclusiveAsset";
 
@@ -151,6 +152,8 @@ export function useAssetDetailViewModel() {
     hasPositiveBalance &&
     isRobinhoodExclusiveAsset(receiveLedgerIds);
 
+  const showGeoRestrictionBanner = useShowGeoRestrictionBanner(distributionItem);
+
   const {
     pageProperties: newsPageProperties,
     onNewsContentChange,
@@ -182,6 +185,7 @@ export function useAssetDetailViewModel() {
     hideReceiveInBalanceGraph,
     showFallbackBanner,
     showStockDisclaimerBanner,
+    showGeoRestrictionBanner,
     isAssetNewsEnabled,
     hasPositiveBalance,
     coinOptions,

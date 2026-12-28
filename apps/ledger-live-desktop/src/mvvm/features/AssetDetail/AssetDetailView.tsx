@@ -10,6 +10,7 @@ import { AssetHeader } from "./components/AssetHeader";
 import { ActionBar } from "./components/ActionBar";
 import { ChartSection } from "./components/ChartSection";
 import { FallbackBanner } from "./components/FallbackBanner";
+import { GeoRestrictionBanner } from "./components/GeoRestrictionBanner";
 import { RobinhoodDisclaimerBanner } from "./components/RobinhoodDisclaimerBanner";
 import { HiddenBanner } from "./components/HiddenBanner";
 import { resolveRampLedgerIds } from "./utils/resolveRampLedgerIds";
@@ -118,6 +119,8 @@ export function AssetDetailView({
         {showPortfolioSections && (
           <TotalBalance distributionItem={distributionItem} isLoading={portfolioSectionLoading} />
         )}
+
+        <GeoRestrictionBanner distributionItem={distributionItem} />
 
         <RobinhoodDisclaimerBanner distributionItem={distributionItem} />
 

@@ -1,5 +1,5 @@
 import React, { ReactNode, useMemo } from "react";
-import { LayoutChangeEvent } from "react-native";
+import { LayoutChangeEvent, Linking } from "react-native";
 import { getMainAccount } from "@ledgerhq/live-common/account/index";
 import { useAccountBridgeOrNull } from "@ledgerhq/live-common/bridge/useAccountBridge";
 import {
@@ -38,6 +38,11 @@ import { EditOperationCard } from "~/components/EditOperationCard";
 import { CurrencyConfig } from "@ledgerhq/coin-module-framework/config";
 import WarningBannerStatus from "~/components/WarningBannerStatus";
 import WarningCustomBanner from "~/components/WarningCustomBanner";
+import {
+  AccountGeoRestrictionBanner,
+  isGeoRestricted,
+} from "@features/flow-account-detail-notices";
+import { urls } from "~/utils/urls";
 import ErrorWarning from "./ErrorWarning";
 import perFamilyPendingTransferProposals from "../../generated/PendingTransferProposals";
 import { PerpsAccountBanner } from "LLM/features/Accounts/components/PerpsAccountBanner";
@@ -65,6 +70,10 @@ type Props = {
 
 /** Sync-only component type; family components never return a Promise (avoids React 19 FC return type). */
 type SyncComponent<P = object> = (props: P) => ReactNode;
+
+const openLink = (link: string) => {
+  void Linking.openURL(link);
+};
 
 type MaybeComponent =
   | SyncComponent<
@@ -199,6 +208,16 @@ export function useListHeaderComponents({
         key="WarningBannerStatus"
       />,
       <WarningCustomBanner currencyConfig={currencyConfig} key="WarningCustomBanner" />,
+      ...(isGeoRestricted(mainAccount.readiness)
+        ? [
+            <AccountGeoRestrictionBanner
+              key="AccountGeoRestrictionBanner"
+              link={urls.adiGeoRestriction}
+              onOpenLink={openLink}
+              testID="account-geo-restriction"
+            />,
+          ]
+        : []),
       <ErrorWarning key="Header" />,
       !!AccountSubHeader && (
         <Box bg={colors.background.main} key="AccountSubHeader">

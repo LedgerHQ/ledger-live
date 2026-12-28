@@ -63,6 +63,7 @@ const TEST_ID = {
   EARN_DEPOSIT: "asset-detail-earn-deposit",
   HIDDEN_BANNER: "asset-detail-hidden-banner",
   HIDDEN_BANNER_SHOW_ASSET: "asset-detail-hidden-banner-show-asset",
+  GEO_RESTRICTION_BANNER: "asset-detail-geo-restriction-geoRestricted",
 } as const;
 
 const mockGetCanStakeCurrency = jest.fn().mockReturnValue(false);
@@ -730,6 +731,38 @@ describe("AssetDetail integration", () => {
       });
 
       expect(screen.queryByTestId(TEST_ID.HIDDEN_BANNER)).not.toBeInTheDocument();
+    });
+
+    it("shows the geo restriction banner when an account of the asset is restricted", async () => {
+      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
+      const account = {
+        ...genAccount("asset-detail-restricted-account", {
+          currency: getCryptoCurrencyById("adi"),
+        }),
+        readiness: { ready: false, reason: "geoRestricted" },
+      };
+      const item = buildDistributionItem({ accounts: [account] });
+      setupRoute("bitcoin", { bySlug: { bitcoin: item }, list: [item] });
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />, {
+        initialState: { accounts: [account] },
+      });
+
+      expect(await screen.findByTestId(TEST_ID.GEO_RESTRICTION_BANNER)).toBeVisible();
+      expect(screen.getByTestId(TEST_ID.ACTION_SEND)).toBeEnabled();
+    });
+
+    it("does not show the geo restriction banner when the asset accounts are ready", async () => {
+      mockMarket.withData(MarketMockedResponse.bitcoinDetail);
+      setupRoute("bitcoin", OWNED_ASSETS[0].buildDistribution());
+
+      renderWithMockedCounterValuesProvider(<AssetDetail />);
+
+      await waitFor(() => {
+        expectHeader();
+      });
+
+      expect(screen.queryByTestId(TEST_ID.GEO_RESTRICTION_BANNER)).not.toBeInTheDocument();
     });
 
     it.each(OWNED_ASSETS)(
