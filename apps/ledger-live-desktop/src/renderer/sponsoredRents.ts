@@ -2,26 +2,30 @@ import { persistRents } from "@ledgerhq/live-common/bridge/generic-coin-framewor
 import { getKey, setKey } from "~/renderer/storage";
 import logger from "~/renderer/logger";
 
-type RentsKey = "sponsoredRents" | "sponsoredRentsApart";
-
 /** Call once the app data is decrypted: the saved rents are encrypted with the accounts.
  *
  * Ciphertext that can't be decrypted is kept and can't be written over, so from then on the rents
- * go, unencrypted, under a key of their own: otherwise the mark that blocks renting could never be
- * saved. Once there, that key holds the newer rents and stays in use. */
+ * go under a key of their own, also encrypted: otherwise the mark that blocks renting could never
+ * be saved. Once it holds rents, that key has the newer ones and stays in use. */
 export function restoreSponsoredRents(): void {
-  let key: RentsKey = "sponsoredRents";
+  let apart = false;
   persistRents({
     read: async () => {
-      const apart = await getKey("app", "sponsoredRentsApart");
-      if (apart != null) {
-        key = "sponsoredRentsApart";
-        return apart;
+      const kept: unknown = await getKey("app", "sponsoredRentsApart");
+      // Ciphertext here too: its rents can't be told apart from none.
+      if (typeof kept === "string") return kept;
+      const rents = (kept as { rents?: unknown } | null | undefined)?.rents;
+      if (rents !== undefined) {
+        apart = true;
+        return rents;
       }
       const saved: unknown = await getKey("app", "sponsoredRents");
-      key = saved == null || Array.isArray(saved) ? "sponsoredRents" : "sponsoredRentsApart";
+      apart = saved != null && !Array.isArray(saved);
       return saved;
     },
-    write: saved => setKey("app", key, saved),
+    write: saved => {
+      if (apart) setKey("app", "sponsoredRentsApart", { rents: saved });
+      else setKey("app", "sponsoredRents", saved);
+    },
   }).catch(error => logger.critical(error));
 }
