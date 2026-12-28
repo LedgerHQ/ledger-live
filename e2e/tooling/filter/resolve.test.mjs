@@ -241,4 +241,8 @@ describe("resolveE2eSelection on mobile", () => {
   test("no filter selects the whole suite", () => {
     assert.equal(resolveMobile("").ok, true);
   });
+
+  test("the mobile runner name refuses an empty selection too", () => {
+    assert.equal(resolveMobile("@nosuchtag", { runner: "mobile" }).ok, false);
+  });
 });

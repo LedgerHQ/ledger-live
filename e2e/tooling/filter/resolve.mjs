@@ -260,6 +260,7 @@ export function resolveE2eSelection({
   const filter = applySmokeFilter(baseFilter, smokeTests);
   // Mobile skips every test job when nothing is selected, so the run would end green.
   const selectsNoMobileSpec =
+    ok &&
     isMobile &&
     !hasTeam &&
     specFiles.length > 0 &&
