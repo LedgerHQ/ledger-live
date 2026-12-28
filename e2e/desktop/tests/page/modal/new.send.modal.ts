@@ -120,6 +120,7 @@ export class NewSendModal extends Modal {
   );
   readonly deviceActionLoader = this.page.getByTestId("device-action-loader");
   readonly signaturePrompt = this.dialog.getByTestId("send-signature-prompt");
+  private readonly sponsoredFeeNudge = this.dialog.getByTestId("send-sponsored-fee-nudge");
   private readonly feePaymentEntry = this.dialog.getByTestId("send-fee-payment-entry");
   private readonly feePaymentConfirmButton = this.dialog.getByTestId("send-fee-payment-confirm");
   private readonly sponsoredFeeValue = this.dialog.getByTestId("send-sponsored-fee-value");
