@@ -586,4 +586,73 @@ describe("after a restart", () => {
     ).rejects.toThrow("The saved rents can't be read");
     await expect(whenRentsRestored()).rejects.toThrow("The saved rents can't be read");
   });
+
+  describe("that can't be read", () => {
+    const UNREADABLE_FOR_MS = 8 * 24 * 60 * 60 * 1000;
+    /** Holds a value it can't read until something is written over it. */
+    const unreadableStorage = (unreadable: () => Promise<unknown>) => {
+      let saved: unknown[] | null = null;
+      return {
+        read: jest.fn(async (): Promise<unknown> => (saved === null ? unreadable() : saved)),
+        write: jest.fn((value: unknown[]) => {
+          saved = value;
+        }),
+      };
+    };
+
+    it("keeps refusing rents across restarts while a rent paid before could still land", async () => {
+      const storage = unreadableStorage(async () => "ciphertext");
+      await expect(persistRents(storage)).rejects.toThrow("The saved rents can't be read");
+
+      clock.mockReturnValue(RENT.terms.orderedAt + 60_000 + UNREADABLE_FOR_MS - 1);
+      resetRentsForTests();
+
+      await expect(persistRents(storage)).rejects.toThrow("The saved rents can't be read");
+      await expect(whenRentsRestored()).rejects.toThrow("The saved rents can't be read");
+    });
+
+    it("counts no rents once a rent paid before can no longer land, and saves again", async () => {
+      const storage = unreadableStorage(() => Promise.reject(new SyntaxError("corrupt")));
+      await expect(persistRents(storage)).rejects.toThrow("corrupt");
+
+      clock.mockReturnValue(RENT.terms.orderedAt + 60_000 + UNREADABLE_FOR_MS);
+      resetRentsForTests();
+      await persistRents(storage);
+      payRent("txA");
+
+      resetRentsForTests();
+      await persistRents(storage);
+      expect(getRentHold("acc-1")?.rent.paymentTxId).toBe("txA");
+    });
+
+    it("waits no longer than that from now, whatever time it saved", async () => {
+      const now = RENT.terms.orderedAt + 60_000;
+      const storage = unreadableStorage(async () => [
+        { $unreadableSince: now + UNREADABLE_FOR_MS },
+      ]);
+      await expect(persistRents(storage)).rejects.toThrow("The saved rents can't be read");
+
+      clock.mockReturnValue(now + UNREADABLE_FOR_MS);
+
+      await expect(whenRentsRestored()).resolves.toBeUndefined();
+    });
+
+    it("starts the wait again when the time it saved can't be read either", async () => {
+      const storage = unreadableStorage(async () => [{ $unreadableSince: "soon" }]);
+      await expect(persistRents(storage)).rejects.toThrow("The saved rents can't be read");
+
+      expect(storage.write).toHaveBeenCalledWith([
+        { $unreadableSince: RENT.terms.orderedAt + 60_000 },
+      ]);
+    });
+
+    it("lets the running app rent again once that time is over, without a restart", async () => {
+      const storage = unreadableStorage(async () => "ciphertext");
+      await expect(persistRents(storage)).rejects.toThrow("The saved rents can't be read");
+
+      clock.mockReturnValue(RENT.terms.orderedAt + 60_000 + UNREADABLE_FOR_MS);
+
+      await expect(whenRentsRestored()).resolves.toBeUndefined();
+    });
+  });
 });

@@ -17,6 +17,7 @@ import {
 import {
   holdRent,
   markRentSubmitted,
+  persistRents,
   resetRentsForTests,
 } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredRents";
 import { SponsoredTransferBlockedError } from "@ledgerhq/live-common/bridge/generic-coin-framework/sponsoredTransfer";
@@ -760,6 +761,34 @@ describe("Sponsored send flow integration tests", () => {
     });
     expect(screen.queryByTestId("device-intent-executor-rent")).not.toBeOnTheScreen();
     expect(seam.craftEnergyRentTransaction).not.toHaveBeenCalled();
+  });
+
+  describe("while the saved rents can't be read", () => {
+    beforeEach(() => {
+      persistRents({
+        read: () => Promise.reject(new Error("The saved rents can't be read")),
+        write: jest.fn(),
+      }).catch(() => {});
+    });
+
+    it("should still send with the standard fee", async () => {
+      const { user } = renderSponsoredSend(100 * ONE_USDT);
+
+      await reviewHalfTheBalance(user, { sponsored: false });
+
+      expect(await screen.findByTestId("device-intent-executor-transfer")).toBeOnTheScreen();
+      expect(seam.craftEnergyRentTransaction).not.toHaveBeenCalled();
+    });
+
+    it("should order no rent with the sponsored fee, since one may already be paid", async () => {
+      const { user } = renderSponsoredSend(100 * ONE_USDT);
+
+      await reviewHalfTheBalance(user);
+
+      expect(await screen.findByTestId("send-sponsored-failure")).toBeOnTheScreen();
+      expect(screen.queryByTestId("device-intent-executor-rent")).not.toBeOnTheScreen();
+      expect(seam.craftEnergyRentTransaction).not.toHaveBeenCalled();
+    });
   });
 
   it("should hold Review and say why once the amount is raised above what USDT can cover next to the rent", async () => {
