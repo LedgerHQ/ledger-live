@@ -2,6 +2,7 @@ import type { MemberCredentials } from "@ledgerhq/ledger-key-ring-protocol/types
 import type { AgentIntentProfileMeta } from "../session/session-store";
 import { createAgentLedgerSyncSdk } from "../key-ring/lkrp-sdk";
 import { markAbandonedRequest } from "../shared/abandoned-requests";
+import { withOwnSignals } from "../shared/own-signals";
 
 type AccountAccess = NonNullable<AgentIntentProfileMeta["accountAccess"]>;
 
@@ -26,40 +27,34 @@ export async function checkLedgerSyncAccess(
   credentials: MemberCredentials,
   { timeoutMs = CHECK_TIMEOUT_MS, createSdk = createAgentLedgerSyncSdk } = {},
 ): Promise<LedgerSyncAccessCheck> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let onSignal: (() => void) | undefined;
+  let giveUp!: () => void;
   const givenUp = new Promise<"unchecked">(resolve => {
-    const giveUp = () => {
+    giveUp = () => {
       markAbandonedRequest();
       resolve("unchecked");
     };
-    timer = setTimeout(giveUp, timeoutMs);
-    onSignal = giveUp;
-    process.once("SIGINT", giveUp);
-    process.once("SIGTERM", giveUp);
   });
-  const check = Promise.resolve()
-    .then(() =>
-      createSdk(accountAccess.environment).restoreTrustchain(
-        {
-          rootId: accountAccess.trustchainId,
-          applicationPath: accountAccess.applicationPath,
-          walletSyncEncryptionKey: "",
-        },
-        credentials,
-      ),
-    )
-    .then(
-      (): LedgerSyncAccessCheck => "present",
-      (e: unknown): LedgerSyncAccessCheck => (isTrustchainEjected(e) ? "removed" : "unchecked"),
-    );
-  try {
-    return await Promise.race([check, givenUp]);
-  } finally {
-    clearTimeout(timer);
-    if (onSignal) {
-      process.off("SIGINT", onSignal);
-      process.off("SIGTERM", onSignal);
+  return withOwnSignals(giveUp, async () => {
+    const timer = setTimeout(giveUp, timeoutMs);
+    const check = Promise.resolve()
+      .then(() =>
+        createSdk(accountAccess.environment).restoreTrustchain(
+          {
+            rootId: accountAccess.trustchainId,
+            applicationPath: accountAccess.applicationPath,
+            walletSyncEncryptionKey: "",
+          },
+          credentials,
+        ),
+      )
+      .then(
+        (): LedgerSyncAccessCheck => "present",
+        (e: unknown): LedgerSyncAccessCheck => (isTrustchainEjected(e) ? "removed" : "unchecked"),
+      );
+    try {
+      return await Promise.race([check, givenUp]);
+    } finally {
+      clearTimeout(timer);
     }
-  }
+  });
 }

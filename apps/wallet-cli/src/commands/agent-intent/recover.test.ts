@@ -1,5 +1,5 @@
 import "../../live-common-setup";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, mock } from "bun:test";
 import { installOutputCapture } from "../../shared/ui";
 import {
   activateAgentIntentMocks,
@@ -431,8 +431,9 @@ describe("agent-intent recover", () => {
     });
 
     it("closes the relay host and clears the marker on SIGINT", async () => {
-      const otherListeners = process.listeners("SIGINT");
-      process.removeAllListeners("SIGINT");
+      const otherListener = mock(() => {});
+      process.on("SIGINT", otherListener);
+      const listeners = process.listeners("SIGINT");
       try {
         const started = new Promise<void>(resolve => {
           waitStarted = resolve;
@@ -446,9 +447,10 @@ describe("agent-intent recover", () => {
         await expect(recovery).rejects.toThrow(/did not complete \(Recovery interrupted\.\)/);
         expect(hostClosed).toBe(true);
         expect(storedProfile?.pendingRecovery).toBeUndefined();
-        expect(process.listenerCount("SIGINT")).toBe(0);
+        expect(otherListener).not.toHaveBeenCalled();
+        expect(process.listeners("SIGINT")).toEqual(listeners);
       } finally {
-        for (const listener of otherListeners) process.on("SIGINT", listener);
+        process.off("SIGINT", otherListener);
       }
     });
 

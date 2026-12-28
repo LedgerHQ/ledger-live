@@ -5,8 +5,9 @@ import {
   type AgentEnrollmentRequestV2,
   type EnrollmentChannelWebSocket,
 } from "@ledgerhq/agent-intent-sdk";
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { createRelayHost, relayProxyFromEnv } from "./relay";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import * as abandonedRequests from "../shared/abandoned-requests";
+import { createRelayHost, relayProxyFromEnv, waitForRelayCompletion } from "./relay";
 
 const PROXY_URL = "http://proxy.example:8080";
 const PROXY_ENVIRONMENT_KEYS = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"] as const;
@@ -131,5 +132,32 @@ describe("createRelayHost WebSocket factory", () => {
     expect(calls[0]?.[0]).toMatch(/^wss:\/\/trustchain\.api\.live\.ledger\.com\/v1\/qr\?host=/);
     expect(calls[0]).toHaveLength(1);
     host.close();
+  });
+});
+
+describe("waitForRelayCompletion", () => {
+  it("lets the process exit when a signal arrives during the approval check", async () => {
+    const markAbandonedRequest = spyOn(abandonedRequests, "markAbandonedRequest");
+    try {
+      const completion = waitForRelayCompletion(
+        {
+          binding: {} as AgentEnrollmentChannelBinding,
+          waitForCompletion: () => new Promise<never>(() => {}),
+          close: () => {},
+        },
+        {
+          request: {} as AgentEnrollmentRequestV2,
+          authenticate: async () => {},
+          persist: async () => {},
+        },
+        "Interrupted.",
+      );
+      process.emit("SIGINT");
+
+      await expect(completion).rejects.toThrow("Interrupted.");
+      expect(markAbandonedRequest).toHaveBeenCalledTimes(1);
+    } finally {
+      markAbandonedRequest.mockRestore();
+    }
   });
 });

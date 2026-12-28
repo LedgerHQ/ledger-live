@@ -57,7 +57,7 @@ if (import.meta.main) {
     await disposeWalletCliDmkTransportFully();
     await disposeAnalytics();
   }
-  // The Speculos transport and Ledger Sync cannot abort their HTTP calls, so one left pending after a
-  // timeout would hold the process open until Bun's 5-minute fetch timeout, or forever.
+  // The Speculos transport, Ledger Sync and the approval check cannot abort their HTTP calls, so one
+  // given up on would hold the process open until Bun's 5-minute fetch timeout, or forever.
   if (getActiveSpeculosTarget() || hasAbandonedRequests()) process.exit();
 }

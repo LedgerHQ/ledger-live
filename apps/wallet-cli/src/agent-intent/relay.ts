@@ -8,6 +8,8 @@ import {
   type AgentKeycloakConfig,
 } from "@ledgerhq/agent-intent-sdk";
 import { AGENT_INTENT_TRUSTCHAIN_URLS } from "../key-ring/constants";
+import { markAbandonedRequest } from "../shared/abandoned-requests";
+import { withOwnSignals } from "../shared/own-signals";
 import { hasUrlCredentials } from "./profile-format";
 
 const DURATION_RE = /^([1-9]\d*)([smhd])$/;
@@ -122,32 +124,29 @@ export function waitForRelayCompletion<Request extends AgentEnrollmentChannelReq
   const interrupted = new Promise<never>((_, reject) => {
     rejectInterrupted = reject;
   });
-  const onSignal = () => {
+  const interrupt = () => {
     host.close();
+    // An approval check in flight can't be aborted.
+    markAbandonedRequest();
     rejectInterrupted(new Error(interruptedMessage));
   };
-  process.once("SIGINT", onSignal);
-  process.once("SIGTERM", onSignal);
-  const completion = Promise.resolve().then(() =>
-    host.waitForCompletion({
-      ...input,
-      persist: candidate => {
-        persisting = input.persist(candidate).then(() => {
-          persisted = candidate;
-        });
-        return persisting;
-      },
-    }),
-  );
-  return Promise.race([completion, interrupted])
-    .catch(e =>
+  return withOwnSignals(interrupt, () => {
+    const completion = Promise.resolve().then(() =>
+      host.waitForCompletion({
+        ...input,
+        persist: candidate => {
+          persisting = input.persist(candidate).then(() => {
+            persisted = candidate;
+          });
+          return persisting;
+        },
+      }),
+    );
+    return Promise.race([completion, interrupted]).catch(e =>
       Promise.resolve(persisting?.catch(() => undefined)).then(() => {
         if (persisted) return persisted;
         throw e;
       }),
-    )
-    .finally(() => {
-      process.off("SIGINT", onSignal);
-      process.off("SIGTERM", onSignal);
-    });
+    );
+  });
 }

@@ -1,6 +1,6 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, mock, spyOn } from "bun:test";
 import { checkLedgerSyncAccess } from "./ledger-sync-access";
-import { hasAbandonedRequests } from "../shared/abandoned-requests";
+import * as abandonedRequests from "../shared/abandoned-requests";
 
 const ACCOUNT_ACCESS = {
   mode: "direct-app16-key-reader" as const,
@@ -21,6 +21,17 @@ function ejected(): Error {
 }
 
 describe("checkLedgerSyncAccess", () => {
+  let markAbandonedRequest: ReturnType<
+    typeof spyOn<typeof abandonedRequests, "markAbandonedRequest">
+  >;
+
+  beforeEach(() => {
+    markAbandonedRequest = spyOn(abandonedRequests, "markAbandonedRequest");
+  });
+  afterEach(() => {
+    markAbandonedRequest.mockRestore();
+  });
+
   it("reports present when the agent key restores its Ledger Sync access", async () => {
     const result = await checkLedgerSyncAccess(ACCOUNT_ACCESS, CREDENTIALS, {
       createSdk: sdkRestoring(async () => ({ rootId: "app16-root" })),
@@ -55,9 +66,8 @@ describe("checkLedgerSyncAccess", () => {
   });
 
   it("reports unchecked on a Ctrl-C meanwhile, so what was already saved is still reported", async () => {
-    // Other modules' SIGINT handlers would act on the emitted signal.
-    const otherListeners = process.listeners("SIGINT");
-    process.removeAllListeners("SIGINT");
+    const otherListener = mock(() => {});
+    process.on("SIGINT", otherListener);
     try {
       const result = checkLedgerSyncAccess(ACCOUNT_ACCESS, CREDENTIALS, {
         createSdk: sdkRestoring(() => new Promise(() => {})),
@@ -65,10 +75,10 @@ describe("checkLedgerSyncAccess", () => {
       process.emit("SIGINT");
 
       expect(await result).toBe("unchecked");
-      expect(hasAbandonedRequests()).toBe(true);
-      expect(process.listenerCount("SIGINT")).toBe(0);
+      expect(markAbandonedRequest).toHaveBeenCalledTimes(1);
+      expect(otherListener).not.toHaveBeenCalled();
     } finally {
-      for (const listener of otherListeners) process.on("SIGINT", listener);
+      process.off("SIGINT", otherListener);
     }
   });
 
@@ -86,6 +96,6 @@ describe("checkLedgerSyncAccess", () => {
       createSdk: sdkRestoring(() => new Promise(() => {})),
     });
     expect(result).toBe("unchecked");
-    expect(hasAbandonedRequests()).toBe(true);
+    expect(markAbandonedRequest).toHaveBeenCalledTimes(1);
   });
 });
