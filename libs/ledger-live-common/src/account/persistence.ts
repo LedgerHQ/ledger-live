@@ -86,7 +86,7 @@ export function accountPersistedStateChanged(prev: Account, next: Account): bool
   if (
     prev.operationsCount !== next.operationsCount ||
     prev.operations.length !== next.operations.length ||
-    prev.pendingOperations.length !== next.pendingOperations.length
+    pendingOperationsChanged(prev.pendingOperations, next.pendingOperations)
   ) {
     return true;
   }
@@ -164,7 +164,18 @@ function tokenAccountPersistedStateChanged(prev: TokenAccount, next: TokenAccoun
     prev.id !== next.id ||
     !prev.balance.eq(next.balance) ||
     prev.operationsCount !== next.operationsCount ||
+    // A pending operation reserves balance until its operation is seen, so it must survive a restart.
+    pendingOperationsChanged(prev.pendingOperations, next.pendingOperations) ||
     // As for main accounts: swaps recorded on a token account (e.g. a perps withdraw) are saved.
     swapHistoryChanged(prev.swapHistory, next.swapHistory)
   );
+}
+
+/** By id, since one pending operation can replace another without changing the count. */
+function pendingOperationsChanged(
+  prev: readonly { id: string }[],
+  next: readonly { id: string }[],
+): boolean {
+  if (prev === next) return false;
+  return prev.length !== next.length || prev.some((op, i) => op.id !== next[i].id);
 }
