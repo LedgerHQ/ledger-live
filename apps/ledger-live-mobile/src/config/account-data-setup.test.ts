@@ -7,6 +7,7 @@ import { AccountIdSchema, accountsSlice } from "@domain/entity-account";
 import reducers from "~/reducers";
 import { addOneAccount, deleteAccount, replaceAccounts } from "~/actions/accounts";
 import { accountsSelector } from "~/reducers/accounts";
+import { accountNameWithDefaultSelector, setAccountName } from "~/reducers/wallet";
 import { prepareCurrency } from "~/bridge/cache";
 import { computeAccountUUID } from "@domain/entity-account/schema.mock";
 import { addDiscoveredAccounts, connectAccounts, legacyAccountsOf } from "./account-data-setup";
@@ -104,6 +105,30 @@ describe("addDiscoveredAccounts", () => {
     expect(accountsSelector(store.getState())).toEqual([
       expect.objectContaining({ id: bitcoin.id }),
     ]);
+  });
+
+  it("should store the name the user gave the account", async () => {
+    mockSyncDetached.mockResolvedValue(bitcoin);
+    const store = setup();
+
+    await add(store, [{ descriptor: fromLegacyAccount(bitcoin), name: "Savings" }]);
+
+    expect([...store.getState().wallet.accountNames.values()]).toEqual(["Savings"]);
+  });
+
+  it("should not overwrite the name of a held account in a mixed batch", async () => {
+    mockSyncDetached.mockResolvedValueOnce(eth).mockResolvedValueOnce(bitcoin);
+    const store = setup();
+    store.dispatch(addOneAccount(eth));
+    store.dispatch(setAccountName(eth.id, "Original"));
+
+    await add(store, [
+      { descriptor: fromLegacyAccount(eth), name: "Overwritten" },
+      { descriptor: fromLegacyAccount(bitcoin), name: "Savings" },
+    ]);
+
+    expect(accountNameWithDefaultSelector(store.getState().wallet, eth)).toBe("Original");
+    expect(accountNameWithDefaultSelector(store.getState().wallet, bitcoin)).toBe("Savings");
   });
 
   it("should keep a held account when the accounts slice misses it", async () => {

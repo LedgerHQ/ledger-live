@@ -1,17 +1,12 @@
 import React, { useCallback, useMemo } from "react";
-import {
-  Tile,
-  TileContent,
-  TileTitle,
-  TileDescription,
-  Text,
-  Spot,
-} from "@ledgerhq/lumen-ui-rnative";
+import { Tile, TileContent, TileTitle, TileDescription, Spot } from "@ledgerhq/lumen-ui-rnative";
 import { useTranslation } from "~/context/Locale";
 import { getChangePercentage } from "@ledgerhq/live-common/market/utils/index";
 import { formatTrendPercent, getTrendTone } from "@shared/trend";
 import { MarketTileProps } from "../../types";
 import MarketTileIcon from "../MarketTileIcon";
+
+const MIN_CHANGE_WITHOUT_DECIMALS = 1000;
 
 const MarketTile = ({ item, index, range, onPress }: MarketTileProps) => {
   const { t } = useTranslation();
@@ -27,7 +22,10 @@ const MarketTile = ({ item, index, range, onPress }: MarketTileProps) => {
     [item.ledgerIds, item.ticker, item.image],
   );
 
-  const formattedChange = formatTrendPercent(priceChange, { zeroSign: "+" });
+  const formattedChange = formatTrendPercent(priceChange, {
+    zeroSign: "+",
+    decimals: Math.abs(priceChange) >= MIN_CHANGE_WITHOUT_DECIMALS ? 0 : 2,
+  });
   const changeColor = getTrendTone(priceChange) === "negative" ? "error" : "success";
 
   const accessibilityLabel = t("marketBanner.tile.accessibilityLabel", {
@@ -50,9 +48,7 @@ const MarketTile = ({ item, index, range, onPress }: MarketTileProps) => {
       <Spot size={40} icon={renderIcon} />
       <TileContent>
         <TileTitle>{capitalizedTicker}</TileTitle>
-        <TileDescription>
-          <Text lx={{ color: changeColor }}>{formattedChange}</Text>
-        </TileDescription>
+        <TileDescription lx={{ color: changeColor }}>{formattedChange}</TileDescription>
       </TileContent>
     </Tile>
   );

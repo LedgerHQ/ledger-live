@@ -34,13 +34,16 @@ const EditAccountName = ({ navigation, route }: NavigationProps) => {
 
   const { colors } = useTheme();
   const { t } = useTranslation();
-  invariant(account && account.type === "Account", "account is required");
+  const mainAccount = account?.type === "Account" ? account : undefined;
+  const { draftName, onDraftNameChange } = route.params ?? {};
+  invariant(mainAccount || onDraftNameChange, "account is required");
 
   const dispatch = useDispatch();
   const walletState = useSelector(walletSelector);
 
   const [accountName, setAccountName] = useState(
-    accountNameWithDefaultSelector(walletState, account),
+    () =>
+      draftName ?? (mainAccount ? accountNameWithDefaultSelector(walletState, mainAccount) : ""),
   );
 
   const onChangeText = useCallback((name: string) => {
@@ -54,15 +57,17 @@ const EditAccountName = ({ navigation, route }: NavigationProps) => {
     const { onAccountNameChange, account: accountFromAdd } = route.params ?? {};
     const isImportingAccounts = !!accountFromAdd;
 
-    if (isImportingAccounts) {
+    if (onDraftNameChange) {
+      onDraftNameChange(cleanAccountName);
+    } else if (isImportingAccounts) {
       onAccountNameChange?.(cleanAccountName, accountFromAdd);
-    } else {
-      dispatch(updateAccount(account));
-      dispatch(setAccountNameStore(account.id, cleanAccountName));
+    } else if (mainAccount) {
+      dispatch(updateAccount(mainAccount));
+      dispatch(setAccountNameStore(mainAccount.id, cleanAccountName));
     }
 
     navigation.goBack();
-  }, [accountName, route.params, navigation, dispatch, account]);
+  }, [accountName, route.params, onDraftNameChange, navigation, dispatch, mainAccount]);
 
   useEffect(() => {
     if (Platform.OS !== "ios") return;

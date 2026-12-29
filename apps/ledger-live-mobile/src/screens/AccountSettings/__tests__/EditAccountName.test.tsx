@@ -120,6 +120,25 @@ describe("EditAccountName", () => {
     expect(mockedNavigation.goBack).toHaveBeenCalled();
   });
 
+  test("hands the new name back for an account that is not added yet", async () => {
+    const onDraftNameChange = jest.fn();
+    const { getByTestId, user, store } = render(
+      <EditAccountName
+        navigation={mockedNavigation}
+        route={{ ...mockedRoute, params: { draftName: "Ethereum 1", onDraftNameChange } }}
+      />,
+    );
+    expect(getByTestId("account-rename-text-input").props.value).toBe("Ethereum 1");
+
+    await user.clear(getByTestId("account-rename-text-input"));
+    await user.type(getByTestId("account-rename-text-input"), " Savings ");
+    await user.press(getByTestId("account-rename-apply"));
+
+    expect(onDraftNameChange).toHaveBeenCalledWith("Savings");
+    expect(store.getState().wallet.accountNames.size).toBe(0);
+    expect(mockedNavigation.goBack).toHaveBeenCalled();
+  });
+
   test("disables apply button when input is empty", async () => {
     const { getByTestId, user } = renderWithState();
     const input = getByTestId("account-rename-text-input");

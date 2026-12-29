@@ -10,7 +10,8 @@ export function AddAccount<SetupInput, Flow extends string>(
 ) {
   const { onPageVisibleChange } = props;
   const model = useAddAccountFlowViewModel(props);
-  const pageVisible = model.view.visible || model.view.scanning !== null;
+  const pageVisible =
+    model.view.visible || model.view.scanning !== null || Boolean(model.view.intro);
   useEffect(() => {
     onPageVisibleChange?.(pageVisible);
   }, [onPageVisibleChange, pageVisible]);
