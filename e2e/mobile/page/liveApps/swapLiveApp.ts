@@ -577,7 +577,7 @@ export default class SwapLiveAppPage {
 
   @Step("Expect TwoStepApprovalScreen")
   async expectTwoStepApprovalScreen() {
-    await this.giveApprovalButton.waitVisible();
+    await this.giveApprovalButton.waitVisible(APPROVAL_PROCESSING_TIMEOUT);
     await this.giveApprovalButton.expectExist();
   }
 
