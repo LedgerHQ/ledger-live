@@ -697,6 +697,17 @@ describe("getTransactionStatus", () => {
       expect(response.operationHash).toBe("0xsettlement");
     });
 
+    it("returns the full tx hash when it contains hyphens", async () => {
+      mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
+
+      const response = await getTransactionStatus(
+        { swapId: "fusion-1" },
+        { accounts: [senderWithEntry({ operationId: "from-ab_cd-ef-OUT" }), makeAccount("to")] },
+      );
+
+      expect(response.operationHash).toBe("ab_cd-ef");
+    });
+
     it("finds a valid entry after a duplicate swap id whose receiving account is gone", async () => {
       mockedFetchTransactionSwapStatus.mockResolvedValueOnce(undefined);
       const staleHolder = {
