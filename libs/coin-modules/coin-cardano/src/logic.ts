@@ -346,15 +346,9 @@ export function getOperationType({
   fees: BigNumber;
   withdrawsRewards?: boolean;
 }): OperationType {
-  return valueChange.isNegative()
-    ? valueChange.absoluteValue().eq(fees)
-      ? withdrawsRewards
-        ? "WITHDRAW_UNBONDED"
-        : "FEES"
-      : "OUT"
-    : valueChange.isPositive()
-      ? "IN"
-      : "NONE";
+  if (!valueChange.isNegative()) return valueChange.isPositive() ? "IN" : "NONE";
+  if (!valueChange.absoluteValue().eq(fees)) return "OUT";
+  return withdrawsRewards ? "WITHDRAW_UNBONDED" : "FEES";
 }
 
 export function isTestnet(config: CardanoCoinConfig): boolean {

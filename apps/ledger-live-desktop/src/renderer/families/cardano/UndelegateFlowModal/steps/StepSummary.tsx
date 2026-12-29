@@ -7,7 +7,9 @@ import { getAccountCurrency } from "@ledgerhq/live-common/account/index";
 import {
   getDeregistrationKind,
   getVoteDelegationEffect,
+  type DeregistrationKind,
 } from "@ledgerhq/live-common/families/cardano/drep";
+import type { CardanoAccount } from "@ledgerhq/live-common/families/cardano/types";
 import Box from "~/renderer/components/Box";
 import Button from "~/renderer/components/Button";
 import FormattedVal from "~/renderer/components/FormattedVal";
@@ -38,18 +40,76 @@ const VOTE_DISCLOSURE_KEYS = {
   notEffective: undefined,
 } as const;
 
+const getShownErrors = ({ kind, error, status, bridgePending }: StepProps) => {
+  const { errors } = status;
+  // The claim shows every error in the banner: the low-balance block speaks about unstaking.
+  if (kind === "claimRewards") {
+    return { bannerError: error ?? (bridgePending ? undefined : Object.values(errors)[0]) };
+  }
+  if ((error ?? errors.amount)?.name === "CardanoNotEnoughFunds") {
+    return { notEnoughFundsError: true };
+  }
+  if (error) return { bannerError: error };
+  return { displayError: errors.amount?.message ? errors.amount : undefined };
+};
+
+function DeregistrationDetails({
+  account,
+  kind,
+}: Readonly<{ account: CardanoAccount; kind: DeregistrationKind }>) {
+  const isVoteDelegationEnabled = useFeature("cardanoVoteDelegation")?.enabled === true;
+  const accountUnit = useMaybeAccountUnit(account);
+  const { messageKey } = COPY[getDeregistrationKind(account) ?? kind];
+  const deposit = account.cardanoResources.delegation?.deposit ?? 0;
+  const voteDisclosureKey = isVoteDelegationEnabled
+    ? VOTE_DISCLOSURE_KEYS[getVoteDelegationEffect(account)]
+    : undefined;
+
+  return (
+    <>
+      <Box>
+        <Box horizontal alignItems="center">
+          <Box flex={1}>
+            <Text ff="Inter" color="neutral.c100" fontSize={4} ml={2}>
+              <Trans i18nKey={messageKey} />
+            </Text>
+            {voteDisclosureKey ? (
+              <Text ff="Inter" color="neutral.c100" fontSize={4} ml={2} mt={2}>
+                <Trans i18nKey={voteDisclosureKey} />
+              </Text>
+            ) : null}
+          </Box>
+        </Box>
+      </Box>
+      <Separator />
+
+      <Box horizontal justifyContent="space-between" mt={1}>
+        <Text ff="Inter|Medium" color="neutral.c60" fontSize={4}>
+          <Trans i18nKey="cardano.unDelegation.refund" />
+        </Text>
+        <Box data-testid="undelegate-deposit-refund">
+          <FormattedVal
+            color={"neutral.c80"}
+            disableRounding
+            unit={accountUnit}
+            alwaysShowValue
+            val={new BigNumber(deposit)}
+            fontSize={4}
+            inline
+            showCode
+          />
+        </Box>
+      </Box>
+    </>
+  );
+}
+
 function StepSummary(props: StepProps) {
-  const { account, transaction, status, error, kind } = props;
-  const { estimatedFees, errors, warnings } = status;
+  const { account, transaction, status, kind } = props;
+  const { estimatedFees, warnings } = status;
   const { feeTooHigh, voteDelegation } = warnings;
   const isClaim = kind === "claimRewards";
-  // The claim shows every error in the banner: the low-balance block speaks about unstaking.
-  const notEnoughFundsError =
-    !isClaim && (error ?? errors.amount)?.name === "CardanoNotEnoughFunds";
-  const bannerError = isClaim && !props.bridgePending ? (error ?? Object.values(errors)[0]) : error;
-  const displayError =
-    !isClaim && !error && !notEnoughFundsError && errors.amount?.message ? errors.amount : "";
-  const isVoteDelegationEnabled = useFeature("cardanoVoteDelegation")?.enabled === true;
+  const { bannerError, displayError, notEnoughFundsError } = getShownErrors(props);
 
   const accountUnit = useMaybeAccountUnit(account);
   if (!account || !transaction) return null;
@@ -58,11 +118,7 @@ function StepSummary(props: StepProps) {
   }
 
   const feesCurrency = getAccountCurrency(account);
-  const messageKey = isClaim ? undefined : COPY[getDeregistrationKind(account) ?? kind].messageKey;
-  const { deposit: stakeKeyDeposit, rewards } = account.cardanoResources.delegation;
-  const voteDisclosureKey = isVoteDelegationEnabled
-    ? VOTE_DISCLOSURE_KEYS[getVoteDelegationEffect(account)]
-    : undefined;
+  const { rewards } = account.cardanoResources.delegation;
 
   return (
     <Box flow={4} mx={40}>
@@ -73,47 +129,11 @@ function StepSummary(props: StepProps) {
           {...CLAIM_SCREEN_PROPERTIES}
         />
       ) : null}
-      {bannerError && !notEnoughFundsError && <ErrorBanner error={bannerError} />}
+      {bannerError && <ErrorBanner error={bannerError} />}
       {voteDelegation ? <ErrorBanner error={voteDelegation} warning /> : null}
 
       <FromToWrapper>
-        {messageKey ? (
-          <>
-            <Box>
-              <Box horizontal alignItems="center">
-                <Box flex={1}>
-                  <Text ff="Inter" color="neutral.c100" fontSize={4} ml={2}>
-                    <Trans i18nKey={messageKey} />
-                  </Text>
-                  {voteDisclosureKey ? (
-                    <Text ff="Inter" color="neutral.c100" fontSize={4} ml={2} mt={2}>
-                      <Trans i18nKey={voteDisclosureKey} />
-                    </Text>
-                  ) : null}
-                </Box>
-              </Box>
-            </Box>
-            <Separator />
-
-            <Box horizontal justifyContent="space-between" mt={1}>
-              <Text ff="Inter|Medium" color="neutral.c60" fontSize={4}>
-                <Trans i18nKey="cardano.unDelegation.refund" />
-              </Text>
-              <Box data-testid="undelegate-deposit-refund">
-                <FormattedVal
-                  color={"neutral.c80"}
-                  disableRounding
-                  unit={accountUnit}
-                  alwaysShowValue
-                  val={new BigNumber(stakeKeyDeposit)}
-                  fontSize={4}
-                  inline
-                  showCode
-                />
-              </Box>
-            </Box>
-          </>
-        ) : null}
+        {isClaim ? null : <DeregistrationDetails account={account} kind={kind} />}
         {rewards.gt(0) ? (
           <Box horizontal justifyContent="space-between" mt={2}>
             <Text ff="Inter|Medium" color="neutral.c60" fontSize={4}>
