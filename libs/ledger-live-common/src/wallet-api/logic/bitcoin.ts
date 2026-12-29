@@ -1,4 +1,4 @@
-import { Account } from "@ledgerhq/types-live";
+import { Account, WalletApiAccountId, Xpub } from "@ledgerhq/types-live";
 import { getAccountIdFromWalletAccountId } from "../converters";
 import { isAccount } from "../../account/index";
 import { getWalletAccount } from "@ledgerhq/coin-bitcoin/getWalletAccount";
@@ -14,7 +14,7 @@ type WalletAddress = Awaited<ReturnType<WalletXpub["getXpubAddresses"]>>[number]
 
 export const bitcoinFamilyAccountGetAddressLogic = (
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
   derivationPath?: string,
 ): Promise<string> => {
   tracking.bitcoinFamilyAccountAddressRequested(manifest);
@@ -68,7 +68,7 @@ function getRelativePath(path: string) {
 
 export const bitcoinFamilyAccountGetPublicKeyLogic = async (
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
   derivationPath?: string,
 ): Promise<string> => {
   tracking.bitcoinFamilyAccountPublicKeyRequested(manifest);
@@ -111,8 +111,8 @@ export const bitcoinFamilyAccountGetPublicKeyLogic = async (
 
 export const bitcoinFamilyAccountGetXPubLogic = (
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
-): Promise<string> => {
+  walletAccountId: WalletApiAccountId,
+): Promise<Xpub> => {
   tracking.bitcoinFamilyAccountXpubRequested(manifest);
 
   const accountId = getAccountIdFromWalletAccountId(walletAccountId);
@@ -152,7 +152,7 @@ const PAYMENT_INTENTION = "payment";
 
 function assertBitcoinAccount(
   { manifest, accounts, tracking }: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
 ): Account {
   const accountId = getAccountIdFromWalletAccountId(walletAccountId);
   if (!accountId) {
@@ -206,7 +206,7 @@ function collectAddressIndices(allAddresses: WalletAddress[], xpub: WalletXpub):
 
 export const bitcoinFamilyAccountGetAddressesLogic = async (
   context: WalletAPIContext,
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
   intentions?: string[],
 ): Promise<BitcoinGetAddressesResultItem[]> => {
   const { manifest, tracking } = context;

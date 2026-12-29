@@ -153,8 +153,12 @@ const createPrTask = task("create-pr")
   .writes({ url: prUrl });
 
 const labelFlags = settings.labels.map(label => `--add-label "${label}"`).join(" ");
-const readyTask = task("ready").runs(
-  labelFlags ? `set -e\ngh pr ready\ngh pr edit ${labelFlags}` : "gh pr ready",
+const finalizePrTask = task("finalize-pr").runs(
+  [
+    "set -e",
+    ...(settings.draftPullRequest ? [] : ["gh pr ready"]),
+    ...(labelFlags ? [`gh pr edit ${labelFlags}`] : []),
+  ].join("\n"),
 );
 
 /** `createPr` leaves an existing PR's body as it was. */
@@ -187,7 +191,7 @@ const migrateAndPublish = b =>
     .do(afterCommitTask)
     .do(pushTask)
     .do(createPrTask)
-    .do(readyTask)
+    .do(finalizePrTask)
     .do(updatePrBodyTask, { when: openBranch.ne("") })
     .do(recordPrTask);
 

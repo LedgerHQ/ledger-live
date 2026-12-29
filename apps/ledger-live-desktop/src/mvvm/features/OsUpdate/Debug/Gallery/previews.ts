@@ -258,6 +258,13 @@ export const previewGroups: readonly PreviewGroup[] = [
           cancel: onClose,
         }),
       ),
+      step("applyUpdates.rebootTimedOut", "Reboot timed out", ({ onClose }) =>
+        applyUpdates({
+          type: ApplyUpdatesStateType.REBOOT_TIMED_OUT,
+          retry: onClose,
+          cancel: onClose,
+        }),
+      ),
       step("applyUpdates.error", "Unexpected error", ({ onClose }) =>
         applyUpdates({
           type: ApplyUpdatesStateType.UNEXPECTED_ERROR,

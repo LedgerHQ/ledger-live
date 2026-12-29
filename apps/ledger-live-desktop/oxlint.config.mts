@@ -15,7 +15,7 @@ import {
   NAVIGATOR_CLIPBOARD,
   WALLET_FRAMEWORK_CURRENCY_TYPES,
 } from "@support/lint/restricted-imports";
-import { SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
+import { BRANDED_STRINGS_PLUGIN, SUFFIX_IMPORTS_PLUGIN } from "@support/lint/plugins";
 import { coinFamiliesLint } from "@support/lint/coin-families";
 import { legacyUiLint } from "@support/lint/legacy-ui";
 import { lumenWebLint } from "@support/lint/lumen";
@@ -119,10 +119,16 @@ export default defineConfig({
   },
   categories: { correctness: "error", suspicious: "warn", pedantic: "off" },
   plugins: ["eslint", "import", "oxc", "unicorn", "typescript", "react", "jest"],
-  jsPlugins: [SUFFIX_IMPORTS_PLUGIN, ...coinFamilies.jsPlugins, ...legacyUi.jsPlugins],
+  jsPlugins: [
+    BRANDED_STRINGS_PLUGIN,
+    SUFFIX_IMPORTS_PLUGIN,
+    ...coinFamilies.jsPlugins,
+    ...legacyUi.jsPlugins,
+  ],
   settings: lumenWeb.settings,
   ignorePatterns: ["*.min.js", "src/mvvm/hooks/redux.ts", "tests/artifacts/**"],
   rules: {
+    "branded-strings/no-plain-id": "error",
     "eslint/no-unused-vars": "warn",
     "eslint/no-empty-pattern": "warn",
     "eslint/no-constant-binary-expression": "warn",
@@ -160,6 +166,10 @@ export default defineConfig({
     "eslint/no-restricted-imports": ["error", RESTRICTED_IMPORTS],
   },
   overrides: [
+    {
+      files: ["**/*.test.{ts,tsx}", "**/__tests__/**", "**/__integrations__/**", "tests/**"],
+      rules: { "branded-strings/no-plain-id": "off" },
+    },
     {
       files: ["src/mvvm/**/*.{ts,tsx}"],
       jsPlugins: lumenWeb.jsPlugins,

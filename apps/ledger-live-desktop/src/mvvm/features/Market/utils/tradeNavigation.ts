@@ -1,12 +1,12 @@
 import { isTokenAccount } from "@ledgerhq/live-common/account/index";
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
-import type { AccountLike, Account } from "@ledgerhq/types-live";
+import type { AccountLike, Account, AnyAccountId } from "@ledgerhq/types-live";
 
 export type TradeNavigationMode = "buy" | "sell";
 
 export interface TradeNavigationState<M extends TradeNavigationMode = TradeNavigationMode> {
   currency: string;
-  account?: string;
+  account?: AnyAccountId;
   mode: M;
   returnTo?: string;
 }

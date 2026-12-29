@@ -4,8 +4,10 @@ import { useFunnelQuitCore, type FunnelQuitCoreInput } from "./useFunnelQuitCore
 function makeInput(overrides: Partial<FunnelQuitCoreInput> = {}): FunnelQuitCoreInput {
   return {
     state: "checks.checksIdle",
+    genuineFailureKind: null,
     confirmsQuit: true,
     send: jest.fn(() => true),
+    leaveFirmwareReconnect: jest.fn(),
     closeFirmwareHandover: jest.fn(),
     onLeaveFinished: jest.fn(),
     onFallbackLeave: jest.fn(),
@@ -59,7 +61,7 @@ describe("useFunnelQuitCore", () => {
 
     it("ignores a second quitMachine call before rerender and resets the guard on state change", () => {
       const send = jest
-        .fn<boolean, [{ type: "QUIT" }]>()
+        .fn<boolean, [{ type: "QUIT" | "RETRY" }]>()
         .mockReturnValueOnce(true)
         .mockReturnValueOnce(false);
       const input = makeInput({ state: "awaitingSession", send });
@@ -84,6 +86,31 @@ describe("useFunnelQuitCore", () => {
   });
 
   describe("confirmation dialog and leaveWithoutSaving", () => {
+    it("should stop a pending firmware reconnect only once on confirmed exit", () => {
+      const input = makeInput({ state: "awaitingSessionAfterFirmwareUpdate" });
+      const { result } = renderHook(() => useFunnelQuitCore(input));
+
+      act(() => result.current.requestQuit());
+      expect(input.leaveFirmwareReconnect).not.toHaveBeenCalled();
+      act(() => {
+        result.current.leaveWithoutSaving();
+        result.current.leaveWithoutSaving();
+      });
+      expect(input.leaveFirmwareReconnect).toHaveBeenCalledTimes(1);
+      expect(input.send).not.toHaveBeenCalled();
+    });
+
+    it("should quit normally if the device reconnects before the user confirms", () => {
+      const input = makeInput({ state: "awaitingSessionAfterFirmwareUpdate" });
+      const { result, rerender } = renderHook(useFunnelQuitCore, { initialProps: input });
+
+      act(() => result.current.requestQuit());
+      rerender({ ...input, state: "readingState" });
+      act(() => result.current.leaveWithoutSaving());
+      expect(input.send).toHaveBeenCalledWith({ type: "QUIT" });
+      expect(input.leaveFirmwareReconnect).not.toHaveBeenCalled();
+    });
+
     it("opens on requestQuit and closes on continueSetup", () => {
       const input = makeInput();
       const { result } = renderHook(() => useFunnelQuitCore(input));
@@ -178,6 +205,44 @@ describe("useFunnelQuitCore", () => {
       act(() => result.current.leaveWithoutSaving());
 
       expect(input.onFallbackLeave).toHaveBeenCalledTimes(1);
+      expect(input.send).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("continueSetup", () => {
+    it("should retry once when continuing after a genuine check network error", () => {
+      const input = makeInput({
+        state: "checks.genuineFailed",
+        genuineFailureKind: "SECURE_CHANNEL_LOST",
+      });
+      const { result } = renderHook(() => useFunnelQuitCore(input));
+
+      act(() => result.current.requestQuit());
+      expect(result.current.quitConfirmationOpen).toBe(true);
+
+      act(() => result.current.continueSetup());
+
+      expect(result.current.quitConfirmationOpen).toBe(false);
+      expect(input.send).toHaveBeenCalledTimes(1);
+      expect(input.send).toHaveBeenCalledWith({ type: "RETRY" });
+    });
+
+    it.each([
+      ["checks.genuineFailed", "GENUINE_CHECK_REFUSED"],
+      ["checks.genuineFailed", "GENUINE_CHECK_FAILED"],
+      ["checks.genuineFailed", null],
+      ["checks.checksIdle", "SECURE_CHANNEL_LOST"],
+      ["checks.genuineCheck.running", null],
+      ["deviceSetup.waiting", null],
+      [null, null],
+    ])("should not retry when continuing from %s with failure %s", (state, genuineFailureKind) => {
+      const input = makeInput({ state, genuineFailureKind });
+      const { result } = renderHook(() => useFunnelQuitCore(input));
+
+      act(() => result.current.requestQuit());
+      act(() => result.current.continueSetup());
+
+      expect(result.current.quitConfirmationOpen).toBe(false);
       expect(input.send).not.toHaveBeenCalled();
     });
   });

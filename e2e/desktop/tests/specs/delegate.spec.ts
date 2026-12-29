@@ -22,6 +22,7 @@ import {
 import {
   FF_BABYLON_STAKING_ENABLED,
   FF_MINA_STAKING_ENABLED,
+  FF_SOL_EARN_STAKING_DISABLED,
   FF_STAKE_PROGRAMS_MODAL,
 } from "tests/utils/featureFlagUtils";
 import type { Application } from "tests/page";
@@ -152,6 +153,7 @@ const delegateScenarios: DelegateScenario[] = [
     providerStep: "pickByName",
     hasIntroStep: true,
     disableBroadcast: true,
+    featureFlags: FF_SOL_EARN_STAKING_DISABLED,
   },
 ];
 
@@ -442,6 +444,7 @@ const validatorSelectionScenarios: ValidatorSelectionScenario[] = [
     }),
     xrayTicket: "B2CQA-2764",
     selection: "listedByName",
+    featureFlags: FF_SOL_EARN_STAKING_DISABLED,
   },
   {
     delegate: new Delegate({

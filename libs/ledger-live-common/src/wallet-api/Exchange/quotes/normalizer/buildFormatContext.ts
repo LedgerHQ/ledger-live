@@ -1,4 +1,4 @@
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { AccountLike, WalletApiAccountId } from "@ledgerhq/types-live";
 
 import { findCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { findFiatCurrencyByTicker } from "@domain/entity-currency-fiat";
@@ -20,7 +20,7 @@ import type { NetworkFeeContext } from "./networkFeeEstimate";
  */
 function resolveCurrencyMetaFromAccount(
   accounts: AccountLike[],
-  walletAccountId: string,
+  walletAccountId: WalletApiAccountId,
 ): CurrencyMeta | undefined {
   const realAccountId = getAccountIdFromWalletAccountId(walletAccountId);
   if (!realAccountId) {

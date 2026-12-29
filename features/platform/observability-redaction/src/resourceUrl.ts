@@ -1,4 +1,10 @@
-const REDACTED = "[redacted]";
+import {
+  MIN_ALPHANUMERIC_IDENTIFIER_LENGTH,
+  MIN_BASE64URL_IDENTIFIER_LENGTH,
+  REDACTED,
+  isAlphanumericIdentifier,
+  isBase64UrlIdentifier,
+} from "./internals/identifiers";
 
 const PATH_KEYS_BEFORE_AN_IDENTIFIER = new Set([
   "account",
@@ -32,31 +38,18 @@ const QUERY_KEY_NAMING_AN_IDENTIFIER =
   /account|address|delegator|holder|owner|principal|pubkey|pub_key|publickey|public_key|wallet/i;
 const QUERY_KEY_DESCRIBING_AN_IDENTIFIER = /(?:currency|type)$/i;
 const QUERY_KEY_HOLDING_A_CREDENTIAL = /^token$/i;
+const DREP_SEARCH_PATH = /\/drep\/list\/?$/i;
+const DREP_SEARCH_PARAMETER = /^search=./i;
 
-const MIN_ALPHANUMERIC_IDENTIFIER_LENGTH = 25;
-const MIN_BASE64URL_IDENTIFIER_LENGTH = 40;
 const NON_ALPHANUMERIC = /[^\dA-Za-z]+/;
 const NON_BASE64URL = /[^\w-]+/;
 const LIST_SEPARATOR = /,|%2c/i;
 const ENCODED_COLON = /%3a/gi;
 const ACCOUNT_ID_SEPARATOR = /:|%3a/i;
-const DIGIT = /\d/;
-const LETTER = /[A-Za-z]/;
-const LOWERCASE = /[a-z]/;
-const UPPERCASE = /[A-Z]/;
 const ACCOUNT_ID_TYPE = /^[a-z]\w*$/i;
 const ACCOUNT_ID_VERSION = /^\d+$/;
 const ACCOUNT_ID_CURRENCY = /^[\w-]+$/;
 const URL_SCHEME = /^[a-z][\d+.a-z-]*$/i;
-
-const isAlphanumericIdentifier = (run: string): boolean =>
-  run.length >= MIN_ALPHANUMERIC_IDENTIFIER_LENGTH && DIGIT.test(run) && LETTER.test(run);
-
-const isBase64UrlIdentifier = (run: string): boolean =>
-  run.length >= MIN_BASE64URL_IDENTIFIER_LENGTH &&
-  DIGIT.test(run) &&
-  LOWERCASE.test(run) &&
-  UPPERCASE.test(run);
 
 const isAccountId = (item: string): boolean => {
   const [type = "", version = "", currency = "", address = ""] = item
@@ -105,7 +98,15 @@ const scrubQueryParameter = (parameter: string): string => {
   return redacted ? `${key}=${REDACTED}` : parameter;
 };
 
-const scrubQuery = (query: string): string => query.split("&").map(scrubQueryParameter).join("&");
+const scrubQuery = (query: string, path: string): string =>
+  query
+    .split("&")
+    .map(parameter =>
+      DREP_SEARCH_PATH.test(path) && DREP_SEARCH_PARAMETER.test(parameter)
+        ? `search=${REDACTED}`
+        : scrubQueryParameter(parameter),
+    )
+    .join("&");
 
 const indexOrEnd = (index: number, end: number): number => (index === -1 ? end : index);
 
@@ -122,6 +123,7 @@ const originLength = (beforeQuery: string): number => {
  * - the value of a parameter whose key names an identifier, such as `address`, `account.id` or
  *   `owner_address`, but not one that describes it, such as `walletType` or `walletCurrency`;
  * - the value of a `token` parameter, a credential;
+ * - the `search` value of a DRep list, which tells whom the user may give their vote to;
  * - any segment or value holding an account id (`js:2:…`), an alphanumeric run of 25 characters or
  *   more mixing letters and digits, or a URL-safe base64 run of 40 characters or more.
  *
@@ -135,7 +137,9 @@ export function scrubResourceUrl(url: string): string {
   const origin = url.slice(0, pathStart);
   const path = scrubPath(url.slice(pathStart, queryStart));
   const query =
-    queryStart < fragmentStart ? `?${scrubQuery(url.slice(queryStart + 1, fragmentStart))}` : "";
+    queryStart < fragmentStart
+      ? `?${scrubQuery(url.slice(queryStart + 1, fragmentStart), url.slice(pathStart, queryStart))}`
+      : "";
   const fragment = fragmentStart < url.length ? `#${scrubPath(url.slice(fragmentStart + 1))}` : "";
   return `${origin}${path}${query}${fragment}`;
 }

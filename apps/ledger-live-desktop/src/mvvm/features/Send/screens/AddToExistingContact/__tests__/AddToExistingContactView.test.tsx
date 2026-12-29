@@ -12,7 +12,7 @@ import { AddToExistingContactView } from "../AddToExistingContactView";
 
 const me = mockMeContact();
 const ada = mockContact({ id: "contact-ada", name: "Ada" });
-const viewModel = createPopulatedContactsListViewModel(me, [me, ada]);
+const viewModel = createPopulatedContactsListViewModel(me, [me, ada], "https://cdn.test/me.png");
 
 describe("AddToExistingContactView", () => {
   it("should render the searchable contacts list", () => {

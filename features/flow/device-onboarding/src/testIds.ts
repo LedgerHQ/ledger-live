@@ -2,6 +2,7 @@ import type { SetupStageDetail, SetupStageKind } from "./logic/toSetupStage";
 
 export const recoverRestoreTestIds = {
   screen: "device-onboarding-recover-restore",
+  glow: "device-onboarding-recover-restore-glow",
   close: "device-onboarding-recover-restore-close",
   continue: "device-onboarding-recover-restore-continue",
 } as const;

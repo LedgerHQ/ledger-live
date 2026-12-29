@@ -6,7 +6,7 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/operation";
 import { getDefaultAccountName } from "@domain/entity-account-name";
 import type { Unit } from "@domain/entity-currency-unit";
-import type { Account, AccountLike, Operation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, AnyAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import invariant from "invariant";
 import { formatCurrencyUnit } from "../currencies";
@@ -17,7 +17,7 @@ const isSignificantAccount = (acc: AccountLike) =>
   acc.balance.gt(10 ** (getAccountCurrency(acc).units[0].magnitude - 6));
 
 const formatOp = (
-  unitByAccountId: (arg0: string) => Unit | null | undefined,
+  unitByAccountId: (arg0: AnyAccountId) => Unit | null | undefined,
   familySpecific: (arg0: Operation, arg1: Unit | null | undefined) => string,
 ) => {
   const format = (op: Operation, level = 0): string => {

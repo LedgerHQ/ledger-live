@@ -10,7 +10,7 @@ const names: AddAccountTrackingNames = {
   foundPage: "found",
   cannotAddPage: "cannot add",
   scanButtonPage: "scan buttons",
-  buttons: { stop: "Stop", continue: "Go", back: "Back", rescan: "Again" },
+  buttons: { stop: "Stop", continue: "Go" },
 };
 
 describe("the add account tracking", () => {
@@ -50,8 +50,6 @@ describe("the add account tracking", () => {
   it.each([
     ["stop", "Stop"],
     ["continue", "Go"],
-    ["back", "Back"],
-    ["rescan", "Again"],
   ] as const)("sends the %s button under its own name", (button, name) => {
     createAddAccountTracking("swap", names).button(button);
 
@@ -62,37 +60,6 @@ describe("the add account tracking", () => {
       page: "scan buttons",
     });
   });
-
-  it.each(["back", "rescan"] as const)(
-    "sends the %s button under the cannot add page once it is the current page",
-    button => {
-      const tracking = createAddAccountTracking("swap", names);
-      tracking.scanning();
-      tracking.cannotAdd("NO_ASSOCIATED_ACCOUNTS");
-
-      tracking.button(button);
-
-      expect(track).toHaveBeenCalledWith(
-        "button_clicked",
-        expect.objectContaining({ page: "cannot add" }),
-      );
-    },
-  );
-
-  it.each(["back", "rescan"] as const)(
-    "sends the %s button under the found page once it is the current page",
-    button => {
-      const tracking = createAddAccountTracking("swap", names);
-      tracking.found();
-
-      tracking.button(button);
-
-      expect(track).toHaveBeenCalledWith(
-        "button_clicked",
-        expect.objectContaining({ page: "found" }),
-      );
-    },
-  );
 
   it.each(["stop", "continue"] as const)(
     "keeps the %s button under the scan buttons page after a cannot add page",

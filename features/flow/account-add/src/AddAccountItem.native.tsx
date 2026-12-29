@@ -1,36 +1,41 @@
 import React from "react";
-import {
-  Checkbox,
-  ListItem,
-  ListItemContent,
-  ListItemDescription,
-  ListItemLeading,
-  ListItemTitle,
-  ListItemTrailing,
-} from "@ledgerhq/lumen-ui-rnative";
-import type { AddAccountRow, AddAccountViewProps } from "./AddAccountView.types";
+import { Checkbox, ListItem, ListItemTrailing } from "@ledgerhq/lumen-ui-rnative";
+import { AddAccountEditNameSwipe } from "./AddAccountEditNameSwipe";
+import { ADD_ACCOUNT_CARD, AddAccountAmounts, AddAccountSummary } from "./AddAccountRowContent";
+import type {
+  AddAccountNetworkIcon,
+  AddAccountRow,
+  AddAccountViewProps,
+} from "./AddAccountView.types";
 
 type AddAccountItemProps = Readonly<{
   row: AddAccountRow;
+  networkIcon: AddAccountNetworkIcon;
   onToggle: AddAccountViewProps["onToggle"];
+  onEditName: AddAccountViewProps["onEditName"];
+  showSwipeHint?: boolean;
+  onSwipeStart?: () => void;
 }>;
 
-export function AddAccountItem({ row, onToggle }: AddAccountItemProps) {
-  return (
+export function AddAccountItem({
+  row,
+  networkIcon,
+  onToggle,
+  onEditName,
+  showSwipeHint,
+  onSwipeStart,
+}: AddAccountItemProps) {
+  const item = (
     <ListItem
       accessibilityRole="checkbox"
       accessibilityState={{ checked: row.selected }}
       onPress={() => onToggle(row.accountUUID)}
-      lx={{ marginHorizontal: "-s8" }}
+      lx={ADD_ACCOUNT_CARD}
       testID={`add-account-row-${row.accountUUID}`}
     >
-      <ListItemLeading>
-        <ListItemContent>
-          <ListItemTitle>{row.title}</ListItemTitle>
-          <ListItemDescription>{row.detail}</ListItemDescription>
-        </ListItemContent>
-      </ListItemLeading>
-      <ListItemTrailing>
+      <AddAccountSummary row={row} networkIcon={networkIcon} />
+      <ListItemTrailing lx={{ flexDirection: "row", gap: "s12" }}>
+        <AddAccountAmounts row={row} />
         <Checkbox
           checked={row.selected}
           pointerEvents="none"
@@ -39,5 +44,16 @@ export function AddAccountItem({ row, onToggle }: AddAccountItemProps) {
         />
       </ListItemTrailing>
     </ListItem>
+  );
+  if (!onEditName) return item;
+  return (
+    <AddAccountEditNameSwipe
+      testID={`add-account-edit-name-${row.accountUUID}`}
+      showHint={showSwipeHint}
+      onSwipeStart={onSwipeStart}
+      onEditName={() => onEditName(row.accountUUID)}
+    >
+      {item}
+    </AddAccountEditNameSwipe>
   );
 }

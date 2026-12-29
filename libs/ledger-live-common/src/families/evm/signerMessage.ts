@@ -3,6 +3,25 @@ import { SignerContext } from "@ledgerhq/ledger-wallet-framework/signer";
 import { Account, AnyMessage, DeviceId, TypedEvmMessage } from "@ledgerhq/types-live";
 import { ethers } from "ethers";
 import { EvmSignature, EvmSigner, EvmSignerEvent } from "@ledgerhq/live-signer-evm";
+import { InconsistentEip191Message } from "../../errors";
+
+const hexBytesPattern = /^([0-9a-fA-F]{2})*$/;
+
+const assertCoherentEip191Message = ({
+  message,
+  rawHex,
+}: {
+  message: string;
+  rawHex?: string;
+}): void => {
+  if (rawHex === undefined) {
+    return;
+  }
+
+  if (!hexBytesPattern.test(rawHex) || message !== `0x${rawHex}`) {
+    throw new InconsistentEip191Message();
+  }
+};
 
 export const prepareMessageToSign = ({ message }: { message: string }): TypedEvmMessage => {
   const parsedMessage = ((): string | Record<string, unknown> => {
@@ -35,6 +54,16 @@ export const prepareMessageToSign = ({ message }: { message: string }): TypedEvm
   };
 };
 
+export const prepareBinaryMessageToSign = ({
+  messageHex,
+}: {
+  messageHex: string;
+}): TypedEvmMessage => ({
+  standard: "EIP191",
+  message: `0x${messageHex}`,
+  rawHex: messageHex,
+});
+
 export const signMessage =
   (signerContext: SignerContext<EvmSigner>) =>
   async (
@@ -46,12 +75,13 @@ export const signMessage =
     signature: string;
   }> => {
     if (messageOpts.standard === "EIP191") {
+      assertCoherentEip191Message(messageOpts);
       const { r, s, v } = await signerContext(deviceId, signer => {
         return new Promise<EvmSignature>((resolve, reject) => {
           signer
             .signPersonalMessage(
               account.freshAddressPath,
-              Buffer.from(messageOpts.message).toString("hex"),
+              messageOpts.rawHex ?? Buffer.from(messageOpts.message).toString("hex"),
             )
             .subscribe({
               next: (event: EvmSignerEvent) => {

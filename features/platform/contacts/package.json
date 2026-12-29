@@ -32,6 +32,7 @@
     "@features/platform-avatar": "workspace:*",
     "@features/platform-feature-flags": "workspace:^",
     "@shared/i18n": "workspace:*",
+    "@shared/schema-primitives": "workspace:*",
     "@shared/feature-flags": "workspace:^",
     "@shared/ui-queued-bottom-sheet": "workspace:^",
     "@features/platform-device-intent": "workspace:*",

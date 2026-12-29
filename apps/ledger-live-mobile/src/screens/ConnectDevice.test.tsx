@@ -2,8 +2,14 @@ import React from "react";
 import { render, screen } from "@tests/test-renderer";
 import ConnectDevice from "./ConnectDevice";
 import { ScreenName } from "~/const";
+import { trackPage } from "@shared/analytics";
 
 const handleTx = jest.fn();
+
+jest.mock("@shared/analytics", () => ({
+  ...jest.requireActual("@shared/analytics"),
+  trackPage: jest.fn(),
+}));
 
 jest.mock("~/logic/screenTransactionHooks", () => ({
   useSignedTxHandler: () => handleTx,
@@ -87,5 +93,24 @@ describe("ConnectDevice broadcast (send flow)", () => {
     await user.press(screen.getByTestId("rerender"));
 
     expect(handleTx).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["only the properties the flow asks for", { flow: "governance" }, { flow: "governance" }],
+    ["no property when the flow asks for none", undefined, {}],
+  ])("should add %s to its page event", (_name, screenTrackingProperties, expected) => {
+    const params = {
+      ...baseRoute.params,
+      ...(screenTrackingProperties && { screenTrackingProperties }),
+    };
+    render(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      <ConnectDevice route={{ ...baseRoute, params } as any} navigation={navigation as any} />,
+    );
+
+    expect(trackPage).toHaveBeenCalledWith(
+      { category: "Send", name: "ConnectDevice", props: expected },
+      expect.anything(),
+    );
   });
 });

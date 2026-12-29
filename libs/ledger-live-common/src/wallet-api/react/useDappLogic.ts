@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useRef, useCallback } from "react";
-import { AccountLike } from "@ledgerhq/types-live";
+import { AccountLike, AnyAccountId, WalletApiAccountId } from "@ledgerhq/types-live";
 import { AppManifest, DiscoverDB } from "../types";
 import { TrackingAPI } from "../tracking";
 import { UiHook } from "../handlers/types";
@@ -30,7 +30,7 @@ export function useDappLogic({
   tracking: TrackingAPI;
   currentAccountHistDb?: DiscoverDB["currentAccountHist"];
   setCurrentAccountHistDb?: SetCurrentAccountHistDb;
-  initialAccountId?: string;
+  initialAccountId?: AnyAccountId | WalletApiAccountId;
   referrer?: string;
   mevProtected?: boolean;
   /**

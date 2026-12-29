@@ -1,5 +1,6 @@
 import pages from "@e2e-mobile/pages/pages";
 import { addTestTags, addTmsLinks, setTeamOwner } from "@e2e-mobile/utils/AllureUtils";
+import { FF_LEDGER_SYNC_DISABLED } from "@e2e-mobile/utils/featureFlags";
 import { InitializationManager } from "@e2e-mobile/utils/InitialisationManager";
 import { coinTeamOwner } from "@ledgerhq/live-e2e-shared/data/coinTeamOwner";
 import { Currency, type CurrencyType } from "@ledgerhq/live-e2e-shared/enum/Currency";
@@ -33,7 +34,7 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
     before(async () => {
       await InitializationManager.initialize({
         speculosApp: currency.speculosApp,
-        featureFlags: CURRENCY_FEATURE_FLAGS.get(currency.id),
+        featureFlags: { ...CURRENCY_FEATURE_FLAGS.get(currency.id), ...FF_LEDGER_SYNC_DISABLED },
       });
       await pages.mainNavigation.waitForWallet40Ready();
     });
@@ -44,7 +45,6 @@ export function runAddAccountTest(options: AddAccountTestOptions) {
       await addTestTags(tags);
 
       await pages.portfolio.addAccount();
-      await pages.addAccount.importWithYourLedger();
       await pages.modularDrawer.selectCurrency(currency);
       await pages.modularDrawer.selectNetworkIfAsked(currency.name);
 

@@ -1,5 +1,5 @@
 import BigNumber from "bignumber.js";
-import type { Account, AccountLike, SwapOperation } from "@ledgerhq/types-live";
+import type { Account, AccountLike, SwapOperation, AnyAccountId } from "@ledgerhq/types-live";
 import { TransactionStatus } from "@ledgerhq/wallet-api-exchange-module";
 import { getAccountCurrency } from "../../../account";
 import { PERPS_SWAPKIT_PROVIDER } from "../constants";
@@ -96,7 +96,7 @@ export function addPerpsWithdrawToSwapHistory(
  */
 export function getPerpsWithdrawHistoryUpdate(
   params: PerpsWithdrawSwapOperationParams,
-): Readonly<{ accountId: string; updater: (account: Account) => Account }> {
+): Readonly<{ accountId: AnyAccountId; updater: (account: Account) => Account }> {
   const { destinationAccount } = params;
   const swapOperation = createPerpsWithdrawSwapOperation(params);
   return {

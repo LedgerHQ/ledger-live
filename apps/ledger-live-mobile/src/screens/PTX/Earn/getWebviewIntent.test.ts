@@ -1,4 +1,4 @@
-import { getIntentFlowState, getWebviewIntent } from "./getWebviewIntent";
+import { getIntentFlowState, getWebviewIntent, isDepositProviderStep } from "./getWebviewIntent";
 
 describe("getWebviewIntent", () => {
   it("reads intent from the query string", () => {
@@ -17,6 +17,22 @@ describe("getWebviewIntent", () => {
 
   it("returns undefined for dashboard routes", () => {
     expect(getWebviewIntent("https://earn.test/v2/ios/homescreen")).toBeUndefined();
+  });
+});
+
+describe("isDepositProviderStep", () => {
+  it.each(["ios", "android"])("should match the provider step of the %s deposit route", os => {
+    expect(isDepositProviderStep(`https://earn.test/v2/${os}/deposit?view=provider`)).toBe(true);
+  });
+
+  it.each([
+    undefined,
+    "about:blank",
+    "https://earn.test/v2/ios/deposit",
+    "https://earn.test/v2/ios/deposit?view=amount",
+    "https://earn.test/v2/ios/homescreen?view=provider",
+  ])("should not match %s", url => {
+    expect(isDepositProviderStep(url)).toBe(false);
   });
 });
 

@@ -1,10 +1,11 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { addParamsToURL } from "@ledgerhq/live-common/wallet-api/helpers";
 import { NATIVE_STAKE_POSITION_INPUT_KEY } from "@features/flow-stake-position";
 
 /** Merges Earn init params into a partner dapp URL (getInitialURL does not merge `inputs` when goToURL is set). */
 export function buildEarnGoToURL(
   customDappUrl: string,
-  initParams: Record<string, string | undefined>,
+  initParams: Record<string, NonAccountString | undefined>,
 ): string {
   try {
     const url = new URL(customDappUrl);

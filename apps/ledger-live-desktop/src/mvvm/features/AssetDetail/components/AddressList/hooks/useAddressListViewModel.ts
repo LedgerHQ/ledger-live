@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import type { Account, AccountLike, DistributionItem } from "@ledgerhq/types-live";
+import type { Account, AccountLike, DistributionItem, AccountId } from "@ledgerhq/types-live";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/helpers";
 import { ModularDrawerLocation } from "@ledgerhq/live-common/modularDrawer/enums";
 import { setTrackingSource, track } from "@shared/analytics";
@@ -40,7 +40,7 @@ export function useAddressListViewModel(distributionItem: DistributionItem) {
 
   const accountById = useMemo(() => buildMainAccountByIdMap(nestedAccounts), [nestedAccounts]);
 
-  const lookupParentAccount = (id: string): Account | undefined | null =>
+  const lookupParentAccount = (id: AccountId): Account | undefined | null =>
     accountById.get(id) ?? null;
 
   const sortedAccounts = useSortByFiatValue(

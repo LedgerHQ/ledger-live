@@ -42,7 +42,7 @@ class MainApplication : Application(), ReactApplication, ShareApplication {
   }
 
     override fun onCreate() {
-    AppStartupModule.recordLaunch()
+    AppStartupModule.recordLaunch(this)
     super.onCreate()
 
     loadReactNative(this)

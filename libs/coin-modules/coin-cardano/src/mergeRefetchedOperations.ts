@@ -1,6 +1,10 @@
 import { mergeOpsKeepingOlder, sameOp } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import type { Operation } from "@ledgerhq/types-live";
 import isEqual from "lodash/isEqual";
+import type { CardanoOperationExtra } from "./types";
+
+const voteTargetOf = ({ extra }: Operation) =>
+  (extra as CardanoOperationExtra | undefined)?.voteTarget;
 
 export function mergeRefetchedOperations<T extends Operation>(
   existing: T[],
@@ -15,6 +19,7 @@ export function mergeRefetchedOperations<T extends Operation>(
     return (
       refetched !== undefined &&
       sameOp(operation, refetched) &&
+      isEqual(voteTargetOf(operation), voteTargetOf(refetched)) &&
       isEqual(operation.subOperations, refetched.subOperations)
     );
   });

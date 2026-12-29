@@ -509,13 +509,13 @@ describe("currencyBridge.scanAccounts", () => {
       });
     });
 
-    it("keeps an old pending operation until its transaction appears because there is no mempool", async () => {
+    it("keeps an hour-old pending operation that can still confirm because there is no mempool", async () => {
       const [funded] = await scan();
       const pending = {
         ...funded.operations[0],
         id: "pending-op",
         hash: "pending-hash",
-        date: new Date(0),
+        date: new Date(Date.now() - 60 * 60 * 1000),
       };
 
       const synced = await resync({ ...funded, pendingOperations: [pending] });

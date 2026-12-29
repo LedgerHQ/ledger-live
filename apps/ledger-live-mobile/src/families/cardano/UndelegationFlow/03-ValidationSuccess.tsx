@@ -12,6 +12,7 @@ import type {
   StackNavigatorNavigation,
   StackNavigatorProps,
 } from "~/components/RootNavigator/types/helpers";
+import { COPY, getTrackingProperties } from "./deregistration";
 import type { CardanoUndelegationFlowParamList } from "./types";
 import type { BaseNavigatorStackParamList } from "~/components/RootNavigator/types/BaseNavigator";
 import { useAccountScreen } from "LLM/hooks/useAccountScreen";
@@ -43,15 +44,29 @@ export default function ValidationSuccess({ navigation, route }: Props) {
     });
   }, [account, route.params, navigation]);
 
+  const { kind = "undelegate", transaction } = route.params;
+  const isPreparation = transaction?.mode === "voteDelegate";
+  const { prepareKey, successTitleKey, successDescriptionKey } = COPY[kind];
+  const trackingProperties = getTrackingProperties(kind);
+
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <TrackScreen category="CardanoUndelegation" name="ValidationSuccess" />
+      <TrackScreen
+        category={isPreparation ? "CardanoPrepareUndelegation" : "CardanoUndelegation"}
+        name="ValidationSuccess"
+        {...trackingProperties}
+      />
       <PreventNativeBack />
       <ValidateSuccess
         onClose={onClose}
         onViewDetails={goToOperationDetails}
-        title={<Trans i18nKey="cardano.undelegation.verificationSuccessTitle" />}
-        description={<Trans i18nKey="cardano.delegation.flow.steps.verification.success.text" />}
+        eventProperties={trackingProperties}
+        title={<Trans i18nKey={isPreparation ? `${prepareKey}.success.title` : successTitleKey} />}
+        description={
+          <Trans
+            i18nKey={isPreparation ? `${prepareKey}.success.description` : successDescriptionKey}
+          />
+        }
       />
     </View>
   );

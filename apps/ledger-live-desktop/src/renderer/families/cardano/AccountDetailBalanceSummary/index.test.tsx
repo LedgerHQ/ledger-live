@@ -37,6 +37,19 @@ describe("Cardano AccountDetailBalanceSummary", () => {
     expect(within(summary).getByText(/3 ADA|3\.0*\s?ADA/)).toBeInTheDocument();
   });
 
+  it.each([
+    ["shows", 3e6, true],
+    ["hides", 0, false],
+  ])("%s the rewards without a pool", (_name, rewards, isShown) => {
+    render(
+      <AccountDetailBalanceSummary account={accountWith({ rewards: new BigNumber(rewards) })} />,
+    );
+
+    const summary = screen.getByTestId("account-detail-cardano-balance-summary");
+    expect(within(summary).queryByText("Rewards") !== null).toBe(isShown);
+    expect(within(summary).queryByText("Delegated assets")).toBeNull();
+  });
+
   it("renders nothing for a token account", () => {
     const { container } = render(
       <AccountDetailBalanceSummary account={{ type: "TokenAccount" } as TokenAccount} />,

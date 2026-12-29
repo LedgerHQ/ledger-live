@@ -1,5 +1,5 @@
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { NavigatorScreenParams } from "@react-navigation/core";
 import { NavigatorName, ScreenName } from "~/const";
 import {
@@ -17,12 +17,14 @@ type CommonParams = {
 };
 
 export type SelectDeviceRouteParams = CommonParams & {
-  accountId?: string;
-  parentId?: string;
+  accountId?: AnyAccountId;
+  parentId?: AccountId;
   currency: CryptoCurrency;
   inline?: boolean;
   analyticsPropertyFlow?: string;
   createTokenAccount?: boolean;
+  /** Selecting a device opens Add Account on the executor. */
+  addAccountOnExecutor?: boolean;
 };
 
 export type DeviceSelectionNavigatorParamsList = {

@@ -5,6 +5,7 @@ import {
   getCurrencyForAccount,
   Operation,
   SignedOperation,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import { accountToPlatformAccount, getPlatformTransactionSignFlowInfos } from "./converters";
 import { RawPlatformTransaction, RawPlatformSignedTransaction } from "./rawTypes";
@@ -41,7 +42,7 @@ function getParentAccount(account: AccountLike, fromAccounts: AccountLike[]): Ac
 export function receiveOnAccountLogic(
   accountNames: AccountNamesState,
   { manifest, accounts, tracking }: WebPlatformContext,
-  accountId: string,
+  accountId: AnyAccountId,
   uiNavigation: (
     account: AccountLike,
     parentAccount: Account | undefined,
@@ -65,7 +66,7 @@ export function receiveOnAccountLogic(
 
 export async function signTransactionLogic(
   { manifest, accounts, tracking }: WebPlatformContext,
-  accountId: string,
+  accountId: AnyAccountId,
   transaction: RawPlatformTransaction,
   uiNavigation: (
     account: AccountLike,
@@ -120,7 +121,7 @@ export async function signTransactionLogic(
 
 export async function broadcastTransactionLogic(
   { manifest, accounts, tracking }: WebPlatformContext,
-  accountId: string,
+  accountId: AnyAccountId,
   signedTransaction: RawPlatformSignedTransaction,
   uiNavigation: (
     account: AccountLike,
@@ -148,8 +149,8 @@ export async function broadcastTransactionLogic(
 
 export type CompleteExchangeRequest = {
   provider: string;
-  fromAccountId: string;
-  toAccountId: string;
+  fromAccountId: AnyAccountId;
+  toAccountId: AnyAccountId;
   transaction: RawPlatformTransaction;
   binaryPayload: string;
   signature: string;
@@ -263,7 +264,7 @@ export async function completeExchangeLogic(
 
 export async function signMessageLogic(
   { manifest, accounts, tracking }: WebPlatformContext,
-  accountId: string,
+  accountId: AnyAccountId,
   message: string,
   uiNavigation: (account: AccountLike, message: AnyMessage) => Promise<string>,
 ): Promise<string> {

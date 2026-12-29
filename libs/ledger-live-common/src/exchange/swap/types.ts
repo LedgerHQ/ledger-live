@@ -2,7 +2,14 @@ import { DeviceModelId } from "@ledgerhq/devices";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
 import { TokenCurrency } from "@domain/entity-currency-token";
 import { CryptoOrTokenCurrency } from "@domain/entity-currency";
-import { Account, AccountLike, AccountRaw, AccountRawLike, Operation } from "@ledgerhq/types-live";
+import {
+  Account,
+  AccountLike,
+  AccountRaw,
+  AccountRawLike,
+  Operation,
+  NonAccountString,
+} from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { Transaction } from "../../coin-modules/transaction-types";
 import type { TransactionStatusValue } from "@ledgerhq/wallet-api-exchange-module";
@@ -104,7 +111,7 @@ export type SwapStatusRequest = {
   provider: string;
   swapId: string;
   transactionId?: string;
-  operationId?: string;
+  operationId?: NonAccountString;
   // Needed by 1inch Fusion to find the order
   network?: string;
 };

@@ -16,6 +16,7 @@ type Input = Readonly<{
   trackAbort: () => void;
   confirmsQuit: boolean;
   unseeded: boolean;
+  resumingSetupChecks?: boolean;
   seedPath: SeedPath | null;
   dismissRestore: () => boolean;
   closeFirmwareHandover: () => void;
@@ -28,6 +29,7 @@ export function useFunnelLeave({
   trackAbort,
   confirmsQuit,
   unseeded,
+  resumingSetupChecks = false,
   seedPath,
   dismissRestore,
   closeFirmwareHandover,
@@ -55,15 +57,17 @@ export function useFunnelLeave({
     onboarding.state === awaitingSessionAfterFirmwareUpdateState;
   const canSendQuit = onboarding.liveDevice !== null || isRebootingAfterFirmwareUpdate;
   const sendQuit = useCallback(
-    (event: { type: "QUIT" }) => canSendQuit && onboarding.send(event),
+    (event: { type: "QUIT" | "RETRY" }) => canSendQuit && onboarding.send(event),
     [canSendQuit, onboarding],
   );
 
   const { quitConfirmationOpen, requestQuit, continueSetup, leaveWithoutSaving, quitMachine } =
     useFunnelQuitCore({
       state: onboarding.state,
+      genuineFailureKind: onboarding.context?.genuineFailureKind ?? null,
       confirmsQuit,
       send: sendQuit,
+      leaveFirmwareReconnect,
       closeFirmwareHandover,
       onLeaveFinished: leaveFinishedSetup,
       onFallbackLeave: leave,
@@ -109,6 +113,7 @@ export function useFunnelLeave({
           allowLeave: allowLeave.current,
           state: onboarding.state,
           unseeded,
+          resumingSetupChecks,
           seedPath,
           confirmsQuit,
           quitConfirmationOpen,
@@ -131,6 +136,7 @@ export function useFunnelLeave({
       leaveFirmwareReconnect,
       navigation,
       onboarding.state,
+      resumingSetupChecks,
       quitConfirmationOpen,
       quitMachine,
       requestQuit,

@@ -1,3 +1,4 @@
+import type { Xpub } from "@ledgerhq/types-live";
 import { AccountDataNotServedError } from "@domain/api-account-data";
 import type {
   CoinModuleBalanceApi,
@@ -94,7 +95,7 @@ function pageSizeOf({ id, family }: CryptoCurrency): number | undefined {
 type AccountStatusCapability = {
   getAccountStatus(
     context: Context<CurrencyConfig>,
-    key: string,
+    key: Xpub,
     options?: { blacklistedTokenIds?: readonly string[] },
   ): Promise<CoinModuleAccountStatus>;
 };

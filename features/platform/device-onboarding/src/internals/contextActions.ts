@@ -1,4 +1,5 @@
 import { assign } from "xstate";
+import { firmwareForNewSession, firmwareForReadVersion } from "./firmwareCheckState";
 import { isSetupStep, isWelcomeStep } from "../types.internals";
 import {
   isRecoveryKeyBackupInProgress,
@@ -34,6 +35,7 @@ export function initialContext(input: DeviceOnboardingInput): DeviceOnboardingCo
     pollingPaused: false,
     successAcknowledgedOnSession: null,
     firmware: null,
+    dismissedFirmwareVersion: null,
     returningFromFirmwareUpdate: false,
     skipNeedsConfirmation: false,
     updateAfterSetup: false,
@@ -102,12 +104,20 @@ export const contextActions = {
       isWelcomeStep(event.state.currentOnboardingStep) &&
       context.currentSetupStep !== null;
 
+    const firmware = firmwareForReadVersion(
+      context.firmware,
+      context.dismissedFirmwareVersion,
+      event.firmwareVersion,
+    );
+
     return {
       lastDeviceState: event.state,
       isOnboarded: event.state.isOnboarded,
       onboardedOnEntry: context.onboardedOnEntry ?? event.state.isOnboarded,
       firmwareVersion: event.firmwareVersion,
       firmwareVersionOnEntry: context.firmwareVersionOnEntry ?? event.firmwareVersion,
+      firmware,
+      dismissedFirmwareVersion: firmware === null ? null : context.dismissedFirmwareVersion,
       recoveryKeyBackupOpen: recoveryKeyBackupStillOpen(
         context.recoveryKeyBackupOpen,
         event.state.recoveryKeyStatus,
@@ -120,12 +130,20 @@ export const contextActions = {
       return {};
     }
 
+    const firmware = firmwareForReadVersion(
+      context.firmware,
+      context.dismissedFirmwareVersion,
+      event.firmwareVersion,
+    );
+
     return {
       lastDeviceState: null,
       isOnboarded: event.isOnboarded,
       onboardedOnEntry: context.onboardedOnEntry ?? event.isOnboarded,
       firmwareVersion: event.firmwareVersion,
       firmwareVersionOnEntry: context.firmwareVersionOnEntry ?? event.firmwareVersion,
+      firmware,
+      dismissedFirmwareVersion: firmware === null ? null : context.dismissedFirmwareVersion,
     };
   }),
   rememberStart: update({ hasStarted: true }),
@@ -154,20 +172,27 @@ export const contextActions = {
   // An answered update no longer waits for the setup, even when answered in the checks again.
   rememberFirmwareUpToDate: update({
     firmware: { kind: "upToDate" },
+    dismissedFirmwareVersion: null,
     updateAfterSetup: false,
     skipNeedsConfirmation: false,
   }),
-  rememberFirmwareDeclined: update({
+  rememberFirmwareDeclined: update(({ context }) => ({
     firmware: { kind: "declined" },
+    dismissedFirmwareVersion: context.firmwareVersion,
     updateAfterSetup: false,
     skipNeedsConfirmation: false,
-  }),
-  rememberFirmwareSkipped: update({
+  })),
+  rememberFirmwareSkipped: update(({ context }) => ({
     firmware: { kind: "skipped" },
+    dismissedFirmwareVersion: context.firmwareVersion,
     updateAfterSetup: false,
     skipNeedsConfirmation: false,
+  })),
+  deferUpdate: update({
+    firmware: { kind: "deferred" },
+    dismissedFirmwareVersion: null,
+    updateAfterSetup: true,
   }),
-  deferUpdate: update({ firmware: { kind: "deferred" }, updateAfterSetup: true }),
   // The ready step reports the seed, but only DEVICE_STATE_READ set `isOnboarded` so far.
   rememberOnboarded: update(({ event }) => {
     if (event.type !== "STEP_CHANGED") {
@@ -184,9 +209,10 @@ export const contextActions = {
 
     return {
       firmware: { kind: "offered", update: event.output.availableUpdate },
+      dismissedFirmwareVersion: null,
     };
   }),
-  forgetFirmwareCheck: update({ firmware: null }),
+  forgetFirmwareCheck: update({ firmware: null, dismissedFirmwareVersion: null }),
   rememberUpdateFlowClosed: update(({ event }) =>
     event.type === "FIRMWARE_UPDATE_FLOW_CLOSED"
       ? { skipNeedsConfirmation: event.reason === "userClosed" }
@@ -208,16 +234,15 @@ export const contextActions = {
     pollingPaused: false,
     successAcknowledgedOnSession: null,
   }),
-  // A new session starts the checks over: the old firmware answer and failure belong to the old one.
   // The polling pause is not reset here: the Recover app still owns the device on the new session.
-  startNewSession: update(({ event }) => {
+  startNewSession: update(({ context, event }) => {
     if (event.type !== "SESSION_READY" && event.type !== "SESSION_CHANGED") {
       return {};
     }
 
     return {
       sessionId: event.sessionId,
-      firmware: null,
+      firmware: firmwareForNewSession(context.firmware),
       lastGenuineFailure: null,
       checksPaused: false,
     };

@@ -20,3 +20,5 @@ const getSnapshot = () => devices;
 export function useConnectedDevices(): Device[] {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
+
+export const getConnectedDevices = getSnapshot;

@@ -13,6 +13,8 @@ import type React from "react";
  * Lumen pins it to `extend` after the spread, so it cannot be overridden from the outside.
  */
 export type LumenForwardedGorhomProps = Readonly<{
+  /** gorhom's default, `true`, hides the sheet's content from VoiceOver and XCUITest on iOS. */
+  accessible?: boolean;
   /**
    * Renders above the sheet content in a container that tracks the keyboard, which is the only
    * position that survives the keyboard without manual inset math.

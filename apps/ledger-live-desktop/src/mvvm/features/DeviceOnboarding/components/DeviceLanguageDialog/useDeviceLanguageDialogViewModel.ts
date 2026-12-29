@@ -1,9 +1,15 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { createIntent } from "@features/platform-device-intent";
 import { getDeviceModel } from "@ledgerhq/devices";
+import { ledgerToDmkDeviceIdMap } from "@ledgerhq/live-dmk-shared";
 import { track } from "@shared/analytics";
-import { useDeviceBlocked } from "~/renderer/components/DeviceAction/DeviceBlocker";
+import type { InitializationInput } from "LLD/components/DeviceIntentExecutor";
 import { CONNECTION_TYPES } from "~/renderer/analytics/hooks/variables";
+import {
+  installLanguageIntentPlatformDefinition,
+  type InstallLanguageJobState,
+} from "./installLanguageIntent";
 import type {
   DeviceLanguageDialogProps,
   DeviceLanguageDialogStep,
@@ -12,6 +18,13 @@ import type {
 
 const ANALYTICS_CONTEXT = "Page SyncOnboarding";
 
+const DEVICE_INITIALIZATION_INPUT: InitializationInput = {
+  appName: "BOLOS",
+  dependencies: [],
+  requireLatestFirmware: false,
+  allowNonOnboardedDevice: true,
+};
+
 export function useDeviceLanguageDialogViewModel({
   device,
   language,
@@ -19,7 +32,6 @@ export function useDeviceLanguageDialogViewModel({
   onClose,
 }: DeviceLanguageDialogProps): DeviceLanguageDialogViewProps {
   const { t } = useTranslation();
-  const isDeviceBlocked = useDeviceBlocked();
   const [step, setStep] = useState<DeviceLanguageDialogStep>("offer");
 
   const textValues = {
@@ -35,13 +47,12 @@ export function useDeviceLanguageDialogViewModel({
 
   const onInstalled = useCallback(() => {
     track(`${ANALYTICS_CONTEXT} LanguageInstalled`, { selectedLanguage: language });
-    setStep("installed");
   }, [language]);
 
   const onInstallError = useCallback(
-    (error: Error) => {
+    (error: unknown) => {
       track(`${ANALYTICS_CONTEXT} LanguageInstallError`, { error });
-      if (error.name !== "LanguageInstallRefusedOnDevice") return;
+      if (!(error instanceof Error) || error.name !== "LanguageInstallRefusedOnDevice") return;
       track("User refused languageInstall on device", {
         deviceType: device.modelId,
         connectionType: device.wired ? CONNECTION_TYPES.USB : CONNECTION_TYPES.BLE,
@@ -52,19 +63,55 @@ export function useDeviceLanguageDialogViewModel({
     [device],
   );
 
+  const onJobStateChanged = useCallback(
+    (jobState: InstallLanguageJobState) => {
+      if (jobState.type === "error") onInstallError(jobState.error);
+    },
+    [onInstallError],
+  );
+
+  const createInstallIntent = useCallback(
+    () =>
+      createIntent(
+        installLanguageIntentPlatformDefinition,
+        { language },
+        { onResult: onInstalled, onJobStateChanged, onJobError: onInstallError },
+      ),
+    [language, onInstallError, onInstalled, onJobStateChanged],
+  );
+
+  const [intent, setIntent] = useState(createInstallIntent);
+  const onRetry = useCallback(() => setIntent(createInstallIntent()), [createInstallIntent]);
+
+  const dmkModelId =
+    device.modelId in ledgerToDmkDeviceIdMap
+      ? ledgerToDmkDeviceIdMap[device.modelId as keyof typeof ledgerToDmkDeviceIdMap]
+      : undefined;
+
+  const deviceConnectionParams = useMemo(
+    () => ({ acceptedDeviceModelIds: dmkModelId ? [dmkModelId] : [] }),
+    [dmkModelId],
+  );
+
+  const closeLabel = t("common.close");
+  const extraProps = useMemo(
+    () => ({ language, closeLabel, onRetry }),
+    [language, closeLabel, onRetry],
+  );
+
   return {
-    device,
     step,
-    language,
-    canDismiss: !isDeviceBlocked,
     title: t("deviceLocalization.changeDeviceLanguagePrompt.title", textValues),
     description: t("deviceLocalization.changeDeviceLanguagePrompt.description", textValues),
     changeLabel: t("deviceLocalization.changeLanguage"),
     dontChangeLabel: t("deviceLocalization.dontChangeLanguage"),
-    closeLabel: t("common.close"),
     onChange,
     onClose,
-    onInstalled,
-    onInstallError,
+    executor: {
+      deviceConnectionParams,
+      deviceInitializationInput: DEVICE_INITIALIZATION_INPUT,
+      intent,
+      extraProps,
+    },
   };
 }

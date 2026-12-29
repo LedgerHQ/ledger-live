@@ -4,6 +4,7 @@ import type {
   AccountLike,
   ResolvedAccountBridge,
   TransactionCommon,
+  WalletApiAccountId,
 } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { firstValueFrom, reduce } from "rxjs";
@@ -46,7 +47,7 @@ function syncBitcoinAccount(bridge: FeeEstimationBridge, account: Account): Prom
 
 export type FetchNetworkFeeContextArgs = {
   accounts: AccountLike[];
-  fromAccountId: string;
+  fromAccountId: WalletApiAccountId;
   amountFrom: string;
   onFeeEstimationFailed?: (error: unknown) => void;
 };

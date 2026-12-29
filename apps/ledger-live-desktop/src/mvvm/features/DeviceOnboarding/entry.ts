@@ -1,5 +1,8 @@
 export { useOpensDeviceOnboarding } from "./hooks/useOpensDeviceOnboarding";
-export { useDeviceOnboardingEntryRoute } from "./hooks/useDeviceOnboardingEntryRoute";
+export {
+  useDeviceOnboardingEntryRoute,
+  useUnseededDeviceOnboardingEntryRoute,
+} from "./hooks/useDeviceOnboardingEntryRoute";
 export { useLaunchOnboardingRoute } from "./hooks/useLaunchOnboardingRoute";
 export { hasBlackCanvas } from "./utils/hasBlackCanvas";
 export {

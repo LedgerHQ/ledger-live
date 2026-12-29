@@ -11,6 +11,7 @@ import type {
   SignedOperation,
   Operation,
   BroadcastConfig,
+  AnyAccountId,
 } from "@ledgerhq/types-live";
 import type { Transaction } from "@ledgerhq/live-common/generated/types";
 import { UserRefusedOnDevice } from "@ledgerhq/ledger-wallet-framework/errors";
@@ -72,7 +73,10 @@ const completeSignBroadcast = ({
   routeParams: Route["params"];
   mainAccount: Account;
   operation: Operation;
-  updateAccountWithUpdater: (accountId: string, updater: (account: Account) => Account) => void;
+  updateAccountWithUpdater: (
+    accountId: AnyAccountId,
+    updater: (account: Account) => Account,
+  ) => void;
 }): void => {
   formatOperation(mainAccount).then(fmt =>
     log("transaction-summary", `✔️ broadcasted! optimistic operation: ${fmt(operation)}`),

@@ -28,7 +28,7 @@ import {
   ChevronUp,
 } from "@ledgerhq/lumen-ui-react/symbols";
 import { CryptoIcon } from "@ledgerhq/crypto-icons";
-import { Account, AccountRaw, Operation } from "@ledgerhq/types-live";
+import { Account, AccountRaw, Operation, Xpub } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import {
   decodeAccountId,
@@ -117,7 +117,7 @@ function explorerDisabledReason(currency: CryptoCurrency): string | null {
   return null;
 }
 
-function explorerUrlFor(currency: CryptoCurrency, xpubOrAddress: string): string | null {
+function explorerUrlFor(currency: CryptoCurrency, xpubOrAddress: Xpub): string | null {
   const url = getAddressExplorer(getDefaultExplorerView(currency), xpubOrAddress);
   // mintscan explorers link addresses under /address, not /validators
   return url ? url.replace("validators", "address") : null;

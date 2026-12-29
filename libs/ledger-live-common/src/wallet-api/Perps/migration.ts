@@ -1,4 +1,4 @@
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, WalletApiAccountId } from "@ledgerhq/types-live";
 import { HYPERCORE_CURRENCY_ID } from "./constants";
 
 export type PerpsMigrationParams = {
@@ -8,7 +8,7 @@ export type PerpsMigrationParams = {
 
 export type PerpsMigratedAccount = {
   /** Wallet API account id of the Hyperliquid account at the legacy account's address. */
-  accountId: string;
+  accountId: WalletApiAccountId;
   /** False when the account was already in the wallet before the flow. */
   created: boolean;
 };

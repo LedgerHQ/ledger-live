@@ -25,7 +25,7 @@ type RecipientCardProps = Readonly<{
   recipient: string;
   description?: string;
   contact?: MatchedContact;
-  meAvatarUrl?: ContactAvatarProps["meAvatarUrl"];
+  meAvatarUrl: ContactAvatarProps["meAvatarUrl"];
   isReady: boolean;
   showActions: boolean;
   hasAddressBook: boolean;

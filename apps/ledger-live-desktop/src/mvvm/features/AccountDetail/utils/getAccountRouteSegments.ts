@@ -1,6 +1,7 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 export type AccountRouteParams = Readonly<{
-  id?: string;
-  parentId?: string;
+  id?: AnyAccountId;
+  parentId?: AnyAccountId;
   "*"?: string;
 }>;
 

@@ -4,13 +4,16 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import BigNumber from "bignumber.js";
 import { log } from "@ledgerhq/logs";
-import type { Account, AccountLike, TokenAccount } from "@ledgerhq/types-live";
+import type { Account, AccountLike, Operation, TokenAccount } from "@ledgerhq/types-live";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { buildGenericTransactionIntent } from "../../../bridge/generic-coin-framework/buildIntent";
 import { getSponsoredCoinApi } from "../../../bridge/generic-coin-framework/sponsored";
+import type { RentPayment } from "../../../bridge/generic-coin-framework/sponsored";
 import type { Transaction } from "../../../generated/types";
+import { TRX_FEE_ASSET } from "./fixtures/approvedOffer";
 import { USDT_CONTRACT, USDT_RENT_PAYMENT as RENT_PAYMENT } from "./fixtures/usdt";
+import type { SponsoredShortfall } from "./offerAffordability";
 import {
   PENDING_RENT_EXPIRY_MARGIN_MS,
   markPendingRentDelivered,
@@ -19,7 +22,10 @@ import {
   resetPendingRentsForTests,
 } from "./pendingRents";
 import { SPONSORED_PHASE } from "./types";
-import { useSponsoredSendOrchestration } from "./useSponsoredSendOrchestration";
+import {
+  useSponsoredSendOrchestration,
+  type RentReservation,
+} from "./useSponsoredSendOrchestration";
 import { useSponsoredSendSession } from "./useSponsoredSendSession";
 
 jest.mock("../../../bridge/generic-coin-framework/sponsored", () => ({
@@ -112,6 +118,7 @@ beforeEach(() => {
 const renderSession = (
   initial: { enabled?: boolean; transaction?: Transaction; account?: AccountLike } = {},
   reservePendingOperation = jest.fn(),
+  releasePendingOperation = jest.fn(),
 ) =>
   renderHook(
     ({ enabled, transaction }) =>
@@ -121,6 +128,7 @@ const renderSession = (
         parentAccount: tronAccount,
         transaction,
         reservePendingOperation,
+        releasePendingOperation,
       }),
     {
       initialProps: {
@@ -130,10 +138,27 @@ const renderSession = (
     },
   );
 
-const lastBroadcastCallback = () => {
+const lastOrchestrationParams = () => {
   const params = mockOrchestration.mock.calls.at(-1)?.[0];
-  if (!params?.onRentPaymentBroadcast) throw new Error("no broadcast callback");
-  return params.onRentPaymentBroadcast;
+  if (!params) throw new Error("no orchestration");
+  return params;
+};
+const lastBroadcastCallback = () => {
+  const { onRentPaymentBroadcast } = lastOrchestrationParams();
+  if (!onRentPaymentBroadcast) throw new Error("no broadcast callback");
+  return onRentPaymentBroadcast;
+};
+
+const RESERVATION: RentReservation = {
+  paymentTxId: "txA",
+  payerAddress: "TPayer",
+  rentPayment: RENT_PAYMENT,
+  networkFee: 268_000n,
+  reservationSequence: "7.5",
+};
+const TRX_RESERVATION: RentReservation = {
+  ...RESERVATION,
+  rentPayment: { asset: TRX_FEE_ASSET, amount: 2_000_000n },
 };
 
 describe("useSponsoredSendSession", () => {
@@ -226,34 +251,165 @@ describe("useSponsoredSendSession", () => {
     expect(mockBuildIntent).not.toHaveBeenCalled();
   });
 
-  describe("the TX-A reservation", () => {
-    it("files the rent once per payment, as a pending OUT on the fee-token account", async () => {
-      const reservePendingOperation = jest.fn();
-      const { result } = renderSession({}, reservePendingOperation);
-      await waitFor(() => expect(result.current.seam).toBe(seam));
+  describe("the rent's price check", () => {
+    const pendingOut = (accountId: string, value: number) =>
+      ({
+        id: `${accountId}-pending`,
+        type: "OUT",
+        accountId,
+        value: new BigNumber(value),
+        fee: new BigNumber(0),
+      }) as unknown as Operation;
+    const NETWORK_FEES = { rentPayment: 268_000n, transfer: 132_000n };
+    const usdtHolding = (spendable: number, pending: number) =>
+      ({
+        ...usdtAccount,
+        spendableBalance: new BigNumber(spendable),
+        pendingOperations: [pendingOut(usdtAccount.id, pending)],
+      }) as TokenAccount;
+    const tronHolding = (tokenAccount: TokenAccount, spendable: number, pending: number) =>
+      ({
+        ...tronAccount,
+        spendableBalance: new BigNumber(spendable),
+        pendingOperations: [pendingOut(tronAccount.id, pending)],
+        subAccounts: [tokenAccount],
+      }) as Account;
+    const checkRent = (rent: RentPayment, token: TokenAccount, main: Account) => {
+      renderHook(() =>
+        useSponsoredSendSession({
+          enabled: true,
+          account: token,
+          parentAccount: main,
+          transaction: makeTransaction(),
+          reservePendingOperation: jest.fn(),
+          releasePendingOperation: jest.fn(),
+        }),
+      );
+      return lastOrchestrationParams().getRentShortfall(rent, NETWORK_FEES);
+    };
 
-      act(() => lastBroadcastCallback()(BROADCAST));
-      act(() => lastBroadcastCallback()(BROADCAST));
+    it.each<[string, bigint, SponsoredShortfall | null]>([
+      ["fits next to a pending send", 2_000_000n, null],
+      ["fits the chain's balance but not next to a pending send", 2_100_000n, "native"],
+    ])("reads the TRX balance when the price %s", (_label, amount, expected) => {
+      const token = usdtHolding(10_000_000, 0);
 
-      expect(reservePendingOperation).toHaveBeenCalledTimes(1);
-      const [mainAccountId, op] = reservePendingOperation.mock.calls[0];
-      expect(mainAccountId).toBe(tronAccount.id);
-      expect(op).toMatchObject({ type: "OUT", hash: "txA", accountId: usdtAccount.id });
-      expect(op.value.toString()).toBe("3200000");
-      expect(op.transactionSequenceNumber.toString()).toBe("7.5");
+      expect(
+        checkRent({ asset: TRX_FEE_ASSET, amount }, token, tronHolding(token, 3_000_000, 600_000)),
+      ).toBe(expected);
+    });
+
+    it.each<[string, bigint, SponsoredShortfall | null]>([
+      ["fits next to the amount and a pending send", 3_200_000n, null],
+      ["is one unit above what they leave", 3_200_001n, "feeToken"],
+    ])("reads the USDT balance when the price %s", (_label, amount, expected) => {
+      const token = usdtHolding(5_000_000, 800_000);
+
+      expect(checkRent({ ...RENT_PAYMENT, amount }, token, tronHolding(token, 1_000_000, 0))).toBe(
+        expected,
+      );
     });
 
     it.each([
-      ["no payment id", { paymentTxId: undefined }],
-      ["a fee asset the account doesn't hold", FOREIGN_FEE_ASSET],
-    ])("files nothing for %s", async (_label, overrides) => {
+      ["fits next to a pending send", 4_200_000n, true],
+      ["is one unit above what a pending send leaves", 4_200_001n, false],
+    ])("covers the sent USDT when the amount %s", (_label, amount, expected) => {
+      const { rerender } = renderHook(
+        ({ token }) =>
+          useSponsoredSendSession({
+            enabled: true,
+            account: token,
+            parentAccount: tronHolding(token, 3_000_000, 0),
+            transaction: makeTransaction(),
+            reservePendingOperation: jest.fn(),
+            releasePendingOperation: jest.fn(),
+          }),
+        { initialProps: { token: usdtHolding(9_000_000, 0) } },
+      );
+      const { isAmountCovered } = lastOrchestrationParams();
+
+      rerender({ token: usdtHolding(5_000_000, 800_000) });
+
+      expect(isAmountCovered(amount)).toBe(expected);
+    });
+
+    it("refuses a rent it can't check", () => {
+      renderHook(() =>
+        useSponsoredSendSession({
+          enabled: true,
+          account: usdtAccount,
+          parentAccount: tronAccount,
+          transaction: null,
+          reservePendingOperation: jest.fn(),
+          releasePendingOperation: jest.fn(),
+        }),
+      );
+
+      expect(() => lastOrchestrationParams().getRentShortfall(RENT_PAYMENT, NETWORK_FEES)).toThrow(
+        "unavailable",
+      );
+    });
+  });
+
+  describe("the rent reservation", () => {
+    it.each([
+      ["USDT", RESERVATION, usdtAccount.id, "3200000", "0"],
+      ["TRX", TRX_RESERVATION, tronAccount.id, "2000000", "268000"],
+    ])(
+      "files a rent paid in %s as a pending OUT on the account that pays it",
+      async (_, reservation, accountId, value, fee) => {
+        const reservePendingOperation = jest.fn();
+        renderSession({}, reservePendingOperation);
+
+        act(() => lastOrchestrationParams().reserveRentPayment(reservation));
+
+        expect(reservePendingOperation).toHaveBeenCalledTimes(1);
+        const [mainAccountId, op] = reservePendingOperation.mock.calls[0];
+        expect(mainAccountId).toBe(tronAccount.id);
+        expect(op).toMatchObject({ type: "OUT", hash: "txA", accountId });
+        expect(op.value.toString()).toBe(value);
+        expect(op.fee.toString()).toBe(fee);
+        expect(op.transactionSequenceNumber.toString()).toBe("7.5");
+      },
+    );
+
+    it.each([
+      ["the account doesn't hold the fee asset", FOREIGN_FEE_ASSET],
+      ["the rent has no amount", { rentPayment: { ...RENT_PAYMENT, amount: 0n } }],
+    ])("throws and files nothing when %s", (_label, overrides) => {
       const reservePendingOperation = jest.fn();
-      const { result } = renderSession({}, reservePendingOperation);
-      await waitFor(() => expect(result.current.seam).toBe(seam));
+      renderSession({}, reservePendingOperation);
 
-      act(() => lastBroadcastCallback()({ ...BROADCAST, ...overrides }));
-
+      expect(() =>
+        lastOrchestrationParams().reserveRentPayment({ ...RESERVATION, ...overrides }),
+      ).toThrow("couldn't be reserved");
       expect(reservePendingOperation).not.toHaveBeenCalled();
+    });
+
+    it("is released when the provider reports the payment failed, even once Send is closed", () => {
+      const reservePendingOperation = jest.fn();
+      const releasePendingOperation = jest.fn();
+      const { unmount } = renderSession({}, reservePendingOperation, releasePendingOperation);
+      const { reserveRentPayment } = lastOrchestrationParams();
+      const onRentPaymentBroadcast = lastBroadcastCallback();
+      act(() => reserveRentPayment(RESERVATION));
+
+      unmount();
+      onRentPaymentBroadcast({ ...BROADCAST, reportedFailed: true });
+
+      const [, op] = reservePendingOperation.mock.calls[0];
+      expect(releasePendingOperation).toHaveBeenCalledTimes(1);
+      expect(releasePendingOperation).toHaveBeenCalledWith(tronAccount.id, op.id);
+    });
+
+    it("stays for a payment that may have landed", () => {
+      const releasePendingOperation = jest.fn();
+      renderSession({}, jest.fn(), releasePendingOperation);
+      act(() => lastOrchestrationParams().reserveRentPayment(RESERVATION));
+
+      act(() => lastBroadcastCallback()(BROADCAST));
+
+      expect(releasePendingOperation).not.toHaveBeenCalled();
     });
   });
 
@@ -274,25 +430,12 @@ describe("useSponsoredSendSession", () => {
       });
     });
 
-    it("should remember it without filing the op when the provider reported it failed", async () => {
-      const reservePendingOperation = jest.fn();
-      const { result } = renderSession({}, reservePendingOperation);
+    it("should remember a payment the provider reported failed", async () => {
+      const { result } = renderSession();
       await waitFor(() => expect(result.current.seam).toBe(seam));
 
       act(() => lastBroadcastCallback()({ ...BROADCAST, reportedFailed: true }));
 
-      expect(reservePendingOperation).not.toHaveBeenCalled();
-      expect(getPendingRent(tronAccount.id)?.paymentTxId).toBe("txA");
-    });
-
-    it("remembers it even when no reservation op can be filed", async () => {
-      const reservePendingOperation = jest.fn();
-      const { result } = renderSession({}, reservePendingOperation);
-      await waitFor(() => expect(result.current.seam).toBe(seam));
-
-      act(() => lastBroadcastCallback()({ ...BROADCAST, ...FOREIGN_FEE_ASSET }));
-
-      expect(reservePendingOperation).not.toHaveBeenCalled();
       expect(getPendingRent(tronAccount.id)?.paymentTxId).toBe("txA");
     });
 
@@ -320,14 +463,16 @@ describe("useSponsoredSendSession", () => {
       expect(getPendingRent(tronAccount.id)).toBeNull();
     });
 
-    it("remembers the rent before filing the op, so an op that throws can't skip it", async () => {
-      const reservePendingOperation = jest.fn(() => {
+    it("remembers the rent before releasing its lock, so a release that throws can't skip it", () => {
+      const releasePendingOperation = jest.fn(() => {
         throw new Error("store down");
       });
-      const { result } = renderSession({}, reservePendingOperation);
-      await waitFor(() => expect(result.current.seam).toBe(seam));
+      renderSession({}, jest.fn(), releasePendingOperation);
+      act(() => lastOrchestrationParams().reserveRentPayment(RESERVATION));
 
-      expect(() => lastBroadcastCallback()(BROADCAST)).toThrow("store down");
+      expect(() => lastBroadcastCallback()({ ...BROADCAST, reportedFailed: true })).toThrow(
+        "store down",
+      );
 
       expect(getPendingRent(tronAccount.id)?.paymentTxId).toBe("txA");
     });
@@ -692,6 +837,7 @@ describe("useSponsoredSendSession", () => {
             parentAccount: tronAccount,
             transaction: makeTransaction(),
             reservePendingOperation: jest.fn(),
+            releasePendingOperation: jest.fn(),
           });
           seen.push({ seam: session.seam, eligibility: session.eligibility });
           return session;
@@ -711,6 +857,7 @@ describe("useSponsoredSendSession", () => {
                 parentAccount: tronAccount,
                 transaction: makeTransaction(),
                 reservePendingOperation: jest.fn(),
+                releasePendingOperation: jest.fn(),
               }),
             { initialProps: { account: usdtAccount as AccountLike } },
           );
@@ -764,6 +911,7 @@ describe("useSponsoredSendSession", () => {
               parentAccount: tronAccount,
               transaction: makeTransaction(),
               reservePendingOperation: jest.fn(),
+              releasePendingOperation: jest.fn(),
             }),
           { initialProps: { account: tronAccount as AccountLike } },
         );

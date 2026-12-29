@@ -1,7 +1,7 @@
 import { track } from "@shared/analytics";
 import { useCallback, useMemo, useState } from "react";
 import type { AssetDetailCurrencyProps } from "LLM/features/AssetDetail/types";
-import type { Account, AccountLike, DistributionItem } from "@ledgerhq/types-live";
+import type { Account, AccountLike, DistributionItem, AnyAccountId } from "@ledgerhq/types-live";
 import { accountNameWithDefaultSelector, walletSelector } from "~/reducers/wallet";
 import { formatAddress } from "@ledgerhq/live-common/utils/addressUtils";
 import { useSelector } from "~/context/hooks";
@@ -18,7 +18,7 @@ import { buildMainAccountByIdMap } from "@ledgerhq/asset-aggregation/assetDistri
 export const MAX_PREVIEW_ADDRESSES = 5;
 
 export type AddressAccountData = Readonly<{
-  id: string;
+  id: AnyAccountId;
   account: Account;
   balanceAccount: AccountLike;
   name: string;

@@ -247,6 +247,13 @@ export const previewGroups: readonly PreviewGroup[] = [
           cancel: noop,
         }),
       ),
+      step("applyUpdates.rebootTimedOut", "Reboot timed out", () =>
+        applyUpdates({
+          type: ApplyUpdatesStateType.REBOOT_TIMED_OUT,
+          retry: noop,
+          cancel: noop,
+        }),
+      ),
       step("applyUpdates.error", "Unexpected error", () =>
         applyUpdates({
           type: ApplyUpdatesStateType.UNEXPECTED_ERROR,

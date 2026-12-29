@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import { track } from "@shared/analytics";
 import React, { useEffect, useMemo, useState } from "react";
 import { RefreshControl } from "react-native";
@@ -7,7 +8,7 @@ import { useCountervaluesPolling } from "@features/platform-market-countervalues
 import { SYNC_DELAY } from "~/utils/constants";
 
 export interface Props {
-  accountId?: string;
+  accountId?: AnyAccountId;
   error?: Error | null;
   isError?: boolean;
   forwardedRef?: React.Ref<unknown>;

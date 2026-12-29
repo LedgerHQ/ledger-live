@@ -1,3 +1,4 @@
+import type { AnyAccountId } from "@ledgerhq/types-live";
 import React from "react";
 import type { InfoStateProps } from "@shared/ui-info-state";
 import TranslatedError from "~/components/TranslatedError";
@@ -11,7 +12,7 @@ import type {
   SignInfoStep,
 } from "../components/SignAndBroadcast/useSignAndBroadcast";
 
-type Props = Readonly<{ flow: SignAndBroadcast<never>; accountId: string }>;
+type Props = Readonly<{ flow: SignAndBroadcast<never>; accountId: AnyAccountId }>;
 
 const TRACK_NAMES: Record<SignInfoStep, string> = {
   broadcasting: "Broadcasting",

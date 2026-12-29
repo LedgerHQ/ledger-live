@@ -20,7 +20,6 @@ type DiscoveredAccount = {
 };
 
 export class AddAccountDrawer {
-  private readonly modalButton = byId("add-accounts-modal-add-button");
   private readonly deselectAllButton = byId("add-accounts-deselect-all");
   private readonly continueButton = byId("enabled-add-accounts-continue-button");
   private readonly closeWithConfirmationButton = byId("button-close-add-account");
@@ -30,12 +29,6 @@ export class AddAccountDrawer {
     byIdMatching(new RegExp(`${ACCOUNT_ITEM_ID_PREFIX}js:2:${currencyId}:.*`));
   private readonly accountItemName = (accountId: string) =>
     byId(`${ACCOUNT_ITEM_ID_PREFIX}${accountId}-name`);
-
-  async importWithYourLedger() {
-    await step("Click on 'Import with your Ledger' button", async () => {
-      await this.modalButton.tap();
-    });
-  }
 
   async waitAccountsDiscovery() {
     await step("Wait for accounts discovery", async () => {

@@ -84,8 +84,9 @@ Things worth knowing before you rely on it:
 1. Open the run's **Summary** → **Workflow Context** → **Resolved filtered pattern**.
 2. If a pattern matches nothing, the run emits a warning annotation, e.g.
    `E2E filter has no matches` or `Missing E2E tag`. A filter that resolves to 0 specs
-   is wasted — on **Mobile** the test jobs are skipped, on **Desktop** the run **fails**
-   ("No tests executed"). Fix the pattern and re-dispatch.
+   is wasted — on **Mobile** the resolve step **fails** before any build (`E2E selection is
+   empty`), on **Desktop** the run **fails** ("No tests executed"). Fix the pattern and
+   re-dispatch.
 3. With a **team** selected, an empty selection is a hard failure on both apps, raised by the
    resolve step before any build — look for `E2E selection is empty`.
 

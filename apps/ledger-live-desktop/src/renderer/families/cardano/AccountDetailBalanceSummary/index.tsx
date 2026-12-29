@@ -36,10 +36,10 @@ const CardanoBalances = ({ account }: { account: CardanoAccount }) => {
       value: format(account.spendableBalance),
     },
     ...(delegation?.poolId
-      ? [
-          { id: "delegated", label: t("account.delegatedAssets"), value: format(account.balance) },
-          { id: "rewards", label: t("delegation.rewards"), value: format(delegation.rewards) },
-        ]
+      ? [{ id: "delegated", label: t("account.delegatedAssets"), value: format(account.balance) }]
+      : []),
+    ...(delegation && (delegation.poolId || delegation.rewards.gt(0))
+      ? [{ id: "rewards", label: t("delegation.rewards"), value: format(delegation.rewards) }]
       : []),
   ];
 

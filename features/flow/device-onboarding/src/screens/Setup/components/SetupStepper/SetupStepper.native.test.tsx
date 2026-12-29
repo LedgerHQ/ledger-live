@@ -25,6 +25,7 @@ function renderStepper(props: Partial<SetupStepperProps> = {}) {
         checksIdle={false}
         notGenuine={false}
         firmwareDeclined={false}
+        firmwareUpToDate
         productName="Ledger Nano X"
         {...props}
       />
@@ -41,6 +42,7 @@ function viewModel(props: Partial<SetupStepperProps>) {
         checksIdle: false,
         notGenuine: false,
         firmwareDeclined: false,
+        firmwareUpToDate: true,
         productName: "Ledger Nano X",
         ...props,
       }),

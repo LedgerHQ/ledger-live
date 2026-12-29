@@ -8,7 +8,7 @@ import {
   type SignActionsOptions,
 } from "@ledgerhq/live-signer-hyperliquid";
 import type { DeviceModelId } from "@ledgerhq/devices";
-import type { Account, AccountLike } from "@ledgerhq/types-live";
+import type { Account, AccountLike, WalletApiAccountId } from "@ledgerhq/types-live";
 import { customWrapper } from "@ledgerhq/wallet-api-server";
 import { convertAction, type ActionWithNonce } from "./types";
 import { getAccountIdFromWalletAccountId, getWalletApiIdFromAccountId } from "../converters";
@@ -48,7 +48,7 @@ type AppOption = {
 };
 
 export type PerpsDepositParams = {
-  receiverAccountId: string;
+  receiverAccountId: WalletApiAccountId;
 };
 
 export type PerpsDepositResult = {
@@ -130,7 +130,7 @@ export type PerpsUiHooks = {
 };
 
 export type PerpsSignParams = {
-  accountId: string;
+  accountId: WalletApiAccountId;
   metadataWithSignature: string;
   actions: ActionWithNonce[];
   options?: AppOption;
@@ -232,7 +232,7 @@ export const handlers = ({
   const trackMigration = (event: string, properties: Record<string, string | boolean> = {}) =>
     track?.(event, { ...MIGRATION_TRACKING_PROPERTIES, ...properties });
 
-  const findAccountOrThrow = (walletAccountId: string): AccountLike => {
+  const findAccountOrThrow = (walletAccountId: WalletApiAccountId): AccountLike => {
     const accountId = getAccountIdFromWalletAccountId(walletAccountId);
     const account = accounts.find(acc => acc.id === accountId);
     if (!account) {

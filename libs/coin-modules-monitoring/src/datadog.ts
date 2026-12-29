@@ -1,3 +1,4 @@
+import type { Xpub } from "@ledgerhq/types-live";
 import { AccountType } from "./currencies";
 import { Dist } from "./measure";
 
@@ -8,7 +9,7 @@ export interface LogEntry {
   operationType: "scan" | "sync";
   accountType: AccountType;
   transactions: number;
-  accountAddressOrXpub: string;
+  accountAddressOrXpub: Xpub;
   totalNetworkCalls: number;
   networkCallsByDomain: Record<string, number>;
   cpu: Dist;

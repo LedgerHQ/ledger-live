@@ -59,10 +59,14 @@ _Avoid_: device pool, emulator pool
 The per-**Worker** WebSocket server (`bridge/server.ts`) that talks directly to the app under test to load **Userdata**, override feature flags, and keep the app in sync.
 _Avoid_: WS server
 
+**Exclusive lock**:
+The cross-run lock on a QAA account or shared state that a **Spec** declares while it loads (`utils/ExclusiveLock.ts`). `services/ExclusiveLockService.ts` takes it before the app starts, or moves the **Spec** to the end of the queue while it is busy.
+_Avoid_: broadcast lock, account lock
+
 ## Setup & device emulation
 
 **Userdata**:
-A JSON fixture in `userdata/` that gives the app a deterministic initial state.
+The deterministic initial state a **Spec** loads into the app: the base in `utils/userdata.ts`, with an optional fixture from `userdata/` and the spec's overrides merged over it.
 _Avoid_: app state
 
 **InitializationManager**:

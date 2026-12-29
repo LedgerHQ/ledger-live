@@ -299,10 +299,10 @@ describe("StepStakeMaturity", () => {
       selectedNeuronId: "5",
       transaction: { type: "stake_maturity", percentageToStake: "50" },
     });
-    const { container } = render(<StepStakeMaturity {...props} />);
+    render(<StepStakeMaturity {...props} />);
 
-    // Half of 2 ICP of maturity.
-    expect(container.textContent?.replace(/\u00a0/g, " ")).toContain("1 ICP");
+    // Half of a maturity of 2.
+    expect(screen.getByText("1")).toBeInTheDocument();
   });
 
   // The input is controlled by the transaction prop, which these tests hold fixed, so typing a
@@ -349,9 +349,9 @@ describe("StepStakeMaturity", () => {
       selectedNeuronId: "5",
       transaction: { type: "stake_maturity", percentageToStake: "33.3" },
     });
-    const { container } = render(<StepStakeMaturity {...props} />);
+    render(<StepStakeMaturity {...props} />);
 
-    expect(container.textContent?.replace(/\u00a0/g, " ")).toContain("0 ICP");
+    expect(screen.getByText("0")).toBeInTheDocument();
   });
 
   // The bridge rejects both, but no ICP error carries a translation, so leaning on the error banner

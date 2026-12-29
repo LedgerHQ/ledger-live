@@ -1,9 +1,10 @@
+import type { AccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import type { FeePresetOption } from "../../../bridge/descriptor/types";
 import type { Transaction } from "../../../coin-modules/transaction-types";
 
 export function buildEstimationKey(params: {
-  mainAccountId: string;
+  mainAccountId: AccountId;
   recipient: string;
   amount: BigNumber;
   useAllAmount: boolean;

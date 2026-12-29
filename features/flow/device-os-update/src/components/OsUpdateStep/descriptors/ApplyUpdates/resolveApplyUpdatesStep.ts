@@ -6,6 +6,7 @@ import type {
 import { OsUpdateButton } from "../../../../analytics/analyticsTypes";
 import {
   connectionTimedOutSheet,
+  rebootTimedOutSheet,
   secureConnectionRefusedSheet,
   unexpectedErrorSheet,
 } from "../sheets";
@@ -67,6 +68,7 @@ function getScreen({
     case ApplyUpdatesStateType.ALLOW_INSTALL_FIRMWARE_REFUSED:
     case ApplyUpdatesStateType.DEVICE_DISCONNECTED:
     case ApplyUpdatesStateType.CONNECTION_TIMED_OUT:
+    case ApplyUpdatesStateType.REBOOT_TIMED_OUT:
     case ApplyUpdatesStateType.UNEXPECTED_ERROR:
       return {
         type: "progress",
@@ -110,6 +112,8 @@ function getSheet({ state, trackClick }: Input): OsUpdateSheet | undefined {
       return { type: "deviceDisconnected" };
     case ApplyUpdatesStateType.CONNECTION_TIMED_OUT:
       return connectionTimedOutSheet(state, trackClick);
+    case ApplyUpdatesStateType.REBOOT_TIMED_OUT:
+      return rebootTimedOutSheet(state, trackClick);
     case ApplyUpdatesStateType.UNEXPECTED_ERROR:
       return unexpectedErrorSheet(state.cancel, trackClick);
     default: {
@@ -151,6 +155,7 @@ export function getApplyUpdatesProgress(state: ApplyUpdatesState): FinishingProg
     case ApplyUpdatesStateType.ALLOW_INSTALL_FIRMWARE_REFUSED:
     case ApplyUpdatesStateType.DEVICE_DISCONNECTED:
     case ApplyUpdatesStateType.CONNECTION_TIMED_OUT:
+    case ApplyUpdatesStateType.REBOOT_TIMED_OUT:
     case ApplyUpdatesStateType.UNEXPECTED_ERROR:
       return { display: undefined, isDone: false };
     default: {

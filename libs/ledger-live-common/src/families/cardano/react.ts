@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchPoolList } from "@ledgerhq/coin-cardano/api/getPools";
 import { APIGetPoolList, StakePool } from "@ledgerhq/coin-cardano/api/api-types";
 import { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { CardanoCoinConfig } from "@ledgerhq/coin-cardano/config";
+import { CardanoDRepListError } from "@ledgerhq/coin-cardano/errors";
 import { getCurrencyConfiguration } from "../../config";
 import { log } from "@ledgerhq/logs";
-import { getDRep } from "./drep";
+import { useDebounce } from "../../hooks/useDebounce";
+import { getDRep, listDReps, type DRep, type DRepPage } from "./drep";
 import { getPoolPageSize } from "./staking";
 
 export function useCardanoFamilyPools(currency: CryptoCurrency): {
@@ -113,4 +115,97 @@ export function useDRepName(
   }, [currency, dRepId]);
 
   return found?.currencyId === currency.id && found.dRepId === dRepId ? found.name : undefined;
+}
+
+const DREP_SEARCH_DEBOUNCE_MS = 500;
+
+type DRepListState = {
+  /** The currency and search the rows belong to. */
+  key: string;
+  dReps: DRep[];
+  /** The page to ask for next, or again after an error. */
+  pageNo: number;
+  status: "loading" | "idle" | "error" | "complete";
+};
+
+const firstPage = (key: string): DRepListState => ({
+  key,
+  dReps: [],
+  pageNo: 1,
+  status: "loading",
+});
+
+function addPage(list: DRepListState, { dReps, nextPageNo }: DRepPage): DRepListState {
+  // A DRep that registers meanwhile shifts the pages, so one can repeat rows of the last.
+  const byId = new Map([...list.dReps, ...dReps].map(dRep => [dRep.dRepId, dRep]));
+  const updated = { ...list, dReps: [...byId.values()] };
+
+  if (nextPageNo === undefined) return { ...updated, status: "complete" };
+  const hasNewRow = byId.size > list.dReps.length;
+  return { ...updated, pageNo: nextPageNo, status: hasNewRow ? "idle" : "loading" };
+}
+
+/** The DReps that can be chosen, page by page. `search` is a name or a complete DRep ID. */
+export function useDRepList(currency: CryptoCurrency): {
+  dReps: DRep[];
+  search: string;
+  setSearch: (search: string) => void;
+  isLoading: boolean;
+  /** The last page asked for failed; the rows loaded before it stay. */
+  hasError: boolean;
+  canLoadMore: boolean;
+  loadMore: () => void;
+  retry: () => void;
+} {
+  const [search, setSearch] = useState("");
+  const typedQuery = search.trim();
+  const query = useDebounce(typedQuery, DREP_SEARCH_DEBOUNCE_MS);
+  const key = `${currency.id}:${query}`;
+  const [list, setList] = useState(() => firstPage(key));
+  if (list.key !== key) setList(firstPage(key));
+  const { pageNo, status } = list;
+
+  useEffect(() => {
+    if (status !== "loading") return;
+    let cancelled = false;
+    const update = (change: (current: DRepListState) => DRepListState) => {
+      if (!cancelled) setList(current => (current.key === key ? change(current) : current));
+    };
+
+    listDReps(currency, { search: query, pageNo })
+      .then(page => update(current => addPage(current, page)))
+      .catch(error => {
+        log("cardano", `DRep list failed: ${String(error)}`);
+        const failedPageNo = error instanceof CardanoDRepListError ? error.pageNo : pageNo;
+        update(current => ({ ...current, pageNo: failedPageNo, status: "error" }));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [currency, key, pageNo, query, status]);
+
+  const loadFrom = useCallback(
+    (expected: DRepListState["status"]) =>
+      setList(stored =>
+        stored.key === key && stored.status === expected
+          ? { ...stored, status: "loading" }
+          : stored,
+      ),
+    [key],
+  );
+  const loadMore = useCallback(() => loadFrom("idle"), [loadFrom]);
+  const retry = useCallback(() => loadFrom("error"), [loadFrom]);
+
+  const isTyping = typedQuery !== query;
+
+  return {
+    dReps: isTyping ? [] : list.dReps,
+    search,
+    setSearch,
+    isLoading: isTyping || status === "loading",
+    hasError: !isTyping && status === "error",
+    canLoadMore: !isTyping && status === "idle",
+    loadMore,
+    retry,
+  };
 }

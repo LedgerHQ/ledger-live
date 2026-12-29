@@ -7,7 +7,7 @@ import {
   toTransactionCommonRaw,
   toTransactionStatusRawCommon as toTransactionStatusRaw,
 } from "@ledgerhq/ledger-wallet-framework/serialization/transaction";
-import type { Account } from "@ledgerhq/types-live";
+import type { Account, AnyAccountId } from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import type { Transaction, TransactionRaw } from "./types";
 
@@ -25,7 +25,7 @@ function pickTokenFields({
   };
 }
 
-function getAmountUnit(account: Account, subAccountId: string | null | undefined) {
+function getAmountUnit(account: Account, subAccountId: AnyAccountId | null | undefined) {
   const sentAccount = account.subAccounts?.find(a => a.id === subAccountId) ?? account;
 
   return getAccountCurrency(sentAccount).units[0];

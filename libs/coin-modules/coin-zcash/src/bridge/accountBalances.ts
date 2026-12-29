@@ -19,6 +19,7 @@ export const IRONWOOD_POOL = "ironwood";
  */
 export function makeZcashAccountBalances(
   isShieldedEnabled: () => boolean,
+  isShieldedSendEnabled: () => boolean = isShieldedEnabled,
 ): (account: ZcashAccount) => AccountBalancesResult {
   return account => {
     const utxos = account.bitcoinResources?.utxos ?? [];
@@ -39,7 +40,9 @@ export function makeZcashAccountBalances(
     if (isShieldedEnabled()) {
       // The same figure the account balance added on top of the transparent funds.
       const ironwood = BigNumber.max(account.balance.minus(transparent), 0);
-      const spendable = getSpendableIronwoodBalance(account, getReservedNullifiers(account));
+      const spendable = isShieldedSendEnabled()
+        ? getSpendableIronwoodBalance(account, getReservedNullifiers(account))
+        : new BigNumber(0);
       rows.push({
         value: ironwood,
         locked: clampLocked(ironwood, ironwood.minus(spendable)),

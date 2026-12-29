@@ -90,6 +90,15 @@ describe("AccountDelegations (Native)", () => {
     expect(onSelectRowAction).toHaveBeenCalledWith("stake-1", "deactivate");
   });
 
+  it("shows the details text of a row in its sheet only", async () => {
+    const { user } = renderDelegations({ rows: [row({ details: "The full explanation" })] });
+
+    expect(screen.queryByText("The full explanation")).toBeNull();
+    await user.press(screen.getByTestId("delegation-row-stake-1"));
+
+    expect(screen.getByText("The full explanation")).toBeVisible();
+  });
+
   it("skips the row sheet when the press is handled", async () => {
     const onOpenRow = jest.fn().mockReturnValue(true);
     const { user } = renderDelegations({ onOpenRow });

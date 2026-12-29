@@ -8,8 +8,10 @@ import type { TokenCurrency } from "@domain/entity-currency-token";
 import { TokenCurrencyIdSchema } from "@domain/entity-currency-token";
 import getCompleteSwapHistory from "./getCompleteSwapHistory";
 
+const findTokenById = jest.fn();
+
 setCryptoAssetsStore({
-  findTokenById: async () => undefined,
+  findTokenById,
   findTokenByAddressInCurrency: async () => undefined,
   getTokensSyncHash: async () => "",
 });
@@ -56,6 +58,8 @@ const makeOperation = (
 });
 
 describe("getCompleteSwapHistory", () => {
+  beforeEach(() => findTokenById.mockReset().mockResolvedValue(undefined));
+
   it("returns valid swaps and keeps resolved sender parent account", async () => {
     const senderParent = genAccount("sender-parent", { operationsSize: 1, currency: ethereum });
     const senderToken = genTokenAccount(0, senderParent, makeTokenCurrency("mock:token:sender"));
@@ -79,6 +83,53 @@ describe("getCompleteSwapHistory", () => {
     expect(result[0].data).toHaveLength(1);
     expect(result[0].data[0].fromParentAccount?.id).toBe(senderParent.id);
     expect(result[0].data[0].toAccount.id).toBe(receiverAccount.id);
+  });
+
+  describe("the received token", () => {
+    const receiverParent = genAccount("token-receiver", { operationsSize: 0, currency: ethereum });
+    const token = makeTokenCurrency("mock:token:received");
+    const receiverToken = genTokenAccount(0, receiverParent, token);
+    const bitcoinReceiver: Account = {
+      ...genAccount("btc-receiver", {
+        operationsSize: 0,
+        currency: getCryptoCurrencyById("bitcoin"),
+      }),
+      id: "js:2:bitcoin:xpub6legacy:native_segwit",
+    };
+
+    const makeSender = (receiverAccountId: string, tokenId: string): Account => {
+      const sender = genAccount("token-sender", { operationsSize: 1, currency: ethereum });
+      return {
+        ...sender,
+        swapHistory: [makeSwapOperation(receiverAccountId, sender.operations[0], tokenId)],
+      };
+    };
+
+    it.each([
+      ["main", bitcoinReceiver],
+      ["token", receiverToken],
+    ])(
+      "never looks up a token by account id for a swap saved with its receiving %s account id as token id",
+      async (_, receiver) => {
+        const sender = makeSender(receiver.id, receiver.id);
+
+        const [section] = await getCompleteSwapHistory([sender, receiverParent, receiver]);
+
+        expect(section.data[0].toAccount.id).toBe(receiver.id);
+        expect(findTokenById).not.toHaveBeenCalled();
+      },
+    );
+
+    it("shows a token account that does not exist yet for a swap saved with its token id", async () => {
+      findTokenById.mockResolvedValue(token);
+      const sender = makeSender(receiverParent.id, token.id);
+
+      const [section] = await getCompleteSwapHistory([sender, receiverParent]);
+
+      expect(section.data[0].toAccount).toMatchObject({ type: "TokenAccount", token });
+      expect(section.data[0].toParentAccount?.id).toBe(receiverParent.id);
+      expect(section.data[0].toExists).toBe(false);
+    });
   });
 
   it("derives finalAmount for a finished DEX swap from the receiving token account IN operation", async () => {

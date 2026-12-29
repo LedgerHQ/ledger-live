@@ -1,4 +1,5 @@
 import type { CryptoOrTokenCurrency } from "@domain/entity-currency";
+import type { CannotAddReason } from "@features/flow-account-add";
 import { ScreenName } from "~/const";
 import type { Device } from "@ledgerhq/types-devices";
 import type { Account } from "@ledgerhq/types-live";
@@ -36,6 +37,8 @@ export type NetworkBasedAddAccountNavigator = {
   [ScreenName.AddAccountsWarning]: CommonParams & {
     emptyAccount?: Account;
     emptyAccountName?: string;
+    cannotAddMessage?: string;
+    cannotAddReason?: CannotAddReason;
   };
   [ScreenName.NoAssociatedAccounts]: Pick<CommonParams, "onCloseNavigation"> & {
     CustomNoAssociatedAccounts: ({

@@ -53,7 +53,7 @@ function ContactRow({
           contactId={contact.contactId}
           name={contact.name}
           isMe={contact.isMe}
-          meAvatarUrl={contact.avatarUrl}
+          meAvatarUrl={contact.meAvatarUrl}
           size="md"
           ariaHidden
           testID={

@@ -4,7 +4,7 @@ import {
   encodeSubOperationId,
   OPERATION_TYPE_OUT_FAMILY,
 } from "@ledgerhq/ledger-wallet-framework/operation";
-import type { Operation, OperationType } from "@ledgerhq/types-live";
+import type { Operation, OperationType, AccountId, OperationId } from "@ledgerhq/types-live";
 import type { AssetInfo } from "@ledgerhq/coin-module-framework/api/types";
 import { type FeesPayerRule, isOperationType, isStringArray, readFamilyExtra } from "../../utils";
 import type { AccountRawAssignHooks } from "../../types";
@@ -241,7 +241,7 @@ export type A4EventContext = {
 };
 
 export function adaptA4OperationToLiveOperation(
-  accountId: string,
+  accountId: AccountId,
   address: string,
   a4Op: A4OperationView,
   eventContext?: A4EventContext,
@@ -286,7 +286,7 @@ export function adaptA4OperationToLiveOperation(
   const recipients = parentRecipients ?? a4Op.recipients ?? [];
 
   const typeCount = new Map<OperationType, number>();
-  const makeId = (type: OperationType): string => {
+  const makeId = (type: OperationType): OperationId => {
     const n = typeCount.get(type) ?? 0;
     typeCount.set(type, n + 1);
     return n === 0
@@ -401,7 +401,7 @@ export interface FetchA4OperationsResult {
 }
 
 export interface FetchA4OperationsOptions {
-  liveAccountId: string;
+  liveAccountId: AccountId;
   address: string;
   chain: string;
   minHeight: number;

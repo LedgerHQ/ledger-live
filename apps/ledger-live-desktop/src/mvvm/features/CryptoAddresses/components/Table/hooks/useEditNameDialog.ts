@@ -1,11 +1,11 @@
 import { useCallback, useState } from "react";
-import type { AccountLike } from "@ledgerhq/types-live";
+import type { AccountLike, AnyAccountId } from "@ledgerhq/types-live";
 import { getAccountCurrency } from "@ledgerhq/live-common/account/helpers";
 import { track } from "@shared/analytics";
 import { CRYPTO_TRACKING_PAGE_NAME } from "../../../constants";
 
 type EditNameDialogState = {
-  readonly accountId: string;
+  readonly accountId: AnyAccountId;
   readonly session: number;
   readonly open: boolean;
 };

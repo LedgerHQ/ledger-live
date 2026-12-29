@@ -7,6 +7,7 @@ import type {
   TransactionCommonRaw,
   TransactionStatusCommon,
   TransactionStatusCommonRaw,
+  Xpub,
 } from "@ledgerhq/types-live";
 import type BigNumber from "bignumber.js";
 import type { Observable } from "rxjs";
@@ -96,7 +97,7 @@ export type CantonResources = {
   instrumentUtxoCounts: Record<string, number>;
   pendingTransferProposals: TransferProposal[];
   publicKey?: string;
-  xpub?: string;
+  xpub?: Xpub;
   /** The DSO party issuing native CC; absent until a sync reads it. */
   nativeInstrumentAdmin?: string;
   /** Transactions the next sync reads again, in full, to replace what they stored. */
@@ -109,7 +110,7 @@ export type CantonResourcesRaw = {
   instrumentUtxoCounts: Record<string, number>;
   pendingTransferProposals: TransferProposal[];
   publicKey?: string;
-  xpub?: string;
+  xpub?: Xpub;
   nativeInstrumentAdmin?: string;
   replayTransactions?: ReplayTransaction[];
   scanCheckpoint?: ScanCheckpoint;

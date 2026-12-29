@@ -195,36 +195,35 @@ export function useCardAssetsViewModel(props?: CardAssetsProps): CardAssetsViewM
   }, [refetch]);
 
   const onMoveAsset = useCallback(
-    async (id: string, toIndex: number) => {
+    async (id: string, toIndex: number): Promise<boolean> => {
       const fromIndex = rows.findIndex(row => row.id === id);
-      if (fromIndex < 0 || toIndex < 0 || toIndex >= rows.length || fromIndex === toIndex) return;
+      if (fromIndex < 0 || toIndex < 0 || toIndex >= rows.length || fromIndex === toIndex) {
+        return false;
+      }
 
       const previousOrder = rows.map(row => row.id);
       const reorderedRows = reorderByIndex(rows, fromIndex, toIndex);
+      const wallets = reorderedRows.flatMap((row, index) =>
+        row.addressId === undefined ? [] : [{ addressId: row.addressId, priority: index + 1 }],
+      );
+      if (wallets.length !== reorderedRows.length) return false;
+
       const requestId = ++latestMoveRequestId.current;
 
       setReorderingAssetIds(current => new Set(current).add(id));
       setAssetOrder(reorderedRows.map(row => row.id));
 
+      const rollBack = () => {
+        const isLatestMove = latestMoveRequestId.current === requestId;
+        if (isLatestMove) setAssetOrder(previousOrder);
+        return !isLatestMove;
+      };
+
       try {
-        const result = await updateCardWalletPriorities({
-          wallets: reorderedRows.map((row, index) => {
-            if (row.addressId === undefined) {
-              throw new Error(`Missing address id for card wallet ${row.id}`);
-            }
-
-            return {
-              addressId: row.addressId,
-              priority: index + 1,
-            };
-          }),
-        }).unwrap();
-
-        if (!result.success && latestMoveRequestId.current === requestId) {
-          setAssetOrder(previousOrder);
-        }
+        const result = await updateCardWalletPriorities({ wallets }).unwrap();
+        return result.success ? true : rollBack();
       } catch {
-        if (latestMoveRequestId.current === requestId) setAssetOrder(previousOrder);
+        return rollBack();
       } finally {
         setReorderingAssetIds(current => {
           const next = new Set(current);

@@ -1,3 +1,4 @@
+import type { LooseAnyAccountId } from "./looseIds";
 import {
   AnyAccountIdSchema,
   TokenAccountIdSchema,
@@ -7,12 +8,12 @@ import {
 } from "./schema";
 
 /** Parses a raw string into an `AnyAccountId`. */
-export function parseAnyAccountId(raw: string): AnyAccountId {
+export function parseAnyAccountId(raw: LooseAnyAccountId): AnyAccountId {
   return AnyAccountIdSchema.parse(raw);
 }
 
 /** The same, returning `undefined` instead of throwing. */
-export function safeParseAnyAccountId(raw: string): AnyAccountId | undefined {
+export function safeParseAnyAccountId(raw: LooseAnyAccountId): AnyAccountId | undefined {
   const result = AnyAccountIdSchema.safeParse(raw);
   return result.success ? result.data : undefined;
 }

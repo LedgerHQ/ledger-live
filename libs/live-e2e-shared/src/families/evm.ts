@@ -7,6 +7,7 @@ import {
   pressUntilTextFound,
   waitFor,
   waitUntilScreenLeavesIdle,
+  SEND_REVIEW_TRANSACTION_MAX_ATTEMPTS,
   SWAP_REVIEW_TRANSACTION_MAX_ATTEMPTS,
   type GiveUpCheck,
 } from "../speculos";
@@ -101,6 +102,7 @@ export const sendEvmButtonDevice = withDeviceController(
     async (tx: Transaction) => {
       const buttons = getButtonsController();
 
+      await waitForReviewTransaction({ maxAttempts: SEND_REVIEW_TRANSACTION_MAX_ATTEMPTS });
       const events = await pressUntilTextFound(DeviceLabels.SIGN_TRANSACTION);
       validateTransactionData(tx, events);
       await buttons.both();
@@ -112,6 +114,7 @@ export const sendEvmNanoS = withDeviceController(
     async (tx: Transaction) => {
       const buttons = getButtonsController();
 
+      await waitUntilScreenLeavesIdle(SEND_REVIEW_TRANSACTION_MAX_ATTEMPTS);
       const events = await pressUntilTextFound(DeviceLabels.ACCEPT);
       validateTransactionData(tx, events);
       await buttons.both();

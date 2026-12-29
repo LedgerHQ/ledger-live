@@ -1,5 +1,13 @@
 import React from "react";
-import { Box, Button, Spinner, Text } from "@ledgerhq/lumen-ui-rnative";
+import { Banner, Box, Button } from "@ledgerhq/lumen-ui-rnative";
+import { placeholderColors, placeholderIconRows } from "../../logic/placeholders";
+import { AvatarOptionPlaceholder } from "../AvatarOption/AvatarOption";
+import {
+  ColorSwatchesFrame,
+  IconGridFrame,
+  IconRowFrame,
+  OptionsFrame,
+} from "../CatalogueFrames/CatalogueFrames";
 import type { CatalogueStatusProps } from "./CatalogueStatus.types";
 
 export function CatalogueStatus({
@@ -12,30 +20,50 @@ export function CatalogueStatus({
   if (status === "loading") {
     return (
       <Box
-        lx={{ alignItems: "center", alignSelf: "stretch" }}
+        lx={{ alignSelf: "stretch" }}
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={loadingLabel}
         accessibilityState={{ busy: true }}
-        testID="avatar-picker-spinner"
+        testID="avatar-picker-loading"
       >
-        <Spinner size={32} />
+        <Box
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <OptionsFrame>
+            <IconGridFrame>
+              {placeholderIconRows.map(row => (
+                <IconRowFrame key={row[0]}>
+                  {row.map(id => (
+                    <AvatarOptionPlaceholder key={id} size="md" />
+                  ))}
+                </IconRowFrame>
+              ))}
+            </IconGridFrame>
+            <ColorSwatchesFrame>
+              {placeholderColors.map(id => (
+                <AvatarOptionPlaceholder key={id} size="sm" />
+              ))}
+            </ColorSwatchesFrame>
+          </OptionsFrame>
+        </Box>
       </Box>
     );
   }
 
   return (
-    <Box lx={{ alignItems: "center", gap: "s16", alignSelf: "stretch" }}>
-      <Text
-        typography="body2"
-        lx={{ color: "muted", textAlign: "center" }}
-        testID="avatar-picker-status"
-      >
-        {errorLabel}
-      </Text>
-      <Button appearance="gray" size="md" onPress={onRetry} testID="avatar-picker-retry">
-        {retryLabel}
-      </Button>
-    </Box>
+    <Banner
+      appearance="error"
+      title={errorLabel}
+      primaryAction={
+        <Button appearance="gray" size="sm" onPress={onRetry} testID="avatar-picker-retry">
+          {retryLabel}
+        </Button>
+      }
+      accessibilityRole="alert"
+      testID="avatar-picker-error"
+    />
   );
 }

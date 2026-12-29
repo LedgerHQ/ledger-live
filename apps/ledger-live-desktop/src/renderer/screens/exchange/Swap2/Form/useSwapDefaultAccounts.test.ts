@@ -1,5 +1,6 @@
 import { renderHook } from "@testing-library/react";
 import { Account, AccountLike } from "@ledgerhq/types-live";
+import { getWalletApiIdFromAccountId } from "@ledgerhq/live-common/wallet-api/converters";
 import { useSelector } from "LLD/hooks/redux";
 import { useSwapDefaultAccounts } from "./useSwapDefaultAccounts";
 
@@ -36,7 +37,7 @@ describe("useSwapDefaultAccounts", () => {
     mockedUseSelector.mockReturnValue(accounts);
   });
 
-  it("returns raw ids and resolves both accounts from object-shaped defaultAccountId", () => {
+  it("resolves both accounts from object-shaped defaultAccountId", () => {
     const { result } = renderHook(() =>
       useSwapDefaultAccounts({
         defaultAccountId: {
@@ -47,12 +48,28 @@ describe("useSwapDefaultAccounts", () => {
     );
 
     expect(result.current).toEqual({
-      rawFromAccountId: fromTokenAccount.id,
-      rawToAccountId: toTokenAccount.id,
       resolvedDefaultFromAccount: fromTokenAccount,
       resolvedDefaultFromParentAccount: fromParentAccount,
       resolvedDefaultToAccount: toTokenAccount,
       resolvedDefaultToParentAccount: toParentAccount,
+    });
+  });
+
+  it("resolves both accounts from Wallet API ids, e.g. a deeplink at cold start", () => {
+    const { result } = renderHook(() =>
+      useSwapDefaultAccounts({
+        defaultAccountId: {
+          fromAccountId: getWalletApiIdFromAccountId(fromTokenAccount.id),
+          toAccountId: getWalletApiIdFromAccountId(standaloneToAccount.id),
+        },
+      }),
+    );
+
+    expect(result.current).toEqual({
+      resolvedDefaultFromAccount: fromTokenAccount,
+      resolvedDefaultFromParentAccount: fromParentAccount,
+      resolvedDefaultToAccount: standaloneToAccount,
+      resolvedDefaultToParentAccount: undefined,
     });
   });
 
@@ -63,8 +80,6 @@ describe("useSwapDefaultAccounts", () => {
       }),
     );
 
-    expect(result.current.rawFromAccountId).toBeUndefined();
-    expect(result.current.rawToAccountId).toBe(standaloneToAccount.id);
     expect(result.current.resolvedDefaultFromAccount).toBeUndefined();
     expect(result.current.resolvedDefaultToAccount).toBe(standaloneToAccount);
   });
@@ -85,7 +100,6 @@ describe("useSwapDefaultAccounts", () => {
       }),
     );
 
-    expect(result.current.rawToAccountId).toBe(standaloneToAccount.id);
     expect(result.current.resolvedDefaultToAccount).toBe(explicitAccount);
     expect(result.current.resolvedDefaultToParentAccount).toBe(explicitParent);
     expect(result.current.resolvedDefaultFromAccount).toBe(fromTokenAccount);
@@ -103,7 +117,7 @@ describe("useSwapDefaultAccounts", () => {
     expect(result.current.resolvedDefaultToParentAccount).toBe(toParentAccount);
   });
 
-  it("keeps raw deeplink ids when no local account matches", () => {
+  it("resolves nothing when no local account matches", () => {
     const { result } = renderHook(() =>
       useSwapDefaultAccounts({
         defaultAccountId: {
@@ -114,8 +128,6 @@ describe("useSwapDefaultAccounts", () => {
     );
 
     expect(result.current).toEqual({
-      rawFromAccountId: "unknown-from-wallet-api-id",
-      rawToAccountId: "unknown-to-wallet-api-id",
       resolvedDefaultFromAccount: undefined,
       resolvedDefaultFromParentAccount: undefined,
       resolvedDefaultToAccount: undefined,
@@ -127,8 +139,6 @@ describe("useSwapDefaultAccounts", () => {
     const { result } = renderHook(() => useSwapDefaultAccounts(null));
 
     expect(result.current).toEqual({
-      rawFromAccountId: undefined,
-      rawToAccountId: undefined,
       resolvedDefaultFromAccount: undefined,
       resolvedDefaultFromParentAccount: undefined,
       resolvedDefaultToAccount: undefined,

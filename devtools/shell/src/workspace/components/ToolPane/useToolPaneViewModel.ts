@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { Tool } from "@devtools/registry";
 import { usePinnedTools } from "../../hooks/usePinnedTools";
 
-export type ToolPaneProps = Readonly<{ tool: Tool }> &
+export type ToolPaneProps = Readonly<{ tool: Tool; isCompact?: boolean }> &
   (Readonly<{ variant: "main" }> | Readonly<{ variant: "split"; onCloseSplit: () => void }>);
 
 /** The one header button of a pane: pin in the main pane, close in the split pane. */
@@ -11,7 +11,7 @@ export type ToolPaneAction =
   | Readonly<{ type: "closeSplit"; label: string; onPress: () => void }>;
 
 export function useToolPaneViewModel(props: ToolPaneProps) {
-  const { tool } = props;
+  const { tool, isCompact = false } = props;
   const { isPinned, togglePin } = usePinnedTools();
   const pinned = isPinned(tool.id);
   const onCloseSplit = props.variant === "split" ? props.onCloseSplit : undefined;
@@ -29,7 +29,7 @@ export function useToolPaneViewModel(props: ToolPaneProps) {
     [onCloseSplit, pinned, tool.id, togglePin],
   );
 
-  return { tool, action };
+  return { tool, action, isCompact };
 }
 
 export type ToolPaneViewModel = ReturnType<typeof useToolPaneViewModel>;

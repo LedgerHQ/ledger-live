@@ -1,11 +1,10 @@
 import { track, trackPage } from "@shared/analytics";
+import type { CannotAddReason } from "../logic/addAccountPlan";
 import type { AddAccountDevice } from "../logic/addAccountOperation";
 import type { AddAccountTrackingNames } from "./trackingNames.types";
 import { TRACKING_NAMES } from "./trackingNames";
 
 export const NEW_ADD_ACCOUNT_FLOW = "new";
-
-export type CannotAddReason = "NO_ASSOCIATED_ACCOUNTS" | "ALREADY_EMPTY_ACCOUNT";
 
 export type ScanButton = keyof AddAccountTrackingNames["buttons"];
 
@@ -22,18 +21,12 @@ export function createAddAccountTracking(
   names: AddAccountTrackingNames = TRACKING_NAMES,
 ): AddAccountTracking {
   const common = { flow: names.flow, addAccountFlow: NEW_ADD_ACCOUNT_FLOW };
-  let currentPage: string | undefined;
   const page = (category: string, props?: Record<string, string>) => {
-    currentPage = category;
     void trackPage(
       { category, props: { ...common, source, ...props } },
       { updateRoutes: true, refreshSource: true },
     );
   };
-  const buttonPage = (button: ScanButton) =>
-    button === "back" || button === "rescan"
-      ? (currentPage ?? names.scanButtonPage)
-      : names.scanButtonPage;
 
   return {
     scanning: () => page(names.scanningPage),
@@ -43,7 +36,7 @@ export function createAddAccountTracking(
       void track("button_clicked", {
         ...common,
         button: names.buttons[button],
-        page: buttonPage(button),
+        page: names.scanButtonPage,
       }),
     rejectedOnDevice: device =>
       void track("add_account_rejected_on_device", {

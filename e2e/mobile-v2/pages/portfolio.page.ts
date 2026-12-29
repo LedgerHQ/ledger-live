@@ -1,8 +1,11 @@
 import { byId, byIdMatching } from "@e2e-mobile/components/ElementHandle";
+import { TransferDrawer } from "@e2e-mobile/pages/transfer.drawer";
 import { TIMEOUT } from "@ledgerhq/live-e2e-shared/timeouts";
 import { step } from "@wdio/allure-reporter";
 export class PortfolioPage {
   // components
+  private readonly transferDrawer = new TransferDrawer();
+  private readonly quickActionTransferButton = byId("quick-action-transfer");
   private readonly screen = byIdMatching(/portfolio-screen|PortfolioReadOnlyItems/);
   private readonly accountsList = byId("PortfolioAccountsList");
   private readonly emptyPortfolioList = byId("PortfolioEmptyList");
@@ -29,6 +32,14 @@ export class PortfolioPage {
     await step(`Go to ${currencyId} accounts from portfolio`, async () => {
       await this.openCryptoAddresses();
       await this.cryptoAddressItem(currencyId).tap({ scrollIn: this.cryptoAddressesList });
+    });
+  }
+
+  async openReceiveDrawer() {
+    await step("Open the receive drawer", async () => {
+      await this.quickActionTransferButton.waitVisible();
+      await this.quickActionTransferButton.tap();
+      await this.transferDrawer.tapReceive();
     });
   }
 

@@ -19,6 +19,7 @@ export type LeaveActions = {
   unseeded: boolean;
   seedPath: SeedPath | null;
   confirmsQuit: boolean;
+  resumingSetupChecks?: boolean;
   quitConfirmationOpen: boolean;
   leaveFirmwareReconnect: () => void;
   closeFirmwareHandover: () => void;
@@ -38,6 +39,15 @@ export function showsUnseededSuccess({
   return unseeded && state === "done" && seedPath !== SeedPath.NewSeed;
 }
 
+function exitsReconnectDirectly(
+  state: string | null,
+  { confirmsQuit, resumingSetupChecks }: Pick<LeaveActions, "confirmsQuit" | "resumingSetupChecks">,
+): boolean {
+  return (
+    state === awaitingSessionAfterFirmwareUpdateState && !(resumingSetupChecks && confirmsQuit)
+  );
+}
+
 export function blockBack(event: BackEvent, actions: LeaveActions) {
   if (actions.allowLeave) return;
   const action = event.data.action.type;
@@ -48,7 +58,7 @@ export function blockBack(event: BackEvent, actions: LeaveActions) {
     actions.leaveFinishedSetup();
     return;
   }
-  if (actions.state === awaitingSessionAfterFirmwareUpdateState) {
+  if (exitsReconnectDirectly(actions.state, actions)) {
     actions.leaveFirmwareReconnect();
     return;
   }
@@ -74,14 +84,10 @@ export function quitOrLeaveSession(actions: LeaveActions) {
   actions.leave();
 }
 
-/**
- * Leaving the wait for the updated device stops the reconnect, as on the checks screen. Otherwise,
- * mid-setup, leaving asks first; once only the held-back update is left, the update handover has its
- * own way out.
- */
 export function setupQuit(
   actions: Readonly<{
     confirmsQuit: boolean;
+    resumingSetupChecks?: boolean;
     liveState: string | null;
     state: string | null;
     requestQuit: () => void;
@@ -90,8 +96,7 @@ export function setupQuit(
     quitMachine: () => void;
   }>,
 ): () => void {
-  // The update reboots the device and drops its genuine verdict: the wait still has its own way out.
-  if (actions.liveState === awaitingSessionAfterFirmwareUpdateState) {
+  if (exitsReconnectDirectly(actions.liveState, actions)) {
     return actions.leaveFirmwareReconnect;
   }
   if (actions.confirmsQuit) return actions.requestQuit;

@@ -11,7 +11,7 @@ jest.mock("@features/flow-account-add", () => ({
   AddAccount: function MockAddAccount({ currency, sourceFlow, onComplete, onCancel }: FlowProps) {
     useEffect(
       () => () => {
-        queueMicrotask(() => onCancel("close"));
+        queueMicrotask(() => onCancel());
       },
       [onCancel],
     );
@@ -19,7 +19,7 @@ jest.mock("@features/flow-account-add", () => ({
       <div data-testid="mock-add-account">
         <span>{`${currency.name} from ${sourceFlow}`}</span>
         <button onClick={() => onComplete([{}, {}] as never)}>Add two accounts</button>
-        <button onClick={() => onCancel("back")}>Cancel the flow</button>
+        <button onClick={() => onCancel()}>Cancel the flow</button>
       </div>
     );
   },

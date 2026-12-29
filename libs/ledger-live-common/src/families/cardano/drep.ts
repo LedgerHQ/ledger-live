@@ -14,6 +14,22 @@ export {
   getCurrentVoteDelegation,
   type CurrentVoteDelegation,
 } from "@ledgerhq/coin-cardano/logic/currentVoteDelegation";
+export {
+  getVoteDelegationEffect,
+  isVoteAlreadyInForce,
+  type VoteDelegationEffect,
+} from "@ledgerhq/coin-cardano/logic/voteDelegationEffect";
+export {
+  canPrepareUndelegation,
+  getUndelegationPreparation,
+  type UndelegationPreparation,
+} from "@ledgerhq/coin-cardano/logic/undelegationPreparation";
+export {
+  getDeregistrationKind,
+  type DeregistrationKind,
+} from "@ledgerhq/coin-cardano/logic/deregistrationKind";
+export { getClaimRewardError } from "@ledgerhq/coin-cardano/logic/claimReward";
+export { isTransactionRejected } from "@ledgerhq/coin-cardano/api/submitTransaction";
 
 /**
  * One page of the DReps that can be chosen. A page can be empty and still have a `nextPageNo`: the

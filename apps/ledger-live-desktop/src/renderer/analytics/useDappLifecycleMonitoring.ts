@@ -1,8 +1,9 @@
+import type { NonAccountString } from "@ledgerhq/types-live";
 import { useEffect } from "react";
 import { useFeature } from "@features/platform-feature-flags";
 import { startDappLifecycleMonitoring } from "@ledgerhq/transaction-observability";
 
-type StakeRedirectParams = { accountId?: string; yieldId?: string };
+type StakeRedirectParams = { accountId?: NonAccountString; yieldId?: string };
 
 /**
  * A stake CTA always carries the account or yield it redirects to, which is what separates it

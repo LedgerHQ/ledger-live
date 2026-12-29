@@ -1,4 +1,5 @@
 import React from "react";
+import BigNumber from "bignumber.js";
 import { render, screen, withFlagOverrides } from "tests/testSetup";
 import { genAccount } from "@ledgerhq/ledger-wallet-framework/mocks/account";
 import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
@@ -12,7 +13,9 @@ const cardanoAccount = (delegation?: Record<string, unknown>): CardanoAccount =>
       currency: getCryptoCurrencyById("cardano"),
       operationsSize: 0,
     }),
-    cardanoResources: { delegation },
+    cardanoResources: {
+      delegation: delegation && { rewards: new BigNumber(0), ...delegation },
+    },
   }) as unknown as CardanoAccount;
 
 const renderDelegations = (account: CardanoAccount | TokenAccount, enabled = true) =>
@@ -32,11 +35,11 @@ describe("Cardano AccountDetailDelegations", () => {
     expect(screen.getByText("Always Abstain")).toBeVisible();
   });
 
-  it("should show the vote delegation empty state without action when there is none", () => {
+  it("should show the vote delegation empty state with its action when there is none", () => {
     renderDelegations(cardanoAccount(undefined));
 
     expect(screen.getByTestId("account-detail-cardano-vote-delegation-empty")).toBeVisible();
-    expect(screen.queryByTestId("account-detail-cardano-vote-delegation-empty-action")).toBeNull();
+    expect(screen.getByRole("button", { name: "Start vote delegation" })).toBeVisible();
     expect(screen.getByRole("button", { name: "How vote delegation works" })).toBeVisible();
   });
 

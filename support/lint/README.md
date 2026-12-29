@@ -159,6 +159,26 @@ subpaths (`@support/jest-devtools/native`) are never reported.
 The rule has no waiver: every preset that turns it on reports it as an error in every package of
 its layer.
 
+### `branded-strings/no-plain-id`
+
+<a id="branded-strings"></a>
+
+`@ledgerhq/types-live` types the account ids, the operation ids, the extended public keys and the
+token ids with loose brands (`AccountId`, `OperationId`, `Xpub`, `TokenCurrencyId`…). A plain string
+is accepted as any of them, so existing code and fixtures need no cast, but one brand is never
+accepted as another. `NonAccountString` accepts any brand but the account ones.
+
+A brand is lost as soon as a value goes through a plain `string`. This rule keeps it by reporting the
+known id names (`accountId`, `parentAccountId`, `walletAccountId`, `xpub`…) typed as `string`:
+
+```ts
+function open(accountId: string) {} // reported
+function open(accountId: AnyAccountId) {} // ok
+```
+
+It runs in both apps, `live-common` and the coin modules. It is off where the same name means a value
+of the chain (Hedera, NEAR…), and in tests.
+
 ### `redux-slices/selectors-in-slice`
 
 The rule reports [`SELECTORS_IN_SLICE_RULE`](src/redux-slices.js). RTK binds a nested selector to the

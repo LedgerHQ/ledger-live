@@ -12,6 +12,7 @@ import type {
   TransactionCommonRaw,
   TransactionStatusCommon,
   TransactionStatusCommonRaw,
+  Xpub,
 } from "@ledgerhq/types-live";
 import type { CryptoCurrency } from "@domain/entity-currency-crypto";
 import type { AccountContext } from "@domain/entity-account-context";
@@ -41,6 +42,7 @@ export type { CoinFrameworkSigner };
 export type MessageSignerModule = {
   signMessage: SignMessage;
   prepareMessageToSign?: (opts: { account: Account; message: string }) => AnyMessage;
+  prepareBinaryMessageToSign?: (opts: { account: Account; messageHex: string }) => AnyMessage;
 };
 
 export type TransactionModule<
@@ -191,7 +193,7 @@ export type StakeDepositEstimate =
 /** How a family keeps its account context in the legacy id's custom data (Aleo: the view key). */
 export type LegacyAccountContext = {
   toCustomData(context: AccountContext): string | undefined;
-  fromCustomData(customData: string): AccountContext;
+  fromCustomData(customData: Xpub): AccountContext;
 };
 
 /** A family whose descriptor key holds the legacy account's address and its seed identifier (Hedera: the account id and the device public key). */
@@ -199,7 +201,7 @@ export type CompositeAccountKey = {
   /** `undefined` when the seed identifier is not what the key holds. */
   keyOf(parts: { freshAddress: string; seedIdentifier?: string | undefined }): string | undefined;
   /** `undefined` for a key this family does not write. */
-  partsOf(key: string): { freshAddress: string; seedIdentifier: string } | undefined;
+  partsOf(key: Xpub): { freshAddress: string; seedIdentifier: string } | undefined;
 };
 
 export type CoinModuleLoader<

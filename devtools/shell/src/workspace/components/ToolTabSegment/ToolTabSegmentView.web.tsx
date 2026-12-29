@@ -7,20 +7,22 @@ export function ToolTabSegmentView({
   value,
   label,
   isInSplit,
+  side,
   title,
   tabIndex,
   onKeyDown,
   onClose,
-}: ToolTabSegmentViewModel) {
+}: Readonly<ToolTabSegmentViewModel>) {
   return (
     <SegmentedControlButton
       value={value}
+      className="py-10"
       title={title}
       tabIndex={tabIndex}
       onKeyDown={onKeyDown}
       trailingContent={
         <>
-          {isInSplit && <SplitMarker />}
+          {(side || isInSplit) && <SplitMarker side={side} isInSplit={isInSplit} />}
           <ToolTabClose label={label} onClose={onClose} />
         </>
       }

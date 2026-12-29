@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DeviceManagementKit } from "@ledgerhq/device-management-kit";
 import type { Subscription } from "rxjs";
 import { createSessionEventsActor, type SessionEvent } from "./actors/session";
+import { pendingEarlyCheckExit } from "./actors/toggleEarlyCheck";
 import { stateValueToString } from "./host";
 import type { DeviceOnboardingPorts } from "./ports";
 import type { DeviceOnboardingInput, OnboardingEvent } from "./types";
@@ -40,6 +41,15 @@ export type UseDeviceOnboardingRunInput<TDevice extends OnboardingDevice = Onboa
 };
 
 type StoppableActor = { stop(): void };
+
+/** Disconnecting drops the commands the device has not answered yet. */
+async function closeAfterEarlyCheckExit(
+  ports: Pick<DeviceOnboardingPorts, "closeSession" | "currentSessionId"> | null,
+): Promise<void> {
+  const exit = ports ? pendingEarlyCheckExit(ports.currentSessionId()) : undefined;
+  if (exit) await exit;
+  await ports?.closeSession();
+}
 
 async function releaseDeviceSession(
   dmk: DeviceManagementKit | null,
@@ -380,7 +390,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
     const ports = portsRef.current;
     portsRef.current = null;
     discardActor();
-    void ports?.closeSession().catch(() => undefined);
+    void closeAfterEarlyCheckExit(ports).catch(() => undefined);
     retryRef.current = null;
     waitingAfterUpdateRef.current = false;
     expectedDeviceRef.current = null;
@@ -401,7 +411,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
     setSessionReady(false);
     portsRef.current = null;
     void resetActor()
-      .then(() => ports?.closeSession())
+      .then(() => closeAfterEarlyCheckExit(ports))
       .catch(() => undefined);
     retryRef.current = null;
     waitingAfterUpdateRef.current = false;
@@ -481,7 +491,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
       const ports = portsRef.current;
       portsRef.current = null;
       void resetActor()
-        .then(() => ports?.closeSession())
+        .then(() => closeAfterEarlyCheckExit(ports))
         .catch(() => undefined);
     },
     [portsRef, resetActor],
@@ -491,7 +501,7 @@ export function useDeviceOnboardingRun<TDevice extends OnboardingDevice>({
     status,
     device,
     liveDevice,
-    state,
+    state: state === "deviceBusyFailurePending" ? "deviceBusy" : state,
     context,
     snapshot,
     exit,

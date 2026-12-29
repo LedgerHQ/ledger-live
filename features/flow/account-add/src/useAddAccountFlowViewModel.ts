@@ -31,8 +31,8 @@ import {
 import { useOperation } from "@shared/observability-operations-react";
 import type {
   AddAccountFlowProps,
+  AddAccountReading,
   ConnectedAddAccountDevice,
-  LeaveTrigger,
 } from "./AddAccount.types";
 import {
   addAccountNotice,
@@ -42,10 +42,9 @@ import {
 import {
   completing,
   finished,
-  foundRowTitle,
+  foundAccountName,
   freshAccounts,
   heldEmptyAccount,
-  rescan,
   scanFinished,
   selectedFound,
   startJourney,
@@ -59,10 +58,13 @@ import {
   asDiscovered,
   asError,
   askAgain,
+  cannotAddReason,
   completionFailure,
   continuationPlan,
   hasNewRefusal,
   settleScan,
+  withNames,
+  type ScanNotice,
   type SelectedDiscoveredAccount,
 } from "./logic/addAccountPlan";
 import { createAddAccountTracking } from "./tracking/addAccountTracking";
@@ -71,14 +73,20 @@ import { createCompleteIntent } from "./sessions/createCompleteIntent";
 import type { ScanIntent } from "./sessions/createScanIntent";
 import { createScanIntent } from "./sessions/createScanIntent";
 import { createScanGate, type ScanGate } from "./sessions/scanGate";
+import { SHOWS_CONNECTED_INTRO_ON_PAGE } from "./sessions/connectedIntroPlacement";
+import type { AddAccountFoundRow } from "./AddAccountView.types";
 
 const selectAccountEntries = (state: { accountEntries: AccountsState }) => state.accountEntries;
 const { selectAccountEntry } = accountsSlice.getSelectors();
 
-const NO_BALANCES: Readonly<Record<string, string>> = {};
+/** An account read by UUID, `null` when the read failed. */
+type Readings = Readonly<Record<string, AddAccountReading | null>>;
 
-const balanceFailureText = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
+const NO_READINGS: Readings = {};
+
+type Names = ReadonlyMap<AccountUUID, string>;
+
+const NO_NAMES: Names = new Map();
 
 type Run<SetupInput, Flow extends string> =
   | {
@@ -108,18 +116,21 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const [journey, setJourney] = useState<AddAccountJourney<AccountDescriptor>>(startJourney);
   const [run, setRun] = useState<Run<SetupInput, Flow> | null>(null);
   const [notice, setNotice] = useState<AddAccountNotice | undefined>();
-  const [attemptOpen, setAttemptOpen] = useState(true);
-  const readBalance = props.readBalance;
-  const [balances, setBalances] = useState(NO_BALANCES);
+  const [scanStarted, setScanStarted] = useState(false);
+  const [introHeld, setIntroHeld] = useState(false);
+  const { readAccount, formatAccount } = props;
+  const [readings, setReadings] = useState(NO_READINGS);
+  const [names, setNames] = useState(NO_NAMES);
 
   const propsRef = useRef(props);
+  const namesRef = useRef(names);
+  const labelsRef = useRef(labels);
   const journeyRef = useRef(journey);
   const entriesRef = useRef(accountEntries);
   const completionRef = useRef<CompletionStates>(new Map());
   const [completion, setCompletion] = useState<CompletionStates>(new Map());
   const remembered = useRef(new Map<AccountUUID, DiscoveredAccount>());
   const stoppedByUser = useRef(false);
-  const attemptRef = useRef(1);
   const runId = useRef(0);
   const activeRun = useRef(0);
   const started = useRef(false);
@@ -128,10 +139,13 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   const detached = useRef(false);
   const adding = useRef(false);
   const scanGate = useRef<ScanGate | undefined>(undefined);
+  const scanStop = useRef<(() => void) | undefined>(undefined);
   const reported = useRef(false);
-  const balanceRequests = useRef(new Set<AccountUUID>());
-  const balanceScan = useRef(new AbortController());
+  const readRequests = useRef(new Set<AccountUUID>());
+  const readScan = useRef(new AbortController());
   const operationId = useRef<OperationId | null>(null);
+  const attempt = useRef(1);
+  const attemptFailed = useRef(false);
   const connectedDevice = useRef<ConnectedAddAccountDevice | undefined>(undefined);
 
   const beginOperation = useCallback(
@@ -158,10 +172,10 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     if (expectedId !== null) end(expectedId);
   }, []);
 
-  const reportCancel = useCallback((trigger: LeaveTrigger) => {
+  const reportCancel = useCallback(() => {
     if (reported.current) return;
     reported.current = true;
-    propsRef.current.onCancel(trigger);
+    propsRef.current.onCancel();
   }, []);
 
   useEffect(() => {
@@ -181,16 +195,18 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       if (!alreadyLeft) dispatch(discoveredAccountsCleared());
       queueMicrotask(() => {
         if (!detached.current || adding.current) return;
-        reportCancel("close");
+        reportCancel();
       });
     };
   }, [dispatch, endDetachedOperation, reportCancel]);
 
   useEffect(() => {
     propsRef.current = props;
+    labelsRef.current = labels;
     journeyRef.current = journey;
     entriesRef.current = accountEntries;
-  }, [accountEntries, journey, props]);
+    namesRef.current = names;
+  }, [accountEntries, journey, labels, names, props]);
 
   const storeCompletion = useCallback((next: CompletionStates) => {
     completionRef.current = next;
@@ -212,37 +228,43 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
   );
 
   useEffect(() => {
-    if (!readBalance) return;
-    const { signal } = balanceScan.current;
+    if (!readAccount) return;
+    const { signal } = readScan.current;
     for (const { accountUUID, descriptor } of journey.found) {
-      if (balanceRequests.current.has(accountUUID) || isHeldNow(descriptor)) continue;
-      balanceRequests.current.add(accountUUID);
-      const settle = (text: string) => {
+      if (readRequests.current.has(accountUUID) || isHeldNow(descriptor)) continue;
+      readRequests.current.add(accountUUID);
+      const settle = (reading: AddAccountReading | null) => {
         if (signal.aborted) return;
-        setBalances(current => ({ ...current, [accountUUID]: text }));
+        setReadings(current => ({ ...current, [accountUUID]: reading }));
       };
-      void readBalance(descriptor, signal).then(settle, failure =>
-        settle(balanceFailureText(failure)),
-      );
+      void readAccount(descriptor, signal).then(settle, () => settle(null));
     }
-  }, [isHeldNow, journey.found, readBalance]);
+  }, [isHeldNow, journey.found, readAccount]);
 
   useEffect(() => {
-    const scan = balanceScan;
+    const scan = readScan;
     return () => scan.current.abort();
   }, []);
 
   const startAttributes = useCallback(
-    (attempt: number) =>
+    () =>
       addAccountStartAttributes({
         currency: propsRef.current.currency,
         sourceFlow: propsRef.current.sourceFlow,
         isToken: propsRef.current.isToken,
-        device: propsRef.current.device,
-        attempt,
+        device: { ...propsRef.current.device, ...connectedDevice.current },
+        attempt: attempt.current,
       }),
     [],
   );
+
+  const beginNextAttempt = useCallback(() => {
+    if (!attemptFailed.current) return;
+    attemptFailed.current = false;
+    attempt.current += 1;
+    beginOperation(startAttributes());
+    operation.annotate({ step: "selecting", accounts_scanned: journeyRef.current.found.length });
+  }, [beginOperation, operation, startAttributes]);
 
   const joinFound = useCallback(
     (items: readonly ScannedAccount[]): FoundAccount<AccountDescriptor>[] =>
@@ -261,30 +283,50 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     [],
   );
 
-  const leave = useCallback(
-    (trigger: LeaveTrigger) => {
-      if (left.current || adding.current) return;
+  const leave = useCallback(() => {
+    if (left.current || adding.current) return;
+    left.current = true;
+    activeRun.current = 0;
+    setRun(null);
+    remembered.current.clear();
+    dispatch(discoveredAccountsCleared());
+    if (operation.isActive()) operation.fail("ABANDONED", { trigger: "close" });
+    reportCancel();
+  }, [dispatch, operation, reportCancel]);
+
+  const handOff = useCallback(
+    (notifyApp: () => void) => {
+      handedOff.current = true;
       left.current = true;
-      activeRun.current = 0;
-      setRun(null);
-      setAttemptOpen(false);
+      reported.current = true;
       remembered.current.clear();
       dispatch(discoveredAccountsCleared());
-      if (operation.isActive()) operation.fail("ABANDONED", { trigger });
-      reportCancel(trigger);
+      notifyApp();
     },
-    [dispatch, operation, reportCancel],
+    [dispatch],
+  );
+
+  const handOffDeadEnd = useCallback(
+    (notice: ScanNotice) => {
+      const { onCannotAdd } = propsRef.current;
+      if (!onCannotAdd) return false;
+      handOff(() =>
+        onCannotAdd(addAccountNotice(notice, labelsRef.current), cannotAddReason(notice)),
+      );
+      return true;
+    },
+    [handOff],
   );
 
   const failSetup = useCallback(() => {
     if (left.current || activeRun.current === 0) return;
     activeRun.current = 0;
     setRun(null);
-    setAttemptOpen(false);
     operation.fail("ERROR", toErrorAttributes(asError(new Error("Add account setup failed"))));
+    if (handOffDeadEnd("scan-failed")) return;
     setNotice("scan-failed");
     setJourney(current => scanFinished(current, current.found, isHeld));
-  }, [isHeld, operation]);
+  }, [handOffDeadEnd, isHeld, operation]);
 
   const addSelected = useCallback(
     async (accounts: readonly SelectedDiscoveredAccount[]) => {
@@ -292,13 +334,13 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       adding.current = true;
       setBusy(true);
       try {
-        const result = await propsRef.current.add(accounts);
+        const named = withNames(accounts, namesRef.current);
+        const result = await propsRef.current.add(named);
         const added = result ? result.added : accounts.length;
         if (reported.current) return;
         handedOff.current = true;
         left.current = true;
         reported.current = true;
-        setAttemptOpen(false);
         if (detached.current) {
           endDetachedOperation(expectedId =>
             succeedOperation(ADD_ACCOUNT_OPERATION, {
@@ -312,7 +354,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
         }
         setJourney(current => finished(current));
         setRun(null);
-        propsRef.current.onComplete(accounts);
+        propsRef.current.onComplete(named);
       } catch (error) {
         if (detached.current) {
           endDetachedOperation(expectedId =>
@@ -321,11 +363,11 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
               expectedId,
             }),
           );
-          reportCancel("close");
+          reportCancel();
           return;
         }
         if (left.current) return;
-        setAttemptOpen(false);
+        attemptFailed.current = true;
         operation.fail("ERROR", toErrorAttributes(error));
         setNotice("add-failed");
       } finally {
@@ -356,40 +398,34 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       const found = joinFound(items);
       const stopped = stoppedByUser.current;
       stoppedByUser.current = false;
-      setJourney(current => scanFinished(current, found, isHeld));
       setRun(null);
       if (stopped) operation.annotate({ step: "selecting", scan_stopped_by_user: true });
       else operation.annotate({ step: "selecting" });
+      const showSelection = () => setJourney(current => scanFinished(current, found, isHeld));
       const settled = settleScan(found, isHeld, error);
       if (settled.type === "choose") {
+        showSelection();
         tracking.found();
         return;
       }
-      setAttemptOpen(false);
-      if (settled.type === "succeed") {
-        operation.succeed({ outcome: settled.outcome });
-        const { onAlreadyEmpty } = propsRef.current;
-        const empty =
-          settled.notice === "already-empty" ? heldEmptyAccount(found, isHeld) : undefined;
-        if (empty && onAlreadyEmpty) {
-          handedOff.current = true;
-          left.current = true;
-          reported.current = true;
-          remembered.current.clear();
-          dispatch(discoveredAccountsCleared());
-          setJourney(current => finished(current));
-          onAlreadyEmpty(empty.descriptor);
-          return;
-        }
-        setNotice(settled.notice);
-        if (settled.notice === "nothing-to-add") tracking.cannotAdd("NO_ASSOCIATED_ACCOUNTS");
-        if (settled.notice === "already-empty") tracking.cannotAdd("ALREADY_EMPTY_ACCOUNT");
+      if (settled.type === "succeed") operation.succeed({ outcome: settled.outcome });
+      else operation.fail("ERROR", toErrorAttributes(settled.error));
+
+      const { onAlreadyEmpty } = propsRef.current;
+      const empty =
+        settled.notice === "already-empty" ? heldEmptyAccount(found, isHeld) : undefined;
+      if (empty && onAlreadyEmpty) {
+        handOff(() => onAlreadyEmpty(empty.descriptor));
         return;
       }
-      operation.fail("ERROR", toErrorAttributes(settled.error));
+      if (handOffDeadEnd(settled.notice)) return;
+
+      showSelection();
       setNotice(settled.notice);
+      const reason = cannotAddReason(settled.notice);
+      if (reason) tracking.cannotAdd(reason);
     },
-    [dispatch, isHeld, joinFound, operation, tracking],
+    [handOff, handOffDeadEnd, isHeld, joinFound, operation, tracking],
   );
 
   const failCompletion = useCallback(
@@ -398,7 +434,7 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       setCompletion(completionRef.current);
       setRun(null);
       setJourney(current => ({ ...current, phase: "selecting" }));
-      setAttemptOpen(false);
+      attemptFailed.current = true;
       operation.fail("ERROR", toErrorAttributes(error));
       setNotice("completion-failed");
     },
@@ -433,11 +469,14 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     const id = ++runId.current;
     activeRun.current = id;
     stoppedByUser.current = false;
+    scanStop.current = undefined;
+    setScanStarted(false);
+    setIntroHeld(false);
     remembered.current.clear();
-    balanceScan.current.abort();
-    balanceScan.current = new AbortController();
-    balanceRequests.current.clear();
-    setBalances(NO_BALANCES);
+    readScan.current.abort();
+    readScan.current = new AbortController();
+    readRequests.current.clear();
+    setReadings(NO_READINGS);
     dispatch(discoveredAccountsCleared());
     let markedScanning = false;
     let trackedScanning = false;
@@ -463,13 +502,18 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
       isHeld: isHeldUUID,
       dispatch,
       gate: scanGate.current,
+      onHeld: () => {
+        if (activeRun.current === id) setIntroHeld(true);
+      },
       remembered: remembered.current,
       isCurrent: () => activeRun.current === id && !left.current,
       onStarted: () => {
         if (activeRun.current !== id) return;
         trackScanning();
+        setScanStarted(true);
       },
-      onItems: items => {
+      onItems: (items, stop) => {
+        scanStop.current = stop;
         if (!markedScanning) {
           markedScanning = true;
           operation.annotate({ step: "scanning" });
@@ -544,14 +588,14 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     if (detached.current && !handedOff.current) {
       detached.current = false;
       left.current = false;
-      beginOperation(startAttributes(attemptRef.current));
+      beginOperation(startAttributes());
       operation.annotate({ step: "preparing", accounts_scanned: 0 });
       beginScan();
       return;
     }
     if (started.current || left.current || handedOff.current) return;
     started.current = true;
-    beginOperation(startAttributes(1));
+    beginOperation(startAttributes());
     operation.annotate({ step: "preparing", accounts_scanned: 0 });
     beginScan();
   }, [beginOperation, beginScan, operation, startAttributes]);
@@ -564,24 +608,63 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
     completion,
   );
 
-  const rows = freshAccounts(journey.found, isHeldNow)
-    .filter(account => !readBalance || balances[account.accountUUID] !== undefined)
-    .map(account => ({
-      accountUUID: account.accountUUID,
-      title: foundRowTitle(props.currency, account.candidate),
-      detail: [
-        readBalance ? balances[account.accountUUID] : undefined,
-        account.existence.used ? labels.used : labels.fresh,
-      ]
-        .filter(label => label !== undefined)
-        .join(", "),
-      selected: journey.selected.has(account.accountUUID),
-    }));
-  const balancesReady =
-    !readBalance ||
-    selectedFound(journey)
-      .filter(account => !isHeldNow(account.descriptor))
-      .every(account => balances[account.accountUUID] !== undefined);
+  const keepsAddedRows = busy || journey.phase === "done";
+  const isRowHidden = (descriptor: AccountDescriptor) =>
+    isHeldNow(descriptor) &&
+    !(keepsAddedRows && journey.selected.has(computeAccountUUID(descriptor)));
+  const isRead = (accountUUID: AccountUUID) => !readAccount || readings[accountUUID] !== undefined;
+  const listedAccounts = freshAccounts(journey.found, isRowHidden).filter(account =>
+    isRead(account.accountUUID),
+  );
+  const renamed = (accountUUID: AccountUUID) => {
+    const name = names.get(accountUUID);
+    return name ? { name } : undefined;
+  };
+  const editName = (accountUUID: AccountUUID) => {
+    const account = journey.found.find(found => found.accountUUID === accountUUID);
+    if (!account || busy || adding.current || left.current) return;
+    const { name } = renamed(accountUUID) ?? foundAccountName(props.currency, account.candidate);
+    props.editAccountName?.(name, next =>
+      setNames(current => new Map(current).set(accountUUID, next)),
+    );
+  };
+  const sections = <Row>(toRow: (row: AddAccountFoundRow) => Row) => {
+    const rowsWhere = (used: boolean) =>
+      listedAccounts
+        .filter(account => account.existence.used === used)
+        .map(account => {
+          const reading = readings[account.accountUUID];
+          return toRow({
+            accountUUID: account.accountUUID,
+            ...foundAccountName(props.currency, account.candidate),
+            ...(reading ? formatAccount?.(reading) : undefined),
+            ...renamed(account.accountUUID),
+          });
+        });
+    const usedRows = rowsWhere(true);
+    return [
+      { id: "used" as const, title: labels.found(usedRows.length), rows: usedRows },
+      { id: "new" as const, title: labels.newAccount, rows: rowsWhere(false) },
+    ].filter(section => section.rows.length > 0);
+  };
+  const networkIcon = { ledgerId: props.currency.id, ticker: props.currency.ticker };
+  const selectedAreRead = selectedFound(journey)
+    .filter(account => !isHeldNow(account.descriptor))
+    .every(account => isRead(account.accountUUID));
+
+  const cancelScan = () => {
+    if (run?.kind === "scan" && activeRun.current !== run.id) return;
+    leave();
+  };
+  const gate = scanGate.current;
+  const introOnPage =
+    SHOWS_CONNECTED_INTRO_ON_PAGE &&
+    gate &&
+    introHeld &&
+    !scanStarted &&
+    journey.phase === "scanning"
+      ? { Component: gate.Component, onAllow: gate.allow, onCancel: cancelScan }
+      : null;
 
   return {
     scan:
@@ -592,15 +675,9 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
             intent: run.intent,
             Executor: props.Executor,
             deviceConnectionParams: props.deviceConnectionParams,
-            gate: scanGate.current,
-            onStop: () => {
-              tracking.button("stop");
-              stoppedByUser.current = true;
-            },
-            onUserCancel: () => {
-              if (run.kind === "scan" && activeRun.current !== run.id) return;
-              leave("close");
-            },
+            gate: SHOWS_CONNECTED_INTRO_ON_PAGE ? undefined : gate,
+            hidden: SHOWS_CONNECTED_INTRO_ON_PAGE || scanStarted || !gate,
+            onUserCancel: cancelScan,
             onSetupFailed: failSetup,
           }
         : null,
@@ -625,53 +702,48 @@ export function useAddAccountFlowViewModel<SetupInput, Flow extends string>(
           }
         : null,
     view: {
-      visible: journey.phase === "selecting",
+      intro: introOnPage,
+      visible: journey.phase === "selecting" || journey.phase === "done",
+      scanning:
+        journey.phase === "scanning" && scanStarted
+          ? {
+              title: labels.scanning,
+              sections: sections(row => row),
+              networkIcon,
+              stopLabel: labels.stop,
+              onStop: () => {
+                if (left.current) return;
+                tracking.button("stop");
+                stoppedByUser.current = true;
+                scanStop.current?.();
+              },
+            }
+          : null,
       title: labels.selecting,
-      rows,
+      sections: sections(row => ({ ...row, selected: journey.selected.has(row.accountUUID) })),
+      networkIcon,
       notice: notice ? addAccountNotice(notice, labels) : undefined,
       continueLabel:
         props.continueVariant === "share-view-key"
           ? labels.continueShareViewKey(journey.selected.size)
           : labels.continue,
-      rescanLabel: labels.rescan,
-      backLabel: labels.back,
       canContinue:
-        attemptOpen &&
-        balancesReady &&
+        selectedAreRead &&
         journey.phase === "selecting" &&
         !busy &&
         (plan.toAdd.length > 0 || plan.toComplete.length > 0),
       busy,
       onToggle: (accountUUID: AccountUUID) => {
-        if (busy || adding.current) return;
+        if (busy || adding.current || left.current) return;
         setJourney(current => toggleSelected(current, accountUUID));
       },
+      onEditName: props.editAccountName ? editName : undefined,
       onContinue: () => {
         tracking.button("continue");
         setNotice(undefined);
+        beginNextAttempt();
         if (plan.toComplete.length > 0) beginCompletion(plan.toComplete);
         else void addSelected(accountsToPersist(plan));
-      },
-      onRescan: () => {
-        if (busy) return;
-        tracking.button("rescan");
-        const ended = !attemptOpen;
-        const attempt = ended ? attemptRef.current + 1 : attemptRef.current;
-        attemptRef.current = attempt;
-        if (ended) {
-          setAttemptOpen(true);
-          beginOperation(startAttributes(attempt));
-        }
-        operation.annotate({ step: "preparing", accounts_scanned: 0 });
-        storeCompletion(new Map());
-        setNotice(undefined);
-        setJourney(current => rescan(current, ended));
-        beginScan();
-      },
-      onBack: () => {
-        if (busy) return;
-        tracking.button("back");
-        leave("back");
       },
     },
   };

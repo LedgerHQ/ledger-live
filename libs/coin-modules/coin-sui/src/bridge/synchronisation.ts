@@ -11,8 +11,13 @@ import {
 } from "@ledgerhq/ledger-wallet-framework/bridge/jsHelpers";
 import { promiseAllBatched } from "@ledgerhq/coin-module-framework/promises";
 import { TokenCurrency } from "@ledgerhq/ledger-wallet-framework/types";
-import { type Operation } from "@ledgerhq/types-live";
-import type { SyncConfig, TokenAccount } from "@ledgerhq/types-live";
+import type {
+  AccountId,
+  Operation,
+  OperationId,
+  SyncConfig,
+  TokenAccount,
+} from "@ledgerhq/types-live";
 import BigNumber from "bignumber.js";
 import { resolveContext, type SuiContext, type SuiResolvedContext } from "../config";
 import { BLOCK_HEIGHT } from "../constants";
@@ -129,7 +134,7 @@ export async function revalueStoredStakingOperations(
   context: SuiResolvedContext,
   operations: Operation[],
 ): Promise<Operation[]> {
-  const unstakedPrincipals = new Map<string, BigNumber>();
+  const unstakedPrincipals = new Map<OperationId, BigNumber>();
   const legacyUnstakes = operations.filter(op => op.type === "UNDELEGATE" && !isMarked(op));
   await promiseAllBatched(3, legacyUnstakes, async op => {
     try {
@@ -193,7 +198,7 @@ async function buildSubAccounts({
   currencyId,
   subAccounts,
 }: {
-  accountId: string;
+  accountId: AccountId;
   operations: Operation[];
   subAccountsBalances: { coinType: string; blockHeight: number; balance: BigNumber }[];
   syncConfig: SyncConfig;
@@ -259,10 +264,10 @@ function buildSubAccount({
   token,
 }: {
   accountBalance: BigNumber;
-  accountId: string;
+  accountId: AccountId;
   initialTokenAccount: TokenAccount;
   operations: Operation[];
-  parentAccountId: string;
+  parentAccountId: AccountId;
   token: TokenCurrency;
 }) {
   const subAccountId = encodeTokenAccountId(accountId, token);

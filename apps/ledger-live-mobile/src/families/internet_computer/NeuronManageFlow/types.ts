@@ -4,7 +4,7 @@ import type {
   Transaction,
   TransactionStatus,
 } from "@ledgerhq/live-common/families/internet_computer/types";
-import type { Operation } from "@ledgerhq/types-live";
+import type { Operation, AccountId, AnyAccountId } from "@ledgerhq/types-live";
 import { ParamListBase, RouteProp } from "@react-navigation/native";
 import { ScreenName } from "~/const";
 
@@ -16,8 +16,8 @@ export type FollowTopic = keyof typeof KNOWN_TOPICS;
  * captured copy would go stale. Each screen re-selects from the account.
  */
 type NeuronRoute = {
-  accountId: string;
-  parentId?: string;
+  accountId: AnyAccountId;
+  parentId?: AccountId;
   neuronId: string;
   source?: RouteProp<ParamListBase, ScreenName>;
 };
@@ -37,8 +37,8 @@ type NeuronSigningRoute = Omit<NeuronActionRoute, "neuronId"> & { neuronId?: str
 
 export type InternetComputerNeuronManageFlowParamList = {
   [ScreenName.InternetComputerNeuronList]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     // Set when another flow hands control back, e.g. a top-up that ran through the send flow.
     neuronId?: string;
     source?: RouteProp<ParamListBase, ScreenName>;
@@ -52,8 +52,8 @@ export type InternetComputerNeuronManageFlowParamList = {
   [ScreenName.InternetComputerNeuronFollowTopic]: NeuronActionRoute;
   [ScreenName.InternetComputerNeuronFollowees]: NeuronActionRoute;
   [ScreenName.InternetComputerNeuronRefreshVotingPower]: {
-    accountId: string;
-    parentId?: string;
+    accountId: AnyAccountId;
+    parentId?: AccountId;
     source?: RouteProp<ParamListBase, ScreenName>;
   };
   [ScreenName.InternetComputerNeuronSelectDevice]: NeuronSigningRoute & {

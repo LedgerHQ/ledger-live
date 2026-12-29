@@ -1,4 +1,9 @@
-import { AccountIdSchema, accountsSlice, type AccountsState } from "@domain/entity-account";
+import {
+  AccountIdSchema,
+  accountsSlice,
+  type AccountsState,
+  type LooseAnyAccountId,
+} from "@domain/entity-account";
 import type { CryptoOrTokenCurrencyId } from "@domain/entity-currency";
 import type { ReceiveTarget } from "../types";
 
@@ -10,7 +15,7 @@ const { selectAccountUUIDByLegacyId } = accountsSlice.getSelectors();
  */
 export function toReceiveTarget(
   accounts: AccountsState,
-  legacyAccountId: string,
+  legacyAccountId: LooseAnyAccountId,
   assetId: CryptoOrTokenCurrencyId,
 ): ReceiveTarget | undefined {
   const legacyId = AccountIdSchema.safeParse(legacyAccountId);
